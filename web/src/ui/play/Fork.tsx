@@ -1,5 +1,5 @@
 import type { ForkOption } from '../../generated/types';
-import { GOODS, useTexts } from '../../i18n';
+import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
@@ -9,7 +9,6 @@ import { ticksTo } from './Belt';
 
 /** The two ways side by side. Choosing one folds the card up. */
 export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
-  const t = useTexts();
   const { session, act } = useGame();
   const fork = useHud((hud) => hud.route.fork);
   const explained = useReadable(seenHints).includes('fork');
@@ -74,7 +73,6 @@ interface WayProps {
 }
 
 function Way({ option, length, wanted, chosen, onPick }: WayProps) {
-  const t = useTexts();
   const { session } = useGame();
   const ticks = ticksTo(session, option.length);
   return (

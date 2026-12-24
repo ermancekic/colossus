@@ -1,6 +1,6 @@
 import type { AlertCode } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
@@ -21,6 +21,8 @@ const ICONS: Record<AlertCode, IconName> = {
   falling_behind: 'people',
   fork_soon: 'fork',
   no_builders: 'build',
+  hounds: 'warning',
+  demand: 'warning',
 };
 
 const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
@@ -30,7 +32,6 @@ const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
 
 /** The wish of the beast and what needs attention now, with what helps against it. */
 export function Alerts({ most, saveError }: { most: number; saveError: SaveError | null }) {
-  const t = useTexts();
   const { session, view } = useGame();
   const { alerts, lean } = useHud((hud) => ({
     // The fork has its own card, and so has the anger once it boils over.

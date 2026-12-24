@@ -1,62 +1,96 @@
-/** Sky, hills and ground: moves the layers and changes from one landscape to the next. */
+/** Sky, mountains, hills and ground: moves the planes and changes from one landscape to the next. */
 import { Container, type Texture } from 'pixi.js';
 import { highland, landExtras, meadow, type SpriteSpec } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
+import { Glow } from '../light/glow';
 import { approach, lerp, smoothstep } from '../math';
 import type { Moment, TextureStore } from '../scene';
-import { Clouds } from './clouds';
+import { Backdrop, type Color, type Scenery } from './backdrop';
+import { Clouds, Towers } from './clouds';
+import { Distant } from './distant';
+import { Flocks } from './flocks';
 import { Frost } from './frost';
-import { LandLayer } from './layer';
+import { LandLayer, type LayerOptions } from './layer';
+import { Passage } from './passage';
 import { Props } from './props';
+import { Sky } from './sky';
+import { Giants, Wonders } from './wonders';
 
-type LayerName = 'sky' | 'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore';
+type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
 
-interface Band {
-  name: LayerName;
-  /** Movement compared to the ground. */
-  parallax: number;
-  /** Lower edge of the picture above the walking line, in units. */
-  foot: number;
-  /** Far layers blend as a whole, near ones have an edge at the exact spot, this many units wide. */
-  edge: number | null;
-}
+/**
+ * The planes from the trees of the middle ground to the grass before the eye,
+ * back to front. `edge`: units over which one landscape turns into the next.
+ * `air`: haze at the foot. `shade`: how strongly clouds darken it.
+ */
+const BANDS = {
+  copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, edge: 90, air: 0.13, shade: 0.12 },
+  pasture: { parallax: 0.55, sink: 0.82, foot: 0, below: 40, edge: 60, air: 0.05, shade: 0.17 },
+  ground: { parallax: 1, sink: 1, foot: -32, below: 60, edge: 40, air: 0, shade: 0.17 },
+  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, edge: 40, air: 0, shade: 0.17 },
+  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 40, edge: 40, air: 0, shade: 0.12 },
+  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 20, edge: 30, air: 0, shade: 0 },
+} as const satisfies Record<BandName, LayerOptions & { edge: number; air: number; shade: number }>;
 
-const RANGE_FOOT = 40;
-const HILLS_FOOT = 30;
+const BAND_NAMES = Object.keys(BANDS) as BandName[];
+/** The verge is a second row of the foremost grass. */
+const pictureOf = (biome: (typeof BIOMES)[number], name: BandName): SpriteSpec =>
+  biome[name === 'verge' ? 'fore' : name];
 
-/** Back to front. */
-const BANDS: readonly Band[] = [
-  { name: 'sky', parallax: 0, foot: -28, edge: null },
-  { name: 'range', parallax: 0.04, foot: RANGE_FOOT, edge: null },
-  { name: 'hills', parallax: 0.12, foot: HILLS_FOOT, edge: null },
-  { name: 'copse', parallax: 0.3, foot: 40, edge: 90 },
-  { name: 'pasture', parallax: 0.55, foot: 9, edge: 60 },
-  { name: 'ground', parallax: 1, foot: -32, edge: 40 },
-  { name: 'fore', parallax: 1.3, foot: -28, edge: 40 },
-];
+/** Units the two rows of grass are shifted against each other, as they share one picture. */
+const VERGE_SLIP = 137;
 
 /** Same order as `Biome`. */
-const BIOMES: readonly Record<LayerName, SpriteSpec>[] = [meadow, highland];
+const BIOMES = [meadow, highland] as const;
+/** Position of the valley in the list of backdrops, after the biomes. */
+const VALLEY = 2;
 
-/** Far layers change over this many units before and after the edge. */
-const BLEND_REACH = 700;
+const MEADOW_AIR: Color = [0.87, 0.88, 0.75];
+const HIGHLAND_AIR: Color = [0.79, 0.84, 0.9];
+const VALLEY_AIR: Color = [0.98, 0.88, 0.66];
+/** The side of a cloud bank that the light does not reach. */
+const SHADOWS: readonly Color[] = [
+  [0.62, 0.74, 0.75],
+  [0.56, 0.65, 0.78],
+  [0.86, 0.7, 0.62],
+];
+
+const SCENERY: readonly Scenery[] = [
+  { peaks: meadow.peaks, mist: meadow.mist, range: meadow.range, hills: meadow.hills, air: MEADOW_AIR, open: 0 },
+  {
+    peaks: highland.peaks,
+    mist: highland.mist,
+    range: highland.range,
+    hills: highland.hills,
+    air: HIGHLAND_AIR,
+    open: 0,
+  },
+  { peaks: null, mist: null, range: landExtras.valley, hills: meadow.hills, air: VALLEY_AIR, open: 46, lone: true },
+];
+
 /** Time a landscape takes to appear when the way is chosen while it is already in sight. */
 const REVEAL_MS = 1500;
-/** The valley begins to rise this many units before the goal and stands in full at the second distance. */
-const VALLEY_FROM = 6500;
-const VALLEY_TO = 1500;
-const VALLEY_PARALLAX = 0.05;
-/** Column of the sun in the valley's picture and where it stands when the beast arrives, clear of its head. */
+/** The air grows warmer from this many units before the goal, and is warmest at the second distance. */
+const WARM_FROM = 6500;
+const WARM_TO = 1500;
+/** The clouds open and show the valley this many units before the goal. */
+const VALLEY_SEAM = 1450;
+/** Column of the sun in the valley's picture, and where it stands when the beast arrives, clear of its head. */
 const SUN_COLUMN = 400;
-const SUN_AT_GOAL = 315;
-/** Time the valley needs to give way to mountains again when the journey goes on. */
-const VALLEY_FADE_MS = 6000;
-const NO_END = 1e6;
-/** The hills sink by this much to open the view into the valley. */
-const HILLS_SINK = 46;
-/** Color that everything on the ground loses behind the frost. */
-const PALE = 0.55;
+const SUN_AT_GOAL = 330;
+/** Its height above the walking line there, and in the open country. */
+const SUN_IN_VALLEY = 153;
+const SUN_LOW = 118;
+const VALLEY_PARALLAX = 0.05;
+
+/** The moon: pale, huge and almost still. */
+const MOON = { x: -150, y: -372, parallax: 0.004, sink: 0.25 };
+
+/** Milliseconds the grass shivers after a footfall. */
+const SHIVER_MS = 620;
+/** Shadows of clouds glide over the land at this many units per second, against the walk. */
+const SHADE_DRIFT = 9;
 
 export class Land {
   /** Everything behind the beast, and the grass in front of it. */
@@ -66,88 +100,151 @@ export class Land {
   readonly fog: Container;
   /** How near the goal is, 0..1. */
   arrival = 0;
-  readonly #layers: { band: Band; layer: LandLayer; height: number; textures: Texture[] }[];
-  readonly #valley: LandLayer;
-  /** The mountains behind the beast stay, those ahead make room for the valley. */
-  readonly #mountains: LandLayer;
-  readonly #sinking: LandLayer;
-  readonly #clouds: Clouds;
+  readonly #sky: Sky;
+  readonly #domes: readonly Texture[];
+  readonly #moon: Distant | null;
+  readonly #towers: Towers;
+  readonly #highClouds: Clouds;
+  readonly #lowClouds: Clouds;
+  readonly #flocks: Flocks;
+  readonly #backdrops: readonly Backdrop[];
+  readonly #hills: readonly Texture[];
+  readonly #passage: Passage;
+  readonly #wonders: Wonders;
+  readonly #giants: Giants;
+  readonly #glow: Glow;
+  readonly #bands: readonly {
+    layer: LandLayer;
+    edge: number;
+    air: number;
+    shade: number;
+    pictures: readonly Texture[];
+  }[];
   readonly #props: Props;
   readonly #frost: Frost;
   readonly #camera: Camera;
+  readonly #air = new Float32Array(3);
+  /** The latest two footfalls: units from the beast's centre in the world, strength, age. */
+  readonly #steps = [
+    { x: 0, strength: 0, age: Infinity },
+    { x: 0, strength: 0, age: Infinity },
+  ];
+  #nextStep = 0;
   #here = -1;
   #ahead = -1;
   #reveal = 1;
-  /** How far the valley has scrolled. */
-  #along = 0;
+  #shadeAlong = 0;
+  #beastX: number | null = null;
 
   constructor(textures: TextureStore, camera: Camera) {
     this.#camera = camera;
-    this.#clouds = new Clouds(textures);
+    const atlas = textures.one(landExtras.valley).source;
+    this.#domes = BIOMES.map(({ dome, sky }) => textures.one(textures.has(dome) ? dome : sky));
+    this.#hills = BIOMES.map(({ hills }) => textures.one(hills));
+    this.#sky = new Sky(this.#domes[0]!, atlas);
+    this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;
+    this.#towers = new Towers(textures);
+    this.#highClouds = Clouds.high(textures);
+    this.#lowClouds = Clouds.low(textures);
+    this.#flocks = new Flocks(textures);
+    this.#backdrops = SCENERY.map((scenery) => new Backdrop(textures, scenery));
+    this.#passage = new Passage(atlas);
+    this.#wonders = new Wonders(
+      textures,
+      BIOMES.map((biome, i) => ({
+        wonders: [biome['wonder-0'], biome['wonder-1'], biome['wonder-2']],
+        place: this.#backdrops[i]!.far,
+        air: SCENERY[i]!.air,
+      })),
+    );
+    const roaming = new Container();
+    this.#giants = new Giants(textures, roaming, HAZE_OF_GIANTS);
+    this.#roaming = roaming;
+    this.#glow = new Glow(atlas);
     this.#props = new Props(textures);
     this.#frost = new Frost(textures);
     this.fog = this.#frost.before;
-    this.#valley = new LandLayer(textures.one(landExtras.valley), VALLEY_PARALLAX, PALE);
-    this.#layers = BANDS.map((band) => {
-      const pictures = BIOMES.map((biome) => textures.one(biome[band.name]));
-      const layer = new LandLayer(pictures[0]!, band.parallax, band.name === 'sky' ? 0 : PALE);
-      (band.name === 'fore' ? this.front : this.back).addChild(layer.view);
-      if (band.name === 'sky') this.back.addChild(this.#clouds.view);
-      if (band.name === 'range') this.back.addChild(this.#valley.view);
-      if (band.name === 'ground') layer.freeze(textures.one(landExtras.rime));
-      return { band, layer, height: pictures[0]!.frame.height, textures: pictures };
-    });
-    const range = this.#layers.find(({ band }) => band.name === 'range')!;
-    this.#mountains = range.layer;
-    this.#sinking = new LandLayer(range.textures[0]!, range.band.parallax, PALE);
-    this.back.addChildAt(this.#sinking.view, this.back.getChildIndex(range.layer.view));
-    this.#layers.push({ ...range, layer: this.#sinking });
-    this.back.addChild(this.#props.far, this.#frost.behind);
-    this.front.addChildAt(this.#props.near, 0);
+
+    const layers = {} as Record<BandName, LandLayer>;
+    this.#bands = BAND_NAMES.filter((name) => BIOMES.every((biome) => textures.has(pictureOf(biome, name)))).map(
+      (name) => {
+        const { edge, air, shade, ...options } = BANDS[name];
+        const pictures = BIOMES.map((biome) => textures.one(pictureOf(biome, name)));
+        const features = name === 'near' ? (['SEAM'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
+        const layer = new LandLayer(pictures[0]!, { ...options, features });
+        if (name === 'ground') layer.freeze(textures.one(landExtras.rime));
+        layers[name] = layer;
+        return { layer, edge, air, shade, pictures };
+      },
+    );
+
+    this.#verge = layers.verge;
+
+    const [high, low] = [new Container(), new Container()];
+    for (const backdrop of this.#backdrops) {
+      high.addChild(backdrop.high);
+      low.addChild(backdrop.low);
+    }
+    if (this.#moon) this.back.addChild(this.#moon.view);
+    this.back.addChildAt(this.#sky.view, 0);
+    this.back.addChild(
+      this.#towers.view,
+      this.#highClouds.view,
+      high,
+      this.#flocks.view,
+      this.#lowClouds.view,
+      low,
+      this.#passage.view,
+      layers.copse.view,
+      this.#glow.view,
+      layers.pasture.view,
+      layers.ground.view,
+      this.#props.far,
+      this.#frost.behind,
+    );
+    this.front.addChild(this.#props.near, layers.verge.view, layers.fore.view);
+    if (layers.near) this.front.addChild(layers.near.view);
   }
+  readonly #roaming: Container;
+  readonly #verge: LandLayer;
 
   /** Another journey begins: nothing has to change gradually. */
   reset(): void {
     this.#here = -1;
+    this.#beastX = null;
     this.arrival = 0;
-    this.#raise();
+    this.#passage.reset();
   }
 
   fit(): void {
     const camera = this.#camera;
-    this.#clouds.fit(camera);
-    this.#props.fit(camera);
-    this.#frost.fit(camera);
-    const { width, height, zoom, centerX, groundY } = camera;
-    for (const { band, layer, height: tall } of this.#layers) {
-      const top = groundY - (band.foot + tall) * zoom;
-      // The nearest layers go on below the screen, so that a jolt never uncovers its edge.
-      const bottom = band.foot < 0 ? height + 24 : groundY - band.foot * zoom;
-      layer.place(width, centerX, zoom, top, bottom, band.name === 'sky');
-    }
-    const foot = groundY - RANGE_FOOT * zoom;
-    this.#valley.place(width, centerX, zoom, foot - landExtras.valley.h * zoom, foot, false);
-    this.#raise();
+    this.#sky.fit(camera);
+    this.#passage.fit(camera);
+    this.#glow.fit(camera);
+    for (const backdrop of this.#backdrops) backdrop.fit(camera);
+    for (const { layer } of this.#bands) layer.fit(camera);
   }
 
-  /** The mountains sink behind the hills while the valley rises. */
-  #raise(): void {
-    const { zoom, groundY } = this.#camera;
-    const valley = landExtras.valley.h;
-    const range = meadow.range.h;
-    this.#valley.view.visible = this.arrival > 0;
-    this.#valley.view.y = groundY - (RANGE_FOOT + Math.round(valley * this.arrival)) * zoom;
-    this.#sinking.view.visible = this.arrival > 0 && this.arrival < 1;
-    this.#sinking.view.y = groundY - (RANGE_FOOT + Math.round(range * (1 - this.arrival))) * zoom;
-    const hills = this.#layers.find(({ band }) => band.name === 'hills')!;
-    hills.layer.view.y = groundY - (HILLS_FOOT + hills.height - Math.round(HILLS_SINK * this.arrival)) * zoom;
+  /** A foot comes down at a world position: the land around it shivers. */
+  step(x: number, strength: number): void {
+    const step = this.#steps[this.#nextStep]!;
+    this.#nextStep = 1 - this.#nextStep;
+    step.x = x;
+    step.strength = strength;
+    step.age = 0;
+    this.#props.shake(x, strength);
   }
 
-  update(moment: Moment): void {
+  update(moment: Moment, cold: number): void {
+    const camera = this.#camera;
+    const ms = moment.realDt;
     const head = moment.frame.current;
     const start = head[Head.LegStart]! / 1000;
     const end = head[Head.LegEnd]! / 1000;
+    const goal = head[Head.GoalX]! / 1000;
     const x = moment.beastX;
+    const walked = this.#beastX === null ? 0 : x - this.#beastX;
+    this.#beastX = x;
     const frost = lerp(moment.frame.previous[Head.FrostX]!, head[Head.FrostX]!, moment.frame.alpha) / 1000;
 
     // Only one edge can be in sight, legs are much longer than the screen is wide.
@@ -156,41 +253,107 @@ export class Land {
     const seam = nearStart ? start : end;
     const here = nearStart ? head[Head.PrevBiome]! : biome;
     const next = nearStart ? biome : head[Head.NextBiome]!;
-    this.#look(here, next < 0 ? here : next, moment.realDt);
+    this.#look(here, next < 0 ? here : next, ms);
+    this.arrival = 1 - smoothstep(WARM_TO, WARM_FROM, Math.max(0, goal - x));
 
-    const blend = smoothstep(seam - BLEND_REACH, seam + BLEND_REACH, x) * this.#reveal;
-    for (const { band, layer } of this.#layers) {
-      if (band.edge === null) layer.scroll(x, 0, 0, 0, blend, frost);
-      else layer.scroll(x, seam, band.edge, this.#reveal, 0, frost);
+    // Where the last leg ends, the horizon opens to the valley.
+    const passage = this.#passage;
+    if (goal - x < 2 * VALLEY_SEAM && passage.over(start - x)) {
+      passage.update(biome, VALLEY, goal - VALLEY_SEAM - x, ms, camera);
+    } else {
+      passage.update(this.#here, this.#ahead, seam - x, ms, camera);
     }
-    this.#clouds.update(x, moment.realDt, this.#camera.zoom);
-    this.#props.update(moment, this.#camera, this.#here, this.#ahead, seam, frost);
-    this.#frost.update(frost - x, moment.clock, this.#camera);
-
-    const toGoal = head[Head.GoalX]! / 1000 - x;
-    const arrival = 1 - smoothstep(VALLEY_TO, VALLEY_FROM, Math.max(0, toGoal));
-    const shown = Math.max(arrival, this.arrival - moment.realDt / VALLEY_FADE_MS);
-    if (shown !== this.arrival) {
-      this.arrival = shown;
-      this.#raise();
-    }
-    if (arrival > 0) this.#along = (SUN_COLUMN - SUN_AT_GOAL) / VALLEY_PARALLAX - toGoal;
-    // The valley opens ahead of the beast, whose body hides the edge to the mountains it came from.
-    const edge = shown > 0 ? -this.#along * VALLEY_PARALLAX : NO_END;
-    this.#mountains.crop(-NO_END, edge);
-    this.#sinking.crop(edge, NO_END);
-    this.#valley.crop(edge, NO_END);
-    this.#valley.scroll(this.#along, 0, 0, 0, 0, this.#along + frost - x);
+    this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
+    this.#moveFar(moment, frost, goal - x, seam, cold);
+    this.#moveNear(moment, frost, seam);
+    this.#giants.update(walked, moment.dt, frost, camera, !passage.passing && passage.left !== VALLEY);
+    this.#roam(passage.left);
+    this.#wonders.update(x, frost, camera, (at) =>
+      passage.left === VALLEY || goal - at < VALLEY_SEAM ? -1 : at < seam ? this.#here : this.#ahead,
+    );
+    this.#props.update(moment, camera, this.#here, this.#ahead, seam, frost);
+    this.#frost.update(frost - x, moment.clock, camera);
   }
 
-  #look(here: number, ahead: number, dt: number): void {
-    this.#reveal = approach(this.#reveal, 1, dt / REVEAL_MS);
+  /** Giants walk in the landscape that is on the left of the edge. */
+  #roam(land: number): void {
+    const { far } = this.#backdrops[land]!;
+    if (this.#roaming.parent !== far) far.addChild(this.#roaming);
+  }
+
+  /** From the sky to the front hills. */
+  #moveFar(moment: Moment, frost: number, toGoal: number, seam: number, cold: number): void {
+    const camera = this.#camera;
+    const { beastX, realDt: ms } = moment;
+    const { left, right, edge, progress, passing } = this.#passage;
+    // The valley hangs on the goal, whatever way led there.
+    const slip = beastX * VALLEY_PARALLAX - (SUN_COLUMN - SUN_AT_GOAL - toGoal * VALLEY_PARALLAX);
+    this.#backdrops.forEach((backdrop, i) => {
+      backdrop.visible = i === left || (passing && i === right);
+      if (!backdrop.visible) return;
+      if (i === VALLEY) backdrop.borrow(this.#hills[beastX < seam ? this.#here : this.#ahead]!);
+      backdrop.crop(i === left ? -NO_END : edge, passing && i === left ? edge : NO_END);
+      backdrop.update(beastX, camera, ms, frost, this.#shadeAlong, i === VALLEY ? slip : 0);
+    });
+    const from = this.#backdrops[left]!.air;
+    const to = this.#backdrops[right]!.air;
+    for (let i = 0; i < 3; i++) this.#air[i] = lerp(from[i]!, to[i]!, progress);
+    if (passing) this.#passage.tint(right === VALLEY ? to : from, SHADOWS[right]!);
+
+    const sky = this.#sky;
+    sky.show(this.#dome(left), this.#dome(right), progress);
+    const inValley = left === VALLEY ? 1 : right === VALLEY ? smoothstep(0.35, 0.75, progress) : 0;
+    const edgeOfScreen = (camera.width - camera.homeX) / camera.zoom;
+    sky.sunX = lerp(edgeOfScreen + 6, SUN_COLUMN + slip - beastX * VALLEY_PARALLAX, inValley);
+    sky.sunY = -lerp(SUN_LOW, SUN_IN_VALLEY, inValley);
+    // The valley's picture brings its own sun.
+    sky.glow = (1 - 0.6 * inValley) * (1 - 0.75 * cold);
+    sky.cold = cold;
+    sky.update(camera);
+    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold), ms);
+
+    this.#moon?.haze(this.#air, 0.3, 0.45, 0);
+    this.#moon?.place(MOON.x, MOON.y, MOON.parallax, MOON.sink, 0.8, -NO_END, camera);
+    this.#towers.tint(from);
+    this.#towers.update(beastX, ms, frost - beastX, camera);
+    this.#highClouds.update(beastX, ms, camera);
+    this.#lowClouds.update(beastX, ms, camera);
+    this.#flocks.update(ms, camera);
+  }
+
+  /** From the trees to the grass before the eye. */
+  #moveNear(moment: Moment, frost: number, seam: number): void {
+    const camera = this.#camera;
+    const { beastX, realDt } = moment;
+    for (const step of this.#steps) step.age += moment.dt;
+    for (const { layer, edge, air, shade } of this.#bands) {
+      layer.scroll(beastX, camera, realDt, frost, layer === this.#verge ? VERGE_SLIP : 0);
+      layer.part(seam, edge, this.#reveal);
+      layer.haze(this.#air, air, 0.5);
+      layer.shade(shade, this.#shadeAlong);
+      this.#steps.forEach(({ x, strength, age }, i) => {
+        const left = 1 - age / SHIVER_MS;
+        layer.shiver(i, x - beastX - camera.x, left > 0 ? strength * left * left : 0, age * 0.034);
+      });
+    }
+  }
+
+  #dome(land: number): Texture {
+    return this.#domes[land === VALLEY ? Math.max(0, this.#here) : land]!;
+  }
+
+  #look(here: number, ahead: number, ms: number): void {
+    this.#reveal = approach(this.#reveal, 1, ms / REVEAL_MS);
     if (here === this.#here && ahead === this.#ahead) return;
     // The way was just chosen: let the new landscape grow in instead of popping up.
     const chosen = here === this.#here && this.#ahead === here;
     this.#reveal = chosen ? 0 : 1;
     this.#here = here;
     this.#ahead = ahead;
-    for (const { layer, textures } of this.#layers) layer.show(textures[here]!, textures[ahead]!);
+    for (const { layer, pictures } of this.#bands) layer.show(pictures[here]!, pictures[ahead]!);
   }
 }
+
+const NO_END = 1e6;
+/** Giants are seen in both landscapes, so their haze lies between the two. */
+const HAZE_OF_GIANTS: Color = [0.83, 0.86, 0.82];

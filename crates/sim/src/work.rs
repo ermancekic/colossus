@@ -22,7 +22,7 @@ impl Sim {
             building.at_post += 1;
         }
         person.doing = Doing::Work;
-        let mut next = Act::Work { at, x, left: left - person.effort() };
+        let mut next = Act::Work { at, x, left: left - self.effort(person) };
         match kind {
             BuildingKind::Garden => {
                 if let Some(harvest) = self.garden(person, at) {
@@ -54,8 +54,9 @@ impl Sim {
         }
         let full = self.stores_full();
         let to = self.nearest_store(person);
+        let effort = self.effort(person);
         let garden = self.town.get_mut(at)?;
-        garden.growth = (garden.growth + share(GARDEN_GROWS, person.effort())).min(FULL);
+        garden.growth = (garden.growth + share(GARDEN_GROWS, effort)).min(FULL);
         if garden.growth < FULL || full {
             return None;
         }
@@ -66,17 +67,20 @@ impl Sim {
 
     /// Whatever the beast needs most.
     fn keeper_acts(&mut self, person: &Resident) {
+        if self.stage() >= 3 {
+            return;
+        }
         let herbs = self.stores.get(Good::Herbs) > 0;
         let spare = self.stores.get(Good::Food) - i32::from(self.stores.reserve);
         let upset = self.beast.anger >= KEEPER_HERB_ANGER || self.beast.motion == BeastMotion::Bristling;
         if !upset && self.beast.satiety < KEEPER_FEEDS_BELOW && spare > 0 {
             let food = self.stores.take(Good::Food, spare.min(KEEPER_PORTION));
-            self.beast.eat(food);
+            self.beast.eat(food, self.food_value());
             self.record.eaten_by_beast += food;
             self.events.push(Event::Fed { food, by_keepers: true });
         } else if !upset && self.beast.health < KEEPER_HEALS_BELOW && herbs {
             self.stores.take(Good::Herbs, 1);
-            self.beast.health = (self.beast.health + share(HERB_HEALS, person.effort())).min(FULL);
+            self.beast.health = (self.beast.health + share(HERB_HEALS, self.effort(person))).min(FULL);
             self.events.push(Event::Healed);
         } else {
             let twice = if upset && herbs { 1 + self.stores.take(Good::Herbs, 1) } else { 1 };
@@ -227,6 +231,7 @@ impl Sim {
                 BuildingKind::Hearth | BuildingKind::Kitchen if self.stores.get(Good::Food) == 0 => {
                     Some(Trouble::NoFood)
                 }
+                BuildingKind::Lodge if self.stage() >= 3 => Some(Trouble::Afraid),
                 BuildingKind::Lodge if self.stores.get(Good::Herbs) == 0 => Some(Trouble::NoHerbs),
                 _ => None,
             }

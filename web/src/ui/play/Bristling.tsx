@@ -1,5 +1,5 @@
 import { ui } from '../../assets/manifest';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
@@ -7,7 +7,6 @@ import { Sprite } from '../parts/Sprite';
 
 /** The last seconds before the beast shakes: what happens, how long is left and what helps. */
 export function Bristling() {
-  const t = useTexts();
   const { session, act } = useGame();
   const now = useHud(({ beast }) =>
     beast.motion === 'bristling'
@@ -40,7 +39,7 @@ export function Bristling() {
             tip={t.bristling.calmAbout}
             onClick={() => act({ do: feeding ? 'feed' : 'pet' })}
           >
-            {`${feeding ? t.beast.feed : t.beast.pet} (${feeding ? 'F' : 'K'})`}
+            {`${feeding ? t.beast.feed : t.beast.pet} (${feeding ? 'F' : 'S'})`}
           </Button>
           <Button
             icon="brace"
@@ -49,7 +48,7 @@ export function Bristling() {
             tip={t.beast.braceAbout}
             onClick={() => act({ do: 'brace', on: true })}
           >
-            {now.bracing ? t.bristling.holding : `${t.bristling.hold} (G)`}
+            {now.bracing ? t.bristling.holding : `${t.beast.brace} (X)`}
           </Button>
         </div>
       </div>

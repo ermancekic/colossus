@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Event } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
-import { languages } from '../../web/src/i18n';
-import { formats } from '../../web/src/i18n/format';
+import { t } from '../../web/src/i18n';
 import { same } from '../../web/src/ui/hooks';
 import { Messages } from '../../web/src/ui/play/messages';
 
@@ -18,16 +17,19 @@ function eventSource() {
 
 test('events of the same kind that come together make one message', () => {
   const { messages, emit } = eventSource();
-  emit({ ev: 'joined', names: ['Mara'] }, { ev: 'site_empty', site: 1 }, { ev: 'joined', names: ['Till', 'Birk'] });
+  emit({ ev: 'joined', names: ['Wren'] }, { ev: 'site_empty', site: 1 }, { ev: 'joined', names: ['Hob', 'Nell'] });
   const [joined, empty, ...rest] = messages.list.get();
   expect(rest).toEqual([]);
   expect(empty).toMatchObject({ icon: 'info' });
-  expect(joined).toMatchObject({ events: [{ names: ['Mara'] }, { names: ['Till', 'Birk'] }] });
+  expect(joined).toMatchObject({ events: [{ names: ['Wren'] }, { names: ['Hob', 'Nell'] }] });
 });
 
 test('different fates are not told in one sentence', () => {
   const { messages, emit } = eventSource();
-  emit({ ev: 'person_lost', name: 'Mara', loss: 'fell' }, { ev: 'person_lost', name: 'Till', loss: 'starved' });
+  emit(
+    { ev: 'person_lost', name: 'Wren', loss: 'fell', x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'starved', x: 0 },
+  );
   expect(messages.list.get()).toHaveLength(2);
 });
 
@@ -50,22 +52,23 @@ test('a refusal replaces the one before', () => {
 });
 
 test('sentences fit one and several people', () => {
-  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'left_behind' }) as const);
-  expect(languages.de.events.person_lost(lost(['Mara']), 'Zottel')).toBe('Mara ist zurückgeblieben.');
-  expect(languages.de.events.person_lost(lost(['Mara', 'Till']), 'Zottel')).toBe('Mara und Till sind zurückgeblieben.');
-  expect(languages.en.events.person_lost(lost(['Mara', 'Till']), 'Zottel')).toBe('Mara and Till were left behind.');
+  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken' }) as const);
+  expect(t.events.person_lost(lost(['Wren']), 'Bramble')).toBe('Wren was thrown off, and nobody saw where.');
+  expect(t.events.person_lost(lost(['Wren', 'Hob']), 'Bramble')).toBe(
+    'Wren and Hob were thrown off, and nobody saw where.',
+  );
   const done = (['tent', 'house', 'tent'] as const).map((kind, id) => ({ ev: 'building_done', id, kind }) as const);
-  expect(languages.de.events.building_done(done, 'Zottel')).toBe('Fertig gebaut: 2×\u00a0Zelt und Haus.');
+  expect(t.events.building_done(done, 'Bramble')).toBe('Finished: 2×\u00a0Tent and House.');
 });
 
-test('numbers and times follow the language', () => {
-  const [de, en] = [formats('de'), formats('en')];
-  expect([de.number(12345), en.number(12345)]).toEqual(['12.345', '12,345']);
-  expect([de.percent(-355), en.percent(-355)]).toEqual(['\u221236\u00a0%', '\u221236%']);
-  expect([de.signed(3), de.signed(0), de.signed(-3)]).toEqual(['+3', '0', '\u22123']);
-  expect(de.clock(1859)).toBe('3:05');
-  expect([de.duration(251), de.duration(1859)]).toEqual(['26\u00a0s', '3\u00a0min']);
-  expect(de.goods([10, 0, 0, 4], languages.de.goods)).toBe('10 Holz und 4 Kräuter');
+test('numbers, times and goods', () => {
+  const { number, percent, signed, clock, duration, goods } = t.format;
+  expect(number(12345)).toBe('12,345');
+  expect(percent(-355)).toBe('\u221236%');
+  expect([signed(3), signed(0), signed(-3)]).toEqual(['+3', '0', '\u22123']);
+  expect(clock(1859)).toBe('3:05');
+  expect([duration(251), duration(1859)]).toEqual(['26\u00a0s', '3\u00a0min']);
+  expect(goods([10, 0, 0, 4], t.goods)).toBe('10 wood and 4 herbs');
 });
 
 test('comparing plain data goes all the way down', () => {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { buildings as pictures } from '../../assets/manifest';
 import type { BuildingKind, BuildingSpec } from '../../generated/types';
-import { GOODS, useTexts, type Goods } from '../../i18n';
+import { GOODS, t, type Goods } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
@@ -9,7 +9,6 @@ import { usePanelFocus, walkRow } from './focus';
 
 /** Cards of everything that can be built, and what the card under the mouse does. */
 export function BuildBar({ onClose }: { onClose: () => void }) {
-  const t = useTexts();
   const { session, view } = useGame();
   const stock = useHud((hud) => hud.stores.amounts);
   // The hearth is there from the start and stays the only one.
@@ -72,7 +71,6 @@ function missingFor(spec: BuildingSpec, stock: Goods): Goods | null {
 }
 
 function Cost({ cost, missing }: { cost: Goods; missing: Goods | null }) {
-  const t = useTexts();
   return (
     <span className="cost">
       {GOODS.map(

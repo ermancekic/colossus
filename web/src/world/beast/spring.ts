@@ -17,8 +17,8 @@ export class Spring {
     this.value = value;
   }
 
-  follow(target: number, ms: number): number {
-    const omega = TAU * this.hertz;
+  follow(target: number, ms: number, hertz = this.hertz): number {
+    const omega = TAU * hertz;
     for (let left = ms; left > 0; left -= STEP_MS) {
       const dt = Math.min(left, STEP_MS) / 1000;
       this.velocity += (omega * omega * (target - this.value) - 2 * this.damping * omega * this.velocity) * dt;
