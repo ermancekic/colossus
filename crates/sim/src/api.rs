@@ -219,6 +219,7 @@ border! {
         ShakeBegins,
         ShakeEnds { buildings: u32, people: u32 },
         Horn,
+        /// `x` here and in `BuildingLost`: units from the beast's centre.
         Delivered { good: Good, amount: i32, x: i32 },
         StoresFull,
         SiteEmpty { site: u32 },

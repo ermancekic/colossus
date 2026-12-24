@@ -28,6 +28,8 @@ export interface ViewState {
   readonly zoom: Observable<-1 | 0 | 1>;
   /** Something the mouse points at in the interface, so that the world can highlight it. */
   readonly hint: Observable<Selection | null>;
+  /** The player wants less motion: no swaying, no shaking picture, no fades. */
+  readonly calm: Observable<boolean>;
 }
 
 export function createViewState(): ViewState {
@@ -36,5 +38,6 @@ export function createViewState(): ViewState {
     placing: new Observable<Placing | null>(null),
     zoom: new Observable<-1 | 0 | 1>(0),
     hint: new Observable<Selection | null>(null),
+    calm: new Observable(false),
   };
 }
