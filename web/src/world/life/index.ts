@@ -1,6 +1,7 @@
 import type { Event } from '../../generated/types';
 import type { CreateLife, Moment, Scene } from '../scene';
 import type { GameSession } from '../../sim/contract';
+import { Blood } from '../red/blood';
 import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
@@ -18,6 +19,8 @@ import { Wrecks } from './wrecks';
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
   const town = new Town(scene, effects, session.catalog);
+  // Right after the town, so that stains lie on the houses but behind the people.
+  const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
   const ropes = new Ropes(scene, town);
   const people = new People(scene, town, ropes);
@@ -29,7 +32,22 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const moods = new BeastMoods(scene, effects);
   const placing = new PlacingGhost(scene, session, town);
   const mouse = new Mouse(scene, session, { town, people, sites, placing });
-  const parts = [mouse, placing, arrivals, moods, meadow, birds, wrecks, sites, people, ropes, garlands, town, effects];
+  const parts = [
+    mouse,
+    placing,
+    arrivals,
+    moods,
+    meadow,
+    birds,
+    wrecks,
+    sites,
+    people,
+    ropes,
+    garlands,
+    blood,
+    town,
+    effects,
+  ];
 
   people.onStroke = (person: Person) => {
     if (person.doing === 'gather') sites.strike(person.x, person.y, person.direction);
@@ -98,6 +116,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     for (const event of pending) react(event);
     pending.length = 0;
     town.update(moment, step);
+    blood.update(moment, step);
     garlands.update(moment);
     ropes.update(moment, step);
     people.update(moment, step);
