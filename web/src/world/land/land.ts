@@ -139,7 +139,7 @@ export class Land {
   constructor(textures: TextureStore, camera: Camera) {
     this.#camera = camera;
     const atlas = textures.one(landExtras.valley).source;
-    this.#domes = BIOMES.map(({ dome, sky }) => textures.one(textures.has(dome) ? dome : sky));
+    this.#domes = BIOMES.map(({ dome }) => textures.one(dome));
     this.#hills = BIOMES.map(({ hills }) => textures.one(hills));
     this.#sky = new Sky(this.#domes[0]!, atlas);
     this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;

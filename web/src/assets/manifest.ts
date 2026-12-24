@@ -525,16 +525,15 @@ export const sites = spec({
 
 // ----------------------------------------------------------------- land
 
-/** Horizontal layers of one landscape, back to front. All but the sky tile every `w` px. */
+/** Horizontal layers of one landscape, back to front. They tile every `w` px. */
 const land = (
   name: string,
   words: Record<
-    'sky' | 'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'props' | 'dome' | 'peaks' | 'mist' | 'near',
+    'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'props' | 'dome' | 'peaks' | 'mist' | 'near',
     string
   > & { wonders: readonly [string, string, string] },
 ) =>
   spec({
-    sky: { file: `land/${name}/sky`, w: 64, h: 360, at: [0, 0], fill: '#8fb9bf', note: words.sky },
     range: { file: `land/${name}/range`, w: 640, h: 104, at: [0, 104], fill: '#8caab2', note: words.range },
     hills: { file: `land/${name}/hills`, w: 640, h: 80, at: [0, 80], fill: '#7a9f86', note: words.hills },
     copse: { file: `land/${name}/copse`, w: 640, h: 64, at: [0, 64], fill: '#4c7259', note: words.copse },
@@ -582,7 +581,6 @@ const land = (
   });
 
 export const meadow = land('meadow', {
-  sky: 'Sky bands from the style sample without clouds, dithered transitions, tiles horizontally.',
   range: 'Hazy far mountains from the style sample.',
   hills: 'Two rows of far rolling hills with sunlit slopes.',
   copse: 'Groups of distant trees, green and gold, transparent between them.',
@@ -592,7 +590,7 @@ export const meadow = land('meadow', {
   fore: 'Foreground grass blades with a few flowers, fully opaque at the bottom edge.',
   props:
     'Eight small things by the wayside: daisies, tall grass, stump, mushrooms, boulder, fallen branch, thistle, molehill.',
-  dome: 'Tall sky for the wide view, replaces sky: deep blue-teal at the top, many soft steps down to a glowing cream horizon at y 600. Tiles horizontally.',
+  dome: 'Tall sky for the wide view: deep blue-teal at the top, many soft steps down to a glowing cream horizon at y 600. Tiles horizontally.',
   peaks:
     'Behind the range: one enormous massif that towers over everything, up to 300 px high, snowfields and glaciers, ridges that lead the eye up, very pale and hazy, its foot dissolving into the glow of the horizon. Tiles horizontally, so the massif falls to low ridges at both ends.',
   mist: 'Long banks of morning mist that lie in the valleys between two planes, dithered and ragged above and below. Tiles horizontally.',
@@ -605,7 +603,6 @@ export const meadow = land('meadow', {
 });
 
 export const highland = land('highland', {
-  sky: 'Cooler, paler sky with a thin warm horizon.',
   range: 'High snow-capped peaks, pale blue-violet.',
   hills: 'Rocky ridges with scree and patches of heather.',
   copse: 'Scattered crooked pines and standing stones, transparent between them.',
@@ -613,7 +610,7 @@ export const highland = land('highland', {
   ground: 'Gravel path between flat rocks. The walking line is y 14.',
   fore: 'Dry grass, heather and stones in the foreground, opaque at the bottom edge.',
   props: 'Eight small things: heather, lichen boulder, cairn, dry shrub, bones, split rock, thistle, snow patch.',
-  dome: 'Tall sky for the wide view, replaces sky: cold clear blue at the top, many soft steps down to a thin warm horizon at y 600. Tiles horizontally.',
+  dome: 'Tall sky for the wide view: cold clear blue at the top, many soft steps down to a thin warm horizon at y 600. Tiles horizontally.',
   peaks:
     'Behind the range: a wall of jagged giants up to 310 px high with ice, hanging glaciers and one unmistakable main summit, very pale and hazy, its foot dissolving into haze. Tiles horizontally, so the wall falls to low ridges at both ends.',
   mist: 'Torn bands of cloud that drift between the mountains, dithered and ragged above and below. Tiles horizontally.',
@@ -709,15 +706,6 @@ export const landExtras = spec({
 // -------------------------------------------------------------- effects
 
 export const fx = spec({
-  bird: {
-    file: 'fx/bird',
-    w: 16,
-    h: 14,
-    at: [8, 14],
-    tags: { fly: 4, perch: 2 },
-    fill: '#343a50',
-    note: 'Small bird, reads as a swallow in flight and a round bird when perched.',
-  },
   swallow: {
     file: 'fx/swallow',
     w: 10,
@@ -725,7 +713,7 @@ export const fx = spec({
     at: [5, 8],
     tags: { fly: 4, perch: 2 },
     fill: '#343a50',
-    note: 'Replaces bird, which is as large as a person: a swallow, 9 px wing to wing in flight and 5 px high when perched.',
+    note: 'A swallow, 9 px wing to wing in flight and 5 px high when perched.',
   },
   flock: {
     file: 'fx/flock',
