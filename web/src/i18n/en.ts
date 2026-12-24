@@ -22,7 +22,7 @@ const buildings: Record<BuildingKind, string> = {
   deck: 'High deck',
 };
 
-const named = (list: readonly { kind: BuildingKind }[]) => f.list(list.map((e) => buildings[e.kind].toLowerCase()));
+const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind].toLowerCase()));
 const people = (count: number) => many(count, 'person', 'people');
 
 const biomes: Record<Biome, string> = { meadow: 'Meadows', highland: 'Highlands' };
@@ -334,7 +334,7 @@ export const en: Texts = {
     strain: (percent) => (percent ? `steep, ${percent}%` : 'flat'),
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would tell you more.',
-    travellers: 'Travellers on the way',
+    travellers: 'Travellers',
     chosen: 'Chosen',
     undecided: (beast) => `Without your choice, ${beast} decides.`,
     fold: 'Fold up',

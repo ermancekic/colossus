@@ -15,7 +15,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "format": "prettier --write . && cargo fmt --all",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "measure": "node scripts/measure.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",

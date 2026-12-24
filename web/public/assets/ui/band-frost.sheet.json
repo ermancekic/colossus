@@ -1,0 +1,90 @@
+{
+  "frames": [
+    {
+      "filename": "ui-band-frost cover",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 200
+    },
+    {
+      "filename": "ui-band-frost edge",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "band-frost.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 128,
+      "h": 28
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "cover",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "edge",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Art",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ice ferns",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 32,
+      "y": 14
+    }
+  }
+}

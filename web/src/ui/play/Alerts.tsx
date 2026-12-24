@@ -51,7 +51,7 @@ export function Alerts({ most, saveError }: { most: number; saveError: SaveError
           <Bar value={wish.left} label={t.wishes[wish.kind]} text={t.format.percent(wish.left)} />
         </li>
       )}
-      {alerts.slice(0, most).map(({ code, level, subject }) => {
+      {alerts.slice(0, most).map(({ code, level, subject }, i) => {
         const target = subjectOf(code, subject);
         return (
           <li key={code}>
@@ -63,7 +63,7 @@ export function Alerts({ most, saveError }: { most: number; saveError: SaveError
             >
               <Icon name={level > 1 ? 'warning' : ICONS[code]} />
               <span>{t.alerts[code]({ beast: session.beastName, lean, person: nameOf(subject) })}</span>
-              {level > 2 && <span className="remedy">{t.remedies[code]}</span>}
+              {i === 0 && level > 2 && <span className="remedy">{t.remedies[code]}</span>}
             </button>
           </li>
         );

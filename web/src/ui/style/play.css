@@ -238,7 +238,8 @@
 /* -------------------------------------------------------------- fork */
 
 .fork {
-  width: min(100%, 336px);
+  width: min(100%, 384px);
+  padding-block: 5px;
 }
 .fork header {
   display: flex;
@@ -268,7 +269,8 @@
   min-height: 16px;
 }
 .way > .pair {
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 0 10px;
 }
 .way > .yields {
   display: grid;

@@ -13,7 +13,7 @@ export async function openPage(
   { width = 1920, height = 1080, headless = true } = {},
 ): Promise<{ browser: Browser; page: Page; errors: string[] }> {
   const browser = await chromium.launch({ channel: 'chrome', headless, args: GPU_FLAGS });
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, locale: 'de-DE' });
   const errors: string[] = [];
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   page.on('pageerror', (error) => errors.push(String(error)));
