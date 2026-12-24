@@ -1,0 +1,414 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { people as clothes, type Outfit } from '../../assets/manifest';
+import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
+import type { Selection } from '../../game/view-state';
+import { GOODS, useTexts } from '../../i18n';
+import { useGame, useHud } from '../game';
+import { useReadable } from '../hooks';
+import { Bar } from '../parts/Bar';
+import { Button } from '../parts/Button';
+import { Icon, Sprite } from '../parts/Sprite';
+import { SITE_ICONS, ticksTo } from './Belt';
+import { Causes } from './BeastCard';
+import { BuildingPicture } from './BuildBar';
+import { usePanelFocus } from './focus';
+import { moodWord } from './mood';
+import { residentIds } from './tables';
+
+/** Overviews that are not about one thing in the world. */
+export type Detail = 'stores' | 'people';
+
+interface DetailPanelProps {
+  detail: Detail | null;
+  onClose: () => void;
+}
+
+/** The panel at the right: whatever is selected, or an overview. */
+export function DetailPanel({ detail, onClose }: DetailPanelProps) {
+  const { session, view } = useGame();
+  const selection = useReadable(view.selection);
+  const hud = useReadable(session.hud);
+  const content = useMemo(() => {
+    // Read anew with every summary, because everything in here changes while the game runs.
+    void hud;
+    return selection ? describe(selection) : null;
+
+    function describe(target: Selection): ReactNode {
+      switch (target.type) {
+        case 'beast':
+          return <BeastDetail />;
+        case 'building': {
+          const info = session.building(target.id);
+          return info && <BuildingDetail key={target.id} info={info} />;
+        }
+        case 'resident': {
+          const info = session.resident(target.id);
+          return info && <ResidentDetail info={info} />;
+        }
+        case 'site': {
+          const info = session.site(target.id);
+          return info && <SiteDetail info={info} />;
+        }
+      }
+    }
+  }, [session, hud, selection]);
+  const shown = content ?? (detail === 'stores' ? <StoresDetail /> : detail === 'people' ? <PeopleDetail /> : null);
+  if (!shown) return null;
+  const what = selection ? `${selection.type}${'id' in selection ? selection.id : ''}` : detail;
+  return (
+    <Frame what={what} onClose={onClose}>
+      {shown}
+    </Frame>
+  );
+}
+
+function Frame({ what, onClose, children }: { what: string | null; onClose: () => void; children: ReactNode }) {
+  const t = useTexts();
+  const panel = usePanelFocus<HTMLElement>(what);
+  return (
+    <aside className="panel detail" ref={panel}>
+      {children}
+      {/* Last, so that the keyboard reaches what matters first. */}
+      <Button icon="close" className="corner" tip={`${t.common.close} (Esc)`} onClick={onClose} />
+    </aside>
+  );
+}
+
+// ------------------------------------------------------------- pieces
+
+function Title({ picture, name, children }: { picture: ReactNode; name: string; children?: ReactNode }) {
+  return (
+    <header className="detail-title">
+      <span className="detail-picture">{picture}</span>
+      <span>
+        <strong>{name}</strong>
+        {children}
+      </span>
+    </header>
+  );
+}
+
+function Value({ name, value, about }: { name: string; value: number; about?: string }) {
+  const t = useTexts();
+  const text = t.format.percent(value);
+  return (
+    <div className="line" data-tip={about && `${name}\n${about}`}>
+      <span>{name}</span>
+      <Bar value={value} label={name} text={text} />
+      <span className="number">{text}</span>
+    </div>
+  );
+}
+
+function People({ list }: { list: readonly Person[] }) {
+  const { view } = useGame();
+  return (
+    <span className="names">
+      {list.map((person) => (
+        <button
+          key={person.id}
+          type="button"
+          className="link"
+          onClick={() => view.selection.set({ type: 'resident', id: person.id })}
+        >
+          {person.name}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+// ------------------------------------------------------------ building
+
+function BuildingDetail({ info }: { info: BuildingInfo }) {
+  const t = useTexts();
+  const { session, view, act } = useGame();
+  const [sure, setSure] = useState(false);
+  const spec = session.catalog.buildings.find((b) => b.kind === info.kind)!;
+  const setWorkers = (count: number) => act({ do: 'set_workers', building: info.id, count });
+  const refund = t.format.goods(info.refund, t.goods);
+  const stored = t.format.goods(info.stored, t.goods);
+  return (
+    <>
+      <Title picture={<BuildingPicture kind={info.kind} />} name={t.buildings[info.kind]}>
+        <span className="soft">{t.building.weight(info.weight)}</span>
+      </Title>
+      <p>{t.effects[info.kind](spec)}</p>
+      <p className={info.trouble ? 'state lacking' : 'state'}>
+        <Icon name={info.trouble ? 'warning' : 'check'} />
+        {info.trouble ? t.troubles[info.trouble] : t.building.running}
+      </p>
+      {info.progress < 1000 && <Value name={t.building.progress} value={info.progress} />}
+      {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
+      {info.slots > 0 && (
+        <>
+          <div className="line">
+            <span>{t.building.workers}</span>
+            <Button
+              icon="minus"
+              className="small"
+              tip={t.building.fewer}
+              off={info.workers.length === 0}
+              onClick={() => setWorkers(info.workers.length - 1)}
+            />
+            <strong>
+              {info.workers.length}/{info.slots}
+            </strong>
+            <Button
+              icon="plus"
+              className="small"
+              tip={t.building.more}
+              off={info.workers.length >= info.slots}
+              onClick={() => setWorkers(info.workers.length + 1)}
+            />
+          </div>
+          {info.workers.length > 0 ? <People list={info.workers} /> : <p className="soft">{t.building.nobody}</p>}
+        </>
+      )}
+      {info.sleepers.length > 0 && (
+        <>
+          <p>{t.building.sleepers}</p>
+          <People list={info.sleepers} />
+        </>
+      )}
+      {stored && (
+        <p>
+          {t.building.stored}: {stored}
+        </p>
+      )}
+      {info.removable && (
+        <div className="row end">
+          <Button
+            icon="move"
+            tip={`${t.building.move}\n${t.building.moveAbout}`}
+            onClick={() => view.placing.set({ kind: info.kind, moving: info.id, col: info.col, level: info.level })}
+          >
+            {t.building.move}
+          </Button>
+          <Button
+            icon={sure ? 'check' : 'demolish'}
+            className={sure ? 'danger' : ''}
+            tip={`${sure ? t.building.sure : t.building.demolish}\n${t.building.refund(refund)}`}
+            onBlur={() => setSure(false)}
+            onPointerLeave={() => setSure(false)}
+            onClick={() => (sure ? act({ do: 'demolish', building: info.id }) : setSure(true))}
+          >
+            {sure ? t.building.sure : t.building.demolish}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+// -------------------------------------------------------------- person
+
+function ResidentDetail({ info }: { info: ResidentInfo }) {
+  const t = useTexts();
+  const { session, view } = useGame();
+  const outfit: Outfit = info.job ?? 'idle';
+  const place = (id: number | null, tip: string) => {
+    const building = id === null ? null : session.building(id);
+    return (
+      building && (
+        <Button tip={tip} onClick={() => view.selection.set({ type: 'building', id: building.id })}>
+          {t.buildings[building.kind]}
+        </Button>
+      )
+    );
+  };
+  return (
+    <>
+      <Title picture={<Sprite spec={clothes[`${outfit}-${info.look}`]!} tag="idle" round={900} />} name={info.name}>
+        <span className="soft">{info.job ? t.jobs[info.job].task : t.noJob}</span>
+      </Title>
+      <p>
+        {info.name} {t.doing[info.doing]}
+        {info.carrying && `, ${t.people.carrying(info.carrying[1], info.carrying[0])}`}.
+      </p>
+      <p className="state">
+        <Icon name={info.thought === 'none' || info.thought === 'happy' ? 'check' : 'warning'} />
+        {t.thoughts[info.thought]}
+      </p>
+      <Value name={t.people.fed} value={info.fed} />
+      <Value name={t.people.rest} value={info.rest} />
+      <Value name={t.people.spirit} value={info.spirit} />
+      <div className="row end">
+        {place(info.building, t.people.workplace)}
+        {place(info.home, t.people.home)}
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- site
+
+function SiteDetail({ info }: { info: SiteInfo }) {
+  const t = useTexts();
+  const { session, act } = useGame();
+  const travellers = info.kind === 'travellers';
+  const ticks = ticksTo(session, info.ahead);
+  const reach = info.in_reach
+    ? info.leaves_in === null
+      ? t.site.stays
+      : t.site.leaves(t.format.duration(info.leaves_in))
+    : info.ahead <= 0
+      ? t.site.gone
+      : ticks === null
+        ? t.site.tooFar
+        : t.site.ahead(t.format.duration(ticks));
+  const action = travellers
+    ? info.marked
+      ? t.site.uninvite
+      : t.site.invite
+    : info.marked
+      ? t.site.unmark
+      : t.site.mark;
+  return (
+    <>
+      <Title picture={<Icon name={SITE_ICONS[info.kind]} />} name={t.sites[info.kind]}>
+        <span className="soft">
+          {travellers || !info.good ? t.site.waiting(info.amount) : t.site.left(info.amount, info.max, info.good)}
+        </span>
+      </Title>
+      {!travellers && (
+        <Bar
+          value={(info.amount * 1000) / Math.max(1, info.max)}
+          label={t.sites[info.kind]}
+          text={String(info.amount)}
+        />
+      )}
+      <p className="state">
+        <Icon name={info.in_reach ? 'check' : 'length'} />
+        {reach}
+      </p>
+      <p>{t.site.crew}:</p>
+      {info.crew.length > 0 ? <People list={info.crew} /> : <p className="soft">{t.site.nobody}</p>}
+      <div className="row end">
+        <Button
+          icon={info.marked ? 'close' : 'check'}
+          aria-pressed={info.marked}
+          onClick={() => act({ do: 'mark_site', site: info.id, on: !info.marked })}
+        >
+          {action}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+// --------------------------------------------------------------- beast
+
+function BeastDetail() {
+  const t = useTexts();
+  const { session } = useGame();
+  const { beast, load } = useHud((hud) => ({ beast: hud.beast, load: hud.load }));
+  return (
+    <>
+      <Title picture={<Icon name="mood" />} name={session.beastName}>
+        <span className="soft">{t.beast.moods[moodWord(beast.mood)]}</span>
+      </Title>
+      {(['satiety', 'stamina', 'health', 'mood'] as const).map((value) => (
+        <Value key={value} name={t.beast[value]} value={beast[value]} about={t.beast.about[value]} />
+      ))}
+      <p className="over">{t.beast.reasons}</p>
+      {beast.causes.length > 0 ? <Causes causes={beast.causes} /> : <p className="soft">{t.beast.noReasons}</p>}
+      <p className="soft">
+        {t.load.load}: {t.load.weight(load.weight, load.comfort)}
+      </p>
+    </>
+  );
+}
+
+// ----------------------------------------------------------- overviews
+
+/** How much is thrown overboard or held back with one click. */
+const DISCARD_STEP = 10;
+const RESERVE_STEP = 5;
+
+function StoresDetail() {
+  const t = useTexts();
+  const { session, act } = useGame();
+  const { amounts, trend, reserve } = useHud((hud) => hud.stores);
+  return (
+    <>
+      <Title picture={<Icon name="weight" />} name={t.stores.title} />
+      {GOODS.map((good, i) => {
+        const amount = amounts[i]!;
+        const change = Math.round(trend[i]! / 10);
+        const thrown = Math.min(DISCARD_STEP, amount);
+        return (
+          <div key={good} className="line stock">
+            <Icon name={good} />
+            <span>
+              <strong>{t.format.number(amount)}</strong> {t.goods[good]}
+              <span className="soft">{t.stores.weighs(amount * session.catalog.goods_weight[i]!)}</span>
+              <span className="soft">{change ? t.stores.perMinute(t.format.signed(change)) : t.stores.steady}</span>
+            </span>
+            <Button
+              icon="discard"
+              className="small"
+              off={amount === 0}
+              tip={t.stores.discard(thrown, good)}
+              onClick={() => act({ do: 'discard', good, amount: thrown })}
+            />
+          </div>
+        );
+      })}
+      <div className="line" data-tip={t.stores.reserveAbout}>
+        <span>{t.stores.reserve}</span>
+        <Button
+          icon="minus"
+          className="small"
+          off={reserve === 0}
+          aria-label={`${t.stores.reserve} \u2212${RESERVE_STEP}`}
+          onClick={() => act({ do: 'set_reserve', food: Math.max(0, reserve - RESERVE_STEP) })}
+        />
+        <strong>{t.format.number(reserve)}</strong>
+        <Button
+          icon="plus"
+          className="small"
+          aria-label={`${t.stores.reserve} +${RESERVE_STEP}`}
+          onClick={() => act({ do: 'set_reserve', food: reserve + RESERVE_STEP })}
+        />
+      </div>
+    </>
+  );
+}
+
+function PeopleDetail() {
+  const t = useTexts();
+  const { session, view } = useGame();
+  const { count, spirit, jobs } = useHud((hud) => hud.people);
+  const everyone = residentIds(session)
+    .map((id) => session.resident(id))
+    .filter((person) => person !== null);
+  return (
+    <>
+      <Title picture={<Icon name="people" />} name={t.people.count(count)} />
+      <Value name={t.people.spirit} value={spirit} />
+      <p className="jobs">
+        {jobs.map((job) => (
+          <span key={job.job}>
+            <Icon name={job.job} />
+            {t.jobs[job.job].plural} {job.filled}/{job.slots}
+          </span>
+        ))}
+      </p>
+      <ul className="everyone">
+        {everyone.map((person) => (
+          <li key={person.id}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => view.selection.set({ type: 'resident', id: person.id })}
+            >
+              <Icon name={person.job ?? 'idle'} />
+              <strong>{person.name}</strong> {t.doing[person.doing]}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
