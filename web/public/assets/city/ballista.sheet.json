@@ -1,0 +1,308 @@
+{
+  "frames": [
+    {
+      "filename": "city-ballista ready_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 400
+    },
+    {
+      "filename": "city-ballista aim_1",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 160
+    },
+    {
+      "filename": "city-ballista aim_2",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 240
+    },
+    {
+      "filename": "city-ballista shoot_1",
+      "frame": {
+        "x": 144,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 60
+    },
+    {
+      "filename": "city-ballista shoot_2",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 130
+    },
+    {
+      "filename": "city-ballista shoot_3",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 180
+    },
+    {
+      "filename": "city-ballista load_1",
+      "frame": {
+        "x": 288,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 280
+    },
+    {
+      "filename": "city-ballista load_2",
+      "frame": {
+        "x": 336,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 280
+    },
+    {
+      "filename": "city-ballista load_3",
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 320
+    },
+    {
+      "filename": "city-ballista load_4",
+      "frame": {
+        "x": 432,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 320
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "ballista.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 480,
+      "h": 40
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "ready",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "aim",
+        "from": 1,
+        "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "shoot",
+        "from": 3,
+        "to": 5,
+        "direction": "forward"
+      },
+      {
+        "name": "load",
+        "from": 6,
+        "to": 9,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Bolt rack",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Turntable and pedestal",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far bow arm and string",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Rail, skeins, winch",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Bolt",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near bow arm and string",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Dust and flash",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stones and tufts",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 24,
+      "y": 20
+    }
+  }
+}
