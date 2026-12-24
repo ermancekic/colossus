@@ -56,12 +56,10 @@ export async function createWorld(
   const camera = new Camera();
   const land = new Land(textures);
   const stage = new Container();
-  const scaled = () => new Container();
-  const behind = scaled();
-  const beastPlace = scaled();
-  const front = scaled();
-  const air = scaled();
+  const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
   stage.addChild(land.back, behind, beastPlace, front, land.front, air);
+
+  let playing: Playing | null = null;
 
   // ------------------------------------------------------------- screen
 
@@ -70,10 +68,9 @@ export async function createWorld(
     renderer.resize(size.width, size.height, 1);
     camera.fit(size.width, size.height, view.zoom.get());
     land.fit(camera);
-    for (const layer of [behind, beastPlace, front, air]) {
-      layer.position.set(camera.centerX, camera.groundY);
-      layer.scale.set(camera.zoom);
-    }
+    playing?.beast.fit(camera);
+    for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
+    for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
   };
   const watcher = new ResizeObserver(([entry]) => {
     const [box] = entry!.devicePixelContentBoxSize;
@@ -101,11 +98,23 @@ export async function createWorld(
     { signal, passive: false },
   );
 
+  const pointer = () => {
+    if (!mouse) return null;
+    const ratio = camera.width / canvas.clientWidth;
+    return {
+      x: (mouse.x * ratio - camera.centerX) / camera.zoom,
+      y: (mouse.y * ratio - camera.groundY) / camera.zoom,
+    };
+  };
+
   // -------------------------------------------------------------- scene
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let shake = 0;
-  let playing: { session: GameSession; beast: Beast; life: Life; moment: Mutable<Moment> } | null = null;
+
+  const jolt = (strength: number) => {
+    if (!motion.matches) shake = Math.max(shake, strength);
+  };
 
   const createScene = (beast: Beast): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
@@ -127,32 +136,25 @@ export async function createWorld(
       return motion.matches;
     },
     groundX: (worldX) => Math.round((worldX - (playing?.moment.beastX ?? 0)) * camera.zoom) / camera.zoom,
-    pointer: () => {
-      if (!mouse) return null;
-      const ratio = camera.width / canvas.clientWidth;
-      return {
-        x: (mouse.x * ratio - camera.centerX) / camera.zoom,
-        y: (mouse.y * ratio - camera.groundY) / camera.zoom,
-      };
-    },
-    jolt: (strength) => {
-      if (!motion.matches) shake = Math.max(shake, strength);
-    },
+    pointer,
+    jolt,
   });
 
   const show = (session: GameSession | null) => {
     if (playing?.session === session) return;
     playing?.life.destroy();
     playing?.beast.destroy();
+    playing?.forget();
     playing = null;
     canvas.hidden = !session;
     if (!session) return;
-    const beast = new Beast(textures);
-    beastPlace.addChild(beast.view);
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
     read(moment);
-    playing = { session, beast, moment, life: { update: () => {}, destroy: () => {} } };
-    playing.life = createLife(createScene(beast), session);
+    const beast = new Beast(textures, moment);
+    beast.fit(camera);
+    beastPlace.addChild(beast.view);
+    const life = createLife(createScene(beast), session);
+    playing = { session, beast, moment, life, forget: session.onEvents(beast.hear) };
   };
 
   // --------------------------------------------------------------- loop
@@ -177,7 +179,8 @@ export async function createWorld(
     read(moment);
 
     land.update(moment);
-    beast.update(moment);
+    beast.update(moment, pointer(), motion.matches);
+    if (beast.impact > 0) jolt(beast.impact);
     life.update(moment);
 
     shake *= 0.5 ** (moment.realDt / 60);
@@ -210,6 +213,14 @@ export async function createWorld(
       renderer.destroy({ removeView: true });
     },
   };
+}
+
+interface Playing {
+  readonly session: GameSession;
+  readonly beast: Beast;
+  readonly life: Life;
+  readonly moment: Mutable<Moment>;
+  forget(): void;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
