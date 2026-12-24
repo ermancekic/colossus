@@ -1,0 +1,335 @@
+import { Container, Sprite, type Texture } from 'pixi.js';
+import { OUTFITS, people as peopleArt, peopleExtras, type PERSON_TAGS } from '../../assets/manifest';
+import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
+import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
+import type { Moment, Scene } from '../scene';
+import { clipOf, frameAt, type Clip } from './clips';
+import { approach, findRow, mix, scatter } from './rows';
+import type { Ropes } from './ropes';
+import type { Town } from './town';
+
+type Tag = keyof typeof PERSON_TAGS;
+
+const TAG: Record<Doing, Tag> = {
+  idle: 'idle',
+  walk: 'walk',
+  run: 'walk',
+  climb: 'climb',
+  gather: 'work',
+  work: 'work',
+  build: 'work',
+  sleep: 'idle',
+  eat: 'sit',
+  sit: 'sit',
+  hold_on: 'hold',
+  fall: 'fall',
+  wave: 'cheer',
+  cheer: 'cheer',
+};
+
+/** Units walked while one frame of the walk is shown, so that feet do not slide. */
+const STRIDE = 3.4;
+const FADE_MS = 220;
+const HEAD = 16;
+/** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
+const BUBBLE_CYCLE_MS = 7000;
+const BUBBLE_SHOWN_MS = 3200;
+
+/** A resident as it is drawn right now. */
+export interface Person {
+  readonly id: number;
+  readonly root: Container;
+  readonly body: Sprite;
+  /** Units from the beast's centre, ground line. */
+  readonly x: number;
+  readonly y: number;
+  readonly place: Place;
+  readonly doing: Doing;
+  readonly direction: number;
+  readonly job: number;
+  readonly shown: boolean;
+}
+
+class View implements Person {
+  readonly root = new Container();
+  readonly body = new Sprite();
+  readonly load = new Sprite();
+  readonly bubble = new Sprite();
+  clips!: Record<Tag, Clip>;
+  /** Outfit and look the clips belong to. */
+  dress = -1;
+  x = 0;
+  y = 0;
+  /** Without the offsets that keep people apart, to measure the way walked. */
+  walked = NaN;
+  stride: number;
+  aside = 0;
+  lane = 0;
+  place: Place = 'back';
+  doing: Doing = 'idle';
+  direction = 1;
+  job = 0;
+  presence = 0;
+  strokes = 0;
+  seen = 0;
+
+  constructor(readonly id: number) {
+    this.stride = scatter(id) * 4;
+    this.body.anchor.set(0.5, 1);
+    this.load.anchor.set(0.5, 1);
+    this.root.addChild(this.body, this.load);
+    this.root.zIndex = scatter(id, 1);
+  }
+
+  get shown(): boolean {
+    return this.presence > 0.5;
+  }
+}
+
+interface Spot {
+  x: number;
+  y: number;
+}
+
+export class People {
+  /** Called at every stroke of somebody's tool. */
+  onStroke: (person: Person) => void = () => {};
+
+  readonly #scene: Scene;
+  readonly #town: Town;
+  readonly #ropes: Ropes;
+  readonly #views = new Map<number, View>();
+  readonly #onBack = new Container({ sortableChildren: true });
+  readonly #onRope = new Container({ sortableChildren: true });
+  readonly #onGround = new Container({ sortableChildren: true });
+  readonly #bubbles = new Container();
+  readonly #clips = new Map<number, Record<Tag, Clip>>();
+  readonly #loads: readonly Texture[];
+  readonly #thoughts: readonly Texture[];
+  readonly #from: Spot = { x: 0, y: 0 };
+  readonly #to: Spot = { x: 0, y: 0 };
+  #pass = 0;
+
+  constructor(scene: Scene, town: Town, ropes: Ropes) {
+    this.#scene = scene;
+    this.#town = town;
+    this.#ropes = ropes;
+    scene.layers.town.addChild(this.#onBack);
+    scene.layers.aboveTown.addChild(this.#onRope);
+    scene.layers.front.addChild(this.#onGround);
+    scene.layers.air.addChild(this.#bubbles);
+    this.#loads = GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!);
+    this.#thoughts = THOUGHT.slice(1).map((thought) => scene.textures.tag(peopleExtras.thought, thought)[0]!);
+  }
+
+  update(moment: Moment, step: number): void {
+    const { current } = moment.frame;
+    const count = current[Head.ResidentsLen]!;
+    this.#pass++;
+    for (let i = 0; i < count; i++) this.#show(moment, step, i);
+    if (this.#views.size > count) {
+      for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
+    }
+  }
+
+  get(id: number): Person | undefined {
+    return this.#views.get(id);
+  }
+
+  /** The nearest person around a point. */
+  at(x: number, y: number): Person | null {
+    let found: View | null = null;
+    let nearest = 8;
+    for (const view of this.#views.values()) {
+      const distance = Math.abs(x - view.x);
+      if (!view.shown || distance >= nearest || y > view.y + 2 || y < view.y - HEAD) continue;
+      nearest = distance;
+      found = view;
+    }
+    return found;
+  }
+
+  destroy(): void {
+    for (const box of [this.#onBack, this.#onRope, this.#onGround, this.#bubbles]) box.destroy({ children: true });
+  }
+
+  #show(moment: Moment, step: number, index: number): void {
+    const { current, previous, alpha } = moment.frame;
+    const row = current[Head.ResidentsAt]! + index * RESIDENTSLOT_STRIDE;
+    const id = current[row + ResidentSlot.Id]!;
+    let view = this.#views.get(id);
+    if (!view) {
+      view = new View(id);
+      this.#views.set(id, view);
+      this.#bubbles.addChild(view.bubble);
+    }
+    view.seen = this.#pass;
+
+    const place = PLACE[current[row + ResidentSlot.Place]!]!;
+    const doing = DOING[current[row + ResidentSlot.Doing]!]!;
+    view.doing = doing;
+    view.direction = current[row + ResidentSlot.Dir]! < 0 ? -1 : 1;
+    this.#dress(view, current[row + ResidentSlot.Job]!, current[row + ResidentSlot.Look]!);
+
+    const inside = place === 'inside';
+    if (!inside) {
+      const to = this.#to;
+      this.#locate(moment, current, row, to);
+      const before = findRow(
+        previous,
+        previous[Head.ResidentsAt]!,
+        previous[Head.ResidentsLen]!,
+        RESIDENTSLOT_STRIDE,
+        id,
+        index,
+      );
+      if (before >= 0 && PLACE[previous[before + ResidentSlot.Place]!] !== 'inside') {
+        const from = this.#from;
+        this.#locate(moment, previous, before, from);
+        to.x = mix(from.x, to.x, alpha);
+        to.y = mix(from.y, to.y, alpha);
+      }
+      this.#move(view, place, to, moment, step);
+    }
+    if (place !== view.place || !view.root.parent) this.#enter(view, place);
+    view.presence = approach(view.presence, inside ? 0 : 1, step / FADE_MS);
+    view.root.visible = view.presence > 0;
+    view.root.alpha = view.presence;
+    if (view.presence > 0) this.#pose(view, moment, current[row + ResidentSlot.Carry]!);
+    this.#think(view, moment, inside ? 0 : current[row + ResidentSlot.Thought]!);
+  }
+
+  /** Where a row of the frame puts somebody, from the beast's centre and ground line. */
+  #locate(moment: Moment, buffer: Int32Array, row: number, out: Spot): void {
+    const { back } = this.#scene;
+    const x = buffer[row + ResidentSlot.X]! / 1000;
+    const height = buffer[row + ResidentSlot.H]! / 1000;
+    out.x = x;
+    switch (PLACE[buffer[row + ResidentSlot.Place]!]) {
+      case 'deck':
+        out.x = x + this.#town.deckShift;
+        out.y = this.#town.floor(x);
+        break;
+      case 'ladder':
+        out.y = mix(back.surface(x), this.#town.floor(x), height);
+        break;
+      case 'rope':
+        out.x = this.#ropes.at(x, height);
+        out.y = back.surface(x) * height;
+        break;
+      case 'ground':
+        out.x = x - moment.beastX;
+        out.y = 0;
+        break;
+      case 'air':
+        out.x = x - moment.beastX;
+        out.y = -height;
+        break;
+      default:
+        out.y = back.surface(x);
+    }
+  }
+
+  #move(view: View, place: Place, to: Spot, moment: Moment, step: number): void {
+    const onGround = place === 'ground';
+    const climbing = place === 'rope' || place === 'ladder';
+    const walked = climbing ? to.y : onGround ? to.x + moment.beastX : to.x;
+    // A jump is a change of place, not a step.
+    const way = Math.abs(walked - view.walked);
+    if (way < 20) view.stride += way / STRIDE;
+    view.walked = walked;
+
+    const standing = TAG[view.doing] !== 'walk' && TAG[view.doing] !== 'climb' && TAG[view.doing] !== 'fall';
+    const spread = step / 250;
+    view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, spread * 6);
+    const lanes = onGround ? 3 + scatter(view.id, 1) * 8 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
+    view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, spread * 6);
+    view.x = to.x + view.aside;
+    view.y = to.y + Math.round(view.lane);
+  }
+
+  #enter(view: View, place: Place): void {
+    view.place = place;
+    const box = place === 'ground' || place === 'air' ? this.#onGround : place === 'rope' ? this.#onRope : this.#onBack;
+    if (view.root.parent !== box) box.addChild(view.root);
+  }
+
+  #pose(view: View, moment: Moment, carry: number): void {
+    const { root, body, load, doing } = view;
+    const direct = view.place === 'ground' || view.place === 'air';
+    root.position.set(direct ? this.#scene.groundX(view.x + moment.beastX) : Math.round(view.x), Math.round(view.y));
+    root.scale.x = view.direction;
+
+    const tag = TAG[doing];
+    const clip = view.clips[tag];
+    const time = moment.clock + view.id * 433;
+    let lift = 0;
+    if (tag === 'walk' || tag === 'climb') {
+      const frame = Math.floor(view.stride) % clip.frames.length;
+      body.texture = clip.frames[frame]!;
+      lift = frame % 2;
+    } else {
+      body.texture = frameAt(clip, time);
+      if (tag === 'work') {
+        const strokes = Math.floor(time / clip.length);
+        if (strokes !== view.strokes && view.strokes) this.onStroke(view);
+        view.strokes = strokes;
+      } else if (tag === 'cheer') {
+        lift = Math.max(0, Math.round(Math.sin(time * 0.012) * 3));
+      } else if (tag === 'hold' && moment.dt > 0 && !this.#scene.calm) {
+        lift = Math.random() < 0.2 ? 1 : 0;
+      }
+    }
+
+    const lying = doing === 'sleep';
+    body.rotation = lying ? -Math.PI / 2 : 0;
+    body.position.set(lying ? 8 : 0, lying ? -5 : -lift);
+
+    load.visible = carry > 0;
+    if (carry > 0) {
+      load.texture = this.#loads[carry - 1]!;
+      load.position.set(tag === 'climb' ? 0 : -3, -8 - lift);
+    }
+  }
+
+  #think(view: View, moment: Moment, thought: number): void {
+    const { bubble } = view;
+    const cycle = (moment.clock + view.id * 2711) % BUBBLE_CYCLE_MS;
+    bubble.visible = thought > 0 && view.shown && cycle < BUBBLE_SHOWN_MS;
+    if (!bubble.visible) return;
+    const texture = this.#thoughts[thought - 1]!;
+    bubble.texture = texture;
+    bubble.anchor.copyFrom(texture.defaultAnchor!);
+    const pop = Math.min(1, cycle / 160);
+    bubble.position.set(view.root.x + 3, view.root.y - HEAD + 1 + Math.round((1 - pop) * 4));
+    bubble.alpha = pop;
+  }
+
+  #dress(view: View, job: number, look: number): void {
+    const dress = job * 16 + look;
+    if (dress === view.dress) return;
+    view.dress = dress;
+    view.job = job;
+    view.clips = this.clips(job, look);
+  }
+
+  /** All animations of an outfit. `job`: 0 none, 1 + `Job`. */
+  clips(job: number, look: number): Record<Tag, Clip> {
+    const key = job * 16 + look;
+    let clips = this.#clips.get(key);
+    if (!clips) {
+      const spec = peopleArt[`${OUTFITS[job]!}-${look}`]!;
+      clips = Object.fromEntries(
+        Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)]),
+      ) as Record<Tag, Clip>;
+      this.#clips.set(key, clips);
+    }
+    return clips;
+  }
+
+  #remove(view: View): void {
+    this.#views.delete(view.id);
+    view.root.destroy({ children: true });
+    view.bubble.destroy();
+  }
+}
