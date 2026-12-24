@@ -383,8 +383,8 @@ const HIPS: readonly Joint[] = [
   BEAST_JOINTS.foreFar,
 ];
 /** On the head's canvas. */
-const HORN: Joint = [62, 10];
-const NOSE: Joint = [114, 76];
+const HORN: Joint = [115, 5];
+const NOSE: Joint = [120, 72];
 
 // Scratch values, so that nothing is allocated per picture.
 const EAR = { x: 0, y: 0 };

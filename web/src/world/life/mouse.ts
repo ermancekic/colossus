@@ -8,6 +8,11 @@ import type { PlacingGhost } from './placing';
 import type { Sites } from './sites';
 import type { Town } from './town';
 
+/** Drawn pointers that the interface publishes to CSS, with a plain one in case they are missing. */
+const cursor = (tag: string, plain: string) => `var(--art-ui-cursor-${tag}, url("")) 2 2, ${plain}`;
+const HAND = cursor('grab', 'pointer');
+const NO = cursor('no', 'not-allowed');
+
 /** A press that moves further than this many screen pixels is a drag, not a click. */
 const DRAG = 6;
 
@@ -52,8 +57,7 @@ export class Mouse {
     const placing = this.#placing.active;
     const pointer = placing ? null : this.#scene.pointer();
     const target = pointer && this.#pick(pointer.x, pointer.y);
-    const head = pointer !== null && this.#scene.beast.partAt(pointer.x, pointer.y) === 'head';
-    canvas.style.cursor = placing ? 'grabbing' : target?.type === 'beast' && head ? 'grab' : target ? 'pointer' : '';
+    canvas.style.cursor = placing ? (this.#placing.blocked ? NO : HAND) : target ? HAND : '';
 
     const hovered = target ?? view.hint.get();
     const selected = view.selection.get();

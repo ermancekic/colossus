@@ -5,7 +5,7 @@ import { clipOf, frameAt, type Clip } from './clips';
 import { between } from './rows';
 import type { Town } from './town';
 
-const FLOCK = 6;
+const FLOCK = 5;
 const SPEED = 62;
 /** Birds do not sit where the head and the tail move too much. */
 const PERCH_REACH = 140;
