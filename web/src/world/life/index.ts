@@ -16,11 +16,10 @@ import { Town } from './town';
 import { Wrecks } from './wrecks';
 
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
-  const { layers } = scene;
   const effects = new Effects(scene);
-  const town = new Town(scene, effects, session.catalog, layers.town);
-  const garlands = new Garlands(scene, town, layers.town);
-  const ropes = new Ropes(scene, town, layers.aboveTown);
+  const town = new Town(scene, effects, session.catalog);
+  const garlands = new Garlands(scene, town);
+  const ropes = new Ropes(scene, town);
   const people = new People(scene, town, ropes);
   const sites = new Sites(scene, effects);
   const wrecks = new Wrecks(scene, effects);
@@ -79,9 +78,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         const building = town.get(event.id);
         if (!building) break;
         birds.scare();
-        if (event.thrown) wrecks.hurl(building, building.body.texture);
+        if (event.thrown) wrecks.hurl(building);
         else {
-          effects.dust(building.root.x, building.root.y, building.width * 16, building.width * 5);
+          effects.dust(building.root.x, building.root.y, building.width, building.columns * 5);
           effects.crumbs('wood', building.root.x, building.root.y - 10, 0, 12);
         }
         break;

@@ -130,7 +130,7 @@ export class Birds {
     bird.patience = 0;
     const dice = this.#alarm > 0 ? 1 : Math.random();
     if (dice < 0.55) {
-      const roofs = [...this.#town.all()].filter((b) => this.#town.ridge(b.id, this.#target));
+      const roofs = [...this.#town.all()].filter((b) => this.#town.perch(b.id, this.#target));
       const roof = roofs[Math.floor(Math.random() * roofs.length)];
       const taken = roof && this.#birds.some(({ goal }) => goal.on === 'roof' && goal.id === roof.id);
       bird.goal = roof && !taken ? { on: 'roof', id: roof.id } : this.#sky();
@@ -162,7 +162,7 @@ export class Birds {
     const target = this.#target;
     switch (goal.on) {
       case 'roof':
-        return this.#town.ridge(goal.id, target);
+        return this.#town.perch(goal.id, target);
       case 'back':
         target.x = Math.round(goal.x);
         target.y = this.#scene.back.surface(goal.x) + 1;
