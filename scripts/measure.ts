@@ -8,7 +8,7 @@
 import { availableParallelism, loadavg } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { build, preview } from 'vite';
+import { preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
 import { playFile } from '../tests/support/game.ts';
 
@@ -117,9 +117,12 @@ const scenes: Record<string, Scene> = {
 /** Until loading is over and, in the last scene, the beast starts to shake. */
 const SETTLE_MS = 1500;
 
-const web = { root: `${root}web`, configFile: `${root}vite.config.ts`, logLevel: 'warn' } as const;
-await build(web);
-const server = await preview({ ...web, preview: { port: 5196 } });
+const server = await preview({
+  root: `${root}web`,
+  configFile: `${root}vite.config.ts`,
+  preview: { port: 5196 },
+  logLevel: 'warn',
+});
 const { browser, page, errors } = await openPage('about:blank', { headless: !options.headed });
 try {
   await page.addInitScript(watchWork);
