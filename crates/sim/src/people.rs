@@ -241,10 +241,12 @@ impl Resident {
 
 /// Places around a building where people stand or sit, units from its centre,
 /// best first.
-const HEARTH_SEATS: [i32; 8] = [-15, 15, -21, 21, -31, 31, -39, 39];
-const TABLE_SPOTS: [i32; 8] = [-10, 10, -20, 20, -30, 30, -40, 40];
-const FIRE_BEDS: [i32; 8] = [-47, 47, -61, 61, -75, 75, -89, 89];
-const SITE_SPOTS: [i32; 4] = [-12, 12, 0, -20];
+const HEARTH_SEATS: [i32; 8] = [-19, 18, -32, 31, -45, 44, -58, 57];
+const TABLE_SPOTS: [i32; 8] = [-14, 14, 0, -28, 28, -42, 42, 56];
+const FIRE_BEDS: [i32; 8] = [-49, 48, -65, 64, -81, 80, -97, 96];
+const ROPE_SPOTS: [i32; 5] = [-13, 13, -27, 27, 41];
+/// People at rest keep at least this distance.
+const ELBOW_ROOM: i32 = 11_000;
 
 impl Sim {
     /// Good news lifts everybody for a while. Those at leisure cheer.
@@ -541,7 +543,7 @@ impl Sim {
                 && !self.people.iter().any(|other| {
                     other.id != person.id
                         && other.level == level
-                        && (other.act.spot().unwrap_or(other.x) - x).abs() < 5_000
+                        && (other.act.spot().unwrap_or(other.x) - x).abs() < ELBOW_ROOM
                 })
         };
         let spots = offsets.iter().map(|offset| center + offset * 1_000);
@@ -655,7 +657,7 @@ impl Sim {
         if let Some(rope) = person.job.and_then(|job| self.town.rope(job))
             && self.site_coming()
         {
-            let x = self.free_spot(person, rope, 0, &SITE_SPOTS);
+            let x = self.free_spot(person, rope, 0, &ROPE_SPOTS);
             person.dir = 1;
             return if person.level == 0 && person.x == x {
                 Act::Stand { left: 20 }
@@ -872,8 +874,6 @@ impl Sim {
     // --------------------------------------------------------- pictures
 
     pub(crate) fn thought(&self, person: &Resident) -> Thought {
-        // Lasting worries show up now and then, not all the time.
-        let now_and_then = (self.tick / 10 + person.id * 7) % 14 < 3;
         let danger = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
         if self.outcome.is_some() {
             return if person.happy > 0 { Thought::Happy } else { Thought::None };
@@ -884,8 +884,6 @@ impl Sim {
             Thought::Hungry
         } else if person.happy > 0 {
             Thought::Happy
-        } else if !now_and_then {
-            Thought::None
         } else if self.grief > GRIEF_PER_LOSS * 700 {
             Thought::Grieving
         } else if self.cold() > 400 {

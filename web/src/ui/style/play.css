@@ -80,7 +80,7 @@
 }
 .alert {
   display: grid;
-  grid-template-columns: 16px auto 16px;
+  grid-template-columns: 16px auto;
   align-items: center;
   column-gap: 4px;
   min-height: 18px;
@@ -100,7 +100,7 @@
   font-weight: 700;
 }
 .alert .remedy {
-  grid-column: 2 / -1;
+  grid-column: 2;
   font-weight: 400;
   color: var(--white);
 }
@@ -160,6 +160,7 @@
   left: 192px;
   right: 168px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 4px;
 }
@@ -219,11 +220,6 @@
   position: absolute;
   right: -3px;
   bottom: -5px;
-  text-shadow:
-    1px 0 var(--ink),
-    -1px 0 var(--ink),
-    0 1px var(--ink),
-    0 -1px var(--ink);
 }
 .belt-captions {
   position: absolute;
@@ -242,7 +238,7 @@
 /* -------------------------------------------------------------- fork */
 
 .fork {
-  width: 336px;
+  width: min(100%, 336px);
 }
 .fork header {
   display: flex;
@@ -365,7 +361,11 @@
   }
 }
 .building-open .messages {
-  bottom: 150px;
+  bottom: 156px;
+}
+/* The cards need the whole lower edge, or they would hide the back that is being built on. */
+.compact .building-open .bottom-row {
+  display: none;
 }
 
 .controls {
@@ -429,6 +429,22 @@
 
 /* ------------------------------------------------------------- build */
 
+.compact .build-bar {
+  padding-inline: 4px;
+}
+.compact .cards {
+  gap: 0;
+}
+.compact .card.building {
+  width: 66px;
+}
+/* Too narrow for the longest names. The line above the cards has them. */
+.compact .card-name {
+  display: none;
+}
+.compact .cost {
+  gap: 0;
+}
 .build-bar header {
   display: flex;
   align-items: center;
@@ -445,19 +461,15 @@
   display: flex;
   gap: 1px;
 }
-.build-bar {
-  width: min(100%, 770px);
-}
 .card.building {
-  flex: 1;
-  min-width: 0;
+  width: 74px;
   display: grid;
   justify-items: center;
   padding: 3px 0;
 }
 .picture {
   display: flex;
-  align-items: flex-end;
+  align-items: safe flex-end;
   justify-content: center;
   height: 50px;
   overflow: hidden;
@@ -471,10 +483,23 @@
 .cost {
   display: flex;
   justify-content: center;
+  gap: 3px;
 }
 .cost > span {
   display: flex;
   align-items: center;
+  color: var(--white);
+}
+.cost > .lacking {
+  color: var(--red-light);
+}
+/* The number reaches over the edge of its icon, like the count on a pile of things. */
+.cost .sprite {
+  margin-right: -4px;
+}
+.cost b {
+  color: inherit;
+  align-self: end;
 }
 
 .shield {
@@ -499,7 +524,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 400px;
+  width: min(100%, 420px);
 }
 .hint p {
   flex: 1;

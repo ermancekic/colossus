@@ -62,6 +62,7 @@ export function Causes({ causes }: { causes: readonly Cause[] }) {
   const t = useTexts();
   return (
     <span className="causes">
+      {causes.length === 0 && <span className="soft">{t.beast.noReasons}</span>}
       {causes.map(({ cause, weight }) => (
         <span key={cause} className={weight >= 0 ? 'cause good' : 'cause bad'}>
           <b>{weight >= 0 ? '+' : '\u2212'}</b> {t.causes[cause][weight >= 0 ? 0 : 1]}
