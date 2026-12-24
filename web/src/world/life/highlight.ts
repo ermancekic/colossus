@@ -1,3 +1,4 @@
+import 'pixi.js/filters'; // The stage only starts what is imported.
 import { ColorMatrixFilter, Container, Sprite, type Texture } from 'pixi.js';
 
 const SIDES = [
