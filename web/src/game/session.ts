@@ -68,6 +68,8 @@ class Session implements GameSession {
   /** Game time that has passed but not been simulated yet. */
   #pending = 0;
   #hudAge = 0;
+  /** Ticks have passed since the hud was read. */
+  #hudStale = false;
 
   constructor(game: Game) {
     this.#game = game;
@@ -108,7 +110,8 @@ class Session implements GameSession {
     this.frame.alpha = this.#pending / TICK_MS;
 
     this.#hudAge += milliseconds;
-    if (ticks > 0 && this.#hudAge >= HUD_INTERVAL_MS) this.#refreshHud();
+    this.#hudStale ||= ticks > 0;
+    if (this.#hudStale && this.#hudAge >= HUD_INTERVAL_MS) this.#refreshHud();
   }
 
   onEvents(listener: (events: readonly Event[]) => void): () => void {
@@ -134,6 +137,7 @@ class Session implements GameSession {
 
   #refreshHud(): void {
     this.#hudAge = 0;
+    this.#hudStale = false;
     this.hud.set(this.#readHud());
   }
 
