@@ -1,0 +1,105 @@
+import type { Event } from '../../generated/types';
+import type { CreateLife, Moment, Scene } from '../scene';
+import type { GameSession } from '../../sim/contract';
+import { BeastMoods } from './beast-moods';
+import { Birds } from './birds';
+import { Effects } from './effects';
+import { Garlands } from './garlands';
+import { MeadowLife } from './meadow-life';
+import { Mouse } from './mouse';
+import { People, type Person } from './people';
+import { PlacingGhost } from './placing';
+import { Ropes } from './ropes';
+import { Sites } from './sites';
+import { Town } from './town';
+import { Wrecks } from './wrecks';
+
+export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
+  const { layers } = scene;
+  const effects = new Effects(scene);
+  const town = new Town(scene, effects, session.catalog, layers.town);
+  const garlands = new Garlands(scene, town, layers.town);
+  const ropes = new Ropes(scene, town, layers.aboveTown);
+  const people = new People(scene, town, ropes);
+  const sites = new Sites(scene, effects, people);
+  const wrecks = new Wrecks(scene, effects);
+  const birds = new Birds(scene, town);
+  const meadow = new MeadowLife(scene, effects);
+  const moods = new BeastMoods(scene, effects);
+  const placing = new PlacingGhost(scene, session, town);
+  const mouse = new Mouse(scene, session, { town, people, sites, placing });
+  const parts = [mouse, placing, meadow, birds, wrecks, sites, people, ropes, garlands, town, effects];
+
+  people.onStroke = (person: Person) => {
+    if (person.doing === 'gather') sites.strike(person.x, person.y, person.direction);
+    else if (person.doing === 'build')
+      effects.crumbs('wood', person.x + person.direction * 6, person.y - 6, person.direction, 2);
+  };
+
+  const pending: Event[] = [];
+  const stopListening = session.onEvents((events) => pending.push(...events));
+
+  const react = (event: Event): void => {
+    const { horn, nose } = scene.beast;
+    switch (event.ev) {
+      case 'petted':
+        effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 50, 7);
+        break;
+      case 'fed':
+      case 'healed':
+        effects.hearts(nose.x - 20, nose.y - 24, 30, 3);
+        break;
+      case 'wish_granted':
+        effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 60, 10);
+        break;
+      case 'horn':
+      case 'bristles':
+      case 'shake_begins':
+        birds.scare();
+        break;
+      case 'building_lost': {
+        const building = town.get(event.id);
+        if (!building) break;
+        birds.scare();
+        if (event.thrown) wrecks.hurl(building, building.body.texture);
+        else {
+          effects.dust(building.root.x, building.root.y, building.width * 16, building.width * 5);
+          effects.crumbs('wood', building.root.x, building.root.y - 10, 0, 12);
+        }
+        break;
+      }
+      case 'building_placed':
+        // The town shows it with the next frame; its dust is raised there.
+        break;
+    }
+  };
+
+  let clock: number | null = null;
+  const update = (moment: Moment): void => {
+    // Never more than a tenth of a second at once, or things would jump through the ground.
+    const step = clock === null ? 0 : Math.min(300, Math.max(0, moment.clock - clock));
+    clock = moment.clock;
+    for (const event of pending) react(event);
+    pending.length = 0;
+    town.update(moment, step);
+    garlands.update(moment);
+    ropes.update(moment, step);
+    people.update(moment, step);
+    sites.update(moment);
+    wrecks.update(step);
+    birds.update(moment, step);
+    meadow.update(moment, step);
+    moods.update(moment, step);
+    effects.update(step, moment.beastX);
+    placing.update(moment);
+    mouse.update();
+  };
+
+  return {
+    update,
+    destroy: () => {
+      stopListening();
+      for (const part of parts) part.destroy();
+    },
+  };
+};
