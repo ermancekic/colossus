@@ -11,6 +11,7 @@ import { createLife } from './life';
 import { Light } from './light/light';
 import { Snow } from './light/snow';
 import { clamp, lerp, smoothstep } from './math';
+import { addOnTop } from './red/on-top';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
 import { loadTextures } from './textures';
@@ -54,6 +55,7 @@ export async function createWorld(
     loadTextures(ALL_SPRITES, onProgress),
     renderer.init({ antialias: false, backgroundAlpha: 1, background: '#231a2b', skipExtensionImports: true }),
   ]);
+  addOnTop(renderer);
   const { canvas } = renderer;
   host.style.cssText += 'position:fixed;inset:0;overflow:hidden;';
   canvas.style.cssText = 'display:block;width:100%;height:100%;visibility:hidden;';
