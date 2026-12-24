@@ -1,0 +1,197 @@
+{
+  "frames": [
+    {
+      "filename": "land-giant-0 walk_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 88
+      },
+      "duration": 250
+    },
+    {
+      "filename": "land-giant-0 walk_2",
+      "frame": {
+        "x": 112,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 88
+      },
+      "duration": 210
+    },
+    {
+      "filename": "land-giant-0 walk_3",
+      "frame": {
+        "x": 224,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 88
+      },
+      "duration": 250
+    },
+    {
+      "filename": "land-giant-0 walk_4",
+      "frame": {
+        "x": 336,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 88
+      },
+      "duration": 250
+    },
+    {
+      "filename": "land-giant-0 walk_5",
+      "frame": {
+        "x": 448,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 88
+      },
+      "duration": 210
+    },
+    {
+      "filename": "land-giant-0 walk_6",
+      "frame": {
+        "x": 560,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 88
+      },
+      "duration": 250
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "giant-0.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 672,
+      "h": 88
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "walk",
+        "from": 0,
+        "to": 5,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Tail",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Body",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Neck",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Head",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Town",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 56,
+      "y": 88
+    }
+  }
+}
