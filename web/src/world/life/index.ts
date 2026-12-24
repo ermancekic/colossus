@@ -68,15 +68,14 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         }
         break;
       }
-      case 'building_placed':
-        // The town shows it with the next frame; its dust is raised there.
-        break;
     }
   };
 
   let clock: number | null = null;
   const update = (moment: Moment): void => {
-    // Never more than a tenth of a second at once, or things would jump through the ground.
+    // The very first picture comes before the canvas knows its size.
+    if (scene.right - scene.left < 10) return;
+    // After a pause of the browser things must not jump through the ground.
     const step = clock === null ? 0 : Math.min(300, Math.max(0, moment.clock - clock));
     clock = moment.clock;
     for (const event of pending) react(event);
