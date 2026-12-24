@@ -312,7 +312,7 @@ function BeastDetail() {
         <Value key={value} name={t.beast[value]} value={beast[value]} about={t.beast.about[value]} />
       ))}
       <p className="over">{t.beast.reasons}</p>
-      {beast.causes.length > 0 ? <Causes causes={beast.causes} /> : <p className="soft">{t.beast.noReasons}</p>}
+      <Causes causes={beast.causes} />
       <p className="soft">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
@@ -341,9 +341,13 @@ function StoresDetail() {
           <div key={good} className="line stock">
             <Icon name={good} />
             <span>
-              <strong>{t.format.number(amount)}</strong> {t.goods[good]}
-              <span className="soft">{t.stores.weighs(amount * session.catalog.goods_weight[i]!)}</span>
-              <span className="soft">{change ? t.stores.perMinute(t.format.signed(change)) : t.stores.steady}</span>
+              <span>
+                <strong>{t.format.number(amount)}</strong> {t.goods[good]}
+              </span>
+              <span className="soft">
+                {t.stores.weighs(amount * session.catalog.goods_weight[i]!)}
+                {change !== 0 && `, ${t.stores.perMinute(t.format.signed(change))}`}
+              </span>
             </span>
             <Button
               icon="discard"

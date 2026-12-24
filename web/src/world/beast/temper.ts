@@ -107,17 +107,17 @@ export class Temper {
     // Head carried low when sad or tired, stretched forward in a hurry, high when content.
     const hurry = clamp((moment.speed - 20) / 12, 0, 1);
     this.neck =
-      (4 + 12 * tired + 10 * clamp((0.45 - mood) / 0.45, 0, 1) + 5 * hurry - 7 * clamp((mood - 0.6) / 0.4, 0, 1)) *
+      (4 + 12 * tired + 10 * clamp((0.45 - mood) / 0.45, 0, 1) + 9 * hurry - 7 * clamp((mood - 0.6) / 0.4, 0, 1)) *
         DEGREE +
       look * 0.35;
-    this.head = (2 + 6 * tired - 4 * hurry) * DEGREE + look;
+    this.head = (2 + 6 * tired - 6 * hurry) * DEGREE + look;
     this.bow = 0;
     this.tremble = 0;
     this.shake = 0;
     this.scrape = 0;
     this.breathRate = 0.3 + 0.12 * hurry + 0.15 * tired;
     this.breathDepth = 0.7 + 0.5 * tired;
-    this.tail = 0.25 + 0.6 * angry;
+    this.tail = 0.25 + 0.15 * hurry + 0.6 * angry;
     this.ear = (14 * tired + 26 * angry) * DEGREE;
     this.face = angry > 0.5 ? 'angry' : tired > 0.55 ? 'tired' : mood > 0.82 ? 'happy' : 'calm';
 

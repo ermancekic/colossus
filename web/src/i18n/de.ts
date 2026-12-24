@@ -153,7 +153,7 @@ export const de = {
     berries: 'Beeren',
     rock: 'Fels',
     herbs: 'Heilkräuter',
-    travellers: 'Reisende',
+    travellers: 'Reisende am Weg',
   } satisfies Record<SiteKind, string>,
 
   /** What the job is called where places are counted, and what the person does. */
@@ -259,8 +259,6 @@ export const de = {
     front: (percent: string) => `${percent} vorn`,
     back: (percent: string) => `${percent} hinten`,
     even: 'genau mittig',
-    now: 'jetzt',
-    then: 'dann',
     about: 'Liegt vorn oder hinten zu viel, geht das Tier schief: Das kostet Tempo, Kraft und Laune.',
     weight: (weight: number, comfort: number) => `${f.number(weight)} von ${f.number(comfort)}, die es gut tragen kann`,
   },
@@ -268,8 +266,7 @@ export const de = {
   stores: {
     title: 'Vorräte',
     space: 'Lagerplatz',
-    perMinute: (amount: string) => `${amount} je Minute`,
-    steady: 'bleibt gleich',
+    perMinute: (amount: string) => `${amount}/min`,
     weighs: (weight: number) => `wiegt ${f.number(weight)}`,
     discard: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]} über Bord werfen`,
     reserve: 'Nahrung für die Leute zurückhalten',
@@ -287,7 +284,6 @@ export const de = {
     rest: 'Ausgeruht',
     carrying: (amount: number, good: Good) => `trägt ${f.number(amount)} ${goods[good]}`,
     home: 'Schläft hier',
-    homeless: 'Hat kein Bett',
     workplace: 'Arbeitet hier',
   },
 
@@ -386,8 +382,7 @@ export const de = {
     strain: (percent: string) => (percent ? `steil, ${percent}\u00a0%` : 'flach'),
     yields: ['nichts', 'wenig', 'etwas', 'viel'],
     unknown: 'Ein Ausguck würde mehr verraten.',
-    travellers: 'Reisende',
-    noTravellers: 'niemand',
+    travellers: 'Reisende am Weg',
     chosen: 'Gewählt',
     undecided: (beast: string) => `Ohne deine Wahl entscheidet ${beast}.`,
     fold: 'Einklappen',
@@ -399,7 +394,6 @@ export const de = {
     title: 'Was möchtest du bauen?',
     weighs: (weight: number) => `Wiegt ${f.number(weight)}`,
     missing: (missing: string) => `Es fehlt: ${missing}`,
-    free: 'kostenlos',
     choose: 'Such einen Platz auf dem Rücken.',
     fits: 'Hier passt es.',
     place: 'Hier bauen',
@@ -483,7 +477,6 @@ export const de = {
   bristling: {
     title: (beast: string) => `${beast} schüttelt sich gleich!`,
     left: (time: string) => `Noch ${time}`,
-    calm: 'Beruhigen',
     hold: 'Festhalten',
     calmAbout: 'Kraulen oder Füttern senkt den Zorn. Reicht es, bleibt alles ruhig.',
     holding: 'Alle halten sich fest.',
@@ -530,9 +523,6 @@ export const de = {
 
   common: {
     close: 'Schließen',
-    back: 'Zurück',
-    key: (key: string) => `Taste ${key}`,
-    dismiss: 'Ausblenden',
     messages: 'Meldungen',
     space: 'Leertaste',
   },

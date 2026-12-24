@@ -6,33 +6,65 @@ Skill: `design-taste-frontend`, Art `dashboard` (Werkzeug, nicht Webseite). Dara
 
 Die Oberfläche gehört dem Volk auf dem Rücken: **gewebtes Band, Holz, Leder, Horn**. Das wichtigste Stück ist das **Wegband** am oberen Rand, ein gewebter Gürtel, auf dem ein kleiner Koloss läuft. Vor ihm liegen die nächsten Fundstellen als Holzmarken, dann die Gabelung, am Ende die Sonnensenke. Von links kriecht der Frost über das Gewebe.
 
-Die Mitte des Bildes gehört dem Koloss. Alles andere sitzt in den Ecken und am unteren Rand über dem Vordergrundgras.
+Die Mitte des Bildes gehört dem Koloss. Alles andere sitzt in den Ecken, über ihm im Himmel oder am unteren Rand über dem Vordergrundgras.
 
-## Aufteilung bei 1920×1080
+## Aufteilung
+
+Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpixel groß.
 
 | Ort | Inhalt | höchstens |
 | --- | --- | --- |
-| oben Mitte | Wegband mit Fundstellen (anklickbar), Gabelung, Frost, Ziel | 920 × 64 |
-| oben links | Koloss: Gesicht mit Laune, Name, vier Werte als Balken, Wunsch, darunter Füttern, Kraulen, Festhalten | 340 × 170 |
-| oben rechts | Vorräte mit Trend, Lagerplatz, Leute und Betten | 300 × 150 |
-| unten Mitte | Balance und Last, Tempo des Tiers, Horn | 560 × 84 |
-| unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü | 220 × 56 |
-| unten links | Bauen öffnet eine Leiste mit Gebäudekarten am unteren Rand | 1180 × 150, nur offen |
-| rechts | Auswahl: Gebäude, Bewohner, Fundstelle. Nur solange etwas gewählt ist | 320 × 340 |
-| unter dem Wegband | Gabelung: zwei Wege nebeneinander, erscheint rechtzeitig vorher | 640 × 180 |
-| links über Bauen | die letzten vier Meldungen, verblassen | 420 × 110 |
+| oben Mitte | Wegband mit Fundstellen (anklickbar), Gabelung, Frost, Ziel, darunter Frost und Wegstück in Worten | 460 × 46 |
+| oben links | Koloss: Gesicht, Name, Laune mit den zwei stärksten Gründen, drei Werte | 184 × 116 |
+| darunter | Füttern, Kraulen, Festhalten, dann der Wunsch und bis zu drei Sorgen | 184 × 100 |
+| oben rechts | Vorräte mit Trend, Lagerplatz, Leute, Betten, Leute ohne Aufgabe | 160 × 80 |
+| darunter | Auswahl: Gebäude, Bewohner, Fundstelle, Koloss, Vorräte, Leute. Nur solange etwas offen ist | 160 × 42 % der Höhe |
+| unten Mitte | Balance und Last, Tempo des Tiers, Horn | 330 × 52 |
+| unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 150 × 52 |
+| unten links | Bauen, darüber die letzten Meldungen, die nach einigen Sekunden gehen | 270 × 76 |
+| über der unteren Leiste | Gebäudekarten, nur offen. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 766 × 120 |
+| unter dem Wegband | Gabelung (einklappbar), Warnung vor dem Schütteln oder ein Tipp, immer nur eins davon | 336 × 140 |
+
+Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Karten verlieren ihren Namen (er steht in der Zeile darüber) und liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen.
+
+## Bausteine
+
+- **Größe:** `.surface` trägt CSS `zoom`. Darin ist ein CSS-Pixel ein Oberflächenpixel, alle Maße sind ganze Zahlen. `web/src/ui/scale.ts` wählt den Faktor: 2 bei 1080p, 3 bei 1440p, 4 bei 2160p.
+- **Bilder:** `web/src/ui/art.ts` legt jedes Bild der Gruppe `ui`, die Gebäude und die Leute als CSS-Variable ab: `--art-<Datei>-<Tag>`, zum Beispiel `--art-ui-button-hover`. Rahmen sind Neunteiler über `border-image`, die in den Innenabstand hineinragen. Fehlt ein Bild, steht dort eine einfarbige Fläche.
+- **Daten:** Bauteile lesen mit `useHud(auswahl)` nur den Teil der Zusammenfassung, den sie zeigen, und werden nur neu gezeichnet, wenn er sich ändert. Läufer und Bilder bewegt CSS.
+- **Befehle:** `act(befehl)` schickt einen Befehl und sagt in den Meldungen, warum er abgelehnt wurde. Was etwas kostet, ob es passt und was es bewirkt, kommt immer aus der Simulation.
+- **Texte:** `web/src/i18n/de.ts` ist das Original, `en.ts` hat denselben Typ. Fehlt ein Text für ein Ereignis, eine Ablehnung oder eine Sorge, schlägt die Typprüfung fehl.
+
+## Schrift
+
+**Ark Pixel 12px** (OFL) von TakWolf, verglichen mit Pixelify Sans, Jersey 10 und 15, VT323 und Departure Mono. Sie hat klare Ziffern, echte Umlaute und ß, läuft schmal genug für lange deutsche Wörter und sitzt bei 12 und 24 Pixeln genau im Raster. Pixelify Sans verwechselt 2 und S, Jersey ist im Raster zu groß, die anderen sind feste Breite.
+
+Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusammen 10 kB. Geändert sind ein schmaleres Leerzeichen, eine 0 ohne Strich und das Minuszeichen. Der fette Schnitt ist aus dem normalen abgeleitet: jeder Punkt einmal nach rechts verdoppelt, enge Stellen vorher geweitet, Umlautpunkte ausgenommen.
 
 ## Verhalten
 
 - Balance, Laune und Vorräte sind ohne Klick lesbar. Farbe ist nie der einzige Hinweis: Form, Zeichen oder Wort kommen dazu.
-- Beim Setzen eines Gebäudes zeigt die Balance-Anzeige den Zeiger jetzt und danach. Gesperrte Plätze nennen den Grund.
-- Die Launen-Anzeige nennt die stärksten Gründe („zu schwer beladen“, „hat Hunger“), damit man weiß, was hilft.
-- Tasten: Leertaste Pause, 1/2/3 Geschwindigkeit, Q/W/E/R Rast/langsam/normal/Eile, H Horn, F füttern, K kraulen, G festhalten, B bauen, Esc zurück, F1 Kurzanleitung.
-- Alles geht auch nur mit der Tastatur. Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen.
-- Oberflächenpixel sind ein ganzzahliges Vielfaches, bei 1080p zweifach.
-- Schrift: eine Pixelschrift mit OFL-Lizenz und Umlauten, liegt im Repo.
-- Texte in einfachem Deutsch mit „du“ und in Englisch, alle in `web/src/i18n/`.
+- Beim Setzen eines Gebäudes zeigt die Balance-Anzeige beide Zeiger und „5 % hinten → 3 % hinten“, die Last ebenso. Gesperrte Plätze nennen den Grund.
+- Die Launen-Anzeige nennt die stärksten Gründe („ist zu schwer beladen“, „hat Hunger“), damit man weiß, was hilft. Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
+- Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Mara, Till und Birk ziehen ab jetzt mit.“
+- Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, Schieflage, Hunger, Wunsch, jemand fällt zurück. In den Einstellungen lassen sie sich zurückholen.
+- Dialoge halten das Spiel an.
+- Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen. Die Oberfläche gibt den Wunsch über `view.calm` an die Welt weiter.
+
+## Tasten
+
+| Taste | Wirkung |
+| --- | --- |
+| Leertaste, 1, 2, 3 | Pause und Geschwindigkeit |
+| Q, W, E, R | Rast, langsam, normal, Eile |
+| H, F, K, G | Horn, füttern, kraulen, festhalten |
+| B, V, L | Bauen, Vorräte, Leute |
+| Pfeile | Gebäude der Reihe nach. In den Karten: nächste Karte. Beim Setzen: Platz verschieben |
+| Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband |
+| Esc, F1 | zurück oder Menü, Kurzanleitung |
+
+Öffnet sich mit der Tastatur ein Feld neben dem Spiel, geht der Fokus hinein und danach dorthin zurück, wo er war. Nach einem Mausklick bleibt kein Fokus auf dem Knopf, sonst würde die Leertaste ihn drücken statt anzuhalten.
 
 ## Bildschirme
 
-Start (Koloss läuft im Hintergrund, Logo, Neue Reise, Weiter, Spielstände, Einstellungen, Kurzanleitung) · Neue Reise (Name des Tiers, Startwert) · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Sprache, Bewegung, Zoom) · Kurzanleitung · Ende mit Wertung und dem, was unterwegs geschah.
+Start (Koloss läuft im Hintergrund, Logo, Weiterreisen, Neue Reise, Spielstände, Einstellungen, Kurzanleitung) · Neue Reise (Name des Tiers, Startwert) · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Sprache, Bewegung, Zoom, Tipps) · Kurzanleitung · Ende mit Wertung und dem, was unterwegs geschah.

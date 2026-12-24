@@ -1,0 +1,138 @@
+{
+  "frames": [
+    {
+      "filename": "land-frost roll_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 220
+      },
+      "duration": 260
+    },
+    {
+      "filename": "land-frost roll_2",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 220
+      },
+      "duration": 260
+    },
+    {
+      "filename": "land-frost roll_3",
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 220
+      },
+      "duration": 260
+    },
+    {
+      "filename": "land-frost roll_4",
+      "frame": {
+        "x": 576,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 220
+      },
+      "duration": 260
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "frost.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 768,
+      "h": 220
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "roll",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Dithered veil",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fog bank",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Billows",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ice crystals",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 96,
+      "y": 110
+    }
+  }
+}

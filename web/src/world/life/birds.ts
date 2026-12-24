@@ -7,6 +7,7 @@ import type { Town } from './town';
 
 const FLOCK = 5;
 const SPEED = 62;
+const ALARM_MS = 8000;
 /** Birds do not sit where the head and the tail move too much. */
 const PERCH_REACH = 140;
 
@@ -36,6 +37,8 @@ export class Birds {
   readonly #perch: Clip;
   readonly #birds: Bird[];
   readonly #target = { x: 0, y: 0 };
+  /** Milliseconds until the first one dares to land again. */
+  #alarm = 0;
 
   constructor(scene: Scene, town: Town) {
     this.#scene = scene;
@@ -62,6 +65,7 @@ export class Birds {
   }
 
   update(moment: Moment, step: number): void {
+    this.#alarm -= step;
     for (const bird of this.#birds) {
       bird.patience -= step;
       if (!this.#aim(bird)) this.#scatter(bird);
@@ -72,6 +76,7 @@ export class Birds {
 
   /** Everything takes off at once. */
   scare(): void {
+    this.#alarm = ALARM_MS;
     for (const bird of this.#birds) if (bird.sitting) this.#scatter(bird);
   }
 
@@ -98,7 +103,8 @@ export class Birds {
     const dx = this.#target.x - bird.x;
     const dy = this.#target.y - bird.y;
     const distance = Math.hypot(dx, dy);
-    if (distance < 5 && bird.goal.on !== 'sky') {
+    if (this.#alarm > 0 && bird.goal.on !== 'sky') bird.goal = this.#sky();
+    else if (distance < 5 && bird.goal.on !== 'sky') {
       bird.sitting = true;
       bird.patience = between(2500, 7000);
       return;
@@ -122,7 +128,7 @@ export class Birds {
   #choose(bird: Bird): void {
     bird.sitting = false;
     bird.patience = 0;
-    const dice = Math.random();
+    const dice = this.#alarm > 0 ? 1 : Math.random();
     if (dice < 0.55) {
       const roofs = [...this.#town.all()].filter((b) => this.#town.ridge(b.id, this.#target));
       const roof = roofs[Math.floor(Math.random() * roofs.length)];

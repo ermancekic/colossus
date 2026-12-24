@@ -80,7 +80,7 @@ function Cost({ cost, missing }: { cost: Goods; missing: Goods | null }) {
           cost[i]! > 0 && (
             <span key={good} className={missing?.[i] ? 'lacking' : ''}>
               <Icon name={good} />
-              {t.format.number(cost[i]!)}
+              <b>{t.format.number(cost[i]!)}</b>
             </span>
           ),
       )}
