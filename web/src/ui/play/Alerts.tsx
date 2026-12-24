@@ -1,0 +1,73 @@
+import type { AlertCode } from '../../generated/types';
+import type { Selection } from '../../game/view-state';
+import { useTexts } from '../../i18n';
+import { useGame, useHud } from '../game';
+import { Bar } from '../parts/Bar';
+import { Icon, type IconName } from '../parts/Sprite';
+
+const ICONS: Record<AlertCode, IconName> = {
+  beast_hungry: 'satiety',
+  beast_tired: 'stamina',
+  beast_hurt: 'health',
+  beast_angry: 'mood',
+  leaning: 'weight',
+  overloaded: 'weight',
+  food_low: 'food',
+  people_hungry: 'food',
+  no_beds: 'bed',
+  stores_full: 'weight',
+  frost_near: 'frost',
+  falling_behind: 'people',
+  fork_soon: 'fork',
+  no_builders: 'build',
+};
+
+const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
+  if (code.startsWith('beast_')) return { type: 'beast' };
+  return code === 'falling_behind' && id !== null ? { type: 'resident', id } : null;
+};
+
+/** The wish of the beast and what needs attention now, with what helps against it. */
+export function Alerts({ most }: { most: number }) {
+  const t = useTexts();
+  const { session, view } = useGame();
+  const { alerts, lean } = useHud((hud) => ({
+    // The fork has its own card.
+    alerts: hud.alerts.filter((alert) => alert.code !== 'fork_soon').sort((a, b) => b.level - a.level),
+    lean: Math.sign(hud.load.lean),
+  }));
+  const wish = useHud(
+    ({ beast }) =>
+      beast.wish && { kind: beast.wish.wish, left: Math.ceil((beast.wish.left / beast.wish.total) * 40) * 25 },
+  );
+  const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
+  return (
+    <ul className="alerts">
+      {wish && (
+        <li className="alert wish" data-tip={t.hints.wish.text}>
+          <Icon name="mood" />
+          <span>{t.wishes[wish.kind]}</span>
+          <Bar value={wish.left} label={t.wishes[wish.kind]} text={t.format.percent(wish.left)} />
+        </li>
+      )}
+      {alerts.slice(0, most).map(({ code, level, subject }) => {
+        const target = subjectOf(code, subject);
+        return (
+          <li key={code}>
+            <button
+              type="button"
+              className={`alert level-${level}`}
+              data-tip={t.remedies[code]}
+              onClick={() => target && view.selection.set(target)}
+            >
+              <Icon name={ICONS[code]} />
+              <span>{t.alerts[code]({ beast: session.beastName, lean, person: nameOf(subject) })}</span>
+              {level > 1 && <Icon name="warning" />}
+              {level > 2 && <span className="remedy">{t.remedies[code]}</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
