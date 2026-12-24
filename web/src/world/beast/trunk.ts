@@ -177,6 +177,11 @@ export class Trunk {
     }
   }
 
+  /** Phase of the shaking, so that the head whips along. */
+  get whip(): number {
+    return this.#whip;
+  }
+
   /** Where the back stands at `x`, exact and as drawn. */
   height = (x: number): number => this.#exact[strip(x)]!;
   surface = (x: number): number =>

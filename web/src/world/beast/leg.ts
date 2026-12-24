@@ -63,10 +63,7 @@ export class Leg {
     // A standing leg slides its rows and keeps the hoof flat, a lifted or folded one really turns.
     const upright = 1 - smoothstep(0.4, 0.7, Math.abs(shankAngle));
     this.#lower.turn(shankAngle, upright * (1 - smoothstep(0, 3, lifted)));
-    this.#upper.view.position.set(
-      originX + Math.round(hipX - soleX) * zoom,
-      originY + Math.round(hipY - soleY) * zoom,
-    );
+    this.#upper.view.position.set(originX + Math.round(hipX - soleX) * zoom, originY + Math.round(hipY - soleY) * zoom);
     this.#upper.turn(-thighAngle - this.#rest);
   }
 }
