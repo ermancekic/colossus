@@ -338,7 +338,9 @@ pub const TRAVELLERS_START: i32 = 120_000;
 
 pub const LEGS: u32 = 8;
 /// Length per `Biome`, units.
-pub const LEG_LENGTH: [(i32, i32); 2] = [(3_600, 4_400), (2_600, 3_200)];
+pub const LEG_LENGTH: [(i32, i32); 2] = [(3_000, 3_800), (2_200, 2_700)];
+/// The first leg of a journey, milli-units.
+pub const FIRST_LEG: i32 = 3_400_000;
 /// Extra strain per `Biome`, permille.
 pub const STEEP: [i32; 2] = [0, 400];
 /// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
@@ -366,14 +368,14 @@ pub const SITE_PASSED: i32 = 380_000;
 /// Sites are forgotten this far behind the beast's centre.
 pub const SITE_FORGOTTEN: i32 = 900_000;
 /// Assumed length of legs nobody has chosen yet, units.
-pub const LEG_GUESS: i32 = 3_500;
+pub const LEG_GUESS: i32 = 3_000;
 
 // ----------------------------------------------------------------- frost
 
 pub const FROST_START: i32 = 2_400_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 2_400;
+pub const FROST_FASTER_TICKS: u32 = 3_600;
 /// It gets cold when the frost is this close to the tail.
 pub const FROST_NEAR: i32 = 600_000;
 pub const FROST_GONE: i32 = 800_000;
@@ -395,4 +397,4 @@ pub const SCORE_GOODS: i32 = 5;
 pub const SCORE_LEAD: i32 = 6;
 pub const SCORE_LEAD_MAX: i32 = 180;
 /// Points for the second and the third leaf.
-pub const LEAVES: [i32; 2] = [950, 1_400];
+pub const LEAVES: [i32; 2] = [1_050, 1_550];
