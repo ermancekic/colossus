@@ -21,6 +21,8 @@ const REACH = 160;
 const FLOOR = 40;
 /** Units per second squared: a mountain lets itself down slowly at first and then drops. */
 const GRAVITY = 95;
+/** Pixels the shoulders rise when it rears. */
+const REAR = 30;
 
 /** Everything that shapes the trunk in one picture. */
 export interface Strain {
@@ -40,6 +42,8 @@ export interface Strain {
   /** Trembling before a shake and the shake itself, 0..1. */
   tremble: number;
   shake: number;
+  /** How high the shoulders are reared up on the hind legs, 0..1. */
+  rear: number;
   calm: boolean;
 }
 
@@ -157,6 +161,7 @@ export class Trunk {
       const step = gait.phase - middle - 0.25 * along;
       y -= vault * Math.cos(2 * TAU * step) + roll * Math.cos(TAU * step);
       y += (lean * x * standing) / REACH;
+      y -= REAR * strain.rear * clamp(along, 0, 1.3);
       const belly = 1 - (2 * clamp(along, 0, 1) - 1) ** 2;
       y += belly * (weight * 0.8 * standing - breath);
       y += tremble * 0.9 * Math.sin(this.#tremor + x * 0.35);

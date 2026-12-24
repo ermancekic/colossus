@@ -19,6 +19,25 @@ void main() {
   gl_Position = vec4((toClip * vec3(aPosition * uSize - uOrigin, 1.0)).xy, 0.0, 1.0);
 }`;
 
+/**
+ * `blotch(cell)` is 0..1 and changes slowly from pixel to pixel: whatever is
+ * shown below a rising limit spreads in ragged patches, like a stain.
+ */
+export const BLOTCHES = /* glsl */ `
+float scatter(vec2 cell) {
+  return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+float blotch(vec2 cell) {
+  vec2 patch_ = floor(cell / 7.0);
+  vec2 inside = fract(cell / 7.0);
+  vec2 mixed = inside * inside * (3.0 - 2.0 * inside);
+  float broad = mix(
+    mix(scatter(patch_), scatter(patch_ + vec2(1.0, 0.0)), mixed.x),
+    mix(scatter(patch_ + vec2(0.0, 1.0)), scatter(patch_ + vec2(1.0, 1.0)), mixed.x),
+    mixed.y);
+  return clamp(0.8 * broad + 0.2 * scatter(cell + 0.5), 0.0, 0.999);
+}`;
+
 const quad = new MeshGeometry({
   positions: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
   indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
@@ -33,8 +52,14 @@ const shared = {
   uOrigin: { value: new Float32Array(2), type: 'vec2<f32>' },
 } as const;
 
-/** A quad drawn by `fragment`, together with its uniforms. */
-export function pixelMesh<T extends Uniforms>(name: string, fragment: string, atlas: TextureSource, uniforms: T) {
+/** A quad drawn by `fragment`, together with its uniforms. `common` are uniforms it shares with others. */
+export function pixelMesh<T extends Uniforms>(
+  name: string,
+  fragment: string,
+  atlas: TextureSource,
+  uniforms: T,
+  common?: UniformGroup,
+) {
   const own = {
     uSize: { ...shared.uSize, value: new Float32Array(2) },
     uOrigin: { ...shared.uOrigin, value: new Float32Array(2) },
@@ -43,7 +68,7 @@ export function pixelMesh<T extends Uniforms>(name: string, fragment: string, at
   const group = new UniformGroup<typeof own>(own);
   const shader = new Shader({
     glProgram: GlProgram.from({ vertex, fragment: `#version 300 es\nprecision highp float;\n${fragment}`, name }),
-    resources: { uAtlas: atlas, uniforms: group },
+    resources: { uAtlas: atlas, uniforms: group, ...(common && { common }) },
   });
   const mesh: PixelMesh = new Mesh({ geometry: quad, shader });
   return { mesh, uniforms: group.uniforms };

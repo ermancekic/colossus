@@ -11,7 +11,9 @@ import { createLife } from './life';
 import { Light } from './light/light';
 import { Snow } from './light/snow';
 import { clamp, lerp, smoothstep } from './math';
+import { Omens } from './red/omens';
 import { addOnTop } from './red/on-top';
+import { Tide } from './red/tide';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
 import { loadTextures } from './textures';
@@ -67,7 +69,10 @@ export async function createWorld(
   const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
   const snow = new Snow(textures);
   const light = new Light(textures.one(fx.flake).source);
-  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view);
+  const tide = new Tide();
+  const omens = new Omens(textures);
+  land.heavens.addChild(omens.heavens);
+  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view, omens.view);
 
   let playing: Playing | null = null;
 
@@ -165,6 +170,8 @@ export async function createWorld(
     get calm() {
       return view.calm.get();
     },
+    tide,
+    omens,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
@@ -180,9 +187,12 @@ export async function createWorld(
     if (!session) return;
     land.reset();
     shots.reset();
+    tide.reset();
+    omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
     read(moment);
-    const beast = new Beast(textures, moment);
+    tide.update(moment);
+    const beast = new Beast(textures, moment, tide);
     beast.fit(camera);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
@@ -228,12 +238,17 @@ export async function createWorld(
     shots.update(moment.realDt);
     camera.move(look.x + shots.x, look.y + shots.y, moment.dt);
     follow();
+    tide.update(moment);
     beast.update(moment, pointer(), view.calm.get());
-    if (beast.impact > 0) jolt(beast.impact);
-    if (beast.stepped !== null) land.step(beast.stepped, 0.7 + 0.04 * moment.speed);
+    // Under the Red Colossus the ground trembles at every step.
+    const tremor = 1 + 1.6 * tide.reign;
+    if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
+    if (beast.stepped !== null) land.step(beast.stepped, beast.weight * tremor);
+    land.redden(tide.crimson, tide.reign);
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
     weather(moment);
+    omens.update(tide, moment, moment.dt * speed, camera);
 
     paint();
 

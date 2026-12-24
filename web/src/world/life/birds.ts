@@ -1,11 +1,10 @@
 import { Container, Sprite } from 'pixi.js';
-import { fx } from '../../assets/manifest';
+import type { SpriteSpec } from '../../assets/manifest';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
 import { between } from './rows';
 import type { Town } from './town';
 
-const FLOCK = 5;
 const SPEED = 62;
 const ALARM_MS = 8000;
 /** Birds do not sit where the head and the tail move too much. */
@@ -23,6 +22,8 @@ interface Bird {
   vy: number;
   goal: Goal;
   sitting: boolean;
+  /** Has flown off and waits out of sight until it is wanted again. */
+  away: boolean;
   /** Milliseconds until it changes its mind. */
   patience: number;
   readonly beat: number;
@@ -39,14 +40,17 @@ export class Birds {
   readonly #target = { x: 0, y: 0 };
   /** Milliseconds until the first one dares to land again. */
   #alarm = 0;
+  /** How many of them should be around the beast. The others leave one after the other. */
+  wanted: number;
 
-  constructor(scene: Scene, town: Town) {
+  constructor(scene: Scene, town: Town, spec: SpriteSpec, flock: number, wanted = flock) {
     this.#scene = scene;
     this.#town = town;
-    this.#fly = clipOf(scene.textures, fx.bird, 'fly');
-    this.#perch = clipOf(scene.textures, fx.bird, 'perch');
+    this.wanted = wanted;
+    this.#fly = clipOf(scene.textures, spec, 'fly');
+    this.#perch = clipOf(scene.textures, spec, 'perch');
     scene.layers.air.addChild(this.#box);
-    this.#birds = Array.from({ length: FLOCK }, (_, i) => {
+    this.#birds = Array.from({ length: flock }, (_, i) => {
       const sprite = this.#box.addChild(new Sprite());
       sprite.anchor.set(0.5, 1);
       const bird: Bird = {
@@ -57,6 +61,7 @@ export class Birds {
         vy: 0,
         goal: { on: 'sky', x: between(-100, 150), y: between(-280, -230) },
         sitting: false,
+        away: i >= wanted,
         patience: 4000 + i * 2500,
         beat: Math.random() * 600,
       };
@@ -66,7 +71,9 @@ export class Birds {
 
   update(moment: Moment, step: number): void {
     this.#alarm -= step;
-    for (const bird of this.#birds) {
+    for (let i = 0; i < this.#birds.length; i++) {
+      const bird = this.#birds[i]!;
+      if (this.#leaves(bird, i >= this.wanted)) continue;
       bird.patience -= step;
       if (!this.#aim(bird)) this.#scatter(bird);
       if (bird.sitting) this.#sit(bird, moment);
@@ -82,6 +89,23 @@ export class Birds {
 
   destroy(): void {
     this.#box.destroy({ children: true });
+  }
+
+  /** Lets a bird fly out of the picture and come back into it. True while it is out of sight. */
+  #leaves(bird: Bird, unwanted: boolean): boolean {
+    const edge = this.#scene.left - 40;
+    if (unwanted && !bird.away) {
+      if (bird.sitting) this.#scatter(bird);
+      bird.goal = { on: 'sky', x: edge - 60, y: -260 };
+      bird.away = bird.x < edge;
+    } else if (!unwanted && bird.away) {
+      bird.away = false;
+      bird.x = edge;
+      bird.y = between(-330, -220);
+      bird.goal = this.#sky();
+    }
+    bird.sprite.visible = !bird.away;
+    return bird.away;
   }
 
   #sit(bird: Bird, { clock }: Moment): void {

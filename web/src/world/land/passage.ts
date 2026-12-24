@@ -9,6 +9,7 @@ import type { Camera } from '../camera';
 import { approach, clamp } from '../math';
 import { pixelMesh, type PixelMesh } from '../pixels';
 import type { Color } from './backdrop';
+import { DUSK, dusk } from './dusk';
 import { DITHER } from './paint';
 
 /** The bank moves this much faster than the ground. */
@@ -32,6 +33,7 @@ uniform float uTime;
 uniform vec3 uAir;
 uniform vec3 uShadow;
 ${DITHER}
+${DUSK}
 
 float hash(vec2 at) {
   return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
@@ -63,7 +65,7 @@ void main() {
   // The light comes from the upper right: what faces it is bright.
   float lit = clamp(0.5 + (here - density(at + vec2(15.0, -13.0))) * 3.1 + at.x * 0.0006, 0.0, 1.0);
   float tone = floor(lit * 4.0 + grain) / 4.0;
-  finalColor = vec4(mix(uShadow, uAir, tone), 1.0);
+  finalColor = dusky(vec4(mix(uShadow, uAir, tone), 1.0), 0.95);
 }`;
 
 export class Passage {
@@ -80,12 +82,18 @@ export class Passage {
   #time = 0;
 
   constructor(atlas: TextureSource) {
-    const { mesh, uniforms } = pixelMesh('passage', fragment, atlas, {
-      uZoom: { value: 1, type: 'f32' },
-      uTime: { value: 0, type: 'f32' },
-      uAir: { value: new Float32Array(3), type: 'vec3<f32>' },
-      uShadow: { value: new Float32Array(3), type: 'vec3<f32>' },
-    });
+    const { mesh, uniforms } = pixelMesh(
+      'passage',
+      fragment,
+      atlas,
+      {
+        uZoom: { value: 1, type: 'f32' },
+        uTime: { value: 0, type: 'f32' },
+        uAir: { value: new Float32Array(3), type: 'vec3<f32>' },
+        uShadow: { value: new Float32Array(3), type: 'vec3<f32>' },
+      },
+      dusk,
+    );
     this.view = mesh;
     this.#uniforms = uniforms;
     mesh.visible = false;

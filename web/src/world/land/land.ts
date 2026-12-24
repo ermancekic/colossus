@@ -9,6 +9,7 @@ import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
 import { Clouds, Towers } from './clouds';
 import { Distant } from './distant';
+import { cloudTint, setDusk } from './dusk';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
 import { LandLayer, type LayerOptions } from './layer';
@@ -85,7 +86,7 @@ const SUN_LOW = 118;
 const VALLEY_PARALLAX = 0.05;
 
 /** The moon: pale, huge and almost still. */
-const MOON = { x: -150, y: -372, parallax: 0.004, sink: 0.25 };
+export const MOON = { x: -150, y: -372, parallax: 0.004, sink: 0.25 };
 
 /** Milliseconds the grass shivers after a footfall. */
 const SHIVER_MS = 620;
@@ -98,6 +99,8 @@ export class Land {
   readonly front = new Container();
   /** Fog in front of the beast. */
   readonly fog: Container;
+  /** Before the sky and the moon, behind the clouds. */
+  readonly heavens = new Container();
   /** How near the goal is, 0..1. */
   arrival = 0;
   readonly #sky: Sky;
@@ -188,6 +191,7 @@ export class Land {
     if (this.#moon) this.back.addChild(this.#moon.view);
     this.back.addChildAt(this.#sky.view, 0);
     this.back.addChild(
+      this.heavens,
       this.#towers.view,
       this.#highClouds.view,
       high,
@@ -234,6 +238,14 @@ export class Land {
     step.age = 0;
     this.#props.shake(x, strength);
   }
+
+  /** `rust` lies in the air, `night` turns the land black before a burning sky, both 0..1. */
+  redden(rust: number, night: number): void {
+    setDusk(rust, night);
+    this.#highClouds.view.tint = this.#lowClouds.view.tint = cloudTint(rust, night);
+    this.#night = night;
+  }
+  #night = 0;
 
   update(moment: Moment, cold: number): void {
     const camera = this.#camera;
@@ -310,7 +322,7 @@ export class Land {
     sky.glow = (1 - 0.6 * inValley) * (1 - 0.75 * cold);
     sky.cold = cold;
     sky.update(camera);
-    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold), ms);
+    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms);
 
     this.#moon?.haze(this.#air, 0.3, 0.45, 0);
     this.#moon?.place(MOON.x, MOON.y, MOON.parallax, MOON.sink, 0.8, -NO_END, camera);

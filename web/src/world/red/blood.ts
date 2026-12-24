@@ -47,6 +47,8 @@ const POOL_LIFE = 90_000;
 const STAIN_LIFE = 75_000;
 
 /** Pools grow through the drawn pictures: single drops, a small pool, a large one. */
+const SIZES = ['drops', 'small', 'large'] as const;
+export type PoolSize = (typeof SIZES)[number];
 const GROWTH = [0, 1, 3] as const;
 const GROWTH_MS = [0, 700, 2400] as const;
 const SMEAR = 2;
@@ -195,8 +197,8 @@ export class Blood {
   }
 
   /** Spreads slowly under something that lies there, on the path as well as up in the town. */
-  pool(x: number, y: number, size: 'small' | 'large'): void {
-    this.#spread(x, y, 0, size === 'small' ? 1 : 2, false);
+  pool(x: number, y: number, size: PoolSize): void {
+    this.#spread(x, y, 0, SIZES.indexOf(size), false);
   }
 
   /** Something was crushed or dragged along the path. */
