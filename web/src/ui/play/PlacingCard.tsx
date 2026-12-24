@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import type { Placing } from '../../game/view-state';
 import type { Placement } from '../../generated/types';
 import { useGame } from '../game';
@@ -11,7 +11,6 @@ import { usePanelFocus } from './focus';
 
 /** What is being placed and whether it fits where the mouse is. Sits right above the balance it changes. */
 export function PlacingCard() {
-  const t = useTexts();
   const { view, act } = useGame();
   const placing = useReadable(view.placing);
   const answer = usePlacement();

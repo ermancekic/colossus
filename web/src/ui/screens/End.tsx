@@ -1,6 +1,6 @@
 import { ui } from '../../assets/manifest';
 import type { Outcome } from '../../generated/types';
-import { useTexts, type Texts } from '../../i18n';
+import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import { useSelect } from '../hooks';
 import { Button } from '../parts/Button';
@@ -18,24 +18,23 @@ const LEAVES = 3;
 
 /** What became of the journey: one sentence, the leaves, the numbers. */
 export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
-  const t = useTexts();
   const outcome = useSelect(session.hud, (hud) => hud.outcome);
   if (!outcome) return null;
   const beast = session.beastName;
-  const arrived = outcome.kind === 'arrived';
+  const arrived = outcome.kind === 'arrived' || outcome.kind === 'arrived_red';
   return (
-    <Dialog title={headline(t, outcome, beast)} className="end-dialog">
+    <Dialog title={headline(outcome, beast)} className="end-dialog">
       <div className="verdict-row">
         <p className="leaves" role="img" aria-label={t.end.leaves(outcome.leaves)}>
           {Array.from({ length: LEAVES }, (_, i) => (
             <Sprite key={i} spec={ui.leaf} tag={i < outcome.leaves ? 'on' : 'off'} />
           ))}
         </p>
-        <p className="sentence">{sentence(t, outcome, beast)}</p>
+        <p className="sentence">{sentence(outcome, beast)}</p>
         <strong className="big">{t.end.score(outcome.score)}</strong>
       </div>
       <dl className="facts">
-        {facts(t, outcome).map(([icon, name, value]) => (
+        {facts(outcome).map(([icon, name, value]) => (
           <div key={name}>
             <Icon name={icon} />
             <dt>{name}</dt>
@@ -60,17 +59,18 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
   );
 }
 
-function headline(t: Texts, { kind }: Outcome, beast: string): string {
+function headline({ kind }: Outcome, beast: string): string {
   return kind === 'beast_died' ? t.end.headline.beast_died(beast) : t.end.headline[kind];
 }
 
-function sentence(t: Texts, { kind, leaves, people }: Outcome, beast: string): string {
+function sentence({ kind, leaves, people }: Outcome, beast: string): string {
   if (kind === 'beast_died') return t.end.beastDied(beast);
   if (kind === 'abandoned') return t.end.abandoned(beast);
+  if (kind === 'arrived_red') return t.end.arrivedRed(beast, people);
   return t.end.arrived[Math.min(LEAVES, Math.max(1, leaves)) - 1]!(beast, people);
 }
 
-function facts(t: Texts, { ticks, people, record }: Outcome): [IconName, string, string][] {
+function facts({ ticks, people, record }: Outcome): [IconName, string, string][] {
   const { number, clock } = t.format;
   const names = t.end.facts;
   return [
