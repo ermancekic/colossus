@@ -119,7 +119,7 @@ impl Sim {
 
     fn route_hud(&self) -> RouteHud {
         let (route, x) = (&self.route, self.beast.x);
-        let left = route.journey_left(x).max(0) / 1_000;
+        let left = (route.journey_left(x) - GOAL_STOP).max(0) / 1_000;
         let ahead = route.leg.end() - x;
         let sight = self.sight();
         let fork = !route.options.is_empty() && ahead <= sight + FORK_SIGHT;
