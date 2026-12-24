@@ -52,4 +52,6 @@ async function publish(spec: SpriteSpec): Promise<void> {
 
 export async function loadInterfaceArt(): Promise<void> {
   await Promise.all([...Object.values(ui), ...Object.values(buildings), ...portraits].map(publish));
+  const face = document.documentElement.style.getPropertyValue(name(ui.portrait, 'happy'));
+  document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = face.slice('url('.length, -1);
 }

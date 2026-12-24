@@ -211,8 +211,6 @@ export const en: Texts = {
     front: (percent) => `${percent} front`,
     back: (percent) => `${percent} back`,
     even: 'right in the middle',
-    now: 'now',
-    then: 'then',
     about: 'Too much weight at the front or back makes the beast lean: that costs speed, strength and mood.',
     weight: (weight, comfort) => `${f.number(weight)} of the ${f.number(comfort)} it can carry well`,
   },
@@ -239,7 +237,6 @@ export const en: Texts = {
     rest: 'Rested',
     carrying: (amount, good) => `carries ${f.number(amount)} ${goods[good]}`,
     home: 'Sleeps here',
-    homeless: 'Has no bed',
     workplace: 'Works here',
   },
 
@@ -350,7 +347,6 @@ export const en: Texts = {
     title: 'What would you like to build?',
     weighs: (weight) => `Weighs ${f.number(weight)}`,
     missing: (missing) => `Missing: ${missing}`,
-    free: 'free',
     choose: 'Look for a spot on the back.',
     fits: 'It fits here.',
     place: 'Build here',
@@ -433,7 +429,6 @@ export const en: Texts = {
   bristling: {
     title: (beast) => `${beast} is about to shake!`,
     left: (time) => `${time} left`,
-    calm: 'Calm it',
     hold: 'Hold on',
     calmAbout: 'Scratching or feeding lowers its anger. If that is enough, nothing happens.',
     holding: 'Everyone is holding on.',
@@ -480,9 +475,6 @@ export const en: Texts = {
 
   common: {
     close: 'Close',
-    back: 'Back',
-    key: (key) => `Key ${key}`,
-    dismiss: 'Dismiss',
     messages: 'Messages',
     space: 'Space',
   },

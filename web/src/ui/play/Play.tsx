@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
 import type { GameSession, Speed } from '../../sim/contract';
 import { useTexts } from '../../i18n';
+import type { SaveError } from '../../save';
 import { Game, type GameContext } from '../game';
 import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
@@ -28,12 +29,13 @@ interface PlayProps {
   view: ViewState;
   /** A dialog lies above the game: no keys, no hints. */
   covered: boolean;
+  saveError: SaveError | null;
   onMenu: () => void;
   onGuide: () => void;
 }
 
 /** Everything around the beast while the journey goes on. */
-export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
+export function Play({ session, view, covered, saveError, onMenu, onGuide }: PlayProps) {
   const t = useTexts();
   const { compact } = useReadable(layout);
   const messages = useMemo(() => new Messages(session), [session]);
@@ -99,7 +101,7 @@ export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
       <div className={`play ${building && !placing ? 'building-open' : ''}`}>
         <div className="top-left">
           <BeastCard />
-          <Alerts most={compact ? 2 : 3} />
+          <Alerts most={compact ? 2 : 3} saveError={saveError} />
         </div>
         <div className="top-middle">
           <Belt onFork={() => setForkOpen(true)} />

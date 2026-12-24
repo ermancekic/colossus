@@ -442,6 +442,9 @@
 .compact .card-name {
   display: none;
 }
+.compact .cost {
+  gap: 0;
+}
 .build-bar header {
   display: flex;
   align-items: center;

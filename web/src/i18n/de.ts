@@ -259,8 +259,6 @@ export const de = {
     front: (percent: string) => `${percent} vorn`,
     back: (percent: string) => `${percent} hinten`,
     even: 'genau mittig',
-    now: 'jetzt',
-    then: 'dann',
     about: 'Liegt vorn oder hinten zu viel, geht das Tier schief: Das kostet Tempo, Kraft und Laune.',
     weight: (weight: number, comfort: number) => `${f.number(weight)} von ${f.number(comfort)}, die es gut tragen kann`,
   },
@@ -287,7 +285,6 @@ export const de = {
     rest: 'Ausgeruht',
     carrying: (amount: number, good: Good) => `trägt ${f.number(amount)} ${goods[good]}`,
     home: 'Schläft hier',
-    homeless: 'Hat kein Bett',
     workplace: 'Arbeitet hier',
   },
 
@@ -398,7 +395,6 @@ export const de = {
     title: 'Was möchtest du bauen?',
     weighs: (weight: number) => `Wiegt ${f.number(weight)}`,
     missing: (missing: string) => `Es fehlt: ${missing}`,
-    free: 'kostenlos',
     choose: 'Such einen Platz auf dem Rücken.',
     fits: 'Hier passt es.',
     place: 'Hier bauen',
@@ -482,7 +478,6 @@ export const de = {
   bristling: {
     title: (beast: string) => `${beast} schüttelt sich gleich!`,
     left: (time: string) => `Noch ${time}`,
-    calm: 'Beruhigen',
     hold: 'Festhalten',
     calmAbout: 'Kraulen oder Füttern senkt den Zorn. Reicht es, bleibt alles ruhig.',
     holding: 'Alle halten sich fest.',
@@ -529,9 +524,6 @@ export const de = {
 
   common: {
     close: 'Schließen',
-    back: 'Zurück',
-    key: (key: string) => `Taste ${key}`,
-    dismiss: 'Ausblenden',
     messages: 'Meldungen',
     space: 'Leertaste',
   },
