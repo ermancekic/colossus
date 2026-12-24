@@ -16,7 +16,7 @@ import { Spring } from './spring';
 import { Temper, type Face } from './temper';
 import { Trunk, type Strain } from './trunk';
 
-/** Size of the beast's own 1x pictures and where its centre on the ground lies in them. */
+/** Size of the beast's own 1x picture and where its centre on the ground lies in it. */
 const WIDTH = 620;
 const HEIGHT = 384;
 const ORIGIN_X = 276;
@@ -50,10 +50,7 @@ export class Beast implements Back, BeastPose {
   /** Strength of a jolt since the last picture, 0..1. */
   impact = 0;
 
-  /** Behind the near legs, and in front of them. */
   readonly #body = picture();
-  readonly #front = picture();
-  readonly #scaled: Container[];
   readonly #shadows: Shadows;
   readonly #dust: Dust;
 
@@ -141,8 +138,6 @@ export class Beast implements Back, BeastPose {
       this.#head.view,
       this.#ear.view,
       this.town,
-    );
-    this.#front.root.addChild(
       fur(art.fringe, BEAST_JOINTS.fringe, 1, furShift),
       fur(art.blanket, blanketCorner, 0.5, furShift),
       fur(art.ridge, BEAST_JOINTS.ridge, 0, shift),
@@ -150,8 +145,8 @@ export class Beast implements Back, BeastPose {
     );
 
     // ------------------------------------------------------------- legs
-    const far = new Container();
-    const near = new Container();
+    // All legs come out from under the fur, so they stay behind the trunk.
+    const legs = new Container();
     const fore = {
       hip: art.foreUpper.at,
       knee: BEAST_JOINTS.kneeFore,
@@ -165,16 +160,18 @@ export class Beast implements Back, BeastPose {
       sole: BEAST_JOINTS.sole,
     };
     this.#legs = this.#gait.feet.map((foot) => {
-      const [layer, tint] = foot.near ? [near, 0xffffff] : [far, FAR_TINT];
-      return foot.fore
-        ? new Leg(textures.one(art.foreUpper), textures.one(art.foreLower), fore, 1, layer, tint)
-        : new Leg(textures.one(art.hindUpper), textures.one(art.hindLower), hind, -1, layer, tint);
+      const leg = foot.fore
+        ? new Leg(textures.one(art.foreUpper), textures.one(art.foreLower), fore, 1)
+        : new Leg(textures.one(art.hindUpper), textures.one(art.hindLower), hind, -1);
+      if (foot.near) legs.addChild(leg.view);
+      else legs.addChildAt(leg.view, 0);
+      leg.view.tint = foot.near ? 0xffffff : FAR_TINT;
+      return leg;
     });
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
-    this.#scaled = [this.#shadows.view, this.#body.sprite, this.#front.sprite, this.#dust.view];
-    this.view.addChild(this.#shadows.view, far, this.#body.sprite, near, this.#front.sprite, this.#dust.view);
+    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view);
 
     this.#think(moment, 0, null);
     this.#trunk.start(this.#strain);
@@ -184,8 +181,8 @@ export class Beast implements Back, BeastPose {
 
   fit(camera: Camera): void {
     const { zoom } = camera;
-    for (const child of this.#scaled) child.scale.set(zoom);
-    for (const { sprite } of [this.#body, this.#front]) sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
+    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view]) child.scale.set(zoom);
+    this.#body.sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
     for (const leg of this.#legs) leg.zoom(zoom);
     this.#zoom = zoom;
   }
@@ -362,15 +359,13 @@ export class Beast implements Back, BeastPose {
     return SCRAPED;
   }
 
-  /** Draws the 1x pictures. Call after the town has been updated. */
+  /** Draws the 1x picture. Call after the town has been updated. */
   draw(renderer: Renderer): void {
     this.#body.draw(renderer);
-    this.#front.draw(renderer);
   }
 
   destroy(): void {
     this.#body.destroy();
-    this.#front.destroy();
     this.view.destroy({ children: true });
   }
 }
@@ -383,8 +378,8 @@ const HIPS: readonly Joint[] = [
   BEAST_JOINTS.foreFar,
 ];
 /** On the head's canvas. */
-const HORN: Joint = [62, 10];
-const NOSE: Joint = [114, 76];
+const HORN: Joint = [115, 5];
+const NOSE: Joint = [120, 72];
 
 // Scratch values, so that nothing is allocated per picture.
 const EAR = { x: 0, y: 0 };

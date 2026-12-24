@@ -26,14 +26,16 @@ const CHIMNEYS: Partial<Record<BuildingKind, { x: number; y: number; every: numb
 
 /** Where a bird can sit. */
 const RIDGE: Partial<Record<BuildingKind, { x: number; y: number }>> = {
-  tent: { x: 16, y: 5 },
-  house: { x: 20, y: 5 },
-  store: { x: 30, y: 4 },
-  lift: { x: 14, y: 3 },
-  kitchen: { x: 28, y: 6 },
-  lodge: { x: 22, y: 3 },
-  drum: { x: 12, y: 3 },
-  lookout: { x: 20, y: 8 },
+  hearth: { x: 3, y: 3 },
+  tent: { x: 16, y: 7 },
+  house: { x: 18, y: 7 },
+  store: { x: 24, y: 2 },
+  lift: { x: 12, y: 1 },
+  garden: { x: 31, y: 1 },
+  kitchen: { x: 33, y: 11 },
+  lodge: { x: 22, y: 7 },
+  drum: { x: 16, y: 1 },
+  lookout: { x: 18, y: 1 },
 };
 
 export interface Building {

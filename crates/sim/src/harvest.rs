@@ -1,0 +1,407 @@
+//! Trips to the ground: who goes where, and how they get back up in time.
+
+use crate::Sim;
+use crate::api::{BeastMotion, Doing, Event, Good, Loss, Place, Reject, SiteKind};
+use crate::people::{Act, Resident};
+use crate::route::Site;
+use crate::tuning::*;
+
+/// Ticks to cover a distance; "never" if the speed is not enough.
+const NEVER: i32 = 100_000;
+
+fn ticks(distance: i32, speed: i32) -> i32 {
+    if speed <= 0 { NEVER } else { (distance / speed).min(NEVER) }
+}
+
+/// Can somebody climb down, fill their hands and catch the rope again?
+/// `ahead`: the site seen from the rope now, `speed`: of the beast,
+/// `work`: ticks needed at the site.
+pub fn within_reach(ahead: i32, speed: i32, work: i32) -> bool {
+    if ahead > REACH_AHEAD {
+        return false;
+    }
+    let gap = ahead - speed * (1_000 / ROPE_DOWN);
+    let done = ticks(gap.abs(), RUN) + work;
+    let behind = speed * done - gap;
+    behind <= 0 || ticks(behind, RUN_LOADED - speed) <= TURN_BACK
+}
+
+pub fn full_load(good: Good) -> i32 {
+    HAND[good.index()] * PICK_TICKS[good.index()]
+}
+
+impl Site {
+    /// Time a gatherer spends here. Travellers have packed already.
+    pub fn work(&self) -> i32 {
+        self.kind.good().map_or(0, full_load)
+    }
+}
+
+impl Sim {
+    pub(crate) fn stores_full(&self) -> bool {
+        self.stores.used() >= self.town.capacity()
+    }
+
+    pub(crate) fn report_full_stores(&mut self) {
+        if self.full_told == 0 {
+            self.events.push(Event::StoresFull);
+        }
+        self.full_told = 300;
+    }
+
+    /// Speed the beast will most likely keep.
+    pub(crate) fn expected_speed(&self) -> i32 {
+        if self.beast.motion == BeastMotion::Resting { 0 } else { self.beast.cruise }
+    }
+
+    pub(crate) fn in_reach(&self, site: &Site) -> bool {
+        let speed = self.expected_speed();
+        site.amount > 0
+            && self.town.ropes().any(|(_, rope)| within_reach(site.x - self.beast.x - rope, speed, site.work()))
+    }
+
+    /// Ticks until the last rope has moved out of reach.
+    pub(crate) fn leaves_in(&self, site: &Site) -> Option<u32> {
+        let speed = self.expected_speed();
+        if speed == 0 || !self.in_reach(site) {
+            return None;
+        }
+        let holds = |later: i32| {
+            self.town
+                .ropes()
+                .any(|(_, rope)| within_reach(site.x - self.beast.x - rope - speed * later, speed, site.work()))
+        };
+        // Once out of reach a site stays out of reach, so halving works.
+        let (mut near, mut far) = (0, 1_000);
+        while far - near > 1 {
+            let middle = (near + far) / 2;
+            if holds(middle) { near = middle } else { far = middle }
+        }
+        Some(far.cast_unsigned())
+    }
+
+    /// A chosen site comes up soon, so gatherers stay close to the rope.
+    pub(crate) fn site_coming(&self) -> bool {
+        self.route.sites.iter().any(|site| {
+            site.marked
+                && site.kind != SiteKind::Travellers
+                && site.amount > 0
+                && (-100_000..READY_AHEAD).contains(&(site.x - self.beast.x))
+        })
+    }
+
+    /// People bound for a site or working there.
+    pub(crate) fn crew(&self, site: u32) -> impl Iterator<Item = &Resident> {
+        self.people.iter().filter(move |person| match person.act {
+            Act::ToLift { site: s, .. } | Act::ToSite { site: s } | Act::Gather { site: s, .. } => s == site,
+            Act::Descend { site: s, .. } => s == Some(site),
+            _ => false,
+        })
+    }
+
+    // -------------------------------------------------------- commands
+
+    pub(crate) fn mark_site(&mut self, id: u32, on: bool) -> Result<(), Reject> {
+        let sight = self.sight();
+        let site = self.route.site(id).filter(|site| site.x - self.beast.x <= sight).ok_or(Reject::UnknownId)?;
+        if site.marked == on {
+            return Err(Reject::NoEffect);
+        }
+        if on {
+            if site.passed || site.amount == 0 {
+                return Err(Reject::OutOfReach);
+            }
+            if self.town.ropes().next().is_none() {
+                return Err(Reject::NoLift);
+            }
+            if site.kind == SiteKind::Travellers && self.free_beds() == 0 {
+                return Err(Reject::NoBeds);
+            }
+        }
+        if let Some(site) = self.route.site_mut(id) {
+            site.marked = on;
+        }
+        if !on {
+            self.call_home(|act| match act {
+                Act::ToLift { site, .. } | Act::ToSite { site } | Act::Gather { site, .. } => site == id,
+                Act::Descend { site, .. } => site == Some(id),
+                _ => false,
+            });
+        }
+        Ok(())
+    }
+
+    /// The horn: everybody on a trip comes home, and their sites are given up.
+    pub(crate) fn recall(&mut self) -> Result<(), Reject> {
+        let trip = |act: Act| {
+            matches!(act, Act::ToLift { .. } | Act::Descend { .. } | Act::ToSite { .. } | Act::Gather { .. })
+        };
+        if !self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground) {
+            return Err(Reject::NoEffect);
+        }
+        let busy: Vec<u32> =
+            self.route.sites.iter().filter(|site| self.crew(site.id).next().is_some()).map(|site| site.id).collect();
+        for site in &mut self.route.sites {
+            site.marked &= !busy.contains(&site.id);
+        }
+        self.call_home(trip);
+        self.events.push(Event::Horn);
+        Ok(())
+    }
+
+    fn call_home(&mut self, concerns: impl Fn(Act) -> bool) {
+        for person in self.people.iter_mut().filter(|person| concerns(person.act)) {
+            person.act = match person.act {
+                Act::ToLift { .. } => Act::Stand { left: 0 },
+                Act::Descend { lift, .. } => Act::Ascend { lift },
+                _ => Act::Home,
+            };
+        }
+    }
+
+    // ------------------------------------------------------ assignment
+
+    pub(crate) fn assign_trips(&mut self) {
+        if self.stores_full() || !self.site_coming() {
+            return;
+        }
+        let speed = self.expected_speed();
+        let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
+        for (lift, rope) in ropes {
+            for index in 0..self.people.len() {
+                let person = &self.people[index];
+                if person.job != Some(lift) || !person.available() {
+                    continue;
+                }
+                let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
+                let site = self
+                    .route
+                    .sites
+                    .iter()
+                    .filter(|site| site.marked)
+                    .filter_map(|site| {
+                        let good = site.kind.good()?;
+                        let crew = self.crew(site.id).count() as i32;
+                        let ahead = site.x - self.beast.x - rope - speed * walk;
+                        (site.amount > crew * HAND[good.index()] && within_reach(ahead, speed, site.work()))
+                            .then_some((crew, ahead, site.id))
+                    })
+                    .min();
+                if let Some((_, _, site)) = site {
+                    self.people[index].act = Act::ToLift { lift, site };
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ trip
+
+    /// The rope that is quickest to reach from the ground: lift, distance to
+    /// go (negative when it comes from behind) and ticks.
+    pub(crate) fn best_rope(&self, x: i32, speed: i32) -> Option<(u32, i32, i32)> {
+        let beast = self.expected_speed();
+        self.town
+            .ropes()
+            .map(|(lift, rope)| {
+                let gap = self.beast.x + rope - x;
+                let time = if gap >= 0 { ticks(gap, speed - beast) } else { ticks(-gap, speed + beast) };
+                (lift, gap, time)
+            })
+            .min_by_key(|(lift, gap, time)| (*time, gap.abs(), *lift))
+    }
+
+    /// Takes the rope of a lift if nobody else has just taken it.
+    pub(crate) fn grab_rope(&mut self, lift: u32) -> bool {
+        match self.town.get_mut(lift) {
+            Some(lift) if lift.rope_wait == 0 => {
+                lift.rope_wait = ROPE_GAP;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Shows the rope of this lift in use.
+    pub(crate) fn keep_rope_down(&mut self, lift: u32) {
+        if let Some(lift) = self.town.get_mut(lift) {
+            lift.at_post = lift.at_post.max(1);
+        }
+    }
+
+    pub(crate) fn trip(&mut self, person: &mut Resident) {
+        match person.act {
+            Act::ToLift { lift, site } => self.head_for_lift(person, lift, site),
+            Act::Descend { lift, site } => {
+                self.keep_rope_down(lift);
+                person.doing = Doing::Climb;
+                person.h = (person.h - ROPE_DOWN).max(0);
+                if person.h == 0 {
+                    person.place = Place::Ground;
+                    person.x += self.beast.x;
+                    person.breath = BREATH;
+                    person.act = site.map_or(Act::Home, |site| Act::ToSite { site });
+                }
+            }
+            Act::Ascend { lift } => self.ascend(person, lift),
+            _ => self.on_ground(person),
+        }
+    }
+
+    fn head_for_lift(&mut self, person: &mut Resident, lift: u32, site: u32) {
+        let Some(rope) = self.town.rope(lift) else {
+            person.act = Act::Stand { left: 0 };
+            return;
+        };
+        if !self.go(person, rope, 0, WALK) {
+            return;
+        }
+        person.doing = Doing::Idle;
+        person.dir = 1;
+        let ahead = |site: &Site| site.x - self.beast.x - rope;
+        let worth = self
+            .route
+            .site(site)
+            .is_some_and(|site| site.amount > 0 && within_reach(ahead(site), self.expected_speed(), site.work()));
+        if !worth {
+            person.act = Act::Stand { left: 5 };
+        } else if self.grab_rope(lift) {
+            (person.place, person.h) = (Place::Rope, 1_000);
+            person.act = Act::Descend { lift, site: Some(site) };
+        }
+    }
+
+    fn ascend(&mut self, person: &mut Resident, lift: u32) {
+        self.keep_rope_down(lift);
+        person.doing = Doing::Climb;
+        person.h += ROPE_UP;
+        if person.behind || person.fallen.is_some() {
+            person.behind = false;
+            person.fallen = None;
+            self.events.push(Event::CaughtUp { name: person.name() });
+        }
+        if person.h >= 1_000 {
+            (person.place, person.h, person.level) = (Place::Back, 0, 0);
+            person.act = Act::Stand { left: 0 };
+        }
+    }
+
+    fn on_ground(&mut self, person: &mut Resident) {
+        if person.x < self.route.frost_x {
+            person.gone = Some(Loss::Frozen);
+            return;
+        }
+        if person.x < self.beast.x + TAIL - BEHIND_LOST {
+            person.gone = Some(person.fallen.unwrap_or(Loss::LeftBehind));
+            return;
+        }
+        let loaded = person.carry.is_some();
+        // Turns back as soon as catching up would take too long.
+        let must_go = self.best_rope(person.x, RUN_LOADED).is_none_or(|(_, gap, time)| gap > 0 && time >= TURN_BACK);
+        match person.act {
+            Act::ToSite { site } if !must_go => {
+                let Some((x, open)) = self.route.site(site).map(|s| (s.x, s.amount > 0 && s.marked)) else {
+                    person.act = Act::Home;
+                    return;
+                };
+                let spot = x + [-14_000, 12_000, -4_000, 20_000, -24_000][(person.id % 5) as usize];
+                if !open {
+                    person.act = Act::Home;
+                } else if self.run(person, spot, loaded) {
+                    person.face(x);
+                    person.act = Act::Gather { site, left: 0 };
+                }
+            }
+            Act::Gather { site, left } if !must_go => self.gather(person, site, left),
+            _ => {
+                person.act = Act::Home;
+                self.run_home(person, loaded);
+            }
+        }
+    }
+
+    fn gather(&mut self, person: &mut Resident, id: u32, left: i32) {
+        person.doing = Doing::Gather;
+        person.breath = (person.breath + 1).min(BREATH);
+        let Some((good, site)) = self.route.site_mut(id).and_then(|site| Some((site.kind.good()?, site))) else {
+            person.act = Act::Home;
+            return;
+        };
+        let pick = PICK_TICKS[good.index()] * 1_000;
+        let left = if left <= 0 { left + pick } else { left } - person.effort();
+        person.act = Act::Gather { site: id, left };
+        if left > 0 {
+            return;
+        }
+        let carried = person.carry.map_or(0, |(_, amount)| amount);
+        if site.amount > 0 {
+            site.amount -= 1;
+            person.carry = Some((good, carried + 1));
+            if site.amount == 0 {
+                site.marked = false;
+                self.events.push(Event::SiteEmpty { site: id });
+            }
+        }
+        if site_done(self.route.site(id)) || carried + 1 >= HAND[good.index()] {
+            person.act = Act::Home;
+        }
+    }
+
+    fn run_home(&mut self, person: &mut Resident, loaded: bool) {
+        let speed = self.ground_speed(person, loaded);
+        let Some((lift, gap, time)) = self.best_rope(person.x, speed) else {
+            // No rope left: keep up with the beast and hope for a new one.
+            let world = self.beast.x;
+            self.run(person, world, loaded);
+            self.check_behind(person, NEVER);
+            return;
+        };
+        let rope = person.x + gap;
+        if gap.abs() <= speed {
+            person.doing = if self.beast.speed > 500 { Doing::Run } else { Doing::Idle };
+            person.dir = 1;
+            person.x = rope;
+            if self.grab_rope(lift) {
+                self.keep_rope_down(lift);
+                person.x -= self.beast.x;
+                (person.place, person.h) = (Place::Rope, 0);
+                person.act = Act::Ascend { lift };
+            }
+            return;
+        }
+        self.run(person, rope, loaded);
+        self.check_behind(person, time);
+    }
+
+    /// Raises the alarm once when somebody may not make it.
+    fn check_behind(&mut self, person: &mut Resident, time: i32) {
+        let last = self.town.ropes().map(|(_, rope)| rope).min().unwrap_or(0);
+        if !person.behind && person.x < self.beast.x + last - BEHIND_WARN && time > BEHIND_TICKS {
+            person.behind = true;
+            self.events.push(Event::FallingBehind { name: person.name() });
+        }
+    }
+
+    fn ground_speed(&self, person: &Resident, loaded: bool) -> i32 {
+        if person.breath == 0 {
+            RUN_WINDED
+        } else if loaded {
+            RUN_LOADED
+        } else {
+            RUN
+        }
+    }
+
+    /// One step on the ground. True once there.
+    pub(crate) fn run(&mut self, person: &mut Resident, x: i32, loaded: bool) -> bool {
+        let hurry = self.beast.speed > 500;
+        let speed = if hurry { self.ground_speed(person, loaded) } else { AMBLE };
+        person.breath = if hurry { (person.breath - 1).max(0) } else { (person.breath + 2).min(BREATH) };
+        let there = person.step_to(x, speed);
+        person.doing = if hurry { Doing::Run } else { Doing::Walk };
+        there
+    }
+}
+
+fn site_done(site: Option<&Site>) -> bool {
+    site.is_none_or(|site| site.amount == 0 || !site.marked)
+}
