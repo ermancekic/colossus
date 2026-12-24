@@ -24,10 +24,9 @@ const CHIMNEYS: Partial<Record<BuildingKind, { x: number; y: number; every: numb
   kitchen: { x: 10, y: 4, every: 360 },
 };
 
-/** Where a bird can sit. */
+/** Where a bird can sit. Tents are too small, a bird would hide the pennant. */
 const RIDGE: Partial<Record<BuildingKind, { x: number; y: number }>> = {
   hearth: { x: 3, y: 3 },
-  tent: { x: 16, y: 7 },
   house: { x: 18, y: 7 },
   store: { x: 24, y: 2 },
   lift: { x: 12, y: 1 },
@@ -383,6 +382,7 @@ export class Town {
     if (view.smokeAge < chimney.every) return;
     view.smokeAge = Math.random() * 0.3 * chimney.every;
     this.#effects.smoke(view.root.x + chimney.x - view.width * 8, view.root.y + chimney.y - view.height);
+    if (view.kind === 'hearth') this.#effects.ember(view.root.x + 4, view.root.y - 14);
   }
 
   #celebrate(view: View): void {

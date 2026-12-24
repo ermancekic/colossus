@@ -34,6 +34,8 @@ const HEAD = 16;
 /** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
 const BUBBLE_CYCLE_MS = 7000;
 const BUBBLE_SHOWN_MS = 3200;
+const ASLEEP = THOUGHT.indexOf('tired');
+const ROOF = 34;
 
 /** A resident as it is drawn right now. */
 export interface Person {
@@ -172,7 +174,8 @@ export class People {
     this.#dress(view, current[row + ResidentSlot.Job]!, current[row + ResidentSlot.Look]!);
 
     const inside = place === 'inside';
-    if (!inside) {
+    // Somebody who is already asleep when the game is loaded has not been seen outside yet.
+    if (!inside || Number.isNaN(view.walked)) {
       const to = this.#to;
       this.#locate(moment, current, row, to);
       const before = findRow(
@@ -196,7 +199,7 @@ export class People {
     view.root.visible = view.presence > 0;
     view.root.alpha = view.presence;
     if (view.presence > 0) this.#pose(view, moment, current[row + ResidentSlot.Carry]!);
-    this.#think(view, moment, inside ? 0 : current[row + ResidentSlot.Thought]!);
+    this.#think(view, moment, inside ? (doing === 'sleep' ? ASLEEP : 0) : current[row + ResidentSlot.Thought]!, inside);
   }
 
   /** Where a row of the frame puts somebody, from the beast's centre and ground line. */
@@ -295,16 +298,22 @@ export class People {
     }
   }
 
-  #think(view: View, moment: Moment, thought: number): void {
+  /** Bubbles over heads, and over the roofs of those who are asleep. */
+  #think(view: View, moment: Moment, thought: number, inside: boolean): void {
     const { bubble } = view;
-    const cycle = (moment.clock + view.id * 2711) % BUBBLE_CYCLE_MS;
-    bubble.visible = thought > 0 && view.shown && cycle < BUBBLE_SHOWN_MS;
+    const cycle = (moment.clock + view.id * 2711) % (inside ? 2 * BUBBLE_CYCLE_MS : BUBBLE_CYCLE_MS);
+    bubble.visible = thought > 0 && (inside ? view.presence === 0 : view.shown) && cycle < BUBBLE_SHOWN_MS;
     if (!bubble.visible) return;
     const texture = this.#thoughts[thought - 1]!;
     bubble.texture = texture;
     bubble.anchor.copyFrom(texture.defaultAnchor!);
     const pop = Math.min(1, cycle / 160);
-    bubble.position.set(view.root.x + 3, view.root.y - HEAD + 1 + Math.round((1 - pop) * 4));
+    const { x, y } = inside ? view : view.root;
+    const height = inside ? ROOF : HEAD - 1;
+    bubble.position.set(
+      Math.round(x * this.#scene.zoom) / this.#scene.zoom + 3,
+      y - height + Math.round((1 - pop) * 4),
+    );
     bubble.alpha = pop;
   }
 
@@ -313,11 +322,11 @@ export class People {
     if (dress === view.dress) return;
     view.dress = dress;
     view.job = job;
-    view.clips = this.clips(job, look);
+    view.clips = this.#outfit(job, look);
   }
 
   /** All animations of an outfit. `job`: 0 none, 1 + `Job`. */
-  clips(job: number, look: number): Record<Tag, Clip> {
+  #outfit(job: number, look: number): Record<Tag, Clip> {
     const key = job * 16 + look;
     let clips = this.#clips.get(key);
     if (!clips) {

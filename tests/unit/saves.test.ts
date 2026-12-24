@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
@@ -118,9 +119,21 @@ test('an exported file can be imported again', async () => {
 
 test('files that are no saves are refused and leave nothing behind', async () => {
   const text = journey().save();
+  const newer = JSON.stringify({ ...JSON.parse(text), version: 9_999 });
   for (const broken of ['', 'Hallo', '{}', 'null', text.slice(0, -20)])
     expect(await saves.importFile(fileOf(broken)), broken).toEqual({ ok: false, error: 'unreadable' });
+  expect(await saves.importFile(fileOf(newer))).toEqual({ ok: false, error: 'too_new' });
   expect(value(await saves.list())).toEqual([]);
+});
+
+test('saves of earlier days can still be read', async () => {
+  // Written by `colossus fixture`, also used by `npm run measure`.
+  for (const name of ['full-town', 'shaking']) {
+    const url = new URL(`../fixtures/${name}.colossus.json`, import.meta.url);
+    const entry = value(await saves.importFile(fileOf(readFileSync(url, 'utf8'), `${name}.colossus.json`)));
+    expect(entry).toMatchObject({ name, outcome: null });
+    play(value(await saves.load(entry.id)), 10);
+  }
 });
 
 test('a full or blocked storage is reported, and the next try starts over', async () => {
