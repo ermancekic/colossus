@@ -9,6 +9,7 @@ import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
 import { Light } from './light/light';
+import { Motes } from './light/motes';
 import { Snow } from './light/snow';
 import { clamp, lerp, smoothstep } from './math';
 import type { Life, Moment, Scene } from './scene';
@@ -64,8 +65,21 @@ export async function createWorld(
   const stage = new Container();
   const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
   const snow = new Snow(textures);
+  const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
-  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view);
+  stage.addChild(
+    land.back,
+    motes.far,
+    behind,
+    beastPlace,
+    front,
+    land.front,
+    land.fog,
+    air,
+    motes.near,
+    snow.view,
+    light.view,
+  );
 
   let playing: Playing | null = null;
 
@@ -192,6 +206,8 @@ export async function createWorld(
   const frameTimes = new Float32Array(STATS_LENGTH);
   const workTimes = new Float32Array(STATS_LENGTH);
   let count = 0;
+  /** Footfalls that have shaken the land already. */
+  let steps = 0;
   let last = performance.now();
   const paint = () => {
     if (!playing) return;
@@ -205,6 +221,7 @@ export async function createWorld(
     // The first flakes fly as soon as the fog can be seen.
     const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
+    motes.update(1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen)), moment.beastX, moment.dt, camera);
     light.update(0.14 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
@@ -228,7 +245,8 @@ export async function createWorld(
     follow();
     beast.update(moment, pointer(), view.calm.get());
     if (beast.impact > 0) jolt(beast.impact);
-    if (beast.stepped !== null) land.step(beast.stepped, 0.7 + 0.04 * moment.speed);
+    if (beast.footfall.count > steps) land.step(beast.footfall.x, 2 * beast.footfall.force);
+    steps = beast.footfall.count;
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
     weather(moment);

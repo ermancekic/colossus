@@ -10,6 +10,10 @@ import { approach, clamp } from './rows';
 const MARKED = 1;
 const BUSY = 4;
 
+/** Trees and bushes this close to a foot tremble when it comes down, for this long. */
+const SHAKE_REACH = 130;
+const SHAKE_MS = 900;
+
 const BAR_WIDTH = 26;
 /** A camp this close is the one that people join from. */
 const PASSING = 330;
@@ -49,6 +53,9 @@ class View implements Site {
   raised = 0;
   stage = -1;
   seen = 0;
+  /** How hard a foot has shaken it, and how long ago. */
+  shaken = 0;
+  shakenFor = Infinity;
 
   constructor(
     readonly id: number,
@@ -96,6 +103,8 @@ export class Sites {
   readonly #signs: readonly [Sprite, Sprite];
   readonly #arch: Sprite;
   #pass = 0;
+  /** Footfalls that have been felt already. */
+  #steps = 0;
 
   constructor(scene: Scene, effects: Effects) {
     this.#scene = scene;
@@ -119,6 +128,7 @@ export class Sites {
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
     }
+    this.#tremble(moment);
     const start = current[Head.LegStart]! / 1000;
     const end = current[Head.LegEnd]! / 1000;
     const goal = current[Head.GoalX]! / 1000;
@@ -211,6 +221,27 @@ export class Sites {
       const part = clamp(view.amount / Math.max(1, current[row + SiteSlot.Max]!), 0, 1);
       view.barFill.setSize(Math.max(1, Math.round(part * BAR_WIDTH)), 3);
       view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, -Math.min(view.height, TALLEST_BAR) - 9);
+    }
+  }
+
+  /** A foot comes down close by: the crowns sway, and a few leaves let go. */
+  #tremble({ beastX, dt }: Moment): void {
+    const { footfall } = this.#scene.beast;
+    const fresh = footfall.count > this.#steps;
+    this.#steps = footfall.count;
+    for (const view of this.#views.values()) {
+      view.shakenFor += dt;
+      const away = Math.abs(view.x + beastX - footfall.x);
+      if (fresh && away < SHAKE_REACH && !this.#scene.calm) {
+        view.shaken = footfall.force * (1 - away / SHAKE_REACH);
+        view.shakenFor = 0;
+        if (view.kind === 'grove' && view.stage === 0) {
+          const leaves = Math.round(view.shaken * 4 * Math.random() + 0.3);
+          this.#effects.leaves(view.x, -view.height * 0.5, view.width * 0.8, view.height * 0.3, leaves);
+        }
+      }
+      const left = Math.max(0, 1 - view.shakenFor / SHAKE_MS);
+      view.body.skew.x = 0.075 * view.shaken * left * left * Math.sin(view.shakenFor * 0.03);
     }
   }
 

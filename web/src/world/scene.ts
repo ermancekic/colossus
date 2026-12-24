@@ -54,6 +54,8 @@ export interface BeastPose {
   readonly nose: Point;
   /** Strides walked so far. Four feet land in every stride, evenly spaced. */
   readonly strides: number;
+  /** The latest foot that came down: world position, how hard 0..1, and how many there have been. */
+  readonly footfall: { readonly x: number; readonly force: number; readonly count: number };
   /** Which part of the beast is at this point. Legs, tail and blanket count as body. */
   partAt(x: number, y: number): 'head' | 'body' | null;
 }

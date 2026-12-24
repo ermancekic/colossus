@@ -85,7 +85,7 @@ const SUN_LOW = 118;
 const VALLEY_PARALLAX = 0.05;
 
 /** The moon: pale, huge and almost still. */
-const MOON = { x: -150, y: -372, parallax: 0.004, sink: 0.25 };
+const MOON = { x: -96, y: -362, parallax: 0.004, sink: 0.25 };
 
 /** Milliseconds the grass shivers after a footfall. */
 const SHIVER_MS = 620;
@@ -312,8 +312,8 @@ export class Land {
     sky.update(camera);
     this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold), ms);
 
-    this.#moon?.haze(this.#air, 0.3, 0.45, 0);
-    this.#moon?.place(MOON.x, MOON.y, MOON.parallax, MOON.sink, 0.8, -NO_END, camera);
+    this.#moon?.haze(this.#air, 0.36, 0.5, 0);
+    this.#moon?.place(MOON.x, MOON.y, MOON.parallax, MOON.sink, 0.5, -NO_END, camera);
     this.#towers.tint(from);
     this.#towers.update(beastX, ms, frost - beastX, camera);
     this.#highClouds.update(beastX, ms, camera);

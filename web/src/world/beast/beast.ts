@@ -11,6 +11,7 @@ import { Fur } from './fur';
 import { Gait, type Foot } from './gait';
 import { Leg } from './leg';
 import { Part } from './part';
+import { Pebbles } from './pebbles';
 import { Shadows } from './shadows';
 import { Spring } from './spring';
 import { Temper, type Face } from './temper';
@@ -49,12 +50,12 @@ export class Beast implements Back, BeastPose {
   readonly nose = { x: 0, y: 0 };
   /** Strength of a jolt since the last picture, 0..1. */
   impact = 0;
-  /** World position of a foot that has just come down, or `null`. */
-  stepped: number | null = null;
+  readonly footfall = { x: 0, force: 0, count: 0 };
 
   readonly #body = picture();
   readonly #shadows: Shadows;
   readonly #dust: Dust;
+  readonly #pebbles = new Pebbles();
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -173,7 +174,7 @@ export class Beast implements Back, BeastPose {
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
-    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view);
+    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view, this.#pebbles.view);
 
     this.#think(moment, 0, null);
     this.#trunk.start(this.#strain);
@@ -183,7 +184,8 @@ export class Beast implements Back, BeastPose {
 
   fit(camera: Camera): void {
     const { zoom } = camera;
-    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view]) child.scale.set(zoom);
+    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view, this.#pebbles.view])
+      child.scale.set(zoom);
     this.#body.sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
     for (const leg of this.#legs) leg.zoom(zoom);
     this.#zoom = zoom;
@@ -226,7 +228,6 @@ export class Beast implements Back, BeastPose {
     this.#clock = moment.clock;
     this.#strain.calm = calm;
     this.impact = 0;
-    this.stepped = null;
 
     this.#gait.update(moment.beastX, moment.speed, ms);
     this.#think(moment, ms, mouse);
@@ -237,6 +238,7 @@ export class Beast implements Back, BeastPose {
     this.#moveLegs(moment.beastX);
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
+    this.#pebbles.update(moment.beastX, ms, this.#zoom);
     const sway = moment.frame.current[Head.Sway]! / 1000;
     this.#lag = calm ? 0 : this.#trunk.lag(sway);
   }
@@ -264,8 +266,13 @@ export class Beast implements Back, BeastPose {
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
       (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
-      this.stepped = foot.x;
-      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
+      this.footfall.x = foot.x;
+      this.footfall.force = clamp(0.3 + speed / 45, 0, 1);
+      this.footfall.count++;
+      const y = foot.near ? NEAR_Y : FAR_Y;
+      if (foot.near) this.#dust.stomp(foot.x, y, speed);
+      else this.#dust.step(foot.x, y, 5, speed);
+      this.#pebbles.step(foot.x, y, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }
     this.#thud(hind.thud, beastX - 100);
