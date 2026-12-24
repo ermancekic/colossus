@@ -74,9 +74,9 @@ test('build with the keyboard only', async ({ page }) => {
   await expect(page.getByText('Finished: Tent')).toBeVisible({ timeout: 30_000 });
 });
 
-test('pick a branch', async ({ page }) => {
+test('change the choice of a branch', async ({ page }) => {
   await playFile(page, fixture('full-town'));
-  await expect(page.getByText('Which way?')).toBeVisible();
+  await button(page, /^Chosen: /).click();
   const ways = page.getByRole('region', { name: 'Which way?' });
   const other = ways.getByRole('button', { name: /flat|steep/, pressed: false }).first();
   const name = await other.getByRole('strong').textContent();
