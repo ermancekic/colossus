@@ -2,7 +2,7 @@
 
 use crate::steward::Steward;
 use colossus_sim::Sim;
-use colossus_sim::api::{BeastMotion, BuildingKind, Command, NewGame, Pace};
+use colossus_sim::api::{BeastMotion, Biome, BuildingKind, Command, ForkHud, NewGame, Pace};
 
 /// Journeys tried in search of the fullest town.
 const JOURNEYS: u32 = 40;
@@ -34,21 +34,27 @@ pub fn full_town() -> Sim {
     fullest.1
 }
 
-/// The same town a moment before the beast shakes itself.
+/// The same town a second and a half before the beast shakes itself, after
+/// a hasty march through the highlands without food, drum or care.
 pub fn shaking() -> Option<Sim> {
     let mut sim = full_town();
-    // Nobody left to calm it down.
-    let is_lodge = |id: &u32| sim.building(*id).is_some_and(|building| building.kind == BuildingKind::Lodge);
-    let lodges: Vec<u32> = sim.building_ids().filter(is_lodge).collect();
-    for building in lodges {
+    let soothing = |sim: &Sim, id: u32| {
+        sim.building(id).is_some_and(|b| matches!(b.kind, BuildingKind::Lodge | BuildingKind::Drum))
+    };
+    let soothing: Vec<u32> = sim.building_ids().filter(|id| soothing(&sim, *id)).collect();
+    for building in soothing {
         let _ = sim.apply(&Command::SetWorkers { building, count: 0 });
     }
     let _ = sim.apply(&Command::SetPace { pace: Pace::Fast });
     for _ in 0..PATIENCE {
         sim.step();
-        let beast = sim.hud().beast;
-        if beast.motion == BeastMotion::Bristling && beast.motion_left <= 5 {
+        let hud = sim.hud();
+        if hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15 {
             return Some(sim);
+        }
+        let highland = |fork: ForkHud| fork.options.iter().position(|option| option.biome == Biome::Highland);
+        if let Some(option) = hud.route.fork.and_then(highland) {
+            let _ = sim.apply(&Command::ChooseRoute { option: option as u8 });
         }
     }
     None
@@ -61,7 +67,9 @@ fn options(journey: u32) -> NewGame {
 fn life(sim: &Sim) -> usize {
     let hud = sim.hud();
     let walking = hud.beast.motion == BeastMotion::Walking && hud.beast.pace == Pace::Steady;
-    if !walking || hud.outcome.is_some() || hud.people.on_ground == 0 {
+    // Far enough from the goal that the save can be played on for a while.
+    let midway = hud.outcome.is_none() && hud.route.journey_left > 8_000;
+    if !walking || !midway || hud.people.on_ground == 0 {
         return 0;
     }
     let mut finished: Vec<BuildingKind> =
