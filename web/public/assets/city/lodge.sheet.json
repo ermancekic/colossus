@@ -1,0 +1,94 @@
+{
+  "frames": [
+    {
+      "filename": "city-lodge idle_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "duration": 700
+    },
+    {
+      "filename": "city-lodge idle_2",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "duration": 700
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "lodge.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 96,
+      "h": 48
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Wall, door and moss dome",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Carved beast head",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Drying herbs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Brush and foot",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 24,
+      "y": 24
+    }
+  }
+}

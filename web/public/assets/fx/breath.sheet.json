@@ -1,0 +1,123 @@
+{
+  "frames": [
+    {
+      "filename": "fx-breath blow_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 14
+      },
+      "duration": 90
+    },
+    {
+      "filename": "fx-breath blow_2",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 14
+      },
+      "duration": 120
+    },
+    {
+      "filename": "fx-breath blow_3",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 14
+      },
+      "duration": 170
+    },
+    {
+      "filename": "fx-breath blow_4",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 14
+      },
+      "duration": 220
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "breath.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 80,
+      "h": 14
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "blow",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Breath",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 10,
+      "y": 7
+    }
+  }
+}
