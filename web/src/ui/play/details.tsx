@@ -341,9 +341,13 @@ function StoresDetail() {
           <div key={good} className="line stock">
             <Icon name={good} />
             <span>
-              <strong>{t.format.number(amount)}</strong> {t.goods[good]}
-              <span className="soft">{t.stores.weighs(amount * session.catalog.goods_weight[i]!)}</span>
-              <span className="soft">{change ? t.stores.perMinute(t.format.signed(change)) : t.stores.steady}</span>
+              <span>
+                <strong>{t.format.number(amount)}</strong> {t.goods[good]}
+              </span>
+              <span className="soft">
+                {t.stores.weighs(amount * session.catalog.goods_weight[i]!)}
+                {change !== 0 && `, ${t.stores.perMinute(t.format.signed(change))}`}
+              </span>
             </span>
             <Button
               icon="discard"

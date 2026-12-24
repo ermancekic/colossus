@@ -218,8 +218,7 @@ export const en: Texts = {
   stores: {
     title: 'Stores',
     space: 'Storage space',
-    perMinute: (amount) => `${amount} per minute`,
-    steady: 'stays the same',
+    perMinute: (amount) => `${amount}/min`,
     weighs: (weight) => `weighs ${f.number(weight)}`,
     discard: (amount, good) => `Throw ${f.number(amount)} ${goods[good]} overboard`,
     reserve: 'Keep food back for the people',

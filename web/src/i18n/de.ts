@@ -266,8 +266,7 @@ export const de = {
   stores: {
     title: 'Vorräte',
     space: 'Lagerplatz',
-    perMinute: (amount: string) => `${amount} je Minute`,
-    steady: 'bleibt gleich',
+    perMinute: (amount: string) => `${amount}/min`,
     weighs: (weight: number) => `wiegt ${f.number(weight)}`,
     discard: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]} über Bord werfen`,
     reserve: 'Nahrung für die Leute zurückhalten',
