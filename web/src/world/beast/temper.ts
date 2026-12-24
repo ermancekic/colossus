@@ -1,0 +1,263 @@
+/**
+ * What goes on in the beast's head: which face it shows, where it looks, how
+ * it carries head, ears and tail. Reads the frame and the events, decides
+ * nothing about the game.
+ */
+import { Head, ResidentSlot, RESIDENTSLOT_STRIDE } from '../../generated/layout';
+import type { Event } from '../../generated/types';
+import { clamp, ease, lerp } from '../math';
+import type { Moment, Point } from '../scene';
+
+/** Same order as `BeastMotion` and `Place`. */
+const MOTIONS = ['walking', 'resting', 'grazing', 'exhausted', 'bristling', 'shaking', 'dead'] as const;
+export type Motion = (typeof MOTIONS)[number];
+const PLACE_GROUND = 2;
+
+export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'chew' | 'call';
+
+const DEGREE = Math.PI / 180;
+/** How far the beast turns its head to look at something. */
+const LOOK_UP = -16 * DEGREE;
+const LOOK_DOWN = 20 * DEGREE;
+/** The mouse is interesting this close to the eye, people on the ground this far ahead. */
+const MOUSE_NEAR = 110;
+const PEOPLE_AHEAD = 260;
+
+export class Temper {
+  motion: Motion = 'walking';
+  /** Milliseconds of game time since the motion began. */
+  motionAge = 0;
+  face: Face = 'calm';
+  blinking = false;
+  /** Angles in radians, clockwise from the pose the parts are drawn in. */
+  neck = 0;
+  head = 0;
+  /** Ear: positive hangs lower. Tail: how restless it is, 0..1. */
+  ear = 0;
+  tail = 0.2;
+  bow = 0;
+  breathRate = 0.28;
+  breathDepth = 0.6;
+  tremble = 0;
+  shake = 0;
+  /** Scrapes the ground with a fore hoof, 0..1. */
+  scrape = 0;
+
+  /** Milliseconds left of a passing expression. */
+  #chewing = 0;
+  #pleased = 0;
+  #cross = 0;
+  #calling = 0;
+  #blinkIn = 2000;
+  #twitchIn = 1500;
+  #twitch = 0;
+  #glanceIn = 0;
+  #glance = 0;
+  #look = 0;
+  #bite = 0;
+
+  get lying(): boolean {
+    return this.motion === 'resting' || this.motion === 'exhausted' || this.motion === 'dead';
+  }
+
+  hear(event: Event): void {
+    switch (event.ev) {
+      case 'fed':
+        this.#chewing = 4500;
+        break;
+      case 'petted':
+      case 'wish_granted':
+      case 'shake_averted':
+        this.#pleased = 4000;
+        this.#cross = 0;
+        break;
+      case 'restless':
+      case 'wish_ignored':
+        this.#cross = 3500;
+        break;
+      case 'wish_made':
+      case 'leg_begins':
+      case 'ended':
+        this.#calling = 1300;
+        break;
+      case 'horn':
+        this.#twitch = 1;
+        this.#blinkIn = 0;
+        break;
+    }
+  }
+
+  update(moment: Moment, ms: number, eye: Point, mouse: Point | null): void {
+    const frame = moment.frame.current;
+    const motion = MOTIONS[frame[Head.Motion]!]!;
+    this.motionAge = motion === this.motion ? this.motionAge + ms : 0;
+    this.motion = motion;
+    this.#chewing = Math.max(0, this.#chewing - ms);
+    this.#pleased = Math.max(0, this.#pleased - ms);
+    this.#cross = Math.max(0, this.#cross - ms);
+    this.#calling = Math.max(0, this.#calling - ms);
+
+    const mood = frame[Head.Mood]! / 1000;
+    const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
+    const angry = Math.max(clamp((frame[Head.Anger]! - 350) / 400, 0, 1), this.#cross > 0 ? 0.8 : 0);
+    this.#twitches(ms, angry);
+    this.#watch(moment, ms, eye, mouse);
+    const look = this.#look;
+
+    // Head carried low when sad or tired, stretched forward in a hurry, high when content.
+    const hurry = clamp((moment.speed - 20) / 12, 0, 1);
+    this.neck = (4 + 12 * tired + 10 * clamp((0.45 - mood) / 0.45, 0, 1) + 5 * hurry - 7 * clamp((mood - 0.6) / 0.4, 0, 1)) * DEGREE + look * 0.35;
+    this.head = (2 + 6 * tired - 4 * hurry) * DEGREE + look;
+    this.bow = 0;
+    this.tremble = 0;
+    this.shake = 0;
+    this.scrape = 0;
+    this.breathRate = 0.3 + 0.12 * hurry + 0.15 * tired;
+    this.breathDepth = 0.7 + 0.5 * tired;
+    this.tail = 0.25 + 0.6 * angry;
+    this.ear = (14 * tired + 26 * angry) * DEGREE;
+    this.face = angry > 0.5 ? 'angry' : tired > 0.55 ? 'tired' : mood > 0.82 ? 'happy' : 'calm';
+
+    switch (motion) {
+      case 'resting':
+      case 'exhausted':
+        this.#rest(motion === 'exhausted', look);
+        break;
+      case 'grazing':
+        this.#graze(ms);
+        break;
+      case 'bristling':
+        this.#bristle(frame[Head.MotionLen]! * 100);
+        break;
+      case 'shaking':
+        this.#shake(frame[Head.MotionLen]! * 100);
+        break;
+      case 'dead':
+        this.face = 'sleep';
+        this.neck = 46 * DEGREE;
+        this.head = 9 * DEGREE;
+        this.ear = 40 * DEGREE;
+        this.breathDepth = 0;
+        this.tail = 0;
+        return;
+    }
+    this.#express();
+  }
+
+  #express(): void {
+    if (this.motion === 'shaking' || this.motion === 'bristling') return;
+    if (this.#pleased > 0) {
+      this.face = 'happy';
+      this.head -= 7 * DEGREE;
+      this.neck -= 4 * DEGREE;
+      this.ear -= 8 * DEGREE;
+    }
+    if (this.#chewing > 0) this.face = 'chew';
+    if (this.#calling > 0 && this.face !== 'sleep') {
+      this.face = 'call';
+      this.head -= 16 * DEGREE;
+      this.neck -= 10 * DEGREE;
+    }
+  }
+
+  #rest(exhausted: boolean, look: number): void {
+    // First it only lies there, then the head goes down and the eyes close.
+    const asleep = exhausted ? 2600 : 5200;
+    const drowsy = this.motionAge > asleep;
+    this.neck = (drowsy ? 43 : exhausted ? 34 : 14) * DEGREE + (drowsy ? 0 : look * 0.4);
+    this.head = (drowsy ? 8 : exhausted ? 12 : 3) * DEGREE + (drowsy ? 0 : look);
+    this.face = drowsy ? 'sleep' : exhausted ? 'tired' : this.motionAge > 2600 ? 'chew' : 'calm';
+    this.ear = (drowsy ? 24 : 8) * DEGREE;
+    this.breathRate = exhausted ? lerp(0.75, 0.3, clamp(this.motionAge / 12000, 0, 1)) : drowsy ? 0.19 : 0.25;
+    this.breathDepth = exhausted ? 1.8 : drowsy ? 1.9 : 1.2;
+    this.tail = 0.1;
+  }
+
+  #graze(ms: number): void {
+    // Tears a few mouthfuls, then lifts the head a little and chews.
+    this.#bite = (this.#bite + ms / 5200) % 1;
+    const up = this.#bite > 0.72;
+    const tug = up ? 0 : Math.max(0, Math.sin(this.#bite * 40)) ** 4;
+    this.bow = 12;
+    this.neck = (up ? 38 : 46 - 5 * tug) * DEGREE;
+    this.head = (up ? 40 : 50 + 6 * tug) * DEGREE;
+    this.face = 'chew';
+    this.breathDepth = 0.9;
+  }
+
+  #bristle(length: number): void {
+    const rise = clamp(this.motionAge / Math.max(length, 1500), 0, 1);
+    this.face = 'angry';
+    this.tremble = 0.35 + 0.65 * rise;
+    this.neck = (20 + 6 * rise) * DEGREE;
+    this.head = (30 + 6 * Math.sin(this.motionAge / 260)) * DEGREE;
+    this.bow = 6;
+    this.ear = 34 * DEGREE;
+    this.breathRate = 0.9;
+    this.breathDepth = 1.6;
+    this.tail = 1;
+    this.scrape = 1;
+  }
+
+  #shake(length: number): void {
+    const total = Math.max(length, 1200);
+    const age = this.motionAge;
+    this.shake = clamp(age / 260, 0, 1) * clamp((total - age) / 500, 0, 1);
+    this.face = 'angry';
+    this.neck = 8 * DEGREE;
+    this.head = 6 * DEGREE;
+    this.tail = 1;
+  }
+
+  /** Blinks and flicks an ear now and then. */
+  #twitches(ms: number, angry: number): void {
+    this.#blinkIn -= ms;
+    this.blinking = this.#blinkIn < 0;
+    if (this.#blinkIn < -130) this.#blinkIn = Math.random() < 0.2 ? 180 : 1800 + Math.random() * 4200;
+    this.#twitchIn -= ms;
+    if (this.#twitchIn < 0) {
+      this.#twitch = 1;
+      this.#twitchIn = (Math.random() < 0.35 ? 240 : 2200 + Math.random() * 5000) * (1 - 0.6 * angry);
+    }
+    this.#twitch *= 0.5 ** (ms / 70);
+  }
+
+  /** A quick kick for the ear, fades by itself. */
+  get twitch(): number {
+    return this.#twitch;
+  }
+
+  /** The mouse near the head comes first, then people working ahead, then just the way. */
+  #watch(moment: Moment, ms: number, eye: Point, mouse: Point | null): void {
+    let target = this.#glance;
+    if (mouse && Math.hypot(mouse.x - eye.x, mouse.y - eye.y) < MOUSE_NEAR) {
+      target = angleTo(eye, mouse.x, mouse.y);
+    } else {
+      const person = nearestAhead(moment, eye.x);
+      if (person !== null) target = angleTo(eye, person, -8);
+    }
+    this.#glanceIn -= ms;
+    if (this.#glanceIn < 0) {
+      this.#glanceIn = 2500 + Math.random() * 5000;
+      this.#glance = (Math.random() * 14 - 6) * DEGREE;
+    }
+    this.#look += (clamp(target, LOOK_UP, LOOK_DOWN) - this.#look) * ease(ms, 260);
+  }
+}
+
+/** Direction from the eye, compared to its gaze straight ahead. Things behind count as above or below. */
+const angleTo = (eye: Point, x: number, y: number): number => Math.atan2(y - eye.y, Math.max(24, Math.abs(x - eye.x)));
+
+/** Someone working on the ground in front of the beast, relative to its centre. */
+function nearestAhead(moment: Moment, from: number): number | null {
+  const { current } = moment.frame;
+  const start = current[Head.ResidentsAt]!;
+  let best: number | null = null;
+  for (let n = 0; n < current[Head.ResidentsLen]!; n++) {
+    const at = start + n * RESIDENTSLOT_STRIDE;
+    if (current[at + ResidentSlot.Place] !== PLACE_GROUND) continue;
+    const x = current[at + ResidentSlot.X]! / 1000 - moment.beastX;
+    if (x > from && x < from + PEOPLE_AHEAD && (best === null || x < best)) best = x;
+  }
+  return best;
+}
