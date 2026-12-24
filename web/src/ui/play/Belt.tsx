@@ -14,7 +14,7 @@ const UNITS_PER_PIXEL = 7.5;
 const BEAST_AT = 0.24;
 const WIDEST = 460;
 /** Room the cards in the upper corners need, with gaps. */
-const CORNERS = 364;
+const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
 const FROST_IN_SIGHT = 2400;
 const TICKS_PER_MINUTE = 600;

@@ -13,9 +13,10 @@
 
 .top-left {
   left: 4px;
-  width: 184px;
+  width: 190px;
 }
 .beast-face {
+  padding-block: 9px 8px;
   display: grid;
   grid-template-columns: 48px 1fr;
   column-gap: 6px;
@@ -109,7 +110,7 @@
 
 .top-right {
   right: 4px;
-  width: 160px;
+  width: 176px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
@@ -157,8 +158,8 @@
 /* -------------------------------------------------------------- belt */
 
 .top-middle {
-  left: 192px;
-  right: 168px;
+  left: 200px;
+  right: 186px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -238,8 +239,8 @@
 /* -------------------------------------------------------------- fork */
 
 .fork {
-  width: min(100%, 384px);
-  padding-block: 5px;
+  width: min(100%, 390px);
+  padding-block: 7px 8px;
 }
 .fork header {
   display: flex;
@@ -374,6 +375,10 @@
   display: flex;
   gap: 10px;
 }
+.controls,
+.time {
+  padding-block: 8px 7px;
+}
 .balance {
   display: flex;
   gap: 8px;
@@ -432,7 +437,7 @@
 /* ------------------------------------------------------------- build */
 
 .compact .build-bar {
-  padding-inline: 4px;
+  padding-inline: 7px;
 }
 .compact .cards {
   gap: 0;
@@ -497,7 +502,7 @@
 }
 /* The number reaches over the edge of its icon, like the count on a pile of things. */
 .cost .sprite {
-  margin-right: -4px;
+  margin-right: -3px;
 }
 .cost b {
   color: inherit;
@@ -539,11 +544,12 @@
 
 .detail {
   position: relative;
+}
+.detail-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  align-content: start;
-  max-height: calc(var(--height) * 0.42);
+  max-height: calc(var(--height) * 0.43);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--wood-mid) transparent;
@@ -553,7 +559,7 @@
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: 6px;
-  padding-right: 24px;
+  padding-right: 16px;
 }
 .detail-title > span:last-child {
   display: grid;

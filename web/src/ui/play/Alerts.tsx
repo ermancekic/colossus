@@ -33,8 +33,10 @@ export function Alerts({ most, saveError }: { most: number; saveError: SaveError
   const t = useTexts();
   const { session, view } = useGame();
   const { alerts, lean } = useHud((hud) => ({
-    // The fork has its own card.
-    alerts: hud.alerts.filter((alert) => alert.code !== 'fork_soon').sort((a, b) => b.level - a.level),
+    // The fork has its own card, and so has the anger once it boils over.
+    alerts: hud.alerts
+      .filter(({ code }) => code !== 'fork_soon' && !(code === 'beast_angry' && hud.beast.motion === 'bristling'))
+      .sort((a, b) => b.level - a.level),
     lean: Math.sign(hud.load.lean),
   }));
   const wish = useHud(
