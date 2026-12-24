@@ -1,0 +1,119 @@
+/**
+ * `npm run measure`: how smoothly does a big town run? Serves the production
+ * build, loads saves the way a player does and watches Chrome for a while.
+ *
+ *   --headed        on the real display instead of an invisible one
+ *   --seconds <n>   per scene, 20 unless told otherwise
+ */
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { build, preview } from 'vite';
+import { openPage } from '../tests/support/chrome.ts';
+
+/** A frame longer than this has missed its turn on a 60 Hz display. */
+const LATE_MS = 17;
+
+const { values: options } = parseArgs({
+  options: { headed: { type: 'boolean', default: false }, seconds: { type: 'string', default: '20' } },
+});
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+interface Recording {
+  /** Milliseconds from one picture to the next, by the clock of the display. */
+  frames: number[];
+  /** Milliseconds of script per picture. */
+  work: number[];
+  /** Milliseconds of every task over 50 ms. */
+  longTasks: number[];
+}
+
+interface Watch {
+  requestFrame: typeof requestAnimationFrame;
+  work: number[];
+}
+
+/** Runs in the page before the game does and times everything the game does per picture. */
+function watchWork(): void {
+  const watch: Watch = { requestFrame: window.requestAnimationFrame.bind(window), work: [] };
+  Object.assign(window, { watch });
+  window.requestAnimationFrame = (callback) =>
+    watch.requestFrame((now) => {
+      const started = performance.now();
+      callback(now);
+      watch.work.push(performance.now() - started);
+    });
+}
+
+/** Runs in the page. */
+function record(milliseconds: number): Promise<Recording> {
+  const { watch } = window as unknown as { watch: Watch };
+  watch.work.length = 0;
+  const longTasks: number[] = [];
+  const observer = new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) longTasks.push(entry.duration);
+  });
+  observer.observe({ type: 'longtask' });
+  return new Promise((resolve) => {
+    const frames: number[] = [];
+    let first = 0;
+    let last = 0;
+    const next = (now: number) => {
+      if (last) frames.push(now - last);
+      first ||= now;
+      last = now;
+      if (now - first < milliseconds) return void watch.requestFrame(next);
+      observer.disconnect();
+      resolve({ frames, work: [...watch.work], longTasks });
+    };
+    watch.requestFrame(next);
+  });
+}
+
+/** Runs in the page. */
+function graphicsCard(): string {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return 'none, WebGL 2 is missing';
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+}
+
+const sum = (numbers: readonly number[]) => numbers.reduce((total, number) => total + number, 0);
+
+function percentile(numbers: readonly number[], share: number): number {
+  const sorted = numbers.toSorted((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0;
+}
+
+function summary({ frames, work, longTasks }: Recording) {
+  const ms = (value: number) => Number(value.toFixed(1));
+  return {
+    fps: ms((frames.length * 1000) / sum(frames)),
+    'median ms': ms(percentile(frames, 0.5)),
+    'p95 ms': ms(percentile(frames, 0.95)),
+    'p99 ms': ms(percentile(frames, 0.99)),
+    'worst ms': ms(Math.max(...frames)),
+    [`over ${LATE_MS} ms`]: `${((100 * frames.filter((time) => time > LATE_MS).length) / frames.length).toFixed(1)} %`,
+    'long tasks': longTasks.length,
+    'script median ms': ms(percentile(work, 0.5)),
+    'script p99 ms': ms(percentile(work, 0.99)),
+  };
+}
+
+await build({ root: `${root}web`, configFile: `${root}vite.config.ts`, logLevel: 'warn' });
+const server = await preview({
+  root: `${root}web`,
+  configFile: `${root}vite.config.ts`,
+  preview: { port: 5196 },
+  logLevel: 'warn',
+});
+const { browser, page, errors } = await openPage('about:blank', { headless: !options.headed });
+await page.addInitScript(watchWork);
+await page.goto('http://127.0.0.1:5196');
+await page.waitForTimeout(2000);
+console.log(`Graphics card: ${await page.evaluate(graphicsCard)}`);
+const results: Record<string, ReturnType<typeof summary>> = {};
+results['walking'] = summary(await page.evaluate(record, Number(options.seconds) * 1000));
+console.table(results);
+if (errors.length > 0) console.log('Errors in the console:', errors);
+await browser.close();
+await server.close();
