@@ -1,0 +1,9 @@
+target
+dist
+progress
+web/src/generated
+web/public/assets
+package-lock.json
+test-results
+playwright-report
+*.md

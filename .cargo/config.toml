@@ -1,0 +1,6 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+# The laptop has 8 threads and 13 GB of memory; leave room for the browser.
+[build]
+jobs = 5

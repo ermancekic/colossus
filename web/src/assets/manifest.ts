@@ -1,0 +1,928 @@
+/**
+ * Every picture the game shows, with its exact size and anchor. This list is
+ * the contract between the artists and the code: artists export files with
+ * these names and sizes, the loader refuses anything that does not match.
+ *
+ * All art is drawn in Pixelator and exported at 1x into web/public/assets.
+ * Single pictures are `<file>.png`, animations are `<file>.sheet.png` plus
+ * `<file>.sheet.json` (Aseprite format, one tag per entry of `tags`).
+ */
+
+export interface SpriteSpec {
+  /** Path below /assets, without extension. */
+  file: string;
+  /** Size of one frame in pixels. */
+  w: number;
+  h: number;
+  /** Anchor in frame pixels: the point that sits on the attachment point. */
+  at: readonly [number, number];
+  /** Animation tags in sheet order with their number of frames. */
+  tags?: Readonly<Record<string, number>>;
+  /** Color of the stand-in while the file is missing. */
+  fill: string;
+  /** What to draw. */
+  note: string;
+}
+
+const spec = <T extends Record<string, SpriteSpec>>(s: T): T => s;
+
+/** Bottom center, the anchor of everything that stands on something. */
+const foot = (w: number, h: number): readonly [number, number] => [w / 2, h];
+
+// ---------------------------------------------------------------- beast
+
+/**
+ * The beast is assembled from parts by a small skeleton. All joint positions
+ * are given on the torso canvas (376x136). The torso anchor is the middle of
+ * the back surface, 160 px above the ground. The back surface follows
+ * y = 24 + 12 * ((x - 188) / 160)^2 between x = 28 and x = 348; buildings and
+ * people stand exactly on that line.
+ */
+export const BEAST_JOINTS = {
+  backCenter: [188, 24],
+  /** Height of the back center above the ground. */
+  backHeight: 160,
+  neck: [336, 62],
+  tail: [22, 66],
+  foreNear: [300, 96],
+  foreFar: [318, 92],
+  hindNear: [76, 94],
+  hindFar: [94, 90],
+  blanket: [176, 34],
+  /** Top left corner of overlays that share the torso's width. */
+  fringe: [0, 88],
+  ridge: [0, 12],
+  /** On the neck canvas: where the head sits. */
+  headOnNeck: [80, 44],
+  /** On the head canvas: where the near ear sits, the mouth, the eye. */
+  earOnHead: [40, 50],
+  mouthOnHead: [112, 84],
+  eyeOnHead: [70, 58],
+  /** On the upper legs: the knee. On the lower legs: the sole. */
+  kneeFore: [32, 60],
+  kneeHind: [30, 62],
+  sole: [24, 58],
+  /** On the upper tail: where the tuft hangs. */
+  tuftOnTail: [12, 56],
+} as const;
+
+export const beast = spec({
+  torso: {
+    file: 'beast/torso',
+    w: 376,
+    h: 136,
+    at: [188, 24],
+    fill: '#c46d3c',
+    note: 'Rump, flank and chest of a mountain-sized highland beast in profile, facing right. Mossy grass ridge on top along the back curve, long shaggy fur below, ragged lower edge at y 112-134. Round rump on the left, deep chest on the right. No legs, neck, tail or blanket.',
+  },
+  fringe: {
+    file: 'beast/fringe',
+    w: 376,
+    h: 56,
+    at: [0, 0],
+    fill: '#6e3334',
+    note: 'Front row of long belly fur, hangs over the tops of the legs and sways separately. Same width as the torso, transparent outside the locks.',
+  },
+  ridge: {
+    file: 'beast/ridge',
+    w: 376,
+    h: 24,
+    at: [0, 0],
+    fill: '#8fb14a',
+    note: 'Thin strip of grass blades, moss and flowers along the front edge of the back curve. Drawn over building bases and feet, so it stays below 6 px above the curve.',
+  },
+  blanket: {
+    file: 'beast/blanket',
+    w: 72,
+    h: 80,
+    at: [36, 4],
+    fill: '#bd3f43',
+    note: 'Woven saddle blanket from the style sample: red field, teal bands, cream zigzag and diamonds, gold lines, tassels.',
+  },
+  neck: {
+    file: 'beast/neck',
+    w: 104,
+    h: 112,
+    at: [28, 52],
+    fill: '#9a4b36',
+    note: 'Shaggy neck and mane from the shoulder (left) to the skull (right). Generous overlap on both ends so that it can bend by 40 degrees.',
+  },
+  head: {
+    file: 'beast/head',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { calm: 1, blink: 1, happy: 1, tired: 1, sleep: 1, angry: 1, chew: 4, call: 2 },
+    fill: '#c46d3c',
+    note: 'Head in profile facing right with long fringe between wide curved cream horns, soft muzzle, one visible kind eye. The face carries the mood. Without the near ear.',
+  },
+  ear: {
+    file: 'beast/ear',
+    w: 36,
+    h: 24,
+    at: [6, 12],
+    fill: '#9a4b36',
+    note: 'Near ear, long and hairy, hangs slightly. Attached at the left end.',
+  },
+  tail: {
+    file: 'beast/tail',
+    w: 36,
+    h: 64,
+    at: [24, 8],
+    fill: '#9a4b36',
+    note: 'Upper tail, hangs down and slightly left.',
+  },
+  tuft: { file: 'beast/tuft', w: 32, h: 48, at: [16, 6], fill: '#6e3334', note: 'Hairy end of the tail.' },
+  foreUpper: {
+    file: 'beast/fore-upper',
+    w: 64,
+    h: 72,
+    at: [32, 16],
+    fill: '#6e3334',
+    note: 'Upper foreleg, shaggy, mostly hidden behind the fringe. Fur hangs over the knee.',
+  },
+  foreLower: {
+    file: 'beast/fore-lower',
+    w: 48,
+    h: 64,
+    at: [24, 10],
+    fill: '#6e3334',
+    note: 'Lower foreleg with long feathering over a broad dark hoof. Sole at y 58.',
+  },
+  hindUpper: {
+    file: 'beast/hind-upper',
+    w: 72,
+    h: 76,
+    at: [38, 16],
+    fill: '#6e3334',
+    note: 'Thigh, shaggy, heavier than the foreleg.',
+  },
+  hindLower: {
+    file: 'beast/hind-lower',
+    w: 48,
+    h: 64,
+    at: [24, 10],
+    fill: '#6e3334',
+    note: 'Lower hind leg with a hint of the hock, feathering, broad hoof. Sole at y 58.',
+  },
+});
+
+// ----------------------------------------------------------------- city
+
+/** Surface of a deck above the back, in pixels. Everything on level 0 stays below 49 px. */
+export const DECK_HEIGHT = 50;
+
+/** One entry per `BuildingKind`. Width = columns x 16. */
+export const buildings = spec({
+  hearth: {
+    file: 'city/hearth',
+    w: 48,
+    h: 40,
+    at: foot(48, 40),
+    tags: { burn: 4 },
+    fill: '#e8785a',
+    note: 'Village hearth: round stone fire pit with a flickering fire and a kettle, a log bench on each side, a carved post with bunting.',
+  },
+  tent: {
+    file: 'city/tent',
+    w: 32,
+    h: 32,
+    at: foot(32, 32),
+    tags: { idle: 4 },
+    fill: '#f0deb4',
+    note: 'Tent from the style sample. The pennant flutters.',
+  },
+  house: {
+    file: 'city/house',
+    w: 48,
+    h: 48,
+    at: foot(48, 48),
+    fill: '#c2a06c',
+    note: 'House from the style sample. Smoke comes from the chimney at (36, 2).',
+  },
+  store: {
+    file: 'city/store',
+    w: 48,
+    h: 40,
+    at: foot(48, 40),
+    tags: { empty: 1, some: 1, much: 1, full: 1 },
+    fill: '#93704f',
+    note: 'Open-fronted storehouse with shelves. The four frames show more and more sacks, logs, stones and baskets.',
+  },
+  lift: {
+    file: 'city/lift',
+    w: 32,
+    h: 48,
+    at: foot(32, 48),
+    tags: { turn: 4 },
+    fill: '#64473f',
+    note: 'Rope lift from the style sample. The wheel turns a quarter spoke in four frames. Rope leaves at x 27.',
+  },
+  garden: {
+    file: 'city/garden',
+    w: 64,
+    h: 28,
+    at: foot(64, 28),
+    tags: { sown: 1, sprout: 1, grown: 1, ripe: 1 },
+    fill: '#568a45',
+    note: 'Two raised moss beds behind a low wicker fence, with a scarecrow. Frames from bare moss to ripe pumpkins and greens.',
+  },
+  kitchen: {
+    file: 'city/kitchen',
+    w: 48,
+    h: 48,
+    at: foot(48, 48),
+    tags: { cook: 4 },
+    fill: '#e39a54',
+    note: 'Cookhouse with a clay oven that glows, hanging pans, a red cloth awning. Smoke at (10, 4).',
+  },
+  lodge: {
+    file: 'city/lodge',
+    w: 48,
+    h: 48,
+    at: foot(48, 48),
+    tags: { idle: 2 },
+    fill: '#2f8088',
+    note: "Keepers' lodge: mossy round hut with a carved beast head over the door, bundles of herbs drying that sway a little, a big brush leaning on the wall.",
+  },
+  drum: {
+    file: 'city/drum',
+    w: 32,
+    h: 48,
+    at: foot(32, 48),
+    tags: { rest: 1, beat: 4 },
+    fill: '#bd3f43',
+    note: 'Open wooden tower with a big hide drum under a small roof. The drum skin and mallet move in the beat frames.',
+  },
+  lookout: {
+    file: 'city/lookout',
+    w: 32,
+    h: 48,
+    at: foot(32, 48),
+    tags: { idle: 4 },
+    fill: '#76c1ae',
+    note: "Slim lookout mast with a crow's nest, a spyglass and a long teal pennant that flutters.",
+  },
+  deck: {
+    file: 'city/deck',
+    w: 64,
+    h: 60,
+    at: foot(64, 60),
+    fill: '#93704f',
+    note: 'Raised deck: plank floor with its top edge at y 10, two slim posts at the outer edges, rope railing, a ladder at x 3-10 from the ground to the deck. Open below, buildings stand behind the posts.',
+  },
+});
+
+export const city = spec({
+  scaffold2: {
+    file: 'city/scaffold-2',
+    w: 32,
+    h: 40,
+    at: foot(32, 40),
+    fill: '#c2a06c',
+    note: 'Building site, 2 columns: poles, planks, a rope, a pile of wood.',
+  },
+  scaffold3: {
+    file: 'city/scaffold-3',
+    w: 48,
+    h: 40,
+    at: foot(48, 40),
+    fill: '#c2a06c',
+    note: 'Building site, 3 columns.',
+  },
+  scaffold4: {
+    file: 'city/scaffold-4',
+    w: 64,
+    h: 40,
+    at: foot(64, 40),
+    fill: '#c2a06c',
+    note: 'Building site, 4 columns.',
+  },
+  damage: {
+    file: 'city/damage',
+    w: 32,
+    h: 24,
+    at: [16, 12],
+    tags: { light: 1, heavy: 1 },
+    fill: '#3b2b36',
+    note: 'Overlay for damaged buildings: cracks, loose boards nailed across, a torn cloth.',
+  },
+  debris: {
+    file: 'city/debris',
+    w: 14,
+    h: 14,
+    at: [7, 7],
+    tags: { piece: 8 },
+    fill: '#93704f',
+    note: 'Eight different flying pieces: plank, beam, straw bundle, cloth scrap, stone, pot, wheel, sack.',
+  },
+  rope: {
+    file: 'city/rope',
+    w: 10,
+    h: 16,
+    at: [5, 0],
+    fill: '#e6cf93',
+    note: 'Rope ladder, tiles vertically every 16 px, two rungs per tile.',
+  },
+  bunting: {
+    file: 'city/bunting',
+    w: 48,
+    h: 12,
+    at: [0, 0],
+    fill: '#e8785a',
+    note: 'String of small cloth pennants that sags in the middle, hangs between buildings.',
+  },
+  lantern: { file: 'city/lantern', w: 8, h: 12, at: [4, 0], fill: '#f7b733', note: 'Small hanging lantern, lit.' },
+});
+
+// --------------------------------------------------------------- people
+
+export const PERSON_TAGS = { idle: 2, walk: 4, climb: 2, work: 4, sit: 1, hold: 1, fall: 2, cheer: 2 } as const;
+export const OUTFITS = ['idle', 'gatherer', 'gardener', 'cook', 'keeper', 'drummer', 'scout'] as const;
+export type Outfit = (typeof OUTFITS)[number];
+export const LOOKS = 3;
+
+const OUTFIT_NOTES: Record<Outfit, string> = {
+  idle: 'cream tunic, rolled sleeves, hammer for work',
+  gatherer: 'moss green hood, basket on the back, sickle for work',
+  gardener: 'wide straw hat, brown apron, hoe for work',
+  cook: 'white cap and apron, ladle for work',
+  keeper: 'teal cloak with fur collar, long brush for work',
+  drummer: 'red vest with gold trim, two mallets for work',
+  scout: 'short blue cape and headband, spyglass for work',
+};
+
+/** `people/<outfit>-<look>`, looks differ in hair, skin and beard. */
+export const people = Object.fromEntries(
+  OUTFITS.flatMap((outfit) =>
+    Array.from({ length: LOOKS }, (_, look) => [
+      `${outfit}-${look}`,
+      {
+        file: `people/${outfit}-${look}`,
+        w: 16,
+        h: 16,
+        at: foot(16, 16),
+        tags: PERSON_TAGS,
+        fill: '#f6c983',
+        note: `Resident facing right, 14 px tall with ink outline as in the style sample: ${OUTFIT_NOTES[outfit]}. Climb is seen from behind.`,
+      },
+    ]),
+  ),
+) as Record<`${Outfit}-${number}`, SpriteSpec>;
+
+export const peopleExtras = spec({
+  load: {
+    file: 'people/load',
+    w: 10,
+    h: 10,
+    at: [5, 10],
+    tags: { wood: 1, stone: 1, food: 1, herbs: 1 },
+    fill: '#c2a06c',
+    note: 'What a resident carries on the shoulder: logs, a stone block, a berry basket, a bundle of herbs. Ink outline.',
+  },
+  thought: {
+    file: 'people/thought',
+    w: 16,
+    h: 16,
+    at: [5, 16],
+    tags: { hungry: 1, tired: 1, cold: 1, homeless: 1, afraid: 1, grieving: 1, happy: 1 },
+    fill: '#fff8e1',
+    note: 'Small speech bubble with one clear symbol each, tail at the lower left.',
+  },
+});
+
+// ---------------------------------------------------------------- sites
+
+/** Frames of every site that runs out: untouched, half taken, empty. */
+const STAGES = { full: 1, half: 1, empty: 1 } as const;
+
+export const sites = spec({
+  'grove-meadow-0': {
+    file: 'sites/grove-meadow-0',
+    w: 64,
+    h: 64,
+    at: foot(64, 64),
+    tags: STAGES,
+    fill: '#568a45',
+    note: 'Two broad leafy trees, one turning gold. Half: one felled. Empty: stumps.',
+  },
+  'grove-meadow-1': {
+    file: 'sites/grove-meadow-1',
+    w: 64,
+    h: 64,
+    at: foot(64, 64),
+    tags: STAGES,
+    fill: '#568a45',
+    note: 'Three slim birches with autumn leaves.',
+  },
+  'grove-highland-0': {
+    file: 'sites/grove-highland-0',
+    w: 56,
+    h: 72,
+    at: foot(56, 72),
+    tags: STAGES,
+    fill: '#2f5f47',
+    note: 'Two dark pines.',
+  },
+  'grove-highland-1': {
+    file: 'sites/grove-highland-1',
+    w: 56,
+    h: 72,
+    at: foot(56, 72),
+    tags: STAGES,
+    fill: '#2f5f47',
+    note: 'One old wind-bent pine and a dead trunk.',
+  },
+  'berries-0': {
+    file: 'sites/berries-0',
+    w: 44,
+    h: 28,
+    at: foot(44, 28),
+    tags: STAGES,
+    fill: '#bd3f43',
+    note: 'Berry bushes heavy with red berries.',
+  },
+  'berries-1': {
+    file: 'sites/berries-1',
+    w: 44,
+    h: 28,
+    at: foot(44, 28),
+    tags: STAGES,
+    fill: '#bd3f43',
+    note: 'Low thicket with golden and red berries and a few pumpkins.',
+  },
+  'rock-0': {
+    file: 'sites/rock-0',
+    w: 52,
+    h: 36,
+    at: foot(52, 36),
+    tags: STAGES,
+    fill: '#7f8c9c',
+    note: 'Outcrop of layered blue-gray stone with cut faces.',
+  },
+  'rock-1': {
+    file: 'sites/rock-1',
+    w: 52,
+    h: 36,
+    at: foot(52, 36),
+    tags: STAGES,
+    fill: '#7f8c9c',
+    note: 'Ruined wall and boulders with moss.',
+  },
+  'herbs-0': {
+    file: 'sites/herbs-0',
+    w: 36,
+    h: 22,
+    at: foot(36, 22),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'Teal-leaved healing herbs with white umbels.',
+  },
+  'herbs-1': {
+    file: 'sites/herbs-1',
+    w: 36,
+    h: 22,
+    at: foot(36, 22),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'Mountain herbs with small red flowers between stones.',
+  },
+  travellers: {
+    file: 'sites/travellers',
+    w: 64,
+    h: 40,
+    at: foot(64, 40),
+    tags: { camp: 4, gone: 1 },
+    fill: '#e8785a',
+    note: 'Wayside camp: small lean-to, handcart, flickering campfire. Gone: ashes and tracks. People are drawn by the code.',
+  },
+  signpost: {
+    file: 'sites/signpost',
+    w: 40,
+    h: 52,
+    at: foot(40, 52),
+    fill: '#93704f',
+    note: 'Crooked wooden signpost with two arms and a cloth ribbon.',
+  },
+  mark: {
+    file: 'sites/mark',
+    w: 14,
+    h: 22,
+    at: [2, 22],
+    tags: { wave: 4 },
+    fill: '#bd3f43',
+    note: 'Small red flag on a stick that marks a chosen site.',
+  },
+  arch: {
+    file: 'sites/arch',
+    w: 112,
+    h: 120,
+    at: foot(112, 120),
+    fill: '#efe0bf',
+    note: 'Gate to the valley: two leaning standing stones joined by garlands of flowers and cloth, carved with walking beasts.',
+  },
+});
+
+// ----------------------------------------------------------------- land
+
+/** Horizontal layers of one landscape, back to front. All but the sky tile every `w` px. */
+const land = (
+  name: string,
+  words: Record<'sky' | 'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'props', string>,
+) =>
+  spec({
+    sky: { file: `land/${name}/sky`, w: 64, h: 360, at: [0, 0], fill: '#8fb9bf', note: words.sky },
+    range: { file: `land/${name}/range`, w: 640, h: 104, at: [0, 104], fill: '#8caab2', note: words.range },
+    hills: { file: `land/${name}/hills`, w: 640, h: 80, at: [0, 80], fill: '#7a9f86', note: words.hills },
+    copse: { file: `land/${name}/copse`, w: 640, h: 64, at: [0, 64], fill: '#4c7259', note: words.copse },
+    pasture: { file: `land/${name}/pasture`, w: 640, h: 60, at: [0, 60], fill: '#88a249', note: words.pasture },
+    ground: { file: `land/${name}/ground`, w: 320, h: 46, at: [0, 14], fill: '#8f6a4c', note: words.ground },
+    fore: { file: `land/${name}/fore`, w: 320, h: 24, at: [0, 24], fill: '#476b3f', note: words.fore },
+    props: {
+      file: `land/${name}/props`,
+      w: 32,
+      h: 24,
+      at: [16, 24],
+      tags: { prop: 8 },
+      fill: '#658640',
+      note: words.props,
+    },
+  });
+
+export const meadow = land('meadow', {
+  sky: 'Sky bands from the style sample without clouds, dithered transitions, tiles horizontally.',
+  range: 'Hazy far mountains from the style sample.',
+  hills: 'Two rows of far rolling hills with sunlit slopes.',
+  copse: 'Groups of distant trees, green and gold, transparent between them.',
+  pasture: 'Near pasture with light and dark bands, tufts, a low dry-stone wall in places.',
+  ground:
+    'Worn migration path: grass edge at the top, earth with broken ruts, hoof prints, pebbles. The walking line is y 14.',
+  fore: 'Foreground grass blades with a few flowers, fully opaque at the bottom edge.',
+  props:
+    'Eight small things by the wayside: daisies, tall grass, stump, mushrooms, boulder, fallen branch, thistle, molehill.',
+});
+
+export const highland = land('highland', {
+  sky: 'Cooler, paler sky with a thin warm horizon.',
+  range: 'High snow-capped peaks, pale blue-violet.',
+  hills: 'Rocky ridges with scree and patches of heather.',
+  copse: 'Scattered crooked pines and standing stones, transparent between them.',
+  pasture: 'Stony slope with sparse yellow-green grass and heather.',
+  ground: 'Gravel path between flat rocks. The walking line is y 14.',
+  fore: 'Dry grass, heather and stones in the foreground, opaque at the bottom edge.',
+  props: 'Eight small things: heather, lichen boulder, cairn, dry shrub, bones, split rock, thistle, snow patch.',
+});
+
+export const landExtras = spec({
+  valley: {
+    file: 'land/valley',
+    w: 640,
+    h: 140,
+    at: [0, 140],
+    fill: '#f3e3b8',
+    note: 'The goal on the horizon: a wide golden valley with a river, orchards and low sun, replaces the far range near the end.',
+  },
+  rime: {
+    file: 'land/rime',
+    w: 320,
+    h: 46,
+    at: [0, 14],
+    fill: '#dfe5d8',
+    note: 'Frozen ground: same shapes as the meadow path under snow and ice.',
+  },
+  frost: {
+    file: 'land/frost',
+    w: 192,
+    h: 220,
+    at: [192, 220],
+    tags: { roll: 4 },
+    fill: '#dcecf0',
+    note: 'Front of the rolling frost: tall bank of icy fog with ragged dithered edge on the right, solid on the left, ice crystals along the ground.',
+  },
+  'cloud-0': {
+    file: 'land/cloud-0',
+    w: 176,
+    h: 48,
+    at: [0, 0],
+    fill: '#fbeed2',
+    note: 'Large cumulus from the style sample.',
+  },
+  'cloud-1': { file: 'land/cloud-1', w: 112, h: 34, at: [0, 0], fill: '#fbeed2', note: 'Medium cumulus.' },
+  'cloud-2': { file: 'land/cloud-2', w: 96, h: 16, at: [0, 0], fill: '#fbeed2', note: 'Flat stretched cloud.' },
+  'cloud-3': { file: 'land/cloud-3', w: 64, h: 12, at: [0, 0], fill: '#fbeed2', note: 'Small wisp.' },
+});
+
+// -------------------------------------------------------------- effects
+
+export const fx = spec({
+  bird: {
+    file: 'fx/bird',
+    w: 16,
+    h: 14,
+    at: [8, 14],
+    tags: { fly: 4, perch: 2 },
+    fill: '#343a50',
+    note: 'Small bird, reads as a swallow in flight and a round bird when perched.',
+  },
+  butterfly: { file: 'fx/butterfly', w: 8, h: 8, at: [4, 4], tags: { fly: 2 }, fill: '#f7b733', note: 'Butterfly.' },
+  hare: {
+    file: 'fx/hare',
+    w: 18,
+    h: 14,
+    at: [9, 14],
+    tags: { sit: 2, hop: 4 },
+    fill: '#93704f',
+    note: 'Brown hare at the wayside, bolts when the beast comes near.',
+  },
+  leaf: { file: 'fx/leaf', w: 7, h: 7, at: [3, 3], tags: { turn: 4 }, fill: '#e39a54', note: 'Falling autumn leaf.' },
+  flake: {
+    file: 'fx/flake',
+    w: 5,
+    h: 5,
+    at: [2, 2],
+    tags: { kind: 3 },
+    fill: '#dfe5d8',
+    note: 'Three snowflakes from a dot to a small star.',
+  },
+  puff: {
+    file: 'fx/puff',
+    w: 14,
+    h: 14,
+    at: [7, 7],
+    tags: { dust: 4, smoke: 4 },
+    fill: '#cdb591',
+    note: 'Dust of a heavy step and chimney smoke, each growing and thinning out over four frames.',
+  },
+  heart: { file: 'fx/heart', w: 9, h: 9, at: [4, 4], tags: { rise: 2 }, fill: '#bd3f43', note: 'Little heart.' },
+  note: {
+    file: 'fx/note',
+    w: 8,
+    h: 9,
+    at: [4, 4],
+    tags: { kind: 2 },
+    fill: '#f7b733',
+    note: 'Musical notes from the drum tower.',
+  },
+  anger: {
+    file: 'fx/anger',
+    w: 14,
+    h: 14,
+    at: [7, 7],
+    tags: { pulse: 2 },
+    fill: '#bd3f43',
+    note: 'Comic mark of anger.',
+  },
+  breath: {
+    file: 'fx/breath',
+    w: 20,
+    h: 14,
+    at: [0, 7],
+    tags: { blow: 4 },
+    fill: '#fff8e1',
+    note: 'Snort from the nostrils, blows to the right.',
+  },
+});
+
+// ------------------------------------------------------------ interface
+
+/** One frame per icon, 16x16, one color family per icon, ink outline. */
+export const ICONS_GAME = [
+  'wood',
+  'stone',
+  'food',
+  'herbs',
+  'satiety',
+  'stamina',
+  'health',
+  'mood',
+  'rest',
+  'slow',
+  'steady',
+  'fast',
+  'pause',
+  'play',
+  'play2',
+  'play3',
+  'horn',
+  'feed',
+  'scratch',
+  'brace',
+  'idle',
+  'gatherer',
+  'gardener',
+  'cook',
+  'keeper',
+  'drummer',
+  'scout',
+  'people',
+  'bed',
+  'weight',
+  'frost',
+  'goal',
+] as const;
+export const ICONS_MENU = [
+  'build',
+  'move',
+  'demolish',
+  'repair',
+  'discard',
+  'plus',
+  'minus',
+  'close',
+  'check',
+  'back',
+  'menu',
+  'save',
+  'load',
+  'export',
+  'import',
+  'trash',
+  'settings',
+  'help',
+  'language',
+  'zoom',
+  'meadow',
+  'highland',
+  'steep',
+  'length',
+  'unknown',
+  'fork',
+  'warning',
+  'info',
+] as const;
+
+const iconTags = (names: readonly string[]) => Object.fromEntries(names.map((n) => [n, 1]));
+
+export const ui = spec({
+  iconsGame: {
+    file: 'ui/icons-game',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: iconTags(ICONS_GAME),
+    fill: '#f0deb4',
+    note: 'Goods, beast values, pace (sleeping beast, one, two, three hoof prints), speed, actions, jobs, facts.',
+  },
+  iconsMenu: {
+    file: 'ui/icons-menu',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: iconTags(ICONS_MENU),
+    fill: '#f0deb4',
+    note: 'Tools, menu entries, landscapes.',
+  },
+  portrait: {
+    file: 'ui/portrait',
+    w: 48,
+    h: 48,
+    at: [24, 24],
+    tags: { calm: 1, blink: 1, happy: 1, hungry: 1, tired: 1, hurt: 1, angry: 1, sleep: 1 },
+    fill: '#c46d3c',
+    note: 'Face of the beast in three-quarter view, fringe, horns cropped by the frame. The mood must read at a glance.',
+  },
+  logo: {
+    file: 'ui/logo',
+    w: 288,
+    h: 88,
+    at: [144, 44],
+    fill: '#f0deb4',
+    note: 'Title COLOSSUS in heavy carved letters, moss on top, a tiny town standing on the letters, fur fringe below.',
+  },
+  leaf: {
+    file: 'ui/leaf',
+    w: 24,
+    h: 24,
+    at: [12, 12],
+    tags: { off: 1, on: 1 },
+    fill: '#f7b733',
+    note: 'Rating leaf, faded and golden.',
+  },
+  panel: {
+    file: 'ui/panel',
+    w: 48,
+    h: 48,
+    at: [0, 0],
+    fill: '#3b2b36',
+    note: 'Nine-slice, 12 px corners: dark carved wood frame with rope-bound corners, calm dark plum inside for text.',
+  },
+  cloth: {
+    file: 'ui/cloth',
+    w: 48,
+    h: 48,
+    at: [0, 0],
+    fill: '#7a2439',
+    note: 'Nine-slice, 12 px corners: woven cloth like the saddle blanket, patterned border, calm inside. For dialogs.',
+  },
+  button: {
+    file: 'ui/button',
+    w: 32,
+    h: 24,
+    at: [0, 0],
+    tags: { normal: 1, hover: 1, pressed: 1, disabled: 1 },
+    fill: '#93704f',
+    note: 'Nine-slice, 8 px corners: wooden button. Pressed sits one pixel lower.',
+  },
+  card: {
+    file: 'ui/card',
+    w: 48,
+    h: 48,
+    at: [0, 0],
+    tags: { normal: 1, hover: 1, selected: 1, disabled: 1 },
+    fill: '#64473f',
+    note: 'Nine-slice, 8 px corners: small leather card for a building.',
+  },
+  bar: {
+    file: 'ui/bar',
+    w: 32,
+    h: 10,
+    at: [0, 0],
+    fill: '#231a2b',
+    note: 'Nine-slice, 4 px corners: recessed groove for a value bar.',
+  },
+  barFill: {
+    file: 'ui/bar-fill',
+    w: 8,
+    h: 6,
+    at: [0, 0],
+    tags: { good: 1, fair: 1, poor: 1, cold: 1 },
+    fill: '#8fb14a',
+    note: 'Woven thread that fills a bar, tiles horizontally: moss, gold, red, ice.',
+  },
+  band: {
+    file: 'ui/band',
+    w: 64,
+    h: 28,
+    at: [0, 0],
+    tags: { left: 1, middle: 1, right: 1 },
+    fill: '#7a2439',
+    note: 'Woven belt that shows the way ahead: frayed ends, middle tiles horizontally, calm center line for markers.',
+  },
+  bandFrost: {
+    file: 'ui/band-frost',
+    w: 64,
+    h: 28,
+    at: [0, 0],
+    tags: { cover: 1, edge: 1 },
+    fill: '#aebabb',
+    note: 'Frost creeping over the belt: tiling cover and ragged right edge.',
+  },
+  medal: {
+    file: 'ui/medal',
+    w: 22,
+    h: 22,
+    at: [11, 11],
+    tags: { plain: 1, reach: 1, marked: 1, spent: 1 },
+    fill: '#c2a06c',
+    note: 'Round wooden token behind a site icon on the belt.',
+  },
+  walker: {
+    file: 'ui/walker',
+    w: 32,
+    h: 22,
+    at: [16, 22],
+    tags: { walk: 4 },
+    fill: '#c46d3c',
+    note: 'Tiny woven beast that walks along the belt.',
+  },
+  scale: {
+    file: 'ui/scale',
+    w: 96,
+    h: 24,
+    at: [48, 12],
+    fill: '#c2a06c',
+    note: 'Balance gauge: carved beam with zones, moss in the middle, gold beside it, red at both ends. Empty groove for the pointer.',
+  },
+  scalePin: {
+    file: 'ui/scale-pin',
+    w: 12,
+    h: 16,
+    at: [6, 8],
+    fill: '#fff8e1',
+    note: 'Pointer of the balance gauge: a horn bead.',
+  },
+  cursor: {
+    file: 'ui/cursor',
+    w: 16,
+    h: 16,
+    at: [1, 1],
+    tags: { point: 1, grab: 1, no: 1 },
+    fill: '#fff8e1',
+    note: 'Mouse pointer: horn tip, open hand, crossed out.',
+  },
+});
+
+/** Everything, for the loader and for tests. */
+export const ALL_SPRITES: readonly SpriteSpec[] = [
+  beast,
+  buildings,
+  city,
+  people,
+  peopleExtras,
+  sites,
+  meadow,
+  highland,
+  landExtras,
+  fx,
+  ui,
+].flatMap((group) => Object.values(group as Record<string, SpriteSpec>));

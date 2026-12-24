@@ -1,0 +1,48 @@
+# Grafikstil
+
+Festgelegt nach der Stilprobe vom 24.12.2026. Referenz: `docs/bilder/stilprobe.png` und in Pixelator die Assets `probe-ruecken`, `zelt`, `haus`, `seilaufzug`, `probe-bewohner` und `probe-weideland`.
+
+![Stilprobe](bilder/stilprobe.png)
+
+## Grundsätze
+
+- **Alles kommt aus Pixelator**, gezeichnet mit den Zeichenoperationen. Keine Bildgeneratoren, keine Skripte, die Pixel erzeugen, keine nachträgliche Bildbearbeitung.
+- **Handgemacht und warm.** Holz, Stroh, Seil, gewebtes Tuch, Zottelfell. Ein kleines Volk hat alles selbst gebaut. Nichts ist glatt, neu oder technisch.
+- **Große, saubere Flächen.** 3 bis 4 Töne je Material, klare Cluster, kein Rauschen. Einzelne Pixel nur für Augen, Glanz, Blüten.
+- **Der Koloss ist der Blickfang.** Er hat die sattesten Farben. Je weiter hinten eine Ebene liegt, desto blasser und ruhiger ist sie.
+
+## Festlegungen
+
+| | |
+| --- | --- |
+| Licht | von rechts oben, warm. Schatten fallen nach links unten und werden kühler (Pflaume, Blaugrün). Rechts liegt das warme Tal, links kommt der Frost |
+| Maßstab | 1 Weltpixel = 1 Grafikpixel. Mensch 14 px, Tür 13 px, Spalte auf dem Rücken 16 px, Ebene 0 höchstens 48 px hoch, Rücken 160 px über dem Boden, Bäume 50 bis 70 px |
+| Umrisse | Gebäude, Koloss und Fundstellen: 1 px, dunkelster Ton des angrenzenden Materials, zur Lichtseite hin heller oder ganz weg. Bewohner, getragene Lasten und Symbole: durchgehend `ink`, damit sie vor allem lesbar bleiben. Hintergrund: keine |
+| Ansicht | reine Seitenansicht, alles läuft nach rechts |
+| Größen, Namen, Ankerpunkte | verbindlich in `web/src/assets/manifest.ts` |
+
+## Paletten
+
+- Projekt **Colossus** (`project_81c62d8a-93a6-4b63-ba2d-5b36b7fe19cb`): 32 Farben für Koloss, Stadt, Leute, Fundstellen, Effekte und Oberfläche. Rampen: `fur`, `moss`, `wood`, `stone`, `horn`, `red`, `teal`, `gold`.
+- Projekt **Colossus Weideland** (`project_84e1157e-1905-412f-a61f-843d307874ec`): 32 Farben für den Hintergrund.
+- Jede weitere Landschaft bekommt ein eigenes Projekt mit 32 Farben im selben Aufbau.
+
+Die Paletten sind gesperrt. Mit höchstens 32 Farben passt jeder Pixel in ein Zeichen (`1`-`9`, `a`-`w`).
+
+## Technik, die sich bewährt hat
+
+- **Pinsel statt Polygone.** Fell, Stroh, Laub und Bäume entstehen aus wenigen von Hand gesetzten Formen, die mit `stamp` wie Schindeln übereinanderliegen: untere Reihe zuerst und dunkel, nach oben und rechts heller. Fellsträhnen liegen fertig in `pinsel-fell` (`asset_a8535543-0d72-4cfd-8a13-0682d11c94c5`), ferne Bäume in `pinsel-weideland` (`asset_cf79f72c-d558-43fa-845c-d6654f17e55d`).
+
+  | Strähne in `pinsel-fell` | x | Breite × Höhe |
+  | --- | --- | --- |
+  | A lang | 0 | 14 × 31 |
+  | B schmal | 15 | 9 × 24 |
+  | C breit, zwei Spitzen | 25 | 20 × 34 |
+  | D geschwungen | 46 | 12 × 28 |
+  | E kurz | 60 | 16 × 19 |
+
+  Helligkeit je Reihe: `y` 0 mittel, 36 dunkler, 72 dunkel, 108 hell. Das Strohdach des Hauses ist derselbe Pinsel, danach mit `replace` in die Holzrampe umgefärbt.
+- **`rows` für alles unter 48 px**, Zeilen höchstens etwa 24 Zeichen breit, sonst schleichen sich falsche Längen ein. Größere Formen aus mehreren kleinen Motiven zusammensetzen.
+- **Wiederholung mit `copy`:** Motiv von 80 px zeichnen und verdoppeln.
+- **Polygone** mit flachen Schrägen hinterlassen gepunktete Löcher am Rand. Danach nachsehen und füllen.
+- **Falten und Schatten** auf Tuch mit `replace` in schmalen Rechtecken entlang der Rampe.

@@ -1,0 +1,603 @@
+//! Everything that crosses the border of the simulation: commands in,
+//! events and read-only views out. The frontend gets TypeScript types
+//! generated from this file, so names here are names there.
+
+use serde::{Deserialize, Serialize};
+
+/// Derives shared by all border types.
+macro_rules! border {
+    ($(#[$meta:meta])* $vis:vis enum $name:ident $body:tt) => {
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+        #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+        $(#[$meta])*
+        $vis enum $name $body
+    };
+    ($(#[$meta:meta])* $vis:vis struct $name:ident $body:tt) => {
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+        #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+        $(#[$meta])*
+        $vis struct $name $body
+    };
+}
+
+/// Small ordered enums that also serve as array indices.
+macro_rules! kinds {
+    ($(#[$meta:meta])* $name:ident { $($(#[$vmeta:meta])* $variant:ident),+ $(,)? }) => {
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+        #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+        #[serde(rename_all = "snake_case")]
+        #[repr(u8)]
+        pub enum $name { $($(#[$vmeta])* $variant),+ }
+
+        impl $name {
+            pub const ALL: &'static [$name] = &[$($name::$variant),+];
+
+            pub const fn index(self) -> usize {
+                self as usize
+            }
+        }
+    };
+}
+
+// ---------------------------------------------------------------- kinds
+
+kinds! {
+    /// What the player asks of the beast.
+    Pace { Rest, Slow, Steady, Fast }
+}
+
+kinds! {
+    Biome { Meadow, Highland }
+}
+
+kinds! {
+    Good { Wood, Stone, Food, Herbs }
+}
+
+/// Amounts per good, in the order of [`Good::ALL`].
+pub type Goods = [i32; 4];
+
+kinds! {
+    BuildingKind {
+        /// Heart of the town: small store, meals, company. One per game, cannot be removed.
+        Hearth,
+        Tent,
+        House,
+        Store,
+        /// Rope lift: gatherers climb down and up here.
+        Lift,
+        Garden,
+        Kitchen,
+        /// Keepers' lodge: feeds, heals and soothes the beast.
+        Lodge,
+        Drum,
+        Lookout,
+        /// Raised deck that carries a second level.
+        Deck,
+    }
+}
+
+kinds! {
+    Job { Gatherer, Gardener, Cook, Keeper, Drummer, Scout }
+}
+
+kinds! {
+    SiteKind { Grove, Berries, Rock, Herbs, Travellers }
+}
+
+kinds! {
+    /// What the beast is doing right now.
+    BeastMotion {
+        Walking,
+        /// Standing or lying because the player asked for a rest.
+        Resting,
+        /// Stopped by itself to eat grass.
+        Grazing,
+        /// Lay down by itself, too tired to go on.
+        Exhausted,
+        /// Winding up to shake: the last chance to calm it.
+        Bristling,
+        Shaking,
+        Dead,
+    }
+}
+
+kinds! {
+    Wish { Rest, Snack, Scratch }
+}
+
+kinds! {
+    /// Why the mood is what it is. `Rested`, `Fed`, `Soothed` can be positive.
+    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory }
+}
+
+kinds! {
+    /// Where a resident is. Decides how `x` and `h` of a frame record are read.
+    Place { Back, Deck, Ground, Rope, Ladder, Inside, Air }
+}
+
+kinds! {
+    /// What a resident is doing. Decides the animation.
+    Doing { Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer }
+}
+
+kinds! {
+    /// Topmost need, shown as a bubble over the head. `None` is the normal case.
+    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy }
+}
+
+kinds! {
+    OutcomeKind { Arrived, BeastDied, Abandoned }
+}
+
+kinds! {
+    /// Why something fell off or somebody is gone.
+    Loss { Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell }
+}
+
+// ------------------------------------------------------------- commands
+
+border! {
+    /// Everything a player or a bot can do. Commands take effect between
+    /// two ticks, in the order they are given.
+    #[serde(tag = "do", rename_all = "snake_case")]
+    pub enum Command {
+        SetPace { pace: Pace },
+        /// Send free gatherers to a site, or call them off.
+        MarkSite { site: u32, on: bool },
+        /// Blow the horn: everyone on the ground runs home at once.
+        Recall,
+        /// Pick a branch of the next fork. Can be changed until it is reached.
+        ChooseRoute { option: u8 },
+        Build { kind: BuildingKind, col: u8, level: u8 },
+        /// Take a building apart and put it up elsewhere for free, which takes time.
+        Move { building: u32, col: u8, level: u8 },
+        Demolish { building: u32 },
+        SetWorkers { building: u32, count: u8 },
+        /// Hand-feed the beast from the stores.
+        Feed,
+        /// Scratch the beast behind the ear.
+        Pet,
+        /// "Hold on!": all work stops, shaking does far less harm.
+        Brace { on: bool },
+        /// Food the keepers must leave for the people.
+        SetReserve { food: u16 },
+        /// Throw goods overboard to save weight.
+        Discard { good: Good, amount: u16 },
+        /// Walk on after the goal has been reached.
+        TravelOn,
+    }
+}
+
+border! {
+    /// Why a command was refused. Nothing changes when a command is refused.
+    #[serde(tag = "why", rename_all = "snake_case")]
+    pub enum Reject {
+        GameOver,
+        UnknownId,
+        /// Goods that are missing, zero where there is enough.
+        NotEnough { missing: Goods },
+        Occupied,
+        OutOfBounds,
+        /// Level 1 needs a finished deck under the whole footprint.
+        NeedsDeck,
+        /// A deck that still carries buildings, or the hearth.
+        CannotRemove,
+        /// Only one of this kind.
+        AlreadyThere,
+        OutOfReach,
+        NoLift,
+        NoBeds,
+        NotYet { ticks: u32 },
+        NoFork,
+        /// The command would change nothing.
+        NoEffect,
+    }
+}
+
+// --------------------------------------------------------------- events
+
+border! {
+    /// Things worth a sound, a puff of dust or a line in the log.
+    /// Positions `x` are in milli-units relative to the beast's centre.
+    #[serde(tag = "ev", rename_all = "snake_case")]
+    pub enum Event {
+        PaceChanged { pace: Pace },
+        /// The beast stopped or went on by its own will.
+        BeastDecides { motion: BeastMotion },
+        Fed { food: i32, by_keepers: bool },
+        Petted,
+        Healed,
+        WishMade { wish: Wish },
+        WishGranted { wish: Wish },
+        WishIgnored { wish: Wish },
+        /// Mood has dropped so far that anger builds up.
+        Restless,
+        Bristles { ticks: u32 },
+        ShakeAverted,
+        ShakeBegins,
+        ShakeEnds { buildings: u32, people: u32 },
+        Horn,
+        Delivered { good: Good, amount: i32, x: i32 },
+        StoresFull,
+        SiteEmpty { site: u32 },
+        BuildingPlaced { id: u32, kind: BuildingKind },
+        BuildingDone { id: u32, kind: BuildingKind },
+        BuildingDamaged { id: u32, kind: BuildingKind, hp: i32 },
+        BuildingRepaired { id: u32, kind: BuildingKind },
+        BuildingLost { id: u32, kind: BuildingKind, x: i32, level: u8, thrown: bool },
+        Joined { names: Vec<String> },
+        /// Travellers waved goodbye because there was no bed.
+        TurnedAway { count: u32 },
+        /// Somebody on the ground is about to be left behind.
+        FallingBehind { name: String },
+        CaughtUp { name: String },
+        PersonLost { name: String, loss: Loss },
+        ForkAhead,
+        ForkTaken { option: u8, biome: Biome, by_beast: bool },
+        LegBegins { leg: u32, biome: Biome },
+        FrostNear,
+        FrostHere,
+        FrostGone,
+        Ended { kind: OutcomeKind },
+    }
+}
+
+// ------------------------------------------------------------------ hud
+
+border! {
+    /// Summary for the interface. Cheap enough to fetch a few times a second.
+    /// All `*_pm` values and beast stats are permille, 0..=1000.
+    pub struct Hud {
+        pub tick: u32,
+        pub outcome: Option<Outcome>,
+        pub beast: BeastHud,
+        pub load: LoadHud,
+        pub stores: StoresHud,
+        pub people: PeopleHud,
+        pub frost: FrostHud,
+        pub route: RouteHud,
+        pub alerts: Vec<Alert>,
+    }
+}
+
+border! {
+    pub struct BeastHud {
+        pub name: String,
+        /// Full is good for all four.
+        pub satiety: i32,
+        pub stamina: i32,
+        pub health: i32,
+        pub mood: i32,
+        /// Reaches 1000 right before the beast bristles.
+        pub anger: i32,
+        pub pace: Pace,
+        pub motion: BeastMotion,
+        /// Ticks until the current motion ends by itself, 0 if open.
+        pub motion_left: u32,
+        /// Strongest reasons for the mood first, at most four.
+        pub causes: Vec<Cause>,
+        pub wish: Option<WishHud>,
+        /// Ticks until hand-feeding or petting works again, 0 if ready.
+        pub feed_wait: u32,
+        pub pet_wait: u32,
+        pub bracing: bool,
+    }
+}
+
+border! {
+    pub struct Cause {
+        pub cause: MoodCause,
+        /// Permille of mood this adds or takes.
+        pub weight: i32,
+    }
+}
+
+border! {
+    pub struct WishHud {
+        pub wish: Wish,
+        pub left: u32,
+        pub total: u32,
+    }
+}
+
+border! {
+    pub struct LoadHud {
+        pub weight: i32,
+        /// Weight the beast carries without trouble.
+        pub comfort: i32,
+        /// -1000 all weight at the tail, +1000 all weight at the neck.
+        pub lean: i32,
+        /// How much the town sways because of weight up on decks, permille.
+        pub sway: i32,
+    }
+}
+
+border! {
+    pub struct StoresHud {
+        pub amounts: Goods,
+        /// Smoothed change per minute at normal speed, in tenths.
+        pub trend: Goods,
+        pub used: i32,
+        pub capacity: i32,
+        pub reserve: u16,
+    }
+}
+
+border! {
+    pub struct PeopleHud {
+        pub count: u32,
+        pub beds: u32,
+        pub idle: u32,
+        pub on_ground: u32,
+        pub spirit: i32,
+        pub hungry: u32,
+        pub jobs: Vec<JobHud>,
+    }
+}
+
+border! {
+    pub struct JobHud {
+        pub job: Job,
+        pub filled: u32,
+        pub slots: u32,
+    }
+}
+
+border! {
+    pub struct FrostHud {
+        /// Units between the frost and the beast's tail, 0 when it is there.
+        pub distance: i32,
+        /// Units per minute it gains (positive) or loses (negative).
+        pub gaining: i32,
+        pub cold: i32,
+    }
+}
+
+border! {
+    pub struct RouteHud {
+        /// Counting from 0.
+        pub leg: u32,
+        pub legs: u32,
+        pub biome: Biome,
+        /// Units.
+        pub leg_left: i32,
+        pub leg_length: i32,
+        pub journey_left: i32,
+        pub journey_length: i32,
+        /// How far ahead sites are visible, units from the beast's centre.
+        pub sight: i32,
+        pub sites: Vec<SiteHud>,
+        pub fork: Option<ForkHud>,
+    }
+}
+
+border! {
+    pub struct SiteHud {
+        pub id: u32,
+        pub kind: SiteKind,
+        /// Units ahead of the beast's centre, negative behind it.
+        pub ahead: i32,
+        pub amount: i32,
+        pub marked: bool,
+        pub in_reach: bool,
+        pub crew: u32,
+    }
+}
+
+border! {
+    pub struct ForkHud {
+        pub ahead: i32,
+        pub choice: Option<u8>,
+        pub options: Vec<ForkOption>,
+        /// Where the beast would go by itself.
+        pub beast_prefers: u8,
+    }
+}
+
+border! {
+    pub struct ForkOption {
+        pub biome: Biome,
+        /// Units.
+        pub length: i32,
+        /// Extra strain for the beast, permille.
+        pub steep: i32,
+        /// Richness 0..=3 per good; `None` until a lookout sees that far.
+        pub yields: Option<Goods>,
+        pub travellers: Option<bool>,
+    }
+}
+
+border! {
+    pub struct Alert {
+        pub code: AlertCode,
+        /// 1 worth knowing, 2 act soon, 3 act now.
+        pub level: u8,
+        /// Building, site or resident this is about.
+        pub subject: Option<u32>,
+    }
+}
+
+kinds! {
+    AlertCode {
+        BeastHungry, BeastTired, BeastHurt, BeastAngry, Leaning, Overloaded,
+        FoodLow, PeopleHungry, NoBeds, StoresFull, FrostNear, FallingBehind,
+        ForkSoon, NoBuilders,
+    }
+}
+
+border! {
+    pub struct Outcome {
+        pub kind: OutcomeKind,
+        pub ticks: u32,
+        pub score: i32,
+        /// 0..=3 leaves, 0 for a lost game.
+        pub leaves: u8,
+        pub people: u32,
+        pub record: Record,
+    }
+}
+
+border! {
+    /// What happened on the way, for the end screen and for bot reports.
+    #[derive(Default)]
+    pub struct Record {
+        pub gathered: Goods,
+        pub eaten_by_beast: i32,
+        pub eaten_by_people: i32,
+        pub built: u32,
+        pub buildings_lost: u32,
+        pub joined: u32,
+        pub people_lost: u32,
+        pub most_people: u32,
+        pub shakes: u32,
+        pub shakes_averted: u32,
+        pub wishes_granted: u32,
+        pub distance: i32,
+        pub rested_ticks: u32,
+    }
+}
+
+// -------------------------------------------------- details on request
+
+border! {
+    /// Fixed facts about buildings and goods, fetched once.
+    pub struct Catalog {
+        pub ticks_per_second: u32,
+        pub columns: u8,
+        /// Units per column.
+        pub column_width: i32,
+        pub levels: u8,
+        pub goods_weight: Goods,
+        pub buildings: Vec<BuildingSpec>,
+        pub beast_names: Vec<String>,
+    }
+}
+
+border! {
+    pub struct BuildingSpec {
+        pub kind: BuildingKind,
+        /// Columns.
+        pub width: u8,
+        pub cost: Goods,
+        pub weight: i32,
+        pub beds: u32,
+        pub storage: i32,
+        pub job: Option<Job>,
+        pub slots: u8,
+        pub build_ticks: u32,
+        /// Can only stand on the back itself.
+        pub ground_only: bool,
+    }
+}
+
+border! {
+    /// Answer to "where could this go, and what would it do to the balance?"
+    pub struct Placement {
+        pub kind: BuildingKind,
+        pub missing: Goods,
+        pub lean_now: i32,
+        pub load_now: i32,
+        /// Every column on every level, level 0 first.
+        pub spots: Vec<Spot>,
+    }
+}
+
+border! {
+    pub struct Spot {
+        /// Leftmost column of the footprint, 0 is at the tail.
+        pub col: u8,
+        pub level: u8,
+        pub blocked: Option<Reject>,
+        /// Lean once the building stands there, permille.
+        pub lean: i32,
+        /// Load once it stands, permille of the comfortable load.
+        pub load: i32,
+    }
+}
+
+border! {
+    pub struct BuildingInfo {
+        pub id: u32,
+        pub kind: BuildingKind,
+        pub col: u8,
+        pub level: u8,
+        /// Own weight plus the goods stored in it.
+        pub weight: i32,
+        pub hp: i32,
+        /// Permille, 1000 when finished.
+        pub progress: i32,
+        pub workers: Vec<Person>,
+        pub slots: u8,
+        pub sleepers: Vec<Person>,
+        pub stored: Goods,
+        /// Goods returned by taking it down.
+        pub refund: Goods,
+        pub removable: bool,
+        pub trouble: Option<Trouble>,
+    }
+}
+
+kinds! {
+    /// Why a building does not do its work.
+    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing }
+}
+
+border! {
+    pub struct Person {
+        pub id: u32,
+        pub name: String,
+    }
+}
+
+border! {
+    pub struct ResidentInfo {
+        pub id: u32,
+        pub name: String,
+        pub look: u8,
+        pub job: Option<Job>,
+        pub building: Option<u32>,
+        pub home: Option<u32>,
+        /// Full is good, permille.
+        pub fed: i32,
+        pub rest: i32,
+        pub spirit: i32,
+        pub doing: Doing,
+        pub thought: Thought,
+        pub carrying: Option<(Good, i32)>,
+    }
+}
+
+border! {
+    pub struct SiteInfo {
+        pub id: u32,
+        pub kind: SiteKind,
+        pub good: Option<Good>,
+        pub amount: i32,
+        pub max: i32,
+        pub crew: Vec<Person>,
+        pub ahead: i32,
+        pub marked: bool,
+        pub in_reach: bool,
+        /// Ticks until it is out of reach at the current speed.
+        pub leaves_in: Option<u32>,
+    }
+}
+
+border! {
+    /// Options for a new game.
+    pub struct NewGame {
+        /// Any text; the same text gives the same world.
+        pub seed: String,
+        pub beast_name: String,
+    }
+}
+
+border! {
+    /// Answer to a command.
+    pub struct Answer {
+        pub ok: bool,
+        pub reject: Option<Reject>,
+    }
+}

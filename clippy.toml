@@ -1,0 +1,5 @@
+# Hash maps iterate in random order, which would break determinism.
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "random iteration order; use Vec or BTreeMap" },
+  { path = "std::collections::HashSet", reason = "random iteration order; use Vec or BTreeSet" },
+]

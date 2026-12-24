@@ -1,0 +1,40 @@
+/**
+ * State shared by the world view (PixiJS) and the interface (React) that is
+ * not part of the game itself: what is selected, what is being placed, zoom.
+ * The world writes what the mouse does, the interface writes what buttons do.
+ */
+import type { BuildingKind } from '../generated/types';
+import { Observable } from './observable';
+
+export type Selection =
+  | { type: 'beast' }
+  | { type: 'building'; id: number }
+  | { type: 'resident'; id: number }
+  | { type: 'site'; id: number };
+
+/** Placing a new building, or moving an existing one if `moving` is set. */
+export interface Placing {
+  kind: BuildingKind;
+  moving?: number;
+  /** Spot under the mouse, `null` while it is not over the back. */
+  col: number | null;
+  level: number;
+}
+
+export interface ViewState {
+  readonly selection: Observable<Selection | null>;
+  readonly placing: Observable<Placing | null>;
+  /** Steps from the zoom that fits the window: -1, 0 or 1. */
+  readonly zoom: Observable<-1 | 0 | 1>;
+  /** Something the mouse points at in the interface, so that the world can highlight it. */
+  readonly hint: Observable<Selection | null>;
+}
+
+export function createViewState(): ViewState {
+  return {
+    selection: new Observable<Selection | null>(null),
+    placing: new Observable<Placing | null>(null),
+    zoom: new Observable<-1 | 0 | 1>(0),
+    hint: new Observable<Selection | null>(null),
+  };
+}
