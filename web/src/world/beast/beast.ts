@@ -235,7 +235,7 @@ export class Beast implements Back, BeastPose {
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
     const sway = moment.frame.current[Head.Sway]! / 1000;
-    this.#lag = this.#trunk.lag(sway);
+    this.#lag = calm ? 0 : this.#trunk.lag(sway);
   }
 
   #think(moment: Moment, ms: number, mouse: Point | null): void {
@@ -264,11 +264,15 @@ export class Beast implements Back, BeastPose {
       this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }
-    for (const [girdle, x] of [[hind, -100] as const, [fore, 100] as const]) {
-      if (girdle.thud < 12) continue;
-      this.impact = Math.max(this.impact, clamp(girdle.thud / 90, 0, 1));
-      if (girdle.thud > 40) this.#dust.belly(beastX + x);
-    }
+    this.#thud(hind.thud, beastX - 100);
+    this.#thud(fore.thud, beastX + 100);
+  }
+
+  /** The belly comes down on the ground. */
+  #thud(velocity: number, x: number): void {
+    if (velocity < 12) return;
+    this.impact = Math.max(this.impact, clamp(velocity / 90, 0, 1));
+    if (velocity > 40) this.#dust.belly(x);
   }
 
   #moveHead(ms: number): void {
