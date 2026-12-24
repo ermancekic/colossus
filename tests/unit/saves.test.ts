@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const journey = (beastName = 'Borke') => createSession({ seed: 'saves', beast_name: beastName });
+const journey = (beastName = 'Bramble') => createSession({ seed: 'saves', beast_name: beastName });
 
 function play(session: GameSession, seconds: number): void {
   for (let i = 0; i < seconds * 10; i++) session.advance(100);
@@ -34,38 +34,38 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const fileOf = (text: string, name = 'Vor dem Pass.colossus.json') => new File([text], name);
+const fileOf = (text: string, name = 'Before the pass.colossus.json') => new File([text], name);
 
 test('a named save comes back as the same game', async () => {
   const session = journey();
   play(session, 30);
-  const entry = value(await saves.save(session, 'Vor dem Pass'));
-  expect(entry).toMatchObject({ name: 'Vor dem Pass', auto: false, beastName: 'Borke', leg: 0, outcome: null });
+  const entry = value(await saves.save(session, 'Before the pass'));
+  expect(entry).toMatchObject({ name: 'Before the pass', auto: false, beastName: 'Bramble', leg: 0, outcome: null });
   expect(entry.tick).toBeGreaterThan(290);
   expect(entry.people).toBe(session.hud.get().people.count);
 
   const loaded = value(await saves.load(entry.id));
   expect(loaded.hash()).toBe(session.hash());
-  expect(loaded.beastName).toBe('Borke');
+  expect(loaded.beastName).toBe('Bramble');
 });
 
 test('the list is sorted by time and follows renaming, replacing and deleting', async () => {
   const session = journey();
-  const first = value(await saves.save(session, 'eins'));
-  const second = value(await saves.save(session, 'zwei'));
+  const first = value(await saves.save(session, 'one'));
+  const second = value(await saves.save(session, 'two'));
   const names = async () => value(await saves.list()).map((entry) => entry.name);
-  expect(await names()).toEqual(['zwei', 'eins']);
+  expect(await names()).toEqual(['two', 'one']);
 
-  value(await saves.rename(second.id, 'drei'));
-  expect(await names()).toEqual(['drei', 'eins']);
+  value(await saves.rename(second.id, 'three'));
+  expect(await names()).toEqual(['three', 'one']);
 
   play(session, 5);
-  value(await saves.save(session, 'eins', first.id));
-  expect(await names()).toEqual(['eins', 'drei']);
+  value(await saves.save(session, 'one', first.id));
+  expect(await names()).toEqual(['one', 'three']);
   expect(value(await saves.load(first.id)).hash()).toBe(session.hash());
 
   value(await saves.remove(first.id));
-  expect(await names()).toEqual(['drei']);
+  expect(await names()).toEqual(['three']);
   expect(await saves.load(first.id)).toEqual({ ok: false, error: 'missing' });
   expect(await saves.rename(first.id, 'x')).toEqual({ ok: false, error: 'missing' });
 });
@@ -75,7 +75,7 @@ test('every journey has one automatic save, the latest three are kept', async ()
   for (const session of [a, b, a, c]) value(await saves.autosave(session));
   const beasts = async () => value(await saves.list()).map((entry) => entry.beastName);
   expect(await beasts()).toEqual(['C', 'A', 'B']);
-  value(await saves.save(b, 'bleibt'));
+  value(await saves.save(b, 'stays'));
   value(await saves.autosave(d));
   expect(await beasts()).toEqual(['D', 'B', 'C', 'A']);
 });
@@ -103,24 +103,24 @@ test('a journey can be disposed of right after the call', async () => {
 test('an exported file can be imported again', async () => {
   const session = journey();
   play(session, 12);
-  const entry = value(await saves.save(session, 'Pass: hoch/oben'));
+  const entry = value(await saves.save(session, 'Pass: high/up'));
   const link = { click: vi.fn(), href: '', download: '' };
   let exported: Blob | undefined;
   vi.stubGlobal('document', { createElement: () => link });
   vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => ((exported = blob as Blob), 'blob:x'));
   value(await saves.exportFile(entry.id));
   expect(link.click).toHaveBeenCalledOnce();
-  expect(link.download).toBe('Pass- hoch-oben.colossus.json');
+  expect(link.download).toBe('Pass- high-up.colossus.json');
 
   const imported = value(await saves.importFile(fileOf(await exported!.text(), link.download)));
-  expect(imported).toMatchObject({ name: 'Pass- hoch-oben', tick: entry.tick, beastName: 'Borke' });
+  expect(imported).toMatchObject({ name: 'Pass- high-up', tick: entry.tick, beastName: 'Bramble' });
   expect(value(await saves.load(imported.id)).hash()).toBe(session.hash());
 });
 
 test('files that are no saves are refused and leave nothing behind', async () => {
   const text = journey().save();
   const newer = JSON.stringify({ ...JSON.parse(text), version: 9_999 });
-  for (const broken of ['', 'Hallo', '{}', 'null', text.slice(0, -20)])
+  for (const broken of ['', 'Hello', '{}', 'null', text.slice(0, -20)])
     expect(await saves.importFile(fileOf(broken)), broken).toEqual({ ok: false, error: 'unreadable' });
   expect(await saves.importFile(fileOf(newer))).toEqual({ ok: false, error: 'too_new' });
   expect(value(await saves.list())).toEqual([]);
@@ -144,7 +144,7 @@ test('a full or blocked storage is reported, and the next try starts over', asyn
   const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
     throw new DOMException('no room', 'QuotaExceededError');
   });
-  expect(await saves.save(session, 'voll')).toEqual({ ok: false, error: 'storage_full' });
+  expect(await saves.save(session, 'full')).toEqual({ ok: false, error: 'storage_full' });
   put.mockRestore();
 
   const blocked = createSaves();

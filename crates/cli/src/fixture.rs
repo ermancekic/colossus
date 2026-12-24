@@ -61,7 +61,7 @@ pub fn shaking() -> Option<Sim> {
 }
 
 fn options(journey: u32) -> NewGame {
-    NewGame { seed: format!("town-{journey}"), beast_name: "Zottel".into() }
+    NewGame { seed: format!("town-{journey}"), beast_name: "Shaggs".into() }
 }
 
 fn life(sim: &Sim) -> usize {

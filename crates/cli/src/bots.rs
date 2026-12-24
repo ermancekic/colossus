@@ -11,7 +11,7 @@ pub fn report(games: u32) {
     println!("game  end         min  leaves  score  people  lost  buildings  lost  shakes  joined  wishes");
     let mut arrived = 0;
     for game in 1..=games {
-        let mut sim = Sim::new(&NewGame { seed: format!("bot-{game}"), beast_name: "Zottel".into() });
+        let mut sim = Sim::new(&NewGame { seed: format!("bot-{game}"), beast_name: "Shaggs".into() });
         let mut steward = Steward::default();
         while sim.outcome().is_none() && sim.tick() < GIVE_UP {
             for command in steward.commands(&sim) {
