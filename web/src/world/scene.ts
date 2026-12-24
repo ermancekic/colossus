@@ -1,0 +1,92 @@
+/**
+ * What the two halves of the world view share. `world/index.ts` builds the
+ * scene (land, camera, beast) and hands it to `world/life/` (town, people,
+ * sites, effects, mouse), which fills the layers.
+ *
+ * World space: 1 unit = 1 art pixel, x grows in walking direction, y grows
+ * downwards as on screen, y = 0 is the walking line on the ground. The back of
+ * the beast is near y = -160.
+ */
+import type { Container, Texture } from 'pixi.js';
+import type { SpriteSpec } from '../assets/manifest';
+import type { ViewState } from '../game/view-state';
+import type { FrameView, GameSession } from '../sim/contract';
+
+export interface SceneLayers {
+  /**
+   * Drawn into the beast's own 1x texture, so whole pixels only. Origin: beast
+   * centre, ground line. `town` lies between the fur and the front grass of
+   * the back, `aboveTown` in front of that grass (ropes, bubbles, falling
+   * things near the flank).
+   */
+  readonly town: Container;
+  readonly aboveTown: Container;
+  /**
+   * Drawn directly and scaled by the zoom. Origin: beast centre, ground line.
+   * Use `scene.groundX` for x. `behind` is behind the legs, `front` before them.
+   */
+  readonly behind: Container;
+  readonly front: Container;
+  /** In front of everything else in the world, same space as `front`. */
+  readonly air: Container;
+}
+
+export interface Back {
+  /** y of the back surface at `x` units from the centre, with gait, lean and breath, whole pixels. */
+  surface(x: number): number;
+  /** Shift in pixels per 100 px of height, from the swaying walk. Positive leans forward. */
+  readonly lag: number;
+}
+
+export interface TextureStore {
+  /** Single picture, or first frame of a sheet. */
+  one(spec: SpriteSpec): Texture;
+  /** Frames of a tag in order. */
+  tag(spec: SpriteSpec, tag: string): readonly Texture[];
+  /** Milliseconds each frame of the tag is shown. */
+  times(spec: SpriteSpec, tag: string): readonly number[];
+}
+
+/** One step of the picture, values already interpolated between two ticks. */
+export interface Moment {
+  readonly frame: FrameView;
+  /** Real milliseconds since the last picture, 0 while the game is paused. */
+  readonly dt: number;
+  /** Real milliseconds since the last picture, also while paused. */
+  readonly realDt: number;
+  /** Animation clock in milliseconds; stands still while paused, runs faster at 2x and 3x. */
+  readonly clock: number;
+  /** World position of the beast's centre in units. */
+  readonly beastX: number;
+  /** Current speed in units per second of game time. */
+  readonly speed: number;
+}
+
+export interface Scene {
+  readonly layers: SceneLayers;
+  readonly textures: TextureStore;
+  readonly back: Back;
+  readonly view: ViewState;
+  /** Whole screen pixels per art pixel. */
+  readonly zoom: number;
+  /** Units from the beast's centre to the left and right edge of the screen. */
+  readonly left: number;
+  readonly right: number;
+  /** True if the player asked for less motion. */
+  readonly calm: boolean;
+  /** Position in `behind`, `front` and `air` for a world position, snapped to screen pixels. */
+  groundX(worldX: number): number;
+  /** Mouse position in world space relative to the beast's centre, `null` outside. */
+  pointer(): { x: number; y: number } | null;
+  /** Short shake of the picture, strength 0..1. Ignored when `calm`. */
+  jolt(strength: number): void;
+}
+
+/** Implemented by world/life. One instance per shown session. */
+export interface Life {
+  /** Called once per picture after the beast has taken its pose. */
+  update(moment: Moment): void;
+  destroy(): void;
+}
+
+export type CreateLife = (scene: Scene, session: GameSession) => Life;

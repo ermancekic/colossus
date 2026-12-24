@@ -120,9 +120,9 @@ export const beast = spec({
     file: 'beast/ear',
     w: 36,
     h: 24,
-    at: [6, 12],
+    at: [31, 8],
     fill: '#9a4b36',
-    note: 'Near ear, long and hairy, hangs slightly. Attached at the left end.',
+    note: 'Near ear, long and hairy. Attached at its right end, hangs to the lower left.',
   },
   tail: {
     file: 'beast/tail',
