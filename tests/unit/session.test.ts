@@ -1,0 +1,79 @@
+import { beforeAll, expect, test, vi } from 'vitest';
+import { createSession, loadSession } from '../../web/src/game/session';
+import { Head } from '../../web/src/generated/layout';
+import type { Event } from '../../web/src/generated/types';
+import { loadSimulation } from '../support/simulation';
+
+beforeAll(loadSimulation);
+
+const start = () => createSession({ seed: 'session', beast_name: 'Alma' });
+
+test('real time becomes ticks of 100 ms, the rest shows as progress between two frames', () => {
+  const session = start();
+  const { frame } = session;
+  const serial = frame.serial;
+  session.advance(60);
+  expect(frame.serial).toBe(serial);
+  expect(frame.alpha).toBeCloseTo(0.6);
+  session.advance(60);
+  expect(frame.serial).toBe(serial + 1);
+  expect(frame.alpha).toBeCloseTo(0.2);
+  expect(frame.current[Head.Tick]).toBe(1);
+  expect(frame.previous[Head.Tick]).toBe(0);
+});
+
+test('speed multiplies time, and nothing moves while paused', () => {
+  const session = start();
+  session.setSpeed(3);
+  session.advance(200);
+  expect(session.frame.current[Head.Tick]).toBe(6);
+  session.setSpeed(0);
+  session.advance(5_000);
+  expect(session.frame.current[Head.Tick]).toBe(6);
+});
+
+test('a long gap, like a hidden tab, is not made up for', () => {
+  const session = start();
+  session.advance(3_600_000);
+  expect(session.frame.current[Head.Tick]).toBe(8);
+  session.advance(100);
+  expect(session.frame.current[Head.Tick]).toBe(9);
+});
+
+test('an accepted command shows at once, a refused one changes nothing', () => {
+  const session = start();
+  const heard: Event[] = [];
+  const stop = session.onEvents((events) => heard.push(...events));
+  const hash = session.hash();
+
+  expect(session.send({ do: 'demolish', building: 9_999 })).toEqual({ ok: false, reject: { why: 'unknown_id' } });
+  expect(session.hash()).toBe(hash);
+  expect(heard).toEqual([]);
+
+  session.setSpeed(0);
+  expect(session.send({ do: 'set_pace', pace: 'fast' })).toEqual({ ok: true, reject: null });
+  expect(session.hud.get().beast.pace).toBe('fast');
+  expect(heard).toEqual([{ ev: 'pace_changed', pace: 'fast' }]);
+
+  stop();
+  session.send({ do: 'set_pace', pace: 'slow' });
+  expect(heard).toHaveLength(1);
+});
+
+test('the summary is refreshed about five times a second', () => {
+  const session = start();
+  const refreshed = vi.fn();
+  session.hud.subscribe(refreshed);
+  for (let i = 0; i < 60; i++) session.advance(1000 / 60);
+  expect(refreshed.mock.calls.length).toBeGreaterThanOrEqual(4);
+  expect(refreshed.mock.calls.length).toBeLessThanOrEqual(6);
+});
+
+test('a loaded game goes on exactly like the saved one', () => {
+  const session = start();
+  session.advance(700);
+  const loaded = loadSession(session.save());
+  expect(loaded.beastName).toBe('Alma');
+  for (const game of [session, loaded]) for (let i = 0; i < 300; i++) game.advance(100);
+  expect(loaded.hash()).toBe(session.hash());
+});

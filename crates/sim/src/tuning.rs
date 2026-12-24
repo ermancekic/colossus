@@ -367,7 +367,7 @@ pub const FORK_LOCK: i32 = 340_000;
 pub const SITE_PASSED: i32 = 380_000;
 /// The journey ends this far before the gate, so that the beast comes to a
 /// halt with its muzzle in front of it.
-pub const GOAL_STOP: i32 = 370_000;
+pub const GOAL_STOP: i32 = 352_000;
 /// Sites are forgotten this far behind the beast's centre.
 pub const SITE_FORGOTTEN: i32 = 900_000;
 /// Assumed length of legs nobody has chosen yet, units.

@@ -61,7 +61,7 @@ progress::-moz-progress-bar {
 }
 
 .menu-dialog {
-  width: 200px;
+  width: 220px;
 }
 .menu-dialog .button.large {
   width: 100%;
@@ -70,7 +70,7 @@ progress::-moz-progress-bar {
 }
 
 .settings-dialog {
-  width: 440px;
+  width: 460px;
 }
 .choice {
   display: grid;
@@ -80,7 +80,7 @@ progress::-moz-progress-bar {
 }
 
 .guide-dialog {
-  width: 620px;
+  width: 640px;
 }
 .columns {
   display: grid;
@@ -130,7 +130,11 @@ progress::-moz-progress-bar {
 }
 
 .end-dialog {
-  width: 440px;
+  width: 460px;
+}
+.end-dialog h2 {
+  margin-right: 0;
+  text-align: center;
 }
 .verdict-row {
   display: grid;

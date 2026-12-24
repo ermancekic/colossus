@@ -66,10 +66,10 @@ function Frame({ what, onClose, children }: { what: string | null; onClose: () =
   const t = useTexts();
   const panel = usePanelFocus<HTMLElement>(what);
   return (
-    <aside className="panel detail" ref={panel}>
-      {children}
+    <aside className="panel detail" ref={panel} tabIndex={-1}>
+      <div className="detail-body">{children}</div>
       {/* Last, so that the keyboard reaches what matters first. */}
-      <Button icon="close" className="corner" tip={`${t.common.close} (Esc)`} onClick={onClose} />
+      <Button icon="close" className="small corner" tip={`${t.common.close} (Esc)`} onClick={onClose} />
     </aside>
   );
 }

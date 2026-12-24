@@ -10,15 +10,23 @@ input {
   border: 0 solid;
   image-rendering: pixelated;
 }
-.panel,
-.tip {
+.panel {
   border-image: var(--art-ui-panel) 12 fill / 12px / 0 repeat;
-  padding: 7px 8px;
+  padding: 9px 11px;
+}
+.tip {
+  border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 stretch;
+  padding: 6px 8px;
 }
 .cloth-panel,
 .dialog {
   border-image: var(--art-ui-cloth) 12 fill / 12px / 0 repeat;
-  padding: 10px 12px;
+}
+.cloth-panel {
+  padding: 13px 15px 15px;
+}
+.dialog {
+  padding: 18px 20px 20px;
 }
 
 .button {
@@ -39,9 +47,13 @@ input {
 .button:hover {
   border-image-source: var(--art-ui-button-hover);
 }
-.button:active,
-.button[aria-pressed='true'] {
+.button:active {
   border-image-source: var(--art-ui-button-pressed);
+  padding: 3px 4px;
+}
+/* What is chosen wears the same golden edge everywhere. */
+.button[aria-pressed='true'] {
+  border-image-source: var(--art-ui-card-selected);
   padding: 3px 4px;
 }
 .button[aria-disabled='true'] {
@@ -115,7 +127,7 @@ input {
 .tip {
   position: fixed;
   inset: auto;
-  max-width: 220px;
+  max-width: 224px;
   overflow: visible;
   background: none;
   color: var(--cream);
@@ -172,8 +184,8 @@ input {
   right: 6px;
 }
 .dialog .corner {
-  top: 10px;
-  right: 12px;
+  top: 16px;
+  right: 18px;
 }
 
 input {

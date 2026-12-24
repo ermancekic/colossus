@@ -66,11 +66,19 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 - **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben.
 - **Benannte Stände** bleiben, bis man sie löscht. Export und Import als `<Name>.colossus.json`; der Dateiname wird beim Import zum Namen.
 
+## Tests und Messung
+
+- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und ob jede Grafik zum Manifest passt. Fehlende Grafiken werden nur aufgezählt, mit `STRICT_ASSETS=1` sind sie ein Fehler.
+- `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
+- `tests/fixtures`: Spielstände mit einer voll bebauten Stadt, einmal gemütlich unterwegs, einmal kurz vor dem Schütteln. Ein Test lädt sie, damit alte Stände lesbar bleiben. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`.
+- `npm run measure` lädt diese Stände über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände bei 1920×1080. Aussagekräftig nur, wenn der Rechner sonst nichts tut; die Last steht deshalb dabei. `-- --headed` misst auf dem echten Bildschirm.
+
 ## Befehle
 
 | | |
 | --- | --- |
 | `npm start` | installiert, was fehlt, baut, startet und öffnet das Spiel |
 | `npm run dev` | Entwicklungsserver |
-| `npm run check` | Formatierung, Lints, alle Tests |
-| `cargo run --release -p colossus-cli -- bots` | Bot-Partien und Bericht |
+| `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
+| `npm run measure` | Bildrate einer vollen Stadt |
+| `cargo run --release -p colossus-cli -- bots 30` | 30 Bot-Partien und Bericht |

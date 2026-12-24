@@ -47,6 +47,10 @@ impl Building {
         self.left() + self.width() / 2
     }
 
+    pub fn spans(&self, x: i32) -> bool {
+        (self.left()..=self.left() + self.width()).contains(&x)
+    }
+
     pub fn columns(&self) -> std::ops::Range<u8> {
         self.col..self.col + spec_of(self.kind).width
     }
@@ -217,9 +221,7 @@ impl Town {
 
     /// The finished deck whose planks reach over `x`.
     pub fn deck_over(&self, x: i32) -> Option<&Building> {
-        self.buildings
-            .iter()
-            .find(|b| b.kind == BuildingKind::Deck && b.done() && (b.left()..=b.left() + b.width()).contains(&x))
+        self.buildings.iter().find(|b| b.kind == BuildingKind::Deck && b.done() && b.spans(x))
     }
 
     fn deck_covers(&self, col: u8) -> bool {
