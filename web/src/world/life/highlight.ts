@@ -1,5 +1,4 @@
-// The renderer is created without Pixi's extras, so the one needed here registers itself.
-import 'pixi.js/filters';
+import 'pixi.js/filters'; // The stage only starts what is imported.
 import { ColorMatrixFilter, Container, Sprite, type Texture } from 'pixi.js';
 
 const SIDES = [

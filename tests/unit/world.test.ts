@@ -78,6 +78,21 @@ describe('gait', () => {
     settled.forEach((foot, n) => n && expect(foot).toBe((settled[n - 1]! + 1) % 4));
   });
 
+  it('starts and stops without stumbling', () => {
+    const gait = new Gait(hips, 0);
+    let x = 0;
+    let speed = 0;
+    for (let t = 0; t < 60_000; t += FRAME) {
+      // The simulation changes speed by 0.6 units per second and tick.
+      const goal = Math.floor(t / 7000) % 2 ? 0 : 20;
+      speed += Math.max(-0.1, Math.min(0.1, goal - speed));
+      x += (speed * FRAME) / 1000;
+      gait.update(x, speed, FRAME);
+      expect(gait.feet.filter((foot) => foot.swing >= 0).length).toBeLessThanOrEqual(2);
+      for (const foot of gait.feet) expect(Math.abs(foot.x - x - foot.hip)).toBeLessThan(42);
+    }
+  });
+
   it('brings every foot to the ground after stopping', () => {
     const gait = new Gait(hips, 0);
     const x = walk(gait, 0, 20, 5);

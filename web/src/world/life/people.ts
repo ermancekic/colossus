@@ -51,7 +51,7 @@ export interface Person {
 }
 
 class View implements Person {
-  readonly root = new Container();
+  readonly root = new Container({ sortableChildren: true });
   readonly body = new Sprite();
   readonly load = new Sprite();
   readonly bubble = new Sprite();
@@ -242,7 +242,7 @@ export class People {
     const standing = TAG[view.doing] !== 'walk' && TAG[view.doing] !== 'climb' && TAG[view.doing] !== 'fall';
     const spread = step / 250;
     view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, spread * 6);
-    const lanes = onGround ? 3 + scatter(view.id, 1) * 8 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
+    const lanes = onGround ? 1 + scatter(view.id, 1) * 6 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
     view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, spread * 6);
     view.x = to.x + view.aside;
     view.y = to.y + Math.round(view.lane);
@@ -288,7 +288,10 @@ export class People {
     load.visible = carry > 0;
     if (carry > 0) {
       load.texture = this.#loads[carry - 1]!;
-      load.position.set(tag === 'climb' ? 0 : -3, -8 - lift);
+      // On the way up it hangs over the back, which is turned to us. Else it peeks out behind the shoulder.
+      const climbing = tag === 'climb';
+      load.zIndex = climbing ? 1 : -1;
+      load.position.set(climbing ? 0 : -5, climbing ? -1 : -5 - lift);
     }
   }
 
