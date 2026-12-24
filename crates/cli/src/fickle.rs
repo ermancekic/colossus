@@ -2,7 +2,6 @@
 //! sensibly, sometimes not. Good for finding differences and crashes.
 
 use crate::random::Random;
-use crate::town::buildings;
 use colossus_sim::Sim;
 use colossus_sim::api::{BuildingKind, Command, Good, Pace, Spot};
 
@@ -76,6 +75,6 @@ impl Fickle {
     }
 
     fn building(&mut self, sim: &Sim) -> u32 {
-        self.random.pick(&buildings(sim)).map_or(99_999, |building| building.id)
+        self.random.pick(&Vec::from_iter(sim.building_ids())).map_or(99_999, |id| *id)
     }
 }

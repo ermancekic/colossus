@@ -2,9 +2,10 @@
 //! gatherers, fills the back with a balanced town. Not brilliant, but it
 //! usually gets there.
 
-use crate::town::{Building, buildings};
 use colossus_sim::Sim;
-use colossus_sim::api::{AlertCode, BeastMotion, Biome, BuildingKind, Command, Good, Hud, Pace, SiteKind, Spot, Wish};
+use colossus_sim::api::{
+    AlertCode, BeastMotion, Biome, BuildingInfo, BuildingKind, Command, Good, Hud, Pace, SiteKind, Spot, Wish,
+};
 
 /// Ticks between two looks at the game.
 const ATTENTION: u32 = 10;
@@ -31,8 +32,8 @@ impl Steward {
         care(&hud, &mut todo);
         self.walk(&hud, &mut todo);
         gather(&hud, &mut todo);
-        let town = buildings(sim);
-        staff(sim, &hud, &town, &mut todo);
+        let town: Vec<BuildingInfo> = sim.building_ids().filter_map(|id| sim.building(id)).collect();
+        staff(&hud, &town, &mut todo);
         todo.extend(build(sim, &hud, &town));
         todo
     }
@@ -97,7 +98,7 @@ fn care(hud: &Hud, todo: &mut Vec<Command>) {
 fn enough(hud: &Hud, good: Good) -> i32 {
     match good {
         Good::Wood => hud.stores.capacity / 4,
-        Good::Stone => 18,
+        Good::Stone => 30,
         Good::Food => hud.stores.capacity,
         Good::Herbs => 14,
     }
@@ -129,41 +130,36 @@ fn gather(hud: &Hud, todo: &mut Vec<Command>) {
 }
 
 /// Fills open posts as long as somebody is left to build.
-fn staff(sim: &Sim, hud: &Hud, town: &[Building], todo: &mut Vec<Command>) {
-    if hud.people.idle < 3 {
-        return;
-    }
-    let open = town.iter().filter(|building| building.finished).find_map(|building| {
-        let info = sim.building(building.id)?;
-        (info.workers.len() < usize::from(info.slots)).then_some((info.id, info.workers.len() as u8 + 1))
-    });
-    if let Some((building, count)) = open {
-        todo.push(Command::SetWorkers { building, count });
+fn staff(hud: &Hud, town: &[BuildingInfo], todo: &mut Vec<Command>) {
+    let open = |building: &&BuildingInfo| building.progress == 1000 && building.workers.len() < building.slots.into();
+    if let Some(building) = town.iter().find(open).filter(|_| hud.people.idle >= 3) {
+        todo.push(Command::SetWorkers { building: building.id, count: building.workers.len() as u8 + 1 });
     }
 }
 
 /// The next building, one at a time.
-fn build(sim: &Sim, hud: &Hud, town: &[Building]) -> Option<Command> {
-    if town.iter().any(|building| !building.finished) {
+fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo]) -> Option<Command> {
+    if town.iter().any(|building| building.progress < 1000) {
         return None;
     }
     let number = |kind| town.iter().filter(|building| building.kind == kind).count();
-    let people = hud.people.count as usize;
-    let [wood, stone, ..] = hud.stores.amounts;
-    let home = if wood >= 18 && stone >= 14 { BuildingKind::House } else { BuildingKind::Tent };
+    let crowded = hud.people.beds < hud.people.count + 2;
     let wishes = [
-        (hud.people.beds < hud.people.count + 2, home),
+        (crowded && number(BuildingKind::Tent) < 3, BuildingKind::Tent),
+        (crowded, BuildingKind::House),
         (number(BuildingKind::Lift) < 2, BuildingKind::Lift),
         (number(BuildingKind::Drum) < 1, BuildingKind::Drum),
         (number(BuildingKind::Store) < 1, BuildingKind::Store),
+        (number(BuildingKind::Deck) < 1, BuildingKind::Deck),
         (number(BuildingKind::Garden) < 1, BuildingKind::Garden),
         (number(BuildingKind::Kitchen) < 1, BuildingKind::Kitchen),
         (number(BuildingKind::Lodge) < 1, BuildingKind::Lodge),
-        (number(BuildingKind::Deck) < 1, BuildingKind::Deck),
-        (number(BuildingKind::Garden) < people / 5, BuildingKind::Garden),
-        (number(BuildingKind::Lookout) < 1, BuildingKind::Lookout),
-        (number(BuildingKind::Store) < 2, BuildingKind::Store),
         (number(BuildingKind::Deck) < 3, BuildingKind::Deck),
+        (number(BuildingKind::Lookout) < 1, BuildingKind::Lookout),
+        (number(BuildingKind::Garden) < 2, BuildingKind::Garden),
+        (number(BuildingKind::Store) < 2, BuildingKind::Store),
+        (number(BuildingKind::Deck) < 5, BuildingKind::Deck),
+        (true, BuildingKind::Tent),
     ];
     // Saves up wood for the most important one that fits on the back. Stone
     // and herbs may not turn up for a long time, so those are passed over.

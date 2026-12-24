@@ -1,7 +1,6 @@
 //! Lets the steward play many journeys and reports how they went.
 
 use crate::steward::Steward;
-use crate::town::buildings;
 use colossus_sim::api::{NewGame, OutcomeKind};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 
@@ -34,7 +33,7 @@ pub fn report(games: u32) {
             end.score,
             end.people,
             record.people_lost,
-            buildings(&sim).len(),
+            sim.building_ids().count(),
             record.buildings_lost,
             record.shakes,
             record.joined,
