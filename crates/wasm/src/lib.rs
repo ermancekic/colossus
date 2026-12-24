@@ -1,7 +1,7 @@
 //! Thin browser wrapper: JSON for rare things, a shared buffer for the frame.
 
 use colossus_sim::Sim;
-use colossus_sim::api::{Answer, Command, NewGame};
+use colossus_sim::api::{Answer, BuildingKind, Command, NewGame};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -57,6 +57,38 @@ impl Game {
     pub fn take_events(&mut self) -> String {
         let events = self.sim.take_events();
         if events.is_empty() { String::new() } else { json(&events) }
+    }
+
+    /// JSON of `Hud`.
+    pub fn hud(&self) -> String {
+        json(&self.sim.hud())
+    }
+
+    /// JSON of `BuildingInfo`, or `null`.
+    pub fn building(&self, id: u32) -> String {
+        json(&self.sim.building(id))
+    }
+
+    /// JSON of `ResidentInfo`, or `null`.
+    pub fn resident(&self, id: u32) -> String {
+        json(&self.sim.resident(id))
+    }
+
+    /// JSON of `SiteInfo`, or `null`.
+    pub fn site(&self, id: u32) -> String {
+        json(&self.sim.site(id))
+    }
+
+    /// JSON of `Placement`. `kind` is the JSON of a `BuildingKind`, `moving`
+    /// the building that would leave its old spot.
+    pub fn placement(&self, kind: &str, moving: Option<u32>) -> Result<String, JsError> {
+        let kind: BuildingKind = serde_json::from_str(kind)?;
+        Ok(json(&self.sim.placement(kind, moving)))
+    }
+
+    /// JSON of `Catalog`.
+    pub fn catalog() -> String {
+        json(&Sim::catalog())
     }
 
     /// State hash as 16 hex digits.
