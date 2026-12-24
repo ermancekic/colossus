@@ -53,7 +53,7 @@ export async function loadTextures(
   return new Store(pictures);
 }
 
-async function loadPicture(spec: SpriteSpec): Promise<Picture> {
+export async function loadPicture(spec: SpriteSpec): Promise<Picture> {
   const base = `${import.meta.env.BASE_URL}assets/${spec.file}`;
   if (!spec.tags) {
     const image = await fetchImage(`${base}.png`);
@@ -144,7 +144,7 @@ class Store implements TextureStore {
   }
 }
 
-function drawStandIn(context: CanvasRenderingContext2D, spec: SpriteSpec, x: number, y: number): void {
+export function drawStandIn(context: CanvasRenderingContext2D, spec: SpriteSpec, x: number, y: number): void {
   context.fillStyle = spec.fill;
   context.fillRect(x, y, spec.w, spec.h);
   context.strokeStyle = 'rgb(0 0 0 / 0.35)';

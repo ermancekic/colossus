@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ViewState } from '../../game/view-state';
+import type { GameSession, Speed } from '../../sim/contract';
+import { useTexts } from '../../i18n';
+import { Game, type GameContext } from '../game';
+import { useReadable, useSelect } from '../hooks';
+import { Button } from '../parts/Button';
+import { layout } from '../scale';
+import { Alerts } from './Alerts';
+import { Balance } from './Balance';
+import { BeastCard } from './BeastCard';
+import { Belt } from './Belt';
+import { Bristling } from './Bristling';
+import { BuildBar } from './BuildBar';
+import { DetailPanel, type Detail } from './details';
+import { Fork } from './Fork';
+import { Hints } from './Hints';
+import { useKeys } from './keys';
+import { MessageList } from './MessageList';
+import { Messages } from './messages';
+import { Pace } from './Pace';
+import { PlacingCard } from './PlacingCard';
+import { StoresCard } from './StoresCard';
+import { Time } from './Time';
+
+interface PlayProps {
+  session: GameSession;
+  view: ViewState;
+  /** A dialog lies above the game: no keys, no hints. */
+  covered: boolean;
+  onMenu: () => void;
+  onGuide: () => void;
+}
+
+/** Everything around the beast while the journey goes on. */
+export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
+  const t = useTexts();
+  const { compact } = useReadable(layout);
+  const messages = useMemo(() => new Messages(session), [session]);
+  useEffect(() => () => messages.destroy(), [messages]);
+
+  const game = useMemo(
+    (): GameContext => ({
+      session,
+      view,
+      act(command) {
+        const { ok, reject } = session.send(command);
+        if (reject) messages.refuse(reject);
+        return ok;
+      },
+    }),
+    [session, view, messages],
+  );
+
+  const [building, setBuilding] = useState(false);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const placing = useReadable(view.placing) !== null;
+  const selected = useReadable(view.selection) !== null;
+  const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
+  const undecided = useSelect(session.hud, (hud) => (hud.route.fork ? hud.route.fork.choice === null : null));
+  const [forkOpen, setForkOpen] = useState(true);
+  // A new fork shows itself, the one after that again.
+  useEffect(() => {
+    if (undecided === null) setForkOpen(true);
+  }, [undecided]);
+
+  const resumeAt = useRef<Speed>(1);
+  const togglePause = useCallback(() => {
+    const speed = session.speed.get();
+    if (speed !== 0) resumeAt.current = speed;
+    session.setSpeed(speed === 0 ? resumeAt.current : 0);
+  }, [session]);
+
+  const openDetail = useCallback(
+    (next: Detail | null) => {
+      view.selection.set(null);
+      setDetail(next);
+    },
+    [view],
+  );
+  const closeDetail = useCallback(() => openDetail(null), [openDetail]);
+
+  useKeys(game, covered, {
+    pause: togglePause,
+    build: () => setBuilding((open) => !open),
+    stores: () => openDetail(detail === 'stores' ? null : 'stores'),
+    people: () => openDetail(detail === 'people' ? null : 'people'),
+    guide: onGuide,
+    back: () => {
+      if (building) setBuilding(false);
+      else if (selected || detail) closeDetail();
+      else onMenu();
+    },
+  });
+
+  return (
+    <Game value={game}>
+      <div className={`play ${building && !placing ? 'building-open' : ''}`}>
+        <div className="top-left">
+          <BeastCard />
+          <Alerts most={compact ? 2 : 3} />
+        </div>
+        <div className="top-middle">
+          <Belt onFork={() => setForkOpen(true)} />
+          {bristling ? <Bristling /> : <Fork open={forkOpen && !placing} onOpen={setForkOpen} />}
+        </div>
+        <div className="top-right">
+          <StoresCard onOpen={openDetail} />
+          {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
+        </div>
+        <div className="bottom">
+          {!covered && !placing && !building && !bristling && <Hints />}
+          {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
+          <div className="bottom-row">
+            <div className="bottom-left">
+              <MessageList messages={messages} />
+              <Button
+                icon="build"
+                className="build-button"
+                aria-pressed={building}
+                tip={`${t.build.open} (B)`}
+                onClick={() => setBuilding(!building)}
+              >
+                {t.build.open}
+              </Button>
+            </div>
+            <section className="panel controls">
+              <Balance />
+              <Pace />
+            </section>
+            <Time onPause={togglePause} onMenu={onMenu} />
+          </div>
+        </div>
+      </div>
+    </Game>
+  );
+}

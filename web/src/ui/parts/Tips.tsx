@@ -1,0 +1,78 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { layout } from '../scale';
+
+const DELAY_MS = 220;
+const GAP = 4;
+
+/** One small sign for all elements with `data-tip`, for the mouse and for keyboard focus. */
+export function Tips() {
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const [text, setText] = useState('');
+  const sign = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let timer = 0;
+    // Focus that moves by itself, e.g. into a panel that opens, should not cover it with a sign.
+    let tabbed = false;
+    const onKey = (event: KeyboardEvent) => (tabbed = event.key === 'Tab' || event.key.startsWith('Arrow'));
+    const aim = (event: Event) => {
+      const element = (event.target as Element | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
+      clearTimeout(timer);
+      if (!element) return setTarget(null);
+      if (event.type === 'focusin' && !tabbed) return;
+      timer = window.setTimeout(() => setTarget(element), DELAY_MS);
+    };
+    const away = () => {
+      clearTimeout(timer);
+      setTarget(null);
+    };
+    document.addEventListener('keydown', onKey, { capture: true });
+    document.addEventListener('pointerover', aim);
+    document.addEventListener('focusin', aim);
+    document.addEventListener('focusout', away);
+    document.addEventListener('pointerdown', away);
+    return () => {
+      away();
+      document.removeEventListener('keydown', onKey, { capture: true });
+      document.removeEventListener('pointerover', aim);
+      document.removeEventListener('focusin', aim);
+      document.removeEventListener('focusout', away);
+      document.removeEventListener('pointerdown', away);
+    };
+  }, []);
+
+  // The text can change while it is shown, e.g. a countdown, or its owner can vanish.
+  useEffect(() => {
+    if (!target) return;
+    const read = () => (target.isConnected ? setText(target.dataset.tip ?? '') : setTarget(null));
+    read();
+    const timer = setInterval(read, 250);
+    return () => clearInterval(timer);
+  }, [target]);
+
+  useLayoutEffect(() => {
+    if (!target || !sign.current) return;
+    const { scale, width, height } = layout.get();
+    const at = target.getBoundingClientRect();
+    const own = sign.current.getBoundingClientRect();
+    const [w, h] = [own.width / scale, own.height / scale];
+    const above = at.top / scale > height / 2;
+    const x = (at.left + at.width / 2) / scale - w / 2;
+    const y = above ? at.top / scale - h - GAP : at.bottom / scale + GAP;
+    sign.current.style.left = `${Math.round(Math.min(width - w - GAP, Math.max(GAP, x)))}px`;
+    sign.current.style.top = `${Math.round(Math.max(GAP, y))}px`;
+  }, [target, text]);
+
+  if (!target || !text) return null;
+  // Dialogs live in the top layer, a popover is the way to be drawn above them.
+  return (
+    <div ref={show(sign)} className="tip" popover="manual" role="tooltip">
+      {text}
+    </div>
+  );
+}
+
+const show = (sign: React.RefObject<HTMLDivElement | null>) => (element: HTMLDivElement | null) => {
+  sign.current = element;
+  if (element && !element.matches(':popover-open')) element.showPopover();
+};
