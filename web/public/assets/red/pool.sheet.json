@@ -1,0 +1,123 @@
+{
+  "frames": [
+    {
+      "filename": "red-pool drops",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 7
+      },
+      "duration": 100
+    },
+    {
+      "filename": "red-pool small",
+      "frame": {
+        "x": 28,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 7
+      },
+      "duration": 100
+    },
+    {
+      "filename": "red-pool smear",
+      "frame": {
+        "x": 56,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 7
+      },
+      "duration": 100
+    },
+    {
+      "filename": "red-pool large",
+      "frame": {
+        "x": 84,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 7
+      },
+      "duration": 100
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "pool.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 112,
+      "h": 7
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "kind",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 14,
+      "y": 3.5
+    }
+  }
+}
