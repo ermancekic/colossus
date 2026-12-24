@@ -1,7 +1,7 @@
 //! The people of the town: needs, spirit and what they do all day.
 //!
 //! Everybody always has one [`Act`]. Duties (food, sleep, work) interrupt
-//! leisure; the assignments in `sim.rs` hand out building jobs and trips to
+//! leisure; the assignments in `work.rs` hand out building jobs and trips to
 //! those at leisure. Nobody ever jumps: every change of place is walked,
 //! climbed or fallen.
 
@@ -103,7 +103,7 @@ impl Act {
     }
 
     /// Where this act takes place on the beast, if it has a fixed spot.
-    fn spot(&self) -> Option<i32> {
+    pub fn spot(&self) -> Option<i32> {
         match self {
             Act::Stroll { x, .. }
             | Act::Sit { x, .. }
@@ -224,6 +224,11 @@ impl Resident {
         }
     }
 
+    /// Already inside the building whose centre this is, not in some other one.
+    pub fn is_in(&self, x: i32, level: u8) -> bool {
+        self.place == Place::Inside && (self.x, self.level) == (x, level)
+    }
+
     pub fn face(&mut self, x: i32) {
         if x != self.x {
             self.dir = (x - self.x).signum();
@@ -239,29 +244,13 @@ impl Resident {
     }
 }
 
-/// Places around a building where people stand or sit, units from its centre,
+/// Places around a building where people settle down, units from its centre,
 /// best first.
-const HEARTH_SEATS: [i32; 8] = [-19, 18, -32, 31, -45, 44, -58, 57];
+pub const HEARTH_SEATS: [i32; 8] = [-19, 18, -32, 31, -45, 44, -58, 57];
 const TABLE_SPOTS: [i32; 8] = [-14, 14, 0, -28, 28, -42, 42, 56];
 const FIRE_BEDS: [i32; 8] = [-49, 48, -65, 64, -81, 80, -97, 96];
-const ROPE_SPOTS: [i32; 5] = [-13, 13, -27, 27, 41];
-/// People at rest keep at least this distance.
-const ELBOW_ROOM: i32 = 11_000;
 
 impl Sim {
-    /// Good news lifts everybody for a while. Those at leisure cheer.
-    pub(crate) fn celebrate(&mut self, joy: i32, ticks: i32) {
-        self.joy = (self.joy + joy * 1_000).min(JOY_MAX * 1_000);
-        for index in 0..self.people.len() {
-            let left = ticks / 2 + self.rng.range((0, ticks));
-            let person = &mut self.people[index];
-            person.happy = person.happy.max(ticks.cast_unsigned());
-            if person.act.leisure() && person.place != Place::Ladder {
-                person.act = Act::Cheer { left };
-            }
-        }
-    }
-
     pub(crate) fn grieve(&mut self, grief: i32) {
         self.grief = (self.grief + grief * 1_000).min(GRIEF_MAX * 1_000);
     }
@@ -278,66 +267,6 @@ impl Sim {
         }
     }
 
-    /// Does this person fall if the building falls?
-    pub(crate) fn rests_on(&self, person: &Resident, building: &Building) -> bool {
-        match person.place {
-            Place::Inside => person.inside() == Some(building.id),
-            Place::Deck => building.kind == BuildingKind::Deck && self.on_deck(person, building),
-            Place::Rope => matches!(
-                person.act,
-                Act::Descend { lift, .. } | Act::Ascend { lift } | Act::LeaveByRope { lift } if lift == building.id
-            ),
-            _ => false,
-        }
-    }
-
-    fn on_deck(&self, person: &Resident, deck: &Building) -> bool {
-        (deck.left()..=deck.left() + deck.width()).contains(&person.x)
-    }
-
-    /// Everybody leaves a building that is about to be taken down.
-    pub(crate) fn clear_building(&mut self, id: u32) {
-        let Some(building) = self.town.get(id).cloned() else { return };
-        for index in 0..self.people.len() {
-            if !self.rests_on(&self.people[index], &building) {
-                continue;
-            }
-            let person = &mut self.people[index];
-            match person.place {
-                Place::Inside => person.place = if person.level > 0 { Place::Deck } else { Place::Back },
-                // They slide down where they stand.
-                Place::Deck => (person.place, person.h, person.level) = (Place::Ladder, 1_000, 0),
-                _ => {
-                    self.throw_off(index, Loss::Fell);
-                    continue;
-                }
-            }
-            person.act = Act::Stand { left: 0 };
-        }
-    }
-
-    /// Off the back and through the air.
-    pub(crate) fn throw_off(&mut self, index: usize, why: Loss) {
-        let push = self.rng.range((-900, 500));
-        let speed = self.beast.speed;
-        let world = self.beast.x;
-        let person = &mut self.people[index];
-        let height = match person.place {
-            Place::Rope => person.h * (BACK_HEIGHT / 1_000),
-            Place::Ladder => BACK_HEIGHT + person.h * (DECK_HEIGHT / 1_000),
-            _ => BACK_HEIGHT + i32::from(person.level) * DECK_HEIGHT,
-        };
-        person.x += world;
-        person.h = height;
-        person.level = 0;
-        person.place = Place::Air;
-        person.doing = Doing::Fall;
-        person.carry = None;
-        person.fallen = Some(why);
-        person.act = Act::Fall { vx: speed + push, vy: 3_500 };
-        self.shaken_off.people += 1;
-    }
-
     // ------------------------------------------------------------ phase
 
     pub(crate) fn phase_people(&mut self) {
@@ -345,16 +274,16 @@ impl Sim {
         self.grief -= self.grief / NEWS_FADES + i32::from(self.grief > 0);
         self.loss_pause = self.loss_pause.saturating_sub(1);
         let holding = self.beast.bracing || self.beast.motion == BeastMotion::Shaking;
+        let wary = self.beast.motion == BeastMotion::Bristling;
         for index in 0..self.people.len() {
+            // A copy, written back below: nothing called from here may change
+            // this person in the list, others are fine.
             let mut person = self.people[index];
             self.needs(&mut person);
-            if holding && person.stands_outside() {
+            if person.stands_outside() && (holding || (wary && person.act.leisure())) {
                 person.doing = Doing::HoldOn;
             } else {
                 self.act(&mut person);
-                if self.beast.motion == BeastMotion::Bristling && person.act.leisure() {
-                    person.doing = Doing::HoldOn;
-                }
             }
             self.people[index] = person;
         }
@@ -535,24 +464,6 @@ impl Sim {
         self.town.buildings.iter().filter(|b| b.done() && b.storage() > 0).min_by_key(|b| far(b)).map(|b| b.id)
     }
 
-    /// First of the places around `center` that nobody else uses or heads for.
-    fn free_spot(&self, person: &Resident, center: i32, level: u8, offsets: &[i32]) -> i32 {
-        let bound = -BACK_LEFT - 4_000;
-        let open = |x: &i32| {
-            x.abs() <= bound
-                && !self.people.iter().any(|other| {
-                    other.id != person.id
-                        && other.level == level
-                        && (other.act.spot().unwrap_or(other.x) - x).abs() < ELBOW_ROOM
-                })
-        };
-        let spots = offsets.iter().map(|offset| center + offset * 1_000);
-        spots.clone().find(open).unwrap_or_else(|| {
-            let turn = person.id as usize % offsets.len();
-            (center + offsets[turn] * 1_000).clamp(-bound, bound)
-        })
-    }
-
     fn go_to_table(&self, person: &Resident) -> Act {
         let kitchen = self.town.usable(BuildingKind::Kitchen).find(|b| b.active > 0);
         match kitchen {
@@ -572,189 +483,6 @@ impl Sim {
         match person.home.and_then(|home| self.town.get(home)).filter(|home| home.usable()) {
             Some(home) => Act::Sleep { at: Some(home.id), x: home.center() },
             None => Act::Sleep { at: None, x: self.free_spot(person, self.hearth_x(), 0, &FIRE_BEDS) },
-        }
-    }
-
-    /// One step on the beast towards a spot, over ladders where needed. True
-    /// once there.
-    pub(crate) fn go(&self, person: &mut Resident, x: i32, level: u8, speed: i32) -> bool {
-        let speed = share(speed, person.effort());
-        match person.place {
-            Place::Inside => {
-                person.place = if person.level > 0 { Place::Deck } else { Place::Back };
-                false
-            }
-            Place::Ladder => {
-                let up = level > 0 && self.town.deck_over(person.x).is_some();
-                person.doing = Doing::Climb;
-                person.h += if up { LADDER } else { -LADDER };
-                if person.h >= 1_000 {
-                    (person.place, person.level, person.h) = (Place::Deck, 1, 0);
-                } else if person.h <= 0 {
-                    (person.place, person.level, person.h) = (Place::Back, 0, 0);
-                }
-                false
-            }
-            Place::Deck => {
-                let Some(deck) = self.town.deck_over(person.x) else {
-                    (person.place, person.level, person.h) = (Place::Ladder, 0, 1_000);
-                    return false;
-                };
-                if level > 0 && self.town.deck_connects(person.x, x) {
-                    return person.step_to(x, speed);
-                }
-                if person.step_to(deck.left() + LADDER_OFFSET, speed) {
-                    (person.place, person.level, person.h) = (Place::Ladder, 0, 1_000);
-                }
-                false
-            }
-            Place::Back if level == 0 => person.step_to(x, speed),
-            Place::Back => {
-                match self.town.deck_over(x) {
-                    Some(deck) => {
-                        if person.step_to(deck.left() + LADDER_OFFSET, speed) {
-                            person.place = Place::Ladder;
-                        }
-                    }
-                    // The deck is gone, so is the reason to go there.
-                    None => person.act = Act::Stand { left: 0 },
-                }
-                false
-            }
-            Place::Ground | Place::Rope | Place::Air => false,
-        }
-    }
-
-    // ---------------------------------------------------------- leisure
-
-    fn stand(&mut self, person: &mut Resident, left: i32) {
-        if person.place == Place::Ladder || person.place == Place::Inside {
-            self.go(person, person.x, 0, STROLL);
-            return;
-        }
-        person.doing = Doing::Idle;
-        if left > 0 {
-            person.act = Act::Stand { left: left - 1 };
-            if left % 20 == 0 && self.rng.chance(250) {
-                person.dir = -person.dir;
-            }
-            return;
-        }
-        person.act = self.pastime(person);
-    }
-
-    fn pastime(&mut self, person: &mut Resident) -> Act {
-        let world = self.beast.x;
-        let camp =
-            self.guests.iter().map(|guest| guest.world(world) - world - person.x).find(|away| away.abs() < 230_000);
-        if let Some(away) = camp
-            && self.rng.chance(600)
-        {
-            person.dir = if away > 0 { 1 } else { -1 };
-            return Act::Wave { left: self.rng.range((12, 30)) };
-        }
-        // Gatherers wait by their rope when a chosen site comes up.
-        if let Some(rope) = person.job.and_then(|job| self.town.rope(job))
-            && self.site_coming()
-        {
-            let x = self.free_spot(person, rope, 0, &ROPE_SPOTS);
-            person.dir = 1;
-            return if person.level == 0 && person.x == x {
-                Act::Stand { left: 20 }
-            } else {
-                Act::Stroll { x, level: 0 }
-            };
-        }
-        match self.rng.range((0, 99)) {
-            0..=29 => self.stroll(person),
-            30..=57 if self.outcome.is_none() => {
-                let x = self.free_spot(person, self.hearth_x(), 0, &HEARTH_SEATS);
-                Act::Sit { x, left: self.rng.range((100, 260)) }
-            }
-            58..=87 => self.find_company(person).unwrap_or_else(|| self.stroll(person)),
-            _ => Act::Stand { left: self.rng.range((30, 80)) },
-        }
-    }
-
-    /// A quiet place to walk to, away from the others.
-    fn stroll(&mut self, person: &Resident) -> Act {
-        let decks: Vec<(i32, i32)> = self
-            .town
-            .buildings
-            .iter()
-            .filter(|b| b.kind == BuildingKind::Deck && b.done())
-            .map(|b| (b.left() + 8_000, b.left() + b.width() - 8_000))
-            .collect();
-        let up = !decks.is_empty() && self.rng.chance(250);
-        let (low, high, level) = if up {
-            let (low, high) = decks[self.rng.below(decks.len() as u32) as usize];
-            (low, high, 1)
-        } else {
-            // Mostly around the corner, now and then all the way to the neck or the tail.
-            let reach = if self.rng.chance(300) { 300_000 } else { 80_000 };
-            ((person.x - reach).max(-152_000), (person.x + reach).min(152_000), 0)
-        };
-        let mut best = (-1, person.x);
-        for _ in 0..3 {
-            let x = self.rng.range((low / 1_000, high / 1_000)) * 1_000;
-            let room = self
-                .people
-                .iter()
-                .filter(|other| other.id != person.id && other.level == level)
-                .map(|other| (other.act.spot().unwrap_or(other.x) - x).abs())
-                .min()
-                .unwrap_or(i32::MAX)
-                .min(24_000);
-            if room > best.0 {
-                best = (room, x);
-            }
-        }
-        Act::Stroll { x: best.1, level }
-    }
-
-    /// Somebody at leisure nearby for a chat, half way between the two.
-    fn find_company(&mut self, person: &Resident) -> Option<Act> {
-        let with = self
-            .people
-            .iter()
-            .filter(|other| {
-                other.id != person.id
-                    && other.level == person.level
-                    && matches!(other.place, Place::Back | Place::Deck)
-                    && matches!(other.act, Act::Stand { .. } | Act::Stroll { .. })
-                    && (other.x - person.x).abs() < 90_000
-            })
-            .min_by_key(|other| (other.x - person.x).abs())
-            .copied()?;
-        if person.level > 0 && !self.town.deck_connects(person.x, with.x) {
-            return None;
-        }
-        let middle = ((person.x + with.x) / 2).clamp(-144_000, 144_000);
-        let side = if person.x <= with.x { -7_000 } else { 7_000 };
-        let left = self.rng.range((70, 160));
-        if let Some(other) = self.people.iter_mut().find(|other| other.id == with.id) {
-            other.act = Act::Chat { with: person.id, x: middle - side, left };
-        }
-        Some(Act::Chat { with: with.id, x: middle + side, left })
-    }
-
-    fn chat(&mut self, person: &mut Resident, with: u32, x: i32, left: i32) {
-        let partner = self
-            .people
-            .iter()
-            .find(|other| other.id == with && matches!(other.act, Act::Chat { with, .. } if with == person.id))
-            .copied();
-        let Some(partner) = partner.filter(|_| left > 0) else {
-            person.act = Act::Stand { left: self.rng.range((5, 30)) };
-            person.doing = Doing::Idle;
-            return;
-        };
-        if self.go(person, x, person.level, STROLL) {
-            person.doing = Doing::Idle;
-            person.face(partner.x);
-            if partner.doing != Doing::Walk {
-                person.act = Act::Chat { with, x, left: left - 1 };
-            }
         }
     }
 
@@ -795,7 +523,7 @@ impl Sim {
             Some(Some(home)) => (true, home.level),
             None => (false, 0),
         };
-        if person.place != Place::Inside && !self.go(person, x, level, WALK) {
+        if !person.is_in(x, level) && !self.go(person, x, level, WALK) {
             return;
         }
         if bed {

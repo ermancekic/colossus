@@ -91,6 +91,13 @@ fn check(sim: &Sim) {
             }
         }
         assert!([-1, 1].contains(&slot(ResidentSlot::Dir)));
+        // Whoever works does so at the building, not from the bed.
+        let resident = sim.resident(slot(ResidentSlot::Id) as u32);
+        let post = resident.filter(|r| r.doing == Doing::Work).and_then(|r| sim.building(r.building?));
+        if let Some(post) = post {
+            let left = i32::from(post.col) * 16_000 - 160_000;
+            assert!((left..=left + 64_000).contains(&x), "works at {post:?} from {x}");
+        }
     }
     let all = ids.len();
     ids.sort_unstable();
@@ -98,8 +105,16 @@ fn check(sim: &Sim) {
     assert_eq!(ids.len(), all, "ids are unique");
 }
 
-/// Where everybody is, seen from the beast: id, x and height in milli-units.
-fn positions(sim: &Sim) -> Vec<(i32, i32, i32)> {
+/// Where somebody is, seen from the beast, in milli-units.
+struct Spot {
+    id: i32,
+    x: i32,
+    height: i32,
+    /// Holds on, so should not move at all.
+    still: bool,
+}
+
+fn positions(sim: &Sim) -> Vec<Spot> {
     let frame = sim.frame();
     let beast_x = frame[Head::BeastX as usize];
     let count = frame[Head::ResidentsLen as usize] as usize;
@@ -107,6 +122,7 @@ fn positions(sim: &Sim) -> Vec<(i32, i32, i32)> {
         .chunks(ResidentSlot::STRIDE)
         .map(|person| {
             let (x, h) = (person[ResidentSlot::X as usize], person[ResidentSlot::H as usize]);
+            let still = person[ResidentSlot::Doing as usize] == Doing::HoldOn as i32;
             let (x, height) = match Place::ALL[person[ResidentSlot::Place as usize] as usize] {
                 Place::Ground => (x - beast_x, 0),
                 Place::Air => (x - beast_x, h),
@@ -117,7 +133,7 @@ fn positions(sim: &Sim) -> Vec<(i32, i32, i32)> {
                 // On either level, so nothing to compare.
                 Place::Inside => (x, -1),
             };
-            (person[0], x, height)
+            Spot { id: person[0], x, height, still }
         })
         .collect()
 }
@@ -136,11 +152,13 @@ fn nobody_ever_jumps() {
             }
             sim.step();
             let now = positions(&sim);
-            for (id, x, height) in &now {
-                let Some((_, old_x, old_height)) = before.iter().find(|(old, ..)| old == id) else { continue };
-                assert!((x - old_x).abs() <= 8_000, "{id} jumps from {old_x} to {x} at tick {}", sim.tick());
-                let climbed = *height < 0 || *old_height < 0 || (height - old_height).abs() <= 24_000;
-                assert!(climbed, "{id} jumps from height {old_height} to {height} at tick {}", sim.tick());
+            for Spot { id, x, height, still } in &now {
+                let Some(old) = before.iter().find(|old| old.id == *id) else { continue };
+                let way = (x - old.x).abs();
+                assert!(way <= if *still { 0 } else { 8_000 }, "{id} jumps by {way} at tick {}", sim.tick());
+                let climbed = (height - old.height).abs();
+                let inside = *height < 0 || old.height < 0;
+                assert!(inside || climbed <= 24_000, "{id} jumps up or down by {climbed} at tick {}", sim.tick());
             }
             before = now;
         }

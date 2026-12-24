@@ -153,7 +153,7 @@ impl Sim {
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work();
         ForkHud {
-            ahead: ahead.max(0) / 1_000,
+            ahead: (ahead - FORK_LOCK).max(0) / 1_000,
             choice: self.route.choice,
             options: self
                 .route
