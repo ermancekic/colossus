@@ -169,3 +169,37 @@ progress::-moz-progress-bar {
   font-weight: 700;
   color: var(--white);
 }
+
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 10px;
+  padding: calc(var(--height) * 0.13) 16px 0;
+  text-align: center;
+  color: var(--white);
+  animation: dawn 1.6s steps(8);
+}
+.opening h1 {
+  display: grid;
+  font-size: 24px;
+  line-height: 26px;
+  font-weight: 400;
+}
+.opening h1 b {
+  font-size: 72px;
+  line-height: 78px;
+  text-shadow: var(--outline-2);
+}
+.opening .skip {
+  position: absolute;
+  bottom: 12px;
+  animation: dawn 3s 2s steps(4) backwards;
+}
+@keyframes dawn {
+  from {
+    opacity: 0;
+  }
+}

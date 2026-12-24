@@ -27,6 +27,14 @@
   --red-light: #e8785a;
   --gold: #f7b733;
   --ice: #dfe5d8;
+
+  /* Outlines for words on the landscape. They grow with the letters. */
+  --outline:
+    1px 0 var(--ink), -1px 0 var(--ink), 0 1px var(--ink), 0 -1px var(--ink), 1px 1px var(--ink), -1px 1px var(--ink),
+    1px -1px var(--ink), -1px -1px var(--ink);
+  --outline-2:
+    2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink),
+    2px -2px var(--ink), -2px -2px var(--ink), 0 4px var(--ink);
 }
 
 html,
@@ -128,17 +136,11 @@ button {
 .message,
 .belt-captions,
 .alert,
+.opening,
+.leg-title,
 .crew,
 .cost b {
-  text-shadow:
-    1px 0 var(--ink),
-    -1px 0 var(--ink),
-    0 1px var(--ink),
-    0 -1px var(--ink),
-    1px 1px var(--ink),
-    -1px 1px var(--ink),
-    1px -1px var(--ink),
-    -1px -1px var(--ink);
+  text-shadow: var(--outline);
 }
 
 .calm .surface * {

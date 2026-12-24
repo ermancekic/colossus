@@ -8,6 +8,42 @@
   position: absolute;
   top: 4px;
 }
+/* While the picture tells something, the controls wait beyond the edge. */
+.play > * {
+  transition: transform 0.6s steps(12);
+}
+.play.away > * {
+  transform: translateY(-300px);
+}
+.play.away > .bottom {
+  transform: translateY(240px);
+}
+
+.leg-title {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  animation: leg-title 5.5s steps(40);
+}
+.leg-title strong {
+  font-size: 48px;
+  line-height: 50px;
+  text-shadow: var(--outline-2);
+}
+@keyframes leg-title {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  86% {
+    opacity: 1;
+  }
+}
 
 /* ------------------------------------------------------------- beast */
 
@@ -338,7 +374,7 @@
   position: absolute;
   left: 4px;
   right: 4px;
-  bottom: 4px;
+  bottom: 2px;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -407,9 +443,10 @@
   display: flex;
   gap: 10px;
 }
+/* Low enough for the feet of the beast to be seen above: 110 screen pixels at 1080p. */
 .controls,
 .time {
-  padding-block: 8px 7px;
+  padding-block: 7px;
 }
 .balance {
   display: flex;

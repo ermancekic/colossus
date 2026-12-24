@@ -5,13 +5,14 @@ import type { NewGame } from '../generated/types';
 import { keepSaved, saves, type SaveError } from '../save';
 import type { GameSession, Speed } from '../sim/contract';
 import type { World } from '../world';
-import { useSelect, useWindowEvent } from './hooks';
+import { useReadable, useSelect, useSkip, useWindowEvent } from './hooks';
 import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
 import { End } from './screens/End';
 import { Guide } from './screens/Guide';
 import { Menu } from './screens/Menu';
 import { NewJourney } from './screens/NewJourney';
+import { Opening } from './screens/Opening';
 import { SavesDialog } from './screens/SavesDialog';
 import { SettingsDialog } from './screens/SettingsDialog';
 import { Title } from './screens/Title';
@@ -22,18 +23,27 @@ export type Dialog = 'new' | 'menu' | 'saves' | 'settings' | 'guide';
 interface Journey {
   id: string;
   session: GameSession;
-  /** False for the walk behind the title screen. */
-  played: boolean;
+  /** The walk behind the title screen, a journey that sets out, or one that goes on. */
+  kind: 'title' | 'new' | 'loaded';
 }
 
-const journeyOf = (session: GameSession, played: boolean): Journey => ({ id: crypto.randomUUID(), session, played });
+const journeyOf = (session: GameSession, kind: Journey['kind']): Journey => ({
+  id: crypto.randomUUID(),
+  session,
+  kind,
+});
 
-const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_name: '' }), false);
+const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_name: '' }), 'title');
+
+/** How long the picture tells the end by itself before the numbers come. */
+const ARRIVAL_MS = 7_000;
+const DEFEAT_MS = 4_000;
 
 /** Which journey is shown, and which dialogs lie above it. */
 export function App({ world, view }: { world: World; view: ViewState }) {
   const [journey, setJourney] = useState(wander);
-  const { session, played } = journey;
+  const { session, kind } = journey;
+  const played = kind !== 'title';
   /** Why the last automatic save failed. */
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [dialogs, setDialogs] = useState<readonly Dialog[]>([]);
@@ -41,6 +51,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const back = useCallback(() => setDialogs((list) => list.slice(0, -1)), []);
 
   useEffect(() => {
+    view.shot.set(kind === 'title' ? 'title' : kind === 'new' ? 'opening' : 'play');
     world.show(session);
     view.selection.set(null);
     view.placing.set(null);
@@ -53,24 +64,43 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       world.show(null);
       session.dispose();
     };
-  }, [world, view, session, played]);
+  }, [world, view, session, kind, played]);
 
   const begin = (next: Journey) => {
     setDialogs([]);
     setJourney(next);
   };
-  const play = (next: GameSession) => begin(journeyOf(next, true));
-  const start = (options: NewGame) => play(createSession(options));
+  const play = (next: GameSession) => begin(journeyOf(next, 'loaded'));
+  const start = (options: NewGame) => begin(journeyOf(createSession(options), 'new'));
   const toTitle = () => begin(wander());
 
-  const over = useSelect(session.hud, (hud) => hud.outcome !== null);
+  const outcome = useSelect(session.hud, (hud) => hud.outcome?.kind ?? null);
+  const over = outcome !== null;
   // Nobody watches the title for a whole journey, but somebody might leave it open.
   useEffect(() => {
     if (over && !played) setJourney(wander());
   }, [over, played]);
 
   const ended = played && over;
-  const covered = dialogs.length > 0 || ended;
+  /** The end screen waits until the picture has had its moment. */
+  const [told, setTold] = useState(false);
+  useEffect(() => {
+    if (!ended) return;
+    if (outcome === 'arrived') view.shot.set('arrival');
+    const timer = setTimeout(() => setTold(true), outcome === 'arrived' ? ARRIVAL_MS : DEFEAT_MS);
+    return () => {
+      clearTimeout(timer);
+      setTold(false);
+      if (view.shot.get() === 'arrival') view.shot.set('play');
+    };
+  }, [ended, outcome, view]);
+  useSkip(ended && !told, () => setTold(true));
+
+  const shot = useReadable(view.shot);
+  const opening = played && shot === 'opening';
+  useSkip(opening, () => view.shot.set('play'));
+
+  const covered = dialogs.length > 0 || (ended && told);
   usePauseWhile(played && covered, session);
 
   useWindowEvent('keydown', (event) => {
@@ -101,6 +131,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
           session={session}
           view={view}
           covered={covered}
+          away={opening || ended}
           saveError={saveError}
           onMenu={() => open('menu')}
           onGuide={() => open('guide')}
@@ -108,7 +139,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       ) : (
         <Title onOpen={open} onContinue={play} listVersion={dialogs.length} />
       )}
-      {ended && (
+      {opening && <Opening beast={session.beastName} />}
+      {ended && told && (
         <End
           session={session}
           onTravelOn={() => session.send({ do: 'travel_on' })}

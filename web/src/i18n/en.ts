@@ -520,6 +520,13 @@ export const t = {
   loading: 'The beast is waking up …',
   loadingFailed: 'The game could not start. The browser has to allow WebGL 2 and WebAssembly.',
 
+  opening: {
+    title: 'The Migration of',
+    line: 'Autumn is over. The Sunvale is eight stretches away, and the Frost has our scent.',
+    skip: 'Any key to begin',
+  },
+  legTitle: (biome: Biome) => `The ${biomes[biome]}`,
+
   title: {
     continue: 'Continue',
     continueAbout: (beast: string, leg: number, count: number) =>
