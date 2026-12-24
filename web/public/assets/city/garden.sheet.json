@@ -1,0 +1,166 @@
+{
+  "frames": [
+    {
+      "filename": "city-garden sown",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "city-garden sprout",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "city-garden grown",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "city-garden ripe",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "garden.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 256,
+      "h": 28
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "sown",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "sprout",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "grown",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "ripe",
+        "from": 3,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Plants behind",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Moss beds",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Plants in front",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Scarecrow",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Wicker fence",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Tufts and stones",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 32,
+      "y": 14
+    }
+  }
+}
