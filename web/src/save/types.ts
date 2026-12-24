@@ -1,0 +1,58 @@
+import type { OutcomeKind } from '../generated/types';
+import type { GameSession } from '../sim/contract';
+
+/** Why something about saves failed. The interface has a text for each. */
+export type SaveError =
+  /** Not a save of this game, or damaged. */
+  | 'unreadable'
+  /** Written by a newer version of the game. */
+  | 'too_new'
+  /** No such save, e.g. deleted in another tab. */
+  | 'missing'
+  /** The browser has no room left. */
+  | 'storage_full'
+  /** The browser does not let the page store anything, e.g. in some private windows. */
+  | 'storage_blocked';
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: SaveError };
+
+/** What the list shows about a save, stored next to it so that nothing has to be parsed. */
+export interface SaveEntry {
+  id: string;
+  /** Saves made by the game itself have an empty name. */
+  auto: boolean;
+  name: string;
+  /** Milliseconds since 1970. */
+  savedAt: number;
+  beastName: string;
+  tick: number;
+  /** Counting from 0. */
+  leg: number;
+  people: number;
+  /** Set if the journey is over. */
+  outcome: OutcomeKind | null;
+}
+
+/** None of these throw or reject. */
+export interface Saves {
+  /** Newest first, automatic ones included. */
+  list(): Promise<Result<SaveEntry[]>>;
+  /** Writes a named save. Pass the id of an existing one to replace it. */
+  save(session: GameSession, name: string, id?: string): Promise<Result<SaveEntry>>;
+  /**
+   * Writes the automatic save of this journey. Every journey has its own, and
+   * the latest few are kept, so a new journey never wipes out the last one.
+   * The state is taken before the call returns: the session may be disposed of
+   * right afterwards.
+   */
+  autosave(session: GameSession): Promise<Result<SaveEntry>>;
+  /** Starts a session from a save. The caller owns it and has to dispose of it. */
+  load(id: string): Promise<Result<GameSession>>;
+  /** For named saves; the game overwrites the names of its own. */
+  rename(id: string, name: string): Promise<Result<SaveEntry>>;
+  remove(id: string): Promise<Result<null>>;
+  /** Hands the save to the browser as a download `<name>.colossus.json`. */
+  exportFile(id: string): Promise<Result<null>>;
+  /** Checks the file and adds it to the list as a named save. */
+  importFile(file: File): Promise<Result<SaveEntry>>;
+}
