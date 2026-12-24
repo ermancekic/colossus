@@ -1,15 +1,15 @@
 import { Container, Sprite } from 'pixi.js';
 import { city } from '../../assets/manifest';
 import type { Moment, Scene } from '../scene';
+import { ROPE_DOWN } from './building';
 import { approach } from './rows';
 import type { Town } from './town';
 
-const ROPE_DOWN = 8;
 const TILE = city.rope.h;
 /** Tiles from the back to the ground, with the back at its highest. */
 const TILES = 12;
-/** The rope leaves the lift here, counted from its left edge. */
-const HOOK_X = 27;
+/** The rope leaves the lift here, counted from the top left of its picture. */
+const REEL = { x: 27, y: 0 } as const;
 /** Milliseconds to let down the whole ladder. */
 const UNROLL_MS = 900;
 /** The last rung hangs this far above the walking line. */
@@ -35,10 +35,10 @@ export class Ropes {
   #clock = 0;
   #trail = 0;
 
-  constructor(scene: Scene, town: Town, parent: Container) {
+  constructor(scene: Scene, town: Town) {
     this.#scene = scene;
     this.#town = town;
-    parent.addChild(this.#box);
+    scene.layers.aboveTown.addChild(this.#box);
   }
 
   update(moment: Moment, step: number): void {
@@ -56,7 +56,7 @@ export class Ropes {
       }
       rope.seen = this.#pass;
       rope.down = approach(rope.down, goal, step / UNROLL_MS);
-      rope.x = building.root.x - building.width * 8 + HOOK_X;
+      rope.x = building.x(REEL);
       rope.top = building.root.y;
       this.#hang(rope);
     }

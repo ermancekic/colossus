@@ -41,7 +41,7 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
         <span className="soft" data-tip={t.fork.undecided(session.beastName)}>
           {arrives}
         </span>
-        <Button icon="minus" tip={t.fork.fold} onClick={close} />
+        <Button icon="minus" className="small" tip={t.fork.fold} onClick={close} />
       </header>
       <div className="ways">
         {fork.options.map((option, i) => (
@@ -109,18 +109,20 @@ function Way({ option, length, wanted, chosen, onPick }: WayProps) {
           {t.fork.unknown}
         </span>
       )}
-      {option.travellers && (
-        <span>
-          <Icon name="people" />
-          {t.fork.travellers}
-        </span>
-      )}
-      {wanted && (
-        <span className="wanted-way">
-          <Icon name="mood" />
-          {t.fork.prefers(session.beastName)}
-        </span>
-      )}
+      <span className="pair">
+        {option.travellers && (
+          <span>
+            <Icon name="people" />
+            {t.fork.travellers}
+          </span>
+        )}
+        {wanted && (
+          <span className="wanted-way">
+            <Icon name="mood" />
+            {t.fork.prefers(session.beastName)}
+          </span>
+        )}
+      </span>
     </button>
   );
 }

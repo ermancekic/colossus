@@ -1,7 +1,7 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import type { Scene } from '../scene';
 import type { Effects } from './effects';
-import type { Building } from './town';
+import type { Building } from './building';
 
 const GRAVITY = 300;
 const GROUND = 6;
@@ -31,10 +31,9 @@ export class Wrecks {
     scene.layers.aboveTown.addChild(this.#box);
   }
 
-  /** Hurls the building off. Its own picture may be removed afterwards. */
-  hurl(building: Building, texture: Texture): void {
-    const { root, width, height } = building;
-    const sprite = this.#box.addChild(new Sprite(texture));
+  /** Hurls the building off. It may be removed from the town afterwards. */
+  hurl({ root, width, height, level, shape }: Building): void {
+    const sprite = this.#box.addChild(new Sprite(shape.texture));
     sprite.anchor.set(0.5);
     const x = root.x;
     const y = root.y - height / 2;
@@ -42,17 +41,17 @@ export class Wrecks {
     const outwards = side * (12 + Math.abs(x) * 0.2) + (Math.random() - 0.5) * 30;
     this.#flying.push({
       sprite,
-      width: width * 16,
+      width,
       height,
       x,
       y,
       vx: outwards,
-      vy: -115 - Math.random() * 45 - building.level * 15,
+      vy: -115 - Math.random() * 45 - level * 15,
       spin: (outwards < 0 ? -1 : 1) * (1.6 + Math.random() * 1.6),
       age: 0,
     });
-    this.#effects.dust(x, root.y, width * 14, 6);
-    this.#effects.debris(x, root.y - 6, width * 12, 3);
+    this.#effects.dust(x, root.y, width * 0.9, 6);
+    this.#effects.debris(x, root.y - 6, width * 0.8, 3);
   }
 
   update(step: number): void {

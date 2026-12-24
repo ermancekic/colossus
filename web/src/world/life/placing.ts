@@ -7,8 +7,8 @@ import type { Moment, Scene } from '../scene';
 import { approach, clamp } from './rows';
 import type { Town } from './town';
 
-const COLUMN = 16;
-const HALF_BACK = 160;
+/** Units beyond the back where the mouse still counts as being over it. */
+const MARGIN = 40;
 /** Free ground reads as a bright line, blocked ground as short dark stubs. */
 const FREE = 0xf0deb4;
 const BLOCKED = 0x7a2439;
@@ -115,8 +115,8 @@ export class PlacingGhost {
     // While the mouse is over the interface the last spot stays, so that its effect can be read there.
     if (!pointer) return placing.col === null ? null : (this.#spot(placing.col, placing.level) ?? null);
     const height = this.#scene.back.surface(pointer.x) - pointer.y;
-    if (Math.abs(pointer.x) > HALF_BACK + 40 || height < -40) return null;
-    const wanted = (pointer.x + HALF_BACK) / COLUMN - this.#width / 2;
+    if (Math.abs(pointer.x) > MARGIN - this.#town.left(0) || height < -MARGIN) return null;
+    const wanted = this.#town.column(pointer.x) - this.#width / 2;
     const col = clamp(Math.round(wanted), 0, this.#columns - this.#width);
     const upstairs = height > DECK_HEIGHT - 6 && this.#hasFloor(col);
     const level = upstairs ? 1 : 0;
@@ -154,11 +154,13 @@ export class PlacingGhost {
       const under = chosen?.level === level && col >= chosen.col && col < chosen.col + this.#width;
       mark.visible = level === 0 || reachable;
       if (!mark.visible) continue;
-      const x = col * COLUMN - HALF_BACK;
-      const y = level ? this.#town.floor(x + COLUMN / 2) : back.surface(x + COLUMN / 2);
+      const x = this.#town.left(col);
+      const column = this.#town.left(col + 1) - x;
+      const y = level ? this.#town.floor(x + column / 2) : back.surface(x + column / 2);
       const wide = free || (under && !chosen.blocked);
-      mark.setSize(wide ? COLUMN - 2 : 4, under ? 3 : 2);
-      mark.position.set(x + (wide ? 1 : 6), y + 2);
+      const length = wide ? column - 2 : 4;
+      mark.setSize(length, under ? 3 : 2);
+      mark.position.set(x + (column - length) / 2, y + 2);
       mark.tint = under && !chosen.blocked ? CHOSEN : wide ? FREE : BLOCKED;
     }
   }
@@ -168,7 +170,7 @@ export class PlacingGhost {
     ghost.visible = spot !== null;
     if (!spot) return;
     this.#refused = approach(this.#refused, 0, moment.realDt / 400);
-    const x = (spot.col + this.#width / 2) * COLUMN - HALF_BACK;
+    const x = this.#town.left(spot.col + this.#width / 2);
     const y = spot.level ? this.#town.floor(x) : this.#scene.back.surface(x);
     ghost.position.set(x + Math.round(Math.sin(this.#refused * 20) * 4 * this.#refused), y);
     ghost.tint = spot.blocked ? GHOST_BLOCKED : 0xffffff;
