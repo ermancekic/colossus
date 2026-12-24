@@ -2,6 +2,8 @@
 
 mod fickle;
 mod random;
+mod steward;
+mod town;
 mod trace;
 
 use std::env;
@@ -13,8 +15,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args[..] {
-        ["trace"] => print(&trace::trace(6, 6_000)),
-        ["trace", "--short"] => print(&trace::trace(2, 1_500)),
+        ["trace"] => print(&trace::trace(5, 6_000, 20_000)),
+        ["trace", "--short"] => print(&trace::trace(2, 1_500, 1_500)),
         _ => Err(USAGE.into()),
     }
 }

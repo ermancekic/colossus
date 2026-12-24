@@ -2,7 +2,7 @@
 //! came out. A test replays them with the wasm package and compares.
 
 use crate::fickle::Fickle;
-use crate::random::Random;
+use crate::steward::Steward;
 use colossus_sim::Sim;
 use colossus_sim::api::{Command, NewGame};
 use serde::Serialize;
@@ -24,28 +24,32 @@ pub struct Game {
 
 const EVERY: u32 = 100;
 
-pub fn trace(games: u64, ticks: u32) -> Trace {
-    Trace { every: EVERY, games: (1..=games).map(|seed| play(seed, ticks, &mut |_, _| {})).collect() }
+/// `games` played at random and one played well, so that it gets far.
+pub fn trace(games: u64, ticks: u32, journey: u32) -> Trace {
+    let mut played: Vec<Game> = (1..=games)
+        .map(|seed| {
+            let mut fickle = Fickle::new(seed);
+            play(seed, ticks, |sim| Vec::from_iter(fickle.command(sim)))
+        })
+        .collect();
+    let mut steward = Steward::default();
+    played.push(play(0, journey, |sim| steward.commands(sim)));
+    Trace { every: EVERY, games: played }
 }
 
-/// `watch` sees every command and whether it was accepted.
-fn play(seed: u64, ticks: u32, watch: &mut dyn FnMut(&Command, bool)) -> Game {
+fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> Game {
     let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Zottel".into() };
     let mut sim = Sim::new(&options);
-    let mut player = Fickle::new(seed);
-    let mut pauses = Random::new(!seed);
     let mut commands = Vec::new();
     let mut hashes = Vec::new();
-    let mut next = 0;
     for tick in 0..ticks {
-        while next == tick {
-            let command = player.command(&sim);
-            watch(&command, sim.apply(&command).is_ok());
+        for command in player(&sim) {
+            // Refused commands stay in: they must leave no trace on either side.
+            let _ = sim.apply(&command);
             commands.push((tick, command));
-            next += pauses.below(25) as u32;
         }
         sim.step();
-        if (tick + 1) % EVERY == 0 {
+        if (tick + 1).is_multiple_of(EVERY) {
             hashes.push(format!("{:016x}", sim.hash()));
         }
     }
