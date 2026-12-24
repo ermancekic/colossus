@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+# build results
+target/
+dist/
+web/src/generated/
+*.tsbuildinfo
+# test and tool output
+test-results/
+playwright-report/
+.taste-skill/
+/progress/
+/tmp/
+# local settings and credentials
+.env
+.env.*
+.claude/settings.local.json
+.DS_Store

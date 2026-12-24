@@ -1,0 +1,97 @@
+# Spielkonzept
+
+Arbeitstitel: **Colossus**. Aufbauspiel in Seitenansicht. Eine kleine Gemeinschaft lebt auf dem Rücken eines riesigen, zotteligen Wandertiers und zieht mit ihm vor dem Winter her.
+
+## Worum es geht
+
+Jeden Herbst wandert der Koloss in die **Sonnensenke**, das warme Tal. Hinter ihm rollt der **Frost** heran. Wer zu lange trödelt, wird eingeholt. Wer hetzt, macht das Tier kaputt. Dazwischen liegt das Spiel.
+
+Der Koloss ist kein Fahrzeug, sondern die Hauptfigur: ein Hochlandrind in Berggröße mit Moos auf dem Rücken. Es hat Launen, Wünsche und einen eigenen Willen.
+
+## Was ich in einer Partie tue
+
+| Rhythmus | Entscheidung |
+| --- | --- |
+| alle 15 Sekunden | Eine Fundstelle zieht vorbei: Trupp hinunterschicken oder lassen? Noch eine Ladung oder zurückrufen? |
+| jede Minute | Was baue ich, und wo auf dem Rücken? Wer bekommt das Essen: die Leute oder das Tier? |
+| alle drei bis vier Minuten | Eine Weggabelung: das milde Weideland oder der kurze, harte Weg durch die Felsenhöhen? |
+| einmal je Etappe | Rasten, damit das Tier Kraft schöpft, während der Frost aufholt |
+
+Eine Partie hat acht Wegstücke und dauert bei normaler Geschwindigkeit etwa 25 Minuten. Pause, 2× und 3× gibt es immer.
+
+## Der Koloss
+
+Vier Werte, bei allen gilt: voll ist gut.
+
+- **Sattheit** sinkt mit Zeit, Tempo und Last. Ich füttere aus den Vorräten, oder das Tier grast bei der Rast im Weideland selbst.
+- **Kraft** sinkt beim Gehen, schneller bei Eile, Steigung, Überlast und Schieflage. Rast füllt sie auf.
+- **Gesundheit** leidet unter Hunger, Erschöpfung, Überlast und Kälte. Bei null stirbt das Tier, und die Partie ist verloren.
+- **Laune** folgt aus allem anderen und aus der Behandlung.
+
+Eigener Wille:
+
+- Sehr hungrig bleibt es im Weideland stehen und frisst. Völlig erschöpft legt es sich hin. Beides, ohne zu fragen.
+- Ab und zu hat es einen **Wunsch** (Rast, ein Leckerbissen, Kraulen). Wer ihn erfüllt, gewinnt Laune.
+- Ist die Laune im Keller, wächst der **Zorn**. Erst Warnzeichen, dann ein paar Sekunden Anlauf, dann **schüttelt es sich** und wirft Gebäude ab, die oberen und äußeren zuerst. Im Anlauf kann ich es noch beruhigen oder „Festhalten!“ rufen: Dann ruht alle Arbeit, aber der Schaden ist viel kleiner.
+- Entscheide ich an einer Gabelung nichts, geht es dorthin, wo es selbst hinwill.
+
+## Rücken, Gewicht und Balance
+
+- Der Rücken hat 20 Spalten. Gebäude sind 2 bis 4 Spalten breit. Mit einem **Hochdeck** entsteht darüber eine zweite Ebene: mehr Platz, aber sie schwankt stärker und fliegt beim Schütteln zuerst weg.
+- Jedes Gebäude, jeder Mensch und jeder gelagerte Rohstoff wiegt etwas. Stein ist schwer. Vorräte liegen anteilig in allen Lagern, also verschiebt auch ein volles Lager den Schwerpunkt.
+- **Schieflage** (vorn oder hinten zu schwer) kostet Tempo, Kraft und Laune. **Überlast** kostet zusätzlich Gesundheit. Das Tier neigt sich sichtbar.
+- Beim Bauen zeigt die Vorschau, wie sich die Balance ändert. Gebäude lassen sich versetzen.
+
+## Rohstoffe und Fundstellen
+
+| Rohstoff | Wofür | Gewicht |
+| --- | --- | --- |
+| Holz | Bauen und Reparieren | mittel |
+| Stein | feste Gebäude | schwer |
+| Nahrung | Leute **und** Koloss essen dasselbe | leicht |
+| Kräuter | Pfleger heilen und beruhigen damit das Tier | sehr leicht |
+
+Ich markiere eine Fundstelle, und freie Sammler steigen am nächsten **Seilaufzug** hinunter, ernten und laufen zurück. Sie kehren von selbst um, solange sie das Tier noch einholen können. Wer das Tempo erhöht, während Leute unten sind, riskiert, dass sie zurückbleiben. Langsamer gehen oder anhalten rettet sie. Das **Horn** ruft alle sofort zurück.
+
+Am Weg lagern außerdem **Reisende**. Sie steigen zu, wenn es freie Schlafplätze gibt. So wächst die Stadt.
+
+## Bewohner
+
+Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in ihrer Hütte, arbeiten, tragen Lasten und sitzen am Feuer. Berufe: Sammler, Gärtner, Koch, Pfleger, Trommler, Späher. Wer keinen Beruf hat, baut und repariert. Hunger, Obdachlosigkeit, Kälte und Verluste drücken die Stimmung. Wer keine Hoffnung mehr hat, geht.
+
+## Gebäude in Etappe 1
+
+| Gebäude | Wirkung |
+| --- | --- |
+| Feuerstelle | Mittelpunkt, kleines Lager, Essen, Geselligkeit. Steht von Anfang an |
+| Zelt | 2 Schlafplätze, leicht und billig |
+| Haus | 5 Schlafplätze, schwer, braucht Stein |
+| Lager | mehr Vorrat, wird mit jedem Sack schwerer |
+| Seilaufzug | 3 Sammler steigen hier hinab. Vorn sind sie früher dran, hinten länger |
+| Moosgarten | liefert langsam, aber überall Nahrung |
+| Küche | Mahlzeiten sättigen länger und heben die Stimmung |
+| Pflegerhütte | Pfleger füttern, heilen und beruhigen das Tier |
+| Trommelturm | Der Takt schont die Kraft, Eile ärgert weniger |
+| Ausguck | zeigt Fundstellen und Gabelungen früher und genauer |
+| Hochdeck | zweite Ebene |
+
+## Landschaften in Etappe 1
+
+- **Weideland:** Beeren, Haine, gutes Gras. Flach, aber der längere Weg. Kaum Stein.
+- **Felsenhöhen:** Stein und Kräuter, wenig Essen, kein Gras. Steil und anstrengend, dafür kürzer.
+
+## Ziel, Wertung und Niederlage
+
+- **Ziel:** die Sonnensenke erreichen. Bewertet werden Menschen, Zustand des Tiers, Stadt und Vorsprung vor dem Frost.
+- **Niederlage:** Der Koloss stirbt, oder niemand ist mehr da. Der Frost tötet nicht sofort, er zehrt an beiden.
+
+## Damit es lebt
+
+- Der Koloss blinzelt, schnaubt, wackelt mit den Ohren, schaut Sammlern nach. Sein Gesicht zeigt die Laune.
+- Sein Gang läuft als Welle durch den Rücken, und die Stadt schaukelt mit. Jeder Tritt staubt.
+- Rauch, Fahnen, Laternen, Vögel, fallende Blätter, kleine Gespräche über den Köpfen.
+- Ereignisse nennen Menschen beim Namen.
+
+## Bewusst nicht in Etappe 1
+
+Tag und Nacht, Wetter außer dem Frost, Krankheiten, weitere Landschaften, Ausbaustufen (Etappe 2). Andere Kolosse (Etappe 3). Ton und geführte Einführung (Etappe 4). Eine Kurzanleitung gibt es schon jetzt.
