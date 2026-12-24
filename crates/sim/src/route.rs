@@ -25,6 +25,11 @@ pub struct Leg {
 }
 
 impl Leg {
+    /// Every journey starts with an easy stretch of meadow.
+    fn gentle(start: i32) -> Self {
+        Leg { biome: Biome::Meadow, start, length: FIRST_LEG, yields: [2, 1, 3, 1], travellers: true }
+    }
+
     pub fn end(&self) -> i32 {
         self.start + self.length
     }
@@ -103,7 +108,7 @@ pub struct Route {
 
 impl Route {
     pub fn new(seed: [u32; 2]) -> Self {
-        let leg = Leg { biome: Biome::Meadow, start: 0, length: 3_800_000, yields: [2, 1, 3, 1], travellers: true };
+        let leg = Leg::gentle(0);
         let mut route = Route {
             seed,
             path: 0,
@@ -184,14 +189,8 @@ impl Route {
     /// A new journey starts where the last one ended.
     pub fn travel_on(&mut self, beast_x: i32) {
         self.legs += LEGS;
-        self.next = Some(Leg {
-            biome: Biome::Meadow,
-            start: self.leg.end(),
-            length: 3_800_000,
-            yields: [2, 1, 3, 1],
-            travellers: true,
-        });
-        let leg = self.next.unwrap_or(self.leg);
+        let leg = Leg::gentle(self.leg.end());
+        self.next = Some(leg);
         self.path = self.path.wrapping_mul(31).wrapping_add(7);
         self.scatter_sites(&leg);
         self.frost_x = self.frost_x.min(beast_x + TAIL - FROST_START);

@@ -19,8 +19,8 @@ void main() {
   float sun = uWarm * smoothstep(0.25, 1.1, at.x) * (1.0 - 0.55 * at.y);
   float near = exp(-2.2 * max(0.0, at.x - uFrost));
   float ice = uCold * (0.10 + 0.34 * near);
-  float alpha = sun + ice;
-  finalColor = vec4(SUN * sun + ICE * ice, alpha);
+  // Sunlight mostly adds up, which keeps the blue of the sky. Cold air lies over things like haze.
+  finalColor = vec4(SUN * sun + ICE * ice, 0.3 * sun + ice);
 }`;
 
 /** Colored air over the whole picture: warm from the valley on the right, cold from the frost on the left. */

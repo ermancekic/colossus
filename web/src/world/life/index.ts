@@ -22,7 +22,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const garlands = new Garlands(scene, town, layers.town);
   const ropes = new Ropes(scene, town, layers.aboveTown);
   const people = new People(scene, town, ropes);
-  const sites = new Sites(scene, effects, people);
+  const sites = new Sites(scene, effects);
   const wrecks = new Wrecks(scene, effects);
   const birds = new Birds(scene, town);
   const meadow = new MeadowLife(scene, effects);

@@ -22,7 +22,7 @@ interface Band {
   edge: number | null;
 }
 
-const RANGE_FOOT = 34;
+const RANGE_FOOT = 40;
 
 /** Back to front. */
 const BANDS: readonly Band[] = [

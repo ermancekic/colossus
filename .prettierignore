@@ -4,6 +4,7 @@ progress
 web/src/generated
 web/public/assets
 package-lock.json
+tests/fixtures
 test-results
 playwright-report
 *.md

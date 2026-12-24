@@ -75,7 +75,8 @@ export class Mouse {
 
   #pick(x: number, y: number): Selection | null {
     const person = this.#people.at(x, y);
-    if (person) return { type: 'resident', id: person.id };
+    // Travellers at their camp are in the picture, but do not belong to the town yet.
+    if (person && this.#session.resident(person.id)) return { type: 'resident', id: person.id };
     const building = this.#town.at(x, y);
     if (building) return { type: 'building', id: building.id };
     const site = this.#sites.at(x, y);
