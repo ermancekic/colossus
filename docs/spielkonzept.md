@@ -2,6 +2,24 @@
 
 Arbeitstitel: **Colossus**. Aufbauspiel in Seitenansicht. Eine kleine Gemeinschaft lebt auf dem Rücken eines riesigen, zotteligen Wandertiers und zieht mit ihm vor dem Winter her.
 
+## Sprache
+
+Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetzt die ursprünglich geplante Zweisprachigkeit). Kein deutsches Wort im Spiel, auch nicht in Namen. Die Dokumente hier bleiben deutsch.
+
+| Hier | Im Spiel |
+| --- | --- |
+| Sonnensenke | the Sunvale |
+| Weideland, Felsenhöhen | the Meadowlands, the High Fells |
+| Frost | the Frost |
+| Feuerstelle, Zelt, Haus, Lager | Hearth, Tent, House, Storehouse |
+| Seilaufzug, Moosgarten, Küche | Rope Lift, Moss Garden, Cookhouse |
+| Pflegerhütte, Trommelturm, Ausguck, Hochdeck | Keepers' Lodge, Drum Tower, Lookout, High Deck |
+| Sammler, Gärtner, Koch, Pfleger, Trommler, Späher | Gatherer, Gardener, Cook, Keeper, Drummer, Scout |
+| Rast, langsam, normal, Eile | Rest, Slow, Steady, Hurry |
+| Sattheit, Kraft, Gesundheit, Laune | Fed, Strength, Health, Mood |
+| Füttern, Kraulen, „Festhalten!“, Horn | Feed, Scratch, Hold on!, Horn |
+| Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
+
 ## Worum es geht
 
 Jeden Herbst wandert der Koloss in die **Sonnensenke**, das warme Tal. Hinter ihm rollt der **Frost** heran. Wer zu lange trödelt, wird eingeholt. Wer hetzt, macht das Tier kaputt. Dazwischen liegt das Spiel.
