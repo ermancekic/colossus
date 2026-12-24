@@ -1,4 +1,4 @@
-import type { Container, Texture } from 'pixi.js';
+import { Container, type Texture } from 'pixi.js';
 import { clamp, smoothstep } from '../math';
 import { Part } from './part';
 
@@ -6,6 +6,7 @@ type Joint = readonly [number, number];
 
 /** Two bones. The chain is solved from the sole up, so a standing foot never leaves its spot. */
 export class Leg {
+  readonly view = new Container();
   readonly #upper: Part;
   readonly #lower: Part;
   readonly #thigh: number;
@@ -20,8 +21,6 @@ export class Leg {
     joints: { hip: Joint; knee: Joint; ankle: Joint; sole: Joint },
     /** 1 if the joint in the middle points forward, -1 if backward. */
     readonly bend: 1 | -1,
-    layer: Container,
-    tint: number,
   ) {
     const { hip, knee, ankle, sole } = joints;
     this.#upper = new Part(upper, hip);
@@ -29,10 +28,7 @@ export class Leg {
     this.#thigh = Math.hypot(knee[0] - hip[0], knee[1] - hip[1]);
     this.#rest = Math.atan2(hip[0] - knee[0], knee[1] - hip[1]);
     this.#shank = sole[1] - ankle[1];
-    for (const part of [this.#lower, this.#upper]) {
-      part.view.tint = tint;
-      layer.addChild(part.view);
-    }
+    this.view.addChild(this.#lower.view, this.#upper.view);
   }
 
   zoom(zoom: number): void {
