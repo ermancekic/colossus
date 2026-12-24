@@ -2,20 +2,35 @@
 //! sensibly, sometimes not. Good for finding differences and crashes.
 
 use crate::random::Random;
+use crate::town::buildings;
 use colossus_sim::Sim;
 use colossus_sim::api::{BuildingKind, Command, Good, Pace, Spot};
-use colossus_sim::frame::{BuildingSlot, Head};
+
+/// Longest pause between two commands in ticks.
+const PATIENCE: usize = 25;
 
 pub struct Fickle {
     random: Random,
+    /// Ticks until the next command.
+    pause: usize,
 }
 
 impl Fickle {
     pub fn new(seed: u64) -> Self {
-        Fickle { random: Random::new(seed) }
+        Fickle { random: Random::new(seed), pause: 0 }
     }
 
-    pub fn command(&mut self, sim: &Sim) -> Command {
+    /// What to do before the next tick.
+    pub fn command(&mut self, sim: &Sim) -> Option<Command> {
+        if self.pause > 0 {
+            self.pause -= 1;
+            return None;
+        }
+        self.pause = self.random.below(PATIENCE);
+        Some(self.whim(sim))
+    }
+
+    fn whim(&mut self, sim: &Sim) -> Command {
         let random = &mut self.random;
         match random.below(100) {
             0..25 => {
@@ -61,14 +76,6 @@ impl Fickle {
     }
 
     fn building(&mut self, sim: &Sim) -> u32 {
-        let frame = sim.frame();
-        let at = frame[Head::BuildingsAt as usize] as usize;
-        let count = frame[Head::BuildingsLen as usize] as usize;
-        let ids: Vec<i32> = frame[at..]
-            .chunks(BuildingSlot::STRIDE)
-            .take(count)
-            .map(|record| record[BuildingSlot::Id as usize])
-            .collect();
-        self.random.pick(&ids).map_or(99_999, |id| id.cast_unsigned())
+        self.random.pick(&buildings(sim)).map_or(99_999, |building| building.id)
     }
 }

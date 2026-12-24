@@ -62,22 +62,19 @@ if (
 )
   run('Building the game', 'npx', ['vite', 'build', '--logLevel', 'warn']);
 
-const server = spawn('npx', ['vite', 'preview', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
-server.on('exit', (code) => process.exit(code ?? 0));
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
-
-for (let tries = 0; ; tries++) {
-  if (
-    await fetch(url).then(
-      (r) => r.ok,
-      () => false,
-    )
-  )
-    break;
-  if (tries > 100) fail(`The server at ${url} did not answer.`);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+// Only now, because it may have been installed a moment ago.
+const { preview } = await import('vite');
+try {
+  await preview({ root: join(root, 'web'), configFile: join(root, 'vite.config.ts'), logLevel: 'warn' });
+  console.log(`\nColossus: ${url}   (Ctrl+C ends it)`);
+} catch (error) {
+  const running = await fetch(url).then(
+    (response) => response.ok,
+    () => false,
+  );
+  if (!running) fail(`Serving the game at ${url}: ${error.message}`);
+  console.log(`\nColossus is already running: ${url}`);
 }
-console.log(`\nColossus: ${url}   (Ctrl+C ends it)`);
 if (!flags.has('--no-open')) {
   const opener = { darwin: 'open', win32: 'explorer' }[process.platform] ?? 'xdg-open';
   spawn(opener, [url], { stdio: 'ignore', detached: true })

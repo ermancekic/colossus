@@ -1,0 +1,149 @@
+import { Texture } from 'pixi.js';
+import { city, fx } from '../../assets/manifest';
+import type { SiteKind } from '../../generated/types';
+import type { Scene } from '../scene';
+import { Particles, type ParticleKind } from './particles';
+import { between } from './rows';
+
+/** Crumbs that fly when somebody works on something, in the colors of the material. */
+const CRUMBS = {
+  wood: [0xc2a06c, 0x93704f, 0xe6cf93],
+  stone: [0xaebabb, 0x7f8c9c, 0xdfe5d8],
+  berries: [0xbd3f43, 0xe8785a, 0x568a45],
+  leaves: [0x8fb14a, 0x568a45, 0x76c1ae],
+} as const;
+export type Crumb = keyof typeof CRUMBS;
+
+export const CRUMB_OF_SITE: Record<SiteKind, Crumb> = {
+  grove: 'wood',
+  rock: 'stone',
+  berries: 'berries',
+  herbs: 'leaves',
+  travellers: 'leaves',
+};
+
+const STILL: ParticleKind = {
+  frames: [],
+  play: 'span',
+  life: 1000,
+  gravity: 0,
+  drag: 0,
+  flutter: 0,
+  spin: 0,
+  floor: Infinity,
+  follows: false,
+};
+
+/** Everything small that flies about. All positions count from the beast's centre. */
+export class Effects {
+  readonly #ground: Particles;
+  readonly #air: Particles;
+  readonly #calm: () => boolean;
+  readonly #kinds;
+
+  constructor(scene: Scene) {
+    this.#ground = new Particles(scene, scene.layers.front, 160);
+    this.#air = new Particles(scene, scene.layers.air, 260);
+    this.#calm = () => scene.calm;
+    const { textures } = scene;
+    const floating: ParticleKind = { ...STILL, follows: true, drag: 1.2, flutter: 5 };
+    this.#kinds = {
+      smoke: { ...STILL, frames: textures.tag(fx.puff, 'smoke'), life: 2600, drag: 0.5, flutter: 3 },
+      dust: { ...STILL, frames: textures.tag(fx.puff, 'dust'), life: 750, drag: 3 },
+      leaf: {
+        ...STILL,
+        frames: textures.tag(fx.leaf, 'turn'),
+        play: 'loop',
+        life: 9000,
+        gravity: 4,
+        drag: 0.25,
+        flutter: 14,
+        floor: 6,
+      },
+      debris: {
+        ...STILL,
+        frames: textures.tag(city.debris, 'piece'),
+        play: 'pick',
+        life: 2600,
+        gravity: 320,
+        spin: 7,
+        floor: 8,
+      },
+      crumb: { ...STILL, frames: [Texture.WHITE], life: 650, gravity: 260, floor: 9 },
+      crumbOnBack: { ...STILL, frames: [Texture.WHITE], life: 500, gravity: 220, follows: true },
+      heart: { ...floating, frames: textures.tag(fx.heart, 'rise'), play: 'loop', life: 1700 },
+      note: { ...floating, frames: textures.tag(fx.note, 'kind'), play: 'pick', life: 1900 },
+      anger: { ...floating, frames: textures.tag(fx.anger, 'pulse'), play: 'loop', life: 800, flutter: 0 },
+      breath: { ...STILL, frames: textures.tag(fx.breath, 'blow'), life: 1100, drag: 1, follows: true },
+    } satisfies Record<string, ParticleKind>;
+  }
+
+  update(milliseconds: number, beastX: number): void {
+    this.#ground.update(milliseconds, beastX);
+    this.#air.update(milliseconds, beastX);
+  }
+
+  smoke(x: number, y: number): void {
+    this.#air.emit(this.#kinds.smoke, x, y, between(-7, -2), between(-17, -12));
+  }
+
+  /** A flat cloud, `width` wide, that spreads from the middle. */
+  dust(x: number, y: number, width: number, count: number): void {
+    const layer = y > -20 ? this.#ground : this.#air;
+    for (let i = 0; i < count; i++) {
+      const part = between(-0.5, 0.5);
+      layer.emit(this.#kinds.dust, x + part * width, y - between(1, 5), part * 60, between(-14, -4));
+    }
+  }
+
+  leaves(x: number, y: number, width: number, height: number, count: number): void {
+    if (this.#calm()) return;
+    for (let i = 0; i < count; i++) {
+      const dx = between(-0.5, 0.5);
+      this.#air.emit(this.#kinds.leaf, x + dx * width, y - between(0, height), dx * 30, between(-12, 6));
+    }
+  }
+
+  debris(x: number, y: number, width: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const dx = between(-0.5, 0.5);
+      this.#ground.emit(this.#kinds.debris, x + dx * width, y, dx * 130, between(-150, -60));
+    }
+  }
+
+  /** `side`: direction the tool strikes, crumbs fly back from there. */
+  crumbs(crumb: Crumb, x: number, y: number, side: number, count: number): void {
+    const onBack = y < -20;
+    const colors = CRUMBS[crumb];
+    for (let i = 0; i < count; i++) {
+      const [layer, kind] = onBack ? [this.#air, this.#kinds.crumbOnBack] : [this.#ground, this.#kinds.crumb];
+      const bit = layer.emit(kind, x, y, -side * between(-10, 45), between(-75, -30));
+      if (!bit) return;
+      bit.sprite.tint = colors[i % colors.length]!;
+      bit.sprite.scale.set(i % 3 === 0 ? 2 : 1);
+    }
+  }
+
+  hearts(x: number, y: number, width: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      this.#air.emit(this.#kinds.heart, x + between(-0.5, 0.5) * width, y + between(-6, 6), 0, between(-42, -24));
+    }
+  }
+
+  note(x: number, y: number): void {
+    this.#air.emit(this.#kinds.note, x, y, between(-14, 6), between(-34, -24));
+  }
+
+  anger(x: number, y: number): void {
+    this.#air.emit(this.#kinds.anger, x + between(-14, 14), y + between(-8, 8), 0, -12);
+  }
+
+  breath(x: number, y: number): void {
+    this.#air.emit(this.#kinds.breath, x, y, 16, 3);
+  }
+
+  destroy(): void {
+    this.#ground.destroy();
+    this.#air.destroy();
+  }
+}
