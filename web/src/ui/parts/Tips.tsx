@@ -14,7 +14,7 @@ export function Tips() {
     let timer = 0;
     // Focus that moves by itself, e.g. into a panel that opens, should not cover it with a sign.
     let tabbed = false;
-    const onKey = (event: KeyboardEvent) => (tabbed = event.key === 'Tab' || event.key.startsWith('Arrow'));
+    const onKey = (event: KeyboardEvent) => (tabbed = event.key === 'Tab');
     const aim = (event: Event) => {
       const element = (event.target as Element | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
       clearTimeout(timer);

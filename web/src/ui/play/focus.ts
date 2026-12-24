@@ -14,7 +14,8 @@ export function usePanelFocus<T extends HTMLElement>(what: unknown = null) {
     if (!byKeyboard) return;
     const before = document.activeElement;
     const element = panel.current!;
-    (element.querySelector<HTMLElement>('[data-first]') ?? element.querySelector<HTMLElement>('button'))?.focus();
+    // Without a natural first choice the panel itself: the next Tab goes inside, and the space bar still pauses.
+    (element.querySelector<HTMLElement>('[data-first]') ?? element).focus();
     return () => {
       // Somebody who has moved on by now keeps the focus.
       const lost = document.activeElement === document.body || element.contains(document.activeElement);
