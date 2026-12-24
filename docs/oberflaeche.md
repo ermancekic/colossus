@@ -15,15 +15,15 @@ Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpix
 | Ort | Inhalt | höchstens |
 | --- | --- | --- |
 | oben Mitte | Wegband mit Fundstellen (anklickbar), Gabelung, Frost, Ziel, darunter Frost und Wegstück in Worten | 460 × 46 |
-| oben links | Koloss: Gesicht, Name, Laune mit den zwei stärksten Gründen, drei Werte | 184 × 116 |
-| darunter | Füttern, Kraulen, Festhalten, dann der Wunsch und bis zu drei Sorgen | 184 × 100 |
-| oben rechts | Vorräte mit Trend, Lagerplatz, Leute, Betten, Leute ohne Aufgabe | 160 × 80 |
-| darunter | Auswahl: Gebäude, Bewohner, Fundstelle, Koloss, Vorräte, Leute. Nur solange etwas offen ist | 160 × 42 % der Höhe |
-| unten Mitte | Balance und Last, Tempo des Tiers, Horn | 330 × 52 |
-| unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 150 × 52 |
+| oben links | Koloss: Gesicht, Name, Laune mit den zwei stärksten Gründen, drei Werte | 190 × 118 |
+| darunter | Füttern, Kraulen, Festhalten, dann der Wunsch und bis zu drei Sorgen | 236 × 100 |
+| oben rechts | Vorräte mit Trend, Lagerplatz, Leute, Betten, Leute ohne Aufgabe | 176 × 84 |
+| darunter | Auswahl: Gebäude, Bewohner, Fundstelle, Koloss, Vorräte, Leute. Nur solange etwas offen ist | 176 × 47 % der Höhe |
+| unten Mitte | Balance und Last, Tempo des Tiers, Horn | 390 × 53 |
+| unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 154 × 53 |
 | unten links | Bauen, darüber die letzten Meldungen, die nach einigen Sekunden gehen | 270 × 76 |
-| über der unteren Leiste | Gebäudekarten, nur offen. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 766 × 120 |
-| unter dem Wegband | Gabelung (einklappbar), Warnung vor dem Schütteln oder ein Tipp, immer nur eins davon | 336 × 140 |
+| über der unteren Leiste | Gebäudekarten, nur offen. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 771 × 124 |
+| unter dem Wegband | Gabelung (einklappbar), Warnung vor dem Schütteln oder ein Tipp, immer nur eins davon | 400 × 110 |
 
 Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Karten verlieren ihren Namen (er steht in der Zeile darüber) und liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen.
 
@@ -50,6 +50,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, Schieflage, Hunger, Wunsch, jemand fällt zurück. In den Einstellungen lassen sie sich zurückholen.
 - Dialoge halten das Spiel an.
 - Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen. Die Oberfläche gibt den Wunsch über `view.calm` an die Welt weiter.
+- Was gewählt ist, trägt überall denselben goldenen Rand: Tempo, Geschwindigkeit, Weg, Einstellung.
 
 ## Tasten
 

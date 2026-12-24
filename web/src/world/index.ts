@@ -132,11 +132,10 @@ export async function createWorld(
 
   // -------------------------------------------------------------- scene
 
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let shake = 0;
 
   const jolt = (strength: number) => {
-    if (!motion.matches) shake = Math.max(shake, strength);
+    if (!view.calm.get()) shake = Math.max(shake, strength);
   };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
@@ -156,7 +155,7 @@ export async function createWorld(
       return camera.right;
     },
     get calm() {
-      return motion.matches;
+      return view.calm.get();
     },
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
@@ -217,7 +216,7 @@ export async function createWorld(
     read(moment);
 
     land.update(moment);
-    beast.update(moment, pointer(), motion.matches);
+    beast.update(moment, pointer(), view.calm.get());
     if (beast.impact > 0) jolt(beast.impact);
     life.update(moment);
     weather(moment);

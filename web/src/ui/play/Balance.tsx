@@ -59,10 +59,10 @@ export function Balance() {
           <Sprite spec={ui.scalePin} className={then ? 'pin faint' : 'pin'} style={pin(lean)} />
           {then && <Sprite spec={ui.scalePin} className="pin" style={pin(then.lean)} />}
         </span>
-        <Change now={leanText(t, lean)} then={then && leanText(t, then.lean)} warn={leaning} />
+        <Change name={t.load.balance} now={leanText(t, lean)} then={then && leanText(t, then.lean)} warn={leaning} />
       </div>
       <div
-        className="gauge"
+        className="gauge narrow"
         data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}`}
         tabIndex={0}
         role="img"
@@ -78,16 +78,30 @@ export function Balance() {
             text={t.format.percent(load)}
           />
         </span>
-        <Change now={t.format.percent(load)} then={then && t.format.percent(then.load)} warn={overloaded} />
+        <Change
+          name={t.load.load}
+          now={t.format.percent(load)}
+          then={then && t.format.percent(then.load)}
+          warn={overloaded}
+        />
       </div>
     </div>
   );
 }
 
-function Change({ now, then, warn }: { now: string; then: string | null; warn: boolean }) {
+interface ChangeProps {
+  name: string;
+  now: string;
+  /** Takes the place of the name while something is being placed. */
+  then: string | null;
+  warn: boolean;
+}
+
+function Change({ name, now, then, warn }: ChangeProps) {
   return (
     <span className="change">
       {warn && <Icon name="warning" />}
+      {then === null && <span className="soft">{name}</span>}
       <span className={then === null ? '' : 'faint'}>{now}</span>
       {then !== null && (
         <>

@@ -16,7 +16,7 @@ const DUE: readonly { id: HintId; icon: IconName; when: (hud: Hud) => boolean }[
   { id: 'wish', icon: 'mood', when: (hud) => hud.beast.wish !== null },
   {
     id: 'site',
-    icon: 'goal',
+    icon: 'gatherer',
     when: ({ route }) => route.sites.some((site) => site.ahead > 0) && !route.sites.some((site) => site.marked),
   },
 ];

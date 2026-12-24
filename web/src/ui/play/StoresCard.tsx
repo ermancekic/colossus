@@ -1,8 +1,24 @@
+import { memo, useEffect, useRef } from 'react';
 import { GOODS, useTexts } from '../../i18n';
 import { useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon } from '../parts/Sprite';
 import type { Detail } from './details';
+
+/** A number that jumps when it grows. */
+const Count = memo(function Count({ value }: { value: number }) {
+  const t = useTexts();
+  const before = useRef(value);
+  const rose = value > before.current;
+  useEffect(() => {
+    before.current = value;
+  });
+  return (
+    <strong key={value} className={rose ? 'rose' : undefined}>
+      {t.format.number(value)}
+    </strong>
+  );
+});
 
 /** Goods with their trend, storage space, people and beds. */
 export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
@@ -18,7 +34,7 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
         {GOODS.map((good, i) => (
           <span key={good} className="amount" aria-label={`${t.format.number(amounts[i]!)} ${t.goods[good]}`}>
             <Icon name={good} />
-            <strong>{t.format.number(amounts[i]!)}</strong>
+            <Count value={amounts[i]!} />
             <span className={trend[i]! < 0 ? 'trend down' : 'trend up'}>
               {trend[i] !== 0 && t.format.signed(trend[i]!)}
             </span>

@@ -32,7 +32,10 @@ export function BeastCard() {
         aria-label={t.beast.details(session.beastName)}
         onClick={() => view.selection.set({ type: 'beast' })}
       >
-        <Sprite spec={ui.portrait} tag={face} />
+        <span className="blinking">
+          <Sprite spec={ui.portrait} tag={face} />
+          {face === 'calm' && <Sprite spec={ui.portrait} tag="blink" />}
+        </span>
         <span className="beast-words">
           <strong>{session.beastName}</strong>
           <span className="mood">{mood}</span>

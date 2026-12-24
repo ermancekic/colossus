@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { people as clothes, type Outfit } from '../../assets/manifest';
 import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
@@ -52,6 +52,11 @@ export function DetailPanel({ detail, onClose }: DetailPanelProps) {
       }
     }
   }, [session, hud, selection]);
+  // What was selected is gone. Otherwise Esc would first close a panel nobody sees.
+  const gone = selection !== null && content === null;
+  useEffect(() => {
+    if (gone) view.selection.set(null);
+  }, [gone, view]);
   const shown = content ?? (detail === 'stores' ? <StoresDetail /> : detail === 'people' ? <PeopleDetail /> : null);
   if (!shown) return null;
   const what = selection ? `${selection.type}${'id' in selection ? selection.id : ''}` : detail;
