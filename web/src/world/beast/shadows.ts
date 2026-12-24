@@ -1,4 +1,5 @@
 import { Container, Sprite } from 'pixi.js';
+import { onGround } from '../camera';
 import type { Foot } from './gait';
 import { shadowTexture } from '../light/shadow';
 import { clamp } from '../math';
@@ -22,7 +23,7 @@ export class Shadows {
     this.#body.alpha = 0.3 + 0.3 * clamp(sunk / 40, 0, 1);
     feet.forEach((foot, i) => {
       const patch = this.#feet[i]!;
-      const x = Math.round((foot.x - beastX) * zoom) / zoom;
+      const x = onGround(foot.x, beastX, zoom);
       patch.position.set(x + CAST - Math.round(foot.lift * 0.4), foot.near ? 4 : -3);
       patch.alpha = (foot.near ? 0.5 : 0.4) * (1 - 0.6 * clamp(foot.lift / 10, 0, 1));
     });

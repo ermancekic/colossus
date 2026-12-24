@@ -1,5 +1,6 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { fx } from '../../assets/manifest';
+import { onGround } from '../camera';
 import type { TextureStore } from '../scene';
 
 /** Puffs that can hang in the air at the same time. */
@@ -75,7 +76,7 @@ export class Dust {
       puff.sprite.texture = this.#frames[Math.floor(part * this.#frames.length)]!;
       puff.sprite.alpha = 0.8 * (1 - part * part);
       puff.sprite.position.set(
-        Math.round((puff.x + puff.driftX * travelled * 2 - beastX) * zoom) / zoom,
+        onGround(puff.x + puff.driftX * travelled * 2, beastX, zoom),
         Math.round((puff.y + puff.driftY * travelled * 2) * zoom) / zoom,
       );
     }

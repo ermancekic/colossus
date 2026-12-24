@@ -4,7 +4,7 @@ import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
-import { Camera } from './camera';
+import { Camera, onGround } from './camera';
 import { Land } from './land/land';
 import { createLife } from './life';
 import { Light } from './light/light';
@@ -152,7 +152,7 @@ export async function createWorld(
     get calm() {
       return motion.matches;
     },
-    groundX: (worldX) => Math.round((worldX - moment.beastX) * camera.zoom) / camera.zoom,
+    groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
   });

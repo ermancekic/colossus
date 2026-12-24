@@ -162,7 +162,7 @@ export class Trunk {
       y += tremble * 0.9 * Math.sin(this.#tremor + x * 0.35);
       // Shaking starts at the head and runs to the tail.
       const wave = this.#whip + (x - REACH) * 0.02;
-      y += shake * 6 * Math.sin(wave * 1.02);
+      y += shake * 7.5 * Math.sin(wave);
       this.#exact[i] = y;
       this.shift[i] = Math.round(y);
 
@@ -171,7 +171,7 @@ export class Trunk {
       this.hang[i] =
         2.4 * vigor * Math.sin(TAU * (2 * gait.phase - 0.5 * along) - 1.1) +
         0.8 * Math.sin(this.#breath * 1.7 + x * 0.04) +
-        15 * shake * Math.sin(wave - 1) +
+        19 * shake * Math.sin(wave - 1) +
         2 * tremble * Math.sin(this.#tremor * 0.7 + x * 0.6) +
         this.#drift.value * 0.4;
     }

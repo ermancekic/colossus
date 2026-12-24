@@ -3,7 +3,7 @@ import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'p
 import { BEAST_JOINTS, beast as art } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Event } from '../../generated/types';
-import type { Camera } from '../camera';
+import { onGround, type Camera } from '../camera';
 import { clamp, lerp, TAU } from '../math';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
 import { Dust } from './dust';
@@ -342,7 +342,7 @@ export class Beast implements Back, BeastPose {
       const hipX = joint[0] + LEFT;
       const hipY = joint[1] + TOP + this.#trunk.height(hipX);
       const { x, lift } = this.#scraped(foot);
-      this.#legs[i]!.pose(hipX, hipY, x - beastX, (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
+      this.#legs[i]!.pose(hipX, hipY, onGround(x, beastX, this.#zoom), (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
     });
   }
 
