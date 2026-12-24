@@ -124,6 +124,12 @@ button {
 .belt-captions,
 .alert {
   color: var(--white);
+}
+.message,
+.belt-captions,
+.alert,
+.crew,
+.cost b {
   text-shadow:
     1px 0 var(--ink),
     -1px 0 var(--ink),

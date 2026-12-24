@@ -60,9 +60,8 @@ export function Alerts({ most }: { most: number }) {
               data-tip={t.remedies[code]}
               onClick={() => target && view.selection.set(target)}
             >
-              <Icon name={ICONS[code]} />
+              <Icon name={level > 1 ? 'warning' : ICONS[code]} />
               <span>{t.alerts[code]({ beast: session.beastName, lean, person: nameOf(subject) })}</span>
-              {level > 1 && <Icon name="warning" />}
               {level > 2 && <span className="remedy">{t.remedies[code]}</span>}
             </button>
           </li>

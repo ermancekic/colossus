@@ -57,12 +57,13 @@ export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
   const placing = useReadable(view.placing) !== null;
   const selected = useReadable(view.selection) !== null;
   const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
-  const undecided = useSelect(session.hud, (hud) => (hud.route.fork ? hud.route.fork.choice === null : null));
+  const forkAhead = useSelect(session.hud, (hud) => hud.route.fork !== null);
   const [forkOpen, setForkOpen] = useState(true);
-  // A new fork shows itself, the one after that again.
+  // Every new fork shows itself, even if the last one was folded up.
   useEffect(() => {
-    if (undecided === null) setForkOpen(true);
-  }, [undecided]);
+    if (!forkAhead) setForkOpen(true);
+  }, [forkAhead]);
+  const forkShown = forkOpen && !placing;
 
   const resumeAt = useRef<Speed>(1);
   const togglePause = useCallback(() => {
@@ -102,14 +103,14 @@ export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
         </div>
         <div className="top-middle">
           <Belt onFork={() => setForkOpen(true)} />
-          {bristling ? <Bristling /> : <Fork open={forkOpen && !placing} onOpen={setForkOpen} />}
+          {bristling ? <Bristling /> : <Fork open={forkShown} onOpen={setForkOpen} />}
+          {!covered && !placing && !bristling && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
         <div className="bottom">
-          {!covered && !placing && !building && !bristling && <Hints />}
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
           <div className="bottom-row">
             <div className="bottom-left">

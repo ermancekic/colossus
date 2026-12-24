@@ -4,18 +4,21 @@ import { useTexts } from '../../i18n';
 import { useHud } from '../game';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
-import { seenHints, type HintId } from '../settings';
+import { learn, seenHints, type HintId } from '../settings';
 
 const alerted = (hud: Hud, code: Hud['alerts'][number]['code']) => hud.alerts.some((alert) => alert.code === code);
 
-/** When each hint is due, the most urgent first. */
+/** When each hint is due, the most urgent first. The one about the fork stands on its card. */
 const DUE: readonly { id: HintId; icon: IconName; when: (hud: Hud) => boolean }[] = [
   { id: 'behind', icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
-  { id: 'fork', icon: 'fork', when: (hud) => hud.route.fork !== null },
   { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   { id: 'tilt', icon: 'weight', when: (hud) => alerted(hud, 'leaning') },
   { id: 'wish', icon: 'mood', when: (hud) => hud.beast.wish !== null },
-  { id: 'site', icon: 'goal', when: (hud) => hud.route.sites.some((site) => site.ahead > 0) },
+  {
+    id: 'site',
+    icon: 'goal',
+    when: ({ route }) => route.sites.some((site) => site.ahead > 0) && !route.sites.some((site) => site.marked),
+  },
 ];
 
 /** One short explanation when something happens for the first time. */
@@ -52,5 +55,3 @@ export function Hints() {
     </aside>
   );
 }
-
-const learn = (id: HintId) => seenHints.update((seen) => (seen.includes(id) ? seen : [...seen, id]));

@@ -124,7 +124,7 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
     site.kind === 'travellers'
       ? t.site.waiting(site.amount)
       : `${t.format.number(site.amount)} ${t.goods[SITE_GOODS[site.kind]]}`;
-  const facts = [amount, when, site.marked && t.site.marked].filter(Boolean).join(', ');
+  const facts = [amount, when, site.marked && t.site.marked].filter(Boolean);
   const look = site.amount <= 0 ? 'spent' : site.marked ? 'marked' : site.in_reach ? 'reach' : 'plain';
   const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);
   return (
@@ -133,8 +133,8 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       className={`token ${look}`}
       style={{ left: left - 11 }}
       aria-pressed={site.marked}
-      aria-label={`${t.sites[site.kind]}: ${facts}`}
-      data-tip={`${t.sites[site.kind]}\n${facts}`}
+      aria-label={`${t.sites[site.kind]}: ${facts.join(', ')}`}
+      data-tip={`${t.sites[site.kind]}\n${facts.join('\n')}`}
       onPointerEnter={point(true)}
       onPointerLeave={point(false)}
       onFocus={point(true)}

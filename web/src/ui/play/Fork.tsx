@@ -1,8 +1,10 @@
 import type { ForkOption } from '../../generated/types';
 import { GOODS, useTexts } from '../../i18n';
 import { useGame, useHud } from '../game';
+import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon } from '../parts/Sprite';
+import { learn, seenHints } from '../settings';
 import { ticksTo } from './Belt';
 
 /** The two ways side by side. Choosing one folds the card up. */
@@ -10,6 +12,7 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
   const t = useTexts();
   const { session, act } = useGame();
   const fork = useHud((hud) => hud.route.fork);
+  const explained = useReadable(seenHints).includes('fork');
   if (!fork) return null;
   const ticks = ticksTo(session, fork.ahead);
   const arrives = ticks === null ? t.belt.forkResting : t.fork.arrives(t.format.duration(ticks));
@@ -26,6 +29,10 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
       </Button>
     );
   }
+  const close = () => {
+    learn('fork');
+    onOpen(false);
+  };
   const lengths = fork.options.map((option) => option.length);
   return (
     <section className="panel fork" aria-label={t.fork.title}>
@@ -34,7 +41,7 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
         <span className="soft" data-tip={t.fork.undecided(session.beastName)}>
           {arrives}
         </span>
-        <Button icon="minus" tip={t.fork.fold} onClick={() => onOpen(false)} />
+        <Button icon="minus" tip={t.fork.fold} onClick={close} />
       </header>
       <div className="ways">
         {fork.options.map((option, i) => (
@@ -47,11 +54,12 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
             wanted={fork.beast_prefers === i}
             chosen={fork.choice === i}
             onPick={() => {
-              if (act({ do: 'choose_route', option: i })) onOpen(false);
+              if (act({ do: 'choose_route', option: i })) close();
             }}
           />
         ))}
       </div>
+      {!explained && <p>{t.hints.fork.text}</p>}
     </section>
   );
 }
@@ -101,20 +109,18 @@ function Way({ option, length, wanted, chosen, onPick }: WayProps) {
           {t.fork.unknown}
         </span>
       )}
-      <span className="pair">
-        {option.travellers !== null && (
-          <span>
-            <Icon name="people" />
-            {option.travellers ? t.fork.travellers : t.fork.noTravellers}
-          </span>
-        )}
-        {wanted && (
-          <span className="wanted-way">
-            <Icon name="mood" />
-            {t.fork.prefers(session.beastName)}
-          </span>
-        )}
-      </span>
+      {option.travellers && (
+        <span>
+          <Icon name="people" />
+          {t.fork.travellers}
+        </span>
+      )}
+      {wanted && (
+        <span className="wanted-way">
+          <Icon name="mood" />
+          {t.fork.prefers(session.beastName)}
+        </span>
+      )}
     </button>
   );
 }

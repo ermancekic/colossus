@@ -312,7 +312,7 @@ function BeastDetail() {
         <Value key={value} name={t.beast[value]} value={beast[value]} about={t.beast.about[value]} />
       ))}
       <p className="over">{t.beast.reasons}</p>
-      {beast.causes.length > 0 ? <Causes causes={beast.causes} /> : <p className="soft">{t.beast.noReasons}</p>}
+      <Causes causes={beast.causes} />
       <p className="soft">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>

@@ -9,6 +9,8 @@ const zoom = persistent<-1 | 0 | 1>('colossus-zoom', 0);
 /** Hints that have been read. */
 export const seenHints = persistent<readonly HintId[]>('colossus-hints', []);
 
+export const learn = (id: HintId): void => seenHints.update((seen) => (seen.includes(id) ? seen : [...seen, id]));
+
 /** Hands the remembered choices to the world and keeps both in step. */
 export function applySettings(view: ViewState): void {
   const system = matchMedia('(prefers-reduced-motion: reduce)');
