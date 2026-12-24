@@ -1024,6 +1024,194 @@ export const ui = spec({
   },
 });
 
+/**
+ * The Red Way: how beast, town and sky look once the player lives off the
+ * beast's blood. Chosen by the red stage of the game, 1 to 3.
+ */
+export const red = spec({
+  head: {
+    file: 'red/head',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { calm: 1, blink: 1, happy: 1, tired: 1, sleep: 1, angry: 1, chew: 4, call: 2, devour: 4 },
+    fill: '#7a2439',
+    note: 'The same head as beast/head, same position and size, from stage 2 on: glowing red eye, gaunt, darker matted fringe, scars, one horn tip broken, bared teeth, blood on the muzzle. Still recognizably the animal the player knew. devour: snaps something up from the ground.',
+  },
+  wound: {
+    file: 'red/wound',
+    w: 40,
+    h: 48,
+    at: [20, 8],
+    tags: { fresh: 4, scar: 2 },
+    fill: '#bd3f43',
+    note: 'A cut in the long fur of the flank. fresh: open, blood runs down the locks and drips, loops. scar: closed with coarse stitches, then a bald pale seam.',
+  },
+  fringe: {
+    file: 'red/fringe',
+    w: 376,
+    h: 56,
+    at: [0, 0],
+    fill: '#7a2439',
+    note: 'Overlay exactly on beast/fringe: only the blood-matted, dripping tips of the belly locks, transparent elsewhere.',
+  },
+  marks: {
+    file: 'red/marks',
+    w: 376,
+    h: 136,
+    at: [188, 24],
+    fill: '#7a2439',
+    note: 'Overlay exactly on beast/torso: painted signs of the people in blood, handprints, spirals, a row of tally strokes, sparse and well placed. Transparent elsewhere.',
+  },
+  blanket: {
+    file: 'red/blanket',
+    w: 72,
+    h: 80,
+    at: [36, 4],
+    fill: '#231a2b',
+    note: 'The saddle blanket of the Red Way: black and blood red, frayed, bone beads and a row of small skulls instead of tassels.',
+  },
+  altar: {
+    file: 'red/altar',
+    w: 48,
+    h: 48,
+    at: foot(48, 48),
+    tags: { idle: 4, offer: 6 },
+    fill: '#7a2439',
+    note: 'Blood Altar: a dark standing stone with a carved beast skull and horns, a hollow with blood, candles, chains, red cloth. idle: candles and a slow drip. offer: blood flares up as red fire.',
+  },
+  totem: {
+    file: 'red/totem',
+    w: 16,
+    h: 40,
+    at: foot(16, 40),
+    tags: { kind: 3 },
+    fill: '#dfe5d8',
+    note: 'Three poles that appear between the buildings: skull with ribbons, bundle of ribs, spiked ring with a rag.',
+  },
+  bunting: {
+    file: 'red/bunting',
+    w: 48,
+    h: 12,
+    at: [0, 0],
+    fill: '#231a2b',
+    note: 'Like city/bunting, but torn black and red rags with small bones.',
+  },
+  hound: {
+    file: 'red/hound',
+    w: 32,
+    h: 22,
+    at: foot(32, 22),
+    tags: { run: 6, leap: 2, bite: 3, flee: 2, crushed: 4 },
+    fill: '#aebabb',
+    note: "Pale Hound: lean, ice-white wolfhound with a spiky frozen mane and blue glowing eyes, taller at the shoulder than a person's hip, facing right. crushed: flattened by a giant hoof, a burst of blood and ice, then a red smear.",
+  },
+  crow: {
+    file: 'red/crow',
+    w: 12,
+    h: 9,
+    at: [6, 9],
+    tags: { fly: 4, perch: 2 },
+    fill: '#231a2b',
+    note: 'Ragged black crow, a little larger than fx/swallow.',
+  },
+  splash: {
+    file: 'red/splash',
+    w: 24,
+    h: 18,
+    at: [12, 18],
+    tags: { burst: 5 },
+    fill: '#bd3f43',
+    note: 'Splash of blood upwards from the ground, falls back.',
+  },
+  pool: {
+    file: 'red/pool',
+    w: 28,
+    h: 7,
+    at: [14, 4],
+    tags: { kind: 4 },
+    fill: '#7a2439',
+    note: 'Blood on the path: single drops, small pool, smear, large pool. Lies flat on the ground.',
+  },
+  ember: {
+    file: 'red/ember',
+    w: 5,
+    h: 5,
+    at: [2, 2],
+    tags: { kind: 3 },
+    fill: '#e8785a',
+    note: 'Glowing ash flakes that rise.',
+  },
+  dome: {
+    file: 'red/dome',
+    w: 64,
+    h: 640,
+    at: [0, 640],
+    fill: '#7a2439',
+    note: 'The sky of the Red Way: near black at the top, through dark plum and dried blood to a burning red horizon at y 600. Tiles horizontally.',
+  },
+  moon: {
+    file: 'red/moon',
+    w: 132,
+    h: 132,
+    at: [66, 66],
+    fill: '#bd3f43',
+    note: 'The same huge moon as land/moon, blood red.',
+  },
+  portrait: {
+    file: 'red/portrait',
+    w: 48,
+    h: 48,
+    at: [24, 24],
+    tags: { calm: 1, blink: 1, happy: 1, hungry: 1, tired: 1, hurt: 1, angry: 1, sleep: 1 },
+    fill: '#7a2439',
+    note: 'ui/portrait for the Red Way, same tags: red eyes, matted fur, blood at the mouth, dark red background.',
+  },
+});
+
+/** Free hands and devoted people from stage 2 on: red hoods, blackened faces. Same frames as the other outfits. */
+export const zealots = Object.fromEntries(
+  Array.from({ length: LOOKS }, (_, look) => [
+    `zealot-${look}`,
+    {
+      file: `people/zealot-${look}`,
+      w: 16,
+      h: 16,
+      at: foot(16, 16),
+      tags: PERSON_TAGS,
+      fill: '#bd3f43',
+      note: 'Resident in a tattered blood-red hooded robe with a bone necklace, curved knife for work.',
+    },
+  ]),
+) as Record<`zealot-${number}`, SpriteSpec>;
+
+export const ICONS_RED = [
+  'altar',
+  'bleed',
+  'goad',
+  'offer',
+  'stomp',
+  'red',
+  'hound',
+  'calm',
+  'warmth',
+  'flesh',
+  'wound',
+  'skull',
+] as const;
+
+export const uiRed = spec({
+  iconsRed: {
+    file: 'ui/icons-red',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: iconTags(ICONS_RED),
+    fill: '#bd3f43',
+    note: 'Icons of the Red Way in the style of icons-game: altar, knife with a drop, spiked goad, kneeling figure under a blade, hoof coming down, red eye, hound head, beast at peace, flame before ice, haunch of meat, cut, skull.',
+  },
+});
+
 /** Everything, for the loader and for tests. */
 export const ALL_SPRITES: readonly SpriteSpec[] = [
   beast,
@@ -1037,4 +1225,7 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   landExtras,
   fx,
   ui,
+  red,
+  zealots,
+  uiRed,
 ].flatMap((group) => Object.values(group as Record<string, SpriteSpec>));

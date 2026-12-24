@@ -18,6 +18,8 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Rast, langsam, normal, Eile | Rest, Slow, Steady, Hurry |
 | Sattheit, Kraft, Gesundheit, Laune | Fed, Strength, Health, Mood |
 | Füttern, Kraulen, „Festhalten!“, Horn | Feed, Scratch, Hold on!, Horn |
+| Blutaltar, Zur Ader lassen, Anstacheln, Ein Leben geben, Stampfen | Blood Altar, Let blood, Goad, Offer a life, Stomp |
+| Eishunde, der rote Weg | Pale Hounds, the Red Way |
 | Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
 
 ## Worum es geht
@@ -52,6 +54,28 @@ Eigener Wille:
 - Ab und zu hat es einen **Wunsch** (Rast, ein Leckerbissen, Kraulen). Wer ihn erfüllt, gewinnt Laune.
 - Ist die Laune im Keller, wächst der **Zorn**. Erst Warnzeichen, dann ein paar Sekunden Anlauf, dann **schüttelt es sich** und wirft Gebäude ab, die oberen und äußeren zuerst. Im Anlauf kann ich es noch beruhigen oder „Festhalten!“ rufen: Dann ruht alle Arbeit, aber der Schaden ist viel kleiner.
 - Entscheide ich an einer Gabelung nichts, geht es dorthin, wo es selbst hinwill.
+
+## Der rote Weg
+
+Das Spiel kann dunkel und blutig werden (Wunsch vom 25.12.2026). Es wird es nicht von selbst, sondern weil ich mich dafür entscheide, meist in der Not: Der Koloss lebt, also hat er Blut. Man kann **mit** ihm leben oder **von** ihm.
+
+Wer einen **Blutaltar** (Blood Altar) baut, bekommt drei Taten. Jede hilft sofort und kostet später:
+
+| Tat | Hilft | Kostet |
+| --- | --- | --- |
+| Zur Ader lassen (Let blood) | viel Nahrung auf einen Schlag | Gesundheit, eine blutende Wunde, eine Blutspur auf dem Weg |
+| Anstacheln (Goad) | eine Weile viel schneller, egal wie müde | Gesundheit, Laune |
+| Ein Leben geben (Offer a life) | beruhigt das Tier, **oder** treibt den Frost zurück, **oder** heilt und sättigt das Tier | ein Mensch mit Namen, die Stimmung der anderen |
+
+Jede Tat färbt den Koloss **röter**. Das verfliegt nur langsam und nur mit guter Pflege. Drei Stufen:
+
+1. **Stained:** Die Blutspur lockt die **Pale Hounds** an. Krähen verdrängen die Schwalben. Die Wunden bleiben sichtbar. Die Leute arbeiten aus Angst schneller.
+2. **Crimson:** Rotes Auge, blutige Zotteln, Handabdrücke im Fell, Knochenschmuck in der Stadt, der Himmel wird rostrot. Das Tier ist schneller, verschmäht Beeren und will Fleisch: zertretene Hunde machen es satt.
+3. **The Red Colossus:** Roter Mond, schwarzer Himmel. Kälte und Müdigkeit bremsen es kaum noch. Aber es verlangt regelmäßig ein Leben, und wenn niemand eines gibt, nimmt es sich selbst eins.
+
+Auch der rote Weg führt ins Ziel, aber zu einem anderen Ende: Was in der Sunvale ankommt, ist kein Freund mehr. Er ist kein Knopf für „böse“, sondern eine Versuchung mit eigenem Reiz: schneller, mächtiger, einsamer.
+
+**Pale Hounds** sind Eishunde, die vor dem Frost herlaufen. Sie kommen in Rudeln, wenn der Frost nah ist oder Blut auf dem Weg liegt. Sie reißen Sammler und schnappen nach den Beinen. Wer sie unter die Hufe laufen lässt und im richtigen Moment **stampft** (Stomp), macht sie platt. So fließt auch auf dem guten Weg ab und zu Blut.
 
 ## Rücken, Gewicht und Balance
 
