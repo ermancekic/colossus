@@ -112,7 +112,7 @@ export class Beast implements Back, BeastPose {
       piece.view.position.set(corner[0] + LEFT, corner[1] + TOP);
       return piece.view;
     };
-    this.#neck = new Part(textures.one(art.neck), art.neck.at);
+    this.#neck = new Part(textures.one(art.neck), art.neck.at, 0.75);
     this.#head = new Part(textures.one(art.head), art.head.at);
     this.#ear = new Part(textures.one(art.ear), art.ear.at);
     this.#tail = new Part(textures.one(art.tail), art.tail.at);
@@ -261,7 +261,7 @@ export class Beast implements Back, BeastPose {
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
       (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
-      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 3 : 2, speed);
+      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }
     for (const [girdle, x] of [[hind, -100] as const, [fore, 100] as const]) {
@@ -378,8 +378,8 @@ const HIPS: readonly Joint[] = [
   BEAST_JOINTS.foreFar,
 ];
 /** On the head's canvas. */
-const HORN: Joint = [62, 10];
-const NOSE: Joint = [114, 76];
+const HORN: Joint = [5, 4];
+const NOSE: Joint = [112, 74];
 
 // Scratch values, so that nothing is allocated per picture.
 const EAR = { x: 0, y: 0 };
