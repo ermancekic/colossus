@@ -107,7 +107,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     birds.update(moment, step);
     meadow.update(moment, step);
     moods.update(moment, step);
-    arrivals.update(moment, step);
+    arrivals.update(step);
     effects.update(step, moment.beastX);
     placing.update(moment);
     mouse.update();
