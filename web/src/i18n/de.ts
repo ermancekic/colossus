@@ -153,7 +153,7 @@ export const de = {
     berries: 'Beeren',
     rock: 'Fels',
     herbs: 'Heilkräuter',
-    travellers: 'Reisende am Weg',
+    travellers: 'Reisende',
   } satisfies Record<SiteKind, string>,
 
   /** What the job is called where places are counted, and what the person does. */
@@ -382,7 +382,7 @@ export const de = {
     strain: (percent: string) => (percent ? `steil, ${percent}\u00a0%` : 'flach'),
     yields: ['nichts', 'wenig', 'etwas', 'viel'],
     unknown: 'Ein Ausguck würde mehr verraten.',
-    travellers: 'Reisende am Weg',
+    travellers: 'Reisende',
     chosen: 'Gewählt',
     undecided: (beast: string) => `Ohne deine Wahl entscheidet ${beast}.`,
     fold: 'Einklappen',

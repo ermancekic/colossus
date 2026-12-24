@@ -334,7 +334,7 @@ export const en: Texts = {
     strain: (percent) => (percent ? `steep, ${percent}%` : 'flat'),
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would tell you more.',
-    travellers: 'Travellers on the way',
+    travellers: 'Travellers',
     chosen: 'Chosen',
     undecided: (beast) => `Without your choice, ${beast} decides.`,
     fold: 'Fold up',
