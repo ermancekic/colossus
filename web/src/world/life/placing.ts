@@ -10,9 +10,9 @@ import type { Town } from './town';
 const COLUMN = 16;
 const HALF_BACK = 160;
 /** Free ground reads as a bright line, blocked ground as short dark stubs. */
-const FREE = 0x8fb14a;
+const FREE = 0xf0deb4;
 const BLOCKED = 0x7a2439;
-const CHOSEN = 0xfff8e1;
+const CHOSEN = 0xf7b733;
 const GHOST_BLOCKED = 0xe8785a;
 
 /** The see-through building under the mouse while the player looks for a place. */
@@ -31,6 +31,7 @@ export class PlacingGhost {
   #width = 1;
   /** Shakes its head when the click was refused, 1 fading to 0. */
   #refused = 0;
+  #blocked = false;
 
   constructor(scene: Scene, session: GameSession, town: Town) {
     this.#scene = scene;
@@ -50,6 +51,11 @@ export class PlacingGhost {
     return this.#scene.view.placing.get() !== null;
   }
 
+  /** Whether a click right now would be refused. */
+  get blocked(): boolean {
+    return this.#blocked;
+  }
+
   update(moment: Moment): void {
     const placing = this.#scene.view.placing.get();
     this.#box.visible = placing !== null;
@@ -62,6 +68,7 @@ export class PlacingGhost {
     if ((spot?.col ?? null) !== placing.col || (spot && spot.level !== placing.level)) {
       this.#scene.view.placing.set({ ...placing, col: spot?.col ?? null, level: spot?.level ?? placing.level });
     }
+    this.#blocked = !spot || spot.blocked !== null;
     this.#mark(spot);
     this.#show(spot, moment);
   }

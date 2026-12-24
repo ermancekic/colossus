@@ -1,40 +1,22 @@
-/**
- * One horizontal band of the landscape as a single quad. The shader repeats
- * the picture, moves it by whole screen pixels and switches from one
- * landscape to the next, so a layer costs one draw call and no work per tile.
- */
-import { GlProgram, Mesh, MeshGeometry, Shader, UniformGroup, type Texture } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 
-const vertex = /* glsl */ `#version 300 es
-in vec2 aPosition;
-out vec2 vPixel;
-uniform mat3 uProjectionMatrix;
-uniform mat3 uWorldTransformMatrix;
-uniform mat3 uTransformMatrix;
-uniform vec2 uSize;
-uniform vec2 uOrigin;
-void main() {
-  vPixel = aPosition * uSize - uOrigin;
-  mat3 toClip = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-  gl_Position = vec4((toClip * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
-}`;
-
-const fragment = /* glsl */ `#version 300 es
-precision highp float;
-/** Screen pixels, x from the beast's centre, y from the top of the picture. */
+const fragment = /* glsl */ `
 in vec2 vPixel;
 out vec4 finalColor;
 uniform sampler2D uAtlas;
 uniform float uZoom;
 /** Screen pixels this layer has moved, within one tile. */
 uniform float uShift;
-/** Place in the atlas: x, y, width, height. */
 uniform vec4 uHere;
 uniform vec4 uAhead;
 /** How much of the whole layer shows the landscape ahead. */
 uniform float uBlend;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
 uniform vec3 uSeam;
+/** Frozen look of the layer and the column up to which it lies. Width 0: none. */
+uniform vec4 uRime;
+uniform float uFrost;
 
 vec4 pick(vec4 place, vec2 cell) {
   vec2 inside = vec2(mod(cell.x, place.z), clamp(cell.y, 0.0, place.w - 1.0));
@@ -56,19 +38,20 @@ void main() {
   if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
   float grain = dither(cell);
   if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, cell);
+  if (uRime.z > 0.0 && cell.x - uFrost < (grain - 0.5) * 70.0) color = pick(uRime, cell);
   finalColor = color;
 }`;
-
-const quad = new MeshGeometry({
-  positions: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
-  indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
-});
 
 /** Screen pixels drawn beyond the edges, so that a jolt never uncovers them. */
 const MARGIN = 24;
 
+/**
+ * One horizontal band of the landscape as a single quad. The shader repeats
+ * the picture, moves it by whole screen pixels and switches from one
+ * landscape to the next, so a layer costs one draw call and no work per tile.
+ */
 export class LandLayer {
-  readonly view: Mesh<MeshGeometry, Shader>;
+  readonly view: PixelMesh;
   readonly #uniforms;
   readonly #tile: number;
 
@@ -78,66 +61,64 @@ export class LandLayer {
     readonly parallax: number,
   ) {
     this.#tile = texture.frame.width;
-    this.#uniforms = new UniformGroup({
-      uSize: { value: new Float32Array(2), type: 'vec2<f32>' },
-      uOrigin: { value: new Float32Array(2), type: 'vec2<f32>' },
+    const { mesh, uniforms } = pixelMesh('land', fragment, texture.source, {
       uZoom: { value: 1, type: 'f32' },
       uShift: { value: 0, type: 'f32' },
       uHere: { value: new Float32Array(4), type: 'vec4<f32>' },
       uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
       uBlend: { value: 0, type: 'f32' },
       uSeam: { value: new Float32Array(3), type: 'vec3<f32>' },
+      uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uFrost: { value: 0, type: 'f32' },
     });
-    const shader = new Shader({
-      glProgram: GlProgram.from({ vertex, fragment, name: 'land' }),
-      resources: { uAtlas: texture.source, land: this.#uniforms },
-    });
-    this.view = new Mesh({ geometry: quad, shader });
+    this.view = mesh;
+    this.#uniforms = uniforms;
     this.show(texture, texture);
   }
 
   /** Pictures before and behind the seam. */
   show(here: Texture, ahead: Texture): void {
-    const { uHere, uAhead } = this.#uniforms.uniforms;
-    writeFrame(uHere, here);
-    writeFrame(uAhead, ahead);
+    writeFrame(this.#uniforms.uHere, here);
+    writeFrame(this.#uniforms.uAhead, ahead);
   }
 
-  /** Fills the screen from the top of the picture, `top` screen pixels down, to `bottom`. */
-  place(width: number, centerX: number, zoom: number, top: number, bottom: number): void {
-    const u = this.#uniforms.uniforms;
-    const above = Math.min(0, top) - MARGIN;
-    const from = top > 0 ? top : above;
-    this.view.position.set(-MARGIN, from);
-    this.view.scale.set(width + 2 * MARGIN, bottom - from);
-    u.uSize[0] = width + 2 * MARGIN;
-    u.uSize[1] = bottom - from;
+  /** What the layer looks like behind the frost. */
+  freeze(rime: Texture): void {
+    writeFrame(this.#uniforms.uRime, rime);
+  }
+
+  /**
+   * Fills the width of the screen from the top edge of the picture down to
+   * `bottom`. If the picture starts below the top of the screen and `skyward`
+   * is set, its first row is repeated up to there.
+   */
+  place(width: number, centerX: number, zoom: number, top: number, bottom: number, skyward: boolean): void {
+    const u = this.#uniforms;
+    const above = skyward ? Math.max(0, top) + MARGIN : 0;
+    this.view.position.set(centerX, top);
     u.uOrigin[0] = centerX + MARGIN;
-    u.uOrigin[1] = top - from;
+    u.uOrigin[1] = above;
+    u.uSize[0] = width + 2 * MARGIN;
+    u.uSize[1] = bottom - top + above;
     u.uZoom = zoom;
   }
 
   /**
    * `seam` is the world position where the landscape ahead begins, `shown`
    * how much of it is visible yet. `blend` mixes the whole layer instead.
+   * Behind the world position `frost` everything is frozen.
    */
-  scroll(beastX: number, seam: number, softness: number, shown: number, blend: number): void {
-    const u = this.#uniforms.uniforms;
+  scroll(beastX: number, seam: number, softness: number, shown: number, blend: number, frost: number): void {
+    const u = this.#uniforms;
     const period = this.#tile * u.uZoom;
     const moved = Math.round(beastX * this.parallax * u.uZoom);
     const wrapped = moved - Math.floor(moved / period) * period;
     u.uShift = wrapped;
     u.uBlend = blend;
-    u.uSeam[0] = Math.round(seam * this.parallax - (moved - wrapped) / u.uZoom);
+    const start = (moved - wrapped) / u.uZoom;
+    u.uSeam[0] = Math.round(seam * this.parallax - start);
+    u.uFrost = Math.round(frost * this.parallax - start);
     u.uSeam[1] = softness;
     u.uSeam[2] = shown;
   }
-}
-
-function writeFrame(target: Float32Array, texture: Texture): void {
-  const { x, y, width, height } = texture.frame;
-  target[0] = x;
-  target[1] = y;
-  target[2] = width;
-  target[3] = height;
 }

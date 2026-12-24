@@ -1,0 +1,246 @@
+//! People who do not belong to the town: travellers camping by the road, and
+//! those who left. They become residents at the top of the rope.
+
+use crate::Sim;
+use crate::api::{Doing, Event, Place, SiteKind};
+use crate::harvest::within_reach;
+use crate::people::{Act, Resident};
+use crate::tuning::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Errand {
+    /// Waits at the camp.
+    Camp {
+        left: i32,
+    },
+    /// Runs for the rope.
+    Board,
+    Climb {
+        lift: u32,
+    },
+    /// Walks away for good.
+    Depart,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Guest {
+    pub id: u32,
+    pub name: u32,
+    pub look: u8,
+    /// 0 for people who have left the town.
+    pub site: u32,
+    pub place: Place,
+    /// World position on the ground, relative to the beast on the rope.
+    pub x: i32,
+    pub h: i32,
+    pub dir: i32,
+    pub doing: Doing,
+    pub errand: Errand,
+}
+
+impl Guest {
+    pub fn world(&self, beast_x: i32) -> i32 {
+        if self.place == Place::Rope { self.x + beast_x } else { self.x }
+    }
+
+    /// On the way up and in need of a bed.
+    pub fn coming(&self) -> bool {
+        matches!(self.errand, Errand::Board | Errand::Climb { .. })
+    }
+}
+
+/// Where the travellers of one camp wait, from the middle of the camp.
+const CAMP_SPOTS: [i32; 3] = [-15_000, 9_000, 26_000];
+
+impl Sim {
+    pub(crate) fn new_person(&mut self) -> (u32, u32, u8) {
+        let id = self.next_person;
+        self.next_person += 1;
+        (id, self.names.nth(id), self.rng.below(3) as u8)
+    }
+
+    /// Gives every new camp its travellers.
+    pub(crate) fn pitch_camps(&mut self) {
+        let camps: Vec<(u32, i32, i32)> = self
+            .route
+            .sites
+            .iter()
+            .filter(|site| site.kind == SiteKind::Travellers && self.guests.iter().all(|guest| guest.site != site.id))
+            .map(|site| (site.id, site.x, site.amount))
+            .collect();
+        for (site, x, count) in camps {
+            for spot in CAMP_SPOTS.iter().take(count as usize) {
+                let (id, name, look) = self.new_person();
+                self.guests.push(Guest {
+                    id,
+                    name,
+                    look,
+                    site,
+                    place: Place::Ground,
+                    x: x + spot,
+                    h: 0,
+                    dir: if *spot < 0 { 1 } else { -1 },
+                    doing: Doing::Sit,
+                    errand: Errand::Camp { left: 0 },
+                });
+            }
+        }
+    }
+
+    /// Somebody who has given up walks off.
+    pub(crate) fn see_off(&mut self, person: &Resident) {
+        self.guests.push(Guest {
+            id: person.id,
+            name: person.name,
+            look: person.look,
+            site: 0,
+            place: Place::Ground,
+            x: person.x,
+            h: 0,
+            dir: -1,
+            doing: Doing::Walk,
+            errand: Errand::Depart,
+        });
+    }
+
+    pub(crate) fn free_beds(&self) -> u32 {
+        let coming = self.guests.iter().filter(|guest| guest.coming()).count();
+        self.town.beds().saturating_sub((self.people.len() + coming) as u32)
+    }
+
+    pub(crate) fn phase_guests(&mut self) {
+        let near = self.beast.x - SITE_FORGOTTEN..self.beast.x + SITE_FORGOTTEN;
+        for index in 0..self.guests.len() {
+            let mut guest = self.guests[index];
+            if guest.place == Place::Ground && !near.contains(&guest.x) {
+                continue;
+            }
+            match guest.errand {
+                Errand::Camp { left } => self.camp(&mut guest, left),
+                Errand::Board => self.board(&mut guest),
+                Errand::Climb { lift } => self.climb_aboard(&mut guest, lift),
+                Errand::Depart => {
+                    guest.x -= STROLL;
+                    guest.dir = -1;
+                    guest.doing = Doing::Walk;
+                }
+            }
+            self.guests[index] = guest;
+        }
+        let forgotten = self.beast.x - SITE_FORGOTTEN;
+        self.guests.retain(|guest| guest.site != 0 || guest.x > forgotten);
+        self.welcome();
+    }
+
+    fn camp(&mut self, guest: &mut Guest, left: i32) {
+        let away = self.beast.x - guest.x;
+        let Some(site) = self.route.site(guest.site) else { return };
+        let marked = site.marked;
+        // They set off when the rope is about to pass, so that nobody has to run far.
+        let rope = self.town.ropes().map(|(_, rope)| self.beast.x + rope - guest.x);
+        let close = rope.into_iter().any(|gap| gap > -TRAVELLERS_START && within_reach(-gap, self.expected_speed(), 0));
+        if marked && close && self.free_beds() > 0 {
+            guest.errand = Errand::Board;
+            if let Some(site) = self.route.site_mut(guest.site) {
+                site.amount -= 1;
+            }
+            return;
+        }
+        guest.errand = Errand::Camp { left: left - 1 };
+        if left > 0 {
+            return;
+        }
+        // The sight of the beast gets everybody up and waving.
+        let (doing, time) = if away.abs() < 330_000 {
+            let doing = if marked || self.rng.chance(550) { Doing::Wave } else { Doing::Idle };
+            (doing, self.rng.range((15, 35)))
+        } else {
+            let doing = if self.rng.chance(700) { Doing::Sit } else { Doing::Idle };
+            (doing, self.rng.range((60, 150)))
+        };
+        if away != 0 && away.abs() < 330_000 {
+            guest.dir = away.signum();
+        }
+        guest.doing = doing;
+        guest.errand = Errand::Camp { left: time };
+    }
+
+    fn board(&mut self, guest: &mut Guest) {
+        let best = self.best_rope(guest.x, RUN);
+        let Some((lift, gap, _)) = best.filter(|(_, _, time)| *time < 200) else {
+            // Too fast for them: they stop and look after the beast.
+            guest.errand = Errand::Camp { left: 0 };
+            guest.doing = Doing::Idle;
+            if let Some(site) = self.route.site_mut(guest.site) {
+                site.amount += 1;
+            }
+            return;
+        };
+        guest.dir = if gap >= 0 { 1 } else { -1 };
+        guest.doing = Doing::Run;
+        if gap.abs() > RUN {
+            guest.x += RUN * guest.dir;
+            return;
+        }
+        guest.x += gap;
+        guest.dir = 1;
+        if self.grab_rope(lift) {
+            self.keep_rope_down(lift);
+            guest.x -= self.beast.x;
+            (guest.place, guest.h, guest.doing) = (Place::Rope, 0, Doing::Climb);
+            guest.errand = Errand::Climb { lift };
+        }
+    }
+
+    fn climb_aboard(&mut self, guest: &mut Guest, lift: u32) {
+        if self.town.rope(lift).is_none() {
+            // The lift is gone; they drop back to the road.
+            guest.h -= ROPE_DOWN * 2;
+            guest.doing = Doing::Fall;
+            if guest.h <= 0 {
+                (guest.place, guest.h) = (Place::Ground, 0);
+                guest.x += self.beast.x;
+                guest.errand = Errand::Board;
+            }
+            return;
+        }
+        self.keep_rope_down(lift);
+        guest.h = (guest.h + ROPE_UP).min(1_000);
+    }
+
+    /// Those who have reached the back are residents from now on.
+    fn welcome(&mut self) {
+        while let Some(index) = self.guests.iter().position(|g| g.place == Place::Rope && g.h >= 1_000) {
+            let guest = self.guests.remove(index);
+            let mut person = Resident::new(guest.id, guest.name, guest.look, guest.x);
+            person.happy = 60;
+            person.fed = 600_000;
+            person.act = Act::Cheer { left: 25 };
+            self.people.push(person);
+            self.record.joined += 1;
+            self.record.most_people = self.record.most_people.max(self.people.len() as u32);
+            let more = self.guests.iter().any(|other| other.site == guest.site && other.coming());
+            if let Some(site) = self.route.site_mut(guest.site) {
+                site.boarded.push(guest.id);
+                if !more {
+                    let boarded = std::mem::take(&mut site.boarded);
+                    let names = boarded
+                        .iter()
+                        .filter_map(|id| self.people.iter().find(|person| person.id == *id))
+                        .map(Resident::name)
+                        .collect();
+                    self.events.push(Event::Joined { names });
+                    self.celebrate(50, 30);
+                }
+            }
+        }
+        // A camp whose travellers have all come along is done with.
+        for site in self.route.sites.iter_mut().filter(|s| s.kind == SiteKind::Travellers && s.marked && s.amount == 0)
+        {
+            if self.guests.iter().all(|guest| guest.site != site.id) {
+                site.marked = false;
+            }
+        }
+    }
+}

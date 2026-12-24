@@ -11,33 +11,36 @@ interface Hook {
 
 /** Where strings can be tied, counted from the top left of the building's picture. */
 const HOOKS: Partial<Record<BuildingKind, readonly Hook[]>> = {
-  hearth: [{ x: 24, y: 2 }],
-  tent: [{ x: 16, y: 6 }],
+  hearth: [
+    { x: 3, y: 3 },
+    { x: 44, y: 4 },
+  ],
+  tent: [{ x: 16, y: 7 }],
   house: [
-    { x: 5, y: 16 },
-    { x: 43, y: 16 },
+    { x: 5, y: 18 },
+    { x: 43, y: 21 },
   ],
   store: [
-    { x: 4, y: 8 },
-    { x: 44, y: 8 },
+    { x: 4, y: 7 },
+    { x: 45, y: 9 },
   ],
   lift: [
-    { x: 5, y: 11 },
-    { x: 27, y: 11 },
-  ],
-  kitchen: [
-    { x: 4, y: 16 },
-    { x: 44, y: 16 },
-  ],
-  lodge: [
-    { x: 6, y: 14 },
-    { x: 42, y: 14 },
-  ],
-  drum: [
-    { x: 4, y: 12 },
+    { x: 3, y: 12 },
     { x: 28, y: 12 },
   ],
-  lookout: [{ x: 16, y: 14 }],
+  kitchen: [
+    { x: 5, y: 21 },
+    { x: 43, y: 13 },
+  ],
+  lodge: [
+    { x: 6, y: 19 },
+    { x: 42, y: 21 },
+  ],
+  drum: [
+    { x: 2, y: 9 },
+    { x: 28, y: 9 },
+  ],
+  lookout: [{ x: 18, y: 13 }],
 };
 
 /** Buildings with a lantern, and where it hangs. */

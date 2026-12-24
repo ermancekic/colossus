@@ -6,12 +6,8 @@
  *   --quick   leave out the browser tests
  */
 import { spawn } from 'node:child_process';
-import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { prepare, root } from './setup.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-process.env.PATH += delimiter + join(homedir(), '.cargo', 'bin');
 const quick = process.argv.includes('--quick');
 
 function step(name, command) {
@@ -29,22 +25,25 @@ function step(name, command) {
   });
 }
 
-const results = await Promise.all([
-  step('rust format', 'cargo fmt --all --check'),
+prepare();
+const results = [
   step('format', 'npx prettier --check . --log-level warn'),
-]);
+  step('rust format', 'cargo fmt --all --check'),
+  step('rust lints', 'cargo clippy --workspace --all-targets -- -D warnings'),
+];
 // One cargo at a time: they share a lock on the target folder anyway.
-results.push(await step('rust lints', 'cargo clippy --workspace --all-targets -- -D warnings'));
-results.push(await step('wasm package', 'cargo xtask wasm'));
+await results.at(-1);
+results.push(step('wasm package', 'cargo xtask wasm'));
+await results.at(-1);
 results.push(
-  ...(await Promise.all([
-    step('rust tests', 'cargo test --workspace --exclude colossus-wasm'),
-    step('types', 'npx tsc --noEmit'),
-    step('frontend tests', 'npx vitest run'),
-  ])),
+  step('rust tests', 'cargo test --workspace --exclude colossus-wasm'),
+  step('types', 'npx tsc --noEmit'),
+  step('frontend tests', 'npx vitest run'),
 );
 if (!quick) {
-  results.push(await step('build', 'npx vite build --logLevel warn'));
-  results.push(await step('browser tests', 'npx playwright test'));
+  results.push(step('build', 'npx vite build --logLevel warn'));
+  // Alone, because games run slowly in a browser that has to share the machine.
+  await Promise.all(results);
+  results.push(step('browser tests', 'npx playwright test'));
 }
-process.exit(results.every(Boolean) ? 0 : 1);
+process.exit((await Promise.all(results)).every(Boolean) ? 0 : 1);

@@ -43,7 +43,8 @@ export class MeadowLife {
   readonly #hop: Clip;
   readonly #butterflies: Butterfly[];
   readonly #hares: Hare[];
-  #leaves = 0;
+  /** Leaves that should have appeared by now. */
+  #due = 0;
 
   constructor(scene: Scene, effects: Effects) {
     this.#scene = scene;
@@ -71,7 +72,7 @@ export class MeadowLife {
     const mild = current[Head.Biome] === MEADOW && current[Head.Cold]! < 100;
     for (const butterfly of this.#butterflies) this.#fly(butterfly, moment, step, mild);
     for (const hare of this.#hares) this.#roam(hare, moment, step, mild);
-    if (current[Head.Cold]! < 400) this.#shed(moment, step);
+    if (current[Head.Cold] === 0) this.#shed(step);
   }
 
   destroy(): void {
@@ -111,12 +112,13 @@ export class MeadowLife {
     hare.sprite.position.set(this.#scene.groundX(hare.x), 1);
   }
 
-  #shed({ beastX }: Moment, step: number): void {
+  #shed(step: number): void {
     const { left, right } = this.#scene;
-    this.#leaves += ((step / 1000) * LEAVES_PER_SECOND * (right - left)) / 640;
-    if (this.#leaves < 1) return;
-    this.#leaves -= 1;
-    void beastX;
-    this.#effects.leaves((left + right) / 2 + 40, -150, right - left, 120, 1);
+    const width = right - left;
+    this.#due += ((step / 1000) * LEAVES_PER_SECOND * width) / 640;
+    if (this.#due < 1) return;
+    this.#due -= 1;
+    // They drift backwards, so some have to start ahead of the screen.
+    this.#effects.leaves(left + (width + 120) * Math.random(), -210, 0, 100, 1);
   }
 }

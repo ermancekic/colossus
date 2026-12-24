@@ -1,0 +1,133 @@
+{
+  "frames": [
+    {
+      "filename": "sites-grove-meadow-0 full",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "sites-grove-meadow-0 half",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "sites-grove-meadow-0 empty",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "grove-meadow-0.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 192,
+      "h": 64
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "full",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "half",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "empty",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Gold tree trunk",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Gold tree crown",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Green tree trunk",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Green tree crown",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stumps, logs, grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 32,
+      "y": 32
+    }
+  }
+}

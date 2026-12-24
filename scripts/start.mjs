@@ -1,33 +1,17 @@
 #!/usr/bin/env node
 /**
- * `npm start`: the one command that gets the game running. Uses only Node's
- * own modules, because it also has to work before anything is installed.
+ * `npm start`: the one command that gets the game running.
  *
  *   --no-open   do not open the browser
  *   --rebuild   build again even if nothing changed
  */
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { age, fail, prepare, root, run } from './setup.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
 const flags = new Set(process.argv.slice(2));
 const url = 'http://127.0.0.1:5198';
-// rustup adds this to the shell profile, which an already open terminal has not read yet.
-process.env.PATH += delimiter + join(homedir(), '.cargo', 'bin');
-
-function fail(message) {
-  console.error(`\n${message}`);
-  process.exit(1);
-}
-
-function run(what, command, args) {
-  console.log(`· ${what}`);
-  const { status } = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
-  if (status !== 0) fail(`${what}: failed.`);
-}
 
 /** Newest modification time below the given files and folders. */
 function newest(...paths) {
@@ -45,13 +29,7 @@ function newest(...paths) {
   return time;
 }
 
-const age = (path) => (existsSync(join(root, path)) ? statSync(join(root, path)).mtimeMs : 0);
-
-if (Number(process.versions.node.split('.')[0]) < 24) fail('Node.js 24 or newer is required.');
-if (spawnSync('cargo', ['--version'], { stdio: 'ignore' }).status !== 0)
-  fail('Rust is missing. Install it from https://rustup.rs and run npm start again.');
-
-if (age('node_modules/.package-lock.json') < age('package-lock.json')) run('Installing packages', 'npm', ['ci']);
+prepare();
 const rebuild = flags.has('--rebuild');
 if (rebuild || age('web/src/generated/colossus_bg.wasm') < newest('crates', 'Cargo.toml', 'Cargo.lock'))
   run('Building the simulation', 'cargo', ['xtask', 'wasm']);
