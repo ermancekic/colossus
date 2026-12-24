@@ -93,6 +93,7 @@ class View implements Building {
 }
 
 const SPRING_MS = 320;
+const SLOW_BEAT_MS = 2400;
 
 export class Town {
   readonly #scene: Scene;
@@ -106,6 +107,9 @@ export class Town {
   #pass = 0;
   /** Runs with the wind: faster when the beast is faster. */
   #wind = 0;
+  /** Footfalls of the beast so far, and milliseconds since the drum was last struck. */
+  #footfalls = 0;
+  #sinceBeat = 0;
   /** Changes whenever a building comes, goes, moves or gets finished. */
   layout = 0;
 
@@ -123,6 +127,7 @@ export class Town {
     const count = current[Head.BuildingsLen]!;
     this.#pass++;
     this.#wind += step * (0.6 + moment.speed / 25);
+    this.#keepTime(step);
     // Decks first, because the others may stand on them.
     this.#floors.fill(NaN);
     for (let i = 0; i < count; i++) {
@@ -272,7 +277,7 @@ export class Town {
           if (working) texture = frameAt(clips.get('cook')!, moment.clock);
           break;
         case 'drum':
-          texture = working ? frameAt(clips.get('beat')!, moment.clock) : clips.get('rest')!.frames[0]!;
+          texture = this.#drum(view, working);
           break;
       }
       body.texture = texture;
@@ -288,6 +293,21 @@ export class Town {
       view.damage.y = -Math.round(view.height * 0.4);
     }
     if (view.damage) view.damage.visible = wear !== null;
+  }
+
+  /** The drum sounds with every foot that lands. While the beast rests it taps slowly. */
+  #keepTime(step: number): void {
+    const footfalls = Math.floor(this.#scene.beast.strides * 4);
+    const struck = footfalls !== this.#footfalls || this.#sinceBeat > SLOW_BEAT_MS;
+    this.#footfalls = footfalls;
+    this.#sinceBeat = struck ? 0 : this.#sinceBeat + step;
+  }
+
+  #drum({ clips, root, height }: View, working: boolean): Texture {
+    const beat = clips.get('beat')!;
+    if (!working || this.#sinceBeat >= beat.length) return clips.get('rest')!.frames[0]!;
+    if (this.#sinceBeat === 0) this.#effects.note(root.x, root.y - height + 14);
+    return frameAt(beat, this.#sinceBeat);
   }
 
   /** Shows as many rows of the picture as are built, from the ground up. */
@@ -328,6 +348,7 @@ export class Town {
   #celebrate(view: View): void {
     view.spring = SPRING_MS;
     this.#cloud(view);
+    this.#effects.confetti(view.root.x, view.root.y - view.height * 0.7, view.width * 10);
   }
 
   #cloud(view: View): void {

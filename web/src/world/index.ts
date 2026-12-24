@@ -1,5 +1,5 @@
 import { Container, WebGLRenderer } from 'pixi.js';
-import { ALL_SPRITES } from '../assets/manifest';
+import { ALL_SPRITES, fx } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
@@ -7,7 +7,9 @@ import { Beast } from './beast/beast';
 import { Camera } from './camera';
 import { Land } from './land/land';
 import { createLife } from './life';
-import { lerp } from './math';
+import { Light } from './light/light';
+import { Snow } from './light/snow';
+import { lerp, smoothstep } from './math';
 import type { Life, Moment, Scene } from './scene';
 import { loadTextures } from './textures';
 
@@ -54,14 +56,14 @@ export async function createWorld(
   host.append(canvas);
 
   const camera = new Camera();
-  const land = new Land(textures);
+  const land = new Land(textures, camera);
   const stage = new Container();
-  const scaled = () => new Container();
-  const behind = scaled();
-  const beastPlace = scaled();
-  const front = scaled();
-  const air = scaled();
-  stage.addChild(land.back, behind, beastPlace, front, land.front, air);
+  const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
+  const snow = new Snow(textures);
+  const light = new Light(textures.one(fx.flake).source);
+  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view);
+
+  let playing: Playing | null = null;
 
   // ------------------------------------------------------------- screen
 
@@ -69,11 +71,12 @@ export async function createWorld(
   const fit = () => {
     renderer.resize(size.width, size.height, 1);
     camera.fit(size.width, size.height, view.zoom.get());
-    land.fit(camera);
-    for (const layer of [behind, beastPlace, front, air]) {
-      layer.position.set(camera.centerX, camera.groundY);
-      layer.scale.set(camera.zoom);
-    }
+    land.fit();
+    snow.fit(camera);
+    light.fit(camera);
+    playing?.beast.fit(camera);
+    for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
+    for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
   };
   const watcher = new ResizeObserver(([entry]) => {
     const [box] = entry!.devicePixelContentBoxSize;
@@ -101,11 +104,23 @@ export async function createWorld(
     { signal, passive: false },
   );
 
+  const pointer = () => {
+    if (!mouse) return null;
+    const ratio = camera.width / canvas.clientWidth;
+    return {
+      x: (mouse.x * ratio - camera.centerX) / camera.zoom,
+      y: (mouse.y * ratio - camera.groundY) / camera.zoom,
+    };
+  };
+
   // -------------------------------------------------------------- scene
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let shake = 0;
-  let playing: { session: GameSession; beast: Beast; life: Life; moment: Mutable<Moment> } | null = null;
+
+  const jolt = (strength: number) => {
+    if (!motion.matches) shake = Math.max(shake, strength);
+  };
 
   const createScene = (beast: Beast): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
@@ -127,32 +142,25 @@ export async function createWorld(
       return motion.matches;
     },
     groundX: (worldX) => Math.round((worldX - (playing?.moment.beastX ?? 0)) * camera.zoom) / camera.zoom,
-    pointer: () => {
-      if (!mouse) return null;
-      const ratio = camera.width / canvas.clientWidth;
-      return {
-        x: (mouse.x * ratio - camera.centerX) / camera.zoom,
-        y: (mouse.y * ratio - camera.groundY) / camera.zoom,
-      };
-    },
-    jolt: (strength) => {
-      if (!motion.matches) shake = Math.max(shake, strength);
-    },
+    pointer,
+    jolt,
   });
 
   const show = (session: GameSession | null) => {
     if (playing?.session === session) return;
     playing?.life.destroy();
     playing?.beast.destroy();
+    playing?.forget();
     playing = null;
     canvas.hidden = !session;
     if (!session) return;
-    const beast = new Beast(textures);
-    beastPlace.addChild(beast.view);
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
     read(moment);
-    playing = { session, beast, moment, life: { update: () => {}, destroy: () => {} } };
-    playing.life = createLife(createScene(beast), session);
+    const beast = new Beast(textures, moment);
+    beast.fit(camera);
+    beastPlace.addChild(beast.view);
+    const life = createLife(createScene(beast), session);
+    playing = { session, beast, moment, life, forget: session.onEvents(beast.hear) };
   };
 
   // --------------------------------------------------------------- loop
@@ -161,6 +169,15 @@ export async function createWorld(
   const workTimes = new Float32Array(STATS_LENGTH);
   let count = 0;
   let last = performance.now();
+  const weather = (moment: Moment) => {
+    const { current } = moment.frame;
+    const cold = current[Head.Cold]! / 1000;
+    const frost = current[Head.FrostX]! / 1000 - moment.beastX;
+    // The first flakes fly as soon as the fog can be seen.
+    const seen = smoothstep(camera.left - 260, camera.left, frost);
+    snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
+    light.update(0.16 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+  };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
     const elapsed = Math.max(0, now - last);
@@ -177,8 +194,10 @@ export async function createWorld(
     read(moment);
 
     land.update(moment);
-    beast.update(moment);
+    beast.update(moment, pointer(), motion.matches);
+    if (beast.impact > 0) jolt(beast.impact);
     life.update(moment);
+    weather(moment);
 
     shake *= 0.5 ** (moment.realDt / 60);
     stage.position.y = shake < 0.02 ? 0 : Math.round(Math.sin(now / 18) * shake * 2 * camera.zoom);
@@ -210,6 +229,14 @@ export async function createWorld(
       renderer.destroy({ removeView: true });
     },
   };
+}
+
+interface Playing {
+  readonly session: GameSession;
+  readonly beast: Beast;
+  readonly life: Life;
+  readonly moment: Mutable<Moment>;
+  forget(): void;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };

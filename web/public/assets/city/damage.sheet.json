@@ -1,0 +1,85 @@
+{
+  "frames": [
+    {
+      "filename": "city-damage light_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 24
+      },
+      "duration": 200
+    },
+    {
+      "filename": "city-damage heavy_1",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 24
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "damage.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 64,
+      "h": 24
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "light",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "heavy",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Cracks, boards and cloth",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 16,
+      "y": 12
+    }
+  }
+}

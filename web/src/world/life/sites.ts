@@ -143,6 +143,14 @@ export class Sites {
     return null;
   }
 
+  /** The camp the beast is just passing. */
+  camp(): Site | null {
+    for (const view of this.#views.values()) {
+      if (view.kind === 'travellers' && Math.abs(view.x) < GREETING) return view;
+    }
+    return null;
+  }
+
   /** Somebody at `x` struck: lets crumbs fly out of the nearest site. */
   strike(x: number, y: number, direction: number): void {
     let nearest: View | null = null;

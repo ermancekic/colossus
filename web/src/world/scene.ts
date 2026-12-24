@@ -52,6 +52,8 @@ export interface BeastPose {
   readonly horn: Point;
   /** Nostrils, where the breath comes out. */
   readonly nose: Point;
+  /** Strides walked so far. Four feet land in every stride, evenly spaced. */
+  readonly strides: number;
   /** Which part of the beast is at this point. Legs, tail and blanket count as body. */
   partAt(x: number, y: number): 'head' | 'body' | null;
 }

@@ -1,72 +1,437 @@
-/** The beast with the town on its back. */
-import { Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
-import { BEAST_JOINTS, beast as art, type SpriteSpec } from '../../assets/manifest';
-import type { Back, BeastPose, Moment, TextureStore } from '../scene';
+/** The beast with the town on its back: puts the parts together and moves them. */
+import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
+import { BEAST_JOINTS, beast as art } from '../../assets/manifest';
+import { Head } from '../../generated/layout';
+import type { Event } from '../../generated/types';
+import type { Camera } from '../camera';
+import { clamp, lerp, TAU } from '../math';
+import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
+import { Dust } from './dust';
+import { Fur } from './fur';
+import { Gait, type Foot } from './gait';
+import { Leg } from './leg';
+import { Part } from './part';
+import { Shadows } from './shadows';
+import { Spring } from './spring';
+import { Temper, type Face } from './temper';
+import { Trunk, type Strain } from './trunk';
 
-/** Size of the beast's own 1x picture and where its centre stands in it. */
-const WIDTH = 608;
-const HEIGHT = 368;
-const ORIGIN_X = 272;
-const ORIGIN_Y = 336;
+/** Size of the beast's own 1x pictures and where its centre on the ground lies in them. */
+const WIDTH = 620;
+const HEIGHT = 384;
+const ORIGIN_X = 276;
+const ORIGIN_Y = 344;
 
 const [CENTER_X, CENTER_Y] = BEAST_JOINTS.backCenter;
+/** From the trunk's canvas to units from the beast's centre on the ground. */
+const LEFT = -CENTER_X;
+const TOP = -CENTER_Y - BEAST_JOINTS.backHeight;
 
-/** The back line of the torso picture, relative to its highest point. */
-const BACK_BEND = 12;
-const BACK_REACH = 160;
+/** Near feet stand a little closer to the viewer than the walking line, far ones behind it. */
+const NEAR_Y = 3;
+const FAR_Y = -4;
+const FAR_TINT = 0x8f7d99;
+
+const DEGREE = Math.PI / 180;
+
+type Joint = readonly [number, number];
+interface Movable {
+  x: number;
+  y: number;
+}
 
 export class Beast implements Back, BeastPose {
-  /** To be placed in the stage with its origin at the beast's centre on the ground. */
+  /** In screen pixels around the beast's centre on the ground. */
   readonly view = new Container();
   readonly town = new Container();
   readonly aboveTown = new Container();
-  readonly #body = new Container();
-  readonly #picture = RenderTexture.create({ width: WIDTH, height: HEIGHT, scaleMode: 'nearest' });
+  readonly horn = { x: 0, y: 0 };
+  readonly nose = { x: 0, y: 0 };
+  /** Strength of a jolt since the last picture, 0..1. */
+  impact = 0;
 
-  constructor(textures: TextureStore) {
-    const joint = (spec: SpriteSpec, [x, y]: readonly [number, number]) => {
-      const sprite = new Sprite(textures.one(spec));
-      sprite.position.set(x - CENTER_X, y - CENTER_Y - BEAST_JOINTS.backHeight);
-      return sprite;
+  /** Behind the near legs, and in front of them. */
+  readonly #body = picture();
+  readonly #front = picture();
+  readonly #scaled: Container[];
+  readonly #shadows: Shadows;
+  readonly #dust: Dust;
+
+  readonly #gait: Gait;
+  readonly #trunk = new Trunk();
+  readonly #temper = new Temper();
+  readonly #strain: Strain;
+  readonly #legs: readonly Leg[];
+  readonly #neck: Part;
+  readonly #head: Part;
+  readonly #ear: Part;
+  readonly #tail: Part;
+  readonly #tuft: Part;
+  readonly #faces: Readonly<Record<Face | 'blink', readonly Texture[]>>;
+  readonly #chewTimes: readonly number[];
+
+  readonly #neckTurn = new Spring(0, 0.75, 0.75);
+  readonly #headTurn = new Spring(0, 1.05, 0.62);
+  readonly #earTurn = new Spring(0, 3.2, 0.3);
+  readonly #tailTurn = new Spring(0, 0.8, 0.35);
+  readonly #tuftTurn = new Spring(0, 1.1, 0.3);
+  readonly #eye = { x: 0, y: 0 };
+  readonly #headAt = { x: 0, y: 0 };
+  #lag = 0;
+  #clock = -1;
+
+  constructor(textures: TextureStore, moment: Moment) {
+    this.#gait = new Gait(
+      {
+        hindNear: BEAST_JOINTS.hindNear[0] + LEFT,
+        foreNear: BEAST_JOINTS.foreNear[0] + LEFT,
+        hindFar: BEAST_JOINTS.hindFar[0] + LEFT,
+        foreFar: BEAST_JOINTS.foreFar[0] + LEFT,
+      },
+      moment.beastX,
+    );
+    this.#strain = {
+      gait: this.#gait,
+      speed: 0,
+      lying: false,
+      bow: 0,
+      lean: 0,
+      load: 0,
+      breathRate: 0,
+      breathDepth: 0,
+      tremble: 0,
+      shake: 0,
+      calm: false,
     };
-    this.#body.addChild(
-      joint(art.torso, BEAST_JOINTS.backCenter),
+
+    // ----------------------------------------------------------- pieces
+    const { shift, furShift, hang } = this.#trunk;
+    const blanketCorner: Joint = [
+      BEAST_JOINTS.blanket[0] - art.blanket.at[0],
+      BEAST_JOINTS.blanket[1] - art.blanket.at[1],
+    ];
+    const fur = (spec: typeof art.torso, corner: Joint, loose: number, shifts: Float32Array) => {
+      const piece = new Fur(textures.one(spec), corner, loose, shifts, hang);
+      piece.view.position.set(corner[0] + LEFT, corner[1] + TOP);
+      return piece.view;
+    };
+    this.#neck = new Part(textures.one(art.neck), art.neck.at);
+    this.#head = new Part(textures.one(art.head), art.head.at);
+    this.#ear = new Part(textures.one(art.ear), art.ear.at);
+    this.#tail = new Part(textures.one(art.tail), art.tail.at);
+    this.#tuft = new Part(textures.one(art.tuft), art.tuft.at);
+    const face = (name: Face | 'blink') => textures.tag(art.head, name);
+    this.#faces = {
+      calm: face('calm'),
+      blink: face('blink'),
+      happy: face('happy'),
+      tired: face('tired'),
+      sleep: face('sleep'),
+      angry: face('angry'),
+      chew: face('chew'),
+      call: face('call'),
+    };
+    this.#chewTimes = textures.times(art.head, 'chew');
+
+    this.#body.root.addChild(
+      this.#tail.view,
+      this.#tuft.view,
+      fur(art.torso, [0, 0], 0.25, shift),
+      this.#neck.view,
+      this.#head.view,
+      this.#ear.view,
       this.town,
-      joint(art.ridge, BEAST_JOINTS.ridge),
+    );
+    this.#front.root.addChild(
+      fur(art.fringe, BEAST_JOINTS.fringe, 1, furShift),
+      fur(art.blanket, blanketCorner, 0.5, furShift),
+      fur(art.ridge, BEAST_JOINTS.ridge, 0, shift),
       this.aboveTown,
     );
-    this.#body.position.set(ORIGIN_X, ORIGIN_Y);
-    const sprite = new Sprite(this.#picture);
-    sprite.position.set(-ORIGIN_X, -ORIGIN_Y);
-    this.view.addChild(sprite);
+
+    // ------------------------------------------------------------- legs
+    const far = new Container();
+    const near = new Container();
+    const fore = {
+      hip: art.foreUpper.at,
+      knee: BEAST_JOINTS.kneeFore,
+      ankle: art.foreLower.at,
+      sole: BEAST_JOINTS.sole,
+    };
+    const hind = {
+      hip: art.hindUpper.at,
+      knee: BEAST_JOINTS.kneeHind,
+      ankle: art.hindLower.at,
+      sole: BEAST_JOINTS.sole,
+    };
+    this.#legs = this.#gait.feet.map((foot) => {
+      const [layer, tint] = foot.near ? [near, 0xffffff] : [far, FAR_TINT];
+      return foot.fore
+        ? new Leg(textures.one(art.foreUpper), textures.one(art.foreLower), fore, 1, layer, tint)
+        : new Leg(textures.one(art.hindUpper), textures.one(art.hindLower), hind, -1, layer, tint);
+    });
+
+    this.#shadows = new Shadows();
+    this.#dust = new Dust(textures);
+    this.#scaled = [this.#shadows.view, this.#body.sprite, this.#front.sprite, this.#dust.view];
+    this.view.addChild(this.#shadows.view, far, this.#body.sprite, near, this.#front.sprite, this.#dust.view);
+
+    this.#think(moment, 0, null);
+    this.#trunk.start(this.#strain);
+    this.#neckTurn.value = this.#temper.neck;
+    this.#headTurn.value = this.#temper.head;
   }
 
-  readonly lag = 0;
-  readonly horn = { x: 230, y: -165 };
-  readonly nose = { x: 280, y: -102 };
+  fit(camera: Camera): void {
+    const { zoom } = camera;
+    for (const child of this.#scaled) child.scale.set(zoom);
+    for (const { sprite } of [this.#body, this.#front]) sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
+    for (const leg of this.#legs) leg.zoom(zoom);
+    this.#zoom = zoom;
+  }
+  #zoom = 1;
+
+  hear = (events: readonly Event[]): void => {
+    for (const event of events) this.#temper.hear(event);
+  };
+
+  // ------------------------------------------------------------- for the town
+
+  get lag(): number {
+    return this.#lag;
+  }
+
+  get strides(): number {
+    return this.#gait.phase;
+  }
+
+  surface = (x: number): number => this.#trunk.surface(x);
 
   partAt(x: number, y: number): 'head' | 'body' | null {
-    if (x > 195 && x < 285 && y > -180 && y < -75) return 'head';
-    if (x > -190 && x < 190 && y > this.surface(x) && y < 0) return 'body';
+    const dx = x - this.#headAt.x;
+    const dy = y - this.#headAt.y;
+    const cos = Math.cos(this.#headTurn.value);
+    const sin = Math.sin(this.#headTurn.value);
+    const onHeadX = dx * cos + dy * sin + art.head.at[0];
+    const onHeadY = dy * cos - dx * sin + art.head.at[1];
+    if (onHeadX > 10 && onHeadX < 122 && onHeadY > 16 && onHeadY < 104) return 'head';
+    if (x > LEFT + 12 && x < -LEFT - 4 && y > this.surface(x) && y < 0) return 'body';
     return null;
   }
 
-  surface(x: number): number {
-    return Math.round(-BEAST_JOINTS.backHeight + BACK_BEND * (x / BACK_REACH) ** 2);
+  // ---------------------------------------------------------------- movement
+
+  update(moment: Moment, mouse: Point | null, calm: boolean): void {
+    // The animation clock already runs faster at 2x and 3x and stands still while paused.
+    const ms = this.#clock < 0 ? 0 : moment.clock - this.#clock;
+    this.#clock = moment.clock;
+    this.#strain.calm = calm;
+    this.impact = 0;
+
+    this.#gait.update(moment.beastX, moment.speed, ms);
+    this.#think(moment, ms, mouse);
+    this.#trunk.update(this.#strain, ms);
+    this.#land(moment);
+    this.#moveHead(ms);
+    this.#moveTail(ms);
+    this.#moveLegs(moment.beastX);
+    this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
+    this.#dust.update(moment.beastX, ms, this.#zoom);
+    const sway = moment.frame.current[Head.Sway]! / 1000;
+    this.#lag = this.#trunk.lag(sway);
   }
 
-  update(moment: Moment): void {
-    void moment;
+  #think(moment: Moment, ms: number, mouse: Point | null): void {
+    const { current } = moment.frame;
+    const temper = this.#temper;
+    const strain = this.#strain;
+    temper.update(moment, ms, this.#eye, mouse);
+    strain.speed = moment.speed;
+    strain.lying = temper.lying;
+    strain.bow = temper.bow;
+    strain.lean = current[Head.Lean]! / 1000;
+    strain.load = current[Head.Load]! / 1000;
+    strain.breathRate = temper.breathRate;
+    strain.breathDepth = temper.breathDepth;
+    strain.tremble = temper.tremble;
+    strain.shake = temper.shake;
+  }
+
+  /** Every footfall is felt: in the body, in the dust and a little in the picture. */
+  #land(moment: Moment): void {
+    const { speed, beastX } = moment;
+    const { hind, fore } = this.#trunk;
+    for (const foot of this.#gait.feet) {
+      if (!foot.landed || this.#strain.lying) continue;
+      (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
+      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 3 : 2, speed);
+      this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
+    }
+    for (const [girdle, x] of [[hind, -100] as const, [fore, 100] as const]) {
+      if (girdle.thud < 12) continue;
+      this.impact = Math.max(this.impact, clamp(girdle.thud / 90, 0, 1));
+      if (girdle.thud > 40) this.#dust.belly(beastX + x);
+    }
+  }
+
+  #moveHead(ms: number): void {
+    const temper = this.#temper;
+    const { phase, vigor } = this.#gait;
+    const whip = this.#strain.shake * (this.#strain.calm ? 0.3 : 1);
+    const wave = this.#trunk.whip;
+    // The head goes down as each fore foot takes the weight, the skull a moment later.
+    const nod = Math.cos(TAU * 2 * (phase - 0.32));
+    const nodLate = Math.cos(TAU * 2 * (phase - 0.4));
+    const neckGoal = temper.neck + 3.6 * DEGREE * vigor * nod + 13 * DEGREE * whip * Math.sin(wave + 1);
+    const headGoal = temper.head - 2.4 * DEGREE * vigor * nodLate + 24 * DEGREE * whip * Math.sin(wave + 0.2);
+    this.#neckTurn.follow(neckGoal, whip > 0 ? ms * 4 : ms);
+    this.#headTurn.follow(headGoal, whip > 0 ? ms * 4 : ms);
+
+    const neck = this.#neckTurn.value;
+    const head = this.#headTurn.value;
+    const [neckX, neckY] = BEAST_JOINTS.neck;
+    const baseX = neckX + LEFT;
+    const baseY = neckY + TOP + this.#trunk.height(baseX);
+    place(this.#neck, baseX, baseY);
+    this.#neck.turn(neck);
+    reach(this.#headAt, baseX, baseY, art.neck.at, BEAST_JOINTS.headOnNeck, neck);
+    place(this.#head, this.#headAt.x, this.#headAt.y);
+    this.#head.turn(head);
+    this.#head.show(this.#face());
+
+    this.#onHead(this.#eye, BEAST_JOINTS.eyeOnHead);
+    this.#onHead(this.horn, HORN);
+    this.#onHead(this.nose, NOSE);
+    const drag = -this.#headTurn.velocity * 0.12 - this.#neckTurn.velocity * 0.1;
+    this.#earTurn.velocity += temper.twitch > 0.95 ? -9 : 0;
+    this.#earTurn.follow(temper.ear + head * 0.4 + drag, ms);
+    this.#onHead(EAR, BEAST_JOINTS.earOnHead);
+    place(this.#ear, EAR.x, EAR.y);
+    this.#ear.turn(this.#earTurn.value);
+  }
+
+  #onHead(target: Movable, spot: Joint): void {
+    reach(target, this.#headAt.x, this.#headAt.y, art.head.at, spot, this.#headTurn.value);
+  }
+
+  #face(): Texture {
+    const { face, blinking } = this.#temper;
+    if (blinking && face !== 'sleep' && face !== 'happy') return this.#faces.blink[0]!;
+    if (face === 'chew') return frameAt(this.#faces.chew, this.#chewTimes, this.#clock);
+    if (face === 'call') return this.#faces.call[Math.floor(this.#clock / 260) % 2]!;
+    return this.#faces[face][0]!;
+  }
+
+  #moveTail(ms: number): void {
+    const { tail } = this.#temper;
+    const { phase, vigor } = this.#gait;
+    // Swings with the hips, and lashes out now and then, more often in anger.
+    const lash = Math.max(0, Math.sin((this.#clock / 1000) * lerp(0.9, 4.2, tail))) ** 6 * lerp(20, 46, tail);
+    const swing = 7 * vigor * Math.sin(TAU * phase);
+    this.#tailTurn.follow((4 + swing + lash * Math.min(1, tail * 3)) * DEGREE, ms);
+    this.#tuftTurn.follow(this.#tailTurn.value * 1.7 - this.#tailTurn.velocity * 0.12, ms);
+    const x = BEAST_JOINTS.tail[0] + LEFT;
+    const y = BEAST_JOINTS.tail[1] + TOP + this.#trunk.height(x);
+    place(this.#tail, x, y);
+    this.#tail.turn(this.#tailTurn.value);
+    reach(TUFT, x, y, art.tail.at, BEAST_JOINTS.tuftOnTail, this.#tailTurn.value);
+    place(this.#tuft, TUFT.x, TUFT.y);
+    this.#tuft.turn(this.#tuftTurn.value);
+  }
+
+  #moveLegs(beastX: number): void {
+    this.#gait.feet.forEach((foot, i) => {
+      const joint = HIPS[i]!;
+      const hipX = joint[0] + LEFT;
+      const hipY = joint[1] + TOP + this.#trunk.height(hipX);
+      const { x, lift } = this.#scraped(foot);
+      this.#legs[i]!.pose(hipX, hipY, x - beastX, (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
+    });
+  }
+
+  /** An angry bull paws the ground with the near fore foot. */
+  #scraped(foot: Foot): { x: number; lift: number } {
+    SCRAPED.x = foot.x;
+    SCRAPED.lift = foot.lift;
+    if (!this.#temper.scrape || !foot.fore || !foot.near || foot.swing >= 0) return SCRAPED;
+    const beat = (this.#temper.motionAge / 1100) % 1;
+    const back = beat < 0.35 ? beat / 0.35 : 1 - (beat - 0.35) / 0.65;
+    SCRAPED.x += 12 - 26 * back;
+    SCRAPED.lift = beat < 0.35 ? 0 : 7 * Math.sin((Math.PI * (beat - 0.35)) / 0.65);
+    if (beat < 0.3 && Math.random() < 0.12) this.#dust.step(SCRAPED.x, NEAR_Y, 1, 24);
+    return SCRAPED;
   }
 
   /** Draws the 1x pictures. Call after the town has been updated. */
   draw(renderer: Renderer): void {
-    renderer.render({ container: this.#body, target: this.#picture, clear: true, clearColor: [0, 0, 0, 0] });
+    this.#body.draw(renderer);
+    this.#front.draw(renderer);
   }
 
   destroy(): void {
-    this.#body.destroy({ children: true });
+    this.#body.destroy();
+    this.#front.destroy();
     this.view.destroy({ children: true });
-    this.#picture.destroy(true);
   }
+}
+
+/** Same order as the feet of the gait. */
+const HIPS: readonly Joint[] = [
+  BEAST_JOINTS.hindNear,
+  BEAST_JOINTS.foreNear,
+  BEAST_JOINTS.hindFar,
+  BEAST_JOINTS.foreFar,
+];
+/** On the head's canvas. */
+const HORN: Joint = [62, 10];
+const NOSE: Joint = [114, 76];
+
+// Scratch values, so that nothing is allocated per picture.
+const EAR = { x: 0, y: 0 };
+const TUFT = { x: 0, y: 0 };
+const SCRAPED = { x: 0, lift: 0 };
+
+function place(part: Part, x: number, y: number): void {
+  part.view.position.set(Math.round(x), Math.round(y));
+}
+
+/** Where a point of a picture ends up when it is turned around its anchor at (x, y). */
+function reach(target: Movable, x: number, y: number, anchor: Joint, spot: Joint, angle: number): void {
+  const dx = spot[0] - anchor[0];
+  const dy = spot[1] - anchor[1];
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  target.x = x + dx * cos - dy * sin;
+  target.y = y + dx * sin + dy * cos;
+}
+
+function frameAt(frames: readonly Texture[], times: readonly number[], clock: number): Texture {
+  let total = 0;
+  for (const time of times) total += time;
+  let left = clock % total;
+  for (let i = 0; i < frames.length; i++) {
+    left -= times[i]!;
+    if (left < 0) return frames[i]!;
+  }
+  return frames[0]!;
+}
+
+/** A small texture that is filled anew for every picture and shown enlarged. */
+function picture() {
+  const root = new Container();
+  root.position.set(ORIGIN_X, ORIGIN_Y);
+  const target = RenderTexture.create({ width: WIDTH, height: HEIGHT, scaleMode: 'nearest' });
+  const sprite = new Sprite(target);
+  const stage = new Container();
+  stage.addChild(root);
+  const options = { container: stage, target, clear: true, clearColor: [0, 0, 0, 0] };
+  return {
+    root,
+    sprite,
+    draw: (renderer: Renderer) => renderer.render(options),
+    destroy: () => {
+      stage.destroy({ children: true });
+      target.destroy(true);
+    },
+  };
 }

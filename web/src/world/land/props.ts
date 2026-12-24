@@ -1,0 +1,80 @@
+import { Container, Sprite, type Texture } from 'pixi.js';
+import { highland, meadow } from '../../assets/manifest';
+import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
+import type { Camera } from '../camera';
+import { hash } from '../math';
+import type { Moment, TextureStore } from '../scene';
+
+/** The wayside is divided into cells of this many units, each holds at most one thing. */
+const CELL = 30;
+const FILLED = 0.55;
+/** Share of the things that stand on the near side of the path. */
+const NEAR = 0.35;
+/** Free space around a site, in units. */
+const CLEARING = 44;
+/** Enough for the widest screen at the smallest zoom. */
+const POOL = 48;
+const FROZEN = 0xc4d6e6;
+
+/** Small things by the wayside. The same spot always holds the same thing. */
+export class Props {
+  /** Beyond the path, and between the path and the viewer. */
+  readonly far = new Container();
+  readonly near = new Container();
+  /** Same order as `Biome`. */
+  readonly #pictures: readonly (readonly Texture[])[];
+  readonly #sprites: { far: Sprite; near: Sprite }[];
+
+  constructor(textures: TextureStore) {
+    this.#pictures = [meadow, highland].map((biome) => textures.tag(biome.props, 'prop'));
+    this.#sprites = Array.from({ length: POOL }, () => {
+      const first = this.#pictures[0]![0]!;
+      const pair = { far: new Sprite(first), near: new Sprite(first) };
+      this.far.addChild(pair.far);
+      this.near.addChild(pair.near);
+      return pair;
+    });
+  }
+
+  fit(camera: Camera): void {
+    for (const layer of [this.far, this.near]) {
+      layer.position.set(camera.centerX, camera.groundY);
+      layer.scale.set(camera.zoom);
+    }
+  }
+
+  /** From `seam` on the landscape is `ahead`. */
+  update(moment: Moment, camera: Camera, here: number, ahead: number, seam: number, frost: number): void {
+    const { beastX } = moment;
+    const { zoom } = camera;
+    const first = Math.floor((beastX + camera.left) / CELL) - 1;
+    for (let i = 0; i < POOL; i++) {
+      const cell = first + i;
+      const pair = this.#sprites[cell - Math.floor(cell / POOL) * POOL]!;
+      const x = (cell + 0.2 + 0.6 * hash(cell, 1)) * CELL;
+      const shown = hash(cell) < FILLED && x - beastX < camera.right + 20 && !nearSite(moment, x);
+      const isNear = hash(cell, 2) < NEAR;
+      pair.far.visible = shown && !isNear;
+      pair.near.visible = shown && isNear;
+      if (!shown) continue;
+      const sprite = isNear ? pair.near : pair.far;
+      const pictures = this.#pictures[x < seam ? here : ahead]!;
+      sprite.texture = pictures[Math.floor(hash(cell, 3) * pictures.length)]!;
+      const depth = hash(cell, 4);
+      sprite.position.set(
+        Math.round((x - beastX) * zoom) / zoom,
+        isNear ? 13 + Math.round(depth * 6) : -11 + Math.round(depth * 4),
+      );
+      sprite.tint = x < frost ? FROZEN : 0xffffff;
+    }
+  }
+}
+
+function nearSite(moment: Moment, x: number): boolean {
+  const { current } = moment.frame;
+  const start = current[Head.SitesAt]!;
+  for (let n = 0; n < current[Head.SitesLen]!; n++) {
+    if (Math.abs(current[start + n * SITESLOT_STRIDE + SiteSlot.X]! / 1000 - x) < CLEARING) return true;
+  }
+  return false;
+}
