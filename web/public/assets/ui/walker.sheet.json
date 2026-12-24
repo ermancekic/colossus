@@ -1,0 +1,138 @@
+{
+  "frames": [
+    {
+      "filename": "ui-walker walk_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 22
+      },
+      "duration": 180
+    },
+    {
+      "filename": "ui-walker walk_2",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 22
+      },
+      "duration": 180
+    },
+    {
+      "filename": "ui-walker walk_3",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 22
+      },
+      "duration": 180
+    },
+    {
+      "filename": "ui-walker walk_4",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 22
+      },
+      "duration": 180
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "walker.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 128,
+      "h": 22
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "walk",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Woven body and head",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Houses",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 16,
+      "y": 11
+    }
+  }
+}

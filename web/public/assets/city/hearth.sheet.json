@@ -1,0 +1,153 @@
+{
+  "frames": [
+    {
+      "filename": "city-hearth burn_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 130
+    },
+    {
+      "filename": "city-hearth burn_2",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 110
+    },
+    {
+      "filename": "city-hearth burn_3",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 130
+    },
+    {
+      "filename": "city-hearth burn_4",
+      "frame": {
+        "x": 144,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 40
+      },
+      "duration": 110
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "hearth.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 192,
+      "h": 40
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "burn",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Carved post, pole, bunting",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fire",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Forked sticks, bar, kettle",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fire pit",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Log benches",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Steam and sparks",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Tufts",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 24,
+      "y": 20
+    }
+  }
+}
