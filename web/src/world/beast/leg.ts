@@ -1,9 +1,11 @@
 import { Container, type Texture } from 'pixi.js';
-import { clamp, smoothstep } from '../math';
+import { clamp, lerp, smoothstep } from '../math';
 import { Part } from './part';
 
 /** Half the width of a hoof. */
-const HOOF = 17;
+const HOOF = 14;
+/** Furthest turn of a lifted lower leg. */
+const MAX_TURN = 0.62;
 
 type Joint = readonly [number, number];
 
@@ -47,7 +49,7 @@ export class Leg {
   pose(hipX: number, hipY: number, soleX: number, soleY: number, lifted: number): void {
     // A turned hoof would dig its edge into the ground, so a lifted one is pulled up a little more.
     const lean = Math.abs(Math.sin(this.#shankAngle(hipX - soleX, hipY - soleY)));
-    soleY -= HOOF * lean * smoothstep(0, 5, lifted);
+    soleY -= Math.min(8, HOOF * lean) * smoothstep(0, 5, lifted);
 
     const shankAngle = this.#shankAngle(hipX - soleX, hipY - soleY);
     const kneeX = soleX + Math.sin(shankAngle) * this.#shank;
@@ -60,7 +62,9 @@ export class Leg {
     this.#lower.view.position.set(originX, originY);
     // A standing leg slides its rows and keeps the hoof flat, a lifted or folded one really turns.
     const upright = 1 - smoothstep(0.4, 0.7, Math.abs(shankAngle));
-    this.#lower.turn(shankAngle, upright * (1 - smoothstep(0, 3, lifted)));
+    // A hoof would point at the sky in mid-step, the fur hides that it turns less than the bone.
+    const relaxed = clamp(shankAngle * 0.8, -MAX_TURN, MAX_TURN);
+    this.#lower.turn(lerp(shankAngle, relaxed, smoothstep(0, 5, lifted)), upright * (1 - smoothstep(0, 3, lifted)));
     this.#upper.view.position.set(originX + Math.round(hipX - soleX) * zoom, originY + Math.round(hipY - soleY) * zoom);
     this.#upper.turn(-thighAngle - this.#rest);
   }
