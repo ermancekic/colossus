@@ -61,7 +61,8 @@ export function Play({ session, view, covered, saveError, onMenu, onGuide }: Pla
   const selected = useReadable(view.selection) !== null;
   const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
   const forkAhead = useSelect(session.hud, (hud) => hud.route.fork !== null);
-  const [forkOpen, setForkOpen] = useState(true);
+  // Folded in a loaded journey whose way is already chosen.
+  const [forkOpen, setForkOpen] = useState(() => (session.hud.get().route.fork?.choice ?? null) === null);
   // Every new fork shows itself, even if the last one was folded up.
   useEffect(() => {
     if (!forkAhead) setForkOpen(true);
