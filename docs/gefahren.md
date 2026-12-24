@@ -1,0 +1,80 @@
+# Gefahren, Kampf und Begegnungen
+
+Wunsch vom 25.12.2026: Menschen sollen sterben können, brutale Angreifer sollen kommen, und es soll sehr viel Inhalt geben. Das geht vor dem ursprünglichen „lieber lebendig als viele Funktionen“. Der Maßstab bleibt: Jede Gefahr kündigt sich an, lässt sich verstehen und fühlt sich wuchtig an.
+
+Ton: grimmiges Volksmärchen. Die Welt ist schön und will dich fressen.
+
+## Leben und Sterben
+
+- Jeder Mensch hat **Leben**. Bisse, Äxte, Pfeile, Feuer, Stürze, Hunger und Kälte kosten es. Unter 60 % humpeln und arbeiten Leute langsamer, unter 30 % liegen sie. Betten heilen langsam, Pfleger mit Kräutern schnell.
+- Wer stirbt, bricht zusammen und **bleibt liegen**. Freie Hände tragen den Toten in ein Tuch gehüllt zum Aufzug und lassen ihn hinab. Am Weg bleibt ein Steinhügel mit Licht zurück. Wer mit ihm befreundet war, hält inne.
+- Bleibt ein Toter länger als eine Minute liegen, kommen Krähen, und der Mut sinkt.
+- Das **Buch der Namen** am Ende nennt alle, die mitgezogen sind: wer ankam und wie die anderen starben.
+
+## Angreifer
+
+Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Etappe zu Etappe wächst. Etwa 15 bis 20 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf.
+
+| Art | Leben | Verhalten | Was hilft |
+| --- | --- | --- | --- |
+| **Pale Hound** (`hound`) | 1 | Rudel vor dem Frost, reißt Sammler, schnappt nach Beinen | rechtzeitig zurückrufen, Stomp |
+| **Reaver** (`reaver`) | 3 | Knochenjäger vom Marrow Clan. Läuft neben dem Tier, wirft einen Haken, klettert hoch, erschlägt Leute, legt Feuer, schleppt Vorräte weg | Wachen, Pechkessel, Shake them off |
+| **Reaver-Schütze** (`archer`) | 2 | bleibt unten auf Abstand, schießt auf Leute und Schützen | Schützennest, Tempo |
+| **Butcher** (`butcher`) | 8 | Hüne mit Hackbeil, haut dem Tier in die Beine | zweimal Stomp, Balliste |
+| **War cart** (`cart`) | 16 | von Ebern gezogene Balliste, schießt Harpunen mit Ketten. Jede bremst das Tier, bis freie Hände sie losschlagen | Balliste, Horn Toss, wenn er vorn ist |
+| **Gore crows** (`crow`) | 1 | Schwarm, stiehlt Nahrung, hackt auf Leute ein | Roar, Trommelturm |
+| **Crag troll** (`troll`) | 12 | steht in den Felsenhöhen am Weg und wirft Felsbrocken auf Gebäude | Horn Toss, Balliste, schnell vorbei, 20 Nahrung vor die Füße |
+| **Carrion Wyrm** (`wyrm`) | 60 | der große Kampf, einmal je Reise ab dem fünften Wegstück: Die Erde bebt, ein riesiger Aaswurm bricht vor dem Tier hervor, wiegt sich, holt aus und schlägt nach Hals oder Stadt | Horn Toss genau beim Ausholen, Ballisten, Stomp, wenn er abtaucht |
+
+Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen.
+
+## Was wir tun können
+
+**Der Koloss kämpft mit.** Vier Befehle mit Wartezeit, sichtbar sobald Gefahr da ist:
+
+| Befehl | Wirkung | Preis |
+| --- | --- | --- |
+| **Stomp** | zermalmt alles unter den Vorderhufen | etwas Kraft |
+| **Horn Toss** | schleudert weg, was vor dem Kopf steht | etwas Kraft |
+| **Roar** | Krähen fliehen, Menschen und Hunde erstarren vier Sekunden | etwas Laune |
+| **Shake them off** | wirft Kletterer ab, aber auch eigene Leute und Ziegel. Mit „Hold on!“ davor kostet es wenig | Kraft, Schaden an der Stadt |
+
+**To arms!** ruft alle freien Hände zu den Waffen. Sie kämpfen schlecht, aber sie kämpfen.
+
+**Neue Gebäude.** Schutz wiegt etwas, das ist die Entscheidung:
+
+| Gebäude | Spalten | Holz / Stein | Gewicht | Wirkung |
+| --- | --- | --- | --- | --- |
+| Guardhouse (`guardhouse`) | 3 | 16 / 8 | 55 | 3 Wachen mit Speer, laufen Streife und fangen Kletterer ab |
+| Archers' Nest (`nest`) | 2 | 16 / 0 | 25 | 2 Schützen, schießen weiter vom Hochdeck |
+| Ballista (`ballista`) | 3 | 20 / 12 | 75 | 1 Wache, langsamer, schwerer Bolzen gegen Große |
+| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 40 | 1 Wache, schüttet brennendes Pech auf alles, was an der Flanke klettert |
+
+**Feuer** springt auf Nachbarn über. Freie Hände löschen.
+
+## Begegnungen am Weg
+
+Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. Eine Karte mit Bild, ein paar Sätzen und zwei bis drei Antworten. Kosten und Chancen stehen dran. Wer nichts tut, geht vorbei. Jede kommt höchstens einmal je Reise.
+
+| Kennung | Begegnung | Antworten (Kern) |
+| --- | --- | --- |
+| `dead_giant` | Ein toter Koloss mit einer stillen Stadt auf dem Rücken | Fleisch schneiden (+60 Nahrung, Mut sinkt, Hunde kommen) · Balken holen (+30 Holz, +10 Stein, manchmal lebt dort noch etwas) · Totenwache halten (Rast, Mut und Laune steigen) |
+| `gallows` | Der Galgenbaum. Einer atmet noch | losschneiden (+1 Mensch, vielleicht ein Spitzel der Reavers) · Stiefel nehmen (Beute, Mut sinkt) |
+| `toll` | Der Marrow Clan sperrt den Weg und verlangt Zoll | 40 Nahrung zahlen · einen Menschen geben · durchbrechen (Kampf sofort) |
+| `plague_cart` | Ein Pestkarren voller Arznei | Arznei nehmen (+20 Kräuter, vielleicht werden drei krank) · verbrennen (−6 Holz, Mut steigt) |
+| `well` | Ein Kind ist in den Brunnen gefallen | jemanden hinablassen (meist +2 Menschen, manchmal stirbt der Retter) · weitergehen (Mut sinkt) |
+| `surgeon` | Die blinde Wundärztin will das Faule aus dem Tier schneiden | machen lassen (Gesundheit +35 %, Laune sinkt, Blut) · mitnehmen (+1 Mensch, heilt doppelt) |
+| `spears` | Ein altes Schlachtfeld voller Speere | Waffen sammeln (Wachen werden stärker, manchmal stehen Tote auf) · die Toten begraben (dauert, Mut steigt) |
+| `stag` | Der weiße Hirsch | jagen (+40 Nahrung, böses Omen: Frost holt 400 auf) · ihm folgen (Abkürzung) · ziehen lassen (Laune steigt) |
+| `deserters` | Vier halb verhungerte Reavers betteln | aufnehmen (+4 Menschen, vielleicht Verrat) · 15 Nahrung geben (nächster Angriff schwächer) · erschlagen (Beute, Mut sinkt) |
+| `burning_village` | Reavers brennen ein Dorf nieder | retten (Kampf, +3 bis 5 Menschen) · mitplündern (Beute, Mut sinkt) · vorbeigehen |
+| `bone_shrine` | Ein Schrein aus Knochen, noch warm | Blut opfern (Frost fällt zurück, röter) · zerschlagen (weniger rot, Hunde kommen) |
+| `calf` | Ein verirrtes Kolosskalb schreit nach seiner Mutter | füttern (−30 Nahrung, es läuft ein Wegstück mit, Laune steigt stark) · schlachten (+90 Nahrung, Laune stürzt ab, viel röter) · verjagen |
+| `frozen_choir` | Menschen, im Singen erfroren | auftauen (−10 Holz, manche leben noch) · zuhören (Mut steigt, Frost kommt näher) |
+| `smith` | Die Schmiedin am Hügel | 20 Stein gegen Klingen (Wachen stärker) · ihre Esse mitnehmen (+1 Mensch, schwer) |
+| `dream` | Das Tier bleibt stehen und starrt | mit ihm träumen (Rast, die nächste Gabelung wird ganz sichtbar, Laune) · antreiben |
+| `great_horn` | Das Horn des letzten Königskolosses | hineinblasen (alle Feinde fliehen, ferne Kolosse antworten) · das Horn zersägen (+15 Stein, Laune sinkt) |
+
+## Wie viel davon wann
+
+Wegstück 1 ist friedlich. Danach steigt es an: einzelne Hunde und Krähen, dann Reavers in kleinen Trupps, Schützen und Butcher, Trolle in den Höhen, der erste War cart, der Wurm. Eine Reise hat etwa sechs bis neun Kämpfe und vier bis sechs Begegnungen. Zwischen zwei Kämpfen ist immer Zeit zum Atmen, Bauen und Begraben.

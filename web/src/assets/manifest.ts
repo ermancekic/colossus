@@ -1212,6 +1212,451 @@ export const uiRed = spec({
   },
 });
 
+// ------------------------------------------------------- war and death
+
+/** Attackers. All face right; the ones that stand on something have their feet on the bottom row. */
+export const foes = spec({
+  'reaver-0': {
+    file: 'foes/reaver-0',
+    w: 20,
+    h: 18,
+    at: foot(20, 18),
+    tags: { run: 4, throw: 3, climb: 2, fight: 4, torch: 3, fall: 2, die: 4, dead: 1, cheer: 2 },
+    fill: '#545f78',
+    note: 'Reaver of the Marrow Clan, bone hunters who live off giants: person-sized (15 px), hunched, bone mask, dark furs, axe. throw: swings a grappling hook. torch: hurls fire.',
+  },
+  'reaver-1': {
+    file: 'foes/reaver-1',
+    w: 20,
+    h: 18,
+    at: foot(20, 18),
+    tags: { run: 4, throw: 3, climb: 2, fight: 4, torch: 3, fall: 2, die: 4, dead: 1, cheer: 2 },
+    fill: '#545f78',
+    note: 'Second look: antlered skull helmet, two knives, red war paint.',
+  },
+  archer: {
+    file: 'foes/archer',
+    w: 20,
+    h: 18,
+    at: foot(20, 18),
+    tags: { run: 4, shoot: 4, fall: 2, die: 4, dead: 1 },
+    fill: '#545f78',
+    note: 'Reaver with a long horn bow and a bone quiver, shoots steeply upwards.',
+  },
+  butcher: {
+    file: 'foes/butcher',
+    w: 40,
+    h: 36,
+    at: foot(40, 36),
+    tags: { walk: 4, hew: 5, hurt: 1, die: 5, dead: 1 },
+    fill: '#7a2439',
+    note: 'Giant of a man, twice as tall as a person, apron of hide full of blood, iron mask, cleaver as long as himself. hew: a slow two-handed blow with weight.',
+  },
+  cart: {
+    file: 'foes/cart',
+    w: 88,
+    h: 52,
+    at: foot(88, 52),
+    tags: { roll: 4, shoot: 4, wreck: 3 },
+    fill: '#64473f',
+    note: 'War cart: two shaggy boars pull a cart of beams, bones and hides with a harpoon thrower and two reavers on it.',
+  },
+  crow: {
+    file: 'foes/crow',
+    w: 18,
+    h: 14,
+    at: [9, 7],
+    tags: { fly: 4, dive: 2, peck: 2, die: 3 },
+    fill: '#231a2b',
+    note: "Gore crow: as large as a person's torso, ragged, red eye and beak.",
+  },
+  troll: {
+    file: 'foes/troll',
+    w: 72,
+    h: 80,
+    at: foot(72, 80),
+    tags: { idle: 2, lift: 3, throw: 3, hurt: 1, eat: 2, die: 5, dead: 1 },
+    fill: '#7f8c9c',
+    note: 'Crag troll, half man, half rock, moss and heather on the shoulders, small angry eyes. Reaches the belly of the beast. lift and throw: a boulder.',
+  },
+  wyrm: {
+    file: 'foes/wyrm',
+    w: 200,
+    h: 220,
+    at: [90, 220],
+    tags: { burst: 5, sway: 4, rear: 3, strike: 4, hurt: 2, dive: 4, die: 6 },
+    fill: '#6e3334',
+    note: 'Carrion Wyrm, the great enemy: a worm as thick as a leg of the beast bursts from the ground, segmented, pale and rotting, ring mouth full of teeth, old weapons and rib cages stuck in its flesh. Faces left, toward the beast. rear: draws back, the moment to hit it. strike: lunges to the left edge.',
+  },
+  boulder: {
+    file: 'foes/boulder',
+    w: 14,
+    h: 14,
+    at: [7, 7],
+    tags: { turn: 4 },
+    fill: '#7f8c9c',
+    note: 'Thrown boulder, turning.',
+  },
+  arrow: {
+    file: 'foes/arrow',
+    w: 12,
+    h: 5,
+    at: [6, 2],
+    fill: '#c2a06c',
+    note: 'Arrow flying to the right; the game turns it.',
+  },
+  bolt: { file: 'foes/bolt', w: 20, h: 7, at: [10, 3], fill: '#93704f', note: 'Heavy ballista bolt.' },
+  harpoon: {
+    file: 'foes/harpoon',
+    w: 24,
+    h: 9,
+    at: [12, 4],
+    fill: '#545f78',
+    note: 'Barbed harpoon head with a ring for the chain.',
+  },
+  chain: { file: 'foes/chain', w: 8, h: 5, at: [0, 2], fill: '#7f8c9c', note: 'Chain, tiles every 8 px.' },
+  hook: {
+    file: 'foes/hook',
+    w: 9,
+    h: 9,
+    at: [4, 1],
+    fill: '#7f8c9c',
+    note: 'Grappling hook; the game draws the rope.',
+  },
+  torch: {
+    file: 'foes/torch',
+    w: 9,
+    h: 9,
+    at: [4, 4],
+    tags: { turn: 4 },
+    fill: '#f7b733',
+    note: 'Thrown torch, turning.',
+  },
+  loot: {
+    file: 'foes/loot',
+    w: 18,
+    h: 13,
+    at: foot(18, 13),
+    tags: { kind: 3 },
+    fill: '#c2a06c',
+    note: 'Loot on the path: sack, bundle of furs and bones, chest.',
+  },
+});
+
+/** Fighting, wounds and death for every outfit, same figure as in people/<outfit>-<look>. */
+export const WOE_TAGS = { fight: 4, limp: 4, down: 2, die: 4, dead: 1, mourn: 2, bear: 4 } as const;
+export const FIGHTERS = ['guard', 'bowman'] as const;
+
+export const fighters = Object.fromEntries(
+  FIGHTERS.flatMap((outfit) =>
+    Array.from({ length: LOOKS }, (_, look) => [
+      `${outfit}-${look}`,
+      {
+        file: `people/${outfit}-${look}`,
+        w: 16,
+        h: 16,
+        at: foot(16, 16),
+        tags: PERSON_TAGS,
+        fill: '#7f8c9c',
+        note:
+          outfit === 'guard'
+            ? 'Resident as a guard: leather cap, padded coat in teal, round shield, spear for work.'
+            : 'Resident as an archer: brown hood, quiver, bow; work is drawing and loosing the bow upwards.',
+      },
+    ]),
+  ),
+) as Record<`${(typeof FIGHTERS)[number]}-${number}`, SpriteSpec>;
+
+export const woe = Object.fromEntries(
+  [...OUTFITS, ...FIGHTERS, 'zealot' as const].flatMap((outfit) =>
+    Array.from({ length: LOOKS }, (_, look) => [
+      `${outfit}-${look}`,
+      {
+        file: `people/${outfit}-${look}-woe`,
+        w: 20,
+        h: 16,
+        at: foot(20, 16),
+        tags: WOE_TAGS,
+        fill: '#bd3f43',
+        note: 'fight: strikes with the tool or weapon of the trade. limp: walks wounded, holds the side, blood on the cloth. down: lies propped up, breathing hard. die: sinks to the knees and falls. dead: lies in a small pool. mourn: kneels, head bowed. bear: walks with a shrouded body in both arms.',
+      },
+    ]),
+  ),
+) as Record<string, SpriteSpec>;
+
+export const war = spec({
+  guardhouse: {
+    file: 'city/guardhouse',
+    w: 48,
+    h: 48,
+    at: foot(48, 48),
+    tags: { idle: 2 },
+    fill: '#545f78',
+    note: 'Guardhouse: squat log house with a palisade of sharpened stakes, shields and spears on the wall, a brazier, a teal banner that moves.',
+  },
+  nest: {
+    file: 'city/nest',
+    w: 32,
+    h: 48,
+    at: foot(32, 48),
+    tags: { idle: 2 },
+    fill: '#93704f',
+    note: "Archers' nest: high wicker basket on stilts with hides against arrows, room for two archers at y 20. Archers are drawn by the code.",
+  },
+  ballista: {
+    file: 'city/ballista',
+    w: 48,
+    h: 40,
+    at: foot(48, 40),
+    tags: { ready: 1, aim: 2, shoot: 3, load: 4 },
+    fill: '#64473f',
+    note: 'Heavy ballista of beams and sinew on a turntable, bolts in a rack.',
+  },
+  kettle: {
+    file: 'city/kettle',
+    w: 32,
+    h: 40,
+    at: foot(32, 40),
+    tags: { boil: 4, pour: 5 },
+    fill: '#343a50',
+    note: 'Pitch kettle: black cauldron on a tilting frame over embers, a spout over the flank. pour: burning pitch runs out to the front.',
+  },
+  flames: {
+    file: 'war/flames',
+    w: 32,
+    h: 36,
+    at: foot(32, 36),
+    tags: { small: 4, big: 6 },
+    fill: '#f7b733',
+    note: 'Fire on a building, stands on the bottom edge, transparent around it.',
+  },
+  burnt: {
+    file: 'war/burnt',
+    w: 32,
+    h: 24,
+    at: [16, 12],
+    tags: { kind: 2 },
+    fill: '#231a2b',
+    note: 'Overlay of soot and holes with glowing edges for burnt buildings.',
+  },
+  pitch: {
+    file: 'war/pitch',
+    w: 12,
+    h: 24,
+    at: [6, 0],
+    tags: { fall: 4 },
+    fill: '#f7b733',
+    note: 'Burning pitch falling down the flank, tiles vertically.',
+  },
+  shroud: {
+    file: 'war/shroud',
+    w: 18,
+    h: 8,
+    at: foot(18, 8),
+    fill: '#f0deb4',
+    note: 'Body wrapped in cream cloth and tied with cord.',
+  },
+  cairn: {
+    file: 'war/cairn',
+    w: 24,
+    h: 24,
+    at: foot(24, 24),
+    tags: { kind: 3 },
+    fill: '#7f8c9c',
+    note: 'Grave by the wayside: small pile of stones with a lantern; with a wreath; with a wooden marker and a scarf.',
+  },
+  headFight: {
+    file: 'beast/head-fight',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { toss: 5, roar: 4, bite: 4, hurt: 2 },
+    fill: '#c46d3c',
+    note: 'The head of beast/head in battle, same position and size. toss: dips low, horns forward, flings up. roar: mouth wide open, hair flying. bite: snaps forward. hurt: winces, eye shut.',
+  },
+  headFightRed: {
+    file: 'red/head-fight',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { toss: 5, roar: 4, bite: 4, hurt: 2 },
+    fill: '#7a2439',
+    note: 'The same frames for the beast of the Red Way, see red/head.',
+  },
+});
+
+// ----------------------------------------------------------- encounters
+
+/** Order of `Encounter` in the simulation. */
+export const ENCOUNTERS = [
+  'dead_giant',
+  'gallows',
+  'toll',
+  'plague_cart',
+  'well',
+  'surgeon',
+  'spears',
+  'stag',
+  'deserters',
+  'burning_village',
+  'bone_shrine',
+  'calf',
+  'frozen_choir',
+  'smith',
+  'dream',
+  'great_horn',
+] as const;
+
+/** One painted scene per encounter for its card, opaque, shown at 2x. */
+export const scenes = Object.fromEntries(
+  ENCOUNTERS.map((id) => [
+    id,
+    {
+      file: `tales/${id.replaceAll('_', '-')}`,
+      w: 192,
+      h: 108,
+      at: [0, 0] as const,
+      fill: '#3b2b36',
+      note: `Scene for the encounter "${id}" in docs/gefahren.md.`,
+    },
+  ]),
+) as Record<(typeof ENCOUNTERS)[number], SpriteSpec>;
+
+/** What stands by the wayside, seen in the world. Encounters without an own picture use the marker. */
+export const wayside = spec({
+  marker: {
+    file: 'wayside/marker',
+    w: 28,
+    h: 52,
+    at: foot(28, 52),
+    tags: { wave: 4 },
+    fill: '#7a2439',
+    note: 'Crooked pole with a raven banner and small bones: here something waits.',
+  },
+  deadGiant: {
+    file: 'wayside/dead-giant',
+    w: 300,
+    h: 170,
+    at: foot(300, 170),
+    fill: '#6e3334',
+    note: 'A colossus like ours that died years ago, sunk to the ground: ribs through the hide, horns, moss, the ruins of a town on its back, crows.',
+  },
+  gallows: {
+    file: 'wayside/gallows',
+    w: 80,
+    h: 104,
+    at: foot(80, 104),
+    tags: { sway: 4 },
+    fill: '#3b2b36',
+    note: 'Dead tree with hanged people who turn slowly.',
+  },
+  plagueCart: {
+    file: 'wayside/plague-cart',
+    w: 64,
+    h: 44,
+    at: foot(64, 44),
+    fill: '#64473f',
+    note: 'Abandoned cart with covered dead and crates of bottles, flies.',
+  },
+  burningVillage: {
+    file: 'wayside/burning-village',
+    w: 180,
+    h: 96,
+    at: foot(180, 96),
+    tags: { burn: 4 },
+    fill: '#e8785a',
+    note: 'Three huts in flames, a broken fence, a fallen banner.',
+  },
+  calf: {
+    file: 'wayside/calf',
+    w: 120,
+    h: 92,
+    at: foot(120, 92),
+    tags: { stand: 2, walk: 6, eat: 2 },
+    fill: '#c46d3c',
+    note: 'Calf of a colossus, as high as the knee and belly of ours: too long legs, stub horns, fluffy, huge eyes.',
+  },
+  spears: {
+    file: 'wayside/spears',
+    w: 130,
+    h: 60,
+    at: foot(130, 60),
+    fill: '#545f78',
+    note: 'Old battlefield: a forest of spears, torn banners, skeletons in the grass.',
+  },
+  shrine: {
+    file: 'wayside/shrine',
+    w: 60,
+    h: 76,
+    at: foot(60, 76),
+    tags: { glow: 4 },
+    fill: '#dfe5d8',
+    note: 'Shrine of bones and skulls with a bowl that glows red.',
+  },
+  greatHorn: {
+    file: 'wayside/great-horn',
+    w: 130,
+    h: 96,
+    at: foot(130, 96),
+    fill: '#f0deb4',
+    note: 'Horn of a dead king among giants, half buried, large enough to walk into, carved and mossy.',
+  },
+});
+
+export const ICONS_WAR = [
+  'guardhouse',
+  'nest',
+  'ballista',
+  'kettle',
+  'guard',
+  'bowman',
+  'arms',
+  'stomp',
+  'toss',
+  'roar',
+  'shake',
+  'fire',
+  'wounded',
+  'grave',
+  'hound',
+  'reaver',
+  'archer',
+  'butcher',
+  'cart',
+  'crow',
+  'troll',
+  'wyrm',
+  'blade',
+  'odds',
+  'tale',
+  'book',
+  'loot',
+  'people_plus',
+  'people_minus',
+  'spirit',
+] as const;
+
+export const uiWar = spec({
+  iconsWar: {
+    file: 'ui/icons-war',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: iconTags(ICONS_WAR),
+    fill: '#bd3f43',
+    note: "Icons for defense, the beast's blows, enemies and encounters, in the style of icons-game.",
+  },
+  bandDanger: {
+    file: 'ui/band-danger',
+    w: 16,
+    h: 28,
+    at: [8, 28],
+    tags: { wave: 4 },
+    fill: '#bd3f43',
+    note: 'Blood-red pennant that stands on the woven belt where an attack is coming.',
+  },
+});
+
 /** Everything, for the loader and for tests. */
 export const ALL_SPRITES: readonly SpriteSpec[] = [
   beast,
@@ -1228,4 +1673,11 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   red,
   zealots,
   uiRed,
+  foes,
+  fighters,
+  woe,
+  war,
+  scenes,
+  wayside,
+  uiWar,
 ].flatMap((group) => Object.values(group as Record<string, SpriteSpec>));
