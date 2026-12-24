@@ -72,6 +72,8 @@ class View implements Person {
   direction = 1;
   presence = 0;
   strokes = 0;
+  /** Keeps a thought to itself because a neighbor already shows a bubble. */
+  hushed = false;
   seen = 0;
 
   constructor(readonly id: number) {
@@ -302,19 +304,27 @@ export class People {
   #think(view: View, moment: Moment, thought: number, inside: boolean): void {
     const { bubble } = view;
     const cycle = (moment.clock + view.id * 2711) % (inside ? 2 * BUBBLE_CYCLE_MS : BUBBLE_CYCLE_MS);
-    bubble.visible = thought > 0 && (inside ? view.presence === 0 : view.shown) && cycle < BUBBLE_SHOWN_MS;
+    const thinks = thought > 0 && (inside ? view.presence === 0 : view.shown) && cycle < BUBBLE_SHOWN_MS;
+    // On the back the root stands on whole pixels, and the bubble with it.
+    const { x, y } = inside ? view : view.root;
+    if (!thinks) view.hushed = false;
+    else if (!bubble.visible) view.hushed ||= this.#isBubbleNear(x, y);
+    bubble.visible = thinks && !view.hushed;
     if (!bubble.visible) return;
     const texture = this.#thoughts[thought - 1]!;
     bubble.texture = texture;
     bubble.anchor.copyFrom(texture.defaultAnchor!);
     const pop = Math.min(1, cycle / 160);
-    const { x, y } = inside ? view : view.root;
-    const height = inside ? ROOF : HEAD - 1;
-    bubble.position.set(
-      Math.round(x * this.#scene.zoom) / this.#scene.zoom + 3,
-      y - height + Math.round((1 - pop) * 4),
-    );
+    bubble.position.set(x + 3, y - (inside ? ROOF : HEAD - 1) + Math.round((1 - pop) * 4));
     bubble.alpha = pop;
+  }
+
+  /** Whether somebody close by already shows a bubble. Two on top of each other cannot be read. */
+  #isBubbleNear(x: number, y: number): boolean {
+    for (const { bubble } of this.#views.values()) {
+      if (bubble.visible && Math.abs(bubble.x - x) < 18 && Math.abs(bubble.y + HEAD - y) < 24) return true;
+    }
+    return false;
   }
 
   #dress(view: View, job: number, look: number): void {

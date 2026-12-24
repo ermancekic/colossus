@@ -114,7 +114,8 @@ export class Town {
     if (!building?.finished || !spot) return false;
     out.x = building.x(spot);
     out.y = building.y(spot);
-    return true;
+    // Below a deck there is no room for a bird.
+    return building.level > 0 || Number.isNaN(this.#floors[Math.floor(this.column(out.x))] ?? NaN);
   }
 
   destroy(): void {
