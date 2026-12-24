@@ -31,8 +31,8 @@ progress::-moz-progress-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: 20px 8px 14px;
+  gap: 10px;
+  padding: calc(var(--height) * 0.04) 8px;
 }
 .title-screen h1 {
   display: flex;

@@ -8,17 +8,12 @@ const SHOWN_MS = 5_500;
 
 export interface Leg {
   leg: number;
-  legs: number;
   biome: Biome;
 }
 
 /** The stretch of road that has just begun, for a few seconds. */
 export function useNewLeg(session: GameSession, away: boolean): Leg | null {
-  const { leg, legs, biome } = useSelect(session.hud, ({ route }) => ({
-    leg: route.leg,
-    legs: route.legs,
-    biome: route.biome,
-  }));
+  const { leg, biome } = useSelect(session.hud, ({ route }) => ({ leg: route.leg, biome: route.biome }));
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (away) return;
@@ -26,14 +21,13 @@ export function useNewLeg(session: GameSession, away: boolean): Leg | null {
     const timer = setTimeout(() => setShown(false), SHOWN_MS);
     return () => clearTimeout(timer);
   }, [leg, away]);
-  return shown && !away ? { leg, legs, biome } : null;
+  return shown && !away ? { leg, biome } : null;
 }
 
-export function LegTitle({ leg, legs, biome }: Leg) {
+export function LegTitle({ leg, biome }: Leg) {
   return (
-    <p key={leg} className="leg-title" role="status">
-      <strong>{t.legTitle(biome)}</strong>
-      {t.belt.legs(leg + 1, legs)}
-    </p>
+    <strong key={leg} className="leg-title" role="status">
+      {t.legTitle(biome)}
+    </strong>
   );
 }

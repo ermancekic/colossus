@@ -25,14 +25,19 @@
   left: 0;
   right: 0;
   display: grid;
-  justify-items: center;
-  pointer-events: none;
-  animation: leg-title 5.5s steps(40);
-}
-.leg-title strong {
+  justify-content: center;
+  white-space: nowrap;
   font-size: 48px;
   line-height: 50px;
   text-shadow: var(--outline-2);
+  pointer-events: none;
+  animation: leg-title 5.5s steps(40);
+}
+/* Between the cards in the corners. */
+.compact .leg-title {
+  left: 200px;
+  right: 186px;
+  font-size: 36px;
 }
 @keyframes leg-title {
   0%,
