@@ -81,9 +81,15 @@ export async function createWorld(
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
   };
   const watcher = new ResizeObserver(([entry]) => {
-    const [box] = entry!.devicePixelContentBoxSize;
+    const { devicePixelContentBoxSize, contentRect } = entry!;
+    const [box] = devicePixelContentBoxSize;
     if (!box?.inlineSize || !box.blockSize) return;
     size = { width: box.inlineSize, height: box.blockSize };
+    // Emulated screens in the developer tools report plain CSS pixels here.
+    const expected = contentRect.width * devicePixelRatio;
+    if (Math.abs(box.inlineSize - expected) > 2) {
+      size = { width: Math.round(expected), height: Math.round(contentRect.height * devicePixelRatio) };
+    }
     fit();
     // Resizing clears the canvas, and this runs after the picture of this frame has been drawn.
     paint();
