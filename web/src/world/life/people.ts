@@ -48,7 +48,6 @@ export interface Person {
   readonly place: Place;
   readonly doing: Doing;
   readonly direction: number;
-  readonly job: number;
   readonly shown: boolean;
 }
 
@@ -65,12 +64,12 @@ class View implements Person {
   /** Without the offsets that keep people apart, to measure the way walked. */
   walked = NaN;
   stride: number;
+  /** Steps aside and towards the viewer, so that a crowd does not stand on one line. */
   aside = 0;
-  lane = 0;
+  lane = NaN;
   place: Place = 'back';
   doing: Doing = 'idle';
   direction = 1;
-  job = 0;
   presence = 0;
   strokes = 0;
   seen = 0;
@@ -242,11 +241,12 @@ export class People {
     if (way < 20) view.stride += way / STRIDE;
     view.walked = walked;
 
-    const standing = TAG[view.doing] !== 'walk' && TAG[view.doing] !== 'climb' && TAG[view.doing] !== 'fall';
-    const spread = step / 250;
-    view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, spread * 6);
+    const tag = TAG[view.doing];
+    const standing = tag !== 'walk' && tag !== 'climb' && tag !== 'fall';
+    const pace = step * 0.024;
+    view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, pace);
     const lanes = onGround ? 1 + scatter(view.id, 1) * 6 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
-    view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, spread * 6);
+    view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, pace);
     view.x = to.x + view.aside;
     view.y = to.y + Math.round(view.lane);
   }
@@ -321,7 +321,6 @@ export class People {
     const dress = job * 16 + look;
     if (dress === view.dress) return;
     view.dress = dress;
-    view.job = job;
     view.clips = this.#outfit(job, look);
   }
 

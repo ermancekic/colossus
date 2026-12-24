@@ -41,23 +41,23 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const stopListening = session.onEvents((events) => pending.push(...events));
 
   const react = (event: Event): void => {
-    const { nose } = scene.beast;
+    const { crown } = moods;
     switch (event.ev) {
       case 'delivered':
         arrivals.show(event.good, event.amount, event.x, scene.back.surface(event.x) - 40);
         break;
       case 'petted':
-        effects.hearts(nose.x - 50, nose.y - 50, 60, 7);
+        effects.hearts(crown.x, crown.y + 10, 60, 7);
         break;
       case 'fed':
       case 'healed':
-        effects.hearts(nose.x - 10, nose.y - 16, 30, 3);
+        effects.hearts(scene.beast.nose.x - 10, scene.beast.nose.y - 16, 30, 3);
         break;
       case 'wish_granted':
-        effects.hearts(nose.x - 50, nose.y - 50, 70, 10);
+        effects.hearts(crown.x, crown.y + 10, 70, 10);
         break;
       case 'shake_averted':
-        effects.hearts(nose.x - 50, nose.y - 50, 40, 4);
+        effects.hearts(crown.x, crown.y + 10, 40, 4);
         break;
       case 'joined': {
         const camp = sites.camp();
