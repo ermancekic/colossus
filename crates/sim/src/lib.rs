@@ -25,6 +25,9 @@ mod town;
 mod tuning;
 mod work;
 
+#[cfg(test)]
+mod tests;
+
 pub use save::{LoadError, SAVE_FORMAT, SAVE_VERSION};
 pub use sim::Sim;
 
