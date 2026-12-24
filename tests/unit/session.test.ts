@@ -6,7 +6,7 @@ import { loadSimulation } from '../support/simulation';
 
 beforeAll(loadSimulation);
 
-const start = () => createSession({ seed: 'session', beast_name: 'Alma' });
+const start = () => createSession({ seed: 'session', beast_name: 'Heather' });
 
 test('real time becomes ticks of 100 ms, the rest shows as progress between two frames', () => {
   const session = start();
@@ -73,7 +73,7 @@ test('a loaded game goes on exactly like the saved one', () => {
   const session = start();
   session.advance(700);
   const loaded = loadSession(session.save());
-  expect(loaded.beastName).toBe('Alma');
+  expect(loaded.beastName).toBe('Heather');
   for (const game of [session, loaded]) for (let i = 0; i < 300; i++) game.advance(100);
   expect(loaded.hash()).toBe(session.hash());
 });

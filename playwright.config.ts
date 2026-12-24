@@ -17,7 +17,7 @@ export default defineConfig({
     channel: 'chrome',
     launchOptions: { args: GPU_FLAGS },
     viewport: { width: 1920, height: 1080 },
-    locale: 'de-DE',
+    locale: 'en-US',
   },
   webServer: {
     command: `npx vite preview --port ${new URL(url).port}`,
