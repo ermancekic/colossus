@@ -1,6 +1,7 @@
 import type { AlertCode } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { useTexts } from '../../i18n';
+import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
@@ -28,7 +29,7 @@ const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
 };
 
 /** The wish of the beast and what needs attention now, with what helps against it. */
-export function Alerts({ most }: { most: number }) {
+export function Alerts({ most, saveError }: { most: number; saveError: SaveError | null }) {
   const t = useTexts();
   const { session, view } = useGame();
   const { alerts, lean } = useHud((hud) => ({
@@ -60,14 +61,19 @@ export function Alerts({ most }: { most: number }) {
               data-tip={t.remedies[code]}
               onClick={() => target && view.selection.set(target)}
             >
-              <Icon name={ICONS[code]} />
+              <Icon name={level > 1 ? 'warning' : ICONS[code]} />
               <span>{t.alerts[code]({ beast: session.beastName, lean, person: nameOf(subject) })}</span>
-              {level > 1 && <Icon name="warning" />}
               {level > 2 && <span className="remedy">{t.remedies[code]}</span>}
             </button>
           </li>
         );
       })}
+      {saveError && (
+        <li className="alert level-2">
+          <Icon name="save" />
+          <span>{t.saves.errors[saveError]}</span>
+        </li>
+      )}
     </ul>
   );
 }
