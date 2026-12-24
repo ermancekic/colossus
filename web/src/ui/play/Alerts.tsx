@@ -21,6 +21,8 @@ const ICONS: Record<AlertCode, IconName> = {
   falling_behind: 'people',
   fork_soon: 'fork',
   no_builders: 'build',
+  hounds: 'warning',
+  demand: 'warning',
 };
 
 const subjectOf = (code: AlertCode, id: number | null): Selection | null => {

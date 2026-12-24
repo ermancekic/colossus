@@ -20,6 +20,7 @@ const buildings: Record<BuildingKind, string> = {
   drum: 'Drum tower',
   lookout: 'Lookout',
   deck: 'High deck',
+  altar: 'Blood Altar',
 };
 
 const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind].toLowerCase()));
@@ -34,6 +35,9 @@ const losses: Record<Loss, (names: string, several: boolean) => string> = {
   frozen: (names) => `${names} froze to death.`,
   gave_up: (names) => `${names} lost heart and left.`,
   fell: (names) => `${names} fell to the ground.`,
+  offered: (names, several) => `${names} ${several ? 'were' : 'was'} given to the beast at the altar.`,
+  devoured: (names, several) => `${names} ${several ? 'were' : 'was'} devoured.`,
+  torn: (names, several) => `${names} ${several ? 'were' : 'was'} torn apart by the Pale Hounds.`,
 };
 
 const events: EventTexts = {
@@ -109,7 +113,42 @@ const events: EventTexts = {
       arrived: 'You have reached the Sun Valley.',
       beast_died: `${beast} has died.`,
       abandoned: 'Nobody is left.',
+      arrived_red: 'You have reached the Sunvale. It has gone very quiet.',
     })[e!.kind],
+  bled: (list, beast) => `You let ${beast}’s blood: ${f.number(list.reduce((sum, e) => sum + e.food, 0))} food.`,
+  goaded: (_, beast) => `${beast} is driven on.`,
+  offering_begins: ([e]) => `${e!.name} walks to the altar.`,
+  offering_broken: ([e]) => `${e!.name} never reached the altar.`,
+  offering_made: ([e], beast) =>
+    ({
+      calm: `${beast} is calm. For a long while nothing will anger it.`,
+      warmth: 'The Frost draws back.',
+      flesh: `${beast} has eaten. Its wounds close.`,
+    })[e!.boon],
+  red_rises: ([e], beast) =>
+    [
+      '',
+      `${beast} is stained. Its blood draws the Pale Hounds.`,
+      `${beast} has turned crimson. It no longer cares for berries.`,
+      `${beast} is the Red Colossus now. It will ask for lives.`,
+    ][e!.stage]!,
+  red_falls: ([e], beast) =>
+    [
+      `The red has left ${beast}’s fur.`,
+      `${beast} is less red. It eats from your hand again.`,
+      `${beast} no longer asks for lives.`,
+      '',
+    ][e!.stage]!,
+  hounds_coming: () => 'Howling from behind. The Pale Hounds are coming.',
+  hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough and flee.' : 'The hounds turn back.'),
+  hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} crushed under the hooves.`,
+  bitten: (list) => `A hound has bitten ${f.list([...new Set(list.map((e) => e.name))])}.`,
+  stomped: (list, beast) => {
+    const crushed = list.reduce((sum, e) => sum + e.crushed, 0);
+    return crushed ? `${beast} stomps and crushes ${many(crushed, 'hound', 'hounds')}.` : `${beast} stomps.`;
+  },
+  demands_life: (_, beast) => `${beast} wants a life. Give one, or it takes one.`,
+  devoured: ([e], beast) => `${beast} turns its head and takes ${e!.name}.`,
 };
 
 export const en: Texts = {
@@ -144,6 +183,7 @@ export const en: Texts = {
     drum: () => 'The beat spares the strength of the beast.',
     lookout: () => 'Shows sites and paths earlier and in more detail.',
     deck: () => 'Carries a second level. The space below stays free.',
+    altar: () => 'Here you let blood, goad the beast or offer a life. Each helps at once and costs later.',
   },
 
   pace: { rest: 'Rest', slow: 'Slow', steady: 'Steady', fast: 'Fast' },
@@ -201,6 +241,7 @@ export const en: Texts = {
     cold: ['is warm', 'is freezing'],
     pain: ['feels healthy', 'is in pain'],
     memory: ['is still pleased', 'still bears a grudge'],
+    cruelty: ['has forgiven you', 'remembers what you did'],
   },
 
   wishes: { rest: 'Wish: a rest', snack: 'Wish: a treat', scratch: 'Wish: a scratch' },
@@ -256,6 +297,7 @@ export const en: Texts = {
     fall: 'falls',
     wave: 'waves',
     cheer: 'cheers',
+    kneel: 'kneels at the altar',
   },
 
   thoughts: {
@@ -296,6 +338,7 @@ export const en: Texts = {
     stores_full: 'Stands still: the stores are full',
     too_cold: 'Stands still: it is too cold',
     bracing: 'Stands still: everyone is holding on',
+    afraid: 'Stands still: the keepers do not dare go near it',
   },
 
   site: {
@@ -388,6 +431,12 @@ export const en: Texts = {
         return 'There is no fork right now.';
       case 'no_effect':
         return 'That would change nothing.';
+      case 'no_altar':
+        return 'You need a Blood Altar for that.';
+      case 'nobody_to_offer':
+        return 'There is nobody to give.';
+      case 'beast_unwilling':
+        return 'The beast does not obey right now.';
     }
   },
 
@@ -408,6 +457,8 @@ export const en: Texts = {
     falling_behind: ({ person }: AlertFacts) => `${person ?? 'Somebody'} falls behind`,
     fork_soon: () => 'Fork ahead',
     no_builders: () => 'Nobody can build',
+    hounds: () => 'Pale Hounds',
+    demand: ({ beast }: AlertFacts) => `${beast} wants a life`,
   },
 
   remedies: {
@@ -425,6 +476,8 @@ export const en: Texts = {
     falling_behind: 'Slow down (W) or stop (Q).',
     fork_soon: 'Choose a way or the beast will decide.',
     no_builders: 'Everyone has a fixed task. Take people off somewhere.',
+    hounds: 'Call everyone back with the horn. Stomp when the pack is under the forelegs.',
+    demand: 'Offer somebody at the altar, or it takes one itself.',
   },
 
   bristling: {
@@ -526,7 +579,7 @@ export const en: Texts = {
     remove: 'Delete',
     removeSure: 'Really delete',
     about: (beast, leg, count) => `${beast}, stretch ${f.number(leg)}, ${people(count)}`,
-    ended: { arrived: 'arrived', beast_died: 'beast died', abandoned: 'abandoned' },
+    ended: { arrived: 'arrived', beast_died: 'beast died', abandoned: 'abandoned', arrived_red: 'arrived red' },
     saved: (name) => `Saved: ${name}`,
     imported: (name) => `Added: ${name}`,
     errors: {
