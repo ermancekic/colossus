@@ -98,6 +98,55 @@ fn check(sim: &Sim) {
     assert_eq!(ids.len(), all, "ids are unique");
 }
 
+/// Where everybody is, seen from the beast: id, x and height in milli-units.
+fn positions(sim: &Sim) -> Vec<(i32, i32, i32)> {
+    let frame = sim.frame();
+    let beast_x = frame[Head::BeastX as usize];
+    let count = frame[Head::ResidentsLen as usize] as usize;
+    frame[Head::STRIDE..Head::STRIDE + count * ResidentSlot::STRIDE]
+        .chunks(ResidentSlot::STRIDE)
+        .map(|person| {
+            let (x, h) = (person[ResidentSlot::X as usize], person[ResidentSlot::H as usize]);
+            let (x, height) = match Place::ALL[person[ResidentSlot::Place as usize] as usize] {
+                Place::Ground => (x - beast_x, 0),
+                Place::Air => (x - beast_x, h),
+                Place::Rope => (x, h * 160),
+                Place::Back => (x, 160_000),
+                Place::Ladder => (x, 160_000 + h * 50),
+                Place::Deck => (x, 210_000),
+                // On either level, so nothing to compare.
+                Place::Inside => (x, -1),
+            };
+            (person[0], x, height)
+        })
+        .collect()
+}
+
+#[test]
+fn nobody_ever_jumps() {
+    for seed in 0..12 {
+        let mut sim = new_game(seed);
+        let mut dice = Dice(seed + 41);
+        let mut pilot = if seed % 2 == 0 { Pilot::sensible() } else { Pilot::careless() };
+        let mut before = positions(&sim);
+        for _ in 0..12_000 {
+            pilot.play(&mut sim);
+            if dice.roll(100) == 0 {
+                let _ = sim.apply(&dice.command());
+            }
+            sim.step();
+            let now = positions(&sim);
+            for (id, x, height) in &now {
+                let Some((_, old_x, old_height)) = before.iter().find(|(old, ..)| old == id) else { continue };
+                assert!((x - old_x).abs() <= 8_000, "{id} jumps from {old_x} to {x} at tick {}", sim.tick());
+                let climbed = *height < 0 || *old_height < 0 || (height - old_height).abs() <= 24_000;
+                assert!(climbed, "{id} jumps from height {old_height} to {height} at tick {}", sim.tick());
+            }
+            before = now;
+        }
+    }
+}
+
 #[test]
 fn survives_random_players() {
     let mut accepted = 0;

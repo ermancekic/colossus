@@ -1,4 +1,6 @@
 //! Two simple players: one who minds the beast and one who only minds the town.
+//! Each test file uses its own part of this.
+#![allow(dead_code)]
 
 use colossus_sim::Sim;
 use colossus_sim::api::*;
@@ -8,7 +10,7 @@ pub fn new_game(seed: u32) -> Sim {
 }
 
 /// What goes where, in this order: kind, column, level.
-const PLAN: [(BuildingKind, u8, u8); 20] = [
+const PLAN: [(BuildingKind, u8, u8); 16] = [
     (BuildingKind::Tent, 18, 0),
     (BuildingKind::Lift, 13, 0),
     (BuildingKind::Garden, 0, 0),
@@ -16,19 +18,15 @@ const PLAN: [(BuildingKind, u8, u8); 20] = [
     (BuildingKind::Deck, 8, 0),
     (BuildingKind::Lodge, 8, 1),
     (BuildingKind::Deck, 4, 0),
-    (BuildingKind::Store, 5, 1),
+    (BuildingKind::House, 5, 1),
+    (BuildingKind::Deck, 0, 0),
+    (BuildingKind::Store, 0, 1),
     (BuildingKind::Deck, 12, 0),
     (BuildingKind::House, 11, 1),
     (BuildingKind::Drum, 14, 1),
-    (BuildingKind::Deck, 0, 0),
-    (BuildingKind::Garden, 0, 1),
     (BuildingKind::Deck, 16, 0),
     (BuildingKind::Kitchen, 16, 1),
-    (BuildingKind::Lookout, 19, 1),
     (BuildingKind::Lookout, 3, 1),
-    (BuildingKind::Tent, 18, 1),
-    (BuildingKind::Tent, 3, 1),
-    (BuildingKind::Tent, 4, 1),
 ];
 
 pub struct Pilot {
@@ -64,7 +62,7 @@ impl Pilot {
         let food = hud.stores.amounts[Good::Food.index()];
         let danger = beast.motion == BeastMotion::Bristling;
         let wish = beast.wish.as_ref().map(|open| open.wish);
-        let hungry = beast.satiety < 600 && food > hud.people.count as i32 * 2 || beast.satiety < 300;
+        let hungry = beast.satiety < 600 && food > hud.people.count as i32 * 4 || beast.satiety < 250;
         if danger || hungry || wish == Some(Wish::Snack) {
             let _ = sim.apply(&Command::Feed);
         }
@@ -92,9 +90,9 @@ impl Pilot {
         let [wood, stone, food, herbs] = hud.stores.amounts;
         for site in &hud.route.sites {
             let wanted = match site.kind {
-                SiteKind::Grove => wood < 60,
-                SiteKind::Rock => stone < 30,
-                SiteKind::Berries => food < 160,
+                SiteKind::Grove => wood < 45,
+                SiteKind::Rock => stone < 20,
+                SiteKind::Berries => food < 200,
                 SiteKind::Herbs => herbs < 15,
                 SiteKind::Travellers => true,
             };
@@ -107,7 +105,7 @@ impl Pilot {
     fn choose_route(&self, sim: &mut Sim, hud: &Hud) {
         let Some(fork) = &hud.route.fork else { return };
         let food = hud.stores.amounts[Good::Food.index()];
-        let highland = food > hud.people.count as i32 * 5 && hud.beast.stamina > 450;
+        let highland = food > hud.people.count as i32 * 9 && hud.beast.stamina > 450;
         let wanted = if highland { Biome::Highland } else { Biome::Meadow };
         let option = fork.options.iter().position(|option| option.biome == wanted).unwrap_or(0) as u8;
         if fork.choice.is_none() {
@@ -124,7 +122,9 @@ impl Pilot {
             standing.iter().any(|b| (b.kind, b.col, b.level) == (*kind, *col, *level))
         };
         let crowded = hud.people.count >= hud.people.beds;
-        let next = PLAN.iter().filter(|plan| !there(plan)).find(|(kind, col, level)| {
+        // Somebody who does not care for the beast does not build for it either.
+        let cares = |kind| self.minds_beast || !matches!(kind, BuildingKind::Lodge | BuildingKind::Drum);
+        let next = PLAN.iter().filter(|plan| cares(plan.0) && !there(plan)).find(|(kind, col, level)| {
             let placement = sim.placement(*kind, None);
             let spot = &placement.spots[usize::from(*level) * 20 + usize::from(*col)];
             // Without beds nobody joins, so houses come first once they are full.
