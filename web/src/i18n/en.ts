@@ -22,7 +22,7 @@ const buildings: Record<BuildingKind, string> = {
   deck: 'High deck',
 };
 
-const named = (list: readonly { kind: BuildingKind }[]) => f.list(list.map((e) => buildings[e.kind].toLowerCase()));
+const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind].toLowerCase()));
 const people = (count: number) => many(count, 'person', 'people');
 
 const biomes: Record<Biome, string> = { meadow: 'Meadows', highland: 'Highlands' };

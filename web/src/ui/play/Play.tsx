@@ -47,7 +47,8 @@ export function Play({ session, view, covered, saveError, onMenu, onGuide }: Pla
       view,
       act(command) {
         const { ok, reject } = session.send(command);
-        if (reject) messages.refuse(reject);
+        // Pressing a key twice is no mistake worth a message.
+        if (reject && reject.why !== 'no_effect') messages.refuse(reject);
         return ok;
       },
     }),
