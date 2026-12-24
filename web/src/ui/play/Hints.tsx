@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Hud } from '../../generated/types';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { useHud } from '../game';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
@@ -16,14 +16,13 @@ const DUE: readonly { id: HintId; icon: IconName; when: (hud: Hud) => boolean }[
   { id: 'wish', icon: 'mood', when: (hud) => hud.beast.wish !== null },
   {
     id: 'site',
-    icon: 'goal',
+    icon: 'gatherer',
     when: ({ route }) => route.sites.some((site) => site.ahead > 0) && !route.sites.some((site) => site.marked),
   },
 ];
 
 /** One short explanation when something happens for the first time. */
 export function Hints() {
-  const t = useTexts();
   const due = useHud((hud) => DUE.filter((hint) => hint.when(hud)).map((hint) => hint.id));
   const [shown, setShown] = useState<HintId | null>(null);
 

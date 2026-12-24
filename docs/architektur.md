@@ -9,7 +9,7 @@ web/src/sim    lädt wasm, Zeitschritte, Interpolation, Ereignisse
 web/src/world  Spielwelt mit PixiJS 8
 web/src/ui     Menüs und Anzeigen mit React 19
 web/src/save   Spielstände in IndexedDB, Export und Import
-web/src/i18n   Texte auf Deutsch und Englisch
+web/src/i18n   alle Texte des Spiels
 web/public/assets  aus Pixelator exportierte Grafiken
 ```
 

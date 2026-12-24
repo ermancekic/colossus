@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import { language, languages, useTexts, type Language } from '../../i18n';
+import { t } from '../../i18n';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
@@ -10,16 +10,9 @@ const MOTIONS: readonly Motion[] = ['system', 'full', 'calm'];
 
 /** Everything takes effect at once, visible behind the dialog. */
 export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: () => void }) {
-  const t = useTexts();
   const [reset, setReset] = useState(false);
   return (
     <Dialog title={t.settings.title} onClose={onClose} className="settings-dialog">
-      <Choice
-        name={t.settings.language}
-        options={(Object.keys(languages) as Language[]).map((id) => ({ value: id, text: languages[id].language }))}
-        chosen={useReadable(language)}
-        onChoose={language.set}
-      />
       <Choice
         name={t.settings.zoom}
         options={[

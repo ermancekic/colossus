@@ -1,6 +1,6 @@
 import { ui } from '../../assets/manifest';
 import type { Cause } from '../../generated/types';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
@@ -12,7 +12,6 @@ const SHOWN_CAUSES = 2;
 
 /** Face, mood with its reasons, values and what the player can do for the beast. */
 export function BeastCard() {
-  const t = useTexts();
   const { session, view } = useGame();
   const face = useHud((hud) => faceOf(hud.beast, hud.alerts));
   const beast = useHud(({ beast: b }) => ({
@@ -32,7 +31,10 @@ export function BeastCard() {
         aria-label={t.beast.details(session.beastName)}
         onClick={() => view.selection.set({ type: 'beast' })}
       >
-        <Sprite spec={ui.portrait} tag={face} />
+        <span className="blinking">
+          <Sprite spec={ui.portrait} tag={face} />
+          {face === 'calm' && <Sprite spec={ui.portrait} tag="blink" />}
+        </span>
         <span className="beast-words">
           <strong>{session.beastName}</strong>
           <span className="mood">{mood}</span>
@@ -47,7 +49,7 @@ export function BeastCard() {
               data-tip={`${t.beast[value]} ${t.format.percent(beast[value])}\n${t.beast.about[value]}`}
             >
               <Icon name={value} />
-              <span>{t.beast.short[value]}</span>
+              <span>{t.beast[value]}</span>
               <Bar value={beast[value]} label={t.beast[value]} text={t.format.percent(beast[value])} />
             </span>
           ))}
@@ -59,7 +61,6 @@ export function BeastCard() {
 }
 
 export function Causes({ causes }: { causes: readonly Cause[] }) {
-  const t = useTexts();
   return (
     <span className="causes">
       {causes.length === 0 && <span className="soft">{t.beast.noReasons}</span>}
@@ -74,7 +75,6 @@ export function Causes({ causes }: { causes: readonly Cause[] }) {
 
 /** Feeding, scratching and holding on. The one that grants a wish stands out. */
 export function Care() {
-  const t = useTexts();
   const { act } = useGame();
   const { feedWait, petWait, bracing, wish } = useHud(({ beast }) => ({
     feedWait: Math.ceil(beast.feed_wait / 10) * 10,
@@ -98,7 +98,7 @@ export function Care() {
         icon="scratch"
         className={wish === 'scratch' ? 'wanted' : ''}
         off={petWait > 0}
-        tip={`${t.beast.pet} (K)\n${wait(petWait, t.beast.petAbout)}`}
+        tip={`${t.beast.pet} (S)\n${wait(petWait, t.beast.petAbout)}`}
         onClick={() => act({ do: 'pet' })}
       >
         {t.beast.pet}
@@ -107,7 +107,7 @@ export function Care() {
         icon="brace"
         aria-pressed={bracing}
         aria-label={bracing ? t.beast.release : t.beast.brace}
-        tip={`${bracing ? t.beast.release : t.beast.brace} (G)\n${t.beast.braceAbout}`}
+        tip={`${bracing ? t.beast.release : t.beast.brace} (X)\n${t.beast.braceAbout}`}
         onClick={() => act({ do: 'brace', on: !bracing })}
       />
     </div>

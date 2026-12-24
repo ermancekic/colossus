@@ -22,6 +22,23 @@
   column-gap: 6px;
   width: 100%;
 }
+.blinking {
+  position: relative;
+  height: 48px;
+}
+.blinking .sprite + .sprite {
+  position: absolute;
+  inset: 0;
+  animation: blink 4.7s steps(1) infinite;
+}
+@keyframes blink {
+  0% {
+    visibility: hidden;
+  }
+  96% {
+    visibility: visible;
+  }
+}
 .beast-words {
   display: grid;
   align-content: start;
@@ -49,7 +66,7 @@
 .values {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: auto auto auto;
   gap: 4px;
   margin-top: 2px;
 }
@@ -85,6 +102,11 @@
   align-items: center;
   column-gap: 4px;
   min-height: 18px;
+  width: max-content;
+  max-width: 236px;
+}
+.compact .alert {
+  max-width: 190px;
 }
 .alert .bar {
   width: 48px;
@@ -115,6 +137,16 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
+/* Something has just been brought in. */
+.rose {
+  animation: rose 0.6s steps(3);
+}
+@keyframes rose {
+  from {
+    color: var(--gold);
+    transform: translateY(-3px);
+  }
+}
 .stores-card {
   display: grid;
   gap: 2px;
@@ -140,14 +172,13 @@
 .space {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 16px 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
 }
 .people {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  display: flex;
+  justify-content: space-between;
 }
 .people > span {
   display: flex;
@@ -239,7 +270,7 @@
 /* -------------------------------------------------------------- fork */
 
 .fork {
-  width: min(100%, 390px);
+  width: min(100%, 400px);
   padding-block: 7px 8px;
 }
 .fork header {
@@ -271,7 +302,7 @@
 }
 .way > .pair {
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 8px;
 }
 .way > .yields {
   display: grid;
@@ -282,6 +313,7 @@
 }
 
 .bristling {
+  max-width: 100%;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -329,7 +361,7 @@
 .messages {
   position: absolute;
   left: 0;
-  bottom: 38px;
+  bottom: 56px;
   width: 270px;
   max-height: 76px;
   display: flex;
@@ -364,7 +396,7 @@
   }
 }
 .building-open .messages {
-  bottom: 156px;
+  bottom: 184px;
 }
 /* The cards need the whole lower edge, or they would hide the back that is being built on. */
 .compact .building-open .bottom-row {
@@ -383,10 +415,15 @@
   display: flex;
   gap: 8px;
 }
+/* Wide enough for "12 % hinten → 8 % vorn", so that nothing moves while placing. */
 .gauge {
+  width: 146px;
   display: grid;
   align-content: space-between;
   justify-items: center;
+}
+.gauge.narrow {
+  width: 78px;
 }
 .beam {
   position: relative;
@@ -419,7 +456,7 @@
   white-space: nowrap;
 }
 .change {
-  gap: 3px;
+  gap: 4px;
 }
 .pace {
   width: 130px;
@@ -441,6 +478,9 @@
 }
 .compact .cards {
   gap: 0;
+}
+.compact .build-bar header {
+  padding-inline: 5px;
 }
 .compact .card.building {
   width: 66px;

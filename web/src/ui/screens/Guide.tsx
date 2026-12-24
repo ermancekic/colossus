@@ -1,8 +1,11 @@
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { Dialog } from '../parts/Dialog';
+import { Icon, type IconName } from '../parts/Sprite';
+
+/** One for each part of the text. */
+const PICTURES: readonly IconName[] = ['goal', 'gatherer', 'weight', 'mood', 'bed'];
 
 export function Guide({ onClose }: { onClose: () => void }) {
-  const t = useTexts();
   const { keys } = t.guide;
   const rows: readonly [string, string][] = [
     [t.common.space, keys.pause],
@@ -10,11 +13,11 @@ export function Guide({ onClose }: { onClose: () => void }) {
     ['Q W E R', keys.pace],
     ['H', keys.horn],
     ['F', keys.feed],
-    ['K', keys.pet],
-    ['G', keys.brace],
+    ['S', keys.pet],
+    ['X', keys.brace],
     ['B', keys.build],
-    ['V', keys.stores],
-    ['L', keys.people],
+    ['I', keys.stores],
+    ['P', keys.people],
     [t.guide.arrows, keys.walk],
     ['Esc', keys.back],
     ['F1', keys.guide],
@@ -23,8 +26,9 @@ export function Guide({ onClose }: { onClose: () => void }) {
     <Dialog title={t.guide.title} onClose={onClose} className="guide-dialog">
       <div className="columns">
         <dl>
-          {t.guide.parts.map(([title, text]) => (
+          {t.guide.parts.map(([title, text], i) => (
             <div key={title}>
+              <Icon name={PICTURES[i]!} />
               <dt>{title}</dt>
               <dd>{text}</dd>
             </div>

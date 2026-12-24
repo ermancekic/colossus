@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTexts, type Texts } from '../../i18n';
+import { t } from '../../i18n';
 import { saves, type Result, type SaveEntry } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import { Button } from '../parts/Button';
@@ -16,20 +16,16 @@ interface SavesDialogProps {
 }
 
 export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
-  const t = useTexts();
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [name, setName] = useState(session?.beastName ?? '');
   const file = useRef<HTMLInputElement>(null);
 
   /** Shows what went wrong, or what `then` says about the result. */
-  const settle = useCallback(
-    <T,>(result: Result<T>, then?: (value: T) => string | void): void => {
-      const text = result.ok ? then?.(result.value) : t.saves.errors[result.error];
-      setNote(text ? { text, bad: !result.ok } : null);
-    },
-    [t],
-  );
+  const settle = useCallback(<T,>(result: Result<T>, then?: (value: T) => string | void): void => {
+    const text = result.ok ? then?.(result.value) : t.saves.errors[result.error];
+    setNote(text ? { text, bad: !result.ok } : null);
+  }, []);
   const refresh = useCallback(async () => {
     const result = await saves.list();
     if (result.ok) setEntries(result.value);
@@ -121,7 +117,6 @@ interface EntryProps {
 }
 
 function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
-  const t = useTexts();
   const [name, setName] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
   if (name !== null) {
@@ -151,7 +146,7 @@ function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
   return (
     <li>
       <span className="save-words">
-        <strong>{titleOf(t, entry)}</strong>
+        <strong>{titleOf(entry)}</strong>
         <span className="soft">
           {t.saves.about(entry.beastName, entry.leg + 1, entry.people)}, {t.format.clock(entry.tick)}
           {entry.outcome && `, ${t.saves.ended[entry.outcome]}`}
@@ -161,7 +156,7 @@ function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
       <Button icon="load" onClick={onLoad}>
         {t.saves.load}
       </Button>
-      <Button icon="settings" off={entry.auto} tip={t.saves.rename} onClick={() => setName(entry.name)} />
+      <Button icon="save" off={entry.auto} tip={t.saves.rename} onClick={() => setName(entry.name)} />
       <Button icon="export" tip={t.saves.export} onClick={onExport} />
       <Button
         icon={sure ? 'check' : 'trash'}
@@ -175,4 +170,4 @@ function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
   );
 }
 
-const titleOf = (t: Texts, entry: SaveEntry): string => (entry.auto ? t.saves.auto : entry.name);
+const titleOf = (entry: SaveEntry): string => (entry.auto ? t.saves.auto : entry.name);

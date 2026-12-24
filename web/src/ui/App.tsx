@@ -64,14 +64,12 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const toTitle = () => begin(wander());
 
   const over = useSelect(session.hud, (hud) => hud.outcome !== null);
-  const [travelsOn, setTravelsOn] = useState(false);
+  // Nobody watches the title for a whole journey, but somebody might leave it open.
   useEffect(() => {
-    if (!over) setTravelsOn(false);
-    // Nobody watches the title for a whole journey, but somebody might leave it open.
-    else if (!played) setJourney(wander());
+    if (over && !played) setJourney(wander());
   }, [over, played]);
 
-  const ended = played && over && !travelsOn;
+  const ended = played && over;
   const covered = dialogs.length > 0 || ended;
   usePauseWhile(played && covered, session);
 
@@ -113,9 +111,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       {ended && (
         <End
           session={session}
-          onTravelOn={() => {
-            if (session.send({ do: 'travel_on' }).ok) setTravelsOn(true);
-          }}
+          onTravelOn={() => session.send({ do: 'travel_on' })}
           onNew={() => open('new')}
           onHome={toTitle}
         />

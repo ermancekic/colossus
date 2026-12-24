@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { people as clothes, type Outfit } from '../../assets/manifest';
 import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
-import { GOODS, useTexts } from '../../i18n';
+import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
@@ -52,6 +52,11 @@ export function DetailPanel({ detail, onClose }: DetailPanelProps) {
       }
     }
   }, [session, hud, selection]);
+  // What was selected is gone. Otherwise Esc would first close a panel nobody sees.
+  const gone = selection !== null && content === null;
+  useEffect(() => {
+    if (gone) view.selection.set(null);
+  }, [gone, view]);
   const shown = content ?? (detail === 'stores' ? <StoresDetail /> : detail === 'people' ? <PeopleDetail /> : null);
   if (!shown) return null;
   const what = selection ? `${selection.type}${'id' in selection ? selection.id : ''}` : detail;
@@ -63,7 +68,6 @@ export function DetailPanel({ detail, onClose }: DetailPanelProps) {
 }
 
 function Frame({ what, onClose, children }: { what: string | null; onClose: () => void; children: ReactNode }) {
-  const t = useTexts();
   const panel = usePanelFocus<HTMLElement>(what);
   return (
     <aside className="panel detail" ref={panel} tabIndex={-1}>
@@ -89,7 +93,6 @@ function Title({ picture, name, children }: { picture: ReactNode; name: string; 
 }
 
 function Value({ name, value, about }: { name: string; value: number; about?: string }) {
-  const t = useTexts();
   const text = t.format.percent(value);
   return (
     <div className="line" data-tip={about && `${name}\n${about}`}>
@@ -121,7 +124,6 @@ function People({ list }: { list: readonly Person[] }) {
 // ------------------------------------------------------------ building
 
 function BuildingDetail({ info }: { info: BuildingInfo }) {
-  const t = useTexts();
   const { session, view, act } = useGame();
   const [sure, setSure] = useState(false);
   const spec = session.catalog.buildings.find((b) => b.kind === info.kind)!;
@@ -204,7 +206,6 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 // -------------------------------------------------------------- person
 
 function ResidentDetail({ info }: { info: ResidentInfo }) {
-  const t = useTexts();
   const { session, view } = useGame();
   const outfit: Outfit = info.job ?? 'idle';
   const place = (id: number | null, tip: string) => {
@@ -244,7 +245,6 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
 // ---------------------------------------------------------------- site
 
 function SiteDetail({ info }: { info: SiteInfo }) {
-  const t = useTexts();
   const { session, act } = useGame();
   const travellers = info.kind === 'travellers';
   const ticks = ticksTo(session, info.ahead);
@@ -300,7 +300,6 @@ function SiteDetail({ info }: { info: SiteInfo }) {
 // --------------------------------------------------------------- beast
 
 function BeastDetail() {
-  const t = useTexts();
   const { session } = useGame();
   const { beast, load } = useHud((hud) => ({ beast: hud.beast, load: hud.load }));
   return (
@@ -327,7 +326,6 @@ const DISCARD_STEP = 10;
 const RESERVE_STEP = 5;
 
 function StoresDetail() {
-  const t = useTexts();
   const { session, act } = useGame();
   const { amounts, trend, reserve } = useHud((hud) => hud.stores);
   return (
@@ -381,7 +379,6 @@ function StoresDetail() {
 }
 
 function PeopleDetail() {
-  const t = useTexts();
   const { session, view } = useGame();
   const { count, spirit, jobs } = useHud((hud) => hud.people);
   const everyone = residentIds(session)

@@ -2,7 +2,7 @@ import { ui } from '../../assets/manifest';
 import type { SiteHud, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import type { GameSession } from '../../sim/contract';
-import { useTexts, type Texts } from '../../i18n';
+import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
@@ -35,7 +35,6 @@ export function ticksTo(session: GameSession, units: number): number | null {
 
 /** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
 export function Belt({ onFork }: { onFork: () => void }) {
-  const t = useTexts();
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
@@ -75,8 +74,8 @@ export function Belt({ onFork }: { onFork: () => void }) {
           type="button"
           className="token"
           style={{ left: x(route.leg_left) - 11 }}
-          data-tip={forkText(t, ticksTo(session, route.leg_left))}
-          aria-label={forkText(t, ticksTo(session, route.leg_left))}
+          data-tip={forkText(ticksTo(session, route.leg_left))}
+          aria-label={forkText(ticksTo(session, route.leg_left))}
           onClick={onFork}
         >
           <Sprite spec={ui.medal} tag="plain" />
@@ -86,7 +85,7 @@ export function Belt({ onFork }: { onFork: () => void }) {
       <span
         className="token goal"
         style={{ left: (goalInSight ? x(route.journey_left) : width - 14) - 11 }}
-        data-tip={goalText(t, ticksTo(session, route.journey_left))}
+        data-tip={goalText(ticksTo(session, route.journey_left))}
       >
         <Sprite spec={ui.medal} tag="plain" />
         <Icon name="goal" />
@@ -109,14 +108,13 @@ export function Belt({ onFork }: { onFork: () => void }) {
   );
 }
 
-const forkText = (t: Texts, ticks: number | null) =>
+const forkText = (ticks: number | null) =>
   ticks === null ? t.belt.forkResting : t.belt.fork(t.format.duration(ticks));
 
-const goalText = (t: Texts, ticks: number | null) =>
+const goalText = (ticks: number | null) =>
   ticks === null ? t.belt.goalResting : t.belt.goal(t.format.duration(ticks));
 
 function Site({ site, left }: { site: SiteHud; left: number }) {
-  const t = useTexts();
   const { session, view, act } = useGame();
   const ticks = ticksTo(session, site.ahead);
   const when = site.ahead > 0 && ticks !== null ? t.site.ahead(t.format.duration(ticks)) : null;

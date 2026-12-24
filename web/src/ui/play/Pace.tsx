@@ -1,5 +1,5 @@
 import type { Pace as PaceKind } from '../../generated/types';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
 
@@ -12,7 +12,6 @@ export const PACES: readonly { pace: PaceKind; key: string }[] = [
 
 /** How fast the beast is asked to go, what it does instead, and the horn. */
 export function Pace() {
-  const t = useTexts();
   const { act } = useGame();
   const { pace, motion, down } = useHud((hud) => ({
     pace: hud.beast.pace,

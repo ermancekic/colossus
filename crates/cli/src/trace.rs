@@ -53,7 +53,7 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
 
 /// Also tells whether the goal was reached.
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, bool) {
-    let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Zottel".into() };
+    let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Shaggs".into() };
     let mut sim = Sim::new(&options);
     let mut commands = Vec::new();
     let mut hashes = Vec::new();

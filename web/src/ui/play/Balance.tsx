@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { ui } from '../../assets/manifest';
 import type { Placement, Spot } from '../../generated/types';
-import type { Texts } from '../../i18n';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
@@ -11,7 +10,7 @@ import { Icon, Sprite } from '../parts/Sprite';
 /** Way of the pin from the middle to the end of the beam, in art pixels. */
 const REACH = 40;
 
-export const leanText = (t: Texts, lean: number): string => {
+export const leanText = (lean: number): string => {
   const percent = t.format.percent(Math.abs(lean));
   if (Math.abs(lean) < 5) return t.load.even;
   return lean > 0 ? t.load.front(percent) : t.load.back(percent);
@@ -33,7 +32,6 @@ export function usePlacement(): { placement: Placement; spot: Spot | null } | nu
 
 /** Balance and load, now and, while placing, how they would be then. */
 export function Balance() {
-  const t = useTexts();
   const { lean, load, weight, comfort, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
     load: Math.round((hud.load.weight * 1000) / Math.max(1, hud.load.comfort)),
@@ -52,17 +50,17 @@ export function Balance() {
         data-tip={`${t.load.balance}\n${t.load.about}`}
         tabIndex={0}
         role="img"
-        aria-label={`${t.load.balance}: ${leanText(t, lean)}`}
+        aria-label={`${t.load.balance}: ${leanText(lean)}`}
       >
         <span className="beam">
           <Sprite spec={ui.scale} />
           <Sprite spec={ui.scalePin} className={then ? 'pin faint' : 'pin'} style={pin(lean)} />
           {then && <Sprite spec={ui.scalePin} className="pin" style={pin(then.lean)} />}
         </span>
-        <Change now={leanText(t, lean)} then={then && leanText(t, then.lean)} warn={leaning} />
+        <Change name={t.load.balance} now={leanText(lean)} then={then && leanText(then.lean)} warn={leaning} />
       </div>
       <div
-        className="gauge"
+        className="gauge narrow"
         data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}`}
         tabIndex={0}
         role="img"
@@ -78,16 +76,30 @@ export function Balance() {
             text={t.format.percent(load)}
           />
         </span>
-        <Change now={t.format.percent(load)} then={then && t.format.percent(then.load)} warn={overloaded} />
+        <Change
+          name={t.load.load}
+          now={t.format.percent(load)}
+          then={then && t.format.percent(then.load)}
+          warn={overloaded}
+        />
       </div>
     </div>
   );
 }
 
-function Change({ now, then, warn }: { now: string; then: string | null; warn: boolean }) {
+interface ChangeProps {
+  name: string;
+  now: string;
+  /** Takes the place of the name while something is being placed. */
+  then: string | null;
+  warn: boolean;
+}
+
+function Change({ name, now, then, warn }: ChangeProps) {
   return (
     <span className="change">
       {warn && <Icon name="warning" />}
+      {then === null && <span className="soft">{name}</span>}
       <span className={then === null ? '' : 'faint'}>{now}</span>
       {then !== null && (
         <>
