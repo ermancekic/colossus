@@ -1,0 +1,194 @@
+//! The game must repeat itself exactly and survive any player.
+
+mod pilot;
+
+use colossus_sim::api::*;
+use colossus_sim::frame::*;
+use colossus_sim::{LoadError, Sim};
+use pilot::{Pilot, new_game};
+
+/// Tiny generator for the test player.
+struct Dice(u32);
+
+impl Dice {
+    fn roll(&mut self, sides: u32) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        self.0 % sides
+    }
+
+    fn pick<T: Copy>(&mut self, all: &[T]) -> T {
+        all[self.roll(all.len() as u32) as usize]
+    }
+
+    /// Any command, sensible or not.
+    fn command(&mut self) -> Command {
+        match self.roll(20) {
+            0 | 1 => Command::SetPace { pace: self.pick(Pace::ALL) },
+            2..=4 => Command::MarkSite { site: self.roll(40), on: self.roll(5) > 0 },
+            5 => Command::Recall,
+            6 => Command::ChooseRoute { option: self.roll(3) as u8 },
+            7..=10 => Command::Build {
+                kind: self.pick(BuildingKind::ALL),
+                col: self.roll(22) as u8,
+                level: self.roll(3) as u8,
+            },
+            11 => Command::Move { building: self.roll(20), col: self.roll(22) as u8, level: self.roll(3) as u8 },
+            12 if self.roll(3) == 0 => Command::Demolish { building: self.roll(20) },
+            13 => Command::SetWorkers { building: self.roll(20), count: self.roll(5) as u8 },
+            14 => Command::Feed,
+            15 => Command::Pet,
+            16 => Command::Brace { on: self.roll(2) == 0 },
+            17 => Command::SetReserve { food: self.roll(200) as u16 },
+            18 if self.roll(4) == 0 => Command::Discard { good: self.pick(Good::ALL), amount: self.roll(90) as u16 },
+            _ => Command::TravelOn,
+        }
+    }
+}
+
+fn check(sim: &Sim) {
+    let hud = sim.hud();
+    let goods = &hud.stores;
+    assert!(goods.amounts.iter().all(|amount| *amount >= 0), "{goods:?}");
+    assert!(goods.used <= goods.capacity, "{goods:?}");
+    for value in [hud.beast.satiety, hud.beast.stamina, hud.beast.health, hud.beast.mood, hud.beast.anger] {
+        assert!((0..=1_000).contains(&value));
+    }
+
+    let buildings: Vec<BuildingInfo> = sim.building_ids().map(|id| sim.building(id).unwrap()).collect();
+    for building in &buildings {
+        assert!(building.workers.len() <= usize::from(building.slots), "{building:?}");
+        assert!((1..=1_000).contains(&building.hp) && (0..=1_000).contains(&building.progress), "{building:?}");
+        if building.level == 1 {
+            assert!(buildings.iter().any(|deck| deck.kind == BuildingKind::Deck), "{building:?} floats");
+        }
+    }
+
+    let frame = sim.frame();
+    let head = |slot: Head| frame[slot as usize];
+    assert_eq!(head(Head::Len) as usize, frame.len());
+    assert_eq!(head(Head::ResidentsAt) as usize, Head::STRIDE);
+    let residents = head(Head::ResidentsLen) as usize * ResidentSlot::STRIDE;
+    assert_eq!(head(Head::SitesAt) as usize, Head::STRIDE + residents);
+    let sites = head(Head::SitesLen) as usize * SiteSlot::STRIDE;
+    assert_eq!(head(Head::BuildingsAt) as usize, Head::STRIDE + residents + sites);
+    let built = head(Head::BuildingsLen) as usize * BuildingSlot::STRIDE;
+    assert_eq!(frame.len(), Head::STRIDE + residents + sites + built);
+    assert_eq!(head(Head::BuildingsLen) as usize, buildings.len());
+
+    let mut ids = Vec::new();
+    for person in frame[Head::STRIDE..Head::STRIDE + residents].chunks(ResidentSlot::STRIDE) {
+        let slot = |slot: ResidentSlot| person[slot as usize];
+        ids.push(slot(ResidentSlot::Id));
+        let (x, h) = (slot(ResidentSlot::X), slot(ResidentSlot::H));
+        match Place::ALL[slot(ResidentSlot::Place) as usize] {
+            Place::Ground => assert!((x - head(Head::BeastX)).abs() <= 1_300_000, "lost at {x}"),
+            Place::Air => assert!(h > 0),
+            place => {
+                assert!(x.abs() <= 165_000, "{place:?} at {x}");
+                assert!((0..=1_000).contains(&h));
+            }
+        }
+        assert!([-1, 1].contains(&slot(ResidentSlot::Dir)));
+    }
+    let all = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), all, "ids are unique");
+}
+
+#[test]
+fn survives_random_players() {
+    let mut accepted = 0;
+    for seed in 0..60 {
+        let mut sim = new_game(seed);
+        let mut dice = Dice(seed * 7_919 + 1);
+        // Some get help, so that the wild player also sees a grown town.
+        let mut pilot = if seed % 3 == 1 { Pilot::sensible() } else { Pilot::careless() };
+        for tick in 0..12_000 {
+            if seed % 3 > 0 {
+                pilot.play(&mut sim);
+            }
+            if dice.roll(12) == 0 {
+                let before = sim.hash();
+                match sim.apply(&dice.command()) {
+                    Ok(()) => accepted += 1,
+                    Err(_) => assert_eq!(sim.hash(), before, "a refused command changes nothing"),
+                }
+            }
+            sim.step();
+            if tick % 20 == 0 {
+                check(&sim);
+                sim.take_events();
+            }
+        }
+        check(&sim);
+    }
+    assert!(accepted > 5_000, "only {accepted} commands were valid");
+}
+
+#[test]
+fn same_seed_and_commands_give_the_same_game() {
+    let play = || {
+        let mut sim = new_game(5);
+        let mut dice = Dice(77);
+        let mut pilot = Pilot::sensible();
+        let mut hashes = Vec::new();
+        for tick in 0..9_000 {
+            pilot.play(&mut sim);
+            if dice.roll(30) == 0 {
+                let _ = sim.apply(&dice.command());
+            }
+            sim.step();
+            if tick % 100 == 0 {
+                hashes.push(sim.hash());
+            }
+        }
+        hashes
+    };
+    assert_eq!(play(), play());
+    assert_ne!(new_game(1).hash(), new_game(2).hash());
+}
+
+#[test]
+fn saving_in_the_middle_changes_nothing() {
+    for seed in 0..6 {
+        let mut sim = new_game(seed);
+        let mut pilot = Pilot::sensible();
+        for _ in 0..3_000 + seed * 911 {
+            pilot.play(&mut sim);
+            sim.step();
+        }
+        sim.take_events();
+        let mut copy = Sim::load(&sim.save()).expect("a fresh save can be read");
+        assert_eq!(copy.hash(), sim.hash());
+        assert_eq!(copy.frame(), sim.frame());
+        let mut dice = [Dice(seed + 3), Dice(seed + 3)];
+        for _ in 0..4_000 {
+            for (sim, dice) in [&mut sim, &mut copy].into_iter().zip(&mut dice) {
+                if dice.roll(20) == 0 {
+                    let _ = sim.apply(&dice.command());
+                }
+                sim.step();
+            }
+            assert_eq!(copy.take_events(), sim.take_events());
+        }
+        assert_eq!(copy.hash(), sim.hash());
+        assert_eq!(copy.save(), sim.save());
+    }
+}
+
+#[test]
+fn foreign_newer_and_damaged_files_are_refused() {
+    let save = new_game(1).save();
+    let unreadable = |text: &str| matches!(Sim::load(text), Err(LoadError::Unreadable(_)));
+    assert!(unreadable(""));
+    assert!(unreadable("{}"));
+    assert!(unreadable("[1, 2]"));
+    assert!(unreadable(r#"{"format":"other-game","version":1,"state":{}}"#));
+    assert!(unreadable(&save[..save.len() / 2]));
+    assert!(unreadable(&save.replace("\"satiety\":820000", "\"satiety\":999999")));
+    assert!(unreadable(&save.replace("\"version\":1", "\"version\":0")));
+    assert_eq!(Sim::load(&save.replace("\"version\":1", "\"version\":2")).err(), Some(LoadError::TooNew(2)));
+}

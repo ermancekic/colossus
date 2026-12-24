@@ -84,7 +84,9 @@ slots! {
 }
 
 slots! {
-    /// One resident.
+    /// One person. Travellers at their camp and people who have just left the
+    /// town are in this table too, always on the ground or on a rope;
+    /// `Sim::resident` knows only those who belong to the town.
     ResidentSlot {
         Id,
         /// `Place`. `Back`, `Deck`, `Rope`, `Ladder` and `Inside` give `X`
