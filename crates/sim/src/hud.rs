@@ -1,0 +1,306 @@
+//! Read-only views for the interface and for bots.
+
+use crate::Sim;
+use crate::api::*;
+use crate::beast::share;
+use crate::names;
+use crate::people::Resident;
+use crate::route::{FrostStage, Site};
+use crate::town::Building;
+use crate::tuning::*;
+
+/// Mood causes shown at once; weaker ones than this are not worth a word.
+const CAUSES_SHOWN: usize = 4;
+const CAUSE_MATTERS: i32 = 10;
+
+fn person(resident: &Resident) -> Person {
+    Person { id: resident.id, name: resident.name() }
+}
+
+impl Sim {
+    pub fn catalog() -> Catalog {
+        Catalog {
+            ticks_per_second: crate::TICKS_PER_SECOND,
+            columns: COLUMNS,
+            column_width: COLUMN / 1_000,
+            levels: 2,
+            goods_weight: GOODS_WEIGHT,
+            buildings: BUILDINGS.to_vec(),
+            beast_names: names::BEASTS.map(String::from).to_vec(),
+        }
+    }
+
+    pub(crate) fn job_of(&self, resident: &Resident) -> Option<Job> {
+        spec_of(self.town.get(resident.job?)?.kind).job
+    }
+
+    pub fn hud(&self) -> Hud {
+        Hud {
+            tick: self.tick,
+            outcome: self.outcome.clone(),
+            beast: self.beast_hud(),
+            load: self.load_hud(),
+            stores: StoresHud {
+                amounts: self.stores.amounts,
+                trend: self.stores.trend(),
+                used: self.stores.used(),
+                capacity: self.town.capacity(),
+                reserve: self.stores.reserve,
+            },
+            people: self.people_hud(),
+            frost: FrostHud {
+                distance: self.route.frost_distance(self.beast.x).max(0) / 1_000,
+                gaining: (self.route.frost_speed() - self.beast.speed) * 600 / 1_000,
+                cold: self.cold(),
+            },
+            route: self.route_hud(),
+            alerts: self.alerts(),
+        }
+    }
+
+    fn beast_hud(&self) -> BeastHud {
+        let beast = &self.beast;
+        let mut causes: Vec<Cause> = MoodCause::ALL
+            .iter()
+            .zip(self.mood_causes())
+            .filter(|(_, weight)| weight.abs() >= CAUSE_MATTERS)
+            .map(|(cause, weight)| Cause { cause: *cause, weight })
+            .collect();
+        causes.sort_by_key(|cause| -cause.weight.abs());
+        causes.truncate(CAUSES_SHOWN);
+        BeastHud {
+            name: self.beast_name.clone(),
+            satiety: beast.satiety / 1_000,
+            stamina: beast.stamina / 1_000,
+            health: beast.health / 1_000,
+            mood: beast.mood / 1_000,
+            anger: beast.anger / 1_000,
+            pace: beast.pace,
+            motion: beast.motion,
+            motion_left: match beast.motion {
+                BeastMotion::Exhausted => (EXHAUSTED_UNTIL - beast.stamina).max(0).cast_unsigned() / RECOVERY as u32,
+                _ => beast.motion_len.saturating_sub(beast.motion_age),
+            },
+            causes,
+            wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
+            feed_wait: beast.feed_wait,
+            pet_wait: beast.pet_wait,
+            bracing: beast.bracing,
+        }
+    }
+
+    fn load_hud(&self) -> LoadHud {
+        let (balance, comfort) = (self.balance(), self.comfort());
+        LoadHud { weight: balance.weight, comfort, lean: balance.lean(comfort), sway: balance.sway() }
+    }
+
+    fn people_hud(&self) -> PeopleHud {
+        let people = &self.people;
+        let count = |test: fn(&Resident) -> bool| people.iter().filter(|person| test(person)).count() as u32;
+        let mut jobs: Vec<JobHud> = Vec::new();
+        for job in Job::ALL {
+            let posts = self.town.buildings.iter().filter(|b| b.usable() && spec_of(b.kind).job == Some(*job));
+            let slots = posts.map(|b| u32::from(spec_of(b.kind).slots)).sum();
+            if slots > 0 {
+                let filled = people.iter().filter(|person| self.job_of(person) == Some(*job)).count() as u32;
+                jobs.push(JobHud { job: *job, filled, slots });
+            }
+        }
+        PeopleHud {
+            count: people.len() as u32,
+            beds: self.town.beds(),
+            idle: count(|person| person.job.is_none()),
+            on_ground: count(|person| !person.on_back()),
+            spirit: people.iter().map(|p| p.spirit / 1_000).sum::<i32>() / (people.len() as i32).max(1),
+            hungry: count(|person| person.fed < TOO_HUNGRY),
+            jobs,
+        }
+    }
+
+    fn route_hud(&self) -> RouteHud {
+        let (route, x) = (&self.route, self.beast.x);
+        let left = route.journey_left(x).max(0) / 1_000;
+        let ahead = route.leg.end() - x;
+        let sight = self.sight();
+        let fork = !route.options.is_empty() && ahead <= sight + FORK_SIGHT;
+        RouteHud {
+            leg: route.index,
+            legs: route.legs,
+            biome: route.leg.biome,
+            leg_left: ahead.max(0) / 1_000,
+            leg_length: route.leg.length / 1_000,
+            journey_left: left,
+            journey_length: x / 1_000 + left,
+            sight: sight / 1_000,
+            sites: route
+                .sites
+                .iter()
+                .filter(|site| site.x - x <= sight && !site.passed)
+                .map(|site| SiteHud {
+                    id: site.id,
+                    kind: site.kind,
+                    ahead: (site.x - x) / 1_000,
+                    amount: site.amount,
+                    marked: site.marked,
+                    in_reach: self.in_reach(site),
+                    crew: self.crew(site.id).count() as u32,
+                })
+                .collect(),
+            fork: fork.then(|| self.fork_hud(ahead)),
+        }
+    }
+
+    fn fork_hud(&self, ahead: i32) -> ForkHud {
+        let scouted = self.town.scout_at_work();
+        ForkHud {
+            ahead: ahead.max(0) / 1_000,
+            choice: self.route.choice,
+            options: self
+                .route
+                .options
+                .iter()
+                .map(|leg| ForkOption {
+                    biome: leg.biome,
+                    length: leg.length / 1_000,
+                    steep: leg.steep(),
+                    yields: scouted.then_some(leg.yields),
+                    travellers: scouted.then_some(leg.travellers),
+                })
+                .collect(),
+            beast_prefers: self.beast_prefers(),
+        }
+    }
+
+    fn alerts(&self) -> Vec<Alert> {
+        let mut alerts = Vec::new();
+        if self.outcome.is_some() {
+            return alerts;
+        }
+        let mut tell = |code, level: u8, subject| {
+            if level > 0 {
+                alerts.push(Alert { code, level, subject });
+            }
+        };
+        let beast = &self.beast;
+        // Level 3 below the first bound, 2 below the second.
+        let low = |value: i32, now: i32, soon: i32| match value {
+            value if value < now => 3,
+            value if value < soon => 2,
+            _ => 0,
+        };
+        tell(AlertCode::BeastHungry, low(beast.satiety, HURT_HUNGER_BELOW, 300_000), None);
+        tell(AlertCode::BeastTired, low(beast.stamina, HURT_TIRED_BELOW, 250_000), None);
+        tell(AlertCode::BeastHurt, low(beast.health, 250_000, 500_000), None);
+        let angry = match beast.motion {
+            BeastMotion::Bristling | BeastMotion::Shaking => 3,
+            _ if beast.restless => 2,
+            _ => 0,
+        };
+        tell(AlertCode::BeastAngry, angry, None);
+        let LoadHud { weight, comfort, lean, .. } = self.load_hud();
+        tell(AlertCode::Leaning, u8::from(lean.abs() > 200) + u8::from(lean.abs() > 350), None);
+        let load = weight * 1_000 / comfort;
+        tell(AlertCode::Overloaded, if load > HURT_LOAD_ABOVE { 3 } else { 2 * u8::from(load > 1_000) }, None);
+
+        let people = self.people_hud();
+        let food = self.stores.get(Good::Food);
+        tell(AlertCode::PeopleHungry, if people.hungry > 0 { 2 + u8::from(food == 0) } else { 0 }, None);
+        // Less than a good minute of meals.
+        tell(AlertCode::FoodLow, 2 * u8::from(food < people.count as i32 * 2), None);
+        tell(AlertCode::NoBeds, u8::from(people.beds < people.count), None);
+        tell(AlertCode::StoresFull, u8::from(self.stores.used() * 100 >= self.town.capacity() * 97), None);
+        let frost = match self.route.frost {
+            FrostStage::Far => 0,
+            FrostStage::Near => 2,
+            FrostStage::Here => 3,
+        };
+        tell(AlertCode::FrostNear, frost, None);
+        for person in self.people.iter().filter(|person| person.behind) {
+            tell(AlertCode::FallingBehind, 3, Some(person.id));
+        }
+        if !self.route.options.is_empty() && self.route.choice.is_none() {
+            let ahead = self.route.leg.end() - beast.x;
+            let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);
+            tell(AlertCode::ForkSoon, level, None);
+        }
+        let site = self.town.buildings.iter().find(|building| !building.done());
+        if let Some(site) = site.filter(|_| self.people.iter().all(|person| person.job.is_some())) {
+            tell(AlertCode::NoBuilders, 2, Some(site.id));
+        }
+        alerts
+    }
+
+    // ---------------------------------------------------------- details
+
+    /// Every building, finished or not, in the order they were placed.
+    pub fn building_ids(&self) -> impl Iterator<Item = u32> {
+        self.town.buildings.iter().map(|building| building.id)
+    }
+
+    pub fn resident_ids(&self) -> impl Iterator<Item = u32> {
+        self.people.iter().map(|person| person.id)
+    }
+
+    pub fn building(&self, id: u32) -> Option<BuildingInfo> {
+        let building = self.town.get(id)?;
+        let stored = self.stored_in(building);
+        let goods: i32 = stored.iter().zip(GOODS_WEIGHT).map(|(amount, weight)| amount * weight).sum();
+        Some(BuildingInfo {
+            id,
+            kind: building.kind,
+            col: building.col,
+            level: building.level,
+            weight: spec_of(building.kind).weight + goods,
+            hp: building.hp / 1_000,
+            progress: building.progress(),
+            workers: self.people.iter().filter(|p| p.job == Some(id)).map(person).collect(),
+            slots: spec_of(building.kind).slots,
+            sleepers: self.people.iter().filter(|p| p.home == Some(id)).map(person).collect(),
+            stored,
+            refund: building.refund(),
+            removable: self.may_remove(id).is_ok(),
+            trouble: self.trouble(building),
+        })
+    }
+
+    /// Goods are spread evenly over everything that can hold them.
+    fn stored_in(&self, building: &Building) -> Goods {
+        let part = building.storage() * 1_000 / self.town.capacity().max(1);
+        self.stores.amounts.map(|amount| share(amount, part))
+    }
+
+    pub fn resident(&self, id: u32) -> Option<ResidentInfo> {
+        let resident = self.people.iter().find(|person| person.id == id)?;
+        Some(ResidentInfo {
+            id,
+            name: resident.name(),
+            look: resident.look,
+            job: self.job_of(resident),
+            building: resident.job,
+            home: resident.home,
+            fed: resident.fed / 1_000,
+            rest: resident.rest / 1_000,
+            spirit: resident.spirit / 1_000,
+            doing: resident.doing,
+            thought: self.thought(resident),
+            carrying: resident.carry,
+        })
+    }
+
+    pub fn site(&self, id: u32) -> Option<SiteInfo> {
+        let visible = |site: &&Site| site.x - self.beast.x <= self.sight();
+        let site = self.route.site(id).filter(visible)?;
+        Some(SiteInfo {
+            id,
+            kind: site.kind,
+            good: site.kind.good(),
+            amount: site.amount,
+            max: site.max,
+            crew: self.crew(id).map(person).collect(),
+            ahead: (site.x - self.beast.x) / 1_000,
+            marked: site.marked,
+            in_reach: !site.passed && self.in_reach(site),
+            leaves_in: self.leaves_in(site),
+        })
+    }
+}
