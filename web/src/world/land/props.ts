@@ -28,7 +28,7 @@ export class Props {
   readonly #pictures: readonly (readonly Texture[])[];
   readonly #sprites: { far: Sprite; near: Sprite }[];
   /** World position, strength and age of the latest footfall. */
-  readonly #shaken = { x: 0, strength: 0, age: Infinity };
+  readonly #shaken = { x: 0, strength: 0, age: SHAKE_MS };
 
   constructor(textures: TextureStore) {
     this.#pictures = [meadow, highland].map((biome) => textures.tag(biome.props, 'prop'));

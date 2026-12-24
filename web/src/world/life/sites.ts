@@ -55,7 +55,7 @@ class View implements Site {
   seen = 0;
   /** How hard a foot has shaken it, and how long ago. */
   shaken = 0;
-  shakenFor = Infinity;
+  shakenFor = SHAKE_MS;
 
   constructor(
     readonly id: number,

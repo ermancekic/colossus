@@ -224,7 +224,7 @@ export async function createWorld(
     const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
     motes.update(1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen)), moment.beastX, moment.dt, camera);
-    light.update(0.14 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+    light.update(0.11 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -236,10 +236,13 @@ export async function createWorld(
     session.advance(elapsed);
 
     const speed = session.speed.get();
+    // The interface stops the game when a journey has ended, but the world must not freeze then.
+    const over = speed === 0 && moment.frame.current[Head.Outcome] !== 0;
     moment.realDt = Math.min(elapsed, MAX_STEP_MS);
-    moment.dt = speed === 0 ? 0 : moment.realDt;
-    moment.clock += moment.dt * speed;
+    moment.dt = speed === 0 && !over ? 0 : moment.realDt;
+    moment.clock += moment.dt * (over ? 1 : speed);
     read(moment);
+    if (over) moment.speed = 0;
 
     look.update(moment.realDt);
     shots.update(moment.realDt);

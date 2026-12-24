@@ -112,3 +112,36 @@ export class Towers {
     }
   }
 }
+
+/**
+ * Clouds right before the eye, so high up that they are only met on the way
+ * down at the beginning of a journey. `foot`: height above the walking line.
+ */
+const NEAR = [
+  { kind: 'cloud-0', x: 60, foot: 900, share: 1.5 },
+  { kind: 'tower-1', x: -300, foot: 1090, share: 2 },
+  { kind: 'tower-0', x: 430, foot: 1180, share: 2.3 },
+  { kind: 'cloud-1', x: -120, foot: 700, share: 1.7 },
+] as const;
+
+export class NearClouds {
+  readonly view = new Container();
+  readonly #clouds;
+
+  constructor(textures: TextureStore) {
+    this.#clouds = NEAR.map((cloud) => ({
+      ...cloud,
+      sprite: this.view.addChild(new Sprite(textures.one(landExtras[cloud.kind]))),
+    }));
+  }
+
+  update(camera: Camera): void {
+    const { zoom, homeX, homeY } = camera;
+    this.view.visible = camera.y > 60;
+    if (!this.view.visible) return;
+    this.view.scale.set(zoom);
+    for (const { sprite, x, foot, share } of this.#clouds) {
+      sprite.position.set((homeX - camera.slide(share)) / zoom + x, (homeY + camera.sink(share, 0)) / zoom - foot);
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { BEAST_JOINTS, beast as art } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Event } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
-import { clamp, lerp, TAU } from '../math';
+import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
 import { Dust } from './dust';
 import { Fur } from './fur';
@@ -12,6 +12,7 @@ import { Gait, type Foot } from './gait';
 import { Leg } from './leg';
 import { Part } from './part';
 import { Pebbles } from './pebbles';
+import { Settling } from './settling';
 import { Shadows } from './shadows';
 import { Spring } from './spring';
 import { Temper, type Face } from './temper';
@@ -35,6 +36,10 @@ const FAR_TINT = 0x8f7d99;
 
 const DEGREE = Math.PI / 180;
 
+/** The light on a beast that has died, and the time it takes to get there. */
+const COLD_TINT = 0x93a3c4;
+const COOLING_MS = 9000;
+
 type Joint = readonly [number, number];
 interface Movable {
   x: number;
@@ -56,6 +61,8 @@ export class Beast implements Back, BeastPose {
   readonly #shadows: Shadows;
   readonly #dust: Dust;
   readonly #pebbles = new Pebbles();
+  readonly #settling: Settling;
+  readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -101,6 +108,7 @@ export class Beast implements Back, BeastPose {
       breathDepth: 0,
       tremble: 0,
       shake: 0,
+      slump: 0,
       calm: false,
     };
 
@@ -146,6 +154,8 @@ export class Beast implements Back, BeastPose {
       fur(art.ridge, BEAST_JOINTS.ridge, 0, shift),
       this.aboveTown,
     );
+    this.#settling = new Settling(textures);
+    this.#body.root.addChild(this.#settling.view);
 
     // ------------------------------------------------------------- legs
     // All legs come out from under the fur, so they stay behind the trunk.
@@ -239,9 +249,27 @@ export class Beast implements Back, BeastPose {
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
     this.#pebbles.update(moment.beastX, ms, this.#zoom);
+    this.#fade(moment);
     const sway = moment.frame.current[Head.Sway]! / 1000;
     this.#lag = calm ? 0 : this.#trunk.lag(sway);
   }
+
+  /** When it has died, the warmth goes out of it, and what falls from the sky stays on it. */
+  #fade(moment: Moment): void {
+    const { motion, motionAge } = this.#temper;
+    const age = motion === 'dead' ? motionAge : 0;
+    const gone = smoothstep(0, COOLING_MS, age);
+    if (gone > 0 || this.#cooled > 0) {
+      this.#cooled = gone;
+      this.#body.sprite.tint = mixColor(0xffffff, COLD_TINT, gone);
+      this.#legs.forEach((leg, i) => {
+        leg.view.tint = mixColor(this.#gait.feet[i]!.near ? 0xffffff : FAR_TINT, COLD_TINT, gone);
+      });
+    }
+    this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
+    this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
+  }
+  #cooled = 0;
 
   #think(moment: Moment, ms: number, mouse: Point | null): void {
     const { current } = moment.frame;
@@ -257,6 +285,7 @@ export class Beast implements Back, BeastPose {
     strain.breathDepth = temper.breathDepth;
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
+    strain.slump = temper.motion === 'dead' ? smoothstep(1800, 6000, temper.motionAge) : 0;
   }
 
   /** Every footfall is felt: in the body, in the dust and a little in the picture. */
@@ -395,6 +424,16 @@ const HIPS: readonly Joint[] = [
 /** On the head's canvas. */
 const HORN: Joint = [115, 5];
 const NOSE: Joint = [120, 72];
+/** Along the top of the skull and the muzzle. */
+const CROWN: readonly Joint[] = [
+  [52, 24],
+  [62, 19],
+  [72, 17],
+  [82, 18],
+  [92, 24],
+  [106, 58],
+  [114, 60],
+];
 
 // Scratch values, so that nothing is allocated per picture.
 const EAR = { x: 0, y: 0 };
