@@ -52,7 +52,20 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'wish_granted':
         effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 60, 10);
         break;
+      case 'shake_averted':
+        effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 40, 4);
+        break;
+      case 'joined': {
+        const camp = sites.camp();
+        if (camp) effects.hearts(camp.x, -24, 40, 5);
+        break;
+      }
       case 'horn':
+        for (const { kind, root } of town.all()) {
+          if (kind === 'hearth') for (let i = -2; i <= 2; i++) effects.note(root.x + i * 9, root.y - 44 - (i & 1) * 7);
+        }
+        birds.scare();
+        break;
       case 'bristles':
       case 'shake_begins':
         birds.scare();

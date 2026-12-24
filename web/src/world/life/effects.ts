@@ -11,6 +11,7 @@ const CRUMBS = {
   stone: [0xaebabb, 0x7f8c9c, 0xdfe5d8],
   berries: [0xbd3f43, 0xe8785a, 0x568a45],
   leaves: [0x8fb14a, 0x568a45, 0x76c1ae],
+  cloth: [0xbd3f43, 0xf7b733, 0x76c1ae, 0xf0deb4],
 } as const;
 export type Crumb = keyof typeof CRUMBS;
 
@@ -43,7 +44,7 @@ export class Effects {
 
   constructor(scene: Scene) {
     this.#ground = new Particles(scene, scene.layers.front, 160);
-    this.#air = new Particles(scene, scene.layers.air, 260);
+    this.#air = new Particles(scene, scene.layers.air, 300);
     this.#calm = () => scene.calm;
     const { textures } = scene;
     const floating: ParticleKind = { ...STILL, follows: true, drag: 1.2, flutter: 5 };
@@ -68,6 +69,16 @@ export class Effects {
         gravity: 320,
         spin: 7,
         floor: 8,
+      },
+      flake: { ...STILL, frames: textures.tag(fx.flake, 'kind'), play: 'pick', life: 9000, flutter: 9, floor: 6 },
+      confetti: {
+        ...STILL,
+        frames: [Texture.WHITE],
+        life: 1800,
+        gravity: 70,
+        drag: 1.6,
+        flutter: 22,
+        follows: true,
       },
       crumb: { ...STILL, frames: [Texture.WHITE], life: 650, gravity: 260, floor: 9 },
       crumbOnBack: { ...STILL, frames: [Texture.WHITE], life: 500, gravity: 220, follows: true },
@@ -101,6 +112,22 @@ export class Effects {
     for (let i = 0; i < count; i++) {
       const dx = between(-0.5, 0.5);
       this.#air.emit(this.#kinds.leaf, x + dx * width, y - between(0, height), dx * 30, between(-12, 6));
+    }
+  }
+
+  flake(x: number, y: number): void {
+    if (!this.#calm()) this.#air.emit(this.#kinds.flake, x, y, between(-26, -12), between(24, 40));
+  }
+
+  /** Scraps of colored cloth, thrown up when something is finished. */
+  confetti(x: number, y: number, width: number): void {
+    if (this.#calm()) return;
+    for (let i = 0; i < 22; i++) {
+      const dx = between(-0.5, 0.5);
+      const scrap = this.#air.emit(this.#kinds.confetti, x + dx * width, y, dx * 130, between(-95, -45));
+      if (!scrap) return;
+      scrap.sprite.tint = CRUMBS.cloth[i % CRUMBS.cloth.length]!;
+      scrap.sprite.scale.set((i % 2) + 1, 1);
     }
   }
 
