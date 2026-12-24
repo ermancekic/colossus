@@ -1,16 +1,10 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
-import { language, useTexts } from '../i18n';
+import type { CSSProperties, ReactNode } from 'react';
 import { useReadable } from './hooks';
 import { layout } from './scale';
 
 /** Covers the window. Inside, one CSS pixel is one art pixel. */
 export function Surface({ children }: { children: ReactNode }) {
   const { scale, height, compact } = useReadable(layout);
-  const chosen = useReadable(language);
-  const t = useTexts();
-  useEffect(() => {
-    document.documentElement.lang = chosen;
-  }, [chosen, t]);
   return (
     <div
       className={compact ? 'surface compact' : 'surface'}

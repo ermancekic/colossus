@@ -6,12 +6,14 @@ import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
 import { Camera, onGround } from './camera';
 import { Land } from './land/land';
+import { Look } from './look';
 import { createLife } from './life';
 import { Light } from './light/light';
 import { Snow } from './light/snow';
 import { clamp, lerp, smoothstep } from './math';
 import { addOnTop } from './red/on-top';
 import type { Life, Moment, Scene } from './scene';
+import { Shots } from './shots';
 import { loadTextures } from './textures';
 
 /** The PixiJS side of the game. Owns the canvas and the frame loop. */
@@ -76,11 +78,14 @@ export async function createWorld(
     renderer.resize(size.width, size.height, 1);
     camera.fit(size.width, size.height, view.zoom.get());
     land.fit();
-    snow.fit(camera);
     light.fit(camera);
     playing?.beast.fit(camera);
-    for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
+    follow();
+  };
+  /** What stands on the walking line goes along with the camera. */
+  const follow = () => {
+    for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
   };
   const watcher = new ResizeObserver(([entry]) => {
     const { devicePixelContentBoxSize, contentRect } = entry!;
@@ -123,6 +128,9 @@ export async function createWorld(
     { signal, passive: false },
   );
 
+  const look = new Look(canvas, view, camera, signal);
+  const shots = new Shots(view);
+
   const pointer = () => {
     if (!mouse) return null;
     const ratio = camera.width / canvas.clientWidth;
@@ -134,10 +142,8 @@ export async function createWorld(
 
   // -------------------------------------------------------------- scene
 
-  let shake = 0;
-
   const jolt = (strength: number) => {
-    if (!view.calm.get()) shake = Math.max(shake, strength);
+    if (!view.calm.get()) camera.jolt(strength);
   };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
@@ -173,6 +179,7 @@ export async function createWorld(
     canvas.style.visibility = session ? 'visible' : 'hidden';
     if (!session) return;
     land.reset();
+    shots.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
     read(moment);
     const beast = new Beast(textures, moment);
@@ -198,9 +205,9 @@ export async function createWorld(
     const cold = current[Head.Cold]! / 1000;
     const frost = current[Head.FrostX]! / 1000 - moment.beastX;
     // The first flakes fly as soon as the fog can be seen.
-    const seen = smoothstep(camera.left - 260, camera.left, frost);
+    const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
-    light.update(0.16 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+    light.update(0.14 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -217,14 +224,16 @@ export async function createWorld(
     moment.clock += moment.dt * speed;
     read(moment);
 
-    land.update(moment);
+    look.update(moment.realDt);
+    shots.update(moment.realDt);
+    camera.move(look.x + shots.x, look.y + shots.y, moment.dt);
+    follow();
     beast.update(moment, pointer(), view.calm.get());
     if (beast.impact > 0) jolt(beast.impact);
+    if (beast.stepped !== null) land.step(beast.stepped, 0.7 + 0.04 * moment.speed);
+    land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
     weather(moment);
-
-    shake *= 0.5 ** (moment.realDt / 60);
-    stage.position.y = shake < 0.02 ? 0 : Math.round(Math.sin(now / 18) * shake * 2 * camera.zoom);
 
     paint();
 

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { Button } from './Button';
 
 interface DialogProps {
@@ -12,7 +12,6 @@ interface DialogProps {
 
 /** The browser keeps the focus inside and hands it back to where it was afterwards. */
 export function Dialog({ title, onClose, className = '', children }: DialogProps) {
-  const t = useTexts();
   const dialog = useRef<HTMLDialogElement>(null);
   // A layout effect, because the focus can only go back while the dialog is still in the page.
   useLayoutEffect(() => {

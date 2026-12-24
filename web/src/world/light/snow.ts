@@ -22,18 +22,15 @@ export class Snow {
     });
   }
 
-  fit(camera: Camera): void {
-    this.view.position.set(camera.centerX, camera.groundY);
-    this.view.scale.set(camera.zoom);
-  }
-
   /** `amount` 0..1. */
   update(amount: number, beastX: number, ms: number, camera: Camera): void {
     this.view.visible = amount > 0.01;
     if (!this.view.visible) return;
     this.#time += ms / 1000;
-    const width = camera.right - camera.left + 20;
-    const height = 40 - camera.top;
+    const { zoom } = camera;
+    this.view.scale.set(zoom);
+    const width = camera.width / zoom + 20;
+    const height = camera.height / zoom + 20;
     const wanted = amount * FLAKES;
     for (const { sprite, seed } of this.#flakes) {
       sprite.visible = seed < wanted;
@@ -41,10 +38,13 @@ export class Snow {
       const fall = 26 + 34 * hash(seed, 1);
       const near = 0.4 + 0.9 * hash(seed, 2);
       const x =
-        hash(seed, 3) * width + this.#time * (18 + 30 * near) - beastX * near + 7 * Math.sin(this.#time * 1.3 + seed);
-      const y = hash(seed, 4) * height + this.#time * fall;
-      sprite.x = Math.round((camera.left - 10 + (x - Math.floor(x / width) * width)) * camera.zoom) / camera.zoom;
-      sprite.y = Math.round((camera.top - 5 + (y - Math.floor(y / height) * height)) * camera.zoom) / camera.zoom;
+        hash(seed, 3) * width +
+        this.#time * (18 + 30 * near) -
+        (beastX + camera.x) * near +
+        7 * Math.sin(this.#time * 1.3 + seed);
+      const y = hash(seed, 4) * height + this.#time * fall + camera.y * near;
+      sprite.x = Math.round((x - Math.floor(x / width) * width - 10) * zoom) / zoom;
+      sprite.y = Math.round((y - Math.floor(y / height) * height - 10) * zoom) / zoom;
     }
   }
 }

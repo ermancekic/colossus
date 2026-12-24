@@ -1,5 +1,5 @@
 import type { Speed } from '../../sim/contract';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
@@ -12,7 +12,6 @@ const SPEEDS: readonly { speed: Speed; icon: IconName }[] = [
 ];
 
 export function Time({ onPause, onMenu }: { onPause: () => void; onMenu: () => void }) {
-  const t = useTexts();
   const { session } = useGame();
   const speed = useReadable(session.speed);
   const elapsed = useHud((hud) => t.format.clock(hud.tick));

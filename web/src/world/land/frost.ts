@@ -4,63 +4,67 @@ import type { Camera } from '../camera';
 import type { TextureStore } from '../scene';
 
 const FRAME_MS = 260;
-/** Rolls of fog one behind the other, enough to fill the widest screen. */
-const ROLLS = 6;
 const ROLL_DISTANCE = 178;
 
 /**
- * The wall of icy fog that rolls in from behind: one bank behind the beast and
- * a thinner one before it, so that it is swallowed from both sides.
+ * The wall of icy fog that rolls in from behind. Behind the beast it stands
+ * in tiers that rise far above the town, each a little further back, slower
+ * and paler. Before the beast lies a thinner bank, so that it is swallowed
+ * from both sides.
  */
+const TIERS = [
+  { before: false, back: 250, up: 236, share: 0.55, rolls: 5, edge: 0.62, deep: 0.62, phase: 3 },
+  { before: false, back: 120, up: 118, share: 0.75, rolls: 6, edge: 0.82, deep: 0.82, phase: 1 },
+  { before: false, back: 0, up: 4, share: 1, rolls: 7, edge: 1, deep: 1, phase: 0 },
+  // Before the beast only the front is thick, or the town would vanish in it.
+  { before: true, back: 46, up: -14, share: 1.1, rolls: 1, edge: 0.7, deep: 0.42, phase: 2 },
+] as const;
+
 export class Frost {
   readonly behind = new Container();
   readonly before = new Container();
-  readonly #banks;
+  readonly #tiers;
+  readonly #frames: readonly Texture[];
 
   constructor(textures: TextureStore) {
-    const frames = textures.tag(landExtras.frost, 'roll');
+    this.#frames = textures.tag(landExtras.frost, 'roll');
     // Left of the picture the fog is solid: its first column goes on to the edge of the screen.
-    const first = frames[0]!;
+    const first = this.#frames[0]!;
     const column = new Texture({
       source: first.source,
       frame: new Rectangle(first.frame.x, first.frame.y, 1, first.frame.height),
     });
-    this.#banks = [
-      { layer: this.behind, offset: 0, y: -4, count: ROLLS, edge: 1, deep: 1, phase: 0 },
-      // Before the beast only the front is thick, or the town would vanish in it.
-      { layer: this.before, offset: -46, y: 14, count: 1, edge: 0.7, deep: 0.42, phase: 2 },
-    ].map((bank) => {
+    this.#tiers = TIERS.map((tier) => {
+      const box = new Container();
       const rest = new Sprite(column);
       rest.anchor.set(1, 1);
-      rest.y = bank.y;
-      rest.alpha = bank.deep;
-      const rolls = Array.from({ length: bank.count }, () => new Sprite(first));
-      for (const roll of rolls) roll.alpha = bank.edge;
-      bank.layer.addChild(rest, ...rolls);
-      return { ...bank, rest, rolls, frames };
+      rest.alpha = tier.deep;
+      const rolls = Array.from({ length: tier.rolls }, () => new Sprite(first));
+      for (const roll of rolls) roll.alpha = tier.edge;
+      box.addChild(rest, ...rolls);
+      (tier.before ? this.before : this.behind).addChild(box);
+      return { ...tier, box, rest, rolls };
     });
-  }
-
-  fit(camera: Camera): void {
-    for (const { layer } of this.#banks) {
-      layer.position.set(camera.centerX, camera.groundY);
-      layer.scale.set(camera.zoom);
-    }
   }
 
   /** `edge`: units from the beast's centre to the front of the frost. */
   update(edge: number, clock: number, camera: Camera): void {
-    for (const { layer, offset, y, phase, rest, rolls, frames } of this.#banks) {
-      const x = Math.round((edge + offset) * camera.zoom) / camera.zoom;
-      layer.visible = x > camera.left;
-      if (!layer.visible) continue;
+    const { zoom } = camera;
+    const left = -camera.homeX / zoom;
+    for (const { box, back, up, share, phase, rest, rolls } of this.#tiers) {
+      const x = Math.round((edge - back - camera.x * share) * zoom) / zoom;
+      box.visible = x > left;
+      if (!box.visible) continue;
+      box.scale.set(zoom);
+      box.position.set(camera.homeX, camera.homeY - up * zoom + camera.sink(share, share));
       rest.x = x - landExtras.frost.w;
-      rest.scale.set(Math.max(0, rest.x - camera.left + 10), 1);
-      rolls.forEach((roll, i) => {
-        roll.position.set(x - i * ROLL_DISTANCE, y + (i % 2) * 7);
-        roll.visible = roll.x > camera.left;
-        roll.texture = frames[Math.floor(clock / FRAME_MS + phase + i * 1.5) % frames.length]!;
-      });
+      rest.scale.set(Math.max(0, rest.x - left + 10), 1);
+      for (let i = 0; i < rolls.length; i++) {
+        const roll = rolls[i]!;
+        roll.position.set(x - i * ROLL_DISTANCE, (i % 2) * 7);
+        roll.visible = roll.x > left;
+        roll.texture = this.#frames[Math.floor(clock / FRAME_MS + phase + i * 1.5) % this.#frames.length]!;
+      }
     }
   }
 }
