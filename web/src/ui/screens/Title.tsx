@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ui } from '../../assets/manifest';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { saves, type SaveEntry } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import type { Dialog } from '../App';
@@ -16,7 +16,6 @@ interface TitleProps {
 
 /** Name above, choices below, the walking beast in between. */
 export function Title({ onOpen, onContinue, listVersion }: TitleProps) {
-  const t = useTexts();
   const [last, setLast] = useState<SaveEntry | null>(null);
   useEffect(() => {
     let current = true;

@@ -33,20 +33,20 @@ Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Ka
 - **Bilder:** `web/src/ui/art.ts` legt jedes Bild der Gruppe `ui`, die Gebäude und die Leute als CSS-Variable ab: `--art-<Datei>-<Tag>`, zum Beispiel `--art-ui-button-hover`. Rahmen sind Neunteiler über `border-image`, die in den Innenabstand hineinragen. Fehlt ein Bild, steht dort eine einfarbige Fläche.
 - **Daten:** Bauteile lesen mit `useHud(auswahl)` nur den Teil der Zusammenfassung, den sie zeigen, und werden nur neu gezeichnet, wenn er sich ändert. Läufer und Bilder bewegt CSS.
 - **Befehle:** `act(befehl)` schickt einen Befehl und sagt in den Meldungen, warum er abgelehnt wurde. Was etwas kostet, ob es passt und was es bewirkt, kommt immer aus der Simulation.
-- **Texte:** `web/src/i18n/de.ts` ist das Original, `en.ts` hat denselben Typ. Fehlt ein Text für ein Ereignis, eine Ablehnung oder eine Sorge, schlägt die Typprüfung fehl.
+- **Texte:** Alle Wörter stehen auf Englisch in `web/src/i18n/en.ts`, Bauteile holen sie mit `import { t }`. Fehlt ein Text für ein Ereignis, eine Ablehnung oder eine Sorge, schlägt die Typprüfung fehl. Ton: ein Erzähler am Feuer, grimmig, warm, knapp. Im Gefecht nur das Nötigste.
 
 ## Schrift
 
-**Ark Pixel 12px** (OFL) von TakWolf, verglichen mit Pixelify Sans, Jersey 10 und 15, VT323 und Departure Mono. Sie hat klare Ziffern, echte Umlaute und ß, läuft schmal genug für lange deutsche Wörter und sitzt bei 12 und 24 Pixeln genau im Raster. Pixelify Sans verwechselt 2 und S, Jersey ist im Raster zu groß, die anderen sind feste Breite.
+**Ark Pixel 12px** (OFL) von TakWolf, verglichen mit Pixelify Sans, Jersey 10 und 15, VT323 und Departure Mono. Sie hat klare Ziffern, läuft schmal genug für kleine Knöpfe und sitzt bei 12 und 24 Pixeln genau im Raster. Pixelify Sans verwechselt 2 und S, Jersey ist im Raster zu groß, die anderen sind feste Breite.
 
-Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusammen 10 kB. Geändert sind ein schmaleres Leerzeichen, eine 0 ohne Strich und das Minuszeichen. Der fette Schnitt ist aus dem normalen abgeleitet: jeder Punkt einmal nach rechts verdoppelt, enge Stellen vorher geweitet, Umlautpunkte ausgenommen.
+Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusammen 10 kB. Geändert sind ein schmaleres Leerzeichen, eine 0 ohne Strich und das Minuszeichen. Der fette Schnitt ist aus dem normalen abgeleitet: jeder Punkt einmal nach rechts verdoppelt, enge Stellen vorher geweitet.
 
 ## Verhalten
 
 - Balance, Laune und Vorräte sind ohne Klick lesbar. Farbe ist nie der einzige Hinweis: Form, Zeichen oder Wort kommen dazu.
-- Beim Setzen eines Gebäudes zeigt die Balance-Anzeige beide Zeiger und „5 % hinten → 3 % hinten“, die Last ebenso. Gesperrte Plätze nennen den Grund.
-- Die Launen-Anzeige nennt die stärksten Gründe („ist zu schwer beladen“, „hat Hunger“), damit man weiß, was hilft. Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
-- Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Mara, Till und Birk ziehen ab jetzt mit.“
+- Beim Setzen eines Gebäudes zeigt die Balance-Anzeige beide Zeiger und „5% back → 3% back“, die Last ebenso. Gesperrte Plätze nennen den Grund.
+- Die Launen-Anzeige nennt die stärksten Gründe („carries too much“, „is hungry“), damit man weiß, was hilft. Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
+- Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Wren, Hob, and Nell climb up and stay.“
 - Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, Schieflage, Hunger, Wunsch, jemand fällt zurück. In den Einstellungen lassen sie sich zurückholen.
 - Dialoge halten das Spiel an.
 - Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen. Die Oberfläche gibt den Wunsch über `view.calm` an die Welt weiter.
@@ -58,8 +58,8 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 | --- | --- |
 | Leertaste, 1, 2, 3 | Pause und Geschwindigkeit |
 | Q, W, E, R | Rast, langsam, normal, Eile |
-| H, F, K, G | Horn, füttern, kraulen, festhalten |
-| B, V, L | Bauen, Vorräte, Leute |
+| F, S, H, X | füttern, kraulen, Horn, festhalten |
+| B, I, P | Bauen, Vorräte, Leute |
 | Pfeile | Gebäude der Reihe nach. In den Karten: nächste Karte. Beim Setzen: Platz verschieben |
 | Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband |
 | Esc, F1 | zurück oder Menü, Kurzanleitung |
@@ -68,4 +68,4 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 
 ## Bildschirme
 
-Start (Koloss läuft im Hintergrund, Logo, Weiterreisen, Neue Reise, Spielstände, Einstellungen, Kurzanleitung) · Neue Reise (Name des Tiers, Startwert) · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Sprache, Bewegung, Zoom, Tipps) · Kurzanleitung · Ende mit Wertung und dem, was unterwegs geschah.
+Start (Koloss läuft im Hintergrund, Logo, Weiterreisen, Neue Reise, Spielstände, Einstellungen, Kurzanleitung) · Neue Reise (Name des Tiers, Startwert) · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Bewegung, Zoom, Tipps) · Kurzanleitung · Ende mit Wertung und dem, was unterwegs geschah.

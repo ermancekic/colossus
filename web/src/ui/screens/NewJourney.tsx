@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ui } from '../../assets/manifest';
 import type { Catalog, NewGame } from '../../generated/types';
-import { useTexts } from '../../i18n';
+import { t } from '../../i18n';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Sprite } from '../parts/Sprite';
@@ -16,7 +16,6 @@ interface NewJourneyProps {
 }
 
 export function NewJourney({ catalog, onStart, onClose }: NewJourneyProps) {
-  const t = useTexts();
   const [name, setName] = useState(() => catalog.beast_names[Math.floor(Math.random() * catalog.beast_names.length)]!);
   const [seed, setSeed] = useState('');
   const beastName = name.trim();
