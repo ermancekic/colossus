@@ -1,5 +1,5 @@
 import { Container, WebGLRenderer } from 'pixi.js';
-import { ALL_SPRITES } from '../assets/manifest';
+import { ALL_SPRITES, fx } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
@@ -7,7 +7,9 @@ import { Beast } from './beast/beast';
 import { Camera } from './camera';
 import { Land } from './land/land';
 import { createLife } from './life';
-import { lerp } from './math';
+import { Light } from './light/light';
+import { Snow } from './light/snow';
+import { lerp, smoothstep } from './math';
 import type { Life, Moment, Scene } from './scene';
 import { loadTextures } from './textures';
 
@@ -54,10 +56,12 @@ export async function createWorld(
   host.append(canvas);
 
   const camera = new Camera();
-  const land = new Land(textures);
+  const land = new Land(textures, camera);
   const stage = new Container();
   const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
-  stage.addChild(land.back, behind, beastPlace, front, land.front, air);
+  const snow = new Snow(textures);
+  const light = new Light(textures.one(fx.flake).source);
+  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view);
 
   let playing: Playing | null = null;
 
@@ -67,7 +71,9 @@ export async function createWorld(
   const fit = () => {
     renderer.resize(size.width, size.height, 1);
     camera.fit(size.width, size.height, view.zoom.get());
-    land.fit(camera);
+    land.fit();
+    snow.fit(camera);
+    light.fit(camera);
     playing?.beast.fit(camera);
     for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
@@ -163,6 +169,15 @@ export async function createWorld(
   const workTimes = new Float32Array(STATS_LENGTH);
   let count = 0;
   let last = performance.now();
+  const weather = (moment: Moment) => {
+    const { current } = moment.frame;
+    const cold = current[Head.Cold]! / 1000;
+    const frost = current[Head.FrostX]! / 1000 - moment.beastX;
+    // The first flakes fly as soon as the fog can be seen.
+    const seen = smoothstep(camera.left - 260, camera.left, frost);
+    snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
+    light.update(0.16 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+  };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
     const elapsed = Math.max(0, now - last);
@@ -182,6 +197,7 @@ export async function createWorld(
     beast.update(moment, pointer(), motion.matches);
     if (beast.impact > 0) jolt(beast.impact);
     life.update(moment);
+    weather(moment);
 
     shake *= 0.5 ** (moment.realDt / 60);
     stage.position.y = shake < 0.02 ? 0 : Math.round(Math.sin(now / 18) * shake * 2 * camera.zoom);

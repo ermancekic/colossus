@@ -14,6 +14,9 @@ uniform vec4 uAhead;
 uniform float uBlend;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
 uniform vec3 uSeam;
+/** Frozen look of the layer and the column up to which it lies. Width 0: none. */
+uniform vec4 uRime;
+uniform float uFrost;
 
 vec4 pick(vec4 place, vec2 cell) {
   vec2 inside = vec2(mod(cell.x, place.z), clamp(cell.y, 0.0, place.w - 1.0));
@@ -35,6 +38,7 @@ void main() {
   if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
   float grain = dither(cell);
   if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, cell);
+  if (uRime.z > 0.0 && cell.x - uFrost < (grain - 0.5) * 70.0) color = pick(uRime, cell);
   finalColor = color;
 }`;
 
@@ -64,6 +68,8 @@ export class LandLayer {
       uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
       uBlend: { value: 0, type: 'f32' },
       uSeam: { value: new Float32Array(3), type: 'vec3<f32>' },
+      uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uFrost: { value: 0, type: 'f32' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -74,6 +80,11 @@ export class LandLayer {
   show(here: Texture, ahead: Texture): void {
     writeFrame(this.#uniforms.uHere, here);
     writeFrame(this.#uniforms.uAhead, ahead);
+  }
+
+  /** What the layer looks like behind the frost. */
+  freeze(rime: Texture): void {
+    writeFrame(this.#uniforms.uRime, rime);
   }
 
   /**
@@ -95,15 +106,18 @@ export class LandLayer {
   /**
    * `seam` is the world position where the landscape ahead begins, `shown`
    * how much of it is visible yet. `blend` mixes the whole layer instead.
+   * Behind the world position `frost` everything is frozen.
    */
-  scroll(beastX: number, seam: number, softness: number, shown: number, blend: number): void {
+  scroll(beastX: number, seam: number, softness: number, shown: number, blend: number, frost: number): void {
     const u = this.#uniforms;
     const period = this.#tile * u.uZoom;
     const moved = Math.round(beastX * this.parallax * u.uZoom);
     const wrapped = moved - Math.floor(moved / period) * period;
     u.uShift = wrapped;
     u.uBlend = blend;
-    u.uSeam[0] = Math.round(seam * this.parallax - (moved - wrapped) / u.uZoom);
+    const start = (moved - wrapped) / u.uZoom;
+    u.uSeam[0] = Math.round(seam * this.parallax - start);
+    u.uFrost = Math.round(frost * this.parallax - start);
     u.uSeam[1] = softness;
     u.uSeam[2] = shown;
   }
