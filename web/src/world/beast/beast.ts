@@ -49,6 +49,8 @@ export class Beast implements Back, BeastPose {
   readonly nose = { x: 0, y: 0 };
   /** Strength of a jolt since the last picture, 0..1. */
   impact = 0;
+  /** World position of a foot that has just come down, or `null`. */
+  stepped: number | null = null;
 
   readonly #body = picture();
   readonly #shadows: Shadows;
@@ -224,6 +226,7 @@ export class Beast implements Back, BeastPose {
     this.#clock = moment.clock;
     this.#strain.calm = calm;
     this.impact = 0;
+    this.stepped = null;
 
     this.#gait.update(moment.beastX, moment.speed, ms);
     this.#think(moment, ms, mouse);
@@ -261,6 +264,7 @@ export class Beast implements Back, BeastPose {
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
       (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
+      this.stepped = foot.x;
       this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }

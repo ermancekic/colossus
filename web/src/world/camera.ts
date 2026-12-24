@@ -1,16 +1,30 @@
-/** Where the beast stands on the screen and how large an art pixel is. */
+/**
+ * Where the camera is, how large an art pixel is and where each plane of the
+ * landscape lies in the picture.
+ *
+ * Every plane follows the camera by its own share: 0 stands still like the
+ * sky, 1 moves like the ground, more is nearer than the ground. Shares are
+ * given apart for both directions, because what lies far away must not sink
+ * below the hills in front of it when the camera rises.
+ */
+import { clamp } from './math';
 
 /** Height of the walking line above the bottom edge, in units. */
-const FOOTROOM = 28;
+export const FOOTROOM = 56;
 /** The beast's centre as a part of the screen width: more room ahead than behind. */
 const CENTER = 0.4;
-/** What must be visible at zoom step 0: a two-storey town from tail to muzzle. */
+/** At most this much is visible in height at zoom step 0. */
+const TALLEST = 600;
+/** The beast from tail to muzzle must fit in. */
 const MIN_WIDTH = 560;
-const MIN_HEIGHT = 300;
+/** Stepping out further than this would only show empty sky. */
+const TALLEST_OUT = 760;
 
 /** Whole screen pixels per art pixel for a canvas of this size in device pixels. */
 export function fitZoom(width: number, height: number, step: number): number {
-  return Math.max(1, Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT))) + step);
+  const fit = Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH)));
+  const zoom = Math.max(1, fit + step);
+  return zoom < fit && height / zoom > TALLEST_OUT ? fit : zoom;
 }
 
 /**
@@ -21,27 +35,81 @@ export function fitZoom(width: number, height: number, step: number): number {
 export const onGround = (worldX: number, beastX: number, zoom: number): number =>
   (Math.round(worldX * zoom) - Math.round(beastX * zoom)) / zoom;
 
+/** A jolt swings this fast and is gone after a few of these times. */
+const JOLT_SWING_MS = 16;
+const JOLT_HALF_LIFE_MS = 75;
+/** It reaches the horizon this much later than the ground under the beast. */
+const JOLT_TRAVEL_MS = 190;
+/** Units the ground jumps at full strength. */
+const JOLT_HEIGHT = 3.2;
+
 export class Camera {
   /** Canvas size in device pixels. */
   width = 1;
   height = 1;
   zoom = 1;
-  /** The beast's centre and the walking line in device pixels. */
+  /** The beast's centre and the walking line in device pixels while the camera is at rest. */
+  homeX = 0;
+  homeY = 0;
+  /** Where the camera is, in units from there: ahead of the beast and up. */
+  x = 0;
+  y = 0;
+  /** The beast's centre and the walking line in device pixels right now. */
   centerX = 0;
   groundY = 0;
   /** Edges of the screen in units from the beast's centre and the walking line. */
   left = 0;
   right = 0;
   top = 0;
+  #strength = 0;
+  /** Milliseconds since the last jolt. */
+  #age = 0;
 
   fit(width: number, height: number, step: number): void {
     this.width = width;
     this.height = height;
     this.zoom = fitZoom(width, height, step);
-    this.centerX = Math.round(width * CENTER);
-    this.groundY = height - FOOTROOM * this.zoom;
-    this.left = -this.centerX / this.zoom;
-    this.right = (width - this.centerX) / this.zoom;
-    this.top = -this.groundY / this.zoom;
+    this.homeX = Math.round(width * CENTER);
+    this.homeY = height - FOOTROOM * this.zoom;
+    this.move(this.x, this.y, 0);
+  }
+
+  move(x: number, y: number, ms: number): void {
+    const { zoom } = this;
+    this.x = x;
+    this.y = y;
+    this.#age += ms;
+    this.centerX = this.homeX - this.slide(1);
+    this.groundY = this.homeY + this.sink(1, 1);
+    this.left = -this.centerX / zoom;
+    this.right = (this.width - this.centerX) / zoom;
+    this.top = -this.groundY / zoom;
+  }
+
+  /** Screen pixels a plane has moved to the left because the camera looks ahead. */
+  slide(share: number): number {
+    return Math.round(this.x * share * this.zoom);
+  }
+
+  /**
+   * Screen pixels a plane lies lower because the camera is up, and because the
+   * ground shakes. `share` counts for the height, `near` for the shaking.
+   */
+  sink(share: number, near: number): number {
+    return Math.round((this.y * share + this.#shaken(near)) * this.zoom);
+  }
+
+  /** Shakes the picture from now on, strength 0..1. */
+  jolt(strength: number): void {
+    if (strength < this.#strength * 0.5 ** (this.#age / JOLT_HALF_LIFE_MS)) return;
+    this.#strength = strength;
+    this.#age = 0;
+  }
+
+  #shaken(near: number): number {
+    const age = this.#age - JOLT_TRAVEL_MS * (1 - Math.min(1, near));
+    if (age <= 0 || age > 12 * JOLT_HALF_LIFE_MS) return 0;
+    const height = JOLT_HEIGHT * this.#strength * clamp(near, 0.12, 1.8);
+    return height * Math.sin(age / JOLT_SWING_MS) * 0.5 ** (age / JOLT_HALF_LIFE_MS);
   }
 }

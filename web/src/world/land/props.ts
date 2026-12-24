@@ -13,8 +13,11 @@ const NEAR = 0.35;
 /** Free space around a site, in units. */
 const CLEARING = 44;
 /** Enough for the widest screen at the smallest zoom. */
-const POOL = 48;
+const POOL = 64;
 const FROZEN = 0xc4d6e6;
+/** A footfall shakes everything within this many units, for this long. */
+const SHAKE_REACH = 95;
+const SHAKE_MS = 560;
 
 /** Small things by the wayside. The same spot always holds the same thing. */
 export class Props {
@@ -24,6 +27,8 @@ export class Props {
   /** Same order as `Biome`. */
   readonly #pictures: readonly (readonly Texture[])[];
   readonly #sprites: { far: Sprite; near: Sprite }[];
+  /** World position, strength and age of the latest footfall. */
+  readonly #shaken = { x: 0, strength: 0, age: Infinity };
 
   constructor(textures: TextureStore) {
     this.#pictures = [meadow, highland].map((biome) => textures.tag(biome.props, 'prop'));
@@ -36,17 +41,24 @@ export class Props {
     });
   }
 
-  fit(camera: Camera): void {
-    for (const layer of [this.far, this.near]) {
-      layer.position.set(camera.centerX, camera.groundY);
-      layer.scale.set(camera.zoom);
-    }
+  /** A foot comes down at a world position. */
+  shake(x: number, strength: number): void {
+    this.#shaken.x = x;
+    this.#shaken.strength = strength;
+    this.#shaken.age = 0;
   }
 
   /** From `seam` on the landscape is `ahead`. */
   update(moment: Moment, camera: Camera, here: number, ahead: number, seam: number, frost: number): void {
     const { beastX } = moment;
     const { zoom } = camera;
+    this.far.position.set(camera.centerX, camera.groundY);
+    this.near.position.set(camera.centerX, camera.groundY);
+    this.far.scale.set(zoom);
+    this.near.scale.set(zoom);
+    const shaken = this.#shaken;
+    shaken.age += moment.dt;
+    const calmed = Math.max(0, 1 - shaken.age / SHAKE_MS);
     const first = Math.floor((beastX + camera.left) / CELL) - 1;
     for (let i = 0; i < POOL; i++) {
       const cell = first + i;
@@ -63,6 +75,10 @@ export class Props {
       const depth = hash(cell, 4);
       sprite.position.set(onGround(x, beastX, zoom), isNear ? 11 + Math.round(depth * 4) : -11 + Math.round(depth * 4));
       sprite.tint = x < frost ? FROZEN : 0xffffff;
+      const away = Math.abs(x - shaken.x);
+      const force = calmed > 0 && away < SHAKE_REACH ? shaken.strength * calmed * calmed * (1 - away / SHAKE_REACH) : 0;
+      // It leans to and fro on its foot, and the lightest hop.
+      sprite.skew.x = 0.09 * force * Math.sin(shaken.age * 0.036 - away * 0.08);
     }
   }
 }
