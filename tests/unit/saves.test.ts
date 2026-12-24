@@ -1,0 +1,174 @@
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import 'fake-indexeddb/auto';
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { createSession } from '../../web/src/game/session';
+import { keepSaved } from '../../web/src/save/autosave';
+import { createSaves } from '../../web/src/save/store';
+import type { Result, Saves } from '../../web/src/save/types';
+import type { GameSession } from '../../web/src/sim/contract';
+import { loadSimulation } from '../support/simulation';
+
+let saves: Saves;
+let clock = 1_000;
+
+beforeAll(loadSimulation);
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1_000));
+  saves = createSaves();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const journey = (beastName = 'Borke') => createSession({ seed: 'saves', beast_name: beastName });
+
+function play(session: GameSession, seconds: number): void {
+  for (let i = 0; i < seconds * 10; i++) session.advance(100);
+}
+
+function value<T>(result: Result<T>): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
+
+const fileOf = (text: string, name = 'Vor dem Pass.colossus.json') => new File([text], name);
+
+test('a named save comes back as the same game', async () => {
+  const session = journey();
+  play(session, 30);
+  const entry = value(await saves.save(session, 'Vor dem Pass'));
+  expect(entry).toMatchObject({ name: 'Vor dem Pass', auto: false, beastName: 'Borke', leg: 0, outcome: null });
+  expect(entry.tick).toBeGreaterThan(290);
+  expect(entry.people).toBe(session.hud.get().people.count);
+
+  const loaded = value(await saves.load(entry.id));
+  expect(loaded.hash()).toBe(session.hash());
+  expect(loaded.beastName).toBe('Borke');
+});
+
+test('the list is sorted by time and follows renaming, replacing and deleting', async () => {
+  const session = journey();
+  const first = value(await saves.save(session, 'eins'));
+  const second = value(await saves.save(session, 'zwei'));
+  const names = async () => value(await saves.list()).map((entry) => entry.name);
+  expect(await names()).toEqual(['zwei', 'eins']);
+
+  value(await saves.rename(second.id, 'drei'));
+  expect(await names()).toEqual(['drei', 'eins']);
+
+  play(session, 5);
+  value(await saves.save(session, 'eins', first.id));
+  expect(await names()).toEqual(['eins', 'drei']);
+  expect(value(await saves.load(first.id)).hash()).toBe(session.hash());
+
+  value(await saves.remove(first.id));
+  expect(await names()).toEqual(['drei']);
+  expect(await saves.load(first.id)).toEqual({ ok: false, error: 'missing' });
+  expect(await saves.rename(first.id, 'x')).toEqual({ ok: false, error: 'missing' });
+});
+
+test('every journey has one automatic save, the latest three are kept', async () => {
+  const [a, b, c, d] = ['A', 'B', 'C', 'D'].map(journey) as [GameSession, GameSession, GameSession, GameSession];
+  for (const session of [a, b, a, c]) value(await saves.autosave(session));
+  const beasts = async () => value(await saves.list()).map((entry) => entry.beastName);
+  expect(await beasts()).toEqual(['C', 'A', 'B']);
+  value(await saves.save(b, 'bleibt'));
+  value(await saves.autosave(d));
+  expect(await beasts()).toEqual(['D', 'B', 'C', 'A']);
+});
+
+test('a loaded journey goes on in its own automatic save', async () => {
+  const session = journey();
+  const entry = value(await saves.autosave(session));
+  const loaded = value(await saves.load(entry.id));
+  play(loaded, 3);
+  value(await saves.autosave(loaded));
+  const list = value(await saves.list());
+  expect(list.map(({ id }) => id)).toEqual([entry.id]);
+  expect(list[0]!.tick).toBeGreaterThan(entry.tick);
+});
+
+test('a journey can be disposed of right after the call', async () => {
+  const session = journey();
+  play(session, 2);
+  const hash = session.hash();
+  const saving = saves.autosave(session);
+  session.dispose();
+  expect(value(await saves.load(value(await saving).id)).hash()).toBe(hash);
+});
+
+test('an exported file can be imported again', async () => {
+  const session = journey();
+  play(session, 12);
+  const entry = value(await saves.save(session, 'Pass: hoch/oben'));
+  const link = { click: vi.fn(), href: '', download: '' };
+  let exported: Blob | undefined;
+  vi.stubGlobal('document', { createElement: () => link });
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => ((exported = blob as Blob), 'blob:x'));
+  value(await saves.exportFile(entry.id));
+  expect(link.click).toHaveBeenCalledOnce();
+  expect(link.download).toBe('Pass- hoch-oben.colossus.json');
+
+  const imported = value(await saves.importFile(fileOf(await exported!.text(), link.download)));
+  expect(imported).toMatchObject({ name: 'Pass- hoch-oben', tick: entry.tick, beastName: 'Borke' });
+  expect(value(await saves.load(imported.id)).hash()).toBe(session.hash());
+});
+
+test('files that are no saves are refused and leave nothing behind', async () => {
+  const text = journey().save();
+  for (const broken of ['', 'Hallo', '{}', 'null', text.slice(0, -20)])
+    expect(await saves.importFile(fileOf(broken)), broken).toEqual({ ok: false, error: 'unreadable' });
+  expect(value(await saves.list())).toEqual([]);
+});
+
+test('a full or blocked storage is reported, and the next try starts over', async () => {
+  const session = journey();
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+    throw new DOMException('no room', 'QuotaExceededError');
+  });
+  expect(await saves.save(session, 'voll')).toEqual({ ok: false, error: 'storage_full' });
+  put.mockRestore();
+
+  const blocked = createSaves();
+  const open = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+    throw new DOMException('denied', 'SecurityError');
+  });
+  expect(await blocked.list()).toEqual({ ok: false, error: 'storage_blocked' });
+  expect(await blocked.autosave(session)).toEqual({ ok: false, error: 'storage_blocked' });
+  open.mockRestore();
+  expect(await blocked.list()).toEqual({ ok: true, value: [] });
+});
+
+test('a journey saves itself every minute of play, when hidden and at the end', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  vi.stubGlobal('document', page);
+  vi.stubGlobal('addEventListener', () => {});
+  vi.stubGlobal('removeEventListener', () => {});
+  const autosave = vi.spyOn(saves, 'autosave');
+  const session = journey();
+  const stop = keepSaved(saves, session);
+
+  vi.advanceTimersByTime(180_000);
+  expect(autosave, 'nothing happened yet').not.toHaveBeenCalled();
+  play(session, 1);
+  vi.advanceTimersByTime(180_000);
+  expect(autosave).toHaveBeenCalledTimes(1);
+
+  play(session, 1);
+  page.dispatchEvent(new Event('visibilitychange'));
+  expect(autosave).toHaveBeenCalledTimes(1);
+  page.visibilityState = 'hidden';
+  page.dispatchEvent(new Event('visibilitychange'));
+  expect(autosave).toHaveBeenCalledTimes(2);
+
+  play(session, 1);
+  expect(value((await stop())!).tick).toBe(session.hud.get().tick);
+  play(session, 1);
+  vi.advanceTimersByTime(180_000);
+  page.dispatchEvent(new Event('visibilitychange'));
+  expect(autosave).toHaveBeenCalledTimes(3);
+  vi.useRealTimers();
+});

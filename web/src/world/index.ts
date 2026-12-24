@@ -1,5 +1,17 @@
-import type { GameSession } from '../sim/contract';
+import { Container, WebGLRenderer } from 'pixi.js';
+import { ALL_SPRITES, fx } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
+import { Head } from '../generated/layout';
+import type { GameSession } from '../sim/contract';
+import { Beast } from './beast/beast';
+import { Camera } from './camera';
+import { Land } from './land/land';
+import { createLife } from './life';
+import { Light } from './light/light';
+import { Snow } from './light/snow';
+import { lerp, smoothstep } from './math';
+import type { Life, Moment, Scene } from './scene';
+import { loadTextures } from './textures';
 
 /** The PixiJS side of the game. Owns the canvas and the frame loop. */
 export interface World {
@@ -8,10 +20,23 @@ export interface World {
    * once per animation frame. `null` shows nothing and stops the clock.
    */
   show(session: GameSession | null): void;
-  /** Frames per second and frame times of the last seconds, for the measurement script. */
-  readonly stats: { readonly frameTimes: Float32Array; readonly count: number };
+  readonly stats: WorldStats;
   destroy(): void;
 }
+
+/** The latest pictures, for the measurement script. Both lists are rings of the same length. */
+export interface WorldStats {
+  /** Milliseconds from one picture to the next. */
+  readonly frameTimes: Float32Array;
+  /** Milliseconds of work per picture: simulation, scene and draw commands. */
+  readonly workTimes: Float32Array;
+  /** Pictures since the start; the latest one is at `(count - 1) % length`. */
+  readonly count: number;
+}
+
+const STATS_LENGTH = 600;
+/** Longest step of the animations, e.g. after the tab was hidden. */
+const MAX_STEP_MS = 100;
 
 /** Loads all art, then resolves. Reports loading progress from 0 to 1. */
 export async function createWorld(
@@ -19,20 +44,206 @@ export async function createWorld(
   view: ViewState,
   onProgress?: (part: number) => void,
 ): Promise<World> {
-  void view;
-  onProgress?.(1);
-  let session: GameSession | null = null;
+  const renderer = new WebGLRenderer();
+  const [textures] = await Promise.all([
+    loadTextures(ALL_SPRITES, onProgress),
+    renderer.init({ antialias: false, backgroundAlpha: 1, background: '#231a2b', skipExtensionImports: true }),
+  ]);
+  const { canvas } = renderer;
+  host.style.cssText += 'position:fixed;inset:0;overflow:hidden;';
+  canvas.style.cssText = 'display:block;width:100%;height:100%;';
+  canvas.hidden = true;
+  host.append(canvas);
+
+  const camera = new Camera();
+  const land = new Land(textures, camera);
+  const stage = new Container();
+  const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
+  const snow = new Snow(textures);
+  const light = new Light(textures.one(fx.flake).source);
+  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view);
+
+  let playing: Playing | null = null;
+
+  // ------------------------------------------------------------- screen
+
+  let size = { width: 1, height: 1 };
+  const fit = () => {
+    renderer.resize(size.width, size.height, 1);
+    camera.fit(size.width, size.height, view.zoom.get());
+    land.fit();
+    snow.fit(camera);
+    light.fit(camera);
+    playing?.beast.fit(camera);
+    for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
+    for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
+  };
+  const watcher = new ResizeObserver(([entry]) => {
+    const [box] = entry!.devicePixelContentBoxSize;
+    if (!box?.inlineSize || !box.blockSize) return;
+    size = { width: box.inlineSize, height: box.blockSize };
+    fit();
+  });
+  watcher.observe(host, { box: 'device-pixel-content-box' });
+  const forgetZoom = view.zoom.subscribe(fit);
+
+  // -------------------------------------------------------------- mouse
+
+  let mouse: { x: number; y: number } | null = null;
+  const abort = new AbortController();
+  const { signal } = abort;
+  canvas.addEventListener('pointermove', (event) => (mouse = { x: event.offsetX, y: event.offsetY }), { signal });
+  canvas.addEventListener('pointerleave', () => (mouse = null), { signal });
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      const step = Math.sign(-event.deltaY);
+      if (step) view.zoom.set(Math.min(1, Math.max(-1, view.zoom.get() + step)) as -1 | 0 | 1);
+    },
+    { signal, passive: false },
+  );
+
+  const pointer = () => {
+    if (!mouse) return null;
+    const ratio = camera.width / canvas.clientWidth;
+    return {
+      x: (mouse.x * ratio - camera.centerX) / camera.zoom,
+      y: (mouse.y * ratio - camera.groundY) / camera.zoom,
+    };
+  };
+
+  // -------------------------------------------------------------- scene
+
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let shake = 0;
+
+  const jolt = (strength: number) => {
+    if (!motion.matches) shake = Math.max(shake, strength);
+  };
+
+  const createScene = (beast: Beast): Scene => ({
+    layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
+    textures,
+    back: beast,
+    beast,
+    canvas,
+    view,
+    get zoom() {
+      return camera.zoom;
+    },
+    get left() {
+      return camera.left;
+    },
+    get right() {
+      return camera.right;
+    },
+    get calm() {
+      return motion.matches;
+    },
+    groundX: (worldX) => Math.round((worldX - (playing?.moment.beastX ?? 0)) * camera.zoom) / camera.zoom,
+    pointer,
+    jolt,
+  });
+
+  const show = (session: GameSession | null) => {
+    if (playing?.session === session) return;
+    playing?.life.destroy();
+    playing?.beast.destroy();
+    playing?.forget();
+    playing = null;
+    canvas.hidden = !session;
+    if (!session) return;
+    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
+    read(moment);
+    const beast = new Beast(textures, moment);
+    beast.fit(camera);
+    beastPlace.addChild(beast.view);
+    const life = createLife(createScene(beast), session);
+    playing = { session, beast, moment, life, forget: session.onEvents(beast.hear) };
+  };
+
+  // --------------------------------------------------------------- loop
+
+  const frameTimes = new Float32Array(STATS_LENGTH);
+  const workTimes = new Float32Array(STATS_LENGTH);
+  let count = 0;
   let last = performance.now();
+  const weather = (moment: Moment) => {
+    const { current } = moment.frame;
+    const cold = current[Head.Cold]! / 1000;
+    const frost = current[Head.FrostX]! / 1000 - moment.beastX;
+    // The first flakes fly as soon as the fog can be seen.
+    const seen = smoothstep(camera.left - 260, camera.left, frost);
+    snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
+    light.update(0.16 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+  };
   const loop = (now: number) => {
-    session?.advance(now - last);
-    if (session) host.textContent = `beast at ${session.frame.current[4]! / 1000}`;
-    last = now;
     handle = requestAnimationFrame(loop);
+    const elapsed = Math.max(0, now - last);
+    last = now;
+    if (!playing) return;
+    const started = performance.now();
+    const { session, beast, life, moment } = playing;
+    session.advance(elapsed);
+
+    const speed = session.speed.get();
+    moment.realDt = Math.min(elapsed, MAX_STEP_MS);
+    moment.dt = speed === 0 ? 0 : moment.realDt;
+    moment.clock += moment.dt * speed;
+    read(moment);
+
+    land.update(moment);
+    beast.update(moment, pointer(), motion.matches);
+    if (beast.impact > 0) jolt(beast.impact);
+    life.update(moment);
+    weather(moment);
+
+    shake *= 0.5 ** (moment.realDt / 60);
+    stage.position.y = shake < 0.02 ? 0 : Math.round(Math.sin(now / 18) * shake * 2 * camera.zoom);
+
+    beast.draw(renderer);
+    renderer.render(stage);
+
+    frameTimes[count % STATS_LENGTH] = elapsed;
+    workTimes[count % STATS_LENGTH] = performance.now() - started;
+    count++;
   };
   let handle = requestAnimationFrame(loop);
+
   return {
-    show: (next) => (session = next),
-    stats: { frameTimes: new Float32Array(0), count: 0 },
-    destroy: () => cancelAnimationFrame(handle),
+    show,
+    stats: {
+      frameTimes,
+      workTimes,
+      get count() {
+        return count;
+      },
+    },
+    destroy: () => {
+      cancelAnimationFrame(handle);
+      show(null);
+      watcher.disconnect();
+      forgetZoom();
+      abort.abort();
+      renderer.destroy({ removeView: true });
+    },
   };
+}
+
+interface Playing {
+  readonly session: GameSession;
+  readonly beast: Beast;
+  readonly life: Life;
+  readonly moment: Mutable<Moment>;
+  forget(): void;
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+/** Values between the two latest ticks. */
+function read(moment: Mutable<Moment>): void {
+  const { previous, current, alpha } = moment.frame;
+  moment.beastX = lerp(previous[Head.BeastX]!, current[Head.BeastX]!, alpha) / 1000;
+  moment.speed = current[Head.Speed]! / 100;
 }

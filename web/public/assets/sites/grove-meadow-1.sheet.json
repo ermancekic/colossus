@@ -1,0 +1,153 @@
+{
+  "frames": [
+    {
+      "filename": "sites-grove-meadow-1 full",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "sites-grove-meadow-1 half",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "sites-grove-meadow-1 empty",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "grove-meadow-1.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 192,
+      "h": 64
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "full",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "half",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "empty",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Middle birch trunk",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Middle birch crown",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Left birch shaded leaves",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Left birch trunk",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Left birch lit leaves",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Right birch shaded leaves",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Right birch trunk",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Right birch lit leaves",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Logs, leaves, grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 32,
+      "y": 32
+    }
+  }
+}

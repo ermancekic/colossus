@@ -1,0 +1,193 @@
+import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
+import { loadSession } from '../game/session';
+import type { GameSession } from '../sim/contract';
+import type { Result, SaveEntry, SaveError, Saves } from './types';
+
+/** Automatic saves of this many journeys are kept. */
+const JOURNEYS_KEPT = 3;
+const FILE_ENDING = '.colossus.json';
+
+/** The journey ties a loaded game to its automatic save. */
+type StoredEntry = SaveEntry & { journey: string };
+
+interface Schema extends DBSchema {
+  /** What the list needs. */
+  entries: { key: string; value: StoredEntry };
+  /** The saves themselves under the same ids. */
+  texts: { key: string; value: string };
+}
+
+class Failure extends Error {
+  readonly code: SaveError;
+  constructor(code: SaveError) {
+    super(code);
+    this.code = code;
+  }
+}
+
+/** Runs `work` and turns whatever goes wrong into a code. */
+async function attempt<T>(work: () => Promise<T>): Promise<Result<T>> {
+  try {
+    return { ok: true, value: await work() };
+  } catch (error) {
+    if (error instanceof Failure) return { ok: false, error: error.code };
+    const full = error instanceof DOMException && error.name === 'QuotaExceededError';
+    return { ok: false, error: full ? 'storage_full' : 'storage_blocked' };
+  }
+}
+
+/** Starts a session from the text of a save. */
+function open(text: string): GameSession {
+  try {
+    return loadSession(text);
+  } catch (error) {
+    throw new Failure(String(error).includes('too_new') ? 'too_new' : 'unreadable');
+  }
+}
+
+const newestFirst = (a: SaveEntry, b: SaveEntry) => b.savedAt - a.savedAt;
+
+export function createSaves(): Saves {
+  let connection: Promise<IDBPDatabase<Schema>> | undefined;
+  const journeys = new WeakMap<GameSession, string>();
+
+  function database(): Promise<IDBPDatabase<Schema>> {
+    const forget = () => (connection = undefined);
+    connection ??= openDB<Schema>('colossus', 1, {
+      upgrade(db) {
+        db.createObjectStore('entries', { keyPath: 'id' });
+        db.createObjectStore('texts');
+      },
+      terminated: forget,
+    });
+    // Whoever waits for it hears about the failure; the next call tries again.
+    connection.catch(forget);
+    return connection;
+  }
+
+  function journeyOf(session: GameSession): string {
+    let journey = journeys.get(session);
+    if (!journey) journeys.set(session, (journey = crypto.randomUUID()));
+    return journey;
+  }
+
+  function describe(session: GameSession, own: Pick<SaveEntry, 'id' | 'auto' | 'name'>): StoredEntry {
+    const hud = session.hud.get();
+    return {
+      ...own,
+      savedAt: Date.now(),
+      beastName: session.beastName,
+      tick: hud.tick,
+      leg: hud.route.leg,
+      people: hud.people.count,
+      outcome: hud.outcome?.kind ?? null,
+      journey: journeyOf(session),
+    };
+  }
+
+  async function write(entry: StoredEntry, text: string): Promise<SaveEntry> {
+    const tx = (await database()).transaction(['entries', 'texts'], 'readwrite');
+    const done = Promise.all([
+      tx.objectStore('entries').put(entry),
+      tx.objectStore('texts').put(text, entry.id),
+      tx.done,
+    ]);
+    // Without waiting for the answers, so that it still goes through while the page closes.
+    tx.commit();
+    await done;
+    return entry;
+  }
+
+  async function entryOf(id: string): Promise<StoredEntry> {
+    const entry = await (await database()).get('entries', id);
+    if (!entry) throw new Failure('missing');
+    return entry;
+  }
+
+  async function textOf(id: string): Promise<string> {
+    const text = await (await database()).get('texts', id);
+    if (text === undefined) throw new Failure('missing');
+    return text;
+  }
+
+  async function erase(ids: readonly string[]): Promise<void> {
+    const tx = (await database()).transaction(['entries', 'texts'], 'readwrite');
+    await Promise.all([
+      ...ids.flatMap((id) => [tx.objectStore('entries').delete(id), tx.objectStore('texts').delete(id)]),
+      tx.done,
+    ]);
+  }
+
+  const all = async () => (await (await database()).getAll('entries')).sort(newestFirst);
+
+  return {
+    list: () => attempt(all),
+
+    save: (session, name, id = crypto.randomUUID()) =>
+      attempt(() => write(describe(session, { id, auto: false, name }), session.save())),
+
+    autosave: (session) =>
+      attempt(async () => {
+        const entry = describe(session, { id: `auto-${journeyOf(session)}`, auto: true, name: '' });
+        await write(entry, session.save());
+        const outdated = (await all()).filter((other) => other.auto).slice(JOURNEYS_KEPT);
+        if (outdated.length > 0) await erase(outdated.map((other) => other.id));
+        return entry;
+      }),
+
+    load: (id) =>
+      attempt(async () => {
+        const [{ journey }, text] = await Promise.all([entryOf(id), textOf(id)]);
+        const session = open(text);
+        journeys.set(session, journey);
+        return session;
+      }),
+
+    rename: (id, name) =>
+      attempt(async () => {
+        const entry = { ...(await entryOf(id)), name };
+        await (await database()).put('entries', entry);
+        return entry;
+      }),
+
+    remove: (id) =>
+      attempt(async () => {
+        await erase([id]);
+        return null;
+      }),
+
+    exportFile: (id) =>
+      attempt(async () => {
+        const [entry, text] = await Promise.all([entryOf(id), textOf(id)]);
+        download(fileName(entry), text);
+        return null;
+      }),
+
+    importFile: (file) =>
+      attempt(async () => {
+        const session = open(await file.text());
+        try {
+          const name = file.name.replace(FILE_ENDING, '').replace(/\.json$/, '');
+          // Written anew, so that saves of older versions are up to date from now on.
+          return await write(describe(session, { id: crypto.randomUUID(), auto: false, name }), session.save());
+        } finally {
+          session.dispose();
+        }
+      }),
+  };
+}
+
+/** Without characters that file systems refuse. */
+function fileName(entry: SaveEntry): string {
+  const name = entry.name || `${entry.beastName} ${new Date(entry.savedAt).toISOString().slice(0, 10)}`;
+  return name.replace(/[\\/:*?"<>|\p{Cc}]/gu, '-') + FILE_ENDING;
+}
+
+function download(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}

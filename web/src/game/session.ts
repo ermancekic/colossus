@@ -11,7 +11,7 @@ import type {
   ResidentInfo,
   SiteInfo,
 } from '../generated/types';
-import init, { Game } from '../generated/colossus';
+import init, { Game, type InitInput } from '../generated/colossus';
 import wasmUrl from '../generated/colossus_bg.wasm?url';
 import type { FrameView, GameSession, Speed } from '../sim/contract';
 import { Observable } from './observable';
@@ -24,9 +24,9 @@ const HUD_INTERVAL_MS = 200;
 
 let memory: WebAssembly.Memory | undefined;
 
-/** Loads the simulation. Call once before creating a session. */
-export async function initSimulation(): Promise<void> {
-  memory ??= (await init({ module_or_path: wasmUrl })).memory;
+/** Loads the simulation. Call once before creating a session. Tests pass the bytes themselves. */
+export async function initSimulation(source: InitInput = wasmUrl): Promise<void> {
+  memory ??= (await init({ module_or_path: source })).memory;
 }
 
 export const createSession = (options: NewGame): GameSession => new Session(new Game(JSON.stringify(options)));
