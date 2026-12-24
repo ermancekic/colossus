@@ -60,6 +60,9 @@ impl Sim {
         if !building.done() {
             damage = share(damage, SHAKE_UNFINISHED);
         }
+        if self.stage() >= 2 {
+            damage = share(damage, RED_SHAKE);
+        }
         if self.beast.bracing {
             damage = share(damage, SHAKE_BRACED);
         }

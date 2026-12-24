@@ -26,7 +26,10 @@ test('events of the same kind that come together make one message', () => {
 
 test('different fates are not told in one sentence', () => {
   const { messages, emit } = eventSource();
-  emit({ ev: 'person_lost', name: 'Wren', loss: 'fell' }, { ev: 'person_lost', name: 'Hob', loss: 'starved' });
+  emit(
+    { ev: 'person_lost', name: 'Wren', loss: 'fell', x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'starved', x: 0 },
+  );
   expect(messages.list.get()).toHaveLength(2);
 });
 

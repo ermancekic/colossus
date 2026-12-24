@@ -3,8 +3,10 @@
 use crate::api::*;
 use crate::beast::Beast;
 use crate::guests::Guest;
+use crate::hounds::Hounds;
 use crate::names;
 use crate::people::Resident;
+use crate::red::Red;
 use crate::rng::{Rng, fnv};
 use crate::route::Route;
 use crate::stores::Stores;
@@ -32,6 +34,8 @@ pub struct Sim {
     pub(crate) town: Town,
     pub(crate) people: Vec<Resident>,
     pub(crate) guests: Vec<Guest>,
+    pub(crate) red: Red,
+    pub(crate) hounds: Hounds,
     pub(crate) names: names::Order,
     pub(crate) next_person: u32,
     /// Shared feelings after good and bad news, thousandths of a permille.
@@ -65,6 +69,8 @@ impl Sim {
             town: Town::new(),
             people: Vec::new(),
             guests: Vec::new(),
+            red: Red::default(),
+            hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
             names: names::Order::new(&mut rng),
             next_person: 1,
             joy: 0,
@@ -96,7 +102,7 @@ impl Sim {
     /// Applies a command between two ticks. A refused command changes nothing.
     pub fn apply(&mut self, command: &Command) -> Result<(), Reject> {
         let result = match (&self.outcome, command) {
-            (Some(end), Command::TravelOn) if end.kind == OutcomeKind::Arrived => self.travel_on(),
+            (Some(end), Command::TravelOn) if end.kind.arrived() => self.travel_on(),
             (Some(_), _) => Err(Reject::GameOver),
             (None, command) => self.obey(command),
         };
@@ -127,6 +133,10 @@ impl Sim {
                 self.stores.discard(good, amount.into());
                 Ok(())
             }
+            Command::Bleed => self.bleed(),
+            Command::Goad => self.goad(),
+            Command::Offer { resident, boon } => self.offer(resident, boon),
+            Command::Stomp => self.stomp(),
             Command::SetReserve { .. } | Command::Discard { .. } | Command::TravelOn => Err(Reject::NoEffect),
         }
     }
@@ -146,7 +156,7 @@ impl Sim {
     /// people go on celebrating, but nothing changes any more.
     pub fn step(&mut self) {
         let arrived = match &self.outcome {
-            Some(end) if end.kind != OutcomeKind::Arrived => return,
+            Some(end) if !end.kind.arrived() => return,
             end => end.is_some(),
         };
         self.tick += 1;
@@ -159,6 +169,11 @@ impl Sim {
         }
         self.phase_buildings();
         self.phase_people();
+        if !arrived {
+            self.phase_red();
+        }
+        self.phase_hounds();
+        self.phase_losses();
         self.phase_guests();
         self.stores.watch(self.tick);
         self.full_told = self.full_told.saturating_sub(1);
@@ -191,17 +206,16 @@ impl Sim {
         if self.outcome.is_some() {
             return;
         }
-        let score = if kind == OutcomeKind::Arrived { self.score() } else { 0 };
-        let leaves = match kind {
-            OutcomeKind::Arrived => 1 + LEAVES.iter().filter(|needed| score >= **needed).count() as u8,
-            _ => 0,
-        };
+        let score = if kind.arrived() { self.score() } else { 0 };
+        let leaves =
+            if kind.arrived() { 1 + LEAVES.iter().filter(|needed| score >= **needed).count() as u8 } else { 0 };
         self.outcome = Some(Outcome {
             kind,
             ticks: self.tick,
             score,
             leaves,
             people: self.people.len() as u32,
+            stage: self.stage(),
             record: self.record.clone(),
         });
         self.events.push(Event::Ended { kind });

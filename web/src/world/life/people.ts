@@ -25,6 +25,7 @@ const TAG: Record<Doing, Tag> = {
   fall: 'fall',
   wave: 'cheer',
   cheer: 'cheer',
+  kneel: 'sit',
 };
 
 /** Units walked while one frame of the walk is shown, so that feet do not slide. */
