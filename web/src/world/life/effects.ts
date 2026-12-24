@@ -70,7 +70,6 @@ export class Effects {
         spin: 7,
         floor: 8,
       },
-      flake: { ...STILL, frames: textures.tag(fx.flake, 'kind'), play: 'pick', life: 9000, flutter: 9, floor: 6 },
       confetti: {
         ...STILL,
         frames: [Texture.WHITE],
@@ -113,10 +112,6 @@ export class Effects {
       const dx = between(-0.5, 0.5);
       this.#air.emit(this.#kinds.leaf, x + dx * width, y - between(0, height), dx * 30, between(-12, 6));
     }
-  }
-
-  flake(x: number, y: number): void {
-    if (!this.#calm()) this.#air.emit(this.#kinds.flake, x, y, between(-26, -12), between(24, 40));
   }
 
   /** Scraps of colored cloth, thrown up when something is finished. */

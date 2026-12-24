@@ -1,6 +1,7 @@
 import type { Event } from '../../generated/types';
 import type { CreateLife, Moment, Scene } from '../scene';
 import type { GameSession } from '../../sim/contract';
+import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
 import { Effects } from './effects';
@@ -25,10 +26,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const wrecks = new Wrecks(scene, effects);
   const birds = new Birds(scene, town);
   const meadow = new MeadowLife(scene, effects);
+  const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
   const placing = new PlacingGhost(scene, session, town);
   const mouse = new Mouse(scene, session, { town, people, sites, placing });
-  const parts = [mouse, placing, meadow, birds, wrecks, sites, people, ropes, garlands, town, effects];
+  const parts = [mouse, placing, arrivals, meadow, birds, wrecks, sites, people, ropes, garlands, town, effects];
 
   people.onStroke = (person: Person) => {
     if (person.doing === 'gather') sites.strike(person.x, person.y, person.direction);
@@ -40,20 +42,23 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const stopListening = session.onEvents((events) => pending.push(...events));
 
   const react = (event: Event): void => {
-    const { horn, nose } = scene.beast;
+    const { nose } = scene.beast;
     switch (event.ev) {
+      case 'delivered':
+        arrivals.show(event.good, event.amount, event.x, scene.back.surface(event.x) - 40);
+        break;
       case 'petted':
-        effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 50, 7);
+        effects.hearts(nose.x - 50, nose.y - 50, 60, 7);
         break;
       case 'fed':
       case 'healed':
-        effects.hearts(nose.x - 20, nose.y - 24, 30, 3);
+        effects.hearts(nose.x - 10, nose.y - 16, 30, 3);
         break;
       case 'wish_granted':
-        effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 60, 10);
+        effects.hearts(nose.x - 50, nose.y - 50, 70, 10);
         break;
       case 'shake_averted':
-        effects.hearts((horn.x + nose.x) / 2, nose.y - 24, 40, 4);
+        effects.hearts(nose.x - 50, nose.y - 50, 40, 4);
         break;
       case 'joined': {
         const camp = sites.camp();
@@ -102,6 +107,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     birds.update(moment, step);
     meadow.update(moment, step);
     moods.update(moment, step);
+    arrivals.update(moment, step);
     effects.update(step, moment.beastX);
     placing.update(moment);
     mouse.update();
