@@ -8,7 +8,6 @@ use colossus_sim::frame::{BuildingSlot, Head};
 pub struct Building {
     pub id: u32,
     pub kind: BuildingKind,
-    pub level: i32,
     pub finished: bool,
 }
 
@@ -19,7 +18,6 @@ pub fn buildings(sim: &Sim) -> Vec<Building> {
     let record = |slots: &[i32]| Building {
         id: slots[BuildingSlot::Id as usize].cast_unsigned(),
         kind: BuildingKind::ALL[slots[BuildingSlot::Kind as usize] as usize],
-        level: slots[BuildingSlot::Level as usize],
         finished: slots[BuildingSlot::Progress as usize] >= 1000,
     };
     frame[at..].chunks(BuildingSlot::STRIDE).take(count).map(record).collect()
