@@ -87,8 +87,10 @@ function checkSheet(spec: SpriteSpec, sheet: Sheet): void {
 
 class Store implements TextureStore {
   readonly #entries = new Map<SpriteSpec, { first: Texture; tags: Map<string, Frames> }>();
+  readonly #drawn: ReadonlySet<SpriteSpec>;
 
   constructor(pictures: readonly Picture[]) {
+    this.#drawn = new Set(pictures.filter(({ image }) => image).map(({ spec }) => spec));
     const sizes = pictures.map(({ spec, image }) => ({ w: image?.width ?? spec.w, h: image?.height ?? spec.h }));
     const { spots, height } = pack(sizes, ATLAS_WIDTH);
     const canvas = document.createElement('canvas');
@@ -127,6 +129,7 @@ class Store implements TextureStore {
     });
   }
 
+  has = (spec: SpriteSpec): boolean => this.#drawn.has(spec);
   one = (spec: SpriteSpec): Texture => this.#entry(spec).first;
   tag = (spec: SpriteSpec, tag: string): readonly Texture[] => this.#frames(spec, tag).textures;
   times = (spec: SpriteSpec, tag: string): readonly number[] => this.#frames(spec, tag).times;

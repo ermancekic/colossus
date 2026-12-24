@@ -1,5 +1,14 @@
 import type { Texture } from 'pixi.js';
+import type { Camera } from '../camera';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { DITHER, PALE_BEHIND_FROST } from './paint';
+
+/**
+ * `SEAM`: changes to the next landscape at an exact spot on the ground.
+ * `LONE`: the picture is there only once, its ends go on mirrored.
+ * `SHADE`: clouds throw their shadows on it. `QUAKE`: shivers under the feet.
+ */
+type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
@@ -9,31 +18,56 @@ uniform float uZoom;
 /** Screen pixels this layer has moved, within one tile. */
 uniform float uShift;
 uniform vec4 uHere;
+/** First and last column to draw, in art pixels from the middle. */
+uniform vec2 uSpan;
+/** Column up to which everything is frozen. */
+uniform float uFrost;
+/** Air in front of the layer: color, and how much of it at the foot. The last one is its share at the top. */
+uniform vec4 uHaze;
+uniform float uHazeTop;
+#ifdef SEAM
 uniform vec4 uAhead;
-/** How much of the whole layer shows the landscape ahead. */
-uniform float uBlend;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
 uniform vec3 uSeam;
-/** Column up to which everything is frozen, and the frozen look of the layer. Width 0: only paler. */
-uniform float uFrost;
+/** The frozen look of the layer. Width 0: only paler. */
 uniform vec4 uRime;
-uniform float uPale;
-/** First and last column to draw, in art pixels from the beast's centre. */
-uniform vec2 uSpan;
-const vec3 ICE = vec3(0.80, 0.88, 0.93);
+#endif
+#ifdef SHADE
+/** Shadows of clouds: how dark, columns they have moved, columns of the land per unit. */
+uniform vec3 uShade;
+#endif
+#ifdef LONE
+/** Columns that have gone by before the current tile. */
+uniform float uLap;
+#endif
+#ifdef QUAKE
+/** Two footfalls: column, strength in pixels, phase. */
+uniform vec3 uQuake[2];
+#endif
+${DITHER}
+${PALE_BEHIND_FROST}
+
+#ifdef LONE
+float swing(float along, float reach) {
+  float at = mod(along, 2.0 * reach);
+  return at < reach ? at : 2.0 * reach - 1.0 - at;
+}
+/** Beyond the ends only the outer parts are repeated, so that there is never a second sun. */
+float tile(float column, float width) {
+  column += uLap;
+  if (column < 0.0) return swing(-column - 1.0, 300.0);
+  if (column >= width) return width - 1.0 - swing(column - width, 140.0);
+  return column;
+}
+#else
+float tile(float column, float width) {
+  return mod(column, width);
+}
+#endif
 
 vec4 pick(vec4 place, vec2 cell) {
-  vec2 inside = vec2(mod(cell.x, place.z), clamp(cell.y, 0.0, place.w - 1.0));
+  vec2 inside = vec2(tile(cell.x, place.z), clamp(cell.y, 0.0, place.w - 1.0));
   return texelFetch(uAtlas, ivec2(place.xy + inside), 0);
-}
-
-/** Ordered dither, 0..1. */
-float dither(vec2 cell) {
-  vec2 a = mod(cell, 2.0);
-  vec2 b = mod(floor(cell / 2.0), 2.0);
-  float fine = a.x == a.y ? a.x : 3.0 - a.x;
-  float coarse = b.x == b.y ? b.x : 3.0 - b.x;
-  return (fine * 4.0 + coarse + 0.5) / 16.0;
 }
 
 void main() {
@@ -41,49 +75,97 @@ void main() {
   float grain = dither(cell);
   float across = floor(vPixel.x / uZoom) + (grain - 0.5) * 48.0;
   if (across < uSpan.x || across >= uSpan.y) discard;
-  vec4 color = pick(uHere, cell);
-  if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
-  if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, cell);
-  if (cell.x - uFrost < (grain - 0.5) * 70.0) {
-    color = uRime.z > 0.0 ? pick(uRime, cell) : vec4(mix(color.rgb, ICE * color.a, uPale), color.a);
+  vec2 from = cell;
+#ifdef QUAKE
+  // What stands on the ground trembles more the higher it reaches.
+  float reach = clamp(1.0 - cell.y / uHere.w, 0.0, 1.0);
+  for (int i = 0; i < 2; i++) {
+    float away = cell.x - uQuake[i].x;
+    float force = uQuake[i].y * exp(-away * away / 2600.0) * reach;
+    from.x += floor(force * sin(uQuake[i].z - abs(away) * 0.11 + floor(cell.x / 5.0)) + 0.5);
   }
+#endif
+  vec4 color = pick(uHere, from);
+#ifdef SEAM
+  if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, from);
+  if (uRime.z > 0.0 && frozen(cell.x - uFrost, grain)) color = pick(uRime, from);
+#endif
+  if (color.a == 0.0) discard;
+#ifdef SHADE
+  float column = (cell.x + uShade.y) * uShade.z;
+  float cloud = sin(column * 0.0095 + 1.6 * sin(column * 0.0031)) + 0.55 * sin(column * 0.021 + cell.y * 0.045 + 2.0);
+  color.rgb *= 1.0 - uShade.x * floor(3.0 * smoothstep(0.25, 1.1, cloud) + grain) / 3.0;
+#endif
+  float height = 1.0 - clamp(cell.y / uHere.w, 0.0, 1.0);
+  color.rgb = mix(color.rgb, uHaze.rgb * color.a, uHaze.a * mix(1.0, uHazeTop, height));
+#ifdef SEAM
+  if (uRime.z == 0.0) color = pale(color, cell.x - uFrost, grain);
+#else
+  color = pale(color, cell.x - uFrost, grain);
+#endif
   finalColor = color;
 }`;
 
-/** Screen pixels drawn beyond the edges, so that a jolt never uncovers them. */
-const MARGIN = 24;
+/** Screen pixels drawn beyond the sides, so that rounding never uncovers them. */
+const MARGIN = 8;
+
+export interface LayerOptions {
+  /** How far the layer moves per unit the beast walks. */
+  parallax: number;
+  /** How far it sinks per unit the camera rises. */
+  sink: number;
+  /** Lower edge of the picture above the walking line, in units. */
+  foot: number;
+  /** How much of its color it loses behind the frost. */
+  pale?: number;
+  /** Rows its last row goes on below the picture, so that a high camera sees no gap. */
+  below?: number;
+  features?: readonly Feature[];
+  /** Units per second it drifts by itself, against the walk. */
+  drift?: number;
+}
+
+const NOWHERE = 1e6;
 
 /**
- * One horizontal band of the landscape as a single quad. The shader repeats
- * the picture, moves it by whole screen pixels and switches from one
- * landscape to the next, so a layer costs one draw call and no work per tile.
+ * One plane of the landscape as a single quad. The shader repeats the
+ * picture, moves it by whole screen pixels and switches from one landscape to
+ * the next, so a layer costs one draw call and no work per tile.
  */
 export class LandLayer {
   readonly view: PixelMesh;
+  /** Units it lies lower than usual. */
+  sunk = 0;
+  readonly #options: LayerOptions;
   readonly #uniforms;
   readonly #tile: number;
+  readonly #height: number;
+  #drifted = 0;
+  /** Columns in the whole tiles that have gone by, and within the current one. */
+  #offset = 0;
+  #shift = 0;
 
-  /**
-   * `parallax`: how far the layer moves per unit the beast walks.
-   * `pale`: how much of its color it loses behind the frost.
-   */
-  constructor(
-    texture: Texture,
-    readonly parallax: number,
-    pale: number,
-  ) {
+  constructor(texture: Texture, options: LayerOptions) {
+    this.#options = options;
     this.#tile = texture.frame.width;
-    const { mesh, uniforms } = pixelMesh('land', fragment, texture.source, {
+    this.#height = texture.frame.height;
+    const { features = [] } = options;
+    const defines = features.map((feature) => `#define ${feature}\n`).join('');
+    const { mesh, uniforms } = pixelMesh(`land ${features.join(' ')}`, defines + fragment, texture.source, {
       uZoom: { value: 1, type: 'f32' },
       uShift: { value: 0, type: 'f32' },
       uHere: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uSpan: { value: new Float32Array([-NOWHERE, NOWHERE]), type: 'vec2<f32>' },
+      uFrost: { value: -NOWHERE, type: 'f32' },
+      uPale: { value: options.pale ?? 0.55, type: 'f32' },
+      uHaze: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uHazeTop: { value: 0.3, type: 'f32' },
       uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uBlend: { value: 0, type: 'f32' },
-      uSeam: { value: new Float32Array(3), type: 'vec3<f32>' },
+      uSeam: { value: new Float32Array([NOWHERE, 0, 0]), type: 'vec3<f32>' },
       uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uFrost: { value: 0, type: 'f32' },
-      uPale: { value: pale, type: 'f32' },
-      uSpan: { value: new Float32Array([-1e6, 1e6]), type: 'vec2<f32>' },
+      uShade: { value: new Float32Array([0, 0, 1]), type: 'vec3<f32>' },
+      uQuake: { value: new Float32Array(6), type: 'vec3<f32>', size: 2 },
+      uLap: { value: 0, type: 'f32' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -101,44 +183,74 @@ export class LandLayer {
     writeFrame(this.#uniforms.uRime, rime);
   }
 
-  /** Draws only what lies between these units from the beast's centre, with ragged ends. */
+  /** Air in front of it, `amount` at the foot, `top` of that at the upper edge. */
+  haze(color: ArrayLike<number>, amount: number, top: number): void {
+    const { uHaze } = this.#uniforms;
+    for (let i = 0; i < 3; i++) uHaze[i] = color[i]!;
+    uHaze[3] = amount;
+    this.#uniforms.uHazeTop = top;
+  }
+
+  /** Draws only what lies between these units from the middle of the walk, with ragged ends. */
   crop(from: number, to: number): void {
     this.#uniforms.uSpan[0] = from;
     this.#uniforms.uSpan[1] = to;
   }
 
-  /**
-   * Fills the width of the screen from the top edge of the picture down to
-   * `bottom`. If the picture starts below the top of the screen and `skyward`
-   * is set, its first row is repeated up to there.
-   */
-  place(width: number, centerX: number, zoom: number, top: number, bottom: number, skyward: boolean): void {
+  /** The width of the screen from the top edge of the picture down to its foot. */
+  fit({ width, homeX, zoom }: Camera): void {
+    const { below = 0 } = this.#options;
     const u = this.#uniforms;
-    const above = skyward ? Math.max(0, top) + MARGIN : 0;
-    this.view.position.set(centerX, top);
-    u.uOrigin[0] = centerX + MARGIN;
-    u.uOrigin[1] = above;
+    this.view.position.x = homeX;
+    u.uOrigin[0] = homeX + MARGIN;
     u.uSize[0] = width + 2 * MARGIN;
-    u.uSize[1] = bottom - top + above;
+    u.uSize[1] = (this.#height + below) * zoom;
     u.uZoom = zoom;
   }
 
-  /**
-   * `seam` is the world position where the landscape ahead begins, `shown`
-   * how much of it is visible yet. `blend` mixes the whole layer instead.
-   * Behind the world position `frost` everything is frozen.
-   */
-  scroll(beastX: number, seam: number, softness: number, shown: number, blend: number, frost: number): void {
+  /** Follows the beast and the camera. `slip` moves the picture ahead by some units. */
+  scroll(beastX: number, camera: Camera, ms: number, frost: number, slip = 0): void {
+    const { parallax, sink, foot, drift = 0 } = this.#options;
+    const { zoom } = camera;
     const u = this.#uniforms;
-    const period = this.#tile * u.uZoom;
-    const moved = Math.round(beastX * this.parallax * u.uZoom);
+    this.#drifted += (drift * ms) / 1000;
+    const period = this.#tile * zoom;
+    const moved = Math.round((beastX * parallax - slip + this.#drifted) * zoom) + camera.slide(parallax);
     const wrapped = moved - Math.floor(moved / period) * period;
+    this.#offset = (moved - wrapped) / zoom;
+    this.#shift = wrapped / zoom;
     u.uShift = wrapped;
-    u.uBlend = blend;
-    u.uSeam[0] = Math.round(seam * this.parallax - (moved - wrapped) / u.uZoom);
+    u.uLap = this.#offset;
     // The frost is a wall across all layers, so it stands at the same place of the screen for each.
-    u.uFrost = Math.round(frost - beastX + wrapped / u.uZoom);
-    u.uSeam[1] = softness;
-    u.uSeam[2] = shown;
+    u.uFrost = Math.round(frost - beastX - camera.x + this.#shift);
+    const y = camera.homeY - (foot + this.#height - Math.round(this.sunk)) * zoom + camera.sink(sink, parallax);
+    this.view.position.y = y;
+    this.view.visible = y < camera.height;
+  }
+
+  /** The world position `x` is where the landscape ahead begins, `shown` how much of it is visible yet. */
+  part(x: number, softness: number, shown: number): void {
+    const { uSeam } = this.#uniforms;
+    uSeam[0] = Math.round(x * this.#options.parallax - this.#offset);
+    uSeam[1] = softness;
+    uSeam[2] = shown;
+  }
+
+  /** Shadows of clouds that have moved `along` units over the land. */
+  shade(amount: number, along: number): void {
+    const { uShade } = this.#uniforms;
+    // Far away the same clouds look smaller.
+    const scale = 1 / (0.3 + 0.7 * this.#options.parallax);
+    uShade[0] = amount;
+    uShade[1] = this.#offset + along / scale;
+    uShade[2] = scale;
+  }
+
+  /** A footfall `x` units from the middle of the walk on the screen. Two of them can last at the same time. */
+  shiver(slot: number, x: number, strength: number, phase: number): void {
+    const { uQuake } = this.#uniforms;
+    uQuake[slot * 3] = x + this.#shift;
+    uQuake[slot * 3 + 1] = strength;
+    uQuake[slot * 3 + 2] = phase;
   }
 }

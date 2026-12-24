@@ -22,9 +22,9 @@ describe('atlas', () => {
 describe('zoom', () => {
   it.each([
     [1366, 768, 2],
-    [1920, 1080, 3],
-    [2560, 1440, 4],
-    [3840, 2160, 6],
+    [1920, 1080, 2],
+    [2560, 1440, 3],
+    [3840, 2160, 4],
     [400, 300, 1],
   ])('fits %i x %i with %i screen pixels per art pixel', (width, height, zoom) => {
     expect(fitZoom(width, height, 0)).toBe(zoom);

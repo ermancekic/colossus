@@ -59,6 +59,8 @@ export interface BeastPose {
 }
 
 export interface TextureStore {
+  /** False while the picture has not been drawn yet and a plain box stands in for it. */
+  has(spec: SpriteSpec): boolean;
   /** Single picture, or first frame of a sheet. */
   one(spec: SpriteSpec): Texture;
   /** Frames of a tag in order. */
