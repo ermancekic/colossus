@@ -1,0 +1,138 @@
+//! Two simple players: one who minds the beast and one who only minds the town.
+
+use colossus_sim::Sim;
+use colossus_sim::api::*;
+
+pub fn new_game(seed: u32) -> Sim {
+    Sim::new(&NewGame { seed: format!("seed {seed}"), beast_name: "Zottel".into() })
+}
+
+/// What goes where, in this order: kind, column, level.
+const PLAN: [(BuildingKind, u8, u8); 20] = [
+    (BuildingKind::Tent, 18, 0),
+    (BuildingKind::Lift, 13, 0),
+    (BuildingKind::Garden, 0, 0),
+    (BuildingKind::House, 15, 0),
+    (BuildingKind::Deck, 8, 0),
+    (BuildingKind::Lodge, 8, 1),
+    (BuildingKind::Deck, 4, 0),
+    (BuildingKind::Store, 5, 1),
+    (BuildingKind::Deck, 12, 0),
+    (BuildingKind::House, 11, 1),
+    (BuildingKind::Drum, 14, 1),
+    (BuildingKind::Deck, 0, 0),
+    (BuildingKind::Garden, 0, 1),
+    (BuildingKind::Deck, 16, 0),
+    (BuildingKind::Kitchen, 16, 1),
+    (BuildingKind::Lookout, 19, 1),
+    (BuildingKind::Lookout, 3, 1),
+    (BuildingKind::Tent, 18, 1),
+    (BuildingKind::Tent, 3, 1),
+    (BuildingKind::Tent, 4, 1),
+];
+
+pub struct Pilot {
+    minds_beast: bool,
+    resting: bool,
+}
+
+impl Pilot {
+    pub fn sensible() -> Self {
+        Pilot { minds_beast: true, resting: false }
+    }
+
+    pub fn careless() -> Self {
+        Pilot { minds_beast: false, resting: false }
+    }
+
+    /// Looks at the game once a second and acts.
+    pub fn play(&mut self, sim: &mut Sim) {
+        if !sim.tick().is_multiple_of(10) {
+            return;
+        }
+        let hud = sim.hud();
+        if self.minds_beast {
+            self.mind_beast(sim, &hud);
+        }
+        self.mark_sites(sim, &hud);
+        self.choose_route(sim, &hud);
+        self.build(sim, &hud);
+    }
+
+    fn mind_beast(&mut self, sim: &mut Sim, hud: &Hud) {
+        let beast = &hud.beast;
+        let food = hud.stores.amounts[Good::Food.index()];
+        let danger = beast.motion == BeastMotion::Bristling;
+        let wish = beast.wish.as_ref().map(|open| open.wish);
+        let hungry = beast.satiety < 600 && food > hud.people.count as i32 * 2 || beast.satiety < 300;
+        if danger || hungry || wish == Some(Wish::Snack) {
+            let _ = sim.apply(&Command::Feed);
+        }
+        if danger || beast.mood < 550 || wish == Some(Wish::Scratch) {
+            let _ = sim.apply(&Command::Pet);
+        }
+        if danger && beast.motion_left < 40 {
+            let _ = sim.apply(&Command::Brace { on: true });
+        }
+        let chased = hud.frost.distance < 700;
+        if beast.stamina < if chased { 120 } else { 300 } || (wish == Some(Wish::Rest) && !chased) {
+            self.resting = true;
+        } else if wish != Some(Wish::Rest) && beast.stamina > if chased { 450 } else { 850 } {
+            self.resting = false;
+        }
+        let pace = match () {
+            _ if self.resting => Pace::Rest,
+            _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
+            _ => Pace::Steady,
+        };
+        let _ = sim.apply(&Command::SetPace { pace });
+    }
+
+    fn mark_sites(&self, sim: &mut Sim, hud: &Hud) {
+        let [wood, stone, food, herbs] = hud.stores.amounts;
+        for site in &hud.route.sites {
+            let wanted = match site.kind {
+                SiteKind::Grove => wood < 60,
+                SiteKind::Rock => stone < 30,
+                SiteKind::Berries => food < 160,
+                SiteKind::Herbs => herbs < 15,
+                SiteKind::Travellers => true,
+            };
+            if wanted && !site.marked && site.ahead < 700 {
+                let _ = sim.apply(&Command::MarkSite { site: site.id, on: true });
+            }
+        }
+    }
+
+    fn choose_route(&self, sim: &mut Sim, hud: &Hud) {
+        let Some(fork) = &hud.route.fork else { return };
+        let food = hud.stores.amounts[Good::Food.index()];
+        let highland = food > hud.people.count as i32 * 5 && hud.beast.stamina > 450;
+        let wanted = if highland { Biome::Highland } else { Biome::Meadow };
+        let option = fork.options.iter().position(|option| option.biome == wanted).unwrap_or(0) as u8;
+        if fork.choice.is_none() {
+            let _ = sim.apply(&Command::ChooseRoute { option });
+        }
+    }
+
+    fn build(&self, sim: &mut Sim, hud: &Hud) {
+        let standing: Vec<BuildingInfo> = sim.building_ids().filter_map(|id| sim.building(id)).collect();
+        if standing.iter().any(|building| building.progress < 1_000) {
+            return;
+        }
+        let there = |(kind, col, level): &(BuildingKind, u8, u8)| {
+            standing.iter().any(|b| (b.kind, b.col, b.level) == (*kind, *col, *level))
+        };
+        let crowded = hud.people.count >= hud.people.beds;
+        let next = PLAN.iter().filter(|plan| !there(plan)).find(|(kind, col, level)| {
+            let placement = sim.placement(*kind, None);
+            let spot = &placement.spots[usize::from(*level) * 20 + usize::from(*col)];
+            // Without beds nobody joins, so houses come first once they are full.
+            let beds = matches!(kind, BuildingKind::Tent | BuildingKind::House | BuildingKind::Deck);
+            spot.blocked.is_none() && (!crowded || beds)
+        });
+        if let Some((kind, col, level)) = next {
+            let _ = sim.apply(&Command::Build { kind: *kind, col: *col, level: *level });
+        }
+    }
+}

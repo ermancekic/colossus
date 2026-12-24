@@ -7,10 +7,26 @@
 #![deny(clippy::float_arithmetic, clippy::disallowed_types)]
 
 pub mod api;
+mod beast;
 pub mod frame;
+mod guests;
+mod harvest;
+mod hud;
+mod names;
+mod people;
+mod picture;
+mod rng;
+mod route;
+mod save;
+mod shake;
 mod sim;
+mod stores;
+mod town;
+mod tuning;
+mod work;
 
-pub use sim::{LoadError, SAVE_FORMAT, SAVE_VERSION, Sim};
+pub use save::{LoadError, SAVE_FORMAT, SAVE_VERSION};
+pub use sim::Sim;
 
 /// Fixed simulation rate.
 pub const TICKS_PER_SECOND: u32 = 10;

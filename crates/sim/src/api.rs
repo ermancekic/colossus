@@ -189,6 +189,8 @@ border! {
         OutOfReach,
         NoLift,
         NoBeds,
+        /// Everybody already has work.
+        NoHands,
         NotYet { ticks: u32 },
         NoFork,
         /// The command would change nothing.
