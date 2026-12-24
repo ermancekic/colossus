@@ -62,8 +62,8 @@ export class Mouse {
     const hovered = target ?? view.hint.get();
     const selected = view.selection.get();
     this.#sites.pointed = hovered?.type === 'site' ? hovered.id : selected?.type === 'site' ? selected.id : 0;
-    this.#hovered.follow(same(hovered, selected) ? null : this.#body(hovered));
-    this.#selected.follow(this.#body(selected));
+    this.#hovered.follow(same(hovered, selected) ? null : this.#shape(hovered));
+    this.#selected.follow(this.#shape(selected));
   }
 
   destroy(): void {
@@ -84,8 +84,8 @@ export class Mouse {
     return this.#scene.beast.partAt(x, y) ? { type: 'beast' } : null;
   }
 
-  #body(target: Selection | null): Sprite | null {
-    if (target?.type === 'building') return this.#town.get(target.id)?.body ?? null;
+  #shape(target: Selection | null): Sprite | null {
+    if (target?.type === 'building') return this.#town.get(target.id)?.shape ?? null;
     if (target?.type === 'site') return this.#sites.get(target.id)?.body ?? null;
     if (target?.type !== 'resident') return null;
     const person = this.#people.get(target.id);

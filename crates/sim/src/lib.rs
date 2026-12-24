@@ -12,6 +12,8 @@ pub mod frame;
 mod guests;
 mod harvest;
 mod hud;
+mod leisure;
+mod movement;
 mod names;
 mod people;
 mod picture;

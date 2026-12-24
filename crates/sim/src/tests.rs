@@ -419,6 +419,23 @@ fn hungry_people_eat_and_starve_without_food() {
 }
 
 #[test]
+fn a_kitchen_on_a_small_deck_feeds_everybody() {
+    let mut sim = rich_game();
+    put(&mut sim, BuildingKind::Deck, 16, 0);
+    let kitchen = put(&mut sim, BuildingKind::Kitchen, 16, 1);
+    newcomers(&mut sim, 10);
+    sim.apply(&Command::SetWorkers { building: kitchen, count: 1 }).unwrap();
+    run(&mut sim, 200);
+    sim.stores.amounts = [0, 0, 100, 0];
+    for person in &mut sim.people {
+        (person.fed, person.rest, person.cooked) = (300_000, FULL, false);
+    }
+    run(&mut sim, 500);
+    let served = sim.people.iter().filter(|person| person.cooked && person.fed > 700_000).count();
+    assert_eq!(served, sim.people.len());
+}
+
+#[test]
 fn tired_people_sleep_in_their_beds() {
     let mut sim = rich_game();
     run(&mut sim, 11);
