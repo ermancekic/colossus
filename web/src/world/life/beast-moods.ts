@@ -1,4 +1,4 @@
-import { Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite, type Texture } from 'pixi.js';
 import { ui } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import { BEAST_MOTION, WISH, type Wish } from '../../generated/types';
@@ -10,15 +10,19 @@ const BRISTLING = BEAST_MOTION.indexOf('bristling');
 const DEAD = BEAST_MOTION.indexOf('dead');
 
 const WISH_ICONS: Record<Wish, string> = { rest: 'rest', snack: 'food', scratch: 'scratch' };
-/** Middle of the forehead, counted from the nose. */
-const FOREHEAD = { x: -52, y: -62 };
+/** Top of the head: this part of the way from the nose to the horn, and as far again across it. */
+const CROWN = { along: 0.9, across: 0.78 };
 
 /** What rises from the beast's head: its wish, anger marks and breath in the cold. */
 export class BeastMoods {
   readonly #scene: Scene;
   readonly #effects: Effects;
-  readonly #wish = new Sprite();
+  /** A wooden token with a picture of what it wants. */
+  readonly #wish = new Container();
+  readonly #picture = new Sprite();
   readonly #wishes: readonly Texture[];
+  /** Top of the head right now, wherever the beast turns it. */
+  readonly crown = { x: 0, y: 0 };
   /** How far the wish has popped up, 0..1. */
   #wishing = 0;
   #sinceAnger = 0;
@@ -28,21 +32,27 @@ export class BeastMoods {
     this.#scene = scene;
     this.#effects = effects;
     this.#wishes = WISH.map((wish) => scene.textures.tag(ui.iconsGame, WISH_ICONS[wish])[0]!);
-    this.#wish.anchor.set(0.5);
+    this.#picture.anchor.set(0.5);
+    this.#wish.addChild(new Sprite(scene.textures.tag(ui.medal, 'plain')[0]!), this.#picture);
     scene.layers.air.addChild(this.#wish);
   }
 
   update({ frame: { current }, clock }: Moment, step: number): void {
+    const { horn, nose } = this.#scene.beast;
+    const dx = horn.x - nose.x;
+    const dy = horn.y - nose.y;
+    this.crown.x = nose.x + dx * CROWN.along + dy * CROWN.across;
+    this.crown.y = nose.y + dy * CROWN.along - dx * CROWN.across;
+
     const motion = current[Head.Motion]!;
     this.#showWish(motion === DEAD ? 0 : current[Head.Wish]!, clock, step);
     if (motion === DEAD) return;
-    const { nose } = this.#scene.beast;
 
     const angry = motion === BRISTLING ? 380 : current[Head.Anger]! > 600 ? 2400 : Infinity;
     this.#sinceAnger += step;
     if (this.#sinceAnger > angry) {
       this.#sinceAnger = 0;
-      this.#effects.anger(nose.x + FOREHEAD.x, nose.y + FOREHEAD.y - 6);
+      this.#effects.anger(this.crown.x, this.crown.y - 6);
     }
 
     // Tired beasts breathe harder.
@@ -55,7 +65,7 @@ export class BeastMoods {
   }
 
   destroy(): void {
-    this.#wish.destroy();
+    this.#wish.destroy({ children: true });
   }
 
   /** `wish`: 0 none, 1 + `Wish`. */
@@ -63,13 +73,12 @@ export class BeastMoods {
     this.#wishing = approach(this.#wishing, wish > 0 ? 1 : 0, step / 220);
     this.#wish.visible = this.#wishing > 0;
     if (!this.#wish.visible) return;
-    if (wish > 0) this.#wish.texture = this.#wishes[wish - 1]!;
-    const { nose } = this.#scene.beast;
+    if (wish > 0) this.#picture.texture = this.#wishes[wish - 1]!;
     const { zoom } = this.#scene;
     const bob = Math.round(Math.sin(clock * 0.0035) * 2);
     this.#wish.position.set(
-      Math.round((nose.x + FOREHEAD.x) * zoom) / zoom,
-      Math.round((nose.y + FOREHEAD.y - 14 * this.#wishing) * zoom) / zoom + bob,
+      Math.round(this.crown.x * zoom) / zoom,
+      Math.round((this.crown.y - 14 * this.#wishing) * zoom) / zoom + bob,
     );
     this.#wish.alpha = this.#wishing;
   }

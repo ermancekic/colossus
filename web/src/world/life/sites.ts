@@ -92,7 +92,8 @@ export class Sites {
   readonly #bars = new Container();
   readonly #flag: Clip;
   readonly #camp: Clip;
-  readonly #sign: Sprite;
+  /** At the fork ahead and at the one just passed. */
+  readonly #signs: readonly [Sprite, Sprite];
   readonly #arch: Sprite;
   #pass = 0;
 
@@ -102,7 +103,8 @@ export class Sites {
     this.#flag = clipOf(scene.textures, siteArt.mark, 'wave');
     this.#camp = clipOf(scene.textures, siteArt.travellers, 'camp');
     this.#arch = this.#things.addChild(new Sprite(scene.textures.one(siteArt.arch)));
-    this.#sign = this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
+    const sign = () => this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
+    this.#signs = [sign(), sign()];
     scene.layers.behind.addChild(this.#things);
     scene.layers.front.addChildAt(this.#flags, 0);
     scene.layers.front.addChild(this.#bars);
@@ -117,8 +119,12 @@ export class Sites {
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
     }
-    this.#stand(this.#sign, current[Head.LegEnd]! / 1000, moment.beastX);
-    this.#stand(this.#arch, current[Head.GoalX]! / 1000, moment.beastX);
+    const start = current[Head.LegStart]! / 1000;
+    const end = current[Head.LegEnd]! / 1000;
+    const goal = current[Head.GoalX]! / 1000;
+    this.#stand(this.#signs[0], end < goal ? end : null, moment.beastX);
+    this.#stand(this.#signs[1], start > 0 ? start : null, moment.beastX);
+    this.#stand(this.#arch, goal, moment.beastX);
   }
 
   get(id: number): Site | undefined {
@@ -161,10 +167,11 @@ export class Sites {
     for (const box of [this.#things, this.#flags, this.#bars]) box.destroy({ children: true });
   }
 
-  #stand(sprite: Sprite, worldX: number, beastX: number): void {
-    const x = worldX - beastX;
-    sprite.visible = x > this.#scene.left - sprite.width && x < this.#scene.right + sprite.width;
-    if (sprite.visible) sprite.x = this.#scene.groundX(worldX);
+  /** `null` takes it away. */
+  #stand(sprite: Sprite, worldX: number | null, beastX: number): void {
+    const { left, right } = this.#scene;
+    sprite.visible = worldX !== null && worldX - beastX > left - sprite.width && worldX - beastX < right + sprite.width;
+    if (worldX !== null) sprite.x = this.#scene.groundX(worldX);
   }
 
   #show(moment: Moment, row: number): void {

@@ -8,9 +8,9 @@ const SIDES = [
   [0, 1],
 ] as const;
 
-/** A bright edge of one pixel around a sprite, drawn right behind it. */
+/** A bright edge of one pixel around a sprite, drawn behind it and what it carries. */
 export class Highlight {
-  #box = new Container();
+  #box!: Container;
   readonly #filter = new ColorMatrixFilter();
   #texture: Texture | null = null;
 
@@ -49,7 +49,7 @@ export class Highlight {
 
   #build(): void {
     this.#texture = null;
-    this.#box = new Container({ filters: [this.#filter] });
+    this.#box = new Container({ filters: [this.#filter], zIndex: -2 });
     for (const [x, y] of SIDES) this.#box.addChild(new Sprite()).position.set(x, y);
   }
 }

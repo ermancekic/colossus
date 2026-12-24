@@ -11,6 +11,8 @@ Festgelegt nach der Stilprobe vom 24.12.2026. Referenz: `docs/bilder/stilprobe.p
 - **Große, saubere Flächen.** 3 bis 4 Töne je Material, klare Cluster, kein Rauschen. Einzelne Pixel nur für Augen, Glanz, Blüten.
 - **Der Koloss ist der Blickfang.** Er hat die sattesten Farben. Je weiter hinten eine Ebene liegt, desto blasser und ruhiger ist sie.
 
+- **Die Welt ist groß und episch.** Rückmeldung vom 24.12.2026. Bei 1080p sind 960×540 Weltpixel zu sehen, also doppelte Vergrößerung. Der Koloss überragt Bäume und Hügel, aber hinter ihm stehen Berge, die ihn klein aussehen lassen. Zwölf Ebenen ziehen unterschiedlich schnell vorbei, von der Riesenwand am Horizont bis zu dunklen Halmen direkt vor dem Auge. Ab und zu zieht etwas Unvergessliches vorbei: ein Baum so groß wie ein Berg, eine versunkene Statue, ein anderer Koloss im Dunst.
+
 ## Festlegungen
 
 | | |
