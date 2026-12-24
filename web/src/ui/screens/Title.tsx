@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import { ui } from '../../assets/manifest';
+import { useTexts } from '../../i18n';
+import { saves, type SaveEntry } from '../../save';
+import type { GameSession } from '../../sim/contract';
+import type { Dialog } from '../App';
+import { Button } from '../parts/Button';
+import { Sprite } from '../parts/Sprite';
+
+interface TitleProps {
+  onOpen: (dialog: Dialog) => void;
+  onContinue: (session: GameSession) => void;
+  /** Changes whenever saves may have changed. */
+  listVersion: number;
+}
+
+/** Name above, choices below, the walking beast in between. */
+export function Title({ onOpen, onContinue, listVersion }: TitleProps) {
+  const t = useTexts();
+  const [last, setLast] = useState<SaveEntry | null>(null);
+  useEffect(() => {
+    let current = true;
+    void saves.list().then((result) => {
+      if (current && result.ok) setLast(result.value.find((entry) => entry.outcome === null) ?? null);
+    });
+    return () => void (current = false);
+  }, [listVersion]);
+
+  const resume = async (entry: SaveEntry) => {
+    const result = await saves.load(entry.id);
+    if (result.ok) onContinue(result.value);
+    else onOpen('saves');
+  };
+  return (
+    <main className="title">
+      <h1 aria-label="Colossus">
+        <Sprite spec={ui.logo} />
+      </h1>
+      <nav>
+        {last && (
+          <Button
+            className="large main"
+            icon="play"
+            tip={t.title.continueAbout(last.beastName, last.leg + 1, last.people)}
+            onClick={() => void resume(last)}
+          >
+            {t.title.continue}
+          </Button>
+        )}
+        <Button className={last ? 'large' : 'large main'} icon="goal" onClick={() => onOpen('new')}>
+          {t.title.newJourney}
+        </Button>
+        <Button className="large" icon="load" onClick={() => onOpen('saves')}>
+          {t.title.saves}
+        </Button>
+        <Button className="large" icon="settings" onClick={() => onOpen('settings')}>
+          {t.title.settings}
+        </Button>
+        <Button className="large" icon="help" onClick={() => onOpen('guide')}>
+          {t.title.guide}
+        </Button>
+      </nav>
+    </main>
+  );
+}

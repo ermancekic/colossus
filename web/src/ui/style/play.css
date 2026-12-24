@@ -1,0 +1,591 @@
+.play {
+  position: absolute;
+  inset: 0;
+}
+.top-left,
+.top-right,
+.top-middle {
+  position: absolute;
+  top: 4px;
+}
+
+/* ------------------------------------------------------------- beast */
+
+.top-left {
+  left: 4px;
+  width: 184px;
+}
+.beast-face {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 6px;
+  width: 100%;
+}
+.beast-words {
+  display: grid;
+  align-content: start;
+}
+.beast-words .mood {
+  color: var(--straw);
+}
+.causes {
+  display: grid;
+}
+.cause b {
+  display: inline-block;
+  width: 8px;
+}
+.beast-face > .causes {
+  grid-column: 1 / -1;
+  min-height: 28px;
+}
+.cause.good b {
+  color: var(--moss-light);
+}
+.cause.bad b {
+  color: var(--red-light);
+}
+.values {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 2px;
+}
+.value {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  column-gap: 2px;
+}
+.value .sprite {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+.care {
+  margin-top: 2px;
+}
+.button.wanted {
+  animation: wanted 1s steps(2) infinite;
+}
+@keyframes wanted {
+  50% {
+    border-image-source: var(--art-ui-button-hover);
+    color: var(--gold);
+  }
+}
+.alerts {
+  display: grid;
+  justify-items: start;
+  margin-top: 4px;
+}
+.alert {
+  display: grid;
+  grid-template-columns: 16px auto 16px;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 18px;
+}
+.alert .bar {
+  width: 48px;
+}
+.alert.wish {
+  grid-template-columns: 16px auto auto;
+  color: var(--gold);
+}
+.alert.level-2 {
+  color: var(--gold);
+}
+.alert.level-3 {
+  color: var(--red-light);
+  font-weight: 700;
+}
+.alert .remedy {
+  grid-column: 2 / -1;
+  font-weight: 400;
+  color: var(--white);
+}
+
+/* ------------------------------------------------------------ stores */
+
+.top-right {
+  right: 4px;
+  width: 160px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.stores-card {
+  display: grid;
+  gap: 2px;
+}
+.goods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 6px;
+  width: 100%;
+}
+.good {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 3px;
+}
+.trend.up {
+  color: var(--moss-light);
+}
+.trend.down {
+  color: var(--red-light);
+}
+.space {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 3px;
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.people > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* -------------------------------------------------------------- belt */
+
+.top-middle {
+  left: 192px;
+  right: 168px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.belt {
+  position: relative;
+  height: 46px;
+}
+.cloth,
+.frost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  height: 28px;
+}
+.cloth {
+  right: 0;
+}
+.frost {
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.belt .fill {
+  flex: 1;
+  background-repeat: repeat-x;
+}
+.walker {
+  position: absolute;
+  top: 3px;
+  z-index: 1;
+  pointer-events: none;
+}
+.walker.still {
+  animation-play-state: paused;
+}
+.token {
+  position: absolute;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+}
+.token > .sprite {
+  position: absolute;
+  inset: 0;
+}
+.token > .sprite + .sprite {
+  inset: 3px;
+}
+.token.plain > .sprite + .sprite,
+.token.spent > .sprite + .sprite {
+  opacity: 0.55;
+}
+.token:hover {
+  z-index: 2;
+}
+.crew {
+  position: absolute;
+  right: -3px;
+  bottom: -5px;
+  text-shadow:
+    1px 0 var(--ink),
+    -1px 0 var(--ink),
+    0 1px var(--ink),
+    0 -1px var(--ink);
+}
+.belt-captions {
+  position: absolute;
+  top: 29px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+}
+.belt-captions > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* -------------------------------------------------------------- fork */
+
+.fork {
+  width: 336px;
+}
+.fork header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fork header .soft {
+  flex: 1;
+}
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.way {
+  display: grid;
+  align-content: start;
+  text-align: left;
+}
+.way > span,
+.way > span > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.way > span {
+  min-height: 16px;
+}
+.way > .pair {
+  gap: 10px;
+}
+.way > .yields {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.way .wanted-way {
+  color: var(--straw);
+}
+
+.bristling {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.bristling .row {
+  margin-top: 6px;
+}
+.bristling .button {
+  height: 28px;
+  font-weight: 700;
+}
+.anger {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------ bottom */
+
+.bottom {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.bottom-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 100%;
+}
+.bottom-left {
+  position: relative;
+  width: 124px;
+}
+.build-button {
+  height: 34px;
+  padding: 4px 8px 6px;
+  font-weight: 700;
+}
+.messages {
+  position: absolute;
+  left: 0;
+  bottom: 38px;
+  width: 270px;
+  max-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.message,
+.message > button {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 4px;
+  align-items: center;
+}
+.message > button {
+  grid-column: 1 / -1;
+}
+.message {
+  animation: arrive 0.2s steps(4);
+}
+.message.bad {
+  color: var(--gold);
+}
+.message.urgent {
+  color: var(--red-light);
+  font-weight: 700;
+}
+@keyframes arrive {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+.building-open .messages {
+  bottom: 150px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+.balance {
+  display: flex;
+  gap: 8px;
+}
+.gauge {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+}
+.beam {
+  position: relative;
+  height: 24px;
+}
+.pin {
+  position: absolute;
+  top: 4px;
+  margin-left: -6px;
+}
+.faint {
+  opacity: 0.55;
+}
+.load {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+}
+.load .bar {
+  width: 56px;
+}
+.change,
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 14px;
+  white-space: nowrap;
+}
+.change {
+  gap: 3px;
+}
+.pace {
+  width: 130px;
+}
+.pace .button {
+  position: relative;
+}
+.pace .willful {
+  color: var(--gold);
+}
+.time {
+  display: grid;
+}
+
+/* ------------------------------------------------------------- build */
+
+.build-bar header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.build-bar .effect {
+  flex: 1;
+}
+.build-bar .lacking {
+  display: flex;
+  align-items: center;
+}
+.cards {
+  display: flex;
+  gap: 1px;
+}
+.build-bar {
+  width: min(100%, 770px);
+}
+.card.building {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  padding: 3px 0;
+}
+.picture {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 50px;
+  overflow: hidden;
+}
+.card.off .picture {
+  opacity: 0.55;
+}
+.card-name {
+  color: var(--white);
+}
+.cost {
+  display: flex;
+  justify-content: center;
+}
+.cost > span {
+  display: flex;
+  align-items: center;
+}
+
+.shield {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+}
+.placing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 300px;
+}
+.verdict {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 400px;
+}
+.hint p {
+  flex: 1;
+}
+.hint strong {
+  display: block;
+}
+
+/* ------------------------------------------------------------ detail */
+
+.detail {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-content: start;
+  max-height: calc(var(--height) - 160px);
+  overflow: hidden auto;
+}
+.detail-title {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding-right: 24px;
+}
+.detail-title > span:last-child {
+  display: grid;
+}
+.detail-picture {
+  display: flex;
+  max-height: 48px;
+  overflow: hidden;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.line > span:first-child {
+  flex: 1;
+}
+.line .bar {
+  width: 50px;
+}
+.line .number {
+  width: 34px;
+  text-align: right;
+}
+.stock > span {
+  flex: 1;
+  display: grid;
+}
+.stock > .sprite {
+  flex: none;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.link {
+  color: var(--straw);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link:hover {
+  color: var(--white);
+}
+.jobs {
+  display: grid;
+}
+.jobs > span,
+.everyone .link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.everyone .link {
+  text-decoration: none;
+}
+.over {
+  margin-top: 4px;
+}

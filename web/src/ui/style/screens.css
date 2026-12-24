@@ -1,0 +1,157 @@
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px;
+  background: var(--ink);
+}
+progress {
+  appearance: none;
+  width: 160px;
+  height: 6px;
+  border: 0;
+  background: var(--wood-deep);
+}
+progress::-webkit-progress-bar {
+  background: var(--wood-deep);
+}
+progress::-webkit-progress-value {
+  background: var(--gold);
+}
+progress::-moz-progress-bar {
+  background: var(--gold);
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 8px 14px;
+}
+.title h1 {
+  display: flex;
+}
+.title nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.button.large {
+  height: 30px;
+  padding: 3px 8px 5px;
+}
+
+.new-journey form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.naming {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu {
+  width: 200px;
+}
+.menu .button.large {
+  width: 100%;
+  justify-content: flex-start;
+  margin-bottom: 3px;
+}
+
+.settings {
+  width: 420px;
+}
+.choice {
+  display: grid;
+  grid-template-columns: 116px 1fr;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.guide {
+  width: 620px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+}
+.guide dl > div {
+  margin-bottom: 8px;
+}
+.guide table {
+  align-self: start;
+  border-spacing: 0;
+}
+.guide caption {
+  text-align: left;
+  margin-bottom: 2px;
+}
+.guide th {
+  text-align: left;
+  padding-right: 12px;
+  color: var(--straw);
+  white-space: nowrap;
+}
+
+.saves {
+  width: 520px;
+}
+.save-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.save-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.save-words {
+  flex: 1;
+  display: grid;
+}
+.save-list .line {
+  flex: 1;
+}
+
+.end {
+  width: 440px;
+}
+.verdict-row {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 20px;
+  margin: 12px 0;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 4px;
+}
+.facts dt {
+  font-weight: 400;
+  color: var(--cream);
+}
+.facts dd {
+  font-weight: 700;
+  color: var(--white);
+}

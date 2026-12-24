@@ -1,0 +1,135 @@
+import { Observable } from '../../game/observable';
+import type { Event, Reject } from '../../generated/types';
+import type { Selection } from '../../game/view-state';
+import type { GameSession } from '../../sim/contract';
+import type { IconName } from '../parts/Sprite';
+
+export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
+type Kind = Event['ev'];
+
+/**
+ * How an event is shown. Events that are missing here show in the world or
+ * elsewhere in the interface, or are the direct answer to a click.
+ */
+const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
+  beast_decides: { icon: 'mood', tone: 'plain' },
+  healed: { icon: 'herbs', tone: 'good' },
+  wish_granted: { icon: 'mood', tone: 'good' },
+  wish_ignored: { icon: 'mood', tone: 'bad' },
+  restless: { icon: 'warning', tone: 'bad' },
+  shake_averted: { icon: 'mood', tone: 'good' },
+  shake_ends: { icon: 'warning', tone: 'plain' },
+  stores_full: { icon: 'weight', tone: 'bad' },
+  site_empty: { icon: 'info', tone: 'plain' },
+  building_done: { icon: 'check', tone: 'good' },
+  building_damaged: { icon: 'repair', tone: 'bad' },
+  building_repaired: { icon: 'repair', tone: 'good' },
+  building_lost: { icon: 'demolish', tone: 'bad' },
+  joined: { icon: 'people', tone: 'good' },
+  turned_away: { icon: 'bed', tone: 'bad' },
+  caught_up: { icon: 'people', tone: 'good' },
+  person_lost: { icon: 'warning', tone: 'bad' },
+  fork_taken: { icon: 'fork', tone: 'plain' },
+  frost_near: { icon: 'frost', tone: 'bad' },
+  frost_here: { icon: 'frost', tone: 'urgent' },
+  frost_gone: { icon: 'frost', tone: 'good' },
+};
+
+interface Shown {
+  readonly key: number;
+  readonly icon: IconName;
+  readonly tone: Tone;
+}
+export type Message = Shown &
+  (
+    | { readonly events: readonly Event[] }
+    /** Why the last command was refused. */
+    | { readonly reject: Reject }
+  );
+
+const KEPT = 4;
+/** Events of the same kind within this time become one message. */
+const JOIN_MS = 5_000;
+const STAY_MS: Record<Tone, number> = { plain: 9_000, good: 9_000, bad: 14_000, urgent: 18_000 };
+
+/** The latest messages, oldest first. */
+export class Messages {
+  readonly list = new Observable<readonly Message[]>([]);
+  readonly #timers = new Map<number, ReturnType<typeof setTimeout>>();
+  readonly #touched = new Map<number, number>();
+  readonly #stop: () => void;
+  #next = 0;
+
+  constructor(session: GameSession) {
+    this.#stop = session.onEvents((events) => events.forEach(this.#take));
+  }
+
+  refuse(reject: Reject): void {
+    this.list.update((list) => list.filter((message) => !('reject' in message)));
+    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', reject });
+  }
+
+  destroy(): void {
+    this.#stop();
+    for (const timer of this.#timers.values()) clearTimeout(timer);
+  }
+
+  #take = (event: Event): void => {
+    const look = SHOWN[event.ev];
+    if (!look) return;
+    const now = performance.now();
+    const open = this.list
+      .get()
+      .find(
+        (message) =>
+          'events' in message && joins(message.events[0]!, event) && now - this.#touched.get(message.key)! < JOIN_MS,
+      );
+    if (open && 'events' in open) {
+      const joined = { ...open, events: [...open.events, event] };
+      this.list.update((list) => list.map((message) => (message === open ? joined : message)));
+      this.#keep(joined);
+    } else this.#add({ key: this.#next++, ...look, events: [event] });
+  };
+
+  #add(message: Message): void {
+    this.list.update((list) => [...list, message].slice(-KEPT));
+    this.#keep(message);
+  }
+
+  /** Starts the time the message stays on screen anew. */
+  #keep({ key, tone }: Message): void {
+    this.#touched.set(key, performance.now());
+    clearTimeout(this.#timers.get(key));
+    const forget = () => {
+      this.#timers.delete(key);
+      this.#touched.delete(key);
+      this.list.update((list) => list.filter((message) => message.key !== key));
+    };
+    this.#timers.set(key, setTimeout(forget, STAY_MS[tone]));
+  }
+}
+
+/** Only losses of the same kind fit into one sentence. */
+function joins(first: Event, next: Event): boolean {
+  if (first.ev !== next.ev) return false;
+  if (first.ev === 'person_lost' && next.ev === 'person_lost') return first.loss === next.loss;
+  return first.ev !== 'fork_taken' && first.ev !== 'beast_decides' && first.ev !== 'shake_ends';
+}
+
+/** What a message is about, if it can still be shown. */
+export function subjectOf(message: Message): Selection | null {
+  const event = 'events' in message ? message.events.at(-1)! : null;
+  if (!event) return null;
+  switch (event.ev) {
+    case 'building_done':
+    case 'building_damaged':
+    case 'building_repaired':
+      return { type: 'building', id: event.id };
+    case 'restless':
+    case 'beast_decides':
+    case 'wish_ignored':
+      return { type: 'beast' };
+    default:
+      return null;
+  }
+}

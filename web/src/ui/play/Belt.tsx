@@ -1,0 +1,154 @@
+import { ui } from '../../assets/manifest';
+import type { SiteHud, SiteKind } from '../../generated/types';
+import { Head } from '../../generated/layout';
+import type { GameSession } from '../../sim/contract';
+import { useTexts, type Texts } from '../../i18n';
+import { useGame, useHud } from '../game';
+import { useReadable } from '../hooks';
+import { Icon, Sprite, type IconName } from '../parts/Sprite';
+import { layout } from '../scale';
+
+/** World units per art pixel ahead of the beast. */
+const UNITS_PER_PIXEL = 7.5;
+/** Where the beast walks, as a part of the belt. */
+const BEAST_AT = 0.24;
+const WIDEST = 460;
+/** Room the cards in the upper corners need, with gaps. */
+const CORNERS = 356;
+/** Frost this far behind is still off the belt. */
+const FROST_IN_SIGHT = 2400;
+const TICKS_PER_MINUTE = 600;
+
+export const SITE_ICONS: Record<SiteKind, IconName> = {
+  grove: 'wood',
+  berries: 'food',
+  rock: 'stone',
+  herbs: 'herbs',
+  travellers: 'people',
+};
+
+/** Ticks until the beast has walked this far at its current speed, `null` while it stands. */
+export function ticksTo(session: GameSession, units: number): number | null {
+  const speed = session.frame.current[Head.Speed]! / 1000;
+  return speed > 0 ? Math.max(0, units / speed) : null;
+}
+
+/** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
+export function Belt({ onFork }: { onFork: () => void }) {
+  const t = useTexts();
+  const { session } = useGame();
+  const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
+  const beastAt = Math.round(width * BEAST_AT);
+  const { route, frost } = useHud(({ route: r, frost: f }) => ({ route: r, frost: f }));
+  const speed = useReadable(session.speed);
+  const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
+
+  const x = (ahead: number) => beastAt + Math.round(ahead / UNITS_PER_PIXEL);
+  const frostX = Math.round((beastAt - 12) * (1 - Math.min(1, frost.distance / FROST_IN_SIGHT)));
+  const goalInSight = x(route.journey_left) < width - 14;
+  const last = route.leg + 1 >= route.legs;
+  return (
+    <nav className="belt" aria-label={t.belt.title} style={{ width }}>
+      <div className="cloth">
+        <Sprite spec={ui.band} tag="left" />
+        <Sprite spec={ui.band} tag="middle" className="fill" />
+        <Sprite spec={ui.band} tag="right" />
+      </div>
+      <div className="frost" style={{ width: frostX }}>
+        <Sprite spec={ui.bandFrost} tag="cover" className="fill" />
+        <Sprite spec={ui.bandFrost} tag="edge" />
+      </div>
+      <Sprite
+        spec={ui.walker}
+        tag="walk"
+        round={900 / Math.max(1, speed)}
+        className={walking ? 'walker' : 'walker still'}
+        style={{ left: beastAt - 16 }}
+      />
+      {route.sites
+        .filter((site) => x(site.ahead) < width - 34 && x(site.ahead) > 8)
+        .map((site) => (
+          <Site key={site.id} site={site} left={x(site.ahead)} />
+        ))}
+      {!last && x(route.leg_left) < width - 34 && (
+        <button
+          type="button"
+          className="token"
+          style={{ left: x(route.leg_left) - 11 }}
+          data-tip={forkText(t, ticksTo(session, route.leg_left))}
+          aria-label={forkText(t, ticksTo(session, route.leg_left))}
+          onClick={onFork}
+        >
+          <Sprite spec={ui.medal} tag="plain" />
+          <Icon name="fork" />
+        </button>
+      )}
+      <span
+        className="token goal"
+        style={{ left: (goalInSight ? x(route.journey_left) : width - 14) - 11 }}
+        data-tip={goalText(t, ticksTo(session, route.journey_left))}
+      >
+        <Sprite spec={ui.medal} tag="plain" />
+        <Icon name="goal" />
+      </span>
+      <p className="belt-captions">
+        <span data-tip={t.belt.frostAbout(frost.distance)}>
+          <Icon name="frost" />
+          {frost.distance <= 0
+            ? t.belt.frostHere
+            : frost.gaining > 0
+              ? t.belt.frostGains(t.format.duration((frost.distance / frost.gaining) * TICKS_PER_MINUTE))
+              : t.belt.frostHolds}
+        </span>
+        <span>
+          <Icon name={route.biome} />
+          {t.belt.legs(route.leg + 1, route.legs)}
+        </span>
+      </p>
+    </nav>
+  );
+}
+
+const forkText = (t: Texts, ticks: number | null) =>
+  ticks === null ? t.belt.forkResting : t.belt.fork(t.format.duration(ticks));
+
+const goalText = (t: Texts, ticks: number | null) =>
+  ticks === null ? t.belt.goalResting : t.belt.goal(t.format.duration(ticks));
+
+function Site({ site, left }: { site: SiteHud; left: number }) {
+  const t = useTexts();
+  const { session, view, act } = useGame();
+  const ticks = ticksTo(session, site.ahead);
+  const when = site.ahead > 0 && ticks !== null ? t.site.ahead(t.format.duration(ticks)) : null;
+  const amount =
+    site.kind === 'travellers'
+      ? t.site.waiting(site.amount)
+      : `${t.format.number(site.amount)} ${t.goods[SITE_GOODS[site.kind]]}`;
+  const facts = [amount, when, site.marked && t.site.marked].filter(Boolean).join(', ');
+  const look = site.amount <= 0 ? 'spent' : site.marked ? 'marked' : site.in_reach ? 'reach' : 'plain';
+  const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);
+  return (
+    <button
+      type="button"
+      className={`token ${look}`}
+      style={{ left: left - 11 }}
+      aria-pressed={site.marked}
+      aria-label={`${t.sites[site.kind]}: ${facts}`}
+      data-tip={`${t.sites[site.kind]}\n${facts}`}
+      onPointerEnter={point(true)}
+      onPointerLeave={point(false)}
+      onFocus={point(true)}
+      onBlur={point(false)}
+      onClick={() => {
+        if (act({ do: 'mark_site', site: site.id, on: !site.marked }))
+          view.selection.set({ type: 'site', id: site.id });
+      }}
+    >
+      <Sprite spec={ui.medal} tag={look} />
+      <Icon name={SITE_ICONS[site.kind]} />
+      {site.crew > 0 && <b className="crew">{site.crew}</b>}
+    </button>
+  );
+}
+
+const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herbs' } as const;

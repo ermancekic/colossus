@@ -1,0 +1,138 @@
+/* Inside .surface one CSS pixel is one art pixel, so all lengths are whole numbers. */
+
+@font-face {
+  font-family: 'Colossus Pixel';
+  src: url('/fonts/colossus-pixel-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Colossus Pixel';
+  font-weight: 700;
+  src: url('/fonts/colossus-pixel-bold.woff2') format('woff2');
+}
+
+/* Palette of docs/grafikstil.md. */
+:root {
+  --ink: #231a2b;
+  --wood-deep: #3b2b36;
+  --wood-shadow: #64473f;
+  --wood-mid: #93704f;
+  --wood-light: #c2a06c;
+  --straw: #e6cf93;
+  --cream: #f0deb4;
+  --white: #fff8e1;
+  --moss: #8fb14a;
+  --moss-light: #cdd36e;
+  --red-deep: #7a2439;
+  --red: #bd3f43;
+  --red-light: #e8785a;
+  --gold: #f7b733;
+  --ice: #dfe5d8;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.surface {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font:
+    12px/14px 'Colossus Pixel',
+    sans-serif;
+  font-synthesis: none;
+  color: var(--cream);
+  cursor:
+    var(--art-ui-cursor-point) 2 2,
+    auto;
+  pointer-events: none;
+  user-select: none;
+}
+.surface :is(button, input, dialog, .panel, .cloth-panel, .gauge, [data-tip]) {
+  pointer-events: auto;
+}
+
+.surface * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+strong,
+b,
+dt,
+th,
+h2,
+caption {
+  font-weight: 700;
+  color: var(--white);
+}
+.soft {
+  color: var(--wood-light);
+}
+.lacking {
+  color: var(--red-light);
+}
+.big {
+  font-size: 24px;
+  line-height: 26px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  cursor: inherit;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 0;
+}
+
+.sprite {
+  display: inline-block;
+  flex: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.sprite.moving {
+  animation: strip var(--round) steps(var(--frames)) infinite;
+}
+@keyframes strip {
+  to {
+    background-position-x: var(--strip);
+  }
+}
+
+/* Words directly on the landscape. */
+.message,
+.belt-captions,
+.alert {
+  color: var(--white);
+  text-shadow:
+    1px 0 var(--ink),
+    -1px 0 var(--ink),
+    0 1px var(--ink),
+    0 -1px var(--ink),
+    1px 1px var(--ink),
+    -1px 1px var(--ink),
+    1px -1px var(--ink),
+    -1px -1px var(--ink);
+}
+
+.calm .surface * {
+  animation: none !important;
+  transition: none !important;
+}
