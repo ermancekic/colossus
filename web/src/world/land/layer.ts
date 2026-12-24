@@ -18,6 +18,8 @@ uniform vec3 uSeam;
 uniform float uFrost;
 uniform vec4 uRime;
 uniform float uPale;
+/** First and last column to draw, in art pixels from the beast's centre. */
+uniform vec2 uSpan;
 const vec3 ICE = vec3(0.80, 0.88, 0.93);
 
 vec4 pick(vec4 place, vec2 cell) {
@@ -36,9 +38,11 @@ float dither(vec2 cell) {
 
 void main() {
   vec2 cell = floor(vec2(vPixel.x + uShift, vPixel.y) / uZoom);
+  float grain = dither(cell);
+  float across = floor(vPixel.x / uZoom) + (grain - 0.5) * 48.0;
+  if (across < uSpan.x || across >= uSpan.y) discard;
   vec4 color = pick(uHere, cell);
   if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
-  float grain = dither(cell);
   if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, cell);
   if (cell.x - uFrost < (grain - 0.5) * 70.0) {
     color = uRime.z > 0.0 ? pick(uRime, cell) : vec4(mix(color.rgb, ICE * color.a, uPale), color.a);
@@ -79,6 +83,7 @@ export class LandLayer {
       uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
       uFrost: { value: 0, type: 'f32' },
       uPale: { value: pale, type: 'f32' },
+      uSpan: { value: new Float32Array([-1e6, 1e6]), type: 'vec2<f32>' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -94,6 +99,12 @@ export class LandLayer {
   /** A picture of its own for the part behind the frost. */
   freeze(rime: Texture): void {
     writeFrame(this.#uniforms.uRime, rime);
+  }
+
+  /** Draws only what lies between these units from the beast's centre, with ragged ends. */
+  crop(from: number, to: number): void {
+    this.#uniforms.uSpan[0] = from;
+    this.#uniforms.uSpan[1] = to;
   }
 
   /**

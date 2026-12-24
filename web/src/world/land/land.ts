@@ -23,12 +23,13 @@ interface Band {
 }
 
 const RANGE_FOOT = 40;
+const HILLS_FOOT = 30;
 
 /** Back to front. */
 const BANDS: readonly Band[] = [
   { name: 'sky', parallax: 0, foot: -28, edge: null },
   { name: 'range', parallax: 0.04, foot: RANGE_FOOT, edge: null },
-  { name: 'hills', parallax: 0.12, foot: 30, edge: null },
+  { name: 'hills', parallax: 0.12, foot: HILLS_FOOT, edge: null },
   { name: 'copse', parallax: 0.3, foot: 40, edge: 90 },
   { name: 'pasture', parallax: 0.55, foot: 9, edge: 60 },
   { name: 'ground', parallax: 1, foot: -32, edge: 40 },
@@ -46,6 +47,14 @@ const REVEAL_MS = 1500;
 const VALLEY_FROM = 6500;
 const VALLEY_TO = 1500;
 const VALLEY_PARALLAX = 0.05;
+/** Column of the sun in the valley's picture and where it stands when the beast arrives, clear of its head. */
+const SUN_COLUMN = 400;
+const SUN_AT_GOAL = 315;
+/** Time the valley needs to give way to mountains again when the journey goes on. */
+const VALLEY_FADE_MS = 6000;
+const NO_END = 1e6;
+/** The hills sink by this much to open the view into the valley. */
+const HILLS_SINK = 46;
 /** Color that everything on the ground loses behind the frost. */
 const PALE = 0.55;
 
@@ -59,6 +68,9 @@ export class Land {
   arrival = 0;
   readonly #layers: { band: Band; layer: LandLayer; height: number; textures: Texture[] }[];
   readonly #valley: LandLayer;
+  /** The mountains behind the beast stay, those ahead make room for the valley. */
+  readonly #mountains: LandLayer;
+  readonly #sinking: LandLayer;
   readonly #clouds: Clouds;
   readonly #props: Props;
   readonly #frost: Frost;
@@ -66,6 +78,8 @@ export class Land {
   #here = -1;
   #ahead = -1;
   #reveal = 1;
+  /** How far the valley has scrolled. */
+  #along = 0;
 
   constructor(textures: TextureStore, camera: Camera) {
     this.#camera = camera;
@@ -83,8 +97,20 @@ export class Land {
       if (band.name === 'ground') layer.freeze(textures.one(landExtras.rime));
       return { band, layer, height: pictures[0]!.frame.height, textures: pictures };
     });
+    const range = this.#layers.find(({ band }) => band.name === 'range')!;
+    this.#mountains = range.layer;
+    this.#sinking = new LandLayer(range.textures[0]!, range.band.parallax, PALE);
+    this.back.addChildAt(this.#sinking.view, this.back.getChildIndex(range.layer.view));
+    this.#layers.push({ ...range, layer: this.#sinking });
     this.back.addChild(this.#props.far, this.#frost.behind);
     this.front.addChildAt(this.#props.near, 0);
+  }
+
+  /** Another journey begins: nothing has to change gradually. */
+  reset(): void {
+    this.#here = -1;
+    this.arrival = 0;
+    this.#raise();
   }
 
   fit(): void {
@@ -111,9 +137,10 @@ export class Land {
     const range = meadow.range.h;
     this.#valley.view.visible = this.arrival > 0;
     this.#valley.view.y = groundY - (RANGE_FOOT + Math.round(valley * this.arrival)) * zoom;
-    const mountains = this.#layers.find(({ band }) => band.name === 'range')!.layer.view;
-    mountains.visible = this.arrival < 1;
-    mountains.y = groundY - (RANGE_FOOT + Math.round(range * (1 - this.arrival))) * zoom;
+    this.#sinking.view.visible = this.arrival > 0 && this.arrival < 1;
+    this.#sinking.view.y = groundY - (RANGE_FOOT + Math.round(range * (1 - this.arrival))) * zoom;
+    const hills = this.#layers.find(({ band }) => band.name === 'hills')!;
+    hills.layer.view.y = groundY - (HILLS_FOOT + hills.height - Math.round(HILLS_SINK * this.arrival)) * zoom;
   }
 
   update(moment: Moment): void {
@@ -140,12 +167,20 @@ export class Land {
     this.#props.update(moment, this.#camera, this.#here, this.#ahead, seam, frost);
     this.#frost.update(frost - x, moment.clock, this.#camera);
 
-    const arrival = 1 - smoothstep(VALLEY_TO, VALLEY_FROM, head[Head.GoalX]! / 1000 - x);
-    if (arrival !== this.arrival) {
-      this.arrival = arrival;
+    const toGoal = head[Head.GoalX]! / 1000 - x;
+    const arrival = 1 - smoothstep(VALLEY_TO, VALLEY_FROM, Math.max(0, toGoal));
+    const shown = Math.max(arrival, this.arrival - moment.realDt / VALLEY_FADE_MS);
+    if (shown !== this.arrival) {
+      this.arrival = shown;
       this.#raise();
     }
-    if (arrival > 0) this.#valley.scroll(x, 0, 0, 0, 0, frost);
+    if (arrival > 0) this.#along = (SUN_COLUMN - SUN_AT_GOAL) / VALLEY_PARALLAX - toGoal;
+    // The valley opens ahead of the beast, whose body hides the edge to the mountains it came from.
+    const edge = shown > 0 ? -this.#along * VALLEY_PARALLAX : NO_END;
+    this.#mountains.crop(-NO_END, edge);
+    this.#sinking.crop(edge, NO_END);
+    this.#valley.crop(edge, NO_END);
+    this.#valley.scroll(this.#along, 0, 0, 0, 0, this.#along + frost - x);
   }
 
   #look(here: number, ahead: number, dt: number): void {
