@@ -361,7 +361,7 @@
 .messages {
   position: absolute;
   left: 0;
-  bottom: 38px;
+  bottom: 56px;
   width: 270px;
   max-height: 76px;
   display: flex;
@@ -396,7 +396,7 @@
   }
 }
 .building-open .messages {
-  bottom: 156px;
+  bottom: 184px;
 }
 /* The cards need the whole lower edge, or they would hide the back that is being built on. */
 .compact .building-open .bottom-row {
