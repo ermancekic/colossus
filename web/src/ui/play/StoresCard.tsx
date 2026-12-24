@@ -41,7 +41,7 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
           </span>
         ))}
         <span className="space">
-          <Icon name="weight" />
+          <span>{t.stores.short}</span>
           <Bar
             value={(used * 1000) / Math.max(1, capacity)}
             tone={used >= capacity ? 'poor' : 'fair'}
@@ -67,9 +67,9 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
           <Icon name="bed" />
           <strong>{t.format.number(people.beds)}</strong>
         </span>
-        <span aria-label={t.people.idle(people.idle)}>
+        <span>
           <Icon name="idle" />
-          <strong>{t.format.number(people.idle)}</strong>
+          <strong>{t.people.free(people.idle)}</strong>
         </span>
       </button>
     </section>

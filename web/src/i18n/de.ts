@@ -266,6 +266,7 @@ export const de = {
   stores: {
     title: 'Vorräte',
     space: 'Lagerplatz',
+    short: 'Lager',
     perMinute: (amount: string) => `${amount}/min`,
     weighs: (weight: number) => `wiegt ${f.number(weight)}`,
     discard: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]} über Bord werfen`,
@@ -278,6 +279,7 @@ export const de = {
     count: (count: number) => people(count),
     beds: (count: number) => many(count, 'Bett', 'Betten'),
     idle: (count: number) => `${f.number(count)} ohne Aufgabe`,
+    free: (count: number) => `${f.number(count)} frei`,
     onGround: (count: number) => `${f.number(count)} unten am Boden`,
     spirit: 'Stimmung',
     fed: 'Satt',

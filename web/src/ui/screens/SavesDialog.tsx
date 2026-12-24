@@ -161,7 +161,7 @@ function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
       <Button icon="load" onClick={onLoad}>
         {t.saves.load}
       </Button>
-      <Button icon="settings" off={entry.auto} tip={t.saves.rename} onClick={() => setName(entry.name)} />
+      <Button icon="save" off={entry.auto} tip={t.saves.rename} onClick={() => setName(entry.name)} />
       <Button icon="export" tip={t.saves.export} onClick={onExport} />
       <Button
         icon={sure ? 'check' : 'trash'}

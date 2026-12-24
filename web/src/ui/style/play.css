@@ -172,14 +172,13 @@
 .space {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 16px 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
 }
 .people {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  display: flex;
+  justify-content: space-between;
 }
 .people > span {
   display: flex;

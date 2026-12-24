@@ -1,5 +1,9 @@
 import { useTexts } from '../../i18n';
 import { Dialog } from '../parts/Dialog';
+import { Icon, type IconName } from '../parts/Sprite';
+
+/** One for each part of the text. */
+const PICTURES: readonly IconName[] = ['goal', 'gatherer', 'weight', 'mood', 'bed'];
 
 export function Guide({ onClose }: { onClose: () => void }) {
   const t = useTexts();
@@ -23,8 +27,9 @@ export function Guide({ onClose }: { onClose: () => void }) {
     <Dialog title={t.guide.title} onClose={onClose} className="guide-dialog">
       <div className="columns">
         <dl>
-          {t.guide.parts.map(([title, text]) => (
+          {t.guide.parts.map(([title, text], i) => (
             <div key={title}>
+              <Icon name={PICTURES[i]!} />
               <dt>{title}</dt>
               <dd>{text}</dd>
             </div>

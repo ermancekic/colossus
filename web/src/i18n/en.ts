@@ -218,6 +218,7 @@ export const en: Texts = {
   stores: {
     title: 'Stores',
     space: 'Storage space',
+    short: 'Space',
     perMinute: (amount) => `${amount}/min`,
     weighs: (weight) => `weighs ${f.number(weight)}`,
     discard: (amount, good) => `Throw ${f.number(amount)} ${goods[good]} overboard`,
@@ -230,6 +231,7 @@ export const en: Texts = {
     count: people,
     beds: (count) => many(count, 'bed', 'beds'),
     idle: (count) => `${f.number(count)} without a task`,
+    free: (count) => `${f.number(count)} free`,
     onGround: (count) => `${f.number(count)} on the ground`,
     spirit: 'Spirit',
     fed: 'Fed',
