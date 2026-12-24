@@ -514,7 +514,7 @@ fn after_the_arrival_the_journey_can_go_on() {
     assert_eq!(sim.apply(&Command::TravelOn), Err(Reject::NoEffect));
     sim.route.legs = 1;
     sim.route.options.clear();
-    sim.beast.x = sim.route.leg.end() - 1_000;
+    sim.beast.x = sim.route.leg.end() - GOAL_STOP - 1_000;
     let events = run(&mut sim, 3);
     assert!(events.contains(&Event::Ended { kind: OutcomeKind::Arrived }));
     assert!(sim.outcome().unwrap().leaves >= 1);
@@ -525,7 +525,8 @@ fn after_the_arrival_the_journey_can_go_on() {
     sim.route.legs = 8;
     sim.apply(&Command::TravelOn).unwrap();
     assert!(sim.outcome().is_none());
-    let events = run(&mut sim, 5);
+    assert!(sim.route.frost_distance(sim.beast.x) >= FROST_START);
+    sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
+    let events = run(&mut sim, 250);
     assert!(events.iter().any(|event| matches!(event, Event::LegBegins { .. })));
-    assert!(sim.route.frost_distance(sim.beast.x) >= FROST_START - 10_000);
 }

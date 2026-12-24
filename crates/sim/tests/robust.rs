@@ -178,6 +178,31 @@ fn survives_random_players() {
 }
 
 #[test]
+fn one_journey_can_follow_the_other() {
+    let mut sim = new_game(6);
+    let mut pilot = Pilot::sensible();
+    let mut arrivals = 0;
+    while arrivals < 3 && sim.tick() < 100_000 {
+        pilot.play(&mut sim);
+        sim.step();
+        if sim.tick() % 50 == 0 {
+            check(&sim);
+            sim.take_events();
+        }
+        match sim.outcome().map(|end| end.kind) {
+            Some(OutcomeKind::Arrived) => {
+                arrivals += 1;
+                sim.apply(&Command::TravelOn).unwrap();
+            }
+            Some(_) => break,
+            None => {}
+        }
+    }
+    println!("{arrivals} arrivals in {} minutes", sim.tick() / 600);
+    assert!(arrivals >= 1);
+}
+
+#[test]
 fn same_seed_and_commands_give_the_same_game() {
     let play = || {
         let mut sim = new_game(5);

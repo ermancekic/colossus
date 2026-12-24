@@ -146,7 +146,7 @@ impl Route {
         self.options.clear();
         self.choice = None;
         self.announced = false;
-        if self.index + 1 >= self.legs {
+        if self.last_leg() {
             return;
         }
         let mut rng = self.stream(FORKS);
@@ -271,7 +271,11 @@ impl Route {
         (near.clamp(0, FROST_NEAR) / (FROST_NEAR / 1_000)).min(1_000)
     }
 
-    /// Milli-units to the end of the journey, partly a guess.
+    fn last_leg(&self) -> bool {
+        self.index + 1 >= self.legs && self.next.is_none()
+    }
+
+    /// Milli-units to the gate at the end of the journey, partly a guess.
     pub fn journey_left(&self, beast_x: i32) -> i32 {
         let known = self.leg.end() - beast_x + self.next.map_or(0, |leg| leg.length);
         let unknown = self.legs - self.index - 1 - u32::from(self.next.is_some());
@@ -316,12 +320,10 @@ impl Sim {
                 self.pitch_camps();
             }
         }
-        if ahead <= 0 {
-            if self.route.enter_next() {
-                self.events.push(Event::LegBegins { leg: self.route.index, biome: self.route.leg.biome });
-            } else {
-                self.finish(OutcomeKind::Arrived);
-            }
+        if ahead <= 0 && self.route.enter_next() {
+            self.events.push(Event::LegBegins { leg: self.route.index, biome: self.route.leg.biome });
+        } else if self.route.last_leg() && ahead <= GOAL_STOP {
+            self.finish(OutcomeKind::Arrived);
         }
 
         self.leave_sites_behind();

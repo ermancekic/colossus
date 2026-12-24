@@ -165,6 +165,7 @@ export async function createWorld(
     playing = null;
     canvas.style.visibility = session ? 'visible' : 'hidden';
     if (!session) return;
+    land.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
     read(moment);
     const beast = new Beast(textures, moment);
