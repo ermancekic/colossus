@@ -42,7 +42,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - Nur ganze Zahlen im Zustand, `clippy::float_arithmetic` ist im Crate ein Fehler.
 - Keine Hash-Maps (`clippy.toml`), kein `usize` in gespeicherten oder gehashten Daten.
 - Der Zustands-Hash ist FNV-1a über den gespeicherten JSON-Text. Er deckt damit auch auf, wenn im Spielstand etwas fehlt.
-- Test: `colossus trace` spielt nativ Bot-Partien und schreibt Befehle und Hashes auf, Vitest spielt sie mit dem wasm-Paket nach und vergleicht. Playwright macht dasselbe kürzer im echten Browser.
+- Test: `colossus trace` spielt nativ einige Partien, mal planlos mit allen Befehlen, mal vernünftig bis ins Ziel, und schreibt Befehle und Hashes auf. Vitest spielt sie mit dem wasm-Paket nach, speichert und lädt dabei auf halbem Weg und vergleicht. Playwright macht dasselbe kürzer im echten Browser.
 
 ## Grafik
 
@@ -59,7 +59,12 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 
 ## Spielstände
 
-Format `{ format, version, savedAt, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an. In IndexedDB: ein automatischer Stand je Minute und beim Verlassen, dazu benannte Stände. Export und Import als `.colossus.json`.
+Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an.
+
+`web/src/save` legt ihn in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
+
+- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben.
+- **Benannte Stände** bleiben, bis man sie löscht. Export und Import als `<Name>.colossus.json`; der Dateiname wird beim Import zum Namen.
 
 ## Befehle
 
