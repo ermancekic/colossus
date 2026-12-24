@@ -87,6 +87,8 @@ export class Gait {
     const goal = speed < 1 ? 0 : 0.35 + 0.65 * clamp(speed / FAST, 0, 1);
     this.vigor += (goal - this.vigor) * (1 - 2 ** (-ms / 260));
 
+    let aloft = 0;
+    for (const foot of this.feet) if (foot.swing >= 0) aloft++;
     for (const foot of this.feet) {
       foot.landed = false;
       const hip = beastX + foot.hip + NEUTRAL;
@@ -94,7 +96,9 @@ export class Gait {
       if (foot.swing < 0) {
         const due = part(before - foot.delay) < stance && now >= stance;
         const strained = hip - foot.x > (stance / 2) * stride + OVERREACH;
-        if (!due && !strained) continue;
+        // Two feet must always carry the weight, also in the irregular steps of a start.
+        if ((!due && !strained) || aloft >= 2) continue;
+        aloft++;
         foot.swing = 0;
         foot.from = foot.x;
       }

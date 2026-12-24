@@ -4,12 +4,12 @@ import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
-import { Camera } from './camera';
+import { Camera, onGround } from './camera';
 import { Land } from './land/land';
 import { createLife } from './life';
 import { Light } from './light/light';
 import { Snow } from './light/snow';
-import { lerp, smoothstep } from './math';
+import { clamp, lerp, smoothstep } from './math';
 import type { Life, Moment, Scene } from './scene';
 import { loadTextures } from './textures';
 
@@ -38,6 +38,9 @@ const STATS_LENGTH = 600;
 /** Longest step of the animations, e.g. after the tab was hidden. */
 const MAX_STEP_MS = 100;
 
+/** Pixels of scrolling that change the zoom by one step. */
+const WHEEL_NOTCH = 80;
+
 /** Loads all art, then resolves. Reports loading progress from 0 to 1. */
 export async function createWorld(
   host: HTMLElement,
@@ -51,8 +54,7 @@ export async function createWorld(
   ]);
   const { canvas } = renderer;
   host.style.cssText += 'position:fixed;inset:0;overflow:hidden;';
-  canvas.style.cssText = 'display:block;width:100%;height:100%;';
-  canvas.hidden = true;
+  canvas.style.cssText = 'display:block;width:100%;height:100%;visibility:hidden;';
   host.append(canvas);
 
   const camera = new Camera();
@@ -83,6 +85,8 @@ export async function createWorld(
     if (!box?.inlineSize || !box.blockSize) return;
     size = { width: box.inlineSize, height: box.blockSize };
     fit();
+    // Resizing clears the canvas, and this runs after the picture of this frame has been drawn.
+    paint();
   });
   watcher.observe(host, { box: 'device-pixel-content-box' });
   const forgetZoom = view.zoom.subscribe(fit);
@@ -94,12 +98,19 @@ export async function createWorld(
   const { signal } = abort;
   canvas.addEventListener('pointermove', (event) => (mouse = { x: event.offsetX, y: event.offsetY }), { signal });
   canvas.addEventListener('pointerleave', () => (mouse = null), { signal });
+  // A trackpad sends many small steps for what is one notch on a mouse wheel.
+  let turned = 0;
+  let turnedAt = 0;
   canvas.addEventListener(
     'wheel',
     (event) => {
       event.preventDefault();
-      const step = Math.sign(-event.deltaY);
-      if (step) view.zoom.set(Math.min(1, Math.max(-1, view.zoom.get() + step)) as -1 | 0 | 1);
+      if (event.timeStamp - turnedAt > 250) turned = 0;
+      turnedAt = event.timeStamp;
+      turned -= event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * 40;
+      if (Math.abs(turned) < WHEEL_NOTCH) return;
+      view.zoom.set(clamp(view.zoom.get() + Math.sign(turned), -1, 1) as -1 | 0 | 1);
+      turned = 0;
     },
     { signal, passive: false },
   );
@@ -122,7 +133,7 @@ export async function createWorld(
     if (!motion.matches) shake = Math.max(shake, strength);
   };
 
-  const createScene = (beast: Beast): Scene => ({
+  const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
     textures,
     back: beast,
@@ -141,7 +152,7 @@ export async function createWorld(
     get calm() {
       return motion.matches;
     },
-    groundX: (worldX) => Math.round((worldX - (playing?.moment.beastX ?? 0)) * camera.zoom) / camera.zoom,
+    groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
   });
@@ -152,14 +163,14 @@ export async function createWorld(
     playing?.beast.destroy();
     playing?.forget();
     playing = null;
-    canvas.hidden = !session;
+    canvas.style.visibility = session ? 'visible' : 'hidden';
     if (!session) return;
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
     read(moment);
     const beast = new Beast(textures, moment);
     beast.fit(camera);
     beastPlace.addChild(beast.view);
-    const life = createLife(createScene(beast), session);
+    const life = createLife(createScene(beast, moment), session);
     playing = { session, beast, moment, life, forget: session.onEvents(beast.hear) };
   };
 
@@ -169,6 +180,11 @@ export async function createWorld(
   const workTimes = new Float32Array(STATS_LENGTH);
   let count = 0;
   let last = performance.now();
+  const paint = () => {
+    if (!playing) return;
+    playing.beast.draw(renderer);
+    renderer.render(stage);
+  };
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
     const cold = current[Head.Cold]! / 1000;
@@ -202,8 +218,7 @@ export async function createWorld(
     shake *= 0.5 ** (moment.realDt / 60);
     stage.position.y = shake < 0.02 ? 0 : Math.round(Math.sin(now / 18) * shake * 2 * camera.zoom);
 
-    beast.draw(renderer);
-    renderer.render(stage);
+    paint();
 
     frameTimes[count % STATS_LENGTH] = elapsed;
     workTimes[count % STATS_LENGTH] = performance.now() - started;

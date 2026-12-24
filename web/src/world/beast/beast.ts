@@ -3,7 +3,7 @@ import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'p
 import { BEAST_JOINTS, beast as art } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Event } from '../../generated/types';
-import type { Camera } from '../camera';
+import { onGround, type Camera } from '../camera';
 import { clamp, lerp, TAU } from '../math';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
 import { Dust } from './dust';
@@ -112,7 +112,7 @@ export class Beast implements Back, BeastPose {
       piece.view.position.set(corner[0] + LEFT, corner[1] + TOP);
       return piece.view;
     };
-    this.#neck = new Part(textures.one(art.neck), art.neck.at);
+    this.#neck = new Part(textures.one(art.neck), art.neck.at, 0.75);
     this.#head = new Part(textures.one(art.head), art.head.at);
     this.#ear = new Part(textures.one(art.ear), art.ear.at);
     this.#tail = new Part(textures.one(art.tail), art.tail.at);
@@ -235,7 +235,7 @@ export class Beast implements Back, BeastPose {
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
     const sway = moment.frame.current[Head.Sway]! / 1000;
-    this.#lag = this.#trunk.lag(sway);
+    this.#lag = calm ? 0 : this.#trunk.lag(sway);
   }
 
   #think(moment: Moment, ms: number, mouse: Point | null): void {
@@ -261,14 +261,18 @@ export class Beast implements Back, BeastPose {
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
       (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
-      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 3 : 2, speed);
+      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }
-    for (const [girdle, x] of [[hind, -100] as const, [fore, 100] as const]) {
-      if (girdle.thud < 12) continue;
-      this.impact = Math.max(this.impact, clamp(girdle.thud / 90, 0, 1));
-      if (girdle.thud > 40) this.#dust.belly(beastX + x);
-    }
+    this.#thud(hind.thud, beastX - 100);
+    this.#thud(fore.thud, beastX + 100);
+  }
+
+  /** The belly comes down on the ground. */
+  #thud(velocity: number, x: number): void {
+    if (velocity < 12) return;
+    this.impact = Math.max(this.impact, clamp(velocity / 90, 0, 1));
+    if (velocity > 40) this.#dust.belly(x);
   }
 
   #moveHead(ms: number): void {
@@ -342,7 +346,7 @@ export class Beast implements Back, BeastPose {
       const hipX = joint[0] + LEFT;
       const hipY = joint[1] + TOP + this.#trunk.height(hipX);
       const { x, lift } = this.#scraped(foot);
-      this.#legs[i]!.pose(hipX, hipY, x - beastX, (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
+      this.#legs[i]!.pose(hipX, hipY, onGround(x, beastX, this.#zoom), (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
     });
   }
 

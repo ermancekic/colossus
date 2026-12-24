@@ -13,13 +13,26 @@ uniform vec4 uColor;
 uniform float uZoom;
 uniform vec4 uFrame;
 uniform vec2 uAnchor;
-uniform vec3 uShears;
+uniform float uAngle;
+uniform float uSkew;
+uniform float uBend;
+
 float whole(float value) { return floor(value + 0.5); }
+
+/** From where a pixel came before the picture was turned. */
+vec2 unturned(vec2 at, float angle) {
+  float slant = tan(angle * 0.5);
+  float slide = mix(slant, tan(angle), uSkew);
+  at.x += whole(slide * at.y);
+  at.y -= whole(sin(angle) * (1.0 - uSkew) * at.x);
+  at.x += whole(slant * (1.0 - uSkew) * at.y);
+  return at;
+}
+
 void main() {
-  vec2 at = floor(vPixel / uZoom) + 0.5;
-  at.x += whole(uShears.x * at.y);
-  at.y += whole(uShears.y * at.x);
-  at.x += whole(uShears.z * at.y);
+  vec2 start = floor(vPixel / uZoom) + 0.5;
+  vec2 at = unturned(start, uAngle);
+  if (uBend > 0.0) at = unturned(start, uAngle * mix(1.0 - uBend, 1.0, smoothstep(-24.0, 40.0, at.x)));
   vec2 cell = floor(at + uAnchor);
   if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, uFrame.zw))) discard;
   finalColor = texelFetch(uAtlas, ivec2(uFrame.xy + cell), 0) * uColor;
@@ -31,7 +44,8 @@ export class Part {
   readonly #uniforms;
   readonly #radius: number;
 
-  constructor(texture: Texture, joint: readonly [number, number]) {
+  /** `bend`: how much less the end behind the joint turns than the end before it, like a neck. */
+  constructor(texture: Texture, joint: readonly [number, number], bend = 0) {
     const { width, height } = texture.frame;
     const [x, y] = joint;
     this.#radius = Math.ceil(Math.hypot(Math.max(x, width - x), Math.max(y, height - y))) + 2;
@@ -39,7 +53,9 @@ export class Part {
       uZoom: { value: 1, type: 'f32' },
       uFrame: { value: new Float32Array(4), type: 'vec4<f32>' },
       uAnchor: { value: new Float32Array([x, y]), type: 'vec2<f32>' },
-      uShears: { value: new Float32Array(3), type: 'vec3<f32>' },
+      uAngle: { value: 0, type: 'f32' },
+      uSkew: { value: 0, type: 'f32' },
+      uBend: { value: bend, type: 'f32' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -64,10 +80,7 @@ export class Part {
    * keeps a sole flat on the ground; 0 is a true turn.
    */
   turn(angle: number, skew = 0): void {
-    const { uShears } = this.#uniforms;
-    const half = Math.tan(angle / 2);
-    uShears[0] = half + skew * (Math.tan(angle) - half);
-    uShears[1] = -Math.sin(angle) * (1 - skew);
-    uShears[2] = half * (1 - skew);
+    this.#uniforms.uAngle = angle;
+    this.#uniforms.uSkew = skew;
   }
 }

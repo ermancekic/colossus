@@ -1,6 +1,11 @@
 import { Container, type Texture } from 'pixi.js';
-import { clamp, smoothstep } from '../math';
+import { clamp, lerp, smoothstep } from '../math';
 import { Part } from './part';
+
+/** Half the width of a hoof. */
+const HOOF = 14;
+/** Furthest turn of a lifted lower leg. */
+const MAX_TURN = 0.62;
 
 type Joint = readonly [number, number];
 
@@ -42,12 +47,11 @@ export class Leg {
    * The sole may lie between art pixels, it follows the ground on screen pixels.
    */
   pose(hipX: number, hipY: number, soleX: number, soleY: number, lifted: number): void {
-    const dx = hipX - soleX;
-    const dy = hipY - soleY;
-    const length = clamp(Math.hypot(dx, dy), Math.abs(this.#thigh - this.#shank) + 4, this.#thigh + this.#shank - 0.1);
-    const along = Math.atan2(dx, -dy);
-    const cos = (this.#shank ** 2 + length ** 2 - this.#thigh ** 2) / (2 * this.#shank * length);
-    const shankAngle = along + this.bend * Math.acos(clamp(cos, -1, 1));
+    // A turned hoof would dig its edge into the ground, so a lifted one is pulled up a little more.
+    const lean = Math.abs(Math.sin(this.#shankAngle(hipX - soleX, hipY - soleY)));
+    soleY -= Math.min(8, HOOF * lean) * smoothstep(0, 5, lifted);
+
+    const shankAngle = this.#shankAngle(hipX - soleX, hipY - soleY);
     const kneeX = soleX + Math.sin(shankAngle) * this.#shank;
     const kneeY = soleY - Math.cos(shankAngle) * this.#shank;
     const thighAngle = Math.atan2(kneeX - hipX, kneeY - hipY);
@@ -58,8 +62,19 @@ export class Leg {
     this.#lower.view.position.set(originX, originY);
     // A standing leg slides its rows and keeps the hoof flat, a lifted or folded one really turns.
     const upright = 1 - smoothstep(0.4, 0.7, Math.abs(shankAngle));
-    this.#lower.turn(shankAngle, upright * (1 - smoothstep(0, 3, lifted)));
+    // A hoof would point at the sky in mid-step, the fur hides that it turns less than the bone.
+    const relaxed = clamp(shankAngle * 0.8, -MAX_TURN, MAX_TURN);
+    this.#lower.turn(lerp(shankAngle, relaxed, smoothstep(0, 5, lifted)), upright * (1 - smoothstep(0, 3, lifted)));
     this.#upper.view.position.set(originX + Math.round(hipX - soleX) * zoom, originY + Math.round(hipY - soleY) * zoom);
     this.#upper.turn(-thighAngle - this.#rest);
+  }
+
+  /** Tilt of the lower bone, clockwise from upright, for a hip at (dx, dy) from the sole. */
+  #shankAngle(dx: number, dy: number): number {
+    const thigh = this.#thigh;
+    const shank = this.#shank;
+    const length = clamp(Math.hypot(dx, dy), Math.abs(thigh - shank) + 4, thigh + shank - 0.1);
+    const opening = (shank ** 2 + length ** 2 - thigh ** 2) / (2 * shank * length);
+    return Math.atan2(dx, -dy) + this.bend * Math.acos(clamp(opening, -1, 1));
   }
 }
