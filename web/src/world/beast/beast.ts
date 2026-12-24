@@ -201,6 +201,10 @@ export class Beast implements Back, BeastPose {
     return this.#lag;
   }
 
+  get strides(): number {
+    return this.#gait.phase;
+  }
+
   surface = (x: number): number => this.#trunk.surface(x);
 
   partAt(x: number, y: number): 'head' | 'body' | null {

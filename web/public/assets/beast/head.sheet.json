@@ -1,0 +1,386 @@
+{
+  "frames": [
+    {
+      "filename": "beast-head calm_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "beast-head blink_1",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 120
+    },
+    {
+      "filename": "beast-head happy_1",
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "beast-head tired_1",
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "beast-head sleep_1",
+      "frame": {
+        "x": 512,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "beast-head angry_1",
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "beast-head chew_1",
+      "frame": {
+        "x": 768,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 240
+    },
+    {
+      "filename": "beast-head chew_2",
+      "frame": {
+        "x": 896,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 180
+    },
+    {
+      "filename": "beast-head chew_3",
+      "frame": {
+        "x": 1024,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 240
+    },
+    {
+      "filename": "beast-head chew_4",
+      "frame": {
+        "x": 1152,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 180
+    },
+    {
+      "filename": "beast-head call_1",
+      "frame": {
+        "x": 1280,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 220
+    },
+    {
+      "filename": "beast-head call_2",
+      "frame": {
+        "x": 1408,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 420
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "head.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1536,
+      "h": 112
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "calm",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "blink",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "happy",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "tired",
+        "from": 3,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "sleep",
+        "from": 4,
+        "to": 4,
+        "direction": "forward"
+      },
+      {
+        "name": "angry",
+        "from": 5,
+        "to": 5,
+        "direction": "forward"
+      },
+      {
+        "name": "chew",
+        "from": 6,
+        "to": 9,
+        "direction": "forward"
+      },
+      {
+        "name": "call",
+        "from": 10,
+        "to": 11,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far horn",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far ear",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Lower jaw",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Skull and cheek",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stalk of grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Muzzle",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Eye",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Forelock on the bridge",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near horn",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fringe",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 64,
+      "y": 112
+    }
+  }
+}

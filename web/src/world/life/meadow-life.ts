@@ -43,7 +43,8 @@ export class MeadowLife {
   readonly #hop: Clip;
   readonly #butterflies: Butterfly[];
   readonly #hares: Hare[];
-  #leaves = 0;
+  /** Leaves or flakes that should have appeared by now. */
+  #due = 0;
 
   constructor(scene: Scene, effects: Effects) {
     this.#scene = scene;
@@ -71,7 +72,7 @@ export class MeadowLife {
     const mild = current[Head.Biome] === MEADOW && current[Head.Cold]! < 100;
     for (const butterfly of this.#butterflies) this.#fly(butterfly, moment, step, mild);
     for (const hare of this.#hares) this.#roam(hare, moment, step, mild);
-    if (current[Head.Cold]! < 400) this.#shed(moment, step);
+    this.#fall(current[Head.Cold]! / 1000, step);
   }
 
   destroy(): void {
@@ -111,12 +112,17 @@ export class MeadowLife {
     hare.sprite.position.set(this.#scene.groundX(hare.x), 1);
   }
 
-  #shed({ beastX }: Moment, step: number): void {
+  /** Leaves in mild air, snow when the frost comes close. */
+  #fall(cold: number, step: number): void {
     const { left, right } = this.#scene;
-    this.#leaves += ((step / 1000) * LEAVES_PER_SECOND * (right - left)) / 640;
-    if (this.#leaves < 1) return;
-    this.#leaves -= 1;
-    void beastX;
-    this.#effects.leaves((left + right) / 2 + 40, -150, right - left, 120, 1);
+    const width = right - left;
+    const perSecond = cold > 0 ? 3 + cold * 16 : LEAVES_PER_SECOND;
+    this.#due += ((step / 1000) * perSecond * width) / 640;
+    for (; this.#due >= 1; this.#due--) {
+      // They drift backwards, so some have to start ahead of the screen.
+      const x = left + (width + 120) * Math.random();
+      if (cold > 0) this.#effects.flake(x, between(-330, -120));
+      else this.#effects.leaves(x, -210, 0, 100, 1);
+    }
   }
 }
