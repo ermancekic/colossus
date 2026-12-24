@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import type { Command, NewGame } from '../../web/src/generated/types';
-import type { Game } from '../../web/src/generated/colossus';
+import type { Command, NewGame } from '../../web/src/generated/types.ts';
+import type { Game } from '../../web/src/generated/colossus.js';
 
 /** What `colossus trace` prints, see crates/cli/src/trace.rs. */
 export interface Trace {
