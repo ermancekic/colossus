@@ -56,9 +56,8 @@ export class Temper {
   #look = 0;
   #bite = 0;
 
-  get lying(): boolean {
-    return this.motion === 'resting' || this.motion === 'exhausted' || this.motion === 'dead';
-  }
+  /** Lies down or is about to, once it has come to a halt. */
+  lying = false;
 
   hear(event: Event): void {
     switch (event.ev) {
@@ -92,6 +91,7 @@ export class Temper {
     const motion = MOTIONS[frame[Head.Motion]!]!;
     this.motionAge = motion === this.motion ? this.motionAge + ms : 0;
     this.motion = motion;
+    this.lying = (motion === 'resting' || motion === 'exhausted' || motion === 'dead') && moment.speed < 2;
     this.#chewing = Math.max(0, this.#chewing - ms);
     this.#pleased = Math.max(0, this.#pleased - ms);
     this.#cross = Math.max(0, this.#cross - ms);
