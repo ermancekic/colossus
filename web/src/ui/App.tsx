@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createSession } from '../game/session';
 import type { ViewState } from '../game/view-state';
 import type { NewGame } from '../generated/types';
-import { keepSaved, saves } from '../save';
+import { keepSaved, saves, type SaveError } from '../save';
 import type { GameSession, Speed } from '../sim/contract';
 import type { World } from '../world';
 import { useSelect, useWindowEvent } from './hooks';
@@ -34,6 +34,8 @@ const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_
 export function App({ world, view }: { world: World; view: ViewState }) {
   const [journey, setJourney] = useState(wander);
   const { session, played } = journey;
+  /** Why the last automatic save failed. */
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [dialogs, setDialogs] = useState<readonly Dialog[]>([]);
   const open = useCallback((dialog: Dialog) => setDialogs((list) => [...list, dialog]), []);
   const back = useCallback(() => setDialogs((list) => list.slice(0, -1)), []);
@@ -43,7 +45,9 @@ export function App({ world, view }: { world: World; view: ViewState }) {
     view.selection.set(null);
     view.placing.set(null);
     view.hint.set(null);
-    const stopSaving = played ? keepSaved(saves, session) : null;
+    const stopSaving = played
+      ? keepSaved(saves, session, (result) => setSaveError(result.ok ? null : result.error))
+      : null;
     return () => {
       void stopSaving?.();
       world.show(null);
@@ -77,7 +81,20 @@ export function App({ world, view }: { world: World; view: ViewState }) {
     open('guide');
   });
 
-  const top = dialogs.at(-1);
+  const shown = (dialog: Dialog) => {
+    switch (dialog) {
+      case 'new':
+        return <NewJourney catalog={session.catalog} onStart={start} onClose={back} />;
+      case 'menu':
+        return <Menu onOpen={open} onHome={toTitle} onClose={back} />;
+      case 'saves':
+        return <SavesDialog session={played ? session : null} onLoad={play} onClose={back} />;
+      case 'settings':
+        return <SettingsDialog view={view} onClose={back} />;
+      case 'guide':
+        return <Guide onClose={back} />;
+    }
+  };
   return (
     <Surface>
       {played ? (
@@ -86,13 +103,14 @@ export function App({ world, view }: { world: World; view: ViewState }) {
           session={session}
           view={view}
           covered={covered}
+          saveError={saveError}
           onMenu={() => open('menu')}
           onGuide={() => open('guide')}
         />
       ) : (
         <Title onOpen={open} onContinue={play} listVersion={dialogs.length} />
       )}
-      {ended && !top && (
+      {ended && (
         <End
           session={session}
           onTravelOn={() => {
@@ -102,11 +120,10 @@ export function App({ world, view }: { world: World; view: ViewState }) {
           onHome={toTitle}
         />
       )}
-      {top === 'new' && <NewJourney catalog={session.catalog} onStart={start} onClose={back} />}
-      {top === 'menu' && <Menu onOpen={open} onHome={toTitle} onClose={back} />}
-      {top === 'saves' && <SavesDialog session={played ? session : null} onLoad={play} onClose={back} />}
-      {top === 'settings' && <SettingsDialog view={view} onClose={back} />}
-      {top === 'guide' && <Guide onClose={back} />}
+      {/* All of them, so that closing one gives the focus back to the one below. */}
+      {dialogs.map((dialog) => (
+        <Fragment key={dialog}>{shown(dialog)}</Fragment>
+      ))}
       <Tips />
     </Surface>
   );

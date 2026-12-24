@@ -14,9 +14,11 @@ uniform vec4 uAhead;
 uniform float uBlend;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
 uniform vec3 uSeam;
-/** Frozen look of the layer and the column up to which it lies. Width 0: none. */
-uniform vec4 uRime;
+/** Column up to which everything is frozen, and the frozen look of the layer. Width 0: only paler. */
 uniform float uFrost;
+uniform vec4 uRime;
+uniform float uPale;
+const vec3 ICE = vec3(0.80, 0.88, 0.93);
 
 vec4 pick(vec4 place, vec2 cell) {
   vec2 inside = vec2(mod(cell.x, place.z), clamp(cell.y, 0.0, place.w - 1.0));
@@ -38,7 +40,9 @@ void main() {
   if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
   float grain = dither(cell);
   if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, cell);
-  if (uRime.z > 0.0 && cell.x - uFrost < (grain - 0.5) * 70.0) color = pick(uRime, cell);
+  if (cell.x - uFrost < (grain - 0.5) * 70.0) {
+    color = uRime.z > 0.0 ? pick(uRime, cell) : vec4(mix(color.rgb, ICE * color.a, uPale), color.a);
+  }
   finalColor = color;
 }`;
 
@@ -55,10 +59,14 @@ export class LandLayer {
   readonly #uniforms;
   readonly #tile: number;
 
-  /** `parallax`: how far the layer moves per unit the beast walks. */
+  /**
+   * `parallax`: how far the layer moves per unit the beast walks.
+   * `pale`: how much of its color it loses behind the frost.
+   */
   constructor(
     texture: Texture,
     readonly parallax: number,
+    pale: number,
   ) {
     this.#tile = texture.frame.width;
     const { mesh, uniforms } = pixelMesh('land', fragment, texture.source, {
@@ -70,6 +78,7 @@ export class LandLayer {
       uSeam: { value: new Float32Array(3), type: 'vec3<f32>' },
       uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
       uFrost: { value: 0, type: 'f32' },
+      uPale: { value: pale, type: 'f32' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -82,7 +91,7 @@ export class LandLayer {
     writeFrame(this.#uniforms.uAhead, ahead);
   }
 
-  /** What the layer looks like behind the frost. */
+  /** A picture of its own for the part behind the frost. */
   freeze(rime: Texture): void {
     writeFrame(this.#uniforms.uRime, rime);
   }
@@ -115,9 +124,9 @@ export class LandLayer {
     const wrapped = moved - Math.floor(moved / period) * period;
     u.uShift = wrapped;
     u.uBlend = blend;
-    const start = (moved - wrapped) / u.uZoom;
-    u.uSeam[0] = Math.round(seam * this.parallax - start);
-    u.uFrost = Math.round(frost * this.parallax - start);
+    u.uSeam[0] = Math.round(seam * this.parallax - (moved - wrapped) / u.uZoom);
+    // The frost is a wall across all layers, so it stands at the same place of the screen for each.
+    u.uFrost = Math.round(frost - beastX + wrapped / u.uZoom);
     u.uSeam[1] = softness;
     u.uSeam[2] = shown;
   }

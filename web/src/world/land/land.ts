@@ -46,6 +46,8 @@ const REVEAL_MS = 1500;
 const VALLEY_FROM = 6500;
 const VALLEY_TO = 1500;
 const VALLEY_PARALLAX = 0.05;
+/** Color that everything on the ground loses behind the frost. */
+const PALE = 0.55;
 
 export class Land {
   /** Everything behind the beast, and the grass in front of it. */
@@ -71,10 +73,10 @@ export class Land {
     this.#props = new Props(textures);
     this.#frost = new Frost(textures);
     this.fog = this.#frost.before;
-    this.#valley = new LandLayer(textures.one(landExtras.valley), VALLEY_PARALLAX);
+    this.#valley = new LandLayer(textures.one(landExtras.valley), VALLEY_PARALLAX, PALE);
     this.#layers = BANDS.map((band) => {
       const pictures = BIOMES.map((biome) => textures.one(biome[band.name]));
-      const layer = new LandLayer(pictures[0]!, band.parallax);
+      const layer = new LandLayer(pictures[0]!, band.parallax, band.name === 'sky' ? 0 : PALE);
       (band.name === 'fore' ? this.front : this.back).addChild(layer.view);
       if (band.name === 'sky') this.back.addChild(this.#clouds.view);
       if (band.name === 'range') this.back.addChild(this.#valley.view);
