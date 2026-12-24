@@ -59,12 +59,18 @@ export class Props {
       if (!shown) continue;
       const sprite = isNear ? pair.near : pair.far;
       const pictures = this.#pictures[x < seam ? here : ahead]!;
-      sprite.texture = pictures[Math.floor(hash(cell, 3) * pictures.length)]!;
+      sprite.texture = pictures[pickFrom(cell, pictures.length)]!;
       const depth = hash(cell, 4);
-      sprite.position.set(onGround(x, beastX, zoom), isNear ? 13 + Math.round(depth * 6) : -11 + Math.round(depth * 4));
+      sprite.position.set(onGround(x, beastX, zoom), isNear ? 11 + Math.round(depth * 4) : -11 + Math.round(depth * 4));
       sprite.tint = x < frost ? FROZEN : 0xffffff;
     }
   }
+}
+
+/** Different things in neighboring cells: a run of cells goes through all of them once. */
+function pickFrom(cell: number, count: number): number {
+  const run = Math.floor(cell / count);
+  return ((cell - run * count) * 3 + Math.floor(hash(run, 3) * count)) % count;
 }
 
 function nearSite(moment: Moment, x: number): boolean {

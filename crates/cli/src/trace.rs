@@ -4,7 +4,7 @@
 use crate::fickle::Fickle;
 use crate::steward::Steward;
 use colossus_sim::Sim;
-use colossus_sim::api::{Command, NewGame};
+use colossus_sim::api::{Command, NewGame, OutcomeKind};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -23,26 +23,43 @@ pub struct Game {
 }
 
 const EVERY: u32 = 100;
+/// Journeys the steward may lose before the trace is given up.
+const ATTEMPTS: u64 = 60;
 
-/// `games` played at random and one played well, so that it gets far.
-pub fn trace(games: u64, ticks: u32, journey: u32) -> Trace {
-    let mut played: Vec<Game> = (1..=games)
-        .map(|seed| {
-            let mut fickle = Fickle::new(seed);
-            play(seed, ticks, |sim| Vec::from_iter(fickle.command(sim)))
-        })
-        .collect();
-    let mut steward = Steward::default();
-    played.push(play(0, journey, |sim| steward.commands(sim)));
-    Trace { every: EVERY, games: played }
+/// Games played at random, and one played well until some time after the
+/// arrival, so that the whole way is covered.
+pub fn full() -> Option<Trace> {
+    let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
+    games.push((1..=ATTEMPTS).find_map(|seed| journey(seed, 25_000))?);
+    Some(Trace { every: EVERY, games })
 }
 
-fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> Game {
+/// For the slower round trip through a browser.
+pub fn short() -> Trace {
+    Trace { every: EVERY, games: (6..=8).map(|seed| fickle(seed, 1_500)).collect() }
+}
+
+fn fickle(seed: u64, ticks: u32) -> Game {
+    let mut player = Fickle::new(seed);
+    play(seed, ticks, |sim| Vec::from_iter(player.command(sim))).0
+}
+
+/// `None` if the goal is not reached.
+fn journey(seed: u64, ticks: u32) -> Option<Game> {
+    let mut steward = Steward::default();
+    let (game, arrived) = play(seed, ticks, |sim| steward.commands(sim));
+    arrived.then_some(game)
+}
+
+/// Also tells whether the goal was reached.
+fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, bool) {
     let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Zottel".into() };
     let mut sim = Sim::new(&options);
     let mut commands = Vec::new();
     let mut hashes = Vec::new();
+    let mut arrived = false;
     for tick in 0..ticks {
+        arrived |= sim.outcome().is_some_and(|end| end.kind == OutcomeKind::Arrived);
         for command in player(&sim) {
             // Refused commands stay in: they must leave no trace on either side.
             let _ = sim.apply(&command);
@@ -53,5 +70,55 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
             hashes.push(format!("{:016x}", sim.hash()));
         }
     }
-    Game { options, commands, hashes }
+    (Game { options, commands, hashes }, arrived)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KINDS: usize = 14;
+
+    /// The match makes sure that nobody forgets a new command here.
+    fn index(command: &Command) -> usize {
+        match command {
+            Command::SetPace { .. } => 0,
+            Command::MarkSite { .. } => 1,
+            Command::Recall => 2,
+            Command::ChooseRoute { .. } => 3,
+            Command::Build { .. } => 4,
+            Command::Move { .. } => 5,
+            Command::Demolish { .. } => 6,
+            Command::SetWorkers { .. } => 7,
+            Command::Feed => 8,
+            Command::Pet => 9,
+            Command::Brace { .. } => 10,
+            Command::SetReserve { .. } => 11,
+            Command::Discard { .. } => 12,
+            Command::TravelOn => 13,
+        }
+    }
+
+    fn accepted(trace: &Trace) -> [u32; KINDS] {
+        let mut accepted = [0; KINDS];
+        for game in &trace.games {
+            let mut sim = Sim::new(&game.options);
+            let mut now = 0;
+            for (tick, command) in &game.commands {
+                // Not the clock of the game, which stops when it is over.
+                while now < *tick {
+                    sim.step();
+                    now += 1;
+                }
+                accepted[index(command)] += u32::from(sim.apply(command).is_ok());
+            }
+        }
+        accepted
+    }
+
+    #[test]
+    fn the_trace_covers_every_command() {
+        let accepted = accepted(&full().expect("the steward never arrives"));
+        assert!(accepted.iter().all(|count| *count > 0), "{accepted:?}");
+    }
 }
