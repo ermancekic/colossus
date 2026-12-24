@@ -1,0 +1,74 @@
+//! A player without a plan: tries everything the game offers, sometimes
+//! sensibly, sometimes not. Good for finding differences and crashes.
+
+use crate::random::Random;
+use colossus_sim::Sim;
+use colossus_sim::api::{BuildingKind, Command, Good, Pace, Spot};
+use colossus_sim::frame::{BuildingSlot, Head};
+
+pub struct Fickle {
+    random: Random,
+}
+
+impl Fickle {
+    pub fn new(seed: u64) -> Self {
+        Fickle { random: Random::new(seed) }
+    }
+
+    pub fn command(&mut self, sim: &Sim) -> Command {
+        let random = &mut self.random;
+        match random.below(100) {
+            0..25 => {
+                let sites = sim.hud().route.sites;
+                let site = random.pick(&sites).map_or((99_999, true), |site| (site.id, !site.marked));
+                Command::MarkSite { site: site.0, on: site.1 }
+            }
+            25..50 => {
+                let kind = *random.pick(BuildingKind::ALL).unwrap_or(&BuildingKind::Tent);
+                let (col, level) = self.spot(&sim.placement(kind, None).spots);
+                Command::Build { kind, col, level }
+            }
+            50..55 => {
+                let building = self.building(sim);
+                let kind = sim.building(building).map_or(BuildingKind::Tent, |info| info.kind);
+                let (col, level) = self.spot(&sim.placement(kind, Some(building)).spots);
+                Command::Move { building, col, level }
+            }
+            55..57 => Command::Demolish { building: self.building(sim) },
+            57..65 => Command::SetWorkers { building: self.building(sim), count: self.random.below(5) as u8 },
+            65..73 => Command::Feed,
+            73..79 => Command::Pet,
+            79..85 => Command::SetPace { pace: *random.pick(Pace::ALL).unwrap_or(&Pace::Steady) },
+            85..90 => Command::ChooseRoute { option: random.below(3) as u8 },
+            90..92 => Command::Recall,
+            92..95 => Command::Brace { on: random.chance(40) },
+            95..97 => Command::SetReserve { food: random.below(60) as u16 },
+            97..99 => Command::Discard {
+                good: *random.pick(Good::ALL).unwrap_or(&Good::Wood),
+                amount: random.below(8) as u16,
+            },
+            _ => Command::TravelOn,
+        }
+    }
+
+    /// Mostly a free spot, now and then any.
+    fn spot(&mut self, spots: &[Spot]) -> (u8, u8) {
+        let free: Vec<&Spot> = spots.iter().filter(|spot| spot.blocked.is_none()).collect();
+        if free.is_empty() || self.random.chance(10) {
+            return (self.random.below(24) as u8, self.random.below(3) as u8);
+        }
+        self.random.pick(&free).map_or((0, 0), |spot| (spot.col, spot.level))
+    }
+
+    fn building(&mut self, sim: &Sim) -> u32 {
+        let frame = sim.frame();
+        let at = frame[Head::BuildingsAt as usize] as usize;
+        let count = frame[Head::BuildingsLen as usize] as usize;
+        let ids: Vec<i32> = frame[at..]
+            .chunks(BuildingSlot::STRIDE)
+            .take(count)
+            .map(|record| record[BuildingSlot::Id as usize])
+            .collect();
+        self.random.pick(&ids).map_or(99_999, |id| id.cast_unsigned())
+    }
+}
