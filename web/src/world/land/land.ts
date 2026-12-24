@@ -60,9 +60,9 @@ export class Land {
     const { width, height, zoom, centerX, groundY } = camera;
     for (const { band, layer, height: tall } of this.#layers) {
       const top = groundY - (band.foot + tall) * zoom;
-      // Each layer reaches below the foot of its picture only at the very bottom of the screen.
-      const bottom = band.foot <= -28 ? height + 24 : groundY - band.foot * zoom;
-      layer.place(width, centerX, zoom, top, bottom);
+      // The nearest layers go on below the screen, so that a jolt never uncovers its edge.
+      const bottom = band.foot < 0 ? height + 24 : groundY - band.foot * zoom;
+      layer.place(width, centerX, zoom, top, bottom, band.name === 'sky');
     }
   }
 
