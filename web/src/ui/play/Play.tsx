@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
 import type { GameSession, Speed } from '../../sim/contract';
 import { useTexts } from '../../i18n';
+import type { SaveError } from '../../save';
 import { Game, type GameContext } from '../game';
 import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
@@ -28,12 +29,13 @@ interface PlayProps {
   view: ViewState;
   /** A dialog lies above the game: no keys, no hints. */
   covered: boolean;
+  saveError: SaveError | null;
   onMenu: () => void;
   onGuide: () => void;
 }
 
 /** Everything around the beast while the journey goes on. */
-export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
+export function Play({ session, view, covered, saveError, onMenu, onGuide }: PlayProps) {
   const t = useTexts();
   const { compact } = useReadable(layout);
   const messages = useMemo(() => new Messages(session), [session]);
@@ -57,12 +59,13 @@ export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
   const placing = useReadable(view.placing) !== null;
   const selected = useReadable(view.selection) !== null;
   const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
-  const undecided = useSelect(session.hud, (hud) => (hud.route.fork ? hud.route.fork.choice === null : null));
+  const forkAhead = useSelect(session.hud, (hud) => hud.route.fork !== null);
   const [forkOpen, setForkOpen] = useState(true);
-  // A new fork shows itself, the one after that again.
+  // Every new fork shows itself, even if the last one was folded up.
   useEffect(() => {
-    if (undecided === null) setForkOpen(true);
-  }, [undecided]);
+    if (!forkAhead) setForkOpen(true);
+  }, [forkAhead]);
+  const forkShown = forkOpen && !placing;
 
   const resumeAt = useRef<Speed>(1);
   const togglePause = useCallback(() => {
@@ -98,18 +101,18 @@ export function Play({ session, view, covered, onMenu, onGuide }: PlayProps) {
       <div className={`play ${building && !placing ? 'building-open' : ''}`}>
         <div className="top-left">
           <BeastCard />
-          <Alerts most={compact ? 2 : 3} />
+          <Alerts most={compact ? 2 : 3} saveError={saveError} />
         </div>
         <div className="top-middle">
           <Belt onFork={() => setForkOpen(true)} />
-          {bristling ? <Bristling /> : <Fork open={forkOpen && !placing} onOpen={setForkOpen} />}
+          {bristling ? <Bristling /> : <Fork open={forkShown} onOpen={setForkOpen} />}
+          {!covered && !placing && !bristling && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
         <div className="bottom">
-          {!covered && !placing && !building && !bristling && <Hints />}
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
           <div className="bottom-row">
             <div className="bottom-left">
