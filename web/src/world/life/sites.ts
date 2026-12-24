@@ -5,13 +5,14 @@ import { BIOME, SITE_KIND, type SiteKind } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
 import { CRUMB_OF_SITE, type Effects } from './effects';
-import type { People } from './people';
-import { approach, clamp, scatter } from './rows';
+import { approach, clamp } from './rows';
 
 const MARKED = 1;
 const BUSY = 4;
 
 const BAR_WIDTH = 26;
+/** A camp this close is the one that people join from. */
+const PASSING = 330;
 /** Bars of trees hang in front of them, higher up they would cross the beast's face. */
 const TALLEST_BAR = 42;
 const INK = 0x231a2b;
@@ -22,9 +23,6 @@ const BAR_COLOR: Record<SiteKind, number> = {
   herbs: 0x76c1ae,
   travellers: 0xf7b733,
 };
-
-/** Travellers notice the beast from this far away. */
-const GREETING = 330;
 
 export interface Site {
   readonly id: number;
@@ -38,19 +36,12 @@ export interface Site {
   readonly amount: number;
 }
 
-interface Traveller {
-  readonly body: Sprite;
-  readonly clips: ReturnType<People['clips']>;
-  readonly x: number;
-}
-
 class View implements Site {
   readonly root = new Container();
   readonly body = new Sprite();
   readonly flag = new Sprite();
   readonly bar = new Container();
   readonly barFill = new Sprite(Texture.WHITE);
-  readonly travellers: Traveller[] = [];
   x = 0;
   marked = false;
   amount = 0;
@@ -95,7 +86,6 @@ export class Sites {
 
   readonly #scene: Scene;
   readonly #effects: Effects;
-  readonly #people: People;
   readonly #views = new Map<number, View>();
   readonly #things = new Container();
   readonly #flags = new Container();
@@ -106,10 +96,9 @@ export class Sites {
   readonly #arch: Sprite;
   #pass = 0;
 
-  constructor(scene: Scene, effects: Effects, people: People) {
+  constructor(scene: Scene, effects: Effects) {
     this.#scene = scene;
     this.#effects = effects;
-    this.#people = people;
     this.#flag = clipOf(scene.textures, siteArt.mark, 'wave');
     this.#camp = clipOf(scene.textures, siteArt.travellers, 'camp');
     this.#arch = this.#things.addChild(new Sprite(scene.textures.one(siteArt.arch)));
@@ -148,7 +137,7 @@ export class Sites {
   /** The camp the beast is just passing. */
   camp(): Site | null {
     for (const view of this.#views.values()) {
-      if (view.kind === 'travellers' && Math.abs(view.x) < GREETING) return view;
+      if (view.kind === 'travellers' && Math.abs(view.x) < PASSING) return view;
     }
     return null;
   }
@@ -201,7 +190,10 @@ export class Sites {
     const x = this.#scene.groundX(worldX);
     view.root.x = x;
     this.#deplete(view, current[row + SiteSlot.Max]!);
-    if (view.kind === 'travellers') this.#greet(view, moment);
+    if (view.kind === 'travellers') {
+      view.body.texture =
+        view.amount > 0 ? frameAt(this.#camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
+    }
     if (view.flag.visible) {
       view.flag.texture = frameAt(this.#flag, moment.clock + id * 90);
       view.flag.position.set(x - Math.round(view.width * 0.3), 3 + Math.round((1 - view.raised) * 12));
@@ -228,21 +220,6 @@ export class Sites {
     view.body.texture = this.#scene.textures.tag(view.spec, (['full', 'half', 'empty'] as const)[stage]!)[0]!;
   }
 
-  /** People sit around the fire and jump up when the beast comes. */
-  #greet(view: View, moment: Moment): void {
-    view.body.texture =
-      view.amount > 0 ? frameAt(this.#camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
-    const near = Math.abs(view.x) < GREETING;
-    for (let i = 0; i < view.travellers.length; i++) {
-      const { body, clips, x } = view.travellers[i]!;
-      body.visible = i < view.amount;
-      const time = moment.clock + i * 517 + view.id * 91;
-      body.texture = frameAt(near ? clips.cheer : clips.sit, time);
-      body.y = near ? -Math.max(0, Math.round(Math.sin(time * 0.011) * 3)) : 0;
-      body.scale.x = near ? (view.x > 0 ? -1 : 1) : x > 0 ? -1 : 1;
-    }
-  }
-
   #add(id: number, buffer: Int32Array, row: number): View {
     const kind = SITE_KIND[buffer[row + SiteSlot.Kind]!]!;
     const spec = specOf(kind, buffer[row + SiteSlot.Biome]!, buffer[row + SiteSlot.Variant]!);
@@ -251,16 +228,6 @@ export class Sites {
     this.#things.addChild(view.root);
     this.#flags.addChild(view.flag);
     this.#bars.addChild(view.bar);
-    if (kind === 'travellers') {
-      const count = buffer[row + SiteSlot.Amount]!;
-      for (let i = 0; i < count; i++) {
-        const body = view.root.addChild(new Sprite());
-        body.anchor.set(0.5, 1);
-        const x = [-13, 13, -25][i % 3]! + Math.round(scatter(id, i) * 4);
-        body.x = x;
-        view.travellers.push({ body, x, clips: this.#people.clips(0, Math.floor(scatter(id, i + 9) * 3)) });
-      }
-    }
     this.#views.set(id, view);
     return view;
   }
