@@ -1,0 +1,26 @@
+import { persistent } from '../game/persistent';
+import type { ViewState } from '../game/view-state';
+
+export type Motion = 'system' | 'full' | 'calm';
+export type HintId = 'site' | 'fork' | 'tilt' | 'hunger' | 'wish' | 'behind';
+
+export const motion = persistent<Motion>('colossus-motion', 'system');
+const zoom = persistent<-1 | 0 | 1>('colossus-zoom', 0);
+/** Hints that have been read. */
+export const seenHints = persistent<readonly HintId[]>('colossus-hints', []);
+
+/** Hands the remembered choices to the world and keeps both in step. */
+export function applySettings(view: ViewState): void {
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  const applyMotion = () => {
+    const calm = motion.get() === 'system' ? system.matches : motion.get() === 'calm';
+    view.calm.set(calm);
+    document.documentElement.classList.toggle('calm', calm);
+  };
+  applyMotion();
+  motion.subscribe(applyMotion);
+  system.addEventListener('change', applyMotion);
+
+  view.zoom.set(zoom.get());
+  view.zoom.subscribe(() => zoom.set(view.zoom.get()));
+}

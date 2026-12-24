@@ -12,9 +12,11 @@ const MARKED = 1;
 const BUSY = 4;
 
 const BAR_WIDTH = 26;
+/** Bars of trees hang in front of them, higher up they would cross the beast's face. */
+const TALLEST_BAR = 42;
 const INK = 0x231a2b;
 const BAR_COLOR: Record<SiteKind, number> = {
-  grove: 0xc2a06c,
+  grove: 0xe6cf93,
   berries: 0xe8785a,
   rock: 0xaebabb,
   herbs: 0x76c1ae,
@@ -114,7 +116,7 @@ export class Sites {
     this.#sign = this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
     scene.layers.behind.addChild(this.#things);
     scene.layers.front.addChildAt(this.#flags, 0);
-    scene.layers.air.addChild(this.#bars);
+    scene.layers.front.addChild(this.#bars);
   }
 
   update(moment: Moment): void {
@@ -208,7 +210,7 @@ export class Sites {
     if (view.bar.visible) {
       const part = clamp(view.amount / Math.max(1, current[row + SiteSlot.Max]!), 0, 1);
       view.barFill.setSize(Math.max(1, Math.round(part * BAR_WIDTH)), 3);
-      view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, -view.height - 9);
+      view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, -Math.min(view.height, TALLEST_BAR) - 9);
     }
   }
 

@@ -1,0 +1,195 @@
+/* Frames are nine-slices. The pictures reach into the padding, so the borders themselves take no room. */
+.panel,
+.cloth-panel,
+.dialog,
+.card,
+.button,
+.bar,
+.tip,
+input {
+  border: 0 solid;
+  image-rendering: pixelated;
+}
+.panel,
+.tip {
+  border-image: var(--art-ui-panel) 12 fill / 12px / 0 repeat;
+  padding: 7px 8px;
+}
+.cloth-panel,
+.dialog {
+  border-image: var(--art-ui-cloth) 12 fill / 12px / 0 repeat;
+  padding: 10px 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 24px;
+  height: 24px;
+  padding: 2px 4px 4px;
+  border-image: var(--art-ui-button-normal) 8 fill / 8px / 0 stretch;
+  color: var(--white);
+  white-space: nowrap;
+}
+.button > span {
+  padding: 0 3px;
+}
+.button:hover {
+  border-image-source: var(--art-ui-button-hover);
+}
+.button:active,
+.button[aria-pressed='true'] {
+  border-image-source: var(--art-ui-button-pressed);
+  padding: 3px 4px;
+}
+.button[aria-disabled='true'] {
+  border-image-source: var(--art-ui-button-disabled);
+  color: var(--wood-light);
+}
+.button[aria-disabled='true'] > .sprite {
+  opacity: 0.5;
+}
+.button.small {
+  min-width: 20px;
+  height: 20px;
+  padding: 1px 2px 3px;
+}
+.button.main {
+  font-weight: 700;
+}
+.button.danger {
+  color: var(--gold);
+}
+
+.card {
+  border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 stretch;
+  padding: 4px;
+}
+.card:hover {
+  border-image-source: var(--art-ui-card-hover);
+}
+.card[aria-pressed='true'] {
+  border-image-source: var(--art-ui-card-selected);
+}
+.card[aria-disabled='true'] {
+  border-image-source: var(--art-ui-card-disabled);
+}
+
+.bar {
+  display: block;
+  position: relative;
+  height: 10px;
+  min-width: 12px;
+  border-image: var(--art-ui-bar) 4 fill / 4px / 0 stretch;
+}
+.bar-room {
+  position: absolute;
+  inset: 2px;
+  overflow: hidden;
+}
+.bar-fill,
+.bar-next {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-size: 8px 6px;
+  image-rendering: pixelated;
+}
+.bar-next {
+  background: var(--white);
+}
+.bar-fill.good {
+  background-image: var(--art-ui-bar-fill-good);
+}
+.bar-fill.fair {
+  background-image: var(--art-ui-bar-fill-fair);
+}
+.bar-fill.poor {
+  background-image: var(--art-ui-bar-fill-poor);
+}
+.bar-fill.cold {
+  background-image: var(--art-ui-bar-fill-cold);
+}
+
+.tip {
+  position: fixed;
+  inset: auto;
+  max-width: 220px;
+  overflow: visible;
+  background: none;
+  color: var(--cream);
+  font: inherit;
+  white-space: pre-line;
+  pointer-events: none !important;
+}
+.tip::first-line {
+  font-weight: 700;
+  color: var(--white);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.row.wrap {
+  flex-wrap: wrap;
+}
+.row.end {
+  justify-content: flex-end;
+}
+.row.centered {
+  justify-content: center;
+}
+.apart {
+  margin-left: 6px;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 340px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  background: none;
+  color: var(--cream);
+  font: inherit;
+}
+.dialog::backdrop {
+  background: rgb(35 26 43 / 0.55);
+}
+.dialog h2 {
+  margin: 0 28px 8px 0;
+  font-size: 24px;
+  line-height: 26px;
+}
+.corner {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.dialog .corner {
+  top: 10px;
+  right: 12px;
+}
+
+input {
+  display: block;
+  width: 100%;
+  height: 22px;
+  padding: 0 6px !important;
+  border-image: var(--art-ui-bar) 4 fill / 4px / 0 stretch;
+  background: none;
+  color: var(--white);
+  font: inherit;
+  cursor: text;
+  user-select: text;
+}
+label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}

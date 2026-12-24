@@ -21,6 +21,8 @@ export interface Foot {
   from: number;
   /** True only in the picture in which it came down. */
   landed: boolean;
+  /** Has carried weight in this stride, so the next step may begin. */
+  carried: boolean;
 }
 
 const STANCE_SLOW = 0.75;
@@ -53,6 +55,7 @@ export class Gait {
       swing: -1,
       from: 0,
       landed: false,
+      carried: true,
     });
     this.feet = [
       foot(hips.hindNear, false, true, 0),
@@ -82,19 +85,24 @@ export class Gait {
       walked = 0;
     }
     this.#beastX = beastX;
-    const before = this.phase;
     this.phase += walked / stride;
     const goal = speed < 1 ? 0 : 0.35 + 0.65 * clamp(speed / FAST, 0, 1);
     this.vigor += (goal - this.vigor) * (1 - 2 ** (-ms / 260));
 
+    let aloft = 0;
+    for (const foot of this.feet) if (foot.swing >= 0) aloft++;
     for (const foot of this.feet) {
       foot.landed = false;
       const hip = beastX + foot.hip + NEUTRAL;
       const now = part(this.phase - foot.delay);
+      if (now < stance) foot.carried = true;
       if (foot.swing < 0) {
-        const due = part(before - foot.delay) < stance && now >= stance;
+        const due = foot.carried && now >= stance;
         const strained = hip - foot.x > (stance / 2) * stride + OVERREACH;
-        if (!due && !strained) continue;
+        // Two feet must always carry the weight, also in the irregular steps of a start.
+        if ((!due && !strained) || aloft >= 2) continue;
+        aloft++;
+        foot.carried = false;
         foot.swing = 0;
         foot.from = foot.x;
       }
