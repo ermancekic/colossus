@@ -21,6 +21,14 @@ export interface Placing {
   level: number;
 }
 
+/**
+ * What the camera is telling. `title`: wide view behind the menu. `opening`: a
+ * new journey begins high in the clouds and glides down to the beast; the world
+ * sets `play` when it is over, the interface sets it to skip. `arrival`: rises
+ * to show the valley. The interface keeps its controls away unless it is `play`.
+ */
+export type Shot = 'title' | 'opening' | 'play' | 'arrival';
+
 export interface ViewState {
   readonly selection: Observable<Selection | null>;
   readonly placing: Observable<Placing | null>;
@@ -28,6 +36,7 @@ export interface ViewState {
   readonly zoom: Observable<-1 | 0 | 1>;
   /** Something the mouse points at in the interface, so that the world can highlight it. */
   readonly hint: Observable<Selection | null>;
+  readonly shot: Observable<Shot>;
   /** The player wants less motion: no swaying, no shaking picture, no fades. */
   readonly calm: Observable<boolean>;
 }
@@ -38,6 +47,7 @@ export function createViewState(): ViewState {
     placing: new Observable<Placing | null>(null),
     zoom: new Observable<-1 | 0 | 1>(0),
     hint: new Observable<Selection | null>(null),
+    shot: new Observable<Shot>('play'),
     calm: new Observable(false),
   };
 }

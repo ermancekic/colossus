@@ -528,7 +528,10 @@ export const sites = spec({
 /** Horizontal layers of one landscape, back to front. All but the sky tile every `w` px. */
 const land = (
   name: string,
-  words: Record<'sky' | 'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'props', string>,
+  words: Record<
+    'sky' | 'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'props' | 'dome' | 'peaks' | 'mist' | 'near',
+    string
+  > & { wonders: readonly [string, string, string] },
 ) =>
   spec({
     sky: { file: `land/${name}/sky`, w: 64, h: 360, at: [0, 0], fill: '#8fb9bf', note: words.sky },
@@ -547,6 +550,35 @@ const land = (
       fill: '#658640',
       note: words.props,
     },
+    // The wide, tall world: seen at 960x540 and more, with twelve planes of depth.
+    dome: { file: `land/${name}/dome`, w: 64, h: 640, at: [0, 640], fill: '#6f9fb4', note: words.dome },
+    peaks: { file: `land/${name}/peaks`, w: 960, h: 320, at: [0, 320], fill: '#a3bcbf', note: words.peaks },
+    mist: { file: `land/${name}/mist`, w: 640, h: 72, at: [0, 72], fill: '#f3e3b8', note: words.mist },
+    near: { file: `land/${name}/near`, w: 960, h: 120, at: [0, 120], fill: '#33503c', note: words.near },
+    'wonder-0': {
+      file: `land/${name}/wonder-0`,
+      w: 220,
+      h: 240,
+      at: foot(220, 240),
+      fill: '#93b096',
+      note: words.wonders[0],
+    },
+    'wonder-1': {
+      file: `land/${name}/wonder-1`,
+      w: 220,
+      h: 240,
+      at: foot(220, 240),
+      fill: '#93b096',
+      note: words.wonders[1],
+    },
+    'wonder-2': {
+      file: `land/${name}/wonder-2`,
+      w: 220,
+      h: 240,
+      at: foot(220, 240),
+      fill: '#93b096',
+      note: words.wonders[2],
+    },
   });
 
 export const meadow = land('meadow', {
@@ -560,6 +592,16 @@ export const meadow = land('meadow', {
   fore: 'Foreground grass blades with a few flowers, fully opaque at the bottom edge.',
   props:
     'Eight small things by the wayside: daisies, tall grass, stump, mushrooms, boulder, fallen branch, thistle, molehill.',
+  dome: 'Tall sky for the wide view, replaces sky: deep blue-teal at the top, many soft steps down to a glowing cream horizon at y 600. Tiles horizontally.',
+  peaks:
+    'Behind the range: one enormous massif that towers over everything, up to 300 px high, snowfields and glaciers, ridges that lead the eye up, very pale and hazy, its foot dissolving into the glow of the horizon. Tiles horizontally, so the massif falls to low ridges at both ends.',
+  mist: 'Long banks of morning mist that lie in the valleys between two planes, dithered and ragged above and below. Tiles horizontally.',
+  near: 'Right in front of the eye, moves twice as fast as the ground: dark, cool silhouettes in two or three tones, out of the light. Mostly low grass and ferns up to 30 px, now and then a tall stalk, a fence post, a leaning branch with leaves. Wide gaps. Tiles horizontally.',
+  wonders: [
+    'Wonder in the far hills: a tree as large as a mountain, golden crown among the clouds, birds as dots around it, a village at its roots.',
+    'Wonder in the far hills: the half-buried stone statue of a walking beast from a forgotten people, overgrown, birches growing on its back.',
+    'Wonder in the far hills: a high table mountain with a waterfall that turns to mist before it reaches the ground, a broken aqueduct leading to it.',
+  ],
 });
 
 export const highland = land('highland', {
@@ -571,6 +613,16 @@ export const highland = land('highland', {
   ground: 'Gravel path between flat rocks. The walking line is y 14.',
   fore: 'Dry grass, heather and stones in the foreground, opaque at the bottom edge.',
   props: 'Eight small things: heather, lichen boulder, cairn, dry shrub, bones, split rock, thistle, snow patch.',
+  dome: 'Tall sky for the wide view, replaces sky: cold clear blue at the top, many soft steps down to a thin warm horizon at y 600. Tiles horizontally.',
+  peaks:
+    'Behind the range: a wall of jagged giants up to 310 px high with ice, hanging glaciers and one unmistakable main summit, very pale and hazy, its foot dissolving into haze. Tiles horizontally, so the wall falls to low ridges at both ends.',
+  mist: 'Torn bands of cloud that drift between the mountains, dithered and ragged above and below. Tiles horizontally.',
+  near: 'Right in front of the eye, moves twice as fast as the ground: dark, cool silhouettes in two or three tones, out of the light. Mostly rocks and dry grass up to 30 px, now and then a dead branch, a pine bough hanging in, a tall split stone. Wide gaps. Tiles horizontally.',
+  wonders: [
+    'Wonder in the far hills: a natural arch of rock so large that clouds pass through it.',
+    'Wonder in the far hills: a frozen waterfall between two needles of rock, with the remains of a rope bridge high above.',
+    'Wonder in the far hills: the ruined watchtower of a giant people on a crag, half of it collapsed, a torn banner still flying.',
+  ],
 });
 
 export const landExtras = spec({
@@ -610,6 +662,48 @@ export const landExtras = spec({
   'cloud-1': { file: 'land/cloud-1', w: 112, h: 34, at: [0, 0], fill: '#fbeed2', note: 'Medium cumulus.' },
   'cloud-2': { file: 'land/cloud-2', w: 96, h: 16, at: [0, 0], fill: '#fbeed2', note: 'Flat stretched cloud.' },
   'cloud-3': { file: 'land/cloud-3', w: 64, h: 12, at: [0, 0], fill: '#fbeed2', note: 'Small wisp.' },
+  'tower-0': {
+    file: 'land/tower-0',
+    w: 340,
+    h: 220,
+    at: [170, 220],
+    fill: '#fbeed2',
+    note: 'Towering cloud mountain, lit gold from the right, cool shadow on the left, flat dark base. Many bulging heads.',
+  },
+  'tower-1': {
+    file: 'land/tower-1',
+    w: 260,
+    h: 150,
+    at: [130, 150],
+    fill: '#fbeed2',
+    note: 'Broader, lower bank of heaped clouds in the same light.',
+  },
+  moon: {
+    file: 'land/moon',
+    w: 132,
+    h: 132,
+    at: [66, 66],
+    fill: '#b2d0c4',
+    note: 'Huge pale moon in the daytime sky, only one or two steps lighter than the sky around it, faint seas, lit from the right.',
+  },
+  'giant-0': {
+    file: 'land/giant-0',
+    w: 112,
+    h: 88,
+    at: foot(112, 88),
+    tags: { walk: 6 },
+    fill: '#8caab2',
+    note: 'Another colossus far away on the horizon: a long-necked one with a town on its back, only a hazy silhouette in two or three pale tones. Slow heavy walk to the right.',
+  },
+  'giant-1': {
+    file: 'land/giant-1',
+    w: 96,
+    h: 72,
+    at: foot(96, 72),
+    tags: { walk: 6 },
+    fill: '#8caab2',
+    note: 'A humped colossus with a high domed back and a trunk, no town, in the same haze and gait.',
+  },
 });
 
 // -------------------------------------------------------------- effects
@@ -623,6 +717,24 @@ export const fx = spec({
     tags: { fly: 4, perch: 2 },
     fill: '#343a50',
     note: 'Small bird, reads as a swallow in flight and a round bird when perched.',
+  },
+  swallow: {
+    file: 'fx/swallow',
+    w: 10,
+    h: 8,
+    at: [5, 8],
+    tags: { fly: 4, perch: 2 },
+    fill: '#343a50',
+    note: 'Replaces bird, which is as large as a person: a swallow, 9 px wing to wing in flight and 5 px high when perched.',
+  },
+  flock: {
+    file: 'fx/flock',
+    w: 28,
+    h: 14,
+    at: [14, 7],
+    tags: { fly: 4 },
+    fill: '#545f78',
+    note: 'Far flock of five to seven birds in a loose wedge, each only 2-4 px, wings beating out of step.',
   },
   butterfly: { file: 'fx/butterfly', w: 8, h: 8, at: [4, 4], tags: { fly: 2 }, fill: '#f7b733', note: 'Butterfly.' },
   hare: {

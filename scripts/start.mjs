@@ -3,6 +3,7 @@
  * `npm start`: the one command that gets the game running.
  *
  *   --no-open   do not open the browser
+ *   --no-serve  only build what has changed
  *   --rebuild   build again even if nothing changed
  */
 import { spawn } from 'node:child_process';
@@ -39,6 +40,8 @@ if (
     Math.max(newest('web', 'vite.config.ts', 'package-lock.json'), age('web/src/generated/colossus_bg.wasm'))
 )
   run('Building the game', 'npx', ['vite', 'build', '--logLevel', 'warn']);
+
+if (flags.has('--no-serve')) process.exit();
 
 // Only now, because it may have been installed a moment ago.
 const { preview } = await import('vite');

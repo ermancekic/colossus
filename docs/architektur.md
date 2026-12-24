@@ -46,7 +46,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 
 ## Grafik
 
-- Weltpixel werden ganzzahlig vergrößert (bei 1080p 3-fach), ohne Weichzeichnen. Mausrad wechselt zwischen den Stufen.
+- Weltpixel werden ganzzahlig vergrößert (bei 1080p 2-fach, also 960×540 sichtbar), ohne Weichzeichnen. Das Mausrad wechselt zwischen den Stufen.
 - Hintergrundebenen, Boden und alles am Boden zeichnet die Grafik direkt und auf Bildschirmpixel gerundet, damit der langsame Lauf weich wirkt.
 - Der Koloss mit Stadt wird zuerst in eine kleine Textur in 1× gezeichnet und dann vergrößert. Gedrehte Teile bleiben so im selben Pixelraster.
 - Der Rumpf besteht aus senkrechten Streifen, die eine Welle aus Gang, Neigung und Atem verschiebt. Gebäude und Leute folgen derselben Kurve und bleiben aufrecht und scharf.

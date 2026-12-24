@@ -2,6 +2,24 @@
 
 Arbeitstitel: **Colossus**. Aufbauspiel in Seitenansicht. Eine kleine Gemeinschaft lebt auf dem Rücken eines riesigen, zotteligen Wandertiers und zieht mit ihm vor dem Winter her.
 
+## Sprache
+
+Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetzt die ursprünglich geplante Zweisprachigkeit). Kein deutsches Wort im Spiel, auch nicht in Namen. Die Dokumente hier bleiben deutsch.
+
+| Hier | Im Spiel |
+| --- | --- |
+| Sonnensenke | the Sunvale |
+| Weideland, Felsenhöhen | the Meadowlands, the High Fells |
+| Frost | the Frost |
+| Feuerstelle, Zelt, Haus, Lager | Hearth, Tent, House, Storehouse |
+| Seilaufzug, Moosgarten, Küche | Rope Lift, Moss Garden, Cookhouse |
+| Pflegerhütte, Trommelturm, Ausguck, Hochdeck | Keepers' Lodge, Drum Tower, Lookout, High Deck |
+| Sammler, Gärtner, Koch, Pfleger, Trommler, Späher | Gatherer, Gardener, Cook, Keeper, Drummer, Scout |
+| Rast, langsam, normal, Eile | Rest, Slow, Steady, Hurry |
+| Sattheit, Kraft, Gesundheit, Laune | Fed, Strength, Health, Mood |
+| Füttern, Kraulen, „Festhalten!“, Horn | Feed, Scratch, Hold on!, Horn |
+| Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
+
 ## Worum es geht
 
 Jeden Herbst wandert der Koloss in die **Sonnensenke**, das warme Tal. Hinter ihm rollt der **Frost** heran. Wer zu lange trödelt, wird eingeholt. Wer hetzt, macht das Tier kaputt. Dazwischen liegt das Spiel.
@@ -84,6 +102,14 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 
 - **Ziel:** die Sonnensenke erreichen. Bewertet werden Menschen, Zustand des Tiers, Stadt und Vorsprung vor dem Frost.
 - **Niederlage:** Der Koloss stirbt, oder niemand ist mehr da. Der Frost tötet nicht sofort, er zehrt an beiden.
+
+## Damit es groß wirkt
+
+- Weiter Blick: Der Koloss füllt die Hälfte der Bildbreite, darüber türmen sich Berge und Wolken.
+- Viel Tiefe: zwölf Ebenen mit deutlich verschiedenem Tempo. Wer die Maus zum Rand bewegt, schaut voraus, und die Ebenen schieben sich gegeneinander.
+- Jeder Schritt hat Masse: Staub, Zittern, aufgescheuchte Vögel, Laub, das aus den Bäumen fällt.
+- Kamerafahrten an besonderen Stellen: Am Anfang gleitet der Blick aus den Wolken hinab zum Tier, am Ziel hebt er sich über das Tal. Jede lässt sich überspringen.
+- Am Horizont wandern andere Kolosse. Noch unerreichbar, aber da.
 
 ## Damit es lebt
 
