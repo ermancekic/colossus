@@ -4,7 +4,7 @@
  * follow this one curve.
  */
 import { BEAST_JOINTS } from '../../assets/manifest';
-import { clamp, lerp, TAU } from '../math';
+import { clamp, hash, lerp, TAU } from '../math';
 import { STRIP, STRIPS } from './fur';
 import { stanceShare, type Gait } from './gait';
 import { Spring } from './spring';
@@ -162,17 +162,18 @@ export class Trunk {
       y += tremble * 0.9 * Math.sin(this.#tremor + x * 0.35);
       // Shaking starts at the head and runs to the tail.
       const wave = this.#whip + (x - REACH) * 0.02;
-      y += shake * 6 * Math.sin(wave * 1.02);
+      y += shake * 7.5 * Math.sin(wave);
       this.#exact[i] = y;
       this.shift[i] = Math.round(y);
 
       this.#fur[i]! += (y - this.#fur[i]!) * follow;
-      this.furShift[i] = Math.round(this.#fur[i]!);
+      // In anger the fur stands up, every lock a little differently.
+      this.furShift[i] = Math.round(this.#fur[i]! - tremble * 3.5 * hash(i >> 1));
       this.hang[i] =
         2.4 * vigor * Math.sin(TAU * (2 * gait.phase - 0.5 * along) - 1.1) +
         0.8 * Math.sin(this.#breath * 1.7 + x * 0.04) +
-        15 * shake * Math.sin(wave - 1) +
-        2 * tremble * Math.sin(this.#tremor * 0.7 + x * 0.6) +
+        19 * shake * Math.sin(wave - 1) +
+        tremble * (2 * Math.sin(this.#tremor * 0.7 + x * 0.6) + 9 * (hash(i >> 1, 1) - 0.5)) +
         this.#drift.value * 0.4;
     }
   }

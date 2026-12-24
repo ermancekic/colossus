@@ -24,10 +24,9 @@ const CHIMNEYS: Partial<Record<BuildingKind, { x: number; y: number; every: numb
   kitchen: { x: 10, y: 4, every: 360 },
 };
 
-/** Where a bird can sit. */
+/** Where a bird can sit. Tents are too small, a bird would hide the pennant. */
 const RIDGE: Partial<Record<BuildingKind, { x: number; y: number }>> = {
   hearth: { x: 3, y: 3 },
-  tent: { x: 16, y: 7 },
   house: { x: 18, y: 7 },
   store: { x: 24, y: 2 },
   lift: { x: 12, y: 1 },
@@ -37,6 +36,25 @@ const RIDGE: Partial<Record<BuildingKind, { x: number; y: number }>> = {
   drum: { x: 16, y: 1 },
   lookout: { x: 18, y: 1 },
 };
+
+/**
+ * Buildings full of gaps get only the nailed boards of the damage picture,
+ * here, so that no crack hangs in the air. The others get all of it.
+ */
+const BOARDS: Partial<Record<BuildingKind, { x: number; y: number }>> = {
+  hearth: { x: 33, y: 24 },
+  tent: { x: 17, y: 21 },
+  lift: { x: 16, y: 38 },
+  garden: { x: 42, y: 22 },
+  drum: { x: 16, y: 40 },
+  lookout: { x: 18, y: 16 },
+  deck: { x: 34, y: 12 },
+};
+const BOARDS_IN_PICTURE = { light: new Rectangle(13, 7, 17, 7), heavy: new Rectangle(0, 3, 19, 16) } as const;
+type Wear = keyof typeof BOARDS_IN_PICTURE;
+/** Below these permille of condition. */
+const LIGHT_WEAR = 700;
+const HEAVY_WEAR = 350;
 
 export interface Building {
   readonly id: number;
@@ -60,6 +78,7 @@ class View implements Building {
   readonly still: Texture;
   scaffold: Sprite | null = null;
   damage: Sprite | null = null;
+  wear: Wear | null = null;
   /** The lower part of the picture that already stands. */
   grown: Texture | null = null;
   grownRows = -1;
@@ -106,6 +125,7 @@ export class Town {
   readonly #rows: readonly [Container, Container, Container];
   /** y of the floor above each column, NaN without a deck. */
   readonly #floors = new Float64Array(HALF_BACK / 8).fill(NaN);
+  readonly #damage: Readonly<Record<Wear, { all: Texture; boards: Texture }>>;
   #pass = 0;
   /** Runs with the wind: faster when the beast is faster. */
   #wind = 0;
@@ -121,6 +141,13 @@ export class Town {
     this.#widths = Object.fromEntries(catalog.buildings.map((b) => [b.kind, b.width])) as Record<BuildingKind, number>;
     this.#rows = [new Container(), new Container(), new Container()];
     parent.addChild(...this.#rows);
+    const damage = (wear: Wear) => {
+      const all = scene.textures.tag(city.damage, wear)[0]!;
+      const { x, y, width, height } = BOARDS_IN_PICTURE[wear];
+      const frame = new Rectangle(all.frame.x + x, all.frame.y + y, width, height);
+      return { all, boards: new Texture({ source: all.source, frame }) };
+    };
+    this.#damage = { light: damage('light'), heavy: damage('heavy') };
   }
 
   update(moment: Moment, step: number): void {
@@ -240,7 +267,8 @@ export class Town {
     const { body, height } = view;
     const sway = (this.#scene.back.lag * height) / 100;
     let shift = sway * (view.level ? 1 + moment.frame.current[Head.Sway]! / 500 : 1);
-    if (view.finished && view.hp < 600) shift += (scatter(view.id) < 0.5 ? -1 : 1) * mix(4, 1, view.hp / 600);
+    if (view.finished && view.hp < LIGHT_WEAR)
+      shift += (scatter(view.id) < 0.5 ? -1 : 1) * mix(4, 1, view.hp / LIGHT_WEAR);
     body.skew.x = -Math.round(shift) / height;
     if (view.spring > 0) {
       view.spring = Math.max(0, view.spring - step);
@@ -285,16 +313,25 @@ export class Town {
       body.texture = texture;
     }
 
-    const wear = view.finished && view.hp < 700 ? (view.hp < 350 ? 'heavy' : 'light') : null;
-    if (wear) {
-      if (!view.damage) {
-        view.damage = view.root.addChild(new Sprite());
-        view.damage.anchor.set(0.5, 0.5);
-      }
-      view.damage.texture = this.#scene.textures.tag(city.damage, wear)[0]!;
-      view.damage.y = -Math.round(view.height * 0.4);
-    }
-    if (view.damage) view.damage.visible = wear !== null;
+    this.#wear(view);
+  }
+
+  #wear(view: View): void {
+    const wear: Wear | null =
+      !view.finished || view.hp >= LIGHT_WEAR ? null : view.hp >= HEAVY_WEAR ? 'light' : 'heavy';
+    if (wear === view.wear) return;
+    view.wear = wear;
+    view.body.tint = wear === 'heavy' ? 0xcbb8bd : 0xffffff;
+    view.damage?.destroy();
+    view.damage = null;
+    if (!wear) return;
+    const spot = BOARDS[view.kind];
+    view.damage = view.root.addChild(new Sprite(this.#damage[wear][spot ? 'boards' : 'all']));
+    view.damage.anchor.set(0.5);
+    view.damage.position.set(
+      spot ? spot.x - view.width * 8 : 0,
+      Math.round(spot ? spot.y - view.height : -view.height * 0.4),
+    );
   }
 
   /** The drum sounds with every foot that lands. While the beast rests it taps slowly. */
@@ -345,6 +382,7 @@ export class Town {
     if (view.smokeAge < chimney.every) return;
     view.smokeAge = Math.random() * 0.3 * chimney.every;
     this.#effects.smoke(view.root.x + chimney.x - view.width * 8, view.root.y + chimney.y - view.height);
+    if (view.kind === 'hearth') this.#effects.ember(view.root.x + 4, view.root.y - 14);
   }
 
   #celebrate(view: View): void {
@@ -374,5 +412,6 @@ export class Town {
   destroy(): void {
     for (const view of this.#views.values()) this.#remove(view);
     for (const row of this.#rows) row.destroy({ children: true });
+    for (const { boards } of Object.values(this.#damage)) boards.destroy();
   }
 }

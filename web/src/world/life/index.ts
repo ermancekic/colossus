@@ -22,7 +22,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const garlands = new Garlands(scene, town, layers.town);
   const ropes = new Ropes(scene, town, layers.aboveTown);
   const people = new People(scene, town, ropes);
-  const sites = new Sites(scene, effects, people);
+  const sites = new Sites(scene, effects);
   const wrecks = new Wrecks(scene, effects);
   const birds = new Birds(scene, town);
   const meadow = new MeadowLife(scene, effects);
@@ -30,7 +30,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const moods = new BeastMoods(scene, effects);
   const placing = new PlacingGhost(scene, session, town);
   const mouse = new Mouse(scene, session, { town, people, sites, placing });
-  const parts = [mouse, placing, arrivals, meadow, birds, wrecks, sites, people, ropes, garlands, town, effects];
+  const parts = [mouse, placing, arrivals, moods, meadow, birds, wrecks, sites, people, ropes, garlands, town, effects];
 
   people.onStroke = (person: Person) => {
     if (person.doing === 'gather') sites.strike(person.x, person.y, person.direction);

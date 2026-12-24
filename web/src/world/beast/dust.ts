@@ -1,5 +1,6 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { fx } from '../../assets/manifest';
+import { onGround } from '../camera';
 import type { TextureStore } from '../scene';
 
 /** Puffs that can hang in the air at the same time. */
@@ -37,7 +38,7 @@ export class Dust {
   step(x: number, y: number, count: number, speed: number): void {
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
-      this.#add(x + side * (9 + Math.random() * 5), y - 2, side * (5 + Math.random() * 7), 0.7 + speed / 60);
+      this.#add(x + side * (15 + Math.random() * 5), y - 1, side * (8 + Math.random() * 12), 0.6 + speed / 60);
     }
   }
 
@@ -55,7 +56,7 @@ export class Dust {
     puff.x = x;
     puff.y = y;
     puff.driftX = driftX;
-    puff.driftY = -5 - 5 * Math.random() * strength;
+    puff.driftY = -3 - 7 * Math.random() * strength;
     puff.age = 0;
     puff.life = LIFE_MS * (0.7 + 0.4 * strength);
     puff.sprite.visible = true;
@@ -73,8 +74,9 @@ export class Dust {
       // Air brakes the puff: most of the way is made at the start.
       const travelled = ((puff.life / 1000) * (1 - (1 - part) ** 2)) / 2;
       puff.sprite.texture = this.#frames[Math.floor(part * this.#frames.length)]!;
+      puff.sprite.alpha = 0.8 * (1 - part * part);
       puff.sprite.position.set(
-        Math.round((puff.x + puff.driftX * travelled * 2 - beastX) * zoom) / zoom,
+        onGround(puff.x + puff.driftX * travelled * 2, beastX, zoom),
         Math.round((puff.y + puff.driftY * travelled * 2) * zoom) / zoom,
       );
     }

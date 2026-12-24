@@ -1,0 +1,25 @@
+import { BUILDINGSLOT_STRIDE, BuildingSlot, Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
+import type { GameSession } from '../../sim/contract';
+
+/** Ids of everyone in the town, in a steady order. */
+export function residentIds({ frame }: GameSession): number[] {
+  const data = frame.current;
+  return Array.from(
+    { length: data[Head.ResidentsLen]! },
+    (_, i) => data[data[Head.ResidentsAt]! + i * RESIDENTSLOT_STRIDE + ResidentSlot.Id]!,
+  );
+}
+
+/** Ids of all buildings from tail to neck, the lower level first where two stand above each other. */
+export function buildingIds({ frame }: GameSession): number[] {
+  const data = frame.current;
+  const rows = Array.from({ length: data[Head.BuildingsLen]! }, (_, i) => {
+    const at = data[Head.BuildingsAt]! + i * BUILDINGSLOT_STRIDE;
+    return {
+      id: data[at + BuildingSlot.Id]!,
+      col: data[at + BuildingSlot.Col]!,
+      level: data[at + BuildingSlot.Level]!,
+    };
+  });
+  return rows.sort((a, b) => a.col - b.col || a.level - b.level).map((row) => row.id);
+}

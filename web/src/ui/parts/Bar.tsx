@@ -1,0 +1,33 @@
+type Tone = 'good' | 'fair' | 'poor' | 'cold';
+
+interface BarProps {
+  /** Permille. */
+  value: number;
+  label: string;
+  text: string;
+  tone?: Tone;
+  /** Where the value would go, permille. */
+  next?: number;
+}
+
+const toneOf = (value: number): Tone => (value >= 500 ? 'good' : value >= 250 ? 'fair' : 'poor');
+
+export function Bar({ value, label, text, tone = toneOf(value), next }: BarProps) {
+  const part = (permille: number) => `${Math.min(1000, Math.max(0, permille)) / 10}%`;
+  return (
+    <span
+      className="bar"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value / 10)}
+      aria-valuetext={text}
+    >
+      <span className="bar-room">
+        {next !== undefined && next > value && <i className="bar-next" style={{ width: part(next) }} />}
+        <i className={`bar-fill ${tone}`} style={{ width: part(value) }} />
+      </span>
+    </span>
+  );
+}

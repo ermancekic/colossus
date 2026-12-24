@@ -13,6 +13,14 @@ export function fitZoom(width: number, height: number, step: number): number {
   return Math.max(1, Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT))) + step);
 }
 
+/**
+ * Units from the beast's centre to a world position, on whole screen pixels.
+ * Both ends are rounded on their own, exactly like the ground layer, so that
+ * things on the ground never tremble against it.
+ */
+export const onGround = (worldX: number, beastX: number, zoom: number): number =>
+  (Math.round(worldX * zoom) - Math.round(beastX * zoom)) / zoom;
+
 export class Camera {
   /** Canvas size in device pixels. */
   width = 1;

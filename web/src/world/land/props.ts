@@ -1,7 +1,7 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { highland, meadow } from '../../assets/manifest';
 import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
-import type { Camera } from '../camera';
+import { onGround, type Camera } from '../camera';
 import { hash } from '../math';
 import type { Moment, TextureStore } from '../scene';
 
@@ -61,10 +61,7 @@ export class Props {
       const pictures = this.#pictures[x < seam ? here : ahead]!;
       sprite.texture = pictures[Math.floor(hash(cell, 3) * pictures.length)]!;
       const depth = hash(cell, 4);
-      sprite.position.set(
-        Math.round((x - beastX) * zoom) / zoom,
-        isNear ? 13 + Math.round(depth * 6) : -11 + Math.round(depth * 4),
-      );
+      sprite.position.set(onGround(x, beastX, zoom), isNear ? 9 + Math.round(depth * 4) : -11 + Math.round(depth * 4));
       sprite.tint = x < frost ? FROZEN : 0xffffff;
     }
   }

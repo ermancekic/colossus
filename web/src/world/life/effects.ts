@@ -23,6 +23,9 @@ export const CRUMB_OF_SITE: Record<SiteKind, Crumb> = {
   travellers: 'leaves',
 };
 
+/** Where things come to lie: a little nearer than the walking line, but behind the grass in front. */
+const LYING = 5;
+
 const STILL: ParticleKind = {
   frames: [],
   play: 'span',
@@ -59,7 +62,7 @@ export class Effects {
         gravity: 4,
         drag: 0.25,
         flutter: 14,
-        floor: 6,
+        floor: LYING,
       },
       debris: {
         ...STILL,
@@ -68,7 +71,7 @@ export class Effects {
         life: 2600,
         gravity: 320,
         spin: 7,
-        floor: 8,
+        floor: LYING,
       },
       confetti: {
         ...STILL,
@@ -79,8 +82,9 @@ export class Effects {
         flutter: 22,
         follows: true,
       },
-      crumb: { ...STILL, frames: [Texture.WHITE], life: 650, gravity: 260, floor: 9 },
+      crumb: { ...STILL, frames: [Texture.WHITE], life: 650, gravity: 260, floor: LYING },
       crumbOnBack: { ...STILL, frames: [Texture.WHITE], life: 500, gravity: 220, follows: true },
+      ember: { ...STILL, frames: [Texture.WHITE], life: 1300, gravity: -6, drag: 0.4, flutter: 11 },
       heart: { ...floating, frames: textures.tag(fx.heart, 'rise'), play: 'loop', life: 1700 },
       note: { ...floating, frames: textures.tag(fx.note, 'kind'), play: 'pick', life: 1900 },
       anger: { ...floating, frames: textures.tag(fx.anger, 'pulse'), play: 'loop', life: 800, flutter: 0 },
@@ -95,6 +99,11 @@ export class Effects {
 
   smoke(x: number, y: number): void {
     this.#air.emit(this.#kinds.smoke, x, y, between(-7, -2), between(-17, -12));
+  }
+
+  ember(x: number, y: number): void {
+    const ember = this.#air.emit(this.#kinds.ember, x + between(-6, 6), y, between(-3, 3), between(-20, -10));
+    if (ember) ember.sprite.tint = Math.random() < 0.6 ? 0xf7b733 : 0xe8785a;
   }
 
   /** A flat cloud, `width` wide, that spreads from the middle. */

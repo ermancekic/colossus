@@ -1,0 +1,128 @@
+{
+  "frames": [
+    {
+      "filename": "sites-mark wave_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 14,
+        "h": 22
+      },
+      "duration": 150
+    },
+    {
+      "filename": "sites-mark wave_2",
+      "frame": {
+        "x": 14,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 14,
+        "h": 22
+      },
+      "duration": 130
+    },
+    {
+      "filename": "sites-mark wave_3",
+      "frame": {
+        "x": 28,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 14,
+        "h": 22
+      },
+      "duration": 150
+    },
+    {
+      "filename": "sites-mark wave_4",
+      "frame": {
+        "x": 42,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 14,
+        "h": 22
+      },
+      "duration": 130
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "mark.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 56,
+      "h": 22
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "wave",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Stick",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Flag",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 7,
+      "y": 11
+    }
+  }
+}

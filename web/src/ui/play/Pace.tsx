@@ -1,0 +1,52 @@
+import type { Pace as PaceKind } from '../../generated/types';
+import { useTexts } from '../../i18n';
+import { useGame, useHud } from '../game';
+import { Button } from '../parts/Button';
+
+export const PACES: readonly { pace: PaceKind; key: string }[] = [
+  { pace: 'rest', key: 'Q' },
+  { pace: 'slow', key: 'W' },
+  { pace: 'steady', key: 'E' },
+  { pace: 'fast', key: 'R' },
+];
+
+/** How fast the beast is asked to go, what it does instead, and the horn. */
+export function Pace() {
+  const t = useTexts();
+  const { act } = useGame();
+  const { pace, motion, down } = useHud((hud) => ({
+    pace: hud.beast.pace,
+    motion: hud.beast.motion,
+    down: hud.people.on_ground,
+  }));
+  const wish = useHud(({ beast }) => beast.wish?.wish === 'rest');
+  const willful = motion !== 'walking' && !(motion === 'resting' && pace === 'rest');
+  return (
+    <div className="pace">
+      <div className="row" role="group" aria-label={t.pace[pace]}>
+        {PACES.map((entry) => (
+          <Button
+            key={entry.pace}
+            icon={entry.pace}
+            className={wish && entry.pace === 'rest' ? 'wanted' : ''}
+            aria-pressed={pace === entry.pace}
+            tip={`${t.pace[entry.pace]} (${entry.key})\n${t.paceEffect[entry.pace]}`}
+            onClick={() => act({ do: 'set_pace', pace: entry.pace })}
+          />
+        ))}
+        <Button
+          icon="horn"
+          className="apart"
+          off={down === 0}
+          tip={`${t.horn} (H)\n${down === 0 ? t.nobodyDown : `${t.hornAbout} ${t.people.onGround(down)}.`}`}
+          onClick={() => act({ do: 'recall' })}
+        >
+          {down > 0 && <b className="crew">{down}</b>}
+        </Button>
+      </div>
+      <span className="caption">
+        <span className={willful ? 'willful' : ''}>{willful ? t.motion[motion] : t.pace[pace]}</span>
+      </span>
+    </div>
+  );
+}
