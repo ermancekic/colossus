@@ -127,11 +127,14 @@ test('files that are no saves are refused and leave nothing behind', async () =>
 });
 
 test('saves of earlier days can still be read', async () => {
-  // Written by `colossus fixture`, also used by `npm run measure`.
+  // Players keep their saves, so a new format needs a step in `upgrade` of the
+  // simulation. Before the first release it is enough to write the files anew.
+  const advice = 'cargo run --release -p colossus-cli -- fixture <name> > tests/fixtures/<name>.colossus.json';
   for (const name of ['full-town', 'shaking']) {
     const url = new URL(`../fixtures/${name}.colossus.json`, import.meta.url);
-    const entry = value(await saves.importFile(fileOf(readFileSync(url, 'utf8'), `${name}.colossus.json`)));
-    expect(entry).toMatchObject({ name, outcome: null });
+    const imported = await saves.importFile(fileOf(readFileSync(url, 'utf8'), `${name}.colossus.json`));
+    expect(imported, advice).toMatchObject({ ok: true, value: { name, outcome: null } });
+    const entry = value(imported);
     play(value(await saves.load(entry.id)), 10);
   }
 });
