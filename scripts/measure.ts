@@ -5,10 +5,12 @@
  *   --headed        on the real display instead of an invisible one
  *   --seconds <n>   per scene, 20 unless told otherwise
  */
+import { availableParallelism, loadavg } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { build, preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
+import { playFile } from '../tests/support/game.ts';
 
 /** A frame longer than this has missed its turn on a 60 Hz display. */
 const LATE_MS = 17;
@@ -99,21 +101,46 @@ function summary({ frames, work, longTasks }: Recording) {
   };
 }
 
-await build({ root: `${root}web`, configFile: `${root}vite.config.ts`, logLevel: 'warn' });
-const server = await preview({
-  root: `${root}web`,
-  configFile: `${root}vite.config.ts`,
-  preview: { port: 5196 },
-  logLevel: 'warn',
-});
+interface Scene {
+  save: string;
+  /** Key that sets the speed. */
+  speed: '1' | '3';
+  /** Starts over this often, for scenes that do not last. */
+  rounds: number;
+}
+
+const scenes: Record<string, Scene> = {
+  walking: { save: 'full-town', speed: '1', rounds: 1 },
+  'walking, speed 3': { save: 'full-town', speed: '3', rounds: 1 },
+  shaking: { save: 'shaking', speed: '1', rounds: 4 },
+};
+/** Until loading is over and, in the last scene, the beast starts to shake. */
+const SETTLE_MS = 1500;
+
+const web = { root: `${root}web`, configFile: `${root}vite.config.ts`, logLevel: 'warn' } as const;
+await build(web);
+const server = await preview({ ...web, preview: { port: 5196 } });
 const { browser, page, errors } = await openPage('about:blank', { headless: !options.headed });
-await page.addInitScript(watchWork);
-await page.goto('http://127.0.0.1:5196');
-await page.waitForTimeout(2000);
-console.log(`Graphics card: ${await page.evaluate(graphicsCard)}`);
-const results: Record<string, ReturnType<typeof summary>> = {};
-results['walking'] = summary(await page.evaluate(record, Number(options.seconds) * 1000));
-console.table(results);
-if (errors.length > 0) console.log('Errors in the console:', errors);
-await browser.close();
-await server.close();
+try {
+  await page.addInitScript(watchWork);
+  const results: Record<string, ReturnType<typeof summary>> = {};
+  for (const [name, { save, speed, rounds }] of Object.entries(scenes)) {
+    const all: Recording = { frames: [], work: [], longTasks: [] };
+    for (let round = 0; round < rounds; round++) {
+      await page.goto('http://127.0.0.1:5196');
+      await playFile(page, `${root}tests/fixtures/${save}.colossus.json`);
+      await page.keyboard.press(speed);
+      await page.waitForTimeout(SETTLE_MS);
+      const part = await page.evaluate(record, (Number(options.seconds) * 1000) / rounds);
+      for (const key of ['frames', 'work', 'longTasks'] as const) all[key].push(...part[key]);
+    }
+    results[name] = summary(all);
+  }
+  console.log(`Graphics card: ${await page.evaluate(graphicsCard)}`);
+  console.log(`Load of the machine: ${loadavg()[0]!.toFixed(1)} on ${availableParallelism()} threads`);
+  console.table(results);
+  if (errors.length > 0) console.log('Errors in the console:', errors);
+} finally {
+  await browser.close();
+  await server.close();
+}
