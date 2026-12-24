@@ -13,7 +13,7 @@ export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: ()
   const t = useTexts();
   const [reset, setReset] = useState(false);
   return (
-    <Dialog title={t.settings.title} onClose={onClose} className="settings">
+    <Dialog title={t.settings.title} onClose={onClose} className="settings-dialog">
       <Choice
         name={t.settings.language}
         options={(Object.keys(languages) as Language[]).map((id) => ({ value: id, text: languages[id].language }))}

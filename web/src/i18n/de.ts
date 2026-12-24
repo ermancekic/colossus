@@ -432,6 +432,8 @@ export const de = {
         return 'Dafür brauchst du einen Seilaufzug.';
       case 'no_beds':
         return 'Dafür brauchst du freie Betten.';
+      case 'no_hands':
+        return 'Alle haben schon eine Aufgabe.';
       case 'not_yet':
         return `Erst wieder in ${f.duration(reject.ticks)}.`;
       case 'no_fork':

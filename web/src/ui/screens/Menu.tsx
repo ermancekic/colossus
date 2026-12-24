@@ -12,7 +12,7 @@ interface MenuProps {
 export function Menu({ onOpen, onHome, onClose }: MenuProps) {
   const t = useTexts();
   return (
-    <Dialog title={t.menu.title} onClose={onClose} className="menu">
+    <Dialog title={t.menu.title} onClose={onClose} className="menu-dialog">
       <Button className="large main" icon="play" autoFocus onClick={onClose}>
         {t.menu.resume}
       </Button>

@@ -32,7 +32,7 @@ export function Title({ onOpen, onContinue, listVersion }: TitleProps) {
     else onOpen('saves');
   };
   return (
-    <main className="title">
+    <main className="title-screen">
       <h1 aria-label="Colossus">
         <Sprite spec={ui.logo} />
       </h1>

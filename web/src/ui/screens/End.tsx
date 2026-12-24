@@ -24,7 +24,7 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
   const beast = session.beastName;
   const arrived = outcome.kind === 'arrived';
   return (
-    <Dialog title={headline(t, outcome, beast)} className={`end ${outcome.kind}`}>
+    <Dialog title={headline(t, outcome, beast)} className="end-dialog">
       <div className="verdict-row">
         <p className="leaves" role="img" aria-label={t.end.leaves(outcome.leaves)}>
           {Array.from({ length: LEAVES }, (_, i) => (
@@ -43,18 +43,18 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
           </div>
         ))}
       </dl>
-      <div className="row end">
-        <Button icon="back" className="large" onClick={onHome}>
-          {t.end.home}
-        </Button>
-        <Button icon="goal" className={arrived ? 'large' : 'large main'} onClick={onNew}>
-          {t.end.again}
-        </Button>
+      <div className="row centered">
         {arrived && (
           <Button icon="steady" className="large main" tip={t.end.travelOnAbout} onClick={onTravelOn}>
             {t.end.travelOn}
           </Button>
         )}
+        <Button icon="goal" className={arrived ? 'large' : 'large main'} onClick={onNew}>
+          {t.end.again}
+        </Button>
+        <Button icon="back" className="large" onClick={onHome}>
+          {t.end.home}
+        </Button>
       </div>
     </Dialog>
   );

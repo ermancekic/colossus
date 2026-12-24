@@ -139,6 +139,9 @@ input {
 .row.end {
   justify-content: flex-end;
 }
+.row.centered {
+  justify-content: center;
+}
 .apart {
   margin-left: 6px;
 }

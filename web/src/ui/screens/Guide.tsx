@@ -20,7 +20,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
     ['F1', keys.guide],
   ];
   return (
-    <Dialog title={t.guide.title} onClose={onClose} className="guide">
+    <Dialog title={t.guide.title} onClose={onClose} className="guide-dialog">
       <div className="columns">
         <dl>
           {t.guide.parts.map(([title, text]) => (

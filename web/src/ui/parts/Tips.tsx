@@ -12,23 +12,28 @@ export function Tips() {
 
   useEffect(() => {
     let timer = 0;
+    // Focus that moves by itself, e.g. into a panel that opens, should not cover it with a sign.
+    let tabbed = false;
+    const onKey = (event: KeyboardEvent) => (tabbed = event.key === 'Tab' || event.key.startsWith('Arrow'));
     const aim = (event: Event) => {
       const element = (event.target as Element | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
       clearTimeout(timer);
       if (!element) return setTarget(null);
-      if (event.type === 'focusin' && !element.matches(':focus-visible')) return;
+      if (event.type === 'focusin' && !tabbed) return;
       timer = window.setTimeout(() => setTarget(element), DELAY_MS);
     };
     const away = () => {
       clearTimeout(timer);
       setTarget(null);
     };
+    document.addEventListener('keydown', onKey, { capture: true });
     document.addEventListener('pointerover', aim);
     document.addEventListener('focusin', aim);
     document.addEventListener('focusout', away);
     document.addEventListener('pointerdown', away);
     return () => {
       away();
+      document.removeEventListener('keydown', onKey, { capture: true });
       document.removeEventListener('pointerover', aim);
       document.removeEventListener('focusin', aim);
       document.removeEventListener('focusout', away);

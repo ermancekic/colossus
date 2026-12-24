@@ -47,7 +47,7 @@ export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
   };
 
   return (
-    <Dialog title={t.saves.title} onClose={onClose} className="saves">
+    <Dialog title={t.saves.title} onClose={onClose} className="saves-dialog">
       {session && (
         <form
           className="line"

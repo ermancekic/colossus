@@ -384,6 +384,8 @@ export const en: Texts = {
         return 'You need a rope lift for that.';
       case 'no_beds':
         return 'You need free beds for that.';
+      case 'no_hands':
+        return 'Everyone already has a task.';
       case 'not_yet':
         return `Ready again in ${f.duration(reject.ticks)}.`;
       case 'no_fork':

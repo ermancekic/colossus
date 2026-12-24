@@ -16,7 +16,7 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
     <section className="panel stores-card">
       <button type="button" className="goods" data-tip={`${t.stores.title} (V)`} onClick={() => onOpen('stores')}>
         {GOODS.map((good, i) => (
-          <span key={good} className="good" aria-label={`${t.format.number(amounts[i]!)} ${t.goods[good]}`}>
+          <span key={good} className="amount" aria-label={`${t.format.number(amounts[i]!)} ${t.goods[good]}`}>
             <Icon name={good} />
             <strong>{t.format.number(amounts[i]!)}</strong>
             <span className={trend[i]! < 0 ? 'trend down' : 'trend up'}>

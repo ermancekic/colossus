@@ -25,7 +25,7 @@ progress::-moz-progress-bar {
   background: var(--gold);
 }
 
-.title {
+.title-screen {
   position: absolute;
   inset: 0;
   display: flex;
@@ -34,10 +34,10 @@ progress::-moz-progress-bar {
   justify-content: space-between;
   padding: 20px 8px 14px;
 }
-.title h1 {
+.title-screen h1 {
   display: flex;
 }
-.title nav {
+.title-screen nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -48,7 +48,7 @@ progress::-moz-progress-bar {
   padding: 3px 8px 5px;
 }
 
-.new-journey form {
+.new-dialog form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -60,17 +60,17 @@ progress::-moz-progress-bar {
   gap: 10px;
 }
 
-.menu {
+.menu-dialog {
   width: 200px;
 }
-.menu .button.large {
+.menu-dialog .button.large {
   width: 100%;
   justify-content: flex-start;
   margin-bottom: 3px;
 }
 
-.settings {
-  width: 420px;
+.settings-dialog {
+  width: 440px;
 }
 .choice {
   display: grid;
@@ -79,7 +79,7 @@ progress::-moz-progress-bar {
   margin-bottom: 6px;
 }
 
-.guide {
+.guide-dialog {
   width: 620px;
 }
 .columns {
@@ -87,25 +87,25 @@ progress::-moz-progress-bar {
   grid-template-columns: 1fr auto;
   gap: 24px;
 }
-.guide dl > div {
+.guide-dialog dl > div {
   margin-bottom: 8px;
 }
-.guide table {
+.guide-dialog table {
   align-self: start;
   border-spacing: 0;
 }
-.guide caption {
+.guide-dialog caption {
   text-align: left;
   margin-bottom: 2px;
 }
-.guide th {
+.guide-dialog th {
   text-align: left;
   padding-right: 12px;
   color: var(--straw);
   white-space: nowrap;
 }
 
-.saves {
+.saves-dialog {
   width: 520px;
 }
 .save-list {
@@ -122,11 +122,14 @@ progress::-moz-progress-bar {
   flex: 1;
   display: grid;
 }
-.save-list .line {
+.save-list form {
   flex: 1;
 }
+.saves-dialog .button {
+  flex: none;
+}
 
-.end {
+.end-dialog {
   width: 440px;
 }
 .verdict-row {

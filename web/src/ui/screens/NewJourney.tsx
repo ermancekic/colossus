@@ -21,7 +21,7 @@ export function NewJourney({ catalog, onStart, onClose }: NewJourneyProps) {
   const [seed, setSeed] = useState('');
   const beastName = name.trim();
   return (
-    <Dialog title={t.newJourney.title} onClose={onClose} className="new-journey">
+    <Dialog title={t.newJourney.title} onClose={onClose} className="new-dialog">
       <form
         onSubmit={(event) => {
           event.preventDefault();
