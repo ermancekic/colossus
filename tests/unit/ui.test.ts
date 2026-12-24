@@ -54,6 +54,8 @@ test('sentences fit one and several people', () => {
   expect(languages.de.events.person_lost(lost(['Mara']), 'Zottel')).toBe('Mara ist zurückgeblieben.');
   expect(languages.de.events.person_lost(lost(['Mara', 'Till']), 'Zottel')).toBe('Mara und Till sind zurückgeblieben.');
   expect(languages.en.events.person_lost(lost(['Mara', 'Till']), 'Zottel')).toBe('Mara and Till were left behind.');
+  const done = (['tent', 'house', 'tent'] as const).map((kind, id) => ({ ev: 'building_done', id, kind }) as const);
+  expect(languages.de.events.building_done(done, 'Zottel')).toBe('Fertig gebaut: 2×\u00a0Zelt und Haus.');
 });
 
 test('numbers and times follow the language', () => {

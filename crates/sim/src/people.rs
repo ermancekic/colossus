@@ -690,7 +690,9 @@ impl Sim {
             let (low, high) = decks[self.rng.below(decks.len() as u32) as usize];
             (low, high, 1)
         } else {
-            ((person.x - 80_000).max(-152_000), (person.x + 80_000).min(152_000), 0)
+            // Mostly around the corner, now and then all the way to the neck or the tail.
+            let reach = if self.rng.chance(300) { 300_000 } else { 80_000 };
+            ((person.x - reach).max(-152_000), (person.x + reach).min(152_000), 0)
         };
         let mut best = (-1, person.x);
         for _ in 0..3 {
@@ -728,7 +730,7 @@ impl Sim {
             return None;
         }
         let middle = ((person.x + with.x) / 2).clamp(-144_000, 144_000);
-        let side = if person.x <= with.x { -5_500 } else { 5_500 };
+        let side = if person.x <= with.x { -7_000 } else { 7_000 };
         let left = self.rng.range((70, 160));
         if let Some(other) = self.people.iter_mut().find(|other| other.id == with.id) {
             other.act = Act::Chat { with: person.id, x: middle - side, left };

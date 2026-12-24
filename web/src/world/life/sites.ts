@@ -196,7 +196,8 @@ export class Sites {
     }
     if (view.flag.visible) {
       view.flag.texture = frameAt(this.#flag, moment.clock + id * 90);
-      view.flag.position.set(x - Math.round(view.width * 0.3), 3 + Math.round((1 - view.raised) * 12));
+      // Beside the site, because in front of red berries nobody would see it.
+      view.flag.position.set(x - view.width / 2 - 7, 3 + Math.round((1 - view.raised) * 12));
       view.flag.alpha = view.raised;
     }
     if (view.bar.visible) {

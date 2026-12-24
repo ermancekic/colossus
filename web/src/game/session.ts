@@ -41,9 +41,15 @@ class Frames implements FrameView {
   alpha = 1;
   serial = 0;
 
+  /** After a tick. */
   take(game: Game): void {
-    const length = game.frame_len();
     [this.previous, this.current] = [this.current, this.previous];
+    this.refresh(game);
+  }
+
+  /** After a command, which takes effect at once, also while paused. */
+  refresh(game: Game): void {
+    const length = game.frame_len();
     if (this.current.length < length) this.current = new Int32Array(length * 2);
     this.current.set(new Int32Array(memory!.buffer, game.frame_ptr(), length));
     this.serial++;
@@ -79,6 +85,7 @@ class Session implements GameSession {
   send(command: Command): Answer {
     const answer = JSON.parse(this.#game.command(JSON.stringify(command))) as Answer;
     if (answer.ok) {
+      this.frame.refresh(this.#game);
       this.#publishEvents();
       this.#refreshHud();
     }
