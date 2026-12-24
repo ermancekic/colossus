@@ -15,7 +15,7 @@ impl Sim {
             return;
         };
         let (kind, level, center) = (building.kind, building.level, building.center());
-        if person.place != Place::Inside && !self.go(person, x, level, WALK) {
+        if !person.is_in(x, level) && !self.go(person, x, level, WALK) {
             return;
         }
         if let Some(building) = self.town.get_mut(at) {

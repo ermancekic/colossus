@@ -391,6 +391,7 @@ border! {
 
 border! {
     pub struct ForkHud {
+        /// Units until the beast's muzzle reaches the signpost and the choice is final.
         pub ahead: i32,
         pub choice: Option<u8>,
         pub options: Vec<ForkOption>,

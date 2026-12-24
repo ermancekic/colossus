@@ -1,0 +1,91 @@
+/**
+ * Spots on the pictures of the buildings, in pixels from their top left
+ * corner. They belong to the drawn art and change only together with it.
+ */
+import type { BuildingKind } from '../../generated/types';
+
+export interface PicturePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+type Points<T = PicturePoint> = Partial<Record<BuildingKind, T>>;
+
+/** Where smoke leaves, and milliseconds between two puffs. */
+export const CHIMNEYS: Points<PicturePoint & { readonly every: number }> = {
+  hearth: { x: 24, y: 10, every: 420 },
+  house: { x: 36, y: 2, every: 620 },
+  kitchen: { x: 10, y: 4, every: 360 },
+};
+
+/** Where embers rise from the fire. */
+export const EMBERS: PicturePoint = { x: 28, y: 26 };
+
+/** Where a bird can sit. Tents are too small, a bird would hide the pennant. */
+export const PERCHES: Points = {
+  hearth: { x: 3, y: 3 },
+  house: { x: 18, y: 7 },
+  store: { x: 24, y: 2 },
+  lift: { x: 12, y: 1 },
+  garden: { x: 31, y: 1 },
+  kitchen: { x: 33, y: 11 },
+  lodge: { x: 22, y: 7 },
+  drum: { x: 16, y: 1 },
+  lookout: { x: 18, y: 1 },
+};
+
+/**
+ * Buildings full of gaps get only the nailed boards of the damage picture,
+ * here, so that no crack hangs in the air. The others get all of it.
+ */
+export const BOARDS: Points = {
+  hearth: { x: 33, y: 24 },
+  tent: { x: 17, y: 21 },
+  lift: { x: 16, y: 38 },
+  garden: { x: 42, y: 22 },
+  drum: { x: 16, y: 40 },
+  lookout: { x: 18, y: 16 },
+  deck: { x: 34, y: 12 },
+};
+
+/** Where strings can be tied. */
+export const HOOKS: Points<readonly PicturePoint[]> = {
+  hearth: [
+    { x: 3, y: 3 },
+    { x: 44, y: 4 },
+  ],
+  tent: [{ x: 16, y: 7 }],
+  house: [
+    { x: 5, y: 18 },
+    { x: 43, y: 21 },
+  ],
+  store: [
+    { x: 4, y: 7 },
+    { x: 45, y: 9 },
+  ],
+  lift: [
+    { x: 3, y: 12 },
+    { x: 28, y: 12 },
+  ],
+  kitchen: [
+    { x: 5, y: 21 },
+    { x: 43, y: 13 },
+  ],
+  lodge: [
+    { x: 6, y: 19 },
+    { x: 42, y: 21 },
+  ],
+  drum: [
+    { x: 2, y: 9 },
+    { x: 28, y: 9 },
+  ],
+  lookout: [{ x: 18, y: 13 }],
+};
+
+export const LANTERNS: Points = {
+  house: { x: 3, y: 24 },
+  kitchen: { x: 45, y: 24 },
+  lift: { x: 6, y: 14 },
+  store: { x: 45, y: 12 },
+  deck: { x: 32, y: 14 },
+};

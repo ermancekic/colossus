@@ -19,6 +19,7 @@ Voraussetzungen: [Node.js](https://nodejs.org) ab 24, [Rust](https://rustup.rs) 
 | `npm run wasm` | Simulation neu bauen |
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints und alle Tests (`-- --quick` ohne Browser) |
+| `npm run measure` | Bildrate einer voll bebauten Stadt |
 
 ## Mehr dazu
 

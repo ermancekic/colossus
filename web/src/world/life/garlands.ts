@@ -1,56 +1,9 @@
 import { Container, Sprite } from 'pixi.js';
 import { city } from '../../assets/manifest';
-import type { BuildingKind } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
-import type { Building, Town } from './town';
-
-interface Hook {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Where strings can be tied, counted from the top left of the building's picture. */
-const HOOKS: Partial<Record<BuildingKind, readonly Hook[]>> = {
-  hearth: [
-    { x: 3, y: 3 },
-    { x: 44, y: 4 },
-  ],
-  tent: [{ x: 16, y: 7 }],
-  house: [
-    { x: 5, y: 18 },
-    { x: 43, y: 21 },
-  ],
-  store: [
-    { x: 4, y: 7 },
-    { x: 45, y: 9 },
-  ],
-  lift: [
-    { x: 3, y: 12 },
-    { x: 28, y: 12 },
-  ],
-  kitchen: [
-    { x: 5, y: 21 },
-    { x: 43, y: 13 },
-  ],
-  lodge: [
-    { x: 6, y: 19 },
-    { x: 42, y: 21 },
-  ],
-  drum: [
-    { x: 2, y: 9 },
-    { x: 28, y: 9 },
-  ],
-  lookout: [{ x: 18, y: 13 }],
-};
-
-/** Buildings with a lantern, and where it hangs. */
-const LANTERNS: Partial<Record<BuildingKind, Hook>> = {
-  house: { x: 3, y: 24 },
-  kitchen: { x: 45, y: 24 },
-  lift: { x: 6, y: 14 },
-  store: { x: 45, y: 12 },
-  deck: { x: 32, y: 14 },
-};
+import type { Building } from './building';
+import { HOOKS, LANTERNS, type PicturePoint } from './building-points';
+import type { Town } from './town';
 
 const LENGTH = city.bunting.w;
 /** A string may be shorter or longer than drawn by this much. */
@@ -59,19 +12,16 @@ const STRETCH = 12;
 interface Garland {
   readonly sprite: Sprite;
   readonly from: Building;
-  readonly fromHook: Hook;
+  readonly fromHook: PicturePoint;
   readonly to: Building;
-  readonly toHook: Hook;
+  readonly toHook: PicturePoint;
 }
 
 interface Lantern {
   readonly sprite: Sprite;
   readonly building: Building;
-  readonly hook: Hook;
+  readonly hook: PicturePoint;
 }
-
-const hookX = (building: Building, hook: Hook) => building.root.x - building.width * 8 + hook.x;
-const hookY = (building: Building, hook: Hook) => building.root.y - building.height + hook.y;
 
 /** Bunting from roof to roof, and lanterns. Hung anew whenever the town changes. */
 export class Garlands {
@@ -82,28 +32,25 @@ export class Garlands {
   #lanterns: Lantern[] = [];
   #layout = -1;
 
-  constructor(scene: Scene, town: Town, parent: Container) {
+  constructor(scene: Scene, town: Town) {
     this.#scene = scene;
     this.#town = town;
-    parent.addChild(this.#box);
+    scene.layers.town.addChild(this.#box);
   }
 
   update(moment: Moment): void {
     if (this.#layout !== this.#town.layout) this.#hang();
     for (const { sprite, from, fromHook, to, toHook } of this.#garlands) {
-      const x = hookX(from, fromHook);
-      const y = hookY(from, fromHook);
-      const width = hookX(to, toHook) - x;
+      const x = from.x(fromHook);
+      const y = from.y(fromHook);
+      const width = to.x(toHook) - x;
       sprite.position.set(x, y);
       sprite.scale.x = width / LENGTH;
-      sprite.skew.y = Math.atan2(hookY(to, toHook) - y, width);
+      sprite.skew.y = Math.atan2(to.y(toHook) - y, width);
     }
     for (const { sprite, building, hook } of this.#lanterns) {
       const swing = this.#scene.calm ? 0 : Math.sin(moment.clock * 0.0021 + building.id) * 0.8;
-      sprite.position.set(
-        hookX(building, hook) + Math.round(swing - this.#scene.back.lag * 0.12),
-        hookY(building, hook),
-      );
+      sprite.position.set(building.x(hook) + Math.round(swing - this.#scene.back.lag * 0.12), building.y(hook));
     }
   }
 
@@ -133,12 +80,12 @@ export class Garlands {
 }
 
 /** The pair of hooks whose distance fits the string best. */
-function bestHooks(from: Building, to: Building): { fromHook: Hook; toHook: Hook } | null {
+function bestHooks(from: Building, to: Building): { fromHook: PicturePoint; toHook: PicturePoint } | null {
   let best = null;
   let miss = STRETCH;
   for (const fromHook of HOOKS[from.kind]!) {
     for (const toHook of HOOKS[to.kind]!) {
-      const width = (to.col - from.col) * 16 + toHook.x - fromHook.x;
+      const width = to.x(toHook) - from.x(fromHook);
       const off = Math.abs(width - LENGTH);
       if (off < miss) [miss, best] = [off, { fromHook, toHook }];
     }
