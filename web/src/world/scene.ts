@@ -38,6 +38,24 @@ export interface Back {
   readonly lag: number;
 }
 
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The beast as it stands right now, in the space of `layers.town`. The points
+ * are updated in place with every picture.
+ */
+export interface BeastPose {
+  /** Tip of the near horn, where birds like to land. */
+  readonly horn: Point;
+  /** Nostrils, where the breath comes out. */
+  readonly nose: Point;
+  /** Which part of the beast is at this point. Legs, tail and blanket count as body. */
+  partAt(x: number, y: number): 'head' | 'body' | null;
+}
+
 export interface TextureStore {
   /** Single picture, or first frame of a sheet. */
   one(spec: SpriteSpec): Texture;
@@ -66,6 +84,7 @@ export interface Scene {
   readonly layers: SceneLayers;
   readonly textures: TextureStore;
   readonly back: Back;
+  readonly beast: BeastPose;
   readonly view: ViewState;
   /** Whole screen pixels per art pixel. */
   readonly zoom: number;
@@ -74,6 +93,8 @@ export interface Scene {
   readonly right: number;
   /** True if the player asked for less motion. */
   readonly calm: boolean;
+  /** For mouse buttons and the pointer's look. */
+  readonly canvas: HTMLCanvasElement;
   /** Position in `behind`, `front` and `air` for a world position, snapped to screen pixels. */
   groundX(worldX: number): number;
   /** Mouse position in world space relative to the beast's centre, `null` outside. */
