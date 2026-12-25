@@ -1594,11 +1594,11 @@ export const t = {
       ],
       gathering: [
         'Gathering',
-        'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q) for them. Travelers join us if a bed is free.',
+        'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q). Travelers join us if a bed is free.',
       ],
       food: [
         'Food',
-        `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Gatherers and Moss Gardens bring it in. The beast grazes when it rests where grass grows.`,
+        `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Gatherers and Moss Gardens bring it in. At rest the beast grazes where grass grows.`,
       ],
       building: [
         'Building',
@@ -1606,7 +1606,7 @@ export const t = {
       ],
       lands: [
         'The lands',
-        'Others lived here before us. The words in the sky say what they did wrong, and a number below the belt how close we are to doing the same. The Fallen City wakes from noise: walk softly (W) or stand still (Q). If they do get up, hold on (X) as well, and they lose us.',
+        'The words in the sky say what others did wrong there, and a number below the belt how close we are to it. The Fallen City wakes from noise: stand still (Q). If they get up, hold on (X), too.',
       ],
       beast: [
         'The beast',

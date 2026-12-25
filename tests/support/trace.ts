@@ -114,6 +114,7 @@ const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
   'joined',
   'shake_ends',
   'raid_ends',
+  'hushed_wake',
   'reaver',
   'wyrm',
   'foes_slain',
