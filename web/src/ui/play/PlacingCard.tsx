@@ -8,10 +8,11 @@ import { Button } from '../parts/Button';
 import { Icon } from '../parts/Sprite';
 import { usePlacement } from './Balance';
 import { usePanelFocus } from './focus';
+import { coverOf } from './tables';
 
 /** What is being placed and whether it fits where the mouse is. Sits right above the balance it changes. */
 export function PlacingCard() {
-  const { view, act } = useGame();
+  const { session, view, act } = useGame();
   const placing = useReadable(view.placing);
   const answer = usePlacement();
   const card = usePanelFocus<HTMLElement>();
@@ -41,6 +42,7 @@ export function PlacingCard() {
 
   if (!placing || !answer) return null;
   const { spot } = answer;
+  const fits = spot?.reach ? `${t.build.fits} ${t.build.covers(coverOf(spot.reach, session.catalog))}` : t.build.fits;
   return (
     <>
       {/* Lies over the world, so that a resting mouse does not pull the building back. */}
@@ -49,7 +51,7 @@ export function PlacingCard() {
         <strong>{t.buildings[placing.kind]}</strong>
         <span className={spot?.blocked ? 'verdict lacking' : 'verdict'} aria-live="polite">
           {spot && <Icon name={spot.blocked ? 'warning' : 'check'} />}
-          {!spot ? t.build.choose : spot.blocked ? t.rejects(spot.blocked) : t.build.fits}
+          {!spot ? t.build.choose : spot.blocked ? t.rejects(spot.blocked) : fits}
         </span>
         <Button
           icon={placing.moving === undefined ? 'build' : 'move'}

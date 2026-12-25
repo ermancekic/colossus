@@ -605,42 +605,43 @@
   top: 8px;
   right: 10px;
 }
-/* Room for the longest text, so that the cards below it stay where they are. */
+/* Room for the longest text, so that the cards beside or below it stay where they are. */
 .about {
   grid-area: about;
   display: grid;
-  grid-template: 'name effect' 14px 'weighs effect' 14px / minmax(0, 5fr) minmax(0, 6fr);
+  grid-template: 'name effect' 14px 'lacking effect' 14px / minmax(0, 5fr) minmax(0, 6fr);
   gap: 0 8px;
   padding-right: 22px;
+}
+.about .name {
+  display: flex;
+  gap: 8px;
+}
+.about .name > span {
+  display: flex;
+  align-items: center;
 }
 .about .effect {
   grid-area: effect;
 }
-.about .weighs,
-.about .lacking {
-  grid-area: weighs;
-}
-.about .weighs {
-  color: var(--wood-light);
-}
-.about:has(.lacking) .weighs {
+/* On a narrow screen there is no line left for it. The card that is being placed says it again. */
+.about .covers {
   display: none;
 }
 .about .lacking {
+  grid-area: lacking;
   display: flex;
   align-items: center;
   margin-left: -2px;
 }
 .beside .about {
+  height: 94px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding-right: 0;
 }
-.beside .about > strong {
-  padding-right: 20px;
-}
-.beside .about:has(.lacking) .weighs {
+.beside .covers {
   display: block;
 }
 .cards {

@@ -317,7 +317,7 @@ export const t = {
     guardhouse: (b) => `${f.number(b.slots)} guards with spears. They meet whoever climbs up.`,
     nest: (b) => `${f.number(b.slots)} archers. They shoot farther from a High Deck.`,
     ballista: () => 'One guard, one heavy bolt. For the big ones.',
-    kettle: () => 'Burning pitch for whoever climbs up below it.',
+    kettle: () => 'Burning pitch for whoever climbs up near it.',
   } satisfies Record<BuildingKind, (b: BuildingSpec) => string>,
 
   pace: { rest: 'Rest', slow: 'Slow', steady: 'Steady', fast: 'Hurry' } satisfies Record<Pace, string>,
@@ -693,6 +693,12 @@ export const t = {
     groups: { live: 'To live', fight: 'To fight' },
     weighs: (weight: number) => `Weighs ${f.number(weight)}`,
     missing: (missing: string) => `Missing: ${missing}`,
+    covers: (share: number) =>
+      share > 1500
+        ? 'Reaches far beyond the back.'
+        : share >= 1000
+          ? 'Reaches the whole back.'
+          : `Reaches ${f.percent(share)} of the back.`,
     crew: (count: number, job: Job) => many(count, jobs[job].task.toLowerCase(), jobs[job].plural.toLowerCase()),
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
