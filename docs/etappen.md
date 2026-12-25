@@ -26,7 +26,7 @@ Offen geblieben:
 - Kein Ton, kein Code dafür.
 - Nur zwei Landschaften. Beide Neulinge unter den Testern haben das bemängelt, einer sah in 59 Minuten nur diese zwei.
 - Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
-- Getestet nur in Chrome. Die Bildrate ist ohne sichtbares Fenster gemessen, im sichtbaren steht sie aus: `npm run measure -- --headed`, der Bildschirm muss an sein.
+- Getestet nur in Chrome, in Firefox nur der Anfang. Die Bildrate ist ohne sichtbares Fenster gemessen, im sichtbaren steht sie aus: `npm run measure -- --headed`, der Bildschirm muss an sein.
 - `Placement.weak_spots` sagt, wo Angreifer gern hochklettern. Beim Bauen zeichnet das noch niemand ein.
 - Die Tabelle der Antworten in [simulation.md](simulation.md) (Begegnungen) wurde nach der letzten Abstimmung nicht neu gemessen.
 
@@ -151,7 +151,7 @@ Für Etappe 1 hat der Auftraggeber festgelegt:
 - Bots haben 1.000 Partien ohne Absturz gespielt, und ein kurzer Bericht zeigt, wie und wann sie enden.
 - Eine voll bebaute Stadt läuft auf seinem Laptop bei 1920×1080 mit 60 Bildern pro Sekunde, gemessen.
 - Alle sichtbaren Grafiken stammen aus Pixelator, keine Platzhalter sind übrig.
-- Alles ist im privaten Repo gepusht.
+- Alles ist gepusht.
 - Am Ende erfährt er, wie er das Spiel startet, worauf er beim Spielen achten soll und was unfertig oder ungetestet ist.
 
 Vorschlag: Das gilt auch für jede weitere Etappe, zusammen mit ihren Inhalten aus der Tabelle ganz oben. Bewährt hat sich zusätzlich:

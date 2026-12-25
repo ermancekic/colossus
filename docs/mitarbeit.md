@@ -15,7 +15,7 @@ Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.m
 - Sprich ihn auf Deutsch und mit du an. Frag nur, wenn eine Entscheidung wirklich seine ist und sich später schwer ändern lässt. Sonst entscheide und mach weiter.
 - Entscheidungen kurz in [spielkonzept.md](spielkonzept.md) festhalten.
 
-**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken. Nichts davon veröffentlichen.
+**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken.
 
 ## Agenten und Modelle
 
@@ -63,7 +63,9 @@ Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zi
 - Kleine, sinnvolle Schritte. **Auf `main` baut das Projekt immer, und die Tests laufen durch**: vorher `npm run check`.
 - Arbeiten mehrere gleichzeitig, bekommt jeder einen eigenen Worktree **außerhalb** des Projektordners: `git worktree add /home/erman/repositories/colossus-wt/<name> -b <name> <Basiszweig>`. Er braucht gut 2 GB und baut beim ersten Mal alles neu. Vor dem Zusammenführen `main` holen und prüfen, und immer nur einer führt zusammen. Fertige Worktrees wieder entfernen.
 - Der Projektordner selbst bleibt sauber auf `main` und Port 5198 frei, damit der Auftraggeber jederzeit mit `npm start` spielen kann.
-- Nach jedem fertigen Schritt zu `ermancekic/colossus` pushen. Das Repo **bleibt privat**: keine GitHub Pages, keine Releases, keine andere Veröffentlichung.
+- Nach jedem fertigen Schritt zu `ermancekic/colossus` pushen.
+- Das Repo ist seit dem 25.12.2026 **öffentlich**, vom Auftraggeber so eingestellt. Nichts Privates in Dateien, Bilder oder Commit-Nachrichten. Commits enden nur mit der Zeile `Co-Authored-By`, **nie mit einem Link zur Sitzung**.
+- **Jeder Stand auf `main` geht von selbst online:** <https://ermancekic.github.io/colossus/>. GitHub prüft vorher alles außer den Browser-Tests (`.github/workflows/pages.yml`). Scheitert etwas, bleibt der alte Stand online. Auf `main` gehört deshalb nur, was man spielen kann. Keine Releases.
 - Exportierte Bilder gehören ins Repo. Build-Ergebnisse, Abhängigkeiten und Zugangsdaten nicht.
 
 ## Der Laptop

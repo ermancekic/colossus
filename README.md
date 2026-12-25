@@ -2,7 +2,9 @@
 
 Ein Pixelart-Aufbauspiel für den Browser. Ein kleines Volk lebt auf dem Rücken eines Hochlandrinds, das so groß ist wie ein Berg, und zieht mit ihm vor dem Winter her. Du baust die Stadt, schickst Sammler hinunter, hältst das Tier bei Laune und entscheidest, was am Wegrand geschieht. Unterwegs kommen Angreifer, und in der Not gibt es den roten Weg. Eine Reise dauert eine knappe halbe Stunde. Das Spiel selbst ist auf Englisch.
 
-## Starten
+**[Im Browser spielen](https://ermancekic.github.io/colossus/)**, am Rechner mit Maus und Tastatur, in Chrome oder Firefox.
+
+## Selbst starten
 
 ```sh
 npm start

@@ -1,0 +1,67 @@
+# Checks main on every change and puts the game online: https://ermancekic.github.io/colossus/
+name: Play online
+
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        'web/**',
+        'crates/**',
+        'tests/**',
+        'scripts/**',
+        '*.json',
+        '*.toml',
+        '*.ts',
+        'Cargo.lock',
+        '.github/workflows/pages.yml',
+      ]
+  workflow_dispatch:
+
+# The newest state wins. What is already on its way online gets there.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: rust-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+          restore-keys: rust-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+      # The version and the wasm target come from rust-toolchain.toml.
+      - run: rustup toolchain install
+      # Everything but the browser tests, which need a graphics card.
+      - run: npm run check -- --quick
+      - run: npm start -- --no-serve
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
