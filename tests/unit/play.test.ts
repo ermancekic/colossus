@@ -7,7 +7,7 @@ import { Tempo } from '../../web/src/ui/play/caution';
 import { isWarnedOf, Messages } from '../../web/src/ui/play/messages';
 import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
-import { offersFire, roomForFight } from '../../web/src/ui/play/War';
+import { fightersOf, fireAt, roomForFight } from '../../web/src/ui/play/War';
 import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -18,7 +18,7 @@ const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: 
 const PEACE = {
   beast: { motion: 'walking', demand: null },
   hounds: { count: 0, coming: null },
-  war: { coming: null, here: [], wyrm: null },
+  war: { coming: null, here: [], wyrm: null, aboard: 0, climbing: 0, on_ground: 0 },
   encounter: null,
 };
 
@@ -376,14 +376,33 @@ test('the line of a fight keeps its place from the announcement to the end', () 
 });
 
 test('fire on the road is offered in one place only', () => {
-  const hud = (war: object, blocked: object | null = null) =>
-    ({ ...PEACE, war: { ...PEACE.war, ...war }, deeds: { burn: { blocked, holds: 2 } } }) as unknown as Hud;
-  expect(offersFire(hud({ coming: RAID }), true)).toBe(true);
+  const hud = (war: object, burn: object = {}, hounds: object = {}) =>
+    ({
+      war: { ...PEACE.war, ...war },
+      hounds: { ...PEACE.hounds, ...hounds },
+      deeds: { burn: { blocked: null, fuel: null, holds: 2, ...burn } },
+    }) as unknown as Hud;
+  expect(fireAt(hud({ coming: RAID }), true)).toBe('card');
   // The card of the raid waits as a chip, or they come from ahead: then the warning has the button.
-  expect(offersFire(hud({ coming: RAID }), false)).toBe(false);
-  expect(offersFire(hud({ coming: { ...RAID, ahead: true } }), true)).toBe(false);
-  expect(offersFire(hud({ here: RAID.foes }), false)).toBe(true);
-  expect(offersFire(hud({ here: RAID.foes }, { why: 'not_yet', ticks: 9 }), false)).toBe(false);
+  expect(fireAt(hud({ coming: RAID }), false)).toBeNull();
+  expect(fireAt(hud({ coming: { ...RAID, ahead: true } }), true)).toBeNull();
+  expect(fireAt(hud({ here: RAID.foes }), false)).toBe('line');
+  // Hounds are in sight for a while before they can bite. Until then only their card speaks of them.
+  const pack = { here: [{ kind: 'hound', count: 5 }] };
+  expect(fireAt(hud(pack, {}, { count: 5, coming: 60 }), true)).toBe('card');
+  expect(fightersOf(hud(pack, {}, { count: 5, coming: 60 }))).toEqual([]);
+  expect(fireAt(hud(pack, {}, { count: 5 }), false)).toBe('line');
+  // So it is with a raid whose first are in sight, until one of them is at the beast.
+  const near = { coming: RAID, here: RAID.foes };
+  expect(fightersOf(hud(near))).toEqual([]);
+  expect(fightersOf(hud({ ...near, on_ground: 1 }))).toEqual(RAID.foes);
+  // It is not ready, or no wood is left, but a house.
+  expect(fireAt(hud({ here: RAID.foes }, { blocked: { why: 'not_yet', ticks: 9 } }), false)).toBeNull();
+  const blocked = { why: 'not_enough', missing: [20, 0, 0, 0] };
+  const fuel = { id: 3, kind: 'tent' };
+  expect(fireAt(hud({ coming: RAID }, { blocked, fuel }), true)).toBe('card');
+  // The line has no room for its name, the warning has.
+  expect(fireAt(hud({ here: RAID.foes }, { blocked, fuel }), false)).toBeNull();
 });
 
 test('whoever loads a journey in the middle of a fight hears the names the book still knows', () => {

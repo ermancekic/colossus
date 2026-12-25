@@ -13,6 +13,7 @@ interface KeyActions {
   stores: () => void;
   people: () => void;
   guide: () => void;
+  burn: () => void;
   back: () => void;
   /** Enter, while no button is in focus. */
   goOn: () => void;
@@ -85,7 +86,7 @@ export function useKeys(
             s: () => act({ do: 'pet' }),
             x: () => act({ do: 'brace', on: !session.hud.get().beast.bracing }),
             m: () => act({ do: 'arms', on: !session.hud.get().war.arms }),
-            l: () => act({ do: 'burn_road', building: null }),
+            l: actions.burn,
             b: actions.build,
             p: actions.people,
             i: actions.stores,

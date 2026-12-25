@@ -636,6 +636,11 @@ export const t = {
 
   burn: {
     name: 'Burn the road',
+    /** Where there is no wood left. */
+    with: (house: string) => `Burn the road: the ${house}`,
+    instead: (house: string) => `There is no wood for it. The ${house} goes into the fire.`,
+    /** The key asks first. */
+    again: (house: string) => `There is no wood for it. L again, and the ${house} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
   },
@@ -1268,7 +1273,7 @@ export const t = {
   hints: {
     site: {
       title: 'Something lies ahead',
-      text: 'Click the wooden token on the belt above, or the place itself. Gatherers climb down and bring back what is there.',
+      text: 'Click the wooden token on the belt above, or the place itself. Gatherers climb down and fetch it.',
     },
     fork: {
       title: 'The road forks',

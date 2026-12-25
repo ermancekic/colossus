@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
-import { BurnRoad, useBurn } from './BurnRoad';
+import { BurnRoad, canBurn } from './BurnRoad';
 
 /** The worst first: it gives the attack its name. */
 const MENACE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher', 'reaver', 'archer', 'crow', 'hound'];
@@ -12,11 +12,18 @@ const byMenace = (foes: readonly FoeCount[]) =>
   [...foes].sort((a, b) => MENACE.indexOf(a.kind) - MENACE.indexOf(b.kind));
 export const worstOf = (foes: readonly FoeCount[]): FoeKind => byMenace(foes)[0]!.kind;
 
-/** Who has been announced, but cannot be seen yet: the next attack, or howling hounds. */
+/** Who has been announced, but cannot do any harm yet: the next attack, or hounds until the first of them can bite. */
 export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud | null {
   if (war.coming) return war.coming;
   if (hounds.coming === null) return null;
   return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, scout: false, ticks: hounds.coming };
+}
+
+/** Who is here and fights. As long as the first of them are still on their way, their card speaks for them. */
+export function fightersOf(hud: Pick<Hud, 'war' | 'hounds'>): readonly FoeCount[] {
+  const { here, aboard, climbing, on_ground } = hud.war;
+  if (comingOf(hud) && aboard + climbing + on_ground === 0) return [];
+  return here.filter(({ kind }) => kind !== 'hound' || hud.hounds.coming === null);
 }
 
 /** How much of a waiting time is left, compared with its longest value since it began. */
@@ -40,7 +47,7 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 }
 
 /** Below the belt: who is coming, from where and when, and the one thing that helps now. */
-export function Coming() {
+export function Coming({ fire }: { fire: boolean }) {
   const raid = useHud(comingOf);
   const advice = useHud(({ war, people, beast }) =>
     raid?.scout
@@ -55,7 +62,6 @@ export function Coming() {
         : '',
   );
   const share = useShare(raid?.ticks ?? 0);
-  const burn = useBurn();
   if (!raid) return null;
   const worst = worstOf(raid.foes);
   const title = raid.scout ? t.war.scout : t.war.title[worst];
@@ -74,17 +80,23 @@ export function Coming() {
           <strong>{t.format.span(raid.ticks)}</strong>
         </span>
         <p>{advice}</p>
-        {!raid.ahead && burn.ready && <BurnRoad />}
+        {fire && <BurnRoad />}
       </div>
     </section>
   );
 }
 
-/** Whether an attack from behind offers to burn the road, on its card or in its line. Then it stands nowhere else. */
-export function offersFire(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: boolean): boolean {
-  if (hud.deeds.burn.blocked !== null) return false;
-  if (hud.war.here.length > 0 && !hud.war.wyrm && hud.deeds.burn.holds > 0) return true;
-  return announced && comingOf(hud)?.ahead === false;
+/**
+ * Where an attack from behind offers to burn the road, if at all: on its card
+ * or in the line of the fight. Then the button stands nowhere else. The line
+ * has no room for the name of a house, and none goes into the fire unnamed.
+ */
+export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: boolean): 'card' | 'line' | null {
+  const { burn } = hud.deeds;
+  if (!canBurn(burn)) return null;
+  if (announced && comingOf(hud)?.ahead === false) return 'card';
+  const holds = burn.holds > 0 && burn.blocked === null;
+  return holds && !hud.war.wyrm && fightersOf(hud).length > 0 ? 'line' : null;
 }
 
 /** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */
@@ -96,33 +108,30 @@ export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
 }
 
 /** Who is here and where, in one thin line, and the Wyrm for itself. */
-export function Fight() {
-  const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war }) => ({
-    here: war.here,
+export function Fight({ fire }: { fire: boolean }) {
+  const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
+    here: fightersOf({ war, hounds }),
     aboard: war.aboard,
     climbing: war.climbing,
     on_ground: war.on_ground,
     far: war.far,
     wyrm: war.wyrm,
   }));
-  const burn = useBurn();
   if (wyrm) return <Wyrm {...wyrm} />;
   if (here.length === 0) return null;
+  const near = aboard + climbing > 0;
   return (
-    <section
-      className={aboard + climbing > 0 ? 'panel strip near' : 'panel strip'}
-      role="status"
-      aria-label={t.war.here}
-    >
+    <section className={near ? 'panel strip near' : 'panel strip'} role="status" aria-label={t.war.here}>
       {/* If all are of one kind, the places count them. */}
       {here.length > 1 ? <Foes foes={here} /> : <Icon name={here[0]!.kind} />}
       <span className="places">
         {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
         {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
         {on_ground > 0 && <span className="away">{t.war.below(on_ground)}</span>}
-        {far > 0 && <span className="away soft">{t.war.far(far)}</span>}
+        {/* Where the button needs the room, the boards at the edge of the picture tell of them. */}
+        {far > 0 && !(fire && (near || on_ground > 0)) && <span className="away soft">{t.war.far(far)}</span>}
       </span>
-      {burn.holds > 0 && burn.ready && <BurnRoad />}
+      {fire && <BurnRoad narrow />}
     </section>
   );
 }

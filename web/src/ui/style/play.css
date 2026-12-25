@@ -360,15 +360,21 @@
   height: 20px;
   padding: 1px 2px 3px;
 }
-.compact .strip {
-  gap: 6px;
+.strip .foes {
+  flex-wrap: nowrap;
+  gap: 4px;
 }
+.strip :is(.burn, .terms) {
+  flex-wrap: nowrap;
+}
+/* On a small screen only the worst of them has a picture, the fire has no name, and whoever is up here comes before all others. */
+.low .strip :is(.foes strong, .foes > span + span, .burn .button > span),
+.compact .near :is(.away, .terms .good),
 .compact .strip .bar {
   display: none;
 }
-/* Those who are up here count, and of all the others only the worst has a picture. */
-.compact .near :is(.away, .foes strong, .foes > span + span) {
-  display: none;
+.compact .strip {
+  gap: 6px;
 }
 .places {
   display: flex;
@@ -626,6 +632,33 @@
 .compact .deed-row .button {
   height: 22px;
   padding-inline: 3px;
+}
+/* Who is coming fits into one line, and the fire stands beside the time that is left. */
+.compact .urgent-title {
+  gap: 8px;
+}
+.compact .urgent .foes {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.compact .urgent > div:has(> .burn) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 6px;
+}
+.compact .urgent > div:has(> .burn) > :is(.urgent-title, p) {
+  flex-basis: 100%;
+}
+.compact .urgent p {
+  order: 1;
+}
+.compact .urgent .burn .button {
+  height: 20px;
+  padding: 1px 2px 3px;
+}
+.compact .urgent .burn .button > span {
+  display: none;
 }
 .compact .anger .bar {
   min-width: 24px;
@@ -1200,13 +1233,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: 2px;
 }
 .burn .button {
   position: relative;
 }
+.burn .button > span {
+  padding: 0 1px;
+}
 .burn .terms {
   gap: 3px;
+}
+/* The button names it, unless there is no room for that. */
+.burn .house:not(.compact .urgent *) {
+  display: none;
 }
 .burn .terms > span {
   gap: 1px;
@@ -1376,8 +1416,8 @@ kbd {
 /* At the upper right corner of the picture. A second digit grows to the left, so that it covers neither the name nor the next blow. */
 .blow .crew {
   left: 0;
-  width: 38px;
   right: auto;
+  width: 35px;
   text-align: right;
   top: -5px;
   bottom: auto;
@@ -1387,7 +1427,7 @@ kbd {
   text-shadow: var(--outline-2);
 }
 .blow .crew.many {
-  width: 35px;
+  width: 33px;
   letter-spacing: -2px;
 }
 /* Gold calls: now it would hit something. */

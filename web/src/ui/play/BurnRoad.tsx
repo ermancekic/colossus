@@ -1,3 +1,4 @@
+import type { BurnHud } from '../../generated/types';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
@@ -13,25 +14,34 @@ export function useBurn() {
     gain: burn.gain,
     holds: burn.holds,
     wait: Math.ceil(burn.wait / 10) * 10,
-    ready: burn.blocked === null,
+    /** What goes into the fire where there is no wood left. */
+    fuel: burn.fuel,
+    ready: canBurn(burn),
   }));
 }
 
+/** With wood, or in real need with one of our houses. */
+export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null || fuel !== null;
+
 /**
  * The last thing that helps when food, strength and lead all go down together:
- * the button with price and gain in one line. `narrow`: only the tip names the key.
+ * the button with price and gain in one line. Without wood the price is a
+ * house, and the button says which one. `narrow`: only the tip names the key.
  */
 export function BurnRoad({ narrow }: { narrow?: boolean }) {
   const { act } = useGame();
-  const { wood, has, gain, holds, wait, ready } = useBurn();
+  const { wood, has, gain, holds, wait, fuel, ready } = useBurn();
+  const house = fuel && t.buildings[fuel.kind];
+  const name = house ? t.burn.with(house) : t.burn.name;
   const missing = Math.max(0, wood - has);
   const { number, signed, span, duration } = t.format;
   const about = [
-    `${t.burn.name} (L)`,
+    `${name} (L)`,
     t.burn.about,
+    house && t.burn.instead(house),
     holds > 0 && t.burn.holds(holds),
     wait > 0 && t.beast.waits(duration(wait)),
-    missing > 0 && t.build.missing(`${number(missing)} ${t.goods.wood}`),
+    !house && missing > 0 && t.build.missing(`${number(missing)} ${t.goods.wood}`),
   ];
   return (
     <div className="burn">
@@ -39,17 +49,24 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
         icon="burn_road"
         off={!ready}
         tip={about.filter(Boolean).join('\n')}
-        aria-label={t.burn.name}
-        onClick={() => act({ do: 'burn_road', building: null })}
+        aria-label={name}
+        onClick={() => act({ do: 'burn_road', building: fuel?.id ?? null })}
       >
         {wait > 0 && <b className="seconds">{number(wait / 10)}</b>}
-        {narrow ? t.burn.name : `${t.burn.name} (L)`}
+        <span>{narrow ? name : `${name} (L)`}</span>
       </Button>
       <span className="terms">
-        <span className="bad" data-tip={t.goods.wood}>
-          <Icon name="wood" />
-          <b>{missing > 0 ? `${number(has)}/${number(wood)}` : signed(-wood)}</b>
-        </span>
+        {house ? (
+          <span className="bad house">
+            <Icon name="demolish" />
+            <b>{house}</b>
+          </span>
+        ) : (
+          <span className="bad" data-tip={t.goods.wood}>
+            <Icon name="wood" />
+            <b>{missing > 0 ? `${number(has)}/${number(wood)}` : signed(-wood)}</b>
+          </span>
+        )}
         <span className="good" data-tip={t.tale.frost(gain)}>
           <Icon name="frost_falls" />
           <b>+{span(gain)}</b>

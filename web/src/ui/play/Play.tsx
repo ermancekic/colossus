@@ -29,10 +29,10 @@ import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
 import { ROOM, Sky } from './sky';
-import { givesWay, isStory, share, type Claim, type Claims } from './slot';
+import { givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
-import { Blows, comingOf, Coming, Fight, offersFire, roomForFight } from './War';
+import { Blows, comingOf, Coming, Fight, fireAt, roomForFight } from './War';
 
 interface PlayProps {
   session: GameSession;
@@ -46,6 +46,9 @@ interface PlayProps {
   onGuide: () => void;
   onOffer: () => void;
 }
+
+/** So long the key for the fire remembers which house it has asked about. */
+const MEANT_MS = 6_000;
 
 /** Units the beast rises at most to look over a wide card on the road, as far as the sky above the town allows. */
 const MOST_LIFT = 56;
@@ -178,7 +181,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   else if (lowered.current !== card) lowered.current = null;
   const atTheRoad =
     low && (card === 'fork' || card === 'hint' || isStory(card) || (card !== null && lowered.current === card));
-  const urgentCard = card === 'demand' || card === 'shaking' || card === 'raid';
+  const urgentCard = card !== null && isUrgent(card);
   useEffect(() => {
     // An encounter leaves no sky, and a landscape is not worth folding a card for.
     if (away || covered || urgentCard || (card === 'tale' && !low)) sky.room = ROOM.none;
@@ -199,6 +202,18 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   const togglePause = useCallback(() => tempo.togglePause(), [tempo]);
   const question = useRef<Asked | null>(null);
+  /** The house the key has asked about, and until when a second press means yes. */
+  const kindling = useRef({ id: -1, until: 0 });
+  const burn = () => {
+    const { fuel } = session.hud.get().deeds.burn;
+    const meant = !fuel || (kindling.current.id === fuel.id && performance.now() < kindling.current.until);
+    if (meant) {
+      if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
+      return;
+    }
+    kindling.current = { id: fuel.id, until: performance.now() + MEANT_MS };
+    messages.answer(t.burn.again(t.buildings[fuel.kind]));
+  };
   useKeys(
     game,
     covered || away,
@@ -209,6 +224,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       stores: () => openDetail(detail === 'stores' ? null : 'stores'),
       people: () => openDetail(detail === 'people' ? null : 'people'),
       guide: onGuide,
+      burn,
       goOn: () => card === 'ending' && closeEnding(),
       back: () => {
         if (building) setBuilding(false);
@@ -220,10 +236,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     question,
   );
 
+  const fire = useSelect(session.hud, (hud) => fireAt(hud, card === 'raid'));
   const cards: Record<Claim, () => React.ReactNode> = {
     demand: () => <Demand />,
     shaking: () => <Bristling />,
-    raid: () => <Coming />,
+    raid: () => <Coming fire={fire === 'card'} />,
     tale: () => encounter && <Question key={encounter.kind} encounter={encounter} asked={question} />,
     fork: () => <Fork onFold={foldTheFork} />,
     ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
@@ -231,11 +248,15 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   };
   const shown = card && !silence && cards[card]();
   const kept = useSelect(session.hud, roomForFight);
-  const fire = useSelect(session.hud, (hud) => offersFire(hud, card === 'raid'));
   const spoken = words && <BigWords key={words.key} words={words} thin={compact} />;
   const [ground, floor] = useHeight();
-  // The token on the belt is enough while there is fighting.
-  const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
+  /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */
+  const hidden = compact && words !== null && !atTheRoad;
+  const planks = chips.filter(
+    (claim) =>
+      // The token on the belt is enough while there is fighting.
+      (claim !== 'fork' || !low || !danger || !isChosen(session)) && (!hidden || isUrgent(claim)),
+  );
   const waiting = !silence && (
     <div className="chips">
       <Chips claims={planks} ended={ended} onBring={bring} />
@@ -254,7 +275,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
             messages={messages}
             most={compact ? 2 : 3}
             saveError={saveError}
-            burning={fire && !silence}
+            burning={fire !== null && !silence}
             onOpen={openDetail}
           />
         </div>
@@ -265,7 +286,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
               className={kept > 0 && !low ? 'strips kept' : 'strips'}
               style={{ '--kept': `${kept}px` } as React.CSSProperties}
             >
-              <Fight />
+              <Fight fire={fire === 'line'} />
               <Busy />
             </div>
           )}
