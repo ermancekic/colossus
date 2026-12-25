@@ -340,10 +340,11 @@ export class Beast implements Back, BeastPose {
   }
 
   /** Both forelegs go up, hang in the air for a moment and come down with all the weight. */
-  #rear({ frame: { previous, current, alpha }, beastX }: Moment): void {
+  #rear({ frame: { current, alpha }, beastX }: Moment): void {
     const before = this.#rearing;
     const stomp = current[Head.Stomp]!;
-    this.#rearing = stomp === 0 ? 0 : (lerp(Math.min(stomp, previous[Head.Stomp]!), stomp, alpha) - 1) * 100;
+    // Not a tick late, as positions are: whoever is hit goes down in this very moment.
+    this.#rearing = stomp === 0 ? 0 : (stomp - 1 + alpha) * 100;
     const fall = clamp((this.#rearing - STOMP_RISES - 40) / (STOMP_LANDS - STOMP_RISES - 40), 0, 1);
     this.#strain.rear = smoothstep(0, STOMP_RISES, this.#rearing) * (1 - fall * fall);
     if (this.#rearing < STOMP_LANDS || before >= STOMP_LANDS || before === 0) return;
