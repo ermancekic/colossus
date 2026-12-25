@@ -23,6 +23,7 @@ const WEAK = 80;
 /** When each hint is due, the most urgent first. The one about the fork stands on its card. */
 const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: boolean) => boolean }[] = [
   { id: 'behind', icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
+  { id: 'burn', icon: 'burn_road', when: (hud) => alerted(hud, 'frost_near') && hud.deeds.burn.blocked === null },
   { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   { id: 'row', icon: 'build', when: (_, building) => building },
   { id: 'tilt', icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },

@@ -62,8 +62,17 @@ impl Sim {
             wait: self.road_fire.wait,
             gain: BURN_GAIN,
             burns: self.road_fire.left,
+            holds: self.before_fire(),
             blocked: self.may_burn().err(),
         }
+    }
+
+    /// Who would have to wait for a fire lit now, or stand in it.
+    fn before_fire(&self) -> u32 {
+        let fire = RoadFire { x: self.beast.x + TAIL - ROAD_FIRE_BEHIND, left: ROAD_FIRE_TICKS, ..self.road_fire };
+        let foes = self.war.foes.iter().filter(|foe| foe.hp > 0 && foe.place == Place::Ground && !foe.done());
+        let there = foes.map(|foe| foe.x).chain(self.hounds.hunting().map(|hound| hound.x));
+        there.filter(|x| fire.bars(*x) || fire.holds(*x)).count() as u32
     }
 
     pub(crate) fn burn_road(&mut self) -> Result<(), Reject> {

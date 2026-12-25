@@ -6,6 +6,7 @@ import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
+import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
 
 const ICONS: Record<AlertCode, IconName> = {
@@ -156,6 +157,11 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
             </li>
             {/* A line of its own, so that it can be left out where there is no room. Nobody guesses what tears a chain. */}
             {((i === 0 && level > 2) || code === 'chained') && remedy && <li className="alert remedy">{remedy}</li>}
+            {code === 'frost_near' && (
+              <li>
+                <BurnRoad narrow />
+              </li>
+            )}
           </Fragment>
         );
       })}

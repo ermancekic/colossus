@@ -595,6 +595,12 @@ export const t = {
     },
   },
 
+  burn: {
+    name: 'Burn the road',
+    about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
+    holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
+  },
+
   offering: {
     title: 'A life for the beast',
     who: 'Choose somebody',
@@ -1166,7 +1172,7 @@ export const t = {
     starving: 'They need food at once, or they die.',
     no_beds: 'Build a Tent or a House.',
     stores_full: 'Click here to throw something overboard, or build a Storehouse.',
-    frost_near: 'Walk faster and do not rest.',
+    frost_near: 'Walk faster, or burn the road (L).',
     falling_behind: 'Slow down (W) or stop (Q).',
     fork_soon: 'Choose a way, or the beast will.',
     no_builders: 'Everyone has a fixed task. Take somebody off it.',
@@ -1211,6 +1217,10 @@ export const t = {
     weak: {
       title: 'Tired, it carries less',
       text: 'The same load weighs more on a weak beast. Let it rest (Q) and feed it (F) before you build on.',
+    },
+    burn: {
+      title: 'Wood burns',
+      text: 'Set the road behind us on fire (L). The Frost shies back from the flames, and hounds and raiders do not come through.',
     },
     hunger: {
       title: 'The beast is hungry',
@@ -1378,6 +1388,10 @@ export const t = {
         'It needs food, rest and a kind hand. The top left tells what troubles it. When it is angry, it shakes itself and throws buildings off.',
       ],
       [
+        'The Frost',
+        'It never sleeps. Below the belt you read how far behind it is. When it comes too close, burn the road (L): that costs wood, throws it back and holds up whoever comes from behind.',
+      ],
+      [
         'Attackers',
         'A horn and a red pennant announce them. The number on a blow says how many it hits right now. Guards, archers, pitch and a ballista help, and weigh something.',
       ],
@@ -1405,6 +1419,7 @@ export const t = {
       brace: 'Hold on!',
       blows: 'Stomp, toss, roar, shake off',
       arms: 'To arms!',
+      burn: 'Burn the road',
       build: 'Build',
       lists: 'Stores, people',
       walk: 'Buildings one by one',

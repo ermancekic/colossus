@@ -175,7 +175,7 @@
 .news {
   flex: 1 1 0 !important;
   min-height: 0;
-  margin-top: 4px;
+  margin: 4px -10px 0 0;
   display: flex;
   flex-flow: column wrap;
   align-content: flex-start;
@@ -593,7 +593,7 @@
 .compact .urgent :is(.face, .spare) {
   display: none;
 }
-.compact .urgent p,
+.compact .urgent :is(p, .burn),
 .compact .deed-row {
   margin-top: 1px;
 }
@@ -1112,7 +1112,30 @@
   width: 60px;
   justify-content: flex-start;
 }
-.deeds .seconds {
+/* Price and gain stand next to it, or below it where it is narrow. */
+.burn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+.burn .button {
+  position: relative;
+}
+.burn .terms {
+  gap: 3px;
+}
+.burn .terms > span {
+  gap: 1px;
+}
+/* There it stands in the open sky. */
+.news .burn .terms {
+  text-shadow: var(--outline);
+}
+.urgent .burn {
+  margin-top: 4px;
+}
+:is(.deeds, .burn) .seconds {
   position: absolute;
   inset: 5px auto 0 4px;
   width: 16px;

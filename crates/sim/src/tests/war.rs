@@ -1277,6 +1277,7 @@ fn hounds_turn_away_from_a_fire_on_the_road() {
     for hound in &mut sim.hounds.pack[..2] {
         hound.x = sim.beast.x;
     }
+    assert_eq!(sim.hud().deeds.burn.holds, 3);
     sim.apply(&Command::BurnRoad).unwrap();
     let mut turned = 0;
     for _ in 0..ROAD_FIRE_TICKS {
@@ -1311,6 +1312,7 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
     sim.war.foe_mut(ahead).unwrap().post = 100_000;
     let archers = [foe(&mut sim, FoeKind::Archer, -270), foe(&mut sim, FoeKind::Archer, -300)];
     let aboard = boarder(&mut sim, 60, Aim::Kill);
+    assert_eq!(sim.hud().deeds.burn.holds, 4, "neither who is ahead nor who is aboard");
     sim.apply(&Command::BurnRoad).unwrap();
     let events = run(&mut sim, 2);
     assert_eq!(burnt(&events), 2, "{events:?}");
