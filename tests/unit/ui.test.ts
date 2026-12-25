@@ -118,8 +118,8 @@ test('word, bar, face and reasons for the mood say the same', () => {
 test('nobody smiles or sleeps while somebody dies, the town burns or the beast is driven on', () => {
   const face = (...of: Parameters<typeof hudOf>) => temperOf(hudOf(...of)).face;
   expect([face({ mood: 900 }), face({ mood: 900, motion: 'resting' })]).toEqual(['happy', 'sleep']);
-  expect(face({ mood: 900 }, [], { goaded: 80 })).toBe('angry');
-  expect(face({ mood: 900 }, [], {}, { chains: 2 })).toBe('angry');
+  expect(temperOf(hudOf({ mood: 900 }, [], { goaded: 80 }))).toMatchObject({ face: 'angry', word: 'Goaded' });
+  expect(temperOf(hudOf({ mood: 900 }, [], {}, { chains: 2 }))).toMatchObject({ face: 'angry', word: 'Fighting' });
   for (const motion of ['walking', 'resting'] as const) {
     expect(face({ mood: 900, motion }, [], { offering: { name: 'Una' } })).toBe('tired');
     expect(face({ mood: 900, motion }, [], {}, { fires: 1 })).toBe('tired');

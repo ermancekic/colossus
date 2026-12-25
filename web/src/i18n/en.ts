@@ -557,6 +557,9 @@ export const t = {
     anger: 'Anger',
     moods: ['Miserable', 'Grumpy', 'Calm', 'Content', 'Happy'],
     angry: 'Angry',
+    /** While it bares its teeth without being angry with us. */
+    goaded: 'Goaded',
+    fights: 'Fighting',
     stillAngry: 'has not calmed down yet',
     about: {
       satiety: 'Falls with time, pace and load. Feed it, or let it graze while it rests in the Meadowlands.',

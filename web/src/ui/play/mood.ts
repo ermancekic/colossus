@@ -54,7 +54,8 @@ export function temperOf(hud: Pick<Hud, 'beast' | 'alerts' | 'deeds' | 'war'>): 
                   ? 'sleep'
                   : ((['tired', 'tired', 'calm', 'calm', 'happy'] as const)[step(mood)] ?? 'calm');
   if (raging) return { word: t.beast.angry, value: beast.anger, measure: t.beast.anger, tone: 'poor', face };
-  const word = t.beast.moods[step(mood)]!;
+  // Below bared teeth "Calm" would be a lie.
+  const word = hud.deeds.goaded > 0 ? t.beast.goaded : isFurious(hud) ? t.beast.fights : t.beast.moods[step(mood)]!;
   return { word, value: mood, measure: t.beast.mood, tone: mood >= 400 ? 'good' : mood >= 200 ? 'fair' : 'poor', face };
 }
 
