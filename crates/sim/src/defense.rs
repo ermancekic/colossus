@@ -290,12 +290,13 @@ impl Sim {
 
     // ----------------------------------------------------- assignment
 
-    /// Danger first: wakes the guards, sends free hands to fires and chains.
+    /// Danger first: gets everybody under arms out of bed and out of hiding,
+    /// sends free hands to fires and chains.
     pub(crate) fn assign_alarm(&mut self) {
         if self.war.aboard().next().is_some() {
             for index in 0..self.people.len() {
                 let person = &self.people[index];
-                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. });
+                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. } | Act::Hide { .. });
                 if dozes && person.on_back() && person.life >= DOWN_BELOW && self.armed(person) {
                     self.people[index].act = Act::Stand { left: 0 };
                 }

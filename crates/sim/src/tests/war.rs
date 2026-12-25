@@ -203,8 +203,11 @@ fn free_hands_fight_when_called_and_hide_otherwise() {
     assert!(count(&sim, |act| matches!(act, Act::Hide { .. })) > 2 && fighting <= 1, "{fighting} fight");
     sim.apply(&Command::Arms { on: true }).unwrap();
     assert_eq!(sim.apply(&Command::Arms { on: true }), Err(Reject::NoEffect));
-    run(&mut sim, 60);
-    assert!(sim.war.foes.is_empty() || count(&sim, |act| matches!(act, Act::Fight { .. })) > 2);
+    let most = (0..60).map(|_| {
+        sim.step();
+        count(&sim, |act| matches!(act, Act::Fight { .. }))
+    });
+    assert!(most.max().unwrap() > 2);
     while sim.war.raid.is_some() {
         assert!(sim.tick < 2_000);
         sim.step();

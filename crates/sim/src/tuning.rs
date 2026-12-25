@@ -578,6 +578,8 @@ pub const HERB_LIFE: i32 = 340_000;
 /// Hunger takes life down to this, death by hunger comes later.
 pub const STARVING_HURTS: i32 = 1_500;
 pub const STARVED_LIFE: i32 = 420_000;
+/// Nothing falls faster than this per tick.
+pub const FALL_LIMIT: i32 = -23_000;
 /// A fall from the back.
 pub const FALL_HURTS: (i32, i32) = (140_000, 330_000);
 /// Part of a blow that gets past the shield of a guard, permille.
