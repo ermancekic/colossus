@@ -8,6 +8,9 @@ export const CLAIMS = ['demand', 'shaking', 'raid', 'tale', 'fork', 'ending', 'h
 export type Claim = (typeof CLAIMS)[number];
 export type Claims = Readonly<Partial<Record<Claim, boolean>>>;
 
+/** Whoever does not look now loses somebody. */
+export const isUrgent = (claim: Claim): boolean => claim === 'demand' || claim === 'shaking' || claim === 'raid';
+
 /** An encounter and what came of it: they come with a picture, and stand beside the town wherever there is room. */
 export const isStory = (claim: Claim | null): boolean => claim === 'tale' || claim === 'ending';
 

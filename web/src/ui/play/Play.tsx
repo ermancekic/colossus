@@ -29,7 +29,7 @@ import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
 import { ROOM, Sky } from './sky';
-import { givesWay, isStory, share, type Claim, type Claims } from './slot';
+import { givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
 import { Blows, comingOf, Coming, Fight, fireAt, roomForFight } from './War';
@@ -181,7 +181,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   else if (lowered.current !== card) lowered.current = null;
   const atTheRoad =
     low && (card === 'fork' || card === 'hint' || isStory(card) || (card !== null && lowered.current === card));
-  const urgentCard = card === 'demand' || card === 'shaking' || card === 'raid';
+  const urgentCard = card !== null && isUrgent(card);
   useEffect(() => {
     // An encounter leaves no sky, and a landscape is not worth folding a card for.
     if (away || covered || urgentCard || (card === 'tale' && !low)) sky.room = ROOM.none;
@@ -250,8 +250,13 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const kept = useSelect(session.hud, roomForFight);
   const spoken = words && <BigWords key={words.key} words={words} thin={compact} />;
   const [ground, floor] = useHeight();
-  // The token on the belt is enough while there is fighting.
-  const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
+  /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */
+  const hidden = compact && words !== null && !atTheRoad;
+  const planks = chips.filter(
+    (claim) =>
+      // The token on the belt is enough while there is fighting.
+      (claim !== 'fork' || !low || !danger || !isChosen(session)) && (!hidden || isUrgent(claim)),
+  );
   const waiting = !silence && (
     <div className="chips">
       <Chips claims={planks} ended={ended} onBring={bring} />
