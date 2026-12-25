@@ -637,6 +637,9 @@ border! {
         EncounterAhead { kind: Encounter },
         /// It is close enough to decide.
         EncounterOpens { kind: Encounter },
+        /// We are past it, and it never came to a decision: there was fighting, or
+        /// we had nothing that would have helped.
+        EncounterMissed { kind: Encounter },
         /// The answer takes time: the beast stops, hands climb down.
         EncounterBegins { kind: Encounter, choice: u8, ticks: u32 },
         /// `by_itself`: nobody has decided. `goods` won, or paid if negative.
@@ -663,6 +666,8 @@ border! {
         /// An earlier decision shows its consequence.
         /// `frost`: ticks the frost falls back for it, 0 if it does not.
         Aftermath { what: Aftermath, names: Vec<String>, frost: u32 },
+        /// We are through. `clean`: as in [`Passage`].
+        LandLeft { biome: Biome, clean: bool },
         /// We have gone where the clan does not follow us.
         ClanStaysBehind,
         /// The number of a land is close to its limit.
@@ -1044,6 +1049,8 @@ border! {
         /// beast stands comes on top.
         pub frost: i32,
         pub gifts: Vec<GiftHud>,
+        /// What only the bad end brings.
+        pub risks: Vec<GiftHud>,
         /// Pieces of `goods` for which the stores have no room.
         pub wasted: i32,
         /// What it would do to the beast as weak as it is now, `None` if it can
@@ -1353,7 +1360,7 @@ border! {
 border! {
     pub struct Passage {
         pub biome: Biome,
-        /// Its number has never been at the limit.
+        /// Its number has never been at the limit, as far as that was up to us.
         pub clean: bool,
     }
 }

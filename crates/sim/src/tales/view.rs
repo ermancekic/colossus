@@ -66,6 +66,10 @@ impl Sim {
             red: deal.red,
             frost: deal.frost.signum() * self.route.frost_ticks(deal.frost.abs() * 1_000).cast_signed(),
             gifts: gifts(answer.good.0),
+            risks: answer.bad.map_or_else(Vec::new, |(ending, _)| {
+                let promised = gifts(answer.good.0);
+                gifts(ending).into_iter().filter(|gift| !promised.contains(gift)).collect()
+            }),
             wasted: (deal.goods.iter().sum::<i32>() - room).max(0),
             peril: self.peril(deal),
         }

@@ -321,6 +321,10 @@ fn a_card_tells_what_the_stores_cannot_hold_and_what_no_number_says() {
     assert_eq!(gifts(Encounter::Spears, 0), [(Gift::Blades, 0)]);
     assert_eq!(gifts(Encounter::Stag, 1), [(Gift::ShorterWay, 350)]);
     assert_eq!(gifts(Encounter::Dream, 1), []);
+    // What only the bad end brings is told apart, unless both bring it.
+    let risks = |kind: Encounter| meet(1, kind).hud().encounter.unwrap().choices[0].risks.clone();
+    assert_eq!(risks(Encounter::IndoorVoices), [GiftHud { gift: Gift::Noise, ticks: 0 }]);
+    assert_eq!(risks(Encounter::Spears), []);
 }
 
 #[test]
@@ -372,6 +376,7 @@ fn a_card_without_a_choice_is_never_shown() {
     sim.town.buildings.retain(|building| building.kind != BuildingKind::House);
     let events = run(&mut sim, 400);
     assert!(!events.iter().any(|event| matches!(event, Event::EncounterOpens { .. })), "{events:?}");
+    assert!(events.contains(&Event::EncounterMissed { kind: Encounter::Surgeon }), "nobody wonders where it has gone");
     assert!(sim.record.tales.is_empty() && sim.tales.met.is_empty());
     assert!(!sim.may_come(Encounter::Surgeon, &sim.route.leg.clone(), 3, sim.beast.x));
     sim.beast.health = 500_000;

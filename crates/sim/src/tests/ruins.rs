@@ -266,6 +266,32 @@ fn the_ringer_sleeps_through_a_quiet_town_and_wakes_from_a_loud_one() {
 }
 
 #[test]
+fn nobody_rings_for_an_empty_city() {
+    let mut sim = before_the_bell(490);
+    sim.noise(STIR_CREEPS);
+    run(&mut sim, 2);
+    assert!(!sim.hud().war.here.is_empty());
+    sim.empty_city();
+    run(&mut sim, 1);
+    assert_eq!((sim.war.foes[0].act, sim.hud().route.marks[0].state), (FoeAct::Sit, MarkState::Over));
+    assert!(sim.hud().war.here.is_empty(), "the danger is over");
+}
+
+#[test]
+fn before_the_gate_only_the_noise_we_go_on_making_is_our_fault() {
+    let clean = |loud: bool| {
+        let mut sim = woken(LEGS - 1);
+        for _ in 0..HUSHED_NEXT + 5 {
+            sim.lands.ruins.stir = if loud { FULL } else { 0 };
+            run(&mut sim, 1);
+        }
+        sim.finish(OutcomeKind::Arrived);
+        sim.record.passed.last().unwrap().clean
+    };
+    assert_eq!((clean(false), clean(true)), (true, false));
+}
+
+#[test]
 fn he_was_only_on_duty() {
     let mut sim = before_the_bell(300);
     sim.stores.amounts = [0, 0, 50, 0];
@@ -307,12 +333,14 @@ fn a_bell_stands_in_every_city_from_the_third_leg_on() {
 #[test]
 fn the_record_tells_of_every_land_once() {
     let mut sim = game();
+    let mut left = 0;
     while sim.outcome.is_none() {
         (sim.beast.health, sim.route.frost_x) = (FULL, 0);
         sim.route.choice = (!sim.route.options.is_empty()).then_some(0);
         sim.beast.x = sim.route.leg.end() - if sim.route.next.is_some() { 0 } else { FORK_LOCK };
-        run(&mut sim, 1);
+        left += run(&mut sim, 1).iter().filter(|event| matches!(event, Event::LandLeft { .. })).count();
     }
+    assert_eq!(left, LEGS as usize - 1, "at every border but the last");
     let passed = &sim.record.passed;
     assert_eq!((passed.len(), passed[0].biome), (LEGS as usize, Biome::Meadow));
     assert!(passed.iter().all(|land| land.clean));

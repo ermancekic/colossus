@@ -35,7 +35,9 @@ impl Sim {
     fn cross_border(&mut self) {
         let index = self.route.index;
         if let Some(biome) = self.route.before.filter(|_| self.lands.told < index) {
+            let clean = !self.lands.ruins.woken;
             self.leave_land(biome, index);
+            self.events.push(Event::LandLeft { biome, clean });
         }
         self.lands.leg = index;
         self.enter_ruins();

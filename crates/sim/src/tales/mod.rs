@@ -249,6 +249,7 @@ impl Sim {
                 // done, so it does not count.
                 wayside.set(WaysideState::Over);
                 self.tales.met.retain(|met| *met != kind);
+                self.events.push(Event::EncounterMissed { kind });
             }
             WaysideState::Waiting if ahead <= TALE_OPENS && !danger && asks => {
                 wayside.set(WaysideState::Open);

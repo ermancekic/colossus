@@ -24,7 +24,7 @@ pub struct Ruins {
     pub stir: i32,
     /// They are up: from the moment it was too loud until they have lost us.
     pub awake: bool,
-    /// They have been up at least once on this leg.
+    /// Some of them have got up because of us on this leg.
     pub woken: bool,
     /// We have been warned since it was quiet the last time.
     warned: bool,
@@ -188,14 +188,18 @@ impl Sim {
         let within = x - leg.start >= LAND_PEACE && leg.end() - x >= HUSHED_LAST;
         // One danger after the other, and none while something asks for an answer.
         let free = !self.in_danger() && !self.tales.asks();
+        let gate = self.before_the_gate();
         let ruins = &mut self.lands.ruins;
         ruins.wait = ruins.wait.saturating_sub(1);
-        if !ruins.awake && ruins.stir == FULL && within && free {
-            (ruins.awake, ruins.woken, ruins.wait) = (true, true, 0);
+        let first = !ruins.awake && ruins.stir == FULL && within && free;
+        if first {
+            (ruins.awake, ruins.wait) = (true, 0);
         } else if ruins.awake && ruins.stir < STIR_LOSES {
             self.lose_us();
         }
         if self.city_rises() && self.lands.ruins.wait == 0 {
+            // Before the gate the Ringer calls the first ones, however quiet we are.
+            self.lands.ruins.woken |= !(first && gate);
             self.wake_group();
         }
         let spent = self.lands.ruins.beds < FoeKind::Hushed.spec().price;
@@ -364,8 +368,8 @@ impl Sim {
         }
     }
 
-    /// Asleep, relieved or behind us he wants nothing: [`Aim::Feast`]. Otherwise he
-    /// rings. He never strikes.
+    /// Asleep, relieved, behind us or with nobody left to call he wants nothing:
+    /// [`Aim::Feast`]. Otherwise he rings. He never strikes.
     pub(crate) fn ringer(&mut self, foe: &mut Foe) {
         foe.face(self.beast.x);
         let ahead = foe.x - self.beast.x;
@@ -377,7 +381,7 @@ impl Sim {
                     self.wake_ringer(foe);
                 }
             }
-            _ if ahead < -RINGER_PAST => {
+            _ if ahead < -RINGER_PAST || self.lands.ruins.empty => {
                 foe.aim = Aim::Feast;
                 foe.begin(FoeAct::Sit);
                 self.set_bell(foe.x, MarkState::Over);
