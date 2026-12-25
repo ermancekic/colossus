@@ -19,9 +19,9 @@ void main() {
   vec2 cell = floor(vPixel / uZoom);
   float grain = dither(cell);
   vec2 at = cell / uScreen * 2.0 - 1.0;
-  float out_ = clamp(dot(at * vec2(0.72, 0.8), at * vec2(0.72, 0.8)), 0.0, 1.0);
-  out_ = floor(out_ * 10.0 + grain) / 10.0;
-  vec3 light = mix(uMiddle, uEdge, out_);
+  float rim = clamp(dot(at * vec2(0.72, 0.8), at * vec2(0.72, 0.8)), 0.0, 1.0);
+  rim = floor(rim * 10.0 + grain) / 10.0;
+  vec3 light = mix(uMiddle, uEdge, rim);
   float away = length((cell - uHush.xy) * vec2(1.0, 1.25)) / uHush.z;
   float dark = floor(smoothstep(0.55, 2.4, away) * 8.0 + grain) / 8.0;
   light *= 1.0 - uHush.w * dark;

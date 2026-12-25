@@ -2,7 +2,7 @@
  * The deeds of the Red Way and what the Red Colossus takes for itself, each
  * as a short scene. Only tells what the simulation has already decided.
  */
-import { Sprite } from 'pixi.js';
+import { Sprite, type Texture } from 'pixi.js';
 import { people as peopleArt } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Boon, Event } from '../../generated/types';
@@ -37,7 +37,6 @@ const HUSH_MS = 1500;
 const BEAT_FADES_MS = 170;
 /** Milliseconds between two heartbeats when the beast demands a life, at the end and at the beginning. */
 const HEART = [430, 1250] as const;
-const DEMAND_TICKS = 250;
 
 interface Cast {
   readonly town: Town;
@@ -73,6 +72,10 @@ export class Deeds {
   #boon: Boon = 'calm';
   #altarX = 0;
   #from = { x: 0, y: 0 };
+  /** Whom the beast has taken, as they were seen last. `null` if nobody saw them. */
+  #taken: Texture | null = null;
+  /** Ticks it waits for a life in all. */
+  #patience = 1;
   #sinceHeart = 0;
   #sinceDrop = 0;
   readonly #at = { x: 0, y: 0 };
@@ -87,7 +90,6 @@ export class Deeds {
   }
 
   hear(event: Event): void {
-    const { gloom } = this.#scene.omens;
     const { blood } = this.#cast;
     switch (event.ev) {
       case 'bled':
@@ -113,13 +115,14 @@ export class Deeds {
         this.#offer.start();
         break;
       case 'demands_life':
+        this.#patience = event.ticks;
         this.#cry.start();
         break;
       case 'devoured':
         this.#seize(event.x / 1000);
         break;
       case 'red_rises':
-        gloom.beat = 1;
+        this.#flash(1);
         if (event.stage === 3) this.#cry.start();
         break;
       case 'bitten':
@@ -190,7 +193,7 @@ export class Deeds {
 
   #drive({ frame: { current } }: Moment, step: number): void {
     const { effects, fumes, blood, scare } = this.#cast;
-    const { beast, omens, back } = this.#scene;
+    const { beast, back } = this.#scene;
     const goad = this.#goad;
     if (goad.advance(step, GOAD.end)) {
       this.#butchers.goad(GOAD.x, goad.age, GOAD.strike, GOAD.gap, GOAD.end);
@@ -203,7 +206,7 @@ export class Deeds {
       }
       if (goad.passes(GOAD.cry)) {
         beast.perform('roar');
-        omens.gloom.beat = 1;
+        this.#flash(1);
         scare();
       }
       if (goad.passes(GOAD.cry + 460)) {
@@ -234,7 +237,7 @@ export class Deeds {
       blood.splash(x, y - 9, 0.7);
       blood.pool(x, y, 'large');
       sparks.throw(x, y - 18, 26, 110, 26);
-      omens.gloom.beat = 0.9;
+      this.#flash(0.9);
       this.#scene.jolt(0.35);
     }
     if (offer.age < OFFER.fire && offer.passes(0, 70)) {
@@ -261,6 +264,7 @@ export class Deeds {
     const person = this.#cast.people.nearest(x);
     this.#from.x = x;
     this.#from.y = person ? person.y : this.#scene.back.surface(x);
+    this.#taken = person ? person.body.texture : null;
     this.#devour.start();
     this.#scene.beast.perform('devour');
   }
@@ -269,13 +273,13 @@ export class Deeds {
     const devour = this.#devour;
     if (!devour.advance(step, DEVOUR.end)) return;
     const { blood, scare } = this.#cast;
-    const { beast, omens } = this.#scene;
+    const { beast } = this.#scene;
     const mouthX = beast.nose.x - 10;
     const mouthY = beast.nose.y + 13;
     const part = devour.age / DEVOUR.bite;
     this.#victim.visible = part < 1;
     if (part < 1) {
-      this.#victim.texture = frameAt(this.#falling, devour.age);
+      this.#victim.texture = this.#taken ?? frameAt(this.#falling, devour.age);
       const gone = part * part * (3 - 2 * part);
       this.#victim.position.set(
         Math.round(lerp(this.#from.x, mouthX, gone)),
@@ -286,7 +290,7 @@ export class Deeds {
     if (devour.passes(DEVOUR.bite)) {
       blood.splash(mouthX, mouthY, 1, 0.2);
       blood.spurt(mouthX, mouthY, 60, -60, 14);
-      omens.gloom.beat = 1;
+      this.#flash(1);
       this.#scene.jolt(1);
       scare();
     }
@@ -298,23 +302,31 @@ export class Deeds {
 
   /** Its heart can be heard until somebody goes to the altar, or it takes one. */
   #demand({ frame: { current } }: Moment, step: number): void {
-    const { omens, beast } = this.#scene;
+    const { beast } = this.#scene;
     const cry = this.#cry;
     if (cry.advance(step, 2000)) {
       if (cry.passes(0)) beast.perform('roar');
       for (const time of [520, 760, 1000]) if (cry.passes(time)) this.#scene.jolt(0.75);
       if (cry.passes(520)) {
-        omens.gloom.beat = 1;
+        this.#flash(1);
         this.#cast.scare();
       }
     }
     const demand = current[Head.Demand]!;
     this.#sinceHeart += step;
     if (demand < 0 || this.#chosen !== null) return;
-    if (this.#sinceHeart < lerp(HEART[0], HEART[1], clamp(demand / DEMAND_TICKS, 0, 1))) return;
+    // A loaded journey may already be in the middle of it.
+    this.#patience = Math.max(this.#patience, demand);
+    if (this.#sinceHeart < lerp(HEART[0], HEART[1], clamp(demand / this.#patience, 0, 1))) return;
     this.#sinceHeart = 0;
-    omens.gloom.beat = Math.max(omens.gloom.beat, 0.62);
+    this.#flash(0.62);
     this.#scene.jolt(0.16);
+  }
+
+  /** A red beat of light over the whole picture, hardly more than a hint for those who want it calm. */
+  #flash(strength: number): void {
+    const { calm, omens } = this.#scene;
+    omens.gloom.beat = Math.max(omens.gloom.beat, calm ? 0.3 * strength : strength);
   }
 
   /** Everything but the altar falls dark and holds its breath. */

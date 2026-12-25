@@ -46,6 +46,15 @@ describe('timeline', () => {
     }
   });
 
+  it('begins only once while the game stands still', () => {
+    const line = new Timeline();
+    line.start();
+    let begun = 0;
+    for (let i = 0; i < 5; i++) if (line.advance(0, 1000) && line.passes(0)) begun++;
+    expect(begun).toBe(1);
+    expect(line.age).toBe(0);
+  });
+
   it('spreads a stream evenly', () => {
     const line = new Timeline();
     line.start();

@@ -1,7 +1,7 @@
 /** The beast with the town on its back: puts the parts together and moves them. */
 import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
 import { BEAST_JOINTS, beast as art, red, type SpriteSpec } from '../../assets/manifest';
-import { Head } from '../../generated/layout';
+import { Head, STOMP_HITS } from '../../generated/layout';
 import type { Event } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
 import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
@@ -39,8 +39,8 @@ const FAR_TINT = 0x8f7d99;
 
 const DEGREE = Math.PI / 180;
 
-/** Milliseconds from the command to stomp until the forelegs hit the ground, see `Head.Stomp`. */
-const STOMP_LANDS = 500;
+/** Milliseconds from the command to stomp until the forelegs hit the ground; `Head.Stomp` counts from 1. */
+const STOMP_LANDS = (STOMP_HITS - 1) * 100;
 const STOMP_RISES = 380;
 /** Pixels the forefeet are lifted and thrown forward at the top. */
 const REAR_LIFT = 40;
