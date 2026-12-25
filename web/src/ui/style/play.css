@@ -590,7 +590,9 @@
 .compact .urgent .twice {
   zoom: 1;
 }
-.compact .urgent :is(.face, .spare) {
+/* The title says it, too, and every advice fits into one line again. */
+.compact .urgent :is(.face, .spare),
+.flat :is(.urgent, .hint) > .sprite {
   display: none;
 }
 .compact .urgent :is(p, .burn),

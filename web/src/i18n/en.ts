@@ -1220,7 +1220,7 @@ export const t = {
     },
     burn: {
       title: 'Wood burns',
-      text: 'Set the road behind us on fire (L). The Frost shies back from the flames, and hounds and raiders do not come through.',
+      text: 'Set the road behind us on fire (L). The Frost shies back, and nobody comes through from behind.',
     },
     hunger: {
       title: 'The beast is hungry',
