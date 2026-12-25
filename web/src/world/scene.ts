@@ -136,6 +136,8 @@ export interface Scene {
   hush(milliseconds: number): void;
   /** True while the game waits like that. */
   readonly hushed: boolean;
+  /** Does the work of one part of the picture. If it fails, only this part is missing. */
+  attempt(part: string, work: () => void): void;
 }
 
 /** Implemented by world/life. One instance per shown session. */

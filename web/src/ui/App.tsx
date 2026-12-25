@@ -12,6 +12,7 @@ import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
 import { layout } from './scale';
 import { knownTales } from './settings';
+import { Broken } from './screens/Broken';
 import { End } from './screens/End';
 import { Finale } from './screens/Finale';
 import { Guide } from './screens/Guide';
@@ -44,6 +45,8 @@ const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_
 /** How long the picture tells the end by itself before the numbers come. */
 const ARRIVAL_MS = 7_000;
 const DEFEAT_MS = 4_000;
+/** So long nothing ends it: whoever was just trying to save the beast is still hammering on the keys. */
+const HELD_MS = 2_500;
 
 /** Which journey is shown, and which dialogs lie above it. */
 export function App({ world, view }: { world: World; view: ViewState }) {
@@ -115,13 +118,14 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       if (view.shot.get() === 'arrival') view.shot.set('play');
     };
   }, [ended, arrived, view]);
-  useSkip(ended && !told, () => setTold(true));
+  useSkip(ended && !told, () => setTold(true), HELD_MS);
 
   const shot = useReadable(view.shot);
   const opening = played && shot === 'opening';
   useSkip(opening, () => view.shot.set('play'));
 
-  const covered = dialogs.length > 0 || (ended && told);
+  const broken = useReadable(view.broken);
+  const covered = dialogs.length > 0 || (ended && told) || broken;
   const { cramped } = useReadable(layout);
   usePauseWhile(played && (covered || cramped), session);
 
@@ -184,6 +188,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       {dialogs.map((dialog) => (
         <Fragment key={dialog}>{shown(dialog)}</Fragment>
       ))}
+      {broken && <Broken session={played ? session : null} onClose={() => view.broken.set(false)} />}
       {cramped && (
         <Dialog title={t.cramped.title} className="cramped-dialog">
           <p>{t.cramped.about}</p>

@@ -7,6 +7,7 @@ import type { Shock } from './shock';
 import { Shout } from './shout';
 
 const SHAKING = BEAST_MOTION.indexOf('shaking');
+const EXHAUSTED = BEAST_MOTION.indexOf('exhausted');
 /** Where the forelegs come down, from the beast's centre. */
 const FOREFEET = 118;
 /** Milliseconds the whole picture stands still in the moment of the blow. */
@@ -37,7 +38,10 @@ export class Blows {
     const stomp = this.#age(moment, Head.Stomp);
     const toss = this.#age(moment, Head.Toss);
     const roar = this.#age(moment, Head.Roar);
-    if (this.#stomp < STOMP_HITS && stomp >= STOMP_HITS) this.#stomps();
+    if (this.#stomp < STOMP_HITS && stomp >= STOMP_HITS) {
+      if (moment.frame.current[Head.Motion] === EXHAUSTED) this.#kicks();
+      else this.#stomps();
+    }
     // Against the wyrm it throws itself as far as its legs reach.
     if (toss > 0 && this.#toss === 0) this.#scene.beast.perform('toss', moment.frame.current[Head.Wyrm]! > 0 ? 1.7 : 1);
     if (this.#toss < TOSS_HITS && toss >= TOSS_HITS) this.#tosses();
@@ -74,6 +78,13 @@ export class Blows {
     this.#bursts.rubble('earth', FOREFEET, 2, 92, 72, 330);
     this.#bursts.rubble('rock', FOREFEET, 2, 60, 12, 240);
     this.#bursts.plume(FOREFEET, 130, 26, 260);
+  }
+
+  /** One hoof from under a beast that lies there worn out. */
+  #kicks(): void {
+    this.#scene.quake(FOREFEET, 0.7);
+    this.#shock.strike(FOREFEET + 20, 0.35);
+    this.#bursts.rubble('earth', FOREFEET + 24, 2, 40, 22, 210);
   }
 
   #tosses(): void {

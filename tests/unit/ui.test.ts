@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { FOE_KIND, type Alert, type BeastHud, type Hud } from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
-import { same } from '../../web/src/ui/hooks';
+import { endsMoment, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
 import { dueHint } from '../../web/src/ui/play/Hints';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
@@ -152,6 +152,14 @@ test('comparing plain data goes all the way down', () => {
   expect(same(null, {})).toBe(false);
 });
 
+test('nobody skips the end of a journey with the keys that were to save the beast', () => {
+  for (const key of ['s', 'Enter', null]) expect(endsMoment(key, 2_400, 2_500), String(key)).toBe(false);
+  for (const key of ['s', 'c', 'r', '3']) expect(endsMoment(key, 3_000, 2_500), key).toBe(false);
+  for (const key of [' ', 'Enter', 'Escape', null]) expect(endsMoment(key, 3_000, 2_500), String(key)).toBe(true);
+  // The flight at the beginning ends with whatever is pressed.
+  expect(endsMoment('s', 0, null)).toBe(true);
+});
+
 test('the interface is enlarged by whole numbers that leave enough room', async () => {
   vi.stubGlobal('innerWidth', 1920);
   vi.stubGlobal('innerHeight', 1080);
@@ -198,8 +206,8 @@ test('advice in a warning is one short line and names the key', () => {
             const advice = t.war.advice(kind, { armed, down, ahead, lies });
             expect(advice.length, advice).toBeLessThanOrEqual(42);
             expect(advice).toMatch(/\([A-Z]\)/);
-            // It neither strikes nor walks.
-            if (lies) expect(advice).not.toMatch(/\([CVTGRWQ]\)/);
+            // It neither walks nor tosses nor shakes itself, and a stomp is only a kick.
+            if (lies) expect(advice).not.toMatch(/\([VGRWQ]\)|Stomp/);
           }
   // Whoever follows it does not send the defenders away.
   expect(t.war.advice('reaver', { armed: true, down: false, ahead: false, lies: false })).not.toContain('(M)');
