@@ -134,7 +134,7 @@ use BuildingKind::{
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
-const SLOW: Attention = Attention { calm: (30, 75), danger: (18, 36), reaction: (8, 18), hands: 1, overlooks: 35 };
+const SLOW: Attention = Attention { calm: (35, 90), danger: (20, 45), reaction: (8, 22), hands: 1, overlooks: 40 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -213,21 +213,22 @@ const GREEDY: Habits = Habits {
         recalls: false,
         spots: Spots::Balanced,
         heaviest: 1_350,
-        lightens: 1_350,
+        lightens: 1_150,
         plan: &[
             (Lift, 2),
             (Tent, 3),
-            (Store, 1),
-            (Lift, 3),
-            (House, 1),
             (Guardhouse, 1),
+            (Lift, 3),
+            (Nest, 1),
+            (Lodge, 1),
+            (Store, 1),
+            (House, 1),
+            (Drum, 1),
             (Store, 2),
             (Garden, 1),
             (Kitchen, 1),
             (Store, 3),
             (House, 2),
-            (Nest, 1),
-            (Store, 4),
         ],
     },
     taste: Taste::Takes,
@@ -238,7 +239,7 @@ const RACER: Habits = Habits {
     name: "Raser",
     attention: BUSY,
     care: Care { feeds_below: 600, ..CAREFUL.care },
-    travel: Travel { rests: (180, 700), pace: Pace::Fast, flees: 600, waits: false, route: Route::Short },
+    travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
     // No time to read.
     taste: Taste::Whim,
     ..CAREFUL
@@ -333,17 +334,18 @@ pub const RED: Habits = Habits {
     name: "roter Weg",
     town: Town {
         plan: &[
-            (Tent, 3),
             (BloodAltar, 1),
-            (Guardhouse, 1),
-            (Garden, 1),
             (Lift, 2),
+            (Tent, 3),
+            (Guardhouse, 1),
             (Nest, 1),
+            (Lift, 3),
             (House, 1),
             (Lodge, 1),
-            (Kitchen, 1),
             (Kettle, 1),
+            (Kitchen, 1),
             (House, 2),
+            (Ballista, 1),
         ],
         ..CAREFUL.town
     },

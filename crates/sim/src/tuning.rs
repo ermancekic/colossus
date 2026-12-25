@@ -90,7 +90,7 @@ pub const PET_CALMS: i32 = 80_000;
 // ------------------------------------------------------------------ mood
 
 /// Mood when nothing speaks for or against it, permille.
-pub const MOOD_BASE: i32 = 430;
+pub const MOOD_BASE: i32 = 400;
 /// Mood moves a 250th of the way to its target each tick: about 25 seconds.
 pub const MOOD_INERTIA: i32 = 250;
 /// Largest effect of each cause, permille.
@@ -134,7 +134,7 @@ pub const AVERTED_LEAVES: i32 = 500_000;
 /// Anger for the health a blow or a bite costs, permille, and for every hook
 /// that catches in its flank.
 pub const PAIN_ANGERS: i32 = 8_000;
-pub const HOOK_ANGERS: i32 = 35_000;
+pub const HOOK_ANGERS: i32 = 50_000;
 pub const BRISTLE_TICKS: u32 = 70;
 pub const SHAKE_TICKS: u32 = 35;
 /// Nobody holds on longer than this at a stretch.

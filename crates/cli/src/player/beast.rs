@@ -116,11 +116,13 @@ impl Player {
         let (reckless, once) = (altar == Altar::Reckless, altar == Altar::Once);
         let sturdy = beast.health > if reckless { 80 } else { 500 };
         let walks = beast.pace != Pace::Rest && beast.motion != BeastMotion::Bristling;
-        let short = view.stock(Good::Food) < 5 * view.people();
+        // Blood instead of berries, a goad instead of a rest.
+        let short = view.stock(Good::Food) < 9 * view.people();
+        let weary = beast.stamina < 450 || hud.frost.distance < 1_500;
         if !once && sturdy && deeds.bleed_wait == 0 && (short || reckless) {
             todo.push(Command::Bleed);
         }
-        if !once && sturdy && deeds.goad_wait == 0 && walks && (reckless || beast.anger == 0) {
+        if !once && sturdy && deeds.goad_wait == 0 && walks && (reckless || weary && beast.anger < 300) {
             todo.push(Command::Goad);
         }
         let boon = match () {

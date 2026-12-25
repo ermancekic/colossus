@@ -59,6 +59,8 @@ pub struct Story {
     /// Stomp, toss, roar, shaking off.
     pub blows: [Blow; 4],
     pub reddest: i32,
+    /// Blood let, goaded, offered, devoured.
+    pub deeds: [u32; 4],
     pub gathered: Goods,
     pub seen: Seen,
     /// The journey after this one.
@@ -80,7 +82,7 @@ impl Story {
 
     pub fn line(&self) -> String {
         let mut line = format!(
-            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3}  gathered {:?}  score {:4}  {:?}",
+            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3} {:?}  gathered {:?}  score {:4}  {:?}",
             self.end.map_or("open".into(), |end| format!("{end:?}")),
             self.minutes(),
             self.leg + 1,
@@ -99,6 +101,7 @@ impl Story {
             self.dull,
             f64::from(self.longest_dull) / f64::from(TICKS_PER_SECOND),
             self.reddest,
+            self.deeds,
             self.gathered,
             self.score,
             self.deaths,
@@ -254,6 +257,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         longest_dull,
         blows,
         reddest: record.reddest,
+        deeds: [record.bled, record.goaded, record.offered, record.devoured],
         gathered: std::array::from_fn(|good| record.gathered[good] - before.gathered[good]),
         seen,
         second: None,
