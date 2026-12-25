@@ -175,7 +175,7 @@ impl Sim {
             Command::ShakeOff => self.shake_off(),
             Command::Arms { on } => self.take_arms(on),
             Command::Decide { choice } => self.decide(choice),
-            Command::BurnRoad => self.burn_road(),
+            Command::BurnRoad { building } => self.burn_road(building),
             Command::SetReserve { .. } | Command::Discard { .. } | Command::TravelOn => Err(Reject::NoEffect),
         }
     }

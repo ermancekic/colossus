@@ -132,6 +132,12 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'burnt_down':
         burnt = event.id;
         break;
+      case 'burnt_for_road': {
+        // Thrown down over the tail, into the fire on the road.
+        const fuel = town.get(event.id);
+        if (fuel) wrecks.hurl(fuel, true);
+        break;
+      }
       case 'building_lost': {
         const building = town.get(event.id);
         if (!building) break;

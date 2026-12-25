@@ -244,11 +244,15 @@ impl Sim {
     }
 
     /// Wood that may go into repairs: what a new lift needs is kept as long as
-    /// there is none.
+    /// there is none, and what the next fire on the road needs while the frost is
+    /// not far.
     pub(crate) fn spare_wood(&self) -> i32 {
         let lift = self.town.buildings.iter().any(|building| building.kind == BuildingKind::Lift);
         let kept = if lift { 0 } else { spec_of(BuildingKind::Lift).cost[Good::Wood.index()] };
-        (self.stores.get(Good::Wood) - kept).max(0)
+        // Without a rope nothing comes up any more, so that is mended first.
+        let hunted = self.route.lead(self.beast.x) < KEEPS_FIRE_WOOD && self.town.ropes().next().is_some();
+        let fire = if hunted { self.burn_price() } else { 0 };
+        (self.stores.get(Good::Wood) - kept.max(fire)).max(0)
     }
 
     pub(crate) fn wants_hands(&self, site: &Building) -> bool {

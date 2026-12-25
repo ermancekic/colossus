@@ -404,8 +404,9 @@ border! {
         Decide { choice: u8 },
         /// Set the road behind the tail on fire with wood from the stores: the
         /// frost falls back, and nobody comes past it from behind for a while.
-        /// Works at any time, also while the beast lies there worn out.
-        BurnRoad,
+        /// Works at any time, also while the beast lies there worn out. `building`:
+        /// goes into the fire if there is not enough wood, see [`BurnHud::fuel`].
+        BurnRoad { building: Option<u32> },
     }
 }
 
@@ -506,6 +507,8 @@ border! {
         FrostGone,
         /// The road behind the tail burns for so many ticks, `x` is the middle.
         RoadLit { x: i32, ticks: u32 },
+        /// A building of ours went into that fire because there was no wood.
+        BurntForRoad { id: u32, kind: BuildingKind, x: i32, level: u8 },
         /// The frost has shied back from the fire by so many ticks.
         FrostShies { ticks: u32 },
         /// The flames on the road have caught so many foes, hounds included.
@@ -548,6 +551,9 @@ border! {
         ScoutGone { told: bool },
         /// They are here.
         RaidBegins { foes: Vec<FoeCount>, ahead: bool },
+        /// The second wave of an attack is in sight. Its foes were announced with
+        /// the first one.
+        MoreComing { foes: Vec<FoeCount>, ahead: bool },
         /// Those who are left lose heart and run.
         FoesFlee { count: u32 },
         /// It is over. `killed` are ours, `stolen` counts pieces of goods.
@@ -718,6 +724,16 @@ border! {
         pub holds: u32,
         /// Why it is not possible now.
         pub blocked: Option<Reject>,
+        /// In real need, when there is not enough wood: the building that could go
+        /// into the fire instead. Its id has to come with the command.
+        pub fuel: Option<BurnFuel>,
+    }
+}
+
+border! {
+    pub struct BurnFuel {
+        pub id: u32,
+        pub kind: BuildingKind,
     }
 }
 
@@ -733,7 +749,8 @@ border! {
     pub struct HoundsHud {
         /// Alive and not fleeing, also while they can only be heard.
         pub count: u32,
-        /// While they can only be heard: ticks until they come into sight.
+        /// Ticks until the first of them can bite, counted from the first howl.
+        /// `None` once one has been there.
         pub coming: Option<u32>,
         /// Units between the nearest one and the feet of the beast, 0 when it is
         /// among them. `None` if there is no hound.

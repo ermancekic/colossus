@@ -367,6 +367,8 @@ impl Sim {
         let x = if person.place == Place::Ground { person.x - world } else { person.x };
         let name = person.name();
         self.red.craving = CRAVING_TICKS;
+        // For a moment it is content, and there is time to say who it was.
+        self.red.calm = self.red.calm.max(SATED_TICKS);
         self.record.devoured += 1;
         self.beast.satiety = (self.beast.satiety + DEVOUR_VALUE).min(FULL);
         self.events.push(Event::Devoured { name, x });

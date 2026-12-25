@@ -5,7 +5,7 @@
 //! and gather again. That gives the stomp its right moment.
 
 use crate::Sim;
-use crate::api::{Event, Loss, Place};
+use crate::api::{Event, Loss, Pace, Place};
 use crate::guests::{Errand, Guest};
 use crate::names;
 use crate::people::{Act, Resident};
@@ -184,6 +184,10 @@ impl Sim {
         }
         self.hounds.pause = self.rng.range(HOUND_PAUSE).cast_unsigned();
         self.hounds.size = 0;
+        if !self.war.alarm() {
+            // Back to work, as after an attack.
+            self.war.arms = false;
+        }
         self.events.push(Event::HoundsGone { crushed: self.hounds.crushed });
     }
 
@@ -228,6 +232,25 @@ impl Sim {
                 prey: None,
             });
         }
+    }
+
+    /// Ticks until the first of them can bite, at the steady pace like all such
+    /// times. `None` once one is there, or if there is no pack.
+    pub(crate) fn hounds_arrive(&self) -> Option<u32> {
+        let steady = HOUND_RUN - PACE_SPEED[Pace::Steady.index()];
+        let leaps_in = |way: i32, speed: i32| ((way.abs() - LEAP_FROM).max(0) / speed).cast_unsigned();
+        if let Some(howl) = self.hounds.howl {
+            let first = |turn: u32| {
+                let legs = SNAPS[(self.hounds.next_id + 1 + turn) as usize % SNAPS.len()];
+                leaps_in(legs + HOUND_FROM + turn.cast_signed() * HOUND_GAP, steady)
+            };
+            return Some(howl.ticks + (0..howl.count).map(first).min().unwrap_or(0));
+        }
+        let first = |hound: &Hound| {
+            let runs = hound.prey.is_none_or(|id| self.prey(id).is_none());
+            leaps_in(self.mark(hound) - hound.x, if runs { steady } else { HOUND_RUN })
+        };
+        self.hounds.hunting().map(first).min().filter(|ticks| *ticks > 0 && self.hounds.hunt == 0)
     }
 
     // ----------------------------------------------------------- hunt

@@ -68,6 +68,8 @@ pub struct War {
     pub coming: Option<Coming>,
     pub raid: Option<Raid>,
     pub late: Vec<Late>,
+    /// The second wave of the attack that is going on.
+    pub wave: Option<Coming>,
     /// The one who only looks what there is to take, until he is dead or away.
     pub scout: Option<u32>,
     /// Who led the last attack, so that the next one is different.

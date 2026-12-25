@@ -58,7 +58,7 @@ pub fn command_index(command: &Command) -> usize {
         Command::Arms { .. } => 21,
         Command::Decide { .. } => 22,
         Command::SendHands { .. } => 23,
-        Command::BurnRoad => 24,
+        Command::BurnRoad { .. } => 24,
     }
 }
 

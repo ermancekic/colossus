@@ -47,6 +47,8 @@ const LOOKS: Partial<Record<Kind, Look>> = {
   frost_here: { icon: 'frost', tone: 'urgent', alert: 'frost_near' },
   frost_gone: { icon: 'frost', tone: 'good', trivial: true },
   frost_shies: { icon: 'frost', tone: 'good' },
+  more_coming: { icon: 'reaver', tone: 'urgent' },
+  burnt_for_road: { icon: 'fire', tone: 'bad' },
   foes_burnt: { icon: 'fire', tone: 'good' },
   bled: { icon: 'bleed', tone: 'plain' },
   goaded: { icon: 'goad', tone: 'plain' },
