@@ -506,6 +506,8 @@ fn food_a_scratch_and_a_light_load_bring_it_to_its_feet() {
         assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
         assert_eq!(sim.hud().beast.helps.contains(&Help::Lighten), weight > 0);
         while sim.beast.motion == BeastMotion::Exhausted {
+            let hud = sim.hud();
+            assert!(hud.alerts.iter().any(|alert| alert.code == AlertCode::BeastTired && alert.level == 3));
             if helped {
                 for (help, command) in [(Help::Feed, Command::Feed), (Help::Scratch, Command::Pet)] {
                     let offered = sim.hud().beast.helps.contains(&help);
