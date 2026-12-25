@@ -108,7 +108,7 @@ Regeln in `red.rs`, Wirkung der Stufen dort, wo die betroffene Regel steht (Such
 ## Pale Hounds und Stampfen
 
 - **Wann:** Die Zeit bis zum nächsten Rudel (80 bis 150 s) läuft, wenn der Frost näher als 1400 Einheiten ist, eine Blutspur liegt oder das Tier mindestens Stufe 1 hat. Sonst zählt ab dem zweiten Wegstück nur jeder sechste Schritt: Auch wer zügig geht, trifft etwa zwei Rudel je Reise.
-- **Ablauf:** Geheul (`HoundsComing`), nach 5 Sekunden sind 3 bis 6 Hunde 800 Einheiten hinter dem Tier zu sehen, gut 20 Sekunden später sind sie da. Sie fliehen, wenn die Hälfte tot ist, 40 Sekunden nach der Ankunft oder wenn sie das Tier in 90 Sekunden nicht einholen.
+- **Ablauf:** Geheul (`HoundsComing`), nach 5 Sekunden sind 3 bis 6 Hunde 800 Einheiten hinter dem Tier zu sehen, bei normalem Schritt gut 30 Sekunden später sind sie da, im Stand nach 20. Sie fliehen, wenn die Hälfte tot ist, 40 Sekunden nach der Ankunft oder wenn sie das Tier in 90 Sekunden nicht einholen.
 - **Beine:** Das Rudel greift in Wellen an. Alle laufen zugleich hinein, springen, beißen (je 0,6 % Gesundheit) und sammeln sich wieder unter dem Bauch, außer Reichweite eines Stampfens.
 - **Menschen am Boden** gehen vor, und bei ihnen wartet kein Hund auf die anderen. Wer gebissen wird, lässt die Last fallen und rennt. Der dritte Biss tötet. Bisse heilen im Schlaf, vorher geht niemand wieder hinunter. Sind Hunde näher als 330 Einheiten, steigt niemand mehr hinab, unter 110 laufen Sammler von selbst zum Seil. Seile klettern Hunde nicht hinauf.
 - **Hufe:** Unter dem gehenden Tier gerät ab und zu einer unter die Hufe.
