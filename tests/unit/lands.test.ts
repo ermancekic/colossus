@@ -23,11 +23,11 @@ test('a fork says what of our town does not go with the land', () => {
 type Foes = Hud['war']['here'];
 const HUSHED: Foes = [{ kind: 'hushed', count: 3 }];
 const RINGER: Foes = [{ kind: 'ringer', count: 1 }];
-const hud = (here: Foes, beast: object = {}, war: object = {}, awake = true) =>
+const hud = (here: Foes, beast: object = {}, war: object = {}, awake = true, over = false) =>
   ({
     war: { here, coming: null, arms: false, ...war },
     beast: { pace: 'steady', motion: 'walking', bracing: false, ...beast },
-    land: { gauge: 'stir', awake },
+    land: { gauge: 'stir', awake, over },
   }) as unknown as Hud;
 
 test('against those who only listen the quiet buttons call, until it is done', () => {
@@ -38,6 +38,8 @@ test('against those who only listen the quiet buttons call, until it is done', (
   expect(callsOf(hud(HUSHED, {}, {}, false))).toEqual([]);
   expect(callsOf(hud(HUSHED, {}, { arms: true }))).toEqual([]);
   expect(callsOf(hud([...HUSHED, ...RINGER], { pace: 'rest', bracing: true }))).toEqual(['horn']);
+  // He rings on, but nobody is left whom he could wake.
+  expect(callsOf(hud(RINGER, {}, {}, false, true))).toEqual([]);
   const mixed: Foes = [...HUSHED, { kind: 'crow', count: 2 }];
   expect([isHush(hud(mixed)), callsOf(hud(mixed))]).toEqual([false, []]);
 });

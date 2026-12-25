@@ -38,9 +38,10 @@ export function Belt({ onFork }: { onFork: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, hasNumber } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale, hasNumber, empty } = useHud((hud) => ({
     route: hud.route,
     hasNumber: hud.land !== null,
+    empty: hud.land?.over ?? false,
     frost: hud.frost,
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
@@ -84,7 +85,7 @@ export function Belt({ onFork }: { onFork: () => void }) {
         style={{ left: beastAt - 16 }}
       />
       {route.marks.filter(isOnIt).map((mark, i) => (
-        <Mark key={i} mark={mark} gate={last} left={x(mark.ahead)} />
+        <Mark key={i} mark={mark} last={last} empty={empty} left={x(mark.ahead)} />
       ))}
       {route.sites.filter(isOnIt).map((site) => (
         <Site key={site.id} site={site} left={x(site.ahead)} />
@@ -174,17 +175,24 @@ export const amountOf = ({ kind, amount }: Pick<SiteInfo, 'kind' | 'amount'>): s
 
 const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herbs' } as const;
 
+interface MarkProps {
+  mark: MarkHud;
+  last: boolean;
+  empty: boolean;
+  left: number;
+}
+
 /** A place that is no site: nobody climbs down there, but it is good to know of it. */
-function Mark({ mark: { kind, state }, gate, left }: { mark: MarkHud; gate: boolean; left: number }) {
-  const words = t.marks[kind];
-  const about = words[gate && state === 'idle' ? 'gate' : state];
+function Mark({ mark: { kind, state }, last, empty, left }: MarkProps) {
+  const { name, about } = t.marks[kind];
+  const told = about({ state, last, empty });
   return (
     <span
       className={`token mark ${state}`}
       style={{ left: left - 11 }}
       role="img"
-      aria-label={`${words.name}: ${about}`}
-      data-tip={`${words.name}\n${about}`}
+      aria-label={`${name}: ${told}`}
+      data-tip={`${name}\n${told}`}
     >
       <Sprite spec={ui.medal} tag={state === 'over' ? 'spent' : 'plain'} />
       <Icon name={MARKS[kind]} />
