@@ -1,11 +1,11 @@
 import { type Page } from '@playwright/test';
-import type { Hud, OutcomeKind } from '../../web/src/generated/types.ts';
+import type { Event, Hud, OutcomeKind } from '../../web/src/generated/types.ts';
 import { button, controls, expect, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { scene } from '../support/scenes.ts';
+import { beginning, scene, sceneAfter } from '../support/scenes.ts';
 
-const before = (end: OutcomeKind) =>
-  scene(end, 30, (events) => events.some((event) => event.ev === 'ended' && event.kind === end));
+const ends = (end: OutcomeKind) => (events: readonly Event[]) =>
+  events.some((event) => event.ev === 'ended' && event.kind === end);
 
 /** Everybody who has ever been with us stands in the book, and what became of them. */
 async function readBook(page: Page, hud: Hud): Promise<void> {
@@ -17,7 +17,7 @@ async function readBook(page: Page, hud: Hud): Promise<void> {
 }
 
 test('arrive, read the Book of Names and travel on', async ({ page }) => {
-  const arrival = before('arrived');
+  const arrival = scene('arrived', 30, ends('arrived'));
   const { name } = arrival.hud.beast;
   await playFile(page, arrival);
   await expect(page.getByRole('heading', { name: 'The Sunvale' })).toBeVisible();
@@ -42,7 +42,8 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
 });
 
 test('lose everybody, read their names and set out again', async ({ page }) => {
-  const defeat = before('abandoned');
+  // Without a player nobody lives for long.
+  const defeat = sceneAfter(beginning('nobody'), 'abandoned', 30, ends('abandoned'));
   await playFile(page, defeat);
   await expect(page.getByRole('heading', { name: 'Nobody' })).toBeVisible();
   // Nobody presses a key: the end comes by itself.
