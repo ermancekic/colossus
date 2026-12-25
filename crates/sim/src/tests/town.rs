@@ -456,6 +456,8 @@ fn wishes_come_seldom_and_never_at_a_bad_time() {
     for seed in 0..4 {
         let mut sim = rich_game();
         sim.rng = Rng::new([seed, 0], 0);
+        // However short the legs are, the goal is not reached meanwhile.
+        sim.route.legs += LEGS;
         let mut wishes = Vec::new();
         for _ in 0..14_000 {
             (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (700_000, 700_000, 0);
@@ -775,8 +777,8 @@ fn every_land_is_good_for_something() {
 
 #[test]
 fn the_time_of_a_way_is_the_time_it_takes() {
-    let mut sim = rich_game();
     for (biome, steep) in Biome::ALL.iter().flat_map(|land| [land.spec().steep.0, 450].map(|steep| (land, steep))) {
+        let mut sim = rich_game();
         (sim.route.leg.biome, sim.route.leg.steep) = (*biome, steep);
         run(&mut sim, 60);
         let (start, ticks) = (sim.beast.x, sim.route.leg.ticks());
