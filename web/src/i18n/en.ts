@@ -11,6 +11,7 @@ import type {
   FoeCount,
   FoeKind,
   Good,
+  Hindrance,
   Job,
   Loss,
   MoodCause,
@@ -645,26 +646,51 @@ export const t = {
   site: {
     left: (amount: number, max: number, good: Good) => `${f.number(amount)} of ${f.number(max)} ${goods[good]}`,
     waiting: (count: number) => many(count, 'person waits', 'people wait'),
-    ahead: (time: string) => `Reaches us in ${time}`,
-    leaves: (time: string) => `In reach for another ${time}`,
-    stays: 'In reach for as long as we rest',
-    gone: 'Out of reach',
-    tooFar: 'Still too far away',
-    crew: 'Down there',
-    nobody: 'Nobody',
+    nothingLeft: 'Nothing is left there.',
+    nobodyLeft: 'Nobody is waiting there anymore.',
+    busy: (count: number) => (count === 1 ? 'One of us is at it.' : `${f.number(count)} of us are at it.`),
+    gone: 'We are past it.',
+    late: 'Too late at this pace. Rest (Q), and they can still go.',
+    within: (time: string | null) => (time ? `Within reach for another ${time}.` : 'Within reach as long as we rest.'),
+    comes: (time: string | null) => (time ? `Within reach in ${time}.` : 'We have to get closer first.'),
+    /** `when`: a time, `now`, or nothing while the beast stands. */
+    crew: (when: string | null, hands: number) => {
+      const who = hands > 0 ? `A crew of ${f.number(hands)}` : 'A crew';
+      return when === 'now'
+        ? `${who} is getting ready.`
+        : when
+          ? `${who} goes down in ${when}.`
+          : `${who} goes down when we get there.`;
+    },
+    climb: (when: string | null, beds: number, count: number) => {
+      const who = beds < count ? `${f.number(beds)} of them` : 'They';
+      const more = beds < count ? ' There is no bed for more.' : '';
+      return when === 'now'
+        ? `${who} will climb up to us.${more}`
+        : `${who} will climb up to us ${when ? `in ${when}` : 'when we get there'}.${more}`;
+    },
+    hindrances: {
+      no_lift: 'Nobody can go: there is no Rope Lift.',
+      no_gatherers: 'Nobody can go: no gatherer works at the Rope Lift.',
+      no_hands: 'Nobody can go: all gatherers are busy, asleep, hungry or hurt.',
+      stores_full: 'Nobody goes: the stores are full.',
+      no_beds: 'Nobody can join us: there is no free bed.',
+      feared: 'Nobody climbs up to a beast like that.',
+      danger: 'Nobody goes down while we are hunted.',
+      too_fast: 'Too fast for the crew. Slow (W) or rest (Q).',
+    } satisfies Record<Hindrance, string>,
     mark: 'Send a crew',
-    unmark: 'Leave it',
     invite: 'Take them in',
-    uninvite: 'Leave them',
-    marked: 'marked',
+    unmark: 'Call it off',
+    byToken: (marked: boolean) => (marked ? 'Right click: call it off' : 'Click: send for it'),
   },
 
   belt: {
     title: 'The way ahead',
-    frostBehind: (time: string, trend: number) =>
-      `Frost ${time} behind${['. It falls back.', '', '. It gains.'][trend + 1]}`,
+    frostBehind: (time: string) => `Frost ${time} behind`,
+    frostTrend: ['It falls back.', 'It keeps its distance.', 'It gains on us.'],
     frostHere: 'The Frost is here',
-    frostAbout: 'So long it would take to reach us if we stood still.',
+    frostAbout: 'So long it would need to reach us if we stood still.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
@@ -701,6 +727,10 @@ export const t = {
           ? 'Reaches the whole back.'
           : `Reaches ${f.percent(share)} of the back.`,
     crew: (count: number, job: Job) => many(count, jobs[job].task.toLowerCase(), jobs[job].plural.toLowerCase()),
+    places: (width: number) => `Needs ${f.number(width)} places in a row`,
+    noRoom: (width: number) =>
+      `No ${['', '', 'two', 'three', 'four'][width] ?? f.number(width)} places in a row. Move something, or build a High Deck.`,
+    onHide: 'The altar must touch the hide.',
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
     place: 'Build here',

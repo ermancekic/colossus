@@ -26,6 +26,11 @@ export const format = {
     const seconds = Math.floor(ticks / TICKS_PER_SECOND);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   },
+  /** What is left of something, or how long it takes: 0:25. Never zero before it is over. */
+  span: (ticks: number) => {
+    const seconds = Math.ceil(ticks / TICKS_PER_SECOND);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  },
   /** Rough length of a span of game time: 25 s, 3 min. */
   duration: (ticks: number) => {
     const seconds = Math.ceil(ticks / TICKS_PER_SECOND);

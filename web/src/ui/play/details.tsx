@@ -8,12 +8,13 @@ import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
-import { SITE_ICONS, ticksTo } from './Belt';
+import { SiteToken, amountOf } from './Belt';
 import { Reasons } from './BeastCard';
 import { BuildingPicture } from './BuildBar';
 import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
+import { lookOf, prospectOf } from './prospect';
 import { residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
@@ -256,32 +257,26 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
 
 // ---------------------------------------------------------------- site
 
+/** What refuses a mark at once. */
+const FORBIDS: ReadonlySet<string | null> = new Set(['no_lift', 'no_beds', 'feared']);
+
 function SiteDetail({ info }: { info: SiteInfo }) {
-  const { session, act } = useGame();
+  const { act } = useGame();
   const travellers = info.kind === 'travellers';
-  const ticks = ticksTo(session, info.ahead);
-  const reach = info.in_reach
-    ? info.leaves_in === null
-      ? t.site.stays
-      : t.site.leaves(t.format.duration(info.leaves_in))
-    : info.ahead <= 0
-      ? t.site.gone
-      : ticks === null
-        ? t.site.tooFar
-        : t.site.ahead(t.format.duration(ticks));
-  const action = travellers
-    ? info.marked
-      ? t.site.uninvite
-      : t.site.invite
-    : info.marked
-      ? t.site.unmark
-      : t.site.mark;
+  const look = lookOf(info);
+  const { text, tone } = prospectOf(info);
+  const mark = (on: boolean) => act({ do: 'mark_site', site: info.id, on });
   return (
     <>
-      <Title picture={<Icon name={SITE_ICONS[info.kind]} />} name={t.sites[info.kind]}>
-        <span className="soft">
-          {travellers || !info.good ? t.site.waiting(info.amount) : t.site.left(info.amount, info.max, info.good)}
-        </span>
+      <Title
+        picture={
+          <span className={`token ${look}`}>
+            <SiteToken kind={info.kind} look={look} />
+          </span>
+        }
+        name={t.sites[info.kind]}
+      >
+        <span className="soft">{info.good ? t.site.left(info.amount, info.max, info.good) : amountOf(info)}</span>
       </Title>
       {!travellers && (
         <Bar
@@ -290,21 +285,30 @@ function SiteDetail({ info }: { info: SiteInfo }) {
           text={String(info.amount)}
         />
       )}
-      <p className="state">
-        <Icon name={info.in_reach ? 'check' : 'length'} />
-        {reach}
+      <p className={tone === 'bad' ? 'state lacking' : 'state'}>
+        <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />
+        <span>{text}</span>
       </p>
-      <p>{t.site.crew}:</p>
-      {info.crew.length > 0 ? <People list={info.crew} /> : <p className="soft">{t.site.nobody}</p>}
-      <div className="row end">
-        <Button
-          icon={info.marked ? 'close' : 'check'}
-          aria-pressed={info.marked}
-          onClick={() => act({ do: 'mark_site', site: info.id, on: !info.marked })}
-        >
-          {action}
-        </Button>
-      </div>
+      {info.crew.length > 0 && <People list={info.crew} />}
+      {look !== 'spent' && (
+        <div className="row end">
+          {info.marked ? (
+            <Button icon="close" onClick={() => mark(false)}>
+              {t.site.unmark}
+            </Button>
+          ) : (
+            <Button
+              icon="check"
+              className="main"
+              off={FORBIDS.has(info.hindrance)}
+              tip={text}
+              onClick={() => mark(true)}
+            >
+              {travellers ? t.site.invite : t.site.mark}
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { persistent } from '../game/persistent';
+import type { Encounter } from '../generated/types';
 import type { ViewState, ZoomStep } from '../game/view-state';
 
 export type Motion = 'system' | 'full' | 'calm';
@@ -10,6 +11,9 @@ export const caution = persistent('colossus-caution', true);
 const zoom = persistent<ZoomStep>('colossus-zoom', 0);
 /** Hints that have been read. */
 export const seenHints = persistent<readonly HintId[]>('colossus-hints', []);
+
+/** Encounters this player has met, on whatever journey. A new one begins with others. */
+export const knownTales = persistent<readonly Encounter[]>('colossus-tales', []);
 
 export const learn = (id: HintId): void => seenHints.update((seen) => (seen.includes(id) ? seen : [...seen, id]));
 

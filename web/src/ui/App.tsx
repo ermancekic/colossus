@@ -11,6 +11,7 @@ import { Dialog } from './parts/Dialog';
 import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
 import { layout } from './scale';
+import { knownTales } from './settings';
 import { End } from './screens/End';
 import { Finale } from './screens/Finale';
 import { Guide } from './screens/Guide';
@@ -70,6 +71,16 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       session.dispose();
     };
   }, [world, view, session, kind, played]);
+
+  useEffect(() => {
+    if (!played) return;
+    return session.onEvents((events) => {
+      for (const event of events) {
+        if (event.ev !== 'encounter_opens') continue;
+        knownTales.update((known) => (known.includes(event.kind) ? known : [...known, event.kind]));
+      }
+    });
+  }, [session, played]);
 
   const askForLife = useCallback(() => open('offer'), [open]);
 

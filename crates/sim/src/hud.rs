@@ -267,7 +267,7 @@ impl Sim {
                     ahead: (site.x - x) / 1_000,
                     amount: site.amount,
                     marked: site.marked,
-                    in_reach: self.in_reach(site),
+                    chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                 })
                 .collect(),
@@ -493,7 +493,8 @@ impl Sim {
             crew: self.crew(id).map(person).collect(),
             ahead: (site.x - self.beast.x) / 1_000,
             marked: site.marked,
-            in_reach: !site.passed && self.in_reach(site),
+            chance: self.chance(site),
+            comes_in: self.comes_in(site),
             leaves_in: self.leaves_in(site),
             hands: self.hands_for(site),
             hindrance: self.hindrance(site),

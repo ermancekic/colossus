@@ -931,7 +931,7 @@ border! {
         pub ahead: i32,
         pub amount: i32,
         pub marked: bool,
-        pub in_reach: bool,
+        pub chance: Chance,
         pub crew: u32,
     }
 }
@@ -1243,14 +1243,23 @@ border! {
         pub crew: Vec<Person>,
         pub ahead: i32,
         pub marked: bool,
-        pub in_reach: bool,
-        /// Ticks until it is out of reach at the current speed.
+        pub chance: Chance,
+        /// Ticks until it is within reach, and until it is not anymore, at the
+        /// chosen pace. `None` if that is over, not yet so, or never.
+        pub comes_in: Option<u32>,
         pub leaves_in: Option<u32>,
         /// Gatherers who would climb down for it now, or free beds for travellers.
         pub hands: u32,
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
     }
+}
+
+kinds! {
+    /// Whether somebody can climb down to a site and catch up with the beast
+    /// again. `Coming`: not close enough yet. `Late`: not at this pace anymore,
+    /// but still if the beast stops.
+    Chance { Coming, Now, Late, Gone }
 }
 
 kinds! {

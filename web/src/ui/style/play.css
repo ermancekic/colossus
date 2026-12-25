@@ -321,8 +321,27 @@
 .token.spent > .sprite + .sprite {
   opacity: 0.55;
 }
+/* The red flag that also stands at the place itself. */
+.token > .sprite.flag {
+  inset: -4px auto auto 17px;
+}
+.token > .sprite.ring {
+  inset: 0;
+}
+/* The rope hangs down: from here somebody could climb there and back. */
+.token > .sprite.rope {
+  inset: 20px auto auto 6px;
+}
+.token.spent {
+  opacity: 0.75;
+}
 .token:hover {
   z-index: 2;
+}
+.detail-picture > .token {
+  position: relative;
+  top: 0;
+  margin: 4px 6px 0 0;
 }
 .pennant {
   position: absolute;
@@ -344,6 +363,7 @@
   justify-content: space-between;
 }
 .belt-captions > span {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -628,6 +648,9 @@
 .about .covers {
   display: none;
 }
+.about .lacking > span {
+  align-self: center;
+}
 .about .lacking {
   grid-area: lacking;
   display: flex;
@@ -818,8 +841,12 @@
 }
 .state {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 3px;
+}
+/* The picture is a little higher than the line. */
+.state > .sprite {
+  margin-top: -1px;
 }
 .names {
   display: flex;
