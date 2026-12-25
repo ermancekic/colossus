@@ -41,7 +41,6 @@ void main() {
 /** One thing far away: a cloud mountain, a wonder, another colossus, the moon. */
 export class Distant {
   readonly view: PixelMesh;
-  /** Units it is behind the haze; its place in units from the beast's resting place and the walking line. */
   readonly #uniforms;
   #width: number;
   #anchor: number;
