@@ -453,8 +453,10 @@ pub const CREW_WAITS_TICKS: u32 = 60;
 /// When the stores are this full, permille, the last room is kept for what there
 /// is less of than half of everything.
 pub const NEARLY_FULL: i32 = 850;
-/// With less wood than this in the stores everybody without a task goes for it, too.
+/// With less wood than this in the stores those without a task go for it, too, as
+/// long as fewer than so many are on the way to a site.
 pub const WOOD_IS_SHORT: i32 = 20;
+pub const HELPERS: usize = 3;
 /// Travellers run for the rope when it is this close behind them.
 pub const TRAVELLERS_START: i32 = 120_000;
 
@@ -476,12 +478,14 @@ pub const RICHNESS: [[(i32, i32); 4]; 2] = [[(2, 3), (0, 1), (2, 3), (0, 2)], [(
 /// While the town is built, in the first two legs, a road has at least so much
 /// wood, and from one grove to the next it is never further than this, units.
 pub const WOOD_AT_FIRST: i32 = 1;
-pub const WOOD_WITHIN: i32 = 1_200;
+pub const WOOD_WITHIN: i32 = 1_400;
 /// How often each `Good` turns up per point of richness.
 pub const SITE_SHARE: Goods = [10, 9, 12, 6];
-/// Units between two sites, and free road around a fork.
+/// Units between two sites, and free road around a fork: on the far side up to so
+/// much more.
 pub const SITE_GAP: (i32, i32) = (220, 380);
 pub const SITE_MARGIN: i32 = 260;
+pub const SITE_MARGIN_MORE: i32 = 100;
 /// Goods at a site per `SiteKind`, travellers in people.
 pub const SITE_AMOUNT: [(i32, i32); 5] = [(30, 46), (30, 48), (12, 24), (8, 16), (1, 3)];
 /// Chance that travellers camp on a leg, permille, and most camps per leg.

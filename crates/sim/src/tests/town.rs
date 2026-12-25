@@ -742,8 +742,7 @@ fn there_is_wood_all_along_the_first_two_legs() {
         groves.sort_unstable();
         widest = groves.windows(2).map(|pair| pair[1] - pair[0]).max().unwrap().max(widest);
     }
-    // Only around the fork it may be a little further.
-    assert!(widest < WOOD_WITHIN * 1_000 + 400_000, "{widest}");
+    assert!((WOOD_WITHIN * 700..=WOOD_WITHIN * 1_000).contains(&widest), "{widest}");
 }
 
 #[test]

@@ -278,7 +278,7 @@ impl Route {
     fn scatter_sites(&mut self, leg: &Leg, first: &[SiteKind]) {
         let mut rng = self.stream(SITES);
         let mut spots = Vec::new();
-        let mut x = leg.start / 1_000 + SITE_MARGIN + rng.range((0, 100));
+        let mut x = leg.start / 1_000 + SITE_MARGIN + rng.range((0, SITE_MARGIN_MORE));
         while x < leg.end() / 1_000 - SITE_MARGIN {
             spots.push(x);
             x += rng.range(SITE_GAP);
@@ -293,9 +293,10 @@ impl Route {
         let mut wood = self.sites.iter().rfind(grove).map_or(leg.start, |site| site.x) / 1_000;
         for (index, x) in spots.iter().enumerate() {
             let left = (spots.len() - index) as i32;
+            let next = spots.get(index + 1).copied().unwrap_or(leg.end() / 1_000 + SITE_MARGIN + SITE_MARGIN_MORE);
             let kind = if let Some(kind) = first.get(index) {
                 *kind
-            } else if self.builds_up() && x + SITE_GAP.1 - wood > WOOD_WITHIN {
+            } else if self.builds_up() && next - wood > WOOD_WITHIN {
                 due[Good::Wood.index()] -= total;
                 SiteKind::Grove
             } else if rng.range((1, left)) <= camps {

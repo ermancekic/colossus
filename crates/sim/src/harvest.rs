@@ -173,9 +173,11 @@ impl Sim {
         // Whoever only helps to build comes as soon as the site is chosen.
         let comes = |person: &&Resident| Self::ready_to_gather(person) || person.builds().is_some();
         let ready = self.gatherers().filter(comes).count();
-        let helpers = self.people.iter().filter(|person| self.may_stand_in(person)).count();
-        let helpers = if self.runs_short(good) { helpers.min(self.places_free().saturating_sub(ready)) } else { 0 };
-        (ready + helpers) as u32
+        if !self.runs_short(good) {
+            return ready as u32;
+        }
+        let helpers = self.people.iter().filter(|person| Self::may_help_gather(person)).count();
+        (ready + helpers).min(HELPERS).max(ready) as u32
     }
 
     /// Every gatherer and what keeps them, while none of them is free.
@@ -314,7 +316,7 @@ impl Sim {
         }
         for index in 0..self.people.len() {
             let person = &self.people[index];
-            if !self.may_stand_in(person) || self.places_free() == 0 {
+            if !Self::may_help_gather(person) {
                 continue;
             }
             let near = |(_, rope): &&(u32, i32)| (person.x - rope).abs();
@@ -326,20 +328,9 @@ impl Sim {
         }
     }
 
-    /// Whoever has no task goes in place of a gatherer who sleeps, eats or is
-    /// still on the way home, but only for what the town runs short of.
-    fn may_stand_in(&self, person: &Resident) -> bool {
+    /// Whoever has no task helps the gatherers, but only with what runs short.
+    fn may_help_gather(person: &Resident) -> bool {
         person.job.is_none() && Self::ready_to_gather(person)
-    }
-
-    /// Places in the crews of all lifts that nobody has taken right now.
-    fn places_free(&self) -> usize {
-        let places: usize =
-            self.town.ropes().filter_map(|(lift, _)| self.town.get(lift)).map(|lift| usize::from(lift.wanted)).sum();
-        let sets_out = |person: &&Resident| {
-            matches!(person.act, Act::ToLift { .. } | Act::Descend { .. } | Act::ToSite { .. } | Act::Gather { .. })
-        };
-        places.saturating_sub(self.people.iter().filter(sets_out).count())
     }
 
     /// Too little for the next few minutes.
@@ -353,7 +344,7 @@ impl Sim {
 
     /// The chosen site that somebody at this rope goes for: first what the town
     /// runs short of, then where the fewest are, then what passes first.
-    fn pick_site(&self, person: &Resident, rope: i32, only_short: bool) -> Option<u32> {
+    fn pick_site(&self, person: &Resident, rope: i32, helps: bool) -> Option<u32> {
         let speed = self.expected_speed();
         let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
         let chosen = self.route.sites.iter().filter(|site| site.marked).filter_map(|site| {
@@ -361,7 +352,8 @@ impl Sim {
             let short = self.runs_short(good);
             let crew = self.crew(site.id).count() as i32;
             let ahead = site.x - self.beast.x - rope - speed * walk;
-            let goes = (short || !only_short) && site.amount > crew * HAND[good.index()];
+            let goes = !helps || short && crew < HELPERS as i32;
+            let goes = goes && site.amount > crew * HAND[good.index()];
             (goes && within_reach(ahead, speed, site.work())).then_some((!short, crew, ahead, site.id))
         });
         chosen.min().map(|(_, _, _, site)| site)
