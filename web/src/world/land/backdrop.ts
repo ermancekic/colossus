@@ -22,8 +22,8 @@ export interface Scenery {
 
 /** From the horizon to the front hills. `air`: how much of it lies before the plane at its foot, and the part of that at its top. */
 const PLANES = {
-  peaks: { parallax: 0.02, sink: 0.34, foot: 57, below: 60, covered: 104, pale: 0.4, air: [0.36, 0.16] },
-  mist: { parallax: 0.035, sink: 0.38, foot: 60, below: 0, covered: 104, drift: 1.6, pale: 0.4, air: [0.1, 1] },
+  peaks: { parallax: 0.02, sink: 0.34, foot: 57, below: 60, covered: 90, pale: 0.4, air: [0.36, 0.16] },
+  mist: { parallax: 0.035, sink: 0.38, foot: 60, below: 0, covered: 90, drift: 1.6, pale: 0.4, air: [0.1, 1] },
   range: { parallax: 0.05, sink: 0.42, foot: 57, below: 60, covered: 66, air: [0.3, 0.1] },
   hills: { parallax: 0.14, sink: 0.52, foot: 27, below: 60, air: [0.24, 0.15], features: ['SHADE'] },
   veil: { parallax: 0.2, sink: 0.57, foot: 30, below: 0, drift: 3.4, air: [0, 0] },

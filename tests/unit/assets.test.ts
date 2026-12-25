@@ -135,7 +135,7 @@ test('a palette has at most 32 colors, and each of them once', () => {
 });
 
 /** The first row from which on a plane has no hole, or one would look through it at what the planes behind it leave out. */
-const DENSE: Partial<Record<PlaneName, number>> = { dome: 0, range: 55, hills: 41, pasture: 26, ground: 2, fore: 23 };
+const DENSE: Partial<Record<PlaneName, number>> = { dome: 0, range: 69, hills: 41, pasture: 26, ground: 2, fore: 23 };
 
 describe.each(BIOME)('the planes of the landscape %s', (land) => {
   const planes = Object.entries(LANDS[land].art).filter(([name]) => name !== 'props' && !name.startsWith('wonder'));

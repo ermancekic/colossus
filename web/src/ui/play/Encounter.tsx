@@ -144,6 +144,9 @@ const GIFTS: Record<Gift, IconName> = {
   foresight: 'fork',
   shorter_way: 'way_short',
   calf: 'mood',
+  quiet: 'calm',
+  noise: 'stir',
+  names: 'book',
 };
 
 /** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */
@@ -163,7 +166,12 @@ function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' |
     terms.push([nearer ? 'frost_gains' : 'frost_falls', time, nearer ? 'bad' : 'good', t.tale.frost(of.frost)]);
   }
   for (const { gift, ticks } of of.gifts)
-    terms.push([GIFTS[gift], t.tale.gifts[gift](t.format.span(ticks)), 'good', t.tale.later]);
+    terms.push([
+      GIFTS[gift],
+      t.tale.gifts[gift](t.format.span(ticks)),
+      gift === 'noise' ? 'bad' : 'good',
+      t.tale.later,
+    ]);
   return terms;
 }
 

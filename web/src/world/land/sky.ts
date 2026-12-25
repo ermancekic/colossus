@@ -61,8 +61,11 @@ const FOOT = 17;
 const SINK = 0.24;
 /** Units below the walking line that the dome goes on when nothing covers it. */
 const HIDDEN = 40;
-/** The mountains of the range are solid up to this height above the walking line, and sink by this share. */
-const RANGE = 106;
+/**
+ * The mountains of the range are solid up to this height above the walking line, and sink by this share. Not
+ * higher: in the Fallen City one looks through the arches of an aqueduct.
+ */
+const RANGE = 92;
 const RANGE_SINK = 0.42;
 
 /** Light, cold and the change of landscapes go in this many steps. */

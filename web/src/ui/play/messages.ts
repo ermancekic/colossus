@@ -77,6 +77,13 @@ const LOOKS: Record<Kind, Look | null> = {
   encounter_ahead: { icon: 'tale', tone: 'plain', trivial: true },
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
+  land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
+  hushed_wake: { icon: 'hushed', tone: 'urgent' },
+  hushed_lose_us: { icon: 'hushed', tone: 'good' },
+  city_empty: { icon: 'ruins', tone: 'good' },
+  ringer_wakes: { icon: 'ringer', tone: 'urgent' },
+  ringer_answered: { icon: 'ringer', tone: 'good' },
+  child_awake: { icon: 'people', tone: 'good' },
 
   // Written in the sky.
   leg_begins: null,

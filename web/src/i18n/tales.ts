@@ -106,6 +106,36 @@ export const tales: Record<Encounter, Tale> = {
       'It lies in the heather like a fallen tower: the horn of the last king of the giants. One of us walks into it with a lantern and takes a while to come back. Up at the mouthpiece somebody has scratched a line, with a knife, in a hurry: ONE BREATH AND THEY ALL CAME.',
     choices: ['Blow it', 'Saw it into blocks', 'Walk on'],
   },
+  indoor_voices: {
+    title: 'Indoor Voices',
+    text: () =>
+      'Eleven people live behind one curtain and have not raised their voices in three generations. They talk with their hands, all at once. Three of them want to come along. Then the mother opens her shawl, and we see the difficulty. It is two weeks old, and it is waking up.',
+    choices: ['Take them up', 'Give it something to sleep', 'Walk on'],
+  },
+  book_like_ours: {
+    title: 'A Book Like Ours',
+    text: () =>
+      'In the town hall lies a book of names, as thick as a doorstep. Behind every name stands a trade, and how it ended. The last page breaks off in the middle of a line. The ink has dried, and the pen lies beside it, turned the right way round for whoever comes next.',
+    choices: ['Finish the line', 'Take the shelves', 'Walk on'],
+  },
+  bell_rope: {
+    title: 'The Bell Rope',
+    text: () =>
+      'A rope hangs down into the street, dark from many hands. On the wall beside it somebody has painted: RING WHEN IT IS WHITE IN THE NORTH. We turn around and look. It is white in the north.',
+    choices: ['Ring it', 'Cut the bell down', 'Walk on'],
+  },
+  stable: {
+    title: 'The Stable',
+    text: (beast) =>
+      `The gate is as high as a hill, and the straw is dust. ${beast} walks in without being told, turns around twice and lies down in a hollow that fits exactly. Above the trough there is a name, in letters taller than a man. We read it twice. It is ${beast}’s.`,
+    choices: ['Let it sleep', 'Take the chains', 'Call it out'],
+  },
+  weighing_house: {
+    title: 'The Weighing House',
+    text: () =>
+      'He trades by weight, he says, and only by weight. The scales are taller than he is, and the weights are the heads of kings. A fifth is for the house. The house has no roof.',
+    choices: ['Ten stone for bread', 'Twenty wood for herbs', 'Walk on'],
+  },
 };
 
 export interface EndingFacts {
@@ -226,6 +256,39 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
     `It came apart in clean white blocks, ringed like a tree. We counted the years to nine hundred and stopped. ${beast} had turned its ears away.`,
   horn_passed: ({ beast }) =>
     `We left it to the heather. For a moment ${beast} stood beside it, and it was the first time that we ever saw it look small.`,
+
+  voices_taken: ({ joined }) =>
+    `${all(joined)} came up the rope without a sound. The mother hummed so low that only the planks heard it. The child yawned, looked at all of us, one after the other, and decided against it.`,
+  voices_cried: ({ joined }) =>
+    `It took one look at the rope and filled its lungs. ${all(joined)} are aboard. All along the street, one after the other, the shutters are opening.`,
+  voices_hushed: ({ joined }) =>
+    `It sleeps, with our herbs on its tongue. ${all(joined)} look under the shawl every few steps, and by now everybody else does, too.`,
+  voices_passed: () => 'They waved with both hands. In their language, that is a shout.',
+
+  book_finished: () =>
+    'It was only one word, and we all knew which. Then somebody began to copy the names, and nobody asked why. Two hundred and twelve. They weigh nothing.',
+  book_stripped: () =>
+    'Good oak, dry as bone. We piled the books on the floor first, in the right order. The last shelf came down on its own, and somewhere up the street a bed creaked.',
+  book_passed: () => 'We closed it. It seemed rude to leave it open.',
+
+  bell_rung: () =>
+    'The whole city got up, formed rows and walked past us to the north, as it had been taught. It took a long time. Then the white stopped.',
+  bell_cut: () =>
+    'It fell more slowly than we had feared and more loudly than we had hoped. We took the stones it had broken out of the wall, and tried to whisper while we did it.',
+  bell_passed: () => 'Somebody tied the rope up higher, out of reach of children. There are no children here.',
+
+  stable_slept: ({ beast }) =>
+    `${beast} slept as it has never slept with us. Twice its legs ran off somewhere without it. It had its name long before we thought of it.`,
+  stable_stripped: () =>
+    'They were open. They had always been open. We broke them out of the wall all the same, and took the stones along.',
+  stable_left: ({ beast }) =>
+    `We called, and in the end it came. ${beast} looked back at the gate for as long as there was a gate.`,
+
+  scales_bread: () =>
+    'He laid our stone on one side and a king on the other, thought about it, and added a small queen. The bread was still warm. We did not ask from where.',
+  scales_herbs: () =>
+    'Twenty logs against one sack of leaves, and the sack went down. Some things are heavier than they look, he said.',
+  scales_passed: () => 'He wished us a light journey. We think that he meant it kindly.',
 };
 
 /** The same in a few words, for the last page of the book. */
@@ -282,6 +345,22 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   horn_blown: 'We blew the king’s horn.',
   horn_sawn: 'We sawed up the king’s horn.',
   horn_passed: 'We left the king’s horn to the heather.',
+  voices_taken: 'We took in a family that talks with its hands.',
+  voices_cried: 'We took in a child, and it woke a city.',
+  voices_hushed: 'We put a child to sleep.',
+  voices_passed: 'We waved back at a curtain.',
+  book_finished: 'We finished a line in somebody else’s book.',
+  book_stripped: 'We took the shelves of a town hall.',
+  book_passed: 'We closed a book of names.',
+  bell_rung: 'We rang, because it was white in the north.',
+  bell_cut: 'We cut down a bell.',
+  bell_passed: 'We did not ring.',
+  stable_slept: 'We let the beast sleep in its own bed.',
+  stable_stripped: 'We took the chains out of the stable.',
+  stable_left: 'We called the beast out of its stable.',
+  scales_bread: 'We paid for bread with stones.',
+  scales_herbs: 'We paid for herbs with wood.',
+  scales_passed: 'We had nothing to weigh.',
 };
 
 /** What a decision brings later on, for the messages. `frost`: ticks it falls back for it. */

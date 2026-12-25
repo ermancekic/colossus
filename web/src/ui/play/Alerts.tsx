@@ -36,6 +36,7 @@ const ICONS: Record<AlertCode, IconName> = {
   unburied: 'grave',
   no_lift: 'build',
   idle: 'idle',
+  stirring: 'stir',
 };
 
 /** So long an enemy is marked. */

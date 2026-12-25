@@ -107,6 +107,22 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   horn_blown: 'all',
   horn_sawn: 'all',
   horn_passed: 'all',
+  voices_taken: 'all',
+  voices_cried: 'all',
+  voices_hushed: 'all',
+  voices_passed: 'all',
+  book_finished: 'all',
+  book_stripped: 'all',
+  book_passed: 'all',
+  bell_rung: 'all',
+  bell_cut: 'all',
+  bell_passed: 'all',
+  stable_slept: 'all',
+  stable_stripped: 'all',
+  stable_left: 'all',
+  scales_bread: 'all',
+  scales_herbs: 'all',
+  scales_passed: 'all',
 };
 
 const FIRE = 0xff9a3c;
@@ -242,4 +258,13 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
       { x: 55, y: -94 },
     ],
   },
+  indoor_voices: {
+    art: wayside.curtainHouse,
+    tag: 'sway',
+    lights: [{ x: 6, y: -34, radius: 60, color: FIRE, strength: 0.5 }],
+  },
+  book_like_ours: { art: wayside.bookHall },
+  bell_rope: { art: wayside.bellRope, tag: 'sway' },
+  stable: { art: wayside.stable },
+  weighing_house: { art: wayside.weighingHouse, tag: 'tip' },
 };

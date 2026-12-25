@@ -8,6 +8,7 @@ const BEGINS: ReadonlySet<Event['ev']> = new Set<Event['ev']>([
   'hounds_coming',
   'demands_life',
   'encounter_opens',
+  'hushed_wake',
 ]);
 
 /**

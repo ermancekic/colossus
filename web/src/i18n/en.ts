@@ -16,6 +16,7 @@ import type {
   Event,
   FoeCount,
   FoeKind,
+  Gauge,
   Gift,
   Good,
   Grudge,
@@ -120,7 +121,10 @@ const DEAR: readonly BuildingKind[] = [
   'house',
 ];
 
-const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells' };
+const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells', ruins: 'Fallen City' };
+
+/** The number of a land is close to its limit. */
+const landWarnings: Record<Gauge, string> = { stir: 'Something turns over in its sleep.' };
 
 /** What would do the beast good, while nothing speaks against us. `null`: it is content without. */
 const misses: Record<MoodCause, string | null> = {
@@ -200,6 +204,8 @@ const foes: Record<FoeKind, readonly [one: string, more: string]> = {
   crow: ['gore crow', 'gore crows'],
   troll: ['crag troll', 'crag trolls'],
   wyrm: ['Carrion Wyrm', 'Carrion Wyrms'],
+  hushed: ['Hushed', 'Hushed'],
+  ringer: ['Ringer', 'Ringers'],
 };
 
 const counted = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) => many(count, ...foes[kind])));
@@ -347,7 +353,9 @@ const events: EventTexts = {
   foes_slain: ([e]) =>
     e!.kind === 'wyrm'
       ? 'The Carrion Wyrm is dead. It takes everybody a while to believe it.'
-      : `Slain: ${counted([e!])}.`,
+      : e!.kind === 'ringer'
+        ? 'He was only on duty.'
+        : `Slain: ${counted([e!])}.`,
   loot_won: ([e]) => `Taken from the dead: ${f.goods(e!.goods, goods)}.`,
   robbed: (list) => {
     const sum = list.reduce((all, e) => all + e.amount, 0);
@@ -379,6 +387,14 @@ const events: EventTexts = {
   encounter_begins: () => 'We stop.',
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
+  land_warns: ([e]) => landWarnings[e!.gauge],
+  hushed_wake: (list) =>
+    `Doors open along the street. ${f.number(list.reduce((sum, e) => sum + e.count, 0))} of them are up.`,
+  hushed_lose_us: () => 'They have lost us. One after the other they go back to bed.',
+  city_empty: () => 'Nobody is left to wake.',
+  ringer_wakes: () => 'The last night watchman has woken up, and he rings.',
+  ringer_answered: () => 'He hears that somebody else has the watch, and sits down.',
+  child_awake: () => 'The child is awake, and loud, and nobody minds.',
 };
 
 /** What a lost journey failed by. */
@@ -714,6 +730,8 @@ export const t = {
       crow: 'Gore crows!',
       troll: 'A crag troll!',
       wyrm: 'The ground is shaking!',
+      hushed: 'They are awake!',
+      ringer: 'The Ringer!',
     } satisfies Record<FoeKind, string>,
     /** What they are, for whoever has the time to ask. */
     about: {
@@ -725,12 +743,17 @@ export const t = {
       crow: 'They steal food and go for the eyes.',
       troll: 'It throws rocks at the houses.',
       wyrm: 'It lies across the road and swallows whom it can reach. There is no way around it.',
+      hushed: 'Blind, and in their nightgowns. They go to whoever is loud, and lose us when all is quiet.',
+      ringer: 'The last night watchman. He strikes nobody, but his bell wakes the whole city.',
     } satisfies Record<FoeKind, string>,
     scout: 'A scout of the Marrow Clan!',
     scoutAdvice: 'If he gets away, more will come.',
     /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. `lies`: the beast is worn out. It does not walk, and all it can do is kick and roar. */
     advice: (kind: FoeKind, { armed, ahead, lies }: { armed: boolean; ahead: boolean; lies: boolean }): string => {
       const kick = 'Kick (C) when they are at the forelegs.';
+      // Nobody fights these two.
+      if (kind === 'hushed') return lies ? 'Nobody breathes. Hold on (X).' : 'Stand still (Q) and hold on (X).';
+      if (kind === 'ringer') return 'Answer him with the horn (H).';
       if (lies && kind === 'butcher') return kick;
       if (lies && kind !== 'hound' && kind !== 'crow')
         return armed ? 'Feed it (F), so that it gets up sooner.' : 'It can hardly help. Call to arms (M).';
@@ -817,6 +840,9 @@ export const t = {
       foresight: () => 'fork foreseen',
       shorter_way: (time) => `${time} shorter way`,
       calf: () => 'a calf',
+      quiet: () => 'nobody left to wake',
+      noise: () => 'they will hear it',
+      names: () => 'their names in our book',
     } satisfies Record<Gift, (time: string) => string>,
     /** The beast pays with what it does not have. */
     perils: {
@@ -1277,6 +1303,7 @@ export const t = {
       count === 1 && building
         ? `Nobody works here: ${buildings[building]}`
         : `${f.number(count)} buildings stand still`,
+    stirring: () => 'Something turns over in its sleep',
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1309,6 +1336,7 @@ export const t = {
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
+    stirring: 'Stand still (Q).',
   } satisfies Record<Exclude<AlertCode, 'no_lift'>, string>,
 
   /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
@@ -1318,6 +1346,7 @@ export const t = {
     chained: 'Builders strike them off.',
     falling_behind: 'They will catch up before the beast gets up.',
     hounds: 'Whoever is down there runs home. Kick (C) when the pack is at the forelegs.',
+    stirring: 'It lies still. Keep everybody else quiet, too.',
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',
