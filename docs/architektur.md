@@ -45,7 +45,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - Nur ganze Zahlen im Zustand, `clippy::float_arithmetic` ist im Crate ein Fehler.
 - Keine Hash-Maps (`clippy.toml`), kein `usize` in gespeicherten oder gehashten Daten.
 - Der Zustands-Hash ist FNV-1a über den gespeicherten JSON-Text. Er deckt damit auch auf, wenn im Spielstand etwas fehlt.
-- Test: `colossus trace` spielt nativ sieben Partien, fünf planlos mit allen Befehlen, eine auf dem roten Weg, eine vernünftig bis über das Ziel hinaus, und schreibt Befehle und Hashes auf. Vitest und Playwright spielen sie mit dem wasm-Paket nach, einmal in Node, einmal in Chrome, speichern und laden dabei auf halbem Weg und vergleichen alle 100 Schritte. Der Test besteht nur, wenn jeder Befehl angenommen wurde und jedes System vorkam: Angriffe, Wurm, Feuer, Wunden, Begräbnis, Hunde, Begegnungen, roter Weg, Schütteln, Ende.
+- Test: `colossus trace` spielt nativ acht Partien, fünf planlos mit allen Befehlen, eine auf dem roten Weg, eine vernünftig bis über das Ziel hinaus, eine durch möglichst viele Landschaften, und schreibt Befehle und Hashes auf. Vitest und Playwright spielen sie mit dem wasm-Paket nach, einmal in Node, einmal in Chrome, speichern und laden dabei auf halbem Weg und vergleichen alle 100 Schritte. Der Test besteht nur, wenn jeder Befehl angenommen wurde, jede Landschaft und jedes System vorkam: Angriffe, Wurm, Feuer, Wunden, Begräbnis, Hunde, Begegnungen, roter Weg, Schütteln, Ende.
 
 ## Grafik
 
