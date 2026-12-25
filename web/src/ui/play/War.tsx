@@ -107,7 +107,7 @@ export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: bo
   if (!canBurn(burn)) return null;
   if (announced && comingOf(hud)?.ahead === false) return 'card';
   const holds = burn.holds > 0 && burn.blocked === null;
-  return holds && !hud.war.wyrm && fightersOf(hud).length > 0 ? 'line' : null;
+  return holds && !hud.war.wyrm && !isHush(hud) && fightersOf(hud).length > 0 ? 'line' : null;
 }
 
 /** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */
