@@ -18,6 +18,8 @@ export function PlacingCard() {
   const [byKeys, setByKeys] = useState(false);
 
   useWindowEvent('keydown', (event) => {
+    // Somebody who picked the card with the mouse has no button in focus.
+    if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) return place();
     const step = STEPS[event.key];
     if (!step || !placing || !answer) return;
     event.preventDefault();
@@ -27,17 +29,18 @@ export function PlacingCard() {
   useWindowEvent('pointermove', () => setByKeys(false));
   useEffect(() => () => setByKeys(false), []);
 
-  if (!placing || !answer) return null;
-  const { spot } = answer;
-  const place = () => {
-    if (!spot) return;
+  function place(): void {
+    if (!placing || !answer?.spot) return;
     const { kind, moving } = placing;
-    const { col, level } = spot;
+    const { col, level } = answer.spot;
     const done = act(
       moving === undefined ? { do: 'build', kind, col, level } : { do: 'move', building: moving, col, level },
     );
     if (done) view.placing.set(null);
-  };
+  }
+
+  if (!placing || !answer) return null;
+  const { spot } = answer;
   return (
     <>
       {/* Lies over the world, so that a resting mouse does not pull the building back. */}
