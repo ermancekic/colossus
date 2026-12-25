@@ -97,7 +97,8 @@ fn worth(town: &Sim, need: Need, kind: Encounter, choice: usize) -> Option<i32> 
         sim.step();
     }
     let lost = sim.outcome.as_ref().is_some_and(|end| !end.kind.arrived());
-    Some(if lost { 0 } else { sim.score() + sim.spirit() / 4 - sim.red.level / 5_000 })
+    let score: i32 = sim.tally(OutcomeKind::Arrived).iter().map(|entry| entry.points).sum();
+    Some(if lost { 0 } else { score + sim.spirit() / 4 - sim.red.level / 5_000 })
 }
 
 /// Points an answer brings compared with the last one, and in how many towns

@@ -25,6 +25,7 @@ export function Offering({ session, onClose }: OfferingProps) {
       .filter((person) => person !== null)
       .sort((a, b) => a.spirit - b.spirit),
   );
+  const [warmth] = useState(() => session.hud.get().deeds.warmth);
   const [since] = useState(() => new Map(session.book().map((named) => [named.id, named.joined])));
   const [chosen, setChosen] = useState<ResidentInfo | null>(null);
   const [boon, setBoon] = useState<Boon>('calm');
@@ -79,7 +80,7 @@ export function Offering({ session, onClose }: OfferingProps) {
             >
               <Icon name={entry} />
               <strong>{t.offering.boons[entry]}</strong>
-              <span>{t.offering.effects[entry](session.catalog.deeds, session.beastName)}</span>
+              <span>{t.offering.effects[entry](session.catalog.deeds, session.beastName, warmth)}</span>
             </button>
           ))}
         </div>

@@ -31,6 +31,7 @@ const TAG: Record<Doing, Tag> = {
   limp: 'limp',
   down: 'down',
   mourn: 'mourn',
+  tend: 'mourn',
   bear: 'bear',
 };
 /** Their frames follow the way covered. */

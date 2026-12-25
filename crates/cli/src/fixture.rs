@@ -30,7 +30,7 @@ pub fn make(name: &str) -> Result<Sim, String> {
 fn best(first: Habits, later: Habits, worth: fn(&Sim, &Hud) -> u32) -> Option<Sim> {
     let mut best = (0, None);
     for journey in 0..JOURNEYS {
-        let options = NewGame { seed: format!("town-{journey}"), beast_name: "Shaggs".into() };
+        let options = NewGame { seed: format!("town-{journey}"), beast_name: "Shaggs".into(), known: vec![] };
         let mut sim = Sim::new(&options);
         let mut player = Player::new(first, journey.into());
         while sim.outcome().is_none() && sim.tick() < LONGEST {

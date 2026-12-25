@@ -14,7 +14,9 @@ const ICONS: Record<AlertCode, IconName> = {
   leaning: 'weight',
   overloaded: 'weight',
   food_low: 'food',
+  no_food: 'food',
   people_hungry: 'food',
+  starving: 'food',
   no_beds: 'bed',
   stores_full: 'weight',
   frost_near: 'frost',
@@ -28,13 +30,17 @@ const ICONS: Record<AlertCode, IconName> = {
   chained: 'cart',
   wounded: 'wounded',
   unburied: 'grave',
+  no_lift: 'build',
 };
+
+/** Worries about somebody, who can then be looked at. */
+const PEOPLE: ReadonlySet<AlertCode> = new Set(['falling_behind', 'wounded', 'people_hungry', 'starving']);
 
 const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
   if (code.startsWith('beast_')) return { type: 'beast' };
   if (id === null) return null;
   if (code === 'fire') return { type: 'building', id };
-  return code === 'falling_behind' || code === 'wounded' ? { type: 'resident', id } : null;
+  return PEOPLE.has(code) ? { type: 'resident', id } : null;
 };
 
 /** What has a card of its own below the belt. */

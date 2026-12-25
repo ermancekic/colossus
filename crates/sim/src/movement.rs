@@ -45,7 +45,9 @@ impl Sim {
                 Stride::Steps
             }
             Place::Ladder => {
-                let up = level > 0 && self.town.deck_over(from.x).is_some();
+                // Only up if the planks above lead there, or somebody bound for
+                // another deck would turn round at the top for ever.
+                let up = level > 0 && self.town.planks_lead(from.x, x);
                 to.h += if up { LADDER } else { -LADDER };
                 if to.h >= 1_000 {
                     (to.place, to.level, to.h) = (Place::Deck, 1, 0);
@@ -59,7 +61,7 @@ impl Sim {
                     (to.place, to.level, to.h) = (Place::Ladder, 0, 1_000);
                     Stride::Steps
                 }
-                Some(_) if level > 0 && self.town.deck_connects(from.x, x) => done(walk(&mut to, x)),
+                Some(_) if level > 0 && self.town.planks_lead(from.x, x) => done(walk(&mut to, x)),
                 Some(deck) => {
                     if walk(&mut to, deck.left() + LADDER_OFFSET) {
                         (to.place, to.level, to.h) = (Place::Ladder, 0, 1_000);
