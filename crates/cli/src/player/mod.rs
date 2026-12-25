@@ -9,13 +9,14 @@ mod wayside;
 
 use crate::random::Random;
 use colossus_sim::Sim;
-use colossus_sim::api::{BeastMotion, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
+use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
-pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, STYLES, Town, WARLIKE};
+pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, Route, STYLES, Town, WARLIKE, land_name, travellers};
 use std::cell::OnceCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
+#[derive(Clone)]
 pub struct Player {
     habits: Habits,
     random: Random,
@@ -28,6 +29,8 @@ pub struct Player {
     reading: Option<u32>,
     /// The one life has been given.
     offered: bool,
+    /// Lands this player has been in.
+    walked: BTreeSet<Biome>,
 }
 
 /// What a player sees at one look.
@@ -49,6 +52,17 @@ impl View<'_> {
 
     fn people(&self) -> i32 {
         self.hud.people.count.cast_signed()
+    }
+
+    /// What one piece counts: more as long as there are few.
+    fn price(&self, good: Good) -> i32 {
+        let enough = match good {
+            Good::Wood => 30,
+            Good::Stone => 15,
+            Good::Food => 5 * self.people(),
+            Good::Herbs => 6,
+        };
+        if self.stock(good) < enough { 3 } else { 1 }
     }
 
     fn number(&self, kind: FoeKind) -> u32 {
@@ -108,7 +122,13 @@ impl Player {
             recalled: 0,
             reading: None,
             offered: false,
+            walked: BTreeSet::new(),
         }
+    }
+
+    /// The same player with other luck from now on.
+    pub fn reseed(&mut self, seed: u64) {
+        self.random = Random::new(seed);
     }
 
     /// What to do before the next tick.
@@ -126,6 +146,7 @@ impl Player {
         let view = View { sim, hud: &hud, town: OnceCell::new() };
         let attention = self.habits.attention;
         let mut todo = Vec::new();
+        self.walked.insert(hud.route.biome);
         if hud.outcome.is_none() {
             for matter in MATTERS {
                 if !self.random.chance(attention.overlooks) {

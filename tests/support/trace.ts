@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import type { Command, Event, NewGame } from '../../web/src/generated/types.ts';
+import type { Biome, Command, Event, NewGame } from '../../web/src/generated/types.ts';
 import type { Game } from '../../web/src/generated/colossus.js';
 
 /** What `colossus trace` prints, see crates/cli/src/trace.rs. */
@@ -33,7 +33,7 @@ export function colossus(...args: string[]): string {
 export interface Replay {
   /** Per game, like those of the trace. */
   hashes: string[][];
-  /** Commands that were accepted, events that happened, attackers that came. */
+  /** Commands that were accepted, events that happened, attackers that came, lands on the way. */
   seen: string[];
 }
 
@@ -68,6 +68,7 @@ export function replay(Simulation: typeof Game, { every, games }: Trace): Replay
         for (const event of JSON.parse(game.take_events() || '[]') as Event[]) {
           seen.add(event.ev);
           if (event.ev === 'raid_begins') for (const { kind } of event.foes) seen.add(kind);
+          if (event.ev === 'leg_begins') seen.add(event.biome);
         }
       }
       return game.hash();
@@ -105,6 +106,9 @@ const COMMANDS: Record<Command['do'], true> = {
   burn_road: true,
 };
 
+/** Every land of the game. The type asks for a new one, too. */
+const LANDS: Record<Biome, true> = { meadow: true, highland: true, ruins: true };
+
 /** One sign at least of every part of the game, so that the comparison is worth something. */
 const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
   'joined',
@@ -127,4 +131,4 @@ const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
 
 /** What the games of a trace have to come across but did not. */
 export const uncovered = ({ seen }: Replay): string[] =>
-  [...Object.keys(COMMANDS), ...SIGNS].filter((sign) => !seen.includes(sign));
+  [...Object.keys(COMMANDS), ...Object.keys(LANDS), ...SIGNS].filter((sign) => !seen.includes(sign));

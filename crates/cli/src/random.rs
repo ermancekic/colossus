@@ -1,5 +1,6 @@
 /// Small reproducible generator (splitmix64) for the players in this crate.
 /// Independent of the one inside the simulation.
+#[derive(Clone)]
 pub struct Random(u64);
 
 impl Random {

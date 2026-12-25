@@ -2,8 +2,8 @@
 //! tuning: a building nobody would miss, or an answer everybody gives, is wrong.
 
 use super::seen::Seen;
-use super::{Group, Style, play, report};
-use crate::player::{CAREFUL, Habits, RED, STYLES, Town, WARLIKE};
+use super::{Group, Style, forks, lands, play, report};
+use crate::player::{CAREFUL, Habits, RED, STYLES, Town, WARLIKE, travellers};
 use colossus_sim::api::{BuildingKind, Encounter};
 use std::error::Error;
 
@@ -51,6 +51,23 @@ pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
     for ((name, _), group) in styles.iter().zip(play(&players, games, false)?) {
         told(name, &group);
     }
+    Ok(())
+}
+
+/// Whether a land is always the best one or a trap, and whether it is played
+/// differently. Forks are dear, so there are fewer worlds for them.
+pub fn lands(games: usize) -> Result<(), Box<dyn Error>> {
+    // The newcomer rolls a die, so strong and weak towns get into every land.
+    let mut players = vec![Style::Planned(CAREFUL), Style::Planned(STYLES[1])];
+    players.extend(travellers().into_iter().map(Style::Planned));
+    let groups = play(&players, games, false)?;
+    let (compared, travellers) = groups.split_at(2);
+    let mut text = String::new();
+    lands::always(&mut text, &compared[0], travellers)?;
+    lands::balance(&mut text, compared)?;
+    lands::fingerprints(&mut text, compared)?;
+    lands::duels(&mut text, &forks::play(CAREFUL, games / 3)?, true)?;
+    print!("{text}");
     Ok(())
 }
 

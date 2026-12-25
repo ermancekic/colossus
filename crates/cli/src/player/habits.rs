@@ -1,7 +1,7 @@
 //! What sets the players apart. Everything a player does is decided by the
 //! same code in `player/`, these tables say how well, how often and how gladly.
 
-use colossus_sim::api::{BuildingKind, Pace};
+use colossus_sim::api::{Biome, BuildingKind, Pace};
 
 /// How well somebody watches. Nobody sees everything, and every click takes a moment.
 #[derive(Clone, Copy)]
@@ -32,13 +32,20 @@ pub struct Care {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Route {
-    /// Looks at stores, strength and frost.
+    /// Weighs what the signpost tells against what we lack.
     Judged,
-    /// The short way through the highlands, whatever it costs.
+    /// The quickest way, whatever it costs.
     Short,
-    /// Grass and berries, however long it takes.
+    /// Flat and through grass and berries, however long it takes.
     Mild,
+    /// Rolls a die.
     Whim,
+    /// Through this land wherever it is on offer, or never as long as there is
+    /// another way. Judges where that leaves a choice.
+    Seek(Biome),
+    Shun(Biome),
+    /// Lands it has not seen yet come first.
+    Tour,
 }
 
 #[derive(Clone, Copy)]
@@ -388,6 +395,37 @@ pub const CARELESS: Habits = Habits {
 /// Everybody who plays with a plan. The report adds the one who clicks anything
 /// and the one who does nothing.
 pub const STYLES: [Habits; 9] = [CAREFUL, NEWCOMER, GREEDY, RACER, NEGLECTFUL, BUILDER, WARLIKE, RED, RECKLESS];
+
+/// The German name of a land, for the report.
+pub fn land_name(land: Biome) -> &'static str {
+    match land {
+        Biome::Meadow => "Weideland",
+        Biome::Highland => "Felsenhöhen",
+        Biome::Ruins => "Ruinen",
+    }
+}
+
+impl Habits {
+    /// The same player with another way to choose at a fork.
+    pub fn going(self, route: Route) -> Self {
+        Habits { travel: Travel { route, ..self.travel }, ..self }
+    }
+}
+
+/// The careful player who always goes through one land, or never, and the one who
+/// wants to see all of them.
+pub fn travellers() -> Vec<Habits> {
+    // A handful of names for the whole run.
+    let careful = |name: String, route| Habits { name: name.leak(), ..CAREFUL.going(route) };
+    let always = |land: &Biome| careful(format!("immer {}", land_name(*land)), Route::Seek(*land));
+    let never = |land: &Biome| careful(format!("nie {}", land_name(*land)), Route::Shun(*land));
+    let lands = Biome::ALL.iter();
+    let mut all: Vec<Habits> = lands.clone().map(always).collect();
+    // Of two lands, never one is always the other.
+    all.extend(lands.filter(|_| Biome::ALL.len() > 2).map(never));
+    all.push(careful("viele Landschaften".into(), Route::Tour));
+    all
+}
 
 /// The careful player with exactly one habit changed.
 pub const DECISIONS: [Habits; 9] = [
