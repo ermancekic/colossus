@@ -72,6 +72,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
 
   const begin = (next: Journey) => {
     setDialogs([]);
+    // Before the first picture, or the controls would be seen on their way out.
+    if (next.kind === 'new') view.shot.set('opening');
     setJourney(next);
   };
   const play = (next: GameSession) => begin(journeyOf(next, 'loaded'));
@@ -112,6 +114,11 @@ export function App({ world, view }: { world: World; view: ViewState }) {
     if (played || covered || event.key !== 'F1') return;
     event.preventDefault();
     open('guide');
+  });
+
+  // Space pauses and nothing else. The browser would press the button in focus once the key comes up.
+  useWindowEvent('keyup', (event) => {
+    if (event.key === ' ' && event.target instanceof HTMLButtonElement) event.preventDefault();
   });
 
   const shown = (dialog: Dialog) => {
