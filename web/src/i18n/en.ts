@@ -7,16 +7,22 @@ import type {
   BuildingSpec,
   DeedFacts,
   Doing,
+  Downfall,
   Event,
   FoeCount,
   FoeKind,
   Good,
+  Grudge,
   Hindrance,
   Job,
   Loss,
+  Merit,
   MoodCause,
+  Named,
+  Outcome,
   OutcomeKind,
   Pace,
+  Place,
   Reject,
   SiteKind,
   Thought,
@@ -73,6 +79,17 @@ const misses: Partial<Record<MoodCause, string>> = {
   rested: 'could use a rest',
   soothed: 'would like a scratch',
   memory: 'waits for a kindness',
+};
+
+/** What a bad memory is about. */
+const grudges: Record<Grudge, string> = {
+  no_rest: 'asked in vain for a rest',
+  no_treat: 'asked in vain for a treat',
+  no_scratch: 'asked in vain for a scratch',
+  wounds: 'has not forgotten the blows',
+  ordered: 'was made to shake itself',
+  calf: 'mourns the calf',
+  losses: 'mourns those who are gone',
 };
 
 const losses: Record<Loss, (names: string, several: boolean, beast: string) => string> = {
@@ -275,6 +292,82 @@ const events: EventTexts = {
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast),
 };
 
+/** What a lost journey failed by. */
+const causes: Record<Downfall, (beast: string, leg: string) => string> = {
+  frost: (beast, leg) => `The Frost caught up with ${beast} in stretch ${leg} and did not let go.`,
+  hunger: (beast, leg) => `The food ran out in stretch ${leg}. ${beast} lay down and did not get up.`,
+  exhaustion: (beast, leg) => `In stretch ${leg} the strength of ${beast} was gone. It lay down and did not get up.`,
+  burden: (beast, leg) => `In stretch ${leg} ${beast} carried more than it could, until it could not.`,
+  wounds: (beast, leg) => `${beast} bled to death in stretch ${leg}, from the wounds we had opened.`,
+  foes: (beast, leg) => `${beast} fell in stretch ${leg}, to axes and spears.`,
+  nobody_left: (beast, leg) => `In stretch ${leg} the last of us was gone. ${beast} walks on alone.`,
+};
+
+/** One honest sentence about what would have helped. */
+const help: Record<Exclude<Downfall, 'nobody_left'>, string> = {
+  frost: 'Rest while the Frost is minutes behind. Once it is close, every stop costs more than it gives.',
+  hunger: 'Let it graze: it does so by itself when it rests in the Meadowlands. And feed it before it is starving.',
+  exhaustion:
+    'A short rest in time is worth more than a long one too late. An even load and a Drum Tower spare its strength.',
+  burden: 'Throw goods overboard and take heavy houses down before it gets weak. A weak beast carries less.',
+  wounds: 'Let one wound close before you open the next. Keepers with herbs close them sooner.',
+  foes: 'Stomp (C) whoever hacks at its legs. Archers and a ballista keep the others away.',
+};
+
+/** The same for a town that died out: it goes by what most of them died of. */
+function helpForPeople(book: readonly Named[]): string {
+  const fates = book.flatMap(({ fate }) => (fate ? [FATES[fate]] : []));
+  const most = fates.toSorted((a, b) => fates.filter((x) => x === b).length - fates.filter((x) => x === a).length)[0];
+  return most ? peopleHelp[most] : '';
+}
+
+type Fate = 'hunger' | 'frost' | 'foes' | 'road' | 'altar' | 'heart';
+const FATES: Record<Loss, Fate> = {
+  starved: 'hunger',
+  frozen: 'frost',
+  torn: 'foes',
+  slain: 'foes',
+  shot: 'foes',
+  crushed: 'foes',
+  burnt: 'foes',
+  pecked: 'foes',
+  swallowed: 'foes',
+  shaken: 'road',
+  left_behind: 'road',
+  fell: 'road',
+  offered: 'altar',
+  devoured: 'altar',
+  given: 'altar',
+  gave_up: 'heart',
+  turned: 'heart',
+  fever: 'heart',
+};
+const peopleHelp: Record<Fate, string> = {
+  hunger: 'Send for berries before the stores are empty. A Moss Garden feeds the town where nothing grows.',
+  frost: help.frost,
+  foes: 'Guards have to be there before the horn sounds. Call to arms (M) in time, and let nobody down when hounds howl (H).',
+  road: 'Hold on (X) before it shakes. Walk slowly (W) or rest (Q) while somebody is down on the road.',
+  altar: 'Whoever pays with lives runs out of people. Let it calm down before it asks again.',
+  heart: 'Beds, warm meals and keepers with herbs make people stay.',
+};
+
+function arrival(kind: OutcomeKind, beast: string, alive: readonly string[], leaves: number): string {
+  const count = people(alive.length);
+  if (kind === 'arrived_red') {
+    return `It stands in the Sunvale and does not lie down. ${count} climb off, quickly, and nobody turns their back to ${beast}.`;
+  }
+  if (alive.length === 1) return `${beast} made it to the valley. ${alive[0]} climbs down alone.`;
+  if (alive.length <= FEW)
+    return `${beast} made it to the valley. ${f.list(alive)} climb down and look for the others.`;
+  return [
+    `With the last of its strength, ${beast} carried ${count} into the valley.`,
+    `${count} climb down into the sun, and ${beast} lies down in the grass.`,
+    `${count} dance in the orchards, and ${beast} rumbles until the apples fall.`,
+  ][Math.min(3, Math.max(1, leaves)) - 1]!;
+}
+/** So few that nobody dances. */
+const FEW = 3;
+
 export interface AlertFacts {
   beast: string;
   /** Which way the beast leans: 1 to the front, -1 to the back. */
@@ -301,6 +394,17 @@ export const t = {
 
   jobs,
   noJob: 'Free hand: builds and mends',
+  /** Somebody could work there, but nobody does. */
+  idlePosts: {
+    gatherer: 'nobody can be sent down',
+    gardener: 'nothing grows',
+    cook: 'the oven is cold',
+    keeper: 'nobody looks after the beast',
+    drummer: 'the drum is silent',
+    scout: 'nobody is on the lookout',
+    guard: 'nobody stands guard',
+    bowman: 'the nest is empty',
+  } satisfies Record<Job, string>,
 
   effects: {
     hearth: () => 'Food, warmth and company.',
@@ -354,7 +458,7 @@ export const t = {
       mood: 'Follows from everything else. A bad mood turns into anger.',
       anger: 'When this is full, it shakes itself. Scratch it, feed it, and mend what troubles it.',
     },
-    reasons: 'What weighs on its mood',
+    reasons: 'On its mind',
     feed: 'Feed',
     pet: 'Scratch',
     brace: 'Hold on!',
@@ -381,6 +485,7 @@ export const t = {
   } satisfies Record<MoodCause, [string, string]>,
 
   misses,
+  grudges,
 
   wishes: {
     rest: 'Wants a rest',
@@ -530,6 +635,8 @@ export const t = {
     even: 'even',
     about: 'Too much weight at the neck or the tail makes the beast lean. That costs pace, strength and mood.',
     weight: (weight: number, comfort: number) => `${f.number(weight)} of the ${f.number(comfort)} it carries gladly`,
+    weak: (beast: string, comfort: number, weakness: number) =>
+      `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number((comfort * 1000) / (1000 - weakness))}.`,
   },
 
   stores: {
@@ -564,6 +671,25 @@ export const t = {
     spirit: 'Spirit',
     fed: 'Fed',
     rest: 'Rested',
+    send: 'Send somebody',
+    sendAbout: 'Somebody without a task goes there.',
+    nobodyFree: 'Everyone has a task. Take somebody off another post.',
+    where: {
+      ground: 'down on the road',
+      rope: 'on the rope',
+      ladder: 'on a ladder',
+      deck: 'up on a deck',
+    } as Partial<Record<Place, string>>,
+    hungry: 'hungry',
+    starving: 'starving',
+    /** What somebody has done for the town. */
+    deeds: (brought: number, built: number) =>
+      f.list(
+        [
+          brought > 0 && `brought home ${f.number(brought)} goods`,
+          built > 0 && `helped to build ${many(built, 'thing', 'things')}`,
+        ].filter((part) => part !== false),
+      ),
     carrying: (amount: number, good: Good) => `carrying ${f.number(amount)} ${goods[good]}`,
     health: 'Health',
     friend: 'Closest to',
@@ -622,6 +748,9 @@ export const t = {
     more: 'More people',
     fewer: 'Fewer people',
     sleepers: 'Sleeping here',
+    builders: 'Building it',
+    menders: 'Mending it',
+    noBuilders: 'Nobody builds here yet. Free hands do that.',
     stored: 'Holds',
     move: 'Move',
     moveAbout: 'Costs nothing but time.',
@@ -908,11 +1037,18 @@ export const t = {
     skip: 'Any key to begin',
   },
   finale: {
-    arrived: (beast) => ['The Sunvale', `${beast} lies down in the grass. Tomorrow nobody has to move on.`],
+    arrived: (beast, alive) => [
+      'The Sunvale',
+      alive.length === 1
+        ? `${beast} lies down in the grass. ${alive[0]} climbs down alone.`
+        : alive.length <= FEW
+          ? `${beast} lies down in the grass. It is very quiet on its back.`
+          : `${beast} lies down in the grass. Tomorrow nobody has to move on.`,
+    ],
     arrived_red: () => ['The Sunvale', 'The birds have stopped.'],
     beast_died: (beast) => [beast, 'It does not get up again.'],
     abandoned: (beast) => ['Nobody', `${beast} walks on for a while. It was never told to stop.`],
-  } satisfies Record<OutcomeKind, (beast: string) => [title: string, line: string]>,
+  } satisfies Record<OutcomeKind, (beast: string, alive: readonly string[]) => [title: string, line: string]>,
   legTitle: (biome: Biome) => `The ${biomes[biome]}`,
 
   title: {
@@ -1079,39 +1215,70 @@ export const t = {
       abandoned: 'The back is empty',
       arrived_red: 'The Red Colossus',
     },
-    arrived: [
-      (beast: string, count: number) =>
-        `With the last of its strength, ${beast} carried ${people(count)} into the valley.`,
-      (beast: string, count: number) =>
-        `${people(count)} climb down into the sun, and ${beast} lies down in the grass.`,
-      (beast: string, count: number) =>
-        `${people(count)} dance in the orchards, and ${beast} rumbles until the apples fall.`,
-    ],
-    beastDied: (beast: string) => `${beast} died on the way. The people go on, on foot, and tell its story.`,
-    abandoned: (beast: string) => `Nobody is left. ${beast} walks on alone.`,
-    arrivedRed: (beast: string, count: number) =>
-      `It stands in the Sunvale and does not lie down. ${people(count)} climb off, quickly, and nobody turns their back to ${beast}.`,
+    /** How it came to this, in a few sentences. */
+    story: ({ kind, cause, leaves, record }: Outcome, beast: string, leg: number): string[] => {
+      const alive = record.book.filter((named) => !named.fate).map((named) => named.name);
+      const taken = record.offered + record.devoured;
+      return [
+        cause ? causes[cause](beast, f.number(leg)) : arrival(kind, beast, alive, leaves),
+        kind === 'beast_died' && alive.length > 0 ? `${people(alive.length)} go on, on foot, and tell its story.` : '',
+        record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
+        taken > 0
+          ? `${beast} was given ${many(record.offered, 'life', 'lives')}, and took ${f.number(record.devoured)} itself.`
+          : '',
+      ].filter(Boolean);
+    },
+    help: ({ cause, record }: Outcome): string =>
+      cause === 'nobody_left' ? helpForPeople(record.book) : cause ? help[cause] : '',
     leaves: (count: number) => `${f.number(count)} of 3 leaves`,
     score: (score: number) => `${f.number(score)} points`,
+    onTheWay: 'On the way',
+    /** What gave points. `count` is already in words. */
+    merits: {
+      stretches: (count) => `${count} behind us`,
+      people: (count) => `${count} alive`,
+      beast: (count, beast) => `${beast}, ${count} well`,
+      town: (count) => `${count} brought along`,
+      goods: (count) => `Goods weighing ${count}`,
+      lead: (count) => `The Frost, ${count} behind`,
+      encounters: (count) => `${count} by the road`,
+      wishes: (count) => `${count} granted`,
+      raids: (count) => `${count} survived`,
+      wyrm: (count) => `${count} slain`,
+      earlier: (count) => `Reached the Sunvale ${count} before`,
+    } satisfies Record<Merit, (count: string, beast: string) => string>,
+    counts: {
+      stretches: (count) => many(count, 'stretch', 'stretches'),
+      people,
+      beast: (count) => f.percent(count),
+      town: (count) => many(count, 'building', 'buildings'),
+      goods: (count) => f.number(count),
+      lead: (count) => f.clock(count),
+      encounters: (count) => many(count, 'decision', 'decisions'),
+      wishes: (count) => many(count, 'wish', 'wishes'),
+      raids: (count) => many(count, 'attack', 'attacks'),
+      wyrm: (count) => many(count, 'Carrion Wyrm', 'Carrion Wyrms'),
+      earlier: (count) => (count === 1 ? 'once' : `${f.number(count)} times`),
+    } satisfies Record<Merit, (count: number) => string>,
     facts: {
-      time: 'On the way',
+      time: 'Time',
       distance: 'Distance',
-      people: 'People at the end',
       joined: 'Joined',
       peopleLost: 'People lost',
       built: 'Built',
       buildingsLost: 'Buildings lost',
       gathered: 'Gathered',
       shakes: 'Times shaken',
-      averted: 'Times calmed',
-      wishes: 'Wishes granted',
-      eaten: 'Eaten by the beast',
       slain: 'Foes slain',
+      hounds: 'Hounds crushed',
       buried: 'Buried by the road',
       bled: 'Blood let',
+      goaded: 'Times goaded',
       offered: 'Lives given',
       devoured: 'Lives taken',
     },
+    takeUp: (leg: number) => `Take up the trail at stretch ${f.number(leg)}`,
+    orAt: (leg: number) => `Or at stretch ${f.number(leg)}`,
     steps: (units: number) => `${f.number(units)} paces`,
     travelOn: 'Travel on',
     travelOnAbout: 'The road goes on for as long as you like.',

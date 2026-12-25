@@ -88,7 +88,7 @@ test('numbers, times and goods', () => {
 
 /** A beast without a worry, and what is different about it. */
 const beast = (changes: Partial<BeastHud>) =>
-  ({ motion: 'walking', mood: 500, anger: 0, causes: [], misses: null, ...changes }) as BeastHud;
+  ({ motion: 'walking', mood: 500, anger: 0, causes: [], misses: null, grudge: null, ...changes }) as BeastHud;
 
 test('word, bar, face and reasons for the mood say the same', () => {
   const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
@@ -118,6 +118,8 @@ test('a beast that is not well tells first what is wrong, or what it misses', ()
     'bad balance',
     'bad memory',
   ]);
+  const grudge = reasonsOf(beast({ causes: [causes[2]], grudge: 'no_rest' }));
+  expect(grudge).toMatchObject([{ text: 'asked in vain for a rest' }]);
 });
 
 test('comparing plain data goes all the way down', () => {

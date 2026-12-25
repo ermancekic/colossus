@@ -2,7 +2,7 @@
 //! cannot keep up with haste, and everything that bites goes for it.
 
 use crate::Sim;
-use crate::api::{Aftermath, Biome, CompanionAct, Place};
+use crate::api::{Aftermath, Biome, CompanionAct, Grudge, Place};
 use crate::foes::Foe;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -109,7 +109,7 @@ impl Sim {
         calf.behind = behind > 0 && (calf.behind || behind > CALF_WARNS);
         if calf.hp <= 0 || lost {
             calf.set(CompanionAct::Lie);
-            self.beast.remember(-CALF_MOURNED);
+            self.beast.resent(CALF_MOURNED, Grudge::Calf);
             self.grieve(CALF_MOURNED);
             self.tell(if lost { Aftermath::CalfLost } else { Aftermath::CalfDies }, Vec::new());
         } else if calf.hp < FULL / 2 && !calf.hurt {

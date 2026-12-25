@@ -92,8 +92,9 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const start = (options: NewGame) => begin(journeyOf(createSession(options), 'new'));
   const toTitle = () => begin(wander());
 
-  const outcome = useSelect(session.hud, (hud) => hud.outcome?.kind ?? null);
+  const outcome = useSelect(session.hud, (hud) => hud.outcome);
   const over = outcome !== null;
+  const arrived = outcome?.kind === 'arrived' || outcome?.kind === 'arrived_red';
   // Nobody watches the title for a whole journey, but somebody might leave it open.
   useEffect(() => {
     if (over && !played) setJourney(wander());
@@ -104,7 +105,6 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const [told, setTold] = useState(false);
   useEffect(() => {
     if (!ended) return;
-    const arrived = outcome === 'arrived' || outcome === 'arrived_red';
     if (arrived) view.shot.set('arrival');
     const timer = setTimeout(() => setTold(true), arrived ? ARRIVAL_MS : DEFEAT_MS);
     return () => {
@@ -112,7 +112,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       setTold(false);
       if (view.shot.get() === 'arrival') view.shot.set('play');
     };
-  }, [ended, outcome, view]);
+  }, [ended, arrived, view]);
   useSkip(ended && !told, () => setTold(true));
 
   const shot = useReadable(view.shot);
@@ -163,11 +163,12 @@ export function App({ world, view }: { world: World; view: ViewState }) {
         <Title onOpen={open} onContinue={play} listVersion={dialogs.length} saveError={saveError} />
       )}
       {opening && <Opening beast={session.beastName} />}
-      {ended && !told && <Finale kind={outcome} beast={session.beastName} />}
+      {ended && !told && <Finale outcome={outcome} beast={session.beastName} />}
       {ended && told && (
         <End
           session={session}
           onTravelOn={() => session.send({ do: 'travel_on' })}
+          onTakeUp={play}
           onNew={() => open('new')}
           onHome={toTitle}
         />

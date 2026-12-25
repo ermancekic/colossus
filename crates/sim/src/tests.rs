@@ -91,6 +91,17 @@ fn the_beast_tells_what_it_misses() {
 }
 
 #[test]
+fn a_grudge_says_what_it_is_about() {
+    let mut sim = rich_game();
+    assert_eq!(sim.hud().beast.grudge, None);
+    sim.beast.wish = Some(crate::beast::OpenWish { wish: Wish::Rest, left: 1 });
+    sim.step();
+    assert_eq!(sim.hud().beast.grudge, Some(Grudge::NoRest));
+    sim.beast.remember(WISH_GRANTED);
+    assert_eq!(sim.hud().beast.grudge, None, "a kindness makes up for it");
+}
+
+#[test]
 fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     let mut sim = rich_game();
     sim.beast.satiety = GRAZE_BELOW - 1;

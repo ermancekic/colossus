@@ -37,6 +37,10 @@ impl Sim {
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
             },
+            appetite: (
+                MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE,
+                HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE,
+            ),
             beast_names: names::BEASTS.map(String::from).to_vec(),
         }
     }
@@ -100,6 +104,7 @@ impl Sim {
             },
             causes,
             misses: self.mood_misses(),
+            grudge: beast.grudge.filter(|_| beast.memory < 0),
             wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,

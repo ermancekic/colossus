@@ -79,9 +79,9 @@ const SIGNS = { good: '+', bad: '\u2212', none: '?' };
 export function Reasons({ list }: { list: readonly Reason[] }) {
   return (
     <span className="causes">
-      {list.map(({ cause, sign }) => (
+      {list.map(({ cause, sign, text }) => (
         <span key={cause} className={`cause ${sign}`}>
-          <b>{SIGNS[sign]}</b> {sign === 'none' ? t.misses[cause] : t.causes[cause][sign === 'good' ? 0 : 1]}
+          <b>{SIGNS[sign]}</b> {text}
         </span>
       ))}
     </span>

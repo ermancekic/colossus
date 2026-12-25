@@ -6,7 +6,7 @@
 //! climbed or fallen.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Loss, Place, Thought};
+use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Grudge, Loss, Place, Thought};
 use crate::beast::{share, way};
 use crate::names;
 use crate::route::FrostStage;
@@ -462,7 +462,7 @@ impl Sim {
                 self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]);
             } else {
                 self.grieve(GRIEF_PER_LOSS);
-                self.beast.remember(-20);
+                self.beast.resent(20, Grudge::Losses);
             }
             let x = person.world(self.beast.x) - self.beast.x;
             self.events.push(Event::PersonLost { name: person.name(), loss, x });

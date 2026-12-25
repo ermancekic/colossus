@@ -864,7 +864,13 @@
 .jobs {
   display: grid;
 }
-.jobs > span,
+.jobs > li {
+  min-height: 20px;
+}
+.jobs > li > span {
+  flex: 1;
+}
+.jobs > li,
 .everyone .link {
   display: flex;
   align-items: center;

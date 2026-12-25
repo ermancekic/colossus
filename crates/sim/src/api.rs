@@ -619,6 +619,8 @@ border! {
         /// What would do it good and is not there. Worth a word while its mood
         /// is low and nothing in `causes` speaks against us.
         pub misses: Option<MoodCause>,
+        /// What the bad memory in `causes` is about.
+        pub grudge: Option<Grudge>,
         pub wish: Option<WishHud>,
         /// Ticks until hand-feeding or petting works again, 0 if ready.
         pub feed_wait: u32,
@@ -1100,6 +1102,8 @@ border! {
         pub goods_weight: Goods,
         pub buildings: Vec<BuildingSpec>,
         pub deeds: DeedFacts,
+        /// Food a minute: ten people, and the beast at the steady pace.
+        pub appetite: (i32, i32),
         pub beast_names: Vec<String>,
     }
 }
@@ -1253,6 +1257,12 @@ border! {
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
     }
+}
+
+kinds! {
+    /// What the beast holds against us. The first three: a wish nobody granted.
+    /// `Ordered`: we made it shake itself. `Losses`: people it carried are gone.
+    Grudge { NoRest, NoTreat, NoScratch, Wounds, Ordered, Calf, Losses }
 }
 
 kinds! {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
+import type { BuildingInfo, Job, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
 import { clothesOf } from '../art';
@@ -15,7 +15,7 @@ import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
-import { residentIds } from './tables';
+import { buildingIds, residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -146,6 +146,14 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       )}
       {info.progress < 1000 && <Value name={t.building.progress} value={info.progress} />}
       {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
+      {info.builders.length > 0 ? (
+        <>
+          <p>{info.progress < 1000 ? t.building.builders : t.building.menders}</p>
+          <People list={info.builders} />
+        </>
+      ) : (
+        info.progress < 1000 && <p className="soft">{t.building.noBuilders}</p>
+      )}
       {info.kind === 'altar' && <DeedList />}
       {info.slots > 0 && (
         <>
@@ -213,6 +221,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 function ResidentDetail({ info }: { info: ResidentInfo }) {
   const { session, view } = useGame();
   const entry = session.book().find((named) => named.id === info.id);
+  const deeds = entry && t.people.deeds(entry.brought, entry.built);
   const place = (id: number | null, tip: string) => {
     const building = id === null ? null : session.building(id);
     return (
@@ -228,10 +237,7 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
       <Title picture={<Sprite spec={clothesOf(info)} tag="idle" round={900} />} name={info.name}>
         <span className="soft">{info.job ? t.jobs[info.job].task : t.noJob}</span>
       </Title>
-      <p>
-        {t.people.does(info.name, t.doing[info.doing])}
-        {info.carrying && `, ${t.people.carrying(info.carrying[1], info.carrying[0])}`}.
-      </p>
+      <p>{t.people.does(info.name, whatNow(info))}.</p>
       <p className="state">
         <Icon name={info.thought === 'none' || info.thought === 'happy' ? 'check' : 'warning'} />
         {t.thoughts[info.thought]}
@@ -246,7 +252,12 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
           <People list={[info.friend]} />
         </p>
       )}
-      {entry && <p className="soft">{t.people.joined(entry.joined)}</p>}
+      {entry && (
+        <p className="soft">
+          {t.people.joined(entry.joined)}
+          {deeds && `, ${deeds}`}.
+        </p>
+      )}
       <div className="row end">
         {place(info.building, t.people.workplace)}
         {place(info.home, t.people.home)}
@@ -254,6 +265,12 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
     </>
   );
 }
+
+/** What somebody is doing, where that is not at home on the back, and what they carry. */
+const whatNow = ({ doing, place, carrying }: ResidentInfo): string =>
+  [t.doing[doing], t.people.where[place], carrying && t.people.carrying(carrying[1], carrying[0])]
+    .filter(Boolean)
+    .join(', ');
 
 // ---------------------------------------------------------------- site
 
@@ -333,9 +350,10 @@ function BeastDetail() {
       {beast.anger > 0 && <Value name={t.beast.anger} value={beast.anger} tone="poor" about={t.beast.about.anger} />}
       <p className="over">{t.beast.reasons}</p>
       <Reasons list={reasonsOf(beast)} />
-      <p className="soft">
+      <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
+      {load.weakness > 0 && <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>}
       <Legacy />
     </>
   );
@@ -428,45 +446,78 @@ function StoresDetail() {
 /** Below this health somebody limps, in permille. */
 const HURT = 600;
 
+/** What is wrong with somebody, the worst first. */
+function troubleOf({ health, fed, thought }: ResidentInfo): { rank: number; icon: IconName; text: string } | null {
+  if (health < HURT) return { rank: 0, icon: 'wounded', text: t.people.hurt(t.format.percent(health)) };
+  if (fed === 0) return { rank: 1, icon: 'food', text: t.people.starving };
+  return thought === 'hungry' ? { rank: 2, icon: 'food', text: t.people.hungry } : null;
+}
+
+/** Every kind of work the town has a place for. Where somebody is missing, one click sends a free hand. */
+function Posts() {
+  const { session, act } = useGame();
+  const { jobs, idle } = useHud((hud) => hud.people);
+  const send = (job: Job) => {
+    const works = new Set(session.catalog.buildings.filter((spec) => spec.job === job).map((spec) => spec.kind));
+    const post = buildingIds(session)
+      .map((id) => session.building(id))
+      .find((info) => info && works.has(info.kind) && info.progress >= 1000 && info.workers.length < info.slots);
+    if (post) act({ do: 'set_workers', building: post.id, count: post.workers.length + 1 });
+  };
+  return (
+    <ul className="jobs">
+      {jobs
+        .filter((job) => job.slots > 0)
+        .map(({ job, filled, slots }) => (
+          <li key={job} className={filled === 0 ? 'lacking' : undefined}>
+            <Icon name={job} />
+            <span>
+              {t.jobs[job].plural} {filled}/{slots}
+              {filled === 0 && `: ${t.idlePosts[job]}`}
+            </span>
+            {filled < slots && (
+              <Button
+                icon="plus"
+                className="small"
+                off={idle === 0}
+                tip={`${t.people.send}\n${idle > 0 ? t.people.sendAbout : t.people.nobodyFree}`}
+                onClick={() => send(job)}
+              />
+            )}
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 function PeopleDetail() {
   const { session, view } = useGame();
-  const { count, spirit, jobs } = useHud((hud) => hud.people);
+  const { count, spirit } = useHud((hud) => hud.people);
   const unburied = useHud((hud) => hud.war.unburied);
-  // The wounded first, everybody else in the steady order.
+  // Those in trouble first, everybody else in the steady order.
   const everyone = residentIds(session)
     .map((id) => session.resident(id))
     .filter((person) => person !== null)
-    .sort((a, b) => Math.min(a.health, HURT) - Math.min(b.health, HURT));
+    .map((person) => ({ person, trouble: troubleOf(person) }))
+    .sort((a, b) => (a.trouble?.rank ?? 9) - (b.trouble?.rank ?? 9));
   const lost = session.book().filter((named) => named.fate !== null);
   return (
     <>
       <Title picture={<Icon name="people" />} name={t.people.count(count)} />
       <Value name={t.people.spirit} value={spirit} />
-      <p className="jobs">
-        {jobs
-          .filter((job) => job.slots > 0)
-          .map((job) => (
-            <span key={job.job}>
-              <Icon name={job.job} />
-              {t.jobs[job.job].plural} {job.filled}/{job.slots}
-            </span>
-          ))}
-      </p>
+      <Posts />
       <ul className="everyone">
-        {everyone.map((person) => (
+        {everyone.map(({ person, trouble }) => (
           <li key={person.id}>
             <button
               type="button"
               className="link"
               onClick={() => view.selection.set({ type: 'resident', id: person.id })}
             >
-              <Icon name={person.health < HURT ? 'wounded' : (person.job ?? 'idle')} />
+              <Icon name={trouble?.icon ?? person.job ?? 'idle'} />
               <strong>{person.name}</strong>
-              {person.health < HURT ? (
-                <span className="lacking">{t.people.hurt(t.format.percent(person.health))}</span>
-              ) : (
-                t.doing[person.doing]
-              )}
+              {trouble && <span className="lacking">{trouble.text},</span>}
+              <span>{whatNow({ ...person, carrying: null })}</span>
             </button>
           </li>
         ))}
