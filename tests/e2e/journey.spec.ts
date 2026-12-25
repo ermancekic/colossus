@@ -1,47 +1,24 @@
-import { fileURLToPath } from 'node:url';
-import { expect, test as base, type Page } from '@playwright/test';
-import { addFile, playFile } from '../support/game.ts';
+import { button, controls, expect, fixture, leave, placeOnBack, pressed, setOut, test } from './player.ts';
+import { playFile } from '../support/game.ts';
 
-const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}.colossus.json`, import.meta.url));
-
-/** Every test starts on the title screen and fails if the console reports an error. */
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = [];
-    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-    page.on('pageerror', (error) => errors.push(String(error)));
-    await page.goto('/');
-    await use(page);
-    expect(errors).toEqual([]);
-  },
+test('the flight down from the clouds ends by itself', async ({ page }) => {
+  await leave(page, 'Old Tam');
+  await expect(page.getByRole('heading', { name: 'The Migration of Old Tam' })).toBeVisible();
+  await expect(controls(page, 'Old Tam')).not.toBeInViewport();
+  await expect(page.getByText('Any key to begin')).toBeHidden({ timeout: 15_000 });
+  await expect(controls(page, 'Old Tam')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('The Meadowlands')).toBeVisible();
 });
 
-const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
-const pressed = (page: Page, name: string | RegExp) => page.getByRole('button', { name, pressed: true });
-
-async function setOut(page: Page, beast: string): Promise<void> {
-  await button(page, 'New journey').click();
-  await page.getByRole('textbox', { name: 'What is your beast called?' }).fill(beast);
-  await page.getByRole('textbox', { name: 'Seed' }).fill('end to end');
-  await button(page, 'Set out').click();
-  // Any key ends the flight down from the clouds.
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('region', { name: beast })).toBeVisible();
-}
-
-/** Moves the mouse along the back until the building fits there, and clicks. */
-async function placeOnBack(page: Page): Promise<void> {
-  const { width, height } = page.viewportSize()!;
-  for (let x = 0.15; x < 0.7; x += 0.02) {
-    await page.mouse.move(width * x, height * 0.46, { steps: 3 });
-    const fits = page.getByText('It fits here.');
-    if (!(await fits.isVisible())) continue;
-    await page.mouse.click(width * x, height * 0.46);
-    // The camera follows the mouse a little, so the spot may have moved away just then.
-    if (!(await fits.isVisible())) return;
-  }
-  throw new Error('no free spot on the back');
-}
+test('a click skips the flight and does nothing else', async ({ page }) => {
+  await leave(page, 'Rumble');
+  await expect(page.getByText('Any key to begin')).toBeVisible();
+  // The beast is going to stand here, but this click must not select it.
+  await page.mouse.click(960, 600);
+  await expect(page.getByText('Any key to begin')).toBeHidden();
+  await expect(controls(page, 'Rumble')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('What weighs on its mood')).toBeHidden();
+});
 
 test('set out, gather, build and change the pace', async ({ page }) => {
   await setOut(page, 'Bramble');
@@ -88,54 +65,4 @@ test('change the choice of a branch', async ({ page }) => {
   const name = await other.getByRole('strong').textContent();
   await other.click();
   await expect(button(page, `Chosen: ${name}`)).toBeVisible();
-});
-
-test('save, come back after a reload and load', async ({ page }) => {
-  await setOut(page, 'Thistle');
-  await page.keyboard.press('3');
-  await expect(page.getByText(/0:0[5-9] on the way/)).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await button(page, 'Save / Load').click();
-  await page.getByRole('textbox', { name: 'Name for the new save' }).fill('At the start');
-  await button(page, 'Save as new').click();
-  await expect(page.getByText('Saved: At the start')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await button(page, 'Keep playing').click();
-  await expect(page.getByText(/0:[12]\d on the way/)).toBeVisible();
-
-  await page.reload();
-  await button(page, 'Continue').click();
-  await expect(page.getByRole('region', { name: 'Thistle' })).toBeVisible();
-  await expect(page.getByText(/0:[12]\d on the way/)).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await button(page, 'Save / Load').click();
-  const named = page.getByRole('listitem').filter({ hasText: 'At the start' });
-  await named.getByRole('button', { name: 'Load' }).click();
-  await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
-});
-
-test('export, delete and import', async ({ page }, info) => {
-  await playFile(page, fixture('full-town'));
-  await page.keyboard.press('Escape');
-  await button(page, 'Save / Load').click();
-  const entry = page.getByRole('listitem').filter({ hasText: 'full-town' });
-
-  const download = page.waitForEvent('download');
-  await entry.getByRole('button', { name: 'Save as file' }).click();
-  const file = info.outputPath((await download).suggestedFilename());
-  expect(file).toContain('full-town.colossus.json');
-  await (await download).saveAs(file);
-
-  await entry.getByRole('button', { name: 'Delete' }).click();
-  await entry.getByRole('button', { name: 'Really delete' }).click();
-  await expect(entry).toHaveCount(0);
-
-  await addFile(page, file);
-  await expect(page.getByText('Added: full-town')).toBeVisible();
-  await expect(entry).toHaveCount(1);
-
-  await addFile(page, fileURLToPath(new URL('../../package.json', import.meta.url)));
-  await expect(page.getByText('This file is not a save or is damaged.')).toBeVisible();
 });
