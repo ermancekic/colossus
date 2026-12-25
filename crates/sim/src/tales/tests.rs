@@ -371,7 +371,7 @@ fn a_card_without_a_choice_is_never_shown() {
     sim.town.buildings.retain(|building| building.kind != BuildingKind::House);
     let events = run(&mut sim, 400);
     assert!(!events.iter().any(|event| matches!(event, Event::EncounterOpens { .. })), "{events:?}");
-    assert!(sim.record.tales.is_empty() && sim.tales.met == 0);
+    assert!(sim.record.tales.is_empty() && sim.tales.met.is_empty());
     assert!(!sim.may_come(Encounter::Surgeon, &sim.route.leg.clone(), 3, sim.beast.x));
     sim.beast.health = 500_000;
     assert!(sim.may_come(Encounter::Surgeon, &sim.route.leg.clone(), 3, sim.beast.x));
@@ -744,6 +744,22 @@ fn a_card_that_is_open_survives_saving() {
         }
         assert_eq!(copy.hash(), sim.hash());
     }
+}
+
+#[test]
+fn older_saves_still_know_what_has_been_met() {
+    let mut sim = game(19);
+    sim.tales.met = vec![Encounter::Toll, Encounter::GreatHorn];
+    sim.tales.known = vec![Encounter::DeadGiant];
+    let mut save: serde_json::Value = serde_json::from_str(&sim.save()).unwrap();
+    for version in 6..10 {
+        save["version"] = version.into();
+        assert_eq!(Sim::load(&save.to_string()).unwrap().hash(), sim.hash(), "nothing to do for a list");
+    }
+    let tales = &mut save["state"]["tales"];
+    // One bit for each of them.
+    (tales["met"], tales["known"]) = ((1 << 2 | 1 << 15).into(), 1.into());
+    assert_eq!(Sim::load(&save.to_string()).unwrap().hash(), sim.hash());
 }
 
 /// Walks a whole journey without any trouble and notes where each encounter stood.

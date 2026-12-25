@@ -54,10 +54,9 @@ impl Wayside {
 pub struct Tales {
     /// World position from which on the next encounter may stand.
     next: i32,
-    /// One bit for each encounter this journey has had, and for each that the
-    /// player knows from earlier ones.
-    met: u32,
-    known: u32,
+    /// What this journey has had, and what the player knows from earlier ones.
+    met: Vec<Encounter>,
+    known: Vec<Encounter>,
     pub wayside: Option<Wayside>,
     pub legacy: Legacy,
 }
@@ -76,14 +75,14 @@ impl Choice {
 
 impl Tales {
     pub fn new(next: i32, known: &[Encounter]) -> Self {
-        let known = known.iter().fold(0, |bits, kind| bits | 1 << kind.index());
-        Tales { next, met: 0, known, wayside: None, legacy: Legacy::default() }
+        Tales { next, met: Vec::new(), known: known.to_vec(), wayside: None, legacy: Legacy::default() }
     }
 
     /// A new journey may tell every tale again, but not before those that have
     /// not been told yet.
     pub fn travel_on(&mut self) {
-        self.known |= std::mem::take(&mut self.met);
+        self.met.retain(|kind| !self.known.contains(kind));
+        self.known.append(&mut self.met);
     }
 
     /// Nothing close by waits for a decision, and the last one has had a moment
@@ -172,7 +171,7 @@ impl Sim {
             .filter(|kind| self.may_come(**kind, &leg, number, x))
             .map(|kind| (*kind, OMENS[kind.index()].weight))
             .collect();
-        let fresh = |(kind, _): &(Encounter, i32)| self.tales.known & 1 << kind.index() == 0;
+        let fresh = |(kind, _): &(Encounter, i32)| !self.tales.known.contains(kind);
         if kinds.iter().any(fresh) {
             kinds.retain(fresh);
         }
@@ -194,7 +193,7 @@ impl Sim {
 
     fn may_come(&self, kind: Encounter, leg: &Leg, number: u32, x: i32) -> bool {
         let omen = &OMENS[kind.index()];
-        self.tales.met & 1 << kind.index() == 0
+        !self.tales.met.contains(&kind)
             && number >= omen.leg
             && omen.lands.contains(&leg.biome)
             && (omen.red.0..=omen.red.1).contains(&self.stage())
@@ -215,7 +214,7 @@ impl Sim {
     }
 
     fn raise(&mut self, kind: Encounter, x: i32) {
-        self.tales.met |= 1 << kind.index();
+        self.tales.met.push(kind);
         self.tales.wayside = Some(Wayside {
             kind,
             x,
@@ -246,7 +245,7 @@ impl Sim {
                 // There was fighting all the way past it, or nothing we could have
                 // done, so it does not count.
                 wayside.set(WaysideState::Over);
-                self.tales.met &= !(1 << kind.index());
+                self.tales.met.retain(|met| *met != kind);
             }
             WaysideState::Waiting if ahead <= TALE_OPENS && !danger && asks => {
                 wayside.set(WaysideState::Open);

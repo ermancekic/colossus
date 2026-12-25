@@ -1,7 +1,7 @@
 //! Saved games: versioned JSON around the whole state.
 
 use crate::Sim;
-use crate::api::Downfall;
+use crate::api::{Downfall, Encounter};
 use crate::hounds::Hounds;
 use crate::names;
 use crate::red::Red;
@@ -18,7 +18,7 @@ pub const SAVE_FORMAT: &str = "colossus-save";
 /// Even a field with a default counts: the hash covers all of them, so without a
 /// new version every save from before would seem to be damaged. Only a field that
 /// is left out while it is empty needs none.
-pub const SAVE_VERSION: u32 = 9;
+pub const SAVE_VERSION: u32 = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -148,6 +148,17 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
         // Hounds are a cause of their own.
         harms.resize(Downfall::ALL.len(), json!(0));
     }
+    if version < 10 {
+        // What has been met and what is known were bits, one for each of the
+        // encounters there were.
+        for path in ["/tales/met", "/tales/known"] {
+            let Some(kinds) = state.pointer_mut(path) else { continue };
+            if let Some(bits) = kinds.as_u64() {
+                let all = Encounter::ALL.iter().take(ENCOUNTERS_9);
+                *kinds = json!(all.filter(|kind| bits >> kind.index() & 1 == 1).collect::<Vec<&Encounter>>());
+            }
+        }
+    }
     // Versions 5 to 9 also have new parts of the war, wishes that take their time,
     // fire on the road and attacks in two waves. They begin at nothing: see the
     // defaults of the fields.
@@ -160,6 +171,9 @@ fn list<'a>(object: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut V
 
 /// Counts that version 2 added to the record.
 const RECORD_2: &[&str] = &["bled", "goaded", "offered", "devoured", "torn", "hounds_crushed", "reddest"];
+
+/// How many encounters there were up to version 9.
+const ENCOUNTERS_9: usize = 16;
 
 /// Adds a field unless it is there already.
 fn add(object: &mut Value, field: &str, value: Value) {
