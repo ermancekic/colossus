@@ -73,7 +73,7 @@ impl Player {
     pub(super) fn build(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (hud, habits) = (view.hud, self.habits);
         let busy = view.town().iter().filter(|building| building.progress < 1_000).count();
-        let burning = hud.war.fires > 0 || hud.war.aboard > 0;
+        let burning = hud.war.fires > 0 || view.boarders() > 0;
         if busy > usize::from(hud.people.idle > 3) || burning {
             return;
         }

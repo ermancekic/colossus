@@ -190,7 +190,8 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             if sim.apply(&command).is_ok() {
                 seen.command(&command);
                 if command == Command::ShakeOff {
-                    blows[3].count(sim.hud().war.aboard);
+                    let war = sim.hud().war;
+                    blows[3].count(war.aboard + war.climbing);
                 }
             }
         }

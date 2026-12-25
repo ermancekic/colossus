@@ -25,6 +25,7 @@ impl Pilot {
         let war = &hud.war;
         let number = |kind| war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count);
         let climbers = number(FoeKind::Reaver);
+        let boarders = war.aboard + war.climbing;
         if war.arms != (climbers > 0) {
             let _ = sim.apply(&Command::Arms { on: climbers > 0 });
         }
@@ -43,11 +44,11 @@ impl Pilot {
         let blows = &war.blows;
         blow(Command::Toss, blows.toss == 0, blows.before_horns > 0);
         blow(Command::Stomp, blows.stomp == 0, blows.under_hooves > 0);
-        blow(Command::Roar, blows.roar == 0, number(FoeKind::Crow) > 3 || war.aboard > 2);
+        blow(Command::Roar, blows.roar == 0, number(FoeKind::Crow) > 3 || boarders > 2);
         let troll = number(FoeKind::Troll) > 0 && hud.stores.amounts[Good::Food.index()] > 90;
         blow(Command::Discard { good: Good::Food, amount: 20 }, troll, true);
         // Hold on first, then shake.
-        let shake = blows.shake_off == 0 && war.aboard > 1 && hud.beast.stamina > 250;
+        let shake = blows.shake_off == 0 && boarders > 1 && hud.beast.stamina > 250;
         blow(Command::Brace { on: true }, shake, true);
         blow(Command::ShakeOff, shake, true);
         let shaking = hud.beast.motion == BeastMotion::Shaking;
