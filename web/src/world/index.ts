@@ -9,6 +9,7 @@ import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
 import { Light } from './light/light';
+import { Motes } from './light/motes';
 import { Snow } from './light/snow';
 import { clamp, lerp, smoothstep } from './math';
 import { Omens } from './red/omens';
@@ -68,11 +69,25 @@ export async function createWorld(
   const stage = new Container();
   const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
   const snow = new Snow(textures);
+  const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
   const tide = new Tide();
   const omens = new Omens(textures);
   land.heavens.addChild(omens.heavens);
-  stage.addChild(land.back, behind, beastPlace, front, land.front, land.fog, air, snow.view, light.view, omens.view);
+  stage.addChild(
+    land.back,
+    motes.far,
+    behind,
+    beastPlace,
+    front,
+    land.front,
+    land.fog,
+    air,
+    motes.near,
+    snow.view,
+    light.view,
+    omens.view,
+  );
 
   let playing: Playing | null = null;
 
@@ -204,6 +219,8 @@ export async function createWorld(
   const frameTimes = new Float32Array(STATS_LENGTH);
   const workTimes = new Float32Array(STATS_LENGTH);
   let count = 0;
+  /** Footfalls that have shaken the land already. */
+  let steps = 0;
   let last = performance.now();
   const paint = () => {
     if (!playing) return;
@@ -217,7 +234,10 @@ export async function createWorld(
     // The first flakes fly as soon as the fog can be seen.
     const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
-    light.update((0.14 + 0.12 * land.arrival) * (1 - 0.8 * tide.reign), Math.max(cold, 0.5 * seen), frost, camera);
+    const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
+    motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
+    const warm = (0.11 + 0.12 * land.arrival) * (1 - 0.8 * tide.reign);
+    light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -229,10 +249,13 @@ export async function createWorld(
     session.advance(elapsed);
 
     const speed = session.speed.get();
+    // The interface stops the game when a journey has ended, but the world must not freeze then.
+    const over = speed === 0 && moment.frame.current[Head.Outcome] !== 0;
     moment.realDt = Math.min(elapsed, MAX_STEP_MS);
-    moment.dt = speed === 0 ? 0 : moment.realDt;
-    moment.clock += moment.dt * speed;
+    moment.dt = speed === 0 && !over ? 0 : moment.realDt;
+    moment.clock += moment.dt * (over ? 1 : speed);
     read(moment);
+    if (over) moment.speed = 0;
 
     look.update(moment.realDt);
     shots.update(moment.realDt);
@@ -243,7 +266,8 @@ export async function createWorld(
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
-    if (beast.stepped !== null) land.step(beast.stepped, beast.weight * tremor);
+    if (beast.footfall.count > steps) land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
+    steps = beast.footfall.count;
     land.redden(tide.crimson, tide.reign);
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);

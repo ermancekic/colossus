@@ -19,6 +19,8 @@ const REACH = 160;
 
 /** How far the trunk sinks until the fringe lies on the ground. */
 const FLOOR = 40;
+/** And how much further when it will not get up again. */
+const SLUMP = 9;
 /** Units per second squared: a mountain lets itself down slowly at first and then drops. */
 const GRAVITY = 95;
 /** Pixels the shoulders rise when it rears. */
@@ -44,6 +46,8 @@ export interface Strain {
   shake: number;
   /** How high the shoulders are reared up on the hind legs, 0..1. */
   rear: number;
+  /** All strength has left the body, 0..1. */
+  slump: number;
   calm: boolean;
 }
 
@@ -164,6 +168,7 @@ export class Trunk {
       y -= REAR * strain.rear * clamp(along, 0, 1.3);
       const belly = 1 - (2 * clamp(along, 0, 1) - 1) ** 2;
       y += belly * (weight * 0.8 * standing - breath);
+      y += strain.slump * SLUMP * (0.6 + 0.4 * inside);
       y += tremble * 0.9 * Math.sin(this.#tremor + x * 0.35);
       // Shaking starts at the head and runs to the tail.
       const wave = this.#whip + (x - REACH) * 0.02;

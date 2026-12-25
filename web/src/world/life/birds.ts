@@ -40,13 +40,13 @@ export class Birds {
   readonly #target = { x: 0, y: 0 };
   /** Milliseconds until the first one dares to land again. */
   #alarm = 0;
-  /** How many of them should be around the beast. The others leave one after the other. */
-  wanted: number;
+  /** Part of the flock that should be around the beast, 0..1. The others leave one after the other. */
+  share: number;
 
-  constructor(scene: Scene, town: Town, spec: SpriteSpec, flock: number, wanted = flock) {
+  constructor(scene: Scene, town: Town, spec: SpriteSpec, flock: number, share = 1) {
     this.#scene = scene;
     this.#town = town;
-    this.wanted = wanted;
+    this.share = share;
     this.#fly = clipOf(scene.textures, spec, 'fly');
     this.#perch = clipOf(scene.textures, spec, 'perch');
     scene.layers.air.addChild(this.#box);
@@ -61,7 +61,7 @@ export class Birds {
         vy: 0,
         goal: { on: 'sky', x: between(-100, 150), y: between(-280, -230) },
         sitting: false,
-        away: i >= wanted,
+        away: i >= share * flock,
         patience: 4000 + i * 2500,
         beat: Math.random() * 600,
       };
@@ -73,7 +73,7 @@ export class Birds {
     this.#alarm -= step;
     for (let i = 0; i < this.#birds.length; i++) {
       const bird = this.#birds[i]!;
-      if (this.#leaves(bird, i >= this.wanted)) continue;
+      if (this.#leaves(bird, i >= this.share * this.#birds.length)) continue;
       bird.patience -= step;
       if (!this.#aim(bird)) this.#scatter(bird);
       if (bird.sitting) this.#sit(bird, moment);

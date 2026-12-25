@@ -13,7 +13,7 @@ import { Head } from '../../generated/layout';
 import type { Building } from '../life/building';
 import { between } from '../life/rows';
 import type { Town } from '../life/town';
-import { clamp, lerp } from '../math';
+import { clamp, mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import { ON_TOP } from './on-top';
 import { end, Specks, type Speck } from './specks';
@@ -380,12 +380,4 @@ const fading = ({ age, life }: Speck): number => Math.min(1, (life - age) / FADE
 function center(quad: Particle, texture: Texture): void {
   quad.anchorX = texture.defaultAnchor?.x ?? 0.5;
   quad.anchorY = texture.defaultAnchor?.y ?? 0.5;
-}
-
-function mixColor(from: number, to: number, part: number): number {
-  let mixed = 0;
-  for (const shift of [16, 8, 0]) {
-    mixed |= Math.round(lerp((from >> shift) & 255, (to >> shift) & 255, part)) << shift;
-  }
-  return mixed;
 }

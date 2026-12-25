@@ -4,7 +4,7 @@ import { BEAST_JOINTS, beast as art, red, type SpriteSpec } from '../../assets/m
 import { Head } from '../../generated/layout';
 import type { Event } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
-import { clamp, lerp, smoothstep, TAU } from '../math';
+import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import { Skin } from '../red/skin';
 import type { Tide } from '../red/tide';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
@@ -14,6 +14,8 @@ import { Fur } from './fur';
 import { Gait, type Foot } from './gait';
 import { Leg } from './leg';
 import { Part } from './part';
+import { Pebbles } from './pebbles';
+import { Settling } from './settling';
 import { Shadows } from './shadows';
 import { Spring } from './spring';
 import { Temper, type Face } from './temper';
@@ -43,6 +45,12 @@ const STOMP_RISES = 380;
 /** Pixels the forefeet are lifted and thrown forward at the top. */
 const REAR_LIFT = 40;
 const REAR_REACH = 16;
+/** How much harder it hits the ground than the heaviest step. */
+const STOMP_FORCE = 1.7;
+
+/** The light on a beast that has died, and the time it takes to get there. */
+const COLD_TINT = 0x93a3c4;
+const COOLING_MS = 9000;
 
 type Faces = Readonly<Record<Face | 'blink', readonly Texture[]>>;
 type Joint = readonly [number, number];
@@ -60,13 +68,14 @@ export class Beast implements Back, BeastPose {
   readonly nose = { x: 0, y: 0 };
   /** Strength of a jolt since the last picture, 0..1. */
   impact = 0;
-  /** World position of a foot that has just come down, or `null`, and how heavily compared to a step at ease. */
-  stepped: number | null = null;
-  weight = 1;
+  readonly footfall = { x: 0, force: 0, count: 0 };
 
   readonly #body = picture();
   readonly #shadows: Shadows;
   readonly #dust: Dust;
+  readonly #pebbles = new Pebbles();
+  readonly #settling: Settling;
+  readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -74,9 +83,8 @@ export class Beast implements Back, BeastPose {
   readonly #acting: Acting;
   readonly #tide: Tide;
   readonly #skin: Skin;
-  /** What takes on the color of the coat, and the far legs that have their own. */
+  /** Everything that takes on the color of the coat, but for the legs. */
   readonly #coat: readonly Container[];
-  readonly #farLegs: readonly Container[];
   readonly #strain: Strain;
   readonly #legs: readonly Leg[];
   readonly #neck: Part;
@@ -124,6 +132,7 @@ export class Beast implements Back, BeastPose {
       tremble: 0,
       shake: 0,
       rear: 0,
+      slump: 0,
       calm: false,
     };
 
@@ -169,6 +178,8 @@ export class Beast implements Back, BeastPose {
       ridge,
       this.aboveTown,
     );
+    this.#settling = new Settling(textures);
+    this.#body.root.addChild(this.#settling.view);
 
     // ------------------------------------------------------------- legs
     // All legs come out from under the fur, so they stay behind the trunk.
@@ -193,8 +204,6 @@ export class Beast implements Back, BeastPose {
       else legs.addChildAt(leg.view, 0);
       return leg;
     });
-    const [hindNear, foreNear, ...far] = this.#legs.map(({ view }) => view);
-    this.#farLegs = far;
     this.#coat = [
       torso,
       fringe,
@@ -205,13 +214,11 @@ export class Beast implements Back, BeastPose {
       this.#ear.view,
       this.#tail.view,
       this.#tuft.view,
-      hindNear!,
-      foreNear!,
     ];
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
-    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view);
+    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view, this.#pebbles.view);
 
     this.#think(moment, 0, null);
     this.#trunk.start(this.#strain);
@@ -221,7 +228,8 @@ export class Beast implements Back, BeastPose {
 
   fit(camera: Camera): void {
     const { zoom } = camera;
-    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view]) child.scale.set(zoom);
+    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view, this.#pebbles.view])
+      child.scale.set(zoom);
     this.#body.sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
     for (const leg of this.#legs) leg.zoom(zoom);
     this.#zoom = zoom;
@@ -269,7 +277,6 @@ export class Beast implements Back, BeastPose {
     this.#clock = moment.clock;
     this.#strain.calm = calm;
     this.impact = 0;
-    this.stepped = null;
 
     this.#gait.update(moment.beastX, moment.speed, ms);
     this.#think(moment, ms, mouse);
@@ -277,14 +284,25 @@ export class Beast implements Back, BeastPose {
     this.#rear(moment);
     this.#trunk.update(this.#strain, ms);
     this.#land(moment);
-    this.#dye();
     this.#moveHead(ms);
     this.#moveTail(ms);
     this.#moveLegs(moment.beastX);
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
+    this.#pebbles.update(moment.beastX, ms, this.#zoom);
+    this.#fade(moment);
     const sway = moment.frame.current[Head.Sway]! / 1000;
     this.#lag = calm ? 0 : this.#trunk.lag(sway);
+  }
+
+  /** When it has died, the warmth goes out of it, and what falls from the sky stays on it. */
+  #fade(moment: Moment): void {
+    const { motion, motionAge } = this.#temper;
+    const age = motion === 'dead' ? motionAge : 0;
+    const gone = smoothstep(0, COOLING_MS, age);
+    this.#dye(gone);
+    this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
+    this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }
 
   #think(moment: Moment, ms: number, mouse: Point | null): void {
@@ -301,7 +319,25 @@ export class Beast implements Back, BeastPose {
     strain.breathDepth = temper.breathDepth;
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
+    strain.slump = temper.motion === 'dead' ? smoothstep(1800, 6000, temper.motionAge) : 0;
   }
+
+  /** The coat darkens as the Red Way takes hold of the beast, and pales when it is dead. */
+  #dye(cooled: number): void {
+    const before = this.#skin.tint;
+    this.#skin.update(this.#tide);
+    const { tint } = this.#skin;
+    if (tint === before && cooled === this.#cooled) return;
+    this.#cooled = cooled;
+    for (const piece of this.#coat) piece.tint = tint;
+    this.#body.sprite.tint = mixColor(0xffffff, COLD_TINT, cooled);
+    this.#legs.forEach((leg, i) => {
+      const own = this.#gait.feet[i]!.near ? tint : through(FAR_TINT, tint);
+      leg.view.tint = mixColor(own, COLD_TINT, cooled);
+    });
+  }
+  /** -1 before the first picture. */
+  #cooled = -1;
 
   /** Both forelegs go up, hang in the air for a moment and come down with all the weight. */
   #rear({ frame: { previous, current, alpha }, beastX }: Moment): void {
@@ -314,19 +350,10 @@ export class Beast implements Back, BeastPose {
     this.#trunk.fore.kick(95);
     for (const { fore, x } of this.#gait.feet) if (fore) this.#dust.step(x + REAR_REACH, NEAR_Y, 8, 60);
     this.#dust.belly(beastX + 100);
-    this.stepped = beastX + 118;
-    this.weight = 3;
+    this.footfall.x = beastX + 118;
+    this.footfall.force = STOMP_FORCE;
+    this.footfall.count++;
     this.impact = 1;
-  }
-
-  /** The coat darkens as the Red Way takes hold of the beast. */
-  #dye(): void {
-    const skin = this.#skin;
-    const before = skin.tint;
-    skin.update(this.#tide);
-    if (before === skin.tint && this.#farLegs[0]!.tint !== 0xffffff) return;
-    for (const piece of this.#coat) piece.tint = skin.tint;
-    for (const leg of this.#farLegs) leg.tint = darker(skin.tint, FAR_TINT);
   }
 
   /** Every footfall is felt: in the body, in the dust and a little in the picture. */
@@ -336,9 +363,13 @@ export class Beast implements Back, BeastPose {
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
       (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
-      this.stepped = foot.x;
-      this.weight = 0.7 + 0.04 * speed;
-      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
+      this.footfall.x = foot.x;
+      this.footfall.force = clamp(0.3 + speed / 45, 0, 1);
+      this.footfall.count++;
+      const y = foot.near ? NEAR_Y : FAR_Y;
+      if (foot.near) this.#dust.stomp(foot.x, y, speed);
+      else this.#dust.step(foot.x, y, 5, speed);
+      this.#pebbles.step(foot.x, y, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }
     this.#thud(hind.thud, beastX - 100);
@@ -360,7 +391,8 @@ export class Beast implements Back, BeastPose {
     // The head goes down as each fore foot takes the weight, the skull a moment later.
     const nod = Math.cos(TAU * 2 * (phase - 0.32));
     const nodLate = Math.cos(TAU * 2 * (phase - 0.4));
-    const { acting, rear } = { acting: this.#acting, rear: this.#strain.rear };
+    const acting = this.#acting;
+    const { rear } = this.#strain;
     const neckGoal =
       temper.neck +
       acting.neck -
@@ -479,6 +511,16 @@ const HIPS: readonly Joint[] = [
 /** On the head's canvas. */
 const HORN: Joint = [115, 5];
 const NOSE: Joint = [120, 72];
+/** Along the top of the skull and the muzzle. */
+const CROWN: readonly Joint[] = [
+  [52, 24],
+  [62, 19],
+  [72, 17],
+  [82, 18],
+  [92, 24],
+  [106, 58],
+  [114, 60],
+];
 
 // Scratch values, so that nothing is allocated per picture.
 const EAR = { x: 0, y: 0 };
@@ -496,8 +538,8 @@ const facesOf = (textures: TextureStore, head: typeof art.head): Faces => ({
   call: textures.tag(head, 'call'),
 });
 
-/** One color laid over another. */
-function darker(a: number, b: number): number {
+/** A color seen through another one. */
+function through(a: number, b: number): number {
   let mixed = 0;
   for (const shift of [16, 8, 0]) {
     mixed |= Math.round((((a >> shift) & 255) * ((b >> shift) & 255)) / 255) << shift;

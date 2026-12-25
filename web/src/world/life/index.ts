@@ -28,7 +28,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const people = new People(scene, town, ropes);
   const sites = new Sites(scene, effects);
   const wrecks = new Wrecks(scene, effects);
-  const birds = new Birds(scene, town, fx.swallow, 5);
+  const birds = new Birds(scene, town, fx.swallow, 8);
   const crows = new Birds(scene, town, redArt.crow, 7, 0);
   const meadow = new MeadowLife(scene, effects);
   const arrivals = new Arrivals(scene);

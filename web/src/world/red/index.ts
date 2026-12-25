@@ -75,8 +75,8 @@ export class Red {
     const { stained, crimson, reign } = this.#scene.tide;
     const { swallows, crows } = this.#neighbors;
     // Crows drive the swallows away.
-    crows.wanted = Math.round(3 * stained + 2 * crimson + 2 * reign);
-    swallows.wanted = Math.round(5 * (1 - 0.6 * stained) * (1 - crimson));
+    crows.share = 0.4 * stained + 0.3 * crimson + 0.3 * reign;
+    swallows.share = (1 - 0.6 * stained) * (1 - crimson);
 
     this.#deeds.update(moment, step);
     this.#wounds.update(moment, step, this.#deeds.spared);
