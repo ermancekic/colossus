@@ -5,13 +5,14 @@ use crate::hounds::Hounds;
 use crate::names;
 use crate::red::Red;
 use crate::rng::fnv;
-use crate::tuning::{FULL, HOUND_PAUSE, LEGS, WYRM_LEGS};
+use crate::tales::Tales;
+use crate::tuning::{FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
 use crate::war::War;
 use serde_json::{Value, json};
 
 pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
-pub const SAVE_VERSION: u32 = 3;
+pub const SAVE_VERSION: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -86,6 +87,16 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             if let Some(record) = state.pointer_mut(path).filter(|record| record.is_object()) {
                 fill(Some(record), &["raids", "foes_slain", "buried"]);
                 record["book"] = json!(book);
+            }
+        }
+    }
+    if version < 4 {
+        // Encounters. The first one stands a good way ahead.
+        let beast_x = state["beast"]["x"].as_i64().unwrap_or(0) as i32;
+        state["tales"] = json!(Tales::new(beast_x + TALE_GAP.0));
+        for path in ["/record", "/outcome/record"] {
+            if let Some(record) = state.pointer_mut(path).filter(|record| record.is_object()) {
+                record["tales"] = json!([]);
             }
         }
     }
