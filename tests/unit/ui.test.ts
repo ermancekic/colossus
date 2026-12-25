@@ -198,8 +198,8 @@ test('advice in a warning is one short line and names the key', () => {
             const advice = t.war.advice(kind, { armed, down, ahead, lies });
             expect(advice.length, advice).toBeLessThanOrEqual(42);
             expect(advice).toMatch(/\([A-Z]\)/);
-            // It neither strikes nor walks.
-            if (lies) expect(advice).not.toMatch(/\([CVTGRWQ]\)/);
+            // It neither walks nor tosses nor shakes itself, and a stomp is only a kick.
+            if (lies) expect(advice).not.toMatch(/\([VGRWQ]\)|Stomp/);
           }
   // Whoever follows it does not send the defenders away.
   expect(t.war.advice('reaver', { armed: true, down: false, ahead: false, lies: false })).not.toContain('(M)');

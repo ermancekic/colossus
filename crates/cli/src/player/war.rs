@@ -19,6 +19,8 @@ impl Player {
         }
         let (blows, beast) = (&war.blows, &hud.beast);
         let on_ground = hud.people.on_ground > 0;
+        // Where it lies worn out a blow costs health, and that must last.
+        let spent = beast.motion == BeastMotion::Exhausted && beast.health < 200;
         let rears = war.wyrm.as_ref().is_some_and(|wyrm| wyrm.toss_now.is_some());
         let beneath = war.wyrm.as_ref().is_some_and(|wyrm| wyrm.stomp_now.is_some());
         // The horns wait for the wyrm while it is there.
@@ -28,11 +30,11 @@ impl Player {
         let hounds = view.number(FoeKind::Hound);
         let big = view.number(FoeKind::Butcher) > 0;
         let worth = blows.under_hooves >= 2 || blows.under_hooves > 0 && (big || hounds <= 1);
-        if blows.stomp == 0 && (beneath || war.wyrm.is_none() && worth) {
+        if blows.stomp == 0 && !spent && (beneath || war.wyrm.is_none() && worth) {
             todo.push(Command::Stomp);
         }
         let bitten = hounds > 2 && on_ground && hud.hounds.distance.is_some_and(|away| away < 100);
-        if blows.roar == 0 && (view.number(FoeKind::Crow) > 2 || view.boarders() > 2 || bitten) {
+        if blows.roar == 0 && !spent && (view.number(FoeKind::Crow) > 2 || view.boarders() > 2 || bitten) {
             todo.push(Command::Roar);
         }
         let steady = matches!(beast.motion, BeastMotion::Walking | BeastMotion::Resting) && beast.stamina > 250;

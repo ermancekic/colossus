@@ -172,10 +172,17 @@ export const BLOWS: readonly Blow[] = [
 /** While there is fighting: the beast strikes, the people take up arms. */
 export function Blows() {
   const { act } = useGame();
-  const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms, up: w.aboard + w.climbing }));
+  const war = useHud(({ war: w, beast }) => ({
+    blows: w.blows,
+    arms: w.arms,
+    up: w.aboard + w.climbing,
+    lies: beast.motion === 'exhausted',
+  }));
   const { under_hooves, before_horns, in_earshot } = war.blows;
   const hits = { stomp: under_hooves, toss: before_horns, roar: in_earshot, shake_off: war.up };
   const { refused } = war.blows;
+  const names = war.lies ? { ...t.war.blows, stomp: t.war.kick } : t.war.blows;
+  const effects = war.lies ? { ...t.war.blowsAbout, ...t.war.lyingAbout } : t.war.blowsAbout;
   return (
     <div className="blows">
       {BLOWS.map((blow, i) => (
@@ -184,6 +191,8 @@ export function Blows() {
           {...blow}
           wait={war.blows[blow.id]}
           refused={refused[i]!}
+          name={names[blow.id]}
+          effect={effects[blow.id]}
           hits={hits[blow.id]}
           onStrike={act}
         />
@@ -207,17 +216,20 @@ export function Blows() {
   );
 }
 
-interface BlowButtonProps extends Blow {
+interface BlowButtonProps extends Omit<Blow, 'id'> {
+  name: string;
+  /** What it does and costs. */
+  effect: string;
   /** Ticks. */
   wait: number;
-  /** The beast bristles, shakes, or lies there worn out. */
+  /** The beast bristles, shakes, or has no strength left for it. */
   refused: boolean;
   /** Foes it would hit right now. */
   hits: number;
   onStrike: (command: Command) => void;
 }
 
-function BlowButton({ id, letter, icon, command, wait, refused, hits, onStrike }: BlowButtonProps) {
+function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, onStrike }: BlowButtonProps) {
   const share = useShare(wait);
   const ready = wait === 0 && !refused;
   const about =
@@ -233,12 +245,12 @@ function BlowButton({ id, letter, icon, command, wait, refused, hits, onStrike }
       type="button"
       className={hits > 0 && ready ? 'button blow now' : 'button blow'}
       aria-disabled={!ready || undefined}
-      aria-label={t.war.blows[id]}
-      data-tip={`${t.war.blows[id]} (${letter})\n${t.war.blowsAbout[id]}${about && `\n${about}`}`}
+      aria-label={name}
+      data-tip={`${name} (${letter})\n${effect}${about && `\n${about}`}`}
       onClick={wait > 0 ? undefined : () => onStrike(command)}
     >
       <Icon name={icon} className="twice" />
-      <span className="blow-name">{t.war.blows[id]}</span>
+      <span className="blow-name">{name}</span>
       {wait > 0 ? <b className="seconds">{Math.ceil(wait / 10)}</b> : <kbd>{letter}</kbd>}
       {wait > 0 && <i className="sweep" style={{ width: `${share * 100}%` }} />}
       {hits > 0 && ready && <b className={hits > 9 ? 'crew many' : 'crew'}>{hits}</b>}
