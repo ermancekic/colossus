@@ -159,7 +159,7 @@ pub const SHAKE_DECK: i32 = 1_700;
 /// Extra at the very edge of the back.
 pub const SHAKE_EDGE: i32 = 500;
 pub const SHAKE_UNFINISHED: i32 = 1_500;
-pub const SHAKE_BRACED: i32 = 350;
+pub const SHAKE_BRACED: i32 = 300;
 /// Chance to be thrown off when standing outside, permille.
 pub const THROWN_BACK: i32 = 120;
 pub const THROWN_DECK: i32 = 280;
@@ -544,7 +544,7 @@ pub const LURK_AT: i32 = -20_000;
 pub const LURK_GAP: i32 = 17_000;
 /// Health one bite into the leg costs.
 pub const LEG_BITE: i32 = 6_000;
-/// Life a bite takes: the third one kills. In between they are safe for a moment.
+/// Life a bite takes: the second one kills. In between they are safe for a moment.
 pub const HOUND_BITE: i32 = 520_000;
 pub const SPARED_TICKS: u32 = 11;
 /// Who has been bitten is weak and needs a bed: rest left at most.
@@ -853,7 +853,7 @@ pub const ROAR_FREEZES: u32 = 40;
 pub const SHAKE_OFF_TICKS: u32 = 25;
 pub const SHAKE_OFF_STRAIN: i32 = 50_000;
 pub const SHAKE_OFF_WAIT: u32 = 600;
-pub const ORDERED_SHAKE: i32 = 700;
+pub const ORDERED_SHAKE: i32 = 800;
 pub const ORDER_COSTS: i32 = 70;
 /// Chance that a shake throws off climbers and those among the houses, permille.
 pub const SHAKES_CLIMBERS: i32 = 400;
