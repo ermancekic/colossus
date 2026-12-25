@@ -43,21 +43,34 @@ export function useHeight(): [React.RefObject<HTMLDivElement | null>, number] {
 }
 
 /** Keys that are held for something else than an answer. */
-const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F11', 'F12']);
+const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F5', 'F11', 'F12']);
+/** Nobody commands the beast with these: whoever presses one means the picture. */
+const DELIBERATE = new Set([' ', 'Enter', 'Escape']);
 
-/** Any key or click ends a moment that would otherwise take its time, and does nothing else. */
-export function useSkip(active: boolean, skip: () => void): void {
+/**
+ * Whether a key, or a click if it is `null`, ends a moment that has lasted for
+ * `passed`. Without `firstMs` anything does. Otherwise nothing does for so long,
+ * because it was still meant for the game, and after that no command does.
+ */
+export const endsMoment = (key: string | null, passed: number, firstMs: number | null): boolean =>
+  firstMs === null || (passed >= firstMs && (key === null || DELIBERATE.has(key)));
+
+/** A key or click ends a moment that would otherwise take its time, and does nothing else. `firstMs`: see above. */
+export function useSkip(active: boolean, skip: () => void, firstMs: number | null = null): void {
   const latest = useRef(skip);
   useEffect(() => {
     latest.current = skip;
   });
   useEffect(() => {
     if (!active) return;
+    const since = performance.now();
     const end = (event: KeyboardEvent | PointerEvent) => {
+      const key = event instanceof KeyboardEvent ? event.key : null;
       if (event instanceof KeyboardEvent && (event.repeat || SILENT.has(event.key))) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.stopPropagation();
       event.preventDefault();
-      latest.current();
+      if (endsMoment(key, performance.now() - since, firstMs)) latest.current();
     };
     window.addEventListener('keydown', end, { capture: true });
     window.addEventListener('pointerdown', end, { capture: true });
@@ -65,7 +78,7 @@ export function useSkip(active: boolean, skip: () => void): void {
       window.removeEventListener('keydown', end, { capture: true });
       window.removeEventListener('pointerdown', end, { capture: true });
     };
-  }, [active]);
+  }, [active, firstMs]);
 }
 
 /** Window event listener that always sees the latest render. */

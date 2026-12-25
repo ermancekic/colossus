@@ -22,11 +22,13 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
   await playFile(page, arrival);
   await expect(page.getByRole('heading', { name: 'The Sunvale' })).toBeVisible();
   await expect(controls(page, name)).not.toBeInViewport();
-  // The valley could be looked at for a while. Any key goes on.
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await page.keyboard.press('Enter');
-
   const end = page.getByRole('dialog', { name: 'The Sunvale' });
+  // The first moment belongs to the valley. After that the keys of the game still do nothing, but Enter goes on.
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(2_600);
+  await page.keyboard.press('c');
+  await expect(end).toBeHidden();
+  await page.keyboard.press('Enter');
   await expect(end.getByText(/^[\d,]+ points$/)).toBeVisible();
   await expect(end.getByRole('img', { name: /^[1-3] of 3 leaves$/ })).toBeVisible();
   await readBook(page, arrival.hud);

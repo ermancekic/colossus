@@ -82,7 +82,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - **Gabelung:** Zeiten als m:ss bei normalem Schritt, was die Steigung kostet, wofür das Land bekannt ist und was man vom Wegweiser aus sieht, sofern es nicht für beide Wege gilt. Steht ein Ausguck leer, sagt die Karte das.
 - **Zeiten**, die ablaufen, stehen überall als m:ss (`format.span`). Nur Wartezeiten von Taten heißen „17 s“.
 - **Vorsicht:** Kommt ein Angriff, eine Forderung oder eine Begegnung, fällt die Zeit auf 1×. Die alte Geschwindigkeit kommt erst zurück, wenn nichts Gefährliches und nichts Unentschiedenes mehr da ist, auch über eine Pause hinweg. Wer selbst eine Geschwindigkeit wählt, behält sie. Abschaltbar.
-- Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, das erste Bauen (der Rücken ist kurz), beginnende Schieflage, leerer Ausguck, Schwäche, Hunger, Wunsch, jemand fällt zurück, der Frost holt auf und Holz ist da. Ist er näher als 0:45, kommt keiner mehr. In den Einstellungen lassen sie sich zurückholen.
+- Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, das erste Bauen (der Rücken ist kurz), beginnende Schieflage, leerer Ausguck, Schwäche, Hunger, Wunsch, jemand fällt zurück, der Frost holt auf und Holz ist da. Ist er näher als 0:45, kommt keiner mehr. Hinter dem Aufbruch, einer großen Landschaftszeile oder einem Dialog beginnt keiner und zählt keiner als gelesen. Der erste („Something lies ahead“) bleibt, bis man einen Ort angeklickt oder „Got it“ gedrückt hat; alle anderen gelten nach sechs Sekunden als gelesen. In den Einstellungen lassen sie sich zurückholen.
 - Dialoge halten das Spiel an und nehmen alle Tasten, nichts dahinter hört etwas. Kein Dialog lässt sich am Spiel vorbei schließen. Kommt eine Seite von selbst (`unasked`, das Ende), hat kein Knopf den Fokus, und die Eingabetaste wartet eine Sekunde.
 - Gold steht nie als Schrift auf Holz. Ein Knopf, der ruft, pulsiert im Rahmen; was unter der Maus liegt, bekommt einen helleren Rand, keinen helleren Grund.
 - Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen. Die Oberfläche gibt den Wunsch über `view.calm` an die Welt weiter.
@@ -117,7 +117,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 
 ## Blick und Kamera
 
-`view.shot` sagt, was die Kamera erzählt. Die Oberfläche setzt `title` hinter dem Menü, `opening` beim Aufbruch und `arrival` am Ziel. Solange nicht `play` gilt, warten alle Bedienelemente jenseits des Randes (`.play.away`). Aufbruch und Ende enden von selbst oder mit jeder Taste und jedem Klick, erst danach kommt der Endbildschirm.
+`view.shot` sagt, was die Kamera erzählt. Die Oberfläche setzt `title` hinter dem Menü, `opening` beim Aufbruch und `arrival` am Ziel. Solange nicht `play` gilt, warten alle Bedienelemente jenseits des Randes (`.play.away`). Der Aufbruch endet von selbst oder mit jeder Taste und jedem Klick. Das Ende nimmt 2,5 Sekunden lang nichts an, denn wer das Tier eben noch retten wollte, hämmert weiter auf die Tasten. Danach geht es nur mit Leertaste, Eingabe, Esc oder einem Klick schneller. Erst danach kommt der Endbildschirm.
 
 Im Spiel lehnt sich die Kamera von selbst zur Gefahr. Wer noch draußen ist, steht auf einem kleinen Brett am Rand, mit Bild und Zahl, rot bei Butcher, Karren, Troll und Wurm.
 
