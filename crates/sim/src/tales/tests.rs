@@ -271,16 +271,19 @@ fn the_beast_can_be_stopped_while_the_card_is_open() {
 fn an_answer_that_takes_time_holds_the_beast_and_sends_hands() {
     let mut sim = meet(4, Encounter::DeadGiant);
     sim.apply(&Command::Decide { choice: 0 }).unwrap();
+    let arrives = sim.hud().encounter.unwrap().arrives.cast_signed();
     let mut below = 0;
-    let mut stood = 0;
+    let (mut walked, mut stood) = (0, 0);
     while sim.tales.wayside.unwrap().state == WaysideState::Busy {
         sim.step();
         stood += u32::from(sim.beast.speed == 0);
+        walked += i32::from(sim.beast.speed > 0);
         let x = sim.tales.wayside.unwrap().x;
         let at_work = |p: &&Resident| p.place == Place::Ground && p.doing == Doing::Gather && (p.x - x).abs() < 40_000;
         below = below.max(sim.people.iter().filter(at_work).count());
     }
     assert!(stood >= choices(Encounter::DeadGiant)[0].stand);
+    assert!((arrives - walked).abs() <= 10, "said {arrives} ticks, took {walked}");
     assert!(below >= 2, "only {below} hands at work");
     assert_eq!(sim.beast.pace, Pace::Steady, "the order of the player still stands");
     run(&mut sim, 300);

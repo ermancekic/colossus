@@ -414,7 +414,7 @@ impl Sim {
         if before > capacity {
             self.events.push(Event::StoresFull);
         }
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: false });
+        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: false, back: refund });
         Ok(())
     }
 

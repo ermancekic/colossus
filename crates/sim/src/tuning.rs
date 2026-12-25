@@ -139,6 +139,8 @@ pub const BRISTLE_TICKS: u32 = 70;
 pub const SHAKE_TICKS: u32 = 35;
 /// Nobody holds on longer than this at a stretch.
 pub const BRACE_TICKS: u32 = 250;
+/// And no longer than this while there is nothing to hold on for.
+pub const BRACE_RELAXES: u32 = 40;
 /// The beast feels better after a good shake, permille of mood.
 pub const SHAKE_RELIEF: i32 = 80;
 
