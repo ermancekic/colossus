@@ -36,6 +36,8 @@ const RANGE = 230;
 const LINGERS_S = 4;
 /** Farther ahead than this from the beast's centre the calf walks on the far side, or its face would lie in ours. */
 const CALF_NEAR = 74;
+/** What has been decided longer ago than this was seen before the journey was loaded. */
+const TURNS_S = 1;
 /** Milliseconds it takes to step over there. */
 const CALF_STEPS = 420;
 /** Where the bell of the tower hangs, how deep it falls, and milliseconds between two strokes while somebody pulls. */
@@ -194,7 +196,8 @@ export class Wayside {
     box.visible = at > left - 200 && at + away < right + 200;
     if (ending !== stage.ending) {
       if (ending && FALLS[ending]) body.lose(FALLS[ending]);
-      this.#turn(stage, ending, at, beastX);
+      if (seconds > TURNS_S) stage.ending = ending;
+      else this.#turn(stage, ending, at, beastX);
     }
     this.#drop(stage, at, step);
     this.#showStray(stage, ending, seconds, moment);

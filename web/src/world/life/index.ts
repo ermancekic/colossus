@@ -38,8 +38,8 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
   const ropes = new Ropes(scene, town);
-  // Before the people, so that they stand in front of the dead and of the flames.
   const noises = new Noises(scene, town);
+  // Before the people, so that they stand in front of the dead and of the flames.
   const war = new War(scene, { town, ropes, effects, blood, noises });
   const people = new People(scene, town, ropes);
   const shivers = new Shivers(scene, people, effects);

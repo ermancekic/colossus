@@ -126,6 +126,9 @@ const GRAIN: ParticleKind = {
   follows: false,
 };
 
+/** Units beside the middle of a door where whoever comes out may stand: two or three of them, one behind the other. */
+const DOOR = { left: 4, right: 14 } as const;
+
 /** Whether there is a door of a house at this place in the world. */
 export function atDoor({ current }: FrameView, worldX: number): boolean {
   for (let i = 0; i < current[Head.FrontsLen]!; i++) {
@@ -134,8 +137,6 @@ export function atDoor({ current }: FrameView, worldX: number): boolean {
   }
   return false;
 }
-/** Two or three come out of the same one, one behind the other. */
-const DOOR = { left: 4, right: 14 } as const;
 
 /** How loud it is in this picture. */
 interface Heard {
