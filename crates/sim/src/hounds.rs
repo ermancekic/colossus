@@ -71,6 +71,7 @@ pub struct Howl {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Hounds {
     /// Ticks in danger until the next pack.
     pub pause: u32,
