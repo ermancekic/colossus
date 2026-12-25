@@ -142,3 +142,25 @@ pub fn watch(name: &str, world: u32) -> Result<(), Box<dyn Error>> {
     watch::game(&style(name)?, world);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::player::{NEGLECTFUL, WARLIKE};
+
+    /// A small copy of the report: nobody crashes, nothing breaks, and playing
+    /// well pays. The exact shares are in `docs/bot-bericht.md`.
+    #[test]
+    fn good_play_pays_and_bad_play_does_not() -> Result<(), String> {
+        let players = [CAREFUL, WARLIKE, NEGLECTFUL].map(Style::Planned);
+        let styles = [players[0], players[1], players[2], Style::Random, Style::Idle];
+        let groups = play(&styles, 30, false)?;
+        let [careful, warlike, neglectful, random, idle] = [0, 1, 2, 3, 4].map(|style| groups[style].arrivals());
+        assert!((60..=98).contains(&careful) && warlike >= 50, "{careful} and {warlike} of 100 arrive");
+        assert!(neglectful + 25 <= careful, "{neglectful} of 100 arrive without care for the beast");
+        assert!(random <= 10 && idle == 0, "{random} and {idle} of 100 arrive by luck");
+        let first = |story: &Story| story.early == 0;
+        assert!(groups.iter().flat_map(|group| &group.stories).all(first), "somebody dies in the first minutes");
+        Ok(())
+    }
+}

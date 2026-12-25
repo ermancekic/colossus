@@ -48,14 +48,14 @@ fn best(habits: Habits, worth: fn(&Sim, &Hud) -> u32) -> Option<Sim> {
     best.1
 }
 
-/// Finished buildings, how many kinds of them, and people.
+/// Finished buildings, above all how many kinds of them, and people.
 fn size(sim: &Sim, hud: &Hud) -> u32 {
     let mut kinds: Vec<BuildingKind> =
         sim.building_ids().filter_map(|id| sim.building(id)).filter(|b| b.progress == 1_000).map(|b| b.kind).collect();
     let buildings = kinds.len();
     kinds.sort();
     kinds.dedup();
-    2 * (buildings + kinds.len()) as u32 + hud.people.count
+    (2 * buildings + 5 * kinds.len()) as u32 + hud.people.count
 }
 
 /// Far enough from the goal that the save can be played on for a while.
@@ -76,10 +76,12 @@ fn battle(sim: &Sim, hud: &Hud) -> u32 {
     let war = &hud.war;
     let foes: u32 = war.here.iter().map(|foes| foes.count).sum();
     let guards = hud.people.jobs.iter().any(|job| job.job == Job::Guard && job.filled > 1);
-    if !midway(hud) || war.wyrm.is_some() || war.aboard < 1 || war.fires == 0 || !guards || foes < 4 {
+    // Right after a roar everybody stands stiff.
+    let stiff = war.blows.roar > 340;
+    if !midway(hud) || war.wyrm.is_some() || war.aboard < 2 || war.fires == 0 || !guards || foes < 5 || stiff {
         return 0;
     }
-    size(sim, hud) + 6 * war.aboard.min(3) + 2 * foes.min(8) + 6 * war.fires.min(2)
+    size(sim, hud) + 6 * war.aboard.min(4) + 2 * foes.min(9) + 6 * war.fires.min(2) + 5 * war.here.len() as u32
 }
 
 /// The great fight has just begun, before a town that can take it.
@@ -108,7 +110,8 @@ fn shaking(mut sim: Sim) -> Option<Sim> {
     for _ in 0..PATIENCE {
         sim.step();
         let hud = sim.hud();
-        if hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15 {
+        let peace = hud.war.here.is_empty() && hud.hounds.count == 0;
+        if hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15 && peace {
             return Some(sim);
         }
         let highland = |fork: ForkHud| fork.options.iter().position(|option| option.biome == Biome::Highland);

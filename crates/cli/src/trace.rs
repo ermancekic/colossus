@@ -55,7 +55,11 @@ fn red_journey(seed: u64) -> Option<Game> {
 /// `None` if the goal is not reached.
 fn journey(seed: u64, ticks: u32) -> Option<Game> {
     let mut player = Player::new(CAREFUL, seed);
-    let (game, seen) = play(seed, ticks, |sim| player.commands(sim));
+    let (game, seen) = play(seed, ticks, |sim| match sim.outcome() {
+        // Refused after a lost game, which does no harm.
+        Some(_) => vec![Command::TravelOn],
+        None => player.commands(sim),
+    });
     seen.arrival.then_some(game)
 }
 

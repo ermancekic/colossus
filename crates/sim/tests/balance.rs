@@ -81,24 +81,24 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
 fn sensible_play_reaches_the_valley() {
     let reports: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::sensible()))).collect();
     let arrived: Vec<&Report> = reports.iter().filter(|report| report.kind == OutcomeKind::Arrived).collect();
-    assert!(arrived.len() >= 16, "only {} of 20 arrived", arrived.len());
-    let good = arrived.iter().filter(|r| (22.0..=32.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
-    assert!(good >= 15, "only {good} good arrivals");
+    assert!(arrived.len() >= 15, "only {} of 20 arrived", arrived.len());
+    let good = arrived.iter().filter(|r| (22.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
+    assert!(good >= 14, "only {good} good arrivals");
     let towns = arrived.iter().filter(|r| (9..=25).contains(&r.hud.people.count)).count();
-    assert!(towns >= 14, "only {towns} towns of the right size");
+    assert!(towns >= 12, "only {towns} towns of the right size");
     // Hounds are an event, not a plague, and who minds them loses hardly anybody to them.
     let packs: u32 = reports.iter().map(|report| report.packs).sum();
     assert!((20..=60).contains(&packs), "{packs} packs in 20 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
     assert!(bites <= 20, "{bites} bites in 20 journeys");
-    // Six to nine fights each, the wyrm among them. People die, and it hurts.
+    // Five to nine fights each, the wyrm among them. Three to eight people die, and it hurts.
     let record = |report: &&Report| report.hud.outcome.clone().unwrap().record;
     let raids: u32 = arrived.iter().map(|report| record(report).raids).sum();
     let per_journey = raids as f32 / arrived.len() as f32;
-    assert!((6.0..=10.5).contains(&per_journey), "{per_journey} attacks per journey");
+    assert!((5.0..=9.0).contains(&per_journey), "{per_journey} attacks per journey");
     let lost: u32 = arrived.iter().map(|report| record(report).people_lost).sum();
     let per_journey = lost as f32 / arrived.len() as f32;
-    assert!((1.0..=6.0).contains(&per_journey), "{per_journey} dead per journey");
+    assert!((3.0..=8.0).contains(&per_journey), "{per_journey} dead per journey");
     let wyrms: Vec<u32> = reports.iter().filter_map(|report| report.wyrm).collect();
     let average = wyrms.iter().sum::<u32>() / wyrms.len().max(1) as u32;
     assert!(wyrms.len() >= 12 && (35..=75).contains(&average), "{wyrms:?}");

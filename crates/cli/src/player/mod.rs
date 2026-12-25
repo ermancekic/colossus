@@ -10,6 +10,8 @@ mod wayside;
 use crate::random::Random;
 use colossus_sim::Sim;
 use colossus_sim::api::{BeastMotion, BuildingInfo, Command, FoeKind, Good, Hud};
+#[cfg(test)]
+pub use habits::NEGLECTFUL;
 pub use habits::{CAREFUL, DECISIONS, Habits, RED, STYLES, Town, WARLIKE};
 use std::cell::OnceCell;
 use std::collections::VecDeque;

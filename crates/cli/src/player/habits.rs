@@ -244,7 +244,7 @@ const RACER: Habits = Habits {
     ..CAREFUL
 };
 
-const NEGLECTFUL: Habits = Habits {
+pub const NEGLECTFUL: Habits = Habits {
     name: "nur die Stadt",
     attention: BUSY,
     care: Care { feeds_below: 420, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },

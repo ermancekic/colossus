@@ -78,7 +78,8 @@ impl Player {
         let number = |kind| view.town().iter().filter(|building| building.kind == kind).count();
         // Whoever may join needs a bed first.
         let crowded = hud.people.beds < hud.people.count + 1 && self.welcomes(view);
-        let homes = [(BuildingKind::House, 9), (BuildingKind::Tent, 9)];
+        // Tents are quickly put up, but they take the room from everything else.
+        let homes = [(BuildingKind::House, 9), (BuildingKind::Tent, 5)];
         let first = homes.iter().filter(|_| crowded);
         for (kind, _) in first.chain(habits.town.plan).filter(|(kind, count)| number(*kind) < *count) {
             let placement = view.sim.placement(*kind, None);
