@@ -29,14 +29,10 @@ pub fn within_reach(ahead: i32, speed: i32, work: i32) -> bool {
     behind <= 0 || ticks(behind, RUN_LOADED - speed) <= TURN_BACK
 }
 
-pub fn full_load(good: Good) -> i32 {
-    HAND[good.index()] * PICK_TICKS[good.index()]
-}
-
 impl Site {
-    /// Time a gatherer spends here. Travellers have packed already.
+    /// Time until the hands of a gatherer are full. Travellers have packed already.
     pub fn work(&self) -> i32 {
-        self.kind.good().map_or(0, full_load)
+        self.kind.spec().hand * self.kind.spec().pick
     }
 }
 
@@ -169,7 +165,7 @@ impl Sim {
 
     /// Everybody who is free for a site, or beds for those who camp there.
     pub(crate) fn hands_for(&self, site: &Site) -> u32 {
-        let Some(good) = site.kind.good() else { return self.free_beds() };
+        let Some(good) = site.kind.spec().good else { return self.free_beds() };
         // Whoever only helps to build comes as soon as the site is chosen.
         let comes = |person: &&Resident| Self::ready_to_gather(person) || person.builds().is_some();
         let ready = self.gatherers().filter(comes).count();
@@ -209,7 +205,7 @@ impl Sim {
             Some(Hindrance::NoGatherers)
         } else if !company && self.stores_full() {
             Some(Hindrance::StoresFull)
-        } else if site.kind.good().is_some_and(|good| self.has_plenty(good)) {
+        } else if site.kind.spec().good.is_some_and(|good| self.has_plenty(good)) {
             Some(Hindrance::Plenty)
         } else if !company && self.hunted() {
             Some(Hindrance::Danger)
@@ -348,12 +344,12 @@ impl Sim {
         let speed = self.expected_speed();
         let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
         let chosen = self.route.sites.iter().filter(|site| site.marked).filter_map(|site| {
-            let good = site.kind.good().filter(|good| !self.has_plenty(*good))?;
+            let good = site.kind.spec().good.filter(|good| !self.has_plenty(*good))?;
             let short = self.runs_short(good);
             let crew = self.crew(site.id).count() as i32;
             let ahead = site.x - self.beast.x - rope - speed * walk;
             let goes = !helps || short && crew < HELPERS as i32;
-            let goes = goes && site.amount > crew * HAND[good.index()];
+            let goes = goes && site.amount > crew * site.kind.spec().hand;
             (goes && within_reach(ahead, speed, site.work())).then_some((!short, crew, ahead, site.id))
         });
         chosen.min().map(|(_, _, _, site)| site)
@@ -496,11 +492,12 @@ impl Sim {
         person.doing = Doing::Gather;
         person.breath = (person.breath + 1).min(BREATH);
         let effort = self.effort(person);
-        let Some((good, site)) = self.route.site_mut(id).and_then(|site| Some((site.kind.good()?, site))) else {
+        let found = self.route.site_mut(id).map(|site| (site.kind.spec(), site));
+        let Some((&SiteSpec { good: Some(good), hand, pick, .. }, site)) = found else {
             person.act = Act::Home;
             return;
         };
-        let pick = PICK_TICKS[good.index()] * 1_000;
+        let pick = pick * 1_000;
         let left = if left <= 0 { left + pick } else { left } - effort;
         person.act = Act::Gather { site: id, left };
         if left > 0 {
@@ -515,7 +512,7 @@ impl Sim {
                 self.events.push(Event::SiteEmpty { site: id });
             }
         }
-        if site_done(self.route.site(id)) || carried + 1 >= HAND[good.index()] {
+        if site_done(self.route.site(id)) || carried + 1 >= hand {
             person.act = Act::Home;
         }
     }

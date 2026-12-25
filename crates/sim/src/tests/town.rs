@@ -764,7 +764,7 @@ fn every_land_is_good_for_something() {
         let spec = land.spec();
         assert!(!spec.known().is_empty(), "{land:?} is known for nothing");
         for good in Good::ALL {
-            assert_eq!(spec.sites[good.index()].good(), Some(*good), "{land:?}");
+            assert_eq!(spec.sites[good.index()].spec().good, Some(*good), "{land:?}");
         }
     }
     // Two others at the first fork, or it would have to offer the first land again.
@@ -814,7 +814,8 @@ fn there_is_wood_all_along_the_first_two_legs() {
         sim.beast.x = sim.route.leg.end() - FORK_LOCK;
         assert!(sim.route.options.iter().all(|leg| leg.yields[Good::Wood.index()] > 0));
         let wood = |sim: &Sim, from: i32| {
-            let sites = sim.route.sites.iter().filter(|site| site.kind.good() == Some(Good::Wood) && site.x > from);
+            let sites =
+                sim.route.sites.iter().filter(|site| site.kind.spec().good == Some(Good::Wood) && site.x > from);
             sites.map(|site| site.x).collect::<Vec<i32>>()
         };
         let mut groves = wood(&sim, 0);

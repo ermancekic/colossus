@@ -568,7 +568,7 @@ impl Sim {
         Some(SiteInfo {
             id,
             kind: site.kind,
-            good: site.kind.good(),
+            good: site.kind.spec().good,
             amount: site.amount,
             max: site.max,
             crew: self.crew(id).map(person).collect(),

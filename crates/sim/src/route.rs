@@ -130,18 +130,6 @@ pub struct Site {
     pub boarded: Vec<u32>,
 }
 
-impl SiteKind {
-    pub fn good(self) -> Option<Good> {
-        match self {
-            SiteKind::Grove => Some(Good::Wood),
-            SiteKind::Berries => Some(Good::Food),
-            SiteKind::Rock => Some(Good::Stone),
-            SiteKind::Herbs => Some(Good::Herbs),
-            SiteKind::Travellers => None,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum FrostStage {
     Far,
@@ -203,7 +191,7 @@ impl Route {
         route.scatter_sites(&leg, opening_of(seed).sites);
         for site in route.sites.iter_mut().take(opening_of(seed).sites.len()) {
             if site.kind == SiteKind::Travellers {
-                let (_, most) = SITE_AMOUNT[site.kind.index()];
+                let (_, most) = site.kind.spec().amount;
                 (site.amount, site.max) = (most, most);
             }
         }
@@ -290,7 +278,7 @@ impl Route {
         let shares: Goods = std::array::from_fn(|good| leg.yields[good] * SITE_SHARE[good]);
         let total: i32 = shares.iter().sum::<i32>().max(1);
         let mut due = [0; 4];
-        let has_wood = |kind: SiteKind| kind.good() == Some(Good::Wood);
+        let has_wood = |kind: SiteKind| kind.spec().good == Some(Good::Wood);
         let mut wood = self.sites.iter().rfind(|site| has_wood(site.kind)).map_or(leg.start, |site| site.x) / 1_000;
         for (index, x) in spots.iter().enumerate() {
             let left = (spots.len() - index) as i32;
@@ -318,7 +306,7 @@ impl Route {
             if has_wood(kind) {
                 wood = *x;
             }
-            let amount = rng.range(SITE_AMOUNT[kind.index()]);
+            let amount = rng.range(kind.spec().amount);
             self.sites.push(Site {
                 id: self.next_site,
                 kind,
@@ -340,7 +328,7 @@ impl Route {
         let Some((leg, _)) = self.leg_at(x) else { return };
         let x = self.room_near(x, x - TALE_ROOM);
         let index = self.sites.iter().take_while(|site| site.x < x).count();
-        let (_, most) = SITE_AMOUNT[SiteKind::Travellers.index()];
+        let (_, most) = SiteKind::Travellers.spec().amount;
         self.sites.insert(
             index,
             Site {

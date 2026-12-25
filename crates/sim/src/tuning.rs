@@ -7,7 +7,7 @@
 mod lands;
 mod tales;
 
-use crate::api::{BuildingKind, BuildingSpec, FoeKind, Goods, Job, SiteKind};
+use crate::api::{BuildingKind, BuildingSpec, FoeKind, Good, Goods, Job, SiteKind};
 pub use lands::*;
 pub use tales::*;
 
@@ -441,9 +441,36 @@ pub const SLOW_WORK: i32 = 200;
 
 // --------------------------------------------------------------- harvest
 
-/// Load and ticks per piece for each `Good`.
-pub const HAND: Goods = [5, 3, 6, 4];
-pub const PICK_TICKS: Goods = [12, 20, 9, 12];
+/// What lies by the road and how it is gathered.
+pub struct SiteSpec {
+    /// `None`: people, who come along by themselves.
+    pub good: Option<Good>,
+    /// Fewest and most pieces, or people.
+    pub amount: (i32, i32),
+    /// What one pair of hands carries, and ticks per piece.
+    pub hand: i32,
+    pub pick: i32,
+}
+
+const fn site(good: Good, amount: (i32, i32), hand: i32, pick: i32) -> SiteSpec {
+    SiteSpec { good: Some(good), amount, hand, pick }
+}
+
+/// In the order of [`SiteKind::ALL`].
+pub static SITES: [SiteSpec; SiteKind::ALL.len()] = [
+    site(Good::Wood, (30, 46), 5, 12),
+    site(Good::Food, (30, 48), 6, 9),
+    site(Good::Stone, (12, 24), 3, 20),
+    site(Good::Herbs, (8, 16), 4, 12),
+    SiteSpec { good: None, amount: (1, 3), hand: 0, pick: 0 },
+];
+
+impl SiteKind {
+    pub(crate) fn spec(self) -> &'static SiteSpec {
+        &SITES[self.index()]
+    }
+}
+
 /// Gatherers climb down when a site is this close ahead of their rope.
 pub const REACH_AHEAD: i32 = 340_000;
 /// A building site that waits so long for hands is told.
@@ -488,8 +515,6 @@ pub const SITE_SHARE: Goods = [10, 9, 12, 6];
 /// Units of free road around a fork: on the far side up to so much more.
 pub const SITE_MARGIN: i32 = 260;
 pub const SITE_MARGIN_MORE: i32 = 100;
-/// Goods at a site per `SiteKind`, travellers in people.
-pub const SITE_AMOUNT: [(i32, i32); 5] = [(30, 46), (30, 48), (12, 24), (8, 16), (1, 3)];
 
 /// How far sites are visible from the beast's centre, without and with a scout.
 pub const SIGHT: i32 = 900_000;
