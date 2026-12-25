@@ -113,7 +113,8 @@ export class Sites {
     this.#camp = clipOf(scene.textures, siteArt.travellers, 'camp');
     const sign = () => this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
     this.#signs = [sign(), sign()];
-    scene.layers.behind.addChild(this.#things);
+    // Behind everything that lies on the path.
+    scene.layers.behind.addChildAt(this.#things, 0);
     scene.layers.front.addChildAt(this.#flags, 0);
     scene.layers.front.addChild(this.#bars);
   }
