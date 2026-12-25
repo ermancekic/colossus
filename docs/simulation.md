@@ -89,7 +89,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Stimmung:** steigt durch warmes Essen, ein Bett und gute Nachrichten, sinkt durch Hunger, Müdigkeit, Kälte, Obdachlosigkeit, Schütteln und Verluste. Müde und mutlose Leute gehen und arbeiten bis zu 40 % langsamer. Bei null gibt jemand auf, klettert hinab und geht davon.
 - **Verluste kommen einzeln**, mindestens 20 Sekunden auseinander, damit Rettung möglich bleibt.
 - **Niemand springt:** Jeder Ortswechsel wird gelaufen, geklettert oder gefallen, ein Test prüft das Schritt für Schritt. Von einem Hochdeck zum anderen geht es über den Rücken, wenn die Bretter nicht zusammenhängen. Dass jeder ankommt und niemand neben vollen Lagern verhungert, prüfen Tests in zufälligen Städten und jede Bot-Partie (`bots/sound.rs`).
-- **Freie Zeit:** schlendern (dorthin, wo Platz ist), am Feuer sitzen, zu zweit plaudern, Reisenden winken, nach einem erfüllten Wunsch oder einer Ankunft jubeln.
+- **Freie Zeit:** schlendern (dorthin, wo Platz ist), am Feuer sitzen, zu zweit plaudern, Reisenden winken, nach einem erfüllten Wunsch oder einer Ankunft jubeln. Ist der Wurm tot, läuft die Stadt zum Hals, starrt gut sechs Sekunden lang und jubelt dann auf einmal, außer es brennt oder einer der Unseren ist gerade gestorben.
 
 ## Der rote Weg
 

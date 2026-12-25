@@ -48,8 +48,11 @@ const REAR_LIFT = 40;
 const REAR_REACH = 16;
 /** In a lunge the feet follow the body by this part of the way, and are lifted this high in the middle of it. */
 const LUNGE_STEP = { fore: 0.72, hind: 0.4, lift: 11 } as const;
-/** How much harder a wounded beast comes down on its good foreleg, in pixels per second. */
-const LIMP = 46;
+/**
+ * A wounded beast spares the near foreleg: it comes down harder on the other
+ * one, in pixels per second, and its head sinks with that and rises again.
+ */
+const LIMP = { falls: 82, nods: 5 * DEGREE } as const;
 /** How low neck and head can hang, and the part of that which is left when it lies on its belly. */
 const NECK_LOWEST = 58 * DEGREE;
 const HEAD_LOWEST = 62 * DEGREE;
@@ -415,7 +418,7 @@ export class Beast implements Back, BeastPose {
       if (!foot.landed || this.#strain.lying) continue;
       // It lets itself down hard on the leg that does not hurt.
       const spares = this.#temper.limps && foot.fore && !foot.near;
-      (foot.fore ? fore : hind).kick(14 + 0.5 * speed + (spares ? LIMP : 0));
+      (foot.fore ? fore : hind).kick(14 + 0.5 * speed + (spares ? LIMP.falls : 0));
       this.footfall.x = foot.x;
       this.footfall.force = clamp(0.3 + speed / 45, 0, 1);
       this.footfall.count++;
@@ -444,6 +447,7 @@ export class Beast implements Back, BeastPose {
     // The head goes down as each fore foot takes the weight, the skull a moment later.
     const nod = Math.cos(TAU * 2 * (phase - 0.32));
     const nodLate = Math.cos(TAU * 2 * (phase - 0.4));
+    const limp = temper.limps ? LIMP.nods * vigor * Math.cos(TAU * (phase - 0.82)) : 0;
     const acting = this.#acting;
     const { rear } = this.#strain;
     const neckGoal =
@@ -451,6 +455,7 @@ export class Beast implements Back, BeastPose {
       acting.neck -
       12 * DEGREE * rear +
       3.6 * DEGREE * vigor * nod +
+      limp +
       13 * DEGREE * whip * Math.sin(wave + 1);
     const headGoal =
       temper.head +
