@@ -825,6 +825,12 @@ export const t = {
     line: 'Autumn is over. The Sunvale is eight stretches away, and the Frost has our scent.',
     skip: 'Any key to begin',
   },
+  finale: {
+    arrived: (beast) => ['The Sunvale', `${beast} lies down in the grass. Tomorrow nobody has to move on.`],
+    arrived_red: () => ['The Sunvale', 'The birds have stopped.'],
+    beast_died: (beast) => [beast, 'It does not get up again.'],
+    abandoned: (beast) => ['Nobody', `${beast} walks on for a while. It was never told to stop.`],
+  } satisfies Record<OutcomeKind, (beast: string) => [title: string, line: string]>,
   legTitle: (biome: Biome) => `The ${biomes[biome]}`,
 
   title: {
