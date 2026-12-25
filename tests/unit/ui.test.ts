@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { Alert, BeastHud } from '../../web/src/generated/types';
+import { FOE_KIND, type Alert, type BeastHud } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import { same } from '../../web/src/ui/hooks';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
@@ -28,7 +28,7 @@ test('what we take down ourselves tells what came back', () => {
   const taken = (id: number, back: [number, number, number, number]) =>
     ({ ev: 'building_lost', id, kind: 'tent', x: 0, level: 0, thrown: false, back }) as const;
   expect(t.events.building_lost([taken(1, [5, 0, 0, 0]), taken(2, [5, 1, 0, 0])], 'Bramble')).toBe(
-    'Taken down: 2×\u00a0Tent. We keep 10 wood and 1 stone.',
+    'Taken down: 2×\u00a0Tent. 10 wood and 1 stone back.',
   );
   expect(t.events.building_lost([taken(1, [0, 0, 0, 0])], 'Bramble')).toBe('Taken down: Tent.');
 });
@@ -74,7 +74,9 @@ test('word, bar, face and reasons for the mood say the same', () => {
   const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
   expect(words).toEqual(['Furious', 'Grumpy', 'Calm', 'Content', 'Happy']);
   expect(temperOf(beast({ mood: 450 }), [])).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
-  const angry: Alert[] = [{ code: 'beast_angry', level: 2, subject: null, people: [], missing: [0, 0, 0, 0] }];
+  const angry: Alert[] = [
+    { code: 'beast_angry', level: 2, subject: null, people: [], buildings: [], missing: [0, 0, 0, 0] },
+  ];
   expect(temperOf(beast({ mood: 650, anger: 700 }), angry)).toEqual({
     word: 'Angry',
     value: 700,
@@ -128,4 +130,22 @@ test('the interface is enlarged by whole numbers that leave enough room', async 
   // A laptop whose browser takes a part of the screen, and windows in which only the smallest step fits.
   expect([fitScale(1280, 720), fitScale(1366, 650), fitScale(1024, 600), fitScale(600, 900)]).toEqual([2, 2, 1, 1]);
   vi.unstubAllGlobals();
+});
+
+test('advice in a warning is one short line and names the key', () => {
+  for (const kind of FOE_KIND)
+    for (const armed of [true, false])
+      for (const down of [true, false])
+        for (const ahead of [true, false]) {
+          const advice = t.war.advice(kind, { armed, down, ahead });
+          expect(advice.length, advice).toBeLessThanOrEqual(42);
+          if (kind !== 'cart' || ahead) expect(advice).toMatch(/\([A-Z]\)/);
+        }
+  // Whoever follows it does not send the defenders away.
+  expect(t.war.advice('reaver', { armed: true, down: false, ahead: false })).not.toContain('(M)');
+  expect([t.war.remedy(false, true), t.war.remedy(true, true), t.war.remedy(true, false)]).toEqual([
+    'Call to arms (M).',
+    'Shake them off (G).',
+    '',
+  ]);
 });

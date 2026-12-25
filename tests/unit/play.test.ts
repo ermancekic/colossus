@@ -232,6 +232,7 @@ test('no message repeats a warning that can be seen', () => {
     level: 3,
     subject: null,
     people,
+    buildings: [],
     missing: [0, 0, 0, 0],
   });
   expect(isWarnedOf(fire!, [alert('fire')])).toBe(true);
@@ -243,16 +244,18 @@ test('no message repeats a warning that can be seen', () => {
 // ------------------------------------------------------------ big words
 
 function skyOf(game = fakeGame()) {
-  const sky = new Sky(game.session);
+  const hushed = new Observable(false);
+  const sky = new Sky(game.session, hushed);
   sky.room = ROOM.free;
   const title = () => sky.words.get()?.title ?? sky.words.get()?.line;
-  return { ...game, sky, title };
+  return { ...game, sky, hushed, title };
 }
 
-test('big words queue, so that a new stage of red gets its full moment', () => {
+test('big words queue, so that a new stage of red gets its full moment', async () => {
   const { sky, emit, title } = skyOf();
   sky.say({ title: 'The High Fells' }, ROOM.free, false);
   emit({ ev: 'red_rises', stage: 2 }, { ev: 'devoured', name: 'Una', x: 0 });
+  await Promise.resolve();
   const seen = [];
   for (let second = 0; second < 17; second++) {
     seen.push(title());
@@ -263,11 +266,12 @@ test('big words queue, so that a new stage of red gets its full moment', () => {
   expect(title()).toBeUndefined();
 });
 
-test('death waits for room, a new stage of red for peace, and a landscape is soon no news any more', () => {
+test('death waits for room, a new stage of red for peace, and a landscape is soon no news any more', async () => {
   const { sky, emit, title } = skyOf();
   sky.room = ROOM.none;
   sky.say({ title: 'The High Fells' }, ROOM.free, false);
   emit({ ev: 'red_rises', stage: 1 }, { ev: 'devoured', name: 'Una', x: 0 });
+  await Promise.resolve();
   vi.advanceTimersByTime(20_000);
   expect(title()).toBeUndefined();
   sky.room = ROOM.fight;
@@ -278,6 +282,20 @@ test('death waits for room, a new stage of red for peace, and a landscape is soo
   expect(title()).toBe('Stained');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
+});
+
+test('while the beast takes somebody, and for a moment after that, nobody says a word', async () => {
+  const { sky, emit, hushed, title } = skyOf();
+  emit({ ev: 'devoured', name: 'Una', x: 0 });
+  hushed.set(true);
+  await Promise.resolve();
+  expect([title(), sky.silence.get()]).toEqual([undefined, true]);
+  vi.advanceTimersByTime(3_000);
+  hushed.set(false);
+  vi.advanceTimersByTime(1_900);
+  expect([title(), sky.silence.get()]).toEqual([undefined, true]);
+  vi.advanceTimersByTime(200);
+  expect([title(), sky.silence.get()]).toEqual(['Una', false]);
 });
 
 test('the end of a raid names our dead, the end of the Wyrm speaks for itself', () => {

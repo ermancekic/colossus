@@ -6,6 +6,7 @@ import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
+import type { Detail } from './details';
 
 const ICONS: Record<AlertCode, IconName> = {
   beast_hungry: 'satiety',
@@ -32,6 +33,15 @@ const ICONS: Record<AlertCode, IconName> = {
   wounded: 'wounded',
   unburied: 'grave',
   no_lift: 'build',
+  idle: 'idle',
+};
+
+/** Worries that a list helps to end. */
+const LISTS: Partial<Record<AlertCode, Detail>> = {
+  stores_full: 'stores',
+  overloaded: 'stores',
+  food_low: 'stores',
+  no_builders: 'people',
 };
 
 /** What has a card, a chip or a line of its own below the belt. */
@@ -54,8 +64,14 @@ export const useAlerts = (most: number): readonly Alert[] =>
       .slice(0, most),
   );
 
-/** The wish of the beast and what needs attention now, with what helps against it. */
-export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveError: SaveError | null }) {
+interface AlertsProps {
+  alerts: readonly Alert[];
+  saveError: SaveError | null;
+  onOpen: (detail: Detail) => void;
+}
+
+/** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
+export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
   const { lean, aboard, armed, shakes, bracing } = useHud(({ load, war, beast }) => ({
     lean: Math.sign(load.lean),
@@ -66,19 +82,23 @@ export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveEr
   }));
   const wish = useHud(
     ({ beast }) =>
-      beast.wish && { kind: beast.wish.wish, left: Math.ceil((beast.wish.left / beast.wish.total) * 40) * 25 },
+      beast.wish && {
+        kind: beast.wish.wish,
+        left: Math.ceil((beast.wish.left / beast.wish.total) * 40) * 25,
+        granted: beast.wish.granted,
+      },
   );
   /** Whom the last click has shown, so that the next one shows somebody else. */
   const shown = useRef(-1);
-  const show = ({ code, subject, people }: Alert) => {
+  const show = ({ code, subject, people, buildings }: Alert) => {
+    const list = LISTS[code];
+    if (list) return onOpen(list);
+    const next = (ids: readonly number[]) => (shown.current = ids[(ids.indexOf(shown.current) + 1) % ids.length]!);
     let target: Selection | null = null;
     if (code.startsWith('beast_')) target = { type: 'beast' };
+    else if (people.length > 0) target = { type: 'resident', id: next(people) };
+    else if (buildings.length > 0) target = { type: 'building', id: next(buildings) };
     else if (code === 'fire' && subject !== null) target = { type: 'building', id: subject };
-    else if (people.length > 0) {
-      const id = people[(people.indexOf(shown.current) + 1) % people.length]!;
-      shown.current = id;
-      target = { type: 'resident', id };
-    }
     if (target) view.selection.set(target);
   };
   const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
@@ -96,12 +116,18 @@ export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveEr
       {wish && (
         <li className="alert wish" data-tip={`${t.wishes[wish.kind]}\n${t.wishHelp[wish.kind]}`}>
           <Icon name="mood" />
-          <span>{t.wishes[wish.kind]}</span>
-          <Bar value={wish.left} label={t.wishes[wish.kind]} text={t.format.percent(wish.left)} />
+          <span>{wish.granted > 0 ? t.wishGranted : t.wishes[wish.kind]}</span>
+          {/* Its patience runs out, or its wish comes true. */}
+          <Bar
+            value={wish.granted || wish.left}
+            tone={wish.granted > 0 ? 'good' : undefined}
+            label={t.wishes[wish.kind]}
+            text={t.format.percent(wish.granted || wish.left)}
+          />
         </li>
       )}
       {alerts.map((alert, i) => {
-        const { code, level, subject, people, missing } = alert;
+        const { code, level, subject, people, buildings, missing } = alert;
         const remedy = remedyOf(code);
         return (
           <Fragment key={code}>
@@ -114,7 +140,8 @@ export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveEr
                     lean,
                     aboard,
                     person: nameOf(people[0] ?? subject),
-                    count: people.length,
+                    count: people.length + buildings.length,
+                    building: buildings.length > 0 ? (session.building(buildings[0]!)?.kind ?? null) : null,
                     missing,
                   })}
                 </span>

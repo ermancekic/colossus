@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 let byKeyboard = false;
-addEventListener('keydown', () => (byKeyboard = true), { capture: true });
+// Esc also ends what was begun with the mouse. Whoever opens something with a key goes on with the keys.
+addEventListener('keydown', ({ key }) => (byKeyboard ||= key !== 'Escape'), { capture: true });
 addEventListener('pointerdown', () => (byKeyboard = false), { capture: true });
 
 /**

@@ -340,6 +340,13 @@
 .chip b {
   padding-right: 3px;
 }
+.chip > .more {
+  color: var(--cream);
+  padding-left: 0;
+}
+.compact .chip > .more {
+  display: none;
+}
 .chip.alarm {
   font-weight: 700;
 }

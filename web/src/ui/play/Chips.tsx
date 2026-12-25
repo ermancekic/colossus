@@ -10,6 +10,8 @@ import { comingOf, worstOf } from './War';
 interface Chip {
   readonly icon: IconName;
   readonly name: string;
+  /** Left out where there is little room. */
+  readonly more?: string;
   /** Ticks. */
   readonly left?: number | null;
   /** It cannot wait. */
@@ -40,7 +42,7 @@ function chipOf(claim: Claim, hud: Hud, beast: string, ended: Ended | null): Chi
       return { icon: 'fork', name: t.fork.name, left: fork.ticks };
     }
     case 'ending':
-      return ended && { icon: 'tale', name: `${t.tales[ended.kind].title}: ${t.tale.ended}` };
+      return ended && { icon: 'tale', name: t.tales[ended.kind].title, more: t.tale.ended };
     case 'hint':
       return null;
   }
@@ -65,10 +67,11 @@ export function Chips({ claims, ended, onBring }: ChipsProps) {
         icon={chip.icon}
         className={chip.alarm ? 'chip alarm' : 'chip'}
         tip={t.common.bringUp}
-        aria-label={time ? `${chip.name} ${time}` : chip.name}
+        aria-label={[chip.name, chip.more, time].filter(Boolean).join(' ')}
         onClick={() => onBring(claims[i]!)}
       >
         <span>{chip.name}</span>
+        {chip.more && <span className="more">{chip.more}</span>}
         {time && <b>{time}</b>}
       </Button>
     );

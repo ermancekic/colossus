@@ -228,7 +228,10 @@ export async function createWorld(
   const freeze = (milliseconds: number) => (held = Math.max(held, milliseconds));
   /** Milliseconds the game still waits while the picture tells something. */
   let hushed = 0;
-  const hush = (milliseconds: number) => (hushed = Math.max(hushed, milliseconds));
+  const hush = (milliseconds: number) => {
+    hushed = Math.max(hushed, milliseconds);
+    view.hushed.set(hushed > 0);
+  };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
@@ -279,6 +282,7 @@ export async function createWorld(
     watch.reset();
     chill.reset();
     held = hushed = 0;
+    view.hushed.set(false);
     tide.reset();
     omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
@@ -339,6 +343,7 @@ export async function createWorld(
     moment.dt = speed === 0 && !over ? 0 : moment.realDt;
     moment.clock += moment.dt * (over ? 1 : speed);
     hushed = Math.max(0, hushed - moment.dt);
+    view.hushed.set(hushed > 0);
     read(moment);
     rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;

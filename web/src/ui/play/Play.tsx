@@ -46,7 +46,7 @@ interface PlayProps {
   onOffer: () => void;
 }
 
-/** Units the beast rises at most to look over an encounter that lies on the road, as far as the sky above the town allows. */
+/** Units the beast rises at most to look over a wide card on the road, as far as the sky above the town allows. */
 const MOST_LIFT = 56;
 const HEIGHT_LEFT = 358;
 
@@ -56,10 +56,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const { messages, sky, tempo } = useMemo(
     () => ({
       messages: new Messages(session),
-      sky: new Sky(session),
+      sky: new Sky(session, view.hushed),
       tempo: new Tempo(session, caution.get),
     }),
-    [session],
+    [session, view],
   );
   useEffect(
     () => () => {
@@ -122,6 +122,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const [asked, setAsked] = useState<Claim | null>(null);
   const words = useReadable(sky.words);
   const speaking = words?.title !== undefined;
+  const silence = useReadable(sky.silence);
   /** Whoever is reading an encounter while the big words come goes on reading. */
   const [reading, setReading] = useState(false);
   const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, reading });
@@ -160,9 +161,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     else sky.room = card === null || card === 'hint' || atTheRoad ? ROOM.free : ROOM.peace;
   }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
   useEffect(() => {
-    view.lift.set(atTheRoad && card !== 'fork' ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
+    view.lift.set(atTheRoad ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
     return () => view.lift.set(0);
-  }, [view, atTheRoad, card, height]);
+  }, [view, atTheRoad, height]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
     // Triumph and death are not to be rushed either.
@@ -211,11 +212,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
     hint: () => hint && <Hint key={hint} id={hint} />,
   };
-  const shown = card && cards[card]();
+  const shown = card && !silence && cards[card]();
   const [bottom, floor] = useHeight();
   // The token on the belt is enough while there is fighting.
   const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
-  const waiting = (
+  const waiting = !silence && (
     <div className="chips">
       <Chips claims={planks} ended={ended} onBring={bring} />
     </div>
@@ -229,14 +230,16 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       >
         <div className="top-left">
           <BeastCard />
-          <News messages={messages} most={compact ? 2 : 3} saveError={saveError} />
+          <News messages={messages} most={compact ? 2 : 3} saveError={saveError} onOpen={openDetail} />
         </div>
         <div className="top-middle">
           <Belt onFork={() => bring('fork')} />
-          <div className="strips">
-            <Fight />
-            <Busy />
-          </div>
+          {!silence && (
+            <div className="strips">
+              <Fight />
+              <Busy />
+            </div>
+          )}
           {!atTheRoad && shown}
           {!atTheRoad && waiting}
           {words && <BigWords key={words.key} words={words} />}
