@@ -497,7 +497,8 @@ export const t = {
   } satisfies Record<SiteKind, string>,
 
   jobs,
-  noJob: 'Free hand: builds and mends',
+  /** One name for whoever has no post, here, in the counter and in every advice. */
+  noJob: 'Builder: builds, mends, has no post',
   /** Somebody could work there, but nobody does. */
   idlePosts: {
     gatherer: 'nobody can be sent down',
@@ -667,7 +668,7 @@ export const t = {
       warmth: (_, __, warmth) => `The Frost falls back ${f.clock(warmth)}.`,
       flesh: (facts, beast) => `${beast} eats. ${f.percent(facts.flesh)} of its health and hunger are mended.`,
     } satisfies Record<Boon, (facts: DeedFacts, beast: string, warmth: number) => string>,
-    freeHand: 'Free hand',
+    freeHand: 'Builder',
     away: 'Down on the road.',
     /** What sets somebody apart. */
     traits: {
@@ -775,7 +776,7 @@ export const t = {
     arms: 'To arms!',
     inArms: 'In arms',
     standDown: 'Stand down',
-    armsAbout: 'Free hands and gatherers fight. Badly, but they fight.',
+    armsAbout: 'Builders and gatherers fight. Badly, but they fight.',
     standDownAbout: 'Everyone goes back to work.',
     /** At the spot of a blow that has hit nobody. */
     missed: 'Missed',
@@ -830,7 +831,7 @@ export const t = {
       if (reject.why === 'beast_unwilling')
         return kind === 'stag' ? 'It is too tired to follow.' : 'It has no blood to spare.';
       if (reject.why === 'no_beds') return 'No free bed.';
-      if (reject.why === 'no_hands') return 'No free hands.';
+      if (reject.why === 'no_hands') return 'Nobody is free.';
       if (reject.why === 'no_lift') return 'No Rope Lift.';
       return t.rejects(reject);
     },
@@ -917,7 +918,7 @@ export const t = {
     fed: 'Fed',
     rest: 'Rested',
     send: 'Send somebody',
-    sendAbout: 'Somebody without a task goes there.',
+    sendAbout: 'One of the builders goes there.',
     nobodyFree: 'Everyone has a task. Take somebody off another post.',
     where: {
       ground: 'down on the road',
@@ -1299,10 +1300,10 @@ export const t = {
     hounds: 'Whoever is down there runs home. Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',
-    fire: 'Free hands put it out before it jumps to the next house.',
-    chained: 'Hurry (R) tears its chains. Free hands strike them off.',
+    fire: 'Builders put it out before it jumps to the next house.',
+    chained: 'Hurry (R) tears its chains. Builders strike them off.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
-    unburied: 'Free hands carry them down. If nobody does, the crows come.',
+    unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
   } satisfies Record<Exclude<AlertCode, 'no_lift'>, string>,
 
@@ -1310,14 +1311,14 @@ export const t = {
   remediesLying: {
     beast_hungry: 'Feed it (F).',
     beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
-    chained: 'Free hands strike them off.',
+    chained: 'Builders strike them off.',
     falling_behind: 'They will catch up before the beast gets up.',
     hounds: 'Whoever is down there runs home. Kick (C) when the pack is at the forelegs.',
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',
     broken: 'A little wood mends it. If there is none, take something down.',
-    unfinished: 'Nobody can climb down before that. Free hands build it.',
+    unfinished: 'Nobody can climb down before that. Builders see to it.',
   } satisfies Record<LiftState, string>,
 
   bristling: {
@@ -1529,7 +1530,7 @@ export const t = {
       ],
       [
         'Building',
-        'The back is short: build side by side, then on High Decks above. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
+        'The back is short: build side by side, then on High Decks above. Whoever has no post is a builder. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
       ],
       [
         'The beast',
@@ -1537,7 +1538,7 @@ export const t = {
       ],
       [
         'The Frost',
-        'It never sleeps. Below the belt you read how far behind it is. When it comes too close, burn the road (L): that costs wood, throws it back and holds up whoever comes from behind.',
+        'It never sleeps. Below the belt you read how far behind it is. When it comes close, burn the road (L): that throws it back and holds up whoever follows. Each fire on a stretch costs more wood.',
       ],
       [
         'Attackers',
@@ -1607,7 +1608,7 @@ export const t = {
       calf_lost: 'It could not keep up with us.',
       calf_parts: 'It found its mother.',
     } as Partial<Record<Aftermath, string>>,
-    noTrade: 'free hand',
+    noTrade: 'builder',
     where: (fate: string, leg: number) => `${fate}, stretch ${f.number(leg + 1)}`,
   },
 
