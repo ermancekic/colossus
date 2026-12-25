@@ -379,6 +379,7 @@ const causes: Record<Downfall, (beast: string, leg: string) => string> = {
   burden: (beast, leg) => `In stretch ${leg} ${beast} carried more than it could, until it could not.`,
   wounds: (beast, leg) => `${beast} bled to death in stretch ${leg}, from the wounds we had opened.`,
   foes: (beast, leg) => `${beast} fell in stretch ${leg}, to axes and spears.`,
+  hounds: (beast, leg) => `The Pale Hounds pulled ${beast} down in stretch ${leg}.`,
   nobody_left: (beast, leg) => `In stretch ${leg} the last of us was gone. ${beast} walks on alone.`,
 };
 
@@ -391,6 +392,7 @@ const help: Record<Exclude<Downfall, 'nobody_left'>, string> = {
   burden: 'Throw goods overboard and take heavy houses down before it gets weak. A weak beast carries less.',
   wounds: 'Let one wound close before you open the next. Keepers with herbs close them sooner.',
   foes: 'Stomp (C) whoever hacks at its legs. Archers and a ballista keep the others away.',
+  hounds: 'Stomp (C) when the pack is at its feet, or burn the road (L): no hound goes through fire.',
 };
 
 /** The same for a town that died out: it goes by what most of them died of. */

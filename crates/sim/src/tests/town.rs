@@ -598,8 +598,21 @@ fn a_lost_journey_says_why_and_is_worth_something() {
     assert_eq!((hungry.kind, hungry.cause), (OutcomeKind::BeastDied, Some(Downfall::Hunger)));
     assert_eq!(dies(|sim| (sim.beast.satiety, sim.beast.stamina) = (FULL, 0)).cause, Some(Downfall::Exhaustion));
     assert_eq!(dies(|sim| sim.route.frost_x = sim.beast.x + TAIL).cause, Some(Downfall::Frost));
-    assert_eq!(dies(|sim| sim.pain(20_000)).cause, Some(Downfall::Foes));
+    assert_eq!(dies(|sim| sim.pain(20_000, Downfall::Foes)).cause, Some(Downfall::Foes));
+    assert_eq!(dies(|sim| sim.pain(20_000, Downfall::Hounds)).cause, Some(Downfall::Hounds));
     assert_eq!(dies(|sim| sim.hurt_beast(20_000, Downfall::Wounds)).cause, Some(Downfall::Wounds));
+
+    // Axes from two minutes ago are not what kills it now.
+    let mut sim = rich_game();
+    sim.pain(300_000, Downfall::Foes);
+    run(&mut sim, 1_200);
+    sim.beast.health = 60_000;
+    while sim.outcome().is_none() {
+        (sim.beast.satiety, sim.beast.anger) = (FULL, 0);
+        sim.pain(1_000, Downfall::Hounds);
+        run(&mut sim, 1);
+    }
+    assert_eq!(sim.outcome().unwrap().cause, Some(Downfall::Hounds));
 
     let points =
         |merit| hungry.tally.iter().find(|entry| entry.merit == merit).map(|entry| (entry.count, entry.points));

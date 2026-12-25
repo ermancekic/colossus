@@ -76,12 +76,15 @@ pub const HURT_LOAD_ABOVE: i32 = 1_200;
 pub const HURT_COLD_ABOVE: i32 = 300;
 /// Health won back per tick when nothing hurts.
 pub const HEAL: i32 = 36;
-/// What has hurt the beast is forgotten by one part in so many per tick.
-pub const HARM_FADES: i32 = 1_500;
+/// What has hurt the beast is forgotten by one part in so many per tick: what is
+/// older than a minute and a half hardly counts.
+pub const HARM_FADES: i32 = 450;
 
-/// Its own will: grazes below this satiety, for this long.
+/// Its own will: grazes below this satiety, for this long, and not again before
+/// this pause is over.
 pub const GRAZE_BELOW: i32 = 120_000;
 pub const GRAZE_TICKS: u32 = 200;
+pub const GRAZE_PAUSE: u32 = 450;
 /// Lies down at zero stamina and gets up again here. Every full portion of food
 /// and every scratch brings it there sooner. So does a light load: this much
 /// faster without any, permille.

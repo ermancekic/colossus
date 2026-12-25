@@ -165,7 +165,7 @@ kinds! {
     /// What a lost journey failed by, as seen from its last minutes. `Exhaustion`:
     /// no strength left. `Burden`: it had to carry too much. `Wounds` are those
     /// that we have opened ourselves.
-    Downfall { Frost, Hunger, Exhaustion, Burden, Wounds, Foes, NobodyLeft }
+    Downfall { Frost, Hunger, Exhaustion, Burden, Wounds, Foes, Hounds, NobodyLeft }
 }
 
 kinds! {
