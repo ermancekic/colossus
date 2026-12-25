@@ -5,7 +5,7 @@
 //! for `stage()`.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Boon, BuildingKind, Doing, Event, Good, Loss, Pace, Place, Reject};
+use crate::api::{BeastMotion, Boon, BuildingKind, Doing, Downfall, Event, Good, Loss, Pace, Place, Reject};
 use crate::beast::share;
 use crate::names;
 use crate::people::{Act, Resident};
@@ -162,7 +162,7 @@ impl Sim {
         self.record.bled += 1;
         self.events.push(Event::Bled { food, wound });
         self.deed(BLEED_RED, BLEED_CRUEL);
-        self.hurt_beast(harm);
+        self.hurt_beast(harm, Downfall::Wounds);
         Ok(())
     }
 
@@ -197,13 +197,13 @@ impl Sim {
         }
         self.get_up();
         self.deed(GOAD_RED, GOAD_CRUEL);
-        self.hurt_beast(GOAD_HURTS);
+        self.hurt_beast(GOAD_HURTS, Downfall::Wounds);
         Ok(())
     }
 
     /// Could this one walk to the altar? Whoever is on a rope or on the ground
     /// is out of reach.
-    fn can_be_given(person: &Resident) -> bool {
+    pub(crate) fn can_be_given(person: &Resident) -> bool {
         person.on_back() && person.gone.is_none() && !matches!(person.act, Act::Leave)
     }
 
@@ -330,7 +330,9 @@ impl Sim {
     }
 
     fn crave(&mut self) {
-        if self.stage() < 3 {
+        // While it is beside itself with anger it wants nothing else.
+        let furious = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
+        if self.stage() < 3 || furious {
             return;
         }
         match self.red.demand {

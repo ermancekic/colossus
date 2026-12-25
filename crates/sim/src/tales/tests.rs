@@ -5,7 +5,7 @@ use crate::api::*;
 use crate::people::{Act, Resident};
 
 fn game(seed: u32) -> Sim {
-    let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into() });
+    let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into(), known: vec![] });
     sim.stores.amounts = [30, 24, 60, 8];
     (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (800_000, 800_000, 600_000);
     // A good way down the road, where world positions and places on the beast differ.
@@ -618,7 +618,7 @@ fn no_attack_begins_while_a_decision_is_near() {
     sim.tales.legacy.truce = 0;
     sim.war.planned_for = 0;
     sim.war.quiet = u32::MAX;
-    sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false }];
+    sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false, scout: false }];
     while sim.tales.wayside.unwrap().state != WaysideState::Over {
         assert!(!sim.war.alarm());
         sim.step();

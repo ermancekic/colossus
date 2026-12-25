@@ -24,7 +24,8 @@ export function NewJourney({ catalog, onStart, onClose }: NewJourneyProps) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (beastName) onStart({ beast_name: beastName, seed: seed.trim() || crypto.randomUUID().slice(0, 8) });
+          if (beastName)
+            onStart({ beast_name: beastName, seed: seed.trim() || crypto.randomUUID().slice(0, 8), known: [] });
         }}
       >
         <div className="naming">

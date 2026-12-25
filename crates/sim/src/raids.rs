@@ -15,14 +15,22 @@ pub struct Plan {
     pub x: i32,
     pub danger: i32,
     pub wyrm: bool,
+    /// Only a scout, who steals and runs.
+    #[serde(default)]
+    pub scout: bool,
 }
 
-/// Announced, but not yet in sight.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+/// Announced, but not yet at the beast.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Coming {
     pub foes: Vec<FoeCount>,
     pub ahead: bool,
+    pub scout: bool,
+    /// Ticks until the first of them are there.
     pub left: u32,
+    /// The first of them can already be seen on the road.
+    pub sighted: bool,
 }
 
 /// The attack that is going on, and what has come of it so far.
@@ -66,15 +74,16 @@ impl Sim {
         if self.war.planned_for != self.route.index {
             self.plan_raids();
         }
-        match (&mut self.war.coming, &mut self.war.raid) {
-            (Some(coming), _) if coming.left > 1 => coming.left -= 1,
-            (Some(_), None) => self.begin_raid(),
-            (_, Some(raid)) => {
-                raid.age += 1;
-                self.send_late();
-                self.watch_raid();
-            }
-            (None, None) => self.await_raid(),
+        if self.war.raid.is_some() {
+            self.send_late();
+            self.watch_raid();
+        }
+        if self.war.coming.is_some() {
+            self.approach();
+        } else if let Some(raid) = &mut self.war.raid {
+            raid.age += 1;
+        } else {
+            self.await_raid();
         }
         self.war.quiet = if self.in_danger() { 0 } else { self.war.quiet.saturating_add(1) };
     }
@@ -102,7 +111,7 @@ impl Sim {
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
         let stage = (index % LEGS) as usize;
-        let danger = DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER;
+        let danger = share(DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER, leg.danger);
         if stage == 0 {
             return;
         }
@@ -113,11 +122,12 @@ impl Sim {
         // Now and then a leg stays quiet, and the wyrm needs nobody beside it.
         if !wyrm && (twice || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
-            self.war.plans.push(Plan { x: at(place), danger, wyrm: false });
+            let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
+            self.war.plans.push(Plan { x: at(place), danger, wyrm: false, scout });
         }
         if twice || wyrm {
             let place = self.rng.range(LATE_RAID);
-            self.war.plans.push(Plan { x: at(place), danger: share(danger, SECOND_DANGER), wyrm });
+            self.war.plans.push(Plan { x: at(place), danger: share(danger, SECOND_DANGER), wyrm, scout: false });
         }
     }
 
@@ -129,6 +139,12 @@ impl Sim {
         self.war.plans.remove(0);
         if plan.wyrm {
             self.announce(vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], true);
+        } else if plan.scout {
+            let ahead = self.rng.chance(FROM_AHEAD);
+            self.announce(vec![FoeCount { kind: FoeKind::Reaver, count: 1 }], ahead);
+            if let Some(coming) = &mut self.war.coming {
+                coming.scout = true;
+            }
         } else {
             let (foes, ahead) = self.muster(plan.danger);
             self.announce(foes, ahead);
@@ -138,7 +154,7 @@ impl Sim {
     pub(crate) fn announce(&mut self, foes: Vec<FoeCount>, ahead: bool) {
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
         self.events.push(Event::RaidComing { foes: foes.clone(), ahead, ticks });
-        self.war.coming = Some(Coming { foes, ahead, left: ticks });
+        self.war.coming = Some(Coming { foes, ahead, left: ticks, ..Coming::default() });
     }
 
     /// A small town is not worth many axes. For a red beast they come whatever
@@ -207,15 +223,58 @@ impl Sim {
 
     // ----------------------------------------------------------- begin
 
-    fn begin_raid(&mut self) {
-        let Some(coming) = self.war.coming.take() else { return };
-        self.call_foes(&coming.foes, coming.ahead);
+    /// Counts down to the moment they are at the beast. They set out in time and
+    /// can be seen on the road before; from then on what counts is how fast they
+    /// really come.
+    fn approach(&mut self) {
+        let Some(mut coming) = self.war.coming.take() else { return };
+        if coming.sighted {
+            let world = self.beast.x;
+            let there = |foe: &Foe| self.arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
+            coming.left = self.war.foes.iter().filter(|foe| fights(foe)).map(there).min().unwrap_or(0);
+        } else if self.war.raid.is_none() {
+            coming.left = coming.left.saturating_sub(1);
+            let distance = if coming.ahead { FOE_FROM } else { FOE_BEHIND };
+            let first = coming.foes.iter().map(|party| self.arrives_in(party.kind, coming.ahead, distance)).min();
+            coming.sighted = coming.left <= first.unwrap_or(0);
+            if coming.sighted {
+                self.send_out(&coming.foes, coming.ahead);
+                self.war.scout = self.war.foes.last().filter(|_| coming.scout).map(|foe| foe.id);
+            }
+        }
+        if coming.sighted && coming.left == 0 {
+            self.events.push(Event::RaidBegins { foes: coming.foes, ahead: coming.ahead });
+        } else {
+            self.war.coming = Some(coming);
+        }
     }
 
-    /// Sends these foes in: the big ones, the crows and the first group at once,
-    /// the others in groups after them, so that no single blow meets them all.
+    /// Ticks until somebody so far away is at the tail or the head, or at the
+    /// place they fight from, as fast as the beast walks now.
+    fn arrives_in(&self, kind: FoeKind, ahead: bool, away: i32) -> u32 {
+        let edge = if ahead { MUZZLE } else { -TAIL };
+        let (pace, place) = match kind {
+            FoeKind::Archer => (ARCHER_RUN, if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + 3 * ARCHER_GAP),
+            FoeKind::Cart => (CART_ROLL, if ahead { CART_AHEAD } else { CART_BEHIND } + CART_AIMS),
+            FoeKind::Butcher => (BUTCHER_WALK, edge),
+            FoeKind::Crow => (CROW_SPEED, edge),
+            FoeKind::Troll => (0, TROLL_REACH.1),
+            FoeKind::Wyrm => return 0,
+            FoeKind::Hound | FoeKind::Reaver => (REAVER_RUN, edge),
+        };
+        let pace = pace + if ahead { self.beast.speed } else { -self.beast.speed };
+        ((away - place).max(0) / pace.max(ACCELERATION)).cast_unsigned().min(RAID_WARNING.1.cast_unsigned())
+    }
+
+    /// These are here at once, without a warning.
     pub(crate) fn call_foes(&mut self, foes: &[FoeCount], ahead: bool) {
         self.events.push(Event::RaidBegins { foes: foes.to_vec(), ahead });
+        self.send_out(foes, ahead);
+    }
+
+    /// Puts them on the road: the big ones, the crows and the first group at once,
+    /// the others in groups after them, so that no single blow meets them all.
+    fn send_out(&mut self, foes: &[FoeCount], ahead: bool) {
         self.war.raid.get_or_insert_with(Raid::default).size += foes.iter().map(|party| party.count).sum::<u32>();
         let every = |party: &FoeCount| std::iter::repeat_n(party.kind, party.count as usize);
         let (band, first): (Vec<FoeKind>, Vec<FoeKind>) =
@@ -265,7 +324,7 @@ impl Sim {
         let from = self.beast.x + side * (distance + file * FOE_GAP + self.rng.range((0, 9)) * 1_000);
         let post = match kind {
             FoeKind::Reaver => self.weak_spot(),
-            FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * 17_000),
+            FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * ARCHER_GAP),
             FoeKind::Butcher => FORE_FEET - (turn % 3) * 22_000,
             FoeKind::Cart => {
                 if ahead {
@@ -344,15 +403,17 @@ impl Sim {
             self.rout();
             return;
         }
-        // Climbers on their way down still count: they carry our goods.
-        if left > 0 || self.war.foes.iter().any(|foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast)
-        {
+        // Climbers on their way down still count: they carry our goods. So do
+        // those hit by the last arrows, who are not among the slain yet.
+        let climbs = |foe: &Foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast;
+        if left > 0 || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
             return;
         }
         // Whoever runs with a sack on the shoulder has got away with it.
         let sacks = self.war.foes.iter().filter(|foe| foe.hp > 0).filter_map(|foe| foe.carry);
         raid.stolen += sacks.map(|(_, amount)| amount).sum::<i32>();
         self.war.raid = None;
+        self.war.coming = self.war.coming.take().filter(|coming| !coming.sighted);
         self.war.arms = false;
         self.record.raids += 1;
         self.events.push(Event::RaidEnds { slain: raid.slain, killed: raid.killed, stolen: raid.stolen });

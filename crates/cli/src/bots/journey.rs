@@ -169,7 +169,7 @@ pub fn seed(world: u32) -> u64 {
 /// The same world number gives the same world to every style.
 pub fn play(style: &Style, world: u32, second: bool) -> Story {
     let game = || {
-        let options = NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into() };
+        let options = NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] };
         let mut sim = Sim::new(&options);
         let mut hands = Hands::new(style, seed(world));
         let mut story = travel(&mut sim, &mut hands);

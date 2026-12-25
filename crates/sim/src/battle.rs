@@ -92,6 +92,7 @@ impl Sim {
             }
         }
         self.war.shots.retain(|shot| shot.left > 0);
+        self.strain_chains();
         // A chain without a cart holds nothing.
         let war = &mut self.war;
         war.chains.retain(|chain| war.foes.iter().any(|foe| foe.id == chain.cart && foe.hp > 0 && !foe.done()));
@@ -205,6 +206,7 @@ impl Sim {
                 last = foe.world(self.beast.x) - self.beast.x;
                 self.lay_out_foe(&foe);
                 if foe.kind == FoeKind::Wyrm {
+                    self.record.wyrms += 1;
                     self.beast_feasts();
                 }
                 self.win_loot(*kind, foe.carry, last);

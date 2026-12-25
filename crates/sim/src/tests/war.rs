@@ -5,7 +5,7 @@ use crate::Sim;
 use crate::api::*;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
-use crate::raids::{Coming, Raid};
+use crate::raids::{Coming, Plan, Raid};
 use crate::tuning::*;
 use crate::war::Chain;
 
@@ -116,10 +116,11 @@ fn an_attack_is_announced_and_there_is_time_to_breathe_after_it() {
     let Event::RaidComing { foes, ticks, .. } = coming else { unreachable!() };
     assert_eq!(sim.hud().war.coming.unwrap().foes, foes);
     let (begun, _) = next(&mut sim, |event| matches!(event, Event::RaidBegins { .. }));
-    assert_eq!(begun - told, ticks);
-    assert!((150..=200).contains(&ticks), "{ticks}");
+    assert!((begun - told).abs_diff(ticks) < 20, "{} instead of {ticks}", begun - told);
+    assert!((200..=250).contains(&ticks), "{ticks}");
     let here = sim.hud().war.here;
     assert_eq!(here, foes, "those who come are those who were announced");
+    sim.war.late.clear();
     for foe in &mut sim.war.foes {
         foe.hp = 0;
     }
@@ -179,14 +180,19 @@ fn nobody_climbs_down_while_reavers_are_near() {
     let site = super::only_site(&mut sim, SiteKind::Grove, 250);
     sim.apply(&Command::MarkSite { site, on: true }).unwrap();
     let foes = vec![FoeCount { kind: FoeKind::Reaver, count: 2 }];
-    sim.war.coming = Some(Coming { foes, ahead: true, left: CLOSE_AHEAD - 1 });
+    sim.war.coming = Some(Coming { foes, ahead: true, left: CLOSE_AHEAD - 1, ..Coming::default() });
     run(&mut sim, 10);
     assert!(sim.people.iter().all(Resident::on_back), "they are about to appear");
-    sim.war.coming = None;
+    (sim.war.coming, sim.war.raid) = (None, None);
+    sim.war.foes.clear();
+    sim.war.late.clear();
     let id = foe(&mut sim, FoeKind::Reaver, -100);
     sim.war.foe_mut(id).unwrap().frozen = 60;
-    run(&mut sim, 40);
-    assert!(sim.people.iter().all(Resident::on_back), "one of them waits below");
+    for _ in 0..40 {
+        run(&mut sim, 1);
+        let out: Vec<_> = sim.people.iter().filter(|p| !p.on_back()).map(|p| (p.act, p.x)).collect();
+        assert!(out.is_empty(), "one of them waits below: {} {out:?} {:?}", sim.tick, sim.war.foes);
+    }
 }
 
 fn party(kind: FoeKind, count: u32) -> FoeCount {
@@ -283,6 +289,50 @@ fn dangers_leave_time_to_breathe() {
         assert!(sim.tick < 2_000);
     }
     assert!(sim.tick - over >= PEACE - 2, "{} ticks", sim.tick - over);
+}
+
+#[test]
+fn the_countdown_ends_when_the_first_of_them_are_at_the_beast() {
+    for (ahead, pace) in [(false, Pace::Steady), (true, Pace::Steady), (false, Pace::Slow), (true, Pace::Rest)] {
+        let mut sim = town();
+        sim.apply(&Command::SetPace { pace }).ok();
+        run(&mut sim, 60);
+        sim.people.truncate(2);
+        sim.announce(vec![party(FoeKind::Reaver, 4)], ahead);
+        let (mut last, mut seen) = (u32::MAX, 0);
+        while let Some(coming) = sim.hud().war.coming {
+            assert!(coming.ticks <= last.saturating_add(4), "it does not go up at an even pace");
+            last = coming.ticks;
+            seen += u32::from(sim.hud().war.on_ground > 0);
+            sim.step();
+        }
+        let near = sim.war.foes.iter().map(|foe| (foe.x - sim.beast.x).abs()).min().unwrap() / 1_000;
+        assert!((180..290).contains(&near), "{near} units away, ahead {ahead}, {pace:?}");
+        assert!(last < 15 && seen > 5, "they could be seen coming: {seen}");
+    }
+}
+
+#[test]
+fn a_scout_steals_and_runs_and_tells_the_others() {
+    let visit = |guarded: bool| {
+        let mut sim = town();
+        if guarded {
+            staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
+            staff(&mut sim, BuildingKind::Nest, 17, 0);
+        }
+        sim.war.plans = vec![Plan { x: 0, danger: 0, wyrm: false, scout: true }];
+        (sim.war.planned_for, sim.war.quiet) = (0, PEACE);
+        let mut events = Vec::new();
+        while !events.iter().any(|event| matches!(event, Event::ScoutGone { .. })) {
+            assert!(sim.tick < 1_500, "{:?}", sim.war.foes);
+            events.extend(run(&mut sim, 1));
+        }
+        let lost = events.iter().filter(|event| matches!(event, Event::PersonLost { .. })).count();
+        assert_eq!((lost, sim.war.scout), (0, None), "he is not here to fight");
+        (events.contains(&Event::ScoutGone { told: true }), sim.war.mercy)
+    };
+    assert_eq!(visit(false), (true, -SCOUT_TELLS));
+    assert_eq!(visit(true), (false, 0));
 }
 
 #[test]
@@ -531,6 +581,37 @@ fn chains_slow_the_beast_until_somebody_cuts_them() {
 }
 
 #[test]
+fn haste_tears_a_chain_and_guards_help_to_cut() {
+    let chained = || {
+        let mut sim = town();
+        let cart = foe(&mut sim, FoeKind::Cart, -370);
+        sim.war.foe_mut(cart).unwrap().wait = i32::MAX;
+        sim.war.chains.push(Chain { id: 901, cart, x: -140_000, h: 130_000, holds: CHAIN_HOLDS });
+        sim
+    };
+    // Nobody but the beast can do anything about it.
+    let mut sim = chained();
+    sim.people.truncate(1);
+    sim.people[0].act = Act::Recover { at: None, x: 0 };
+    sim.people[0].life = 1_000;
+    let mut waits = sim.clone();
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    run(&mut sim, 5);
+    let cart = sim.hud().war.cart.unwrap();
+    assert!(!cart.ahead && cart.tears && cart.holds < 1_000, "{cart:?}");
+    run(&mut sim, 170);
+    run(&mut waits, 175);
+    assert_eq!((sim.war.chains.len(), waits.war.chains.len()), (0, 1));
+
+    // Everybody has a post, so the guards leave theirs.
+    let mut sim = chained();
+    sim.people.truncate(3);
+    staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
+    run(&mut sim, 20);
+    assert_eq!(sim.hud().war.cart.unwrap().cutters, CUTTERS as u32);
+}
+
+#[test]
 fn a_cart_shoots_harpoons_and_its_chains_die_with_it() {
     let mut sim = town();
     // Nobody is free to cut anything.
@@ -643,7 +724,7 @@ fn shaking_on_command_clears_the_flank_and_is_cheaper_when_everybody_holds_on() 
     let shake = |brace: bool| {
         let (mut thrown, mut harm) = (0, 0);
         for seed in 0..12 {
-            let options = NewGame { seed: format!("shake {seed}"), beast_name: String::new() };
+            let options = NewGame { seed: format!("shake {seed}"), beast_name: String::new(), known: vec![] };
             let mut sim = Sim::new(&options);
             sim.beast.anger = 100_000;
             for x in [-100, -50, 0, 50, 100] {
@@ -687,7 +768,7 @@ fn a_worn_out_beast_does_not_strike() {
 /// The wyrm has just come up before the beast.
 fn wyrm() -> Sim {
     let mut sim = town();
-    sim.war.coming = Some(Coming { foes: vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], ahead: true, left: 1 });
+    sim.war.coming = Some(Coming { foes: vec![party(FoeKind::Wyrm, 1)], ahead: true, left: 1, ..Coming::default() });
     while sim.war.foes.first().is_none_or(|wyrm| wyrm.act != FoeAct::Sway) {
         assert!(sim.tick < 200);
         sim.step();
@@ -753,11 +834,29 @@ fn a_stomp_hits_the_wyrm_beneath_the_feet() {
 }
 
 #[test]
+fn an_angry_beast_stomps_and_works_off_some_of_it() {
+    let mut sim = town();
+    (sim.beast.mood, sim.beast.anger) = (0, FULL);
+    run(&mut sim, 1);
+    assert_eq!(sim.beast.motion, BeastMotion::Bristling);
+    sim.apply(&Command::Stomp).unwrap();
+    assert_eq!(sim.beast.anger, FULL - STOMP_CALMS);
+    sim.apply(&Command::Pet).unwrap();
+    assert!(run(&mut sim, 1).contains(&Event::ShakeAverted));
+}
+
+#[test]
 fn the_wyrm_is_hit_exactly_as_long_as_the_call_lasts() {
     let mut sim = wyrm();
+    let (mut soon, mut last) = (0, None);
     let (mut tossed, mut stomped) = (0, 0);
     for _ in 0..420 {
         let calls = sim.hud().war.wyrm.unwrap();
+        // First it is on its way, and at the end of that it is there.
+        soon += u32::from(calls.stomp_soon.is_some());
+        assert!(calls.stomp_soon.is_none() || calls.stomp_now.is_none());
+        assert!(last != Some(1) || calls.stomp_now.is_some());
+        last = calls.stomp_soon;
         for (blow, now, harm, rises) in [
             (Command::Toss, calls.toss_now, WYRM_COUNTERED, TOSS_RISE),
             (Command::Stomp, calls.stomp_now, WYRM_CRUSHED, STOMP_RISE),
@@ -772,7 +871,7 @@ fn the_wyrm_is_hit_exactly_as_long_as_the_call_lasts() {
         }
         sim.step();
     }
-    assert!(tossed > 40 && stomped > 20, "time enough to see it and to press: {tossed}, {stomped}");
+    assert!(tossed > 40 && stomped > 20 && soon > 10, "time to see it and to press: {tossed}, {stomped}, {soon}");
     // Whoever has just struck is not called again.
     assert!(wait_for(&mut sim, |wyrm| wyrm.toss_now));
     sim.apply(&Command::Toss).unwrap();

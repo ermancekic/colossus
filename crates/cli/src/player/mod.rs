@@ -63,13 +63,7 @@ impl View<'_> {
     /// Somebody who goes for people on the ground is here or about to come.
     fn hunted(&self) -> bool {
         let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
-        // From behind they need a while, from ahead they are there at once.
-        let coming = self
-            .hud
-            .war
-            .coming
-            .as_ref()
-            .is_some_and(|raid| raid.ahead && raid.ticks < 80 && raid.foes.iter().any(hunts));
+        let coming = self.hud.war.coming.as_ref().is_some_and(|raid| raid.ticks < 100 && raid.foes.iter().any(hunts));
         // Those among the houses do nobody below any harm.
         let below: u32 = self.hud.war.here.iter().filter(|foes| hunts(foes)).map(|foes| foes.count).sum();
         coming || below > self.boarders() || self.hud.hounds.distance.is_some_and(|away| away < 650)

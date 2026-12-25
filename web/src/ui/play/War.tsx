@@ -32,7 +32,13 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 
 /** Below the belt: who is coming, from where and when; then who is here; and the Wyrm for itself. */
 export function Threat() {
-  const war = useHud(({ war: w }) => ({ coming: w.coming, here: w.here, aboard: w.aboard, wyrm: w.wyrm }));
+  const war = useHud(({ war: w }) => ({
+    coming: w.coming,
+    here: w.here,
+    aboard: w.aboard,
+    wyrm: w.wyrm,
+    chained: w.chains > 0,
+  }));
   if (war.wyrm) return <Wyrm {...war.wyrm} />;
   if (war.coming) return <Coming {...war.coming} />;
   if (war.here.length === 0) return null;
@@ -40,37 +46,36 @@ export function Threat() {
     <section className="panel here" role="status" aria-label={t.war.here}>
       <Foes foes={war.here} />
       {war.aboard > 0 && <strong className="lacking">{t.war.aboard(war.aboard)}</strong>}
+      {war.chained && <span>{t.war.chained}</span>}
     </section>
   );
 }
 
-function Coming({ foes, ahead, ticks }: RaidHud) {
+function Coming({ foes, ahead, scout, ticks }: RaidHud) {
   const [worst] = byMenace(foes);
   const share = useShare(ticks);
+  const title = scout ? t.war.scout : t.war.title[worst!.kind];
   return (
     <section className="cloth-panel coming" role="alert">
       <Icon name={worst!.kind} className="twice" />
       <div>
         <span className="coming-title">
-          <strong className="big">{t.war.title[worst!.kind]}</strong>
+          <strong className="big">{title}</strong>
           {(foes.length > 1 || worst!.count > 1) && <Foes foes={foes} />}
         </span>
         <span className="anger">
           {ahead ? t.war.ahead : t.war.behind}
-          <Bar value={share * 1000} tone="poor" label={t.war.title[worst!.kind]} text={t.format.duration(ticks)} />
+          <Bar value={share * 1000} tone="poor" label={title} text={t.format.duration(ticks)} />
           <strong>{t.format.duration(ticks)}</strong>
         </span>
-        <p>{t.war.advice[worst!.kind]}</p>
+        <p>{scout ? t.war.scoutAdvice : t.war.advice[worst!.kind]}</p>
       </div>
     </section>
   );
 }
 
-function Wyrm({ strength, toss_now, stomp_now }: WyrmHud) {
-  const { toss, stomp } = useHud(({ war }) => war.blows);
-  // No use in shouting for a blow that has just been struck.
-  const moment =
-    toss_now !== null && toss === 0 ? t.war.wyrmRears : stomp_now !== null && stomp === 0 ? t.war.wyrmBelow : null;
+function Wyrm({ strength, toss_now, stomp_now, stomp_soon }: WyrmHud) {
+  const moment = toss_now !== null ? t.war.wyrmRears : stomp_now !== null ? t.war.wyrmBelow : null;
   return (
     <section className="wyrm" role="status">
       <strong>{t.war.wyrm}</strong>
@@ -80,6 +85,7 @@ function Wyrm({ strength, toss_now, stomp_now }: WyrmHud) {
           {moment}
         </strong>
       )}
+      {stomp_soon !== null && <strong>{t.war.wyrmComes}</strong>}
     </section>
   );
 }

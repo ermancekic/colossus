@@ -42,6 +42,8 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   hounds_coming: { icon: 'hound', tone: 'urgent' },
   hounds_gone: { icon: 'hound', tone: 'good' },
   hound_crushed: { icon: 'stomp', tone: 'good' },
+  travellers_torn: { icon: 'skull', tone: 'bad' },
+  scout_gone: { icon: 'reaver', tone: 'plain' },
   bitten: { icon: 'wound', tone: 'bad' },
   foes_flee: { icon: 'fast', tone: 'good' },
   foes_slain: { icon: 'wyrm', tone: 'good' },

@@ -1,5 +1,6 @@
 //! One test per rule that players rely on.
 
+mod town;
 mod war;
 
 use crate::Sim;
@@ -10,7 +11,7 @@ use crate::route::Site;
 use crate::tuning::*;
 
 fn game() -> Sim {
-    Sim::new(&NewGame { seed: "rules".into(), beast_name: "Shaggs".into() })
+    Sim::new(&NewGame { seed: "rules".into(), beast_name: "Shaggs".into(), known: vec![] })
 }
 
 /// A game without needs in the way: full stores and a strong beast.
@@ -73,6 +74,20 @@ fn mood_heads_for_the_sum_of_its_causes() {
     let hud = sim.hud().beast;
     assert_eq!(hud.causes, [Cause { cause: MoodCause::Pace, weight: -MOOD_HASTE }]);
     assert!((hud.mood - MOOD_BASE - sum).abs() <= 5, "{} instead of {}", hud.mood, MOOD_BASE + sum);
+}
+
+#[test]
+fn the_beast_tells_what_it_misses() {
+    let mut sim = rich_game();
+    sim.beast.soothed = 0;
+    assert_eq!(sim.hud().beast.misses, Some(MoodCause::Soothed));
+    sim.apply(&Command::Pet).unwrap();
+    sim.beast.satiety = 500_000;
+    assert_eq!(sim.hud().beast.misses, Some(MoodCause::Fed));
+    (sim.beast.satiety, sim.beast.stamina) = (FULL, FULL);
+    assert_eq!(sim.hud().beast.misses, Some(MoodCause::Memory));
+    sim.beast.remember(WISH_GRANTED);
+    assert_eq!(sim.hud().beast.misses, None);
 }
 
 #[test]
@@ -143,7 +158,7 @@ fn petting_and_feeding_together_avert_a_shake() {
 
 /// Damage in permille after one shake: average of level 0 and the tent at the very edge.
 fn shake(brace: bool, seed: &str) -> (i32, i32) {
-    let mut sim = Sim::new(&NewGame { seed: seed.into(), beast_name: String::new() });
+    let mut sim = Sim::new(&NewGame { seed: seed.into(), beast_name: String::new(), known: vec![] });
     let edge = put(&mut sim, BuildingKind::Tent, 18, 0);
     (sim.beast.mood, sim.beast.anger) = (0, FULL);
     run(&mut sim, 40);
@@ -219,6 +234,20 @@ fn placement_tells_what_building_does() {
     assert_eq!(blocked(BuildingKind::Hearth, 0, 0), Some(Reject::AlreadyThere));
     // A deck stands above what is already there.
     assert_eq!(blocked(BuildingKind::Deck, 15, 0), None);
+}
+
+#[test]
+fn what_hangs_on_the_back_says_so_on_a_deck() {
+    let mut sim = rich_game();
+    put(&mut sim, BuildingKind::Deck, 0, 0);
+    let on_deck = |sim: &Sim, kind| {
+        let spots = sim.placement(kind, None).spots;
+        spots.iter().find(|spot| (spot.col, spot.level) == (0, 1)).unwrap().blocked.clone()
+    };
+    assert_eq!(on_deck(&sim, BuildingKind::Tent), None);
+    for kind in [BuildingKind::Lift, BuildingKind::Altar, BuildingKind::Deck] {
+        assert_eq!(on_deck(&sim, kind), Some(Reject::GroundOnly), "{kind:?}");
+    }
 }
 
 #[test]
@@ -621,7 +650,10 @@ fn letting_blood_feeds_the_town_and_leaves_a_wound() {
     sim.stores.amounts = [20, 20, 50, 0];
     sim.apply(&Command::Bleed).unwrap();
     let hud = sim.hud();
-    assert_eq!((hud.stores.amounts[2], hud.beast.health, hud.beast.red, hud.beast.wounds), (74, 930, BLEED_RED / 1_000, 1));
+    assert_eq!(
+        (hud.stores.amounts[2], hud.beast.health, hud.beast.red, hud.beast.wounds),
+        (74, 930, BLEED_RED / 1_000, 1)
+    );
     assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NotYet { ticks: BLEED_WAIT }));
     run(&mut sim, WOUND_TICKS + 1);
     assert_eq!((sim.red.open_wounds(), sim.red.closed_wounds().count_ones()), (0, 1));
@@ -841,6 +873,18 @@ fn the_red_colossus_takes_a_life_if_nobody_gives_one() {
 }
 
 #[test]
+fn the_demand_waits_while_the_beast_is_beside_itself() {
+    let mut sim = red_game();
+    redden(&mut sim, 950);
+    sim.red.demand = Some(40);
+    (sim.beast.mood, sim.beast.anger) = (0, FULL);
+    run(&mut sim, 1);
+    let left = sim.red.demand;
+    run(&mut sim, BRISTLE_TICKS + SHAKE_TICKS - 2);
+    assert_eq!((sim.red.demand, sim.record.devoured), (left, 0));
+}
+
+#[test]
 fn the_blood_of_enemies_buys_time_but_takes_no_demand_back() {
     let mut sim = red_game();
     redden(&mut sim, 950);
@@ -951,7 +995,8 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
 #[test]
 fn hounds_do_not_die_by_themselves() {
     for seed in 0..5 {
-        let mut sim = Sim::new(&NewGame { seed: format!("hounds {seed}"), beast_name: String::new() });
+        let mut sim =
+            Sim::new(&NewGame { seed: format!("hounds {seed}"), beast_name: String::new(), known: Vec::new() });
         sim.guests.clear();
         pack(&mut sim, 6, -300);
         let health = sim.beast.health;
@@ -1023,7 +1068,7 @@ fn nobody_climbs_down_to_the_hounds() {
 /// A pack meets a walking beast. `stomps` decides from the number of hounds
 /// in reach. Returns the health lost, permille, and the ticks they stayed.
 fn face_pack(seed: u32, stomps: fn(u32) -> bool) -> (i32, u32) {
-    let mut sim = Sim::new(&NewGame { seed: format!("pack {seed}"), beast_name: String::new() });
+    let mut sim = Sim::new(&NewGame { seed: format!("pack {seed}"), beast_name: String::new(), known: vec![] });
     pack(&mut sim, 5, -400);
     let mut lost = 0;
     for tick in 0..CHASE_TICKS {

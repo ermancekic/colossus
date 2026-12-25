@@ -9,17 +9,25 @@
 input {
   border: 0 solid;
   image-rendering: pixelated;
+  /* On screens with fractional scaling the nine parts do not quite meet. This is what shows through. */
+  --notch: 2px;
+  background: linear-gradient(var(--fill) 0 0) center / calc(100% - var(--notch)) calc(100% - var(--notch)) no-repeat;
 }
 .panel {
+  --fill: var(--wood-deep);
+  --notch: 4px;
   border-image: var(--art-ui-panel) 12 fill / 12px / 0 repeat;
   padding: 9px 11px;
 }
 .tip {
+  --fill: var(--wood-shadow);
   border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 stretch;
   padding: 6px 8px;
 }
 .cloth-panel,
 .dialog {
+  --fill: var(--red-deep);
+  --notch: 8px;
   border-image: var(--art-ui-cloth) 12 fill / 12px / 0 repeat;
 }
 .cloth-panel {
@@ -37,6 +45,7 @@ input {
   min-width: 24px;
   height: 24px;
   padding: 2px 4px 4px;
+  --fill: var(--wood-mid);
   border-image: var(--art-ui-button-normal) 8 fill / 8px / 0 stretch;
   color: var(--white);
   white-space: nowrap;
@@ -45,18 +54,22 @@ input {
   padding: 0 3px;
 }
 .button:hover {
+  --fill: var(--wood-light);
   border-image-source: var(--art-ui-button-hover);
 }
 .button:active {
+  --fill: var(--wood-shadow);
   border-image-source: var(--art-ui-button-pressed);
   padding: 3px 4px;
 }
 /* What is chosen wears the same golden edge everywhere. */
 .button[aria-pressed='true'] {
+  --fill: var(--wood-shadow);
   border-image-source: var(--art-ui-card-selected);
   padding: 3px 4px;
 }
 .button[aria-disabled='true'] {
+  --fill: var(--slate);
   border-image-source: var(--art-ui-button-disabled);
   color: var(--wood-light);
 }
@@ -76,16 +89,20 @@ input {
 }
 
 .card {
+  --fill: var(--wood-shadow);
   border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 repeat;
   padding: 4px;
 }
-.card:hover {
-  border-image-source: var(--art-ui-card-hover);
+/* Lit at the edge only: words have to stay readable on it. */
+.card:hover:not(:focus-visible) {
+  outline: 1px solid var(--straw);
+  outline-offset: -2px;
 }
 .card[aria-pressed='true'] {
   border-image-source: var(--art-ui-card-selected);
 }
 .card[aria-disabled='true'] {
+  --fill: var(--wood-deep);
   border-image-source: var(--art-ui-card-disabled);
 }
 
@@ -94,6 +111,7 @@ input {
   position: relative;
   height: 10px;
   min-width: 12px;
+  --fill: var(--ink);
   border-image: var(--art-ui-bar) 4 fill / 4px / 0 stretch;
 }
 .bar-room {
@@ -129,7 +147,6 @@ input {
   inset: auto;
   max-width: 224px;
   overflow: visible;
-  background: none;
   color: var(--cream);
   font: inherit;
   white-space: pre-line;
@@ -166,7 +183,6 @@ input {
   max-width: calc(100% - 16px);
   max-height: calc(100% - 16px);
   overflow: hidden;
-  background: none;
   color: var(--cream);
   font: inherit;
 }
@@ -207,8 +223,8 @@ input {
   width: 100%;
   height: 22px;
   padding: 0 6px !important;
+  --fill: var(--ink);
   border-image: var(--art-ui-bar) 4 fill / 4px / 0 stretch;
-  background: none;
   color: var(--white);
   font: inherit;
   cursor: text;

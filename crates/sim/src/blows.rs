@@ -48,8 +48,20 @@ impl Sim {
         Ok(())
     }
 
+    /// An angry beast stomps gladly, also when it is about to shake itself.
+    pub(crate) fn may_stomp(&self) -> Result<(), Reject> {
+        match (self.red.stomp_wait, self.beast.motion) {
+            (wait @ 1.., _) => Err(Reject::NotYet { ticks: wait }),
+            (_, BeastMotion::Shaking | BeastMotion::Exhausted | BeastMotion::Dead) => Err(Reject::BeastUnwilling),
+            _ => Ok(()),
+        }
+    }
+
     pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
-        self.may_strike(self.red.stomp_wait, 0)?;
+        self.may_stomp()?;
+        if self.beast.motion == BeastMotion::Bristling {
+            self.beast.calm(STOMP_CALMS);
+        }
         self.war.aimed.stomp = Meant { foes: self.under_hooves(), wyrm: self.wyrm_beneath().is_some() };
         (self.red.stomp, self.red.stomp_wait) = (1, STOMP_WAIT);
         self.beast.stamina = (self.beast.stamina - STOMP_STRAIN).max(0);

@@ -1,7 +1,7 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Biome, Event, Good, MoodCause, OutcomeKind, Pace, Reject, Wish};
+use crate::api::{BeastMotion, Biome, Downfall, Event, Good, MoodCause, OutcomeKind, Pace, Reject, Wish};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +42,9 @@ pub struct Beast {
     pub pet_wait: u32,
     pub bracing: bool,
     pub brace_left: u32,
+    /// Health lost lately to each `Downfall`, in their order. What it dies of
+    /// in the end is the greatest of them.
+    pub harms: [i32; Downfall::ALL.len()],
 }
 
 /// `value` × `permille`, without overflow.
@@ -81,6 +84,7 @@ impl Beast {
             pet_wait: 0,
             bracing: false,
             brace_left: 0,
+            harms: [0; Downfall::ALL.len()],
         }
     }
 
@@ -144,6 +148,18 @@ impl Sim {
         })
     }
 
+    /// What would do it good and is not there, the easiest first.
+    pub(crate) fn mood_misses(&self) -> Option<MoodCause> {
+        let now = self.mood_causes();
+        let easy = [
+            (MoodCause::Soothed, PET_SOOTHES),
+            (MoodCause::Fed, MOOD_FED),
+            (MoodCause::Rested, MOOD_RESTED),
+            (MoodCause::Memory, WISH_GRANTED),
+        ];
+        easy.into_iter().find(|(cause, enough)| now[cause.index()] < enough / 2).map(|(cause, _)| cause)
+    }
+
     pub(crate) fn cold(&self) -> i32 {
         self.route.cold(self.beast.x)
     }
@@ -170,7 +186,7 @@ impl Sim {
 
     fn beast_needs(&mut self) {
         let cold = self.cold();
-        let steep = self.route.leg.steep();
+        let steep = self.route.leg.steep;
         let grass = self.route.leg.biome == Biome::Meadow && cold < 1_000;
         let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
         let blocked = self.war.blocked();
@@ -211,22 +227,30 @@ impl Sim {
         let heal = share(HEAL, RED_HEALS[usize::from(self.stage())]);
         let wounds = self.red.open_wounds().count_ones().cast_signed();
         let beast = &mut self.beast;
-        let hurt = HURT_HUNGER * way(beast.satiety, HURT_HUNGER_BELOW, 0)
-            + HURT_TIRED * way(beast.stamina, HURT_TIRED_BELOW, 0)
-            + HURT_LOAD * way(beast.load, HURT_LOAD_ABOVE, HURT_LOAD_ABOVE + 400)
-            + share(HURT_COLD, hardy) * way(cold, HURT_COLD_ABOVE, 1_000)
-            + WOUND_HURTS * wounds * 1_000;
-        if hurt > 0 {
-            self.hurt_beast(hurt / 1_000);
-        } else {
+        for harm in &mut beast.harms {
+            *harm -= *harm / HARM_FADES + i32::from(*harm > 0);
+        }
+        let hurts = [
+            (Downfall::Hunger, HURT_HUNGER * way(beast.satiety, HURT_HUNGER_BELOW, 0)),
+            (Downfall::Exhaustion, HURT_TIRED * way(beast.stamina, HURT_TIRED_BELOW, 0)),
+            (Downfall::Burden, HURT_LOAD * way(beast.load, HURT_LOAD_ABOVE, HURT_LOAD_ABOVE + 400)),
+            (Downfall::Frost, share(HURT_COLD, hardy) * way(cold, HURT_COLD_ABOVE, 1_000)),
+            (Downfall::Wounds, WOUND_HURTS * wounds * 1_000),
+        ];
+        if hurts.iter().all(|(_, hurt)| *hurt == 0) {
             beast.health = (beast.health + heal).min(FULL);
+            return;
+        }
+        for (cause, hurt) in hurts {
+            self.hurt_beast(hurt / 1_000, cause);
         }
     }
 
     /// Takes health away. It dies when none is left.
-    pub(crate) fn hurt_beast(&mut self, health: i32) {
+    pub(crate) fn hurt_beast(&mut self, health: i32, cause: Downfall) {
         let beast = &mut self.beast;
         beast.health = (beast.health - health).max(0);
+        beast.harms[cause.index()] += health;
         if beast.health == 0 && beast.motion != BeastMotion::Dead {
             beast.set_motion(BeastMotion::Dead, 0);
             beast.speed = 0;
@@ -237,7 +261,7 @@ impl Sim {
     /// A wound dealt by an enemy: it hurts, and it makes the beast angry.
     pub(crate) fn pain(&mut self, health: i32) {
         self.enrage(share(health, PAIN_ANGERS));
-        self.hurt_beast(health);
+        self.hurt_beast(health, Downfall::Foes);
     }
 
     pub(crate) fn enrage(&mut self, anger: i32) {
@@ -492,7 +516,7 @@ impl Sim {
     }
 
     fn walk_on(&mut self) {
-        let steep = self.route.leg.steep();
+        let leg = self.route.leg;
         let goaded = self.red.goaded > 0;
         let stomps = self.red.stomp > 0;
         let blocked = self.war.blocked();
@@ -510,11 +534,11 @@ impl Sim {
             SLOW_LOAD * way(beast.load, 1_000, 1_500) / 1_000,
             slow_tired * way(beast.stamina, TIRED_BELOW, 0) / 1_000,
             SLOW_HUNGRY * way(beast.satiety, HUNGRY_BELOW, 0) / 1_000,
-            steep * STEEP_SPEED_SHARE / 1_000,
             chained,
         ] {
             speed = share(speed, 1_000 - slower);
         }
+        speed = leg.climbs(speed);
         beast.cruise = speed;
         let walks = beast.motion == BeastMotion::Walking;
         let target = if walks && !stomps && !blocked { speed } else { 0 };

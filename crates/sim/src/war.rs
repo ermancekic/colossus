@@ -68,6 +68,8 @@ pub struct War {
     pub coming: Option<Coming>,
     pub raid: Option<Raid>,
     pub late: Vec<Late>,
+    /// The one who only looks what there is to take, until he is dead or away.
+    pub scout: Option<u32>,
     /// Who led the last attack, so that the next one is different.
     pub last_lead: Option<FoeKind>,
     /// Ticks since the last danger was over, hounds included.

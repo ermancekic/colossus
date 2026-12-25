@@ -50,10 +50,29 @@ const buildings: Record<BuildingKind, string> = {
   kettle: 'Pitch Kettle',
 };
 
+const jobs = {
+  gatherer: { task: 'Gatherer', plural: 'Gatherers' },
+  gardener: { task: 'Gardener', plural: 'Gardeners' },
+  cook: { task: 'Cook', plural: 'Cooks' },
+  keeper: { task: 'Keeper', plural: 'Keepers' },
+  drummer: { task: 'Drummer', plural: 'Drummers' },
+  scout: { task: 'Scout', plural: 'Scouts' },
+  guard: { task: 'Guard', plural: 'Guards' },
+  bowman: { task: 'Archer', plural: 'Archers' },
+} satisfies Record<Job, { task: string; plural: string }>;
+
 const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind]));
 const people = (count: number) => many(count, 'person', 'people');
 
 const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells' };
+
+/** What would do the beast good, while nothing speaks against us. */
+const misses: Partial<Record<MoodCause, string>> = {
+  fed: 'could eat something',
+  rested: 'could use a rest',
+  soothed: 'would like a scratch',
+  memory: 'waits for a kindness',
+};
 
 const losses: Record<Loss, (names: string, several: boolean, beast: string) => string> = {
   shaken: (names, several) => `${names} ${several ? 'were' : 'was'} thrown off, and nobody saw where.`,
@@ -198,6 +217,10 @@ const events: EventTexts = {
     ][e!.stage]!,
   hounds_coming: ([e]) => `Howling behind us. ${many(e!.count, 'hound', 'hounds')}.`,
   hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough.' : 'The hounds turn back.'),
+  travellers_torn: ([e]) =>
+    `The hounds were faster than us. ${f.list(e!.names)} ${e!.names.length > 1 ? 'were' : 'was'} waiting by the road.`,
+  scout_gone: ([e]) =>
+    e!.told ? 'The scout got away. He will tell the others how well we live.' : 'The scout will tell nobody anything.',
   hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} under the hooves.`,
   bitten: (list) => `Bitten: ${f.list([...new Set(list.map((e) => e.name))])}.`,
   stomped: (list, beast) => {
@@ -279,16 +302,7 @@ export const t = {
     travellers: 'Travelers',
   } satisfies Record<SiteKind, string>,
 
-  jobs: {
-    gatherer: { plural: 'Gatherers', task: 'Gatherer' },
-    gardener: { plural: 'Gardeners', task: 'Gardener' },
-    cook: { plural: 'Cooks', task: 'Cook' },
-    keeper: { plural: 'Keepers', task: 'Keeper' },
-    drummer: { plural: 'Drummers', task: 'Drummer' },
-    scout: { plural: 'Scouts', task: 'Scout' },
-    guard: { plural: 'Guards', task: 'Guard' },
-    bowman: { plural: 'Archers', task: 'Archer' },
-  } satisfies Record<Job, { plural: string; task: string }>,
+  jobs,
   noJob: 'Free hand: builds and mends',
 
   effects: {
@@ -334,20 +348,22 @@ export const t = {
     health: 'Health',
     mood: 'Mood',
     anger: 'Anger',
-    moods: ['Furious', 'Grumpy', 'Uneasy', 'Content', 'Happy'],
+    moods: ['Furious', 'Grumpy', 'Calm', 'Content', 'Happy'],
+    angry: 'Angry',
     about: {
       satiety: 'Falls with time, pace and load. Feed it, or let it graze while it rests in the Meadowlands.',
       stamina: 'Falls while it walks, faster in a hurry, uphill or leaning. Rest brings it back.',
       health: 'Hunger, exhaustion, too much load and cold eat it away. At zero the beast dies.',
-      mood: 'Follows from everything else. At the very bottom it grows angry and shakes off what it carries.',
+      mood: 'Follows from everything else. A bad mood turns into anger.',
+      anger: 'When this is full, it shakes itself. Scratch it, feed it, and mend what troubles it.',
     },
     reasons: 'What weighs on its mood',
-    noReasons: 'Nothing worth telling.',
     feed: 'Feed',
     pet: 'Scratch',
     brace: 'Hold on!',
     release: 'Let go',
     feedAbout: 'Up to 12 food from the stores.',
+    nothingToFeed: 'There is no food left.',
     petAbout: 'Behind the ear. Calms it and lifts its mood.',
     braceAbout: 'Everyone holds on. Shaking does far less harm, but all work stops.',
     waits: (time: string) => `Ready again in ${time}.`,
@@ -366,6 +382,8 @@ export const t = {
     memory: ['remembers a kindness', 'bears a grudge'],
     cruelty: ['has forgiven us', 'remembers what we did'],
   } satisfies Record<MoodCause, [string, string]>,
+
+  misses,
 
   wishes: {
     rest: 'Wants a rest',
@@ -405,9 +423,9 @@ export const t = {
     boons: { calm: 'Calm', warmth: 'Warmth', flesh: 'Flesh' } satisfies Record<Boon, string>,
     effects: {
       calm: (facts, beast) => `${beast} forgets its anger. Nothing brings it back for ${f.duration(facts.calm_ticks)}.`,
-      warmth: (facts) => `The Frost falls back ${f.number(facts.warmth)} paces.`,
+      warmth: (_, __, warmth) => `The Frost falls back ${f.clock(warmth)}.`,
       flesh: (facts, beast) => `${beast} eats. ${f.percent(facts.flesh)} of its health and hunger are mended.`,
-    } satisfies Record<Boon, (facts: DeedFacts, beast: string) => string>,
+    } satisfies Record<Boon, (facts: DeedFacts, beast: string, warmth: number) => string>,
     freeHand: 'Free hand',
     nobody: 'Nobody',
     choose: (name: string) => `Send for ${name}`,
@@ -448,6 +466,9 @@ export const t = {
       troll: 'It throws rocks at the houses. Toss it (V), or hurry past (R).',
       wyrm: 'Toss (V) when it rears back. Stomp (C) when it is under us.',
     } satisfies Record<FoeKind, string>,
+    scout: 'A scout of the Marrow Clan!',
+    scoutAdvice: 'He steals and runs. If he gets away, more of them will come.',
+    chained: 'Free hands strike the chains off. Haste (R) tears them.',
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
     ahead: 'On the road ahead',
     behind: 'From behind',
@@ -468,6 +489,7 @@ export const t = {
     standDownAbout: 'Everyone goes back to work.',
     wyrm: 'Carrion Wyrm',
     wyrmRears: 'It rears back. Toss! (V)',
+    wyrmComes: 'It is coming. Wait.',
     wyrmBelow: 'It is under us. Stomp! (C)',
   },
 
@@ -477,7 +499,7 @@ export const t = {
     somebody: 'somebody',
     join: 'Join us',
     leave: 'Leaves us after that',
-    frost: 'Paces the Frost falls back, or gains on us',
+    frost: (ticks: number) => (ticks > 0 ? 'The Frost falls back' : 'The Frost comes nearer'),
     stands: 'We have to stop for it',
     odds: 'Chance that it goes well',
     nothing: 'costs nothing',
@@ -521,6 +543,14 @@ export const t = {
     title: 'Stores',
     space: 'Storage space',
     short: 'Space',
+    spaceAbout: 'What does not fit stays by the road. Goods weigh on the beast.',
+    amount: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]}`,
+    about: {
+      wood: 'Builds nearly everything, and mends it.',
+      stone: 'For whatever has to last.',
+      food: 'People and beast eat from it.',
+      herbs: 'Keepers heal people and beast with them.',
+    } satisfies Record<Good, string>,
     perMinute: (amount: string) => `${amount}/min`,
     weighs: (weight: number) => `weighs ${f.number(weight)}`,
     discard: (amount: number, good: Good) => `Throw ${f.number(amount)} ${goods[good]} overboard`,
@@ -532,7 +562,10 @@ export const t = {
     title: 'People',
     count: people,
     beds: (count: number) => many(count, 'bed', 'beds'),
+    bedsFor: (beds: number, count: number) => `${many(beds, 'bed', 'beds')} for ${people(count)}`,
+    bedsAbout: 'Travelers only join us if a bed is free.',
     idle: (count: number) => `${f.number(count)} without a task`,
+    idleAbout: 'They build, mend, put out fires and bury the dead.',
     free: (count: number) => `${f.number(count)} free`,
     onGround: (count: number) => `${f.number(count)} on the ground`,
     spirit: 'Spirit',
@@ -570,6 +603,7 @@ export const t = {
     limp: 'limping',
     down: 'lying wounded',
     mourn: 'mourning',
+    tend: 'kneeling beside somebody',
     bear: 'carrying one of the dead',
   } satisfies Record<Doing, string>,
 
@@ -635,10 +669,10 @@ export const t = {
 
   belt: {
     title: 'The way ahead',
-    frostGains: (time: string) => `Frost in ${time}`,
-    frostHolds: 'The Frost keeps its distance',
+    frostBehind: (time: string, trend: number) =>
+      `Frost ${time} behind${['. It falls back.', '', '. It gains.'][trend + 1]}`,
     frostHere: 'The Frost is here',
-    frostAbout: (distance: number) => `The Frost is ${f.number(distance)} paces behind us.`,
+    frostAbout: 'So long it would take to reach us if we stood still.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
@@ -668,6 +702,7 @@ export const t = {
     groups: { live: 'To live', fight: 'To fight' },
     weighs: (weight: number) => `Weighs ${f.number(weight)}`,
     missing: (missing: string) => `Missing: ${missing}`,
+    crew: (count: number, job: Job) => many(count, jobs[job].task.toLowerCase(), jobs[job].plural.toLowerCase()),
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
     place: 'Build here',
@@ -690,6 +725,8 @@ export const t = {
         return 'The back ends here.';
       case 'needs_deck':
         return 'Up here it needs a finished High Deck below.';
+      case 'ground_only':
+        return 'Only on the back itself, not on a deck.';
       case 'cannot_remove':
         return 'This has to stay.';
       case 'already_there':
@@ -731,7 +768,9 @@ export const t = {
     leaning: ({ lean }) => (lean > 0 ? 'Too heavy at the front' : 'Too heavy at the back'),
     overloaded: () => 'Too much load',
     food_low: () => 'Food is running low',
-    people_hungry: () => 'People are starving',
+    no_food: () => 'There is no food left',
+    people_hungry: () => 'Some are hungry',
+    starving: () => 'People are starving',
     no_beds: () => 'Not enough beds',
     stores_full: () => 'The stores are full',
     frost_near: () => 'The Frost is close',
@@ -745,6 +784,7 @@ export const t = {
     chained: () => 'We are dragging a war cart',
     wounded: ({ person }) => `${person ?? 'Somebody'} is badly wounded`,
     unburied: () => 'Our dead are still lying there',
+    no_lift: () => 'No Rope Lift: nobody can climb down',
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   remedies: {
@@ -755,7 +795,9 @@ export const t = {
     leaning: 'Move something heavy, or build on the lighter side.',
     overloaded: 'Throw goods overboard or take something down.',
     food_low: 'Send gatherers to berries or build a Moss Garden.',
-    people_hungry: 'There is no food left. Look for berries by the road.',
+    no_food: 'Look for berries by the road, or let the beast bleed for you.',
+    people_hungry: 'They eat as soon as they get to the fire, if there is food.',
+    starving: 'They need food at once, or they die.',
     no_beds: 'Build a Tent or a House.',
     stores_full: 'Build a Storehouse or use something up.',
     frost_near: 'Walk faster and do not rest.',
@@ -769,6 +811,7 @@ export const t = {
     chained: 'Free hands are cutting the chains.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
+    no_lift: 'Build a new one. If wood is missing, take something down.',
   } satisfies Record<AlertCode, string>,
 
   bristling: {
@@ -825,6 +868,11 @@ export const t = {
 
   loading: 'The beast is waking up …',
   loadingFailed: 'The game could not start. The browser has to allow WebGL 2 and WebAssembly.',
+
+  cramped: {
+    title: 'The beast needs more room',
+    about: 'It waits until this window is larger.',
+  },
 
   opening: {
     title: 'The Migration of',

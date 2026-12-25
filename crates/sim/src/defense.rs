@@ -2,7 +2,7 @@
 //! their posts, free hands under arms, and everybody else in hiding.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Doing, Event, FoeKind, Job, Place, Reject, ShotKind};
+use crate::api::{BeastMotion, BuildingKind, Doing, Event, FoeKind, Job, Pace, Place, Reject, ShotKind};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
@@ -324,6 +324,31 @@ impl Sim {
 
     // --------------------------------------------------------- chains
 
+    /// A beast in haste tears at its chains.
+    pub(crate) fn tears_chains(&self) -> bool {
+        !self.war.chains.is_empty() && self.beast.pace == Pace::Fast && self.beast.motion == BeastMotion::Walking
+    }
+
+    pub(crate) fn strain_chains(&mut self) {
+        if self.tears_chains() {
+            for index in (0..self.war.chains.len()).rev() {
+                self.war.chains[index].holds -= CHAIN_TEARS;
+                self.break_chain(index);
+            }
+        }
+    }
+
+    /// Gone if nothing of it holds any more.
+    fn break_chain(&mut self, index: usize) -> bool {
+        let Chain { x, holds, .. } = self.war.chains[index];
+        if holds > 0 {
+            return false;
+        }
+        self.war.chains.remove(index);
+        self.events.push(Event::ChainCut { x, left: self.war.chains.len() as u32 });
+        true
+    }
+
     pub(crate) fn cut_chain(&mut self, person: &mut Resident, id: u32) {
         let Some(chain) = self.war.chains.iter().find(|chain| chain.id == id).copied() else {
             person.act = Act::Stand { left: 0 };
@@ -336,12 +361,9 @@ impl Sim {
         person.doing = Doing::Build;
         person.face(chain.x);
         let effort = self.effort(person);
-        let Some(chain) = self.war.chains.iter_mut().find(|chain| chain.id == id) else { return };
-        chain.holds -= effort;
-        if chain.holds <= 0 {
-            let x = chain.x;
-            self.war.chains.retain(|chain| chain.id != id);
-            self.events.push(Event::ChainCut { x, left: self.war.chains.len() as u32 });
+        let Some(index) = self.war.chains.iter().position(|chain| chain.id == id) else { return };
+        self.war.chains[index].holds -= effort;
+        if self.break_chain(index) {
             person.act = Act::Stand { left: 5 };
         }
     }
@@ -368,8 +390,11 @@ impl Sim {
         for index in 0..self.war.chains.len() {
             let Chain { id, x, .. } = self.war.chains[index];
             let crew = self.people.iter().filter(|p| matches!(p.act, Act::Cut { chain } if chain == id)).count();
+            // Guards on patrol lend a hand as long as nobody has climbed up.
+            let guards: Vec<u32> = self.people.iter().filter(|p| !boarded && self.is_guard(p)).map(|p| p.id).collect();
             for _ in crew..CUTTERS {
-                let free = |p: &&mut Resident| p.available() || p.can_drop_tools();
+                let patrols = |p: &Resident| matches!(p.act, Act::Work { .. }) && guards.contains(&p.id);
+                let free = |p: &&mut Resident| p.available() || p.can_drop_tools() || patrols(p);
                 let nearest = self.people.iter_mut().filter(free).min_by_key(|p| ((p.x - x).abs(), p.id));
                 if let Some(person) = nearest {
                     person.act = Act::Cut { chain: id };

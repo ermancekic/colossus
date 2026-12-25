@@ -44,6 +44,16 @@ test('set out, gather, build and change the pace', async ({ page }) => {
   await expect(page.getByText('Finished: Tent')).toBeVisible({ timeout: 30_000 });
 });
 
+test('the lower bar leaves the road to the picture', async ({ page }) => {
+  await setOut(page, 'Bracken');
+  // As much as `BAR` in ui/scale.ts tells the camera, at twice the size.
+  const hidden = await page
+    .locator('.controls')
+    .evaluate((bar) => Math.round(innerHeight - bar.getBoundingClientRect().top));
+  expect(hidden).toBeLessThanOrEqual(108);
+  expect(hidden).toBeGreaterThan(90);
+});
+
 test('build with the keyboard only', async ({ page }) => {
   await setOut(page, 'Heather');
   await page.keyboard.press('b');

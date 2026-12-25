@@ -23,6 +23,20 @@ pub(crate) struct ShakenOff {
     pub people: u32,
 }
 
+/// Where the journey now under way began, for its points.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+pub(crate) struct Start {
+    /// Journeys before this one, and what they were worth together.
+    pub journeys: i32,
+    pub points: i32,
+    /// What had been counted by then.
+    pub leg: u32,
+    pub decided: u32,
+    pub wishes: u32,
+    pub raids: u32,
+    pub wyrms: u32,
+}
+
 /// One game. Everything but the two buffers at the end is state: it is saved,
 /// hashed and decides the future.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -51,6 +65,7 @@ pub struct Sim {
     /// Ticks until full stores are worth another message.
     pub(crate) full_told: u32,
     pub(crate) shaken_off: ShakenOff,
+    pub(crate) start: Start,
     pub(crate) record: Record,
     pub(crate) outcome: Option<Outcome>,
     #[serde(skip)]
@@ -76,7 +91,7 @@ impl Sim {
             red: Red::default(),
             hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
             war: War::new(rng.range(WYRM_LEGS).cast_unsigned()),
-            tales: Tales::new(rng.range(FIRST_TALE)),
+            tales: Tales::new(rng.range(FIRST_TALE), &options.known),
             names: names::Order::new(&mut rng),
             next_person: 1,
             joy: 0,
@@ -85,6 +100,7 @@ impl Sim {
             frozen_for: 0,
             full_told: 0,
             shaken_off: ShakenOff::default(),
+            start: Start::default(),
             record: Record::default(),
             outcome: None,
             events: Vec::new(),
@@ -232,13 +248,16 @@ impl Sim {
             return;
         }
         self.end_war(kind);
-        let score = if kind.arrived() { self.score() } else { 0 };
-        let leaves =
-            if kind.arrived() { 1 + LEAVES.iter().filter(|needed| score >= **needed).count() as u8 } else { 0 };
+        let tally = self.tally(kind);
+        let score: i32 = tally.iter().map(|entry| entry.points).sum();
+        let own = score - self.start.points;
+        let leaves = if kind.arrived() { 1 + LEAVES.iter().filter(|needed| own >= **needed).count() as u8 } else { 0 };
         self.outcome = Some(Outcome {
             kind,
+            cause: self.downfall(kind),
             ticks: self.tick,
             score,
+            tally,
             leaves,
             people: self.people.len() as u32,
             stage: self.stage(),
@@ -250,22 +269,71 @@ impl Sim {
         }
     }
 
-    pub(crate) fn score(&self) -> i32 {
-        let beast = &self.beast;
+    /// What a lost journey failed by.
+    fn downfall(&self, kind: OutcomeKind) -> Option<Downfall> {
+        match kind {
+            OutcomeKind::BeastDied => {
+                Downfall::ALL.iter().zip(self.beast.harms).max_by_key(|(_, harm)| *harm).map(|(cause, _)| *cause)
+            }
+            OutcomeKind::Abandoned => Some(Downfall::NobodyLeft),
+            OutcomeKind::Arrived | OutcomeKind::ArrivedRed => None,
+        }
+    }
+
+    /// What the journey is worth if it ends like this now. Everybody gets points
+    /// for the way behind them; the rest has to arrive to count.
+    pub(crate) fn tally(&self, kind: OutcomeKind) -> Vec<Points> {
+        let (beast, record, start) = (&self.beast, &self.record, &self.start);
+        // The next journey counts from the leg that is still to come.
+        let since = |now: u32, then: u32| now.saturating_sub(then).cast_signed();
+        let arrived = i32::from(kind.arrived());
         // Health counts as much as the other three together.
         let shape = (beast.health / 2_000) + (beast.satiety + beast.stamina + beast.mood) / 6_000;
         let goods: i32 = self.stores.amounts.iter().zip(GOODS_WEIGHT).map(|(amount, weight)| amount * weight).sum();
         let lead = self.route.frost_distance(beast.x).max(0) / 100_000;
         let buildings = self.town.buildings.iter().filter(|building| building.done()).count() as i32;
-        self.people.len() as i32 * SCORE_PERSON
-            + shape * SCORE_BEAST / 1_000
-            + buildings * SCORE_BUILDING
-            + goods / 10 * SCORE_GOODS
-            + (lead * SCORE_LEAD).min(SCORE_LEAD_MAX)
+        let stretches = since(self.route.index, start.leg) + arrived;
+        let people = self.people.len() as i32;
+        let decided = since(record.decided, start.decided);
+        let wishes = since(record.wishes_granted, start.wishes);
+        let raids = since(record.raids, start.raids);
+        let wyrms = since(record.wyrms, start.wyrms);
+        let mut tally: Vec<Points> = [
+            (Merit::Stretches, stretches, stretches * SCORE_STRETCH),
+            (Merit::People, people, people * SCORE_PERSON),
+            (Merit::Beast, shape * arrived, shape * arrived * SCORE_BEAST / 1_000),
+            (Merit::Town, buildings * arrived, buildings * arrived * SCORE_BUILDING),
+            (Merit::Goods, goods * arrived, goods * arrived / 10 * SCORE_GOODS),
+            (
+                Merit::Lead,
+                self.route.lead(beast.x).cast_signed() * arrived,
+                (lead * SCORE_LEAD).min(SCORE_LEAD_MAX) * arrived,
+            ),
+            (Merit::Encounters, decided, decided * SCORE_TALE),
+            (Merit::Wishes, wishes, wishes * SCORE_WISH),
+            (Merit::Raids, raids, raids * SCORE_RAID),
+            (Merit::Wyrm, wyrms, wyrms * SCORE_WYRM),
+            (Merit::Earlier, start.journeys, start.points),
+        ]
+        .into_iter()
+        .filter(|(_, _, points)| *points > 0)
+        .map(|(merit, count, points)| Points { merit, count, points })
+        .collect();
+        tally.sort_by_key(|entry| -entry.points);
+        tally
     }
 
     fn travel_on(&mut self) -> Result<(), Reject> {
-        self.outcome = None;
+        let record = &self.record;
+        self.start = Start {
+            journeys: self.start.journeys + 1,
+            points: self.outcome.take().map_or(0, |end| end.score),
+            leg: self.route.index + 1,
+            decided: record.decided,
+            wishes: record.wishes_granted,
+            raids: record.raids,
+            wyrms: record.wyrms,
+        };
         self.route.travel_on(self.beast.x);
         self.tales.travel_on();
         self.wyrm_waits();

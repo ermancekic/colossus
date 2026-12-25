@@ -214,14 +214,29 @@ impl Sim {
     fn let_go(&mut self) {
         let world = self.beast.x;
         let mut stolen = 0;
+        let scout = self.war.scout;
+        let mut told = false;
         self.war.foes.retain(|foe| {
             let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE && foe.kind == FoeKind::Crow;
+            told |= away && Some(foe.id) == scout;
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
             !away
         });
         if let Some(raid) = &mut self.war.raid {
             raid.stolen += stolen;
         }
+        if told {
+            // The others will come in greater number.
+            self.war.mercy -= SCOUT_TELLS;
+        }
+        if scout.is_some_and(|id| self.war.foe(id).is_none()) {
+            self.war.scout = None;
+            self.events.push(Event::ScoutGone { told });
+        }
+    }
+
+    fn is_scout(&self, foe: &Foe) -> bool {
+        self.war.scout == Some(foe.id)
     }
 
     fn tumble(&mut self, foe: &mut Foe, vx: i32, vy: i32) {
@@ -286,6 +301,7 @@ impl Sim {
                 if foe.h == 1_000 {
                     (foe.place, foe.h) = (Place::Back, 0);
                     foe.aim = match self.rng.range((0, 99)) {
+                        _ if self.is_scout(foe) => Aim::Rob,
                         0..=44 => Aim::Kill,
                         45..=69 => Aim::Rob,
                         _ => Aim::Burn,
@@ -316,7 +332,7 @@ impl Sim {
             }
             return;
         }
-        if let Some(victim) = self.on_foot(foe.x, FOE_NOTICES) {
+        if let Some(victim) = self.on_foot(foe.x, FOE_NOTICES).filter(|_| !self.is_scout(foe)) {
             self.attack(foe, &victim);
             return;
         }
@@ -414,7 +430,7 @@ impl Sim {
             .filter(|building| building.done() && building.storage() > 0)
             .min_by_key(|building| ((building.center() - foe.x).abs(), building.id));
         let Some((x, level)) = near.filter(|_| stocked).map(|building| (building.center(), building.level)) else {
-            foe.aim = Aim::Kill;
+            foe.aim = if self.is_scout(foe) { Aim::Retreat } else { Aim::Kill };
             return;
         };
         if foe.act == FoeAct::Rob {

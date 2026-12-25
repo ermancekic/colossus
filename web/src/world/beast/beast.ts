@@ -46,6 +46,10 @@ const STOMP_RISES = 380;
 /** Pixels the forefeet are lifted and thrown forward at the top. */
 const REAR_LIFT = 40;
 const REAR_REACH = 16;
+/** In a lunge the feet follow the body by this part of the way, and are lifted this high in the middle of it. */
+const LUNGE_STEP = { fore: 0.72, hind: 0.4, lift: 11 } as const;
+/** Where the forefeet stand, from the centre. */
+const FORE_FEET = 118;
 /** How much harder it hits the ground than the heaviest step. */
 const STOMP_FORCE = 1.7;
 
@@ -137,6 +141,7 @@ export class Beast implements Back, BeastPose {
       tremble: 0,
       shake: 0,
       rear: 0,
+      thrust: 0,
       slump: 0,
       calm: false,
     };
@@ -227,7 +232,7 @@ export class Beast implements Back, BeastPose {
     const { zoom } = camera;
     for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view, this.#pebbles.view])
       child.scale.set(zoom);
-    this.#body.sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
+    this.#body.sprite.position.y = -ORIGIN_Y * zoom;
     for (const leg of this.#legs) leg.zoom(zoom);
     this.#zoom = zoom;
   }
@@ -237,8 +242,8 @@ export class Beast implements Back, BeastPose {
     for (const event of events) this.#temper.hear(event);
   };
 
-  perform(act: ActName): void {
-    this.#acting.start(act);
+  perform(act: ActName, power?: number): void {
+    this.#acting.start(act, power);
     if (act === 'hurt') this.#trunk.fore.kick(-34);
   }
 
@@ -251,6 +256,11 @@ export class Beast implements Back, BeastPose {
   get strides(): number {
     return this.#gait.phase;
   }
+
+  get thrust(): number {
+    return this.#thrust;
+  }
+  #thrust = 0;
 
   surface = (x: number): number => this.#trunk.surface(x);
 
@@ -278,6 +288,7 @@ export class Beast implements Back, BeastPose {
     this.#gait.update(moment.beastX, moment.speed, ms);
     this.#think(moment, ms, mouse);
     this.#acting.update(ms);
+    this.#lunge(moment.beastX, calm);
     this.#rear(moment);
     this.#trunk.update(this.#strain, ms);
     this.#land(moment);
@@ -335,6 +346,20 @@ export class Beast implements Back, BeastPose {
     });
   }
 
+  /** Throws its whole weight forward, and the town with it. */
+  #lunge(beastX: number, calm: boolean): void {
+    const strain = this.#strain;
+    const before = strain.thrust;
+    strain.thrust = this.#acting.thrust * (calm ? 0.5 : 1);
+    this.#thrust = Math.round(strain.thrust);
+    this.#body.sprite.position.x = (this.#thrust - ORIGIN_X) * this.#zoom;
+    const plunges = strain.thrust > 0 && strain.thrust > before;
+    // The forefeet come down where it has thrown itself.
+    if (this.#plunging && !plunges) this.#dust.step(beastX + FORE_FEET + strain.thrust, NEAR_Y, 9, 70);
+    this.#plunging = plunges;
+  }
+  #plunging = false;
+
   /** Both forelegs go up, hang in the air for a moment and come down with all the weight. */
   #rear({ frame: { current, alpha }, beastX }: Moment): void {
     const before = this.#rearing;
@@ -347,7 +372,7 @@ export class Beast implements Back, BeastPose {
     this.#trunk.fore.kick(95);
     for (const { fore, x } of this.#gait.feet) if (fore) this.#dust.step(x + REAR_REACH, NEAR_Y, 8, 60);
     this.#dust.belly(beastX + 100);
-    this.footfall.x = beastX + 118;
+    this.footfall.x = beastX + FORE_FEET;
     this.footfall.force = STOMP_FORCE;
     this.footfall.count++;
     this.impact = 1;
@@ -424,6 +449,8 @@ export class Beast implements Back, BeastPose {
     this.#onHead(this.#eye, BEAST_JOINTS.eyeOnHead);
     this.#onHead(this.horn, HORN);
     this.#onHead(this.nose, NOSE);
+    this.horn.x += this.#thrust;
+    this.nose.x += this.#thrust;
     const drag = -this.#headTurn.velocity * 0.12 - this.#neckTurn.velocity * 0.1;
     this.#earTurn.velocity += temper.twitch > 0.95 ? -9 : 0;
     this.#earTurn.follow(temper.ear + head * 0.4 + drag, ms);
@@ -440,7 +467,8 @@ export class Beast implements Back, BeastPose {
     // In the middle of a stomp there is no other face to make.
     if (this.#rearing > 0) return faces.angry[0]!;
     const { face, blinking } = this.#temper;
-    if (blinking && face !== 'sleep' && face !== 'happy') return faces.blink[0]!;
+    // With its eyes shut it smiles, so it does not blink in anger.
+    if (blinking && face !== 'sleep' && face !== 'happy' && face !== 'angry') return faces.blink[0]!;
     if (face === 'chew') return frameAt(faces.chew, this.#chewTimes, this.#clock);
     if (face === 'call') return faces.call[Math.floor(this.#clock / 260) % 2]!;
     return faces[face][0]!;
@@ -469,7 +497,13 @@ export class Beast implements Back, BeastPose {
       const hipX = joint[0] + LEFT;
       const hipY = joint[1] + TOP + this.#trunk.height(hipX);
       const { x, lift } = this.#raised(foot);
-      this.#legs[i]!.pose(hipX, hipY, onGround(x, beastX, this.#zoom), (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
+      this.#legs[i]!.pose(
+        hipX + this.#thrust,
+        hipY,
+        onGround(x, beastX, this.#zoom),
+        (foot.near ? NEAR_Y : FAR_Y) - lift,
+        lift,
+      );
     });
   }
 
@@ -480,6 +514,13 @@ export class Beast implements Back, BeastPose {
     if (foot.fore && this.#strain.rear > 0) {
       SCRAPED.x += REAR_REACH * this.#strain.rear;
       SCRAPED.lift = Math.max(foot.lift, (foot.near ? REAR_LIFT : REAR_LIFT - 7) * this.#strain.rear);
+      return SCRAPED;
+    }
+    const { lunge } = this.#acting;
+    if (lunge > 0) {
+      const { fore, hind, lift } = LUNGE_STEP;
+      SCRAPED.x += this.#strain.thrust * (foot.fore ? fore : hind);
+      SCRAPED.lift = Math.max(foot.lift, (foot.fore ? lift : lift / 3) * Math.sin(Math.PI * lunge));
       return SCRAPED;
     }
     if (!this.#temper.scrape || !foot.fore || !foot.near || foot.swing >= 0) return SCRAPED;

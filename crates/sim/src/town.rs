@@ -238,6 +238,12 @@ impl Town {
         (col(from.min(to))..=col(from.max(to))).all(|col| self.deck_covers(col))
     }
 
+    /// Can somebody get from one spot to the other without a ladder? The very
+    /// edge of a deck belongs to it.
+    pub fn planks_lead(&self, from: i32, to: i32) -> bool {
+        self.deck_over(from).is_some_and(|deck| deck.spans(to)) || self.deck_connects(from, to)
+    }
+
     fn carries(&self, deck: &Building) -> bool {
         self.buildings
             .iter()
@@ -249,10 +255,16 @@ impl Town {
     /// Whether the ground allows it. Costs are a separate question.
     pub fn fits(&self, kind: BuildingKind, col: u8, level: u8, moving: Option<u32>) -> Result<(), Reject> {
         let spec = spec_of(kind);
-        if col > COLUMNS - spec.width || level > 1 || (level == 1 && spec.ground_only) {
+        if col > COLUMNS - spec.width || level > 1 {
             return Err(Reject::OutOfBounds);
         }
         let columns = col..col + spec.width;
+        if level == 1 && !columns.clone().all(|col| self.deck_covers(col)) {
+            return Err(Reject::NeedsDeck);
+        }
+        if level == 1 && spec.ground_only {
+            return Err(Reject::GroundOnly);
+        }
         let deck = kind == BuildingKind::Deck;
         for other in self.buildings.iter().filter(|other| Some(other.id) != moving) {
             let taken = other.columns();
@@ -260,9 +272,6 @@ impl Town {
             if same_layer && taken.start < columns.end && columns.start < taken.end {
                 return Err(Reject::Occupied);
             }
-        }
-        if level == 1 && !columns.into_iter().all(|col| self.deck_covers(col)) {
-            return Err(Reject::NeedsDeck);
         }
         if let Some(old) = moving.and_then(|id| self.get(id))
             && (old.col, old.level) == (col, level)

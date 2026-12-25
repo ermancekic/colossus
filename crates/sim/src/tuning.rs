@@ -71,6 +71,8 @@ pub const HURT_LOAD_ABOVE: i32 = 1_200;
 pub const HURT_COLD_ABOVE: i32 = 300;
 /// Health won back per tick when nothing hurts.
 pub const HEAL: i32 = 36;
+/// What has hurt the beast is forgotten by one part in so many per tick.
+pub const HARM_FADES: i32 = 1_500;
 
 /// Its own will: grazes below this satiety, for this long.
 pub const GRAZE_BELOW: i32 = 120_000;
@@ -408,9 +410,19 @@ pub const FROST_LETS_GO: i32 = 60_000;
 pub const FROST_OVERLAP: i32 = 150_000;
 /// The frost is this much faster on every further journey, permille.
 pub const FROST_HARDER: i32 = 20;
+/// Whether it gains on the beast is averaged over about this many ticks, and
+/// a difference in speed below the second is neither gaining nor falling back.
+pub const FROST_TREND: i32 = 60;
+pub const FROST_KEEPS_UP: i32 = 150;
 
 // --------------------------------------------------------------- scoring
 
+/// For what has been done on the way, arrived or not.
+pub const SCORE_STRETCH: i32 = 25;
+pub const SCORE_TALE: i32 = 10;
+pub const SCORE_WISH: i32 = 5;
+pub const SCORE_RAID: i32 = 10;
+pub const SCORE_WYRM: i32 = 100;
 pub const SCORE_PERSON: i32 = 40;
 /// For a beast in perfect shape.
 pub const SCORE_BEAST: i32 = 400;
@@ -645,7 +657,7 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 22, 34, 47, 58, 69, 78];
+pub const DANGER: [i32; 8] = [0, 13, 26, 44, 62, 78, 94, 106];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// Part of the danger that a town of the first size draws, permille. One of
@@ -661,10 +673,14 @@ pub const SECOND_DANGER: i32 = 650;
 pub const ONLY_RAID: (i32, i32) = (250, 600);
 pub const FIRST_RAID: (i32, i32) = (80, 250);
 pub const LATE_RAID: (i32, i32) = (580, 720);
-/// Warning before they come into sight.
-pub const RAID_WARNING: (i32, i32) = (150, 200);
-/// Nobody climbs down any more when they are this close.
-pub const CLOSE_AHEAD: u32 = 20;
+/// Warning before the first of them are at the beast.
+pub const RAID_WARNING: (i32, i32) = (200, 250);
+/// Nobody climbs down any more when they are there so soon.
+pub const CLOSE_AHEAD: u32 = 60;
+/// Chance that the first attack of a journey is only a scout, permille, and how
+/// much stronger the next one is if he gets away.
+pub const SCOUT_CHANCE: i32 = 750;
+pub const SCOUT_TELLS: i32 = 250;
 /// The same while they are on the ground and this close to the beast.
 pub const FOE_DREAD: i32 = 220_000;
 /// Time to breathe after a danger before the next one is announced, and in the
@@ -673,7 +689,7 @@ pub const PEACE: u32 = 600;
 pub const PEACE_LATE: u32 = 350;
 /// They give up after this time, twice as much if their leader has not fought
 /// yet, or when so few are left, permille.
-pub const RAID_PATIENCE: u32 = 1_000;
+pub const RAID_PATIENCE: u32 = 700;
 pub const LOSE_HEART: u32 = 400;
 /// The same once their leader has fallen, and more for each stage of red above
 /// the first.
@@ -682,7 +698,7 @@ pub const RED_DREAD: u32 = 60;
 /// He has fought once he has struck so many blows.
 pub const LEADER_BLOWS: u8 = 2;
 /// Fighters who come at least, per leg.
-pub const BAND: [i32; 8] = [1, 1, 3, 3, 3, 4, 4, 4];
+pub const BAND: [i32; 8] = [3, 3, 3, 3, 3, 4, 4, 4];
 /// They come in groups of so many, at most so many groups, one after the other
 /// in so many ticks, and with more room between them from ahead, where they are
 /// at the horns at once.
@@ -717,7 +733,7 @@ pub const HOUND_IDS: u32 = 1_000_000_000;
 /// They appear this far from the beast's centre, ahead and behind, and vanish
 /// at the last distance.
 pub const FOE_FROM: i32 = 760_000;
-pub const FOE_BEHIND: i32 = 540_000;
+pub const FOE_BEHIND: i32 = 500_000;
 /// Between two of a group.
 pub const FOE_GAP: i32 = 30_000;
 pub const FOE_GONE: i32 = 1_150_000;
@@ -761,6 +777,7 @@ pub const ARCHER_RUN: i32 = 3_300;
 /// Where they keep, behind the tail or before the head.
 pub const ARCHER_BEHIND: i32 = 265_000;
 pub const ARCHER_AHEAD: i32 = 345_000;
+pub const ARCHER_GAP: i32 = 17_000;
 /// They only shoot when this close to their place, and only this far.
 pub const ARCHER_AIMS: i32 = 90_000;
 pub const ARCHER_REACH: i32 = 430_000;
@@ -798,6 +815,8 @@ pub const CHAINS_COUNT: usize = 3;
 /// Ticks of work for one pair of hands to strike off a chain, in thousandths.
 pub const CHAIN_HOLDS: i32 = 90_000;
 pub const CUTTERS: usize = 2;
+/// What haste takes off every chain per tick: fifteen seconds tear a fresh one.
+pub const CHAIN_TEARS: i32 = 600;
 
 pub const CROW_SPEED: i32 = 8_500;
 pub const CROW_HEIGHT: i32 = 285_000;
@@ -897,6 +916,8 @@ pub const ORDER_COSTS: i32 = 70;
 pub const SHAKES_CLIMBERS: i32 = 400;
 pub const SHAKES_BOARDERS: i32 = 200;
 pub const STOMP_HARM: i32 = 7;
+/// Anger a stomp works off while it bristles. With a scratch that averts the shake.
+pub const STOMP_CALMS: i32 = 130_000;
 
 // ------------------------------------------------------------ the defense
 

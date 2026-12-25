@@ -1,0 +1,178 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-toll burn_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 76
+      },
+      "duration": 130
+    },
+    {
+      "filename": "wayside-toll burn_2",
+      "frame": {
+        "x": 116,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 76
+      },
+      "duration": 110
+    },
+    {
+      "filename": "wayside-toll burn_3",
+      "frame": {
+        "x": 232,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 76
+      },
+      "duration": 130
+    },
+    {
+      "filename": "wayside-toll burn_4",
+      "frame": {
+        "x": 348,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 116,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 76
+      },
+      "duration": 110
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "toll.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 464,
+      "h": 76
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "burn",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Boar",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Leg and cloak",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Axe and right arm",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Right arm",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Left arm and scales",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Balance with loaf and carved man",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Collar, skull and horns",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Toll taken so far",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Torch poles",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Flames",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 58,
+      "y": 38
+    }
+  }
+}

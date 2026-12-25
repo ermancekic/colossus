@@ -1,0 +1,123 @@
+/**
+ * Leans the camera towards danger: back to what comes from behind, ahead to
+ * what waits before the head, so that it is seen as soon as it is here. As it
+ * comes closer, the camera goes home with it.
+ */
+import { FOESLOT_STRIDE, FoeSlot, Head } from '../generated/layout';
+import { FOE_ACT, FOE_KIND, PLACE, type FoeKind, type Hud } from '../generated/types';
+import { Spring } from './beast/spring';
+import type { Moment } from './scene';
+import { clamp } from './math';
+
+/** Somebody on the road or in the air who means harm. */
+export interface Threat {
+  readonly kind: FoeKind;
+  /** Units from the beast's centre. */
+  readonly x: number;
+}
+
+/** Edges of the picture while the camera is at home, in units from the beast's centre. */
+interface Edges {
+  readonly left: number;
+  readonly right: number;
+}
+
+/** The camera leans by this much at most, and never so far that the town leaves the picture. */
+const MOST = 210;
+const TOWN = { tail: -168, neck: 186 } as const;
+/** Room to the edge of the picture around the one who is farthest away. */
+const ROOM: Partial<Record<FoeKind, number>> = { wyrm: 84, cart: 58, troll: 48 };
+const USUAL_ROOM = 34;
+/** Announced ones are looked for this many ticks before they come into sight. The wyrm always comes up here. */
+const SOON = 25;
+const WYRM_POST = 395;
+/** The wall of the frost is shown when this little is missing. */
+const FROST_NEAR = 130;
+const FROST_ROOM = 44;
+/** With less motion the camera jumps in steps of this many units, and rests at least this long between two. */
+const STEP = 70;
+const REST_MS = 900;
+
+export function threatsOf({ frame: { current }, beastX }: Moment, out: Threat[]): readonly Threat[] {
+  out.length = 0;
+  const start = current[Head.FoesAt]!;
+  for (let i = 0; i < current[Head.FoesLen]!; i++) {
+    const row = start + i * FOESLOT_STRIDE;
+    const place = PLACE[current[row + FoeSlot.Place]!]!;
+    const act = FOE_ACT[current[row + FoeSlot.Act]!]!;
+    if ((place !== 'ground' && place !== 'air') || act === 'flee' || act === 'fall') continue;
+    const kind = FOE_KIND[current[row + FoeSlot.Kind]!]!;
+    const x = current[row + FoeSlot.X]! / 1000 - beastX;
+    // While it digs beneath the feet, the picture already waits for it where it will come up.
+    out.push({ kind, x: kind === 'wyrm' ? Math.max(x, WYRM_POST) : x });
+  }
+  return out;
+}
+
+/** Units the camera has to go ahead, or back if negative, so that all of them can be seen. */
+export function leanTo(threats: readonly Threat[], { left, right }: Edges): number {
+  let [back, ahead] = [0, 0];
+  let [nearestBack, nearestAhead] = [Infinity, Infinity];
+  let wyrm = false;
+  for (const { kind, x } of threats) {
+    const room = ROOM[kind] ?? USUAL_ROOM;
+    const missing = x < 0 ? x - room - left : x + room - right;
+    if (x < 0 && missing < 0) {
+      back = Math.min(back, missing);
+      nearestBack = Math.min(nearestBack, -x);
+    } else if (x > 0 && missing > 0) {
+      ahead = Math.max(ahead, missing);
+      nearestAhead = Math.min(nearestAhead, x);
+      wyrm ||= kind === 'wyrm';
+    }
+  }
+  back = Math.max(back, -MOST, Math.min(0, TOWN.neck - right));
+  ahead = Math.min(ahead, MOST, Math.max(0, TOWN.tail - left));
+  return wyrm || nearestAhead < nearestBack ? ahead : back;
+}
+
+export class Watch {
+  /** Units the camera leans ahead, back if negative. */
+  x = 0;
+  readonly #lean = new Spring(0, 0.22, 1);
+  readonly #soon: Threat[] = [];
+  #rested = 0;
+
+  reset(): void {
+    this.x = this.#lean.value = this.#lean.velocity = 0;
+  }
+
+  /**
+   * `frost`: units from the beast's centre to its front. `free`: the player
+   * does not look around right now. `calm`: less motion.
+   */
+  update(ms: number, threats: readonly Threat[], hud: Hud, frost: number, edges: Edges, free: boolean, calm: boolean) {
+    const goal = free ? this.#goal(threats, hud, frost, edges) : 0;
+    if (!calm) {
+      this.x = this.#lean.follow(goal, ms);
+      return;
+    }
+    this.#rested += ms;
+    const step = Math.sign(goal) * Math.ceil(Math.abs(goal) / STEP - 0.15) * STEP;
+    if (step === this.x || this.#rested < REST_MS) return;
+    this.#rested = 0;
+    this.x = this.#lean.value = step;
+    this.#lean.velocity = 0;
+  }
+
+  #goal(threats: readonly Threat[], { war: { coming } }: Hud, frost: number, edges: Edges): number {
+    if (threats.length > 0) {
+      const lean = leanTo(threats, edges);
+      if (lean !== 0) return lean;
+    } else if (coming && coming.ticks < SOON) {
+      const soon = this.#soon;
+      soon.length = 0;
+      for (const { kind } of coming.foes) {
+        soon.push({ kind, x: kind === 'wyrm' ? WYRM_POST : coming.ahead ? edges.right + MOST : edges.left - MOST });
+      }
+      return leanTo(soon, edges);
+    }
+    const missing = frost - FROST_ROOM - edges.left;
+    return missing < 0 && missing > -FROST_NEAR ? clamp(missing, -MOST, 0) : 0;
+  }
+}

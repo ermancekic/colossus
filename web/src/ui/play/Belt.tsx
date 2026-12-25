@@ -17,7 +17,6 @@ const WIDEST = 460;
 const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
 const FROST_IN_SIGHT = 2400;
-const TICKS_PER_MINUTE = 600;
 /** An attack that is this far away stands at the end of the belt. */
 const RAID_TICKS = 200;
 
@@ -129,13 +128,9 @@ export function Belt({ onFork }: { onFork: () => void }) {
         <Icon name="goal" />
       </span>
       <p className="belt-captions">
-        <span data-tip={t.belt.frostAbout(frost.distance)}>
+        <span data-tip={t.belt.frostAbout}>
           <Icon name="frost" />
-          {frost.distance <= 0
-            ? t.belt.frostHere
-            : frost.gaining > 0
-              ? t.belt.frostGains(t.format.duration((frost.distance / frost.gaining) * TICKS_PER_MINUTE))
-              : t.belt.frostHolds}
+          {frost.lead === 0 ? t.belt.frostHere : t.belt.frostBehind(t.format.clock(frost.lead), frost.trend)}
         </span>
         <span>
           <Icon name={route.biome} />
