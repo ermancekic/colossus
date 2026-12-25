@@ -19,9 +19,12 @@ export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud 
   return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, scout: false, ticks: hounds.coming };
 }
 
-/** Who is here and fights. Hounds that are still announced have a card. */
-export const fightersOf = ({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): readonly FoeCount[] =>
-  war.here.filter(({ kind }) => kind !== 'hound' || hounds.coming === null);
+/** Who is here and fights. As long as the first of them are still on their way, their card speaks for them. */
+export function fightersOf(hud: Pick<Hud, 'war' | 'hounds'>): readonly FoeCount[] {
+  const { here, aboard, climbing, on_ground } = hud.war;
+  if (comingOf(hud) && aboard + climbing + on_ground === 0) return [];
+  return here.filter(({ kind }) => kind !== 'hound' || hud.hounds.coming === null);
+}
 
 /** How much of a waiting time is left, compared with its longest value since it began. */
 function useShare(left: number): number {
@@ -85,13 +88,15 @@ export function Coming({ fire }: { fire: boolean }) {
 
 /**
  * Where an attack from behind offers to burn the road, if at all: on its card
- * or in the line of the fight. Then the button stands nowhere else.
+ * or in the line of the fight. Then the button stands nowhere else. The line
+ * has no room for the name of a house, and none goes into the fire unnamed.
  */
 export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: boolean): 'card' | 'line' | null {
   const { burn } = hud.deeds;
   if (!canBurn(burn)) return null;
   if (announced && comingOf(hud)?.ahead === false) return 'card';
-  return burn.holds > 0 && !hud.war.wyrm && fightersOf(hud).length > 0 ? 'line' : null;
+  const holds = burn.holds > 0 && burn.blocked === null;
+  return holds && !hud.war.wyrm && fightersOf(hud).length > 0 ? 'line' : null;
 }
 
 /** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */

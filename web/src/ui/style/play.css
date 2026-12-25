@@ -362,14 +362,14 @@
 }
 .strip .foes {
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 4px;
 }
-.strip .burn {
+.strip :is(.burn, .terms) {
   flex-wrap: nowrap;
 }
 /* On a small screen only the worst of them has a picture, the fire has no name, and whoever is up here comes before all others. */
 .low .strip :is(.foes strong, .foes > span + span, .burn .button > span),
-.compact .near .away,
+.compact .near :is(.away, .terms .good),
 .compact .strip .bar {
   display: none;
 }
@@ -1245,7 +1245,7 @@
   gap: 3px;
 }
 /* The button names it, unless there is no room for that. */
-.burn .house:not(:is(.low .strip, .compact .urgent) *) {
+.burn .house:not(.compact .urgent *) {
   display: none;
 }
 .burn .terms > span {
