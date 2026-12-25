@@ -33,6 +33,7 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
 
   await end.getByRole('button', { name: 'Travel on' }).click();
   await expect(end).toBeHidden();
+  await expect(page.getByText('Something white stands at the gate.')).toBeVisible();
   await expect(controls(page, name)).toBeInViewport({ ratio: 1 });
   await expect(page.getByText(/^Stretch \d+ of 16$/)).toBeVisible();
   const time = page.getByText(/^\d+:\d\d on the way$/);

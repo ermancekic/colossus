@@ -72,8 +72,11 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
       </div>
       <div className="row centered">
         {arrived && (
-          <Button icon="steady" className="large main" tip={t.end.travelOnAbout} onClick={onTravelOn}>
-            {t.end.travelOn}
+          <Button icon="steady" className="large main on-again" tip={t.end.travelOnAbout} onClick={onTravelOn}>
+            <span>
+              {t.end.travelOn}
+              <small>{t.end.harder}</small>
+            </span>
           </Button>
         )}
         {!arrived &&
