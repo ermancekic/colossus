@@ -76,6 +76,19 @@ export function scene(name: string, lead: number, wanted: Wanted): Scene {
   throw new Error(`no journey of the trace comes to: ${name}`);
 }
 
+/** The same in a journey that goes on from this save without a player, as long as it lasts. */
+export function sceneAfter(save: string, name: string, lead: number, wanted: Wanted): Scene {
+  const game = Game.load(save);
+  const saves: string[] = [];
+  while (!hudOf(game).outcome) {
+    saves.push(game.save());
+    if (saves.length > lead) saves.shift();
+    game.step(1);
+    if (wanted(eventsOf(game), () => hudOf(game), game)) return asScene(name, saves[0]!, hudOf(game));
+  }
+  throw new Error(`this journey never comes to: ${name}`);
+}
+
 /** What happens in this time if the command is given now, and how things are then. */
 export function foresee(game: Game, command: Command, ticks: number): { events: Event[]; hud: Hud } {
   const trial = Game.load(game.save());

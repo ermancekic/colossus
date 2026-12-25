@@ -17,6 +17,9 @@ const FAR_TINT = 0xb9b4c9;
 const LIES_MS = 60_000;
 const FADE_MS = 6000;
 
+/** Before the flames on the road it leaps back once, with its face still to the fire. */
+const SHY = { ms: 380, back: 16, high: 9 } as const;
+
 const HOUND = FOE_KIND.indexOf('hound');
 const STATES = ['run', 'leap', 'bite', 'flee', 'crushed'] as const;
 type HoundState = (typeof STATES)[number];
@@ -102,6 +105,15 @@ export class Hounds {
     this.#turn(hound, state, x - beastX);
     const { sprite } = hound;
     const clip = this.#clips[state];
+    if (state === 'flee' && age < SHY.ms && frame.current[Head.RoadFire]! > 0) {
+      const part = age / SHY.ms;
+      sprite.texture = this.#clips.leap.frames[0]!;
+      sprite.scale.x = -dir;
+      // It is further away already than it seems, so that it runs on without a jump.
+      const back = SHY.back * dir * part * (1 - part);
+      sprite.position.set(this.#scene.groundX(x + back), Math.round(hound.lane - 4 * SHY.high * part * (1 - part)));
+      return;
+    }
     if (state === 'run' || state === 'flee') {
       sprite.texture = clip.frames[Math.floor(hound.way / STRIDE + id * 2.3) % clip.frames.length]!;
     } else if (state === 'bite') {
@@ -119,7 +131,7 @@ export class Hounds {
   #turn(hound: Hound, state: HoundState, x: number): void {
     if (state === hound.state) return;
     hound.state = state;
-    if (state === 'leap') this.#effects.crumbs('stone', x, hound.lane, 0, 4);
+    if (state === 'leap' || state === 'flee') this.#effects.crumbs('stone', x, hound.lane, 0, 4);
     if (state !== 'crushed') return;
     this.#blood.splash(x, hound.lane, 1);
     this.#blood.smear(x, hound.lane);

@@ -14,6 +14,10 @@ uniform vec3 uMiddle;
 uniform vec3 uEdge;
 /** A spot that stays bright while everything around it falls silent: place, radius, how dark it is outside. */
 uniform vec4 uHush;
+/** A great fire: whatever is far from it lies in its smoke. Place, reach of its light, how dark it is beyond. */
+uniform vec4 uBlaze;
+/** How strongly it burns: close to it no darkness holds. */
+uniform float uHeat;
 ${DITHER}
 void main() {
   vec2 cell = floor(vPixel);
@@ -25,6 +29,11 @@ void main() {
   float away = length((cell - uHush.xy) * vec2(1.0, 1.25)) / uHush.z;
   float dark = floor(smoothstep(0.55, 2.4, away) * 8.0 + grain) / 8.0;
   light *= 1.0 - uHush.w * dark;
+  float far = length(cell - uBlaze.xy) / uBlaze.z;
+  float smoky = floor(smoothstep(0.3, 1.0, far) * 24.0 + grain) / 24.0;
+  light *= 1.0 - uBlaze.w * smoky * vec3(0.75, 1.0, 0.95);
+  float bright = floor(uHeat * (1.0 - smoothstep(0.1, 0.42, far)) * 16.0 + grain) / 16.0;
+  light = mix(light, vec3(1.0, 0.95, 0.9), 0.8 * bright);
   finalColor = vec4(light, 1.0);
 }`;
 
@@ -40,6 +49,9 @@ const DREAM: { middle: Light; edge: Light } = { middle: [0.66, 0.68, 0.95], edge
 /** At every beat of the heart a red light runs over the picture. */
 const BEAT: Light = [1, 0.72, 0.7];
 
+/** Middle of the light of a great fire above the road, how far it reaches, and what the smoke takes beyond it. */
+const BLAZE = { height: 50, reach: 520, dark: 0.42 } as const;
+
 /** Takes light away from the whole picture: more and more the redder the beast, and for a moment when a life is given. */
 export class Gloom {
   readonly painting: Painting;
@@ -48,6 +60,13 @@ export class Gloom {
   spotY = 0;
   /** How dark it is around that spot, 0..1. */
   hush = 0;
+  /**
+   * Where a great fire burns on the road, units from the beast's centre, how
+   * strongly, and how much smoke lies over the rest, both 0..1.
+   */
+  blazeX = 0;
+  heat = 0;
+  blaze = 0;
   /** A heartbeat, 0..1. */
   beat = 0;
   /** How deep in the dream everybody is, 0..1. */
@@ -60,6 +79,8 @@ export class Gloom {
       uMiddle: { value: new Float32Array(3), type: 'vec3<f32>' },
       uEdge: { value: new Float32Array(3), type: 'vec3<f32>' },
       uHush: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uBlaze: { value: new Float32Array([0, 0, 1, 0]), type: 'vec4<f32>' },
+      uHeat: { value: 0, type: 'f32' },
     });
     this.painting = new Painting(mesh);
     this.painting.view.blendMode = 'multiply';
@@ -68,7 +89,7 @@ export class Gloom {
   }
 
   reset(): void {
-    this.hush = this.beat = this.dream = 0;
+    this.hush = this.beat = this.dream = this.blaze = this.heat = 0;
   }
 
   fit({ width, height, zoom }: Camera): void {
@@ -78,7 +99,7 @@ export class Gloom {
 
   update({ crimson, reign }: Tide, chill: number, camera: Camera): void {
     const { painting } = this;
-    painting.view.visible = crimson + reign + chill + this.hush + this.beat + this.dream > 0.004;
+    painting.view.visible = crimson + reign + chill + this.hush + this.beat + this.dream + this.blaze > 0.004;
     if (!painting.view.visible) return;
     const { zoom, centerX, groundY } = camera;
     const u = this.#uniforms;
@@ -95,12 +116,20 @@ export class Gloom {
     u.uHush[2] = 64;
     // At night there is less light left to take.
     u.uHush[3] = (0.72 - 0.24 * reign) * this.hush;
+    u.uBlaze[0] = Math.round(centerX / zoom + this.blazeX);
+    u.uBlaze[1] = groundY / zoom - BLAZE.height;
+    u.uBlaze[2] = BLAZE.reach;
+    u.uHeat = this.heat;
+    u.uBlaze[3] = BLAZE.dark * (1 - 0.6 * reign) * this.blaze;
     for (let i = 0; i < 3; i++) {
       painting.uses(i, u.uMiddle[i]!);
       painting.uses(3 + i, u.uEdge[i]!);
     }
     // The bright spot moves with every step, but mostly there is none.
     for (let i = 0; i < 4; i++) painting.uses(6 + i, this.hush > 0 ? u.uHush[i]! : 0);
+    painting.uses(10, this.blaze > 0 ? u.uBlaze[0]! : 0);
+    painting.uses(11, u.uBlaze[3]!);
+    painting.uses(12, this.heat);
   }
 }
 
