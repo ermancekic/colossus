@@ -29,7 +29,8 @@ vec3 pick(vec4 place, vec2 cell) {
 void main() {
   vec2 at = floor(vPixel / uZoom);
   vec2 cell = at + uFrom;
-  vec3 color = mix(pick(uHere, cell), pick(uAhead, cell), uBlend);
+  vec3 color = pick(uHere, cell);
+  if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
   float grain = dither(at) - 0.5;
   // Deeper towards the top of the sky, so that the eye is drawn up.
   float deep = smoothstep(0.0, 1.0, 1.0 - (cell.y + grain * 6.0) / 430.0);
@@ -37,7 +38,8 @@ void main() {
   // The low sun: a wide glow along the horizon and a round one around it.
   vec2 away = (at - uSun) / vec2(1.0, 0.62);
   float disc = exp(-dot(away, away) / 52000.0);
-  float band = exp(-pow((at.y - uSun.y) / 86.0, 2.0)) * smoothstep(-520.0, 40.0, at.x - uSun.x);
+  float height = (at.y - uSun.y) / 86.0;
+  float band = exp(-height * height) * smoothstep(-520.0, 40.0, at.x - uSun.x);
   float light = uGlow * (0.30 * disc + 0.24 * band) + grain * 0.03;
   color += vec3(1.0, 0.74, 0.42) * max(0.0, light) * (1.0 - 0.5 * color);
   color = mix(color, vec3(0.60, 0.70, 0.80), uCold * 0.5);
@@ -48,8 +50,11 @@ void main() {
 const FOOT = 17;
 /** It hardly moves when the camera rises. */
 const SINK = 0.24;
-/** Everything below is hidden by the land. */
+/** Units below the walking line that the dome goes on when nothing covers it. */
 const HIDDEN = 40;
+/** The mountains of the range are solid up to this height above the walking line, and sink by this share. */
+const RANGE = 106;
+const RANGE_SINK = 0.42;
 
 /** The dome behind everything: a painted sky, deeper at the top and glowing where the sun is. */
 export class Sky {
@@ -101,7 +106,9 @@ export class Sky {
     u.uSun[1] = Math.round(home + sunk + this.sunY);
     u.uGlow = this.glow;
     u.uCold = this.cold;
-    // The land covers the lower part, no need to paint it.
-    u.uSize[1] = Math.min(camera.height, camera.homeY + camera.sink(SINK, 0) + HIDDEN * zoom);
+    // The range covers the lower part, no need to paint it. While landscapes change it has an open edge.
+    const range = camera.homeY - RANGE * zoom + camera.sink(RANGE_SINK, 0);
+    const open = camera.homeY + camera.sink(SINK, 0) + HIDDEN * zoom;
+    u.uSize[1] = Math.min(camera.height, u.uBlend > 0 ? open : range);
   }
 }

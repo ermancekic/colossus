@@ -94,6 +94,51 @@ pub enum Act {
     Kneel {
         left: i32,
     },
+    // Danger, wounds and death
+    /// `left`: ticks until the next blow.
+    Fight {
+        foe: u32,
+        left: i32,
+    },
+    /// Out of the way of blades, behind a door if there is one.
+    Hide {
+        at: Option<u32>,
+        x: i32,
+        level: u8,
+        left: i32,
+    },
+    /// Has gone down and gathers strength to drag themselves to bed.
+    Down {
+        left: i32,
+    },
+    /// Lies wounded, in bed or by the fire.
+    Recover {
+        at: Option<u32>,
+        x: i32,
+    },
+    /// A keeper looks after somebody.
+    Tend {
+        who: u32,
+        left: i32,
+    },
+    Douse {
+        at: u32,
+        x: i32,
+    },
+    Cut {
+        chain: u32,
+    },
+    /// Wraps one of the dead and carries them to the rope.
+    Bury {
+        body: u32,
+        left: i32,
+    },
+    Mourn {
+        dead: u32,
+        x: i32,
+        level: u8,
+        left: i32,
+    },
     /// Has given up: walks to the rope and climbs down for good.
     Leave,
     LeaveByRope {
@@ -115,6 +160,8 @@ impl Act {
             | Act::Chat { x, .. }
             | Act::Eat { x, .. }
             | Act::Sleep { at: None, x }
+            | Act::Recover { at: None, x }
+            | Act::Mourn { x, .. }
             | Act::Work { x, .. }
             | Act::Build { x, .. } => Some(*x),
             _ => None,
@@ -151,9 +198,13 @@ pub struct Resident {
     pub cooked: bool,
     /// Ticks of showing joy.
     pub happy: u32,
-    /// Bites of hounds that have not healed yet, and ticks until the next is possible.
-    pub bites: u8,
+    /// 0..=[`FULL`]. See `wounds.rs`.
+    pub life: i32,
+    /// Ticks until a hound can bite again.
     pub spared: u32,
+    /// Whom they are closest to, and ticks they still mourn somebody.
+    pub friend: Option<u32>,
+    pub mourns: u32,
     /// Has been reported as falling behind.
     pub behind: bool,
     /// Why they are on the ground against their will.
@@ -185,8 +236,10 @@ impl Resident {
             starving: 0,
             cooked: false,
             happy: 0,
-            bites: 0,
+            life: FULL,
             spared: 0,
+            friend: None,
+            mourns: 0,
             behind: false,
             fallen: None,
             gone: None,
@@ -218,18 +271,48 @@ impl Resident {
             && self.fed > TOO_HUNGRY
             && self.rest > TOO_TIRED
             && self.carry.is_none()
+            && self.life >= DOWN_BELOW
             && self.gone.is_none()
     }
 
-    /// How well they work, permille. Tired and sad people are slower.
+    /// How well they work, permille. Tired, sad and wounded people are slower.
     pub fn effort(&self) -> i32 {
-        1_000 - SLOW_WORK * way(self.rest, 300_000, 0) / 1_000 - SLOW_WORK * way(self.spirit, 400_000, 0) / 1_000
+        1_000
+            - SLOW_WORK * way(self.rest, 300_000, 0) / 1_000
+            - SLOW_WORK * way(self.spirit, 400_000, 0) / 1_000
+            - SLOW_HURT * way(self.life, LIMPS_BELOW, DOWN_BELOW) / 1_000
+    }
+
+    /// Whoever is wounded limps.
+    pub fn gait(&self) -> Doing {
+        if self.life < LIMPS_BELOW { Doing::Limp } else { Doing::Walk }
+    }
+
+    pub fn world(&self, beast_x: i32) -> i32 {
+        if self.aboard() { self.x + beast_x } else { self.x }
+    }
+
+    /// Height over the ground.
+    pub fn height(&self) -> i32 {
+        match self.place {
+            Place::Rope => self.h * (BACK_HEIGHT / 1_000),
+            Place::Ladder => BACK_HEIGHT + self.h * (DECK_HEIGHT / 1_000),
+            Place::Back | Place::Deck | Place::Inside => BACK_HEIGHT + i32::from(self.level) * DECK_HEIGHT,
+            Place::Ground | Place::Air => self.h,
+        }
     }
 
     /// The building they are in.
     pub fn inside(&self) -> Option<u32> {
         match self.act {
-            Act::Sleep { at: Some(at), .. } | Act::Work { at, .. } if self.place == Place::Inside => Some(at),
+            Act::Sleep { at: Some(at), .. }
+            | Act::Recover { at: Some(at), .. }
+            | Act::Hide { at: Some(at), .. }
+            | Act::Work { at, .. }
+                if self.place == Place::Inside =>
+            {
+                Some(at)
+            }
             _ => None,
         }
     }
@@ -248,7 +331,7 @@ impl Resident {
     /// Moves towards `x` on the same surface. True once there.
     pub fn step_to(&mut self, x: i32, speed: i32) -> bool {
         self.face(x);
-        self.doing = Doing::Walk;
+        self.doing = self.gait();
         self.x += (x - self.x).clamp(-speed, speed);
         self.x == x
     }
@@ -285,11 +368,12 @@ impl Sim {
         self.loss_pause = self.loss_pause.saturating_sub(1);
         let holding = self.beast.bracing || self.beast.motion == BeastMotion::Shaking;
         let wary = self.beast.motion == BeastMotion::Bristling;
+        let unburied = SPIRIT_UNBURIED * self.unburied().min(3) as i32;
         for index in 0..self.people.len() {
             // A copy, written back below: nothing called from here may change
             // this person in the list, others are fine.
             let mut person = self.people[index];
-            self.needs(&mut person);
+            self.needs(&mut person, unburied);
             if person.stands_outside() && (holding || (wary && person.act.leisure())) {
                 person.doing = Doing::HoldOn;
             } else {
@@ -299,8 +383,10 @@ impl Sim {
         }
     }
 
-    fn needs(&mut self, person: &mut Resident) {
+    /// `gloom`: spirit lost because the dead lie among the living.
+    fn needs(&mut self, person: &mut Resident, gloom: i32) {
         person.happy = person.happy.saturating_sub(1);
+        person.mourns = person.mourns.saturating_sub(1);
         person.spared = person.spared.saturating_sub(1);
         if self.outcome.is_some() {
             return;
@@ -323,9 +409,12 @@ impl Sim {
         target -= SPIRIT_HUNGRY * way(person.fed, 250_000, 0) / 1_000;
         target -= SPIRIT_TIRED * way(person.rest, 200_000, 0) / 1_000;
         target -= SPIRIT_COLD * cold / 1_000;
+        target -= SPIRIT_HURT * way(person.life, LIMPS_BELOW, 0) / 1_000;
+        target -= if person.mourns > 0 { SPIRIT_MOURNS } else { 0 } + gloom;
         person.spirit += (target.clamp(0, 1_000) * 1_000 - person.spirit) / SPIRIT_INERTIA;
 
         person.starving = if person.fed == 0 { person.starving + 1 } else { 0 };
+        self.heal_slowly(person);
         if self.loss_pause == 0 && person.gone.is_none() {
             if person.starving >= STARVE_TICKS {
                 person.gone = Some(Loss::Starved);
@@ -354,23 +443,23 @@ impl Sim {
         if self.people.iter().all(|person| person.gone.is_none()) {
             return;
         }
-        for person in std::mem::take(&mut self.people) {
-            match person.gone {
-                None => self.people.push(person),
-                Some(loss) => {
-                    self.record.people_lost += 1;
-                    if matches!(loss, Loss::Offered | Loss::Devoured) {
-                        self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]);
-                    } else {
-                        self.grieve(GRIEF_PER_LOSS);
-                        self.beast.remember(-20);
-                    }
-                    let x = if person.aboard() { person.x } else { person.x - self.beast.x };
-                    self.events.push(Event::PersonLost { name: person.name(), loss, x });
-                    if loss == Loss::GaveUp {
-                        self.see_off(&person);
-                    }
-                }
+        let (lost, people): (Vec<_>, Vec<_>) =
+            std::mem::take(&mut self.people).into_iter().partition(|person| person.gone.is_some());
+        self.people = people;
+        for person in lost {
+            let Some(loss) = person.gone else { continue };
+            self.record.people_lost += 1;
+            if matches!(loss, Loss::Offered | Loss::Devoured) {
+                self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]);
+            } else {
+                self.grieve(GRIEF_PER_LOSS);
+                self.beast.remember(-20);
+            }
+            let x = person.world(self.beast.x) - self.beast.x;
+            self.events.push(Event::PersonLost { name: person.name(), loss, x });
+            self.lay_to_rest(&person, loss);
+            if loss == Loss::GaveUp {
+                self.see_off(&person);
             }
         }
     }
@@ -384,7 +473,7 @@ impl Sim {
         if looks_up
             && person.on_back()
             && self.interruptible(person)
-            && let Some(duty) = self.duty(person)
+            && let Some(duty) = self.alarm_call(person).or_else(|| self.duty(person))
         {
             person.act = duty;
         }
@@ -419,6 +508,15 @@ impl Sim {
             Act::Haul { to } => self.haul(person, to),
             Act::ToAltar => self.walk_to_altar(person),
             Act::Kneel { left } => self.kneel(person, left),
+            Act::Fight { foe, left } => self.fight(person, foe, left),
+            Act::Hide { .. } => self.hide(person),
+            Act::Down { left } => self.lie_down(person, left),
+            Act::Recover { at, x } => self.recover(person, at, x),
+            Act::Tend { who, left } => self.tend(person, who, left),
+            Act::Douse { at, x } => self.douse(person, at, x),
+            Act::Cut { chain } => self.cut_chain(person, chain),
+            Act::Bury { body, left } => self.bury(person, body, left),
+            Act::Mourn { dead, x, level, left } => self.mourn(person, dead, x, level, left),
             Act::Leave => self.leave(person),
             Act::LeaveByRope { lift } => self.leave_by_rope(person, lift),
             Act::Fall { vx, vy } => {
@@ -429,6 +527,8 @@ impl Sim {
                 if person.h <= 0 {
                     (person.h, person.place) = (0, Place::Ground);
                     person.act = Act::Dazed { left: 15 };
+                    let harm = self.rng.range(FALL_HURTS);
+                    self.injure(person, harm, Loss::Fell, None);
                 }
             }
             Act::Dazed { left } => {
@@ -459,7 +559,7 @@ impl Sim {
         if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
             return Some(self.go_to_table(person));
         }
-        if person.rest < SLEEP_BELOW || person.bites > 0 {
+        if person.rest < SLEEP_BELOW {
             return Some(self.go_to_bed(person));
         }
         let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());
@@ -497,8 +597,8 @@ impl Sim {
         }
     }
 
-    fn go_to_bed(&self, person: &Resident) -> Act {
-        match person.home.and_then(|home| self.town.get(home)).filter(|home| home.usable()) {
+    pub(crate) fn go_to_bed(&self, person: &Resident) -> Act {
+        match person.home.and_then(|home| self.town.get(home)).filter(|home| home.usable() && home.fire == 0) {
             Some(home) => Act::Sleep { at: Some(home.id), x: home.center() },
             None => Act::Sleep { at: None, x: self.free_spot(person, self.hearth_x(), 0, &FIRE_BEDS) },
         }
@@ -552,7 +652,6 @@ impl Sim {
         let starved = person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0;
         if person.rest >= if bed { FULL } else { SLEEP_FIRE_UNTIL } || starved {
             person.rest = person.rest.min(FULL);
-            person.bites = 0;
             person.act = Act::Stand { left: 0 };
         }
     }
@@ -627,17 +726,22 @@ impl Sim {
         let danger = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking)
             || (self.red.demand.is_some() && person.stands_outside());
         let chosen = matches!(person.act, Act::ToAltar | Act::Kneel { .. });
-        let hunted = chosen || (person.place == Place::Ground && self.hound_near(person.x, HOUND_SCENT));
+        let hides = matches!(person.act, Act::Hide { .. });
+        let hunted = chosen || hides || (person.place == Place::Ground && self.hound_near(person.x, HOUND_SCENT));
         if self.outcome.is_some() {
             return if person.happy > 0 { Thought::Happy } else { Thought::None };
         }
         if (danger && !matches!(person.act, Act::Sleep { .. })) || person.behind || person.fallen.is_some() || hunted {
             Thought::Afraid
+        } else if matches!(person.act, Act::Fight { .. }) {
+            Thought::Armed
+        } else if person.life < LIMPS_BELOW {
+            Thought::Wounded
         } else if person.fed < TOO_HUNGRY {
             Thought::Hungry
         } else if person.happy > 0 {
             Thought::Happy
-        } else if self.grief > GRIEF_PER_LOSS * 700 {
+        } else if person.mourns > 0 || self.grief > GRIEF_PER_LOSS * 700 {
             Thought::Grieving
         } else if self.cold() > 400 {
             Thought::Cold

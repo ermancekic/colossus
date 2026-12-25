@@ -3,6 +3,7 @@ import { DECK_HEIGHT } from '../../assets/manifest';
 import { BUILDINGSLOT_STRIDE, BuildingSlot, Head } from '../../generated/layout';
 import { BEAST_MOTION, BUILDING_KIND, type BuildingKind, type Catalog } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
+import { Engines } from '../war/engines';
 import { Building, ROPE_DOWN, WORKING } from './building';
 import { CHIMNEYS, EMBERS, PERCHES } from './building-points';
 import { frameAt } from './clips';
@@ -18,6 +19,7 @@ const SLOW_BEAT_MS = 2400;
 export class Town {
   /** Changes whenever a building comes, goes, moves or gets finished. */
   layout = 0;
+  readonly engines = new Engines();
 
   readonly #scene: Scene;
   readonly #effects: Effects;
@@ -27,6 +29,8 @@ export class Town {
   readonly #buildings = new Map<number, Building>();
   /** Back to front: houses on the back, houses on decks, then the decks with their posts and rails. */
   readonly #rows: readonly [Container, Container, Container];
+  /** Milliseconds since the red fire on the altar flared up. */
+  altarFlare = Infinity;
   /** y of the floor above each column, NaN without a deck. */
   readonly #floors: Float64Array;
   #pass = 0;
@@ -53,6 +57,7 @@ export class Town {
     const count = current[Head.BuildingsLen]!;
     this.#pass++;
     this.#wind += step * (0.6 + moment.speed / 25);
+    this.altarFlare += step;
     this.#keepTime(step);
     // Decks first, because the others may stand on them.
     this.#floors.fill(NaN);
@@ -138,7 +143,7 @@ export class Town {
     }
 
     this.#stand(building, moment, step);
-    this.#dress(building, moment, current[row + BuildingSlot.Fill]!);
+    this.#dress(building, moment, current[row + BuildingSlot.Fill]!, step);
     this.#smoke(building, step, current[Head.Cold]!);
   }
 
@@ -177,7 +182,7 @@ export class Town {
     building.lean((back.lag * height * swing) / 100, step);
   }
 
-  #dress(building: Building, { clock }: Moment, fill: number): void {
+  #dress(building: Building, { clock }: Moment, fill: number, step: number): void {
     const working = (building.flags & WORKING) !== 0;
     switch (building.kind) {
       case 'hearth':
@@ -185,6 +190,8 @@ export class Town {
       case 'tent':
       case 'lookout':
       case 'lodge':
+      case 'guardhouse':
+      case 'nest':
         return building.show(frameAt(building.clip('idle'), this.#wind + building.id * 370));
       case 'store':
         return building.show(building.still(fill < 60 ? 'empty' : fill < 400 ? 'some' : fill < 850 ? 'much' : 'full'));
@@ -196,6 +203,14 @@ export class Town {
         return building.show(building.flags & ROPE_DOWN ? frameAt(building.clip('turn'), clock) : null);
       case 'kitchen':
         return building.show(working ? frameAt(building.clip('cook'), clock) : null);
+      case 'ballista':
+      case 'kettle':
+        return building.show(this.engines.picture(building, fill, clock, step));
+      case 'altar': {
+        const offer = building.clip('offer');
+        const burning = this.altarFlare < offer.length;
+        return building.show(frameAt(burning ? offer : building.clip('idle'), burning ? this.altarFlare : clock));
+      }
       case 'drum':
         return this.#drum(building, working);
       default:

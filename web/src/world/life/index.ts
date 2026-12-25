@@ -1,6 +1,8 @@
+import { fx, red as redArt } from '../../assets/manifest';
 import type { Event } from '../../generated/types';
 import type { CreateLife, Moment, Scene } from '../scene';
 import type { GameSession } from '../../sim/contract';
+import { Red } from '../red';
 import { Blood } from '../red/blood';
 import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
@@ -15,6 +17,7 @@ import { Ropes } from './ropes';
 import { Sites } from './sites';
 import { Town } from './town';
 import { Wrecks } from './wrecks';
+import { War } from '../war';
 
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
@@ -23,13 +26,18 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
   const ropes = new Ropes(scene, town);
+  // Before the people, so that they stand in front of the dead and of the flames.
+  const war = new War(scene, { town, ropes, effects, blood });
   const people = new People(scene, town, ropes);
   const sites = new Sites(scene, effects);
   const wrecks = new Wrecks(scene, effects);
-  const birds = new Birds(scene, town);
+  const birds = new Birds(scene, town, fx.swallow, 8);
+  const crows = new Birds(scene, town, redArt.crow, 7, 0);
   const meadow = new MeadowLife(scene, effects);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
+  const red = new Red(scene, { town, people, effects, arrivals, blood, swallows: birds, crows });
+  war.meet({ people, birds, arrivals });
   const placing = new PlacingGhost(scene, session, town);
   const mouse = new Mouse(scene, session, { town, people, sites, placing });
   const parts = [
@@ -39,9 +47,12 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     moods,
     meadow,
     birds,
+    crows,
+    red,
     wrecks,
     sites,
     people,
+    war,
     ropes,
     garlands,
     blood,
@@ -113,7 +124,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     // After a pause of the browser things must not jump through the ground.
     const step = clock === null ? 0 : Math.min(300, Math.max(0, moment.clock - clock));
     clock = moment.clock;
-    for (const event of pending) react(event);
+    for (const event of pending) {
+      react(event);
+      red.hear(event);
+      war.hear(event);
+    }
     pending.length = 0;
     town.update(moment, step);
     blood.update(moment, step);
@@ -121,8 +136,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ropes.update(moment, step);
     people.update(moment, step);
     sites.update(moment);
+    war.update(moment, step);
     wrecks.update(step);
     birds.update(moment, step);
+    crows.update(moment, step);
+    red.update(moment, step);
     meadow.update(moment, step);
     moods.update(moment, step);
     arrivals.update(step);

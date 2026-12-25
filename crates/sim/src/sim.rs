@@ -12,6 +12,7 @@ use crate::route::Route;
 use crate::stores::Stores;
 use crate::town::Town;
 use crate::tuning::*;
+use crate::war::War;
 use serde::{Deserialize, Serialize};
 
 /// What the current or last shake has thrown off.
@@ -36,6 +37,7 @@ pub struct Sim {
     pub(crate) guests: Vec<Guest>,
     pub(crate) red: Red,
     pub(crate) hounds: Hounds,
+    pub(crate) war: War,
     pub(crate) names: names::Order,
     pub(crate) next_person: u32,
     /// Shared feelings after good and bad news, thousandths of a permille.
@@ -71,6 +73,7 @@ impl Sim {
             guests: Vec::new(),
             red: Red::default(),
             hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
+            war: War::new(rng.range(WYRM_LEGS).cast_unsigned()),
             names: names::Order::new(&mut rng),
             next_person: 1,
             joy: 0,
@@ -79,7 +82,7 @@ impl Sim {
             frozen_for: 0,
             full_told: 0,
             shaken_off: ShakenOff::default(),
-            record: Record { most_people: START_PEOPLE as u32, ..Record::default() },
+            record: Record::default(),
             outcome: None,
             events: Vec::new(),
             frame: Vec::new(),
@@ -92,7 +95,7 @@ impl Sim {
             // Not everybody gets hungry and tired at the same moment.
             person.fed = 600_000 + index * 70_000;
             person.rest = 950_000 - index * 90_000;
-            sim.people.push(person);
+            sim.enroll(person);
         }
         sim.pitch_camps();
         sim.write_frame();
@@ -130,13 +133,19 @@ impl Sim {
                 Ok(())
             }
             Command::Discard { good, amount } if amount > 0 && self.stores.get(good) > 0 => {
+                let food = if good == Good::Food { self.stores.get(good).min(amount.into()) } else { 0 };
                 self.stores.discard(good, amount.into());
+                self.feed_trolls(food);
                 Ok(())
             }
             Command::Bleed => self.bleed(),
             Command::Goad => self.goad(),
             Command::Offer { resident, boon } => self.offer(resident, boon),
             Command::Stomp => self.stomp(),
+            Command::Toss => self.horn_toss(),
+            Command::Roar => self.roar(),
+            Command::ShakeOff => self.shake_off(),
+            Command::Arms { on } => self.take_arms(on),
             Command::SetReserve { .. } | Command::Discard { .. } | Command::TravelOn => Err(Reject::NoEffect),
         }
     }
@@ -165,6 +174,7 @@ impl Sim {
         } else {
             self.phase_beast();
             self.phase_route();
+            self.phase_raids();
             self.phase_assign();
         }
         self.phase_buildings();
@@ -173,6 +183,11 @@ impl Sim {
             self.phase_red();
         }
         self.phase_hounds();
+        self.phase_blows();
+        self.phase_foes();
+        self.phase_shots();
+        self.phase_fire();
+        self.phase_graves();
         self.phase_losses();
         self.phase_guests();
         self.stores.watch(self.tick);
@@ -211,6 +226,7 @@ impl Sim {
         if self.outcome.is_some() {
             return;
         }
+        self.end_war(kind);
         let score = if kind.arrived() { self.score() } else { 0 };
         let leaves =
             if kind.arrived() { 1 + LEAVES.iter().filter(|needed| score >= **needed).count() as u8 } else { 0 };
@@ -246,6 +262,7 @@ impl Sim {
     fn travel_on(&mut self) -> Result<(), Reject> {
         self.outcome = None;
         self.route.travel_on(self.beast.x);
+        self.wyrm_waits();
         self.pitch_camps();
         Ok(())
     }

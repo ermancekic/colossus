@@ -1,0 +1,116 @@
+{
+  "frames": [
+    {
+      "filename": "war-cairn kind_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "duration": 200
+    },
+    {
+      "filename": "war-cairn kind_2",
+      "frame": {
+        "x": 24,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "duration": 200
+    },
+    {
+      "filename": "war-cairn kind_3",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "cairn.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 72,
+      "h": 24
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "kind",
+        "from": 0,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Marker",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stones",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Lantern, wreath, scarf",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 12,
+      "y": 12
+    }
+  }
+}

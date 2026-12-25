@@ -12,7 +12,9 @@ import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
 import { lerp, smoothstep } from './math';
+import { Omens } from './red/omens';
 import { addOnTop } from './red/on-top';
+import { Tide } from './red/tide';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
 import { loadTextures } from './textures';
@@ -69,6 +71,9 @@ export async function createWorld(
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
+  const tide = new Tide();
+  const omens = new Omens(textures);
+  land.heavens.addChild(omens.heavens);
   stage.addChild(
     land.back,
     motes.far,
@@ -81,6 +86,7 @@ export async function createWorld(
     motes.near,
     snow.view,
     light.view,
+    omens.view,
   );
 
   let playing: Playing | null = null;
@@ -166,6 +172,15 @@ export async function createWorld(
     if (!view.calm.get()) camera.jolt(strength);
   };
 
+  const quake = (x: number, strength: number) => {
+    jolt(strength);
+    land.step(playing!.moment.beastX + x, 2 * strength);
+  };
+
+  /** Milliseconds the picture still stands still after a blow. */
+  let held = 0;
+  const freeze = (milliseconds: number) => (held = Math.max(held, milliseconds));
+
   const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
     textures,
@@ -185,9 +200,13 @@ export async function createWorld(
     get calm() {
       return view.calm.get();
     },
+    tide,
+    omens,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
+    quake,
+    freeze,
   });
 
   const show = (session: GameSession | null) => {
@@ -200,13 +219,16 @@ export async function createWorld(
     if (!session) return;
     land.reset();
     shots.reset();
-    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
+    tide.reset();
+    omens.reset();
+    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
     read(moment);
-    const beast = new Beast(textures, moment);
+    tide.update(moment);
+    const beast = new Beast(textures, moment, tide);
     beast.fit(camera);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
-    playing = { session, beast, moment, life, forget: session.onEvents(beast.hear) };
+    playing = { session, beast, moment, life, yielding: 0, forget: session.onEvents(beast.hear) };
   };
 
   // --------------------------------------------------------------- loop
@@ -225,12 +247,14 @@ export async function createWorld(
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
     const cold = current[Head.Cold]! / 1000;
-    const frost = current[Head.FrostX]! / 1000 - moment.beastX;
+    const frost = moment.frost - moment.beastX;
     // The first flakes fly as soon as the fog can be seen.
     const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
-    motes.update(1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen)), moment.beastX, moment.dt, camera);
-    light.update(0.11 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+    const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
+    motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
+    const warm = (0.11 + 0.12 * land.arrival) * (1 - 0.8 * tide.reign);
+    light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -239,28 +263,38 @@ export async function createWorld(
     if (!playing) return;
     const started = performance.now();
     const { session, beast, life, moment } = playing;
-    session.advance(elapsed);
+    const holds = held > 0;
+    held -= elapsed;
+    session.advance(holds ? 0 : elapsed);
 
-    const speed = session.speed.get();
+    const speed = holds ? 0 : session.speed.get();
     // The interface stops the game when a journey has ended, but the world must not freeze then.
     const over = speed === 0 && moment.frame.current[Head.Outcome] !== 0;
     moment.realDt = Math.min(elapsed, MAX_STEP_MS);
     moment.dt = speed === 0 && !over ? 0 : moment.realDt;
     moment.clock += moment.dt * (over ? 1 : speed);
     read(moment);
+    rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;
 
     look.update(moment.realDt);
     shots.update(moment.realDt);
     camera.move(look.x + shots.x, look.y + shots.y, moment.dt);
     follow();
+    tide.update(moment);
     beast.update(moment, pointer(), view.calm.get());
-    if (beast.impact > 0) jolt(beast.impact);
-    if (beast.footfall.count > steps && !view.calm.get()) land.step(beast.footfall.x, 2 * beast.footfall.force);
+    // Under the Red Colossus the ground trembles at every step.
+    const tremor = 1 + 1.6 * tide.reign;
+    if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
+    if (beast.footfall.count > steps && !view.calm.get()) {
+      land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
+    }
     steps = beast.footfall.count;
+    land.redden(tide.crimson, tide.reign);
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
     weather(moment);
+    omens.update(tide, moment, moment.dt * speed, camera);
 
     paint();
 
@@ -295,7 +329,23 @@ interface Playing {
   readonly beast: Beast;
   readonly life: Life;
   readonly moment: Mutable<Moment>;
+  /** Milliseconds since the frost was driven back, 0 while it is where the game says. */
+  yielding: number;
   forget(): void;
+}
+
+/** Milliseconds the frost still holds out against the warmth, and units per second it then gives way. */
+const FROST_HOLDS = 1700;
+const FROST_YIELDS = 520;
+
+/** The frost comes as the game says, but it goes with the wave of warmth that drives it back. */
+function rollBack(playing: Playing, ms: number): void {
+  const { moment } = playing;
+  const { previous, current, alpha } = moment.frame;
+  const frost = lerp(previous[Head.FrostX]!, current[Head.FrostX]!, alpha) / 1000;
+  playing.yielding = frost < moment.frost ? playing.yielding + ms : 0;
+  const least = playing.yielding < FROST_HOLDS ? moment.frost : moment.frost - (FROST_YIELDS * ms) / 1000;
+  moment.frost = Math.max(frost, least);
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };

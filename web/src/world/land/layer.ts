@@ -1,6 +1,8 @@
 import type { Texture } from 'pixi.js';
 import type { Camera } from '../camera';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { lerp } from '../math';
+import { DUSK, dusk } from './dusk';
 import { DITHER, PALE_BEHIND_FROST } from './paint';
 
 /**
@@ -25,6 +27,8 @@ uniform float uFrost;
 /** Air in front of the layer: color, and how much of it at the foot. The last one is its share at the top. */
 uniform vec4 uHaze;
 uniform float uHazeTop;
+/** How much of the darkness reaches it. */
+uniform float uDusky;
 #ifdef SEAM
 uniform vec4 uAhead;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
@@ -46,6 +50,7 @@ uniform vec3 uQuake[2];
 #endif
 ${DITHER}
 ${PALE_BEHIND_FROST}
+${DUSK}
 
 #ifdef LONE
 float swing(float along, float reach) {
@@ -103,8 +108,11 @@ void main() {
 #else
   color = pale(color, cell.x - uFrost, grain);
 #endif
-  finalColor = color;
+  finalColor = dusky(color, uDusky);
 }`;
+
+/** What stands near keeps more of its colors in the dark. */
+const DUSKY_NEAR = 0.5;
 
 /** Screen pixels drawn beyond the sides, so that rounding never uncovers them. */
 const MARGIN = 8;
@@ -120,12 +128,16 @@ export interface LayerOptions {
   pale?: number;
   /** Rows its last row goes on below the picture, so that a high camera sees no gap. */
   below?: number;
+  /** Height above the walking line up to which nearer planes hide it while the camera is low. Saves painting it. */
+  covered?: number;
   features?: readonly Feature[];
   /** Units per second it drifts by itself, against the walk. */
   drift?: number;
 }
 
 const NOWHERE = 1e6;
+/** Up to this height of the camera the planes in front cover the feet of those behind. */
+const LOW = 30;
 
 /**
  * One plane of the landscape as a single quad. The shader repeats the
@@ -151,22 +163,30 @@ export class LandLayer {
     this.#height = texture.frame.height;
     const { features = [] } = options;
     const defines = features.map((feature) => `#define ${feature}\n`).join('');
-    const { mesh, uniforms } = pixelMesh(`land ${features.join(' ')}`, defines + fragment, texture.source, {
-      uZoom: { value: 1, type: 'f32' },
-      uShift: { value: 0, type: 'f32' },
-      uHere: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uSpan: { value: new Float32Array([-NOWHERE, NOWHERE]), type: 'vec2<f32>' },
-      uFrost: { value: -NOWHERE, type: 'f32' },
-      uPale: { value: options.pale ?? 0.55, type: 'f32' },
-      uHaze: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uHazeTop: { value: 0.3, type: 'f32' },
-      uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uSeam: { value: new Float32Array([NOWHERE, 0, 0]), type: 'vec3<f32>' },
-      uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uShade: { value: new Float32Array([0, 0, 1]), type: 'vec3<f32>' },
-      uQuake: { value: new Float32Array(6), type: 'vec3<f32>', size: 2 },
-      uLap: { value: 0, type: 'f32' },
-    });
+    const name = `land ${features.join(' ')}`;
+    const { mesh, uniforms } = pixelMesh(
+      name,
+      defines + fragment,
+      texture.source,
+      {
+        uZoom: { value: 1, type: 'f32' },
+        uShift: { value: 0, type: 'f32' },
+        uHere: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uSpan: { value: new Float32Array([-NOWHERE, NOWHERE]), type: 'vec2<f32>' },
+        uFrost: { value: -NOWHERE, type: 'f32' },
+        uPale: { value: options.pale ?? 0.55, type: 'f32' },
+        uHaze: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uHazeTop: { value: 0.3, type: 'f32' },
+        uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uSeam: { value: new Float32Array([NOWHERE, 0, 0]), type: 'vec3<f32>' },
+        uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uShade: { value: new Float32Array([0, 0, 1]), type: 'vec3<f32>' },
+        uQuake: { value: new Float32Array(6), type: 'vec3<f32>', size: 2 },
+        uLap: { value: 0, type: 'f32' },
+        uDusky: { value: lerp(1, DUSKY_NEAR, Math.min(1, options.parallax)), type: 'f32' },
+      },
+      dusk,
+    );
     this.view = mesh;
     this.#uniforms = uniforms;
     this.show(texture, texture);
@@ -199,18 +219,16 @@ export class LandLayer {
 
   /** The width of the screen from the top edge of the picture down to its foot. */
   fit({ width, homeX, zoom }: Camera): void {
-    const { below = 0 } = this.#options;
     const u = this.#uniforms;
     this.view.position.x = homeX;
     u.uOrigin[0] = homeX + MARGIN;
     u.uSize[0] = width + 2 * MARGIN;
-    u.uSize[1] = (this.#height + below) * zoom;
     u.uZoom = zoom;
   }
 
   /** Follows the beast and the camera. `slip` moves the picture ahead by some units. */
   scroll(beastX: number, camera: Camera, ms: number, frost: number, slip = 0): void {
-    const { parallax, sink, foot, drift = 0 } = this.#options;
+    const { parallax, sink, foot, below = 0, covered = 0, drift = 0 } = this.#options;
     const { zoom } = camera;
     const u = this.#uniforms;
     this.#drifted += (drift * ms) / 1000;
@@ -225,6 +243,8 @@ export class LandLayer {
     u.uFrost = Math.round(frost - beastX - camera.x + this.#shift);
     const y = camera.homeY - (foot + this.#height - Math.round(this.sunk)) * zoom + camera.sink(sink, parallax);
     this.view.position.y = y;
+    const rows = covered && camera.y < LOW ? foot - covered : below;
+    u.uSize[1] = (this.#height + rows) * zoom;
     this.view.visible = y < camera.height;
   }
 

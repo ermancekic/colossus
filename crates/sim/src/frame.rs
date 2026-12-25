@@ -1,6 +1,6 @@
 //! Compact per-tick picture for the renderer: one flat `i32` buffer.
 //!
-//! The header has fixed slots, then come four tables with fixed strides.
+//! The header has fixed slots, then come tables with fixed strides.
 //! `cargo xtask wasm` writes the same indices as TypeScript constants, so
 //! this file is the only place where the layout is defined.
 //!
@@ -23,10 +23,13 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 2;
+pub const FRAME_VERSION: i32 = 3;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
+/// The same for a toss of the horns, and how long a roar lasts.
+pub const TOSS_HITS: i32 = crate::tuning::TOSS_RISE;
+pub const ROAR_LASTS: i32 = crate::tuning::ROAR_LASTS;
 
 slots! {
     /// Header slots.
@@ -83,8 +86,16 @@ slots! {
         SitesLen,
         BuildingsAt,
         BuildingsLen,
-        HoundsAt,
-        HoundsLen,
+        FoesAt,
+        FoesLen,
+        ShotsAt,
+        ShotsLen,
+        ChainsAt,
+        ChainsLen,
+        BodiesAt,
+        BodiesLen,
+        CairnsAt,
+        CairnsLen,
         /// Permille, and the stage that follows from it, 0..=3.
         Red,
         Stage,
@@ -99,21 +110,14 @@ slots! {
         Stomp,
         /// Ticks until the Red Colossus takes a life itself, -1 while it wants none.
         Demand,
-    }
-}
-
-slots! {
-    /// One hound, always on the ground.
-    HoundSlot {
-        Id,
-        /// World position, milli-units.
-        X,
-        /// `HoundState`.
-        State,
-        /// 1 looks in walking direction, -1 back.
-        Dir,
-        /// Ticks since it is in this state.
-        Age,
+        /// 0, or ticks since the blow began, counting from 1. The horns hit at
+        /// `TOSS_HITS`. For shaking on command see `Motion`.
+        Toss,
+        Roar,
+        /// Free hands are under arms.
+        Arms,
+        /// Permille of the wyrm's strength, 0 while there is none.
+        Wyrm,
     }
 }
 
@@ -143,6 +147,8 @@ slots! {
         Job,
         /// `Thought`.
         Thought,
+        /// Permille. Travellers are always well.
+        Health,
     }
 }
 
@@ -181,8 +187,102 @@ slots! {
         /// Bit 0 working (altar: somebody kneels), bit 1 being built or moved, bit 2 lacks workers,
         /// bit 3 rope down (lift only).
         Flags,
-        /// Permille: stock of a store, growth of a garden.
+        /// Permille: stock of a store, growth of a garden, how far a ballista
+        /// is wound up (full: ready to shoot) or a kettle heated.
         Fill,
         Workers,
+        /// Permille, 0 if it does not burn.
+        Fire,
+    }
+}
+
+slots! {
+    /// Everything hostile that is alive, hounds included.
+    FoeSlot {
+        Id,
+        /// `FoeKind`.
+        Kind,
+        /// `Place`. `X` and `H` are read as for residents: `Rope` is the
+        /// climber's own rope on the flank, straight up from the ground at `X`.
+        Place,
+        X,
+        H,
+        /// `FoeAct`, and the ticks since it began.
+        Act,
+        Age,
+        /// 1 looks in walking direction, -1 back.
+        Dir,
+        /// Permille of its full strength.
+        Hp,
+        /// 0..=1, picks one of two looks.
+        Look,
+        /// 0 nothing, 1 + `Good`.
+        Carry,
+    }
+}
+
+slots! {
+    /// Everything that flies through the air because somebody has thrown or shot it.
+    ShotSlot {
+        Id,
+        /// `ShotKind`.
+        Kind,
+        /// World position and height over the ground, milli-units.
+        X,
+        H,
+        /// Way in the tick that comes next, milli-units.
+        Vx,
+        Vh,
+        /// Who has thrown it: the hook and the harpoon trail a rope from there.
+        From,
+    }
+}
+
+slots! {
+    /// A chain between the beast and a war cart.
+    ChainSlot {
+        Id,
+        /// Id of the cart in the table of foes.
+        Cart,
+        /// Where the harpoon sits: seen from the beast's centre, and over the ground.
+        X,
+        H,
+        /// Permille that still hold.
+        Holds,
+    }
+}
+
+slots! {
+    /// Somebody dead, one of ours or a foe.
+    BodySlot {
+        Id,
+        /// Id of the resident, 0 for a foe.
+        Person,
+        /// 0 for one of ours, 1 + `FoeKind`.
+        Foe,
+        /// `Place`, `X` and `H` as for residents. `Rope`: on the way down to the road.
+        Place,
+        X,
+        H,
+        /// 0 none, 1 + `Job`.
+        Job,
+        Look,
+        Dir,
+        /// Ticks since death.
+        Age,
+        Shrouded,
+        /// Lies in somebody's arms, who is drawn with `Doing::Bear`.
+        Borne,
+    }
+}
+
+slots! {
+    /// A grave by the wayside.
+    CairnSlot {
+        Id,
+        /// World position, milli-units.
+        X,
+        /// 0..=2, picks one of three looks.
+        Look,
     }
 }

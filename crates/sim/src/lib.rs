@@ -7,8 +7,14 @@
 #![deny(clippy::float_arithmetic, clippy::disallowed_types)]
 
 pub mod api;
+mod battle;
 mod beast;
+mod blows;
+mod defense;
+mod fire;
+mod foes;
 pub mod frame;
+mod graves;
 mod guests;
 mod harvest;
 mod hounds;
@@ -18,6 +24,7 @@ mod movement;
 mod names;
 mod people;
 mod picture;
+mod raids;
 mod red;
 mod rng;
 mod route;
@@ -27,7 +34,10 @@ mod sim;
 mod stores;
 mod town;
 mod tuning;
+mod war;
 mod work;
+mod wounds;
+mod wyrm;
 
 #[cfg(test)]
 mod tests;

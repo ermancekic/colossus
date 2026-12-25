@@ -25,12 +25,27 @@ export function useSelect<T, S>(value: Readable<T>, select: (value: T) => S): S 
 /** Keys that are held for something else than an answer. */
 const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F11', 'F12']);
 
-/** Any key or click ends a moment that would otherwise take its time. */
+/** Any key or click ends a moment that would otherwise take its time, and does nothing else. */
 export function useSkip(active: boolean, skip: () => void): void {
-  useWindowEvent('keydown', (event) => {
-    if (active && !event.repeat && !SILENT.has(event.key)) skip();
+  const latest = useRef(skip);
+  useEffect(() => {
+    latest.current = skip;
   });
-  useWindowEvent('pointerdown', () => active && skip());
+  useEffect(() => {
+    if (!active) return;
+    const end = (event: KeyboardEvent | PointerEvent) => {
+      if (event instanceof KeyboardEvent && (event.repeat || SILENT.has(event.key))) return;
+      event.stopPropagation();
+      event.preventDefault();
+      latest.current();
+    };
+    window.addEventListener('keydown', end, { capture: true });
+    window.addEventListener('pointerdown', end, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', end, { capture: true });
+      window.removeEventListener('pointerdown', end, { capture: true });
+    };
+  }, [active]);
 }
 
 /** Window event listener that always sees the latest render. */

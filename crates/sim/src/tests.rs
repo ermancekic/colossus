@@ -584,7 +584,7 @@ fn no_deed_without_an_altar_and_only_one_altar() {
     assert_eq!(sim.apply(&Command::Stomp), Ok(()));
     sim.stores.amounts = [40, 30, 0, 0];
     sim.apply(&Command::Build { kind: BuildingKind::Altar, col: 14, level: 0 }).unwrap();
-    assert_eq!(sim.stores.amounts, [28, 20, 0, 0]);
+    assert_eq!(sim.stores.amounts, [28, 24, 0, 0]);
     assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NoAltar), "it has to be finished");
     let again = sim.apply(&Command::Build { kind: BuildingKind::Altar, col: 0, level: 0 });
     assert_eq!(again, Err(Reject::AlreadyThere));
@@ -659,7 +659,7 @@ fn an_offered_life_helps_in_three_ways() {
         match boon {
             Boon::Calm => assert!(sim.beast.anger == 0 && sim.red.calm > 0),
             Boon::Warmth => assert!(sim.route.frost_x < frost + walked * 1_400 - WARMTH_REACH),
-            Boon::Flesh => assert!(sim.beast.health > 610_000 && sim.beast.satiety > 650_000),
+            Boon::Flesh => assert!(sim.beast.health > 640_000 && sim.beast.satiety > 600_000),
         }
     }
 }
@@ -747,6 +747,22 @@ fn the_red_colossus_takes_a_life_if_nobody_gives_one() {
 }
 
 #[test]
+fn the_blood_of_enemies_buys_time_but_takes_no_demand_back() {
+    let mut sim = red_game();
+    redden(&mut sim, 950);
+    pack(&mut sim, 5, 100);
+    let before = sim.red.craving;
+    sim.apply(&Command::Stomp).unwrap();
+    run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert!(before + QUENCH_TICKS < QUENCH_MOST && (QUENCH_MOST - 10..=QUENCH_MOST).contains(&sim.red.craving));
+    sim.red.demand = Some(20);
+    sim.quench(1);
+    assert_eq!(sim.red.demand, Some(20 + QUENCH_TICKS));
+    sim.quench(9);
+    assert_eq!(sim.red.demand, Some(DEMAND_TICKS));
+}
+
+#[test]
 fn whoever_arrives_red_reaches_another_end() {
     let mut sim = red_game();
     redden(&mut sim, 900);
@@ -797,7 +813,7 @@ fn hounds_bite_people_on_the_ground_and_the_third_bite_kills() {
     victim.carry = Some((Good::Wood, 3));
     let id = victim.id;
     let events = run(&mut sim, 40);
-    assert!(events.iter().any(|e| matches!(e, Event::Bitten { resident, bites: 1, .. } if *resident == id)));
+    assert!(events.iter().any(|e| matches!(e, Event::Bitten { resident, health: 600..700, .. } if *resident == id)));
     assert!(sim.people.iter().find(|p| p.id == id).is_none_or(|p| p.carry.is_none()), "drops the load");
     let events = run(&mut sim, 200);
     let torn = events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::Torn, .. }));
@@ -823,7 +839,7 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
     assert!(sim.beast.stamina < stamina - STOMP_STRAIN);
     // Our own are thrown down, keep the load and get up again.
     let person = &sim.people[1];
-    assert!(matches!(person.act, Act::Dazed { .. }) && person.carry.is_some() && person.bites == 0);
+    assert!(matches!(person.act, Act::Dazed { .. }) && person.carry.is_some() && person.life == FULL);
     run(&mut sim, 150);
     assert!(sim.people[1].on_back());
 

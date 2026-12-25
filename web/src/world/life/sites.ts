@@ -2,6 +2,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { sites as siteArt, type SpriteSpec } from '../../assets/manifest';
 import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
 import { BIOME, SITE_KIND, type SiteKind } from '../../generated/types';
+import { waysideTint } from '../land/dusk';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
 import { CRUMB_OF_SITE, type Effects } from './effects';
@@ -124,6 +125,7 @@ export class Sites {
     const at = current[Head.SitesAt]!;
     const count = current[Head.SitesLen]!;
     this.#pass++;
+    this.#things.tint = waysideTint(this.#scene.tide.crimson, this.#scene.tide.reign);
     for (let i = 0; i < count; i++) this.#show(moment, at + i * SITESLOT_STRIDE);
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);

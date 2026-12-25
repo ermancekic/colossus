@@ -51,7 +51,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | `drum` | 2 | 12 | 2 | – | 30 | 1 Trommler, −20 % Kraftverbrauch, Eile ärgert weniger |
 | `lookout` | 2 | 10 | – | – | 15 | 1 Späher, Sicht 900 → 2200 Einheiten, zeigt Erträge an Gabelungen |
 | `deck` | 4 | 16 | – | – | 25 | trägt Ebene 1, nur Ebene 0; darunter bleibt Platz für Gebäude |
-| `altar` | 3 | 12 | 10 | – | 55 | ermöglicht die drei Taten, einmalig, nur Ebene 0 |
+| `altar` | 3 | 12 | 6 | – | 55 | ermöglicht die drei Taten, einmalig, nur Ebene 0 |
 
 - Ein Hochdeck belegt keinen Bauplatz auf dem Rücken. Es braucht 4 freie Spalten auf Ebene 1 und steht über dem, was dort ist.
 - Material wird beim Setzen bezahlt. Freie Hände bauen und reparieren (1 Holz je 15 % Zustand). Mehr Hände bauen schneller, höchstens drei zugleich.
@@ -97,12 +97,12 @@ Regeln in `red.rs`, Wirkung der Stufen dort, wo die betroffene Regel steht (Such
 | `offer` | siehe unten | ein Mensch | +180 | 60 s |
 
 - Ohne fertigen Altar geht keine Tat. Eine Tat kann das Tier töten.
-- **Ein Leben geben:** Der Gewählte (sonst der mit der kleinsten Stimmung) geht zum Altar, kniet drei Sekunden, dann ist es geschehen. `calm`: Zorn null und 90 Sekunden kein neuer. `warmth`: Der Frost fällt 900 Einheiten zurück. `flesh`: +22 % Gesundheit, +30 % Sattheit. Verschwindet der Altar oder fällt der Gewählte herunter, ist es abgebrochen, und die Pause entfällt. Der Letzte wird nie gegeben.
+- **Ein Leben geben:** Der Gewählte (sonst der mit der kleinsten Stimmung) geht zum Altar, kniet drei Sekunden, dann ist es geschehen. `calm`: Zorn null und 90 Sekunden kein neuer. `warmth`: Der Frost fällt 900 Einheiten zurück. `flesh`: +25 % Gesundheit und Sattheit. Verschwindet der Altar oder fällt der Gewählte herunter, ist es abgebrochen, und die Pause entfällt. Der Letzte wird nie gegeben.
 - **Grausamkeit** (`MoodCause::Cruelty`) drückt die Laune, bis −34 %, und verblasst über etwa vier Minuten. Wer oft zusticht, lebt am Rand des nächsten Schüttelns.
 - **Rot** sinkt um 40 Promille je Minute, aber erst eine Minute nach der letzten Tat und nur, solange das Tier satt (45 %), ausgeruht (35 %) und umsorgt ist (in der letzten halben Minute gekrault oder gebürstet). Stufen beginnen bei 250, 500 und 800 und enden 60 darunter.
 - **Stufe 1:** Hunde folgen dem Tier. Leute arbeiten 10 % schneller. Kraulen hilft halb, das Tier heilt nur noch halb so schnell von selbst.
 - **Stufe 2:** 10 % schneller. Pflanzen sättigen halb, ein zertretener Hund 6 %. Es heilt nicht mehr von selbst, Schütteln richtet 40 % mehr an. Opfer betrüben die anderen nur noch halb so sehr.
-- **Stufe 3:** 20 % schneller. Müdigkeit und Kälte wirken nur noch zu einem Viertel. Pfleger trauen sich nicht mehr heran, Reisende knien am Weg und steigen nicht zu. Etwa alle 80 Sekunden verlangt es ein Leben und wartet 25 Sekunden (`demand`). Gibt niemand eines, nimmt es sich selbst jemanden: zuerst am Boden, sonst den vordersten im Freien. Wer schon zum Altar unterwegs ist, hält die Frist an.
+- **Stufe 3:** 20 % schneller. Müdigkeit und Kälte wirken nur noch zu einem Viertel. Pfleger trauen sich nicht mehr heran, Reisende knien am Weg und steigen nicht zu. Etwa alle 105 Sekunden verlangt es ein Leben und wartet 25 Sekunden (`demand`). Jeder Feind, den es zertritt, hält es 20 Sekunden länger hin: Wer ihm Feinde vor die Hufe treibt, gibt weniger Freunde her. Gibt niemand eines, nimmt es sich selbst jemanden: zuerst am Boden, sonst den vordersten im Freien. Wer schon zum Altar unterwegs ist, hält die Frist an.
 - Wer auf Stufe 3 ankommt, erreicht das andere Ende (`ArrivedRed`).
 
 ## Pale Hounds und Stampfen
@@ -134,7 +134,7 @@ Einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balan
 | --- | --- |
 | vernünftig: füttert, krault, rastet unter 30 % Kraft, baut nach Plan | alle kommen an, nach 27 bis 31 Minuten, meist mit 16 bis 21 Leuten |
 | sorgt nur für die Stadt, nie für das Tier | verliert nach 16 bis 27 Minuten, das Tier stirbt |
-| vernünftig auf dem roten Weg: stachelt an, lässt bei Hunger zur Ader, gibt ein Leben, wenn es verlangt wird | alle kommen an, im Schnitt nach 24 statt 29 Minuten, mit 8 statt 18 Leuten und 82 % Gesundheit |
+| vernünftig auf dem roten Weg: Altar statt Wachhaus, stachelt an, lässt bei Hunger zur Ader, gibt ein Leben, wenn es verlangt wird | 18 von 20 kommen an, im Schnitt nach 25 statt 30 Minuten, mit halb so vielen Leuten und zwei Dritteln der Gesundheit |
 | gierig: jede Tat, sooft es geht, keine Pflege | niemand kommt an |
 | tut nichts | alle verhungern nach gut 12 Minuten |
 

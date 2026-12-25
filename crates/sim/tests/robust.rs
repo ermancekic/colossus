@@ -4,7 +4,7 @@ mod pilot;
 
 use colossus_sim::api::*;
 use colossus_sim::frame::*;
-use colossus_sim::{LoadError, Sim};
+use colossus_sim::{LoadError, SAVE_VERSION, Sim};
 use pilot::{Pilot, new_game};
 
 /// Tiny generator for the test player.
@@ -24,7 +24,7 @@ impl Dice {
 
     /// Any command, sensible or not.
     fn command(&mut self) -> Command {
-        match self.roll(24) {
+        match self.roll(28) {
             0 | 1 => Command::SetPace { pace: self.pick(Pace::ALL) },
             2..=4 => Command::MarkSite { site: self.roll(40), on: self.roll(5) > 0 },
             5 => Command::Recall,
@@ -49,6 +49,10 @@ impl Dice {
                 boon: self.pick(Boon::ALL),
             },
             22 => Command::Stomp,
+            23 => Command::Toss,
+            24 => Command::Roar,
+            25 if self.roll(3) == 0 => Command::ShakeOff,
+            26 => Command::Arms { on: self.roll(3) > 0 },
             _ => Command::TravelOn,
         }
     }
@@ -75,20 +79,17 @@ fn check(sim: &Sim) {
     let frame = sim.frame();
     let head = |slot: Head| frame[slot as usize];
     assert_eq!(head(Head::Len) as usize, frame.len());
-    assert_eq!(head(Head::ResidentsAt) as usize, Head::STRIDE);
-    let residents = head(Head::ResidentsLen) as usize * ResidentSlot::STRIDE;
-    assert_eq!(head(Head::SitesAt) as usize, Head::STRIDE + residents);
-    let sites = head(Head::SitesLen) as usize * SiteSlot::STRIDE;
-    assert_eq!(head(Head::BuildingsAt) as usize, Head::STRIDE + residents + sites);
-    let built = head(Head::BuildingsLen) as usize * BuildingSlot::STRIDE;
-    let hounds_at = Head::STRIDE + residents + sites + built;
-    assert_eq!(head(Head::HoundsAt) as usize, hounds_at);
-    assert_eq!(frame.len(), hounds_at + head(Head::HoundsLen) as usize * HoundSlot::STRIDE);
-    check_red(sim, &hud, &frame[hounds_at..]);
+    let mut end = Head::STRIDE;
+    for (at, len, stride) in TABLES {
+        assert_eq!(head(at) as usize, end, "tables follow each other");
+        end += head(len) as usize * stride;
+    }
+    assert_eq!(end, frame.len());
+    check_red(sim, &hud);
     assert_eq!(head(Head::BuildingsLen) as usize, buildings.len());
 
     let mut ids = Vec::new();
-    for person in frame[Head::STRIDE..Head::STRIDE + residents].chunks(ResidentSlot::STRIDE) {
+    for person in rows(frame, Head::ResidentsAt, Head::ResidentsLen, ResidentSlot::STRIDE) {
         let slot = |slot: ResidentSlot| person[slot as usize];
         ids.push(slot(ResidentSlot::Id));
         let (x, h) = (slot(ResidentSlot::X), slot(ResidentSlot::H));
@@ -101,6 +102,7 @@ fn check(sim: &Sim) {
             }
         }
         assert!([-1, 1].contains(&slot(ResidentSlot::Dir)));
+        assert!((1..=1_000).contains(&slot(ResidentSlot::Health)), "nobody lives without life");
         // Whoever works does so at the building, not from the bed.
         let resident = sim.resident(slot(ResidentSlot::Id) as u32);
         let post = resident.filter(|r| r.doing == Doing::Work).and_then(|r| sim.building(r.building?));
@@ -109,14 +111,82 @@ fn check(sim: &Sim) {
             assert!((left..=left + 64_000).contains(&x), "works at {post:?} from {x}");
         }
     }
+    unique(ids);
+    check_war(sim, &hud);
+}
+
+fn unique(mut ids: Vec<i32>) {
     let all = ids.len();
     ids.sort_unstable();
     ids.dedup();
     assert_eq!(ids.len(), all, "ids are unique");
 }
 
+/// Offset, count and stride of every table, in the order of the frame.
+const TABLES: [(Head, Head, usize); 8] = [
+    (Head::ResidentsAt, Head::ResidentsLen, ResidentSlot::STRIDE),
+    (Head::SitesAt, Head::SitesLen, SiteSlot::STRIDE),
+    (Head::BuildingsAt, Head::BuildingsLen, BuildingSlot::STRIDE),
+    (Head::FoesAt, Head::FoesLen, FoeSlot::STRIDE),
+    (Head::ShotsAt, Head::ShotsLen, ShotSlot::STRIDE),
+    (Head::ChainsAt, Head::ChainsLen, ChainSlot::STRIDE),
+    (Head::BodiesAt, Head::BodiesLen, BodySlot::STRIDE),
+    (Head::CairnsAt, Head::CairnsLen, CairnSlot::STRIDE),
+];
+
+fn rows(frame: &[i32], at: Head, len: Head, stride: usize) -> std::slice::Chunks<'_, i32> {
+    let start = frame[at as usize] as usize;
+    frame[start..start + frame[len as usize] as usize * stride].chunks(stride)
+}
+
+/// Whatever is on the beast is within its bounds, everything else in sight.
+fn check_place(place: i32, x: i32, h: i32, beast_x: i32, what: &str) {
+    match Place::ALL[place as usize] {
+        Place::Ground => assert!((x - beast_x).abs() <= 1_300_000 && h == 0, "{what} lost at {x}"),
+        Place::Air => assert!((x - beast_x).abs() <= 1_300_000 && h >= 0, "{what} lost in the air at {x}, {h}"),
+        Place::Inside => panic!("{what} inside"),
+        _ => assert!(x.abs() <= 165_000 && (0..=1_000).contains(&h), "{what} at {x}, {h}"),
+    }
+}
+
+fn check_war(sim: &Sim, hud: &Hud) {
+    let frame = sim.frame();
+    let beast_x = frame[Head::BeastX as usize];
+    let foes: Vec<&[i32]> = rows(frame, Head::FoesAt, Head::FoesLen, FoeSlot::STRIDE).collect();
+    for foe in &foes {
+        let slot = |slot: FoeSlot| foe[slot as usize];
+        let kind = FoeKind::ALL[slot(FoeSlot::Kind) as usize];
+        assert!(FoeAct::ALL.get(slot(FoeSlot::Act) as usize).is_some());
+        assert!((1..=1_000).contains(&slot(FoeSlot::Hp)) && [-1, 1].contains(&slot(FoeSlot::Dir)), "{foe:?}");
+        check_place(slot(FoeSlot::Place), slot(FoeSlot::X), slot(FoeSlot::H), beast_x, &format!("{kind:?}"));
+    }
+    unique(foes.iter().map(|foe| foe[0]).collect());
+
+    for shot in rows(frame, Head::ShotsAt, Head::ShotsLen, ShotSlot::STRIDE) {
+        assert!((shot[ShotSlot::X as usize] - beast_x).abs() <= 1_300_000, "{shot:?}");
+    }
+    for chain in rows(frame, Head::ChainsAt, Head::ChainsLen, ChainSlot::STRIDE) {
+        let cart = foes.iter().find(|foe| foe[0] == chain[ChainSlot::Cart as usize]);
+        let cart = cart.expect("a chain needs a cart");
+        assert_eq!(cart[FoeSlot::Kind as usize], FoeKind::Cart as i32);
+        assert!(chain[ChainSlot::X as usize].abs() <= 200_000 && chain[ChainSlot::Holds as usize] >= 0, "{chain:?}");
+    }
+    let bodies: Vec<&[i32]> = rows(frame, Head::BodiesAt, Head::BodiesLen, BodySlot::STRIDE).collect();
+    for body in &bodies {
+        let slot = |slot: BodySlot| body[slot as usize];
+        assert_eq!(slot(BodySlot::Person) == 0, slot(BodySlot::Foe) > 0, "{body:?}");
+        assert!(sim.resident(slot(BodySlot::Person) as u32).is_none(), "the living are not among the dead");
+        check_place(slot(BodySlot::Place), slot(BodySlot::X), slot(BodySlot::H), beast_x, "a body");
+    }
+    unique(bodies.iter().map(|body| body[0]).collect());
+
+    let here: u32 = hud.war.here.iter().map(|foes| foes.count).sum();
+    assert!(here as usize <= foes.len() && hud.war.aboard as usize <= foes.len());
+    assert_eq!(hud.war.wyrm.is_some(), frame[Head::Wyrm as usize] > 0);
+}
+
 /// What must always hold on the Red Way.
-fn check_red(sim: &Sim, hud: &Hud, hounds: &[i32]) {
+fn check_red(sim: &Sim, hud: &Hud) {
     let head = |slot: Head| sim.frame()[slot as usize];
     let (red, stage) = (hud.beast.red, usize::from(hud.beast.stage));
     assert!((0..=1_000).contains(&red) && stage <= 3);
@@ -132,65 +202,56 @@ fn check_red(sim: &Sim, hud: &Hud, hounds: &[i32]) {
     if let Some(offering) = &hud.deeds.offering {
         assert!(sim.resident(offering.resident).is_some(), "{offering:?}");
     }
-    for resident in sim.resident_ids() {
-        assert!(sim.resident(resident).unwrap().bites < 3);
-    }
-    let mut ids: Vec<i32> = hounds.chunks(HoundSlot::STRIDE).map(|hound| hound[HoundSlot::Id as usize]).collect();
-    for hound in hounds.chunks(HoundSlot::STRIDE) {
-        let away = hound[HoundSlot::X as usize] - head(Head::BeastX);
-        assert!((-1_500_000..=700_000).contains(&away), "a hound at {away}");
-        assert!([-1, 1].contains(&hound[HoundSlot::Dir as usize]));
-        assert!((hound[HoundSlot::State as usize] as usize) < HoundState::ALL.len());
-    }
-    let all = ids.len();
-    ids.sort_unstable();
-    ids.dedup();
-    assert_eq!(ids.len(), all, "ids are unique");
 }
 
 /// Where somebody is, seen from the beast, in milli-units.
 struct Spot {
-    id: i32,
+    /// Which table, and the number in it.
+    id: (usize, i32),
     x: i32,
     /// On the ground or in the air, where `x` + beast is what moves.
     below: bool,
     height: i32,
     /// Holds on, so should not move at all.
     still: bool,
+    /// Longest way in one tick.
+    stride: i32,
 }
 
 fn positions(sim: &Sim) -> Vec<Spot> {
     let frame = sim.frame();
     let beast_x = frame[Head::BeastX as usize];
-    let count = frame[Head::ResidentsLen as usize] as usize;
-    frame[Head::STRIDE..Head::STRIDE + count * ResidentSlot::STRIDE]
-        .chunks(ResidentSlot::STRIDE)
-        .map(|person| {
-            let (x, h) = (person[ResidentSlot::X as usize], person[ResidentSlot::H as usize]);
-            let still = person[ResidentSlot::Doing as usize] == Doing::HoldOn as i32;
-            let place = Place::ALL[person[ResidentSlot::Place as usize] as usize];
-            let below = matches!(place, Place::Ground | Place::Air);
-            let (x, height) = match place {
-                Place::Ground => (x - beast_x, 0),
-                Place::Air => (x - beast_x, h),
-                Place::Rope => (x, h * 160),
-                Place::Back => (x, 160_000),
-                Place::Ladder => (x, 160_000 + h * 50),
-                Place::Deck => (x, 210_000),
-                // On either level, so nothing to compare.
-                Place::Inside => (x, -1),
-            };
-            Spot { id: person[0], x, below, height, still }
-        })
-        .collect()
-}
-
-/// Id and world position of every hound.
-fn hounds(sim: &Sim) -> Vec<(i32, i32)> {
-    let frame = sim.frame();
-    let from = frame[Head::HoundsAt as usize] as usize;
-    let hounds = frame[from..].chunks(HoundSlot::STRIDE);
-    hounds.map(|hound| (hound[HoundSlot::Id as usize], hound[HoundSlot::X as usize])).collect()
+    let spot = |id, place: i32, x: i32, h: i32, still, stride| {
+        let place = Place::ALL[place as usize];
+        let below = matches!(place, Place::Ground | Place::Air);
+        let (x, height) = match place {
+            Place::Ground => (x - beast_x, 0),
+            Place::Air => (x - beast_x, h),
+            Place::Rope => (x, h * 160),
+            Place::Back => (x, 160_000),
+            Place::Ladder => (x, 160_000 + h * 50),
+            Place::Deck => (x, 210_000),
+            // On either level, so nothing to compare.
+            Place::Inside => (x, -1),
+        };
+        Spot { id, x, below, height, still, stride }
+    };
+    let people = rows(frame, Head::ResidentsAt, Head::ResidentsLen, ResidentSlot::STRIDE).map(|row| {
+        let slot = |slot: ResidentSlot| row[slot as usize];
+        let still = slot(ResidentSlot::Doing) == Doing::HoldOn as i32;
+        spot((0, row[0]), slot(ResidentSlot::Place), slot(ResidentSlot::X), slot(ResidentSlot::H), still, 8_000)
+    });
+    let foes = rows(frame, Head::FoesAt, Head::FoesLen, FoeSlot::STRIDE).map(|row| {
+        let slot = |slot: FoeSlot| row[slot as usize];
+        // Crows and what flies off the horns are faster than anybody on foot.
+        let stride = if slot(FoeSlot::Place) == Place::Air as i32 { 16_000 } else { 13_500 };
+        spot((1, row[0]), slot(FoeSlot::Place), slot(FoeSlot::X), slot(FoeSlot::H), false, stride)
+    });
+    let bodies = rows(frame, Head::BodiesAt, Head::BodiesLen, BodySlot::STRIDE).map(|row| {
+        let slot = |slot: BodySlot| row[slot as usize];
+        spot((2, row[0]), slot(BodySlot::Place), slot(BodySlot::X), slot(BodySlot::H), false, 16_000)
+    });
+    people.chain(foes).chain(bodies).collect()
 }
 
 /// A different player for every seed.
@@ -210,7 +271,6 @@ fn nobody_ever_jumps() {
         let mut dice = Dice(seed + 41);
         let mut pilot = pilot(seed);
         let mut before = positions(&sim);
-        let mut hounds = hounds(&sim);
         let mut beast = sim.frame()[Head::BeastX as usize];
         for _ in 0..12_000 {
             pilot.play(&mut sim);
@@ -221,22 +281,16 @@ fn nobody_ever_jumps() {
             let now = positions(&sim);
             let walked = sim.frame()[Head::BeastX as usize] - beast;
             beast += walked;
-            for Spot { id, x, below, height, still } in &now {
+            for Spot { id, x, below, height, still, stride } in &now {
                 let Some(old) = before.iter().find(|old| old.id == *id) else { continue };
                 // Who stays on the ground moves over the ground, the others over the beast.
                 let way = (x - old.x + if *below && old.below { walked } else { 0 }).abs();
-                assert!(way <= if *still { 0 } else { 8_000 }, "{id} jumps by {way} at tick {}", sim.tick());
+                assert!(way <= if *still { 0 } else { *stride }, "{id:?} jumps by {way} at tick {}", sim.tick());
                 let climbed = (height - old.height).abs();
                 let inside = *height < 0 || old.height < 0;
-                assert!(inside || climbed <= 24_000, "{id} jumps up or down by {climbed} at tick {}", sim.tick());
+                assert!(inside || climbed <= 24_000, "{id:?} jumps up or down by {climbed} at tick {}", sim.tick());
             }
             before = now;
-            let run = self::hounds(&sim);
-            for (id, x) in &run {
-                let Some((_, old)) = hounds.iter().find(|(old, _)| old == id) else { continue };
-                assert!((x - old).abs() <= 7_000, "hound {id} jumps from {old} to {x}");
-            }
-            hounds = run;
         }
     }
 }
@@ -250,11 +304,13 @@ fn survives_random_players() {
         let mut dice = Dice(seed * 7_919 + 1);
         // Some get help, so that the wild player also sees a grown town.
         let mut pilot = pilot(seed / 5);
-        for tick in 0..12_000 {
+        // Others go wild only when an altar may stand, or the beast is red.
+        let quiet = if seed % 5 > 2 { 9_000 } else { 0 };
+        for tick in 0..quiet + 9_000 {
             if seed % 5 > 0 {
                 pilot.play(&mut sim);
             }
-            if dice.roll(12) == 0 {
+            if tick >= quiet && dice.roll(12) == 0 {
                 let before = sim.hash();
                 match sim.apply(&dice.command()) {
                     Ok(()) => accepted += 1,
@@ -365,6 +421,9 @@ fn foreign_newer_and_damaged_files_are_refused() {
     assert!(unreadable(r#"{"format":"other-game","version":1,"state":{}}"#));
     assert!(unreadable(&save[..save.len() / 2]));
     assert!(unreadable(&save.replace("\"satiety\":820000", "\"satiety\":999999")));
-    assert!(unreadable(&save.replace("\"version\":2", "\"version\":0")));
-    assert_eq!(Sim::load(&save.replace("\"version\":2", "\"version\":3")).err(), Some(LoadError::TooNew(3)));
+    let now = format!("\"version\":{SAVE_VERSION}");
+    assert!(unreadable(&save.replace(&now, "\"version\":0")));
+    let newer = SAVE_VERSION + 1;
+    let newer = (save.replace(&now, &format!("\"version\":{newer}")), newer);
+    assert_eq!(Sim::load(&newer.0).err(), Some(LoadError::TooNew(newer.1)));
 }

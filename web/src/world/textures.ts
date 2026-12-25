@@ -6,10 +6,9 @@
  */
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../assets/manifest';
-import { pack } from './atlas';
+import { ATLAS_WIDTH, pack } from './atlas';
 import type { TextureStore } from './scene';
 
-const ATLAS_WIDTH = 2048;
 /** Frame time of stand-ins. */
 const DEFAULT_MS = 150;
 

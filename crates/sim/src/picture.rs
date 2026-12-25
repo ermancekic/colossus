@@ -1,9 +1,11 @@
 //! Writes the picture of a tick, see [`crate::frame`].
 
 use crate::Sim;
-use crate::api::{Biome, BuildingKind, Doing, Place, Thought};
+use crate::api::{Biome, BuildingKind, Doing, FoeAct, FoeKind, Place, Thought};
 use crate::frame::*;
+use crate::graves::{Rest, Who};
 use crate::guests::Errand;
+use crate::hounds::HoundState;
 use crate::people::Act;
 use crate::tuning::*;
 
@@ -13,27 +15,20 @@ impl Sim {
         frame.clear();
         frame.resize(Head::STRIDE, 0);
 
-        let at = frame.len();
-        self.draw_people(&mut frame);
-        frame[Head::ResidentsAt as usize] = at as i32;
-        frame[Head::ResidentsLen as usize] = ((frame.len() - at) / ResidentSlot::STRIDE) as i32;
-
-        let at = frame.len();
-        self.draw_sites(&mut frame);
-        frame[Head::SitesAt as usize] = at as i32;
-        frame[Head::SitesLen as usize] = ((frame.len() - at) / SiteSlot::STRIDE) as i32;
-
-        let at = frame.len();
-        self.draw_buildings(&mut frame);
-        frame[Head::BuildingsAt as usize] = at as i32;
-        frame[Head::BuildingsLen as usize] = ((frame.len() - at) / BuildingSlot::STRIDE) as i32;
-
-        let at = frame.len();
-        for hound in &self.hounds.pack {
-            frame.extend([hound.id.cast_signed(), hound.x, hound.state as i32, hound.dir, hound.age.cast_signed()]);
-        }
-        frame[Head::HoundsAt as usize] = at as i32;
-        frame[Head::HoundsLen as usize] = ((frame.len() - at) / HoundSlot::STRIDE) as i32;
+        let mut table = |start: Head, count: Head, stride: usize, draw: fn(&Sim, &mut Vec<i32>)| {
+            let at = frame.len();
+            draw(self, &mut frame);
+            frame[start as usize] = at as i32;
+            frame[count as usize] = ((frame.len() - at) / stride) as i32;
+        };
+        table(Head::ResidentsAt, Head::ResidentsLen, ResidentSlot::STRIDE, Sim::draw_people);
+        table(Head::SitesAt, Head::SitesLen, SiteSlot::STRIDE, Sim::draw_sites);
+        table(Head::BuildingsAt, Head::BuildingsLen, BuildingSlot::STRIDE, Sim::draw_buildings);
+        table(Head::FoesAt, Head::FoesLen, FoeSlot::STRIDE, Sim::draw_foes);
+        table(Head::ShotsAt, Head::ShotsLen, ShotSlot::STRIDE, Sim::draw_shots);
+        table(Head::ChainsAt, Head::ChainsLen, ChainSlot::STRIDE, Sim::draw_chains);
+        table(Head::BodiesAt, Head::BodiesLen, BodySlot::STRIDE, Sim::draw_bodies);
+        table(Head::CairnsAt, Head::CairnsLen, CairnSlot::STRIDE, Sim::draw_cairns);
 
         self.draw_head(&mut frame);
         self.frame = frame;
@@ -80,6 +75,10 @@ impl Sim {
         set(Head::Goaded, red.goaded.cast_signed());
         set(Head::Stomp, red.stomp);
         set(Head::Demand, red.demand.map_or(-1, u32::cast_signed));
+        set(Head::Toss, self.war.toss);
+        set(Head::Roar, self.war.roar);
+        set(Head::Arms, self.war.arms.into());
+        set(Head::Wyrm, self.wyrm_strength().unwrap_or(0));
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }
@@ -97,6 +96,7 @@ impl Sim {
                 person.look.into(),
                 self.job_of(person).map_or(0, |job| 1 + job as i32),
                 self.thought(person) as i32,
+                (person.life / 1_000).max(1),
             ]);
         }
         let near = SITE_FORGOTTEN;
@@ -122,6 +122,7 @@ impl Sim {
                 guest.look.into(),
                 0,
                 thought as i32,
+                1_000,
             ]);
         }
     }
@@ -169,12 +170,112 @@ impl Sim {
                 building.progress(),
                 flags,
                 match building.kind {
-                    BuildingKind::Garden => building.growth / 1_000,
+                    BuildingKind::Garden | BuildingKind::Ballista | BuildingKind::Kettle => building.growth / 1_000,
                     _ if building.storage() > 0 => fullness,
                     _ => 0,
                 },
                 workers,
+                building.fire / 1_000,
             ]);
+        }
+    }
+
+    fn draw_foes(&self, frame: &mut Vec<i32>) {
+        for foe in &self.war.foes {
+            frame.extend([
+                foe.id.cast_signed(),
+                foe.kind as i32,
+                foe.place as i32,
+                foe.x,
+                foe.h,
+                foe.act as i32,
+                foe.age.cast_signed(),
+                foe.dir,
+                (foe.hp * 1_000 / FOE_HP[foe.kind.index()]).max(1),
+                foe.look.into(),
+                foe.carry.map_or(0, |(good, _)| 1 + good as i32),
+            ]);
+        }
+        for hound in &self.hounds.pack {
+            let act = match hound.state {
+                HoundState::Run => FoeAct::Run,
+                HoundState::Leap => FoeAct::Leap,
+                HoundState::Bite => FoeAct::Bite,
+                HoundState::Flee => FoeAct::Flee,
+                HoundState::Crushed => continue,
+            };
+            frame.extend([
+                (HOUND_IDS + hound.id).cast_signed(),
+                FoeKind::Hound as i32,
+                Place::Ground as i32,
+                hound.x,
+                0,
+                act as i32,
+                hound.age.cast_signed(),
+                hound.dir,
+                1_000,
+                (hound.id % 2).cast_signed(),
+                0,
+            ]);
+        }
+    }
+
+    fn draw_shots(&self, frame: &mut Vec<i32>) {
+        for shot in &self.war.shots {
+            let from = shot.from.cast_signed();
+            frame.extend([shot.id.cast_signed(), shot.kind as i32, shot.x, shot.h, shot.vx, shot.vh, from]);
+        }
+    }
+
+    fn draw_chains(&self, frame: &mut Vec<i32>) {
+        for chain in &self.war.chains {
+            let holds = chain.holds / (CHAIN_HOLDS / 1_000);
+            frame.extend([chain.id.cast_signed(), chain.cart.cast_signed(), chain.x, chain.h, holds]);
+        }
+    }
+
+    fn draw_bodies(&self, frame: &mut Vec<i32>) {
+        for body in &self.war.bodies {
+            let (person, foe, job) = match body.who {
+                Who::Ours { person, job, .. } => (person.cast_signed(), 0, job.map_or(0, |job| 1 + job as i32)),
+                Who::Foe { kind } => (0, 1 + kind as i32, 0),
+            };
+            frame.extend([
+                body.id.cast_signed(),
+                person,
+                foe,
+                body.place as i32,
+                body.x,
+                body.h,
+                job,
+                body.look.into(),
+                body.dir,
+                body.age.cast_signed(),
+                body.shrouded.into(),
+                matches!(body.rest, Rest::Borne(_)).into(),
+            ]);
+        }
+        for hound in self.hounds.pack.iter().filter(|hound| hound.state == HoundState::Crushed) {
+            frame.extend([
+                (HOUND_IDS + hound.id).cast_signed(),
+                0,
+                1 + FoeKind::Hound as i32,
+                Place::Ground as i32,
+                hound.x,
+                0,
+                0,
+                (hound.id % 2).cast_signed(),
+                hound.dir,
+                hound.age.cast_signed(),
+                0,
+                0,
+            ]);
+        }
+    }
+
+    fn draw_cairns(&self, frame: &mut Vec<i32>) {
+        for cairn in &self.war.cairns {
+            frame.extend([cairn.id.cast_signed(), cairn.x, cairn.look.into()]);
         }
     }
 }

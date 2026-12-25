@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { DECK_HEIGHT, buildings as buildingArt } from '../../assets/manifest';
+import { DECK_HEIGHT, buildingArt } from '../../assets/manifest';
 import type { BuildingKind, Hud, Placement, Spot } from '../../generated/types';
 import type { Placing } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';

@@ -104,7 +104,7 @@ impl Sim {
     }
 
     /// Whether the beast can be made to do something right now.
-    fn willing(&self) -> Result<(), Reject> {
+    pub(crate) fn willing(&self) -> Result<(), Reject> {
         match self.beast.motion {
             BeastMotion::Bristling | BeastMotion::Shaking | BeastMotion::Dead => Err(Reject::BeastUnwilling),
             _ => Ok(()),
@@ -247,8 +247,8 @@ impl Sim {
             }
             Boon::Warmth => self.route.drive_frost_back(WARMTH_REACH),
             Boon::Flesh => {
-                self.beast.health = (self.beast.health + FLESH_HEALS).min(FULL);
-                self.beast.satiety = (self.beast.satiety + FLESH_FEEDS).min(FULL);
+                self.beast.health = (self.beast.health + FLESH_VALUE).min(FULL);
+                self.beast.satiety = (self.beast.satiety + FLESH_VALUE).min(FULL);
             }
         }
     }
@@ -344,6 +344,16 @@ impl Sim {
         true
     }
 
+    /// The blood of enemies keeps the Red Colossus content for a while. Only a
+    /// life takes back a demand, but blood buys time.
+    pub(crate) fn quench(&mut self, crushed: u32) {
+        let more = crushed * QUENCH_TICKS;
+        match &mut self.red.demand {
+            Some(left) => *left = (*left + more).min(DEMAND_TICKS),
+            None => self.red.craving = (self.red.craving + more).min(QUENCH_MOST.max(self.red.craving)),
+        }
+    }
+
     // ----------------------------------------------------------- stomp
 
     pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
@@ -373,7 +383,10 @@ impl Sim {
 
     fn stomp_lands(&mut self) {
         let reach = self.beast.x + STOMP_REACH.0..=self.beast.x + STOMP_REACH.1;
-        let crushed = self.crush_hounds(&reach);
+        let hounds = self.crush_hounds(&reach);
+        let foes = self.stomp_foes();
+        self.quench(foes);
+        let crushed = hounds + foes;
         for person in &mut self.people {
             // Whoever is thrown down keeps the load and gets up again.
             if person.place == Place::Ground && reach.contains(&person.x) && person.gone.is_none() {

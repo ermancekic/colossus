@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { people as clothes, type Outfit } from '../../assets/manifest';
+import { clothes } from '../../assets/manifest';
 import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
@@ -11,6 +11,7 @@ import { Icon, Sprite } from '../parts/Sprite';
 import { SITE_ICONS, ticksTo } from './Belt';
 import { Causes } from './BeastCard';
 import { BuildingPicture } from './BuildBar';
+import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { moodWord } from './mood';
 import { residentIds } from './tables';
@@ -136,12 +137,15 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         <span className="soft">{t.building.weight(info.weight)}</span>
       </Title>
       <p>{t.effects[info.kind](spec)}</p>
-      <p className={info.trouble ? 'state lacking' : 'state'}>
-        <Icon name={info.trouble ? 'warning' : 'check'} />
-        {info.trouble ? t.troubles[info.trouble] : t.building.running}
-      </p>
+      {(info.trouble || info.kind !== 'altar') && (
+        <p className={info.trouble ? 'state lacking' : 'state'}>
+          <Icon name={info.trouble ? 'warning' : 'check'} />
+          {info.trouble ? t.troubles[info.trouble] : t.building.running}
+        </p>
+      )}
       {info.progress < 1000 && <Value name={t.building.progress} value={info.progress} />}
       {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
+      {info.kind === 'altar' && <DeedList />}
       {info.slots > 0 && (
         <>
           <div className="line">
@@ -207,7 +211,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 
 function ResidentDetail({ info }: { info: ResidentInfo }) {
   const { session, view } = useGame();
-  const outfit: Outfit = info.job ?? 'idle';
+  const outfit = info.job ?? 'idle';
   const place = (id: number | null, tip: string) => {
     const building = id === null ? null : session.building(id);
     return (

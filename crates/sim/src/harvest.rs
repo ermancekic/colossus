@@ -165,8 +165,8 @@ impl Sim {
     // ------------------------------------------------------ assignment
 
     pub(crate) fn assign_trips(&mut self) {
-        // Nobody climbs down to the hounds.
-        if self.stores_full() || !self.site_coming() || self.hound_near(self.beast.x, HOUND_DREAD) {
+        // Nobody climbs down to hounds or into an attack.
+        if self.stores_full() || !self.site_coming() || self.hound_near(self.beast.x, HOUND_DREAD) || self.war.below() {
             return;
         }
         let speed = self.expected_speed();
@@ -174,7 +174,7 @@ impl Sim {
         for (lift, rope) in ropes {
             for index in 0..self.people.len() {
                 let person = &self.people[index];
-                if person.job != Some(lift) || !person.available() || person.bites > 0 {
+                if person.job != Some(lift) || !person.available() || person.life < LIMPS_BELOW {
                     continue;
                 }
                 let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
@@ -388,7 +388,9 @@ impl Sim {
     }
 
     fn ground_speed(&self, person: &Resident, loaded: bool) -> i32 {
-        if person.breath == 0 {
+        if person.life < LIMPS_BELOW {
+            RUN_LIMPING
+        } else if person.breath == 0 {
             RUN_WINDED
         } else if loaded {
             RUN_LOADED
@@ -403,7 +405,7 @@ impl Sim {
         let speed = if hurry { self.ground_speed(person, loaded) } else { AMBLE };
         person.breath = if hurry { (person.breath - 1).max(0) } else { (person.breath + 2).min(BREATH) };
         let there = person.step_to(x, speed);
-        person.doing = if hurry { Doing::Run } else { Doing::Walk };
+        person.doing = if hurry && person.life >= LIMPS_BELOW { Doing::Run } else { person.gait() };
         there
     }
 }
