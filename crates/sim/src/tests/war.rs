@@ -156,8 +156,9 @@ fn foes_are_counted_where_they_are() {
 fn seen(sim: &Sim) -> Vec<(FoeKind, bool)> {
     let frame = sim.frame();
     let table = &frame[frame[Head::FoesAt as usize] as usize..];
-    let kind = |row: &[i32]| *FoeKind::ALL.iter().find(|kind| **kind as i32 == row[FoeSlot::Kind as usize]).unwrap();
-    let rows = table.chunks_exact(FoeSlot::STRIDE).take(frame[Head::FoesLen as usize] as usize);
+    let kind = |row: &[i32]| FoeKind::ALL[row[FoeSlot::Kind as usize] as usize];
+    let (rows, _) = table.as_chunks::<{ FoeSlot::STRIDE }>();
+    let rows = rows.iter().take(frame[Head::FoesLen as usize] as usize);
     rows.map(|row| (kind(row), row[FoeSlot::Hostile as usize] == 1)).collect()
 }
 
