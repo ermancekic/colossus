@@ -499,39 +499,34 @@ export const t = {
     } satisfies Record<FoeKind, string>,
     /** What they are, for whoever has the time to ask. */
     about: {
-      hound: 'They hunt whoever is on the road. The forelegs crush them.',
+      hound: 'They hunt whoever is on the road.',
       reaver: 'They climb up on hooks. Guards and pitch stop them.',
-      archer: 'They stay below and shoot. A nest answers.',
-      butcher: 'He goes for the legs. One blow is not enough.',
-      cart: 'Its chains slow us down.',
+      archer: 'They stay below and shoot. An Archers’ Nest answers.',
+      butcher: 'He goes for the legs of the beast. One blow is not enough.',
+      cart: 'Its chains slow us down. A ballista bolt reaches it from everywhere.',
       crow: 'They steal food and go for the eyes.',
       troll: 'It throws rocks at the houses.',
-      wyrm: 'It lies across the road and swallows whom it can reach.',
+      wyrm: 'It lies across the road and swallows whom it can reach. There is no way around it.',
     } satisfies Record<FoeKind, string>,
-    /** The one thing that helps now, with its key, because nobody looks for that now. */
+    /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. */
     advice: (kind: FoeKind, { armed, down, ahead }: { armed: boolean; down: boolean; ahead: boolean }): string => {
-      const call = 'Call to arms (M).';
       switch (kind) {
         case 'hound':
-          return down ? 'Call everyone home (H).' : 'Stomp (C) when they are under the forelegs.';
+          return down ? 'Call everyone home (H).' : 'Stomp (C) when they are at the forelegs.';
         case 'reaver':
-          return armed ? 'Shake them off (G) once they climb.' : `They climb up on hooks. ${call}`;
+          return armed ? 'Shake them off (G) once they climb.' : 'They climb up on hooks. Call to arms (M).';
         case 'archer':
-          return ahead
-            ? 'They stay below and shoot. Toss (V) them, or hurry past (R).'
-            : 'They stay below and shoot. Hurry (R) leaves them behind.';
+          return ahead ? 'Toss them (V), or hurry past (R).' : 'They shoot. Hurry (R) leaves them behind.';
         case 'butcher':
-          return 'He goes for the legs. Stomp (C), and then once more.';
+          return 'He goes for the legs. Stomp (C), twice.';
         case 'cart':
-          return ahead
-            ? 'Toss it (V) before its chains hold.'
-            : 'Free hands knock the chains loose. A ballista bolt reaches it.';
+          return ahead ? 'Toss it (V) before its chains hold.' : 'Free hands knock its chains loose.';
         case 'crow':
-          return 'They steal food. Roar (T) when they are close.';
+          return 'Roar (T) when they are close.';
         case 'troll':
-          return 'It throws rocks. Toss it (V), or hurry past (R).';
+          return 'Toss it (V), or hurry past (R).';
         case 'wyrm':
-          return 'Toss (V) when it rears back. Stomp (C) when it is under us.';
+          return 'Toss it (V) when it rears back.';
       }
     },
     /** Against those among the houses. */

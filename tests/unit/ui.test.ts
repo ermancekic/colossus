@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { Alert, BeastHud } from '../../web/src/generated/types';
+import { FOE_KIND, type Alert, type BeastHud } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import { same } from '../../web/src/ui/hooks';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
@@ -128,4 +128,22 @@ test('the interface is enlarged by whole numbers that leave enough room', async 
   // A laptop whose browser takes a part of the screen, and windows in which only the smallest step fits.
   expect([fitScale(1280, 720), fitScale(1366, 650), fitScale(1024, 600), fitScale(600, 900)]).toEqual([2, 2, 1, 1]);
   vi.unstubAllGlobals();
+});
+
+test('advice in a warning is one short line and names the key', () => {
+  for (const kind of FOE_KIND)
+    for (const armed of [true, false])
+      for (const down of [true, false])
+        for (const ahead of [true, false]) {
+          const advice = t.war.advice(kind, { armed, down, ahead });
+          expect(advice.length, advice).toBeLessThanOrEqual(42);
+          if (kind !== 'cart' || ahead) expect(advice).toMatch(/\([A-Z]\)/);
+        }
+  // Whoever follows it does not send the defenders away.
+  expect(t.war.advice('reaver', { armed: true, down: false, ahead: false })).not.toContain('(M)');
+  expect([t.war.remedy(false, true), t.war.remedy(true, true), t.war.remedy(true, false)]).toEqual([
+    'Call to arms (M).',
+    'Shake them off (G).',
+    '',
+  ]);
 });
