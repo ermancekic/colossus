@@ -277,7 +277,10 @@ const events: EventTexts = {
   more_coming: ([e]) => `That was only the first of them. ${counted(e!.foes)}.`,
   burnt_for_road: ([e]) => `The ${buildings[e!.kind]} goes into the fire.`,
   road_lit: () => 'We burn the road behind us.',
-  frost_shies: ([e]) => `The Frost shies back from the fire: ${f.span(e!.ticks)} more for us.`,
+  frost_shies: ([e]) =>
+    e!.blood
+      ? `The Frost shies back from its hot blood: ${f.span(e!.ticks)} more for us.`
+      : `The Frost shies back from the fire: ${f.span(e!.ticks)} more for us.`,
   foes_burnt: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
     return `${count === 1 ? 'One of them stands' : `${f.number(count)} of them stand`} in the fire.`;
@@ -330,6 +333,7 @@ const events: EventTexts = {
   raid_coming: ([e]) => `${counted(e!.foes)} ${e!.ahead ? 'on the road ahead' : 'behind us'}.`,
   raid_begins: ([e]) => `${counted(e!.foes)}. They are here.`,
   foes_flee: (list) => {
+    if (list.some((e) => e.dread)) return 'They see what we have made of it, and run.';
     const count = list.reduce((sum, e) => sum + e.count, 0);
     return `They have had enough. ${count === 1 ? 'One of them runs' : `${f.number(count)} of them run`}.`;
   },

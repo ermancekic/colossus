@@ -878,8 +878,15 @@ fn a_stage_of_red_lasts_and_the_next_one_waits_for_the_next_leg() {
     sim.redden(FULL);
     assert_eq!(sim.stage(), 2);
     sim.route.index += 1;
-    sim.redden(-FULL);
-    assert_eq!(sim.stage(), 0);
+    let mut cooled = sim.clone();
+    cooled.redden(-FULL);
+    assert_eq!(cooled.stage(), 0);
+    // The last one is not reached before a whole leg in crimson lies behind it.
+    sim.redden(FULL);
+    assert_eq!(sim.stage(), 2);
+    sim.route.index += 1;
+    sim.redden(1);
+    assert_eq!(sim.stage(), 3);
 }
 
 #[test]
