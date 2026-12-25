@@ -659,7 +659,7 @@ fn an_offered_life_helps_in_three_ways() {
         match boon {
             Boon::Calm => assert!(sim.beast.anger == 0 && sim.red.calm > 0),
             Boon::Warmth => assert!(sim.route.frost_x < frost + walked * 1_400 - WARMTH_REACH),
-            Boon::Flesh => assert!(sim.beast.health > 690_000 && sim.beast.satiety > 650_000),
+            Boon::Flesh => assert!(sim.beast.health > 610_000 && sim.beast.satiety > 650_000),
         }
     }
 }
@@ -857,6 +857,66 @@ fn nobody_climbs_down_to_the_hounds() {
         sim.step();
         assert!(sim.people.iter().all(Resident::on_back));
     }
+}
+
+/// A pack meets a walking beast. `stomps` decides from the number of hounds
+/// in reach. Returns the health lost, permille, and the ticks they stayed.
+fn face_pack(seed: u32, stomps: fn(u32) -> bool) -> (i32, u32) {
+    let mut sim = Sim::new(&NewGame { seed: format!("pack {seed}"), beast_name: String::new() });
+    pack(&mut sim, 5, -400);
+    let mut lost = 0;
+    for tick in 0..CHASE_TICKS {
+        (sim.beast.stamina, sim.beast.satiety) = (FULL, FULL);
+        if stomps(sim.hud().hounds.in_reach) {
+            let _ = sim.apply(&Command::Stomp);
+        }
+        let before = sim.beast.health;
+        sim.step();
+        lost += (before - sim.beast.health).max(0) / 1_000;
+        if sim.take_events().iter().any(|event| matches!(event, Event::HoundsGone { .. })) {
+            return (lost, tick);
+        }
+    }
+    (lost, CHASE_TICKS)
+}
+
+#[test]
+fn stomping_at_the_right_moment_matters() {
+    let mean = |stomps| {
+        let fights: Vec<_> = (0..40).map(|seed| face_pack(seed, stomps)).collect();
+        (fights.iter().map(|f| f.0).sum::<i32>() / 40, fights.iter().map(|f| f.1).sum::<u32>() / 40)
+    };
+    let (never, always, timed) = (mean(|_| false), mean(|_| true), mean(|near| near >= 2));
+    println!("health lost and ticks: never {never:?}, always {always:?}, timed {timed:?}");
+    assert!(timed.0 * 2 < never.0 && timed.1 * 3 < never.1 * 2, "{timed:?} {never:?}");
+    assert!(timed.0 < always.0, "{timed:?} {always:?}");
+}
+
+#[test]
+fn the_pack_attacks_in_waves() {
+    let mut sim = rich_game();
+    pack(&mut sim, 4, -200);
+    let (mut waves, mut calm) = (0, true);
+    for _ in 0..HUNT_TICKS {
+        // Nobody gets under the hooves here.
+        sim.beast.speed = 0;
+        sim.step();
+        let near = sim.hud().hounds.in_reach;
+        waves += u32::from(calm && near >= 2);
+        calm = if calm { near < 2 } else { near == 0 };
+    }
+    assert!((2..=5).contains(&waves), "{waves} waves");
+}
+
+#[test]
+fn travellers_do_not_join_the_red_colossus() {
+    let mut sim = red_game();
+    put(&mut sim, BuildingKind::House, 0, 0);
+    let site = only_site(&mut sim, SiteKind::Travellers, 250);
+    redden(&mut sim, 900);
+    assert_eq!(sim.apply(&Command::MarkSite { site, on: true }), Err(Reject::Feared));
+    run(&mut sim, 10);
+    assert!(sim.guests.iter().all(|guest| guest.doing == Doing::Kneel));
 }
 
 // ------------------------------------------------------------------- saves

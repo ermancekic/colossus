@@ -118,7 +118,9 @@ impl Sim {
             self.hounds.age += 1;
             self.hounds.hunt += u32::from(self.hounds.hunt > 0 || self.hound_near(self.beast.x, HOUND_FEAR));
             self.gather_pack();
-        } else if !over {
+        } else if over {
+            self.hounds.howl = None;
+        } else {
             self.await_pack();
         }
         for index in 0..self.hounds.pack.len() {
@@ -216,13 +218,10 @@ impl Sim {
         let nearest = self.people.iter().filter(|person| Self::exposed(person)).filter(scent);
         hound.prey = nearest.min_by_key(|person| ((person.x - hound.x).abs(), person.id)).map(|person| person.id);
         let mark = self.mark(hound);
-        if hound.lurks {
-            let turn = (hound.id % 6).cast_signed() * LURK_GAP;
-            let place = match hound.prey {
-                Some(_) if hound.x > mark => mark + LURK_BACK + turn,
-                Some(_) => mark - LURK_BACK - turn,
-                None => self.beast.x + LURK_AT - turn,
-            };
+        // Before the legs they wait for each other. Flesh and blood within reach
+        // makes them forget that.
+        if hound.lurks && hound.prey.is_none() {
+            let place = self.beast.x + LURK_AT - (hound.id % 6).cast_signed() * LURK_GAP;
             hound.run_to(place, HOUND_RUN);
             if (place - hound.x).abs() < HOUND_RUN {
                 hound.dir = if mark >= hound.x { 1 } else { -1 };

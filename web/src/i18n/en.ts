@@ -473,6 +473,8 @@ export const t = {
         return 'You need a Blood Altar for that.';
       case 'nobody_to_offer':
         return 'There is nobody to give.';
+      case 'feared':
+        return 'Nobody climbs up to a beast like that.';
       case 'beast_unwilling':
         return 'The beast does not obey right now.';
     }

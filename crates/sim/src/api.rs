@@ -229,6 +229,8 @@ border! {
         NoAltar,
         /// Nobody on the back who could be given, or only one is left.
         NobodyToOffer,
+        /// Travellers do not climb up to the Red Colossus.
+        Feared,
         /// The beast lies down, bristles or shakes itself and does not obey.
         BeastUnwilling,
     }
@@ -599,6 +601,35 @@ border! {
         pub goods_weight: Goods,
         pub buildings: Vec<BuildingSpec>,
         pub beast_names: Vec<String>,
+        pub deeds: DeedSpecs,
+    }
+}
+
+border! {
+    /// What the deeds do, for the texts of the interface. Shares are permille
+    /// of the full value, times are ticks.
+    pub struct DeedSpecs {
+        /// Bleed: food won at most, health lost at once and until the wound closes.
+        pub bleed_food: i32,
+        pub bleed_health: i32,
+        pub wound_health: i32,
+        /// Goad: how long, speed as a share of the chosen pace, health lost.
+        pub goad_ticks: u32,
+        pub goad_speed: i32,
+        pub goad_health: i32,
+        /// Offer. Calm: time without anger. Warmth: units the frost falls
+        /// back. Flesh: health and satiety won.
+        pub calm_ticks: u32,
+        pub warmth_units: i32,
+        pub flesh_health: i32,
+        pub flesh_satiety: i32,
+        /// Red each deed adds, and where the three stages begin.
+        pub bleed_red: i32,
+        pub goad_red: i32,
+        pub offer_red: i32,
+        pub stages: [i32; 3],
+        /// Stomp: share of strength it costs.
+        pub stomp_stamina: i32,
     }
 }
 

@@ -178,7 +178,7 @@ slots! {
         Hp,
         /// Permille, 1000 when finished.
         Progress,
-        /// Bit 0 working, bit 1 being built or moved, bit 2 lacks workers,
+        /// Bit 0 working (altar: somebody kneels), bit 1 being built or moved, bit 2 lacks workers,
         /// bit 3 rope down (lift only).
         Flags,
         /// Permille: stock of a store, growth of a garden.

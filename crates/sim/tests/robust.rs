@@ -152,6 +152,8 @@ fn check_red(sim: &Sim, hud: &Hud, hounds: &[i32]) {
 struct Spot {
     id: i32,
     x: i32,
+    /// On the ground or in the air, where `x` + beast is what moves.
+    below: bool,
     height: i32,
     /// Holds on, so should not move at all.
     still: bool,
@@ -166,7 +168,9 @@ fn positions(sim: &Sim) -> Vec<Spot> {
         .map(|person| {
             let (x, h) = (person[ResidentSlot::X as usize], person[ResidentSlot::H as usize]);
             let still = person[ResidentSlot::Doing as usize] == Doing::HoldOn as i32;
-            let (x, height) = match Place::ALL[person[ResidentSlot::Place as usize] as usize] {
+            let place = Place::ALL[person[ResidentSlot::Place as usize] as usize];
+            let below = matches!(place, Place::Ground | Place::Air);
+            let (x, height) = match place {
                 Place::Ground => (x - beast_x, 0),
                 Place::Air => (x - beast_x, h),
                 Place::Rope => (x, h * 160),
@@ -176,9 +180,27 @@ fn positions(sim: &Sim) -> Vec<Spot> {
                 // On either level, so nothing to compare.
                 Place::Inside => (x, -1),
             };
-            Spot { id: person[0], x, height, still }
+            Spot { id: person[0], x, below, height, still }
         })
         .collect()
+}
+
+/// Id and world position of every hound.
+fn hounds(sim: &Sim) -> Vec<(i32, i32)> {
+    let frame = sim.frame();
+    let from = frame[Head::HoundsAt as usize] as usize;
+    let hounds = frame[from..].chunks(HoundSlot::STRIDE);
+    hounds.map(|hound| (hound[HoundSlot::Id as usize], hound[HoundSlot::X as usize])).collect()
+}
+
+/// A different player for every seed.
+fn pilot(seed: u32) -> Pilot {
+    match seed % 4 {
+        0 => Pilot::sensible(),
+        1 => Pilot::careless(),
+        2 => Pilot::red(),
+        _ => Pilot::greedy(),
+    }
 }
 
 #[test]
@@ -186,8 +208,10 @@ fn nobody_ever_jumps() {
     for seed in 0..12 {
         let mut sim = new_game(seed);
         let mut dice = Dice(seed + 41);
-        let mut pilot = if seed % 2 == 0 { Pilot::sensible() } else { Pilot::careless() };
+        let mut pilot = pilot(seed);
         let mut before = positions(&sim);
+        let mut hounds = hounds(&sim);
+        let mut beast = sim.frame()[Head::BeastX as usize];
         for _ in 0..12_000 {
             pilot.play(&mut sim);
             if dice.roll(100) == 0 {
@@ -195,15 +219,24 @@ fn nobody_ever_jumps() {
             }
             sim.step();
             let now = positions(&sim);
-            for Spot { id, x, height, still } in &now {
+            let walked = sim.frame()[Head::BeastX as usize] - beast;
+            beast += walked;
+            for Spot { id, x, below, height, still } in &now {
                 let Some(old) = before.iter().find(|old| old.id == *id) else { continue };
-                let way = (x - old.x).abs();
+                // Who stays on the ground moves over the ground, the others over the beast.
+                let way = (x - old.x + if *below && old.below { walked } else { 0 }).abs();
                 assert!(way <= if *still { 0 } else { 8_000 }, "{id} jumps by {way} at tick {}", sim.tick());
                 let climbed = (height - old.height).abs();
                 let inside = *height < 0 || old.height < 0;
                 assert!(inside || climbed <= 24_000, "{id} jumps up or down by {climbed} at tick {}", sim.tick());
             }
             before = now;
+            let run = self::hounds(&sim);
+            for (id, x) in &run {
+                let Some((_, old)) = hounds.iter().find(|(old, _)| old == id) else { continue };
+                assert!((x - old).abs() <= 7_000, "hound {id} jumps from {old} to {x}");
+            }
+            hounds = run;
         }
     }
 }
@@ -211,13 +244,14 @@ fn nobody_ever_jumps() {
 #[test]
 fn survives_random_players() {
     let mut accepted = 0;
+    let (mut offered, mut devoured, mut bitten, mut crushed) = (0, 0, 0, 0);
     for seed in 0..60 {
         let mut sim = new_game(seed);
         let mut dice = Dice(seed * 7_919 + 1);
         // Some get help, so that the wild player also sees a grown town.
-        let mut pilot = if seed % 3 == 1 { Pilot::sensible() } else { Pilot::careless() };
+        let mut pilot = pilot(seed / 5);
         for tick in 0..12_000 {
-            if seed % 3 > 0 {
+            if seed % 5 > 0 {
                 pilot.play(&mut sim);
             }
             if dice.roll(12) == 0 {
@@ -230,12 +264,19 @@ fn survives_random_players() {
             sim.step();
             if tick % 20 == 0 {
                 check(&sim);
-                sim.take_events();
+                let events = sim.take_events();
+                bitten += events.iter().filter(|event| matches!(event, Event::Bitten { .. })).count() as u32;
             }
         }
         check(&sim);
+        let game = sim.record();
+        offered += game.offered;
+        devoured += game.devoured;
+        crushed += game.hounds_crushed;
     }
     assert!(accepted > 5_000, "only {accepted} commands were valid");
+    println!("{accepted} commands, {offered} offered, {devoured} devoured, {bitten} bitten, {crushed} hounds crushed");
+    assert!([offered, devoured, bitten, crushed].iter().all(|count| *count > 0), "not everything has happened");
 }
 
 #[test]
@@ -268,7 +309,7 @@ fn same_seed_and_commands_give_the_same_game() {
     let play = || {
         let mut sim = new_game(5);
         let mut dice = Dice(77);
-        let mut pilot = Pilot::sensible();
+        let mut pilot = Pilot::red();
         let mut hashes = Vec::new();
         for tick in 0..9_000 {
             pilot.play(&mut sim);
@@ -290,7 +331,7 @@ fn same_seed_and_commands_give_the_same_game() {
 fn saving_in_the_middle_changes_nothing() {
     for seed in 0..6 {
         let mut sim = new_game(seed);
-        let mut pilot = Pilot::sensible();
+        let mut pilot = pilot(seed);
         for _ in 0..3_000 + seed * 911 {
             pilot.play(&mut sim);
             sim.step();

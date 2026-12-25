@@ -1,4 +1,5 @@
-//! Two simple players: one who minds the beast and one who only minds the town.
+//! Simple players: one who minds the beast, one who only minds the town, and
+//! one who takes the Red Way.
 //! Each test file uses its own part of this.
 #![allow(dead_code)]
 
@@ -31,16 +32,28 @@ const PLAN: [(BuildingKind, u8, u8); 16] = [
 
 pub struct Pilot {
     minds_beast: bool,
+    /// Builds the altar and uses it.
+    red: bool,
+    /// Stops at nothing: uses every deed whenever it can.
+    greedy: bool,
     resting: bool,
 }
 
 impl Pilot {
     pub fn sensible() -> Self {
-        Pilot { minds_beast: true, resting: false }
+        Pilot { minds_beast: true, red: false, greedy: false, resting: false }
     }
 
     pub fn careless() -> Self {
-        Pilot { minds_beast: false, resting: false }
+        Pilot { minds_beast: false, red: false, greedy: false, resting: false }
+    }
+
+    pub fn red() -> Self {
+        Pilot { red: true, ..Pilot::sensible() }
+    }
+
+    pub fn greedy() -> Self {
+        Pilot { red: true, greedy: true, ..Pilot::careless() }
     }
 
     /// Looks at the game once a second and acts.
@@ -53,6 +66,9 @@ impl Pilot {
             self.mind_beast(sim, &hud);
         }
         self.face_hounds(sim, &hud);
+        if self.red && hud.deeds.altar {
+            self.deeds(sim, &hud);
+        }
         self.mark_sites(sim, &hud);
         self.choose_route(sim, &hud);
         self.build(sim, &hud);
@@ -85,6 +101,31 @@ impl Pilot {
             _ => Pace::Steady,
         };
         let _ = sim.apply(&Command::SetPace { pace });
+    }
+
+    /// Goads the beast on, lets blood when food is short, gives a life when it
+    /// is asked for one or when the beast would not make it otherwise.
+    fn deeds(&self, sim: &mut Sim, hud: &Hud) {
+        let beast = &hud.beast;
+        let food = hud.stores.amounts[Good::Food.index()];
+        let sturdy = beast.health > 500 || self.greedy;
+        if sturdy && (food < hud.people.count as i32 * 5 || self.greedy) {
+            let _ = sim.apply(&Command::Bleed);
+        }
+        if sturdy && beast.pace != Pace::Rest {
+            let _ = sim.apply(&Command::Goad);
+        }
+        let asked = beast.demand.is_some() || self.greedy;
+        let boon = match () {
+            () if beast.motion == BeastMotion::Bristling || asked && beast.anger > 0 => Boon::Calm,
+            () if hud.frost.distance < 200 => Boon::Warmth,
+            () if beast.health < 350 || asked && beast.health.min(beast.satiety) < 750 => Boon::Flesh,
+            () if asked => Boon::Calm,
+            () => return,
+        };
+        if hud.people.count > 5 {
+            let _ = sim.apply(&Command::Offer { resident: None, boon });
+        }
     }
 
     /// Calls everybody back when the pack is near and stomps when it is under
@@ -140,13 +181,21 @@ impl Pilot {
         let crowded = hud.people.count >= hud.people.beds;
         // Somebody who does not care for the beast does not build for it either.
         let cares = |kind| self.minds_beast || !matches!(kind, BuildingKind::Lodge | BuildingKind::Drum);
-        let next = PLAN.iter().filter(|plan| cares(plan.0) && !there(plan)).find(|(kind, col, level)| {
-            let placement = sim.placement(*kind, None);
-            let spot = &placement.spots[usize::from(*level) * 20 + usize::from(*col)];
-            // Without beds nobody joins, so houses come first once they are full.
-            let beds = matches!(kind, BuildingKind::Tent | BuildingKind::House | BuildingKind::Deck);
-            spot.blocked.is_none() && (!crowded || beds)
-        });
+        let altar = hud.people.count >= 8 && !standing.iter().any(|building| building.kind == BuildingKind::Altar);
+        if self.red && altar {
+            // At the tail, where the others grow their moss.
+            let _ = sim.apply(&Command::Build { kind: BuildingKind::Altar, col: 0, level: 0 });
+        }
+        let next = PLAN
+            .iter()
+            .filter(|plan| cares(plan.0) && !(self.red && plan.1 == 0 && plan.2 == 0) && !there(plan))
+            .find(|(kind, col, level)| {
+                let placement = sim.placement(*kind, None);
+                let spot = &placement.spots[usize::from(*level) * 20 + usize::from(*col)];
+                // Without beds nobody joins, so houses come first once they are full.
+                let beds = matches!(kind, BuildingKind::Tent | BuildingKind::House | BuildingKind::Deck);
+                spot.blocked.is_none() && (!crowded || beds)
+            });
         if let Some((kind, col, level)) = next {
             let _ = sim.apply(&Command::Build { kind: *kind, col: *col, level: *level });
         }

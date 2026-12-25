@@ -203,6 +203,7 @@ impl Sim {
     fn beast_health(&mut self) {
         let cold = self.cold();
         let hardy = self.hardy();
+        let heal = share(HEAL, RED_HEALS[usize::from(self.stage())]);
         let wounds = self.red.open_wounds().count_ones().cast_signed();
         let beast = &mut self.beast;
         let hurt = HURT_HUNGER * way(beast.satiety, HURT_HUNGER_BELOW, 0)
@@ -213,7 +214,7 @@ impl Sim {
         if hurt > 0 {
             self.hurt_beast(hurt / 1_000);
         } else {
-            beast.health = (beast.health + HEAL).min(FULL);
+            beast.health = (beast.health + heal).min(FULL);
         }
     }
 

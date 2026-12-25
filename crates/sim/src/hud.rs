@@ -27,6 +27,23 @@ impl Sim {
             goods_weight: GOODS_WEIGHT,
             buildings: BUILDINGS.to_vec(),
             beast_names: names::BEASTS.map(String::from).to_vec(),
+            deeds: DeedSpecs {
+                bleed_food: BLEED_FOOD,
+                bleed_health: BLEED_HURTS / 1_000,
+                wound_health: WOUND_HURTS * WOUND_TICKS.cast_signed() / 1_000,
+                goad_ticks: GOAD_TICKS,
+                goad_speed: GOAD_SPEED,
+                goad_health: GOAD_HURTS / 1_000,
+                calm_ticks: CALM_TICKS,
+                warmth_units: WARMTH_REACH / 1_000,
+                flesh_health: FLESH_HEALS / 1_000,
+                flesh_satiety: FLESH_FEEDS / 1_000,
+                bleed_red: BLEED_RED / 1_000,
+                goad_red: GOAD_RED / 1_000,
+                offer_red: OFFER_RED / 1_000,
+                stages: STAGES,
+                stomp_stamina: STOMP_STRAIN / 1_000,
+            },
         }
     }
 

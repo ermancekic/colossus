@@ -61,6 +61,41 @@ fn sensible_play_reaches_the_valley() {
     assert!(bites <= 20, "{bites} bites in 20 journeys");
 }
 
+/// The Red Way is a real alternative: faster, with fewer people and a battered
+/// beast. Whoever stops at nothing ruins everything.
+#[test]
+fn the_red_way_is_faster_and_costs_lives() {
+    let kind = |report: &&Report| report.kind.arrived();
+    let mean = |reports: &[Report], value: fn(&Report) -> f32| {
+        let arrived: Vec<f32> = reports.iter().filter(kind).map(value).collect();
+        arrived.iter().sum::<f32>() / arrived.len() as f32
+    };
+    let warm: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::sensible()))).collect();
+    let red: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::red()))).collect();
+    let greedy: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::greedy()))).collect();
+    let summary = |name: &str, reports: &[Report]| {
+        println!(
+            "{name}: {} of 20 arrived, {:.1} min, {:.1} people, health {:.0}",
+            reports.iter().filter(kind).count(),
+            mean(reports, |r| r.minutes),
+            mean(reports, |r| r.hud.people.count as f32),
+            mean(reports, |r| r.hud.beast.health as f32),
+        );
+    };
+    summary("warm", &warm);
+    summary("red", &red);
+    summary("greedy", &greedy);
+    let arrived = |reports: &[Report]| reports.iter().filter(kind).count();
+    assert!(arrived(&red) >= 17, "the Red Way is no trap");
+    let quicker = mean(&red, |r| r.minutes) / mean(&warm, |r| r.minutes);
+    assert!((0.70..0.88).contains(&quicker), "takes {quicker} of the time");
+    let lonelier = mean(&red, |r| r.hud.people.count as f32) / mean(&warm, |r| r.hud.people.count as f32);
+    assert!((0.30..0.75).contains(&lonelier), "arrives with {lonelier} of the people");
+    assert!(mean(&red, |r| r.hud.beast.health as f32) < 900.0);
+    assert!(red.iter().filter(|r| r.kind == OutcomeKind::ArrivedRed).count() >= 10);
+    assert!(arrived(&greedy) <= 8, "greed has its price");
+}
+
 #[test]
 fn careless_play_loses_or_arrives_battered() {
     for seed in 0..20 {
