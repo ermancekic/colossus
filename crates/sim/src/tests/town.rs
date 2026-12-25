@@ -802,6 +802,26 @@ fn a_site_comes_within_reach_once_and_is_then_over() {
 }
 
 #[test]
+fn a_crew_goes_wherever_the_place_says_it_can() {
+    let mut sim = rich_game();
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    run(&mut sim, 60);
+    let (_, rope) = sim.town.ropes().next().unwrap();
+    // From the muzzle to a spot behind the tail, as far as any rope reaches.
+    for ahead in (-900..900).step_by(20) {
+        let mut sim = sim.clone();
+        let site = only_site(&mut sim, SiteKind::Berries, ahead);
+        sim.route.sites[0].amount = 40;
+        sim.route.sites[0].marked = true;
+        let promised = sim.site(site).unwrap().chance == Chance::Now;
+        run(&mut sim, 60);
+        let went = sim.crew(site).count() == 3;
+        assert_eq!(went, promised, "{ahead} units ahead, the rope at {rope}");
+        assert!(!promised || sim.site(site).unwrap().hindrance.is_none());
+    }
+}
+
+#[test]
 fn nobody_is_too_fast_while_it_lies_on_the_ground() {
     let mut sim = rich_game();
     sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
