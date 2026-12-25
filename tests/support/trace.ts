@@ -111,6 +111,10 @@ const LANDS: Record<Biome, true> = { meadow: true, highland: true, ruins: true }
 
 /** One sign at least of every part of the game, so that the comparison is worth something. */
 const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
+  'land_warns',
+  'hushed_wake',
+  'hushed_lose_us',
+  'ringer_wakes',
   'joined',
   'shake_ends',
   'raid_ends',
