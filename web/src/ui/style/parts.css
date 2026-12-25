@@ -53,9 +53,10 @@ input {
 .button > span {
   padding: 0 3px;
 }
-.button:hover {
-  --fill: var(--wood-light);
-  border-image-source: var(--art-ui-button-hover);
+/* What lies under the mouse is lit at its edge only: words have to stay readable on it. */
+:is(.button, .card):hover:not(:focus-visible, .danger, [aria-disabled='true']) {
+  outline: 1px solid var(--straw);
+  outline-offset: -2px;
 }
 .button:active {
   --fill: var(--wood-shadow);
@@ -95,11 +96,6 @@ input {
   border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 repeat;
   padding: 4px;
 }
-/* Lit at the edge only: words have to stay readable on it. */
-.card:hover:not(:focus-visible) {
-  outline: 1px solid var(--straw);
-  outline-offset: -2px;
-}
 .card[aria-pressed='true'] {
   border-image-source: var(--art-ui-card-selected);
 }
@@ -129,6 +125,12 @@ input {
   image-rendering: pixelated;
 }
 .bar-next {
+  background: var(--white);
+}
+.bar-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
   background: var(--white);
 }
 .bar-lost {

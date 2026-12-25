@@ -22,15 +22,17 @@ const Count = memo(function Count({ value }: { value: number }) {
 
 /** Goods with their trend, storage space, people and beds. */
 export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
-  const { amounts, trend, used, capacity } = useHud((hud) => ({
+  const { amounts, trend, used, capacity, foodLasts } = useHud((hud) => ({
     ...hud.stores,
+    foodLasts: Math.round(hud.stores.food_lasts / 100) * 100,
     trend: hud.stores.trend.map((tenths) => Math.round(tenths / 10)),
   }));
   const foodLow = useHud((hud) => hud.alerts.some(({ code }) => code === 'food_low'));
   const people = useHud(({ people: p }) => ({ count: p.count, beds: p.beds, idle: p.idle, ground: p.on_ground }));
   const about = (good: Good, i: number) => {
     const change = trend[i] === 0 ? '' : `, ${t.stores.perMinute(t.format.signed(trend[i]!))}`;
-    return `${t.stores.amount(amounts[i]!, good)}${change}\n${t.stores.about[good]}`;
+    const lasts = good === 'food' && amounts[i]! > 0 ? `\n${t.stores.lasts(foodLasts)}` : '';
+    return `${t.stores.amount(amounts[i]!, good)}${change}\n${t.stores.about[good]}${lasts}`;
   };
   return (
     <section className="panel stores-card">

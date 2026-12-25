@@ -660,7 +660,6 @@ export const t = {
     climbing: (count: number) => `${f.number(count)} climbing`,
     below: (count: number) => `${f.number(count)} below`,
     far: (count: number) => `${f.number(count)} not here yet`,
-    pennant: (foesComing: readonly FoeCount[], time: string) => `${counted(foesComing)}\nin ${time}`,
     blows: { stomp: 'Stomp', toss: 'Toss', roar: 'Roar', shake_off: 'Shake off' },
     blowsAbout: {
       stomp: 'Crushes what is under the forelegs. Costs some strength.',
@@ -759,7 +758,8 @@ export const t = {
     back: (percent: string) => `${percent} back`,
     even: 'even',
     about: 'Too much weight at the neck or the tail makes the beast lean. That costs pace, strength and mood.',
-    weight: (weight: number, comfort: number) => `${f.number(weight)} of the ${f.number(comfort)} it carries gladly`,
+    weight: (weight: number, gladly: number, comfort: number) =>
+      `${f.number(weight)}. It carries ${f.number(gladly)} gladly, and ${f.number(comfort)} without harm.`,
     weak: (beast: string, comfort: number, weakness: number) =>
       `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number(Math.round((comfort * 100) / (1000 - weakness)) * 10)}.`,
   },
@@ -768,6 +768,7 @@ export const t = {
     title: 'Stores',
     space: 'Storage space',
     short: 'Space',
+    lasts: (ticks: number) => `Lasts the people for ${f.clock(ticks)}.`,
     spaceAbout: 'What does not fit stays by the road. Goods weigh on the beast.',
     amount: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]}`,
     about: {
@@ -875,7 +876,8 @@ export const t = {
     sleepers: 'Sleeping here',
     builders: 'Building it',
     menders: 'Mending it',
-    noBuilders: 'Nobody builds here yet. Free hands do that.',
+    sendHands: 'Send hands',
+    sendHandsAbout: 'Calls somebody off a post, and back once everything stands.',
     stored: 'Holds',
     move: 'Move',
     moveAbout: 'Costs nothing but time.',
@@ -969,7 +971,6 @@ export const t = {
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
     fold: 'Fold up',
-    unfold: 'Look at the fork',
   },
 
   build: {
