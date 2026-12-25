@@ -569,6 +569,7 @@
 .wanted-way {
   margin-left: auto;
   color: var(--straw);
+  white-space: nowrap;
 }
 
 /* Above the lower bar there is width, but no height. */
