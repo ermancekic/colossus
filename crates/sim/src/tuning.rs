@@ -274,6 +274,11 @@ pub const KEEPER_HERB_ANGER: i32 = 300_000;
 pub const WALK: i32 = 2_400;
 pub const STROLL: i32 = 1_300;
 pub const CARRY: i32 = 1_900;
+/// After a death nobody smiles for so long.
+pub const GRIM_TICKS: u32 = 150;
+/// How long the town stares at the dead wyrm before it cheers, and how close they stand.
+pub const GAPE_TICKS: i32 = 35;
+pub const GAPE_GAP: i32 = 9_000;
 /// Permille of a ladder per tick.
 pub const LADDER: i32 = 50;
 /// Permille of the rope per tick: 3 seconds down, 4 up.
