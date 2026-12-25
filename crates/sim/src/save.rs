@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
-pub const SAVE_VERSION: u32 = 4;
+pub const SAVE_VERSION: u32 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -30,6 +30,8 @@ impl std::fmt::Display for LoadError {
         }
     }
 }
+
+impl std::error::Error for LoadError {}
 
 fn unreadable(why: impl ToString) -> LoadError {
     LoadError::Unreadable(why.to_string())
@@ -100,6 +102,8 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             }
         }
     }
+    // Version 5 has new parts of the war, which begin at nothing: see the
+    // defaults of `War`, `Raid`, `Red`, `Hounds` and `Foe`.
     Ok(state)
 }
 

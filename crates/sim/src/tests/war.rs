@@ -129,6 +129,38 @@ fn an_attack_is_announced_and_there_is_time_to_breathe_after_it() {
 }
 
 #[test]
+fn foes_are_counted_where_they_are() {
+    let mut sim = town();
+    boarder(&mut sim, 0, Aim::Kill);
+    for x in [-60, 60] {
+        let id = boarder(&mut sim, x, Aim::Climb);
+        sim.war.foe_mut(id).unwrap().place = Place::Rope;
+    }
+    foe(&mut sim, FoeKind::Archer, -300);
+    for turn in 0..3 {
+        foe(&mut sim, FoeKind::Reaver, 600 + turn);
+    }
+    let gone = foe(&mut sim, FoeKind::Reaver, 90);
+    sim.war.foe_mut(gone).unwrap().aim = Aim::Flee;
+    let war = sim.hud().war;
+    assert_eq!((war.aboard, war.climbing, war.on_ground, war.far), (1, 2, 1, 3));
+    assert_eq!(war.here.iter().map(|party| party.count).sum::<u32>(), 7);
+    assert_eq!(war.blows.in_earshot, 7);
+}
+
+#[test]
+fn posts_that_fight_tell_how_far_they_reach() {
+    let mut sim = town();
+    let kettle = put(&mut sim, BuildingKind::Kettle, 14, 0);
+    let reach = KETTLE_REACH / 1_000;
+    assert_eq!(sim.building(kettle).unwrap().reach, Some((80 - reach, 80 + reach)));
+    let ends =
+        |level: usize| sim.placement(BuildingKind::Nest, None).spots[level * usize::from(COLUMNS)].reach.unwrap();
+    assert!(ends(1).1 > ends(0).1, "arrows fly further from a deck");
+    assert!(sim.placement(BuildingKind::Tent, None).spots.iter().all(|spot| spot.reach.is_none()));
+}
+
+#[test]
 fn few_who_are_left_lose_heart() {
     let mut sim = town();
     let ids: Vec<u32> = (0..5).map(|turn| foe(&mut sim, FoeKind::Archer, -400 - turn * 10)).collect();

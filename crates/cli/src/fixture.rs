@@ -79,12 +79,13 @@ fn full_town(sim: &Sim, hud: &Hud) -> u32 {
 fn battle(sim: &Sim, hud: &Hud) -> u32 {
     let war = &hud.war;
     let foes: u32 = war.here.iter().map(|foes| foes.count).sum();
+    let boarders = war.aboard + war.climbing;
     let guards = hud.people.jobs.iter().any(|job| job.job == Job::Guard && job.filled > 1);
     // Right after a roar everybody stands stiff.
     let stiff = war.blows.roar > 340;
     if !midway(hud)
         || war.wyrm.is_some()
-        || war.aboard < 2
+        || boarders < 2
         || war.fires == 0
         || !guards
         || foes < 5
@@ -93,7 +94,7 @@ fn battle(sim: &Sim, hud: &Hud) -> u32 {
     {
         return 0;
     }
-    size(sim, hud) + 6 * war.aboard.min(4) + 2 * foes.min(9) + 6 * war.fires.min(2) + 5 * war.here.len() as u32
+    size(sim, hud) + 6 * boarders.min(4) + 2 * foes.min(9) + 6 * war.fires.min(2) + 5 * war.here.len() as u32
 }
 
 /// The great fight has just begun, before a town that can take it.

@@ -24,6 +24,7 @@ pub struct Offering {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Red {
     /// How red the beast is, 0..=[`FULL`], and the stage that follows from it.
     pub level: i32,
