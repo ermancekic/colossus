@@ -73,6 +73,10 @@ pub struct War {
     pub scout: Option<u32>,
     /// Who led the last attack, so that the next one is different.
     pub last_lead: Option<FoeKind>,
+    /// Packs of hounds that have come since the last attack of others.
+    pub packs: u32,
+    /// A band of reavers has been here, not only their scout.
+    pub reavers: bool,
     /// Ticks since the last danger was over, hounds included.
     pub quiet: u32,
     /// Danger taken off the next attack, permille. Encounters set it.

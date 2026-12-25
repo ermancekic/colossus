@@ -139,11 +139,13 @@ impl Sim {
         let at = |part: i32| leg.start + share(leg.length, part);
         let wyrm = missed || index == self.war.wyrm_leg;
         let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
-        let first = if twice || wyrm { FIRST_RAID } else { ONLY_RAID };
+        // Everybody gets to know the reavers in the first half of a journey.
+        let due = stage >= REAVERS_BY && !self.war.reavers;
+        let first = if twice || wyrm || due { FIRST_RAID } else { ONLY_RAID };
         // Now and then a leg stays quiet, and the wyrm needs nobody beside it. But
         // no journey ends with a stroll: before the gate something big waits.
         let last = stage as u32 == LEGS - 1;
-        if !wyrm && (twice || last || self.rng.chance(RAID_CHANCE[stage])) {
+        if !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
             self.war.plans.push(Plan { x: at(place), danger, wyrm: false, scout });
@@ -175,6 +177,7 @@ impl Sim {
     }
 
     pub(crate) fn announce(&mut self, foes: Vec<FoeCount>, ahead: bool) {
+        self.war.packs = 0;
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
         self.events.push(Event::RaidComing { foes: foes.clone(), ahead, ticks });
         self.war.coming = Some(Coming { foes, ahead, left: ticks, ..Coming::default() });
@@ -330,6 +333,7 @@ impl Sim {
     /// Puts them on the road: the big ones, the crows and the first group at once,
     /// the others in groups after them, so that no single blow meets them all.
     fn send_out(&mut self, foes: &[FoeCount], ahead: bool) {
+        self.war.reavers |= foes.iter().any(|party| party.kind == FoeKind::Reaver && party.count > 1);
         let brave = foes.iter().filter(|party| party.kind != FoeKind::Crow);
         self.war.raid.get_or_insert_with(Raid::default).size += brave.map(|party| party.count).sum::<u32>();
         let every = |party: &FoeCount| std::iter::repeat_n(party.kind, party.count as usize);

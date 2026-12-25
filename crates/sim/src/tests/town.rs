@@ -183,6 +183,42 @@ fn whoever_has_time_helps_to_build_and_goes_back_in_time() {
 }
 
 #[test]
+fn a_weapon_gets_the_last_pair_of_hands_and_before_other_posts() {
+    let mut sim = rich_game();
+    run(&mut sim, 11);
+    assert_eq!(sim.hud().people.idle, 3);
+    let (garden, ballista) = (put(&mut sim, BuildingKind::Garden, 0, 0), put(&mut sim, BuildingKind::Ballista, 14, 0));
+    run(&mut sim, 11);
+    let workers = |sim: &Sim, id| sim.building(id).unwrap().workers.len();
+    assert_eq!((workers(&sim, ballista), workers(&sim, garden), sim.hud().people.idle), (1, 1, 1));
+    let nest = put(&mut sim, BuildingKind::Nest, 17, 0);
+    run(&mut sim, 11);
+    assert_eq!((workers(&sim, nest), workers(&sim, garden), sim.hud().people.idle), (1, 1, 0));
+}
+
+#[test]
+fn a_building_site_without_hands_says_so_and_where_it_is() {
+    let mut sim = rich_game();
+    let garden = put(&mut sim, BuildingKind::Garden, 0, 0);
+    for person in &mut sim.people {
+        person.job = Some(garden);
+    }
+    sim.apply(&Command::Build { kind: BuildingKind::Tent, col: 14, level: 0 }).unwrap();
+    let site = sim.building_ids().last().unwrap();
+    let told = |sim: &Sim| {
+        let alert = sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::NoBuilders);
+        alert.map_or(Vec::new(), |alert| alert.buildings)
+    };
+    run(&mut sim, NOBODY_BUILDS - 5);
+    assert!(told(&sim).is_empty());
+    run(&mut sim, 10);
+    assert_eq!(told(&sim), [site]);
+    sim.apply(&Command::SendHands { building: site }).unwrap();
+    run(&mut sim, 1);
+    assert!(told(&sim).is_empty());
+}
+
+#[test]
 fn guards_go_back_to_their_post_when_an_attack_is_announced() {
     let mut sim = rich_game();
     let house = put(&mut sim, BuildingKind::Guardhouse, 14, 0);

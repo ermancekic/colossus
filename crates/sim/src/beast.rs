@@ -75,6 +75,9 @@ pub struct Beast {
     /// Ticks since it was fed by hand and scratched.
     pub since_fed: u32,
     pub since_pet: u32,
+    /// Ticks for which it still feels the scratch it had longed for.
+    #[serde(default)]
+    pub content: u32,
     pub bracing: bool,
     pub brace_left: u32,
     /// Health lost lately to each `Downfall`, in their order. What it dies of
@@ -137,6 +140,7 @@ impl Beast {
             graze_wait: 0,
             since_fed: WISH_SATED,
             since_pet: WISH_SATED,
+            content: 0,
             bracing: false,
             brace_left: 0,
             harms: [0; Downfall::ALL.len()],
@@ -384,7 +388,10 @@ impl Sim {
         let target = (MOOD_BASE + self.mood_causes().iter().sum::<i32>()).clamp(0, most) * 1_000;
         let beast = &mut self.beast;
         beast.mood += (target - beast.mood) / MOOD_INERTIA;
-        beast.soothed -= beast.soothed / SOOTHED_FADES;
+        beast.content = beast.content.saturating_sub(1);
+        if beast.content == 0 {
+            beast.soothed -= beast.soothed / SOOTHED_FADES;
+        }
         beast.memory -= beast.memory / MEMORY_FADES;
 
         if matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
@@ -569,8 +576,9 @@ impl Sim {
         let longs = beast.wish.is_some_and(|open| open.wish == Wish::Scratch);
         let upset = beast.anger >= PET_NEEDED || beast.mood < ANGER_BELOW;
         let low = matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Exhausted);
-        let pause = if longs || upset || low { PET_WAIT } else { PET_SELDOM };
-        pause.saturating_sub(beast.since_pet)
+        let needs = longs || upset || low;
+        let pause = if needs { PET_WAIT } else { PET_SELDOM };
+        pause.saturating_sub(beast.since_pet).max(if needs { 0 } else { beast.content })
     }
 
     pub(crate) fn pet(&mut self) -> Result<(), Reject> {
@@ -585,6 +593,9 @@ impl Sim {
             self.beast.stamina = (self.beast.stamina + share(PET_RAISES, help)).min(FULL);
         }
         self.beast.since_pet = 0;
+        if self.beast.wish.is_some_and(|open| open.wish == Wish::Scratch) {
+            self.beast.content = CONTENT_TICKS;
+        }
         self.events.push(Event::Petted);
         self.grant_wish(Wish::Scratch);
         Ok(())

@@ -206,6 +206,20 @@ fn a_beast_that_lies_worn_out_does_not_ask_for_a_rest() {
     assert_eq!((sim.beast.memory, sim.beast.grudge), (0, None));
 }
 
+#[test]
+fn a_scratch_it_has_longed_for_lasts_much_longer() {
+    let left = |longs: bool| {
+        let mut sim = rich_game();
+        sim.beast.wish = longs.then(|| OpenWish::new(Wish::Scratch));
+        sim.apply(&Command::Pet).unwrap();
+        run(&mut sim, 1_000);
+        (sim.beast.soothed / 1_000, sim.pet_wait() > 0)
+    };
+    let (usual, longed_for) = (left(false), left(true));
+    assert!(usual.0 < PET_SOOTHES / 4 && !usual.1, "{usual:?}");
+    assert!(longed_for.0 > PET_SOOTHES * 9 / 10 && longed_for.1, "{longed_for:?}");
+}
+
 /// What a player does for a wish.
 fn granting(wish: Wish) -> Command {
     match wish {

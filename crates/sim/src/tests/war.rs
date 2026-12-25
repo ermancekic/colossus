@@ -99,6 +99,40 @@ fn a_wyrm_that_was_missed_waits_on_the_next_leg() {
 }
 
 #[test]
+fn after_two_packs_in_a_row_somebody_else_comes() {
+    let mut sim = town();
+    let packs = |sim: &mut Sim| {
+        for _ in 0..3 {
+            sim.hounds.pause = 1;
+            (sim.war.quiet, sim.red.trail, sim.war.plans) = (PEACE, 9, Vec::new());
+            run(sim, 3);
+            (sim.hounds.howl, sim.beast.anger) = (None, 0);
+        }
+        sim.war.packs
+    };
+    assert_eq!(packs(&mut sim), PACKS_IN_A_ROW);
+    sim.announce(vec![party(FoeKind::Reaver, 3)], false);
+    (sim.war.coming, sim.hounds.pause) = (None, 1);
+    assert_eq!(packs(&mut sim), PACKS_IN_A_ROW, "and then they may come again");
+}
+
+#[test]
+fn reavers_come_in_the_first_half_of_a_journey() {
+    let mut sim = town();
+    sim.route.index = REAVERS_BY as u32;
+    for _ in 0..60 {
+        (sim.war.wyrm_leg, sim.war.planned_for) = (99, 99);
+        run(&mut sim, 1);
+        assert!(!sim.war.plans.is_empty(), "no quiet leg before they have been here");
+    }
+    assert!(!sim.war.reavers);
+    sim.call_foes(&[party(FoeKind::Reaver, 1)], false);
+    assert!(!sim.war.reavers, "a scout is not a band");
+    sim.call_foes(&[party(FoeKind::Reaver, 3)], false);
+    assert!(sim.war.reavers);
+}
+
+#[test]
 fn an_attack_is_announced_and_there_is_time_to_breathe_after_it() {
     let mut sim = town();
     sim.route.index = 2;
