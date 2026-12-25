@@ -137,6 +137,9 @@ impl Sim {
             self.scorch();
         }
         self.road_fire.left -= 1;
+        if ROAD_FIRE_TICKS - self.road_fire.left == FROST_SHIES.cast_unsigned() {
+            self.events.push(Event::FrostShies { ticks: BURN_GAIN, blood: false });
+        }
     }
 
     /// Whoever stands in the flames burns. Those who run for their lives, and

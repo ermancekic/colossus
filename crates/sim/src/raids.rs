@@ -64,6 +64,14 @@ pub struct Late {
     left: u32,
 }
 
+/// How few of them may be left before they run, permille, and how few it would be
+/// if the beast were not red. `steady`: they stand firm for now, whatever happens.
+struct Courage {
+    heart: u32,
+    usual: u32,
+    steady: bool,
+}
+
 fn fights(foe: &Foe) -> bool {
     foe.hp > 0 && !foe.done()
 }
@@ -505,31 +513,37 @@ impl Sim {
         ((all.len() - crows) as u32, crows as u32)
     }
 
-    /// How few of them may be left before they run, permille, and whether they
-    /// stand firm for now, whatever happens.
-    fn courage(&self, raid: &Raid) -> (u32, bool) {
+    /// The big one who leads them is there and has not shown yet what he can do.
+    pub(crate) fn led(&self) -> bool {
+        let leader = self.war.raid.and_then(|raid| raid.leader).and_then(|id| self.war.foe(id));
+        leader.is_some_and(|foe| fights(foe) && foe.deeds < LEADER_BLOWS)
+    }
+
+    fn courage(&self, raid: &Raid) -> Courage {
         let fighters = || self.war.foes.iter().filter(|foe| fights(foe));
         // Nobody loses heart before they have seen us, while others are still on
         // their way, or as long as their leader has not shown what he can do.
         let unseen = !self.war.late.is_empty() || self.war.wave.is_some() || fighters().any(|foe| !foe.close);
         let leader = raid.leader.and_then(|id| fighters().find(|foe| foe.id == id));
-        let steady = unseen || leader.is_some_and(|foe| foe.deeds < LEADER_BLOWS);
         let heart = if raid.leader.is_some() && leader.is_none() { LEADERLESS } else { LOSE_HEART };
-        let heart = heart + RED_DREAD * u32::from(self.stage().saturating_sub(1));
         // Where there is not one post for spears or bows there is little to run
         // from. The first attacks of a journey are only a warning.
         let armed = |building: &Building| matches!(spec_of(building.kind).job, Some(Job::Guard | Job::Bowman));
         let defied = self.town.buildings.iter().any(|building| building.done() && armed(building));
-        let heart = if defied || self.route.index < UNDEFIED_FROM { heart } else { heart * UNDEFIED / 1_000 };
-        (heart, steady)
+        let bold = |heart: u32| {
+            if defied || self.route.index < UNDEFIED_FROM { heart } else { heart * UNDEFIED / 1_000 }
+        };
+        let dread = RED_DREAD * u32::from(self.stage().saturating_sub(1));
+        Courage { heart: bold(heart + dread), usual: bold(heart), steady: unseen || self.led() }
     }
 
     /// A roar does not beat anybody, but it is enough for those who waver.
     pub(crate) fn roar_breaks_them(&mut self) {
         let Some(raid) = self.war.raid.filter(|raid| !raid.broken && raid.size >= 2) else { return };
-        let (heart, steady) = self.courage(&raid);
-        if !steady && self.fighters().0 * 1_000 <= raid.size * (heart + ROAR_BREAKS) {
-            self.break_raid();
+        let Courage { heart, usual, steady } = self.courage(&raid);
+        let left = self.fighters().0 * 1_000;
+        if !steady && left <= raid.size * (heart + ROAR_BREAKS) {
+            self.break_raid(left > raid.size * (usual + ROAR_BREAKS));
         }
     }
 
@@ -537,13 +551,12 @@ impl Sim {
         let Some(mut raid) = self.war.raid else { return };
         let (fighters, crows) = self.fighters();
         let left = fighters + crows;
-        let (heart, steady) = self.courage(&raid);
+        let Courage { heart, usual, steady } = self.courage(&raid);
         let beaten = raid.size >= 2 && fighters * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
-        if left > 0 && !raid.broken && !self.war.blocked() && (beaten || raid.age > patience) {
-            raid.broken = true;
-            self.war.raid = Some(raid);
-            self.rout();
+        let bored = raid.age > patience;
+        if left > 0 && !raid.broken && !self.war.blocked() && (beaten || bored) {
+            self.break_raid(!bored && fighters * 1_000 > raid.size * usual);
             return;
         }
         // Climbers on their way down still count: they carry our goods. So do
@@ -565,16 +578,17 @@ impl Sim {
         }
     }
 
-    /// Something frightens them so much that the attack is over.
-    pub(crate) fn break_raid(&mut self) {
+    /// Something frightens them so much that the attack is over. `dread`: it is
+    /// what has become of the beast.
+    pub(crate) fn break_raid(&mut self, dread: bool) {
         if let Some(raid) = &mut self.war.raid {
             raid.broken = true;
         }
-        self.rout();
+        self.rout(dread);
     }
 
     /// All of them give up. A troll stays, it lives there.
-    pub(crate) fn rout(&mut self) {
+    pub(crate) fn rout(&mut self, dread: bool) {
         // Whoever has not even shown up yet turns round as well.
         let mut count = std::mem::take(&mut self.war.late).len() as u32;
         count += self.war.wave.take().map_or(0, |wave| wave.foes.iter().map(|party| party.count).sum());
@@ -585,14 +599,14 @@ impl Sim {
             count += 1;
         }
         if count > 0 {
-            self.events.push(Event::FoesFlee { count });
+            self.events.push(Event::FoesFlee { count, dread });
         }
     }
 
     /// Nobody attacks beyond the gate of the valley, and a new journey has its own dangers.
     pub(crate) fn end_war(&mut self, kind: OutcomeKind) {
         if kind.arrived() {
-            self.rout();
+            self.rout(false);
             self.war.plans.clear();
             (self.war.coming, self.war.arms) = (None, false);
             for building in &mut self.town.buildings {

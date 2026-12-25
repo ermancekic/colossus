@@ -30,7 +30,8 @@ pub struct Red {
     pub level: i32,
     pub stage: u8,
     /// Leg on which it was last raised to a new stage. One stage in a leg is
-    /// enough, and it does not leave that stage before the leg is over.
+    /// enough, and it does not leave that stage before the leg is over. The last
+    /// one takes a leg more.
     pub raised_on: Option<u32>,
     /// Ticks since the last deed.
     pub since_deed: u32,
@@ -129,11 +130,13 @@ impl Sim {
     pub(crate) fn redden(&mut self, red: i32) {
         let stage = usize::from(self.red.stage);
         let before = |stage: usize| STAGES.get(stage).map_or(FULL, |at| at * 1_000 - 1);
-        // Within a leg it rises by one stage at most, and does not fall again.
-        let (least, most) = if self.red.raised_on == Some(self.route.index) {
-            (stage.checked_sub(1).map_or(0, |last| STAGES[last] * 1_000), before(stage))
-        } else {
-            (0, before(stage + 1))
+        // Within a leg it rises by one stage at most, and does not fall again. And
+        // before the last one it walks at least one whole leg in crimson.
+        let legs = self.red.raised_on.map(|leg| self.route.index - leg);
+        let (least, most) = match legs {
+            Some(0) => (stage.checked_sub(1).map_or(0, |last| STAGES[last] * 1_000), before(stage)),
+            Some(1) if stage == 2 => (0, before(stage)),
+            _ => (0, before(stage + 1)),
         };
         self.red.level = (self.red.level + red).clamp(least, most);
         self.record.reddest = self.record.reddest.max(self.red.level / 1_000);

@@ -15,9 +15,12 @@ test('sentences fit one and several people', () => {
   );
   const done = (['tent', 'house', 'tent'] as const).map((kind, id) => ({ ev: 'building_done', id, kind }) as const);
   expect(t.events.building_done(done, 'Bramble')).toBe('Finished: 2×\u00a0Tent and House.');
-  const flees = (...counts: number[]) => counts.map((count) => ({ ev: 'foes_flee', count }) as const);
+  const flees = (...counts: number[]) => counts.map((count) => ({ ev: 'foes_flee', count, dread: false }) as const);
   expect(t.events.foes_flee(flees(1), 'Bramble')).toBe('They have had enough. One of them runs.');
   expect(t.events.foes_flee(flees(1, 2), 'Bramble')).toBe('They have had enough. 3 of them run.');
+  expect(t.events.foes_flee([{ ev: 'foes_flee', count: 4, dread: true }], 'Bramble')).toContain(
+    'what we have made of it',
+  );
 });
 
 test('a long list of damage becomes a number with the one that hurts the most', () => {

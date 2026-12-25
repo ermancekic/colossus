@@ -379,19 +379,21 @@ impl Route {
         self.frost_x -= way;
     }
 
-    /// A fire on the road: within a few seconds it falls back by so many ticks.
+    /// Fire on the road, or the hot blood of the wyrm: within a few seconds it
+    /// falls back by so many ticks.
     pub fn scare_frost(&mut self, ticks: u32) {
-        self.shies = ticks.cast_signed() * self.frost_speed();
+        self.shies += ticks.cast_signed() * self.frost_speed();
     }
 
-    /// Where the frost goes in this tick, and whether it has just stopped shying.
-    fn frost_step(&mut self) -> (i32, bool) {
+    /// Where the frost goes in this tick. `creeps`: something keeps the beast from
+    /// going on, and it takes its time as well.
+    fn frost_step(&mut self, creeps: bool) -> i32 {
         if self.shies == 0 {
-            return (self.frost_speed(), false);
+            return if creeps { self.frost_speed() / FROST_CREEPS } else { self.frost_speed() };
         }
         let back = (BURN_GAIN.cast_signed() * self.frost_speed() / FROST_SHIES).min(self.shies);
         self.shies -= back;
-        (-back, self.shies == 0)
+        -back
     }
 
     /// Room between the frost and the beast's tail, negative when it is over it.
@@ -544,12 +546,11 @@ impl Sim {
     }
 
     fn advance_frost(&mut self) {
+        // Nobody can walk past the wyrm. It shall win by itself, not by the ice.
+        let creeps = self.war.blocked();
         let route = &mut self.route;
         route.frost_age += 1;
-        let (step, shied) = route.frost_step();
-        if shied {
-            self.events.push(Event::FrostShies { ticks: BURN_GAIN });
-        }
+        let step = route.frost_step(creeps);
         route.gain += (step - self.beast.speed - route.gain) / FROST_TREND;
         let limit = self.beast.x + TAIL + FROST_OVERLAP;
         route.frost_x = (route.frost_x + step).min(limit.max(route.frost_x));

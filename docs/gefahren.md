@@ -41,7 +41,7 @@ Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen
 
 Liegt es erschöpft da, ist es nicht wehrlos: Aus Stomp wird ein Tritt (**Kick**) nach denen, die direkt an seinen Vorderbeinen stehen, und Roar klingt heiser und trägt halb so weit. Beides kostet Gesundheit statt Kraft und dauert länger, bis es wieder geht.
 
-**Burn the road** setzt mit Holz die Straße hinter dem Schwanz in Brand: Der Frost weicht zurück, Hunde kehren um, Verfolger warten. Es geht immer, auch wenn das Tier erschöpft daliegt.
+**Burn the road** setzt mit Holz die Straße hinter dem Schwanz in Brand: Der Frost weicht zurück, Hunde kehren um, Verfolger warten und geben auf, wenn kein Großer sie anführt. Es geht immer, auch wenn das Tier erschöpft daliegt.
 
 **To arms!** ruft alle freien Hände zu den Waffen. Sie kämpfen schlecht, aber sie kämpfen.
 

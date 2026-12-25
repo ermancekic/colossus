@@ -9,11 +9,12 @@ import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
-import { Edges } from './edges';
+import { Edges, moonlit, threatening } from './edges';
 import { RELEASES, specOf, STRIDES, tagOf, type Play } from './foe-looks';
 import type { Hooks } from './hooks';
 import { Places, type Spot } from './place';
 import type { Shock } from './shock';
+import { Torches } from './torches';
 import { put, Turned } from './turned';
 import { Views } from './views';
 import type { Wyrm } from './wyrm';
@@ -59,6 +60,8 @@ const MIDDLE: Record<FoeKind, number> = {
 const HEAVY: readonly FoeKind[] = ['archer', 'troll', 'butcher', 'cart', 'wyrm'];
 /** Kinds that come close enough to be taken for one of ours. */
 const EDGED: readonly FoeKind[] = ['reaver', 'butcher', 'crow'];
+/** On whom the red moon shines, on the road and in the air. */
+const MOONLIT = [art['reaver-0'], art['reaver-1'], art.archer, art.butcher, art.cart, art.troll, art.crow];
 
 type Clips = ReadonlyMap<string, Clip>;
 
@@ -78,6 +81,8 @@ class View implements Foe {
   readonly body = new Sprite();
   /** Marks those who do harm right now: at the houses or at the legs of the beast. */
   readonly edge: Sprite | null;
+  /** Red moonlight on head and shoulders. */
+  readonly rim = new Sprite({ visible: false });
   /** What it carries away. */
   readonly sack: Sprite | null;
   x = 0;
@@ -132,7 +137,7 @@ class View implements Foe {
     this.life.position.set(1, 1);
     this.bar.addChild(frame, this.life);
     this.bar.x = -BAR_WIDTH / 2 - 1;
-    this.root.addChild(this.body, this.bar);
+    this.root.addChild(this.body, this.rim, this.bar);
   }
 }
 
@@ -150,6 +155,9 @@ export class Foes {
   readonly #clips = new Map<string, Clips>();
   readonly #tumbling = new Map<Texture, Turned>();
   readonly #edges: Edges;
+  /** Only made once the red moon rises. */
+  #moonlight: Edges | null = null;
+  readonly #torches: Torches;
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<View>;
 
@@ -166,7 +174,8 @@ export class Foes {
     this.#shock = parts.shock;
     this.#wyrm = parts.wyrm;
     this.#places = new Places(scene, town);
-    this.#edges = new Edges(scene.textures, [art['reaver-0'], art['reaver-1'], art.butcher, art.crow]);
+    this.#edges = new Edges(scene.textures, [art['reaver-0'], art['reaver-1'], art.butcher, art.crow], threatening);
+    this.#torches = new Torches(scene);
     const box = () => new Container({ sortableChildren: true });
     this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
     const { layers } = scene;
@@ -190,10 +199,14 @@ export class Foes {
 
   update(moment: Moment, step: number): void {
     this.#hostile = moment.frame.current[Head.FoesLen]! > 0;
+    if (this.#hostile && this.#scene.tide.reign > 0) {
+      this.#moonlight ??= new Edges(this.#scene.textures, MOONLIT, moonlit);
+    }
     this.#views.update(moment.frame, (view, row, before) => {
       if (view.kind === 'wyrm') this.#wyrm.show(moment, step, row, before);
       else this.#show(view, moment, step, row, before);
     });
+    this.#torches.settle();
   }
 
   get(id: number): Foe | undefined {
@@ -253,6 +266,8 @@ export class Foes {
     for (const box of Object.values(this.#boxes)) box.destroy({ children: true });
     for (const turned of this.#tumbling.values()) turned.destroy();
     this.#edges.destroy();
+    this.#moonlight?.destroy();
+    this.#torches.destroy();
   }
 
   #show(view: View, moment: Moment, step: number, row: number, before: number): void {
@@ -378,6 +393,13 @@ export class Foes {
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
+    const { reign } = this.#scene.tide;
+    view.rim.visible = reign > 0 && (place === 'ground' || crow);
+    if (view.rim.visible) {
+      put(view.rim, this.#moonlight!.around(texture));
+      view.rim.alpha = reign;
+      this.#torches.light(view, root, clock, reign);
+    }
     if (!view.edge) return;
     view.edge.visible =
       inTown || (kind === 'butcher' && Math.abs(x) < AT_LEGS) || (crow && (view.act === 'dive' || view.act === 'peck'));
