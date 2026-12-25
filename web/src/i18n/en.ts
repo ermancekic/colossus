@@ -9,6 +9,7 @@ import type {
   Doing,
   Downfall,
   Encounter,
+  Ending,
   Event,
   FoeCount,
   FoeKind,
@@ -391,6 +392,8 @@ function arrival(kind: OutcomeKind, beast: string, alive: readonly string[], lea
     `${count} dance in the orchards, and ${beast} rumbles until the apples fall.`,
   ][Math.min(3, Math.max(1, leaves)) - 1]!;
 }
+/** What we did by the road that is told again and again. */
+const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved', 'hanged_freed']);
 /** So few that nobody dances. */
 const FEW = 3;
 
@@ -750,7 +753,7 @@ export const t = {
     about: 'Too much weight at the neck or the tail makes the beast lean. That costs pace, strength and mood.',
     weight: (weight: number, comfort: number) => `${f.number(weight)} of the ${f.number(comfort)} it carries gladly`,
     weak: (beast: string, comfort: number, weakness: number) =>
-      `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number((comfort * 1000) / (1000 - weakness))}.`,
+      `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number(Math.round((comfort * 100) / (1000 - weakness)) * 10)}.`,
   },
 
   stores: {
@@ -870,7 +873,7 @@ export const t = {
     moveAbout: 'Costs nothing but time.',
     demolish: 'Take down',
     refund: (refund: string) => (refund ? `Gives back ${refund}` : 'Gives nothing back'),
-    sure: 'Really take down',
+    sure: (refund: string) => (refund ? `Really? ${refund} back` : 'Really? Nothing back'),
     running: 'All is well here',
   },
 
@@ -912,6 +915,7 @@ export const t = {
         ? `${who} will climb up to us.${more}`
         : `${who} will climb up to us ${when ? `in ${when}` : 'when we get there'}.${more}`;
     },
+    waits: 'Our crew waits for the fight to end.',
     hindrances: {
       no_lift: 'Nobody can go: there is no Rope Lift.',
       no_gatherers: 'Nobody can go: no gatherer works at the Rope Lift.',
@@ -919,8 +923,8 @@ export const t = {
       stores_full: 'Nobody goes: the stores are full.',
       no_beds: 'Nobody can join us: there is no free bed.',
       feared: 'Nobody climbs up to a beast like that.',
-      danger: 'Nobody goes down while we are hunted.',
-      too_fast: 'Too fast for the crew. Slow (W) or rest (Q).',
+      danger: 'Nobody climbs down into a fight.',
+      too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
     } satisfies Record<Hindrance, string>,
     mark: 'Send a crew',
     invite: 'Take them in',
@@ -933,7 +937,7 @@ export const t = {
     frostBehind: (time: string) => `Frost ${time} behind`,
     frostTrend: ['It falls back.', 'It keeps its distance.', 'It gains on us.'],
     frostHere: 'The Frost is here',
-    frostAbout: 'So long it would need to reach us if we stood still.',
+    frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
@@ -1013,6 +1017,14 @@ export const t = {
         return 'There is no free bed. Build a Tent first (B).';
       case 'no_hands':
         return 'Everyone has a task already.';
+      case 'nothing_to_heal':
+        return 'There is nothing to heal. The beast is well.';
+      case 'too_weak':
+        return 'The beast would not survive that.';
+      case 'too_tired':
+        return 'The beast is too tired for that.';
+      case 'no_shortcut':
+        return 'The road is too short from here on.';
       case 'not_yet':
         return `Ready again in ${f.duration(reject.ticks)}.`;
       case 'no_fork':
@@ -1118,7 +1130,7 @@ export const t = {
     hounds: 'Call everyone home with the horn (H). Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',
-    fire: 'Free hands put it out. It jumps to the houses next to it, and it likes wood.',
+    fire: 'Free hands put it out before it jumps to the next house.',
     chained: 'Free hands are cutting the chains.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
@@ -1139,7 +1151,7 @@ export const t = {
     },
     fork: {
       title: 'The road forks',
-      text: 'Compare the two ways and click one. Until the signpost you can still change your mind.',
+      text: 'Compare the two and click one. You can change your mind until the signpost.',
     },
     tilt: {
       title: 'The load is uneven',
@@ -1250,8 +1262,8 @@ export const t = {
   saves: {
     title: 'Saved journeys',
     empty: 'Nothing saved yet.',
-    auto: 'Automatic',
-    stretch: (beast: string, leg: number) => `${beast}, start of stretch ${f.number(leg)}`,
+    stretch: (leg: number) => `Stretch ${f.number(leg)}`,
+    start: (leg: number) => `Start of stretch ${f.number(leg)}`,
     nameNew: 'Name for the new save',
     saveNew: 'Save as new',
     load: 'Load',
@@ -1263,7 +1275,6 @@ export const t = {
     removeSure: 'Really delete',
     removeNot: 'Keep it',
     loadAbout: 'Your present journey is saved first. It stays in this list.',
-    about: (leg: number, count: number) => `stretch ${f.number(leg)}, ${people(count)}`,
     ended: {
       arrived: 'arrived',
       beast_died: 'beast died',
@@ -1399,7 +1410,10 @@ export const t = {
     /** How it came to this, in a few sentences. */
     story: ({ kind, cause, leaves, record }: Outcome, beast: string, leg: number): string[] => {
       const alive = record.book.filter((named) => !named.fate).map((named) => named.name);
-      const taken = record.offered + record.devoured;
+      const taken = [
+        record.offered > 0 && `was given ${many(record.offered, 'life', 'lives')}`,
+        record.devoured > 0 && `took ${many(record.devoured, 'life', 'lives')} by itself`,
+      ].filter((part) => part !== false);
       return [
         cause ? causes[cause](beast, f.number(leg)) : arrival(kind, beast, alive, leaves),
         kind !== 'beast_died' || alive.length === 0
@@ -1408,14 +1422,14 @@ export const t = {
             ? `${alive[0]} goes on alone, on foot, and tells its story.`
             : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
-        taken > 0
-          ? `${beast} was given ${many(record.offered, 'life', 'lives')}, and took ${f.number(record.devoured)} itself.`
-          : '',
+        ...record.tales.filter((ending) => GREAT.has(ending)).map((ending) => deedsOfTheRoad[ending]),
+        taken.length > 0 ? `${beast} ${f.list(taken)}.` : '',
       ].filter(Boolean);
     },
     help: ({ cause, record }: Outcome): string =>
       cause === 'nobody_left' ? helpForPeople(record.book) : cause ? help[cause] : '',
     leaves: (count: number) => `${f.number(count)} of 3 leaves`,
+    nextLeaf: (points: number) => `${f.number(points)} points short of the next leaf.`,
     score: (score: number) => `${f.number(score)} points`,
     onTheWay: 'On the way',
     /** What gave points. `count` is already in words. */

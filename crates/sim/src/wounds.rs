@@ -86,7 +86,8 @@ impl Sim {
 
     /// Too weak to do anything but lie down.
     pub(crate) fn needs_bed(&self, person: &Resident) -> bool {
-        if person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0 {
+        // First a meal, or they lie there hungry.
+        if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
             return false;
         }
         let idle = person.act.leisure() && !self.war.alarm();
@@ -122,8 +123,7 @@ impl Sim {
         person.doing = Doing::Down;
         person.rest = (person.rest + SLEEP_FIRE).min(FULL);
         person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
-        let hungry = person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0;
-        if person.life >= RECOVERED || hungry {
+        if person.life >= RECOVERED || self.famished(person) {
             person.act = Act::Stand { left: 0 };
         }
     }

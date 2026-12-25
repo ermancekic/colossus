@@ -62,7 +62,7 @@ impl Sim {
         set(Head::Bracing, beast.bracing.into());
         set(Head::Wish, beast.wish.map_or(0, |open| 1 + open.wish as i32));
         set(Head::FrostX, route.frost_x);
-        set(Head::Cold, self.cold());
+        set(Head::Cold, route.winter(self.beast.x));
         set(Head::Biome, route.leg.biome as i32);
         set(Head::LegStart, route.leg.start);
         set(Head::LegEnd, route.leg.end());

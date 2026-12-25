@@ -140,6 +140,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     if (comes('tale') || comes('raid') || comes('demand')) setBuilding(false);
   }, [there]);
   const bring = (claim: Claim) => {
+    if (!there[claim]) return;
     setBuilding(false);
     view.placing.set(null);
     if (claim === 'fork') foldFork(false);

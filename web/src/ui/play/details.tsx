@@ -15,7 +15,7 @@ import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
-import { buildingIds, residentIds } from './tables';
+import { buildingIds, NOTABLE_WEAKNESS, residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -195,20 +195,21 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         <div className="row end">
           <Button
             icon="move"
+            hidden={sure}
             tip={`${t.building.move}\n${t.building.moveAbout}`}
             onClick={() => view.placing.set({ kind: info.kind, moving: info.id, col: info.col, level: info.level })}
           >
             {t.building.move}
           </Button>
           <Button
-            icon={sure ? 'check' : 'demolish'}
+            icon="demolish"
             className={sure ? 'danger' : ''}
-            tip={`${sure ? t.building.sure : t.building.demolish}\n${t.building.refund(refund)}`}
+            tip={sure ? undefined : `${t.building.demolish}\n${t.building.refund(refund)}`}
             onBlur={() => setSure(false)}
             onPointerLeave={() => setSure(false)}
             onClick={() => (sure ? act({ do: 'demolish', building: info.id }) : setSure(true))}
           >
-            {sure ? t.building.sure : t.building.demolish}
+            {sure ? t.building.sure(refund) : t.building.demolish}
           </Button>
         </div>
       )}
@@ -356,7 +357,9 @@ function BeastDetail() {
       <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
-      {load.weakness > 0 && <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>}
+      {load.weakness >= NOTABLE_WEAKNESS && (
+        <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>
+      )}
       <Legacy />
     </>
   );
