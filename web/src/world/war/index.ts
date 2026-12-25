@@ -38,7 +38,7 @@ export interface Neighbors {
 }
 
 /** Those who come later, because they stand in front of all this. */
-export interface Guests {
+interface Guests {
   readonly people: People;
   readonly birds: Birds;
   readonly arrivals: Arrivals;

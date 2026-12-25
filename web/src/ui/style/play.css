@@ -25,6 +25,7 @@
   left: 0;
   right: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   white-space: nowrap;
   text-shadow: var(--outline);
@@ -543,9 +544,6 @@
 .compact .build-bar header {
   padding-inline: 5px;
 }
-.compact .card.building {
-  width: 58px;
-}
 /* Too narrow for the longest names. The line above the cards has them. */
 .compact .card-name {
   display: none;
@@ -569,8 +567,9 @@
   display: flex;
   gap: 1px;
 }
+/* As wide as eleven cards have room for, up to the longest name. */
 .card.building {
-  width: 74px;
+  width: clamp(56px, round(down, (var(--width) - 52px) / 11, 1px), 81px);
   display: grid;
   justify-items: center;
   padding: 3px 0;
@@ -586,6 +585,9 @@
   opacity: 0.55;
 }
 .card-name {
+  /* The longest name reaches a little over its card. */
+  position: relative;
+  z-index: 1;
   color: var(--white);
   white-space: nowrap;
 }
