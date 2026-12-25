@@ -166,3 +166,11 @@ test('advice in a warning is one short line and names the key', () => {
     '',
   ]);
 });
+
+test('a beast that lies worn out tells how long, and what shortens it right now', () => {
+  const facts = { beast: 'Bramble', lean: 0, person: null, count: 0, aboard: 0, building: null };
+  const tired = (rises: number) => t.alerts.beast_tired({ ...facts, missing: [0, 0, 0, 0], rises });
+  expect([tired(0), tired(265)]).toEqual(['Bramble is worn out', 'Bramble must rest: 0:27']);
+  expect(t.raise(['feed', 'scratch'])).toBe('Feed it (F). Scratch it (S). Then it gets up sooner.');
+  expect(t.raise([])).not.toContain('(');
+});
