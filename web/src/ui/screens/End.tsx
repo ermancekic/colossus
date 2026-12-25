@@ -51,7 +51,7 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
             ))}
           </dl>
         </div>
-        <Book names={outcome.record.book} arrived={arrived} />
+        <Book names={outcome.record.book} deeds={outcome.record.tales} arrived={arrived} />
       </div>
       <div className="row centered">
         {arrived && (

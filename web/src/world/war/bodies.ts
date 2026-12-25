@@ -21,6 +21,8 @@ const HOUND = FOE_KIND.indexOf('hound') + 1;
 const TICK_MS = 100;
 const TUMBLE = 6.5;
 const DRIPS_MS = 80;
+/** Half the width of a hoof and of what lies there. */
+const HOOF = 18;
 /** The kinds that leave a large pool. */
 const HEAVY: readonly (FoeKind | null)[] = ['butcher', 'cart', 'troll', 'wyrm'];
 /** The wyrm dies this much slower than it is drawn, and hits the ground after this frame. */
@@ -42,6 +44,8 @@ interface Body {
   age: number;
   drips: number;
   landed: boolean;
+  /** Has been stepped on by the beast. */
+  trodden: boolean;
   seen: number;
 }
 
@@ -61,6 +65,7 @@ export class Bodies {
   readonly #tumbling = new Map<Texture, Turned>();
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<Body>;
+  #footfalls = 0;
 
   constructor(scene: Scene, town: Town, parts: { ropes: Ropes; blood: Blood; bursts: Bursts; shock: Shock }) {
     this.#scene = scene;
@@ -89,6 +94,20 @@ export class Bodies {
 
   update(moment: Moment, step: number): void {
     this.#views.update(moment.frame, (body, row, before) => this.#show(body, moment, step, row, before));
+    const { x, count } = this.#scene.beast.footfall;
+    if (count !== this.#footfalls) this.#tread(x - moment.beastX);
+    this.#footfalls = count;
+  }
+
+  /** Our beast does not look where it steps. */
+  #tread(x: number): void {
+    for (const body of this.#views.all()) {
+      const under = body.landed && body.place === 'ground' && Math.abs(body.x - x) < HOOF;
+      if (!under || body.trodden || body.foe === 'cart') continue;
+      body.trodden = true;
+      this.#blood.splash(body.x, body.lane, 0.5);
+      this.#blood.smear(body.x + 6, body.lane);
+    }
   }
 
   /** Those who lie on the road, for the crows. */
@@ -250,6 +269,7 @@ export class Bodies {
       age: 0,
       drips: 0,
       landed: !fresh,
+      trodden: !fresh,
       seen: 0,
     };
   }

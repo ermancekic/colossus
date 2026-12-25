@@ -3,7 +3,7 @@ import { Dialog } from '../parts/Dialog';
 import { Icon, type IconName } from '../parts/Sprite';
 
 /** One for each part of the text. */
-const PICTURES: readonly IconName[] = ['goal', 'gatherer', 'weight', 'mood', 'bed'];
+const PICTURES: readonly IconName[] = ['goal', 'gatherer', 'weight', 'mood', 'reaver', 'grave', 'tale', 'red'];
 
 export function Guide({ onClose }: { onClose: () => void }) {
   const { keys } = t.guide;
@@ -11,13 +11,14 @@ export function Guide({ onClose }: { onClose: () => void }) {
     [t.common.space, keys.pause],
     ['1 2 3', keys.speed],
     ['Q W E R', keys.pace],
+    ['A D', keys.look],
+    ['F S', keys.feed],
     ['H', keys.horn],
-    ['F', keys.feed],
-    ['S', keys.pet],
     ['X', keys.brace],
+    ['C V T G', keys.blows],
+    ['M', keys.arms],
     ['B', keys.build],
-    ['I', keys.stores],
-    ['P', keys.people],
+    ['I P', keys.lists],
     [t.guide.arrows, keys.walk],
     ['Esc', keys.back],
     ['F1', keys.guide],

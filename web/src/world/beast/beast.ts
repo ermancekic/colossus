@@ -439,6 +439,8 @@ export class Beast implements Back, BeastPose {
   }
 
   #face(faces: Faces): Texture {
+    // In the middle of a stomp there is no other face to make.
+    if (this.#rearing > 0) return faces.angry[0]!;
     const { face, blinking } = this.#temper;
     if (blinking && face !== 'sleep' && face !== 'happy') return faces.blink[0]!;
     if (face === 'chew') return frameAt(faces.chew, this.#chewTimes, this.#clock);

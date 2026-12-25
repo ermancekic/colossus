@@ -3,7 +3,7 @@ import { findRow } from '../life/rows';
 import type { FrameView } from '../../sim/contract';
 
 /** What a table of the frame is made of. Every row starts with its id. */
-export interface Table {
+interface Table {
   readonly at: keyof typeof Head;
   readonly count: keyof typeof Head;
   readonly stride: number;

@@ -3,7 +3,18 @@
  * animation becomes one image, frames side by side, and is known to CSS as
  * `--art-<file>` or `--art-<file>-<tag>`, with `-` instead of `/`.
  */
-import { buildingArt, clothes, fighters, people, red, ui, uiRed, uiWar, type SpriteSpec } from '../assets/manifest';
+import {
+  buildingArt,
+  clothes,
+  fighters,
+  people,
+  red,
+  scenes,
+  ui,
+  uiRed,
+  uiWar,
+  type SpriteSpec,
+} from '../assets/manifest';
 import type { ResidentInfo } from '../generated/types';
 import { drawStandIn, loadPicture } from '../world/textures';
 
@@ -59,7 +70,7 @@ async function publish(spec: SpriteSpec): Promise<void> {
 }
 
 export async function loadInterfaceArt(): Promise<void> {
-  const groups = [ui, uiRed, uiWar, buildingArt, portraits, { portrait: red.portrait }];
+  const groups = [ui, uiRed, uiWar, buildingArt, portraits, scenes, { portrait: red.portrait }];
   await Promise.all(groups.flatMap((group): SpriteSpec[] => Object.values(group)).map(publish));
   const face = document.documentElement.style.getPropertyValue(name(ui.portrait, 'happy'));
   document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = face.slice('url('.length, -1);
