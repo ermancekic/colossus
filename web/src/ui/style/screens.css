@@ -272,6 +272,9 @@ progress::-moz-progress-bar {
   line-height: 78px;
   text-shadow: var(--outline-2);
 }
+.opening.dark h1 b {
+  color: var(--red-light);
+}
 .opening .skip {
   position: absolute;
   bottom: 12px;

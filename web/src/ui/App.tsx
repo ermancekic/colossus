@@ -9,6 +9,7 @@ import { useReadable, useSelect, useSkip, useWindowEvent } from './hooks';
 import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
 import { End } from './screens/End';
+import { Finale } from './screens/Finale';
 import { Guide } from './screens/Guide';
 import { Menu } from './screens/Menu';
 import { NewJourney } from './screens/NewJourney';
@@ -89,8 +90,9 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const [told, setTold] = useState(false);
   useEffect(() => {
     if (!ended) return;
-    if (outcome === 'arrived') view.shot.set('arrival');
-    const timer = setTimeout(() => setTold(true), outcome === 'arrived' ? ARRIVAL_MS : DEFEAT_MS);
+    const arrived = outcome === 'arrived' || outcome === 'arrived_red';
+    if (arrived) view.shot.set('arrival');
+    const timer = setTimeout(() => setTold(true), arrived ? ARRIVAL_MS : DEFEAT_MS);
     return () => {
       clearTimeout(timer);
       setTold(false);
@@ -146,6 +148,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
         <Title onOpen={open} onContinue={play} listVersion={dialogs.length} />
       )}
       {opening && <Opening beast={session.beastName} />}
+      {ended && !told && <Finale kind={outcome} beast={session.beastName} />}
       {ended && told && (
         <End
           session={session}
