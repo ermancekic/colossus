@@ -10,7 +10,6 @@ import { Birds } from './birds';
 import { Effects } from './effects';
 import { Garlands } from './garlands';
 import { Gate } from './gate';
-import { MeadowLife } from './meadow-life';
 import { Mouse } from './mouse';
 import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
@@ -19,6 +18,7 @@ import { Shivers } from './shivers';
 import { Sites } from './sites';
 import { Town } from './town';
 import { Vacant } from './vacant';
+import { Wildlife } from './wildlife';
 import { Wrecks } from './wrecks';
 import { War } from '../war';
 
@@ -42,7 +42,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const flock = flocks(scene.tide);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
   const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
-  const meadow = new MeadowLife(scene, effects);
+  const wildlife = new Wildlife(scene, effects);
   const vacant = new Vacant(scene, town);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
@@ -56,7 +56,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     arrivals,
     vacant,
     moods,
-    meadow,
+    wildlife,
     birds,
     crows,
     red,
@@ -174,7 +174,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['birds', (moment, step) => birds.update(moment, step)],
     ['crows', (moment, step) => crows.update(moment, step)],
     ['red', (moment, step) => red.update(moment, step)],
-    ['meadow', (moment, step) => meadow.update(moment, step)],
+    ['wildlife', (moment, step) => wildlife.update(moment, step)],
     ['moods', (moment, step) => moods.update(moment, step)],
     ['vacant', (moment, step) => vacant.update(moment.clock, step)],
     ['arrivals', (_, step) => arrivals.update(step)],

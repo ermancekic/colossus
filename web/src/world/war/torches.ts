@@ -1,25 +1,10 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { foes } from '../../assets/manifest';
-import type { FoeKind } from '../../generated/types';
 import type { Point, Scene } from '../scene';
+import type { FigureLook } from './foe-looks';
 import { Glow } from './glow';
 
-interface Bearer {
-  /** From the feet to the middle of the torch, looking to the right. */
-  readonly x: number;
-  readonly y: number;
-  /** One in so many has one. */
-  readonly every: number;
-  /** While this is what they do. For everything else they need their hands. */
-  readonly tags: readonly string[];
-}
-const BEARERS: Partial<Record<FoeKind, Bearer>> = {
-  reaver: { x: 8, y: -14, every: 2, tags: ['run'] },
-  butcher: { x: 14, y: -20, every: 1, tags: ['walk'] },
-  // Beside the one who aims.
-  cart: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
-};
-/** From there to its flame. */
+/** From the middle of the torch to its flame. */
 const FLAME = { x: 1, y: -1 } as const;
 const LIGHT = 0xff8a3c;
 /** Units it shines around the flame, and on the road and whoever runs beside it. */
@@ -27,7 +12,7 @@ const NEAR = 15;
 const FAR = 62;
 
 interface Raider {
-  readonly kind: FoeKind;
+  readonly look: FigureLook;
   readonly id: number;
   /** Of the picture that shows them. */
   readonly tag: string;
@@ -51,8 +36,7 @@ export class Torches {
   }
 
   /** Gives one to whoever can carry it, for this picture. `feet`: where they are drawn, `strength` 0..1. */
-  light({ kind, id, tag, direction }: Raider, feet: Point, clock: number, strength: number): void {
-    const bearer = BEARERS[kind];
+  light({ look: { torch: bearer }, id, tag, direction }: Raider, feet: Point, clock: number, strength: number): void {
     if (!bearer || id % bearer.every !== 0 || !bearer.tags.includes(tag)) return;
     const time = clock + id * 170;
     const torch = this.#torches[this.#used] ?? this.#add();

@@ -9,7 +9,7 @@ import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
-import { specOf } from './foe-looks';
+import { FOE_LOOKS, specOf } from './foe-looks';
 import { Places, type Spot } from './place';
 import type { Shock } from './shock';
 import { put, Turned } from './turned';
@@ -23,8 +23,8 @@ const TUMBLE = 6.5;
 const DRIPS_MS = 80;
 /** Half the width of a hoof and of what lies there. */
 const HOOF = 18;
-/** The kinds that leave a large pool. */
-const HEAVY: readonly (FoeKind | null)[] = ['butcher', 'cart', 'troll', 'wyrm'];
+/** What is higher than this is too large for a lane of its own and lies in the middle of the road. */
+const TALL = 60;
 /** The wyrm dies this much slower than it is drawn, and hits the ground after this frame. */
 const WYRM_DIES = 1.7;
 const WYRM_DROPS = 2;
@@ -33,6 +33,7 @@ interface Body {
   readonly sprite: Sprite;
   readonly spec: SpriteSpec;
   readonly foe: FoeKind | null;
+  readonly pool: 'small' | 'large' | null;
   /** `null` if it lies there already when it is first seen. */
   dies: Clip | null;
   readonly dead: Texture;
@@ -103,7 +104,7 @@ export class Bodies {
   #tread(x: number): void {
     for (const body of this.#views.all()) {
       const under = body.landed && body.place === 'ground' && Math.abs(body.x - x) < HOOF;
-      if (!under || body.trodden || body.foe === 'cart') continue;
+      if (!under || body.trodden || !body.pool) continue;
       body.trodden = true;
       this.#blood.splash(body.x, body.lane, 0.5);
       this.#blood.smear(body.x + 6, body.lane);
@@ -159,14 +160,14 @@ export class Bodies {
 
   /** The pool begins to spread once the body lies. */
   #bleed(body: Body): void {
-    const { dies, foe } = body;
+    const { dies, foe, pool } = body;
     const lies = !dies ? 0 : foe === 'wyrm' ? dies.ends[WYRM_DROPS]! * WYRM_DIES : dies.length * 0.7;
     if (body.age < lies) return;
     body.landed = true;
-    if (foe === 'cart') return;
+    if (!pool) return;
     if (foe === 'wyrm') return this.#collapse(body);
-    this.#blood.pool(body.x, body.place === 'ground' ? body.lane : body.y, HEAVY.includes(foe) ? 'large' : 'small');
-    if (!HEAVY.includes(foe) || body.place !== 'ground') return;
+    this.#blood.pool(body.x, body.place === 'ground' ? body.lane : body.y, pool);
+    if (pool !== 'large' || body.place !== 'ground') return;
     this.#scene.quake(body.x, 0.7);
     this.#bursts.dust(body.x, 2, 70, 10);
   }
@@ -213,11 +214,12 @@ export class Bodies {
 
   /** The blow that has killed a foe. Ours are told about by an event. */
   #falls({ foe, x, y }: Body): void {
-    if (foe === 'cart') {
+    const sheds = foe && FOE_LOOKS[foe].sheds;
+    if (sheds === 'wood') {
       this.#bursts.scraps(x, y - 20, 60, 12, 210);
       this.#bursts.rubble('wood', x, y - 16, 60, 30, 230);
       this.#scene.quake(x, 0.8);
-    } else if (foe === 'crow') this.#bursts.feathers(x, y, 12);
+    } else if (sheds === 'feathers') this.#bursts.feathers(x, y, 12);
     else this.#blood.splash(x, y - 6, 1);
   }
 
@@ -251,7 +253,7 @@ export class Bodies {
     const look = buffer[row + BodySlot.Look]!;
     const spec = foe ? specOf(foe, look) : outfitOf(buffer[row + BodySlot.Job]!, look).woe;
     const has = (tag: string) => tag in spec.tags!;
-    const dies = clipOf(textures, spec, foe === 'cart' ? 'wreck' : 'die');
+    const dies = clipOf(textures, spec, has('die') ? 'die' : 'wreck');
     // Of the cart, the crow and the wyrm the last picture of their end stays.
     const dead = has('dead') ? textures.tag(spec, 'dead')[0]! : dies.frames.at(-1)!;
     const fresh = buffer[row + BodySlot.Age]! <= 3;
@@ -260,9 +262,10 @@ export class Bodies {
       sprite: new Sprite(dead),
       spec,
       foe,
+      pool: foe ? FOE_LOOKS[foe].pool : 'small',
       dies: fresh ? dies : null,
       dead,
-      lane: foe === 'troll' || foe === 'wyrm' ? 2 : 3 + Math.round(scatter(id) * 4),
+      lane: spec.h > TALL ? 2 : 3 + Math.round(scatter(id) * 4),
       x: 0,
       y: 0,
       place: 'ground',

@@ -49,8 +49,8 @@ export class Hurts {
     this.#clash -= step;
     if (this.#clash > 0) return;
     this.#clash = CLASH_MS * between(0.7, 1.2);
-    for (const { act, kind, x, y, direction, id } of this.#foes.all()) {
-      if (act !== 'fight' || kind === 'crow') continue;
+    for (const { act, x, y, direction, id } of this.#foes.all()) {
+      if (act !== 'fight') continue;
       this.#bursts.sparks(x + direction * 8, y - 9 - scatter(id) * 3, 5, 70);
     }
   }

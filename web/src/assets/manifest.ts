@@ -829,8 +829,7 @@ export const fx = spec({
 
 // ------------------------------------------------------------ interface
 
-/** One frame per icon, 16x16, one color family per icon, ink outline. */
-export const ICONS_GAME = [
+const ICONS_GAME = [
   'wood',
   'stone',
   'food',
@@ -864,7 +863,7 @@ export const ICONS_GAME = [
   'frost',
   'goal',
 ] as const;
-export const ICONS_MENU = [
+const ICONS_MENU = [
   'build',
   'move',
   'demolish',
@@ -895,39 +894,10 @@ export const ICONS_MENU = [
   'info',
 ] as const;
 
-/** What a way is like, and what the Frost does. No name twice in all icon sheets. */
-export const ICONS_WAY = ['road_flat', 'road_steep', 'way_long', 'way_short', 'frost_gains', 'frost_falls'] as const;
-
-const iconTags = (names: readonly string[]) => Object.fromEntries(names.map((n) => [n, 1]));
+/** What a way is like, and what the Frost does. */
+const ICONS_WAY = ['road_flat', 'road_steep', 'way_long', 'way_short', 'frost_gains', 'frost_falls'] as const;
 
 export const ui = spec({
-  iconsGame: {
-    file: 'ui/icons-game',
-    w: 16,
-    h: 16,
-    at: [8, 8],
-    tags: iconTags(ICONS_GAME),
-    fill: '#f0deb4',
-    note: 'Goods, beast values, pace (sleeping beast, one, two, three hoof prints), speed, actions, jobs, facts.',
-  },
-  iconsMenu: {
-    file: 'ui/icons-menu',
-    w: 16,
-    h: 16,
-    at: [8, 8],
-    tags: iconTags(ICONS_MENU),
-    fill: '#f0deb4',
-    note: 'Tools, menu entries, landscapes.',
-  },
-  iconsWay: {
-    file: 'ui/icons-way',
-    w: 16,
-    h: 16,
-    at: [8, 8],
-    tags: iconTags(ICONS_WAY),
-    fill: '#f0deb4',
-    note: 'The two ways of a fork: flat road with a green arrow, wedge with a red one, winding and straight path to a flag. The lead of the Frost: snowflake with a red arrow to the right (gains on us) or a green one to the left (falls back).',
-  },
   portrait: {
     file: 'ui/portrait',
     w: 48,
@@ -1253,7 +1223,7 @@ export const zealots = Object.fromEntries(
   ]),
 ) as Record<`zealot-${number}`, SpriteSpec>;
 
-export const ICONS_RED = [
+const ICONS_RED = [
   'altar',
   'bleed',
   'goad',
@@ -1267,18 +1237,6 @@ export const ICONS_RED = [
   'wound',
   'skull',
 ] as const;
-
-export const uiRed = spec({
-  iconsRed: {
-    file: 'ui/icons-red',
-    w: 16,
-    h: 16,
-    at: [8, 8],
-    tags: iconTags(ICONS_RED),
-    fill: '#bd3f43',
-    note: 'Icons of the Red Way in the style of icons-game: altar, knife with a drop, spiked goad, kneeling figure under a blade, hoof coming down, red eye, hound head, beast at peace, flame before ice, haunch of meat, cut, skull.',
-  },
-});
 
 // ------------------------------------------------------- war and death
 
@@ -1798,7 +1756,7 @@ export const wayside = spec({
   },
 });
 
-export const ICONS_WAR = [
+const ICONS_WAR = [
   'guardhouse',
   'nest',
   'ballista',
@@ -1833,15 +1791,6 @@ export const ICONS_WAR = [
 ] as const;
 
 export const uiWar = spec({
-  iconsWar: {
-    file: 'ui/icons-war',
-    w: 16,
-    h: 16,
-    at: [8, 8],
-    tags: iconTags(ICONS_WAR),
-    fill: '#bd3f43',
-    note: "Icons for defense, the beast's blows, enemies and encounters, in the style of icons-game. burn_road: a torch over a burning road.",
-  },
   bandDanger: {
     file: 'ui/band-danger',
     w: 16,
@@ -1852,6 +1801,56 @@ export const uiWar = spec({
     note: 'Blood-red pennant that stands on the woven belt where an attack is coming.',
   },
 });
+
+const iconSheet = <Name extends string>(file: string, names: readonly Name[], fill: string, note: string) => ({
+  file,
+  w: 16,
+  h: 16,
+  at: [8, 8] as const,
+  tags: Object.fromEntries(names.map((name) => [name, 1])) as Readonly<Record<Name, 1>>,
+  fill,
+  note,
+});
+
+/**
+ * All sheets of icons: one frame per icon, 16x16, one color family per icon,
+ * ink outline. A new sheet is one more entry here. Interface and world look up
+ * their icons by name, and the first sheet that has it counts.
+ */
+export const iconSheets = spec({
+  game: iconSheet(
+    'ui/icons-game',
+    ICONS_GAME,
+    '#f0deb4',
+    'Goods, beast values, pace (sleeping beast, one, two, three hoof prints), speed, actions, jobs, facts.',
+  ),
+  menu: iconSheet('ui/icons-menu', ICONS_MENU, '#f0deb4', 'Tools, menu entries, landscapes.'),
+  way: iconSheet(
+    'ui/icons-way',
+    ICONS_WAY,
+    '#f0deb4',
+    'The two ways of a fork: flat road with a green arrow, wedge with a red one, winding and straight path to a flag. The lead of the Frost: snowflake with a red arrow to the right (gains on us) or a green one to the left (falls back).',
+  ),
+  red: iconSheet(
+    'ui/icons-red',
+    ICONS_RED,
+    '#bd3f43',
+    'Icons of the Red Way in the style of icons-game: altar, knife with a drop, spiked goad, kneeling figure under a blade, hoof coming down, red eye, hound head, beast at peace, flame before ice, haunch of meat, cut, skull.',
+  ),
+  war: iconSheet(
+    'ui/icons-war',
+    ICONS_WAR,
+    '#bd3f43',
+    "Icons for defense, the beast's blows, enemies and encounters, in the style of icons-game. burn_road: a torch over a burning road.",
+  ),
+});
+
+type Sheets = typeof iconSheets;
+export type IconName = { [Sheet in keyof Sheets]: keyof Sheets[Sheet]['tags'] }[keyof Sheets];
+
+/** The sheet on which an icon is drawn. */
+export const sheetOf = (name: IconName): SpriteSpec =>
+  Object.values<SpriteSpec>(iconSheets).find(({ tags }) => name in tags!)!;
 
 /** Everything, for the loader and for tests. */
 export const ALL_SPRITES: readonly SpriteSpec[] = [
@@ -1868,7 +1867,6 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   ui,
   red,
   zealots,
-  uiRed,
   foes,
   fighters,
   woe,
@@ -1876,4 +1874,5 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   scenes,
   wayside,
   uiWar,
+  iconSheets,
 ].flatMap((group) => Object.values(group as Record<string, SpriteSpec>));

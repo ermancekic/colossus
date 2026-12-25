@@ -1,15 +1,16 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { ui } from '../../assets/manifest';
+import { ui, type IconName } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import { BEAST_MOTION, WISH, type Command, type Wish } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
+import { iconOf } from './clips';
 import type { Effects } from './effects';
 import { approach } from './rows';
 
 const BRISTLING = BEAST_MOTION.indexOf('bristling');
 const DEAD = BEAST_MOTION.indexOf('dead');
 
-const WISH_ICONS: Record<Wish, string> = {
+const WISH_ICONS: Record<Wish, IconName> = {
   rest: 'rest',
   snack: 'food',
   scratch: 'scratch',
@@ -53,7 +54,7 @@ export class BeastMoods {
   constructor(scene: Scene, effects: Effects) {
     this.#scene = scene;
     this.#effects = effects;
-    this.#wishes = WISH.map((wish) => scene.textures.tag(ui.iconsGame, WISH_ICONS[wish])[0]!);
+    this.#wishes = WISH.map((wish) => iconOf(scene.textures, WISH_ICONS[wish]));
     this.#picture.anchor.set(0.5);
     this.#board = new Sprite(scene.textures.tag(ui.medal, 'plain')[0]!);
     this.#wish.addChild(this.#board, this.#picture);

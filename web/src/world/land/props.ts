@@ -1,9 +1,8 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { highland, meadow } from '../../assets/manifest';
 import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
 import { onGround, type Camera } from '../camera';
 import { hash } from '../math';
-import type { Moment, TextureStore } from '../scene';
+import type { Moment } from '../scene';
 
 /** The wayside is divided into cells of this many units, each holds at most one thing. */
 const CELL = 30;
@@ -24,14 +23,14 @@ export class Props {
   /** Beyond the path, and between the path and the viewer. */
   readonly far = new Container();
   readonly near = new Container();
-  /** Same order as `Biome`. */
   readonly #pictures: readonly (readonly Texture[])[];
   readonly #sprites: { far: Sprite; near: Sprite }[];
   /** World position, strength and age of the latest footfall. */
   readonly #shaken = { x: 0, strength: 0, age: SHAKE_MS };
 
-  constructor(textures: TextureStore) {
-    this.#pictures = [meadow, highland].map((biome) => textures.tag(biome.props, 'prop'));
+  /** `pictures`: what there is in each landscape, in the order of `Biome`. */
+  constructor(pictures: readonly (readonly Texture[])[]) {
+    this.#pictures = pictures;
     this.#sprites = Array.from({ length: POOL }, () => {
       const first = this.#pictures[0]![0]!;
       const pair = { far: new Sprite(first), near: new Sprite(first) };

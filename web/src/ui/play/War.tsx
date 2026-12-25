@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { Command, FoeCount, FoeKind, Hud, RaidHud, WyrmHud } from '../../generated/types';
 import { t } from '../../i18n';
+import { byMenace } from '../../world/war/foe-looks';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
@@ -10,10 +11,8 @@ import { BurnRoad, canBurn } from './BurnRoad';
 import { useLearning } from './Hints';
 
 /** The worst first: it gives the attack its name. */
-const MENACE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher', 'reaver', 'archer', 'crow', 'hound'];
-const byMenace = (foes: readonly FoeCount[]) =>
-  [...foes].sort((a, b) => MENACE.indexOf(a.kind) - MENACE.indexOf(b.kind));
-export const worstOf = (foes: readonly FoeCount[]): FoeKind => byMenace(foes)[0]!.kind;
+const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
+export const worstOf = (foes: readonly FoeCount[]): FoeKind => worstFirst(foes)[0]!.kind;
 
 /** Who has been announced, but cannot do any harm yet: the next attack, or hounds until the first of them can bite. */
 export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud | null {
@@ -43,7 +42,7 @@ function useShare(left: number): number {
 function Foes({ foes }: { foes: readonly FoeCount[] }) {
   return (
     <span className="foes">
-      {byMenace(foes).map(({ kind, count }) => (
+      {worstFirst(foes).map(({ kind, count }) => (
         <span key={kind} data-tip={`${t.war.foes(kind, count)}\n${t.war.about[kind]}`}>
           <Icon name={kind} />
           <strong aria-label={t.war.foes(kind, count)}>{t.format.number(count)}</strong>

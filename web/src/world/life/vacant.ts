@@ -1,8 +1,9 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { peopleExtras, uiWar } from '../../assets/manifest';
+import { peopleExtras } from '../../assets/manifest';
 import type { Scene } from '../scene';
 import { bubbleAround } from './bubble';
 import { LACKS, type Building } from './building';
+import { iconOf } from './clips';
 import { approach } from './rows';
 import type { Town } from './town';
 
@@ -43,7 +44,7 @@ export class Vacant {
     this.#town = town;
     this.#nobody = bubbleAround(
       scene.textures.tag(peopleExtras.thought, 'tired')[0]!,
-      scene.textures.tag(uiWar.iconsWar, 'people_minus')[0]!,
+      iconOf(scene.textures, 'people_minus'),
     );
     scene.layers.air.addChild(this.#box);
   }

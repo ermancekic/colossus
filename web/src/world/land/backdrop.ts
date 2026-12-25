@@ -47,7 +47,7 @@ export class Backdrop {
   constructor(textures: TextureStore, scenery: Scenery) {
     this.air = scenery.air;
     const add = (box: Container, name: Plane, spec: SpriteSpec | null) => {
-      if (!spec || !textures.has(spec)) return;
+      if (!spec) return;
       const { air, ...options }: (typeof PLANES)[Plane] & LayerOptions = PLANES[name];
       if (name === 'range' && scenery.lone) {
         options.features = ['LONE'];
