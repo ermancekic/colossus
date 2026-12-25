@@ -5,12 +5,11 @@
 //! `defense.rs` what the people do about it, `blows.rs` how the beast fights.
 //! `battle.rs` holds what both sides share: shots, hits and the slain.
 
-use crate::api::{FoeKind, Place, ShotKind};
+use crate::api::{FoeKind, ShotKind};
 use crate::blows::Aimed;
 use crate::foes::Foe;
 use crate::graves::{Body, Cairn};
 use crate::raids::{Coming, Late, Plan, Raid};
-use crate::tuning::{CLOSE_AHEAD, FOE_DREAD};
 use serde::{Deserialize, Serialize};
 
 /// What a shot is aimed at.
@@ -130,21 +129,6 @@ impl War {
     /// The wyrm stands in the way of the beast.
     pub fn blocked(&self) -> bool {
         self.foes.iter().any(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)
-    }
-
-    /// Foes run about below or are about to: nobody climbs down any more. Whoever
-    /// is there already has to be called back.
-    pub fn below(&self, beast_x: i32) -> bool {
-        let hunts = |kind| matches!(kind, FoeKind::Reaver | FoeKind::Wyrm);
-        let near = |foe: &Foe| {
-            let close = (foe.x - beast_x).abs() < FOE_DREAD;
-            foe.hp > 0 && foe.place == Place::Ground && !foe.done() && hunts(foe.kind) && close
-        };
-        self.foes.iter().any(near)
-            || self
-                .coming
-                .as_ref()
-                .is_some_and(|coming| coming.left < CLOSE_AHEAD && coming.foes.iter().any(|party| hunts(party.kind)))
     }
 
     /// Somebody is out for blood, here or on the way.

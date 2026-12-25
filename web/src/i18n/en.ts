@@ -714,17 +714,14 @@ export const t = {
     scout: 'A scout of the Marrow Clan!',
     scoutAdvice: 'If he gets away, more will come.',
     /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. `lies`: the beast is worn out. It does not walk, and all it can do is kick and roar. */
-    advice: (
-      kind: FoeKind,
-      { armed, down, ahead, lies }: { armed: boolean; down: boolean; ahead: boolean; lies: boolean },
-    ): string => {
+    advice: (kind: FoeKind, { armed, ahead, lies }: { armed: boolean; ahead: boolean; lies: boolean }): string => {
       const kick = 'Kick (C) when they are at the forelegs.';
       if (lies && kind === 'butcher') return kick;
       if (lies && kind !== 'hound' && kind !== 'crow')
         return armed ? 'Feed it (F), so that it gets up sooner.' : 'It can hardly help. Call to arms (M).';
       switch (kind) {
         case 'hound':
-          return down ? 'Call everyone home (H).' : lies ? kick : 'Stomp (C) when they are at the forelegs.';
+          return lies ? kick : 'Stomp (C) when they are at the forelegs.';
         case 'reaver':
           return armed ? 'Shake them off (G) once they climb.' : 'They climb up on hooks. Call to arms (M).';
         case 'archer':
@@ -1255,7 +1252,7 @@ export const t = {
     falling_behind: 'Slow down (W) or stop (Q).',
     fork_soon: 'Choose a way, or the beast will.',
     no_builders: 'Everyone has a fixed task. Take somebody off it.',
-    hounds: 'Call everyone home with the horn (H). Stomp (C) when the pack is under the forelegs.',
+    hounds: 'Whoever is down there runs home. Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',
     fire: 'Free hands put it out before it jumps to the next house.',
@@ -1271,7 +1268,7 @@ export const t = {
     beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
     chained: 'Free hands strike them off.',
     falling_behind: 'They will catch up before the beast gets up.',
-    hounds: 'Call everyone home with the horn (H). Kick (C) when the pack is at the forelegs.',
+    hounds: 'Whoever is down there runs home. Kick (C) when the pack is at the forelegs.',
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',

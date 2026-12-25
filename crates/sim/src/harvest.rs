@@ -141,22 +141,15 @@ impl Sim {
         })
     }
 
-    /// Nobody climbs down to hounds or into an attack, nor when there is no time
-    /// to come back before it.
+    /// From the first word of an attack or a howl on nobody climbs down, and those
+    /// below come home, until nobody on foot is near who means harm.
     fn hunted(&self) -> bool {
-        let hunts = |kind| matches!(kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
-        let closes_in = |foe: &Foe| {
-            let ahead = foe.x - self.beast.x;
-            let on_foot = foe.hp > 0 && foe.place == Place::Ground && !foe.done() && hunts(foe.kind);
-            on_foot && (-CREW_WAITS..FOE_FROM * 2).contains(&ahead)
+        let near = |foe: &Foe| {
+            let on_foot = foe.hostile() && foe.place == Place::Ground && foe.kind != FoeKind::Troll;
+            on_foot && (-CREW_WAITS..FOE_FROM * 2).contains(&(foe.x - self.beast.x))
         };
-        let soon = self.war.coming.as_ref().is_some_and(|coming| {
-            coming.ahead && coming.left < CREW_WAITS_TICKS && coming.foes.iter().any(|party| hunts(party.kind))
-        });
-        self.hound_near(self.beast.x, HOUND_DREAD)
-            || self.war.below(self.beast.x)
-            || soon
-            || self.war.foes.iter().any(closes_in)
+        let announced = self.war.coming.is_some() || self.hounds.howl.is_some();
+        announced || self.hounds.hunting().next().is_some() || self.war.foes.iter().any(near)
     }
 
     /// The last room in the stores is for something else.
@@ -476,7 +469,7 @@ impl Sim {
         let loaded = person.carry.is_some();
         // Turns back as soon as catching up would take too long.
         let must_go = self.best_rope(person.x, RUN_LOADED).is_none_or(|(_, gap, time)| gap > 0 && time >= TURN_BACK);
-        let flees = self.hound_near(person.x, HOUND_FEAR);
+        let flees = self.hunted();
         match person.act {
             Act::ToSite { site } if !must_go && !flees => {
                 let Some((x, open)) = self.route.site(site).map(|s| (s.x, s.amount > 0 && s.marked)) else {

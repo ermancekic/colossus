@@ -84,7 +84,9 @@ impl Sim {
             (entry.fate, entry.leg) = (Some(loss), leg);
         }
         if let Some(raid) = &mut self.war.raid {
-            raid.killed += u32::from(!matches!(loss, Loss::GaveUp | Loss::Given | Loss::Turned));
+            // Whoever we have given or the beast has taken is not among its dead.
+            let aside = [Loss::GaveUp, Loss::Given, Loss::Turned, Loss::Offered, Loss::Devoured].contains(&loss);
+            raid.killed += u32::from(!aside);
         }
         for friend in self.people.iter_mut().filter(|other| other.friend == Some(person.id)) {
             friend.friend = None;

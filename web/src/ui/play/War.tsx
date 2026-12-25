@@ -49,13 +49,12 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 /** Below the belt: who is coming, from where and when, and the one thing that helps now. */
 export function Coming({ fire }: { fire: boolean }) {
   const raid = useHud(comingOf);
-  const advice = useHud(({ war, people, beast }) =>
+  const advice = useHud(({ war, beast }) =>
     raid?.scout
       ? t.war.scoutAdvice
       : raid
         ? t.war.advice(worstOf(raid.foes), {
             armed: war.arms,
-            down: people.on_ground > 0,
             ahead: raid.ahead,
             lies: beast.motion === 'exhausted',
           })
