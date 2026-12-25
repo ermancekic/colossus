@@ -1,5 +1,5 @@
 import { BUILDINGSLOT_STRIDE, BuildingSlot, Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
-import { BUILDING_KIND, type BuildingKind } from '../../generated/types';
+import { BUILDING_KIND, type BuildingKind, type Catalog } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 
 /** Ids of everyone in the town, in a steady order. */
@@ -23,6 +23,13 @@ export function buildingIds({ frame }: GameSession): number[] {
     };
   });
   return rows.sort((a, b) => a.col - b.col || a.level - b.level).map((row) => row.id);
+}
+
+/** How much of the back a post protects, permille. More than 1000 once it reaches the road in front of it and behind. */
+export function coverOf([from, to]: [number, number], { columns, column_width }: Catalog): number {
+  const half = (columns * column_width) / 2;
+  const back = Math.min(to, half) - Math.max(from, -half);
+  return Math.round(((back < 2 * half ? back : to - from) * 1000) / (2 * half));
 }
 
 /** Every kind of building the town has, finished or not. */

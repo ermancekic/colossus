@@ -20,7 +20,7 @@ export const test = base.extend({
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 export const pressed = (page: Page, name: string | RegExp) => page.getByRole('button', { name, pressed: true });
-/** What the town tells at the bottom left. */
+/** What the town tells below the beast. */
 export const message = (page: Page, text: string | RegExp) =>
   page.getByRole('list', { name: 'Messages' }).getByRole('listitem').filter({ hasText: text });
 

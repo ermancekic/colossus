@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { Command, FoeCount, FoeKind, RaidHud, WyrmHud } from '../../generated/types';
+import type { Command, FoeCount, FoeKind, Hud, RaidHud, WyrmHud } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
@@ -9,6 +9,14 @@ import { Icon, type IconName } from '../parts/Sprite';
 const MENACE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher', 'reaver', 'archer', 'crow', 'hound'];
 const byMenace = (foes: readonly FoeCount[]) =>
   [...foes].sort((a, b) => MENACE.indexOf(a.kind) - MENACE.indexOf(b.kind));
+export const worstOf = (foes: readonly FoeCount[]): FoeKind => byMenace(foes)[0]!.kind;
+
+/** Who has been announced, but cannot be seen yet: the next attack, or howling hounds. */
+export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud | null {
+  if (war.coming) return war.coming;
+  if (hounds.coming === null) return null;
+  return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, ticks: hounds.coming };
+}
 
 /** How much of a waiting time is left, compared with its longest value since it began. */
 function useShare(left: number): number {
@@ -21,7 +29,7 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
   return (
     <span className="foes">
       {byMenace(foes).map(({ kind, count }) => (
-        <span key={kind} data-tip={`${t.war.foes(kind, count)}\n${t.war.advice[kind]}`}>
+        <span key={kind} data-tip={`${t.war.foes(kind, count)}\n${t.war.about[kind]}`}>
           <Icon name={kind} />
           <strong aria-label={t.war.foes(kind, count)}>{t.format.number(count)}</strong>
         </span>
@@ -30,38 +38,57 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
   );
 }
 
-/** Below the belt: who is coming, from where and when; then who is here; and the Wyrm for itself. */
-export function Threat() {
-  const war = useHud(({ war: w }) => ({ coming: w.coming, here: w.here, aboard: w.aboard, wyrm: w.wyrm }));
-  if (war.wyrm) return <Wyrm {...war.wyrm} />;
-  if (war.coming) return <Coming {...war.coming} />;
-  if (war.here.length === 0) return null;
+/** Below the belt: who is coming, from where and when, and the one thing that helps now. */
+export function Coming() {
+  const raid = useHud(comingOf);
+  const advice = useHud(({ war, people }) =>
+    raid ? t.war.advice(worstOf(raid.foes), { armed: war.arms, down: people.on_ground > 0 }) : '',
+  );
+  const share = useShare(raid?.ticks ?? 0);
+  if (!raid) return null;
+  const worst = worstOf(raid.foes);
+  const single = raid.foes.length === 1 && raid.foes[0]!.count === 1;
   return (
-    <section className="panel here" role="status" aria-label={t.war.here}>
-      <Foes foes={war.here} />
-      {war.aboard > 0 && <strong className="lacking">{t.war.aboard(war.aboard)}</strong>}
+    <section className="cloth-panel urgent" role="alert">
+      <Icon name={worst} className="twice" />
+      <div>
+        <span className="urgent-title">
+          <strong className="big">{t.war.title[worst]}</strong>
+          {!single && <Foes foes={raid.foes} />}
+        </span>
+        <span className="anger">
+          <span>{raid.ahead ? t.war.ahead : t.war.behind}</span>
+          <Bar value={share * 1000} tone="poor" label={t.war.title[worst]} text={t.format.span(raid.ticks)} />
+          <strong>{t.format.span(raid.ticks)}</strong>
+        </span>
+        <p>{advice}</p>
+      </div>
     </section>
   );
 }
 
-function Coming({ foes, ahead, ticks }: RaidHud) {
-  const [worst] = byMenace(foes);
-  const share = useShare(ticks);
+/** Who is here and where, in one thin line, and the Wyrm for itself. */
+export function Fight() {
+  const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war }) => ({
+    here: war.here,
+    aboard: war.aboard,
+    climbing: war.climbing,
+    on_ground: war.on_ground,
+    far: war.far,
+    wyrm: war.wyrm,
+  }));
+  if (wyrm) return <Wyrm {...wyrm} />;
+  if (here.length === 0) return null;
   return (
-    <section className="cloth-panel coming" role="alert">
-      <Icon name={worst!.kind} className="twice" />
-      <div>
-        <span className="coming-title">
-          <strong className="big">{t.war.title[worst!.kind]}</strong>
-          {(foes.length > 1 || worst!.count > 1) && <Foes foes={foes} />}
-        </span>
-        <span className="anger">
-          {ahead ? t.war.ahead : t.war.behind}
-          <Bar value={share * 1000} tone="poor" label={t.war.title[worst!.kind]} text={t.format.duration(ticks)} />
-          <strong>{t.format.duration(ticks)}</strong>
-        </span>
-        <p>{t.war.advice[worst!.kind]}</p>
-      </div>
+    <section className="panel strip" role="status" aria-label={t.war.here}>
+      {/* If all are of one kind, the places count them. */}
+      {here.length > 1 ? <Foes foes={here} /> : <Icon name={here[0]!.kind} />}
+      <span className="places">
+        {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
+        {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
+        {on_ground > 0 && <span>{t.war.below(on_ground)}</span>}
+        {far > 0 && <span className="soft">{t.war.far(far)}</span>}
+      </span>
     </section>
   );
 }
@@ -73,8 +100,10 @@ function Wyrm({ strength, toss_now, stomp_now }: WyrmHud) {
     toss_now !== null && toss === 0 ? t.war.wyrmRears : stomp_now !== null && stomp === 0 ? t.war.wyrmBelow : null;
   return (
     <section className="wyrm" role="status">
-      <strong>{t.war.wyrm}</strong>
-      <Bar value={strength} tone="poor" label={t.war.wyrm} text={t.format.percent(strength)} />
+      <span className="wyrm-bar">
+        <Bar value={strength} tone="poor" label={t.war.wyrm} text={t.format.percent(strength)} />
+        <strong>{t.war.wyrm}</strong>
+      </span>
       {moment && (
         <strong className="big moment" role="alert">
           {moment}
@@ -100,7 +129,7 @@ export const BLOWS: readonly Blow[] = [
   { id: 'shake_off', letter: 'G', icon: 'shake', command: { do: 'shake_off' } },
 ];
 
-/** In the place of the balance while there is fighting: the beast strikes, the people take up arms. */
+/** While there is fighting: the beast strikes, the people take up arms. */
 export function Blows() {
   const { act } = useGame();
   const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms, up: w.aboard + w.climbing }));
@@ -113,15 +142,18 @@ export function Blows() {
       ))}
       <button
         type="button"
-        className="button blow"
+        className="button blow arms"
         aria-pressed={war.arms}
-        aria-label={war.arms ? t.war.standDown : t.war.arms}
-        data-tip={`${war.arms ? t.war.standDown : t.war.arms} (M)\n${war.arms ? t.war.standDownAbout : t.war.armsAbout}`}
+        aria-label={war.arms ? t.war.inArms : t.war.arms}
+        data-tip={
+          war.arms ? `${t.war.standDown} (M)\n${t.war.standDownAbout}` : `${t.war.arms} (M)\n${t.war.armsAbout}`
+        }
         onClick={() => act({ do: 'arms', on: !war.arms })}
       >
         <Icon name="arms" className="twice" />
-        <span className="blow-name">{war.arms ? t.war.standDown : t.war.arms}</span>
+        <span className="blow-name">{war.arms ? t.war.inArms : t.war.arms}</span>
         <kbd>M</kbd>
+        {war.arms && <Icon name="check" className="on" />}
       </button>
     </div>
   );

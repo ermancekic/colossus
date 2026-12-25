@@ -8,6 +8,8 @@ import type { IconName } from '../parts/Sprite';
 interface Deed {
   id: 'bleed' | 'goad' | 'offer';
   icon: IconName;
+  /** One word, for the small button. */
+  word: string;
   gives: string;
   takes: string;
   /** Ticks until it can be done again, 0 if ready. */
@@ -30,6 +32,7 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
     {
       id: 'bleed',
       icon: 'bleed',
+      word: t.deeds.words.bleed,
       gives: t.deeds.bleedGives(deeds.bleed_food),
       takes: t.deeds.bleedTakes(deeds.bleed_health),
       wait: now.bleed,
@@ -38,12 +41,20 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
     {
       id: 'goad',
       icon: 'goad',
+      word: t.deeds.words.goad,
       gives: t.deeds.goadGives(deeds.goad_speed, deeds.goad_ticks),
       takes: t.deeds.goadTakes(deeds.goad_health),
       wait: now.goad,
       command: { do: 'goad' },
     },
-    { id: 'offer', icon: 'offer', gives: t.deeds.offerGives, takes: t.deeds.offerTakes, wait: now.offer },
+    {
+      id: 'offer',
+      icon: 'offer',
+      word: t.deeds.words.offer,
+      gives: t.deeds.offerGives,
+      takes: t.deeds.offerTakes,
+      wait: now.offer,
+    },
   ];
 }
 
@@ -65,7 +76,8 @@ export function DeedButtons() {
           aria-label={t.deeds[deed.id]}
           onClick={() => (deed.command ? act(deed.command) : askForLife())}
         >
-          {deed.wait > 0 ? t.format.duration(deed.wait) : null}
+          {deed.wait > 0 && <b className="seconds">{t.format.number(Math.ceil(deed.wait / 10))}</b>}
+          {deed.word}
         </Button>
       ))}
     </div>
@@ -79,15 +91,17 @@ export function DeedList() {
   return deeds?.map((deed) => (
     <div key={deed.id} className="deed">
       <Button icon={deed.icon} off={deed.wait > 0} onClick={() => (deed.command ? act(deed.command) : askForLife())}>
-        {t.deeds[deed.id]}
+        <span>{t.deeds[deed.id]}</span>
+        {deed.wait > 0 && <span className="wait">{t.format.duration(deed.wait)}</span>}
       </Button>
-      <span className="cause good">
-        <b>+</b> {deed.gives}
-      </span>
-      <span className="cause bad">
-        <b>{'\u2212'}</b> {deed.takes}
-      </span>
-      {deed.wait > 0 && <span className="soft">{waiting(deed)}</span>}
+      <p>
+        <span className="cause good">
+          <b>+</b> {deed.gives}
+        </span>{' '}
+        <span className="cause bad">
+          <b>{'\u2212'}</b> {deed.takes}
+        </span>
+      </p>
     </div>
   ));
 }

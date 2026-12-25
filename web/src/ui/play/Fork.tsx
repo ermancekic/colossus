@@ -1,45 +1,31 @@
-import type { ForkOption } from '../../generated/types';
+import type { ForkOption, RoadSign } from '../../generated/types';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
-import { Icon } from '../parts/Sprite';
+import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints } from '../settings';
-import { ticksTo } from './Belt';
+import { isDeserted } from './Hints';
 
 /** The two ways side by side. Choosing one folds the card up. */
-export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
+export function Fork({ onFold }: { onFold: () => void }) {
   const { session, act } = useGame();
   const fork = useHud((hud) => hud.route.fork);
+  const deserted = useHud(({ people }) => isDeserted(people));
+  const stands = useHud(({ beast }) => beast.motion !== 'walking');
   const explained = useReadable(seenHints).includes('fork');
   if (!fork) return null;
-  const ticks = ticksTo(session, fork.ahead);
-  const arrives = ticks === null ? t.belt.forkResting : t.fork.arrives(t.format.duration(ticks));
-  const chosen = fork.choice === null ? null : fork.options[fork.choice]!;
-  if (!open) {
-    return (
-      <Button
-        icon={chosen ? chosen.biome : 'fork'}
-        className="fork-chip"
-        tip={t.fork.unfold}
-        onClick={() => onOpen(true)}
-      >
-        {chosen ? `${t.fork.chosen}: ${t.biomes[chosen.biome]}` : arrives}
-      </Button>
-    );
-  }
   const close = () => {
     learn('fork');
-    onOpen(false);
+    onFold();
   };
-  const lengths = fork.options.map((option) => option.length);
+  const [one, other] = fork.options;
   return (
     <section className="panel fork" aria-label={t.fork.title}>
       <header>
         <strong>{t.fork.title}</strong>
-        <span className="soft" data-tip={t.fork.undecided(session.beastName)}>
-          {arrives}
-        </span>
+        <span className="soft">{stands ? t.fork.ahead : t.fork.arrives(t.format.span(fork.ticks))}</span>
+        <span className="soft undecided">{fork.choice === null && t.fork.undecided(session.beastName)}</span>
         <Button icon="minus" className="small" tip={t.fork.fold} onClick={close} />
       </header>
       <div className="ways">
@@ -47,9 +33,7 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
           <Way
             key={i}
             option={option}
-            length={
-              option.length > Math.min(...lengths) ? 'long' : option.length < Math.max(...lengths) ? 'short' : 'same'
-            }
+            longer={option.ticks > Math.min(one?.ticks ?? 0, other?.ticks ?? 0)}
             wanted={fork.beast_prefers === i}
             chosen={fork.choice === i}
             onPick={() => {
@@ -58,68 +42,77 @@ export function Fork({ open, onOpen }: { open: boolean; onOpen: (open: boolean) 
           />
         ))}
       </div>
-      {!explained && <p>{t.hints.fork.text}</p>}
+      <footer>
+        {!explained && <p>{t.hints.fork.text}</p>}
+        {one?.yields === null && <p className="soft">{deserted ? t.fork.deserted : t.fork.unknown}</p>}
+      </footer>
     </section>
   );
 }
 
+const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'calm', crows: 'crow' };
+
 interface WayProps {
   option: ForkOption;
-  /** Compared with the other way. */
-  length: 'short' | 'long' | 'same';
+  /** Than the other way. */
+  longer: boolean;
   wanted: boolean;
   chosen: boolean;
   onPick: () => void;
 }
 
-function Way({ option, length, wanted, chosen, onPick }: WayProps) {
+function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
   const { session } = useGame();
-  const ticks = ticksTo(session, option.length);
+  const { biome, ticks, steep, known, signs, yields, travellers } = option;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
       <span className="way-name">
-        <Icon name={option.biome} />
-        <strong>{t.biomes[option.biome]}</strong>
+        <Icon name={biome} />
+        <strong>{t.biomes[biome]}</strong>
         {chosen && <Icon name="check" />}
-      </span>
-      <span className="pair">
-        <span>
-          <Icon name="length" />
-          {ticks === null ? t.fork.lengths[length] : t.format.duration(ticks)}
-        </span>
-        <span>
-          <Icon name="steep" />
-          {t.fork.strain(option.steep > 0 ? t.format.signed(option.steep / 10) : '')}
-        </span>
-      </span>
-      {option.yields ? (
-        <span className="yields">
-          {GOODS.map((good, i) => (
-            <span key={good} data-tip={`${t.goods[good]}: ${t.fork.yields[option.yields![i]!]}`}>
-              <Icon name={good} />
-              {'+'.repeat(option.yields![i]!) || '\u2212'}
-            </span>
-          ))}
-        </span>
-      ) : (
-        <span className="soft">
-          <Icon name="unknown" />
-          {t.fork.unknown}
-        </span>
-      )}
-      <span className="pair">
-        {option.travellers && (
-          <span>
-            <Icon name="people" />
-            {t.fork.travellers}
-          </span>
-        )}
         {wanted && (
           <span className="wanted-way">
             <Icon name="mood" />
             {t.fork.prefers(session.beastName)}
           </span>
         )}
+      </span>
+      <span className="road">
+        <Icon name={longer ? 'way_long' : 'way_short'} />
+        {t.format.span(ticks)}
+        <Icon name={steep > 0 ? 'road_steep' : 'road_flat'} className="next" />
+        {steep > 0 ? t.fork.steep(t.format.percent(steep)) : t.fork.flat}
+      </span>
+      {yields ? (
+        <span className="yields">
+          {GOODS.map((good, i) => (
+            <span key={good} data-tip={`${t.goods[good]}: ${t.fork.yields[yields[i]!]}`}>
+              <Icon name={good} />
+              {'+'.repeat(yields[i]!) || '\u2212'}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span>
+          <Icon name="unknown" />
+          {t.fork.known(known)}
+        </span>
+      )}
+      <span className="signs">
+        {travellers && (
+          <span>
+            <Icon name="people" />
+            {t.fork.travellers}
+          </span>
+        )}
+        {signs
+          .filter((sign) => sign !== 'smoke' || !travellers)
+          .map((sign) => (
+            <span key={sign}>
+              <Icon name={SIGNS[sign]} />
+              {t.fork.signs[sign]}
+            </span>
+          ))}
       </span>
     </button>
   );

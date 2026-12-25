@@ -5,11 +5,13 @@
  */
 import {
   buildingArt,
+  city,
   clothes,
   fighters,
   people,
   red,
   scenes,
+  sites,
   ui,
   uiRed,
   uiWar,
@@ -70,7 +72,15 @@ async function publish(spec: SpriteSpec): Promise<void> {
 }
 
 export async function loadInterfaceArt(): Promise<void> {
-  const groups = [ui, uiRed, uiWar, buildingArt, portraits, scenes, { portrait: red.portrait }];
+  const groups = [
+    ui,
+    uiRed,
+    uiWar,
+    buildingArt,
+    portraits,
+    scenes,
+    { portrait: red.portrait, mark: sites.mark, rope: city.rope },
+  ];
   await Promise.all(groups.flatMap((group): SpriteSpec[] => Object.values(group)).map(publish));
   const face = document.documentElement.style.getPropertyValue(name(ui.portrait, 'happy'));
   document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = face.slice('url('.length, -1);

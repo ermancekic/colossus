@@ -37,6 +37,7 @@ impl Sim {
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
             },
+            appetite: (MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE, HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE),
             beast_names: names::BEASTS.map(String::from).to_vec(),
         }
     }
@@ -100,6 +101,7 @@ impl Sim {
             },
             causes,
             misses: self.mood_misses(),
+            grudge: beast.grudge.filter(|_| beast.memory < 0),
             wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,
@@ -136,6 +138,7 @@ impl Sim {
         let heard = self.hounds.howl;
         HoundsHud {
             count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
+            coming: heard.map(|howl| howl.ticks),
             distance: match heard {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
@@ -267,7 +270,7 @@ impl Sim {
                     ahead: (site.x - x) / 1_000,
                     amount: site.amount,
                     marked: site.marked,
-                    in_reach: self.in_reach(site),
+                    chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                 })
                 .collect(),
@@ -277,8 +280,10 @@ impl Sim {
 
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
+        let ahead = (ahead - FORK_LOCK).max(0);
         ForkHud {
-            ahead: (ahead - FORK_LOCK).max(0) / 1_000,
+            ahead: ahead / 1_000,
+            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
             options: self
                 .route
@@ -493,7 +498,8 @@ impl Sim {
             crew: self.crew(id).map(person).collect(),
             ahead: (site.x - self.beast.x) / 1_000,
             marked: site.marked,
-            in_reach: !site.passed && self.in_reach(site),
+            chance: self.chance(site),
+            comes_in: self.comes_in(site),
             leaves_in: self.leaves_in(site),
             hands: self.hands_for(site),
             hindrance: self.hindrance(site),

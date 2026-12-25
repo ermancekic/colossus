@@ -18,6 +18,8 @@ export function Pace() {
     motion: hud.beast.motion,
     down: hud.people.on_ground,
   }));
+  /** So long it could stand still. */
+  const lead = useHud(({ frost }) => Math.floor(frost.lead / 50) * 50);
   const wish = useHud(({ beast }) => beast.wish?.wish === 'rest');
   const willful = motion !== 'walking' && !(motion === 'resting' && pace === 'rest');
   return (
@@ -29,7 +31,7 @@ export function Pace() {
             icon={entry.pace}
             className={wish && entry.pace === 'rest' ? 'wanted' : ''}
             aria-pressed={pace === entry.pace}
-            tip={`${t.pace[entry.pace]} (${entry.key})\n${t.paceEffect[entry.pace]}`}
+            tip={`${t.pace[entry.pace]} (${entry.key})\n${t.paceEffect[entry.pace]}${entry.pace === 'rest' ? `\n${t.canRest(t.format.clock(lead))}` : ''}`}
             onClick={() => act({ do: 'set_pace', pace: entry.pace })}
           />
         ))}

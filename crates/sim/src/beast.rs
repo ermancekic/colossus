@@ -1,7 +1,7 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Biome, Downfall, Event, Good, MoodCause, OutcomeKind, Pace, Reject, Wish};
+use crate::api::{BeastMotion, Biome, Downfall, Event, Good, Grudge, MoodCause, OutcomeKind, Pace, Reject, Wish};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +35,9 @@ pub struct Beast {
     /// Care it still enjoys and deeds it remembers, thousandths of a permille.
     pub soothed: i32,
     pub memory: i32,
+    /// What it holds against us, while its memory is a bad one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grudge: Option<Grudge>,
     pub restless: bool,
     pub wish: Option<OpenWish>,
     pub wish_pause: u32,
@@ -77,6 +80,7 @@ impl Beast {
             tilt: 0,
             soothed: 0,
             memory: 0,
+            grudge: None,
             restless: false,
             wish: None,
             wish_pause,
@@ -109,6 +113,12 @@ impl Beast {
 
     pub fn remember(&mut self, permille: i32) {
         self.memory = (self.memory + permille * 1_000).clamp(-MEMORY_MAX * 1_000, MEMORY_MAX * 1_000);
+    }
+
+    /// A bad memory, and what it is about.
+    pub fn resent(&mut self, permille: i32, grudge: Grudge) {
+        self.remember(-permille);
+        self.grudge = Some(grudge);
     }
 
     pub fn calm(&mut self, anger: i32) {
@@ -323,7 +333,12 @@ impl Sim {
         self.beast.wish = Some(open);
         if open.left == 0 {
             self.end_wish();
-            self.beast.remember(-WISH_IGNORED);
+            let grudge = match open.wish {
+                Wish::Rest => Grudge::NoRest,
+                Wish::Snack => Grudge::NoTreat,
+                Wish::Scratch => Grudge::NoScratch,
+            };
+            self.beast.resent(WISH_IGNORED, grudge);
             self.events.push(Event::WishIgnored { wish: open.wish });
         }
     }
@@ -432,10 +447,14 @@ impl Sim {
         let meadow = self.route.leg.biome == Biome::Meadow;
         let goaded = self.red.goaded > 0;
         let pace = self.wanted_pace();
+        let fighting = self.war.raid.is_some();
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
             beast.brace_left = beast.brace_left.saturating_sub(1);
+            if !fighting && !matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
+                beast.brace_left = beast.brace_left.min(BRACE_RELAXES);
+            }
             beast.bracing = beast.brace_left > 0;
         }
         let over = beast.motion_len > 0 && beast.motion_age >= beast.motion_len;

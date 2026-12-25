@@ -4,6 +4,7 @@ import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
+import { Spring } from './beast/spring';
 import { Camera, onGround, zoomSteps } from './camera';
 import { HAND } from './cursors';
 import { EdgeMarks } from './edge-marks';
@@ -201,6 +202,7 @@ export async function createWorld(
   const look = new Look(canvas, view, camera, signal);
   const shots = new Shots(view);
   const watch = new Watch();
+  const lift = new Spring(0, 0.4, 1);
   const threats: Threat[] = [];
 
   const pointer = () => {
@@ -362,7 +364,8 @@ export async function createWorld(
       const free = view.shot.get() === 'play' && !look.active;
       watch.update(moment.realDt, threats, hud, moment.frost - moment.beastX, camera.home, free, calm);
     }
-    camera.move(look.x + shots.x + watch.x, look.y + shots.y, moment.dt);
+    const lifted = calm ? view.lift.get() : lift.follow(view.lift.get(), moment.realDt);
+    camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
     const wronged = hud.beast.causes.some(({ cause, weight }) => cause === 'cruelty' && weight < 0);

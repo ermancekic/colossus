@@ -49,6 +49,10 @@ test('lose everybody, read their names and set out again', async ({ page }) => {
   await expect(end).toBeVisible({ timeout: 10_000 });
   await readBook(page, defeat.hud);
   await expect(end.getByRole('button', { name: 'Travel on' })).toBeHidden();
+  // Nobody closes the last page by hammering on Esc, and Space does not begin anything.
+  for (let i = 0; i < 8; i++) await page.keyboard.press('Escape');
+  await page.keyboard.press('Space');
+  await expect(end).toBeVisible();
   await end.getByRole('button', { name: 'New journey' }).click();
   await button(page, 'Set out').click();
   await expect(page.getByText('Any key to begin')).toBeVisible();

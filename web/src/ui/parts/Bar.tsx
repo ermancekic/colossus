@@ -8,11 +8,13 @@ interface BarProps {
   tone?: Tone;
   /** Where the value would go, permille. */
   next?: number;
+  /** Part at the end that is out of reach for now, permille. */
+  lost?: number;
 }
 
 const toneOf = (value: number): Tone => (value >= 500 ? 'good' : value >= 250 ? 'fair' : 'poor');
 
-export function Bar({ value, label, text, tone = toneOf(value), next }: BarProps) {
+export function Bar({ value, label, text, tone = toneOf(value), next, lost = 0 }: BarProps) {
   const part = (permille: number) => `${Math.min(1000, Math.max(0, permille)) / 10}%`;
   return (
     <span
@@ -25,6 +27,7 @@ export function Bar({ value, label, text, tone = toneOf(value), next }: BarProps
       aria-valuetext={text}
     >
       <span className="bar-room">
+        {lost > 0 && <i className="bar-lost" style={{ width: part(lost) }} />}
         {next !== undefined && next > value && <i className="bar-next" style={{ width: part(next) }} />}
         <i className={`bar-fill ${tone}`} style={{ width: part(value) }} />
       </span>
