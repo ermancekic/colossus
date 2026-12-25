@@ -196,7 +196,10 @@ pub fn duels(text: &mut String, forks: &[Fork], detailed: bool) -> Result {
             row(&format!("**{} oder {}**", land_name(*one), land_name(*other)), all)?;
             for (state, (yes, no, _)) in STATES.iter().enumerate().filter(|_| detailed) {
                 for (name, holds) in [(yes, true), (no, false)] {
-                    row(name, duel(forks.iter().filter(|fork| fork.states[state] == holds), pair))?;
+                    let part = duel(forks.iter().filter(|fork| fork.states[state] == holds), pair);
+                    if part.forks > 0 {
+                        row(name, part)?;
+                    }
                 }
             }
         }
