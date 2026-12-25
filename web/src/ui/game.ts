@@ -10,6 +10,8 @@ export interface GameContext {
   readonly view: ViewState;
   /** Sends a command and tells the player if it was refused. */
   act(command: Command): boolean;
+  /** Opens the question who is to be given at the altar. */
+  askForLife(): void;
 }
 
 export const Game = createContext<GameContext | null>(null);

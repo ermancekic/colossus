@@ -12,13 +12,14 @@ import { End } from './screens/End';
 import { Guide } from './screens/Guide';
 import { Menu } from './screens/Menu';
 import { NewJourney } from './screens/NewJourney';
+import { Offering } from './screens/Offering';
 import { Opening } from './screens/Opening';
 import { SavesDialog } from './screens/SavesDialog';
 import { SettingsDialog } from './screens/SettingsDialog';
 import { Title } from './screens/Title';
 import { Surface } from './Surface';
 
-export type Dialog = 'new' | 'menu' | 'saves' | 'settings' | 'guide';
+export type Dialog = 'new' | 'menu' | 'saves' | 'settings' | 'guide' | 'offer';
 
 interface Journey {
   id: string;
@@ -65,6 +66,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       session.dispose();
     };
   }, [world, view, session, kind, played]);
+
+  const askForLife = useCallback(() => open('offer'), [open]);
 
   const begin = (next: Journey) => {
     setDialogs([]);
@@ -121,6 +124,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
         return <SettingsDialog view={view} onClose={back} />;
       case 'guide':
         return <Guide onClose={back} />;
+      case 'offer':
+        return <Offering session={session} onClose={back} />;
     }
   };
   return (
@@ -135,6 +140,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
           saveError={saveError}
           onMenu={() => open('menu')}
           onGuide={() => open('guide')}
+          onOffer={askForLife}
         />
       ) : (
         <Title onOpen={open} onContinue={play} listVersion={dialogs.length} />
