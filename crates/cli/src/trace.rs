@@ -4,7 +4,7 @@
 use crate::fickle::Fickle;
 use crate::player::{CAREFUL, Player, RED};
 use colossus_sim::Sim;
-use colossus_sim::api::{Command, NewGame, OutcomeKind};
+use colossus_sim::api::{Command, Event, NewGame, OutcomeKind};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -27,7 +27,8 @@ const EVERY: u32 = 100;
 const ATTEMPTS: u64 = 60;
 
 /// Games played at random, one on the Red Way, and one played well until some
-/// time after the arrival, so that the whole way is covered.
+/// time after the arrival, with a fire and a burial on the way, so that every
+/// part of the game is covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
     games.push((1..=ATTEMPTS).find_map(red_journey)?);
@@ -52,7 +53,7 @@ fn red_journey(seed: u64) -> Option<Game> {
     seen.offering.then_some(game)
 }
 
-/// `None` if the goal is not reached.
+/// `None` if the goal is not reached, or if nothing bad has happened before.
 fn journey(seed: u64, ticks: u32) -> Option<Game> {
     let mut player = Player::new(CAREFUL, seed);
     let (game, seen) = play(seed, ticks, |sim| match sim.outcome() {
@@ -60,7 +61,7 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
         Some(_) => vec![Command::TravelOn],
         None => player.commands(sim),
     });
-    seen.arrival.then_some(game)
+    (seen.arrival && seen.fire && seen.burial).then_some(game)
 }
 
 /// What has happened in a game that is worth looking for.
@@ -68,6 +69,8 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
 struct Seen {
     arrival: bool,
     offering: bool,
+    fire: bool,
+    burial: bool,
 }
 
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
@@ -85,6 +88,10 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
             commands.push((tick, command));
         }
         sim.step();
+        for event in sim.take_events() {
+            seen.fire |= matches!(event, Event::FireBreaksOut { .. });
+            seen.burial |= matches!(event, Event::Buried { .. });
+        }
         if (tick + 1).is_multiple_of(EVERY) {
             hashes.push(format!("{:016x}", sim.hash()));
         }

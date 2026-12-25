@@ -34,6 +34,10 @@ impl Calf {
     pub fn alive(&self) -> bool {
         self.act != CompanionAct::Lie
     }
+
+    pub fn can_be_hunted(&self) -> bool {
+        self.alive() && !self.leaves
+    }
 }
 
 impl Sim {

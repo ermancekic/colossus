@@ -123,6 +123,9 @@ pub struct Habits {
     pub town: Town,
     /// Uses the blows of the beast, and calls free hands to arms.
     pub strikes: bool,
+    /// Burns the road when the frost is only so many ticks behind, or when
+    /// something comes from behind and there is wood to spare.
+    pub burns_below: u32,
     pub taste: Taste,
     pub altar: Altar,
 }
@@ -168,6 +171,7 @@ pub const CAREFUL: Habits = Habits {
         ],
     },
     strikes: true,
+    burns_below: 450,
     taste: Taste::Weighs,
     altar: Altar::Never,
 };
@@ -200,6 +204,7 @@ const NEWCOMER: Habits = Habits {
         ],
     },
     strikes: true,
+    burns_below: 200,
     taste: Taste::Feels,
     altar: Altar::Never,
 };
@@ -241,6 +246,7 @@ const RACER: Habits = Habits {
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
     // No time to read.
     taste: Taste::Whim,
+    burns_below: 200,
     ..CAREFUL
 };
 
@@ -265,6 +271,7 @@ pub const NEGLECTFUL: Habits = Habits {
         ],
         ..CAREFUL.town
     },
+    burns_below: 0,
     ..CAREFUL
 };
 
@@ -301,6 +308,7 @@ const BUILDER: Habits = Habits {
         ],
         ..CAREFUL.town
     },
+    burns_below: 200,
     ..CAREFUL
 };
 
@@ -373,6 +381,7 @@ const RECKLESS: Habits = Habits {
 pub const CARELESS: Habits = Habits {
     care: Care { feeds_below: 0, leaves: 9, scratches_below: 0, grants_wishes: false, calms: false },
     travel: Travel { rests: (0, 0), pace: Pace::Fast, flees: 0, waits: false, route: Route::Short },
+    burns_below: 0,
     ..CAREFUL
 };
 

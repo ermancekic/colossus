@@ -4,6 +4,7 @@
 use super::Group;
 use super::journey::{Blow, MINUTE, Story};
 use super::seen::Seen;
+use crate::player::RED;
 use colossus_sim::TICKS_PER_SECOND;
 use colossus_sim::api::{Loss, OutcomeKind};
 use std::fmt::Write;
@@ -309,6 +310,26 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         percent(poured as usize, needed as usize),
         number(f64::from(pitch(|story| story.pitch.burnt)) / f64::from(poured.max(1))),
     )?;
+    let fires = styles.iter().filter(|group| group.stories.iter().any(|story| story.fires > 0)).map(|group| {
+        let mean = mean(group.stories.iter().map(|story| f64::from(story.fires)));
+        format!("{} {}", group.style.name(), number(mean))
+    });
+    writeln!(text, "- **Die brennende Straße**, Feuer je Partie: {}.", Vec::from_iter(fires).join(", "))?;
+    if let Some(red) = styles.iter().find(|group| group.style.name() == RED.name) {
+        let stage = |index: usize| {
+            let legs: Vec<f64> =
+                red.stories.iter().filter_map(|story| story.stages[index]).map(|leg| f64::from(leg + 1)).collect();
+            let reached = legs.len();
+            format!("{} ({reached} von {})", quantile(legs, 50), red.size())
+        };
+        writeln!(
+            text,
+            "- **Der rote Weg:** Stained wird das Tier im Mittel auf Wegstück {}, Crimson auf Wegstück {}, zum Red Colossus auf Wegstück {}.",
+            stage(0),
+            stage(1),
+            stage(2),
+        )?;
+    }
     let met = all.iter().filter(|story| story.wyrm).count();
     writeln!(text, "- **Der Wurm** kommt in {} von {} Partien.\n", met, all.len())
 }

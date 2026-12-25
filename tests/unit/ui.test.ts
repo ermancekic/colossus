@@ -124,6 +124,7 @@ test('the interface is enlarged by whole numbers that leave enough room', async 
     height: 540,
     compact: false,
     low: false,
+    flat: false,
     cramped: false,
     bar: 108,
   });

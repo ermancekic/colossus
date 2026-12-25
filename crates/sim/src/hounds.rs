@@ -170,7 +170,7 @@ impl Sim {
         self.mourn_travellers();
         let hounds = &self.hounds;
         let beaten = hounds.crushed * 2 >= hounds.size;
-        let tired = hounds.hunt >= HUNT_TICKS || hounds.age >= CHASE_TICKS;
+        let tired = hounds.hunt >= HUNT_TICKS || hounds.age >= CHASE_TICKS || hounds.hunting().next().is_none();
         if hunting && (over || beaten || tired) {
             self.call_pack_off();
         }
@@ -249,7 +249,14 @@ impl Sim {
     /// Where the attack of a hound is aimed.
     fn mark(&self, hound: &Hound) -> i32 {
         let legs = self.beast.x + SNAPS[hound.id as usize % SNAPS.len()];
-        hound.prey.and_then(|id| self.prey(id)).unwrap_or(legs)
+        hound.prey.and_then(|id| self.prey(id)).or(self.calf_for(hound)).unwrap_or(legs)
+    }
+
+    /// A calf that walks along is easier to bite than the beast. Every other
+    /// hound goes for it; being so close to it is what hurts it.
+    fn calf_for(&self, hound: &Hound) -> Option<i32> {
+        let calf = self.tales.legacy.calf.filter(|calf| hound.id.is_multiple_of(2) && calf.can_be_hunted())?;
+        Some(calf.x)
     }
 
     fn hunt(&mut self, hound: &mut Hound) {
@@ -267,7 +274,13 @@ impl Sim {
             }
             return;
         }
+        let barred = self.road_fire.bars(hound.x) && !self.road_fire.bars(mark);
         hound.run_to(mark, HOUND_RUN);
+        if barred && !self.road_fire.bars(hound.x + HOUND_RUN) {
+            // No hound goes through fire, or around it.
+            hound.set(HoundState::Flee);
+            return;
+        }
         if (mark - hound.x).abs() <= LEAP_FROM {
             hound.set(HoundState::Leap);
         }
@@ -309,7 +322,9 @@ impl Sim {
             Some(id) => self.bite(id),
             None => {
                 hound.prey = None;
-                self.pain(LEG_BITE);
+                if self.calf_for(hound).is_none() {
+                    self.pain(LEG_BITE);
+                }
             }
         }
     }
@@ -389,16 +404,22 @@ impl Sim {
     /// Hooves, horns or an arrow have met one, `id` as among all foes. Returns
     /// how many that were.
     pub(crate) fn crush_hound(&mut self, id: u32) -> u32 {
-        let there = |hound: &&mut Hound| HOUND_IDS + hound.id == id && hound.state != HoundState::Crushed;
-        let Some(hound) = self.hounds.pack.iter_mut().find(there) else { return 0 };
-        hound.set(HoundState::Crushed);
-        self.events.push(Event::HoundCrushed { x: hound.x - self.beast.x });
-        self.hounds.crushed += 1;
-        self.record.hounds_crushed += 1;
+        let Some(x) = self.slay_hound(id) else { return 0 };
+        self.events.push(Event::HoundCrushed { x: x - self.beast.x });
         self.quench(1);
         if self.stage() >= 2 {
             self.beast.satiety = (self.beast.satiety + HOUND_MEAL).min(FULL);
         }
         1
+    }
+
+    /// Leaves one dead on the road, and tells where in the world that is.
+    pub(crate) fn slay_hound(&mut self, id: u32) -> Option<i32> {
+        let there = |hound: &&mut Hound| HOUND_IDS + hound.id == id && hound.state != HoundState::Crushed;
+        let hound = self.hounds.pack.iter_mut().find(there)?;
+        hound.set(HoundState::Crushed);
+        self.hounds.crushed += 1;
+        self.record.hounds_crushed += 1;
+        Some(hound.x)
     }
 }

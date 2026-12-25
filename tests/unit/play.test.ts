@@ -332,3 +332,24 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
 });
+
+test('whoever loads a journey in the middle of a fight hears the names the book still knows', () => {
+  const book = [
+    { name: 'Una', fate: 'slain', leg: 2 },
+    { name: 'Hob', fate: 'gave_up', leg: 2 },
+    { name: 'Nell', fate: 'shot', leg: 1 },
+    { name: 'Odo', fate: null, leg: 2 },
+    { name: 'Walt', fate: 'shot', leg: 2 },
+  ];
+  const told = (killed: number): string | undefined => {
+    const game = fakeGame();
+    game.tell({ route: { leg: 2 } });
+    Object.assign(game.session, { book: () => book });
+    const { sky, emit } = skyOf(game);
+    emit({ ev: 'raid_ends', slain: 0, stolen: 0, killed });
+    return sky.words.get()!.line;
+  };
+  expect(told(2)).toBe('Una and Walt are dead.');
+  // One of the two has died before. Nobody knows which.
+  expect(told(1)).toBe('We lost 1 person.');
+});

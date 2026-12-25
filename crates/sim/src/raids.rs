@@ -6,6 +6,7 @@ use crate::Sim;
 use crate::api::{Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, OutcomeKind, Place};
 use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
+use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -120,8 +121,10 @@ impl Sim {
         let wyrm = missed || index == self.war.wyrm_leg;
         let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
         let first = if twice || wyrm { FIRST_RAID } else { ONLY_RAID };
-        // Now and then a leg stays quiet, and the wyrm needs nobody beside it.
-        if !wyrm && (twice || self.rng.chance(RAID_CHANCE[stage])) {
+        // Now and then a leg stays quiet, and the wyrm needs nobody beside it. But
+        // no journey ends with a stroll: before the gate something big waits.
+        let last = stage as u32 == LEGS - 1;
+        if !wyrm && (twice || last || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
             self.war.plans.push(Plan { x: at(place), danger, wyrm: false, scout });
@@ -167,14 +170,15 @@ impl Sim {
     }
 
     /// Spends the danger: first on who leads the attack, the rest on company.
-    fn muster(&mut self, danger: i32) -> (Vec<FoeCount>, bool) {
+    pub(crate) fn muster(&mut self, danger: i32) -> (Vec<FoeCount>, bool) {
         let mercy = std::mem::take(&mut self.war.mercy);
         let mut left = share(self.drawn(danger), 1_000 - mercy).max(FOE_PRICE[FoeKind::Reaver.index()]);
         let stage = self.route.index % LEGS;
         let fells = self.route.leg.biome == Biome::Highland;
+        let last = stage == LEGS - 1;
         let leaders = [
-            (FoeKind::Reaver, 10, stage >= 1),
-            (FoeKind::Crow, 7, stage >= 1),
+            (FoeKind::Reaver, 10, stage >= 1 && !last),
+            (FoeKind::Crow, 7, stage >= 1 && !last),
             (FoeKind::Troll, 14, stage >= 2 && fells),
             (FoeKind::Butcher, 8, stage >= 3),
             (FoeKind::Cart, 9, stage >= 4),
@@ -200,7 +204,9 @@ impl Sim {
             *left -= count * FOE_PRICE[kind.index()];
         };
         add(lead, if lead == FoeKind::Crow { (4 + left / 4).min(9) } else { 1 }, &mut left);
-        while left >= FOE_PRICE[FoeKind::Archer.index()] {
+        let mut band = 0;
+        while left >= FOE_PRICE[FoeKind::Archer.index()] && band < BAND_MOST {
+            band += 1;
             let shoots = stage >= 2 && self.rng.chance(ARCHER_SHARE);
             let kind =
                 if shoots || left < FOE_PRICE[FoeKind::Reaver.index()] { FoeKind::Archer } else { FoeKind::Reaver };
@@ -208,6 +214,14 @@ impl Sim {
                 break;
             }
             add(kind, 1, &mut left);
+        }
+        // More than so many would only be in each other's way. What is left buys
+        // big ones: a cart, and one Butcher after the other.
+        for kind in [FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher] {
+            let there = kind == FoeKind::Cart && lead == kind;
+            if band == BAND_MOST && !there && left >= FOE_PRICE[kind.index()] {
+                add(kind, 1, &mut left);
+            }
         }
         // Nobody comes alone to a town that is worth the way.
         let band = BAND[stage as usize] - i32::from(mercy > 0);
@@ -231,7 +245,10 @@ impl Sim {
         let Some(mut coming) = self.war.coming.take() else { return };
         if coming.sighted {
             let world = self.beast.x;
-            let there = |foe: &Foe| self.arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
+            let there = |foe: &Foe| {
+                let now = self.arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
+                now.max(self.arrives_after_fire(foe))
+            };
             coming.left = self.war.foes.iter().filter(|foe| fights(foe)).map(there).min().unwrap_or(0);
         } else if self.war.raid.is_none() {
             coming.left = coming.left.saturating_sub(1);
@@ -264,7 +281,18 @@ impl Sim {
             FoeKind::Hound | FoeKind::Reaver => (REAVER_RUN, edge),
         };
         let pace = pace + if ahead { self.beast.speed } else { -self.beast.speed };
-        ((away - place).max(0) / pace.max(ACCELERATION)).cast_unsigned().min(RAID_WARNING.1.cast_unsigned())
+        ((away - place).max(0) / pace.max(ACCELERATION)).cast_unsigned().min(RAID_FAR)
+    }
+
+    /// The same for somebody who has to wait for a fire on the road first, 0 for
+    /// everybody else.
+    fn arrives_after_fire(&self, foe: &Foe) -> u32 {
+        let fire = &self.road_fire;
+        if foe.place != Place::Ground || !fire.bars(foe.x) {
+            return 0;
+        }
+        let then = self.beast.x + self.beast.speed * fire.left.cast_signed();
+        fire.left + self.arrives_in(foe.kind, false, then - self.place_before_fire(foe.id))
     }
 
     /// These are here at once, without a warning.
@@ -323,6 +351,8 @@ impl Sim {
         // From behind they have to catch up with the beast, so they begin closer.
         let distance = if ahead { FOE_FROM } else { FOE_BEHIND };
         let from = self.beast.x + side * (distance + file * FOE_GAP + self.rng.range((0, 9)) * 1_000);
+        // Nobody steps onto the road out of the flames.
+        let from = if self.road_fire.left > 0 && !ahead { from.min(self.road_fire.edge()) } else { from };
         let post = match kind {
             FoeKind::Reaver => self.weak_spot(),
             FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * ARCHER_GAP),
@@ -364,23 +394,42 @@ impl Sim {
 
     /// Where a climber comes up: close to the stores, far from spears. Nobody
     /// sees from below where pitch is boiling.
-    fn weak_spot(&mut self) -> i32 {
+    pub(crate) fn weak_spot(&mut self) -> i32 {
         let mut best = (i32::MIN, 0);
         for _ in 0..5 {
-            let x = self.rng.range((-138, 138)) * 1_000;
-            let mut worth = self.rng.range((0, 60));
-            for building in self.town.buildings.iter().filter(|building| building.done()) {
-                let near = (building.center() - x).abs() < 45_000;
-                worth += match building.kind {
-                    _ if !near => 0,
-                    BuildingKind::Hearth | BuildingKind::Store => 45,
-                    BuildingKind::Guardhouse => -35,
-                    _ => 0,
-                };
-            }
+            let x = self.rng.range(CLIMBS) * 1_000;
+            let worth = self.rng.range((0, 60)) + self.tempting(x);
             best = best.max((worth, x));
         }
         best.1
+    }
+
+    /// How much a spot on the back draws climbers.
+    fn tempting(&self, x: i32) -> i32 {
+        let near = |building: &&Building| building.done() && (building.center() - x).abs() < TEMPTS;
+        let worth = |building: &Building| match building.kind {
+            BuildingKind::Hearth | BuildingKind::Store => 45,
+            BuildingKind::Guardhouse => -35,
+            _ => 0,
+        };
+        self.town.buildings.iter().filter(near).map(worth).sum()
+    }
+
+    /// Where on the back they like to come up, units from the beast's centre.
+    pub(crate) fn weak_spots(&self) -> Vec<(i32, i32)> {
+        let step = COLUMN / 1_000;
+        let mut spots: Vec<(i32, i32)> = Vec::new();
+        for col in 0..i32::from(COLUMNS) {
+            let left = BACK_LEFT / 1_000 + col * step;
+            if self.tempting((left + step / 2) * 1_000) <= 0 {
+                continue;
+            }
+            match spots.last_mut().filter(|(_, right)| *right == left) {
+                Some(spot) => spot.1 = left + step,
+                None => spots.push((left, left + step)),
+            }
+        }
+        spots
     }
 
     // ------------------------------------------------------------- end
