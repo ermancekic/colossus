@@ -48,6 +48,10 @@ const REAR_LIFT = 40;
 const REAR_REACH = 16;
 /** In a lunge the feet follow the body by this part of the way, and are lifted this high in the middle of it. */
 const LUNGE_STEP = { fore: 0.72, hind: 0.4, lift: 11 } as const;
+/** How low neck and head can hang, and the part of that which is left when it lies on its belly. */
+const NECK_LOWEST = 58 * DEGREE;
+const HEAD_LOWEST = 62 * DEGREE;
+const LYING_REACH = 0.5;
 /** Pixels the neck stretches to look over the houses. */
 const LOOKS_BACK = 18;
 /** Where the forefeet stand, from the centre. */
@@ -448,9 +452,11 @@ export class Beast implements Back, BeastPose {
       9 * DEGREE * rear -
       2.4 * DEGREE * vigor * nodLate +
       24 * DEGREE * whip * Math.sin(wave + 0.2);
+    // Whatever it does with its head while it lies there, the muzzle stays above the ground.
+    const lowest = acting.busy && this.#strain.lying ? LYING_REACH : 1;
     const hasty = whip > 0 || rear > 0 || acting.busy ? ms * 4 : ms;
-    this.#neckTurn.follow(neckGoal, hasty);
-    this.#headTurn.follow(headGoal, hasty);
+    this.#neckTurn.follow(Math.min(neckGoal, NECK_LOWEST * lowest), hasty);
+    this.#headTurn.follow(Math.min(headGoal, HEAD_LOWEST * lowest), hasty);
 
     this.#turnHead(acting.facing);
     const neck = this.#neckTurn.value;

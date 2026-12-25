@@ -506,8 +506,8 @@ pub const DEMAND_TICKS: u32 = 250;
 /// Every enemy it crushes keeps its craving down for so long, up to a bound.
 pub const QUENCH_TICKS: u32 = 200;
 pub const QUENCH_MOST: u32 = 1_300;
-/// On the ground the beast takes whom it can reach, milli-units from its centre.
-pub const DEVOUR_REACH: (i32, i32) = (-180_000, 420_000);
+/// On the ground the beast takes whom its mouth can reach, milli-units from its centre.
+pub const DEVOUR_REACH: (i32, i32) = (150_000, 420_000);
 /// Satiety from somebody it has taken itself.
 pub const DEVOUR_VALUE: i32 = 200_000;
 /// Grief when somebody is offered or devoured, permille per stage. From stage 2
