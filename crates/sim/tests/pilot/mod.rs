@@ -53,11 +53,21 @@ pub struct Pilot {
     /// Stops at nothing: uses every deed whenever it can.
     greedy: bool,
     resting: bool,
+    /// Stands still because somebody listens.
+    still: bool,
 }
 
 impl Pilot {
     pub fn sensible() -> Self {
-        Pilot { minds_beast: true, guards: true, strikes: true, red: false, greedy: false, resting: false }
+        Pilot {
+            minds_beast: true,
+            guards: true,
+            strikes: true,
+            red: false,
+            greedy: false,
+            resting: false,
+            still: false,
+        }
     }
 
     /// Minds the beast but builds nothing against attackers.
@@ -71,7 +81,7 @@ impl Pilot {
     }
 
     pub fn careless() -> Self {
-        Pilot { minds_beast: false, guards: false, strikes: false, red: false, greedy: false, resting: false }
+        Pilot { minds_beast: false, guards: false, strikes: false, ..Pilot::sensible() }
     }
 
     pub fn red() -> Self {
@@ -130,17 +140,32 @@ impl Pilot {
         } else if wish != Some(Wish::Rest) && beast.stamina > if chased { 450 } else { 850 } {
             self.resting = false;
         }
-        // The Ringer waits for the same.
-        if wish == Some(Wish::Horn) || hud.route.marks.iter().any(|mark| mark.state == MarkState::Active) {
+        // Where somebody listens only the Ringer gets to hear the horn.
+        let rings = hud.route.marks.iter().any(|mark| mark.state == MarkState::Active);
+        if rings || wish == Some(Wish::Horn) && listeners(hud).is_none() {
             let _ = sim.apply(&Command::Recall);
         }
+        self.keep_quiet(sim, hud);
         let pace = match () {
-            _ if self.resting => Pace::Rest,
+            _ if self.resting || self.still => Pace::Rest,
             _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
             _ if wish == Some(Wish::Stroll) => Pace::Slow,
             _ => Pace::Steady,
         };
         let _ = sim.apply(&Command::SetPace { pace });
+    }
+
+    /// Stands and listens with everybody holding on, until nobody turns over any more.
+    fn keep_quiet(&mut self, sim: &mut Sim, hud: &Hud) {
+        let stands = hud.beast.motion == BeastMotion::Resting;
+        let loud = |land: &LandHud| land.awake || land.value > if stands { 150 } else { 650 };
+        let before = self.still;
+        self.still = hud.frost.distance > 300 && listeners(hud).is_some_and(loud);
+        if self.still && stands && !hud.beast.bracing {
+            let _ = sim.apply(&Command::Brace { on: true });
+        } else if before && !self.still && hud.beast.motion != BeastMotion::Bristling {
+            let _ = sim.apply(&Command::Brace { on: false });
+        }
     }
 
     /// Goads the beast on, lets blood when food is short, gives a life when it
@@ -257,6 +282,11 @@ impl Pilot {
             let _ = sim.apply(&Command::Build { kind: *kind, col: *col, level: *level });
         }
     }
+}
+
+/// Whoever sleeps in this land, as long as somebody is left who could wake.
+pub fn listeners(hud: &Hud) -> Option<&LandHud> {
+    hud.land.as_ref().filter(|land| land.gauge == Gauge::Stir && !land.over)
 }
 
 /// What the signpost tells of a way, against time and toil: the goods it is known

@@ -1,6 +1,6 @@
 //! How the test players meet an attack.
 
-use super::Pilot;
+use super::{Pilot, listeners};
 use colossus_sim::Sim;
 use colossus_sim::api::*;
 
@@ -26,12 +26,10 @@ impl Pilot {
         let number = |kind| war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count);
         let climbers = number(FoeKind::Reaver);
         let boarders = war.aboard + war.climbing;
-        // Against those who come up without hooks everybody has to help: every blow of
-        // the beast would only wake more of them.
-        let listened = hud.land.as_ref().is_some_and(|land| land.awake);
-        let arms = climbers > 0 || listened && boarders > 0;
-        if war.arms != arms {
-            let _ = sim.apply(&Command::Arms { on: arms });
+        // Whoever strikes at the Hushed wakes more of them. Only the wyrm is worse.
+        let listened = listeners(hud).is_some() && war.wyrm.is_none();
+        if war.arms != (climbers > 0) {
+            let _ = sim.apply(&Command::Arms { on: climbers > 0 });
         }
         if war.coming.is_some() && hud.people.on_ground > 0 && sim.tick().is_multiple_of(50) {
             let _ = sim.apply(&Command::Recall);

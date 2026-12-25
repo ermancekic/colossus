@@ -11,15 +11,22 @@ use std::collections::VecDeque;
 /// Whether it is happening right now, in the land that is looked for.
 type Happens = fn(&[Event], &Hud) -> bool;
 
-/// Everything that can be visited. To add something, add a line.
-const OCCASIONS: [(&str, Happens); 5] = [
-    ("begin", |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
-    ("middle", |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
-    ("fork", |events, _| events.contains(&Event::ForkAhead)),
-    ("raid", |events, _| {
+/// Lands in which something can happen.
+const ANYWHERE: &[Biome] = Biome::ALL;
+const RUINS: &[Biome] = &[Biome::Ruins];
+
+/// Everything that can be visited, and where. To add something, add a line.
+const OCCASIONS: [(&str, &[Biome], Happens); 8] = [
+    ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
+    ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
+    ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
+    ("raid", ANYWHERE, |events, _| {
         events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
     }),
-    ("tale", |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
+    ("tale", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
+    ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
+    ("awake", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),
+    ("ringer", RUINS, |events, _| events.contains(&Event::RingerWakes)),
 ];
 
 /// Who tries. Some things only happen to some of them.
@@ -37,7 +44,8 @@ const LONGEST: u32 = 36_000;
 pub fn find(land: &str, occasion: &str, first: u32) -> Result<(Sim, String), String> {
     let lands = Biome::ALL.iter().map(|land| (format!("{land:?}").to_lowercase(), *land));
     let land = named("land", lands, land)?;
-    let happens = named("occasion", OCCASIONS.map(|(name, happens)| (name.into(), happens)), occasion)?;
+    let there = OCCASIONS.into_iter().filter(|(_, lands, _)| lands.contains(&land));
+    let happens = named("such occasion there", there.map(|(name, _, happens)| (name.into(), happens)), occasion)?;
     for world in first..first + WORLDS {
         for visitor in VISITORS {
             if let Some(sim) = journey(visitor.going(Route::Seek(land)), world, land, happens) {
@@ -60,7 +68,7 @@ fn named<T>(what: &str, all: impl IntoIterator<Item = (String, T)>, name: &str) 
         }
         names.push(known);
     }
-    Err(format!("there is no {what} called {name}: {}", names.join(", ")))
+    Err(format!("there is no {what}: {name}. Known: {}", names.join(", ")))
 }
 
 /// Watches a game for the occasion.
@@ -138,13 +146,13 @@ mod tests {
     #[test]
     fn every_land_can_be_visited_shortly_before_everything() -> Result<(), String> {
         for land in Biome::ALL {
-            for (name, happens) in OCCASIONS {
+            for (name, _, happens) in OCCASIONS.iter().filter(|(_, lands, _)| lands.contains(land)) {
                 let (sim, place) = find(&format!("{land:?}").to_lowercase(), name, 0)?;
                 let sim = Sim::load(&sim.save()).map_err(|error| format!("{place}: {error:?}"))?;
-                assert!(sim.outcome().is_none() && comes(&sim, *land, happens), "{land:?}, {name}: {place}");
+                assert!(sim.outcome().is_none() && comes(&sim, *land, *happens), "{land:?}, {name}: {place}");
             }
         }
-        assert!(find("nowhere", "begin", 0).is_err() && find("meadow", "never", 0).is_err());
+        assert!(find("nowhere", "begin", 0).is_err() && find("meadow", "ringer", 0).is_err());
         Ok(())
     }
 }

@@ -194,7 +194,8 @@ mod tests {
         for (stage, legs) in [(0, 1..=2), (1, 2..=4), (2, 4..=6)] {
             let mut reached: Vec<u32> = red[0].stories.iter().filter_map(|story| story.stages[stage]).collect();
             reached.sort_unstable();
-            assert!(reached.len() >= 20, "only {} of 30 get to stage {}", reached.len(), stage + 1);
+            // About one in four is at the gate before the last one.
+            assert!(reached.len() >= 17, "only {} of 30 get to stage {}", reached.len(), stage + 1);
             assert!(legs.contains(&reached[reached.len() / 2]), "stage {} on legs {reached:?}", stage + 1);
         }
         let first = |story: &Story| story.early == 0;

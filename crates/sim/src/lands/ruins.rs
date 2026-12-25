@@ -315,7 +315,7 @@ impl Sim {
     }
 
     /// Whom they hear best from there, on the road as well as among the houses.
-    fn loudest(&self, foe: &Foe) -> Option<Resident> {
+    pub(crate) fn loudest(&self, foe: &Foe) -> Option<Resident> {
         let below = foe.place == Place::Ground;
         let loud = |person: &Resident| match person.doing {
             Doing::Fight => 3,

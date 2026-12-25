@@ -103,7 +103,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
     },
     // The Fallen City: neither clan nor hounds go in there.
     LandSpec {
-        length: (2_000, 2_800),
+        length: (1_800, 2_600),
         steep: (0, 150),
         richness: [(1, 2), (2, 3), (1, 2), (0, 1)],
         sites: WOODLAND,

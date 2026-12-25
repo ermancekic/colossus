@@ -881,3 +881,77 @@ fn a_fight_keeps_the_card_closed() {
     }
     assert!(sim.people.iter().any(|person| !matches!(person.act, Act::Errand { .. })));
 }
+
+// ---------------------------------------------------------------- the city
+
+/// The card of `kind` lies open in the Fallen City, past its first units.
+fn meet_in_the_city(seed: u32, kind: Encounter) -> Sim {
+    let mut sim = meet(seed, kind);
+    sim.route.leg.biome = Biome::Ruins;
+    sim.route.index = 4;
+    sim.step();
+    sim.take_events();
+    sim
+}
+
+fn wakes(events: &[Event]) -> bool {
+    events.iter().any(|event| matches!(event, Event::HushedWake { .. }))
+}
+
+#[test]
+fn nobody_gets_up_while_a_card_is_open_but_a_crying_child_wakes_them() {
+    let mut sim = (0..200)
+        .find_map(|seed| {
+            let mut sim = meet_in_the_city(seed, Encounter::IndoorVoices);
+            // Stands still already, so that the noise begins to die away at once.
+            let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+            sim.noise(FULL);
+            assert!(!wakes(&run(&mut sim, 40)), "somebody waits for an answer");
+            (answer(&mut sim, 0).ending == Ending::VoicesCried).then_some(sim)
+        })
+        .expect("the child never cries");
+    assert!(wakes(&run(&mut sim, 3)));
+}
+
+#[test]
+fn whoever_rings_the_bell_has_the_city_to_themselves() {
+    let mut sim = meet_in_the_city(1, Encounter::BellRope);
+    let lead = sim.route.lead(sim.beast.x);
+    assert_eq!(answer(&mut sim, 0).ending, Ending::BellRung);
+    assert!(sim.route.lead(sim.beast.x) > lead);
+    sim.noise(FULL);
+    assert!(!wakes(&run(&mut sim, 60)));
+    let land = sim.hud().land.unwrap();
+    assert!(land.over && land.value == 0, "{land:?}");
+    // Whoever cuts it down instead is heard.
+    let mut sim = meet_in_the_city(1, Encounter::BellRope);
+    let before = sim.hud().land.unwrap().value;
+    answer(&mut sim, 1);
+    assert!(sim.hud().land.unwrap().value > before);
+}
+
+#[test]
+fn the_names_from_the_other_book_are_carried_on_all_journeys() {
+    let mut sim = meet_in_the_city(1, Encounter::BookLikeOurs);
+    answer(&mut sim, 0);
+    assert_eq!(sim.record.carried, NAMES_CARRIED);
+    sim.finish(OutcomeKind::Arrived);
+    assert_eq!(sim.outcome().unwrap().record.carried, NAMES_CARRIED);
+}
+
+#[test]
+fn neither_clan_nor_hounds_are_called_into_a_land_they_do_not_enter() {
+    for kind in Encounter::ALL {
+        for land in OMENS[kind.index()].lands {
+            let spec = land.spec();
+            for answer in choices(*kind) {
+                let fits = match answer.threat {
+                    Threat::Clan(..) => spec.raiders.roams,
+                    Threat::Hounds(_) => spec.hounds,
+                    Threat::Nobody | Threat::Band(..) => true,
+                };
+                assert!(fits, "{kind:?} in {land:?}");
+            }
+        }
+    }
+}

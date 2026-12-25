@@ -92,14 +92,15 @@ fn sensible_play_reaches_the_valley() {
     assert!((10..=60).contains(&packs), "{packs} packs in 20 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
     assert!(bites <= 20, "{bites} bites in 20 journeys");
-    // Five to nine fights each, the wyrm among them. Two to eight people die, and it hurts.
+    // Four to nine fights each, the wyrm among them, and about two to eight people
+    // die, which hurts. Who is quiet in the Fallen City has neither there.
     let record = |report: &&Report| report.hud.outcome.clone().unwrap().record;
     let raids: u32 = arrived.iter().map(|report| record(report).raids).sum();
     let per_journey = raids as f32 / arrived.len() as f32;
-    assert!((5.0..=9.0).contains(&per_journey), "{per_journey} attacks per journey");
+    assert!((4.0..=9.0).contains(&per_journey), "{per_journey} attacks per journey");
     let lost: u32 = arrived.iter().map(|report| record(report).people_lost).sum();
     let per_journey = lost as f32 / arrived.len() as f32;
-    assert!((2.0..=8.0).contains(&per_journey), "{per_journey} dead per journey");
+    assert!((1.5..=8.0).contains(&per_journey), "{per_journey} dead per journey");
     let wyrms: Vec<u32> = reports.iter().filter_map(|report| report.wyrm).collect();
     let average = wyrms.iter().sum::<u32>() / wyrms.len().max(1) as u32;
     assert!(wyrms.len() >= 12 && (35..=75).contains(&average), "{wyrms:?}");
