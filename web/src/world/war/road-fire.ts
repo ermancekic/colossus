@@ -250,7 +250,6 @@ export class RoadFire {
     const { omens } = this.#scene;
     omens.wave.start('warmth', x, -LIGHT_HEIGHT);
     this.#scene.jolt(0.7);
-    this.#bursts.ring(x, 0.7);
     this.#bursts.sparks(x, -30, 34, 190);
     for (let i = 0; i < 46; i++) this.#spark(1.6);
   }
@@ -299,9 +298,8 @@ export class RoadFire {
 
   /** Smoke climbs, lies down over the sky behind us and thins out long after the flames. */
   #blacken(x: number, heat: number, step: number): void {
-    const { omens } = this.#scene;
-    const { pall, gloom } = omens;
-    omens.heat = heat;
+    const { pall, gloom } = this.#scene.omens;
+    gloom.heat = heat;
     const goal = this.#left > SINKS_MS && this.#age > THROWN_MS + CATCHES_MS ? 1 : 0;
     this.#smoke = approach(this.#smoke, goal, step / (goal > 0 ? 2600 : 7000));
     if (Number.isNaN(this.#x)) this.#smoke = 0;

@@ -315,7 +315,7 @@ export async function createWorld(
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
     // Before a great fire the air is hardly cold any more.
-    const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value) * (1 - 0.6 * omens.heat);
+    const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value) * (1 - 0.6 * omens.gloom.heat);
     const frost = moment.frost - moment.beastX;
     // At the latest when the fog can be seen, flakes are flying.
     const seen = smoothstep(camera.home.left - 260, camera.home.left, frost);
@@ -323,7 +323,7 @@ export async function createWorld(
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
     const warm = (0.11 + 0.12 * land.arrival + 0.08 * land.last) * (1 - tide.reign) * (1 - 0.8 * chill.value);
-    light.update(warm, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.heat)), frost, camera);
+    light.update(warm, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, camera);
     ice.update(chill.value);
   };
   const loop = (now: number) => {
@@ -389,7 +389,7 @@ export async function createWorld(
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
-    chill.heat = omens.heat;
+    chill.heat = omens.gloom.heat;
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);

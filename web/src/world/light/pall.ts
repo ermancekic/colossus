@@ -79,13 +79,19 @@ void main() {
   if (up < 0.0) discard;
   vec2 at = vec2(cell.x - uFire.x, up);
   float grain = dither(cell);
+  // Most of the picture is clear, and to find that out must cost nothing.
+  float aside = at.x - 0.12 * up;
+  bool nearSteam = uSteam.y > 0.0 && abs(at.x - uSteam.x) < 190.0;
+  bool nearSmoke = up < uRisen + 60.0 &&
+    (abs(aside) < 95.0 + 0.36 * up || (up > 95.0 && aside < 65.0 + 430.0 * uSpread && aside > -65.0 - 620.0 * uSpread));
+  if (!nearSteam && !nearSmoke) discard;
   // Nothing that smokes is quite round.
   vec2 ragged = (at - vec2(9.0, 36.0) * uTime) / 11.0;
   at += 11.0 * vec2(cloud(ragged) - 0.5, cloud(ragged + 41.0) - 0.5) + 4.0 * vec2(cloud(ragged * 2.7) - 0.5);
   float glow = uGlow * exp(-length(vec2(0.62 * at.x, 0.55 * up)) / 66.0);
   float deep = 0.0;
   float lit = 0.0;
-  if (uSteam.y > 0.0) {
+  if (nearSteam) {
     billow(true, at, 34.0, vec2(15.0, 74.0), 83.0, deep, lit);
     if (deep > 0.0) {
       float light = floor(clamp(0.5 + 0.6 * lit, 0.0, 1.0) * 4.0 + 0.6 * grain) / 4.0;
@@ -115,7 +121,7 @@ void main() {
 }`;
 
 /** Pictures of it per second. It rolls so slowly that more could not be told apart. */
-const PICTURES = 12;
+const PICTURES = 10;
 /** Units per second its top climbs, and seconds until the wind has spread it over the sky. */
 const CLIMBS = 135;
 const SPREADS = 5;

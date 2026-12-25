@@ -30,8 +30,6 @@ export class Omens {
   readonly wave: Wave;
   /** The smoke over a burning road. It is drawn between the land and the beast. */
   readonly pall: Pall;
-  /** How strongly a fire on the road burns, 0..1. The cold gives way to it. */
-  heat = 0;
   /** All of us dream the same dream: it grows dark, and two moons stand in the sky. */
   dreams = false;
   #dream = 0;
@@ -70,7 +68,7 @@ export class Omens {
     this.wave.stop();
     this.pall.reset();
     this.dreams = false;
-    this.heat = this.#dream = 0;
+    this.#dream = 0;
   }
 
   /** `chill`: how strongly the frost is felt, 0..1. `step`: milliseconds of game time. */

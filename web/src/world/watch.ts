@@ -57,7 +57,7 @@ interface Seen {
 }
 
 /** Room to the left of the fire, and with the wall of the frost in the picture, if that is no further behind it. */
-const FIRE_ROOM = 150;
+const FIRE_ROOM = 165;
 const FROST_BEHIND_FIRE = 230;
 /** So many ticks nothing else matters, and after these the camera goes home. Then the fire is far behind us anyway. */
 const FIRE_FIRST = 45;

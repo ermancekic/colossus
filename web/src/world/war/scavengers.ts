@@ -1,5 +1,6 @@
 import { Container, Sprite } from 'pixi.js';
 import { red } from '../../assets/manifest';
+import { Head } from '../../generated/layout';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import { between } from '../life/rows';
 import type { Moment, Scene } from '../scene';
@@ -53,7 +54,8 @@ export class Scavengers {
     this.#look -= step;
     if (this.#look < 0) {
       this.#look = 700;
-      this.#seek(moment.beastX);
+      // The dead lie behind us, and so does the fire.
+      if (moment.frame.current[Head.RoadFire] === 0) this.#seek(moment.beastX);
     }
     for (const crow of this.#crows) if (crow.meal !== null) this.#move(crow, moment, step);
   }
