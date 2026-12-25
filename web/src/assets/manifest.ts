@@ -886,6 +886,9 @@ export const ICONS_MENU = [
   'info',
 ] as const;
 
+/** What a way is like, and what the Frost does. No name twice in all icon sheets. */
+export const ICONS_WAY = ['road_flat', 'road_steep', 'way_long', 'way_short', 'frost_gains', 'frost_falls'] as const;
+
 const iconTags = (names: readonly string[]) => Object.fromEntries(names.map((n) => [n, 1]));
 
 export const ui = spec({
@@ -906,6 +909,15 @@ export const ui = spec({
     tags: iconTags(ICONS_MENU),
     fill: '#f0deb4',
     note: 'Tools, menu entries, landscapes.',
+  },
+  iconsWay: {
+    file: 'ui/icons-way',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: iconTags(ICONS_WAY),
+    fill: '#f0deb4',
+    note: 'The two ways of a fork: flat road with a green arrow, wedge with a red one, winding and straight path to a flag. The lead of the Frost: snowflake with a red arrow to the right (gains on us) or a green one to the left (falls back).',
   },
   portrait: {
     file: 'ui/portrait',
@@ -949,6 +961,14 @@ export const ui = spec({
     fill: '#7a2439',
     note: 'Nine-slice, 12 px corners: woven cloth like the saddle blanket, patterned border, calm inside. For dialogs.',
   },
+  clothLost: {
+    file: 'ui/cloth-lost',
+    w: 48,
+    h: 48,
+    at: [0, 0],
+    fill: '#45232f',
+    note: 'Nine-slice like ui/cloth for a journey that was lost: washed out, no gold, stitches missing, frayed edge, a patch at the lower left, the lower right corner torn off. Dark plum inside, for the same light words.',
+  },
   button: {
     file: 'ui/button',
     w: 32,
@@ -956,7 +976,7 @@ export const ui = spec({
     at: [0, 0],
     tags: { normal: 1, hover: 1, pressed: 1, disabled: 1 },
     fill: '#93704f',
-    note: 'Nine-slice, 8 px corners: wooden button. Pressed sits one pixel lower.',
+    note: 'Nine-slice, 8 px corners: wooden button. Pressed sits one pixel lower. Grain only in the outer 6 px left and right and under the upper edge, nothing where the words stand.',
   },
   card: {
     file: 'ui/card',
@@ -1035,6 +1055,15 @@ export const ui = spec({
     at: [6, 8],
     fill: '#fff8e1',
     note: 'Pointer of the balance gauge: a horn bead.',
+  },
+  edge: {
+    file: 'ui/edge',
+    w: 44,
+    h: 22,
+    at: [0, 11],
+    tags: { calm: 1, alarm: 2 },
+    fill: '#93704f',
+    note: 'Small board at the edge of the screen for foes outside the picture, cut to a point on the left with a carved arrow; mirror it for the right. Dark recess of 14x14 from (11, 3) for a picture of 12x12 at (12, 4), a 16x16 icon fits at (10, 2); number in the free wood from x 26 to 38. alarm: painted red with gold, blinks. Mirror only the board, not picture and number.',
   },
   cursor: {
     file: 'ui/cursor',
