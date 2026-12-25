@@ -1534,6 +1534,24 @@ export const war = spec({
     fill: '#7a2439',
     note: 'The same frames for the beast of the Red Way, see red/head.',
   },
+  devour: {
+    file: 'beast/devour',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { lift: 2, bite: 2, after: 2 },
+    fill: '#c46d3c',
+    note: 'The head of beast/head taking a life, same position and size. lift: head up, a townsman sits in the open jaws, arms against the teeth, legs kicking; the two frames can loop. bite: snaps down, two legs stick out in front, blood; then shut, a boot falls. after: chews once with a sleeve between the lips, then the calm face with blood on the snout, one eye on us.',
+  },
+  devourRed: {
+    file: 'red/devour',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { lift: 2, bite: 2, after: 2 },
+    fill: '#7a2439',
+    note: 'The same frames for the beast of the Red Way, see red/head. At the end the slit red eye stands wide open.',
+  },
 });
 
 /** Picture of every kind of building in the simulation, wherever its art belongs. */
