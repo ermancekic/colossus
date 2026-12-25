@@ -44,7 +44,7 @@ impl Sim {
             foes: self.attackers(answer.threat),
             blocked,
             goods: deal.goods,
-            people: deal.people,
+            people: if answer.life { (-1, -1) } else { deal.people },
             spirit: deal.spirit,
             mood: deal.mood,
             health: deal.health,

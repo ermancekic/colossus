@@ -190,7 +190,7 @@ Regeln in `crates/sim/src/tales/`, die Karten mit allen Zahlen als Tabelle in `t
 - **Wo:** in der breitesten Lücke zwischen zwei Fundstellen, mindestens 1400 Einheiten vor dem Ziel. Gesehen wird sie wie eine Fundstelle.
 - **Karte:** Sie öffnet sich 470 Einheiten vor der Mitte des Tiers und schließt sich 150 dahinter, das sind bei normalem Tempo gut 30 Sekunden. Wer anhält, hat beliebig viel Zeit. Die letzte Antwort ist immer kostenlos und gilt, wenn niemand entscheidet.
 - **Kein Kampf dazwischen:** Ab 1100 Einheiten davor beginnt kein neuer Angriff. Läuft noch einer, bleibt die Karte zu. Zieht das Tier kämpfend vorbei, zählt die Begegnung nicht als gesehen.
-- **Zeit:** Viele Antworten kosten 4 bis 24 Sekunden Stand. Das Tier hält 200 Einheiten davor von selbst an, bis zu drei Leute klettern hinab und arbeiten dort. Solange kann man es mit der letzten Antwort abbrechen; der Preis ist dann weg.
+- **Zeit:** Viele Antworten kosten 4 bis 24 Sekunden Stand. Das Tier hält 200 Einheiten davor von selbst an, vor breiten Dingen 320, bis zu drei Leute klettern hinab und arbeiten dort. Dafür werden sie auch vom Tisch und aus dem Bett geholt. Solange kann man es mit der letzten Antwort abbrechen; der Preis ist dann weg.
 - **Neue Leute** laufen wie Reisende zum Seil und klettern hinauf.
 - **Wer angreift**, richtet sich wie bei jedem Angriff nach Wegstück und Größe der Stadt und steht auf der Karte. Der Clan kommt sofort, Hunde und Krähen erst, wenn die Arbeit getan ist.
 
@@ -217,16 +217,16 @@ Was auf der Karte steht, tritt ein. Drei Dinge verrät sie nur als Chance, die W
 
 `cargo test --release -p colossus-sim --lib weigh -- --ignored --nocapture` setzt 40 Städte eines vernünftigen Spielers in sieben Arten von Not, gibt jede Antwort und zeigt, was sie nach fünf Minuten gegenüber dem Weitergehen gebracht hat (40 Punkte sind ein Mensch). Stand 25.12.2026:
 
-- **Hungrig** lohnen sich die dunklen Antworten am meisten: Kalb schlachten +158, Fleisch schneiden +148, Hirsch jagen +145, mitplündern +106. Nur das Dorf zu retten bringt mehr (+199).
-- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Zoll, ob in Nahrung (+114) oder als Leben (+122), der Hirsch, dem man folgt (+100), das Kalb (+72) und der Schrein (+57).
-- **Ohne Not** liegen die Antworten nah beieinander, und die dunklen bringen nichts: Kalb schlachten −25, Hirsch jagen +0, Fleisch schneiden +7, die Balken holen dagegen +40.
-- **Traurige** Städte sollten Überläufer wegschicken (−79 statt +37 ohne Not).
-- **Röter** als nötig sollte niemand werden: Ein blutrotes Tier gewinnt am meisten, wenn die Stadt Totenwache hält (+49) oder die Toten begräbt (+59).
-- Das brennende Dorf zu retten lohnt sich fast immer (+126), nur auf der Flucht nicht (−103).
+- **Hungrig** lohnen sich die dunklen Antworten am meisten: Hirsch jagen +163, Kalb schlachten +156, Fleisch schneiden +148, mitplündern +113. Nur das Dorf zu retten bringt mehr (+248).
+- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Hirsch, dem man folgt (+117), ein gegebenes Leben (+88), das Kalb (+84), der Zoll in Nahrung (+80) und der Schrein (+74).
+- **Ohne Not** liegen die Antworten nah beieinander, und die dunklen bringen wenig: Kalb schlachten −31, Hirsch jagen −5, Fleisch schneiden +12, die Balken holen dagegen +43.
+- **Traurige** Städte sollten Überläufer wegschicken (−52 statt +81 ohne Not).
+- **Ein blutrotes Tier** gewinnt am meisten, wenn die Stadt Totenwache hält (+63) oder die Toten begräbt (+54).
+- Das brennende Dorf zu retten lohnt sich fast immer (+130), nur auf der Flucht nicht (−125).
 
 Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht höher. Kleine Unterschiede sagen also nichts, und was Klingen in späteren Kämpfen bringen, sieht die Messung kaum.
 
-Von 200 Reisen des vernünftigen Spielers kamen mit Begegnungen 186 an, ohne 184. Sie machen die Reise also nicht schwerer, kosten aber im Schnitt 3,7 statt 3,1 Menschen.
+Von 200 Reisen des vernünftigen Spielers kamen mit Begegnungen 187 an, ohne 184. Sie machen die Reise also nicht schwerer, kosten aber im Schnitt 3,7 statt 2,8 Menschen.
 
 ## Abstimmung
 

@@ -24,8 +24,11 @@ pub const TALE_ROOM: i32 = 600_000;
 /// The card opens this far before the beast's centre and closes this far behind it.
 pub const TALE_OPENS: i32 = 470_000;
 pub const TALE_CLOSES: i32 = 150_000;
-/// Where the beast stops when an answer takes time.
+/// Where the beast stops when an answer takes time, and a bit earlier before
+/// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
+pub const TALE_HALT_WIDE: i32 = 320_000;
+pub const WIDE: [Encounter; 3] = [Encounter::DeadGiant, Encounter::BurningVillage, Encounter::GreatHorn];
 /// No attack begins when one is this close ahead.
 pub const TALE_QUIET: i32 = 1_100_000;
 
@@ -279,9 +282,9 @@ static DESERTERS: [Choice; 4] = [
 
 static BURNING_VILLAGE: [Choice; 3] = [
     Choice {
+        // Nobody climbs down into that. The beast stands between them and the clan.
         stand: 110,
-        hands: 3,
-        threat: Threat::Clan(1_000, 200),
+        threat: Threat::Clan(1_150, 200),
         ..answer(Ending::VillageSaved, Deal { people: (3, 5), spirit: 60, ..NOTHING })
     },
     Choice {
