@@ -58,20 +58,20 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 
 | Kennung | Begegnung | Antworten (Kern) |
 | --- | --- | --- |
-| `dead_giant` | Ein toter Koloss mit einer stillen Stadt auf dem Rücken | Fleisch schneiden (+60 Nahrung, Mut sinkt, Hunde kommen) · Balken holen (+30 Holz, +10 Stein, manchmal lebt dort noch etwas) · Totenwache halten (Rast, Mut und Laune steigen) |
+| `dead_giant` | Ein toter Koloss mit einer stillen Stadt auf dem Rücken | Fleisch schneiden (+50 Nahrung, Mut sinkt, Hunde kommen) · Balken holen (+34 Holz, +12 Stein, manchmal lebt dort noch etwas) · Totenwache halten (Rast, Mut und Laune steigen) |
 | `gallows` | Der Galgenbaum. Einer atmet noch | losschneiden (+1 Mensch, vielleicht ein Spitzel der Reavers) · Stiefel nehmen (Beute, Mut sinkt) |
-| `toll` | Der Marrow Clan sperrt den Weg und verlangt Zoll | 40 Nahrung zahlen · einen Menschen geben · durchbrechen (Kampf sofort) |
+| `toll` | Der Marrow Clan sperrt den Weg und verlangt Zoll | 20 Nahrung zahlen · einen Menschen geben · durchbrechen (Kampf sofort) |
 | `plague_cart` | Ein Pestkarren voller Arznei | Arznei nehmen (+20 Kräuter, vielleicht werden drei krank) · verbrennen (−6 Holz, Mut steigt) |
 | `well` | Ein Kind ist in den Brunnen gefallen | jemanden hinablassen (meist +2 Menschen, manchmal stirbt der Retter) · weitergehen (Mut sinkt) |
 | `surgeon` | Die blinde Wundärztin will das Faule aus dem Tier schneiden | machen lassen (Gesundheit +35 %, Laune sinkt, Blut) · mitnehmen (+1 Mensch, heilt doppelt) |
 | `spears` | Ein altes Schlachtfeld voller Speere | Waffen sammeln (Wachen werden stärker, manchmal stehen Tote auf) · die Toten begraben (dauert, Mut steigt) |
-| `stag` | Der weiße Hirsch | jagen (+40 Nahrung, böses Omen: Frost holt 400 auf) · ihm folgen (Abkürzung) · ziehen lassen (Laune steigt) |
+| `stag` | Der weiße Hirsch | jagen (+40 Nahrung, böses Omen: Frost holt 700 auf, der nächste Angriff wird schlimmer) · ihm folgen (Abkürzung, Frost verliert die Spur) · ziehen lassen (Laune steigt) |
 | `deserters` | Vier halb verhungerte Reavers betteln | aufnehmen (+4 Menschen, vielleicht Verrat) · 15 Nahrung geben (nächster Angriff schwächer) · erschlagen (Beute, Mut sinkt) |
-| `burning_village` | Reavers brennen ein Dorf nieder | retten (Kampf, +3 bis 5 Menschen) · mitplündern (Beute, Mut sinkt) · vorbeigehen |
+| `burning_village` | Reavers brennen ein Dorf nieder | retten (Kampf, +3 bis 5 Menschen) · mitplündern (Beute, Mut sinkt, jemand geht) · vorbeigehen |
 | `bone_shrine` | Ein Schrein aus Knochen, noch warm | Blut opfern (Frost fällt zurück, röter) · zerschlagen (weniger rot, Hunde kommen) |
-| `calf` | Ein verirrtes Kolosskalb schreit nach seiner Mutter | füttern (−30 Nahrung, es läuft ein Wegstück mit, Laune steigt stark) · schlachten (+90 Nahrung, Laune stürzt ab, viel röter) · verjagen |
+| `calf` | Ein verirrtes Kolosskalb schreit nach seiner Mutter | füttern (−20 Nahrung, es läuft ein Wegstück mit, Laune steigt stark) · schlachten (+90 Nahrung, Laune stürzt ab, viel röter, jemand geht) · verjagen |
 | `frozen_choir` | Menschen, im Singen erfroren | auftauen (−10 Holz, manche leben noch) · zuhören (Mut steigt, Frost kommt näher) |
-| `smith` | Die Schmiedin am Hügel | 20 Stein gegen Klingen (Wachen stärker) · ihre Esse mitnehmen (+1 Mensch, schwer) |
+| `smith` | Die Schmiedin am Hügel | 10 Stein gegen Klingen (Wachen stärker) · ihre Esse mitnehmen (+1 Mensch, schwer) |
 | `dream` | Das Tier bleibt stehen und starrt | mit ihm träumen (Rast, die nächste Gabelung wird ganz sichtbar, Laune) · antreiben |
 | `great_horn` | Das Horn des letzten Königskolosses | hineinblasen (alle Feinde fliehen, ferne Kolosse antworten) · das Horn zersägen (+15 Stein, Laune sinkt) |
 

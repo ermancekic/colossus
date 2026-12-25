@@ -61,6 +61,20 @@ test('sentences fit one and several people', () => {
   expect(t.events.building_done(done, 'Bramble')).toBe('Finished: 2×\u00a0Tent and House.');
 });
 
+test('every tale and every ending fits on its card and names everybody', () => {
+  const facts = { beast: 'Bramble', joined: ['Wren', 'Hob'], lost: ['Nell'] };
+  const texts = [
+    ...Object.values(t.tales).map((tale) => tale.text(facts.beast)),
+    ...Object.values(t.endings).map((ending) => ending(facts)),
+  ];
+  for (const text of texts) {
+    expect(text).toMatch(/^[A-Z“].*[.?!]$/);
+    expect(text).not.toMatch(/undefined| {2}/);
+    expect(text.length, text).toBeLessThanOrEqual(300);
+  }
+  expect(t.endings.well_rope_torn(facts)).toContain('Nell');
+});
+
 test('numbers, times and goods', () => {
   const { number, percent, signed, clock, duration, goods } = t.format;
   expect(number(12345)).toBe('12,345');

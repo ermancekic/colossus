@@ -4,7 +4,7 @@
 
 use crate::Sim;
 use crate::api::{Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, OutcomeKind, Place};
-use crate::beast::share;
+use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -66,6 +66,8 @@ impl Sim {
         let leg = self.route.leg;
         let index = self.route.index;
         self.war.planned_for = index;
+        // Other attacks may fall through, the wyrm only comes later.
+        let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
         let stage = (index % LEGS) as usize;
         let danger = DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER;
@@ -73,7 +75,7 @@ impl Sim {
             return;
         }
         let at = |part: i32| leg.start + share(leg.length, part);
-        let wyrm = index == self.war.wyrm_leg;
+        let wyrm = missed || index == self.war.wyrm_leg;
         let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
         let first = if twice || wyrm { FIRST_RAID } else { ONLY_RAID };
         let place = self.rng.range(first);
@@ -108,10 +110,16 @@ impl Sim {
         self.war.coming = Some(Coming { foes, ahead, left: ticks });
     }
 
+    /// A small town is not worth many axes.
+    pub(crate) fn drawn(&self, danger: i32) -> i32 {
+        let prey = way(self.people.len() as i32, PREY.0, PREY.1);
+        share(danger, SMALL_PREY + share(1_000 - SMALL_PREY, prey))
+    }
+
     /// Spends the danger: first on who leads the attack, the rest on company.
     fn muster(&mut self, danger: i32) -> (Vec<FoeCount>, bool) {
         let mercy = std::mem::take(&mut self.war.mercy);
-        let mut left = share(danger, 1_000 - mercy).max(FOE_PRICE[FoeKind::Reaver.index()]);
+        let mut left = share(self.drawn(danger), 1_000 - mercy).max(FOE_PRICE[FoeKind::Reaver.index()]);
         let stage = self.route.index % LEGS;
         let fells = self.route.leg.biome == Biome::Highland;
         let leaders = [
@@ -285,10 +293,12 @@ impl Sim {
         self.rout();
     }
 
-    /// All of them give up.
+    /// All of them give up. A troll stays, it lives there.
     pub(crate) fn rout(&mut self) {
         let mut count = 0;
-        for foe in self.war.foes.iter_mut().filter(|foe| fights(foe) && !matches!(foe.aim, Aim::Fall { .. })) {
+        let gives_up =
+            |foe: &&mut Foe| fights(foe) && foe.kind != FoeKind::Troll && !matches!(foe.aim, Aim::Fall { .. });
+        for foe in self.war.foes.iter_mut().filter(gives_up) {
             foe.aim = if foe.aboard() || foe.place == Place::Rope { Aim::Retreat } else { Aim::Flee };
             count += 1;
         }

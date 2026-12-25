@@ -208,7 +208,7 @@ impl Sim {
     fn tumble(&mut self, foe: &mut Foe, vx: i32, vy: i32) {
         foe.x += vx;
         foe.h += vy;
-        foe.aim = Aim::Fall { vx, vy: vy - 1_500 };
+        foe.aim = Aim::Fall { vx, vy: (vy - 1_500).max(FALL_LIMIT) };
         if foe.h <= 0 {
             (foe.h, foe.place) = (0, Place::Ground);
             foe.hp -= FOE_FALLS;

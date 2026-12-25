@@ -769,7 +769,8 @@ border! {
         /// Why it is not possible now.
         pub blocked: Option<Reject>,
         pub goods: Goods,
-        /// Fewest and most people who come along.
+        /// Fewest and most people who come along. One less: somebody will not stay
+        /// with us after that.
         pub people: (i32, i32),
         /// Permille.
         pub spirit: i32,

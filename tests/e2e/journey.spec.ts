@@ -34,7 +34,11 @@ async function placeOnBack(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
   for (let x = 0.15; x < 0.7; x += 0.02) {
     await page.mouse.move(width * x, height * 0.46, { steps: 3 });
-    if (await page.getByText('It fits here.').isVisible()) return page.mouse.click(width * x, height * 0.46);
+    const fits = page.getByText('It fits here.');
+    if (!(await fits.isVisible())) continue;
+    await page.mouse.click(width * x, height * 0.46);
+    // The camera follows the mouse a little, so the spot may have moved away just then.
+    if (!(await fits.isVisible())) return;
   }
   throw new Error('no free spot on the back');
 }

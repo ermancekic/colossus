@@ -19,27 +19,40 @@
   transform: translateY(240px);
 }
 
-.leg-title {
+.big-words {
   position: absolute;
   top: 58px;
   left: 0;
   right: 0;
   display: grid;
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   white-space: nowrap;
-  font-size: 48px;
-  line-height: 50px;
-  text-shadow: var(--outline-2);
+  text-shadow: var(--outline);
   pointer-events: none;
-  animation: leg-title 5.5s steps(40);
+  animation: big-words 5.5s steps(40);
+}
+.big-words strong {
+  font-size: 48px;
+  line-height: 52px;
+  text-shadow: var(--outline-2);
+}
+.big-words.dark strong {
+  color: var(--red-light);
 }
 /* Between the cards in the corners. */
-.compact .leg-title {
+.compact .big-words {
   left: 200px;
   right: 186px;
+}
+.compact .big-words strong {
   font-size: 36px;
 }
-@keyframes leg-title {
+.compact .big-words.dark {
+  white-space: normal;
+  text-align: center;
+}
+@keyframes big-words {
   0%,
   100% {
     opacity: 0;
@@ -320,6 +333,22 @@
   width: min(100%, 400px);
   padding-block: 7px 8px;
 }
+/* Below the belt it would lie on the town, so here it lies on the road. */
+.compact .fork {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  width: 440px;
+  margin: 0 auto;
+}
+.compact .play:has(.fork) .messages {
+  bottom: 164px;
+}
+.compact .building-open .fork,
+.compact :is(.coming, .bristling) ~ .fork-chip {
+  display: none;
+}
 .fork header {
   display: flex;
   align-items: center;
@@ -531,9 +560,6 @@
 .compact .build-bar header {
   padding-inline: 5px;
 }
-.compact .card.building {
-  width: 58px;
-}
 /* Too narrow for the longest names. The line above the cards has them. */
 .compact .card-name {
   display: none;
@@ -557,8 +583,9 @@
   display: flex;
   gap: 1px;
 }
+/* As wide as eleven cards have room for, up to the longest name. */
 .card.building {
-  width: 74px;
+  width: clamp(56px, round(down, (var(--width) - 52px) / 11, 1px), 81px);
   display: grid;
   justify-items: center;
   padding: 3px 0;
@@ -574,6 +601,9 @@
   opacity: 0.55;
 }
 .card-name {
+  /* The longest name reaches a little over its card. */
+  position: relative;
+  z-index: 1;
   color: var(--white);
   white-space: nowrap;
 }
@@ -954,4 +984,116 @@ kbd {
 }
 .compact .blow-name {
   display: none;
+}
+
+/* -------------------------------------------------------- encounters */
+
+.tale {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  width: 564px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 192px 1fr;
+  gap: 6px 12px;
+  padding: 11px 12px 10px;
+  animation: dawn 0.4s steps(4);
+}
+/* The picture lies in the wood like a window. */
+.scene {
+  outline: 2px solid var(--wood-deep);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.tale-words {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.tale > .answers,
+.tale > .bar,
+.outcome {
+  grid-column: 1 / -1;
+}
+.tale > .bar {
+  height: 8px;
+}
+.answers {
+  display: grid;
+  gap: 1px;
+  list-style: none;
+}
+.answer {
+  width: 100%;
+  min-height: 25px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  text-align: left;
+}
+.answer > :last-child {
+  flex: 1;
+  justify-content: flex-end;
+  text-align: right;
+}
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 9px;
+}
+.terms > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.terms .good b {
+  color: var(--moss-light);
+}
+.terms .bad b {
+  color: var(--red-light);
+}
+.outcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.busy-tale {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.busy-tale .bar {
+  width: 90px;
+}
+.tale-brief {
+  position: absolute;
+  top: 92px;
+  left: 0;
+  right: 0;
+  width: 380px;
+  margin: 0 auto;
+}
+.compact .tale {
+  top: 48px;
+  left: 194px;
+  right: 4px;
+  width: auto;
+}
+.compact .tale-brief {
+  left: 198px;
+  right: 4px;
+}
+.compact .tale .big {
+  font-size: 12px;
+  line-height: 14px;
 }

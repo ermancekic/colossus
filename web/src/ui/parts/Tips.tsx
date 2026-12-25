@@ -15,10 +15,19 @@ export function Tips() {
     // Focus that moves by itself, e.g. into a panel that opens, should not cover it with a sign.
     let tabbed = false;
     const onKey = (event: KeyboardEvent) => (tabbed = event.key === 'Tab');
+    // Something that slides under a resting mouse was not asked about.
+    let last = '';
+    const moved = (event: Event) => {
+      if (!(event instanceof PointerEvent)) return true;
+      const at = `${event.clientX},${event.clientY}`;
+      const same = at === last;
+      last = at;
+      return !same;
+    };
     const aim = (event: Event) => {
       const element = (event.target as Element | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
       clearTimeout(timer);
-      if (!element) return setTarget(null);
+      if (!moved(event) || !element) return setTarget(null);
       if (event.type === 'focusin' && !tabbed) return;
       timer = window.setTimeout(() => setTarget(element), DELAY_MS);
     };

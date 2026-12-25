@@ -1,0 +1,359 @@
+{
+  "frames": [
+    {
+      "filename": "foes-wyrm-duel sway_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes-wyrm-duel sway_2",
+      "frame": {
+        "x": 270,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes-wyrm-duel sway_3",
+      "frame": {
+        "x": 540,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes-wyrm-duel sway_4",
+      "frame": {
+        "x": 810,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes-wyrm-duel rear_1",
+      "frame": {
+        "x": 1080,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes-wyrm-duel rear_2",
+      "frame": {
+        "x": 1350,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-wyrm-duel rear_3",
+      "frame": {
+        "x": 1620,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 460
+    },
+    {
+      "filename": "foes-wyrm-duel strike_1",
+      "frame": {
+        "x": 1890,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 60
+    },
+    {
+      "filename": "foes-wyrm-duel strike_2",
+      "frame": {
+        "x": 2160,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 60
+    },
+    {
+      "filename": "foes-wyrm-duel strike_3",
+      "frame": {
+        "x": 2430,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes-wyrm-duel strike_4",
+      "frame": {
+        "x": 2700,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-wyrm-duel hurt_1",
+      "frame": {
+        "x": 2970,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-wyrm-duel hurt_2",
+      "frame": {
+        "x": 3240,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 270,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 220
+      },
+      "duration": 220
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "wyrm-duel.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3510,
+      "h": 220
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "sway",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "rear",
+        "from": 4,
+        "to": 6,
+        "direction": "forward"
+      },
+      {
+        "name": "strike",
+        "from": 7,
+        "to": 10,
+        "direction": "forward"
+      },
+      {
+        "name": "hurt",
+        "from": 11,
+        "to": 12,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Torn earth behind",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Body segments",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Head",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Torn earth in front",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Blood, slime, stones, dust",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 170,
+      "y": 220
+    }
+  }
+}

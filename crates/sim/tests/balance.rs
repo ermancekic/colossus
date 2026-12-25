@@ -13,11 +13,16 @@ struct Report {
     /// Packs that came, and how often they bit somebody.
     packs: u32,
     bites: u32,
+    /// Seconds the wyrm needed to be beaten, `None` if it was not.
+    wyrm: Option<u32>,
+    /// People alive when the fifth leg began.
+    halfway: u32,
 }
 
 fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
     let mut sim = new_game(seed);
     let (mut packs, mut bites) = (0, 0);
+    let (mut risen, mut wyrm, mut halfway) = (0, None, 0);
     // Minute the altar was finished, and those the beast could not walk.
     let (mut altar, mut stood) = (0.0, 0);
     while sim.outcome().is_none() && sim.tick() < 60 * 600 {
@@ -32,6 +37,12 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
         for event in sim.take_events() {
             packs += u32::from(matches!(event, Event::HoundsComing { .. }));
             bites += u32::from(matches!(event, Event::Bitten { .. }));
+            match event {
+                Event::RaidBegins { foes, .. } if foes[0].kind == FoeKind::Wyrm => risen = sim.tick(),
+                Event::FoesSlain { kind: FoeKind::Wyrm, .. } => wyrm = Some((sim.tick() - risen) / 10),
+                Event::LegBegins { leg: 4, .. } => halfway = sim.hud().people.count,
+                _ => {}
+            }
         }
     }
     let hud = sim.hud();
@@ -63,7 +74,7 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
         record.reddest,
         lost.join(" "),
     );
-    Report { kind: end.kind, minutes, hud, packs, bites }
+    Report { kind: end.kind, minutes, hud, packs, bites, wyrm, halfway }
 }
 
 #[test]
@@ -80,6 +91,30 @@ fn sensible_play_reaches_the_valley() {
     assert!((20..=60).contains(&packs), "{packs} packs in 20 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
     assert!(bites <= 20, "{bites} bites in 20 journeys");
+    // Six to nine fights each, the wyrm among them. People die, and it hurts.
+    let record = |report: &&Report| report.hud.outcome.clone().unwrap().record;
+    let raids: u32 = arrived.iter().map(|report| record(report).raids).sum();
+    let per_journey = raids as f32 / arrived.len() as f32;
+    assert!((6.0..=10.5).contains(&per_journey), "{per_journey} attacks per journey");
+    let lost: u32 = arrived.iter().map(|report| record(report).people_lost).sum();
+    let per_journey = lost as f32 / arrived.len() as f32;
+    assert!((1.0..=6.0).contains(&per_journey), "{per_journey} dead per journey");
+    let wyrms: Vec<u32> = reports.iter().filter_map(|report| report.wyrm).collect();
+    let average = wyrms.iter().sum::<u32>() / wyrms.len().max(1) as u32;
+    assert!(wyrms.len() >= 12 && (35..=75).contains(&average), "{wyrms:?}");
+}
+
+#[test]
+fn a_town_without_guards_is_battered_but_survives_the_early_attacks() {
+    let halfway: Vec<u32> = (0..20).map(|seed| journey(seed, Some(Pilot::unguarded())).halfway).collect();
+    assert!(halfway.iter().filter(|people| **people >= 5).count() >= 17, "{halfway:?}");
+}
+
+#[test]
+fn who_never_lets_the_beast_strike_pays_for_it() {
+    let reports = (0..20).map(|seed| journey(seed, Some(Pilot::meek())));
+    let arrived = reports.filter(|report| report.kind == OutcomeKind::Arrived).count();
+    assert!(arrived <= 8, "{arrived} of 20 arrived without guards and blows");
 }
 
 /// The Red Way is a real alternative: faster, with fewer people and a battered

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { Command, FoeCount, FoeKind } from '../../generated/types';
+import type { Command, FoeCount, FoeKind, RaidHud, WyrmHud } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
@@ -44,7 +44,7 @@ export function Threat() {
   );
 }
 
-function Coming({ foes, ahead, ticks }: { foes: readonly FoeCount[]; ahead: boolean; ticks: number }) {
+function Coming({ foes, ahead, ticks }: RaidHud) {
   const [worst] = byMenace(foes);
   const share = useShare(ticks);
   return (
@@ -66,16 +66,11 @@ function Coming({ foes, ahead, ticks }: { foes: readonly FoeCount[]; ahead: bool
   );
 }
 
-function Wyrm({
-  strength,
-  toss_now,
-  stomp_now,
-}: {
-  strength: number;
-  toss_now: number | null;
-  stomp_now: number | null;
-}) {
-  const moment = toss_now === null ? (stomp_now === null ? null : t.war.wyrmBelow) : t.war.wyrmRears;
+function Wyrm({ strength, toss_now, stomp_now }: WyrmHud) {
+  const { toss, stomp } = useHud(({ war }) => war.blows);
+  // No use in shouting for a blow that has just been struck.
+  const moment =
+    toss_now !== null && toss === 0 ? t.war.wyrmRears : stomp_now !== null && stomp === 0 ? t.war.wyrmBelow : null;
   return (
     <section className="wyrm" role="status">
       <strong>{t.war.wyrm}</strong>
@@ -108,13 +103,8 @@ export const BLOWS: readonly Blow[] = [
 /** In the place of the balance while there is fighting: the beast strikes, the people take up arms. */
 export function Blows() {
   const { act } = useGame();
-  const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms, wyrm: w.wyrm }));
-  const hits = {
-    stomp: war.blows.under_hooves + Number((war.wyrm?.stomp_now ?? null) !== null),
-    toss: war.blows.before_horns + Number((war.wyrm?.toss_now ?? null) !== null),
-    roar: 0,
-    shake_off: 0,
-  };
+  const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms, aboard: w.aboard }));
+  const hits = { stomp: war.blows.under_hooves, toss: war.blows.before_horns, roar: 0, shake_off: war.aboard };
   return (
     <div className="blows">
       {BLOWS.map((blow) => (
@@ -160,7 +150,7 @@ function BlowButton({ id, letter, icon, command, wait, hits, onStrike }: BlowBut
       <span className="blow-name">{t.war.blows[id]}</span>
       {wait > 0 ? <b className="seconds">{Math.ceil(wait / 10)}</b> : <kbd>{letter}</kbd>}
       {wait > 0 && <i className="sweep" style={{ width: `${share * 100}%` }} />}
-      {hits > 0 && <b className="crew">{hits}</b>}
+      {hits > 0 && wait === 0 && <b className="crew">{hits}</b>}
     </button>
   );
 }

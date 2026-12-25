@@ -45,7 +45,9 @@ impl Sim {
             let busy =
                 self.people.iter().filter(|p| matches!(p.act, Act::Fight { foe: id, .. } if id == foe.id)).count();
             let level = i32::from(foe.level.abs_diff(person.level)) * 60_000;
-            ((foe.x - person.x).abs() + level + 50_000 * busy as i32, foe.id)
+            let nest = self.town.usable(BuildingKind::Nest).any(|nest| (nest.center() - foe.x).abs() < NEST_GUARD);
+            let urgent = if nest { NEST_GUARD } else { 0 };
+            ((foe.x - person.x).abs() + level + 50_000 * busy as i32 - urgent, foe.id)
         };
         let comes = |foe: &&Foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb);
         self.war.foes.iter().filter(comes).min_by_key(far).map(|foe| foe.id)
@@ -63,14 +65,15 @@ impl Sim {
             return self.opponent(person).map(|foe| Act::Fight { foe, left: 0 });
         }
         let near = |foe: &Foe| foe.level == person.level && (foe.x - person.x).abs() < HIDES_FROM;
-        if person.stands_outside() && self.war.aboard().any(near) {
+        // Those who have work go on with it until somebody comes close.
+        let idle = person.act.leisure() && self.war.open_danger();
+        if person.stands_outside() && (idle || self.war.aboard().any(near)) {
             return Some(self.hiding_place(person));
         }
-        // An archer or a cook goes on working behind walls, gardeners do too as long as nobody is near.
         None
     }
 
-    fn hiding_place(&self, person: &Resident) -> Act {
+    pub(crate) fn hiding_place(&self, person: &Resident) -> Act {
         if let Some(home) = person.home.and_then(|id| self.town.get(id)).filter(|home| home.usable() && home.fire == 0)
         {
             return Act::Hide { at: Some(home.id), x: home.center(), level: home.level, left: HIDE_TICKS };
@@ -84,7 +87,7 @@ impl Sim {
     pub(crate) fn hide(&mut self, person: &mut Resident) {
         let Act::Hide { at, x, level, left } = person.act else { return };
         let open = at.is_none_or(|id| self.town.get(id).is_some_and(|home| home.usable() && home.fire < FIRE_ROARS));
-        if !open || left <= 0 || self.war.aboard().next().is_none() {
+        if !open || left <= 0 || !self.war.open_danger() {
             person.act = Act::Stand { left: 5 };
             return;
         }
@@ -105,8 +108,10 @@ impl Sim {
     // ---------------------------------------------------------- fight
 
     pub(crate) fn fight(&mut self, person: &mut Resident, id: u32, left: i32) {
+        // Whoever is down on the road runs home when the fight is over.
+        let over = if person.place == Place::Ground { Act::Home } else { Act::Stand { left: 4 } };
         let Some(foe) = self.war.foe(id).copied() else {
-            person.act = Act::Stand { left: 4 };
+            person.act = over;
             person.doing = Doing::Idle;
             return;
         };
@@ -120,7 +125,7 @@ impl Sim {
             _ => person.on_back(),
         };
         if !within {
-            person.act = Act::Stand { left: 0 };
+            person.act = over;
             return;
         }
         person.act = Act::Fight { foe: id, left: (left - 1).max(0) };
@@ -287,12 +292,13 @@ impl Sim {
 
     // ----------------------------------------------------- assignment
 
-    /// Danger first: wakes the guards, sends free hands to fires and chains.
+    /// Danger first: gets everybody under arms out of bed and out of hiding,
+    /// sends free hands to fires and chains.
     pub(crate) fn assign_alarm(&mut self) {
         if self.war.aboard().next().is_some() {
             for index in 0..self.people.len() {
                 let person = &self.people[index];
-                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. });
+                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. } | Act::Hide { .. });
                 if dozes && person.on_back() && person.life >= DOWN_BELOW && self.armed(person) {
                     self.people[index].act = Act::Stand { left: 0 };
                 }

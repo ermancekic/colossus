@@ -99,12 +99,13 @@ export class Temper {
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
+    const attacked = frame[Head.FoesLen]! > 0;
     const duel = frame[Head.Wyrm]! > 0;
     const chained = frame[Head.ChainsLen]! > 0;
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
       this.#cross > 0 ? 0.8 : 0,
-      duel || chained ? 1 : 0,
+      duel || chained ? 1 : attacked ? 0.6 : 0,
     );
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
@@ -130,7 +131,7 @@ export class Temper {
     switch (motion) {
       case 'resting':
       case 'exhausted':
-        this.#rest(motion === 'exhausted', look);
+        this.#rest(motion === 'exhausted', attacked, look);
         break;
       case 'grazing':
         this.#graze(ms);
@@ -184,10 +185,11 @@ export class Temper {
     }
   }
 
-  #rest(exhausted: boolean, look: number): void {
+  /** With enemies around it stays awake, unless it is too tired for that. */
+  #rest(exhausted: boolean, alarmed: boolean, look: number): void {
     // First it only lies there, then the head goes down and the eyes close.
     const asleep = exhausted ? 2600 : 5200;
-    const drowsy = this.motionAge > asleep;
+    const drowsy = this.motionAge > asleep && (exhausted || !alarmed);
     this.neck = (drowsy ? 43 : exhausted ? 34 : 14) * DEGREE + (drowsy ? 0 : look * 0.4);
     this.head = (drowsy ? 8 : exhausted ? 12 : 3) * DEGREE + (drowsy ? 0 : look);
     this.face = drowsy ? 'sleep' : exhausted ? 'tired' : this.motionAge > 2600 ? 'chew' : 'calm';

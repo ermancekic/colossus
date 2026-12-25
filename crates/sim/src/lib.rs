@@ -43,6 +43,13 @@ mod wyrm;
 #[cfg(test)]
 mod tests;
 
+/// The test players use the public name of the crate, inside as well.
+#[cfg(test)]
+extern crate self as colossus_sim;
+#[cfg(test)]
+#[path = "../tests/pilot/mod.rs"]
+mod pilot;
+
 pub use save::{LoadError, SAVE_FORMAT, SAVE_VERSION};
 pub use sim::Sim;
 

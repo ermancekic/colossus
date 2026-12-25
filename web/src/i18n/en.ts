@@ -23,7 +23,8 @@ import type {
   Wish,
 } from '../generated/types';
 import type { SaveError } from '../save';
-import { format as f, type Goods } from './format';
+import { format as f } from './format';
+import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
 const many = (count: number, one: string, more: string) => `${f.number(count)} ${count === 1 ? one : more}`;
@@ -70,8 +71,8 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   burnt: (names) => `${names} did not get out of the fire.`,
   pecked: (names) => `The crows got ${names}.`,
   swallowed: (names) => `The Wyrm swallowed ${names}.`,
-  given: (names) => `${names} climbed down to the Marrow Clan and did not look back.`,
-  turned: (names) => `${names} went over to the Marrow Clan.`,
+  given: (names) => `${names} went with the clan.`,
+  turned: (names) => `${names} fights for the clan now.`,
   fever: (names) => `${names} died of the fever.`,
 };
 
@@ -87,6 +88,9 @@ const foes: Record<FoeKind, readonly [one: string, more: string]> = {
 };
 
 const counted = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) => many(count, ...foes[kind])));
+
+/** More than this are only counted. The dead are always named. */
+const MANY = 2;
 
 /** One text for all events of the same kind that came close together. */
 type EventTexts = {
@@ -213,7 +217,10 @@ const events: EventTexts = {
     ].filter((part) => part !== false);
     return words.length ? `It is over. ${words.join(', ')}.` : 'It is over.';
   },
-  foes_slain: ([e]) => `Slain: ${counted([e!])}.`,
+  foes_slain: ([e]) =>
+    e!.kind === 'wyrm'
+      ? 'The Carrion Wyrm is dead. It takes everybody a while to believe it.'
+      : `Slain: ${counted([e!])}.`,
   loot_won: ([e]) => `Taken from the dead: ${f.goods(e!.goods, goods)}.`,
   robbed: (list) => {
     const sum = list.reduce((all, e) => all + e.amount, 0);
@@ -221,6 +228,7 @@ const events: EventTexts = {
   },
   wounded: (list) => {
     const names = [...new Set(list.map((e) => e.name))];
+    if (names.length > MANY) return `${f.number(names.length)} of us are wounded.`;
     return `${f.list(names)} ${names.length > 1 ? 'are' : 'is'} wounded.`;
   },
   tended: (list) => `${f.list([...new Set(list.map((e) => e.name))])} will live.`,
@@ -233,36 +241,18 @@ const events: EventTexts = {
   pitch_poured: ([e]) => (e!.hits > 0 ? 'The pitch burns on more than stone.' : 'The kettle pours.'),
   troll_fed: () => 'The troll sits down to eat and lets us pass.',
   arms_taken: ([e]) => (e!.on ? 'Everybody takes what is sharp.' : 'The rakes are rakes again.'),
-  fire_breaks_out: (list) => `Fire: ${named(list)}.`,
+  fire_breaks_out: (list) =>
+    list.length > MANY ? `${f.number(list.length)} buildings are on fire.` : `Fire: ${named(list)}.`,
   fire_out: (list) => `The fire is out: ${named(list)}.`,
   burnt_down: (list) => `Burned to the ground: ${named(list)}.`,
   buried: ([e]) =>
     `${e!.name} lies by the road, under stones, with a light.${e!.mourners.length ? ` ${f.list(e!.mourners)} stood by.` : ''}`,
   unburied: ([e]) => `${e!.name} is still lying there. The crows have noticed.`,
-  encounter_ahead: () => 'Something waits by the wayside.',
-  encounter_opens: () => 'It is close enough to decide.',
-  encounter_begins: (_, beast) => `${beast} stands. Our people climb down.`,
-  encounter_ends: ([e]) => {
-    const won = f.goods(e!.goods.map((amount) => Math.max(amount, 0)) as Goods, goods);
-    return [won && `Won by the wayside: ${won}.`, e!.joined.length && `On their way up: ${f.list(e!.joined)}.`]
-      .filter(Boolean)
-      .join(' ');
-  },
-  aftermath: ([e], beast) =>
-    ({
-      spy_strikes: `${f.list(e!.names)} lets down a rope for the Marrow Clan.`,
-      deserters_turn: `The deserters turn on us: ${f.list(e!.names)}.`,
-      deserters_prove: `${f.list(e!.names)} fought for us. Nobody calls them deserters any more.`,
-      captive_returns: `${f.list(e!.names)} is with the attackers and knows the way up.`,
-      fever_breaks_out: `The medicine carried the fever. It has ${f.list(e!.names)}.`,
-      giants_answer: 'Far away the giants answer the horn. The attackers run.',
-      forge_hot: 'The forge is hot. The guards have better blades.',
-      calf_hurt: 'The calf is bleeding. It needs help.',
-      calf_dies: `The calf is dead. ${beast} calls for it.`,
-      calf_falls_behind: `The calf cannot keep up with ${beast}.`,
-      calf_lost: 'The calf is gone. Nobody hears it any more.',
-      calf_parts: 'The calf has found the track of its mother. It looks back once.',
-    })[e!.what],
+  encounter_ahead: () => 'Something is waiting by the road ahead.',
+  encounter_opens: ([e]) => `${tales[e!.kind].title}.`,
+  encounter_begins: () => 'We stop.',
+  encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
+  aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast),
 };
 
 export interface AlertFacts {
@@ -286,7 +276,7 @@ export const t = {
     berries: 'Berries',
     rock: 'Rock',
     herbs: 'Healing herbs',
-    travellers: 'Travellers',
+    travellers: 'Travelers',
   } satisfies Record<SiteKind, string>,
 
   jobs: {
@@ -481,6 +471,35 @@ export const t = {
     wyrmBelow: 'It is under us. Stomp! (C)',
   },
 
+  tales,
+  endings,
+  tale: {
+    somebody: 'somebody',
+    join: 'Join us',
+    leave: 'Leaves us after that',
+    frost: 'Paces the Frost falls back, or gains on us',
+    stands: 'We have to stop for it',
+    odds: 'Chance that it goes well',
+    nothing: 'costs nothing',
+    notNow: 'Not today.',
+    passing: 'Way until it lies behind us',
+    passes: (time: string) => `${time} until we are past it`,
+    waits: 'As long as we stand here',
+    callOff: 'Leave it',
+    goOn: 'Go on',
+  },
+
+  legacy: {
+    title: 'What we carry with us',
+    blades: (count: number) => (count > 1 ? `Blades sharpened ${f.number(count)} times` : 'Sharper blades'),
+    forge: (ticks: number) => (ticks > 0 ? `The forge is hot in ${f.duration(ticks)}` : 'A hot forge'),
+    surgeon: (name: string) => `${name}, who heals twice as well`,
+    truce: (ticks: number) => `The clan keeps its word for ${f.duration(ticks)}`,
+    echo: 'Giants who will answer once',
+    foresight: 'A dream of the next fork',
+    calf: (health: string) => `A calf, ${health} well`,
+  },
+
   demand: {
     title: (beast: string) => `${beast} wants a life!`,
     until: 'Until it takes one',
@@ -625,6 +644,7 @@ export const t = {
     goalResting: 'The Sunvale lies at the end of the road',
     fork: (time: string) => `Fork in ${time}`,
     forkResting: 'The road forks here',
+    tale: 'Something is waiting by the road',
   },
 
   fork: {
@@ -635,7 +655,7 @@ export const t = {
     strain: (percent: string) => (percent ? `steep, ${percent}%` : 'flat'),
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',
-    travellers: 'Travellers',
+    travellers: 'Travelers',
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
     fold: 'Fold up',
@@ -690,14 +710,14 @@ export const t = {
         return 'That would change nothing.';
       case 'no_altar':
         return 'That needs a Blood Altar.';
+      case 'nothing_asked':
+        return 'Nobody is asking.';
       case 'nobody_to_offer':
         return 'There is nobody left to give.';
       case 'feared':
         return 'Nobody climbs up to a beast like that.';
       case 'beast_unwilling':
         return 'The beast does not listen right now.';
-      case 'nothing_asked':
-        return 'Nothing by the wayside waits for an answer.';
     }
   },
 
@@ -811,6 +831,12 @@ export const t = {
     line: 'Autumn is over. The Sunvale is eight stretches away, and the Frost has our scent.',
     skip: 'Any key to begin',
   },
+  finale: {
+    arrived: (beast) => ['The Sunvale', `${beast} lies down in the grass. Tomorrow nobody has to move on.`],
+    arrived_red: () => ['The Sunvale', 'The birds have stopped.'],
+    beast_died: (beast) => [beast, 'It does not get up again.'],
+    abandoned: (beast) => ['Nobody', `${beast} walks on for a while. It was never told to stop.`],
+  } satisfies Record<OutcomeKind, (beast: string) => [title: string, line: string]>,
   legTitle: (biome: Biome) => `The ${biomes[biome]}`,
 
   title: {
@@ -894,31 +920,44 @@ export const t = {
       ['The goal', 'Bring your beast to the Sunvale before the Frost catches up. Eight stretches lie ahead.'],
       [
         'Gathering',
-        'Click places by the road. Gatherers climb down at the Rope Lift. Whoever is on the ground has to catch up again, so do not speed up.',
+        'Click places by the road. Gatherers climb down at a Rope Lift and have to catch up again, so do not speed up. Travelers join us if there are free beds.',
       ],
-      [
-        'Building',
-        'Everything weighs something. Spread it evenly, or the beast leans and tires. Full stores weigh more than empty ones.',
-      ],
+      ['Building', 'Everything weighs something. Spread it evenly, or the beast leans and tires.'],
       [
         'The beast',
         'It needs food, rest and a kind hand. The top left tells what troubles it. When it is angry, it shakes itself and throws buildings off.',
       ],
-      ['New people', 'Travellers by the road join you if there are free beds.'],
+      [
+        'Attackers',
+        'A horn and a red pennant announce them. The beast strikes, the people take up arms. Guards, archers, pitch and a ballista help, and weigh something.',
+      ],
+      [
+        'The wounded and the dead',
+        'The wounded need beds, and keepers with herbs. The dead want to be carried down to the road. Every name is written in a book.',
+      ],
+      [
+        'By the road',
+        'Now and then something asks for a decision. Price and chance stand next to the answers. The rest shows later.',
+      ],
+      [
+        'The Red Way',
+        'A Blood Altar turns blood and lives into food, haste and calm. Every deed makes the beast redder. It can still arrive. It will not be the same.',
+      ],
     ],
     keysTitle: 'Keys',
     keys: {
       pause: 'Pause',
-      speed: 'Game speed',
+      speed: 'Game speed, or an answer',
       pace: 'Rest, slow, steady, hurry',
-      horn: 'Horn',
-      feed: 'Feed',
-      pet: 'Scratch',
+      look: 'Look back and ahead',
+      feed: 'Feed, scratch',
+      horn: 'Horn: everyone home',
       brace: 'Hold on!',
+      blows: 'Stomp, toss, roar, shake off',
+      arms: 'To arms!',
       build: 'Build',
+      lists: 'Stores, people',
       walk: 'Buildings one by one',
-      people: 'People',
-      stores: 'Stores',
       back: 'Back or menu',
       guide: 'This guide',
     },
@@ -945,10 +984,11 @@ export const t = {
       burnt: 'burned',
       pecked: 'killed by crows',
       swallowed: 'swallowed by the Wyrm',
-      given: 'given to the Marrow Clan',
-      turned: 'went over to the Marrow Clan',
+      given: 'given to the clan',
+      turned: 'joined the clan',
       fever: 'died of the fever',
     } satisfies Record<Loss, string>,
+    deeds: deedsOfTheRoad,
     noTrade: 'free hand',
     where: (fate: string, leg: number) => `${fate}, stretch ${f.number(leg + 1)}`,
   },
