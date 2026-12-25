@@ -13,7 +13,7 @@ test('sentences fit one and several people', () => {
   const done = (['tent', 'house', 'tent'] as const).map((kind, id) => ({ ev: 'building_done', id, kind }) as const);
   expect(t.events.building_done(done, 'Bramble')).toBe('Finished: 2×\u00a0Tent and House.');
   const flees = (...counts: number[]) => counts.map((count) => ({ ev: 'foes_flee', count }) as const);
-  expect(t.events.foes_flee(flees(1), 'Bramble')).toBe('One of them has had enough and runs.');
+  expect(t.events.foes_flee(flees(1), 'Bramble')).toBe('They have had enough. One of them runs.');
   expect(t.events.foes_flee(flees(1, 2), 'Bramble')).toBe('They have had enough. 3 of them run.');
 });
 
@@ -36,7 +36,7 @@ test('what we take down ourselves tells what came back', () => {
 test('after a raid the living and the dead are counted, ours by name', () => {
   expect(t.sky.toll({ slain: 1, stolen: 0 }, [])).toBe('1 of them is dead. We are all still here.');
   expect(t.sky.toll({ slain: 5, stolen: 12 }, ['Una', 'Walt'])).toBe(
-    '5 of them are dead. We lost Una and Walt. They got away with 12 goods.',
+    'Una and Walt are dead, and 5 of them. They got away with 12 goods.',
   );
   expect(t.sky.toll({ slain: 0, stolen: 0 }, 2)).toBe('We lost 2 people.');
 });

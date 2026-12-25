@@ -40,7 +40,11 @@
   color: var(--red-light);
 }
 .big-words.small {
+  font-weight: 700;
   animation-duration: 4.5s;
+}
+.big-words.small.dark {
+  color: var(--red-light);
 }
 .low .big-words strong {
   font-size: 36px;
@@ -66,7 +70,7 @@
 /* One column down to the road: the beast, warnings, messages. What does not fit is left out whole. */
 .top-left {
   left: 4px;
-  bottom: 118px;
+  bottom: max(118px, var(--floor) + 4px);
   /* An encounter begins right behind it. */
   width: 198px;
   display: flex;
@@ -74,10 +78,6 @@
 }
 .top-left > * {
   flex: none;
-}
-/* The wide card on the road takes its share. */
-.over-road .top-left {
-  bottom: 200px;
 }
 .beast-face {
   padding-block: 9px 8px;
@@ -172,18 +172,26 @@
   flex-flow: column wrap;
   align-content: flex-start;
   overflow: hidden;
+  container-type: size;
 }
 .news > ul {
   display: contents;
 }
+/* Not even one line. */
+@container (max-height: 17px) {
+  .news > ul {
+    display: none;
+  }
+}
 .news li {
   flex: none;
-  max-width: 100%;
+  width: 100%;
 }
 .alert {
   display: grid;
   grid-template-columns: 16px auto;
   align-items: center;
+  justify-content: start;
   column-gap: 4px;
   min-height: 18px;
   width: max-content;
@@ -203,10 +211,10 @@
   color: var(--red-light);
   font-weight: 700;
 }
-.alert .remedy {
-  grid-column: 2;
-  font-weight: 400;
-  color: var(--white);
+.alert.remedy {
+  display: block;
+  min-height: 0;
+  padding-left: 20px;
 }
 
 /* ------------------------------------------------------------ stores */
@@ -318,6 +326,12 @@
 .strip .bar {
   width: 90px;
 }
+.compact .strip {
+  gap: 0 6px;
+}
+.compact .strip .bar {
+  display: none;
+}
 .places {
   display: flex;
   gap: 8px;
@@ -418,6 +432,11 @@
   align-items: center;
   gap: 6px;
 }
+.fork footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
 .fork .undecided {
   flex: 1;
   text-align: right;
@@ -458,6 +477,18 @@
 .wanted-way {
   margin-left: auto;
   color: var(--straw);
+}
+
+/* Above the lower bar there is width, but no height. */
+.low .fork {
+  width: min(100%, 660px);
+}
+.low .way {
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+}
+.low .way > :is(.way-name, .road) {
+  grid-column: 1 / -1;
 }
 
 /* ------------------------------------------------------------ urgent */
@@ -606,6 +637,14 @@
 }
 .gauge.small {
   width: 100px;
+}
+/* The words say it where there is no room for the beam. */
+.low .gauge.small {
+  width: 58px;
+}
+.low .gauge.small > .beam,
+:not(.low) > .play .gauge.small > .lean {
+  display: none;
 }
 .beam {
   position: relative;
@@ -1005,6 +1044,18 @@
 .deeds {
   margin-top: 2px;
 }
+/* The time lies on the picture as in a fight: none of them may move while another one waits. */
+.deeds .button {
+  position: relative;
+  width: 34px;
+}
+.deeds .seconds {
+  position: absolute;
+  inset: 5px 0 0;
+  text-align: center;
+  color: var(--white);
+  text-shadow: var(--outline);
+}
 .deed {
   display: grid;
   gap: 1px;
@@ -1165,8 +1216,13 @@ kbd {
 .button.blow.arms[aria-pressed='true'] {
   border-image-source: var(--art-ui-button-pressed);
 }
-.compact .blow-name {
+.compact :is(.blow-name, .fighting .build-button > span) {
   display: none;
+}
+.blow > .on {
+  position: absolute;
+  top: -2px;
+  right: -1px;
 }
 
 /* -------------------------------------------------------- encounters */
@@ -1269,16 +1325,19 @@ kbd {
 .low .answers {
   align-content: start;
 }
-.low .answer {
-  display: grid;
-  grid-template-columns: 13px 1fr;
+.low .terms {
   gap: 0 6px;
-  padding: 2px 6px;
 }
+.low .answer {
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-height: 24px;
+  padding: 3px 6px;
+}
+/* Next to the name if there is room, otherwise below it. */
 .low .answer > :last-child {
-  grid-column: 2;
-  justify-content: flex-start;
-  text-align: left;
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 .low .outcome {
   flex-direction: column;

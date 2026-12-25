@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import type { Alert, AlertCode, Hud } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
@@ -42,12 +42,15 @@ function shownElsewhere(code: AlertCode, { beast, war }: Hud): boolean {
   return code === 'fork_soon' || code === 'demand' || code === 'hounds';
 }
 
+/** The Frost is never pushed out of the list: whoever does not see it rests, and freezes. */
+const weightOf = ({ code, level }: Alert) => (code === 'frost_near' ? 4 : level);
+
 /** The most pressing worries. */
 export const useAlerts = (most: number): readonly Alert[] =>
   useHud((hud) =>
     hud.alerts
       .filter(({ code }) => !shownElsewhere(code, hud))
-      .sort((a, b) => b.level - a.level)
+      .sort((a, b) => weightOf(b) - weightOf(a))
       .slice(0, most),
   );
 
@@ -87,7 +90,6 @@ export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveEr
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />
             <span>{t.beast.allHold}</span>
-            <span className="remedy">{t.beast.letGo}</span>
           </button>
         </li>
       )}
@@ -102,22 +104,25 @@ export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveEr
         const { code, level, subject, people, missing } = alert;
         const remedy = remedyOf(code);
         return (
-          <li key={code}>
-            <button type="button" className={`alert level-${level}`} data-tip={remedy} onClick={() => show(alert)}>
-              <Icon name={level > 1 ? 'warning' : ICONS[code]} />
-              <span>
-                {t.alerts[code]({
-                  beast: session.beastName,
-                  lean,
-                  aboard,
-                  person: nameOf(people[0] ?? subject),
-                  count: people.length,
-                  missing,
-                })}
-              </span>
-              {i === 0 && level > 2 && remedy && <span className="remedy">{remedy}</span>}
-            </button>
-          </li>
+          <Fragment key={code}>
+            <li>
+              <button type="button" className={`alert level-${level}`} data-tip={remedy} onClick={() => show(alert)}>
+                <Icon name={level > 1 ? 'warning' : ICONS[code]} />
+                <span>
+                  {t.alerts[code]({
+                    beast: session.beastName,
+                    lean,
+                    aboard,
+                    person: nameOf(people[0] ?? subject),
+                    count: people.length,
+                    missing,
+                  })}
+                </span>
+              </button>
+            </li>
+            {/* A line of its own, so that it can be left out where there is no room. */}
+            {i === 0 && level > 2 && remedy && <li className="alert remedy">{remedy}</li>}
+          </Fragment>
         );
       })}
       {saveError && (

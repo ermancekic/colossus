@@ -15,6 +15,14 @@ export interface Words {
   readonly dark?: boolean;
 }
 
+/**
+ * How much room there is for words in the sky: none, because a card needs all
+ * the attention; some, in the middle of a fight; enough in peace, though a card
+ * has to fold for them; or nothing else is there at all.
+ */
+export const ROOM = { none: 0, fight: 1, peace: 2, free: 3 } as const;
+export type Room = (typeof ROOM)[keyof typeof ROOM];
+
 const SHOWN_MS = 5_500;
 const SMALL_MS = 4_500;
 /** What has waited longer than this is no news any more, unless it matters. */
@@ -31,10 +39,10 @@ const LEFT: ReadonlySet<Loss> = new Set(['gave_up', 'given', 'turned']);
 export class Sky {
   readonly words = new Observable<Words | null>(null);
   readonly #session: GameSession;
-  #queue: { readonly words: Words; readonly until: number }[] = [];
+  #queue: { readonly words: Words; readonly needs: Room; readonly until: number }[] = [];
   readonly #stop: () => void;
   #cancel: (() => void) | null = null;
-  #open: 'all' | 'grave' | 'nothing' = 'nothing';
+  #room: Room = ROOM.none;
   #next = 0;
   /** Those of us who have fallen in the attack that is going on. */
   #fallen: string[] = [];
@@ -51,28 +59,25 @@ export class Sky {
     this.#cancel?.();
   }
 
-  /**
-   * How much may be said now. `grave`: only what matters, because a card lies
-   * below the belt that can fold for it. What is already being said may finish.
-   */
-  set open(open: 'all' | 'grave' | 'nothing') {
-    if (open === this.#open) return;
-    this.#open = open;
+  /** What is already being said may finish. */
+  set room(room: Room) {
+    if (room === this.#room) return;
+    this.#room = room;
     this.#go();
   }
 
-  /** `lasting`: worth telling however long it has to wait. */
-  say(words: Omit<Words, 'key'>, lasting = true): void {
+  /** `needs`: where it may be said. `lasting`: worth telling however long it has to wait. */
+  say(words: Omit<Words, 'key'>, needs: Room = ROOM.fight, lasting = true): void {
     const until = lasting ? Infinity : performance.now() + STALE_MS;
-    this.#queue.push({ words: { ...words, key: this.#next++ }, until });
+    this.#queue.push({ words: { ...words, key: this.#next++ }, needs, until });
     this.#go();
   }
 
   #go(): void {
-    if (this.#open === 'nothing' || this.words.get()) return;
+    if (this.words.get()) return;
     const now = performance.now();
     this.#queue = this.#queue.filter(({ until }) => until >= now);
-    const at = this.#queue.findIndex(({ until }) => this.#open === 'all' || until === Infinity);
+    const at = this.#queue.findIndex(({ needs }) => needs <= this.#room);
     if (at < 0) return;
     const { words } = this.#queue[at]!;
     this.#queue.splice(at, 1);
@@ -87,14 +92,17 @@ export class Sky {
     const beast = this.#session.beastName;
     switch (event.ev) {
       case 'red_rises':
-        return this.say({ title: t.red.stages[event.stage]!, line: t.events.red_rises([event], beast), dark: true });
+        return this.say(
+          { title: t.red.stages[event.stage]!, line: t.events.red_rises([event], beast), dark: true },
+          ROOM.peace,
+        );
       case 'devoured':
         return this.say({ title: event.name, line: t.events.devoured([event], beast), dark: true });
       case 'aftermath':
         if (event.what === 'giants_answer') this.say(t.sky.giants);
         return;
       case 'buried':
-        return this.say({ line: t.events.buried([event], beast) }, false);
+        return this.say({ line: t.events.buried([event], beast) }, ROOM.fight, false);
       case 'foes_slain':
         if (event.kind === 'wyrm') {
           this.#wyrmSlain = true;
@@ -106,7 +114,11 @@ export class Sky {
         this.#wyrmSlain = false;
         return;
       case 'person_lost':
-        if (!LEFT.has(event.loss)) this.#fallen.push(event.name);
+        if (LEFT.has(event.loss)) return;
+        this.#fallen.push(event.name);
+        // Whom the beast takes is told in big words.
+        if (event.loss !== 'devoured')
+          this.say({ line: t.events.person_lost([event], beast), dark: true }, ROOM.fight, false);
         return;
       case 'raid_ends': {
         // Whoever loads a journey in the middle of a fight has not heard all the names.

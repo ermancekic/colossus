@@ -81,7 +81,8 @@ export function Fight() {
   if (here.length === 0) return null;
   return (
     <section className="panel strip" role="status" aria-label={t.war.here}>
-      <Foes foes={here} />
+      {/* If all are of one kind, the places count them. */}
+      {here.length > 1 ? <Foes foes={here} /> : <Icon name={here[0]!.kind} />}
       <span className="places">
         {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
         {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
@@ -152,6 +153,7 @@ export function Blows() {
         <Icon name="arms" className="twice" />
         <span className="blow-name">{war.arms ? t.war.inArms : t.war.arms}</span>
         <kbd>M</kbd>
+        {war.arms && <Icon name="check" className="on" />}
       </button>
     </div>
   );

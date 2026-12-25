@@ -6,7 +6,7 @@ import type { GameSession, Speed } from '../../web/src/sim/contract';
 import { Tempo } from '../../web/src/ui/play/caution';
 import { isWarnedOf, Messages } from '../../web/src/ui/play/messages';
 import { isMeant } from '../../web/src/ui/play/keys';
-import { Sky } from '../../web/src/ui/play/sky';
+import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -191,9 +191,9 @@ test('a shaking is summed up once, and says that all held only if it did', () =>
   const { messages, emit } = messagesOf();
   const end = { ev: 'shake_ends', buildings: 0, people: 0 } as const;
   emit({ ev: 'shake_begins' }, end);
-  expect(texts(messages)).toEqual(['Everything held.']);
+  expect(texts(messages)).toEqual(['It has stopped shaking. Nothing fell.']);
   emit({ ev: 'shake_begins' }, { ev: 'building_damaged', id: 1, kind: 'tent', hp: 500 }, end);
-  expect(texts(messages)[0]).toBe('Nothing flew off. 1 building is damaged.');
+  expect(texts(messages)[0]).toBe('It has stopped shaking. 1 building is damaged.');
   const lost = (id: number): Event => ({
     ev: 'building_lost',
     id,
@@ -244,14 +244,14 @@ test('no message repeats a warning that can be seen', () => {
 
 function skyOf(game = fakeGame()) {
   const sky = new Sky(game.session);
-  sky.open = 'all';
+  sky.room = ROOM.free;
   const title = () => sky.words.get()?.title ?? sky.words.get()?.line;
   return { ...game, sky, title };
 }
 
 test('big words queue, so that a new stage of red gets its full moment', () => {
   const { sky, emit, title } = skyOf();
-  sky.say({ title: 'The High Fells' }, false);
+  sky.say({ title: 'The High Fells' }, ROOM.free, false);
   emit({ ev: 'red_rises', stage: 2 }, { ev: 'devoured', name: 'Una', x: 0 });
   const seen = [];
   for (let second = 0; second < 17; second++) {
@@ -263,16 +263,19 @@ test('big words queue, so that a new stage of red gets its full moment', () => {
   expect(title()).toBeUndefined();
 });
 
-test('death waits for room, a landscape is soon no news any more', () => {
+test('death waits for room, a new stage of red for peace, and a landscape is soon no news any more', () => {
   const { sky, emit, title } = skyOf();
-  sky.open = 'nothing';
-  sky.say({ title: 'The High Fells' }, false);
-  emit({ ev: 'devoured', name: 'Una', x: 0 });
+  sky.room = ROOM.none;
+  sky.say({ title: 'The High Fells' }, ROOM.free, false);
+  emit({ ev: 'red_rises', stage: 1 }, { ev: 'devoured', name: 'Una', x: 0 });
   vi.advanceTimersByTime(20_000);
   expect(title()).toBeUndefined();
-  sky.open = 'grave';
+  sky.room = ROOM.fight;
   expect(title()).toBe('Una');
-  sky.open = 'all';
+  vi.advanceTimersByTime(6_000);
+  expect(title()).toBeUndefined();
+  sky.room = ROOM.free;
+  expect(title()).toBe('Stained');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
 });
@@ -286,8 +289,11 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
     { ev: 'person_lost', name: 'Hob', loss: 'gave_up', x: 0 },
     { ...ends, killed: 1 },
   );
+  // A quiet line for every death, then the sum.
+  expect(title()).toBe('Una was cut down.');
+  vi.advanceTimersByTime(5_000);
   expect(title()).toBe('They are gone');
-  expect(sky.words.get()!.line).toBe('4 of them are dead. We lost Una.');
+  expect(sky.words.get()!.line).toBe('Una is dead, and 4 of them.');
   vi.advanceTimersByTime(6_000);
 
   emit(

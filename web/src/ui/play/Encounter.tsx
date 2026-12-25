@@ -91,7 +91,10 @@ function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
     terms.push(['people_plus', fewest === most ? number(most) : `${fewest}\u2013${most}`, 'good', t.tale.join]);
   if (fewest < 0) terms.push(['people_minus', number(-fewest), 'bad', t.tale.leave]);
   terms.push(...feelings(choice));
-  if (choice.wasted > 0) terms.push(['weight', t.tale.wasted(choice.wasted), 'bad', t.tale.wastedAbout]);
+  if (choice.wasted > 0) {
+    const all = choice.goods.reduce((sum, amount) => sum + amount, 0);
+    terms.push(['weight', t.tale.room(all - choice.wasted), 'bad', t.tale.noRoom]);
+  }
   if (choice.stand > 0) terms.push(['rest', span(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);

@@ -259,9 +259,7 @@ const events: EventTexts = {
   raid_begins: ([e]) => `${counted(e!.foes)}. They are here.`,
   foes_flee: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
-    return count === 1
-      ? 'One of them has had enough and runs.'
-      : `They have had enough. ${f.number(count)} of them run.`;
+    return `They have had enough. ${count === 1 ? 'One of them runs' : `${f.number(count)} of them run`}.`;
   },
   raid_ends: () => 'They are gone.',
   foes_slain: ([e]) =>
@@ -353,6 +351,7 @@ export const t = {
   } satisfies Record<BuildingKind, (b: BuildingSpec) => string>,
 
   pace: { rest: 'Rest', slow: 'Slow', steady: 'Steady', fast: 'Hurry' } satisfies Record<Pace, string>,
+  canRest: (time: string) => `You can rest about ${time} before the Frost is here.`,
   paceEffect: {
     rest: 'Strength comes back. So does the Frost.',
     slow: 'Spares strength. Gatherers can keep up.',
@@ -394,8 +393,7 @@ export const t = {
     nothingToFeed: 'There is no food left.',
     petAbout: 'Behind the ear. Calms it and lifts its mood.',
     braceAbout: 'Everyone holds on. Shaking does far less harm, but all work stops.',
-    allHold: 'Everyone is holding on. Nobody works.',
-    letGo: 'Let go (X)',
+    allHold: 'Everyone is holding on. Nobody works. (X)',
     waits: (time: string) => `Ready again in ${time}.`,
     details: (name: string) => `Look at ${name}`,
   },
@@ -457,6 +455,15 @@ export const t = {
       flesh: (facts, beast) => `${beast} eats. ${f.percent(facts.flesh)} of its health and hunger are mended.`,
     } satisfies Record<Boon, (facts: DeedFacts, beast: string, warmth: number) => string>,
     freeHand: 'Free hand',
+    away: 'Down on the road.',
+    /** What sets somebody apart. */
+    traits: {
+      hurt: 'Wounded.',
+      hopeless: 'Has no hope left.',
+      friend: (name: string) => `Closest to ${name}.`,
+      built: (count: number) => `Helped to build ${many(count, 'house', 'houses')}.`,
+      brought: (amount: number) => `Has carried home ${f.number(amount)} goods.`,
+    },
     nobody: 'Nobody',
     choose: (name: string) => `Send for ${name}`,
     /** What somebody does who has just been told. */
@@ -571,8 +578,8 @@ export const t = {
       shorter_way: (time) => `${time} shorter way`,
       calf: () => 'a calf',
     } satisfies Record<Gift, (time: string) => string>,
-    wastedAbout: 'The stores are too full for it',
-    wasted: (count: number) => `no room for ${f.number(count)}`,
+    noRoom: 'The stores are too full for it',
+    room: (count: number) => `room for ${f.number(count)}`,
     /** How it went, if anything was left to luck. */
     luck: {
       came_off: 'It went well.',
@@ -582,15 +589,15 @@ export const t = {
     /** Why an answer cannot be given, in the words of the story. */
     blocked: (kind: Encounter, reject: Reject): string => {
       if (reject.why === 'no_effect')
-        return kind === 'surgeon' ? 'Nothing hurts it.' : 'The road is too short for that.';
+        return kind === 'surgeon' ? 'She finds nothing to cut.' : 'The next fork is too close.';
       if (reject.why === 'beast_unwilling')
-        return kind === 'stag' ? 'It is too tired to follow.' : 'It has too little blood left.';
+        return kind === 'stag' ? 'It is too tired to follow.' : 'It has no blood to spare.';
       if (reject.why === 'no_beds') return 'No free bed.';
       if (reject.why === 'no_hands') return 'No free hands.';
       if (reject.why === 'no_lift') return 'No Rope Lift.';
       return t.rejects(reject);
     },
-    arrives: (time: string) => `We stop there in ${time}`,
+    arrives: (time: string) => `Stop in ${time}`,
     ended: 'what came of it',
     passing: 'Way until it lies behind us',
     passes: (time: string) => `${time} until we are past it`,
@@ -765,13 +772,14 @@ export const t = {
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
     fork: (time: string) => `Fork in ${time}`,
-    forkResting: 'The road forks here',
+    forkResting: 'Fork ahead',
     tale: 'Something is waiting by the road',
   },
 
   fork: {
     title: 'Which way?',
     arrives: (time: string) => `Fork in ${time}`,
+    ahead: 'Fork ahead',
     name: 'Fork',
     prefers: (beast: string) => `${beast}’s choice`,
     steep: (percent: string) => `steep, tires ${percent} more`,
@@ -780,7 +788,7 @@ export const t = {
     signs: { smoke: 'Smoke of campfires', calm: 'Calm', crows: 'Crows overhead' } satisfies Record<RoadSign, string>,
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',
-    deserted: 'Nobody is on the lookout.',
+    deserted: 'Your lookout stands empty.',
     travellers: 'Travelers',
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
@@ -858,7 +866,7 @@ export const t = {
     if (thrown > 0) off.push(people(thrown));
     const cracked = damaged > 0 && `${many(damaged, 'building is', 'buildings are')} damaged.`;
     if (off.length > 0) return `Thrown off: ${f.list(off)}.${cracked ? ` ${cracked}` : ''}`;
-    return cracked ? `Nothing flew off. ${cracked}` : 'Everything held.';
+    return `It has stopped shaking. ${cracked || 'Nothing fell.'}`;
   },
 
   /** What is written across the sky. */
@@ -868,13 +876,13 @@ export const t = {
     giants: { title: 'The giants answer', line: 'Far away they call back. The attackers hear it, too, and run.' },
     /** `lost`: their names, or only how many. */
     toll: ({ slain, stolen }: { slain: number; stolen: number }, lost: readonly string[] | number): string => {
-      const nobody = typeof lost === 'number' ? lost === 0 : lost.length === 0;
-      const words = [
-        slain > 0 && `${f.number(slain)} of them ${slain === 1 ? 'is' : 'are'} dead.`,
-        nobody ? 'We are all still here.' : `We lost ${typeof lost === 'number' ? people(lost) : f.list(lost)}.`,
-        stolen > 0 && `They got away with ${f.number(stolen)} goods.`,
-      ];
-      return words.filter((part) => part !== false).join(' ');
+      const theirs = slain > 0 ? f.number(slain) : null;
+      let dead: string;
+      if (typeof lost === 'number' ? lost === 0 : lost.length === 0) {
+        dead = `${theirs ? `${theirs} of them ${slain === 1 ? 'is' : 'are'} dead. ` : ''}We are all still here.`;
+      } else if (typeof lost === 'number') dead = `We lost ${people(lost)}${theirs ? `, they lost ${theirs}` : ''}.`;
+      else dead = `${f.list(lost)} ${lost.length === 1 ? 'is' : 'are'} dead${theirs ? `, and ${theirs} of them` : ''}.`;
+      return stolen > 0 ? `${dead} They got away with ${f.number(stolen)} goods.` : dead;
     },
   },
 
@@ -897,7 +905,7 @@ export const t = {
     no_builders: () => 'Nobody left to build',
     hounds: () => 'Pale Hounds are here',
     demand: ({ beast }) => `${beast} wants a life`,
-    attack: ({ aboard }) => `${many(aboard, 'foe is', 'foes are')} among the houses`,
+    attack: ({ aboard }) => `${many(aboard, 'foe', 'foes')} among the houses`,
     fire: () => 'Fire!',
     chained: () => 'We are dragging a war cart',
     wounded: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} badly wounded`,
@@ -948,7 +956,7 @@ export const t = {
     },
     fork: {
       title: 'The road forks',
-      text: 'Compare the two ways and choose. If nobody decides, the beast goes where it likes.',
+      text: 'Compare the two ways and click one. Until the signpost you can still change your mind.',
     },
     tilt: {
       title: 'The load is uneven',
@@ -957,6 +965,10 @@ export const t = {
     row: {
       title: 'The back is short',
       text: 'Build side by side. A gap of one column is too narrow for anything.',
+    },
+    lookout: {
+      title: 'Your lookout stands empty',
+      text: 'A scout up there sees places and forks much earlier. Click the lookout and send somebody.',
     },
     weak: {
       title: 'Tired, it carries less',

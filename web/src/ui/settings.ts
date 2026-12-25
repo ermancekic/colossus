@@ -2,7 +2,7 @@ import { persistent } from '../game/persistent';
 import type { ViewState, ZoomStep } from '../game/view-state';
 
 export type Motion = 'system' | 'full' | 'calm';
-export type HintId = 'site' | 'fork' | 'row' | 'tilt' | 'weak' | 'hunger' | 'wish' | 'behind';
+export type HintId = 'site' | 'fork' | 'row' | 'tilt' | 'lookout' | 'weak' | 'hunger' | 'wish' | 'behind';
 
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */

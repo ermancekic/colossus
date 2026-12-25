@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Readable } from '../sim/contract';
 
 /** Deep comparison of plain data as it comes out of the simulation. */
@@ -27,6 +27,19 @@ export function useSame<T>(value: T): T {
   const kept = useRef(value);
   if (!same(kept.current, value)) kept.current = value;
   return kept.current;
+}
+
+/** The height an element has right now, in art pixels. */
+export function useHeight(): [React.RefObject<HTMLDivElement | null>, number] {
+  const element = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const measure = () => setHeight(element.current?.offsetHeight ?? 0);
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(element.current!);
+    return () => watcher.disconnect();
+  }, []);
+  return [element, height];
 }
 
 /** Keys that are held for something else than an answer. */

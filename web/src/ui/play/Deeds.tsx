@@ -65,7 +65,7 @@ export function DeedButtons() {
           aria-label={t.deeds[deed.id]}
           onClick={() => (deed.command ? act(deed.command) : askForLife())}
         >
-          {deed.wait > 0 ? t.format.duration(deed.wait) : null}
+          {deed.wait > 0 && <b className="seconds">{t.format.number(Math.ceil(deed.wait / 10))}</b>}
         </Button>
       ))}
     </div>

@@ -9,6 +9,10 @@ import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
 
+/** There is a lookout, but nobody is on it. */
+export const isDeserted = ({ jobs }: Hud['people']): boolean =>
+  jobs.some(({ job, slots, filled }) => job === 'scout' && slots > 0 && filled === 0);
+
 type CardHint = Exclude<HintId, 'fork'>;
 const alerted = (hud: Hud, code: Hud['alerts'][number]['code']) => hud.alerts.some((alert) => alert.code === code);
 /** Well before the warning, while there is still something light enough to move. Permille. */
@@ -20,6 +24,7 @@ const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: b
   { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   { id: 'row', icon: 'build', when: (_, building) => building },
   { id: 'tilt', icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
+  { id: 'lookout', icon: 'scout', when: ({ people }) => isDeserted(people) },
   { id: 'weak', icon: 'weight', when: ({ load }) => load.weakness > 0 },
   { id: 'wish', icon: 'mood', when: (hud) => hud.beast.wish !== null },
   {

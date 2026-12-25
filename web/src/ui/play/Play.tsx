@@ -4,7 +4,7 @@ import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
 import { Game, type GameContext } from '../game';
-import { useReadable, useSame, useSelect } from '../hooks';
+import { useHeight, useReadable, useSame, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { layout } from '../scale';
 import { caution } from '../settings';
@@ -27,7 +27,7 @@ import { Messages } from './messages';
 import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
-import { Sky } from './sky';
+import { ROOM, Sky } from './sky';
 import { givesWay, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
@@ -46,9 +46,13 @@ interface PlayProps {
   onOffer: () => void;
 }
 
+/** Units the beast rises at most to look over an encounter that lies on the road, as far as the sky above the town allows. */
+const MOST_LIFT = 56;
+const HEIGHT_LEFT = 358;
+
 /** Everything around the beast while the journey goes on. */
 export function Play({ session, view, covered, away, saveError, onMenu, onGuide, onOffer }: PlayProps) {
-  const { compact, low } = useReadable(layout);
+  const { compact, low, height } = useReadable(layout);
   const { messages, sky, tempo } = useMemo(
     () => ({
       messages: new Messages(session),
@@ -148,15 +152,22 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   /** On small screens the wide cards would lie on the town, so they lie on the road. */
   const atTheRoad = low && (card === 'tale' || card === 'fork' || card === 'ending');
+  const urgentCard = card === 'demand' || card === 'shaking' || card === 'raid';
   useEffect(() => {
     // An encounter leaves no sky, and a landscape is not worth folding a card for.
-    if (away || covered || (card === 'tale' && !low)) sky.open = 'nothing';
-    else sky.open = card === null || atTheRoad ? 'all' : 'grave';
-  }, [sky, away, covered, low, card, atTheRoad]);
+    if (away || covered || urgentCard || (card === 'tale' && !low)) sky.room = ROOM.none;
+    else if (danger) sky.room = ROOM.fight;
+    else sky.room = card === null || atTheRoad ? ROOM.free : ROOM.peace;
+  }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
+  useEffect(() => {
+    view.lift.set(atTheRoad && card !== 'fork' ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
+    return () => view.lift.set(0);
+  }, [view, atTheRoad, card, height]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
-    tempo.reading = card === 'ending';
-  }, [tempo, card]);
+    // Triumph and death are not to be rushed either.
+    tempo.reading = card === 'ending' || speaking;
+  }, [tempo, card, speaking]);
 
   // --------------------------------------------------------------- keys
 
@@ -201,11 +212,21 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     hint: () => hint && <Hint key={hint} id={hint} />,
   };
   const shown = card && cards[card]();
+  const [bottom, floor] = useHeight();
   // The token on the belt is enough while there is fighting.
   const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
+  const waiting = (
+    <div className="chips">
+      <Chips claims={planks} ended={ended} onBring={bring} />
+    </div>
+  );
   return (
     <Game value={game}>
-      <div className={`play red-${stage} ${atTheRoad ? 'over-road' : ''} ${away ? 'away' : ''}`} inert={away}>
+      <div
+        className={`play red-${stage} ${fighting ? 'fighting' : ''} ${away ? 'away' : ''}`}
+        style={{ '--floor': `${floor}px` } as React.CSSProperties}
+        inert={away}
+      >
         <div className="top-left">
           <BeastCard />
           <News messages={messages} most={compact ? 2 : 3} saveError={saveError} />
@@ -217,16 +238,15 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
             <Busy />
           </div>
           {!atTheRoad && shown}
-          <div className="chips">
-            <Chips claims={planks} ended={ended} onBring={bring} />
-          </div>
+          {!atTheRoad && waiting}
           {words && <BigWords key={words.key} words={words} />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        <div className="bottom">
+        <div className="bottom" ref={bottom}>
+          {atTheRoad && waiting}
           {atTheRoad && shown}
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
           {!(compact && building && !placing) && (
@@ -274,7 +294,8 @@ interface Hands {
 function foldedOf({ low, placing, building, danger, forkFolded, speaking, reading }: Hands): Claims {
   return {
     tale: placing || building || (speaking && !reading),
-    fork: forkFolded || placing || (low && building) || speaking,
+    // On the road it would lie on the fight.
+    fork: forkFolded || placing || (low && (building || danger)) || speaking,
     // Nobody reads while there is danger.
     ending: placing || building || danger || speaking,
     hint: placing || (low && building) || danger || speaking,
@@ -302,6 +323,6 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
 function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
   const { leg, biome } = useSelect(session.hud, ({ route }) => ({ leg: route.leg, biome: route.biome }));
   useEffect(() => {
-    if (!away) sky.say({ title: t.legTitle(biome) }, false);
+    if (!away) sky.say({ title: t.legTitle(biome) }, ROOM.free, false);
   }, [sky, leg, biome, away]);
 }

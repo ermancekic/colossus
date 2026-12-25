@@ -56,6 +56,7 @@ export function Balance({ small = false }: { small?: boolean }) {
           <Sprite spec={ui.scale} />
           <Sprite spec={ui.scalePin} className="pin" style={pin(lean)} />
         </span>
+        <span className={leaning ? 'lean lacking' : 'lean'}>{leanText(lean)}</span>
         <Change name={t.load.load} now={t.format.percent(load)} then={null} warn={overloaded} />
       </div>
     );

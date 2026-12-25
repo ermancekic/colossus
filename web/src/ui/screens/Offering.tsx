@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Boon, Reject, ResidentInfo } from '../../generated/types';
+import type { Boon, Named, Reject, ResidentInfo } from '../../generated/types';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import { clothesOf } from '../art';
@@ -23,10 +23,11 @@ export function Offering({ session, onClose }: OfferingProps) {
     residentIds(session)
       .map((id) => session.resident(id))
       .filter((person) => person !== null)
-      .sort((a, b) => a.spirit - b.spirit),
+      // Who has lost all hope stands first, who is down on the road last.
+      .sort((a, b) => Number(b.offerable) - Number(a.offerable) || a.spirit - b.spirit),
   );
   const [warmth] = useState(() => session.hud.get().deeds.warmth);
-  const [since] = useState(() => new Map(session.book().map((named) => [named.id, named.joined])));
+  const [book] = useState(() => new Map(session.book().map((named) => [named.id, named])));
   const [chosen, setChosen] = useState<ResidentInfo | null>(null);
   const [boon, setBoon] = useState<Boon>('calm');
   const [facing, setFacing] = useState(false);
@@ -41,7 +42,7 @@ export function Offering({ session, onClose }: OfferingProps) {
 
   if (facing && chosen) {
     return (
-      <Dialog title={chosen.name} className="offer-dialog facing">
+      <Dialog title={chosen.name} onEscape={() => setFacing(false)} className="offer-dialog facing">
         <LastLook person={chosen} boon={boon} onNo={() => setFacing(false)} onYes={give} />
       </Dialog>
     );
@@ -56,7 +57,9 @@ export function Offering({ session, onClose }: OfferingProps) {
                 type="button"
                 className="card candidate"
                 aria-pressed={chosen?.id === person.id}
+                aria-disabled={!person.offerable || undefined}
                 onClick={() => {
+                  if (!person.offerable) return;
                   setChosen(person);
                   setRefused(null);
                 }}
@@ -64,7 +67,9 @@ export function Offering({ session, onClose }: OfferingProps) {
                 <Sprite spec={clothesOf(person)} tag="idle" />
                 <strong>{person.name}</strong>
                 <span>{tradeOf(person)}</span>
-                <span className="soft">{t.people.joined(since.get(person.id) ?? 0)}</span>
+                <span className={person.offerable ? 'soft' : 'lacking'}>
+                  {person.offerable ? knownFor(person, book.get(person.id)) : t.offering.away}
+                </span>
               </button>
             </li>
           ))}
@@ -137,6 +142,27 @@ function LastLook({ person, boon, onNo, onYes }: LastLookProps) {
       </div>
     </>
   );
+}
+
+const HURT = 600;
+const HOPELESS = 250;
+
+/** What sets somebody apart from the others, the two most telling things. */
+function knownFor({ health, spirit, friend }: ResidentInfo, named: Named | undefined): string {
+  const { traits } = t.offering;
+  const { brought = 0, built = 0, joined = 0 } = named ?? {};
+  const told = [
+    health < HURT && traits.hurt,
+    spirit < HOPELESS && traits.hopeless,
+    friend && traits.friend(friend.name),
+    built > 1 && traits.built(built),
+    brought > 0 && traits.brought(brought),
+    t.people.joined(joined),
+  ];
+  return told
+    .filter((trait) => typeof trait === 'string')
+    .slice(0, 2)
+    .join(' ');
 }
 
 const tradeOf = (person: ResidentInfo): string => (person.job ? t.jobs[person.job].task : t.offering.freeHand);
