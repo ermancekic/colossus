@@ -6,6 +6,7 @@ import type { GameSession } from '../../sim/contract';
 import type { DialogName } from '../App';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
+import { walkButtons } from '../parts/walk';
 
 interface TitleProps {
   onOpen: (dialog: DialogName) => void;
@@ -41,7 +42,7 @@ export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps
       <h1 aria-label="Colossus">
         <Sprite spec={ui.logo} />
       </h1>
-      <nav>
+      <nav onKeyDown={walkButtons}>
         {last && (
           <Button
             className="large main"

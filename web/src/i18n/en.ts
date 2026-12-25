@@ -559,11 +559,17 @@ export const t = {
     offer: 'Offer a life',
     words: { bleed: 'Blood', goad: 'Goad', offer: 'Life' },
     bleedGives: (food: number) => `${f.number(food)} food`,
-    bleedTakes: (health: number) => `${f.percent(health)} health, a trail of blood`,
-    goadGives: (speed: number, ticks: number) => `${f.percent(speed - 1000)} pace for ${f.duration(ticks)}`,
-    goadTakes: (health: number) => `${f.percent(health)} health, some trust`,
+    bleedTakes: (health: number) => `${f.percent(health)} health`,
+    goadGives: (speed: number, ticks: number) => `${f.percent(speed - 1000)} pace, ${f.duration(ticks)}`,
+    goadTakes: (health: number) => `${f.percent(health)} health`,
     offerGives: 'calm, warmth or flesh',
     offerTakes: 'one of us',
+    /** What there is no number for. */
+    also: {
+      bleed: 'It leaves a trail of blood on the road.',
+      goad: 'It runs however tired it is, and trusts us less.',
+      offer: 'It makes the beast redder than anything else.',
+    },
   },
 
   offering: {
