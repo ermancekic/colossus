@@ -1,5 +1,7 @@
 //! One test per rule that players rely on.
 
+mod war;
+
 use crate::Sim;
 use crate::api::*;
 use crate::hounds::Hounds;

@@ -12,39 +12,40 @@ pub fn new_game(seed: u32) -> Sim {
 }
 
 /// What goes where, in this order: kind, column, level.
-const PLAN: [(BuildingKind, u8, u8); 18] = [
+const PLAN: [(BuildingKind, u8, u8); 16] = [
     (BuildingKind::Tent, 18, 0),
     (BuildingKind::Garden, 0, 0),
-    (BuildingKind::Guardhouse, 15, 0),
+    (BuildingKind::House, 15, 0),
     (BuildingKind::Lift, 13, 0),
     (BuildingKind::Deck, 8, 0),
-    (BuildingKind::Lodge, 8, 1),
+    (BuildingKind::Guardhouse, 8, 1),
     (BuildingKind::Deck, 12, 0),
     (BuildingKind::House, 11, 1),
     (BuildingKind::Nest, 14, 1),
     (BuildingKind::Deck, 4, 0),
-    (BuildingKind::House, 5, 1),
+    (BuildingKind::Lodge, 5, 1),
     (BuildingKind::Deck, 0, 0),
-    (BuildingKind::Store, 0, 1),
+    (BuildingKind::House, 0, 1),
     (BuildingKind::Drum, 3, 1),
     (BuildingKind::Deck, 16, 0),
-    (BuildingKind::Kitchen, 16, 1),
-    (BuildingKind::Tent, 18, 1),
-    (BuildingKind::Nest, 10, 1),
+    (BuildingKind::Ballista, 16, 1),
 ];
 
 pub struct Pilot {
     minds_beast: bool,
+    /// Builds a guardhouse and nests, lets the beast strike.
+    pub guards: bool,
+    pub strikes: bool,
     resting: bool,
 }
 
 impl Pilot {
     pub fn sensible() -> Self {
-        Pilot { minds_beast: true, resting: false }
+        Pilot { minds_beast: true, guards: true, strikes: true, resting: false }
     }
 
     pub fn careless() -> Self {
-        Pilot { minds_beast: false, resting: false }
+        Pilot { minds_beast: false, guards: false, strikes: false, resting: false }
     }
 
     /// Looks at the game once a second and acts.
@@ -58,6 +59,9 @@ impl Pilot {
         }
         self.face_hounds(sim, &hud);
         self.wage_war(sim, &hud);
+        if self.guards {
+            self.man_posts(sim);
+        }
         if self.minds_beast {
             self.lighten(sim, &hud);
         }
@@ -162,14 +166,23 @@ impl Pilot {
         let crowded = hud.people.count >= hud.people.beds;
         // Somebody who does not care for the beast does not build for it either.
         let cares = |kind| {
-            use BuildingKind::{Drum, Guardhouse, Lodge, Nest};
-            self.minds_beast || !matches!(kind, Lodge | Drum | Guardhouse | Nest)
+            use BuildingKind::{Ballista, Drum, Guardhouse, Lodge, Nest};
+            match kind {
+                Lodge | Drum => self.minds_beast,
+                Guardhouse | Nest | Ballista => self.guards,
+                _ => true,
+            }
         };
         let next = PLAN.iter().filter(|plan| cares(plan.0) && !there(plan)).find(|(kind, col, level)| {
             let placement = sim.placement(*kind, None);
             let spot = &placement.spots[usize::from(*level) * 20 + usize::from(*col)];
             // Without beds nobody joins, so houses come first once they are full.
-            let beds = matches!(kind, BuildingKind::Tent | BuildingKind::House | BuildingKind::Deck);
+            let beds = match kind {
+                BuildingKind::Tent | BuildingKind::House => true,
+                // Only for a house that can really be put on it.
+                BuildingKind::Deck => hud.stores.amounts[Good::Stone.index()] >= 14,
+                _ => false,
+            };
             let light = !self.minds_beast || spot.load < 1_000;
             // Stone may not turn up for a long time, so what needs it is passed over.
             let [_, others @ ..] = placement.missing;

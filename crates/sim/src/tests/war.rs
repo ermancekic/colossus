@@ -1,0 +1,727 @@
+//! Rules of attack, defense, wounds, death and fire.
+
+use super::{game, newcomers, put, rich_game, run};
+use crate::Sim;
+use crate::api::*;
+use crate::foes::{Aim, Foe};
+use crate::people::{Act, Resident};
+use crate::raids::{Coming, Raid};
+use crate::tuning::*;
+use crate::war::Chain;
+
+/// A town of twelve with nothing to do but stay alive.
+fn town() -> Sim {
+    let mut sim = rich_game();
+    newcomers(&mut sim, 6);
+    for (index, person) in sim.people.iter_mut().enumerate() {
+        (person.fed, person.rest) = (FULL, FULL);
+        person.x = index as i32 * 20_000 - 120_000;
+    }
+    sim
+}
+
+/// Somebody hostile on the ground, `x` units from the beast's centre.
+fn foe(sim: &mut Sim, kind: FoeKind, x: i32) -> u32 {
+    let id = sim.war.next_id();
+    sim.war.foes.push(Foe::new(id, kind, 0, sim.beast.x + x * 1_000, x * 1_000));
+    sim.war.raid.get_or_insert_with(Raid::default).size += 1;
+    id
+}
+
+/// A reaver among the houses who wants this.
+fn boarder(sim: &mut Sim, x: i32, aim: Aim) -> u32 {
+    let id = foe(sim, FoeKind::Reaver, x);
+    let foe = sim.war.foe_mut(id).unwrap();
+    (foe.place, foe.x, foe.aim) = (Place::Back, x * 1_000, aim);
+    id
+}
+
+fn staff(sim: &mut Sim, kind: BuildingKind, col: u8, level: u8) -> u32 {
+    let building = put(sim, kind, col, level);
+    sim.apply(&Command::SetWorkers { building, count: spec_of(kind).slots }).unwrap();
+    building
+}
+
+fn slain(events: &[Event], wanted: FoeKind) -> u32 {
+    let count = |event: &Event| match event {
+        Event::FoesSlain { kind, count, .. } if *kind == wanted => *count,
+        _ => 0,
+    };
+    events.iter().map(count).sum()
+}
+
+fn lost(events: &[Event]) -> usize {
+    events.iter().filter(|event| matches!(event, Event::PersonLost { .. })).count()
+}
+
+// ---------------------------------------------------------------- raids
+
+#[test]
+fn the_first_leg_is_peaceful_and_danger_grows() {
+    let mut sim = town();
+    newcomers(&mut sim, 10);
+    let mut before = 0;
+    for leg in 0..LEGS {
+        sim.route.index = leg;
+        sim.war.wyrm_leg = 99;
+        sim.war.planned_for = 99;
+        run(&mut sim, 1);
+        let danger: i32 = sim.war.plans.iter().map(|plan| plan.danger).max().unwrap_or(0);
+        assert_eq!(danger == 0, leg == 0, "leg {leg}");
+        assert!(danger >= before, "leg {leg}");
+        before = danger;
+    }
+}
+
+#[test]
+fn an_attack_is_announced_and_there_is_time_to_breathe_after_it() {
+    let mut sim = town();
+    sim.route.index = 2;
+    run(&mut sim, 1);
+    let next = |sim: &mut Sim, wanted: fn(&Event) -> bool| {
+        for _ in 0..3_000 {
+            if let Some(event) = run(sim, 1).into_iter().find(wanted) {
+                return (sim.tick, event);
+            }
+        }
+        panic!("nothing happens");
+    };
+    for plan in &mut sim.war.plans {
+        plan.x = 0;
+    }
+    let copy = sim.war.plans[0];
+    sim.war.plans = vec![copy; 2];
+    let (told, coming) = next(&mut sim, |event| matches!(event, Event::RaidComing { .. }));
+    let Event::RaidComing { foes, ticks, .. } = coming else { unreachable!() };
+    assert_eq!(sim.hud().war.coming.unwrap().foes, foes);
+    let (begun, _) = next(&mut sim, |event| matches!(event, Event::RaidBegins { .. }));
+    assert_eq!(begun - told, ticks);
+    assert!((150..=200).contains(&ticks), "{ticks}");
+    let here = sim.hud().war.here;
+    assert_eq!(here, foes, "those who come are those who were announced");
+    for foe in &mut sim.war.foes {
+        foe.hp = 0;
+    }
+    let (over, _) = next(&mut sim, |event| matches!(event, Event::RaidEnds { .. }));
+    let (told, _) = next(&mut sim, |event| matches!(event, Event::RaidComing { .. }));
+    assert!(told - over >= RAID_PAUSE);
+}
+
+#[test]
+fn few_who_are_left_lose_heart() {
+    let mut sim = town();
+    let ids: Vec<u32> = (0..5).map(|turn| foe(&mut sim, FoeKind::Archer, -400 - turn * 10)).collect();
+    run(&mut sim, 1);
+    for id in &ids[..3] {
+        sim.war.foe_mut(*id).unwrap().hp = 0;
+    }
+    let events = run(&mut sim, 5);
+    assert_eq!((slain(&events, FoeKind::Archer), events.contains(&Event::FoesFlee { count: 2 })), (3, true));
+    assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { slain: 3, killed: 0, .. })), "{events:?}");
+}
+
+#[test]
+fn nobody_climbs_down_while_reavers_are_near() {
+    let mut sim = town();
+    let site = super::only_site(&mut sim, SiteKind::Grove, 250);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    let foes = vec![FoeCount { kind: FoeKind::Reaver, count: 2 }];
+    sim.war.coming = Some(Coming { foes, ahead: false, left: CLOSE_AHEAD - 1 });
+    run(&mut sim, 40);
+    assert!(sim.people.iter().all(Resident::on_back));
+}
+
+// --------------------------------------------------------------- reavers
+
+#[test]
+fn a_reaver_runs_up_throws_a_hook_and_climbs() {
+    let mut sim = town();
+    let id = foe(&mut sim, FoeKind::Reaver, -300);
+    sim.war.foe_mut(id).unwrap().post = -60_000;
+    let mut seen = Vec::new();
+    while sim.war.foe(id).is_some_and(|foe| !foe.aboard()) {
+        assert!(sim.tick < 1_000, "{:?}", sim.war.foe(id));
+        sim.step();
+        let act = sim.war.foe(id).map_or(FoeAct::Idle, |foe| foe.act);
+        if seen.last() != Some(&act) {
+            seen.push(act);
+        }
+    }
+    assert!(seen.starts_with(&[FoeAct::Run, FoeAct::Throw, FoeAct::Climb]), "{seen:?}");
+}
+
+#[test]
+fn reavers_kill_burn_and_rob() {
+    let mut sim = town();
+    boarder(&mut sim, 0, Aim::Kill);
+    let events = run(&mut sim, 400);
+    assert!(events.iter().any(|event| matches!(event, Event::PersonLost { loss: Loss::Slain, .. })), "{events:?}");
+
+    let mut sim = town();
+    boarder(&mut sim, -100, Aim::Burn);
+    let events = run(&mut sim, 60);
+    assert!(events.iter().any(|event| matches!(event, Event::FireBreaksOut { .. })), "{events:?}");
+
+    let mut sim = town();
+    let id = boarder(&mut sim, 40, Aim::Rob);
+    sim.stores.amounts = [90, 0, 0, 0];
+    run(&mut sim, 60);
+    assert_eq!(sim.stores.amounts[0], 90 - ROB_LOAD);
+    // Whoever slays the robber gets everything back.
+    sim.strike(id, 9, None);
+    let events = run(&mut sim, 1);
+    let back = |event: &Event| matches!(event, Event::LootWon { goods, .. } if goods[0] >= ROB_LOAD);
+    assert!(events.iter().any(back), "{events:?}");
+}
+
+#[test]
+fn guards_meet_climbers_and_their_shields_hold() {
+    let fight = |guarded: bool| {
+        let mut sim = town();
+        if guarded {
+            staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
+            run(&mut sim, 60);
+        }
+        for x in [-60, 20] {
+            boarder(&mut sim, x, Aim::Kill);
+        }
+        let events = run(&mut sim, 500);
+        (slain(&events, FoeKind::Reaver), lost(&events))
+    };
+    let ((slain, lost), (_, undefended)) = (fight(true), fight(false));
+    assert_eq!(slain, 2);
+    assert!(lost <= 1 && undefended > lost, "{lost} lost with guards, {undefended} without");
+}
+
+#[test]
+fn free_hands_fight_when_called_and_hide_otherwise() {
+    let mut sim = town();
+    boarder(&mut sim, 0, Aim::Kill);
+    run(&mut sim, 12);
+    let count = |sim: &Sim, test: fn(&Act) -> bool| sim.people.iter().filter(|person| test(&person.act)).count();
+    let fighting = count(&sim, |act| matches!(act, Act::Fight { .. }));
+    assert!(count(&sim, |act| matches!(act, Act::Hide { .. })) > 2 && fighting <= 1, "{fighting} fight");
+    sim.apply(&Command::Arms { on: true }).unwrap();
+    assert_eq!(sim.apply(&Command::Arms { on: true }), Err(Reject::NoEffect));
+    run(&mut sim, 60);
+    assert!(sim.war.foes.is_empty() || count(&sim, |act| matches!(act, Act::Fight { .. })) > 2);
+    while sim.war.raid.is_some() {
+        assert!(sim.tick < 2_000);
+        sim.step();
+    }
+    assert!(!sim.war.arms, "they lay down their arms when it is over");
+}
+
+#[test]
+fn whoever_fights_on_the_road_runs_home_afterwards() {
+    let mut sim = town();
+    let world = sim.beast.x;
+    let person = &mut sim.people[0];
+    (person.place, person.x, person.act) = (Place::Ground, world - 20_000, Act::Home);
+    person.breath = 0;
+    let id = person.id;
+    let reaver = foe(&mut sim, FoeKind::Reaver, -30);
+    run(&mut sim, 25);
+    assert!(sim.person(id).unwrap().life < FULL);
+    sim.strike(reaver, 9, None);
+    run(&mut sim, 200);
+    assert!(sim.person(id).unwrap().on_back());
+}
+
+// ---------------------------------------------------- archers and engines
+
+#[test]
+fn archers_hit_the_town_but_cannot_keep_up_with_haste() {
+    let shoot = |pace| {
+        let mut sim = town();
+        sim.apply(&Command::SetPace { pace }).ok();
+        sim.beast.speed = PACE_SPEED[pace.index()];
+        for turn in 0..4 {
+            foe(&mut sim, FoeKind::Archer, -270 - turn * 15);
+        }
+        let mut arrows = std::collections::BTreeSet::new();
+        for _ in 0..300 {
+            sim.beast.stamina = FULL;
+            sim.step();
+            arrows.extend(sim.war.shots.iter().map(|shot| shot.id));
+        }
+        let hurt = sim.people.iter().filter(|person| person.life < 900_000).count() + 12 - sim.people.len();
+        (arrows.len(), hurt)
+    };
+    let (steady, fast) = (shoot(Pace::Steady), shoot(Pace::Fast));
+    assert!(steady.0 >= 12 && steady.1 > 0, "{steady:?}");
+    assert!(fast.0 * 3 <= steady.0 * 2 && fast.1 < steady.1, "{fast:?} {steady:?}");
+}
+
+#[test]
+fn bowmen_shoot_further_from_a_deck() {
+    let reaches = |level: u8| {
+        let mut sim = town();
+        put(&mut sim, BuildingKind::Deck, 14, 0);
+        staff(&mut sim, BuildingKind::Nest, 15, level);
+        run(&mut sim, 200);
+        let archer = foe(&mut sim, FoeKind::Archer, -300);
+        run(&mut sim, 60);
+        sim.war.foe(archer).is_none() || sim.war.shots.iter().any(|shot| matches!(shot.mark, crate::war::Mark::Foe(_)))
+    };
+    assert_eq!((reaches(0), reaches(1)), (false, true));
+}
+
+#[test]
+fn a_ballista_waits_for_the_big_ones() {
+    let mut sim = town();
+    let engine = staff(&mut sim, BuildingKind::Ballista, 14, 0);
+    run(&mut sim, 200);
+    let wound_up = |sim: &Sim| sim.town.get(engine).unwrap().growth == FULL;
+    foe(&mut sim, FoeKind::Reaver, 350);
+    run(&mut sim, 5);
+    assert!(wound_up(&sim), "no bolt for a single reaver");
+    let butcher = foe(&mut sim, FoeKind::Butcher, 400);
+    run(&mut sim, 40);
+    assert!(!wound_up(&sim));
+    run(&mut sim, 200);
+    assert!(sim.war.foe(butcher).is_none_or(|foe| foe.hp < FOE_HP[FoeKind::Butcher.index()]));
+}
+
+#[test]
+fn pitch_burns_everybody_who_climbs_below_the_kettle() {
+    let mut sim = town();
+    let kettle = staff(&mut sim, BuildingKind::Kettle, 14, 0);
+    run(&mut sim, 200);
+    for x in [70, 85, -100] {
+        let id = foe(&mut sim, FoeKind::Reaver, x);
+        let foe = sim.war.foe_mut(id).unwrap();
+        (foe.place, foe.x, foe.h, foe.aim) = (Place::Rope, x * 1_000, 300, Aim::Climb);
+    }
+    let events = run(&mut sim, 8);
+    assert!(events.contains(&Event::PitchPoured { building: kettle, x: 80_000, hits: 2 }), "{events:?}");
+    assert_eq!(slain(&events, FoeKind::Reaver), 2);
+}
+
+// -------------------------------------------------------------- big ones
+
+#[test]
+fn a_butcher_hacks_at_the_legs_until_two_stomps_end_it() {
+    let mut sim = town();
+    foe(&mut sim, FoeKind::Butcher, 118);
+    let events = run(&mut sim, 60);
+    assert!(events.iter().any(|event| matches!(event, Event::BeastStruck { foe: FoeKind::Butcher, .. })));
+    assert!(sim.beast.health < FULL - HEW_HURTS / 2);
+    let mut stomps = 0;
+    while !sim.war.foes.is_empty() {
+        stomps += u32::from(sim.hud().war.blows.under_hooves > 0 && sim.apply(&Command::Stomp).is_ok());
+        assert!(sim.tick < 1_000);
+        sim.step();
+    }
+    assert_eq!(stomps, 2);
+}
+
+#[test]
+fn chains_slow_the_beast_until_somebody_cuts_them() {
+    let mut sim = town();
+    let free = sim.beast.cruise;
+    let cart = foe(&mut sim, FoeKind::Cart, -370);
+    sim.war.foe_mut(cart).unwrap().wait = i32::MAX;
+    for id in [901, 902] {
+        sim.war.chains.push(Chain { id, cart, x: -140_000, h: 130_000, holds: CHAIN_HOLDS });
+    }
+    run(&mut sim, 2);
+    assert_eq!(sim.hud().war.chains, 2);
+    assert!(sim.beast.cruise * 1_000 / free < 1_000 - SLOW_CHAIN, "{} of {free}", sim.beast.cruise);
+    let events = run(&mut sim, 400);
+    let cut = events.iter().filter(|event| matches!(event, Event::ChainCut { .. })).count();
+    assert_eq!((cut, sim.war.chains.len()), (2, 0), "{events:?}");
+}
+
+#[test]
+fn a_cart_shoots_harpoons_and_its_chains_die_with_it() {
+    let mut sim = town();
+    // Nobody is free to cut anything.
+    for person in &mut sim.people {
+        person.act = Act::Sleep { at: None, x: person.x };
+        person.rest = 0;
+    }
+    let cart = foe(&mut sim, FoeKind::Cart, 385);
+    let events = run(&mut sim, 60);
+    assert!(events.iter().any(|event| matches!(event, Event::Harpooned { chains: 1, .. })), "{events:?}");
+    sim.strike(cart, 99, None);
+    let events = run(&mut sim, 2);
+    assert_eq!((slain(&events, FoeKind::Cart), sim.war.chains.len()), (1, 0));
+}
+
+#[test]
+fn a_troll_throws_boulders_until_it_is_fed() {
+    let mut sim = town();
+    let troll = foe(&mut sim, FoeKind::Troll, 300);
+    sim.war.foe_mut(troll).unwrap().set(FoeAct::Idle);
+    let events = run(&mut sim, 100);
+    assert!(events.iter().any(|event| matches!(event, Event::BoulderHits { .. })), "{events:?}");
+    sim.stores.amounts[2] = 50;
+    let few = Command::Discard { good: Good::Food, amount: TROLL_MEAL as u16 - 1 };
+    sim.apply(&few).unwrap();
+    assert!(!sim.take_events().iter().any(|event| matches!(event, Event::TrollFed { .. })), "it wants more than that");
+    sim.apply(&Command::Discard { good: Good::Food, amount: TROLL_MEAL as u16 }).unwrap();
+    let events = run(&mut sim, 120);
+    assert!(events.iter().any(|event| matches!(event, Event::TrollFed { .. })), "{events:?}");
+    assert!(sim.war.foe(troll).is_none_or(|troll| troll.act == FoeAct::Eat));
+}
+
+// ---------------------------------------------------------------- blows
+
+#[test]
+fn a_toss_flings_away_what_stands_before_the_head() {
+    let mut sim = town();
+    let (near, behind) = (foe(&mut sim, FoeKind::Archer, 330), foe(&mut sim, FoeKind::Archer, -270));
+    for id in [near, behind] {
+        sim.war.foe_mut(id).unwrap().wait = i32::MAX;
+    }
+    assert_eq!(sim.hud().war.blows.before_horns, 1);
+    let strength = sim.beast.stamina;
+    sim.apply(&Command::Toss).unwrap();
+    assert!(sim.beast.stamina < strength);
+    assert_eq!(sim.apply(&Command::Toss), Err(Reject::NotYet { ticks: TOSS_WAIT }));
+    let events = run(&mut sim, TOSS_RISE.cast_unsigned());
+    assert!(events.contains(&Event::Tossed { x: MUZZLE, hits: 1 }), "{events:?}");
+    assert_eq!(slain(&events, FoeKind::Archer), 1);
+    assert!(sim.war.foe(behind).is_some());
+    let body = sim.war.bodies[0];
+    run(&mut sim, 8);
+    assert!(sim.war.bodies[0].x - body.x > 40_000, "the dead fly too");
+}
+
+#[test]
+fn a_roar_scatters_crows_and_freezes_the_rest() {
+    let mut sim = town();
+    let crow = foe(&mut sim, FoeKind::Crow, 0);
+    sim.war.foe_mut(crow).unwrap().place = Place::Air;
+    let reaver = boarder(&mut sim, 0, Aim::Kill);
+    run(&mut sim, 1);
+    sim.apply(&Command::Roar).unwrap();
+    let events = run(&mut sim, ROAR_SOUNDS.cast_unsigned());
+    assert!(events.contains(&Event::Roared { scared: 2 }), "{events:?}");
+    assert_eq!(sim.war.foe(crow).unwrap().aim, Aim::Flee);
+    let x = sim.war.foe(reaver).unwrap().x;
+    for _ in 0..ROAR_FREEZES - 3 {
+        run(&mut sim, 1);
+        if let Some(foe) = sim.war.foe(reaver) {
+            assert_eq!((foe.x, foe.act), (x, FoeAct::Frozen));
+        }
+    }
+}
+
+#[test]
+fn shaking_on_command_clears_the_flank_and_is_cheaper_when_everybody_holds_on() {
+    let shake = |brace: bool| {
+        let (mut thrown, mut harm) = (0, 0);
+        for seed in 0..12 {
+            let options = NewGame { seed: format!("shake {seed}"), beast_name: String::new() };
+            let mut sim = Sim::new(&options);
+            sim.beast.anger = 100_000;
+            for x in [-100, -50, 0, 50, 100] {
+                let id = foe(&mut sim, FoeKind::Reaver, x);
+                let foe = sim.war.foe_mut(id).unwrap();
+                (foe.place, foe.x, foe.aim) = (Place::Rope, x * 1_000, Aim::Climb);
+            }
+            if brace {
+                sim.apply(&Command::Brace { on: true }).unwrap();
+            }
+            sim.apply(&Command::ShakeOff).unwrap();
+            assert!(matches!(sim.apply(&Command::ShakeOff), Err(Reject::NotYet { .. })));
+            let events = run(&mut sim, SHAKE_OFF_TICKS + 1);
+            assert!(events.iter().any(|event| matches!(event, Event::ShakeEnds { .. })), "{events:?}");
+            assert_eq!((sim.record.shakes, sim.beast.motion), (0, BeastMotion::Walking));
+            assert!(sim.beast.anger > 0, "its own anger is still there");
+            thrown += 5 - sim.war.foes.iter().filter(|foe| !matches!(foe.place, Place::Ground | Place::Air)).count();
+            harm += sim.town.buildings.iter().map(|building| (FULL - building.hp) / 1_000).sum::<i32>();
+        }
+        (thrown, harm)
+    };
+    let (loose, braced) = (shake(false), shake(true));
+    assert!(loose.0 >= 40 && braced.0 >= 40, "{loose:?} {braced:?} of 60");
+    assert!(braced.1 * 3 < loose.1, "{loose:?} {braced:?}");
+}
+
+#[test]
+fn a_worn_out_beast_does_not_strike() {
+    let mut sim = town();
+    sim.beast.stamina = TOSS_STRAIN - 1;
+    let blows = [Command::Toss, Command::ShakeOff];
+    for blow in &blows {
+        assert_eq!(sim.apply(blow), Err(Reject::BeastUnwilling));
+    }
+    assert_eq!(sim.apply(&Command::Roar), Ok(()), "it can always roar");
+}
+
+// ------------------------------------------------------------- the wyrm
+
+/// The wyrm has just come up before the beast.
+fn wyrm() -> Sim {
+    let mut sim = town();
+    sim.war.coming = Some(Coming { foes: vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], ahead: true, left: 1 });
+    while sim.war.foes.first().is_none_or(|wyrm| wyrm.act != FoeAct::Sway) {
+        assert!(sim.tick < 200);
+        sim.step();
+    }
+    sim
+}
+
+/// Waits until the hud says that the moment has come.
+fn wait_for(sim: &mut Sim, moment: fn(&WyrmHud) -> Option<u32>) -> bool {
+    for _ in 0..600 {
+        if sim.hud().war.wyrm.as_ref().and_then(moment).is_some() {
+            return true;
+        }
+        sim.step();
+    }
+    false
+}
+
+#[test]
+fn the_wyrm_blocks_the_way_and_strikes_in_a_rhythm() {
+    let mut sim = wyrm();
+    run(&mut sim, 40);
+    let x = sim.beast.x;
+    let mut acts = Vec::new();
+    for _ in 0..500 {
+        sim.step();
+        let Some(wyrm) = sim.war.foes.first() else { break };
+        if acts.last() != Some(&wyrm.act) {
+            acts.push(wyrm.act);
+        }
+    }
+    use FoeAct::*;
+    let round = [Rear, Strike, Sway, Rear, Strike, Dive, Below, Burst, Sway];
+    assert!(acts.windows(round.len()).any(|window| window == round), "{acts:?}");
+    assert_eq!(sim.beast.x, x, "nobody walks past the wyrm");
+    assert!(sim.take_events().iter().any(|e| matches!(e, Event::BeastStruck { foe: FoeKind::Wyrm, .. })));
+}
+
+#[test]
+fn a_toss_at_the_right_moment_counters_the_wyrm() {
+    let harm = |right: bool| {
+        let mut sim = wyrm();
+        if right {
+            assert!(wait_for(&mut sim, |wyrm| wyrm.toss_now));
+        }
+        let before = sim.war.foes[0].hp;
+        sim.apply(&Command::Toss).unwrap();
+        run(&mut sim, TOSS_RISE.cast_unsigned());
+        (before - sim.war.foes[0].hp, sim.war.foes[0].act)
+    };
+    assert_eq!(harm(true), (WYRM_COUNTERED, FoeAct::Hurt));
+    assert_eq!(harm(false).0, WYRM_BUTTED);
+}
+
+#[test]
+fn a_stomp_hits_the_wyrm_beneath_the_feet() {
+    let mut sim = wyrm();
+    assert!(wait_for(&mut sim, |wyrm| wyrm.stomp_now));
+    // It has to crawl under the hooves first.
+    run(&mut sim, 25);
+    let before = sim.war.foes[0].hp;
+    sim.apply(&Command::Stomp).unwrap();
+    run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert_eq!(before - sim.war.foes[0].hp, WYRM_CRUSHED);
+}
+
+#[test]
+fn a_slain_wyrm_feeds_the_beast_and_frees_the_way() {
+    let mut sim = wyrm();
+    (sim.beast.satiety, sim.beast.stamina) = (300_000, 300_000);
+    let id = sim.war.foes[0].id;
+    sim.strike(id, 99, None);
+    let events = run(&mut sim, 1);
+    assert_eq!(slain(&events, FoeKind::Wyrm), 1);
+    assert!(sim.beast.satiety > 300_000 + WYRM_MEAL - 5_000 && sim.beast.stamina > 300_000 + WYRM_MEAL - 5_000);
+    let x = sim.beast.x;
+    run(&mut sim, 100);
+    assert!(sim.beast.x > x + 100_000);
+}
+
+// ------------------------------------------------------ wounds and death
+
+#[test]
+fn the_wounded_limp_lie_down_and_heal_in_bed() {
+    let mut sim = town();
+    put(&mut sim, BuildingKind::House, 14, 0);
+    run(&mut sim, 11);
+    let id = sim.people.iter().find(|person| person.home.is_some()).unwrap().id;
+    sim.hurt(id, 500_000, Loss::Slain, None);
+    let events = sim.take_events();
+    assert!(events.iter().any(|e| matches!(e, Event::Wounded { resident, .. } if *resident == id)), "{events:?}");
+    let person = *sim.person(id).unwrap();
+    assert!(person.effort() < 900 && person.gait() == Doing::Limp);
+    sim.hurt(id, 300_000, Loss::Slain, None);
+    assert!(matches!(sim.person(id).unwrap().act, Act::Down { .. }));
+    let ticks = |sim: &mut Sim| {
+        let start = sim.tick;
+        while sim.person(id).unwrap().life < RECOVERED {
+            assert!(sim.tick - start < 3_000);
+            sim.step();
+        }
+        sim.tick - start
+    };
+    let mut with_keeper = sim.clone();
+    let alone = ticks(&mut sim);
+    assert_eq!(sim.person(id).unwrap().place, Place::Inside);
+    staff(&mut with_keeper, BuildingKind::Lodge, 0, 0);
+    let tended = ticks(&mut with_keeper);
+    assert!(tended * 3 < alone * 2, "{tended} with herbs, {alone} without");
+    assert!(with_keeper.stores.amounts[3] < 10);
+}
+
+#[test]
+fn a_fall_from_the_back_hurts() {
+    let mut sim = town();
+    sim.throw_off(0, Loss::Fell);
+    let id = sim.people[0].id;
+    run(&mut sim, 40);
+    let life = sim.person(id).unwrap().life;
+    assert!((FULL - FALL_HURTS.1..=FULL - FALL_HURTS.0).contains(&life), "{life}");
+}
+
+#[test]
+fn the_dead_are_shrouded_lowered_and_mourned() {
+    let mut sim = town();
+    let (dead, friend) = (sim.people[2].id, sim.people[5].id);
+    let name = sim.people[2].name();
+    sim.people[5].friend = Some(dead);
+    assert!(sim.hurt(dead, FULL, Loss::Slain, None));
+    let events = run(&mut sim, 1);
+    assert_eq!(lost(&events), 1);
+    assert_eq!(sim.hud().war.unburied, 1);
+    assert_eq!(sim.thought(sim.person(friend).unwrap()), Thought::Grieving);
+
+    let (mut borne, mut wept, mut lowered) = (false, false, false);
+    let mut events = Vec::new();
+    while sim.record.buried == 0 {
+        assert!(sim.tick < 1_500, "{:?}", sim.war.bodies);
+        events.extend(run(&mut sim, 1));
+        borne |= sim.people.iter().any(|person| person.doing == Doing::Bear);
+        wept |= sim.person(friend).unwrap().doing == Doing::Mourn;
+        lowered |= sim.war.bodies.iter().any(|body| body.shrouded && body.place == Place::Rope);
+    }
+    assert!(borne && wept && lowered, "borne {borne}, wept {wept}, lowered {lowered}");
+    assert!(events.iter().any(|event| matches!(event, Event::Buried { resident, .. } if *resident == dead)));
+    assert_eq!((sim.war.bodies.len(), sim.war.cairns.len()), (0, 1));
+    let entry = sim.record.book.iter().find(|entry| entry.id == dead).unwrap();
+    assert_eq!((&entry.name, &entry.fate, entry.leg), (&name, &Some(Loss::Slain), 0));
+}
+
+#[test]
+fn the_unburied_draw_crows_and_take_the_heart_away() {
+    let mut sim = town();
+    let dead = sim.people[0].id;
+    let mut buried = sim.clone();
+    sim.hurt(dead, FULL, Loss::Slain, None);
+    sim.town.buildings.retain(|building| building.kind != BuildingKind::Lift);
+    let events = run(&mut sim, UNBURIED_TICKS + 300);
+    assert!(events.iter().any(|event| matches!(event, Event::Unburied { .. })));
+    assert!(sim.war.foes.iter().any(|crow| crow.act == FoeAct::Peck));
+    buried.hurt(dead, FULL, Loss::Slain, None);
+    run(&mut buried, UNBURIED_TICKS + 300);
+    let spirit = |sim: &Sim| sim.hud().people.spirit;
+    assert!(spirit(&sim) + 30 < spirit(&buried), "{} {}", spirit(&sim), spirit(&buried));
+}
+
+#[test]
+fn the_slain_on_the_back_go_overboard() {
+    let mut sim = town();
+    let id = boarder(&mut sim, 60, Aim::Kill);
+    sim.strike(id, 9, None);
+    run(&mut sim, 250);
+    assert!(sim.war.bodies.iter().all(|body| body.place == Place::Ground), "{:?}", sim.war.bodies);
+}
+
+#[test]
+fn the_book_of_names_knows_everybody() {
+    let mut sim = game();
+    let names: Vec<String> = sim.record.book.iter().map(|entry| entry.name.clone()).collect();
+    assert_eq!(names, sim.people.iter().map(Resident::name).collect::<Vec<_>>());
+    run(&mut sim, 20);
+    let trades = sim.record.book.iter().filter(|entry| entry.trade == Some(Job::Gatherer)).count();
+    assert_eq!(trades, 3);
+}
+
+// ----------------------------------------------------------------- fire
+
+#[test]
+fn hands_put_a_fire_out_and_without_them_it_spreads() {
+    let mut sim = town();
+    let house = put(&mut sim, BuildingKind::House, 14, 0);
+    let tent = put(&mut sim, BuildingKind::Tent, 17, 0);
+    let mut alone = sim.clone();
+    sim.kindle(house, TORCH_FIRE);
+    let events = run(&mut sim, 200);
+    assert!(events.contains(&Event::FireOut { id: house, kind: BuildingKind::House }), "{events:?}");
+    assert!(sim.town.get(house).unwrap().hp > 500_000);
+
+    alone.people.truncate(1);
+    alone.people[0].job = alone.town.ropes().next().map(|(lift, _)| lift);
+    alone.people[0].act = Act::Recover { at: None, x: 0 };
+    alone.people[0].life = 1_000;
+    alone.kindle(house, TORCH_FIRE);
+    let events = run(&mut alone, 1_200);
+    assert!(events.iter().any(|event| matches!(event, Event::FireBreaksOut { id, .. } if *id == tent)), "{events:?}");
+    assert!(events.iter().any(|event| matches!(event, Event::BurntDown { .. })), "{events:?}");
+}
+
+#[test]
+fn wood_in_the_stores_feeds_the_fire() {
+    let burn = |wood: i32| {
+        let mut sim = town();
+        let store = put(&mut sim, BuildingKind::Store, 14, 0);
+        sim.people.clear();
+        sim.people.push(Resident::new(999, 0, 0, 0));
+        sim.people[0].act = Act::Recover { at: None, x: 0 };
+        sim.people[0].life = 1_000;
+        sim.stores.amounts = [wood, 0, 0, 0];
+        sim.kindle(store, TORCH_FIRE);
+        run(&mut sim, 100);
+        sim.town.get(store).unwrap().fire
+    };
+    assert!(burn(200) > burn(0) * 5 / 4, "{} {}", burn(200), burn(0));
+}
+
+#[test]
+fn a_burning_house_drives_everybody_out() {
+    let mut sim = town();
+    let house = put(&mut sim, BuildingKind::House, 14, 0);
+    run(&mut sim, 11);
+    let person = sim.people.iter_mut().find(|person| person.home == Some(house)).unwrap();
+    (person.place, person.x) = (Place::Inside, 88_000);
+    person.act = Act::Sleep { at: Some(house), x: 88_000 };
+    person.rest = 0;
+    let id = person.id;
+    sim.kindle(house, FIRE_ROARS - 5_000);
+    run(&mut sim, 5);
+    let person = sim.person(id).unwrap();
+    assert!(person.place != Place::Inside && person.life < FULL, "{person:?}");
+}
+
+// ---------------------------------------------------------------- saves
+
+#[test]
+fn a_journey_from_before_the_war_can_go_on() {
+    let mut sim = town();
+    run(&mut sim, 50);
+    let mut save: serde_json::Value = serde_json::from_str(&sim.save()).unwrap();
+    save["version"] = 2.into();
+    let state = save["state"].as_object_mut().unwrap();
+    state.remove("war");
+    for person in state["people"].as_array_mut().unwrap() {
+        for field in ["life", "friend", "mourns"] {
+            person.as_object_mut().unwrap().remove(field);
+        }
+    }
+    for building in state["town"]["buildings"].as_array_mut().unwrap() {
+        building.as_object_mut().unwrap().remove("fire");
+    }
+    for field in ["raids", "foes_slain", "buried", "book"] {
+        state["record"].as_object_mut().unwrap().remove(field);
+    }
+    let mut old = Sim::load(&save.to_string()).expect("version 2 is still readable");
+    assert_eq!(old.record.book.len(), old.people.len());
+    assert!(old.people.iter().all(|person| person.life == FULL));
+    run(&mut old, 100);
+}

@@ -4,7 +4,7 @@
 
 use crate::Sim;
 use crate::api::{Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, OutcomeKind, Place};
-use crate::beast::share;
+use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -107,6 +107,9 @@ impl Sim {
     /// Spends the danger: first on who leads the attack, the rest on company.
     fn muster(&mut self, danger: i32) -> (Vec<FoeCount>, bool) {
         let mercy = std::mem::take(&mut self.war.mercy);
+        // A small town is not worth many axes.
+        let prey = way(self.people.len() as i32, PREY.0, PREY.1);
+        let danger = share(danger, SMALL_PREY + share(1_000 - SMALL_PREY, prey));
         let mut left = share(danger, 1_000 - mercy).max(FOE_PRICE[FoeKind::Reaver.index()]);
         let stage = self.route.index % LEGS;
         let fells = self.route.leg.biome == Biome::Highland;
