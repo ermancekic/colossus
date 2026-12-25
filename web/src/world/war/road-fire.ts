@@ -52,6 +52,10 @@ const LIGHT_HEIGHT = 34;
 const REACH_LAND = 300;
 const REACH_FUR = 390;
 
+/** Units behind the beast at which its smoke no longer darkens the picture, and from which on it does so fully. */
+const FAR = -800;
+const NEAR = -430;
+
 interface Row {
   readonly box: Container;
   readonly tiles: readonly Sprite[];
@@ -211,7 +215,9 @@ export class RoadFire {
     } else if (!Number.isNaN(this.#x)) {
       this.#left = 0;
       this.#out += step;
-      if (this.#out > GLOWS_MS || this.#x < beastX + this.#scene.left - 2 * TILE) this.#x = NaN;
+      // Its smoke can still be seen when the wood is far behind.
+      const gone = this.#smoke === 0 && this.#x < beastX + this.#scene.left - 2 * TILE;
+      if (this.#out > GLOWS_MS || gone) this.#x = NaN;
     }
     const x = this.#x - beastX;
     const burns = this.#left > 0;
@@ -313,11 +319,13 @@ export class RoadFire {
     gloom.heat = heat;
     const goal = this.#left > SINKS_MS && this.#age > THROWN_MS + CATCHES_MS ? 1 : 0;
     this.#smoke = approach(this.#smoke, goal, step / (goal > 0 ? 2600 : 7000));
-    if (Number.isNaN(this.#x)) this.#smoke = 0;
     pall.thick = this.#smoke;
     pall.glow = heat;
-    gloom.blaze = this.#smoke * (0.35 + 0.65 * heat);
-    if (this.#smoke > 0) pall.x = gloom.blazeX = x;
+    gloom.blaze = 0;
+    if (this.#smoke === 0) return;
+    // Farther ahead we walk out from under it.
+    gloom.blaze = this.#smoke * (0.35 + 0.65 * heat) * smoothstep(FAR, NEAR, x);
+    pall.x = gloom.blazeX = x;
   }
 
   #scatter(heat: number, step: number): void {
