@@ -275,6 +275,8 @@ fn nobody_rings_for_an_empty_city() {
     run(&mut sim, 1);
     assert_eq!((sim.war.foes[0].act, sim.hud().route.marks[0].state), (FoeAct::Sit, MarkState::Over));
     assert!(sim.hud().war.here.is_empty(), "the danger is over");
+    sim.finish(OutcomeKind::Arrived);
+    assert!(!sim.record.passed.last().unwrap().clean, "nobody sleeps on behind us");
 }
 
 #[test]

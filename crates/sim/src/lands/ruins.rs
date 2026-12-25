@@ -276,7 +276,8 @@ impl Sim {
 
     pub(crate) fn empty_city(&mut self) {
         let ruins = &mut self.lands.ruins;
-        (ruins.empty, ruins.awake, ruins.stir, ruins.beds) = (true, false, 0, 0);
+        // Slain or called out by the bell: either way they do not sleep on.
+        (ruins.empty, ruins.awake, ruins.woken, ruins.stir, ruins.beds) = (true, false, true, 0, 0);
     }
 
     /// Nobody breathes: we stand still and hold on while they listen for us.
