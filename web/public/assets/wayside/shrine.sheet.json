@@ -1,0 +1,163 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-shrine glow_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 76
+      },
+      "duration": 180
+    },
+    {
+      "filename": "wayside-shrine glow_2",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 76
+      },
+      "duration": 260
+    },
+    {
+      "filename": "wayside-shrine glow_3",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 76
+      },
+      "duration": 180
+    },
+    {
+      "filename": "wayside-shrine glow_4",
+      "frame": {
+        "x": 180,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 76
+      },
+      "duration": 340
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "shrine.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 240,
+      "h": 76
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "glow",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Rib arch",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Spine and hanging bones",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Pile of skulls and bones",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Horned skull",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Red flame behind the rim",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Bowl",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Red light on the bones",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ground and candles",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Embers",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 30,
+      "y": 38
+    }
+  }
+}
