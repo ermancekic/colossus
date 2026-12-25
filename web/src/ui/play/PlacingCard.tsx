@@ -55,7 +55,7 @@ export function PlacingCard() {
     return [
       t.build.fits,
       spot.reach && t.build.covers(coverOf(spot.reach, session.catalog)),
-      spot.tires >= now + NOTABLE_TOLL && t.build.tires(session.beastName, spot.tires, now),
+      spot.tires >= now + NOTABLE_TOLL && t.build.tires(spot.tires, now),
     ]
       .filter(Boolean)
       .join(' ');

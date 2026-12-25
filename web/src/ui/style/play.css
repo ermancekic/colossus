@@ -25,7 +25,7 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   /* The tails of large letters end above the next line. */
-  row-gap: 4px;
+  row-gap: 7px;
   text-align: center;
   text-wrap: balance;
   text-shadow: var(--outline);
