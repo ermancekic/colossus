@@ -101,5 +101,6 @@ test('choose the way while attackers are on their way', async ({ page }) => {
     .getByRole('button', { name: /flat|steep/ })
     .first()
     .click();
-  await expect(button(page, /^Chosen: /)).toBeVisible();
+  await expect(ways).toBeHidden();
+  await expect(button(page, /^Fork \d+:\d\d$/)).toBeHidden();
 });

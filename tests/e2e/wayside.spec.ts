@@ -15,7 +15,7 @@ const peaceful = (choices: readonly ChoiceHud[], game: Game): number =>
 function encounter(): { save: Scene; answer: number } {
   let answer = -1;
   const save = scene('wayside', 50, (events, hud, game) => {
-    const opens = events.some(({ ev }) => ev === 'encounter_opens');
+    const opens = events.some(({ ev }) => ev === 'encounter_opens') && isPeaceful(events, hud());
     answer = opens ? peaceful(hud().encounter!.choices, game) : -1;
     return answer >= 0;
   });

@@ -463,6 +463,7 @@ export const t = {
       friend: (name: string) => `Closest to ${name}.`,
       built: (count: number) => `Helped to build ${many(count, 'house', 'houses')}.`,
       brought: (amount: number) => `Has carried home ${f.number(amount)} goods.`,
+      since: (leg: number) => `Here since stretch ${f.number(leg + 1)}.`,
     },
     nobody: 'Nobody',
     choose: (name: string) => `Send for ${name}`,

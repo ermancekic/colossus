@@ -38,10 +38,10 @@ test('set out, gather, build and change the pace', async ({ page }) => {
   await expect(pressed(page, /^Steady/)).toBeVisible();
 
   // Space pauses, whatever has the focus, and presses nothing.
-  await button(page, 'Build').focus();
+  await button(page, /^Rest/).focus();
   await page.keyboard.press('Space');
   await expect(pressed(page, /^Pause/)).toBeVisible();
-  await expect(pressed(page, 'Build')).toBeHidden();
+  await expect(pressed(page, /^Steady/)).toBeVisible();
   await page.keyboard.press('3');
   await expect(pressed(page, /^3× speed/)).toBeVisible();
   await expect(page.getByText('Finished: Tent')).toBeVisible({ timeout: 30_000 });

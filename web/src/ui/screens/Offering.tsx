@@ -157,7 +157,7 @@ function knownFor({ health, spirit, friend }: ResidentInfo, named: Named | undef
     friend && traits.friend(friend.name),
     built > 1 && traits.built(built),
     brought > 0 && traits.brought(brought),
-    t.people.joined(joined),
+    traits.since(joined),
   ];
   return told
     .filter((trait) => typeof trait === 'string')

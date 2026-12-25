@@ -530,7 +530,7 @@
 }
 .anger .bar {
   flex: 1;
-  min-width: 60px;
+  min-width: 110px;
 }
 .compact .urgent {
   min-width: 100%;
@@ -1152,6 +1152,7 @@
   gap: 0 3px;
   /* As wide as five of them have room for. */
   width: clamp(40px, round(down, (var(--width) - 480px) / 5, 1px), 78px);
+  container-type: inline-size;
   height: 38px;
   padding: 1px 4px 4px;
   text-align: left;
@@ -1216,8 +1217,13 @@ kbd {
 .button.blow.arms[aria-pressed='true'] {
   border-image-source: var(--art-ui-button-pressed);
 }
-.compact :is(.blow-name, .fighting .build-button > span) {
+.compact .fighting .build-button > span {
   display: none;
+}
+@container (max-width: 69px) {
+  .blow-name {
+    display: none;
+  }
 }
 .blow > .on {
   position: absolute;

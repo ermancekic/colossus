@@ -157,7 +157,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     // An encounter leaves no sky, and a landscape is not worth folding a card for.
     if (away || covered || urgentCard || (card === 'tale' && !low)) sky.room = ROOM.none;
     else if (danger) sky.room = ROOM.fight;
-    else sky.room = card === null || atTheRoad ? ROOM.free : ROOM.peace;
+    else sky.room = card === null || card === 'hint' || atTheRoad ? ROOM.free : ROOM.peace;
   }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
   useEffect(() => {
     view.lift.set(atTheRoad && card !== 'fork' ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
