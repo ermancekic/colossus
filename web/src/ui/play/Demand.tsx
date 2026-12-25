@@ -4,17 +4,16 @@ import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Sprite } from '../parts/Sprite';
-import { altarOf } from './Deeds';
+import { altarTrouble } from './Deeds';
 
 /** The Red Colossus wants a life: how long it waits, and who is on the way. */
 export function Demand() {
   const { session, askForLife } = useGame();
   const now = useHud(({ beast, deeds }) => ({
     left: Math.ceil((beast.demand ?? 0) / 5) * 5,
-    altar: altarOf(session, deeds),
+    trouble: altarTrouble(session, deeds),
     wait: Math.ceil(deeds.offer_wait / 10) * 10,
     offering: deeds.offering?.name ?? null,
-    stage: beast.stage,
   }));
   return (
     <section className="cloth-panel urgent" role="alert">
@@ -33,7 +32,7 @@ export function Demand() {
               />
               <strong>{t.format.span(now.left)}</strong>
             </span>
-            {now.altar === 'works' && (
+            {!now.trouble && (
               <Button
                 icon="offer"
                 className="danger"
@@ -48,8 +47,7 @@ export function Demand() {
         ) : (
           <p>{t.demand.onTheWay(now.offering)}</p>
         )}
-        {now.altar === 'gone' && <p>{t.demand.altarGone(now.stage)}</p>}
-        {now.altar === 'broken' && <p>{t.demand.altarBroken}</p>}
+        {now.trouble && <p>{t.demand.withoutAltar[now.trouble]}</p>}
       </div>
     </section>
   );

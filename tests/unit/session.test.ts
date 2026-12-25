@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { createSession, loadSession } from '../../web/src/game/session';
 import { Head } from '../../web/src/generated/layout';
 import type { Event } from '../../web/src/generated/types';
+import { altarTrouble } from '../../web/src/ui/play/Deeds';
+import { buildingIds } from '../../web/src/ui/play/tables';
 import { loadSimulation } from '../support/simulation';
 
 beforeAll(loadSimulation);
@@ -76,4 +79,18 @@ test('a loaded game goes on exactly like the saved one', () => {
   expect(loaded.beastName).toBe('Heather');
   for (const game of [session, loaded]) for (let i = 0; i < 300; i++) game.advance(100);
   expect(loaded.hash()).toBe(session.hash());
+});
+
+test('nobody looks for an altar that is gone or not finished yet', () => {
+  const file = new URL('../fixtures/red.colossus.json', import.meta.url);
+  const session = loadSession(readFileSync(file, 'utf8'));
+  const trouble = () => altarTrouble(session, session.hud.get().deeds);
+  expect(trouble()).toBeNull();
+  const altar = buildingIds(session)
+    .map((id) => session.building(id)!)
+    .find(({ kind }) => kind === 'altar')!;
+  expect(session.send({ do: 'demolish', building: altar.id }).ok).toBe(true);
+  expect(trouble()).toBe('gone');
+  expect(session.send({ do: 'build', kind: 'altar', col: altar.col, level: 0 }).ok).toBe(true);
+  expect(trouble()).toBe('unfinished');
 });

@@ -224,7 +224,9 @@ export class Messages {
 
   /** Three buttons are gone with it. That is not to be found out in the moment they are needed. */
   #altarFell(event: Event): void {
-    const text = t.demand.altarGone(this.#session.hud.get().beast.stage);
+    // Before the third stage the beast takes nobody.
+    const chooses = this.#session.hud.get().beast.stage >= 3;
+    const text = chooses ? t.demand.withoutAltar.gone : t.deeds.gone;
     this.#add({ key: this.#next++, icon: 'altar', tone: 'urgent', own: true, events: [event], text });
   }
 
@@ -303,6 +305,9 @@ const IN_DANGER = 3;
 /** Whoever forgets the Frost over a fight dies of it, and a chain holds until somebody does something about it. */
 const NEVER_FORGOTTEN: ReadonlySet<AlertCode> = new Set(['frost_near', 'chained']);
 
+/** Why the last command has done nothing, or what the shaking has cost: whoever has ordered it waits for that. */
+const isAnswer = ({ events: [first] }: Message) => !first || first.ev === 'shake_ends';
+
 /** What there is to read: warnings, the worst first, and messages, the newest first. */
 export interface Digest {
   readonly alerts: readonly Alert[];
@@ -325,7 +330,7 @@ export function digestOf(
   }
   const worst = alerts.filter(({ code, level }) => level > 2 || NEVER_FORGOTTEN.has(code));
   const news = messages.filter(
-    (message) => (message.tone === 'urgent' || message.events.length === 0) && !isWarnedOf(message, worst),
+    (message) => (message.tone === 'urgent' || isAnswer(message)) && !isWarnedOf(message, worst),
   );
   const lines = button && worst.some(({ code }) => code === 'frost_near') ? IN_DANGER - 1 : IN_DANGER;
   const shown = worst.slice(0, news.length > 0 ? lines - 1 : lines);

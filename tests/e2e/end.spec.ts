@@ -17,7 +17,7 @@ async function readBook(page: Page, hud: Hud): Promise<void> {
 }
 
 test('arrive, read the Book of Names and travel on', async ({ page }) => {
-  const arrival = scene('arrived', 30, ends('arrived'));
+  const arrival = scene('arrived', 10, ends('arrived'));
   const { name } = arrival.hud.beast;
   await playFile(page, arrival);
   await expect(page.getByRole('heading', { name: 'The Sunvale' })).toBeVisible();

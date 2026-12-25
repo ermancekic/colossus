@@ -280,6 +280,9 @@ test('in danger there are three lines at most, about the worst', () => {
   expect(digest(true)).toEqual([['frost_near', 'fire'], [refusal]]);
   // The button for the fire on the road needs a line, too.
   expect(digest(true, true)).toEqual([['frost_near'], [refusal]]);
+  // Whoever has ordered a shaking waits for what it has cost.
+  emit({ ev: 'shake_begins' }, { ev: 'shake_ends', buildings: 0, people: 0 });
+  expect(digest(true)[1]).toEqual(['It has stopped shaking. Nothing fell.']);
 });
 
 test('a shaking is summed up once, and says that all held only if it did', () => {
