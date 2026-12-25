@@ -1,6 +1,6 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Alert, AlertCode, Event, Reject } from '../../generated/types';
+import type { Alert, AlertCode, Event, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
@@ -18,6 +18,8 @@ interface Look {
   readonly trivial?: boolean;
   /** The warning that says the same for as long as it lasts. */
   readonly alert?: AlertCode;
+  /** No other event of the same kind joins it. */
+  readonly own?: boolean;
 }
 
 /**
@@ -118,20 +120,29 @@ export class Messages {
   readonly #session: GameSession;
   readonly #timers = new Map<number, () => void>();
   readonly #touched = new Map<number, number>();
-  readonly #stop: () => void;
+  readonly #stop: readonly (() => void)[];
   #next = 0;
   /** What a shaking has done so far. It is told once it is over. */
   #shaken: { lost: Of<'building_lost'>[]; damaged: number } | null = null;
   /** The last building that has burnt down. That has a message of its own. */
   #burnt = -1;
+  /** Whether what the last command was refused for has come to an end. */
+  #isOver: ((now: Hud) => boolean) | null = null;
 
   constructor(session: GameSession) {
     this.#session = session;
-    this.#stop = session.onEvents((events) => events.forEach(this.#take));
+    this.#stop = [
+      session.onEvents((events) => events.forEach(this.#take)),
+      // Nobody is told to build a tent beside the news that it stands.
+      session.hud.subscribe(() => this.#isOver?.(session.hud.get()) && this.forgetAnswer()),
+    ];
   }
 
   refuse(reject: Reject): void {
     this.answer(t.rejects(reject));
+    const hud = this.#session.hud.get();
+    const isOver = endOf(reject, hud);
+    if (!isOver?.(hud)) this.#isOver = isOver;
   }
 
   /** Says why the last command has done nothing. Takes the place of the answer before. */
@@ -142,11 +153,12 @@ export class Messages {
 
   /** It has been done after all. */
   forgetAnswer(): void {
+    this.#isOver = null;
     this.list.update((list) => list.filter((message) => message.events.length > 0));
   }
 
   destroy(): void {
-    this.#stop();
+    for (const stop of this.#stop) stop();
     for (const cancel of this.#timers.values()) cancel();
   }
 
@@ -161,10 +173,13 @@ export class Messages {
         break;
       case 'building_lost':
         if (event.id === this.#burnt) return;
+        if (event.thrown && event.kind === 'altar') this.#altarFell(event);
         if (event.thrown && shaken) return void shaken.lost.push(event);
+        if (event.thrown && event.kind === 'altar') return;
         break;
       case 'burnt_down':
         this.#burnt = event.id;
+        if (event.kind === 'altar') return this.#altarFell(event);
         break;
       case 'shake_ends':
         this.#shaken = null;
@@ -185,7 +200,10 @@ export class Messages {
     const now = performance.now();
     const open = this.list
       .get()
-      .find(({ key, events: [first] }) => first && joins(first, event) && now - this.#touched.get(key)! < JOIN_MS);
+      .find(
+        ({ key, own, events: [first] }) =>
+          !own && first && joins(first, event) && now - this.#touched.get(key)! < JOIN_MS,
+      );
     if (open) {
       const events = [...open.events, event];
       const joined = { ...open, events, text: this.#write(events) };
@@ -202,6 +220,12 @@ export class Messages {
     // All events of one message are of the same kind, which the type of the table cannot express.
     const write = t.events[first!.ev] as (events: readonly Event[], beast: string) => string;
     return write(events, this.#session.beastName);
+  }
+
+  /** Three buttons are gone with it. That is not to be found out in the moment they are needed. */
+  #altarFell(event: Event): void {
+    const text = t.demand.altarGone(this.#session.hud.get().beast.stage);
+    this.#add({ key: this.#next++, icon: 'altar', tone: 'urgent', own: true, events: [event], text });
   }
 
   #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
@@ -247,6 +271,24 @@ function joins(first: Event, next: Event): boolean {
   return !ALONE.has(first.ev);
 }
 
+/** Tells later whether what a command was refused for is over by then, `null` if nobody can tell. */
+function endOf(reject: Reject, { tick: then, stores }: Hud): ((now: Hud) => boolean) | null {
+  switch (reject.why) {
+    case 'no_beds':
+      return ({ people }) => people.beds > people.count;
+    case 'no_hands':
+      return ({ people }) => people.idle > 0;
+    case 'not_enough': {
+      const needed = reject.missing.map((missing, i) => (missing > 0 ? stores.amounts[i]! + missing : 0));
+      return (now) => needed.every((amount, i) => now.stores.amounts[i]! >= amount);
+    }
+    case 'not_yet':
+      return ({ tick }) => tick >= then + reject.ticks;
+    default:
+      return null;
+  }
+}
+
 /** Whether one of these warnings says the same, about the same person if it is about one. */
 export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[]): boolean {
   const last = events.at(-1);
@@ -254,6 +296,40 @@ export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[])
   if (!alert || !last) return false;
   const about = last.ev === 'wounded' ? last.resident : null;
   return alerts.some(({ code, people }) => code === alert && (about === null || people.includes(about)));
+}
+
+/** In a fight the town burns behind these lines, and nobody has time for more. */
+const IN_DANGER = 3;
+/** Whoever forgets the Frost over a fight dies of it, and a chain holds until somebody does something about it. */
+const NEVER_FORGOTTEN: ReadonlySet<AlertCode> = new Set(['frost_near', 'chained']);
+
+/** What there is to read: warnings, the worst first, and messages, the newest first. */
+export interface Digest {
+  readonly alerts: readonly Alert[];
+  readonly messages: readonly Message[];
+}
+
+/**
+ * In peace up to `most` warnings and every message that says something new. In
+ * danger a few lines only, about the worst, and what has become of the last
+ * command. `button`: below the warning of the Frost stands one more line.
+ */
+export function digestOf(
+  alerts: readonly Alert[],
+  messages: readonly Message[],
+  { danger, most, button }: { danger: boolean; most: number; button: boolean },
+): Digest {
+  if (!danger) {
+    const shown = alerts.slice(0, most);
+    return { alerts: shown, messages: messages.filter((message) => !isWarnedOf(message, shown)) };
+  }
+  const worst = alerts.filter(({ code, level }) => level > 2 || NEVER_FORGOTTEN.has(code));
+  const news = messages.filter(
+    (message) => (message.tone === 'urgent' || message.events.length === 0) && !isWarnedOf(message, worst),
+  );
+  const lines = button && worst.some(({ code }) => code === 'frost_near') ? IN_DANGER - 1 : IN_DANGER;
+  const shown = worst.slice(0, news.length > 0 ? lines - 1 : lines);
+  return { alerts: shown, messages: news.slice(0, lines - shown.length) };
 }
 
 /** What a message is about, if it can still be shown. */

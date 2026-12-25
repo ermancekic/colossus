@@ -102,6 +102,11 @@ pub fn laden(load: i32) -> i32 {
     700 + load * 6 / 10 + heavy(load)
 }
 
+/// How much faster it tires under this load than under a moderate one, permille.
+pub fn tires(load: i32) -> i32 {
+    (laden(load) * 1_000 / laden(HEAVY_FROM) - 1_000).max(0)
+}
+
 impl Beast {
     pub fn new(wish_pause: u32) -> Self {
         Beast {

@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
 import type { Placing } from '../../game/view-state';
 import type { Placement } from '../../generated/types';
-import { useGame } from '../game';
+import { useGame, useHud } from '../game';
 import { useReadable, useWindowEvent } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon } from '../parts/Sprite';
 import { usePlacement } from './Balance';
 import { usePanelFocus } from './focus';
-import { coverOf } from './tables';
+import { coverOf, NOTABLE_TOLL } from './tables';
 
 /** What is being placed and whether it fits where the mouse is. Sits right above the balance it changes. */
 export function PlacingCard() {
@@ -40,18 +40,25 @@ export function PlacingCard() {
     if (done) view.placing.set(null);
   }
 
+  const now = useHud(({ load }) => load.tires);
   if (!placing || !answer) return null;
   const { spot, placement } = answer;
-  const { buildings } = session.catalog;
+  const { width, ground_only } = session.catalog.buildings.find(({ kind }) => kind === placing.kind)!;
   const verdict = () => {
     if (placement.spots.every((other) => other.blocked)) {
-      return `${t.build.noRoom(buildings.find(({ kind }) => kind === placing.kind)!.width)} ${t.build.makeRoom}`;
+      return `${t.build.noRoom(width, ground_only)} ${t.build.makeRoom(ground_only)}`;
     }
     if (!spot) return t.build.choose;
     if (spot.blocked) {
       return placing.kind === 'altar' && spot.blocked.why === 'ground_only' ? t.build.onHide : t.rejects(spot.blocked);
     }
-    return spot.reach ? `${t.build.fits} ${t.build.covers(coverOf(spot.reach, session.catalog))}` : t.build.fits;
+    return [
+      t.build.fits,
+      spot.reach && t.build.covers(coverOf(spot.reach, session.catalog)),
+      spot.tires >= now + NOTABLE_TOLL && t.build.tires(session.beastName, spot.tires, now),
+    ]
+      .filter(Boolean)
+      .join(' ');
   };
   return (
     <>

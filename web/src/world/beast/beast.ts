@@ -313,9 +313,10 @@ export class Beast implements Back, BeastPose {
 
   // ---------------------------------------------------------------- movement
 
-  update(moment: Moment, mouse: Point | null, calm: boolean, { beast, alerts }: Hud): void {
+  update(moment: Moment, mouse: Point | null, calm: boolean, { beast, alerts, deeds, war }: Hud): void {
     this.#temper.wronged = beast.causes.some(({ cause, weight }) => cause === 'cruelty' && weight < 0);
     this.#temper.enraged = alerts.some(({ code }) => code === 'beast_angry');
+    this.#temper.appalled = deeds.offering !== null || war.fires > 0;
     // The animation clock already runs faster at 2x and 3x and stands still while paused.
     const ms = this.#clock < 0 ? 0 : moment.clock - this.#clock;
     this.#clock = moment.clock;

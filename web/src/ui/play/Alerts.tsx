@@ -60,17 +60,16 @@ function shownElsewhere(code: AlertCode, { war }: Hud): boolean {
 /** The Frost is never pushed out of the list: whoever does not see it rests, and freezes. */
 const weightOf = ({ code, level }: Alert) => (code === 'frost_near' ? 4 : level);
 
-/** The most pressing worries. */
-export const useAlerts = (most: number): readonly Alert[] =>
+/** All worries, the most pressing first. */
+export const useAlerts = (): readonly Alert[] =>
   useHud((hud) =>
-    hud.alerts
-      .filter(({ code }) => !shownElsewhere(code, hud))
-      .sort((a, b) => weightOf(b) - weightOf(a))
-      .slice(0, most),
+    hud.alerts.filter(({ code }) => !shownElsewhere(code, hud)).sort((a, b) => weightOf(b) - weightOf(a)),
   );
 
 interface AlertsProps {
   alerts: readonly Alert[];
+  /** Every line counts: what helps is only told on asking. */
+  brief: boolean;
   saveError: SaveError | null;
   /** The road can be set on fire elsewhere. */
   burning: boolean;
@@ -78,7 +77,7 @@ interface AlertsProps {
 }
 
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
-export function Alerts({ alerts, saveError, burning, onOpen }: AlertsProps) {
+export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
   const { lean, aboard, armed, shakes, bracing, rises, helps } = useHud(({ load, war, beast }) => ({
     lean: Math.sign(load.lean),
@@ -135,7 +134,7 @@ export function Alerts({ alerts, saveError, burning, onOpen }: AlertsProps) {
   };
   return (
     <ul className="alerts">
-      {bracing && (
+      {bracing && !brief && (
         <li>
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />
@@ -181,7 +180,9 @@ export function Alerts({ alerts, saveError, burning, onOpen }: AlertsProps) {
               </button>
             </li>
             {/* A line of its own, so that it can be left out where there is no room. Nobody guesses what tears a chain. */}
-            {((i === 0 && level > 2) || code === 'chained') && remedy && <li className="alert remedy">{remedy}</li>}
+            {!brief && ((i === 0 && level > 2) || code === 'chained') && remedy && (
+              <li className="alert remedy">{remedy}</li>
+            )}
             {code === 'frost_near' && !burning && (
               <li>
                 <BurnRoad narrow />

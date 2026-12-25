@@ -5,6 +5,7 @@ import { endsMoment, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
 import { dueHint } from '../../web/src/ui/play/Hints';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
+import { toneOfLoad } from '../../web/src/ui/play/tables';
 import { lookOf } from '../../web/src/ui/screens/Offering';
 
 test('sentences fit one and several people', () => {
@@ -76,6 +77,15 @@ const ANGRY: Alert[] = [
   { code: 'beast_angry', level: 2, subject: null, people: [], buildings: [], missing: [0, 0, 0, 0] },
 ];
 
+/** What the card of the beast knows about everything else. */
+const hudOf = (changes: Partial<BeastHud>, alerts: Alert[] = [], deeds = {}, war = {}) =>
+  ({
+    beast: beast(changes),
+    alerts,
+    deeds: { goaded: 0, offering: null, ...deeds },
+    war: { chains: 0, wyrm: null, fires: 0, aboard: 0, climbing: 0, on_ground: 0, ...war },
+  }) as unknown as Hud;
+
 /** A beast without a worry, and what is different about it. */
 const beast = (changes: Partial<BeastHud>) =>
   ({
@@ -90,19 +100,31 @@ const beast = (changes: Partial<BeastHud>) =>
   }) as BeastHud;
 
 test('word, bar, face and reasons for the mood say the same', () => {
-  const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
+  const words = [100, 300, 500, 700, 900].map((mood) => temperOf(hudOf({ mood })).word);
   expect(words).toEqual(['Miserable', 'Grumpy', 'Calm', 'Content', 'Happy']);
-  expect(temperOf(beast({ mood: 450 }), [])).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
+  expect(temperOf(hudOf({ mood: 450 }))).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
   // One word for anger, whatever the mood. The lowest mood alone is misery.
   for (const mood of [100, 650])
-    expect(temperOf(beast({ mood, anger: 700 }), ANGRY)).toEqual({
+    expect(temperOf(hudOf({ mood, anger: 700 }, ANGRY))).toEqual({
       word: 'Angry',
       value: 700,
       measure: 'Anger',
       tone: 'poor',
       face: 'angry',
     });
-  expect(temperOf(beast({ mood: 100 }), []).face).not.toBe('angry');
+  expect(temperOf(hudOf({ mood: 100 })).face).not.toBe('angry');
+});
+
+test('nobody smiles or sleeps while somebody dies, the town burns or the beast is driven on', () => {
+  const face = (...of: Parameters<typeof hudOf>) => temperOf(hudOf(...of)).face;
+  expect([face({ mood: 900 }), face({ mood: 900, motion: 'resting' })]).toEqual(['happy', 'sleep']);
+  expect(face({ mood: 900 }, [], { goaded: 80 })).toBe('angry');
+  expect(face({ mood: 900 }, [], {}, { chains: 2 })).toBe('angry');
+  for (const motion of ['walking', 'resting'] as const) {
+    expect(face({ mood: 900, motion }, [], { offering: { name: 'Una' } })).toBe('tired');
+    expect(face({ mood: 900, motion }, [], {}, { fires: 1 })).toBe('tired');
+  }
+  expect(face({ mood: 900, motion: 'exhausted' }, [], { goaded: 80 })).toBe('tired');
 });
 
 test('a beast that is not well tells first what is wrong, or what it misses', () => {
@@ -233,6 +255,20 @@ const FACTS: AlertFacts = {
   lift: 'gone',
 };
 
+test('a load is seen to cost from the point where it does', () => {
+  expect(toneOfLoad(680, 0)).toBe('good');
+  expect([toneOfLoad(790, 260), toneOfLoad(950, 700), toneOfLoad(1010, 900)]).toEqual(['fair', 'heavy', 'poor']);
+});
+
+test('whatever cannot stand on a deck is not told to build one', () => {
+  expect(`${t.build.noRoom(2, true)} ${t.build.makeRoom(true)}`).toBe(
+    'No two places in a row on the back. Move something up to a High Deck.',
+  );
+  expect(`${t.build.noRoom(2, false)} ${t.build.makeRoom(false)}`).toBe(
+    'No two places in a row. Move something, or build a High Deck.',
+  );
+});
+
 test('a warning about the Frost and one about the lift say how bad it is', () => {
   expect([false, true].map((worst) => t.alerts.frost_near({ ...FACTS, worst }))).toEqual([
     'The Frost is close',
@@ -254,6 +290,7 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
       people: { jobs: [] },
       beast: { wish: null },
       route: { sites: [] },
+      war: { wounded: 0 },
     }) as unknown as Hud;
   const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
   expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);

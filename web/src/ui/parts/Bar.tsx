@@ -1,4 +1,4 @@
-type Tone = 'good' | 'fair' | 'poor' | 'cold';
+type Tone = 'good' | 'fair' | 'heavy' | 'poor' | 'cold';
 
 interface BarProps {
   /** Permille. */

@@ -83,6 +83,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         Aftermath,
         Gift,
         Luck,
+        Peril,
         RoadSign,
         CompanionKind,
         CompanionAct,

@@ -618,7 +618,8 @@ border! {
             gifts: Vec<GiftHud>,
         },
         /// An earlier decision shows its consequence.
-        Aftermath { what: Aftermath, names: Vec<String> },
+        /// `frost`: ticks the frost falls back for it, 0 if it does not.
+        Aftermath { what: Aftermath, names: Vec<String>, frost: u32 },
     }
 }
 
@@ -985,7 +986,15 @@ border! {
         pub gifts: Vec<GiftHud>,
         /// Pieces of `goods` for which the stores have no room.
         pub wasted: i32,
+        /// What it would do to the beast as weak as it is now, `None` if it can
+        /// afford the price.
+        pub peril: Option<Peril>,
     }
+}
+
+kinds! {
+    /// It lies down worn out, at once or after a few steps, or it dies.
+    Peril { Collapse, Death }
 }
 
 border! {
@@ -1261,6 +1270,8 @@ border! {
         pub flesh: i32,
         /// How long the Red Colossus waits for a life before it takes one.
         pub demand_ticks: u32,
+        /// Wood every further fire on the road costs more on the same stretch.
+        pub burn_more: i32,
     }
 }
 
@@ -1308,6 +1319,8 @@ border! {
         pub lean: i32,
         /// Load once it stands, permille of the comfortable load.
         pub load: i32,
+        /// How much faster the beast tires then, see [`LoadHud::tires`].
+        pub tires: i32,
         /// What it would protect from there: both ends, units from the beast's
         /// centre. Only for posts that fight.
         pub reach: Option<(i32, i32)>,

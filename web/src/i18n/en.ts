@@ -32,6 +32,7 @@ import type {
   Outcome,
   OutcomeKind,
   Pace,
+  Peril,
   Place,
   Reject,
   RoadSign,
@@ -372,7 +373,7 @@ const events: EventTexts = {
   encounter_opens: ([e]) => `${tales[e!.kind].title}.`,
   encounter_begins: () => 'We stop.',
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
-  aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast),
+  aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
 };
 
 /** What a lost journey failed by. */
@@ -626,6 +627,7 @@ export const t = {
     goad: 'Goad',
     offer: 'Offer a life',
     words: { bleed: 'Blood', goad: 'Goad', offer: 'Life' },
+    broken: 'The altar is broken. Wood and builders mend it.',
     bleedGives: (food: number) => `${f.number(food)} food`,
     bleedTakes: (health: number) => `${f.percent(health)} health`,
     goadGives: (speed: number, ticks: number) => `${f.percent(speed - 1000)} pace, ${f.duration(ticks)}`,
@@ -649,6 +651,7 @@ export const t = {
     again: (house: string) => `There is no wood for it. L again, and the ${house} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
+    dearer: (more: number) => `Each fire on this stretch costs ${f.number(more)} more. The next stretch begins anew.`,
   },
 
   offering: {
@@ -743,6 +746,8 @@ export const t = {
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
     ahead: 'On the road ahead',
     behind: 'From behind',
+    /** With the first attack. */
+    look: (ahead: boolean) => `Hold ${ahead ? 'D' : 'A'} to see them come.`,
     here: 'They are here',
     aboard: (count: number) => `${f.number(count)} up here`,
     climbing: (count: number) => `${f.number(count)} climbing`,
@@ -799,6 +804,12 @@ export const t = {
       shorter_way: (time) => `${time} shorter way`,
       calf: () => 'a calf',
     } satisfies Record<Gift, (time: string) => string>,
+    /** The beast pays with what it does not have. */
+    perils: {
+      collapse: (beast) => `${beast} would collapse`,
+      death: (beast) => `${beast} would die of it`,
+    } satisfies Record<Peril, (beast: string) => string>,
+    perilAbout: 'It is too weak for this price.',
     noRoom: 'The stores are too full for it',
     room: (count: number) => `${f.number(count)} fit`,
     /** How it went, if anything was left to luck. */
@@ -819,7 +830,10 @@ export const t = {
       return t.rejects(reject);
     },
     arrives: (time: string) => `Stop in ${time}`,
+    /** On the plank of one that waits for an answer, and of one that is over. */
+    decide: 'decide',
     ended: 'what came of it',
+    endedAbout: 'It waits until all is quiet. Click to read it now.',
     passing: 'Way until it lies behind us',
     passes: (time: string) => `${time} until we are past it`,
     waits: 'As long as we stand here',
@@ -841,7 +855,10 @@ export const t = {
   demand: {
     title: (beast: string) => `${beast} wants a life!`,
     until: 'Until it takes one',
-    noAltar: 'There is no altar. It will choose for itself.',
+    /** From the third stage on it takes what nobody gives. Before that only the deeds are missing. */
+    altarGone: (stage: number) =>
+      stage >= 3 ? 'The altar is gone. It will choose for itself.' : 'The altar is gone, and with it the three deeds.',
+    altarBroken: 'The altar is broken. It will choose for itself.',
     onTheWay: (name: string) => `${name} is walking to the altar. It waits.`,
   },
 
@@ -884,9 +901,10 @@ export const t = {
     beds: (count: number) => many(count, 'bed', 'beds'),
     bedsFor: (beds: number, count: number) => `${many(beds, 'bed', 'beds')} for ${people(count)}`,
     bedsAbout: 'Travelers only join us if a bed is free.',
-    idle: (count: number) => `${f.number(count)} without a task`,
-    idleAbout: 'They build, mend, put out fires and bury the dead.',
-    free: (count: number) => `${f.number(count)} free`,
+    idle: (count: number) => `${f.number(count)} without a post`,
+    idleAbout: 'They build, mend, put out fires and bury the dead. They only climb down when wood or food runs short.',
+    /** The same in one word. `free` was taken for whoever could be sent down. */
+    builders: (count: number) => many(count, 'builder', 'builders'),
     onGround: (count: number) => `${f.number(count)} on the ground`,
     spirit: 'Spirit',
     fed: 'Fed',
@@ -1043,6 +1061,9 @@ export const t = {
       });
       return `${parts.join(', ')}.`;
     },
+    /** What helps when all the gatherers are busy, but not everybody else. */
+    moreHands: (slots: number) =>
+      `Builders only go when wood or food runs short. One more Rope Lift has room for ${f.number(slots)} gatherers.`,
     mark: 'Send a crew',
     invite: 'Take them in',
     unmark: 'Call it off',
@@ -1069,11 +1090,20 @@ export const t = {
     steep: (percent: string) => `steep, tires ${percent} more`,
     flat: 'flat',
     known: (list: readonly Good[]) => `Known for ${f.list(list.map((good) => goods[good]))}`,
-    signs: { smoke: 'Smoke of campfires', calm: 'Calm', crows: 'Crows overhead' } satisfies Record<RoadSign, string>,
+    signs: {
+      smoke: 'Travelers',
+      calm: 'Weaker attacks',
+      crows: 'Stronger attacks',
+    } satisfies Record<RoadSign, string>,
+    /** What we see there, and what it means for us. */
+    signsAbout: {
+      smoke: 'We see the smoke of campfires. Travelers join us if a bed is free.',
+      calm: 'We see no tracks and no crows. Whoever attacks us there is weaker than elsewhere.',
+      crows: 'Crows circle over the road. Whoever attacks us there is stronger than elsewhere.',
+    } satisfies Record<RoadSign, string>,
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',
     deserted: 'Your lookout stands empty.',
-    travellers: 'Travelers',
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
     fold: 'Fold up',
@@ -1093,11 +1123,17 @@ export const t = {
           : `Reaches ${f.percent(share)} of the back.`,
     crew: (count: number, job: Job) => many(count, jobs[job].task.toLowerCase(), jobs[job].plural.toLowerCase()),
     places: (width: number) => `Needs ${f.number(width)} places in a row`,
-    noRoom: (width: number) => `No ${['', '', 'two', 'three', 'four'][width] ?? f.number(width)} places in a row.`,
-    makeRoom: 'Move something, or build a High Deck.',
+    /** `ground`: it cannot stand on a deck. */
+    noRoom: (width: number, ground: boolean) =>
+      `No ${['', '', 'two', 'three', 'four'][width] ?? f.number(width)} places in a row${ground ? ' on the back' : ''}.`,
+    makeRoom: (ground: boolean) =>
+      ground ? 'Move something up to a High Deck.' : 'Move something, or build a High Deck.',
     onHide: 'The altar must touch the hide.',
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
+    /** What its weight costs, compared with what the load costs already. */
+    tires: (beast: string, then: number, now: number) =>
+      `With it ${beast} tires ${f.percent(then)} faster${now < 10 ? '' : ` instead of ${f.percent(now)}`}.`,
     place: 'Build here',
     placeMoved: 'Move here',
     cancel: 'Cancel',
@@ -1307,6 +1343,10 @@ export const t = {
       title: 'Tired, it carries less',
       text: 'The same load weighs more on a weak beast. Let it rest (Q) and feed it (F) before you build on.',
     },
+    herbs: {
+      title: 'Somebody is wounded',
+      text: 'A bed heals slowly. Herbs heal quickly, but only a keeper can use them: build a Keepers’ Lodge and keep some.',
+    },
     burn: {
       title: 'Wood burns',
       text: 'Set the road behind us on fire (L). The Frost shies back, and nobody comes through from behind.',
@@ -1413,7 +1453,8 @@ export const t = {
   saves: {
     title: 'Saved journeys',
     empty: 'Nothing saved yet.',
-    kept: (count: number) => `The last ${f.number(count)} journeys are kept by themselves, your own saves for good.`,
+    kept: (count: number) =>
+      `The last ${f.number(count)} journeys and the last ${f.number(count)} finished ones are kept by themselves, your own saves for good.`,
     stretch: (leg: number) => `Stretch ${f.number(leg)}`,
     start: (leg: number) => `Start of stretch ${f.number(leg)}`,
     nameNew: 'Name for the new save',

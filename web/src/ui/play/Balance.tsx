@@ -6,7 +6,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Icon, Sprite } from '../parts/Sprite';
-import { NOTABLE_TOLL, NOTABLE_WEAKNESS } from './tables';
+import { NOTABLE_TOLL, NOTABLE_WEAKNESS, toneOfLoad } from './tables';
 
 /** Way of the pin from the middle to the end of the beam, in art pixels. */
 const REACH = 40;
@@ -58,14 +58,14 @@ export function Balance({ small = false }: { small?: boolean }) {
         tabIndex={0}
         role="img"
         aria-label={`${t.load.balance}: ${leanText(lean)}`}
-        data-tip={`${t.load.balance}: ${leanText(lean)}\n${t.load.load}: ${t.format.percent(load)}`}
+        data-tip={`${t.load.balance}: ${leanText(lean)}\n${t.load.load}: ${t.format.percent(load)}${tiring}`}
       >
         <span className="beam">
           <Sprite spec={ui.scale} />
           <Sprite spec={ui.scalePin} className="pin" style={pin(lean)} />
         </span>
         <span className={leaning ? 'lean lacking' : 'lean'}>{leanText(lean)}</span>
-        <span className={overloaded ? 'change lacking' : 'change'}>
+        <span className={overloaded ? 'change lacking' : tiring ? 'change costly' : 'change'}>
           <Icon name={overloaded ? 'warning' : 'weight'} />
           {t.format.percent(load)}
         </span>
@@ -101,7 +101,7 @@ export function Balance({ small = false }: { small?: boolean }) {
             value={ofUsual(load)}
             next={then ? ofUsual(then.load) : undefined}
             lost={weakness}
-            tone={weight > comfort ? 'poor' : 'good'}
+            tone={toneOfLoad(load, tires)}
             label={t.load.load}
             text={t.format.percent(load)}
           />

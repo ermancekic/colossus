@@ -84,7 +84,7 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
         </span>
         <span data-tip={`${t.people.idle(people.idle)}\n${t.people.idleAbout}`}>
           <Icon name="idle" />
-          <strong>{t.people.free(people.idle)}</strong>
+          <strong>{t.people.builders(people.idle)}</strong>
         </span>
       </button>
     </section>

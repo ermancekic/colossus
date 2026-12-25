@@ -119,6 +119,57 @@ test('the journey that ended last stays, however many others are looked at', asy
   expect(value(await saves.trail(lost))).toHaveLength(1);
 });
 
+test('whoever takes up a trail finds it again after every further defeat', async () => {
+  let session = journey();
+  for (const leg of [3, 4]) {
+    play(session, 2);
+    value(await saves.keepStretch(session, leg));
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    play(session, 5);
+    value(await saves.autosave(lose(session)));
+    const trail = value(await saves.trail(session));
+    expect(trail.map(({ stretch }) => stretch)).toEqual([4, 3]);
+    const again = value(await saves.load(trail[0]!.id));
+    // The one that is over is saved once more when it makes room for the next.
+    value(await saves.autosave(session));
+    session = again;
+  }
+});
+
+test('a lost journey without a start of a stretch leads back to the save it came from', async () => {
+  const session = journey();
+  play(session, 5);
+  value(await saves.save(session, 'before the pass'));
+  play(session, 20);
+  value(await saves.autosave(session));
+  const again = value(await saves.load(value(await saves.list()).find(({ name }) => name !== '')!.id));
+  play(again, 1);
+  value(await saves.autosave(lose(again)));
+  expect(value(await saves.trail(again)).map(({ name }) => name)).toEqual(['before the pass']);
+  expect(value(await saves.latest())?.name).toBe('before the pass');
+});
+
+test('trials never push out a finished journey', async () => {
+  const finished = journey('Arrived');
+  play(finished, 190);
+  value(await saves.keepStretch(finished, 6));
+  play(finished, 10);
+  const hud = finished.hud as Observable<Hud>;
+  hud.set({ ...hud.get(), outcome: { kind: 'arrived' } as Outcome });
+  value(await saves.autosave(finished));
+  const [start] = value(await saves.trail(finished));
+  // Some only have a look, and some are over at once.
+  for (let trial = 0; trial < 12; trial++) {
+    const session = value(await saves.load(start!.id));
+    play(session, 5);
+    value(await saves.autosave(trial % 2 ? lose(session) : session));
+  }
+  const list = value(await saves.list()).filter((entry) => entry.stretch === undefined);
+  expect(list.filter(({ outcome }) => outcome === 'arrived')).toHaveLength(1);
+  expect(list.length).toBeLessThanOrEqual(7);
+});
+
 test('after a defeat the way goes on at the start of the last stretch, not at an older save', async () => {
   const next = async () => {
     const entry = value(await saves.latest());

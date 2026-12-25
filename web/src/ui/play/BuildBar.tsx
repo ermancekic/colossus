@@ -86,7 +86,11 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
         {(missing || !room) && (
           <p className="lacking">
             <Icon name="warning" />
-            <span>{missing ? t.build.missing(t.format.goods(missing, t.goods)) : t.build.noRoom(spec.width)}</span>
+            <span>
+              {missing
+                ? t.build.missing(t.format.goods(missing, t.goods))
+                : t.build.noRoom(spec.width, spec.ground_only)}
+            </span>
           </p>
         )}
       </div>

@@ -2,7 +2,7 @@
 //! cannot keep up with haste, and everything that bites goes for it.
 
 use crate::Sim;
-use crate::api::{Aftermath, Biome, CompanionAct, Grudge, Place};
+use crate::api::{Aftermath, Biome, CompanionAct, Event, Grudge, Place};
 use crate::foes::Foe;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -134,7 +134,9 @@ impl Sim {
         self.celebrate(CALF_THANKS, 60);
         self.redden(-CALF_THANKS * 1_000);
         self.route.drive_frost_back(CALF_TRACK);
-        self.calf_ends(Aftermath::CalfParts);
+        self.record.calves.push(Aftermath::CalfParts);
+        let frost = self.route.frost_ticks(CALF_TRACK);
+        self.events.push(Event::Aftermath { what: Aftermath::CalfParts, names: Vec::new(), frost });
     }
 
     fn calf_ends(&mut self, how: Aftermath) {

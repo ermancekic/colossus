@@ -254,6 +254,27 @@ fn a_refused_answer_says_why_and_changes_nothing() {
 }
 
 #[test]
+fn an_answer_warns_a_beast_that_cannot_afford_it() {
+    let mut sim = meet(1, Encounter::GreatHorn);
+    let price = choices(Encounter::GreatHorn)[0].good.1.stamina * -1_000;
+    assert!(price > 0);
+    let mut peril_at = |stamina: i32| {
+        sim.beast.stamina = stamina;
+        sim.hud().encounter.unwrap().choices.iter().map(|choice| choice.peril).collect::<Vec<_>>()
+    };
+    assert!(peril_at(price + LAST_STEPS).iter().all(Option::is_none));
+    let warned = peril_at(price + LAST_STEPS - 1);
+    assert_eq!(warned[0], Some(Peril::Collapse));
+    assert!(warned[1..].iter().all(Option::is_none), "only the price itself is dangerous: {warned:?}");
+
+    // It keeps its word: a few steps further the beast lies there.
+    sim.beast.stamina = price + LAST_STEPS / 2;
+    sim.settle(0, false);
+    let events = run(&mut sim, 200);
+    assert!(events.contains(&Event::BeastDecides { motion: BeastMotion::Exhausted }), "{events:?}");
+}
+
+#[test]
 fn an_end_tells_whether_we_were_lucky_and_what_came_of_it() {
     let luck_of = |kind: Encounter, choice: u8, seed: u32| {
         let mut sim = meet(seed, kind);
@@ -524,7 +545,7 @@ fn the_life_given_to_the_clan_buys_peace_and_comes_back_armed() {
     assert!(sim.tales.legacy.truce > 0);
     attack(&mut sim);
     let events = run(&mut sim, 5);
-    let back = |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::CaptiveReturns, names } if *names == end.lost);
+    let back = |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::CaptiveReturns, names, .. } if *names == end.lost);
     assert!(events.iter().any(back));
     assert_eq!(sim.war.foes.len() + sim.war.late.len(), 5);
 }
@@ -643,7 +664,9 @@ fn the_calf_walks_along_and_finds_its_mother() {
         before = calf.x;
         assert!(sim.joy >= CALF_CHEERS * 900 || told(&events, Aftermath::CalfParts));
     }
-    assert!(told(&events, Aftermath::CalfParts));
+    let thanks =
+        |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::CalfParts, frost, .. } if *frost > 0);
+    assert!(events.iter().any(thanks), "and says how far its track brings us");
     assert!(sim.tales.legacy.calf.is_none(), "it is out of sight");
     assert_eq!(sim.record.calves, [Aftermath::CalfParts]);
 }

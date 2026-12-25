@@ -50,7 +50,7 @@ export function Fork({ onFold }: { onFold: () => void }) {
   );
 }
 
-const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'calm', crows: 'crow' };
+const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver' };
 
 interface WayProps {
   option: ForkOption;
@@ -63,7 +63,7 @@ interface WayProps {
 
 function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
   const { session } = useGame();
-  const { biome, ticks, steep, known, signs, yields, travellers } = option;
+  const { biome, ticks, steep, known, signs, yields } = option;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
       <span className="way-name">
@@ -100,10 +100,9 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
       )}
       <span className="signs">
         {signs.map((sign) => (
-          <span key={sign}>
+          <span key={sign} data-tip={`${t.fork.signs[sign]}\n${t.fork.signsAbout[sign]}`}>
             <Icon name={SIGNS[sign]} />
-            {/* A lookout sees whose smoke it is. */}
-            {sign === 'smoke' && travellers ? t.fork.travellers : t.fork.signs[sign]}
+            {t.fork.signs[sign]}
           </span>
         ))}
       </span>

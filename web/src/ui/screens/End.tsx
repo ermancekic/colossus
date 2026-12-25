@@ -90,7 +90,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
               key={entry.id}
               icon={i === 0 ? 'steady' : undefined}
               className={i === 0 ? 'large main' : 'large'}
-              tip={`${t.saves.start(entry.leg + 1)}\n${t.people.count(entry.people)}, ${t.format.clock(entry.tick)}`}
+              tip={`${entry.stretch === undefined ? entry.name : t.saves.start(entry.leg + 1)}\n${t.people.count(entry.people)}, ${t.format.clock(entry.tick)}`}
               onClick={() => void takeUp(entry)}
             >
               {i === 0 ? t.end.takeUp(entry.leg + 1) : t.end.orAt(entry.leg + 1)}

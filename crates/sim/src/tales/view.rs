@@ -67,6 +67,19 @@ impl Sim {
             frost: deal.frost.signum() * self.route.frost_ticks(deal.frost.abs() * 1_000).cast_signed(),
             gifts: gifts(answer.good.0),
             wasted: (deal.goods.iter().sum::<i32>() - room).max(0),
+            peril: self.peril(deal),
+        }
+    }
+
+    /// Whether the beast can afford what it pays itself.
+    fn peril(&self, deal: &Deal) -> Option<Peril> {
+        let left = |has: i32, change: i32| if change < 0 { has + change * 1_000 } else { FULL };
+        if left(self.beast.health, deal.health) <= 0 {
+            Some(Peril::Death)
+        } else if left(self.beast.stamina, deal.stamina) < LAST_STEPS {
+            Some(Peril::Collapse)
+        } else {
+            None
         }
     }
 

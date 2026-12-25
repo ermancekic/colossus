@@ -3,7 +3,8 @@ import type { Encounter } from '../generated/types';
 import type { ViewState, ZoomStep } from '../game/view-state';
 
 export type Motion = 'system' | 'full' | 'calm';
-export type HintId = 'site' | 'fork' | 'row' | 'tilt' | 'lookout' | 'weak' | 'hunger' | 'wish' | 'behind' | 'burn';
+export type HintId =
+  'site' | 'fork' | 'look' | 'row' | 'tilt' | 'lookout' | 'weak' | 'hunger' | 'herbs' | 'wish' | 'behind' | 'burn';
 
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */

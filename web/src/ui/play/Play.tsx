@@ -32,7 +32,7 @@ import { ROOM, Sky } from './sky';
 import { givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
-import { Blows, comingOf, Coming, Fight, fireAt, roomForFight } from './War';
+import { Blows, comingOf, Coming, Fight, fireAt, isFight, roomForFight } from './War';
 
 interface PlayProps {
   session: GameSession;
@@ -49,6 +49,8 @@ interface PlayProps {
 
 /** So long the key for the fire remembers which house it has asked about. */
 const MEANT_MS = 6_000;
+/** So long after the building is done Esc still means that, and not the menu. */
+const HABIT_MS = 500;
 
 /** Units the beast rises at most to look over a wide card on the road, as far as the sky above the town allows. */
 const MOST_LIFT = 56;
@@ -104,7 +106,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const stage = useSelect(session.hud, (hud) => hud.beast.stage);
   const encounter = useSelect(session.hud, (hud) => (hud.encounter?.state === 'open' ? hud.encounter : null));
   const danger = useSelect(session.hud, inDanger);
-  const fighting = useSelect(session.hud, (hud) => comingOf(hud) !== null || hud.war.here.length > 0 || hud.war.arms);
+  const fighting = useSelect(session.hud, isFight);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);
 
@@ -203,6 +205,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   const togglePause = useCallback(() => tempo.togglePause(), [tempo]);
   const question = useRef<Asked | null>(null);
+  const built = useRef(-Infinity);
+  useEffect(() => {
+    if (placing || building) return () => void (built.current = performance.now());
+  }, [placing, building]);
   /** The house the key has asked about, and until when a second press means yes. */
   const kindling = useRef({ id: -1, until: 0 });
   const burn = () => {
@@ -231,7 +237,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         if (building) setBuilding(false);
         else if (selected || detail) closeDetail();
         else if (card === 'ending') closeEnding();
-        else onMenu();
+        else if (performance.now() - built.current > HABIT_MS) onMenu();
       },
     },
     question,

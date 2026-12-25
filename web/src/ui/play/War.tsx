@@ -2,9 +2,12 @@ import { useRef } from 'react';
 import type { Command, FoeCount, FoeKind, Hud, RaidHud, WyrmHud } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
+import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
+import { seenHints } from '../settings';
 import { BurnRoad, canBurn } from './BurnRoad';
+import { useLearning } from './Hints';
 
 /** The worst first: it gives the attack its name. */
 const MENACE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher', 'reaver', 'archer', 'crow', 'hound'];
@@ -18,6 +21,10 @@ export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud 
   if (hounds.coming === null) return null;
   return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, scout: false, ticks: hounds.coming };
 }
+
+/** Somebody is announced or here, or our people are still in arms. */
+export const isFight = (hud: Pick<Hud, 'war' | 'hounds'>): boolean =>
+  comingOf(hud) !== null || hud.war.here.length > 0 || hud.war.arms;
 
 /** Who is here and fights. As long as the first of them are still on their way, their card speaks for them. */
 export function fightersOf(hud: Pick<Hud, 'war' | 'hounds'>): readonly FoeCount[] {
@@ -61,6 +68,8 @@ export function Coming({ fire }: { fire: boolean }) {
         : '',
   );
   const share = useShare(raid?.ticks ?? 0);
+  const looks = useReadable(seenHints).includes('look');
+  useLearning(looks ? null : 'look');
   if (!raid) return null;
   const worst = worstOf(raid.foes);
   const title = raid.scout ? t.war.scout : t.war.title[worst];
@@ -78,7 +87,10 @@ export function Coming({ fire }: { fire: boolean }) {
           <Bar value={share * 1000} tone="poor" label={title} text={t.format.span(raid.ticks)} />
           <strong>{t.format.span(raid.ticks)}</strong>
         </span>
-        <p>{advice}</p>
+        <p>
+          {advice}
+          {!looks && <span className="soft"> {t.war.look(raid.ahead)}</span>}
+        </p>
         {fire && <BurnRoad />}
       </div>
     </section>

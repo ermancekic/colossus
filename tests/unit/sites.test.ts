@@ -53,15 +53,18 @@ test('a place names the reason when none of the gatherers is free', () => {
   expect(absent(['Tamsin', 'sleeps'], ['Finch', 'eats'], ['Rafe', 'sleeps'])).toEqual({
     text: 'Tamsin and Rafe sleep, Finch eats.',
     tone: 'bad',
+    kept: true,
   });
   // No alarm while everything goes as it should.
   expect(absent(['Tamsin', 'brings'], ['Finch', 'brings'])).toEqual({
     text: 'They are bringing a load home.',
     tone: 'open',
+    kept: true,
   });
   expect(absent(['Tamsin', 'sleeps'], ['Finch', 'brings'])).toEqual({
     text: 'Finch is bringing a load home, Tamsin sleeps.',
     tone: 'open',
+    kept: true,
   });
 });
 
