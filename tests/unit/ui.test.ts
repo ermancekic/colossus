@@ -275,6 +275,7 @@ const FACTS: AlertFacts = {
   missing: [0, 0, 0, 0],
   worst: false,
   lift: 'gone',
+  awake: false,
 };
 
 test('a load is seen to cost from the point where it does', () => {

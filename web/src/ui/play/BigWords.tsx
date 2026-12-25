@@ -7,7 +7,7 @@ import type { Words } from './sky';
 const TITLE_MS = 2_000;
 
 /** `thin`: one line in the size of all other words, first the title and then what it means. */
-export function BigWords({ words: { title, line, more, dark }, thin }: { words: Words; thin: boolean }) {
+export function BigWords({ words: { title, line, more, heavy, dark }, thin }: { words: Words; thin: boolean }) {
   const { session } = useGame();
   const [titled, setTitled] = useState(title !== undefined);
   const turns = thin && titled && line !== undefined;
@@ -22,7 +22,7 @@ export function BigWords({ words: { title, line, more, dark }, thin }: { words: 
   return (
     <p className={classes} role="status">
       {title && <strong>{title}</strong>}
-      {[line, more].filter(Boolean).join(' ')}
+      {heavy ? <span className="big">{line}</span> : [line, more].filter(Boolean).join(' ')}
     </p>
   );
 }

@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../parts/Sprite';
 import { seenHints } from '../settings';
 import { BurnRoad, canBurn } from './BurnRoad';
 import { useLearning } from './Hints';
+import { Hush, isHush } from './Hush';
 
 /** The worst first: it gives the attack its name. */
 const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
@@ -113,14 +114,15 @@ export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: bo
 export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
   const foes = [...hud.war.here, ...(comingOf(hud)?.foes ?? [])];
   if (foes.length === 0) return 0;
-  // Its strength, and below that the call in the right moment.
-  return foes.some(({ kind }) => kind === 'wyrm') ? 44 : 30;
+  // The strength of the Wyrm and the call in the right moment, or who listens for us and what helps.
+  return foes.some(({ kind }) => kind === 'wyrm') || isHush(hud) ? 44 : 30;
 }
 
 /** Who is here and where, in one thin line, and the Wyrm for itself. */
 export function Fight({ fire }: { fire: boolean }) {
-  const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
+  const { here, hush, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
     here: fightersOf({ war, hounds }),
+    hush: isHush({ war }),
     aboard: war.aboard,
     climbing: war.climbing,
     on_ground: war.on_ground,
@@ -128,6 +130,7 @@ export function Fight({ fire }: { fire: boolean }) {
     wyrm: war.wyrm,
   }));
   if (wyrm) return <Wyrm {...wyrm} />;
+  if (hush) return <Hush />;
   if (here.length === 0) return null;
   const near = aboard + climbing > 0;
   return (
@@ -187,6 +190,7 @@ export function Blows() {
     arms: w.arms,
     up: w.aboard + w.climbing,
     lies: beast.motion === 'exhausted',
+    hush: isHush({ war: w }),
   }));
   const { under_hooves, before_horns, in_earshot } = war.blows;
   const hits = { stomp: under_hooves, toss: before_horns, roar: in_earshot, shake_off: war.up };
@@ -202,8 +206,9 @@ export function Blows() {
           wait={war.blows[blow.id]}
           refused={refused[i]! ? (war.lies ? t.war.liesThere : t.rejects({ why: 'beast_unwilling' })) : null}
           name={names[blow.id]}
-          effect={effects[blow.id]}
+          effect={war.hush ? `${effects[blow.id]}\n${t.gauges.stir.loud}` : effects[blow.id]}
           hits={hits[blow.id]}
+          calls={!war.hush}
           onStrike={act}
         />
       ))}
@@ -236,17 +241,19 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
   refused: string | null;
   /** Foes it would hit right now. */
   hits: number;
+  /** That is a reason to strike. */
+  calls: boolean;
   onStrike: (command: Command) => void;
 }
 
-function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, onStrike }: BlowButtonProps) {
+function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, calls, onStrike }: BlowButtonProps) {
   const share = useShare(wait);
   const ready = wait === 0 && refused === null;
   const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? t.war.hits(hits) : ''));
   return (
     <button
       type="button"
-      className={hits > 0 && ready ? 'button blow now' : 'button blow'}
+      className={hits > 0 && ready && calls ? 'button blow now' : 'button blow'}
       aria-disabled={!ready || undefined}
       aria-label={name}
       data-tip={`${name} (${letter})\n${effect}${about && `\n${about}`}`}

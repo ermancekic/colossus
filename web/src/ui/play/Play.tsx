@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import type { Aftermath } from '../../generated/types';
+import type { Aftermath, Biome } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -396,11 +396,18 @@ function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
     over: outcome !== null,
   }));
   const arrived = useRef(false);
+  /** Lands in which we have noticed already who is missing there. */
+  const noticed = useRef(new Set<Biome>());
   useEffect(() => {
     if (over) arrived.current = true;
     else if (arrived.current) {
       arrived.current = false;
       sky.say(t.sky.onAgain, ROOM.peace);
-    } else if (!away) sky.say({ title: t.legTitle(biome) }, ROOM.free, false);
+    } else if (!away) {
+      const { lesson, silence } = t.lands[biome];
+      sky.say({ title: t.legTitle(biome), line: lesson, heavy: true }, ROOM.free, false);
+      if (silence && !noticed.current.has(biome)) sky.say(silence, ROOM.peace, false);
+      noticed.current.add(biome);
+    }
   }, [sky, leg, biome, away, over]);
 }

@@ -11,6 +11,8 @@ export interface Words {
   readonly title?: string;
   /** What it means, below. */
   readonly line?: string;
+  /** The line counts as much as the title. */
+  readonly heavy?: boolean;
   /** Goes on with the line where there is room for it. */
   readonly more?: string;
   /** Something terrible. */
@@ -82,6 +84,8 @@ export class Sky {
   #fallen: string[] = [];
   /** The Wyrm was in it, and it is dead. */
   #wyrmSlain = false;
+  /** They have lost us, and nobody had to win. */
+  #lostUs = false;
 
   /** `hushed`: the picture is telling something on its own. */
   constructor(session: GameSession, hushed: Readable<boolean>) {
@@ -176,10 +180,25 @@ export class Sky {
           this.#wyrmSlain = true;
           this.say(t.sky.wyrm);
         }
+        if (event.kind === 'ringer') this.say({ line: t.events.foes_slain([event], beast), dark: true });
         return;
+      case 'hushed_wake':
+        return this.say(
+          { line: t.sky.doors, more: t.events.hushed_wake([event], beast), dark: true },
+          ROOM.fight,
+          false,
+        );
+      case 'hushed_lose_us':
+        this.#lostUs = true;
+        return this.say({ line: t.events.hushed_lose_us([event], beast) }, ROOM.fight, false);
+      case 'ringer_wakes':
+        return this.say({ line: t.events.ringer_wakes([event], beast), dark: true }, ROOM.fight, false);
+      case 'ringer_answered':
+        return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
       case 'raid_begins':
         this.#fallen = [];
         this.#wyrmSlain = false;
+        this.#lostUs = false;
         return;
       case 'person_lost':
         if (!FALLEN[event.loss]) return;
@@ -195,7 +214,7 @@ export class Sky {
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost) }) : undefined;
-        return this.say({ title: t.sky.raidOver, line: t.sky.toll(event, lost) });
+        return this.say({ title: this.#lostUs ? t.sky.asleep : t.sky.raidOver, line: t.sky.toll(event, lost) });
       }
     }
   };

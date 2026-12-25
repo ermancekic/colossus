@@ -326,6 +326,7 @@ impl Sim {
                 .map(|site| SiteHud {
                     id: site.id,
                     kind: site.kind,
+                    biome: site.biome,
                     ahead: (site.x - x) / 1_000,
                     amount: site.amount,
                     marked: site.marked,
@@ -579,6 +580,7 @@ impl Sim {
         Some(SiteInfo {
             id,
             kind: site.kind,
+            biome: site.biome,
             good: site.kind.spec().good,
             amount: site.amount,
             max: site.max,
