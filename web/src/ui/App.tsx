@@ -5,9 +5,12 @@ import type { NewGame } from '../generated/types';
 import { keepSaved, saves, type SaveError } from '../save';
 import type { GameSession, Speed } from '../sim/contract';
 import type { World } from '../world';
+import { t } from '../i18n';
 import { useReadable, useSelect, useSkip, useWindowEvent } from './hooks';
+import { Dialog } from './parts/Dialog';
 import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
+import { layout } from './scale';
 import { End } from './screens/End';
 import { Finale } from './screens/Finale';
 import { Guide } from './screens/Guide';
@@ -20,7 +23,7 @@ import { SettingsDialog } from './screens/SettingsDialog';
 import { Title } from './screens/Title';
 import { Surface } from './Surface';
 
-export type Dialog = 'new' | 'menu' | 'saves' | 'settings' | 'guide' | 'offer';
+export type DialogName = 'new' | 'menu' | 'saves' | 'settings' | 'guide' | 'offer';
 
 interface Journey {
   id: string;
@@ -48,8 +51,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const played = kind !== 'title';
   /** Why the last automatic save failed. */
   const [saveError, setSaveError] = useState<SaveError | null>(null);
-  const [dialogs, setDialogs] = useState<readonly Dialog[]>([]);
-  const open = useCallback((dialog: Dialog) => setDialogs((list) => [...list, dialog]), []);
+  const [dialogs, setDialogs] = useState<readonly DialogName[]>([]);
+  const open = useCallback((dialog: DialogName) => setDialogs((list) => [...list, dialog]), []);
   const back = useCallback(() => setDialogs((list) => list.slice(0, -1)), []);
 
   useEffect(() => {
@@ -108,7 +111,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   useSkip(opening, () => view.shot.set('play'));
 
   const covered = dialogs.length > 0 || (ended && told);
-  usePauseWhile(played && covered, session);
+  const { cramped } = useReadable(layout);
+  usePauseWhile(played && (covered || cramped), session);
 
   useWindowEvent('keydown', (event) => {
     if (played || covered || event.key !== 'F1') return;
@@ -121,7 +125,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
     if (event.key === ' ' && event.target instanceof HTMLButtonElement) event.preventDefault();
   });
 
-  const shown = (dialog: Dialog) => {
+  const shown = (dialog: DialogName) => {
     switch (dialog) {
       case 'new':
         return <NewJourney catalog={session.catalog} onStart={start} onClose={back} />;
@@ -168,6 +172,11 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       {dialogs.map((dialog) => (
         <Fragment key={dialog}>{shown(dialog)}</Fragment>
       ))}
+      {cramped && (
+        <Dialog title={t.cramped.title} className="cramped-dialog">
+          <p>{t.cramped.about}</p>
+        </Dialog>
+      )}
       <Tips />
     </Surface>
   );

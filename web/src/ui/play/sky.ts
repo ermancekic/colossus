@@ -111,8 +111,10 @@ export class Sky {
       case 'raid_ends': {
         // Whoever loads a journey in the middle of a fight has not heard all the names.
         const lost = this.#fallen.length === event.killed ? this.#fallen : event.killed;
-        const line = t.sky.toll(event, lost);
-        return this.say(this.#wyrmSlain ? { line } : { title: t.sky.raidOver, line });
+        // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
+        if (this.#wyrmSlain)
+          return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost) }) : undefined;
+        return this.say({ title: t.sky.raidOver, line: t.sky.toll(event, lost) });
       }
     }
   };

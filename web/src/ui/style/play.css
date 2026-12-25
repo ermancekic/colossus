@@ -107,7 +107,7 @@
   display: grid;
   align-content: start;
 }
-.beast-words .mood {
+.beast-words .mood:not(.lacking) {
   color: var(--straw);
 }
 .causes {
@@ -127,21 +127,24 @@
 .cause.bad b {
   color: var(--red-light);
 }
+.cause.none b {
+  color: var(--straw);
+}
 .values {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto auto auto;
-  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin-top: 2px;
 }
 .value {
   display: grid;
-  grid-template-columns: 16px 1fr;
+  grid-template: 'name name' 'icon bar' / 16px 1fr;
+  align-items: center;
   column-gap: 2px;
 }
-.value .sprite {
-  grid-row: 1 / 3;
-  align-self: center;
+.value > span:not(.bar) {
+  grid-area: name;
 }
 .care {
   margin-top: 2px;
@@ -232,14 +235,29 @@
 .goods {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 6px;
+  gap: 0 10px;
   width: 100%;
 }
+/* The change stands right behind its number, far from the next icon. */
 .amount {
-  display: grid;
-  grid-template-columns: 16px 1fr auto;
+  display: flex;
   align-items: center;
   gap: 3px;
+}
+.amount > .trend {
+  margin-left: 1px;
+}
+.amount.low > strong {
+  color: var(--gold);
+}
+.amount.none > strong {
+  color: var(--red-light);
+  animation: none-left 1s steps(2) infinite;
+}
+@keyframes none-left {
+  50% {
+    color: var(--white);
+  }
 }
 .trend.up {
   color: var(--moss-light);
@@ -262,6 +280,9 @@
   display: flex;
   align-items: center;
   gap: 3px;
+}
+.people > .short strong {
+  color: var(--gold);
 }
 
 /* -------------------------------------------------------------- belt */
@@ -322,6 +343,7 @@
 }
 .cloth {
   right: 0;
+  background: linear-gradient(var(--red-deep) 0 0) center / calc(100% - 20px) 18px no-repeat;
 }
 .frost {
   overflow: hidden;
@@ -633,42 +655,86 @@
 
 /* ------------------------------------------------------------- build */
 
+/* As wide as the screen allows, whatever is written in it: nothing may move under the mouse. */
+.build-bar {
+  position: relative;
+  display: grid;
+  grid-template: 'groups about' 'cards cards' / auto minmax(0, 1fr);
+  gap: 3px 10px;
+  width: 100%;
+  max-width: 952px;
+}
+.build-bar.beside {
+  grid-template: 'groups cards about' / auto minmax(0, 1fr) 168px;
+}
 .compact .build-bar {
   padding-inline: 7px;
 }
 .compact .cards {
   gap: 0;
 }
-.compact .build-bar header {
-  padding-inline: 5px;
+.groups {
+  grid-area: groups;
+  display: flex;
+  align-items: start;
+  gap: 2px;
 }
-/* Too narrow for the longest names. The line above the cards has them. */
-.compact .card-name {
+.beside .groups {
+  flex-direction: column;
+  align-items: stretch;
+}
+.build-bar .corner {
+  top: 8px;
+  right: 10px;
+}
+/* Room for the longest text, so that the cards below it stay where they are. */
+.about {
+  grid-area: about;
+  display: grid;
+  grid-template: 'name effect' 14px 'weighs effect' 14px / minmax(0, 5fr) minmax(0, 6fr);
+  gap: 0 8px;
+  padding-right: 22px;
+}
+.about .effect {
+  grid-area: effect;
+}
+.about .weighs,
+.about .lacking {
+  grid-area: weighs;
+}
+.about .weighs {
+  color: var(--wood-light);
+}
+.about:has(.lacking) .weighs {
   display: none;
 }
-.compact .cost {
-  gap: 0;
-}
-.build-bar header {
+.about .lacking {
   display: flex;
   align-items: center;
-  gap: 8px;
+  margin-left: -2px;
 }
-.build-bar .effect {
-  flex: 1;
-}
-.build-bar .lacking {
+.beside .about {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 0;
+}
+.beside .about > strong {
+  padding-right: 20px;
+}
+.beside .about:has(.lacking) .weighs {
+  display: block;
 }
 .cards {
+  grid-area: cards;
   display: flex;
   gap: 1px;
 }
-/* As wide as eleven cards have room for, up to the longest name. */
 .card.building {
-  width: clamp(56px, round(down, (var(--width) - 52px) / 11, 1px), 81px);
+  flex: 1 1 0;
+  min-width: 0;
   display: grid;
+  grid-template-rows: 48px 24px 16px;
   justify-items: center;
   padding: 3px 0;
 }
@@ -676,18 +742,45 @@
   display: flex;
   align-items: safe flex-end;
   justify-content: center;
-  height: 50px;
+  width: 100%;
   overflow: hidden;
 }
 .card.off .picture {
   opacity: 0.55;
 }
 .card-name {
-  /* The longest name reaches a little over its card. */
+  /* The longest name reaches a little over a narrow card. */
   position: relative;
   z-index: 1;
+  display: grid;
+  align-content: center;
   color: var(--white);
-  white-space: nowrap;
+  line-height: 12px;
+  text-align: center;
+}
+/* One word per line. Next to each other they would touch the neighbor. */
+:is(.live .card, .card.altar) > .card-name {
+  width: min-content;
+}
+/* Four cards have room for more than their name. */
+.fight .card.building:not(.altar) {
+  grid-template: 'picture name' 48px 'picture cost' 40px / 56px minmax(0, 1fr);
+  justify-items: start;
+  padding-inline: 5px;
+}
+.fight .card:not(.altar) > .picture {
+  grid-area: picture;
+  align-self: center;
+}
+.fight .card:not(.altar) > .card-name {
+  grid-area: name;
+  align-content: end;
+  line-height: 14px;
+  text-align: left;
+}
+.fight .card:not(.altar) > .cost {
+  grid-area: cost;
+  align-self: start;
 }
 .cost {
   display: flex;
@@ -705,6 +798,15 @@
 /* The number reaches over the edge of its icon, like the count on a pile of things. */
 .cost .sprite {
   margin-right: -3px;
+}
+.compact .live .cost {
+  gap: 1px;
+}
+.live .cost.tight {
+  gap: 0;
+}
+.cost.tight .sprite {
+  margin-inline: -1px -5px;
 }
 .cost b {
   color: inherit;
@@ -847,21 +949,36 @@
 
 /* ----------------------------------------------------------- red way */
 
-/* It stands apart from what a town needs, and it is in no hurry. */
-.card.altar {
-  margin: 0 3px 0 8px;
-  position: relative;
+/* Cloth in the color of dried blood takes the place of the frame. */
+.card.altar,
+.red-1 .beast-face,
+.red-2 .panel,
+.red-3 :is(.panel, .cloth-panel) {
   isolation: isolate;
   border-image: none;
+  background: none;
 }
-.card.altar::before {
+.card.altar::before,
+.red-1 .beast-face::before,
+.red-2 .panel::before,
+.red-3 :is(.panel, .cloth-panel)::before {
   content: '';
   position: absolute;
+  /* Its edge is broader than that of the wood. */
   inset: -3px;
   z-index: -1;
   border: 0 solid;
   border-image: var(--art-ui-cloth) 12 fill / 12px / 0 repeat;
+  background: linear-gradient(var(--red-deep) 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
   image-rendering: pixelated;
+}
+/* It stands apart from what a town needs, and it is in no hurry. */
+.card.altar {
+  position: relative;
+  flex: 0 0 64px;
+  margin: 0 3px 0 8px;
+}
+.card.altar::before {
   filter: brightness(0.55) saturate(1.3);
 }
 .card.altar:hover::before,
@@ -870,6 +987,10 @@
 }
 .card.altar .card-name {
   color: var(--red-light);
+}
+.compact .card.altar {
+  flex-basis: 52px;
+  margin: 0 2px 0 5px;
 }
 
 .beast-face > .red {
@@ -903,23 +1024,9 @@
   position: relative;
 }
 /* Wood gives way to cloth the color of dried blood, first around the beast, then everywhere. */
-.red-1 .beast-face,
-.red-2 .panel,
-.red-3 :is(.panel, .cloth-panel) {
-  isolation: isolate;
-  border-image: none;
-}
 .red-1 .beast-face::before,
 .red-2 .panel::before,
 .red-3 :is(.panel, .cloth-panel)::before {
-  content: '';
-  position: absolute;
-  /* Its edge is broader than that of the wood. */
-  inset: -3px;
-  z-index: -1;
-  border: 0 solid;
-  border-image: var(--art-ui-cloth) 12 fill / 12px / 0 repeat;
-  image-rendering: pixelated;
   filter: brightness(0.62) saturate(1.25);
 }
 .red-3 :is(.panel, .cloth-panel)::before {

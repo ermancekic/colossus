@@ -10,7 +10,7 @@ import type { TextureStore } from '../scene';
 
 const DEGREE = Math.PI / 180;
 
-/** Pairs of milliseconds and degrees, eased from one to the next. */
+/** Pairs of milliseconds and degrees or pixels, eased from one to the next. */
 type Curve = readonly (readonly [number, number])[];
 
 type Pictures = readonly [spec: SpriteSpec, tag: string];
@@ -26,6 +26,8 @@ interface Act {
   readonly hold: number;
   readonly neck: Curve;
   readonly head: Curve;
+  /** Pixels the whole body throws itself forward. */
+  readonly thrust?: Curve;
 }
 
 const ACTS = {
@@ -80,19 +82,28 @@ const ACTS = {
     hold: 150,
     neck: [
       [0, 0],
-      [440, 34],
-      [570, 32],
-      [710, -20],
-      [1010, -14],
+      [330, 34],
+      [460, 32],
+      [590, -20],
+      [920, -14],
       [1500, 0],
     ],
     head: [
       [0, 0],
-      [440, 26],
-      [570, 20],
-      [710, -34],
-      [1010, -22],
+      [330, 26],
+      [460, 20],
+      [590, -34],
+      [920, -22],
       [1500, 0],
+    ],
+    // Falls back on its haunches, then puts all its weight behind the horns.
+    thrust: [
+      [0, 0],
+      [330, -12],
+      [450, -10],
+      [600, 26],
+      [860, 24],
+      [1600, 0],
     ],
   },
   /** Snaps somebody out of the air. */
@@ -128,11 +139,15 @@ export class Acting {
   /** Radians that are added to neck and head. */
   neck = 0;
   head = 0;
+  /** Pixels the body is ahead of its place, and how much of the whole lunge that is, 0..1. */
+  thrust = 0;
+  lunge = 0;
   readonly #textures: TextureStore;
   #act: Act | null = null;
   #kind: Clip | null = null;
   #red: Clip | null = null;
   #age = 0;
+  #power = 1;
 
   constructor(textures: TextureStore) {
     this.#textures = textures;
@@ -142,8 +157,10 @@ export class Acting {
     return this.#act !== null;
   }
 
-  start(name: ActName): void {
+  /** `power`: how far it throws itself forward, compared with the usual. */
+  start(name: ActName, power = 1): void {
     const act: Act = ACTS[name];
+    this.#power = power;
     this.#act = act;
     this.#kind = this.#clip(act.kind, act.face, beast.head);
     this.#red = this.#clip(act.red, act.face, red.head);
@@ -151,13 +168,18 @@ export class Acting {
   }
 
   update(ms: number): void {
-    this.neck = this.head = 0;
+    this.neck = this.head = this.thrust = this.lunge = 0;
     if (!this.#act) return;
     this.#age += ms;
-    const { neck, head, wait, hold } = this.#act;
-    this.neck = bent(neck, this.#age);
-    this.head = bent(head, this.#age);
-    if (this.#age > Math.max(neck.at(-1)![0], wait + this.#kind!.length + hold)) this.#act = null;
+    const { neck, head, thrust, wait, hold } = this.#act;
+    this.neck = along(neck, this.#age) * DEGREE;
+    this.head = along(head, this.#age) * DEGREE;
+    if (thrust) {
+      const reach = along(thrust, this.#age);
+      this.thrust = reach * this.#power;
+      this.lunge = Math.max(0, reach) / Math.max(...thrust.map(([, pixels]) => pixels));
+    }
+    if (this.#age > Math.max((thrust ?? neck).at(-1)![0], wait + this.#kind!.length + hold)) this.#act = null;
   }
 
   /** Picture of this moment, `null` while no act runs or the head only moves. */
@@ -174,11 +196,11 @@ export class Acting {
   }
 }
 
-function bent(curve: Curve, time: number): number {
+/** The value of a curve at some time, eased from one point to the next. */
+function along(curve: Curve, time: number): number {
   let i = 0;
   while (i < curve.length - 1 && curve[i + 1]![0] <= time) i++;
   const [from, start] = curve[i]!;
   const next = curve[i + 1];
-  if (!next) return start * DEGREE;
-  return (start + (next[1] - start) * smoothstep(from, next[0], time)) * DEGREE;
+  return next ? start + (next[1] - start) * smoothstep(from, next[0], time) : start;
 }

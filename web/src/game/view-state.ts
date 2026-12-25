@@ -43,6 +43,8 @@ export interface ViewState {
   readonly shot: Observable<Shot>;
   /** The player wants less motion: no swaying, no shaking picture, no fades. */
   readonly calm: Observable<boolean>;
+  /** CSS pixels at the lower edge that the bar of the interface hides, written by the interface: the road stands above. */
+  readonly bar: Observable<number>;
 }
 
 export function createViewState(): ViewState {
@@ -54,5 +56,6 @@ export function createViewState(): ViewState {
     hint: new Observable<Selection | null>(null),
     shot: new Observable<Shot>('play'),
     calm: new Observable(false),
+    bar: new Observable(0),
   };
 }

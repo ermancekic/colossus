@@ -10,8 +10,10 @@
 import type { ZoomStep } from '../game/view-state';
 import { clamp } from './math';
 
-/** Height of the walking line above the bottom edge, in units. */
-export const FOOTROOM = 56;
+/** Height of the walking line above the bottom edge, in units, and at least this far above the bar of the interface. */
+const FOOTROOM = 56;
+/** So much of the road before the walking line has to be seen: the nearest lane, where hounds and raiders run. */
+const LANES = 12;
 /** The beast's centre as a part of the screen width: more room ahead than behind. */
 const CENTER = 0.4;
 /** On small screens it moves over, so that the corner of the interface does not hide half of the town. */
@@ -58,6 +60,8 @@ export class Camera {
   /** The beast's centre and the walking line in device pixels while the camera is at rest. */
   homeX = 0;
   homeY = 0;
+  /** Edges of the screen in units from the beast's centre while the camera is at rest. */
+  readonly home = { left: 0, right: 0 };
   /** Where the camera is, in units from there: ahead of the beast and up. */
   x = 0;
   y = 0;
@@ -71,13 +75,16 @@ export class Camera {
   /** Milliseconds since the last jolt. */
   #age = 0;
 
-  fit(width: number, height: number, step: ZoomStep): void {
+  /** `bar`: device pixels at the lower edge that the interface hides. */
+  fit(width: number, height: number, step: ZoomStep, bar = 0): void {
     this.width = width;
     this.height = height;
     this.zoom = fitZoom(width, height, step);
     const { zoom } = this;
     this.homeX = Math.round(Math.max(width * CENTER, Math.min(TAIL_ROOM * zoom, width - HEAD_ROOM * zoom)));
-    this.homeY = height - FOOTROOM * zoom;
+    this.homeY = height - Math.max(FOOTROOM * zoom, Math.ceil(bar) + LANES * zoom);
+    this.home.left = -this.homeX / zoom;
+    this.home.right = (width - this.homeX) / zoom;
     this.move(this.x, this.y, 0);
   }
 

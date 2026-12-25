@@ -1,17 +1,13 @@
 import type { Sprite } from 'pixi.js';
 import type { Selection } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
+import { HAND, NO } from '../cursors';
 import type { Scene } from '../scene';
 import { Highlight } from './highlight';
 import type { People } from './people';
 import type { PlacingGhost } from './placing';
 import type { Sites } from './sites';
 import type { Town } from './town';
-
-/** Drawn pointers that the interface publishes to CSS, with a plain one in case they are missing. */
-const cursor = (tag: string, plain: string) => `var(--art-ui-cursor-${tag}, url("")) 2 2, ${plain}`;
-const HAND = cursor('grab', 'pointer');
-const NO = cursor('no', 'not-allowed');
 
 /** A press that moves further than this many screen pixels is a drag, not a click. */
 const DRAG = 6;

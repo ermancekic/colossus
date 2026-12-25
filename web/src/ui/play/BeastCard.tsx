@@ -1,30 +1,27 @@
 import { red, ui } from '../../assets/manifest';
-import type { Cause } from '../../generated/types';
-import { t } from '../../i18n';
+import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { DeedButtons } from './Deeds';
-import { faceOf, moodWord } from './mood';
+import { reasonsOf, temperOf, type Reason } from './mood';
 
 const VALUES = ['satiety', 'stamina', 'health'] as const;
-const SHOWN_CAUSES = 2;
+const SHOWN_REASONS = 2;
 
 /** Face, mood with its reasons, values and what the player can do for the beast. */
 export function BeastCard() {
   const { session, view } = useGame();
-  const face = useHud((hud) => faceOf(hud.beast, hud.alerts));
+  const temper = useHud((hud) => temperOf(hud.beast, hud.alerts));
   const beast = useHud(({ beast: b }) => ({
     satiety: Math.round(b.satiety / 10) * 10,
     stamina: Math.round(b.stamina / 10) * 10,
     health: Math.round(b.health / 10) * 10,
-    mood: Math.round(b.mood / 10) * 10,
-    causes: b.causes.slice(0, SHOWN_CAUSES),
+    reasons: reasonsOf(b).slice(0, SHOWN_REASONS),
     red: Math.ceil(b.red / 10) * 10,
     stage: b.stage,
   }));
-  const mood = t.beast.moods[moodWord(beast.mood)]!;
   const portrait = beast.stage >= 2 ? red.portrait : ui.portrait;
   return (
     <section className="beast-card" aria-label={session.beastName}>
@@ -36,15 +33,20 @@ export function BeastCard() {
         onClick={() => view.selection.set({ type: 'beast' })}
       >
         <span className="blinking">
-          <Sprite spec={portrait} tag={face} />
-          {face === 'calm' && <Sprite spec={portrait} tag="blink" />}
+          <Sprite spec={portrait} tag={temper.face} />
+          {temper.face === 'calm' && <Sprite spec={portrait} tag="blink" />}
         </span>
         <span className="beast-words">
           <strong>{session.beastName}</strong>
-          <span className="mood">{mood}</span>
-          <Bar value={beast.mood} label={t.beast.mood} text={t.format.percent(beast.mood)} />
+          <span className={temper.tone === 'poor' ? 'mood lacking' : 'mood'}>{temper.word}</span>
+          <Bar
+            value={temper.value}
+            tone={temper.tone}
+            label={temper.measure}
+            text={`${temper.word}, ${t.format.percent(temper.value)}`}
+          />
         </span>
-        <Causes causes={beast.causes} />
+        <Reasons list={beast.reasons} />
         <span className="values">
           {VALUES.map((value) => (
             <span
@@ -72,13 +74,14 @@ export function BeastCard() {
   );
 }
 
-export function Causes({ causes }: { causes: readonly Cause[] }) {
+const SIGNS = { good: '+', bad: '\u2212', none: '?' };
+
+export function Reasons({ list }: { list: readonly Reason[] }) {
   return (
     <span className="causes">
-      {causes.length === 0 && <span className="soft">{t.beast.noReasons}</span>}
-      {causes.map(({ cause, weight }) => (
-        <span key={cause} className={weight >= 0 ? 'cause good' : 'cause bad'}>
-          <b>{weight >= 0 ? '+' : '\u2212'}</b> {t.causes[cause][weight >= 0 ? 0 : 1]}
+      {list.map(({ cause, sign }) => (
+        <span key={cause} className={`cause ${sign}`}>
+          <b>{SIGNS[sign]}</b> {sign === 'none' ? t.misses[cause] : t.causes[cause][sign === 'good' ? 0 : 1]}
         </span>
       ))}
     </span>
@@ -95,14 +98,15 @@ export function Care() {
     wish: beast.wish?.wish,
     stage: beast.stage,
   }));
+  const larder = useHud((hud) => hud.stores.amounts[GOODS.indexOf('food')]! > 0);
   const wait = (ticks: number, about: string) => (ticks > 0 ? t.beast.waits(t.format.duration(ticks)) : about);
   return (
     <div className="care row">
       <Button
         icon="feed"
         className={wish === 'snack' ? 'wanted' : ''}
-        off={feedWait > 0}
-        tip={`${t.beast.feed} (F)\n${wait(feedWait, stage >= 2 ? t.red.feedAbout : t.beast.feedAbout)}`}
+        off={feedWait > 0 || !larder}
+        tip={`${t.beast.feed} (F)\n${larder ? wait(feedWait, stage >= 2 ? t.red.feedAbout : t.beast.feedAbout) : t.beast.nothingToFeed}`}
         onClick={() => act({ do: 'feed' })}
       >
         {t.beast.feed}
