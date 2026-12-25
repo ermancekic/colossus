@@ -90,8 +90,9 @@ impl Player {
             let free = |spot: &&Spot| spot.blocked.is_none() && spot.load < habits.town.heaviest;
             let spots: Vec<&Spot> = placement.spots.iter().filter(free).collect();
             let Some(spot) = self.pick_spot(&spots) else {
-                // Up there is still room, once a deck carries it.
-                if self.raise_deck(view, todo) {
+                // Up there is still room for most of them, once a deck carries it.
+                let grounded = matches!(kind, BuildingKind::Lift | BuildingKind::Altar);
+                if !grounded && self.raise_deck(view, todo) {
                     return;
                 }
                 continue;

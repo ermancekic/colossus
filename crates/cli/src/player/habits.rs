@@ -134,7 +134,7 @@ use BuildingKind::{
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
-const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 36 };
+const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 30 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -207,28 +207,14 @@ const NEWCOMER: Habits = Habits {
 const GREEDY: Habits = Habits {
     name: "gierig",
     attention: BUSY,
-    care: Care { feeds_below: 500, leaves: 4, ..CAREFUL.care },
+    care: Care { feeds_below: 600, ..CAREFUL.care },
     town: Town {
         gathers: Gathering::Everything,
         recalls: false,
         spots: Spots::Balanced,
-        heaviest: 1_350,
+        heaviest: 1_200,
         lightens: 1_150,
-        plan: &[
-            (Lift, 2),
-            (Tent, 3),
-            (Nest, 1),
-            (Lift, 3),
-            (Guardhouse, 1),
-            (Store, 1),
-            (Drum, 1),
-            (House, 1),
-            (Lodge, 1),
-            (Store, 2),
-            (Garden, 1),
-            (Kitchen, 1),
-            (House, 2),
-        ],
+        plan: &[(Tent, 3), (Lift, 2), (Nest, 1), (Lift, 3), (Guardhouse, 1), (Drum, 1), (Store, 1), (Lodge, 1), (House, 1), (Garden, 1), (Kitchen, 1), (Store, 2), (House, 2)],
     },
     taste: Taste::Takes,
     ..CAREFUL
@@ -237,7 +223,7 @@ const GREEDY: Habits = Habits {
 const RACER: Habits = Habits {
     name: "Raser",
     attention: BUSY,
-    care: Care { feeds_below: 600, ..CAREFUL.care },
+    care: Care { ..CAREFUL.care },
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
     // No time to read.
     taste: Taste::Whim,
@@ -414,9 +400,9 @@ pub const DECISIONS: [Habits; 8] = [
             plan: &[
                 (Tent, 3),
                 (Nest, 1),
+                (BloodAltar, 1),
                 (Lift, 2),
                 (Guardhouse, 1),
-                (BloodAltar, 1),
                 (Lift, 3),
                 (Drum, 1),
                 (Lodge, 1),
