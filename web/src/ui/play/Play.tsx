@@ -17,6 +17,7 @@ import { DetailPanel, type Detail } from './details';
 import { Fork } from './Fork';
 import { Hints } from './Hints';
 import { useKeys } from './keys';
+import { LegTitle, useNewLeg } from './LegTitle';
 import { MessageList } from './MessageList';
 import { Messages } from './messages';
 import { Pace } from './Pace';
@@ -29,13 +30,15 @@ interface PlayProps {
   view: ViewState;
   /** A dialog lies above the game: no keys, no hints. */
   covered: boolean;
+  /** The picture tells something on its own: the controls are out of sight. */
+  away: boolean;
   saveError: SaveError | null;
   onMenu: () => void;
   onGuide: () => void;
 }
 
 /** Everything around the beast while the journey goes on. */
-export function Play({ session, view, covered, saveError, onMenu, onGuide }: PlayProps) {
+export function Play({ session, view, covered, away, saveError, onMenu, onGuide }: PlayProps) {
   const { compact } = useReadable(layout);
   const messages = useMemo(() => new Messages(session), [session]);
   useEffect(() => () => messages.destroy(), [messages]);
@@ -67,6 +70,7 @@ export function Play({ session, view, covered, saveError, onMenu, onGuide }: Pla
     if (!forkAhead) setForkOpen(true);
   }, [forkAhead]);
   const forkShown = forkOpen && !placing;
+  const newLeg = useNewLeg(session, away);
 
   const resumeAt = useRef<Speed>(1);
   const togglePause = useCallback(() => {
@@ -84,7 +88,7 @@ export function Play({ session, view, covered, saveError, onMenu, onGuide }: Pla
   );
   const closeDetail = useCallback(() => openDetail(null), [openDetail]);
 
-  useKeys(game, covered, {
+  useKeys(game, covered || away, {
     pause: togglePause,
     build: () => setBuilding((open) => !open),
     stores: () => openDetail(detail === 'stores' ? null : 'stores'),
@@ -99,7 +103,7 @@ export function Play({ session, view, covered, saveError, onMenu, onGuide }: Pla
 
   return (
     <Game value={game}>
-      <div className={`play ${building && !placing ? 'building-open' : ''}`}>
+      <div className={`play ${building && !placing ? 'building-open' : ''} ${away ? 'away' : ''}`} inert={away}>
         <div className="top-left">
           <BeastCard />
           <Alerts most={compact ? 2 : 3} saveError={saveError} />
@@ -107,12 +111,13 @@ export function Play({ session, view, covered, saveError, onMenu, onGuide }: Pla
         <div className="top-middle">
           <Belt onFork={() => setForkOpen(true)} />
           {bristling ? <Bristling /> : <Fork open={forkShown} onOpen={setForkOpen} />}
-          {!covered && !placing && !bristling && !(forkAhead && forkShown) && <Hints />}
+          {!covered && !away && !newLeg && !placing && !bristling && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
+        {newLeg && !forkAhead && !bristling && <LegTitle {...newLeg} />}
         <div className="bottom">
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
           <div className="bottom-row">

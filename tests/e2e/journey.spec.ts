@@ -24,6 +24,8 @@ async function setOut(page: Page, beast: string): Promise<void> {
   await page.getByRole('textbox', { name: 'What is your beast called?' }).fill(beast);
   await page.getByRole('textbox', { name: 'Seed' }).fill('end to end');
   await button(page, 'Set out').click();
+  // Any key ends the flight down from the clouds.
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('region', { name: beast })).toBeVisible();
 }
 

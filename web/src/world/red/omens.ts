@@ -3,7 +3,7 @@ import { Container } from 'pixi.js';
 import { red } from '../../assets/manifest';
 import type { Camera } from '../camera';
 import { Distant } from '../land/distant';
-import { MOON } from '../land/land';
+import { MOON, moonHeight } from '../land/land';
 import type { Moment, TextureStore } from '../scene';
 import { Embers } from './embers';
 import { Gloom } from './gloom';
@@ -47,7 +47,7 @@ export class Omens {
   update(tide: Tide, { beastX, realDt, dt }: Moment, step: number, camera: Camera): void {
     const { crimson, reign } = tide;
     this.#sky.update(reign, realDt, camera);
-    this.#moon.place(MOON.x, MOON.y, MOON.parallax, MOON.sink, reign * reign, NO_FROST, camera);
+    this.#moon.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, reign * reign, NO_FROST, camera);
     this.#embers.update(0.35 * crimson + 0.65 * reign, beastX, dt, camera);
     this.gloom.update(tide, camera);
     this.wave.update(step, camera);

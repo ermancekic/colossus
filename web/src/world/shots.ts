@@ -1,7 +1,7 @@
 /** Camera moves that tell something: see `Shot` in game/view-state.ts. */
 import type { Shot, ViewState } from '../game/view-state';
 import { Spring } from './beast/spring';
-import { clamp, TAU } from './math';
+import { TAU } from './math';
 
 /** The descent from the clouds. */
 const OPENING_MS = 7200;
@@ -29,11 +29,6 @@ export class Shots {
 
   constructor(view: ViewState) {
     this.#view = view;
-  }
-
-  /** 1 high in the clouds, 0 down at the beast. */
-  get height(): number {
-    return clamp(this.y / OPENING_HEIGHT, 0, 1);
   }
 
   /** Another journey is shown: no gliding over from the last one. */

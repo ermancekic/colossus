@@ -19,8 +19,8 @@ Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpix
 | darunter | Füttern, Kraulen, Festhalten, dann der Wunsch und bis zu drei Sorgen | 236 × 100 |
 | oben rechts | Vorräte mit Trend, Lagerplatz, Leute, Betten, Leute ohne Aufgabe | 176 × 84 |
 | darunter | Auswahl: Gebäude, Bewohner, Fundstelle, Koloss, Vorräte, Leute. Nur solange etwas offen ist | 176 × 47 % der Höhe |
-| unten Mitte | Balance und Last, Tempo des Tiers, Horn | 390 × 53 |
-| unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 154 × 53 |
+| unten Mitte | Balance und Last, Tempo des Tiers, Horn | 390 × 52 |
+| unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 154 × 52 |
 | unten links | Bauen, darüber die letzten Meldungen, die nach einigen Sekunden gehen | 270 × 76 |
 | über der unteren Leiste | Gebäudekarten, nur offen. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 771 × 124 |
 | unter dem Wegband | Gabelung (einklappbar), Warnung vor dem Schütteln oder ein Tipp, immer nur eins davon | 400 × 110 |
@@ -66,6 +66,12 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 
 Öffnet sich mit der Tastatur ein Feld neben dem Spiel, geht der Fokus hinein und danach dorthin zurück, wo er war. Nach einem Mausklick bleibt kein Fokus auf dem Knopf, sonst würde die Leertaste ihn drücken statt anzuhalten.
 
+## Blick und Kamera
+
+`view.shot` sagt, was die Kamera erzählt. Die Oberfläche setzt `title` hinter dem Menü, `opening` beim Aufbruch und `arrival` am Ziel. Solange nicht `play` gilt, warten alle Bedienelemente jenseits des Randes (`.play.away`). Aufbruch und Ende enden von selbst oder mit jeder Taste und jedem Klick, erst danach kommt der Endbildschirm.
+
+Beginnt ein Wegstück, steht der Name der Landschaft einige Sekunden groß im Himmel. Die untere Leiste ist höchstens 55 Oberflächenpixel hoch, damit die Füße des Tiers darüber zu sehen sind.
+
 ## Bildschirme
 
-Start (Koloss läuft im Hintergrund, Logo, Weiterreisen, Neue Reise, Spielstände, Einstellungen, Kurzanleitung) · Neue Reise (Name des Tiers, Startwert) · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Bewegung, Zoom, Tipps) · Kurzanleitung · Ende mit Wertung und dem, was unterwegs geschah.
+Start (Koloss läuft vor den Bergen, Logo und Menü im Himmel darüber) · Neue Reise (Name des Tiers, Startwert) · Flug aus den Wolken mit dem Namen der Reise · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Bewegung, Zoom, Tipps) · Kurzanleitung · Ende mit Wertung und dem, was unterwegs geschah.

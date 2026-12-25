@@ -76,6 +76,8 @@ export class Beast implements Back, BeastPose {
   readonly #pebbles = new Pebbles();
   readonly #settling: Settling;
   readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
+  /** How much warmth has gone out of it, 0..1. */
+  #cooled = 0;
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -301,7 +303,7 @@ export class Beast implements Back, BeastPose {
     const age = motion === 'dead' ? motionAge : 0;
     const gone = smoothstep(0, COOLING_MS, age);
     this.#dye(gone);
-    this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
+    if (age > 0) this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
     this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }
 
