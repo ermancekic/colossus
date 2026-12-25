@@ -1,13 +1,14 @@
 import { Fragment, useRef } from 'react';
 import type { Alert, AlertCode, Hud } from '../../generated/types';
-import type { Selection } from '../../game/view-state';
-import { t } from '../../i18n';
+import type { Pointed, Selection } from '../../game/view-state';
+import { t, type LiftState } from '../../i18n';
 import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
+import { invaderIds } from './tables';
 
 const ICONS: Record<AlertCode, IconName> = {
   beast_hungry: 'satiety',
@@ -36,6 +37,9 @@ const ICONS: Record<AlertCode, IconName> = {
   no_lift: 'build',
   idle: 'idle',
 };
+
+/** So long an enemy is marked. */
+const POINTS_MS = 2_000;
 
 /** Worries that a list helps to end. */
 const LISTS: Partial<Record<AlertCode, Detail>> = {
@@ -68,17 +72,19 @@ export const useAlerts = (most: number): readonly Alert[] =>
 interface AlertsProps {
   alerts: readonly Alert[];
   saveError: SaveError | null;
+  /** The road can be set on fire elsewhere. */
+  burning: boolean;
   onOpen: (detail: Detail) => void;
 }
 
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
-export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
+export function Alerts({ alerts, saveError, burning, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
   const { lean, aboard, armed, shakes, bracing, rises, helps } = useHud(({ load, war, beast }) => ({
     lean: Math.sign(load.lean),
     aboard: war.aboard,
     armed: war.arms,
-    shakes: war.blows.shake_off === 0,
+    shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
     bracing: beast.bracing,
     /** Ticks until it gets up again, 0 unless it lies there worn out. */
     rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
@@ -92,23 +98,40 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
         granted: beast.wish.granted,
       },
   );
+  const point = (at: Pointed) => {
+    view.hint.set(at);
+    setTimeout(() => view.hint.get() === at && view.hint.set(null), POINTS_MS);
+  };
   /** Whom the last click has shown, so that the next one shows somebody else. */
   const shown = useRef(-1);
   const show = ({ code, subject, people, buildings }: Alert) => {
     const list = LISTS[code];
     if (list) return onOpen(list);
     const next = (ids: readonly number[]) => (shown.current = ids[(ids.indexOf(shown.current) + 1) % ids.length]!);
+    if (code === 'attack') {
+      const invaders = invaderIds(session);
+      if (invaders.length > 0) point({ type: 'foe', id: next(invaders) });
+      return;
+    }
     let target: Selection | null = null;
     if (code.startsWith('beast_')) target = { type: 'beast' };
     else if (people.length > 0) target = { type: 'resident', id: next(people) };
     else if (buildings.length > 0) target = { type: 'building', id: next(buildings) };
-    else if (code === 'fire' && subject !== null) target = { type: 'building', id: subject };
+    else if ((code === 'fire' || code === 'no_lift') && subject !== null) target = { type: 'building', id: subject };
     if (target) view.selection.set(target);
   };
   const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
-  const remedyOf = (code: AlertCode) => {
+  const liftOf = (id: number | null): LiftState => {
+    const lift = id === null ? null : session.building(id);
+    return !lift ? 'gone' : lift.progress < 1000 ? 'unfinished' : 'broken';
+  };
+  const remedyOf = ({ code, subject }: Alert) => {
     if (code === 'attack') return t.war.remedy(armed, shakes);
-    return code === 'beast_tired' && rises > 0 ? t.raise(helps) : t.remedies[code];
+    if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
+    if (rises === 0) return t.remedies[code];
+    // While it lies there no advice may ask for a step.
+    if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
+    return t.remediesLying[code] ?? t.remedies[code];
   };
   return (
     <ul className="alerts">
@@ -135,7 +158,7 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
       )}
       {alerts.map((alert, i) => {
         const { code, level, subject, people, buildings, missing } = alert;
-        const remedy = remedyOf(code);
+        const remedy = remedyOf(alert);
         return (
           <Fragment key={code}>
             <li>
@@ -151,13 +174,15 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
                     count: people.length + buildings.length,
                     building: buildings.length > 0 ? (session.building(buildings[0]!)?.kind ?? null) : null,
                     missing,
+                    worst: level > 2,
+                    lift: code === 'no_lift' ? liftOf(subject) : 'gone',
                   })}
                 </span>
               </button>
             </li>
             {/* A line of its own, so that it can be left out where there is no room. Nobody guesses what tears a chain. */}
             {((i === 0 && level > 2) || code === 'chained') && remedy && <li className="alert remedy">{remedy}</li>}
-            {code === 'frost_near' && (
+            {code === 'frost_near' && !burning && (
               <li>
                 <BurnRoad narrow />
               </li>

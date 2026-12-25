@@ -907,6 +907,20 @@ fn a_worn_out_beast_does_not_strike() {
     assert_eq!(sim.apply(&Command::Roar), Ok(()), "it can always roar");
 }
 
+#[test]
+fn the_summary_knows_which_blows_would_be_refused() {
+    let blows = [Command::Stomp, Command::Toss, Command::Roar, Command::ShakeOff];
+    let mut sim = town();
+    let told = |sim: &Sim| sim.hud().war.blows.refused;
+    assert_eq!(told(&sim), [false; 4]);
+    for motion in [BeastMotion::Bristling, BeastMotion::Shaking, BeastMotion::Exhausted] {
+        sim.beast.motion = motion;
+        for (blow, refused) in blows.iter().zip(told(&sim)) {
+            assert_eq!(sim.clone().apply(blow) == Err(Reject::BeastUnwilling), refused, "{blow:?} while {motion:?}");
+        }
+    }
+}
+
 // ------------------------------------------------------------- the wyrm
 
 /// The wyrm has just come up before the beast.

@@ -42,11 +42,16 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 /** Below the belt: who is coming, from where and when, and the one thing that helps now. */
 export function Coming() {
   const raid = useHud(comingOf);
-  const advice = useHud(({ war, people }) =>
+  const advice = useHud(({ war, people, beast }) =>
     raid?.scout
       ? t.war.scoutAdvice
       : raid
-        ? t.war.advice(worstOf(raid.foes), { armed: war.arms, down: people.on_ground > 0, ahead: raid.ahead })
+        ? t.war.advice(worstOf(raid.foes), {
+            armed: war.arms,
+            down: people.on_ground > 0,
+            ahead: raid.ahead,
+            lies: beast.motion === 'exhausted',
+          })
         : '',
   );
   const share = useShare(raid?.ticks ?? 0);
@@ -75,6 +80,21 @@ export function Coming() {
   );
 }
 
+/** Whether an attack from behind offers to burn the road, on its card or in its line. Then it stands nowhere else. */
+export function offersFire(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: boolean): boolean {
+  if (hud.deeds.burn.blocked !== null) return false;
+  if (hud.war.here.length > 0 && !hud.war.wyrm && hud.deeds.burn.holds > 0) return true;
+  return announced && comingOf(hud)?.ahead === false;
+}
+
+/** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */
+export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
+  const foes = [...hud.war.here, ...(comingOf(hud)?.foes ?? [])];
+  if (foes.length === 0) return 0;
+  // Its strength, and below that the call in the right moment.
+  return foes.some(({ kind }) => kind === 'wyrm') ? 44 : 30;
+}
+
 /** Who is here and where, in one thin line, and the Wyrm for itself. */
 export function Fight() {
   const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war }) => ({
@@ -89,14 +109,18 @@ export function Fight() {
   if (wyrm) return <Wyrm {...wyrm} />;
   if (here.length === 0) return null;
   return (
-    <section className="panel strip" role="status" aria-label={t.war.here}>
+    <section
+      className={aboard + climbing > 0 ? 'panel strip near' : 'panel strip'}
+      role="status"
+      aria-label={t.war.here}
+    >
       {/* If all are of one kind, the places count them. */}
       {here.length > 1 ? <Foes foes={here} /> : <Icon name={here[0]!.kind} />}
       <span className="places">
         {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
         {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
-        {on_ground > 0 && <span>{t.war.below(on_ground)}</span>}
-        {far > 0 && <span className="soft">{t.war.far(far)}</span>}
+        {on_ground > 0 && <span className="away">{t.war.below(on_ground)}</span>}
+        {far > 0 && <span className="away soft">{t.war.far(far)}</span>}
       </span>
       {burn.holds > 0 && burn.ready && <BurnRoad />}
     </section>
@@ -142,10 +166,18 @@ export function Blows() {
   const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms, up: w.aboard + w.climbing }));
   const { under_hooves, before_horns, in_earshot } = war.blows;
   const hits = { stomp: under_hooves, toss: before_horns, roar: in_earshot, shake_off: war.up };
+  const { refused } = war.blows;
   return (
     <div className="blows">
-      {BLOWS.map((blow) => (
-        <BlowButton key={blow.id} {...blow} wait={war.blows[blow.id]} hits={hits[blow.id]} onStrike={act} />
+      {BLOWS.map((blow, i) => (
+        <BlowButton
+          key={blow.id}
+          {...blow}
+          wait={war.blows[blow.id]}
+          refused={refused[i]!}
+          hits={hits[blow.id]}
+          onStrike={act}
+        />
       ))}
       <button
         type="button"
@@ -169,19 +201,29 @@ export function Blows() {
 interface BlowButtonProps extends Blow {
   /** Ticks. */
   wait: number;
+  /** The beast bristles, shakes, or lies there worn out. */
+  refused: boolean;
   /** Foes it would hit right now. */
   hits: number;
   onStrike: (command: Command) => void;
 }
 
-function BlowButton({ id, letter, icon, command, wait, hits, onStrike }: BlowButtonProps) {
+function BlowButton({ id, letter, icon, command, wait, refused, hits, onStrike }: BlowButtonProps) {
   const share = useShare(wait);
-  const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : hits > 0 ? t.war.hits(hits) : '';
+  const ready = wait === 0 && !refused;
+  const about =
+    wait > 0
+      ? t.beast.waits(t.format.duration(wait))
+      : refused
+        ? t.rejects({ why: 'beast_unwilling' })
+        : hits > 0
+          ? t.war.hits(hits)
+          : '';
   return (
     <button
       type="button"
-      className={`button blow ${hits > 0 && wait === 0 ? 'now' : ''}`}
-      aria-disabled={wait > 0 || undefined}
+      className={hits > 0 && ready ? 'button blow now' : 'button blow'}
+      aria-disabled={!ready || undefined}
       aria-label={t.war.blows[id]}
       data-tip={`${t.war.blows[id]} (${letter})\n${t.war.blowsAbout[id]}${about && `\n${about}`}`}
       onClick={wait > 0 ? undefined : () => onStrike(command)}
@@ -190,7 +232,7 @@ function BlowButton({ id, letter, icon, command, wait, hits, onStrike }: BlowBut
       <span className="blow-name">{t.war.blows[id]}</span>
       {wait > 0 ? <b className="seconds">{Math.ceil(wait / 10)}</b> : <kbd>{letter}</kbd>}
       {wait > 0 && <i className="sweep" style={{ width: `${share * 100}%` }} />}
-      {hits > 0 && wait === 0 && <b className="crew">{hits}</b>}
+      {hits > 0 && ready && <b className={hits > 9 ? 'crew many' : 'crew'}>{hits}</b>}
     </button>
   );
 }

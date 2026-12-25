@@ -17,17 +17,13 @@ interface TitleProps {
   saveError: SaveError | null;
 }
 
-/** The journey itself, not the start of one of its stretches. Whoever has arrived can travel on. */
-const goesOn = ({ outcome, stretch }: SaveEntry) =>
-  stretch === undefined && outcome !== 'beast_died' && outcome !== 'abandoned';
-
 /** Name above, choices below, the walking beast in between. */
 export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps) {
   const [last, setLast] = useState<SaveEntry | null>(null);
   useEffect(() => {
     let current = true;
-    void saves.list().then((result) => {
-      if (current && result.ok) setLast(result.value.find(goesOn) ?? null);
+    void saves.latest().then((result) => {
+      if (current && result.ok) setLast(result.value);
     });
     return () => void (current = false);
   }, [listVersion]);
@@ -44,14 +40,18 @@ export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps
       </h1>
       <nav onKeyDown={walkButtons}>
         {last && (
-          <Button
-            className="large main"
-            icon="play"
-            tip={`${t.title.continueAbout(last.leg + 1, last.people)}\n${t.format.clock(last.tick)}, ${t.format.date(last.savedAt)}`}
-            onClick={() => void resume(last)}
-          >
-            {t.title.continue(last.beastName)}
-          </Button>
+          <span className={last.stretch === undefined ? undefined : 'trail'}>
+            <Button
+              className="large main"
+              icon="play"
+              tip={`${t.title.continueAbout(last.leg + 1, last.people)}\n${t.format.clock(last.tick)}, ${t.format.date(last.savedAt)}`}
+              onClick={() => void resume(last)}
+            >
+              {last.stretch === undefined
+                ? t.title.continue(last.beastName)
+                : t.title.takeUp(last.beastName, last.stretch + 1)}
+            </Button>
+          </span>
         )}
         <Button className={last ? 'large' : 'large main'} icon="goal" onClick={() => onOpen('new')}>
           {t.title.newJourney}

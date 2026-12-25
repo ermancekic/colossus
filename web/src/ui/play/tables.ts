@@ -1,5 +1,13 @@
-import { BUILDINGSLOT_STRIDE, BuildingSlot, Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
-import { BUILDING_KIND, type BuildingKind, type Catalog } from '../../generated/types';
+import {
+  BUILDINGSLOT_STRIDE,
+  BuildingSlot,
+  FOESLOT_STRIDE,
+  FoeSlot,
+  Head,
+  RESIDENTSLOT_STRIDE,
+  ResidentSlot,
+} from '../../generated/layout';
+import { BUILDING_KIND, FOE_ACT, PLACE, type BuildingKind, type Catalog, type Place } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 
 /** Ids of everyone in the town, in a steady order. */
@@ -9,6 +17,28 @@ export function residentIds({ frame }: GameSession): number[] {
     { length: data[Head.ResidentsLen]! },
     (_, i) => data[data[Head.ResidentsAt]! + i * RESIDENTSLOT_STRIDE + ResidentSlot.Id]!,
   );
+}
+
+const AMONG_HOUSES: ReadonlySet<Place> = new Set(['back', 'deck', 'ladder']);
+
+/** Ids of the enemies who are up here and still mean harm, from tail to neck. */
+export function invaderIds({ frame }: GameSession): number[] {
+  const data = frame.current;
+  const foes = Array.from({ length: data[Head.FoesLen]! }, (_, i) => {
+    const at = data[Head.FoesAt]! + i * FOESLOT_STRIDE;
+    return {
+      id: data[at + FoeSlot.Id]!,
+      x: data[at + FoeSlot.X]!,
+      upHere:
+        AMONG_HOUSES.has(PLACE[data[at + FoeSlot.Place]!]!) &&
+        data[at + FoeSlot.Hp]! > 0 &&
+        FOE_ACT[data[at + FoeSlot.Act]!] !== 'flee',
+    };
+  });
+  return foes
+    .filter(({ upHere }) => upHere)
+    .sort((a, b) => a.x - b.x)
+    .map(({ id }) => id);
 }
 
 /** Ids of all buildings from tail to neck, the lower level first where two stand above each other. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
+import type { Aftermath } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -31,7 +32,7 @@ import { ROOM, Sky } from './sky';
 import { givesWay, isStory, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
-import { Blows, comingOf, Coming, Fight } from './War';
+import { Blows, comingOf, Coming, Fight, offersFire, roomForFight } from './War';
 
 interface PlayProps {
   session: GameSession;
@@ -166,8 +167,17 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   };
   const closeEnding = useCallback(() => setEnded(null), [setEnded]);
 
-  /** On small screens the wide cards would lie on the town, so they lie on the road. */
-  const atTheRoad = low && (card === 'fork' || isStory(card));
+  /**
+   * On small screens the wide cards would lie on the town, so they lie on the
+   * road. So do a demand and a shaking once there are foes among the houses,
+   * and there they stay, however quickly the foes come and go.
+   */
+  const invaded = useSelect(session.hud, (hud) => hud.war.aboard > 0);
+  const lowered = useRef<Claim | null>(null);
+  if (invaded && (card === 'demand' || card === 'shaking')) lowered.current = card;
+  else if (lowered.current !== card) lowered.current = null;
+  const atTheRoad =
+    low && (card === 'fork' || card === 'hint' || isStory(card) || (card !== null && lowered.current === card));
   const urgentCard = card === 'demand' || card === 'shaking' || card === 'raid';
   useEffect(() => {
     // An encounter leaves no sky, and a landscape is not worth folding a card for.
@@ -220,7 +230,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     hint: () => hint && <Hint key={hint} id={hint} />,
   };
   const shown = card && !silence && cards[card]();
-  const [bottom, floor] = useHeight();
+  const kept = useSelect(session.hud, roomForFight);
+  const fire = useSelect(session.hud, (hud) => offersFire(hud, card === 'raid'));
+  const spoken = words && <BigWords key={words.key} words={words} thin={compact} />;
+  const [ground, floor] = useHeight();
   // The token on the belt is enough while there is fighting.
   const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
   const waiting = !silence && (
@@ -237,53 +250,66 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       >
         <div className="top-left">
           <BeastCard />
-          <News messages={messages} most={compact ? 2 : 3} saveError={saveError} onOpen={openDetail} />
+          <News
+            messages={messages}
+            most={compact ? 2 : 3}
+            saveError={saveError}
+            burning={fire && !silence}
+            onOpen={openDetail}
+          />
         </div>
         <div className="top-middle">
           <Belt onFork={() => bring('fork')} />
           {!silence && (
-            <div className="strips">
+            <div
+              className={kept > 0 && !low ? 'strips kept' : 'strips'}
+              style={{ '--kept': `${kept}px` } as React.CSSProperties}
+            >
               <Fight />
               <Busy />
             </div>
           )}
+          {/* Where the roofs begin right below the belt, one line of sky is left. */}
+          {compact && spoken}
           {!atTheRoad && !beside && shown}
           {!atTheRoad && waiting}
-          {words && <BigWords key={words.key} words={words} />}
+          {!compact && spoken}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {beside ? shown : !placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        <div className="bottom" ref={bottom}>
+        <div className="bottom">
           {atTheRoad && waiting}
-          {atTheRoad && shown}
-          {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
-          {!(compact && building && !placing) && (
-            <div className="bottom-row">
-              <Button
-                icon="build"
-                className="build-button"
-                aria-pressed={building}
-                tip={`${t.build.open} (B)`}
-                onClick={() => setBuilding(!building)}
-              >
-                {t.build.open}
-              </Button>
-              <section className="panel controls">
-                {fighting && !placing ? (
-                  <>
-                    <Blows />
-                    <Balance small />
-                  </>
-                ) : (
-                  <Balance />
-                )}
-                <Pace />
-              </section>
-              <Time onPause={togglePause} onSpeed={(speed) => tempo.choose(speed)} onMenu={onMenu} />
-            </div>
-          )}
+          <div className="ground" ref={ground}>
+            {atTheRoad && shown}
+            {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
+            {!(compact && building && !placing) && (
+              <div className="bottom-row">
+                <Button
+                  icon="build"
+                  className="build-button"
+                  aria-pressed={building}
+                  tip={`${t.build.open} (B)`}
+                  onClick={() => setBuilding(!building)}
+                >
+                  {t.build.open}
+                </Button>
+                <section className="panel controls">
+                  {fighting && !placing ? (
+                    <>
+                      <Blows />
+                      <Balance small />
+                    </>
+                  ) : (
+                    <Balance />
+                  )}
+                  <Pace />
+                </section>
+                <Time onPause={togglePause} onSpeed={(speed) => tempo.choose(speed)} onMenu={onMenu} />
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </Game>
@@ -314,7 +340,9 @@ function foldedOf({ low, placing, building, danger, forkFolded, speaking, readin
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;
 
-/** What came of the last decision, until it has been read. */
+const CALF_ENDS: ReadonlySet<Aftermath> = new Set(['calf_dies', 'calf_lost', 'calf_parts']);
+
+/** What came of the last decision, until it has been read, or until it is not true any more. */
 function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) => void] {
   const [ended, setEnded] = useState<Ended | null>(null);
   useEffect(
@@ -323,6 +351,9 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
         const end = events.findLast((event) => event.ev === 'encounter_ends');
         // What we merely walked past is only worth a line among the messages.
         if (end && !end.by_itself) setEnded(end);
+        // The calf that trots along on the picture is not there any more.
+        if (events.some((event) => event.ev === 'aftermath' && CALF_ENDS.has(event.what)))
+          setEnded((open) => (open?.kind === 'calf' ? null : open));
       }),
     [session],
   );

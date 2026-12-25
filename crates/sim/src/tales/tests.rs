@@ -645,6 +645,7 @@ fn the_calf_walks_along_and_finds_its_mother() {
     }
     assert!(told(&events, Aftermath::CalfParts));
     assert!(sim.tales.legacy.calf.is_none(), "it is out of sight");
+    assert_eq!(sim.record.calves, [Aftermath::CalfParts]);
 }
 
 #[test]
@@ -672,6 +673,7 @@ fn haste_loses_the_calf_and_hounds_kill_it() {
         events.extend(run(&mut sim, 1));
     }
     assert!(told(&events, Aftermath::CalfFallsBehind) && told(&events, Aftermath::CalfLost));
+    assert_eq!(sim.record.calves, [Aftermath::CalfLost]);
 
     let mut sim = with_calf(15);
     let mut events = Vec::new();

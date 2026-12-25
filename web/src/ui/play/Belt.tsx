@@ -164,7 +164,8 @@ const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herb
 function Site({ site, left }: { site: SiteHud; left: number }) {
   const { session, view, act } = useGame();
   const info = session.site(site.id);
-  const prospect = info && prospectOf(info);
+  const lies = useHud(({ beast }) => beast.motion === 'exhausted');
+  const prospect = info && prospectOf(info, lies);
   const facts = [amountOf(site), prospect?.text].filter(Boolean);
   const look = lookOf(site);
   const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);

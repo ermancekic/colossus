@@ -15,6 +15,9 @@ export const seenHints = persistent<readonly HintId[]>('colossus-hints', []);
 /** Encounters this player has met, on whatever journey. A new one begins with others. */
 export const knownTales = persistent<readonly Encounter[]>('colossus-tales', []);
 
+/** Last looks that have been told, on whatever journey. None comes twice before all have come once. */
+export const toldLooks = persistent<readonly number[]>('colossus-last-looks', []);
+
 export const learn = (id: HintId): void => seenHints.update((seen) => (seen.includes(id) ? seen : [...seen, id]));
 
 /** Hands the remembered choices to the world and keeps both in step. */

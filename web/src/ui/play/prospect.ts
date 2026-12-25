@@ -9,8 +9,8 @@ export interface Prospect {
   tone: 'good' | 'open' | 'bad';
 }
 
-/** The one thing to know about a place by the road: who goes there and when, or why nobody does. */
-export function prospectOf(info: SiteInfo): Prospect {
+/** The one thing to know about a place by the road: who goes there and when, or why nobody does. `lies`: the beast is worn out. */
+export function prospectOf(info: SiteInfo, lies: boolean): Prospect {
   const { chance, hindrance, marked, hands, amount, crew, comes_in, leaves_in } = info;
   const travellers = info.kind === 'travellers';
   const bad = (text: string): Prospect => ({ text, tone: 'bad' });
@@ -19,6 +19,8 @@ export function prospectOf(info: SiteInfo): Prospect {
   if (crew.length > 0) return { text: t.site.busy(crew.length), tone: 'good' };
   if (chance === 'gone') return bad(t.site.gone);
   if (hindrance === 'danger' && marked) return bad(t.site.waits);
+  // Nobody can tell it to stop or to slow down now.
+  if (lies && (chance === 'late' || hindrance === 'too_fast')) return bad(t.site.beyond);
   if (hindrance && !(chance === 'coming' && hindrance === PASSES)) return bad(t.site.hindrances[hindrance]);
   if (chance === 'late') return bad(t.site.late);
   if (!marked) {

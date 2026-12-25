@@ -19,7 +19,7 @@ const site = (changes: Partial<SiteInfo> = {}): SiteInfo => ({
   hindrance: null,
   ...changes,
 });
-const told = (changes: Partial<SiteInfo>) => prospectOf(site(changes)).text;
+const told = (changes: Partial<SiteInfo>, lies = false) => prospectOf(site(changes), lies).text;
 const travellers = { kind: 'travellers', good: null, amount: 3, max: 3 } as const;
 
 test('a place says one thing at a time: when a crew goes, or why it does not', () => {
@@ -36,6 +36,10 @@ test('a place says one thing at a time: when a crew goes, or why it does not', (
   expect(told({ chance: 'coming', comes_in: 200, hindrance: 'no_hands' })).toBe('Within reach in 0:20.');
   expect(told({ chance: 'late' })).toContain('Too late');
   expect(told({ chance: 'gone', marked: true })).toBe('We are past it.');
+  // Whoever lies there worn out cannot be told to rest.
+  expect(told({ chance: 'late' }, true)).toBe('Out of reach.');
+  expect(told({ marked: true, hindrance: 'too_fast' }, true)).toBe('Out of reach.');
+  expect(told({}, true)).toBe('Within reach for another 0:12.');
 });
 
 test('travelers climb up to us, as many as there are beds', () => {

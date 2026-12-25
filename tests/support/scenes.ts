@@ -76,6 +76,13 @@ export function scene(name: string, lead: number, wanted: Wanted): Scene {
   throw new Error(`no journey of the trace comes to: ${name}`);
 }
 
+/** The save of a scene right after this command. */
+export function commanded({ buffer }: Scene, command: Command): string {
+  const game = Game.load(buffer.toString());
+  game.command(JSON.stringify(command));
+  return game.save();
+}
+
 /** The same in a journey that goes on from this save without a player, as long as it lasts. */
 export function sceneAfter(save: string, name: string, lead: number, wanted: Wanted): Scene {
   const game = Game.load(save);

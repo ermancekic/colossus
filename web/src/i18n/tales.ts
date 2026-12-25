@@ -61,7 +61,7 @@ export const tales: Record<Encounter, Tale> = {
   deserters: {
     title: 'Four Without Masks',
     text: () =>
-      'Four Reavers kneel in the snow, their masks laid out in front of them, and one axe. Without the masks they are very young. The thinnest opens his coat so that we can count his ribs. They only carried the ropes, they say. One of them cannot look at our tents.',
+      'Four Reavers kneel by the road, their masks laid out in front of them, and one axe. Without the masks they are very young. The thinnest opens his coat so that we can count his ribs. They only carried the ropes, they say. One of them cannot look at our tents.',
     choices: ['Take them in', 'Feed them', 'Kill them', 'Walk on'],
   },
   burning_village: {
@@ -260,7 +260,7 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   deserters_joined: 'We took in four Reavers.',
   deserters_fed: 'We fed four Reavers.',
   deserters_slain: 'We killed four Reavers on their knees.',
-  deserters_passed: 'We left four Reavers in the snow.',
+  deserters_passed: 'We left four Reavers by the road.',
   village_saved: 'We fought for a village that was not ours.',
   village_looted: 'We looted a burning village.',
   village_passed: 'We watched a village burn.',

@@ -1,8 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import { FOE_KIND, type Alert, type BeastHud } from '../../web/src/generated/types';
-import { t } from '../../web/src/i18n';
+import { FOE_KIND, type Alert, type BeastHud, type Hud } from '../../web/src/generated/types';
+import { t, type AlertFacts } from '../../web/src/i18n';
 import { same } from '../../web/src/ui/hooks';
+import { linesOf } from '../../web/src/ui/parts/Book';
+import { dueHint } from '../../web/src/ui/play/Hints';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
+import { lookOf } from '../../web/src/ui/screens/Offering';
 
 test('sentences fit one and several people', () => {
   const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken', x: 0 }) as const);
@@ -66,24 +69,37 @@ test('numbers, times and goods', () => {
   expect(goods([10, 0, 0, 4], t.goods)).toBe('10 wood and 4 herbs');
 });
 
+const ANGRY: Alert[] = [
+  { code: 'beast_angry', level: 2, subject: null, people: [], buildings: [], missing: [0, 0, 0, 0] },
+];
+
 /** A beast without a worry, and what is different about it. */
 const beast = (changes: Partial<BeastHud>) =>
-  ({ motion: 'walking', mood: 500, anger: 0, causes: [], misses: null, grudge: null, ...changes }) as BeastHud;
+  ({
+    motion: 'walking',
+    mood: 500,
+    anger: 0,
+    causes: [],
+    misses: null,
+    grudge: null,
+    offence: null,
+    ...changes,
+  }) as BeastHud;
 
 test('word, bar, face and reasons for the mood say the same', () => {
   const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
-  expect(words).toEqual(['Furious', 'Grumpy', 'Calm', 'Content', 'Happy']);
+  expect(words).toEqual(['Miserable', 'Grumpy', 'Calm', 'Content', 'Happy']);
   expect(temperOf(beast({ mood: 450 }), [])).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
-  const angry: Alert[] = [
-    { code: 'beast_angry', level: 2, subject: null, people: [], buildings: [], missing: [0, 0, 0, 0] },
-  ];
-  expect(temperOf(beast({ mood: 650, anger: 700 }), angry)).toEqual({
-    word: 'Angry',
-    value: 700,
-    measure: 'Anger',
-    tone: 'poor',
-    face: 'angry',
-  });
+  // One word for anger, whatever the mood. The lowest mood alone is misery.
+  for (const mood of [100, 650])
+    expect(temperOf(beast({ mood, anger: 700 }), ANGRY)).toEqual({
+      word: 'Angry',
+      value: 700,
+      measure: 'Anger',
+      tone: 'poor',
+      face: 'angry',
+    });
+  expect(temperOf(beast({ mood: 100 }), []).face).not.toBe('angry');
 });
 
 test('a beast that is not well tells first what is wrong, or what it misses', () => {
@@ -92,7 +108,8 @@ test('a beast that is not well tells first what is wrong, or what it misses', ()
     { cause: 'balance', weight: -30 },
     { cause: 'memory', weight: -20 },
   ] as const;
-  const told = (changes: Partial<BeastHud>) => reasonsOf(beast(changes)).map(({ cause, sign }) => `${sign} ${cause}`);
+  const told = (changes: Partial<BeastHud>) =>
+    reasonsOf(beast(changes), []).map(({ cause, sign }) => `${sign} ${cause}`);
   expect(told({ causes: [...causes], misses: 'soothed' })).toEqual(['bad balance', 'bad memory', 'good fed']);
   expect(told({ causes: [causes[0]], misses: 'soothed' })).toEqual(['none soothed', 'good fed']);
   expect(told({ causes: [causes[0]], misses: 'fed' }), 'never both').toEqual(['none fed']);
@@ -101,8 +118,31 @@ test('a beast that is not well tells first what is wrong, or what it misses', ()
     'bad balance',
     'bad memory',
   ]);
-  const grudge = reasonsOf(beast({ causes: [causes[2]], grudge: 'no_rest' }));
+  const grudge = reasonsOf(beast({ causes: [causes[2]], grudge: 'no_rest' }), []);
   expect(grudge).toMatchObject([{ text: 'asked in vain for a rest' }]);
+});
+
+test('while it is angry, what made it so stands first, and kindness only after that', () => {
+  const told = (changes: Partial<BeastHud>) =>
+    reasonsOf(beast(changes), ANGRY).map(({ sign, text }) => `${sign} ${text}`);
+  const kindness = { cause: 'memory', weight: 90 } as const;
+  const hungry = { cause: 'fed', weight: -60 } as const;
+  const cold = { cause: 'cold', weight: -90 } as const;
+  // The fight is long over and the mood is good again, the anger is not.
+  expect(told({ mood: 700, causes: [kindness], offence: 'blows' })).toEqual([
+    'bad was struck by our enemies',
+    'good remembers a kindness',
+  ]);
+  // What still holds is told once, and not as something of the past.
+  expect(told({ causes: [cold, hungry, kindness], offence: 'hunger' })).toEqual([
+    'bad is hungry',
+    'bad is cold',
+    'good remembers a kindness',
+  ]);
+  const stings = { cause: 'memory', weight: -40 } as const;
+  expect(told({ causes: [stings], offence: 'blows', grudge: 'wounds' })).toEqual(['bad has not forgotten the blows']);
+  // A save from before the beast knew.
+  expect(told({ mood: 700, causes: [kindness] })[0]).toBe('bad has not calmed down yet');
 });
 
 test('comparing plain data goes all the way down', () => {
@@ -153,13 +193,16 @@ test('advice in a warning is one short line and names the key', () => {
   for (const kind of FOE_KIND)
     for (const armed of [true, false])
       for (const down of [true, false])
-        for (const ahead of [true, false]) {
-          const advice = t.war.advice(kind, { armed, down, ahead });
-          expect(advice.length, advice).toBeLessThanOrEqual(42);
-          expect(advice).toMatch(/\([A-Z]\)/);
-        }
+        for (const ahead of [true, false])
+          for (const lies of [true, false]) {
+            const advice = t.war.advice(kind, { armed, down, ahead, lies });
+            expect(advice.length, advice).toBeLessThanOrEqual(42);
+            expect(advice).toMatch(/\([A-Z]\)/);
+            // It neither strikes nor walks.
+            if (lies) expect(advice).not.toMatch(/\([CVTGRWQ]\)/);
+          }
   // Whoever follows it does not send the defenders away.
-  expect(t.war.advice('reaver', { armed: true, down: false, ahead: false })).not.toContain('(M)');
+  expect(t.war.advice('reaver', { armed: true, down: false, ahead: false, lies: false })).not.toContain('(M)');
   expect([t.war.remedy(false, true), t.war.remedy(true, true), t.war.remedy(true, false)]).toEqual([
     'Call to arms (M).',
     'Shake them off (G).',
@@ -167,9 +210,67 @@ test('advice in a warning is one short line and names the key', () => {
   ]);
 });
 
+const FACTS: AlertFacts = {
+  beast: 'Bramble',
+  lean: 0,
+  rises: 0,
+  person: null,
+  count: 0,
+  aboard: 0,
+  building: null,
+  missing: [0, 0, 0, 0],
+  worst: false,
+  lift: 'gone',
+};
+
+test('a warning about the Frost and one about the lift say how bad it is', () => {
+  expect([false, true].map((worst) => t.alerts.frost_near({ ...FACTS, worst }))).toEqual([
+    'The Frost is close',
+    t.belt.frostHere,
+  ]);
+  expect(t.alerts.no_lift({ ...FACTS, missing: [4, 0, 0, 0] })).toBe('No Rope Lift, and 4 wood missing');
+  expect(t.alerts.no_lift({ ...FACTS, lift: 'broken' })).toBe('The Rope Lift is broken');
+  expect(t.remediesLift.broken).toContain('mends');
+  for (const text of Object.values(t.remediesLying)) expect(text).not.toMatch(/\([QWR]\)/);
+});
+
+test('a hint never comes while the Frost is close, and the one about fire comes before that', () => {
+  const hud = (lead: number) =>
+    ({
+      frost: { lead },
+      deeds: { burn: { blocked: null } },
+      alerts: [],
+      load: { lean: 300, weakness: 0 },
+      people: { jobs: [] },
+      beast: { wish: null },
+      route: { sites: [] },
+    }) as unknown as Hud;
+  const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
+  expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);
+  expect(due(700, ['burn'])).toBe('tilt');
+});
+
+test('the book tells what became of the calf', () => {
+  expect(linesOf(['well_passed', 'calf_fed'], [])).toEqual([t.book.deeds.well_passed, 'We fed the calf.']);
+  expect(linesOf(['calf_fed', 'calf_fed'], ['calf_dies'])).toEqual([
+    'We fed the calf. It was killed beside us.',
+    'We fed the calf.',
+  ]);
+});
+
+test('nobody looks back in the way somebody before them did', () => {
+  const told: number[] = [];
+  for (const id of [3, 3, 10, 5, 4, 0, 1]) {
+    expect(told).not.toContain(lookOf(id, told));
+    expect(lookOf(id, told)).toBe(lookOf(id, [...told]));
+    told.push(lookOf(id, told));
+  }
+  expect(told).toHaveLength(t.offering.lastLook.length);
+  expect(lookOf(9, told)).toBe(9 % told.length);
+});
+
 test('a beast that lies worn out tells how long, and what shortens it right now', () => {
-  const facts = { beast: 'Bramble', lean: 0, person: null, count: 0, aboard: 0, building: null };
-  const tired = (rises: number) => t.alerts.beast_tired({ ...facts, missing: [0, 0, 0, 0], rises });
+  const tired = (rises: number) => t.alerts.beast_tired({ ...FACTS, rises });
   expect([tired(0), tired(265)]).toEqual(['Bramble is worn out', 'Bramble must rest: 0:27']);
   expect(t.raise(['feed', 'scratch'])).toBe('Feed it (F). Scratch it (S). Then it gets up sooner.');
   expect(t.raise([])).not.toContain('(');

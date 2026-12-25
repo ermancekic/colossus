@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import type { RefObject } from 'react';
 import type { Speed } from '../../sim/contract';
 import type { GameContext } from '../game';
 import { useWindowEvent } from '../hooks';
@@ -18,22 +18,34 @@ interface KeyActions {
   goOn: () => void;
 }
 
-/** The answers of an encounter whose card can be read. */
+/** An encounter whose card can be read. The digits are its answers. */
 export interface Asked {
-  /** When it came up. */
-  readonly since: number;
-  readonly count: number;
-  decide(choice: number): void;
+  press(choice: number): void;
 }
 
 /**
  * The digits mean the speed until an encounter asks. Then a digit is an answer
  * only if the card could be read for a while and nobody has been hammering on
- * the digits: every single one starts the wait anew.
+ * the digits: every single one starts the wait anew, except for one that could
+ * not have done anything.
  */
-const DEAF_MS = 1_200;
-export const isMeant = (now: number, since: number, lastDigit: number): boolean =>
-  now - since >= DEAF_MS && now - lastDigit >= DEAF_MS;
+export class Listening {
+  static readonly DEAF_MS = 1_200;
+  /** From this moment on a digit counts. */
+  from: number;
+
+  constructor(now: number) {
+    this.from = now + Listening.DEAF_MS;
+  }
+
+  /** What becomes of a digit. */
+  hear(now: number, locked: boolean): 'locked' | 'swallowed' | 'answer' {
+    if (locked) return 'locked';
+    const deaf = now < this.from;
+    this.from = now + Listening.DEAF_MS;
+    return deaf ? 'swallowed' : 'answer';
+  }
+}
 
 /** Keyboard control of the play view, as listed in the short guide. */
 export function useKeys(
@@ -42,23 +54,16 @@ export function useKeys(
   actions: KeyActions,
   asked: RefObject<Asked | null>,
 ): void {
-  const lastDigit = useRef(-Infinity);
   useWindowEvent('keydown', (event) => {
     if (covered || event.ctrlKey || event.metaKey || event.altKey) return;
     const { target } = event;
     if (target instanceof HTMLInputElement) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
 
-    if (key >= '1' && key <= '9' && key.length === 1) {
-      const now = performance.now();
-      const meant = isMeant(now, asked.current?.since ?? 0, lastDigit.current);
-      lastDigit.current = now;
-      if (asked.current) {
-        event.preventDefault();
-        const choice = Number(key) - 1;
-        if (meant && choice < asked.current.count) asked.current.decide(choice);
-        return;
-      }
+    if (key >= '1' && key <= '9' && key.length === 1 && asked.current) {
+      event.preventDefault();
+      asked.current.press(Number(key) - 1);
+      return;
     }
     // Space pauses even if a button is in focus. That is what Enter is for.
     if (event.repeat || (event.defaultPrevented && key !== ' ')) return;
