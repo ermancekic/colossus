@@ -244,7 +244,9 @@ export class War {
     this.#scene.beast.perform('hurt');
     if (foe === 'butcher') this.#foes.strike('butcher', x);
     if (foe !== 'cart') this.#scene.quake(x, wyrm ? 1.6 : 0.45);
-    if (wyrm) this.#scene.freeze(70);
+    if (!wyrm) return;
+    this.#scene.freeze(70);
+    for (let i = 0; i < 3; i++) this.#neighbors.blood.splash(x + 14 * i, y + 9 * i, 1, i - 1);
   }
 
   /** Whoever has shot or thrown lets go in this moment. */

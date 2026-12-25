@@ -21,8 +21,9 @@ const TUMBLE = 6.5;
 const DRIPS_MS = 80;
 /** The kinds that leave a large pool. */
 const HEAVY: readonly (FoeKind | null)[] = ['butcher', 'cart', 'troll', 'wyrm'];
-/** Milliseconds until the wyrm's fall is seen and felt, and how much slower than drawn it dies. */
+/** The wyrm dies this much slower than it is drawn, and hits the ground after this frame. */
 const WYRM_DIES = 1.7;
+const WYRM_DROPS = 2;
 
 interface Body {
   readonly sprite: Sprite;
@@ -136,7 +137,7 @@ export class Bodies {
   /** The pool begins to spread once the body lies. */
   #bleed(body: Body): void {
     const { dies, foe } = body;
-    const lies = dies ? dies.length * (foe === 'wyrm' ? WYRM_DIES * 0.72 : 0.7) : 0;
+    const lies = !dies ? 0 : foe === 'wyrm' ? dies.ends[WYRM_DROPS]! * WYRM_DIES : dies.length * 0.7;
     if (body.age < lies) return;
     body.landed = true;
     if (foe === 'cart') return;

@@ -99,7 +99,13 @@ export class Temper {
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
-    const angry = Math.max(clamp((frame[Head.Anger]! - 350) / 400, 0, 1), this.#cross > 0 ? 0.8 : 0);
+    const duel = frame[Head.Wyrm]! > 0;
+    const chained = frame[Head.ChainsLen]! > 0;
+    const angry = Math.max(
+      clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
+      this.#cross > 0 ? 0.8 : 0,
+      duel || chained ? 1 : 0,
+    );
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
     const look = this.#look;
@@ -146,7 +152,20 @@ export class Temper {
         this.tail = 0;
         return;
     }
+    if (duel) this.#faceOff(moment.clock);
+    // Throws its weight against the chains.
+    else if (chained) this.neck += 9 * DEGREE;
     this.#express();
+  }
+
+  /** Eye to eye with the wyrm: head up, horns forward, swaying from side to side as it does. */
+  #faceOff(clock: number): void {
+    const sway = Math.sin(clock * 0.0015);
+    this.neck -= (9 + 4 * sway) * DEGREE;
+    this.head += (7 + 5 * Math.sin(clock * 0.0015 - 0.9)) * DEGREE;
+    this.breathRate = 0.6;
+    this.breathDepth = 1.3;
+    this.tail = 1;
   }
 
   #express(): void {
