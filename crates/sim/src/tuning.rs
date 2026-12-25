@@ -454,9 +454,8 @@ pub const BEHIND_TICKS: i32 = 110;
 /// Lost when this far behind the tail.
 pub const BEHIND_LOST: i32 = 420_000;
 /// Nobody climbs down any more while foes on foot come from behind and are this
-/// close, or from ahead at all, or are announced to come within so many ticks.
+/// close, or from ahead at all.
 pub const CREW_WAITS: i32 = 450_000;
-pub const CREW_WAITS_TICKS: u32 = 60;
 /// When the stores are this full, permille, the last room is kept for what there
 /// is less of than half of everything.
 pub const NEARLY_FULL: i32 = 850;
@@ -706,9 +705,7 @@ pub const STRANGER_NEAR: i32 = 330_000;
 pub const GRIEF_PER_STRANGER: i32 = 40;
 /// Who has been bitten is weak and needs a bed: rest left at most.
 pub const BITTEN_REST: i32 = 450_000;
-/// Nobody climbs down while a hound is this close to the beast.
-pub const HOUND_DREAD: i32 = 60_000;
-/// Gatherers run for the rope when a hound is this close to them.
+/// A hound this close is upon them.
 pub const HOUND_FEAR: i32 = 30_000;
 /// They give up this long after reaching the beast, or if they cannot reach it.
 pub const HUNT_TICKS: u32 = 400;
@@ -833,14 +830,10 @@ pub const FIRST_RAID: (i32, i32) = (80, 250);
 pub const LATE_RAID: (i32, i32) = (580, 720);
 /// Warning before the first of them are at the beast.
 pub const RAID_WARNING: (i32, i32) = (200, 250);
-/// Nobody climbs down any more when they are there so soon.
-pub const CLOSE_AHEAD: u32 = 60;
 /// Chance that the first attack of a journey is only a scout, permille, and how
 /// much stronger the next one is if he gets away.
 pub const SCOUT_CHANCE: i32 = 750;
 pub const SCOUT_TELLS: i32 = 250;
-/// The same while they are on the ground and this close to the beast.
-pub const FOE_DREAD: i32 = 220_000;
 /// Time to breathe after a danger before the next one is announced, and in the
 /// last two legs.
 pub const PEACE: u32 = 600;

@@ -255,24 +255,37 @@ fn they_run_sooner_from_what_has_become_of_the_beast() {
 }
 
 #[test]
-fn nobody_climbs_down_while_reavers_are_near() {
-    let mut sim = town();
-    let site = super::only_site(&mut sim, SiteKind::Grove, 250);
-    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
-    let foes = vec![FoeCount { kind: FoeKind::Reaver, count: 2 }];
-    sim.war.coming = Some(Coming { foes, ahead: true, left: CLOSE_AHEAD - 1, ..Coming::default() });
-    run(&mut sim, 10);
-    assert!(sim.people.iter().all(Resident::on_back), "they are about to appear");
-    (sim.war.coming, sim.war.raid) = (None, None);
-    sim.war.foes.clear();
-    sim.war.late.clear();
-    let id = foe(&mut sim, FoeKind::Reaver, -100);
-    sim.war.foe_mut(id).unwrap().frozen = 60;
-    for _ in 0..40 {
+fn from_the_first_word_of_an_attack_nobody_is_down_there() {
+    for kind in [FoeKind::Reaver, FoeKind::Archer, FoeKind::Crow, FoeKind::Hound] {
+        let mut sim = town();
+        let site = super::only_site(&mut sim, SiteKind::Grove, 250);
+        sim.route.sites[0].amount = 60;
+        sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+        while sim.crew(site).filter(|person| person.place == Place::Ground).count() < 3 {
+            assert!(sim.tick < 200);
+            run(&mut sim, 1);
+        }
+        match kind {
+            FoeKind::Hound => sim.call_pack(4),
+            _ => sim.announce(vec![party(kind, 3)], false),
+        }
+        assert_eq!(sim.site(site).unwrap().hindrance, Some(Hindrance::Danger), "{kind:?}");
         run(&mut sim, 1);
-        let out: Vec<_> = sim.people.iter().filter(|p| !p.on_back()).map(|p| (p.act, p.x)).collect();
-        assert!(out.is_empty(), "one of them waits below: {} {out:?} {:?}", sim.tick, sim.war.foes);
+        assert_eq!(sim.crew(site).count(), 0, "they turn round, {kind:?}");
+        run(&mut sim, 150);
+        assert!(sim.people.iter().all(Resident::on_back), "{kind:?}");
     }
+}
+
+#[test]
+fn the_life_we_give_is_not_among_the_dead_of_a_raid() {
+    let mut sim = town();
+    foe(&mut sim, FoeKind::Archer, -300);
+    for (index, loss) in [(0, Loss::Offered), (1, Loss::Devoured), (2, Loss::Slain)] {
+        sim.people[index].gone = Some(loss);
+    }
+    run(&mut sim, 1);
+    assert_eq!(sim.war.raid.unwrap().killed, 1);
 }
 
 fn party(kind: FoeKind, count: u32) -> FoeCount {

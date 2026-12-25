@@ -225,17 +225,16 @@ test('an encounter stands beside the town only where it leaves the head of the b
 test('advice in a warning is one short line and names the key', () => {
   for (const kind of FOE_KIND)
     for (const armed of [true, false])
-      for (const down of [true, false])
-        for (const ahead of [true, false])
-          for (const lies of [true, false]) {
-            const advice = t.war.advice(kind, { armed, down, ahead, lies });
-            expect(advice.length, advice).toBeLessThanOrEqual(42);
-            expect(advice).toMatch(/\([A-Z]\)/);
-            // It neither walks nor tosses nor shakes itself, and a stomp is only a kick.
-            if (lies) expect(advice).not.toMatch(/\([VGRWQ]\)|Stomp/);
-          }
+      for (const ahead of [true, false])
+        for (const lies of [true, false]) {
+          const advice = t.war.advice(kind, { armed, ahead, lies });
+          expect(advice.length, advice).toBeLessThanOrEqual(42);
+          expect(advice).toMatch(/\([A-Z]\)/);
+          // It neither walks nor tosses nor shakes itself, and a stomp is only a kick.
+          if (lies) expect(advice).not.toMatch(/\([VGRWQ]\)|Stomp/);
+        }
   // Whoever follows it does not send the defenders away.
-  expect(t.war.advice('reaver', { armed: true, down: false, ahead: false, lies: false })).not.toContain('(M)');
+  expect(t.war.advice('reaver', { armed: true, ahead: false, lies: false })).not.toContain('(M)');
   expect([t.war.remedy(false, true), t.war.remedy(true, true), t.war.remedy(true, false)]).toEqual([
     'Call to arms (M).',
     'Shake them off (G).',

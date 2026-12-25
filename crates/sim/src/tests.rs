@@ -1217,26 +1217,6 @@ fn a_crimson_beast_eats_what_it_crushes() {
     assert!(sim.beast.satiety > before + 2 * HOUND_MEAL);
 }
 
-#[test]
-fn nobody_climbs_down_to_the_hounds() {
-    let mut sim = rich_game();
-    pack(&mut sim, 4, -50);
-    let site = only_site(&mut sim, SiteKind::Grove, 330);
-    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
-    for _ in 0..100 {
-        sim.step();
-        assert!(sim.people.iter().all(Resident::on_back));
-    }
-
-    // As long as they are only on their way, that is up to the horn.
-    let mut sim = rich_game();
-    pack(&mut sim, 4, -700);
-    let site = only_site(&mut sim, SiteKind::Grove, 330);
-    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
-    run(&mut sim, 60);
-    assert!(!sim.people.iter().all(Resident::on_back));
-}
-
 /// A pack meets a walking beast. `stomps` decides from the number of hounds
 /// in reach. Returns the health lost, permille, and the ticks they stayed.
 fn face_pack(seed: u32, stomps: fn(u32) -> bool) -> (i32, u32) {
