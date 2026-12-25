@@ -173,6 +173,9 @@ pub struct Route {
     pub frost: FrostStage,
     /// How much faster the frost is than the beast, slowly averaged.
     gain: i32,
+    /// Way it still has to shy back from a fire on the road.
+    #[serde(default)]
+    shies: i32,
 }
 
 impl Route {
@@ -195,6 +198,7 @@ impl Route {
             frost_age: 0,
             frost: FrostStage::Far,
             gain: FROST_SPEED - PACE_SPEED[Pace::Steady.index()],
+            shies: 0,
         };
         route.scatter_sites(&leg);
         // A gentle start: food and wood right away, then the first company.
@@ -367,6 +371,21 @@ impl Route {
         self.frost_x -= way;
     }
 
+    /// A fire on the road: within a few seconds it falls back by so many ticks.
+    pub fn scare_frost(&mut self, ticks: u32) {
+        self.shies = ticks.cast_signed() * self.frost_speed();
+    }
+
+    /// Where the frost goes in this tick, and whether it has just stopped shying.
+    fn frost_step(&mut self) -> (i32, bool) {
+        if self.shies == 0 {
+            return (self.frost_speed(), false);
+        }
+        let back = (BURN_GAIN.cast_signed() * self.frost_speed() / FROST_SHIES).min(self.shies);
+        self.shies -= back;
+        (-back, self.shies == 0)
+    }
+
     /// Room between the frost and the beast's tail, negative when it is over it.
     pub fn frost_distance(&self, beast_x: i32) -> i32 {
         beast_x + TAIL - self.frost_x
@@ -519,9 +538,13 @@ impl Sim {
     fn advance_frost(&mut self) {
         let route = &mut self.route;
         route.frost_age += 1;
-        route.gain += (route.frost_speed() - self.beast.speed - route.gain) / FROST_TREND;
+        let (step, shied) = route.frost_step();
+        if shied {
+            self.events.push(Event::FrostShies { ticks: BURN_GAIN });
+        }
+        route.gain += (step - self.beast.speed - route.gain) / FROST_TREND;
         let limit = self.beast.x + TAIL + FROST_OVERLAP;
-        route.frost_x = (route.frost_x + route.frost_speed()).min(limit).max(route.frost_x);
+        route.frost_x = (route.frost_x + step).min(limit.max(route.frost_x));
         let distance = route.frost_distance(self.beast.x);
         let within = |ticks: i32| distance <= ticks * route.frost_speed();
         let stage = if distance <= 0 || (route.frost == FrostStage::Here && distance <= FROST_LETS_GO) {

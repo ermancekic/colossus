@@ -38,11 +38,12 @@ impl Fickle {
                 Command::MarkSite { site: site.0, on: site.1 }
             }
             25 | 26 => Command::Decide { choice: random.below(4) as u8 },
-            27..38 => {
+            27..37 => {
                 let kind = *random.pick(BuildingKind::ALL).unwrap_or(&BuildingKind::Tent);
                 let (col, level) = self.spot(&sim.placement(kind, None).spots);
                 Command::Build { kind, col, level }
             }
+            37 => Command::BurnRoad,
             38 => Command::Toss,
             39 => Command::Roar,
             40 => Command::ShakeOff,

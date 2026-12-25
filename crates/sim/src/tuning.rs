@@ -296,7 +296,7 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
     BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 40, 400) },
     BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 25, 300) },
-    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 75, 450) },
+    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 50, 450) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 40, 300) },
 ];
 
@@ -503,7 +503,7 @@ pub const FROST_START: i32 = 2_400_000;
 pub const FROST_AGAIN: i32 = 3_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 2_750;
+pub const FROST_FASTER_TICKS: u32 = 2_500;
 /// The town is warned when the frost needs less than this many ticks to the
 /// tail, and from the third on the cold begins to bite.
 pub const FROST_NEAR: i32 = 450;
@@ -648,7 +648,7 @@ pub const STOMP_CHEER: u32 = 2;
 pub const HOUND_FROST: i32 = 1_400_000;
 /// Time in danger until the next pack. Without danger some still roam from the
 /// second leg on: then only every so many-th tick counts.
-pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
+pub const HOUND_PAUSE: (i32, i32) = (1_000, 1_900);
 pub const HOUND_ROAMS: u32 = 10;
 /// Size of a pack.
 pub const PACK: (i32, i32) = (4, 7);
@@ -760,6 +760,24 @@ pub const FIRE_HURTS: (i32, i32) = (120_000, 260_000);
 pub const DOUSE: i32 = 3_600;
 pub const DOUSERS: usize = 4;
 
+/// Burning the road: wood for the first time on a leg, more for every further
+/// time, pause, and by how many ticks the frost falls back, in how many ticks.
+pub const BURN_WOOD: i32 = 25;
+pub const BURN_WOOD_MORE: i32 = 10;
+pub const BURN_WAIT: u32 = 900;
+pub const BURN_GAIN: u32 = 250;
+pub const FROST_SHIES: i32 = 40;
+/// The wall of fire: how long it stands, how far behind the tail its middle is,
+/// and from there to its ends.
+pub const ROAD_FIRE_TICKS: u32 = 200;
+pub const ROAD_FIRE_BEHIND: i32 = 95_000;
+pub const ROAD_FIRE_HALF: i32 = 65_000;
+/// Harm to everybody hostile in it, every so many ticks, and the room between
+/// those who wait before it.
+pub const ROAD_FIRE_HARM: i32 = 3;
+pub const ROAD_FIRE_BITES: u32 = 10;
+pub const ROAD_FIRE_ROOM: i32 = 9_000;
+
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
@@ -781,6 +799,8 @@ pub const FIRST_RAID: (i32, i32) = (80, 250);
 pub const LATE_RAID: (i32, i32) = (580, 720);
 /// Warning before the first of them are at the beast.
 pub const RAID_WARNING: (i32, i32) = (200, 250);
+/// The longest time that is told for it, however fast the beast runs from them.
+pub const RAID_FAR: u32 = 600;
 /// Nobody climbs down any more when they are there so soon.
 pub const CLOSE_AHEAD: u32 = 60;
 /// Chance that the first attack of a journey is only a scout, permille, and how
@@ -805,6 +825,8 @@ pub const RED_DREAD: u32 = 60;
 pub const LEADER_BLOWS: u8 = 2;
 /// Fighters who come at least, per leg.
 pub const BAND: [i32; 8] = [3, 3, 3, 3, 3, 4, 4, 4];
+/// Fighters on foot at most. More danger brings big ones instead.
+pub const BAND_MOST: i32 = 12;
 /// They come in groups of so many, at most so many groups, one after the other
 /// in so many ticks, and with more room between them from ahead, where they are
 /// at the horns at once.
@@ -839,12 +861,12 @@ pub const HOUND_IDS: u32 = 1_000_000_000;
 /// They appear this far from the beast's centre, ahead and behind, and vanish
 /// at the last distance.
 pub const FOE_FROM: i32 = 760_000;
-pub const FOE_BEHIND: i32 = 500_000;
+pub const FOE_BEHIND: i32 = 520_000;
 /// Between two of a group.
 pub const FOE_GAP: i32 = 30_000;
 pub const FOE_GONE: i32 = 1_150_000;
 /// From here on they are close: in sight, and in reach of horns and engines.
-pub const FOE_NEAR: i32 = 440_000;
+pub const FOE_NEAR: i32 = 500_000;
 /// Running for their lives, and what a fall takes.
 pub const FOE_FLEES: i32 = 3_900;
 pub const FOE_FALLS: i32 = 2;
@@ -858,6 +880,9 @@ pub const MUZZLE: i32 = 275_000;
 /// A blow makes the big ones stagger from this harm on.
 pub const HARM_STAGGERS: i32 = 3;
 
+/// Where they climb, units from the centre, and how far stores draw them there.
+pub const CLIMBS: (i32, i32) = (-138, 138);
+pub const TEMPTS: i32 = 45_000;
 pub const REAVER_RUN: i32 = 3_900;
 pub const REAVER_WALK: i32 = 2_300;
 /// Winding up the hook, its flight, and climbing, permille of the flank per tick.

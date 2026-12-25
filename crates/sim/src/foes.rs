@@ -177,6 +177,9 @@ impl Sim {
                 foe.set(if foe.frozen > 0 { FoeAct::Frozen } else { FoeAct::Run });
             } else if foe.aim == Aim::Flee {
                 self.flee(&mut foe);
+            } else if self.held_by_fire(&foe) {
+                foe.set(FoeAct::Idle);
+                foe.face(self.beast.x);
             } else {
                 match foe.kind {
                     FoeKind::Reaver => self.reaver(&mut foe),

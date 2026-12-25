@@ -8,6 +8,7 @@ use crate::names;
 use crate::people::Resident;
 use crate::red::Red;
 use crate::rng::{Rng, fnv};
+use crate::road_fire::RoadFire;
 use crate::route::{Route, opening_of};
 use crate::stores::Stores;
 use crate::tales::Tales;
@@ -53,6 +54,8 @@ pub struct Sim {
     pub(crate) crowd: Balance,
     pub(crate) guests: Vec<Guest>,
     pub(crate) red: Red,
+    #[serde(default)]
+    pub(crate) road_fire: RoadFire,
     pub(crate) hounds: Hounds,
     pub(crate) war: War,
     pub(crate) tales: Tales,
@@ -92,6 +95,7 @@ impl Sim {
             crowd: Balance::default(),
             guests: Vec::new(),
             red: Red::default(),
+            road_fire: RoadFire::default(),
             hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
             war: War::new(rng.range(WYRM_LEGS).cast_unsigned()),
             tales: Tales::new(rng.range(FIRST_TALE), &options.known),
@@ -171,6 +175,7 @@ impl Sim {
             Command::ShakeOff => self.shake_off(),
             Command::Arms { on } => self.take_arms(on),
             Command::Decide { choice } => self.decide(choice),
+            Command::BurnRoad => self.burn_road(),
             Command::SetReserve { .. } | Command::Discard { .. } | Command::TravelOn => Err(Reject::NoEffect),
         }
     }
@@ -213,6 +218,7 @@ impl Sim {
         self.phase_foes();
         self.phase_shots();
         self.phase_fire();
+        self.phase_road_fire();
         self.phase_graves();
         self.phase_losses();
         self.phase_guests();

@@ -23,13 +23,17 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 4;
+pub const FRAME_VERSION: i32 = 5;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
 /// The same for a toss of the horns, and how long a roar lasts.
 pub const TOSS_HITS: i32 = crate::tuning::TOSS_RISE;
 pub const ROAR_LASTS: i32 = crate::tuning::ROAR_LASTS;
+/// How long a fire on the road stands, ticks, and how far it reaches from its
+/// middle to both sides, milli-units.
+pub const ROAD_FIRE_LASTS: u32 = crate::tuning::ROAD_FIRE_TICKS;
+pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
 
 slots! {
     /// Header slots.
@@ -122,6 +126,10 @@ slots! {
         Arms,
         /// Permille of the wyrm's strength, 0 while there is none.
         Wyrm,
+        /// Ticks the fire on the road behind us still burns, 0 if there is none,
+        /// and the world position of its middle, milli-units.
+        RoadFire,
+        RoadFireX,
     }
 }
 

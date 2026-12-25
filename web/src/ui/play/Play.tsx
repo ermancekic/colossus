@@ -329,10 +329,19 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
   return [ended, setEnded];
 }
 
-/** Every new landscape is worth a few big words. */
+/** Every new landscape is worth a few big words. So is the moment in which the warm valley is left again. */
 function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
-  const { leg, biome } = useSelect(session.hud, ({ route }) => ({ leg: route.leg, biome: route.biome }));
+  const { leg, biome, over } = useSelect(session.hud, ({ route, outcome }) => ({
+    leg: route.leg,
+    biome: route.biome,
+    over: outcome !== null,
+  }));
+  const arrived = useRef(false);
   useEffect(() => {
-    if (!away) sky.say({ title: t.legTitle(biome) }, ROOM.free, false);
-  }, [sky, leg, biome, away]);
+    if (over) arrived.current = true;
+    else if (arrived.current) {
+      arrived.current = false;
+      sky.say(t.sky.onAgain, ROOM.peace);
+    } else if (!away) sky.say({ title: t.legTitle(biome) }, ROOM.free, false);
+  }, [sky, leg, biome, away, over]);
 }

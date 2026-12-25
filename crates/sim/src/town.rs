@@ -365,6 +365,7 @@ impl Sim {
             missing: self.stores.missing(cost),
             lean_now: now.lean(comfort),
             load_now: now.load(comfort),
+            weak_spots: self.weak_spots(),
             spots,
         }
     }
@@ -454,6 +455,10 @@ impl Sim {
         if !building.done() {
             building.work_left = (building.work_left - effort).max(0);
             if building.done() {
+                if kind == BuildingKind::Ballista {
+                    // Its builders wind it up before they go.
+                    building.growth = FULL;
+                }
                 let again = std::mem::take(&mut building.moved);
                 if !again {
                     self.record.built += 1;

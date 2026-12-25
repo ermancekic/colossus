@@ -75,7 +75,11 @@ pub struct Story {
     /// Stomp, toss, roar, shaking off.
     pub blows: [Blow; 4],
     pub pitch: Pitch,
+    /// How often the road was burnt.
+    pub fires: u32,
     pub reddest: i32,
+    /// Leg on which each stage of red was reached, counting from 0.
+    pub stages: [Option<u32>; 3],
     /// Blood let, goaded, offered, devoured.
     pub deeds: [u32; 4],
     pub gathered: Goods,
@@ -99,7 +103,7 @@ impl Story {
 
     pub fn line(&self) -> String {
         let mut line = format!(
-            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3} {:?}  gathered {:?}  score {:4}  {:?}",
+            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  fires {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3} {:?}  gathered {:?}  score {:4}  {:?}",
             self.end.map_or("open".into(), |end| format!("{end:?}")),
             self.minutes(),
             self.leg + 1,
@@ -111,6 +115,7 @@ impl Story {
             self.frost,
             self.raids,
             self.packs,
+            self.fires,
             self.shakes,
             self.near,
             self.buildings,
@@ -150,6 +155,8 @@ pub fn matters(event: &Event) -> bool {
             | Event::Tossed { .. }
             | Event::Roared { .. }
             | Event::Tended { .. }
+            | Event::RoadLit { .. }
+            | Event::FrostShies { .. }
     )
 }
 
@@ -195,6 +202,8 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut seen = Seen::default();
     let mut blows = [Blow::default(); 4];
     let mut pitch = Pitch::default();
+    let mut fires = 0;
+    let mut stages = [None; 3];
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
     let mut tempers = Vec::new();
@@ -238,11 +247,15 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 Event::Stomped { crushed, .. } => blows[0].count(crushed),
                 Event::Tossed { hits, .. } => blows[1].count(hits),
                 Event::Roared { scared } => blows[2].count(scared),
+                Event::RedRises { stage } => {
+                    stages[usize::from(stage) - 1].get_or_insert(sim.hud().route.leg % 8);
+                }
                 Event::PitchPoured { at, .. } => {
                     pitch.pours = true;
                     pitch.burnt += at.len() as u32;
                 }
                 Event::RaidEnds { .. } => pitch.settle(),
+                Event::RoadLit { .. } => fires += 1,
                 Event::EncounterOpens { .. } => {
                     if let Some(card) = &sim.hud().encounter {
                         seen.card(card);
@@ -305,7 +318,9 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         idle,
         blows,
         pitch,
+        fires,
         reddest: record.reddest,
+        stages,
         deeds: [record.bled, record.goaded, record.offered, record.devoured],
         gathered: std::array::from_fn(|good| record.gathered[good] - before.gathered[good]),
         seen,

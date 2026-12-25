@@ -14,7 +14,7 @@ export const tales: Record<Encounter, Tale> = {
     title: 'A Town Without Lamps',
     text: (beast) =>
       `A colossus lies across the road, years dead, and the wind goes through its ribs. On its back stands a town. The tables are laid, and one door is still swinging. ${beast} puts its nose to the dead one’s ear and waits for an answer.`,
-    choices: ['Cut meat from it', 'Take the timbers', 'Keep watch with it', 'Walk on'],
+    choices: ['Cut meat', 'Take the timbers', 'Keep watch with it', 'Walk on'],
   },
   gallows: {
     title: 'The Hanging Tree',
