@@ -79,7 +79,7 @@ Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder
 - **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
 - **Der Atem des Frosts** (`light/chill.ts`): Aus dem Vorsprung, den die Simulation nennt, wird ein Wert von 0 (gut eine Minute) bis 1 (eine Viertelminute). An ihm hängen Dunkelheit und Kälte, Schnee und Böen, Reif in Flecken vor der Wand, Eis am linken Rand (`light/ice.ts`) und der Atem von Tier und Leuten. Er folgt träge, das Wetter springt nicht.
 - **Das letzte Wegstück** hat einen eigenen Himmel: Hinten wird er dunkel, vorn wächst das Licht des Tals, und am Horizont steht der Frost als Welle, so hoch wie die Berge (`land/wake.ts`).
-- **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel: der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch, und wo die Reise endet, liegt das Tor gerade hinter dem Schwanz.
+- **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel, und wo die Reise endet, liegt es gerade hinter dem Schwanz. Es ist wie jeder Bogen über der Straße gebaut (`life/arch.ts`): der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch. Wird gebaut oder steht das Tier darunter still, ist der nahe Stein durchsichtig.
 - **Was eine Landschaft ausmacht**, steht in einer Tabelle (`land/lands.ts`): Bilder, Luft, Licht auf den Wolken, gefrorener Boden, kleine Tiere, Laub. Alle lesen von dort, ihre Reihenfolge ist die von `Biome`. Das Tal am Ende ist keine Landschaft und steht in der Liste der Hintergründe dahinter.
 - **Fehlt ein Bild noch**, geht das Spiel trotzdem: Eine Ebene leiht sich das der Wiese (`planeOf`), ein Wunder bleibt weg, und für alles andere steht ein einfarbiger Kasten da. So können Regeln, Code und Bilder getrennt entstehen.
 - **Fundstellen** (`pictureOf` in `life/sites.ts`) nehmen zuerst ihr eigenes Bild in dieser Landschaft, `<art>-<landschaft>-<0|1>`, sonst `<art>-<0|1>` für alle. Welche es gibt, sagt allein das Manifest.
@@ -116,6 +116,17 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 - `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
 - Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Lichter, Rauch, Figuren und ob es diesseits der Straße steht. Eine zweite sagt zu jedem Ausgang, was davon stehen bleibt (`REMAINS`). Was niedrig ist, steht vor dem Tier, sonst verdeckte es der liegende Leib. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
 
+### Die schlafende Stadt
+
+In The Fallen City sagt das Bild ohne eine Zahl, wie viel die Schlafenden gehört haben und von wem.
+
+- **Die Straße** (`life/street.ts`): Wo Häuser und Bögen stehen, sagt die Simulation (`lands/street.rs`, Tabelle `Fronts` im Bildpuffer). Sie füllt die Lücken zwischen Fundstellen, Ringer und Begegnungen, und aus denselben Türen kommen die Hushed. Gespeichert wird nichts davon, es folgt aus dem, was sonst am Weg steht. Ein neues Haus braucht sein Bild und eine Zeile in `HOUSES`, in der Simulation den Abstand der Tür in `HOUSE_DOORS`.
+- **Was man abliest**, wenn `Head.Stir` steigt: Die Lampe hinter dem Laden geht aus, Tauben fliegen auf, eine nach der anderen (`life/pigeons.ts`), ab 400 öffnen sich die Läden einen Spalt, ab 700 ganz, und Staub rieselt von den Simsen. Jedes Haus ist ein wenig anders empfindlich. Wird es still, geht alles denselben Weg zurück. `Stir` ist −1, wo niemand zuhört. In einer leeren Stadt stehen die Läden offen, und die Tauben kommen zurück.
+- **Lärm sieht man** (`life/noises.ts`): Von allem Lauten gehen Ringe aus, je lauter, desto weiter, aber nur, wo jemand zuhört. Neuer Lärm ist eine Zeile in `LOOKS` und ein Aufruf von `noises.make` an der Stelle, wo er entsteht. Sie liegen in der Schicht `shine`, damit man sie auch unter dem roten Mond sieht. Eine Glocke (`noises.toll`) schickt Ringe durchs ganze Bild. Gezeichnet wird davon nur das schmale Band am Rand der Scheibe.
+- **Der angehaltene Atem** (`light/breath.ts`): Solange alle stehen und sich festhalten (`Head.Breath`), bleibt die Welt stehen. `scene.breath.slows(ms)` sagt, wie viel Zeit für Wind, Rauch, Staub, Wolken und Laternen noch vergeht; welche Teile des Lebens dazugehören, steht in `HOLD_STILL` in `life/index.ts`. Die Ränder werden dunkel (`BREATH` in `gloom.ts`). Nur die Hushed gehen weiter.
+- **Die Hushed** kommen aus dem Dunkel einer Tür und verschwinden wieder darin (`indoors` in `foe-looks.ts`). Wo keine Tür ist, stehen sie von der Straße auf. Was der Ringer trägt, steht dort unter `bell`: seine Lampe und die Momente, in denen die Glocke schlägt oder aufsetzt.
+- **Nach der Entscheidung:** `FALLS` in `tales.ts` nennt Stücke eines Bildes, die herunterkommen, zum Beispiel die Glocke. Läutet man, zieht die ganze Stadt in Zweierreihen an uns vorbei nach Norden (`procession.ts`).
+
 ### Etwas dazustellen
 
 Was fehlt, sagt die Typprüfung oder ein Test. In dieser Reihenfolge geht es am schnellsten:
@@ -145,14 +156,14 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 
 - `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände aller Versionen, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und die Bilder.
 - `tests/unit/assets.test.ts` liest jedes Bild Pixel für Pixel: Passt es zur Liste, hat es nur Farben seiner Palette (`tests/fixtures/palettes.json`) und nichts halb Durchsichtiges, hat keine Ebene ein Loch, wo man hindurchsähe, und passt aneinander, was sich waagrecht wiederholt? Ob eins fehlt und ob jedes benutzt wird, ist nur in `npm run check` ein Fehler (`STRICT_ASSETS=1`), sonst eine Meldung, damit Code und Bilder getrennt entstehen können.
-- `tests/unit/picture.test.ts` lässt die ganze Welt ohne Browser laufen (`tests/support/screen.ts`): Alles wird berechnet wie im Spiel, nur nichts gemalt. Jede Gebäudeart wird mit Leuten darin abgerissen, verbrannt und abgeschüttelt, und kein Teil des Bildes darf dabei scheitern. Ebenso zeichnet `foes.test.ts` jeden Gegner in jeder Handlung, am Tag und unter dem roten Mond, `encounters.test.ts` jede Begegnung, und `stand-ins.test.ts` spielt, während Bilder fehlen.
+- `tests/unit/picture.test.ts` lässt die ganze Welt ohne Browser laufen (`tests/support/screen.ts`): Alles wird berechnet wie im Spiel, nur nichts gemalt. Jede Gebäudeart wird mit Leuten darin abgerissen, verbrannt und abgeschüttelt, und kein Teil des Bildes darf dabei scheitern. Ebenso zeichnet `foes.test.ts` jeden Gegner in jeder Handlung, am Tag und unter dem roten Mond, `encounters.test.ts` jede Begegnung, `street.test.ts` die schlafende Stadt von still bis leer, und `stand-ins.test.ts` spielt, während Bilder fehlen.
 - `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte, drei Tests nebeneinander. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
 - **Szenen** (`tests/support/scenes.ts`): Ein Test, der einen Angriff oder eine Ankunft braucht, sucht sich den Moment in den Partien aus `colossus trace`, geht ein paar Sekunden zurück, speichert dort und prüft, dass er auch ohne Spieler eintritt. So passen die Szenen immer zu den aktuellen Regeln, und niemand muss Dateien pflegen.
 - `tests/fixtures`: volle Städte aus echten Partien, für die Messung: gemütlich unterwegs, kurz vor dem Schütteln, im Gefecht, vor dem Wurm, auf dem roten Weg. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`, `battle`, `wyrm`, `red`.
 
 ## Messung
 
-`npm run measure` lädt diese Stände, dazu einen nahen Frost, eine brennende Straße und einen Angriff auf den roten Koloss, die es sich selbst sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt Prozessor und Grafikkarte ohne das Spiel sind, und gibt über 15 % kein Urteil ab. Die Grafikkarte zählt mehr: Ein paar andere Browserfenster lasten sie aus, ohne dass man es der Prozessorlast ansieht, und dann lädt auch das Spiel sehr langsam. Ihre Auslastung verraten nur AMD-Karten unter Linux.
+`npm run measure` lädt diese Stände, dazu einen nahen Frost, eine brennende Straße, einen Angriff auf den roten Koloss und die erwachende Fallen City, die es sich selbst sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt Prozessor und Grafikkarte ohne das Spiel sind, und gibt über 15 % kein Urteil ab. Die Grafikkarte zählt mehr: Ein paar andere Browserfenster lasten sie aus, ohne dass man es der Prozessorlast ansieht, und dann lädt auch das Spiel sehr langsam. Ihre Auslastung verraten nur AMD-Karten unter Linux.
 
 ## Befehle
 
@@ -162,7 +173,7 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm run dev` | Entwicklungsserver |
 | `npm run wasm` | nur die Simulation neu bauen |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
-| `npm run measure` | Bildrate in acht Szenen |
+| `npm run measure` | Bildrate in neun Szenen |
 | `npm run play -- help` | das laufende Spiel mit echter Maus und Tastatur steuern (`scripts/play.ts`) |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |
 

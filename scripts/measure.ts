@@ -131,6 +131,9 @@ const frost = () =>
     events.some((event) => event.ev === 'frost_here'),
   );
 
+/** Every shutter is open, and they come out of the doors. */
+const awake = () => scene('the city wakes', 0, (events) => events.some((event) => event.ev === 'hushed_wake'));
+
 const scenes: Record<string, Scene> = {
   walking: { save: () => fixture('full-town'), speed: '1', rounds: 1 },
   'walking, speed 3': { save: () => fixture('full-town'), speed: '3', rounds: 1 },
@@ -140,6 +143,7 @@ const scenes: Record<string, Scene> = {
   'the Frost is close': { save: frost, speed: '1', rounds: 1 },
   'the road burns': { save: burning, speed: '1', rounds: 2 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
+  'the Fallen City wakes': { save: awake, speed: '1', rounds: 2 },
 };
 /** Until loading is over and the beast starts to shake where it should. */
 const SETTLE_MS = 1500;
