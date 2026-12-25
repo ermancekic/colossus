@@ -54,6 +54,8 @@ export class Temper {
   /** What the frame does not tell: it remembers what was done to it, it is angry enough for a warning. */
   wronged = false;
   enraged = false;
+  /** Something terrible happens on its back: somebody is on the way to the altar, or the town burns. */
+  appalled = false;
 
   /** Milliseconds left of a passing expression. */
   #chewing = 0;
@@ -61,6 +63,8 @@ export class Temper {
   #cross = 0;
   #calling = 0;
   #smarting = 0;
+  /** Somebody has just died at the altar. */
+  #shocked = 0;
   #blinkIn = 2000;
   #twitchIn = 1500;
   #twitch = 0;
@@ -97,6 +101,9 @@ export class Temper {
         this.#smarting = SMARTS_MS;
         this.#pleased = this.#chewing = 0;
         break;
+      case 'offering_made':
+        this.#shocked = SMARTS_MS;
+        break;
       case 'horn':
         this.#twitch = 1;
         this.#blinkIn = 0;
@@ -117,6 +124,7 @@ export class Temper {
     this.#cross = Math.max(0, this.#cross - ms);
     this.#calling = Math.max(0, this.#calling - ms);
     this.#smarting = arrived ? 0 : Math.max(0, this.#smarting - ms);
+    this.#shocked = arrived ? 0 : Math.max(0, this.#shocked - ms);
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
@@ -130,8 +138,10 @@ export class Temper {
       mood < MISERABLE ? 0.45 : 0,
       duel || chained || goaded ? 1 : attacked || this.#smarting > 0 ? 0.6 : 0,
     );
+    const appalled = !arrived && (this.appalled || this.#shocked > 0);
     /** Nothing it feels right now leaves room for a smile. */
-    const grim = duel || chained || goaded || attacked || this.enraged || this.#smarting > 0 || mood < MISERABLE;
+    const grim =
+      duel || chained || goaded || attacked || appalled || this.enraged || this.#smarting > 0 || mood < MISERABLE;
     const wounded = !arrived && frame[Head.Wounds]! !== 0;
     this.limps = wounded && motion === 'walking';
     this.#twitches(ms, angry);
@@ -157,7 +167,7 @@ export class Temper {
     this.face =
       angry > 0.5
         ? 'angry'
-        : tired > 0.55 || mood < GLOOMY || wounded || (this.wronged && !arrived)
+        : tired > 0.55 || mood < GLOOMY || wounded || appalled || (this.wronged && !arrived)
           ? 'tired'
           : mood > 0.82
             ? 'happy'
@@ -168,7 +178,8 @@ export class Temper {
     switch (motion) {
       case 'resting':
       case 'exhausted':
-        this.#rest(motion === 'exhausted', attacked, look);
+        this.#rest(motion === 'exhausted', attacked, grim || wounded, look);
+        if (smarts && moment.clock % WINCES.every < WINCES.lasts) this.face = 'pain';
         break;
       case 'grazing':
         this.#graze(ms);
@@ -234,14 +245,19 @@ export class Temper {
     }
   }
 
-  /** With enemies around it stays awake, unless it is too tired for that. */
-  #rest(exhausted: boolean, alarmed: boolean, look: number): void {
+  /**
+   * With enemies around it keeps its head up, unless it is too tired for that. `grim`: in its sleep it
+   * smiles, so as long as something is wrong it lies there with its eyes half open.
+   */
+  #rest(exhausted: boolean, alarmed: boolean, grim: boolean, look: number): void {
     // First it only lies there, then the head goes down and the eyes close.
     const asleep = exhausted ? 2600 : 5200;
     const drowsy = this.motionAge > asleep && (exhausted || !alarmed);
     this.neck = (drowsy ? 43 : exhausted ? 34 : 14) * DEGREE + (drowsy ? 0 : look * 0.4);
     this.head = (drowsy ? 8 : exhausted ? 12 : 3) * DEGREE + (drowsy ? 0 : look);
-    this.face = drowsy ? 'sleep' : exhausted ? 'tired' : alarmed ? 'angry' : this.motionAge > 2600 ? 'chew' : 'calm';
+    if (alarmed && !exhausted) this.face = 'angry';
+    else if (grim || (exhausted && !drowsy)) this.face = 'tired';
+    else this.face = drowsy ? 'sleep' : this.motionAge > 2600 ? 'chew' : 'calm';
     this.ear = (drowsy ? 24 : alarmed ? 20 : 8) * DEGREE;
     this.breathRate = exhausted ? lerp(0.75, 0.3, clamp(this.motionAge / 12000, 0, 1)) : drowsy ? 0.19 : 0.25;
     this.breathDepth = exhausted ? 1.8 : drowsy ? 1.9 : 1.2;

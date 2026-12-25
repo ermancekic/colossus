@@ -93,7 +93,7 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 - `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, jemanden nehmen, trinken. Beim Schleudern wirft es sich mit dem ganzen Leib nach vorn, die Stadt mit ihm, und der Treffer liegt im Aufschwung. Das rote Tier hat dafür eigene Bilder mit denselben Marken. Hals und Ohr wechseln zusammen mit dem Kopf.
 
 - **Nimmt es ein Leben**, wendet es den Kopf über die Stadt (`Part.face` dreht das Bild um seine Hochachse). `scene.hush` hält so lange das Spiel an, während die Grafik weiterläuft: Alle stehen, wo sie sind, und es wird dunkel.
-- Welches Gesicht es macht, entscheidet `beast/temper.ts`. Im Alltagsgesicht steckt ein Lächeln, darum zeigt es das nie, solange es getrieben, verwundet, angegriffen, angekettet oder außer sich ist.
+- Welches Gesicht es macht, entscheidet `beast/temper.ts`. Im Alltagsgesicht und im Schlaf steckt ein Lächeln, darum zeigt es beides nie, solange es getrieben, verwundet, angegriffen, angekettet oder außer sich ist, jemand auf seinem Rücken zum Altar geht oder dort gerade gestorben ist oder die Stadt brennt. Dann liegt es mit halb offenem Auge da.
 
 ### Kampf, Tod und Wegesrand
 
