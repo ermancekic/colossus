@@ -53,13 +53,13 @@ export const hurryUntil = (page: Page, sight: Locator): Promise<void> =>
 /** Moves the mouse along the back until the building fits there, and clicks. */
 export async function placeOnBack(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  // On the back first, then up on a deck.
-  for (const y of [0.58, 0.49]) {
-    for (let x = 0.15; x < 0.72; x += 0.012) {
-      await page.mouse.move(width * x, height * y, { steps: 2 });
+  // Just above the grass first, then up on a deck. Both keep their distance from the lower edge.
+  for (const y of [height - 455, height - 555]) {
+    for (let x = 0.15 * width; x < 0.72 * width; x += 22) {
+      await page.mouse.move(x, y, { steps: 2 });
       const fits = page.getByText('It fits here.');
       if (!(await fits.isVisible())) continue;
-      await page.mouse.click(width * x, height * y);
+      await page.mouse.click(x, y);
       // The camera follows the mouse a little, so the spot may have moved away just then.
       if (!(await fits.isVisible())) return;
     }

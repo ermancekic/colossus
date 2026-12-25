@@ -1,20 +1,29 @@
+import type { Game } from '../../web/src/generated/colossus.js';
 import type { ChoiceHud } from '../../web/src/generated/types.ts';
 import { button, expect, hurryUntil, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { scene } from '../support/scenes.ts';
+import { foresee, type Scene, scene } from '../support/scenes.ts';
 
-/** An answer that can be given, starts no fight and takes twelve seconds at most. The last one is only walking on. */
-const peaceful = (choice: ChoiceHud) => choice.blocked === null && choice.foes.length === 0 && choice.stand <= 120;
-const encounter = () =>
-  scene(
-    'wayside',
-    50,
-    (events, hud) =>
-      events.some((event) => event.ev === 'encounter_opens') && hud().encounter!.choices.slice(0, -1).some(peaceful),
-  );
+/** The first answer that can be given, is not only walking on, and has an end that nobody disturbs. */
+const peaceful = (choices: readonly ChoiceHud[], game: Game): number =>
+  choices.slice(0, -1).findIndex(({ blocked, foes, stand }, choice) => {
+    if (blocked || foes.length > 0 || stand > 120) return false;
+    const events = foresee(game, { do: 'decide', choice }, 500).map(({ ev }) => ev);
+    return events.includes('encounter_ends') && !events.includes('raid_coming') && !events.includes('hounds_coming');
+  });
+
+function encounter(): { save: Scene; answer: number } {
+  let answer = -1;
+  const save = scene('wayside', 50, (events, hud, game) => {
+    const opens = events.some(({ ev }) => ev === 'encounter_opens');
+    answer = opens ? peaceful(hud().encounter!.choices, game) : -1;
+    return answer >= 0;
+  });
+  return { save, answer };
+}
 
 test('answer an encounter with the mouse and read how it ended', async ({ page }) => {
-  const save = encounter();
+  const { save, answer } = encounter();
   await playFile(page, save);
   await page.keyboard.press('3');
   const card = page.getByRole('dialog');
@@ -25,7 +34,7 @@ test('answer an encounter with the mouse and read how it ended', async ({ page }
   const answers = card.getByRole('listitem');
   await expect(answers).toHaveCount(save.hud.encounter!.choices.length);
 
-  await answers.nth(save.hud.encounter!.choices.findIndex(peaceful)).getByRole('button').click();
+  await answers.nth(answer).getByRole('button').click();
   await expect(answers).toHaveCount(0);
   // The beast may have to stand for it.
   await hurryUntil(page, button(page, 'Go on'));
@@ -36,7 +45,7 @@ test('answer an encounter with the mouse and read how it ended', async ({ page }
 });
 
 test('walk past an encounter with a key', async ({ page }) => {
-  const save = encounter();
+  const { save } = encounter();
   await playFile(page, save);
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible({ timeout: 10_000 });

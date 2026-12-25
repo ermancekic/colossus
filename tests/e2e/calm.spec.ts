@@ -30,12 +30,12 @@ test('less motion can be chosen, holds the camera still and is remembered', asyn
   await expect(controls(page, 'Shaggs')).toBeInViewport({ ratio: 1, timeout: 2_000 });
   await page.keyboard.press('Space');
   // The flank of the beast. Clouds and fog go on drifting, also while the game is paused.
-  const flank = { clip: { x: 700, y: 700, width: 300, height: 100 } };
-  await page.mouse.move(960, 330);
+  const flank = { clip: { x: 600, y: 520, width: 300, height: 100 } };
+  await page.mouse.move(800, 300);
   await page.waitForTimeout(500);
   const quiet = await page.screenshot(flank);
   // Without the setting the camera would follow the mouse to the edge.
-  await page.mouse.move(1900, 330);
+  await page.mouse.move(1580, 300);
   await page.waitForTimeout(500);
   expect((await page.screenshot(flank)).equals(quiet)).toBe(true);
 });

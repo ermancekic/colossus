@@ -14,7 +14,7 @@ test('a click skips the flight and does nothing else', async ({ page }) => {
   await leave(page, 'Rumble');
   await expect(page.getByText('Any key to begin')).toBeVisible();
   // The beast is going to stand here, but this click must not select it.
-  await page.mouse.click(960, 600);
+  await page.mouse.click(800, 500);
   await expect(page.getByText('Any key to begin')).toBeHidden();
   await expect(controls(page, 'Rumble')).toBeInViewport({ ratio: 1 });
   await expect(page.getByText('What weighs on its mood')).toBeHidden();
