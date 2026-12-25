@@ -479,8 +479,9 @@ impl Sim {
         let tired = beast.motion == BeastMotion::Walking && beast.stamina < WISH_TIRED;
         let time = self.route.lead(beast.x) >= WISH_LEAD;
         let hurries = !matches!(beast.pace, Pace::Steady | Pace::Fast) || beast.motion != BeastMotion::Walking;
-        // The horn calls everybody home, so not while they are at work down there.
-        let alone = self.people.iter().all(Resident::on_back) && !self.site_coming();
+        // The horn calls everybody home, so not while they are at work down there, nor
+        // where somebody sleeps who must not hear it.
+        let alone = self.people.iter().all(Resident::on_back) && !self.site_coming() && !self.listens();
         let served = self.stores.get(Good::Food) >= WISH_FOOD && beast.since_fed >= WISH_SATED;
         let eats = served && beast.satiety < WISH_HUNGRY;
         let weights = [

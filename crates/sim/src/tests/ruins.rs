@@ -860,3 +860,36 @@ fn a_save_from_before_the_city_knows_which_leg_it_is_on() {
     run(&mut sim, 1);
     assert!(sim.record.passed.is_empty(), "nobody has written down what lies behind us");
 }
+
+#[test]
+fn the_beast_longs_for_no_horn_where_somebody_sleeps() {
+    let wished = |mut sim: Sim| {
+        run(&mut sim, 1);
+        let mut horn = false;
+        for _ in 0..200 {
+            horn |= sim.think_of_wish() == Some(Wish::Horn);
+        }
+        horn
+    };
+    let mut meadow = city(1);
+    meadow.route.leg.biome = Biome::Meadow;
+    assert_eq!((wished(meadow), wished(city(1))), (true, false));
+}
+
+#[test]
+fn what_waits_for_the_clan_does_not_spend_itself_on_the_hushed() {
+    let mut sim = city(4);
+    let deserter = sim.people[0].id;
+    let legacy = &mut sim.tales.legacy;
+    (legacy.echo, legacy.deserters) = (true, vec![deserter]);
+    let mut sim = wake(sim);
+    for _ in 0..300 {
+        sim.lands.ruins.stir = STIR_CALLS;
+        run(&mut sim, 1);
+    }
+    sim.lands.ruins.stir = 0;
+    let events = run(&mut sim, 900);
+    assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { .. })), "{events:?}");
+    let proves = |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::DesertersProve, .. });
+    assert!(sim.tales.legacy.echo && !events.iter().any(proves), "neither the giants nor the deserters");
+}

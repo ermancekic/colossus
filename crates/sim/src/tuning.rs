@@ -41,7 +41,7 @@ pub const ACCELERATION: i32 = 60;
 /// Satiety lost per tick for each `Pace`.
 pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 /// Stamina lost per tick for each `Pace`.
-pub const STRAIN: [i32; 4] = [0, 138, 308, 1_350];
+pub const STRAIN: [i32; 4] = [0, 138, 308, 1_600];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
 /// Satiety per tick from the best grass there is, while the beast stands in it.

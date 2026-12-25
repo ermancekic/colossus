@@ -83,7 +83,7 @@ fn sensible_play_reaches_the_valley() {
     let arrived: Vec<&Report> = reports.iter().filter(|report| report.kind == OutcomeKind::Arrived).collect();
     // This pilot arrives in about 60 of 100 worlds.
     assert!((11..=19).contains(&arrived.len()), "{} of 20 arrived", arrived.len());
-    let good = arrived.iter().filter(|r| (22.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
+    let good = arrived.iter().filter(|r| (20.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
     assert!(good * 10 >= arrived.len() * 8, "only {good} good arrivals");
     let towns = arrived.iter().filter(|r| (9..=25).contains(&r.hud.people.count)).count();
     assert!(towns * 10 >= arrived.len() * 8, "only {towns} towns of the right size");

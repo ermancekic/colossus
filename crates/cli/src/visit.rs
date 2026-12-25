@@ -16,7 +16,7 @@ const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 8] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 9] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -25,9 +25,15 @@ const OCCASIONS: [(&str, &[Biome], Happens); 8] = [
     }),
     ("tale", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
     ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
-    ("awake", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),
-    ("ringer", RUINS, |events, _| events.contains(&Event::RingerWakes)),
+    ("awake", RUINS, |events, hud| !last(hud) && events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),
+    ("ringer", RUINS, |events, hud| !last(hud) && events.contains(&Event::RingerWakes)),
+    // The last attack: there he does not sleep, and he does not come alone.
+    ("gate", RUINS, |events, hud| last(hud) && events.contains(&Event::RingerWakes)),
 ];
+
+fn last(hud: &Hud) -> bool {
+    hud.route.leg + 1 == hud.route.legs
+}
 
 /// Who tries. Some things only happen to some of them.
 const VISITORS: [Habits; 3] = [CAREFUL, WARLIKE, RED];
