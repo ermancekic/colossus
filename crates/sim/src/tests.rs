@@ -307,7 +307,7 @@ fn placement_tells_what_building_does() {
     assert_eq!(spot.blocked, None);
     sim.apply(&Command::Build { kind: BuildingKind::House, col: 15, level: 0 }).unwrap();
     let load = sim.hud().load;
-    assert_eq!((load.lean, load.weight * 1_000 / load.comfort), (spot.lean, spot.load));
+    assert_eq!((load.lean, load.weight * 1_000 / load.comfort, load.tires), (spot.lean, spot.load, spot.tires));
 
     let blocked = |kind, col, level| {
         let spots = sim.placement(kind, None).spots;

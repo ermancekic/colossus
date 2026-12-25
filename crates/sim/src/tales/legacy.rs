@@ -44,7 +44,7 @@ pub struct Legacy {
 
 impl Sim {
     pub(crate) fn tell(&mut self, what: Aftermath, names: Vec<String>) {
-        self.events.push(Event::Aftermath { what, names });
+        self.events.push(Event::Aftermath { what, names, frost: 0 });
     }
 
     pub(super) fn sharpen(&mut self) {

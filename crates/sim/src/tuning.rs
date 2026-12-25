@@ -58,6 +58,8 @@ pub const HEAVY_FROM: i32 = 700;
 pub const HEAVY_COSTS: i32 = 2_600;
 
 /// Extra strain at full lean and at full cold, permille.
+/// With less strength than this it takes a few steps more and lies down.
+pub const LAST_STEPS: i32 = 50_000;
 pub const LEAN_STRAIN: i32 = 900;
 pub const COLD_STRAIN: i32 = 300;
 /// Strain a drummer takes off, permille.

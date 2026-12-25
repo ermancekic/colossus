@@ -356,6 +356,7 @@ impl Sim {
                     blocked: self.may_place(kind, col, level, moving).err(),
                     lean: balance.lean(comfort),
                     load: balance.load(comfort),
+                    tires: crate::beast::tires(balance.load(comfort)),
                     reach: town.get(id).and_then(Building::reach),
                 });
             }
