@@ -31,7 +31,11 @@ test('a place says one thing at a time: when a crew goes, or why it does not', (
   expect(told({ chance: 'coming', comes_in: 200, marked: true })).toBe('A crew of 3 goes down in 0:20.');
   expect(told({ marked: true })).toBe('A crew of 3 is getting ready.');
   expect(told({ marked: true, crew: [{ id: 1, name: 'Wren' }] })).toBe('One of us is at it.');
-  expect(told({ marked: true, hindrance: 'danger' })).toBe('Our crew waits for the fight to end.');
+  // They know best when to come home, and go again by themselves.
+  expect(prospectOf(site({ marked: true, hindrance: 'danger' }), false)).toEqual({
+    text: 'Our crew waits for the fight to end.',
+    tone: 'open',
+  });
   expect(told({ marked: true, hindrance: 'too_fast' })).toContain('too fast');
   const late = (amount: number) => prospectOf(site({ marked: true, chance: 'late', amount }), false).tone;
   expect([late(30), late(24)]).toEqual(['bad', 'open']);

@@ -20,7 +20,7 @@ export function prospectOf(info: SiteInfo, lies: boolean): Prospect {
   if (amount <= 0) return bad(travellers ? t.site.nobodyLeft : t.site.nothingLeft);
   if (crew.length > 0) return { text: t.site.busy(crew.length), tone: 'good' };
   if (chance === 'gone') return bad(t.site.gone);
-  if (hindrance === 'danger' && marked) return bad(t.site.waits);
+  if (hindrance === 'danger' && marked) return { text: t.site.waits, tone: 'open' };
   // Nobody can tell it to stop or to slow down now.
   if (lies && (chance === 'late' || hindrance === 'too_fast')) return bad(t.site.beyond);
   if (hindrance && hindrance !== 'no_hands') return bad(t.site.hindrances[hindrance]);
