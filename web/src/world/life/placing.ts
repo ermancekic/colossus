@@ -4,16 +4,35 @@ import type { BuildingKind, Hud, Placement, Spot } from '../../generated/types';
 import type { Placing } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
 import type { Moment, Scene } from '../scene';
+import { freeColumns, snug, wasted } from './plots';
+import { Reach } from './reach';
 import { approach, clamp } from './rows';
 import type { Town } from './town';
 
 /** Units beyond the back where the mouse still counts as being over it. */
 const MARGIN = 40;
-/** Free ground reads as a bright line, blocked ground as short dark stubs. */
-const FREE = 0xf0deb4;
+/** Free ground reads as a bright plot, blocked ground as short dark stubs. */
+const FREE = 0xfff3cf;
+/** Ground that is free glows like straw, which stands out from moss as well as from the sky. */
+const GLOW = 0xf7bd4a;
 const BLOCKED = 0x7a2439;
 const CHOSEN = 0xf7b733;
+/** Room that would be lost beside the building. */
+const WASTED = 0xe8785a;
+const INK = 0x231a2b;
 const GHOST_BLOCKED = 0xe8785a;
+/** Height of the plots above the ground and of the pegs at their ends. */
+const PLOT = 10;
+const PEG = 13;
+const PULSE_MS = 1500;
+
+interface Mark {
+  /** What rises above the ground, the line at its foot and the shadow below that. */
+  readonly plot: Sprite;
+  readonly line: Sprite;
+  readonly edge: Sprite;
+  readonly pegs: readonly [Sprite, Sprite];
+}
 
 /** The see-through building under the mouse while the player looks for a place. */
 export class PlacingGhost {
@@ -22,8 +41,14 @@ export class PlacingGhost {
   readonly #town: Town;
   readonly #box = new Container({ visible: false });
   readonly #ghost = new Sprite();
-  readonly #marks: Sprite[];
+  readonly #marks: readonly Mark[];
   readonly #columns: number;
+  /** Every column of every level: whether the building could cover it. */
+  #free: readonly (readonly boolean[])[] = [];
+  readonly #reach: Reach;
+  #pulse = 0;
+  /** Only on the back itself, whatever height the mouse has. */
+  #groundOnly = false;
   #placement: Placement | null = null;
   #hud: Hud | null = null;
   #kind: BuildingKind | null = null;
@@ -39,9 +64,14 @@ export class PlacingGhost {
     this.#town = town;
     const { columns, levels } = session.catalog;
     this.#columns = columns;
-    this.#marks = Array.from({ length: columns * levels }, () =>
-      this.#box.addChild(new Sprite({ texture: Texture.WHITE })),
-    );
+    const block = (tint: number) => this.#box.addChild(new Sprite({ texture: Texture.WHITE, tint }));
+    this.#marks = Array.from({ length: columns * levels }, () => ({
+      plot: block(FREE),
+      edge: block(INK),
+      line: block(FREE),
+      pegs: [block(CHOSEN), block(CHOSEN)],
+    }));
+    this.#reach = new Reach(scene);
     this.#ghost.anchor.set(0.5, 1);
     this.#box.addChild(this.#ghost);
     scene.layers.aboveTown.addChild(this.#box);
@@ -61,6 +91,7 @@ export class PlacingGhost {
     this.#box.visible = placing !== null;
     if (!placing) {
       this.#placement = null;
+      this.#reach.show(null, 0);
       return;
     }
     this.#refresh(placing);
@@ -69,8 +100,10 @@ export class PlacingGhost {
       this.#scene.view.placing.set({ ...placing, col: spot?.col ?? null, level: spot?.level ?? placing.level });
     }
     this.#blocked = !spot || spot.blocked !== null;
+    this.#pulse = this.#scene.calm ? 0 : (this.#pulse + moment.realDt / PULSE_MS) % 1;
     this.#mark(spot);
     this.#show(spot, moment);
+    this.#reach.show(spot?.reach ?? null, moment.realDt);
   }
 
   /** Builds or moves at the chosen spot. */
@@ -92,6 +125,7 @@ export class PlacingGhost {
 
   destroy(): void {
     this.#box.destroy({ children: true });
+    this.#reach.destroy();
   }
 
   /** Asks the simulation again whenever the situation may have changed. */
@@ -102,7 +136,13 @@ export class PlacingGhost {
     this.#kind = kind;
     this.#moving = moving;
     this.#placement = this.#session.placement(kind, moving);
-    this.#width = this.#session.catalog.buildings.find((b) => b.kind === kind)!.width;
+    const { width, ground_only } = this.#session.catalog.buildings.find((b) => b.kind === kind)!;
+    this.#width = width;
+    this.#groundOnly = ground_only;
+    const levels = this.#marks.length / this.#columns;
+    this.#free = Array.from({ length: levels }, (_, level) =>
+      freeColumns(this.#placement!.spots, this.#columns, level, width),
+    );
     this.#ghost.texture = this.#scene.textures.one(buildingArt[kind]);
   }
 
@@ -118,10 +158,11 @@ export class PlacingGhost {
     if (Math.abs(pointer.x) > MARGIN - this.#town.left(0) || height < -MARGIN) return null;
     const wanted = this.#town.column(pointer.x) - this.#width / 2;
     const col = clamp(Math.round(wanted), 0, this.#columns - this.#width);
-    const upstairs = height > DECK_HEIGHT - 6 && this.#hasFloor(col);
+    const upstairs = !this.#groundOnly && height > DECK_HEIGHT - 6 && this.#hasFloor(col);
     const level = upstairs ? 1 : 0;
     const here = this.#spot(col, level);
-    if (!here?.blocked) return here ?? null;
+    // Moves up to its neighbor if that saves the room between them.
+    if (!here?.blocked) return this.#spot(snug(this.#free[level]!, col, this.#width), level) ?? here ?? null;
     // Slides over to a free spot right beside it.
     const side = wanted > col ? 1 : -1;
     const beside = this.#spot(col + side, level) ?? null;
@@ -130,38 +171,60 @@ export class PlacingGhost {
     return other && !other.blocked && other.col >= 0 ? other : here;
   }
 
-  /** Whether the upper level is worth aiming at: a deck is there, or one is being placed. */
+  /** Whether the upper level is worth aiming at: there is a floor for a part of the building at least. */
   #hasFloor(col: number): boolean {
     for (let c = col; c < col + this.#width; c++) if (this.#spot(c, 1)?.blocked?.why !== 'needs_deck') return true;
     return false;
   }
 
-  /** One line per column: long and bright where the building could stand, a short stub where not. */
+  /**
+   * One mark per column: a bright plot where the building could stand, a
+   * short stub where not. The chosen place has a peg at both ends, so that
+   * its width can be seen, and room it would waste is marked beside it.
+   */
   #mark(chosen: Spot | null): void {
     const { back } = this.#scene;
+    const fits = chosen !== null && !chosen.blocked;
+    const lost = fits ? wasted(this.#free[chosen.level]!, chosen.col, this.#width) : [];
+    const glow = 0.46 + 0.14 * Math.cos(this.#pulse * 2 * Math.PI);
     for (let i = 0; i < this.#marks.length; i++) {
-      const mark = this.#marks[i]!;
+      const { plot, edge, line, pegs } = this.#marks[i]!;
       const col = i % this.#columns;
       const level = Math.floor(i / this.#columns);
-      let free = false;
-      let reachable = false;
-      for (let left = Math.max(0, col - this.#width + 1); left <= col; left++) {
-        const spot = this.#spot(left, level);
-        if (!spot) continue;
-        free ||= !spot.blocked;
-        reachable ||= spot.blocked?.why !== 'needs_deck' && spot.blocked?.why !== 'out_of_bounds';
-      }
-      const under = chosen?.level === level && col >= chosen.col && col < chosen.col + this.#width;
-      mark.visible = level === 0 || reachable;
-      if (!mark.visible) continue;
+      const free = this.#free[level]![col]!;
+      const here = chosen?.level === level;
+      const under = here && col >= chosen.col && col < chosen.col + this.#width;
+      const spare = here && lost.includes(col);
+      const shown = level === 0 || free || (under && !this.#groundOnly);
+      plot.visible = shown && (free || under);
+      edge.visible = line.visible = shown;
+      // Pegs stand at both ends of the building, and where a stretch of free ground begins and ends.
+      const first = under ? col === chosen.col : free && !this.#free[level]![col - 1];
+      const last = under ? col === chosen.col + this.#width - 1 : free && !this.#free[level]![col + 1];
+      pegs[0].visible = shown && first;
+      pegs[1].visible = shown && last;
+      if (!shown) continue;
       const x = this.#town.left(col);
       const column = this.#town.left(col + 1) - x;
-      const y = level ? this.#town.floor(x + column / 2) : back.surface(x + column / 2);
-      const wide = free || (under && !chosen.blocked);
-      const length = wide ? column - 2 : 4;
-      mark.setSize(length, under ? 3 : 2);
-      mark.position.set(x + (column - length) / 2, y + 2);
-      mark.tint = under && !chosen.blocked ? CHOSEN : wide ? FREE : BLOCKED;
+      const y = 2 + (level ? this.#town.floor(x + column / 2) : back.surface(x + column / 2));
+      const wide = free || under;
+      const length = wide ? column : 4;
+      const from = x + (column - length) / 2;
+      const tint = under ? (fits ? CHOSEN : BLOCKED) : spare ? WASTED : wide ? FREE : BLOCKED;
+      line.setSize(length, under ? 3 : 2);
+      line.position.set(from, y);
+      line.tint = tint;
+      edge.setSize(length, 1);
+      edge.position.set(from, y + line.height);
+      plot.setSize(column - 1, PLOT);
+      plot.position.set(x, y - PLOT);
+      plot.tint = tint === FREE ? GLOW : tint;
+      plot.alpha = under || spare ? 0.7 : glow;
+      for (const peg of pegs) {
+        peg.setSize(2, PEG);
+        peg.tint = tint;
+        peg.position.set(peg === pegs[0] ? x : x + column - 2, y - PEG);
+      }
     }
   }
 

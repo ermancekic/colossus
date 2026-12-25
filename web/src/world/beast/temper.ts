@@ -3,8 +3,8 @@
  * it carries head, ears and tail. Reads the frame and the events, decides
  * nothing about the game.
  */
-import { Head, ResidentSlot, RESIDENTSLOT_STRIDE } from '../../generated/layout';
-import type { Event } from '../../generated/types';
+import { FOESLOT_STRIDE, FoeSlot, Head, ResidentSlot, RESIDENTSLOT_STRIDE } from '../../generated/layout';
+import { FOE_ACT, type Event } from '../../generated/types';
 import { clamp, ease, lerp } from '../math';
 import type { Moment, Point } from '../scene';
 
@@ -12,6 +12,7 @@ import type { Moment, Point } from '../scene';
 const MOTIONS = ['walking', 'resting', 'grazing', 'exhausted', 'bristling', 'shaking', 'dead'] as const;
 export type Motion = (typeof MOTIONS)[number];
 const PLACE_GROUND = 2;
+const FLEES = FOE_ACT.indexOf('flee');
 
 export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'chew' | 'call';
 
@@ -103,15 +104,17 @@ export class Temper {
     this.motionAge = motion === this.motion ? this.motionAge + ms : 0;
     this.motion = motion;
     this.lying = (motion === 'resting' || motion === 'exhausted' || motion === 'dead') && moment.speed < 2;
+    // Once the valley is reached, nothing that happened on the way matters any more.
+    const arrived = frame[Head.Outcome]! !== 0;
     this.#chewing = Math.max(0, this.#chewing - ms);
     this.#pleased = Math.max(0, this.#pleased - ms);
     this.#cross = Math.max(0, this.#cross - ms);
     this.#calling = Math.max(0, this.#calling - ms);
-    this.#smarting = Math.max(0, this.#smarting - ms);
+    this.#smarting = arrived ? 0 : Math.max(0, this.#smarting - ms);
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
-    const attacked = frame[Head.FoesLen]! > 0;
+    const attacked = !arrived && isAttacked(frame);
     const duel = frame[Head.Wyrm]! > 0;
     const chained = frame[Head.ChainsLen]! > 0;
     const goaded = frame[Head.Goaded]! > 0;
@@ -123,7 +126,7 @@ export class Temper {
     );
     /** Nothing it feels right now leaves room for a smile. */
     const grim = duel || chained || goaded || attacked || this.#smarting > 0 || mood < FURIOUS;
-    const wounded = frame[Head.Wounds]! !== 0;
+    const wounded = !arrived && frame[Head.Wounds]! !== 0;
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
     const look = this.#look;
@@ -300,6 +303,15 @@ export class Temper {
     }
     this.#look += (clamp(target, LOOK_UP, LOOK_DOWN) - this.#look) * ease(ms, 260);
   }
+}
+
+/** Whether anybody is here who does not run already. */
+function isAttacked(frame: Int32Array): boolean {
+  const start = frame[Head.FoesAt]!;
+  for (let i = 0; i < frame[Head.FoesLen]!; i++) {
+    if (frame[start + i * FOESLOT_STRIDE + FoeSlot.Act] !== FLEES) return true;
+  }
+  return false;
 }
 
 /** Direction from the eye, compared to its gaze straight ahead. Things behind count as above or below. */
