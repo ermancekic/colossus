@@ -57,6 +57,8 @@ impl Sim {
             // Nobody lets themselves be slaughtered.
             self.drop_load(person);
             person.act = Act::Fight { foe, left: 6 };
+        } else if why == Loss::Shot && person.stands_outside() && person.act.leisure() && !self.armed(person) {
+            person.act = self.hiding_place(person);
         }
         false
     }

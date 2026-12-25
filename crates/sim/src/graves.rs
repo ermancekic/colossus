@@ -216,7 +216,7 @@ impl Sim {
                 Rest::Falls { vx, vy } => {
                     body.x += vx;
                     body.h = (body.h + vy).max(0);
-                    body.rest = Rest::Falls { vx, vy: vy - 1_500 };
+                    body.rest = Rest::Falls { vx, vy: (vy - 1_500).max(FALL_LIMIT) };
                     if body.h == 0 {
                         (body.place, body.rest) = (Place::Ground, Rest::Lies);
                     }
