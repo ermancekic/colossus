@@ -33,7 +33,7 @@ impl Player {
 
     /// More mouths only as long as there is something for them to do.
     fn welcomes(&self, view: &View) -> bool {
-        let idle = if self.habits.town.gathers == Gathering::Needed { 3 } else { 6 };
+        let idle = if self.habits.town.gathers == Gathering::Needed { 4 } else { 6 };
         view.hud.people.idle <= idle || view.stock(Good::Food) > 8 * view.people()
     }
 

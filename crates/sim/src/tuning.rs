@@ -70,7 +70,7 @@ pub const HURT_LOAD_ABOVE: i32 = 1_200;
 /// Cold hurts only from here on, permille.
 pub const HURT_COLD_ABOVE: i32 = 300;
 /// Health won back per tick when nothing hurts.
-pub const HEAL: i32 = 60;
+pub const HEAL: i32 = 36;
 
 /// Its own will: grazes below this satiety, for this long.
 pub const GRAZE_BELOW: i32 = 120_000;
@@ -392,7 +392,7 @@ pub const LEG_GUESS: i32 = 3_000;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 3_000_000;
+pub const FROST_AGAIN: i32 = 2_800_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 3_300;

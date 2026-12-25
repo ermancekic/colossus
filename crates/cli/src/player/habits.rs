@@ -306,7 +306,7 @@ const BUILDER: Habits = Habits {
 
 pub const WARLIKE: Habits = Habits {
     name: "kriegerisch",
-    care: Care { feeds_below: 600, scratches_below: 600, ..CAREFUL.care },
+    care: Care { feeds_below: 540, scratches_below: 600, ..CAREFUL.care },
     town: Town {
         plan: &[
             (Nest, 1),
