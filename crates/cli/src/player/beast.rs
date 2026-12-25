@@ -2,7 +2,7 @@
 
 use super::habits::{Altar, Route};
 use super::{Player, View};
-use colossus_sim::api::{AlertCode, BeastMotion, Biome, Boon, Command, ForkOption, Good, Pace, RoadSign, Wish};
+use colossus_sim::api::{AlertCode, BeastMotion, Boon, Command, ForkOption, Good, Pace, RoadSign, Wish};
 
 impl Player {
     /// The beast bristles: food, a scratch and everybody holds on.
@@ -57,7 +57,7 @@ impl Player {
         let ahead = lead > travel.flees + 200 + hud.route.journey_left / 16;
         let (tired, fresh) = travel.rests;
         let grazes = self.habits.care.feeds_below > 0
-            && hud.route.biome == Biome::Meadow
+            && hud.route.grass > 0
             && beast.satiety < self.habits.care.feeds_below * 6 / 10;
         let wishes = |wish| self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == wish);
         // Never while somebody shoots at a standing target.
@@ -96,14 +96,15 @@ impl Player {
         if fork.ahead > 700 {
             return;
         }
-        let wanted = match self.habits.travel.route {
-            Route::Short => Biome::Highland,
-            Route::Mild => Biome::Meadow,
-            Route::Whim => *self.random.pick(Biome::ALL).unwrap_or(&Biome::Meadow),
+        // Through grass, or the short way.
+        let grass = match self.habits.travel.route {
+            Route::Short => false,
+            Route::Mild => true,
+            Route::Whim => *self.random.pick(&[true, false]).unwrap_or(&true),
             Route::Judged => {
                 let fed = hud.beast.satiety > 550 && view.stock(Good::Food) > 7 * view.people();
                 let chased = hud.frost.distance < 1_000;
-                if (fed || chased) && hud.beast.stamina > 450 { Biome::Highland } else { Biome::Meadow }
+                !(fed || chased) || hud.beast.stamina <= 450
             }
         };
         let sign = |option: &ForkOption, sign| i32::from(option.signs.contains(&sign));
@@ -113,7 +114,7 @@ impl Player {
         };
         let best = (0..fork.options.len()).max_by_key(|index| {
             let option = &fork.options[*index];
-            (option.biome == wanted, if wanted == Biome::Highland { -option.length } else { rich(option) })
+            ((option.grass > 0) == grass, if grass { rich(option) } else { -option.length })
         });
         todo.push(Command::ChooseRoute { option: best.unwrap_or(0) as u8 });
     }

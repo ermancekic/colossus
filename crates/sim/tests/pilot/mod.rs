@@ -214,9 +214,9 @@ impl Pilot {
     fn choose_route(&self, sim: &mut Sim, hud: &Hud) {
         let Some(fork) = &hud.route.fork else { return };
         let food = hud.stores.amounts[Good::Food.index()];
-        let highland = food > hud.people.count as i32 * 9 && hud.beast.stamina > 450;
-        let wanted = if highland { Biome::Highland } else { Biome::Meadow };
-        let option = fork.options.iter().position(|option| option.biome == wanted).unwrap_or(0) as u8;
+        // Whoever has enough to eat and is strong does without grass.
+        let grass = food <= hud.people.count as i32 * 9 || hud.beast.stamina <= 450;
+        let option = fork.options.iter().position(|option| (option.grass > 0) == grass).unwrap_or(0) as u8;
         if fork.choice.is_none() {
             let _ = sim.apply(&Command::ChooseRoute { option });
         }

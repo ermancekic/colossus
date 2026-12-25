@@ -1045,6 +1045,9 @@ border! {
         pub leg: u32,
         pub legs: u32,
         pub biome: Biome,
+        /// What the beast finds to eat while it rests here, permille of the best
+        /// grass there is. 0: nothing.
+        pub grass: i32,
         /// Units.
         pub leg_left: i32,
         pub leg_length: i32,
@@ -1094,6 +1097,8 @@ border! {
         pub ticks: u32,
         /// Extra strain for the beast, permille.
         pub steep: i32,
+        /// Grass for the beast, see [`RouteHud::grass`].
+        pub grass: i32,
         /// What such a land is known for, best first.
         pub known: Vec<Good>,
         /// What can be seen of this road without a lookout, and not of the other

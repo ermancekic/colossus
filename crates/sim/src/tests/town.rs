@@ -729,6 +729,7 @@ fn two_ways_always_differ_in_something_anybody_can_see() {
             let fork = sim.hud().route.fork.unwrap();
             let [one, other] = &fork.options[..] else { panic!("two ways") };
             assert!(one.yields.is_none() && !one.known.is_empty(), "{one:?}");
+            assert_eq!([one, other].map(|way| way.grass), [one, other].map(|way| way.biome.spec().grass));
             assert_ne!(one.biome, other.biome, "never the same land twice");
             let seen = |way: &ForkOption| walked.iter().take(shunned).any(|land| *land == way.biome);
             assert!(!seen(one) && !seen(other), "{walked:?}, and now {:?} or {:?}", one.biome, other.biome);
