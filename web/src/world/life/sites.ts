@@ -178,19 +178,20 @@ export class Sites {
     return null;
   }
 
-  /** Somebody at `x` struck: lets crumbs fly out of the nearest site. */
-  strike(x: number, y: number, direction: number): void {
+  /** Somebody at `x` struck: lets crumbs fly out of the nearest site, and tells what it was. */
+  strike(x: number, y: number, direction: number): SiteKind | null {
     let nearest: View | null = null;
     for (const view of this.#views.values()) {
       if (Math.abs(view.x - x) < view.width && (!nearest || Math.abs(view.x - x) < Math.abs(nearest.x - x))) {
         nearest = view;
       }
     }
-    if (!nearest) return;
+    if (!nearest) return null;
     this.#effects.crumbs(CRUMB_OF_SITE[nearest.kind], x + direction * 7, y - 6, direction, 3);
     if (sheds(nearest) && Math.random() < 0.5) {
       this.#effects.leaves(nearest.x, -nearest.height * 0.55, nearest.width * 0.7, 14, 1);
     }
+    return nearest.kind;
   }
 
   destroy(): void {

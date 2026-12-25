@@ -12,6 +12,7 @@ import type { SpriteSpec } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
 import type { FrameView, GameSession } from '../sim/contract';
 import type { ActName } from './beast/acts';
+import type { Breath } from './light/breath';
 import type { Omens } from './red/omens';
 import type { Tide } from './red/tide';
 
@@ -114,6 +115,8 @@ export interface Scene {
   readonly calm: boolean;
   /** How strongly the frost behind us is felt, 0..1, long before it is here. */
   readonly chill: number;
+  /** How still the world is while everybody holds their breath. */
+  readonly breath: Breath;
   /** How far the Red Way shows, and what it does to light and air. */
   readonly tide: Tide;
   readonly omens: Omens;

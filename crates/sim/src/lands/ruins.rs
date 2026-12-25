@@ -207,11 +207,12 @@ impl Sim {
         self.events.push(Event::HushedWake { count });
         self.call_foes(&[FoeCount { kind: FoeKind::Hushed, count }], true);
         let world = self.beast.x;
-        let doors: Vec<i32> = self.doors().collect();
+        let doors: Vec<i32> = self.doors().filter(|door| HUSHED_DOORS.contains(&(door - world).abs())).collect();
+        let (behind, ahead): (Vec<i32>, Vec<i32>) = doors.iter().partition(|door| **door < world);
         let mut taken = Vec::new();
         for (foe, place) in self.war.foes.iter_mut().rev().take(count as usize).zip(HUSHED_FROM) {
             let place = world + place;
-            foe.x = nearest(&doors, place).filter(|door| (door - place).abs() <= HUSHED_SEEKS).unwrap_or(place);
+            foe.x = nearest(if place < world { &behind } else { &ahead }, place).unwrap_or(place);
             while taken.contains(&foe.x) {
                 foe.x += HUSHED_APART;
             }

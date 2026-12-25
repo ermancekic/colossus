@@ -54,11 +54,12 @@ pub const LAND_PEACE: i32 = 400_000;
 pub const HUSHED_GROUP: (i32, i32) = (3, 4);
 pub const HUSHED_NEXT: u32 = 150;
 /// Each of them comes out of the door nearest to one of these places, seen from
-/// the beast's centre, if there is one so close to it. From a door that is taken
-/// they come one behind the other.
+/// the beast's centre, or from the road itself if every door on that side is closer
+/// to the beast or farther away than this. From a door that is taken they come one behind the
+/// other.
 pub const HUSHED_FROM: [i32; 4] = [330_000, -260_000, 380_000, -310_000];
-pub const HUSHED_SEEKS: i32 = 130_000;
-pub const HUSHED_APART: i32 = 9_000;
+pub const HUSHED_DOORS: std::ops::RangeInclusive<i32> = 160_000..=600_000;
+pub const HUSHED_APART: i32 = 5_000;
 /// Ticks to get up and out of the door, and to lie down again.
 pub const HUSHED_RISES: u32 = 12;
 pub const HUSHED_WALK: i32 = 3_600;

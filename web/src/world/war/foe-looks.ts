@@ -9,9 +9,10 @@ import { FOE_KIND, type FoeAct, type FoeKind } from '../../generated/types';
 /**
  * `step`: frames follow the way covered, so that feet do not slide. `loop`:
  * runs on with time. `once`: from the beginning of the act, then the last
- * frame stays. `still`: only the first frame.
+ * frame stays. `back`: the same from the last frame to the first. `still`: only
+ * the first frame.
  */
-export type Play = 'step' | 'loop' | 'once' | 'still';
+export type Play = 'step' | 'loop' | 'once' | 'back' | 'still';
 
 const PLAYS: Partial<Record<FoeAct, Play>> = {
   walk: 'step',
@@ -26,6 +27,7 @@ const PLAYS: Partial<Record<FoeAct, Play>> = {
   hew: 'once',
   hurt: 'once',
   rise: 'once',
+  lie: 'back',
   wake: 'once',
   ring: 'once',
   sit: 'once',
@@ -63,6 +65,16 @@ interface Bearer {
   readonly tags: readonly string[];
 }
 
+/** What a watchman carries. All places from the feet, looking to the right. */
+interface Bell {
+  readonly x: number;
+  readonly y: number;
+  /** The pictures in which his lamp burns. */
+  readonly lamp: { readonly x: number; readonly y: number; readonly tags: readonly string[] };
+  /** Milliseconds into an act at which it strikes, or comes down on the ground. */
+  readonly lands: Readonly<Partial<Record<FoeAct, number>>>;
+}
+
 /** What else is needed of those whom foes.ts draws. */
 export interface FigureLook extends FoeLook {
   /** Shown for every act that has neither a tag of its name nor an entry in `acts`: how it gets about. */
@@ -89,6 +101,9 @@ export interface FigureLook extends FoeLook {
   /** Milliseconds between two puffs of dust under its feet or wheels. */
   readonly dust: number | null;
   readonly torch: Bearer | null;
+  readonly bell: Bell | null;
+  /** Comes out of a house and goes back into one. */
+  readonly indoors: boolean;
   /** Carries away what it robs in a sack. */
   readonly sack: boolean;
   /** Climbs up on a rope with a hook. */
@@ -131,6 +146,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: { x: 8, y: -14, every: 2, tags: ['run'] },
+    bell: null,
+    indoors: false,
     sack: true,
     hooks: true,
   },
@@ -153,6 +170,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: null,
+    bell: null,
+    indoors: false,
     sack: false,
     hooks: false,
   },
@@ -175,6 +194,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: { ms: 620, pixels: 13 },
     dust: 420,
     torch: { x: 14, y: -20, every: 1, tags: ['walk'] },
+    bell: null,
+    indoors: false,
     sack: false,
     hooks: false,
   },
@@ -198,6 +219,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: 150,
     // Beside the one who aims.
     torch: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
+    bell: null,
+    indoors: false,
     sack: false,
     hooks: false,
   },
@@ -220,6 +243,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: null,
+    bell: null,
+    indoors: false,
     sack: false,
     hooks: false,
   },
@@ -242,6 +267,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: { ms: 900, pixels: 17 },
     dust: null,
     torch: null,
+    bell: null,
+    indoors: false,
     sack: false,
     hooks: false,
   },
@@ -265,7 +292,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     pool: 'small',
     sheds: null,
     usual: 'walk',
-    acts: { fight: 'strike', hurt: 'fall', frozen: 'cover' },
+    acts: { fight: 'strike', hurt: 'fall', frozen: 'cover', lie: 'rise' },
     releases: {},
     stride: 4.6,
     flies: false,
@@ -274,6 +301,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: null,
+    bell: null,
+    indoors: true,
     sack: false,
     hooks: false,
   },
@@ -296,6 +325,8 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: { ms: 900, pixels: 17 },
     dust: null,
     torch: null,
+    bell: { x: -12, y: -84, lamp: { x: 37, y: -77, tags: ['wake', 'ring', 'hurt'] }, lands: { ring: 460, sit: 840 } },
+    indoors: false,
     sack: false,
     hooks: false,
   },

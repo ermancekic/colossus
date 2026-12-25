@@ -18,6 +18,8 @@ uniform vec3 uPose;
 uniform vec3 uTint;
 /** Pixels its foot has sunk into the ground. */
 uniform float uSunk;
+/** Two pieces of the picture that are gone: left, top, right, bottom. */
+uniform vec4 uGone[2];
 void main() {
   vec2 at = floor(vPixel);
   if (uSunk > 0.0) {
@@ -29,8 +31,14 @@ void main() {
   at.x -= floor(uPose.x * high * high + uPose.y * sin(3.14159 * high) + 0.5);
   vec2 cell = at + uAnchor;
   if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, uFrame.zw))) discard;
+  for (int i = 0; i < 2; i++) {
+    if (all(greaterThanEqual(cell, uGone[i].xy)) && all(lessThan(cell, uGone[i].zw))) discard;
+  }
   finalColor = texelFetch(uAtlas, ivec2(uFrame.xy + cell), 0) * vec4(uTint, 1.0) * uColor;
 }`;
+
+/** A part of a picture in its own pixels, the last two not included. */
+export type Piece = readonly [left: number, top: number, right: number, bottom: number];
 
 /** Pixels a picture may lean or stretch beyond its frame. */
 const ROOM = 60;
@@ -46,6 +54,7 @@ export class Bent {
       uPose: { value: new Float32Array(3), type: 'vec3<f32>' },
       uTint: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
       uSunk: { value: 0, type: 'f32' },
+      uGone: { value: new Float32Array(8), type: 'vec4<f32>', size: 2 },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -76,6 +85,11 @@ export class Bent {
   /** Goes down on its knees: so many pixels at its foot are gone. */
   sink(pixels: number): void {
     this.#uniforms.uSunk = Math.round(pixels);
+  }
+
+  /** From now on these pieces are missing: left, top, right, bottom in the picture. Two at most. */
+  lose(pieces: readonly Piece[]): void {
+    this.#uniforms.uGone.fill(0).set(pieces.flat());
   }
 
   tint(color: number): void {

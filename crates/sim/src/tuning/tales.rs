@@ -28,8 +28,15 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 4] =
-    [Encounter::DeadGiant, Encounter::BurningVillage, Encounter::GreatHorn, Encounter::Stable];
+pub const WIDE: [Encounter; 7] = [
+    Encounter::DeadGiant,
+    Encounter::BurningVillage,
+    Encounter::GreatHorn,
+    Encounter::IndoorVoices,
+    Encounter::BookLikeOurs,
+    Encounter::BellRope,
+    Encounter::Stable,
+];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
 /// ticks after the answer: at least, and up to so many more. If it were always
 /// the same time, everybody would soon count along.

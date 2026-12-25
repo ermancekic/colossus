@@ -11,6 +11,7 @@ import { EdgeMarks } from './edge-marks';
 import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
+import { Breath } from './light/breath';
 import { Chill } from './light/chill';
 import { Ice } from './light/ice';
 import { Light } from './light/light';
@@ -84,6 +85,7 @@ export async function createWorld(
   const light = new Light(textures.one(fx.flake).source);
   const ice = new Ice(textures.one(fx.flake).source);
   const chill = new Chill();
+  const breath = new Breath();
   const tide = new Tide();
   const omens = new Omens(textures);
   const marks = new EdgeMarks(textures);
@@ -261,6 +263,7 @@ export async function createWorld(
     get chill() {
       return chill.value;
     },
+    breath,
     tide,
     omens,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
@@ -288,6 +291,7 @@ export async function createWorld(
     shots.reset();
     watch.reset();
     chill.reset();
+    breath.reset();
     held = hushed = 0;
     view.hushed.set(false);
     mishaps.reset();
@@ -297,7 +301,8 @@ export async function createWorld(
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
     read(moment);
     tide.update(moment);
-    const beast = new Beast(textures, moment, tide);
+    breath.update(moment);
+    const beast = new Beast(textures, moment, { tide, breath });
     beast.fit(camera);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
@@ -393,6 +398,9 @@ export async function createWorld(
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
+    breath.update(moment);
+    // Clouds and dust hang still while everybody holds their breath.
+    const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
@@ -405,9 +413,10 @@ export async function createWorld(
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
-    attempt('land', () => land.update(moment, cold, chill.value));
+    attempt('land', () => land.update(passing, cold, chill.value));
     attempt('life', () => life.update(moment));
-    attempt('weather', () => weather(moment));
+    attempt('weather', () => weather(passing));
+    omens.gloom.breath = breath.value;
     attempt('omens', () => omens.update(tide, chill.value, moment, step, camera));
     attempt('marks', () => marks.update(moment.realDt, moment.clock, threats, camera, calm));
     if (marked() !== null) canvas.style.cursor = HAND;
