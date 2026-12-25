@@ -29,8 +29,8 @@ export interface Layout {
 
 /** Below this height every line counts, in art pixels. */
 const FLAT = 380;
-/** In a window this wide an encounter stands at the right edge without lying on the town. */
-const BESIDE = 950;
+/** In a window of this size an encounter stands at the right edge, and neither on the town nor on the head of the beast. */
+const BESIDE = { width: 950, height: 520 };
 
 /**
  * Whole device pixels per art pixel for a window of this size in device
@@ -53,7 +53,7 @@ function measure(): Layout {
     width,
     height,
     compact,
-    low: compact || width < BESIDE,
+    low: compact || width < BESIDE.width || height < BESIDE.height,
     flat: height < FLAT,
     cramped: width < LEAST_WIDTH || height < LEAST_HEIGHT,
     bar: BAR * scale,
