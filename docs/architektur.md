@@ -49,7 +49,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 
 ## Grafik
 
-- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Das Mausrad wechselt zwischen den Stufen.
+- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Das Mausrad wechselt zwischen den Stufen. Die ferne Stufe gibt es nur, wo sie mehr zeigt als leeren Himmel, also erst ab etwa 1440p: `view.zooms` nennt der Oberfläche, welche Stufen es gerade gibt.
 - Hintergrundebenen, Boden und alles am Boden zeichnet die Grafik direkt und auf Bildschirmpixel gerundet, damit der langsame Lauf weich wirkt.
 - Der Koloss mit Stadt wird zuerst in eine kleine Textur in 1× gezeichnet und dann vergrößert. Gedrehte Teile bleiben so im selben Pixelraster.
 - Der Rumpf besteht aus senkrechten Streifen, die eine Welle aus Gang, Neigung und Atem verschiebt. Gebäude und Leute folgen derselben Kurve und bleiben aufrecht und scharf.
@@ -58,7 +58,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 ### Kamera und Tiefe
 
 - `camera.ts` hat eine Lage in beiden Richtungen, gemessen von der Ruhelage am Tier. Jede Ebene folgt ihr mit zwei eigenen Anteilen: einem für die Seite (derselbe wie beim Laufen) und einem für die Höhe. Ferne Ebenen sinken weniger, aber nie so wenig, dass eine Lücke aufgeht.
-- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`.
+- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`. Nach unten schaut die Kamera nie, unter dem vordersten Gras ist nichts. Auf kleinen Bildschirmen steht das Tier weiter rechts, damit die Ecke der Oberfläche die Stadt nicht verdeckt.
 - Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt.
 - Ein Stoß läuft von vorn nach hinten durch die Ebenen: nahe stark und sofort, ferne schwach und später.
 
@@ -67,9 +67,10 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder und ferne Kolosse, Hügel, dünner Dunst, Wolkenbank am Übergang, Baumgruppen, Lichtstrahlen, Weide, Boden, Tier, zwei Reihen Gras, dunkle Halme vor dem Auge. Tempo und Höhe stehen als Tabellen in `land/backdrop.ts` und `land/land.ts`.
 
 - Eine Ebene ist ein einziges Rechteck. Ihr Shader (`land/layer.ts`) wiederholt das Bild und legt Dunst, Wolkenschatten, Frost und das Zittern unter den Füßen darüber. Nur was eine Ebene braucht, wird übersetzt.
-- Himmel und Lichtstrahlen sind teuer und ändern sich kaum. Sie werden in 1× gemalt, nur wenn sich etwas ändert, und dann vergrößert (`painting.ts`). Was nähere Ebenen sicher verdecken, wird gar nicht gezeichnet.
+- Was das ganze Bild füllt, ist teuer und ändert sich kaum: Himmel, roter Himmel, Lichtstrahlen, das Licht über allem und die Dunkelheit des roten Wegs. Es wird in 1× gemalt, nur wenn sich etwas ändert, und dann vergrößert (`painting.ts`). Was nähere Ebenen sicher verdecken, wird gar nicht gezeichnet, zum Beispiel der Tageshimmel unter dem roten.
 - **Übergang zweier Landschaften:** Am Boden liegt die Grenze an einer festen Stelle. Die fernen Ebenen bewegen sich dafür zu langsam, deshalb zieht dort eine Wolkenbank quer durchs Bild (`land/passage.ts`), vor ihr die alte, hinter ihr die neue Landschaft. Ebenso öffnet sich das Tal am Ende.
 - **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
+- **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel: der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch, und wo die Reise endet, liegt das Tor gerade hinter dem Schwanz.
 - Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
 - Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
 
@@ -80,7 +81,7 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 - `tide.ts` macht aus den drei Stufen drei Werte von 0 bis 1, die in 9 bis 30 Sekunden Spielzeit steigen und ebenso langsam fallen. Jede Veränderung hängt an ihnen, darum springt nichts um. Neue Bilder breiten sich in Flecken aus (`BLOTCHES` in `pixels.ts`).
 - `blood.ts` ist das Blut des ganzen Spiels, auch für Kämpfe: `splash`, `spurt`, `drip`, `pool`, `smear`, `stain`. Tropfen fallen in Bögen und hinterlassen Flecken auf Weg, Fell und Dächern, die trocknen; hinter dem Frost bleiben sie hell. Alles sind wiederverwendete Teilchen (`specks.ts`), solange keines zu sehen ist, kostet es nichts. Auf dem Tier färbt die Mischart `on-top.ts` nur Pixel, die schon da sind, so hängt nie ein Fleck in der Luft.
 - `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen.
-- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken.
+- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken. Hals und Ohr wechseln zusammen mit dem Kopf.
 
 ### Kampf, Tod und Wegesrand
 
@@ -90,6 +91,10 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 - Bilder, die sich beim Fliegen drehen, liegen in 32 Winkeln fertig vor (`turned.ts`), damit kein Pixel schräg im Raster steht.
 - Der entscheidende Moment einer Handlung (Sehne los, Beil im Bein) kommt aus der Simulation: Bis dahin hält die Animation davor an (`RELEASES` in `foe-looks.ts`). Schüsse werden dem letzten Schritt voraus gezeichnet, damit sie genau dann da sind, wenn sie treffen.
 - **Wucht** besteht aus vier Teilen: `scene.freeze` hält das Bild für zwei bis fünf Bilder an, `scene.quake` erschüttert Kamera und Landschaft, `shock.ts` lässt alles am Boden der Reihe nach hüpfen, `bursts.ts` wirft Erde, Staub und Splitter.
+- **Freund und Feind:** Wer gerade Schaden anrichten kann, bekommt einen roten Rand von einem Pixel (`edges.ts`): Reavers am Seil und zwischen den Häusern, Butcher an den Beinen, Krähen im Sturzflug. Tote und Fliehende am Boden haben keinen.
+- **Offene Gebäude:** `life/silhouette.ts` weiß, wo ein Gebäude wirklich Holz hat. Danach richten sich Flammen und steckende Pfeile. Ruß benutzt wie Blut die Mischart `on-top.ts`.
+- **Feuer:** Ein ausgebranntes Haus sackt in sich zusammen, was darauf stand, fällt herunter, und auf dem Rücken bleibt eine Weile schwarzes Moos (`ashes.ts`).
+- **Der Wurm:** Im Zweikampf bewegt sich nur der Leib, gezeichnet in `foes/wyrm-duel`. Der Krater ist ein eigenes Bild in zwei Hälften und bleibt in der Landschaft, wo er aufgerissen wurde. Beim Hervorbrechen, Abtauchen und Sterben bringen die Bilder ihre eigene Erde mit.
 - `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
 - Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Licht, Rauch, Figuren. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
 
