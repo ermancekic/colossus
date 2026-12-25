@@ -2,7 +2,7 @@
 //! their posts, free hands under arms, and everybody else in hiding.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Doing, Event, FoeKind, Place, Reject, ShotKind};
+use crate::api::{BeastMotion, BuildingKind, Doing, Event, FoeKind, Job, Pace, Place, Reject, ShotKind};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
@@ -63,6 +63,17 @@ impl Sim {
         }
     }
 
+    /// Guards and archers, also those at a kettle or a ballista.
+    fn bears_arms(&self, person: &Resident) -> bool {
+        matches!(self.job_of(person), Some(Job::Guard | Job::Bowman))
+    }
+
+    /// Bears arms while there is danger: nobody sleeps through that, and a meal
+    /// can wait.
+    pub(crate) fn stands_to(&self, person: &Resident) -> bool {
+        self.in_danger() && self.bears_arms(person)
+    }
+
     /// Whom somebody under arms should turn to: the nearest foe on the back or
     /// about to climb onto it, but not all of them the same.
     fn opponent(&self, person: &Resident) -> Option<u32> {
@@ -88,6 +99,10 @@ impl Sim {
         }
         if self.armed(person) {
             return self.opponent(person).map(|foe| Act::Fight { foe, left: 0 });
+        }
+        // Pitch, bows and bolts are of no use with nobody beside them.
+        if self.bears_arms(person) {
+            return None;
         }
         let near = |foe: &Foe| foe.level == person.level && (foe.x - person.x).abs() < HIDES_FROM;
         // Those who have work go on with it until somebody comes close.
@@ -177,6 +192,7 @@ impl Sim {
         }
         let guard = self.is_guard(person) || self.is_deserter(person.id);
         let (hits, wait) = if guard { (GUARD_HITS, GUARD_WAIT) } else { (MILITIA_HITS, MILITIA_WAIT) };
+        let hits = if self.is_scout(&foe) { share(hits, SCOUT_DODGES) } else { hits };
         person.act = Act::Fight { foe: id, left: wait + self.rng.range((0, 3)) };
         if self.rng.chance(share(hits, self.effort(person).min(1_000))) {
             let harm = if guard && self.rng.chance(self.war.blades) { 2 } else { 1 };
@@ -271,19 +287,36 @@ impl Sim {
         }
     }
 
-    /// Pitch is heated until climbers hang below, then it is poured on all of them.
-    pub(crate) fn man_kettle(&mut self, person: &mut Resident, at: u32) {
+    /// Pitch is heated until climbers hang below.
+    pub(crate) fn man_kettle(&mut self, person: &Resident, at: u32) {
         let effort = self.effort(person);
-        let Some(kettle) = self.town.get_mut(at) else { return };
-        kettle.growth = (kettle.growth + share(FULL / KETTLE_HEATS, effort)).min(FULL);
+        if let Some(kettle) = self.town.get_mut(at) {
+            kettle.growth = (kettle.growth + share(FULL / KETTLE_HEATS, effort)).min(FULL);
+        }
+        self.pour_pitch(at);
+    }
+
+    /// Whoever holds on beside the kettle can still kick it over.
+    pub(crate) fn hold_on(&mut self, person: &mut Resident) {
+        person.doing = Doing::HoldOn;
+        let Act::Work { at, x, .. } = person.act else { return };
+        let there = self.town.get(at).filter(|post| post.usable() && post.level == person.level && person.x == x);
+        if there.is_some_and(|post| post.kind == BuildingKind::Kettle) {
+            self.pour_pitch(at);
+        }
+    }
+
+    /// Runs along the gutters of the flank and down on everybody who climbs there.
+    fn pour_pitch(&mut self, at: u32) {
+        let Some(kettle) = self.town.get(at) else { return };
         let (hot, x) = (kettle.growth == FULL, kettle.center());
         let below = |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && (foe.x - x).abs() < KETTLE_REACH;
         if !hot || !self.war.foes.iter().any(|foe| below(foe) && foe.h > KETTLE_FROM) {
             return;
         }
-        let burnt: Vec<u32> = self.war.foes.iter().filter(|foe| below(foe)).map(|foe| foe.id).collect();
-        self.events.push(Event::PitchPoured { building: at, x, hits: burnt.len() as u32 });
-        for id in burnt {
+        let burnt: Vec<(u32, i32)> = self.war.foes.iter().filter(|foe| below(foe)).map(|foe| (foe.id, foe.x)).collect();
+        self.events.push(Event::PitchPoured { building: at, x, at: burnt.iter().map(|(_, x)| *x).collect() });
+        for (id, _) in burnt {
             self.strike(id, KETTLE_HARM, None);
         }
         if let Some(kettle) = self.town.get_mut(at) {
@@ -292,6 +325,31 @@ impl Sim {
     }
 
     // --------------------------------------------------------- chains
+
+    /// A beast in haste tears at its chains.
+    pub(crate) fn tears_chains(&self) -> bool {
+        !self.war.chains.is_empty() && self.beast.pace == Pace::Fast && self.beast.motion == BeastMotion::Walking
+    }
+
+    pub(crate) fn strain_chains(&mut self) {
+        if self.tears_chains() {
+            for index in (0..self.war.chains.len()).rev() {
+                self.war.chains[index].holds -= CHAIN_TEARS;
+                self.break_chain(index);
+            }
+        }
+    }
+
+    /// Gone if nothing of it holds any more.
+    fn break_chain(&mut self, index: usize) -> bool {
+        let Chain { x, holds, .. } = self.war.chains[index];
+        if holds > 0 {
+            return false;
+        }
+        self.war.chains.remove(index);
+        self.events.push(Event::ChainCut { x, left: self.war.chains.len() as u32 });
+        true
+    }
 
     pub(crate) fn cut_chain(&mut self, person: &mut Resident, id: u32) {
         let Some(chain) = self.war.chains.iter().find(|chain| chain.id == id).copied() else {
@@ -305,36 +363,40 @@ impl Sim {
         person.doing = Doing::Build;
         person.face(chain.x);
         let effort = self.effort(person);
-        let Some(chain) = self.war.chains.iter_mut().find(|chain| chain.id == id) else { return };
-        chain.holds -= effort;
-        if chain.holds <= 0 {
-            let x = chain.x;
-            self.war.chains.retain(|chain| chain.id != id);
-            self.events.push(Event::ChainCut { x, left: self.war.chains.len() as u32 });
+        let Some(index) = self.war.chains.iter().position(|chain| chain.id == id) else { return };
+        self.war.chains[index].holds -= effort;
+        if self.break_chain(index) {
             person.act = Act::Stand { left: 5 };
         }
     }
 
     // ----------------------------------------------------- assignment
 
-    /// Danger first: gets everybody under arms out of bed and out of hiding,
-    /// sends free hands to fires and chains.
+    /// Danger first: gets everybody under arms out of bed as soon as it is
+    /// announced, and out of hiding once somebody has climbed up. Sends free
+    /// hands to fires and chains.
     pub(crate) fn assign_alarm(&mut self) {
-        if self.war.aboard().next().is_some() {
-            for index in 0..self.people.len() {
-                let person = &self.people[index];
-                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. } | Act::Hide { .. });
-                if dozes && person.on_back() && person.life >= DOWN_BELOW && self.armed(person) {
-                    self.people[index].act = Act::Stand { left: 0 };
-                }
+        let boarded = self.war.aboard().next().is_some();
+        for index in 0..self.people.len() {
+            let person = &self.people[index];
+            let called = match person.act {
+                Act::Sleep { .. } => self.stands_to(person) || boarded && self.armed(person),
+                Act::Eat { .. } | Act::Hide { .. } => boarded && self.armed(person),
+                _ => false,
+            };
+            if called && person.on_back() && person.life >= DOWN_BELOW {
+                self.people[index].act = Act::Stand { left: 0 };
             }
         }
         self.assign_dousers();
         for index in 0..self.war.chains.len() {
             let Chain { id, x, .. } = self.war.chains[index];
             let crew = self.people.iter().filter(|p| matches!(p.act, Act::Cut { chain } if chain == id)).count();
+            // Guards on patrol lend a hand as long as nobody has climbed up.
+            let guards: Vec<u32> = self.people.iter().filter(|p| !boarded && self.is_guard(p)).map(|p| p.id).collect();
             for _ in crew..CUTTERS {
-                let free = |p: &&mut Resident| p.available() || p.can_drop_tools();
+                let patrols = |p: &Resident| matches!(p.act, Act::Work { .. }) && guards.contains(&p.id);
+                let free = |p: &&mut Resident| p.available() || p.can_drop_tools() || patrols(p);
                 let nearest = self.people.iter_mut().filter(free).min_by_key(|p| ((p.x - x).abs(), p.id));
                 if let Some(person) = nearest {
                     person.act = Act::Cut { chain: id };

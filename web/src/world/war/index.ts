@@ -170,7 +170,11 @@ export class War {
         break;
       }
       case 'pitch_poured':
-        this.#pitch.pour(event.building);
+        this.#pitch.pour(
+          event.building,
+          event.x / 1000,
+          event.at.map((x) => x / 1000),
+        );
         break;
       case 'fire_breaks_out': {
         const building = town.get(event.id);

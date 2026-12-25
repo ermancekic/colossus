@@ -300,6 +300,15 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         })
         .collect();
     writeln!(text, "- **Schläge des Tiers:** {}.", told.join(", "))?;
+    let pitch = |value: fn(&Story) -> u32| all.iter().map(|story| value(story)).sum::<u32>();
+    let (needed, poured) = (pitch(|story| story.pitch.needed), pitch(|story| story.pitch.poured));
+    writeln!(
+        text,
+        "- **Der Pechkessel:** In {} Angriffen klettert jemand hoch, während ein besetzter Kessel steht. In {} % davon wird gegossen und trifft im Mittel {} Kletterer.",
+        needed,
+        percent(poured as usize, needed as usize),
+        number(f64::from(pitch(|story| story.pitch.burnt)) / f64::from(poured.max(1))),
+    )?;
     let met = all.iter().filter(|story| story.wyrm).count();
     writeln!(text, "- **Der Wurm** kommt in {} von {} Partien.\n", met, all.len())
 }

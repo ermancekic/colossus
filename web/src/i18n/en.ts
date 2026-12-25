@@ -266,6 +266,10 @@ const events: EventTexts = {
     ][e!.stage]!,
   hounds_coming: ([e]) => `Howling behind us. ${many(e!.count, 'hound', 'hounds')}.`,
   hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough.' : 'The hounds turn back.'),
+  travellers_torn: ([e]) =>
+    `The hounds were faster than us. ${f.list(e!.names)} ${e!.names.length > 1 ? 'were' : 'was'} waiting by the road.`,
+  scout_gone: ([e]) =>
+    e!.told ? 'The scout got away. He will tell the others how well we live.' : 'The scout will tell nobody anything.',
   hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} under the hooves.`,
   bitten: (list) => `Bitten: ${f.list([...new Set(list.map((e) => e.name))])}.`,
   stomped: (list, beast) => {
@@ -302,7 +306,7 @@ const events: EventTexts = {
   harpooned: () => 'A harpoon holds. We are dragging a cart.',
   chain_cut: ([e]) => (e!.left > 0 ? `One chain is off. ${f.number(e!.left)} still hold.` : 'The last chain is off.'),
   boulder_hits: () => 'A boulder hits the town.',
-  pitch_poured: ([e]) => (e!.hits > 0 ? 'The pitch burns on more than stone.' : 'The kettle pours.'),
+  pitch_poured: () => 'The pitch burns on more than stone.',
   troll_fed: () => 'The troll sits down to eat and lets us pass.',
   arms_taken: ([e]) => (e!.on ? 'Everybody takes what is sharp.' : 'The rakes are rakes again.'),
   fire_breaks_out: (list) =>
@@ -622,6 +626,9 @@ export const t = {
       troll: 'It throws rocks at the houses.',
       wyrm: 'It lies across the road and swallows whom it can reach. There is no way around it.',
     } satisfies Record<FoeKind, string>,
+    scout: 'A scout of the Marrow Clan!',
+    scoutAdvice: 'He steals and runs. If he gets away, more will come.',
+    chained: 'Free hands strike the chains off. Haste (R) tears them.',
     /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. */
     advice: (kind: FoeKind, { armed, down, ahead }: { armed: boolean; down: boolean; ahead: boolean }): string => {
       switch (kind) {
@@ -634,7 +641,7 @@ export const t = {
         case 'butcher':
           return 'He goes for the legs. Stomp (C), twice.';
         case 'cart':
-          return ahead ? 'Toss it (V) before its chains hold.' : 'Free hands knock its chains loose.';
+          return ahead ? 'Toss it (V) before its chains hold.' : 'Hurry (R): that tears its chains.';
         case 'crow':
           return 'Roar (T) when they are close.';
         case 'troll':
@@ -670,6 +677,7 @@ export const t = {
     missed: 'Missed',
     wyrm: 'Carrion Wyrm',
     wyrmRears: 'Toss! (V)',
+    wyrmComes: 'It is coming. Wait.',
     wyrmBelow: 'Stomp! (C)',
   },
 

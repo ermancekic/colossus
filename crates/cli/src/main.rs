@@ -15,6 +15,7 @@ const USAGE: &str = "usage: colossus <command>
   bots [--games <n>] [--out <file>]   plays many games in every style and writes the report
   list <style> [games]                one line per game of one style
   watch <style> <world>               the diary of one of these games
+  stop <style> <world> <tick>         a save of one of these games at that moment
   worth <buildings | answers> [games] what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
@@ -42,6 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
         ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
+        ["stop", style, world, tick] => println!("{}", bots::stop(style, world.parse()?, tick.parse()?)?.save()),
         ["watch", style, world] => bots::watch(style, world.parse()?)?,
         _ => return Err(USAGE.into()),
     }

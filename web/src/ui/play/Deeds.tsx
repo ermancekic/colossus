@@ -22,6 +22,8 @@ interface Deed {
 function useDeeds(session: GameSession): readonly Deed[] | null {
   const now = useHud(({ deeds }) => ({
     altar: deeds.altar,
+    food: deeds.bleed_food,
+    health: deeds.bleed_health,
     bleed: Math.ceil(deeds.bleed_wait / 10) * 10,
     goad: Math.ceil(deeds.goad_wait / 10) * 10,
     offer: Math.ceil(deeds.offer_wait / 10) * 10,
@@ -33,8 +35,8 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
       id: 'bleed',
       icon: 'bleed',
       word: t.deeds.words.bleed,
-      gives: t.deeds.bleedGives(deeds.bleed_food),
-      takes: t.deeds.bleedTakes(deeds.bleed_health),
+      gives: t.deeds.bleedGives(now.food),
+      takes: t.deeds.bleedTakes(now.health),
       wait: now.bleed,
       command: { do: 'bleed' },
     },

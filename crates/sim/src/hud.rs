@@ -5,7 +5,7 @@ use crate::api::*;
 use crate::beast::share;
 use crate::foes::Foe;
 use crate::names;
-use crate::people::Resident;
+use crate::people::{Act, Resident};
 use crate::route::{FrostStage, Site, known_for};
 use crate::town::Building;
 use crate::tuning::*;
@@ -28,8 +28,6 @@ impl Sim {
             goods_weight: GOODS_WEIGHT,
             buildings: BUILDINGS.to_vec(),
             deeds: DeedFacts {
-                bleed_food: BLEED_FOOD,
-                bleed_health: BLEED_HURTS / 1_000,
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,
                 goad_health: GOAD_HURTS / 1_000,
@@ -157,6 +155,8 @@ impl Sim {
         });
         DeedsHud {
             altar: self.altar().is_some(),
+            bleed_food: self.bloodletting().0,
+            bleed_health: self.bloodletting().1 / 1_000,
             bleed_wait: red.bleed_wait,
             goad_wait: red.goad_wait,
             offer_wait: red.offer_wait,
@@ -179,7 +179,7 @@ impl Sim {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
             },
-            in_reach: self.hounds_in_reach(),
+            in_reach: self.under_hooves().iter().filter(|id| **id >= HOUND_IDS).count() as u32,
             on_ground: self.people.iter().filter(|person| person.place == Place::Ground).count() as u32,
         }
     }
@@ -192,25 +192,25 @@ impl Sim {
 
     fn war_hud(&self) -> WarHud {
         let war = &self.war;
+        let hostile = || war.foes.iter().filter(|foe| foe.hp > 0 && !foe.done());
         let here = FoeKind::ALL.iter().filter_map(|kind| {
-            let count = match kind {
-                FoeKind::Hound => self.hounds.hunting().count(),
-                kind => war.foes.iter().filter(|foe| foe.kind == *kind && foe.hp > 0 && !foe.done()).count(),
-            };
+            let late = war.late.iter().filter(|late| late.kind == *kind).count();
+            let hounds = if *kind == FoeKind::Hound { self.hounds.hunting().count() } else { 0 };
+            let count = late + hounds + hostile().filter(|foe| foe.kind == *kind).count();
             (count > 0).then_some(FoeCount { kind: *kind, count: count as u32 })
         });
         // Hounds never leave the road.
-        let hostile = || war.foes.iter().filter(|foe| foe.hp > 0 && !foe.done());
         let away = |foe: &Foe| (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR;
         let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() > FOE_NEAR).count();
-        let far = (hostile().filter(|foe| away(foe)).count() + hounds) as u32;
+        let far = (hostile().filter(|foe| away(foe)).count() + hounds + war.late.len()) as u32;
         let aboard = hostile().filter(|foe| foe.aboard()).count() as u32;
         let climbing = hostile().filter(|foe| foe.place == Place::Rope).count() as u32;
-        let all = (hostile().count() + self.hounds.hunting().count()) as u32;
+        let all = (hostile().count() + self.hounds.hunting().count() + war.late.len()) as u32;
         WarHud {
             coming: war.coming.as_ref().map(|coming| RaidHud {
                 foes: coming.foes.clone(),
                 ahead: coming.ahead,
+                scout: coming.scout,
                 ticks: coming.left,
             }),
             here: here.collect(),
@@ -223,12 +223,13 @@ impl Sim {
                 toss: war.toss_wait,
                 roar: war.roar_wait,
                 shake_off: war.shake_wait,
-                under_hooves: self.in_reach_of(STOMP_REACH) + u32::from(self.wyrm_beneath().is_some()),
-                before_horns: self.in_reach_of(TOSS_REACH) + u32::from(self.wyrm_rears().is_some()),
-                in_earshot: self.in_earshot(),
+                under_hooves: self.under_hooves().len() as u32 + u32::from(self.wyrm_beneath().is_some()),
+                before_horns: self.before_horns().len() as u32 + u32::from(self.wyrm_rears().is_some()),
+                in_earshot: self.in_earshot().len() as u32,
             },
             arms: war.arms,
             chains: war.chains.len() as u32,
+            cart: self.cart_hud(),
             fires: self.town.buildings.iter().filter(|building| building.fire > 0).count() as u32,
             wounded: self.people.iter().filter(|person| person.life < DOWN_BELOW).count() as u32,
             unburied: war.bodies.iter().filter(|body| body.ours() && body.lies_on_back()).count() as u32,
@@ -236,8 +237,19 @@ impl Sim {
                 strength,
                 toss_now: self.wyrm_rears(),
                 stomp_now: self.wyrm_beneath(),
+                stomp_soon: self.wyrm_digs(),
             }),
         }
+    }
+
+    fn cart_hud(&self) -> Option<CartHud> {
+        let cart = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Cart && foe.hp > 0 && !foe.done())?;
+        Some(CartHud {
+            ahead: cart.x > self.beast.x,
+            cutters: self.people.iter().filter(|person| matches!(person.act, Act::Cut { .. })).count() as u32,
+            tears: self.tears_chains(),
+            holds: self.war.chains.iter().map(|chain| chain.holds / (CHAIN_HOLDS / 1_000)).min().unwrap_or(0),
+        })
     }
 
     fn load_hud(&self) -> LoadHud {
