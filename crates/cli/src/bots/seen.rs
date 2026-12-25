@@ -3,7 +3,7 @@
 use colossus_sim::api::{BuildingKind, Command, Encounter, EncounterHud, Ending, Event, FoeKind, Loss};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMMANDS: [&str; 23] = [
+pub const COMMANDS: [&str; 24] = [
     "SetPace",
     "MarkSite",
     "Recall",
