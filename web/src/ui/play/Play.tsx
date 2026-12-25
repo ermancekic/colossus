@@ -106,7 +106,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const danger = useSelect(session.hud, inDanger);
   const fighting = useSelect(session.hud, (hud) => comingOf(hud) !== null || hud.war.here.length > 0 || hud.war.arms);
   const [ended, setEnded] = useEnded(session);
-  const hint = useHint(session);
+  const hint = useHint(session, view);
 
   // Every new fork shows itself, even if the last one was folded up. One whose way is chosen waits folded.
   const fork = useSelect(session.hud, ({ route }) => (route.fork ? route.leg : null));
@@ -129,7 +129,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     tale: encounter !== null,
     fork: fork !== null,
     ending: ended !== null,
-    hint: hint !== null,
+    // Behind the opening nobody could read it.
+    hint: hint !== null && !away,
   });
   const [asked, setAsked] = useState<Claim | null>(null);
   const words = useReadable(sky.words);
