@@ -45,11 +45,11 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
 };
 
 /** What has a card, a chip or a line of its own below the belt. */
-function shownElsewhere(code: AlertCode, { beast, war }: Hud): boolean {
-  if (code === 'beast_angry') return beast.motion === 'bristling';
+function shownElsewhere(code: AlertCode, { war }: Hud): boolean {
   // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
   if (code === 'attack') return war.aboard === 0;
-  return code === 'fork_soon' || code === 'demand' || code === 'hounds';
+  // Its own card says that the beast is angry, and why.
+  return ['fork_soon', 'demand', 'hounds', 'beast_angry'].includes(code);
 }
 
 /** The Frost is never pushed out of the list: whoever does not see it rests, and freezes. */
@@ -114,7 +114,7 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
         </li>
       )}
       {wish && (
-        <li className="alert wish" data-tip={t.hints.wish.text}>
+        <li className="alert wish" data-tip={`${t.wishes[wish.kind]}\n${t.wishHelp[wish.kind]}`}>
           <Icon name="mood" />
           <span>{wish.granted > 0 ? t.wishGranted : t.wishes[wish.kind]}</span>
           {/* Its patience runs out, or its wish comes true. */}

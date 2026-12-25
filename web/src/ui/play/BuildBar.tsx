@@ -8,7 +8,7 @@ import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
 import { usePanelFocus, walkRow } from './focus';
-import { buildingKinds } from './tables';
+import { buildingKinds, coverOf } from './tables';
 
 /** What keeps the town alive when somebody comes for it. */
 const DEFENSE: ReadonlySet<string> = new Set(['guardhouse', 'nest', 'ballista', 'kettle']);
@@ -34,6 +34,13 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
   const [shown, setShown] = useState<BuildingKind>('tent');
   const spec = session.catalog.buildings.find((s) => s.kind === shown)!;
   const missing = missingFor(spec, stock);
+  const { covers, room } = useMemo(() => {
+    void serial;
+    const { spots } = session.placement(shown);
+    // From the middle, where it is best.
+    const { reach } = spots[Math.floor((session.catalog.columns - spec.width) / 2)]!;
+    return { covers: reach && coverOf(reach, session.catalog), room: spots.some((spot) => !spot.blocked) };
+  }, [session, shown, spec, serial]);
   const bar = usePanelFocus<HTMLElement>();
   const cards = specs.filter(({ kind }) => kind !== 'altar' && groupOf(kind) === group);
   const altar = specs.find(({ kind }) => kind === 'altar');
@@ -62,13 +69,27 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
         {altar && <Card spec={altar} stock={stock} onShow={setShown} />}
       </div>
       <div className="about">
-        <strong>{t.buildings[shown]}</strong>
+        <p className="name">
+          <strong>{t.buildings[shown]}</strong>
+          <span className="soft" data-tip={t.build.weighs(spec.weight)}>
+            <Icon name="weight" />
+            {t.format.number(spec.weight)}
+          </span>
+          <span className="soft" data-tip={t.build.places(spec.width)}>
+            <Icon name="length" />
+            {t.format.number(spec.width)}
+          </span>
+        </p>
         <p className="effect">{t.effects[shown](spec)}</p>
-        <p className="weighs">{t.build.weighs(spec.weight)}</p>
-        {missing && (
+        {covers !== null && <p className="covers">{t.build.covers(covers)}</p>}
+        {(missing || !room) && (
           <p className="lacking">
             <Icon name="warning" />
-            {t.build.missing(t.format.goods(missing, t.goods))}
+            <span>
+              {missing
+                ? t.build.missing(t.format.goods(missing, t.goods))
+                : `${t.build.noRoom(spec.width)}${beside ? ` ${t.build.makeRoom}` : ''}`}
+            </span>
           </p>
         )}
       </div>

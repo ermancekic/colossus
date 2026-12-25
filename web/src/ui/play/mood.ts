@@ -55,6 +55,7 @@ export interface Reason {
   cause: MoodCause;
   /** `none`: nothing against us, but it would do the beast good. */
   sign: 'good' | 'bad' | 'none';
+  text: string;
 }
 
 /**
@@ -62,10 +63,15 @@ export interface Reason {
  * strongest reasons, otherwise what speaks against us, or at least what is
  * missing.
  */
-export function reasonsOf({ causes, misses, mood }: BeastHud): Reason[] {
-  const all = causes.map(({ cause, weight }): Reason => ({ cause, sign: weight < 0 ? 'bad' : 'good' }));
+export function reasonsOf({ causes, misses, grudge, mood }: BeastHud): Reason[] {
+  const all = causes.map(({ cause, weight }): Reason => {
+    if (weight >= 0) return { cause, sign: 'good', text: t.causes[cause][0] };
+    return { cause, sign: 'bad', text: cause === 'memory' && grudge ? t.grudges[grudge] : t.causes[cause][1] };
+  });
   if (mood >= WELL) return all;
   const bad = all.filter(({ sign }) => sign === 'bad');
   const good = all.filter(({ sign }) => sign === 'good');
-  return [...bad, ...(misses && bad.length === 0 ? [{ cause: misses, sign: 'none' } as const] : []), ...good];
+  const missing: Reason[] =
+    misses && bad.length === 0 ? [{ cause: misses, sign: 'none', text: t.misses[misses] ?? '' }] : [];
+  return [...bad, ...missing, ...good];
 }

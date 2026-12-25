@@ -18,7 +18,7 @@ test('a click skips the flight and does nothing else', async ({ page }) => {
   await page.mouse.click(800, 500);
   await expect(page.getByText('Any key to begin')).toBeHidden();
   await expect(controls(page, 'Rumble')).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText('What weighs on its mood')).toBeHidden();
+  await expect(page.getByText('On its mind')).toBeHidden();
 });
 
 test('set out, gather, build and change the pace', async ({ page }) => {

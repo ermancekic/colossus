@@ -621,6 +621,8 @@ border! {
         /// What would do it good and is not there. Worth a word while its mood
         /// is low and nothing in `causes` speaks against us.
         pub misses: Option<MoodCause>,
+        /// What the bad memory in `causes` is about.
+        pub grudge: Option<Grudge>,
         pub wish: Option<WishHud>,
         /// Ticks until hand-feeding or petting works again, 0 if ready.
         pub feed_wait: u32,
@@ -940,7 +942,7 @@ border! {
         pub ahead: i32,
         pub amount: i32,
         pub marked: bool,
-        pub in_reach: bool,
+        pub chance: Chance,
         pub crew: u32,
     }
 }
@@ -1115,6 +1117,8 @@ border! {
         pub goods_weight: Goods,
         pub buildings: Vec<BuildingSpec>,
         pub deeds: DeedFacts,
+        /// Food a minute: ten people, and the beast at the steady pace.
+        pub appetite: (i32, i32),
         pub beast_names: Vec<String>,
     }
 }
@@ -1258,14 +1262,29 @@ border! {
         pub crew: Vec<Person>,
         pub ahead: i32,
         pub marked: bool,
-        pub in_reach: bool,
-        /// Ticks until it is out of reach at the current speed.
+        pub chance: Chance,
+        /// Ticks until it is within reach, and until it is not anymore, at the
+        /// chosen pace. `None` if that is over, not yet so, or never.
+        pub comes_in: Option<u32>,
         pub leaves_in: Option<u32>,
         /// Gatherers who would climb down for it now, or free beds for travellers.
         pub hands: u32,
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
     }
+}
+
+kinds! {
+    /// What the beast holds against us. The first three: a wish nobody granted.
+    /// `Ordered`: we made it shake itself. `Losses`: people it carried are gone.
+    Grudge { NoRest, NoTreat, NoScratch, Wounds, Ordered, Calf, Losses }
+}
+
+kinds! {
+    /// Whether somebody can climb down to a site and catch up with the beast
+    /// again. `Coming`: not close enough yet. `Late`: not at this pace anymore,
+    /// but still if the beast stops.
+    Chance { Coming, Now, Late, Gone }
 }
 
 kinds! {

@@ -1,7 +1,7 @@
 //! What both sides of a fight share: shots, hits and the slain.
 
 use crate::Sim;
-use crate::api::{Event, FoeAct, FoeKind, Good, Loss, Place, ShotKind};
+use crate::api::{Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind};
 use crate::beast::share;
 use crate::foes::Aim;
 use crate::people::Resident;
@@ -151,7 +151,7 @@ impl Sim {
     /// The beast is hurt by a foe at this spot, seen from its centre.
     pub(crate) fn wound_beast(&mut self, foe: FoeKind, harm: i32, x: i32, h: i32) {
         self.events.push(Event::BeastStruck { foe, harm: harm / 1_000, x, h });
-        self.beast.remember(-BLOW_STINGS);
+        self.beast.resent(BLOW_STINGS, Grudge::Wounds);
         self.pain(harm);
     }
 

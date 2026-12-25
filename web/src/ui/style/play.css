@@ -400,8 +400,27 @@
 .token.spent > .sprite + .sprite {
   opacity: 0.55;
 }
+/* The red flag that also stands at the place itself. */
+.token > .sprite.flag {
+  inset: -4px auto auto 17px;
+}
+.token > .sprite.ring {
+  inset: 0;
+}
+/* The rope hangs down: from here somebody could climb there and back. */
+.token > .sprite.rope {
+  inset: 20px auto auto 6px;
+}
+.token.spent {
+  opacity: 0.75;
+}
 .token:hover {
   z-index: 2;
+}
+.detail-picture > .token {
+  position: relative;
+  top: 0;
+  margin: 4px 6px 0 0;
 }
 .pennant {
   position: absolute;
@@ -423,6 +442,7 @@
   justify-content: space-between;
 }
 .belt-captions > span {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -733,42 +753,46 @@
   top: 8px;
   right: 10px;
 }
-/* Room for the longest text, so that the cards below it stay where they are. */
+/* Room for the longest text, so that the cards beside or below it stay where they are. */
 .about {
   grid-area: about;
   display: grid;
-  grid-template: 'name effect' 14px 'weighs effect' 14px / minmax(0, 5fr) minmax(0, 6fr);
+  grid-template: 'name effect' 14px 'lacking effect' 14px / minmax(0, 5fr) minmax(0, 6fr);
   gap: 0 8px;
   padding-right: 22px;
+}
+.about .name {
+  display: flex;
+  gap: 8px;
+}
+.about .name > span {
+  display: flex;
+  align-items: center;
 }
 .about .effect {
   grid-area: effect;
 }
-.about .weighs,
-.about .lacking {
-  grid-area: weighs;
-}
-.about .weighs {
-  color: var(--wood-light);
-}
-.about:has(.lacking) .weighs {
+/* On a narrow screen there is no line left for it. The card that is being placed says it again. */
+.about .covers {
   display: none;
 }
+.about .lacking > span {
+  align-self: center;
+}
 .about .lacking {
+  grid-area: lacking;
   display: flex;
   align-items: center;
   margin-left: -2px;
 }
 .beside .about {
+  height: 94px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding-right: 0;
 }
-.beside .about > strong {
-  padding-right: 20px;
-}
-.beside .about:has(.lacking) .weighs {
+.beside .covers {
   display: block;
 }
 .cards {
@@ -892,8 +916,9 @@
 
 /* ------------------------------------------------------------ detail */
 
-.detail {
-  position: relative;
+/* The whole panel has the focus: the next Tab goes inside. */
+:is(.detail, .build-bar):focus-visible {
+  outline: 1px solid var(--straw);
 }
 .detail-body {
   display: grid;
@@ -945,8 +970,12 @@
 }
 .state {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 3px;
+}
+/* The picture is a little higher than the line. */
+.state > .sprite {
+  margin-top: -1px;
 }
 .names {
   display: flex;
@@ -964,23 +993,30 @@
 .jobs {
   display: grid;
 }
-.jobs > span,
-.everyone .link {
+.jobs > li {
+  min-height: 20px;
+}
+.jobs > li > span {
+  flex: 1;
+}
+.jobs > li {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 .everyone .link {
-  flex-wrap: wrap;
-  column-gap: 5px;
+  display: block;
   position: relative;
   padding-left: 20px;
-  min-height: 18px;
+  min-height: 16px;
   text-decoration: none;
+}
+.everyone .link > strong {
+  margin-right: 3px;
 }
 .everyone .sprite {
   position: absolute;
-  top: 0;
+  top: -1px;
   left: 0;
 }
 .over {
@@ -1051,14 +1087,16 @@
 .deeds {
   margin-top: 2px;
 }
-/* The time lies on the picture as in a fight: none of them may move while another one waits. */
+/* The time lies on the picture as in a fight: nobody gives a life because a button has moved. */
 .deeds .button {
   position: relative;
-  width: 34px;
+  width: 60px;
+  justify-content: flex-start;
 }
 .deeds .seconds {
   position: absolute;
-  inset: 5px 0 0;
+  inset: 5px auto 0 4px;
+  width: 16px;
   text-align: center;
   color: var(--white);
   text-shadow: var(--outline);
@@ -1069,12 +1107,16 @@
   margin-bottom: 4px;
 }
 .deed .button {
+  width: 100%;
   justify-content: flex-start;
-  height: 26px;
 }
-.deed .cause {
-  display: grid;
-  grid-template-columns: 8px 1fr;
+.deed .wait {
+  margin-left: auto;
+}
+.deed p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 /* The cloth below is placed against them. */
 .panel,

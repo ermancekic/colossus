@@ -61,6 +61,11 @@ describe('the face of the beast', () => {
     expect(smiles(faces({ Wounds: 0b100 }))).toBe(false);
   });
 
+  it('presses its eyes shut now and then while it hurts', () => {
+    expect(faces({ Goaded: 180, Wounds: 1 })).toEqual(new Set(['angry', 'pain']));
+    expect(faces({ Wounds: 1 })).toEqual(new Set(['tired']));
+  });
+
   it('grits its teeth when it bristles', () => {
     expect(faces({ Motion: BEAST_MOTION.indexOf('bristling'), MotionLen: 40 })).toEqual(new Set(['angry']));
   });

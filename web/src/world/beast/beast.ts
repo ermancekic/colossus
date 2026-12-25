@@ -1,6 +1,6 @@
 /** The beast with the town on its back: puts the parts together and moves them. */
 import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
-import { BEAST_JOINTS, beast as art, red, type SpriteSpec } from '../../assets/manifest';
+import { BEAST_JOINTS, beast as art, red, type SpriteSpec, war } from '../../assets/manifest';
 import { Head, STOMP_HITS } from '../../generated/layout';
 import type { Event } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
@@ -48,6 +48,12 @@ const REAR_LIFT = 40;
 const REAR_REACH = 16;
 /** In a lunge the feet follow the body by this part of the way, and are lifted this high in the middle of it. */
 const LUNGE_STEP = { fore: 0.72, hind: 0.4, lift: 11 } as const;
+/** How much harder a wounded beast comes down on its good foreleg, in pixels per second. */
+const LIMP = 46;
+/** How low neck and head can hang, and the part of that which is left when it lies on its belly. */
+const NECK_LOWEST = 58 * DEGREE;
+const HEAD_LOWEST = 62 * DEGREE;
+const LYING_REACH = 0.5;
 /** Pixels the neck stretches to look over the houses. */
 const LOOKS_BACK = 18;
 /** Where the forefeet stand, from the centre. */
@@ -171,8 +177,8 @@ export class Beast implements Back, BeastPose {
     this.#ear = new Part(textures.one(art.ear), art.ear.at);
     this.#tail = new Part(textures.one(art.tail), art.tail.at);
     this.#tuft = new Part(textures.one(art.tuft), art.tuft.at);
-    this.#faces = facesOf(textures, art.head);
-    this.#redFaces = facesOf(textures, red.head);
+    this.#faces = facesOf(textures, art.head, war.headFight);
+    this.#redFaces = facesOf(textures, red.head, war.headFightRed);
     this.#redNeck = textures.one(red.neck);
     this.#redEar = textures.one(red.ear);
     this.#chewTimes = textures.times(art.head, 'chew');
@@ -299,7 +305,9 @@ export class Beast implements Back, BeastPose {
 
   // ---------------------------------------------------------------- movement
 
-  update(moment: Moment, mouse: Point | null, calm: boolean): void {
+  /** `wronged`: it still remembers what was done to it. */
+  update(moment: Moment, mouse: Point | null, calm: boolean, wronged: boolean): void {
+    this.#temper.wronged = wronged;
     // The animation clock already runs faster at 2x and 3x and stands still while paused.
     const ms = this.#clock < 0 ? 0 : moment.clock - this.#clock;
     this.#clock = moment.clock;
@@ -405,7 +413,9 @@ export class Beast implements Back, BeastPose {
     const { hind, fore } = this.#trunk;
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
-      (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
+      // It lets itself down hard on the leg that does not hurt.
+      const spares = this.#temper.limps && foot.fore && !foot.near;
+      (foot.fore ? fore : hind).kick(14 + 0.5 * speed + (spares ? LIMP : 0));
       this.footfall.x = foot.x;
       this.footfall.force = clamp(0.3 + speed / 45, 0, 1);
       this.footfall.count++;
@@ -448,9 +458,11 @@ export class Beast implements Back, BeastPose {
       9 * DEGREE * rear -
       2.4 * DEGREE * vigor * nodLate +
       24 * DEGREE * whip * Math.sin(wave + 0.2);
+    // Whatever it does with its head while it lies there, the muzzle stays above the ground.
+    const lowest = acting.busy && this.#strain.lying ? LYING_REACH : 1;
     const hasty = whip > 0 || rear > 0 || acting.busy ? ms * 4 : ms;
-    this.#neckTurn.follow(neckGoal, hasty);
-    this.#headTurn.follow(headGoal, hasty);
+    this.#neckTurn.follow(Math.min(neckGoal, NECK_LOWEST * lowest), hasty);
+    this.#headTurn.follow(Math.min(headGoal, HEAD_LOWEST * lowest), hasty);
 
     this.#turnHead(acting.facing);
     const neck = this.#neckTurn.value;
@@ -491,7 +503,7 @@ export class Beast implements Back, BeastPose {
     if (this.#rearing > 0) return faces.angry[0]!;
     const { face, blinking } = this.#temper;
     // With its eyes shut it smiles, so it does not blink in anger.
-    if (blinking && face !== 'sleep' && face !== 'happy' && face !== 'angry') return faces.blink[0]!;
+    if (blinking && face !== 'sleep' && face !== 'happy' && face !== 'angry' && face !== 'pain') return faces.blink[0]!;
     if (face === 'chew') return frameAt(faces.chew, this.#chewTimes, this.#clock);
     if (face === 'call') return faces.call[Math.floor(this.#clock / 260) % 2]!;
     return faces[face][0]!;
@@ -592,13 +604,15 @@ const EAR = { x: 0, y: 0 };
 const TUFT = { x: 0, y: 0 };
 const SCRAPED = { x: 0, lift: 0 };
 
-const facesOf = (textures: TextureStore, head: typeof art.head): Faces => ({
+const facesOf = (textures: TextureStore, head: typeof art.head, fight: SpriteSpec): Faces => ({
   calm: textures.tag(head, 'calm'),
   blink: textures.tag(head, 'blink'),
   happy: textures.tag(head, 'happy'),
   tired: textures.tag(head, 'tired'),
   sleep: textures.tag(head, 'sleep'),
   angry: textures.tag(head, 'angry'),
+  // The second picture of a blow: eyes pressed shut.
+  pain: textures.has(fight) ? textures.tag(fight, 'hurt').slice(1) : textures.tag(head, 'angry'),
   chew: textures.tag(head, 'chew'),
   call: textures.tag(head, 'call'),
 });

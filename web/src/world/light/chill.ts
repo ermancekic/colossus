@@ -7,6 +7,8 @@ const WORST_AT = 14;
 /** Milliseconds it takes to come over the picture and to leave it again. The lead can jump, the weather cannot. */
 const COMES_MS = 5000;
 const GOES_MS = 9000;
+/** What fills the whole picture is painted anew with every change, so it changes in steps that nobody sees. */
+const STEPS = 90;
 
 /** How strongly the frost behind us is felt with this lead, 0..1. */
 export const chillOf = (seconds: number): number => 1 - smoothstep(WORST_AT, FELT_FROM, seconds);
@@ -14,17 +16,19 @@ export const chillOf = (seconds: number): number => 1 - smoothstep(WORST_AT, FEL
 /** The breath of the frost, long before its wall can be seen: 0 far away, 1 at the tail. */
 export class Chill {
   value = 0;
+  #exact = 0;
   #fresh = true;
 
   /** Another journey is shown, which may already be in the middle of it. */
   reset(): void {
-    this.value = 0;
+    this.value = this.#exact = 0;
     this.#fresh = true;
   }
 
   update(ms: number, { frost, outcome }: Hud, ticksPerSecond: number): void {
     const goal = outcome ? 0 : chillOf(frost.lead / ticksPerSecond);
-    this.value = this.#fresh ? goal : approach(this.value, goal, ms / (goal > this.value ? COMES_MS : GOES_MS));
+    this.#exact = this.#fresh ? goal : approach(this.#exact, goal, ms / (goal > this.#exact ? COMES_MS : GOES_MS));
+    this.value = Math.round(this.#exact * STEPS) / STEPS;
     this.#fresh = false;
   }
 }
