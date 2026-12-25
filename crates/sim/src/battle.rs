@@ -56,6 +56,7 @@ impl Sim {
         let ticks = ((goal - x).abs() / speed).clamp(least, 45);
         let hits = match (kind, mark) {
             (ShotKind::Arrow, Mark::Person(_)) => ARCHER_HITS,
+            (ShotKind::Arrow, Mark::Foe(id)) if id >= HOUND_IDS => BOW_HITS_HOUND,
             (ShotKind::Arrow, _) => BOW_HITS,
             (ShotKind::Bolt, _) => BOLT_HITS,
             _ => 1_000,
@@ -172,9 +173,7 @@ impl Sim {
     /// Hits a foe. `by`: who of us, if it can strike back.
     pub(crate) fn strike(&mut self, id: u32, harm: i32, by: Option<u32>) {
         if id >= HOUND_IDS {
-            if let Some(x) = self.hound(id - HOUND_IDS).map(|hound| hound.x) {
-                self.crush_hounds(&(x..=x));
-            }
+            self.crush_hound(id);
             return;
         }
         let Some(foe) = self.war.foe_mut(id) else { return };

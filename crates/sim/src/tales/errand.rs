@@ -148,18 +148,9 @@ impl Sim {
         (0..count)
             .map(|turn| {
                 let (id, name, look) = self.new_person();
-                self.guests.push(Guest {
-                    id,
-                    name,
-                    look,
-                    site: 0,
-                    place: Place::Ground,
-                    x: x + (turn * 9 - count * 4) * 1_000,
-                    h: 0,
-                    dir: 1,
-                    doing: Doing::Run,
-                    errand: Errand::Board,
-                });
+                let x = x + (turn * 9 - count * 4) * 1_000;
+                let runs = Guest::new(id, name, look, 0, x);
+                self.guests.push(Guest { doing: Doing::Run, errand: Errand::Board, ..runs });
                 crate::names::person(name)
             })
             .collect()

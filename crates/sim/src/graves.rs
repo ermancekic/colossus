@@ -6,6 +6,7 @@
 use crate::Sim;
 use crate::api::{BeastMotion, Doing, Event, FoeAct, FoeKind, Job, Loss, Named, Place};
 use crate::foes::{Aim, Foe};
+use crate::guests::Guest;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -130,6 +131,24 @@ impl Sim {
             _ => {}
         }
         self.war.bodies.push(body);
+    }
+
+    /// A traveller who stays where the hounds have caught them.
+    pub(crate) fn lay_out_stranger(&mut self, guest: &Guest) {
+        let id = self.war.next_id();
+        self.war.bodies.push(Body {
+            id,
+            who: Who::Ours { person: guest.id, name: guest.name, job: None },
+            look: guest.look,
+            place: Place::Ground,
+            x: guest.x,
+            h: 0,
+            level: 0,
+            dir: guest.dir,
+            age: 0,
+            shrouded: false,
+            rest: Rest::Lies,
+        });
     }
 
     pub(crate) fn lay_out_foe(&mut self, foe: &Foe) {
@@ -274,7 +293,7 @@ impl Sim {
             }
             for turn in 0..2 {
                 let id = self.war.next_id();
-                let x = self.beast.x - FOE_FROM + turn * 40_000;
+                let x = self.beast.x - FOE_BEHIND + turn * 40_000;
                 let mut crow = Foe::new(id, FoeKind::Crow, 0, x, 0);
                 (crow.place, crow.h) = (Place::Air, CROW_HEIGHT + 60_000);
                 (crow.aim, crow.rival) = (Aim::Feast, Some(body.id));

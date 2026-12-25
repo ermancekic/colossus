@@ -61,8 +61,12 @@ pub struct Foe {
     /// Whom it fights.
     pub rival: Option<u32>,
     pub carry: Option<(Good, i32)>,
-    /// Deeds done: visits of a crow, arrows shot, fires laid, strikes of the wyrm.
+    /// Deeds done: visits of a crow, arrows and harpoons shot, fires laid,
+    /// boulders thrown, blows at a leg, strikes of the wyrm.
     pub deeds: u8,
+    /// Has been close enough to be seen.
+    #[serde(default)]
+    pub close: bool,
 }
 
 impl Foe {
@@ -87,6 +91,7 @@ impl Foe {
             rival: None,
             carry: None,
             deeds: 0,
+            close: false,
         }
     }
 
@@ -164,6 +169,7 @@ impl Sim {
             foe.age += 1;
             foe.wait = (foe.wait - 1).max(0);
             let before = foe;
+            self.comes_close(&mut foe);
             if let Aim::Fall { vx, vy } = foe.aim {
                 self.tumble(&mut foe, vx, vy);
             } else if foe.frozen > 0 {
@@ -192,6 +198,18 @@ impl Sim {
         self.let_go();
     }
 
+    /// The first sight of the beast. Before a red one the small ones stand and
+    /// stare for a moment.
+    fn comes_close(&mut self, foe: &mut Foe) {
+        if foe.close || (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR {
+            return;
+        }
+        foe.close = true;
+        if self.stage() >= 2 && matches!(foe.kind, FoeKind::Reaver | FoeKind::Archer) {
+            foe.frozen = self.rng.range(RED_STARES).cast_unsigned();
+        }
+    }
+
     /// Whoever has got away is gone, and so is what they carry.
     fn let_go(&mut self) {
         let world = self.beast.x;
@@ -213,8 +231,14 @@ impl Sim {
         if foe.h <= 0 {
             (foe.h, foe.place) = (0, Place::Ground);
             foe.hp -= FOE_FALLS;
-            // Whoever survives that has had enough.
-            foe.aim = Aim::Flee;
+            if foe.kind == FoeKind::Butcher {
+                // Gets up and comes back.
+                foe.aim = Aim::Reach;
+                foe.begin(FoeAct::Hurt);
+            } else {
+                // Whoever survives that has had enough.
+                foe.aim = Aim::Flee;
+            }
         }
     }
 
@@ -477,8 +501,13 @@ impl Sim {
     fn butcher(&mut self, foe: &mut Foe) {
         let leg = self.beast.x + foe.post;
         if foe.act == FoeAct::Hew || foe.act == FoeAct::Hurt {
+            if foe.act == FoeAct::Hew {
+                // Strides along beside the leg he hacks into.
+                foe.x += self.beast.speed;
+            }
             if foe.act == FoeAct::Hew && foe.age == HEW_HITS && (foe.x - leg).abs() < HEW_REACH {
                 self.wound_beast(foe.kind, HEW_HURTS, foe.post, 20_000);
+                foe.deeds = foe.deeds.saturating_add(1);
             }
             if foe.age >= HEW_TICKS {
                 foe.set(FoeAct::Walk);
@@ -510,6 +539,7 @@ impl Sim {
             if foe.age == CART_LOOSE {
                 let flank = foe.post.signum() * FLANK_END;
                 self.loose(ShotKind::Harpoon, foe.x, 34_000, Mark::Flank(flank), foe.id);
+                foe.deeds = foe.deeds.saturating_add(1);
             }
             if foe.age >= CART_LOOSE * 2 {
                 foe.wait = self.rng.range(CART_WAIT);
@@ -611,6 +641,7 @@ impl Sim {
         match foe.act {
             FoeAct::Lift if foe.age >= TROLL_LIFTS => {
                 foe.begin(FoeAct::Throw);
+                foe.deeds = foe.deeds.saturating_add(1);
                 if let Some(id) = self.biggest_target() {
                     self.loose(ShotKind::Boulder, foe.x, 78_000, Mark::Building(id), foe.id);
                 }

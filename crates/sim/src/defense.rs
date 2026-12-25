@@ -2,7 +2,7 @@
 //! their posts, free hands under arms, and everybody else in hiding.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Doing, Event, FoeKind, Place, Reject, ShotKind};
+use crate::api::{BuildingKind, Doing, Event, FoeKind, Job, Place, Reject, ShotKind};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
@@ -61,6 +61,11 @@ impl Sim {
             None | Some(BuildingKind::Lift) => self.war.arms,
             Some(_) => false,
         }
+    }
+
+    /// Bears arms by trade, and there is danger: nobody sleeps through that.
+    pub(crate) fn stands_to(&self, person: &Resident) -> bool {
+        self.in_danger() && matches!(self.job_of(person), Some(Job::Guard | Job::Bowman))
     }
 
     /// Whom somebody under arms should turn to: the nearest foe on the back or
@@ -270,7 +275,8 @@ impl Sim {
         }
     }
 
-    /// Pitch is heated until climbers hang below, then it is poured on all of them.
+    /// Pitch is heated until climbers hang below. Then it runs along the gutters
+    /// of the flank and down on all of them.
     pub(crate) fn man_kettle(&mut self, person: &mut Resident, at: u32) {
         let effort = self.effort(person);
         let Some(kettle) = self.town.get_mut(at) else { return };
@@ -280,9 +286,9 @@ impl Sim {
         if !hot || !self.war.foes.iter().any(|foe| below(foe) && foe.h > KETTLE_FROM) {
             return;
         }
-        let burnt: Vec<u32> = self.war.foes.iter().filter(|foe| below(foe)).map(|foe| foe.id).collect();
-        self.events.push(Event::PitchPoured { building: at, x, hits: burnt.len() as u32 });
-        for id in burnt {
+        let burnt: Vec<(u32, i32)> = self.war.foes.iter().filter(|foe| below(foe)).map(|foe| (foe.id, foe.x)).collect();
+        self.events.push(Event::PitchPoured { building: at, x, at: burnt.iter().map(|(_, x)| *x).collect() });
+        for (id, _) in burnt {
             self.strike(id, KETTLE_HARM, None);
         }
         if let Some(kettle) = self.town.get_mut(at) {
@@ -316,16 +322,20 @@ impl Sim {
 
     // ----------------------------------------------------- assignment
 
-    /// Danger first: gets everybody under arms out of bed and out of hiding,
-    /// sends free hands to fires and chains.
+    /// Danger first: gets everybody under arms out of bed as soon as it is
+    /// announced, and out of hiding once somebody has climbed up. Sends free
+    /// hands to fires and chains.
     pub(crate) fn assign_alarm(&mut self) {
-        if self.war.aboard().next().is_some() {
-            for index in 0..self.people.len() {
-                let person = &self.people[index];
-                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. } | Act::Hide { .. });
-                if dozes && person.on_back() && person.life >= DOWN_BELOW && self.armed(person) {
-                    self.people[index].act = Act::Stand { left: 0 };
-                }
+        let boarded = self.war.aboard().next().is_some();
+        for index in 0..self.people.len() {
+            let person = &self.people[index];
+            let called = match person.act {
+                Act::Sleep { .. } => self.stands_to(person) || boarded && self.armed(person),
+                Act::Eat { .. } | Act::Hide { .. } => boarded && self.armed(person),
+                _ => false,
+            };
+            if called && person.on_back() && person.life >= DOWN_BELOW {
+                self.people[index].act = Act::Stand { left: 0 };
             }
         }
         self.assign_dousers();

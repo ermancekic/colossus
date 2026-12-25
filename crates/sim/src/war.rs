@@ -6,9 +6,10 @@
 //! `battle.rs` holds what both sides share: shots, hits and the slain.
 
 use crate::api::{FoeKind, Place, ShotKind};
+use crate::blows::Aimed;
 use crate::foes::Foe;
 use crate::graves::{Body, Cairn};
-use crate::raids::{Coming, Plan, Raid};
+use crate::raids::{Coming, Late, Plan, Raid};
 use crate::tuning::{CLOSE_AHEAD, FOE_DREAD};
 use serde::{Deserialize, Serialize};
 
@@ -66,9 +67,10 @@ pub struct War {
     pub wyrm_leg: u32,
     pub coming: Option<Coming>,
     pub raid: Option<Raid>,
+    pub late: Vec<Late>,
     /// Who led the last attack, so that the next one is different.
     pub last_lead: Option<FoeKind>,
-    /// Ticks since the last attack was over.
+    /// Ticks since the last danger was over, hounds included.
     pub quiet: u32,
     /// Danger taken off the next attack, permille. Encounters set it.
     pub mercy: i32,
@@ -82,6 +84,7 @@ pub struct War {
     /// 0, or ticks since the blow began, counting from 1.
     pub toss: i32,
     pub roar: i32,
+    pub aimed: Aimed,
     pub toss_wait: u32,
     pub roar_wait: u32,
     pub shake_wait: u32,

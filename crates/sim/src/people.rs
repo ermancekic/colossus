@@ -564,7 +564,7 @@ impl Sim {
         if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
             return Some(self.go_to_table(person));
         }
-        if person.rest < SLEEP_BELOW {
+        if person.rest < SLEEP_BELOW && !self.stands_to(person) {
             return Some(self.go_to_bed(person));
         }
         let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());

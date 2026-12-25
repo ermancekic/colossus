@@ -114,44 +114,52 @@ impl Sim {
         }
     }
 
-    /// A blow of the beast against the wyrm. Returns whether it was the right moment.
-    pub(crate) fn wyrm_struck(&mut self, stomp: bool) -> bool {
-        let Some(wyrm) = self.war.foes.iter_mut().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0) else {
-            return false;
-        };
-        let under = !wyrm.above_ground() && wyrm.deeds > 0 && wyrm.x - self.beast.x < STOMP_REACH.1;
-        let harm = match (stomp, wyrm.act) {
-            (true, _) if under => WYRM_CRUSHED,
-            (true, _) | (false, FoeAct::Below) => return false,
-            (false, FoeAct::Rear) => WYRM_COUNTERED,
-            // Too early or too late, but horns are horns.
-            (false, _) => WYRM_BUTTED,
-        };
-        wyrm.hp -= harm;
-        if harm == WYRM_BUTTED {
-            return true;
-        }
-        if stomp {
-            // Driven back to the front, where it comes up reeling.
-            wyrm.age = WYRM_BELOW;
-        } else {
+    // ------------------------------------------------ blows of the beast
+
+    fn wyrm_mut(&mut self) -> Option<&mut Foe> {
+        self.war.foes.iter_mut().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)
+    }
+
+    /// The horns are up. `countered`: the toss was ordered at the right moment.
+    /// Too early or too late, horns are still horns. Returns whether they hit.
+    pub(crate) fn horns_meet_wyrm(&mut self, countered: bool) -> bool {
+        let Some(wyrm) = self.wyrm_mut().filter(|wyrm| countered || wyrm.above_ground()) else { return false };
+        if countered {
+            wyrm.hp -= WYRM_COUNTERED;
             wyrm.begin(FoeAct::Hurt);
+            self.celebrate(30, 20);
+        } else {
+            wyrm.hp -= WYRM_BUTTED;
         }
+        true
+    }
+
+    /// The hooves come down. Only the right moment drives them into it.
+    pub(crate) fn hooves_meet_wyrm(&mut self, beneath: bool) -> bool {
+        let Some(wyrm) = self.wyrm_mut().filter(|_| beneath) else { return false };
+        wyrm.hp -= WYRM_CRUSHED;
+        // Driven back to the front, where it comes up reeling.
+        wyrm.age = WYRM_BELOW;
         self.celebrate(30, 20);
         true
     }
 
-    /// Ticks left in which a toss still counters the strike.
+    /// Ticks left in which a toss ordered now counters the strike.
     pub(crate) fn wyrm_rears(&self) -> Option<u32> {
         let wyrm = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)?;
         let left = (WYRM_REARS + 1).saturating_sub(wyrm.age + TOSS_RISE.cast_unsigned());
-        (wyrm.act == FoeAct::Rear && left > 0).then_some(left)
+        let ready = self.may_strike(self.war.toss_wait, TOSS_STRAIN).is_ok();
+        (ready && wyrm.act == FoeAct::Rear && left > 0).then_some(left)
     }
 
-    /// Ticks left in which a stomp still hits it beneath the feet.
+    /// Ticks left in which a stomp ordered now hits it beneath the feet: its
+    /// mound has to be there when the hooves come down.
     pub(crate) fn wyrm_beneath(&self) -> Option<u32> {
         let wyrm = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)?;
         let left = WYRM_BELOW.saturating_sub(wyrm.age + STOMP_RISE.cast_unsigned());
-        (wyrm.deeds > 0 && !wyrm.above_ground() && left > 0).then_some(left)
+        let digs = !wyrm.above_ground() && wyrm.deeds > 0 && wyrm.aim != Aim::Flee;
+        let there = wyrm.x - self.beast.x - STOMP_RISE * WYRM_DIGS <= WYRM_HOOVES;
+        let ready = self.may_strike(self.red.stomp_wait, 0).is_ok();
+        (ready && digs && there && left > 0).then_some(left)
     }
 }

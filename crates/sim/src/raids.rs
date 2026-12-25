@@ -36,10 +36,29 @@ pub struct Raid {
     pub stolen: i32,
     /// They have lost heart.
     pub broken: bool,
+    /// The big one who leads them. They stand by him until he has fought, and
+    /// lose heart soon after he has fallen.
+    pub leader: Option<u32>,
+}
+
+/// Belongs to the attack that is going on, but to a group that is not in sight yet.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Late {
+    pub kind: FoeKind,
+    ahead: bool,
+    /// Among all of them, and in the file of the group.
+    turn: i32,
+    file: i32,
+    /// Ticks until the group comes into sight.
+    left: u32,
 }
 
 fn fights(foe: &Foe) -> bool {
     foe.hp > 0 && !foe.done()
+}
+
+fn leads(kind: FoeKind) -> bool {
+    matches!(kind, FoeKind::Butcher | FoeKind::Cart | FoeKind::Troll)
 }
 
 impl Sim {
@@ -52,13 +71,25 @@ impl Sim {
             (Some(_), None) => self.begin_raid(),
             (_, Some(raid)) => {
                 raid.age += 1;
+                self.send_late();
                 self.watch_raid();
             }
-            (None, None) => {
-                self.war.quiet = self.war.quiet.saturating_add(1);
-                self.await_raid();
-            }
+            (None, None) => self.await_raid(),
         }
+        self.war.quiet = if self.in_danger() { 0 } else { self.war.quiet.saturating_add(1) };
+    }
+
+    /// Somebody hostile is here or on the way.
+    pub(crate) fn in_danger(&self) -> bool {
+        self.war.alarm() || self.hounds.howl.is_some() || self.hounds.hunting().next().is_some()
+    }
+
+    /// Fights have a rhythm: time to breathe after each of them, and nothing
+    /// new while something by the wayside asks for a decision or has just been
+    /// answered. In the last legs the pauses are shorter.
+    pub(crate) fn at_peace(&self) -> bool {
+        let late = self.route.index % LEGS >= LEGS - 2;
+        self.war.quiet >= if late { PEACE_LATE } else { PEACE } && self.tales.lets_fight(self.beast.x)
     }
 
     // -------------------------------------------------------- planning
@@ -92,11 +123,7 @@ impl Sim {
 
     fn await_raid(&mut self) {
         let Some(plan) = self.war.plans.first().copied() else { return };
-        if self.beast.x < plan.x
-            || self.tales.keeps_peace(self.beast.x)
-            || self.war.quiet < RAID_PAUSE
-            || self.hounds.hunting().next().is_some()
-        {
+        if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
         self.war.plans.remove(0);
@@ -114,10 +141,12 @@ impl Sim {
         self.war.coming = Some(Coming { foes, ahead, left: ticks });
     }
 
-    /// A small town is not worth many axes.
+    /// A small town is not worth many axes. For a red beast they come whatever
+    /// the town is worth, and in greater number: they fear it.
     pub(crate) fn drawn(&self, danger: i32) -> i32 {
-        let prey = way(self.people.len() as i32, PREY.0, PREY.1);
-        share(danger, SMALL_PREY + share(1_000 - SMALL_PREY, prey))
+        let stage = usize::from(self.stage());
+        let prey = way(self.people.len() as i32, PREY.0, PREY.1).max(RED_PREY[stage]);
+        share(share(danger, RED_DRAWS[stage]), SMALL_PREY + share(1_000 - SMALL_PREY, prey))
     }
 
     /// Spends the danger: first on who leads the attack, the rest on company.
@@ -163,6 +192,11 @@ impl Sim {
             }
             add(kind, 1, &mut left);
         }
+        // Nobody comes alone to a town that is worth the way.
+        let band = BAND[stage as usize] - i32::from(mercy > 0);
+        let on_foot = |counts: &[u32]| counts.iter().sum::<u32>().cast_signed();
+        let alone = band - on_foot(&counts) + counts[FoeKind::Crow.index()].cast_signed();
+        counts[FoeKind::Reaver.index()] += alone.max(0).cast_unsigned();
         let foes = FoeKind::ALL
             .iter()
             .filter(|kind| counts[kind.index()] > 0)
@@ -178,19 +212,41 @@ impl Sim {
         self.call_foes(&coming.foes, coming.ahead);
     }
 
-    /// Sends these foes in at once.
+    /// Sends these foes in: the big ones, the crows and the first group at once,
+    /// the others in groups after them, so that no single blow meets them all.
     pub(crate) fn call_foes(&mut self, foes: &[FoeCount], ahead: bool) {
         self.events.push(Event::RaidBegins { foes: foes.to_vec(), ahead });
-        let size: u32 = foes.iter().map(|party| party.count).sum();
-        let raid = self.war.raid.get_or_insert_with(Raid::default);
-        raid.size += size;
-        let mut turn = 0;
-        for party in foes {
-            for _ in 0..party.count {
-                self.send_in(party.kind, ahead, turn);
-                turn += 1;
+        self.war.raid.get_or_insert_with(Raid::default).size += foes.iter().map(|party| party.count).sum::<u32>();
+        let every = |party: &FoeCount| std::iter::repeat_n(party.kind, party.count as usize);
+        let (band, first): (Vec<FoeKind>, Vec<FoeKind>) =
+            foes.iter().flat_map(every).partition(|kind| matches!(kind, FoeKind::Reaver | FoeKind::Archer));
+        for (turn, kind) in first.into_iter().enumerate() {
+            self.send_in(Late { kind, ahead, turn: turn as i32, file: turn as i32, left: 0 });
+        }
+        let groups = (band.len() as i32 + GROUP - 1) / GROUP;
+        let groups = groups.clamp(1, GROUPS_MOST);
+        let mut starts = vec![0];
+        for _ in 1..groups {
+            let last = starts.last().copied().unwrap_or(0);
+            starts.push(last + self.rng.range(if ahead { GROUP_GAP_AHEAD } else { GROUP_GAP }).cast_unsigned());
+        }
+        for (turn, kind) in band.into_iter().enumerate() {
+            let turn = turn as i32;
+            let left = starts[(turn % groups) as usize];
+            let late = Late { kind, ahead, turn, file: turn / groups, left };
+            if left == 0 { self.send_in(late) } else { self.war.late.push(late) }
+        }
+    }
+
+    /// The next group comes into sight.
+    fn send_late(&mut self) {
+        for index in 0..self.war.late.len() {
+            self.war.late[index].left -= 1;
+            if self.war.late[index].left == 0 {
+                self.send_in(self.war.late[index]);
             }
         }
+        self.war.late.retain(|late| late.left > 0);
     }
 
     /// One more for the attack that is going on.
@@ -199,14 +255,14 @@ impl Sim {
         raid.size += 1;
         let turn = raid.size.cast_signed();
         let ahead = self.war.foes.first().is_some_and(|foe| foe.dir < 0);
-        self.send_in(kind, ahead, turn);
+        self.send_in(Late { kind, ahead, turn, file: turn % GROUP, left: 0 });
     }
 
-    fn send_in(&mut self, kind: FoeKind, ahead: bool, turn: i32) {
+    fn send_in(&mut self, Late { kind, ahead, turn, file, .. }: Late) {
         let side = if ahead { 1 } else { -1 };
-        // A long column would begin out of sight, where nobody takes part any more.
-        let file = turn % FOE_FILE * FOE_GAP + self.rng.range((0, 9)) * 1_000;
-        let from = self.beast.x + side * (FOE_FROM + file);
+        // From behind they have to catch up with the beast, so they begin closer.
+        let distance = if ahead { FOE_FROM } else { FOE_BEHIND };
+        let from = self.beast.x + side * (distance + file * FOE_GAP + self.rng.range((0, 9)) * 1_000);
         let post = match kind {
             FoeKind::Reaver => self.weak_spot(),
             FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * 17_000),
@@ -225,7 +281,7 @@ impl Sim {
         let id = self.war.next_id();
         let mut foe = Foe::new(id, kind, self.rng.below(2) as u8, from, post);
         foe.dir = -side;
-        foe.wait = 10 + turn * 7;
+        foe.wait = 10 + file * 7;
         match kind {
             FoeKind::Crow => {
                 (foe.place, foe.h) = (Place::Air, CROW_HEIGHT + 40_000);
@@ -241,9 +297,13 @@ impl Sim {
             FoeKind::Hound | FoeKind::Reaver | FoeKind::Archer => {}
         }
         self.war.foes.push(foe);
+        if let Some(raid) = self.war.raid.as_mut().filter(|raid| leads(kind) && raid.leader.is_none()) {
+            raid.leader = Some(id);
+        }
     }
 
-    /// Where a climber comes up: close to the stores, far from spears and pitch.
+    /// Where a climber comes up: close to the stores, far from spears. Nobody
+    /// sees from below where pitch is boiling.
     fn weak_spot(&mut self) -> i32 {
         let mut best = (i32::MIN, 0);
         for _ in 0..5 {
@@ -254,7 +314,7 @@ impl Sim {
                 worth += match building.kind {
                     _ if !near => 0,
                     BuildingKind::Hearth | BuildingKind::Store => 45,
-                    BuildingKind::Guardhouse | BuildingKind::Kettle => -35,
+                    BuildingKind::Guardhouse => -35,
                     _ => 0,
                 };
             }
@@ -267,10 +327,18 @@ impl Sim {
 
     fn watch_raid(&mut self) {
         let Some(mut raid) = self.war.raid else { return };
-        let left = self.war.foes.iter().filter(|foe| fights(foe)).count() as u32;
-        let wyrm = self.war.blocked();
-        let beaten = raid.size >= 2 && left * 1_000 <= raid.size * LOSE_HEART;
-        if left > 0 && !raid.broken && !wyrm && (beaten || raid.age > RAID_PATIENCE) {
+        let fighters = || self.war.foes.iter().filter(|foe| fights(foe));
+        let left = (fighters().count() + self.war.late.len()) as u32;
+        // Nobody loses heart before they have seen us, or as long as their
+        // leader has not shown yet what he can do.
+        let unseen = !self.war.late.is_empty() || fighters().any(|foe| !foe.close);
+        let leader = raid.leader.and_then(|id| fighters().find(|foe| foe.id == id));
+        let steady = unseen || leader.is_some_and(|foe| foe.deeds < LEADER_BLOWS);
+        let heart = if raid.leader.is_some() && leader.is_none() { LEADERLESS } else { LOSE_HEART };
+        let heart = heart + RED_DREAD * u32::from(self.stage().saturating_sub(1));
+        let beaten = raid.size >= 2 && left * 1_000 <= raid.size * heart && !steady;
+        let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
+        if left > 0 && !raid.broken && !self.war.blocked() && (beaten || raid.age > patience) {
             raid.broken = true;
             self.war.raid = Some(raid);
             self.rout();
@@ -285,7 +353,6 @@ impl Sim {
         let sacks = self.war.foes.iter().filter(|foe| foe.hp > 0).filter_map(|foe| foe.carry);
         raid.stolen += sacks.map(|(_, amount)| amount).sum::<i32>();
         self.war.raid = None;
-        self.war.quiet = 0;
         self.war.arms = false;
         self.record.raids += 1;
         self.events.push(Event::RaidEnds { slain: raid.slain, killed: raid.killed, stolen: raid.stolen });
@@ -304,7 +371,8 @@ impl Sim {
 
     /// All of them give up. A troll stays, it lives there.
     pub(crate) fn rout(&mut self) {
-        let mut count = 0;
+        // Whoever has not even shown up yet turns round as well.
+        let mut count = std::mem::take(&mut self.war.late).len() as u32;
         let gives_up =
             |foe: &&mut Foe| fights(foe) && foe.kind != FoeKind::Troll && !matches!(foe.aim, Aim::Fall { .. });
         for foe in self.war.foes.iter_mut().filter(gives_up) {

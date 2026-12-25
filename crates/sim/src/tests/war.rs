@@ -125,7 +125,7 @@ fn an_attack_is_announced_and_there_is_time_to_breathe_after_it() {
     }
     let (over, _) = next(&mut sim, |event| matches!(event, Event::RaidEnds { .. }));
     let (told, _) = next(&mut sim, |event| matches!(event, Event::RaidComing { .. }));
-    assert!(told - over >= RAID_PAUSE);
+    assert!(told - over >= PEACE);
 }
 
 #[test]
@@ -163,7 +163,7 @@ fn posts_that_fight_tell_how_far_they_reach() {
 #[test]
 fn few_who_are_left_lose_heart() {
     let mut sim = town();
-    let ids: Vec<u32> = (0..5).map(|turn| foe(&mut sim, FoeKind::Archer, -400 - turn * 10)).collect();
+    let ids: Vec<u32> = (0..5).map(|turn| foe(&mut sim, FoeKind::Archer, -300 - turn * 10)).collect();
     run(&mut sim, 1);
     for id in &ids[..3] {
         sim.war.foe_mut(*id).unwrap().hp = 0;
@@ -187,6 +187,121 @@ fn nobody_climbs_down_while_reavers_are_near() {
     sim.war.foe_mut(id).unwrap().frozen = 60;
     run(&mut sim, 40);
     assert!(sim.people.iter().all(Resident::on_back), "one of them waits below");
+}
+
+fn party(kind: FoeKind, count: u32) -> FoeCount {
+    FoeCount { kind, count }
+}
+
+#[test]
+fn a_band_comes_in_groups_so_that_one_toss_does_not_meet_them_all() {
+    for ahead in [true, false] {
+        let mut sim = town();
+        sim.beast.stamina = FULL;
+        sim.call_foes(&[party(FoeKind::Reaver, 5), party(FoeKind::Archer, 2), party(FoeKind::Crow, 3)], ahead);
+        let war = sim.hud().war;
+        assert_eq!(
+            (war.far, war.here.iter().map(|party| party.count).sum::<u32>()),
+            (10, 10),
+            "late ones count as well"
+        );
+        assert_eq!(sim.war.late.len(), 4, "the first of three groups and the crows");
+        let mut together = 0;
+        for _ in 0..450 {
+            sim.step();
+            let foes = sim.war.foes.iter().filter(|foe| foe.kind == FoeKind::Reaver);
+            let horns = sim.beast.x + TOSS_REACH.0..sim.beast.x + TOSS_REACH.1;
+            together = together.max(foes.filter(|foe| horns.contains(&foe.x)).count());
+        }
+        assert!(sim.war.late.is_empty() && together <= 2, "{together} reavers before the horns at once");
+    }
+}
+
+#[test]
+fn nobody_loses_heart_before_the_leader_has_fought() {
+    let attack = || {
+        let mut sim = town();
+        sim.people.truncate(1);
+        sim.call_foes(&[party(FoeKind::Butcher, 1), party(FoeKind::Reaver, 4)], false);
+        sim
+    };
+    // All the others fall, and still he comes, hacks and has to be stopped.
+    let mut sim = attack();
+    run(&mut sim, 200);
+    for foe in sim.war.foes.iter_mut().filter(|foe| foe.kind == FoeKind::Reaver) {
+        foe.hp = 0;
+    }
+    let mut events = Vec::new();
+    while !events.iter().any(|event| matches!(event, Event::FoesFlee { .. })) {
+        assert!(sim.tick < 1_200, "{:?}", sim.war.foes);
+        events.extend(run(&mut sim, 1));
+    }
+    let struck = events.iter().filter(|e| matches!(e, Event::BeastStruck { foe: FoeKind::Butcher, .. })).count();
+    assert_eq!(struck, usize::from(LEADER_BLOWS));
+
+    // Without him the others do not hold out for long.
+    let mut sim = attack();
+    run(&mut sim, 200);
+    let mut alive = 5;
+    for foe in sim.war.foes.iter_mut().filter(|foe| foe.kind == FoeKind::Butcher || foe.id % 4 == 0) {
+        (foe.hp, alive) = (0, alive - 1);
+    }
+    assert_eq!(alive, 3);
+    assert!(run(&mut sim, 3).contains(&Event::FoesFlee { count: 3 }));
+}
+
+#[test]
+fn the_butcher_gets_up_after_a_toss_and_comes_back() {
+    let mut sim = town();
+    let id = foe(&mut sim, FoeKind::Butcher, 330);
+    sim.war.foe_mut(id).unwrap().post = FORE_FEET;
+    sim.apply(&Command::Toss).unwrap();
+    let mut flown = false;
+    while sim.record.foes_slain == 0 && !sim.take_events().iter().any(|e| matches!(e, Event::BeastStruck { .. })) {
+        assert!(sim.tick < 400, "{:?}", sim.war.foe(id));
+        sim.step();
+        flown |= sim.war.foe(id).is_some_and(|foe| foe.act == FoeAct::Fall);
+    }
+    assert!(flown && sim.war.foe(id).is_some_and(|foe| foe.hp < FOE_HP[FoeKind::Butcher.index()] / 2));
+}
+
+#[test]
+fn dangers_leave_time_to_breathe() {
+    let mut sim = town();
+    sim.route.index = 2;
+    run(&mut sim, 1);
+    sim.war.plans.clear();
+    sim.war.raid = Some(Raid { size: 1, ..Raid::default() });
+    sim.hounds.pause = 1;
+    sim.red.trail = 10_000;
+    let howls = |sim: &mut Sim| run(sim, 1).iter().any(|event| matches!(event, Event::HoundsComing { .. }));
+    let mut over = 0;
+    while !howls(&mut sim) {
+        if !sim.in_danger() && over == 0 {
+            over = sim.tick;
+        }
+        assert!(sim.tick < 2_000);
+    }
+    assert!(sim.tick - over >= PEACE - 2, "{} ticks", sim.tick - over);
+}
+
+#[test]
+fn whoever_bears_arms_wakes_up_when_an_attack_is_announced() {
+    let mut sim = town();
+    let nest = staff(&mut sim, BuildingKind::Nest, 14, 0);
+    for person in &mut sim.people {
+        person.rest = 0;
+        person.act = Act::Sleep { at: None, x: person.x };
+    }
+    sim.announce(vec![party(FoeKind::Reaver, 3)], false);
+    run(&mut sim, 120);
+    let asleep = |bows: bool| {
+        let row = sim.people.iter().filter(|person| (person.job == Some(nest)) == bows);
+        row.filter(|person| matches!(person.act, Act::Sleep { .. })).count()
+    };
+    assert_eq!(asleep(true), 0, "archers");
+    assert!(asleep(false) > 3, "everybody else");
+    assert!(sim.people.iter().any(|person| person.job == Some(nest) && person.doing == Doing::Idle), "at the bow");
 }
 
 // --------------------------------------------------------------- reavers
@@ -357,13 +472,13 @@ fn pitch_burns_everybody_who_climbs_below_the_kettle() {
     let mut sim = town();
     let kettle = staff(&mut sim, BuildingKind::Kettle, 14, 0);
     run(&mut sim, 200);
-    for x in [70, 85, -100] {
+    for x in [0, 85, -100] {
         let id = foe(&mut sim, FoeKind::Reaver, x);
         let foe = sim.war.foe_mut(id).unwrap();
-        (foe.place, foe.x, foe.h, foe.aim) = (Place::Rope, x * 1_000, 300, Aim::Climb);
+        (foe.place, foe.x, foe.h, foe.aim) = (Place::Rope, x * 1_000, 500, Aim::Climb);
     }
     let events = run(&mut sim, 8);
-    assert!(events.contains(&Event::PitchPoured { building: kettle, x: 80_000, hits: 2 }), "{events:?}");
+    assert!(events.contains(&Event::PitchPoured { building: kettle, x: 80_000, at: vec![0, 85_000] }), "{events:?}");
     assert_eq!(slain(&events, FoeKind::Reaver), 2);
 }
 
@@ -383,6 +498,19 @@ fn a_butcher_hacks_at_the_legs_until_two_stomps_end_it() {
         sim.step();
     }
     assert_eq!(stomps, 2);
+}
+
+#[test]
+fn a_butcher_keeps_up_with_the_leg_he_hacks_into() {
+    for pace in [Pace::Rest, Pace::Slow, Pace::Steady] {
+        let mut sim = town();
+        sim.apply(&Command::SetPace { pace }).ok();
+        foe(&mut sim, FoeKind::Butcher, 40);
+        sim.war.foes[0].post = FORE_FEET;
+        let events = run(&mut sim, 200);
+        let struck = events.iter().filter(|event| matches!(event, Event::BeastStruck { .. })).count();
+        assert!(struck >= 4, "{struck} blows at a beast that goes {pace:?}");
+    }
 }
 
 #[test]
@@ -456,6 +584,38 @@ fn a_toss_flings_away_what_stands_before_the_head() {
     let body = sim.war.bodies[0];
     run(&mut sim, 8);
     assert!(sim.war.bodies[0].x - body.x > 40_000, "the dead fly too");
+}
+
+#[test]
+fn whoever_counts_when_a_blow_is_ordered_is_hit() {
+    // One runs through under the horns, one leaves the hooves behind, one gets out of earshot.
+    let last = |reach: i32| reach / 1_000 + 1;
+    let blows: [(Command, i32, i32); 3] = [
+        (Command::Toss, last(TOSS_REACH.0), TOSS_RISE),
+        (Command::Stomp, last(STOMP_REACH.0), STOMP_RISE),
+        (Command::Roar, last(-ROAR_REACH), ROAR_SOUNDS),
+    ];
+    for (blow, x, rises) in blows {
+        let mut sim = town();
+        let id = foe(&mut sim, FoeKind::Reaver, x);
+        let runner = sim.war.foe_mut(id).unwrap();
+        (runner.post, runner.dir) = (-900_000, -1);
+        let BlowsHud { under_hooves, before_horns, in_earshot, .. } = sim.hud().war.blows;
+        let promised = match blow {
+            Command::Toss => before_horns,
+            Command::Stomp => under_hooves,
+            _ => in_earshot,
+        };
+        assert_eq!(promised, 1, "{blow:?}");
+        sim.apply(&blow).unwrap();
+        let hit = run(&mut sim, rises.cast_unsigned()).into_iter().find_map(|event| match event {
+            Event::Tossed { hits, .. } => Some(hits),
+            Event::Stomped { crushed, .. } => Some(crushed),
+            Event::Roared { scared } => Some(scared),
+            _ => None,
+        });
+        assert_eq!(hit, Some(1), "{blow:?}");
+    }
 }
 
 #[test]
@@ -586,12 +746,37 @@ fn a_toss_at_the_right_moment_counters_the_wyrm() {
 fn a_stomp_hits_the_wyrm_beneath_the_feet() {
     let mut sim = wyrm();
     assert!(wait_for(&mut sim, |wyrm| wyrm.stomp_now));
-    // It has to crawl under the hooves first.
-    run(&mut sim, 25);
     let before = sim.war.foes[0].hp;
     sim.apply(&Command::Stomp).unwrap();
     run(&mut sim, STOMP_RISE.cast_unsigned());
     assert_eq!(before - sim.war.foes[0].hp, WYRM_CRUSHED);
+}
+
+#[test]
+fn the_wyrm_is_hit_exactly_as_long_as_the_call_lasts() {
+    let mut sim = wyrm();
+    let (mut tossed, mut stomped) = (0, 0);
+    for _ in 0..420 {
+        let calls = sim.hud().war.wyrm.unwrap();
+        for (blow, now, harm, rises) in [
+            (Command::Toss, calls.toss_now, WYRM_COUNTERED, TOSS_RISE),
+            (Command::Stomp, calls.stomp_now, WYRM_CRUSHED, STOMP_RISE),
+        ] {
+            let mut tried = sim.clone();
+            let before = tried.war.foes[0].hp;
+            tried.apply(&blow).unwrap();
+            run(&mut tried, rises.cast_unsigned());
+            let lost = before - tried.war.foes[0].hp;
+            assert_eq!(lost == harm, now.is_some(), "{blow:?} at {:?} {}", sim.war.foes[0].act, sim.war.foes[0].age);
+            if blow == Command::Toss { tossed += u32::from(lost == harm) } else { stomped += u32::from(lost == harm) }
+        }
+        sim.step();
+    }
+    assert!(tossed > 40 && stomped > 20, "time enough to see it and to press: {tossed}, {stomped}");
+    // Whoever has just struck is not called again.
+    assert!(wait_for(&mut sim, |wyrm| wyrm.toss_now));
+    sim.apply(&Command::Toss).unwrap();
+    assert_eq!(sim.hud().war.wyrm.unwrap().toss_now, None);
 }
 
 #[test]

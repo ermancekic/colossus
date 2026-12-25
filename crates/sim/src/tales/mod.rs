@@ -72,11 +72,13 @@ impl Tales {
         self.met = 0;
     }
 
-    /// No new attack begins while something close by waits for a decision, or
-    /// while the clan keeps its word.
-    pub fn keeps_peace(&self, beast_x: i32) -> bool {
-        let near = |wayside: Wayside| wayside.x - beast_x < TALE_QUIET && wayside.state != WaysideState::Over;
-        self.legacy.truce > 0 || self.wayside.is_some_and(near)
+    /// Nothing close by waits for a decision, and the last one has had a moment
+    /// to sink in.
+    pub fn lets_fight(&self, beast_x: i32) -> bool {
+        self.wayside.is_none_or(|wayside| match wayside.state {
+            WaysideState::Over => wayside.age >= TALE_ECHOES,
+            _ => wayside.x - beast_x >= TALE_QUIET,
+        })
     }
 
     /// Where the beast stands still because an answer takes time.
@@ -171,7 +173,7 @@ impl Sim {
 
     fn pass_by(&mut self) {
         let sight = self.sight();
-        let alarm = self.war.alarm();
+        let danger = self.in_danger();
         let Some(wayside) = &mut self.tales.wayside else { return };
         wayside.age += 1;
         let ahead = wayside.x - self.beast.x;
@@ -186,7 +188,7 @@ impl Sim {
                 wayside.set(WaysideState::Over);
                 self.tales.met &= !(1 << kind.index());
             }
-            WaysideState::Waiting if ahead <= TALE_OPENS && !alarm => {
+            WaysideState::Waiting if ahead <= TALE_OPENS && !danger => {
                 wayside.set(WaysideState::Open);
                 self.events.push(Event::EncounterOpens { kind });
             }

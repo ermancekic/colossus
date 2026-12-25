@@ -450,6 +450,8 @@ border! {
         HoundCrushed { x: i32 },
         /// A hound has bitten somebody. `health` is permille; the second bite kills.
         Bitten { resident: u32, name: String, health: i32, x: i32 },
+        /// The pack was at a camp by the road, and nobody has stopped it.
+        TravellersTorn { names: Vec<String> },
         /// The forelegs hit the ground. Every crushed hound also has its own event.
         Stomped { x: i32, crushed: u32 },
         /// The Red Colossus wants a life and takes one itself after so many ticks.
@@ -482,7 +484,8 @@ border! {
         Harpooned { x: i32, chains: u32 },
         ChainCut { x: i32, left: u32 },
         BoulderHits { building: u32, x: i32 },
-        PitchPoured { building: u32, x: i32, hits: u32 },
+        /// `at`: where it runs down the flank, one place for everybody it hits.
+        PitchPoured { building: u32, x: i32, at: Vec<i32> },
         TrollFed { x: i32 },
         ArmsTaken { on: bool },
         FireBreaksOut { id: u32, kind: BuildingKind, x: i32 },
@@ -575,6 +578,10 @@ border! {
     pub struct DeedsHud {
         /// A finished altar stands: without it only `Stomp` works.
         pub altar: bool,
+        /// What letting blood gives and takes now, health in permille: less and
+        /// more while an earlier wound is still open.
+        pub bleed_food: i32,
+        pub bleed_health: i32,
         pub bleed_wait: u32,
         pub goad_wait: u32,
         pub offer_wait: u32,
@@ -978,8 +985,6 @@ border! {
 border! {
     /// What the deeds at the altar bring and cost. Health and pace in permille.
     pub struct DeedFacts {
-        pub bleed_food: i32,
-        pub bleed_health: i32,
         pub goad_ticks: u32,
         /// Of the chosen pace.
         pub goad_speed: i32,

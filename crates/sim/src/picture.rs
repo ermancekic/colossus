@@ -107,7 +107,7 @@ impl Sim {
                 continue;
             }
             let thought = match () {
-                () if guest.doing == Doing::Kneel || self.hound_near(guest.world(self.beast.x), HOUND_FEAR) => {
+                () if guest.doing == Doing::Kneel || self.hound_near(guest.world(self.beast.x), HOUND_SCENT / 2) => {
                     Thought::Afraid
                 }
                 () if guest.coming() => Thought::Happy,

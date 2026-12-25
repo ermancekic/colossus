@@ -184,8 +184,8 @@ fn check_war(sim: &Sim, hud: &Hud) {
     unique(bodies.iter().map(|body| body[0]).collect());
 
     let here: u32 = hud.war.here.iter().map(|foes| foes.count).sum();
-    assert!(here as usize <= foes.len());
     assert_eq!(hud.war.aboard + hud.war.climbing + hud.war.on_ground + hud.war.far, here);
+    assert!((here - hud.war.far) as usize <= foes.len(), "whoever is close can be seen");
     assert_eq!(hud.war.wyrm.is_some(), frame[Head::Wyrm as usize] > 0);
 }
 
