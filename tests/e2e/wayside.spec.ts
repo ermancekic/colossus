@@ -8,8 +8,10 @@ import { foresee, type Scene, scene } from '../support/scenes.ts';
 const peaceful = (choices: readonly ChoiceHud[], game: Game): number =>
   choices.slice(0, -1).findIndex(({ blocked, foes, stand }, choice) => {
     if (blocked || foes.length > 0 || stand > 120) return false;
-    const events = foresee(game, { do: 'decide', choice }, 500).map(({ ev }) => ev);
-    return events.includes('encounter_ends') && !events.includes('raid_coming') && !events.includes('hounds_coming');
+    const { events, hud } = foresee(game, { do: 'decide', choice }, 500);
+    const { coming, here, arms } = hud.war;
+    const danger = events.some(({ ev }) => ev === 'raid_coming' || ev === 'hounds_coming' || ev === 'demands_life');
+    return events.some(({ ev }) => ev === 'encounter_ends') && !danger && !coming && !arms && here.length === 0;
   });
 
 function encounter(): { save: Scene; answer: number } {

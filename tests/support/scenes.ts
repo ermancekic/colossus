@@ -76,12 +76,12 @@ export function scene(name: string, lead: number, wanted: Wanted): Scene {
   throw new Error(`no journey of the trace comes to: ${name}`);
 }
 
-/** Everything that is going to happen in this time if the command is given now. */
-export function foresee(game: Game, command: Command, ticks: number): Event[] {
+/** What happens in this time if the command is given now, and how things are then. */
+export function foresee(game: Game, command: Command, ticks: number): { events: Event[]; hud: Hud } {
   const trial = Game.load(game.save());
   trial.command(JSON.stringify(command));
   trial.step(ticks);
-  return eventsOf(trial);
+  return { events: eventsOf(trial), hud: hudOf(trial) };
 }
 
 /** Enough strength for whatever a test asks of the beast, in permille. */
