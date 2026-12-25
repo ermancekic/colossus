@@ -43,13 +43,17 @@ export class Wonders {
     this.#picture = new Distant(textures.one(lands[0]!.wonders[0]!), 0.5);
   }
 
-  /** `landOf` tells the landscape at a world position, -1 if there must be no wonder. */
-  update(beastX: number, frost: number, camera: Camera, passage: Passage, landOf: (x: number) => number): void {
+  /** World position in the middle of the stretch that the beast is on: the wonder belongs to the landscape there. */
+  middle(beastX: number): number {
+    return (Math.floor(beastX / STRETCH) + 0.5) * STRETCH;
+  }
+
+  /** `land`: which landscape it stands in, -1 if there must be no wonder. */
+  update(beastX: number, frost: number, camera: Camera, passage: Passage, land: number): void {
     const stretch = Math.floor(beastX / STRETCH);
     const into = beastX - stretch * STRETCH;
     const shown = smoothstep(COMES, COMES + CLEARS, into) * (1 - smoothstep(GOES - CLEARS, GOES, into));
-    const land = shown > 0 ? landOf((stretch + 0.5) * STRETCH) : -1;
-    const kinds = this.#kinds[land];
+    const kinds = shown > 0 ? this.#kinds[land] : undefined;
     const { view } = this.#picture;
     if (!kinds?.length) {
       view.visible = false;

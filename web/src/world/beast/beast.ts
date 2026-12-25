@@ -63,6 +63,8 @@ export class Beast implements Back, BeastPose {
   readonly #pebbles = new Pebbles();
   readonly #settling: Settling;
   readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
+  /** How much warmth has gone out of it, 0..1. */
+  #cooled = 0;
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -266,10 +268,9 @@ export class Beast implements Back, BeastPose {
         leg.view.tint = mixColor(this.#gait.feet[i]!.near ? 0xffffff : FAR_TINT, COLD_TINT, gone);
       });
     }
-    this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
+    if (age > 0) this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
     this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }
-  #cooled = 0;
 
   #think(moment: Moment, ms: number, mouse: Point | null): void {
     const { current } = moment.frame;

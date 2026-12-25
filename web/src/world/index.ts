@@ -250,7 +250,7 @@ export async function createWorld(
     follow();
     beast.update(moment, pointer(), view.calm.get());
     if (beast.impact > 0) jolt(beast.impact);
-    if (beast.footfall.count > steps) land.step(beast.footfall.x, 2 * beast.footfall.force);
+    if (beast.footfall.count > steps && !view.calm.get()) land.step(beast.footfall.x, 2 * beast.footfall.force);
     steps = beast.footfall.count;
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
