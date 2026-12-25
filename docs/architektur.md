@@ -148,4 +148,5 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
 | `npm run measure` | Bildrate in acht Szenen |
+| `npm run play -- help` | das laufende Spiel mit echter Maus und Tastatur steuern (`scripts/play.ts`) |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |

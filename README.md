@@ -36,5 +36,8 @@ Alles geht auch mit der Maus.
 | `npm run wasm` | Simulation neu bauen, nach jeder Änderung in `crates/` |
 | `npm run check` | alles, was auf main grün sein muss (`-- --quick` ohne Browser). Braucht Google Chrome |
 | `npm run measure` | Bildrate in acht Szenen (`-- --headed` auf dem echten Bildschirm) |
+| `npm run play -- help` | das Spiel mit echter Maus und Tastatur steuern, während die Zeit zwischen zwei Aufrufen stillsteht. Für Agenten |
+
+**Weiterbauen:** zuerst [Etappen](docs/etappen.md) (was fertig ist und was kommt) und [Mitarbeit](docs/mitarbeit.md) (wie hier gearbeitet wird) lesen.
 
 Mehr dazu: [Spielkonzept](docs/spielkonzept.md) · [Gefahren](docs/gefahren.md) · [Spielregeln](docs/simulation.md) · [Architektur](docs/architektur.md) · [Oberfläche](docs/oberflaeche.md) · [Grafikstil](docs/grafikstil.md)

@@ -144,4 +144,4 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 
 ## Bewusst nicht in Etappe 1
 
-Tag und Nacht, Wetter außer dem Frost, Krankheiten, weitere Landschaften, Ausbaustufen (Etappe 2). Andere Kolosse (Etappe 3). Ton und geführte Einführung (Etappe 4). Eine Kurzanleitung gibt es schon jetzt.
+Tag und Nacht, Wetter außer dem Frost, Krankheiten, weitere Landschaften, Ausbaustufen, andere Kolosse, Ton und eine geführte Einführung. Was davon wann kommt und wo es andockt, steht in [etappen.md](etappen.md). Eine Kurzanleitung gibt es schon jetzt.
