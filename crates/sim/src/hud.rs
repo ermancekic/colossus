@@ -135,7 +135,7 @@ impl Sim {
     }
 
     /// Ticks until the last meal is eaten if nothing is added.
-    fn food_lasts(&self) -> u32 {
+    pub(crate) fn food_lasts(&self) -> u32 {
         let value =
             if self.town.usable(BuildingKind::Kitchen).any(|b| b.active > 0) { MEAL_COOKED } else { MEAL_VALUE };
         let need = i64::from(PEOPLE_HUNGER) * self.people.len().max(1) as i64;

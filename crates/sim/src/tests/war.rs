@@ -1407,6 +1407,7 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
     assert_eq!(burnt(&events), 2, "{events:?}");
     assert_eq!(slain(&events, FoeKind::Archer), 2);
     assert!(archers.iter().all(|id| sim.war.foe(*id).is_none()));
+    assert_eq!(sim.war.foe(aboard).unwrap().hp, FOE_HP[FoeKind::Reaver.index()], "fire on the road stays there");
 
     let edge = sim.road_fire.edge();
     for _ in 2..ROAD_FIRE_TICKS {
@@ -1418,7 +1419,6 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
     }
     assert!(behind.iter().all(|id| sim.war.foe(*id).unwrap().act == FoeAct::Idle));
     assert!(sim.war.foe(ahead).is_none_or(|foe| foe.place != Place::Ground || foe.done()), "not from ahead");
-    assert!(sim.war.foe(aboard).is_none_or(|foe| foe.hp == FOE_HP[FoeKind::Reaver.index()] || foe.rival.is_some()));
     run(&mut sim, 30);
     assert!(behind.iter().all(|id| sim.war.foe(*id).is_none_or(|foe| foe.x > edge)), "then they come after us");
 }

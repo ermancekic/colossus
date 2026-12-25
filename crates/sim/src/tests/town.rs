@@ -727,6 +727,55 @@ fn journeys_begin_differently_but_none_begins_hard() {
 }
 
 #[test]
+fn there_is_wood_all_along_the_first_two_legs() {
+    let mut widest = 0;
+    for seed in 0..60 {
+        let mut sim = Sim::new(&NewGame { seed: format!("wood {seed}"), beast_name: String::new(), known: vec![] });
+        sim.route.choice = Some((seed % 2) as u8);
+        sim.beast.x = sim.route.leg.end() - FORK_LOCK;
+        assert!(sim.route.options.iter().all(|leg| leg.yields[Good::Wood.index()] > 0));
+        let mut groves: Vec<i32> = sim.route.sites.iter().filter(|s| s.kind == SiteKind::Grove).map(|s| s.x).collect();
+        run(&mut sim, 1);
+        let next = sim.route.next.unwrap();
+        groves.extend(sim.route.sites.iter().filter(|s| s.kind == SiteKind::Grove && s.x > next.start).map(|s| s.x));
+        groves.extend([0, next.end()]);
+        groves.sort_unstable();
+        widest = groves.windows(2).map(|pair| pair[1] - pair[0]).max().unwrap().max(widest);
+    }
+    // Only around the fork it may be a little further.
+    assert!(widest < WOOD_WITHIN * 1_000 + 400_000, "{widest}");
+}
+
+#[test]
+fn free_hands_go_for_wood_when_it_runs_short_and_the_gatherers_are_kept() {
+    let mut sim = rich_game();
+    run(&mut sim, 20);
+    let site = only_site(&mut sim, SiteKind::Grove, 200);
+    sim.route.sites[0].amount = 40;
+    let berries =
+        Site { id: 99, kind: SiteKind::Berries, marked: true, x: sim.beast.x + 150_000, ..sim.route.sites[0].clone() };
+    sim.route.sites.insert(0, berries);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    let lift = sim.town.usable(BuildingKind::Lift).next().unwrap().id;
+    let went = |sim: &Sim, site: u32| sim.crew(site).map(|person| person.job).collect::<Vec<_>>();
+    let mut awake = sim.clone();
+    for person in &mut sim.people {
+        let gathers = person.job == Some(lift);
+        (person.x, person.act) = (0, if gathers { Act::Sleep { at: None, x: 0 } } else { Act::Stand { left: 9 } });
+    }
+    let mut poor = sim.clone();
+    poor.stores.amounts[0] = WOOD_IS_SHORT - 1;
+    assert_eq!((sim.site(site).unwrap().hands, poor.site(site).unwrap().hands), (0, 3));
+    for sim in [&mut sim, &mut poor, &mut awake] {
+        run(sim, 5);
+    }
+    assert!(went(&sim, site).is_empty(), "there is enough for now");
+    assert_eq!(went(&poor, site), [None; 3], "not more than the lift has places");
+    assert!(went(&poor, 99).is_empty(), "first what is missing");
+    assert_eq!(went(&awake, site).len() + went(&awake, 99).len(), 3);
+}
+
+#[test]
 fn a_site_comes_within_reach_once_and_is_then_over() {
     for pace in [Pace::Slow, Pace::Steady, Pace::Fast] {
         let mut sim = rich_game();

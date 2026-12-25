@@ -453,6 +453,8 @@ pub const CREW_WAITS_TICKS: u32 = 60;
 /// When the stores are this full, permille, the last room is kept for what there
 /// is less of than half of everything.
 pub const NEARLY_FULL: i32 = 850;
+/// With less wood than this in the stores everybody without a task goes for it, too.
+pub const WOOD_IS_SHORT: i32 = 20;
 /// Travellers run for the rope when it is this close behind them.
 pub const TRAVELLERS_START: i32 = 120_000;
 
@@ -471,6 +473,10 @@ pub const CROWS_ROAD: (i32, i32) = (300, 1_250);
 pub const STEEP: [(i32, i32); 2] = [(0, 0), (200, 400)];
 /// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
 pub const RICHNESS: [[(i32, i32); 4]; 2] = [[(2, 3), (0, 1), (2, 3), (0, 2)], [(0, 2), (2, 3), (1, 1), (1, 3)]];
+/// While the town is built, in the first two legs, a road has at least so much
+/// wood, and from one grove to the next it is never further than this, units.
+pub const WOOD_AT_FIRST: i32 = 1;
+pub const WOOD_WITHIN: i32 = 1_200;
 /// How often each `Good` turns up per point of richness.
 pub const SITE_SHARE: Goods = [10, 9, 12, 6];
 /// Units between two sites, and free road around a fork.

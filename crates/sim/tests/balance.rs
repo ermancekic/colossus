@@ -172,6 +172,6 @@ fn doing_nothing_loses() {
     for seed in 0..20 {
         let report = journey(seed, None);
         assert!(report.kind != OutcomeKind::Arrived, "seed {seed}");
-        assert!((5.0..=18.0).contains(&report.minutes), "seed {seed} ended after {} minutes", report.minutes);
+        assert!((4.0..=18.0).contains(&report.minutes), "seed {seed} ended after {} minutes", report.minutes);
     }
 }

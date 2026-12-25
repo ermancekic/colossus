@@ -200,12 +200,13 @@ impl Route {
             gain: FROST_SPEED - PACE_SPEED[Pace::Steady.index()],
             shies: 0,
         };
-        route.scatter_sites(&leg);
         // A gentle start: food and wood right away, then the first company.
-        for (site, kind) in route.sites.iter_mut().zip(opening_of(seed).sites) {
-            let (least, most) = SITE_AMOUNT[kind.index()];
-            let amount = if *kind == SiteKind::Travellers { most } else { least.max(site.amount.min(most)) };
-            (site.kind, site.amount, site.max) = (*kind, amount, amount);
+        route.scatter_sites(&leg, opening_of(seed).sites);
+        for site in route.sites.iter_mut().take(opening_of(seed).sites.len()) {
+            if site.kind == SiteKind::Travellers {
+                let (_, most) = SITE_AMOUNT[site.kind.index()];
+                (site.amount, site.max) = (most, most);
+            }
         }
         route.draw_fork();
         route
@@ -229,6 +230,12 @@ impl Route {
         lands.rotate_left(rng.below(2) as usize);
         let start = self.leg.end();
         self.options.extend(lands.map(|biome| Leg::draw(&mut rng, biome, start)));
+        if self.builds_up() {
+            for leg in &mut self.options {
+                let wood = &mut leg.yields[Good::Wood.index()];
+                *wood = WOOD_AT_FIRST.max(*wood);
+            }
+        }
     }
 
     /// The beast has reached the signpost.
@@ -237,7 +244,7 @@ impl Route {
         self.path = self.path.wrapping_mul(31).wrapping_add(option as u32 + 1);
         self.options.clear();
         self.next = Some(leg);
-        self.scatter_sites(&leg);
+        self.scatter_sites(&leg, &[]);
     }
 
     fn enter_next(&mut self) -> bool {
@@ -255,13 +262,20 @@ impl Route {
         self.path = self.path.wrapping_mul(31).wrapping_add(7);
         let leg = Leg::gentle(self.leg.end(), self.stream(OPENING));
         self.next = Some(leg);
-        self.scatter_sites(&leg);
+        self.scatter_sites(&leg, &[]);
         self.frost_x = self.frost_x.min(beast_x + TAIL - FROST_AGAIN);
         self.frost_age = 0;
         self.frost = FrostStage::Far;
     }
 
-    fn scatter_sites(&mut self, leg: &Leg) {
+    /// What is laid out now belongs to the first two legs of a first journey, in
+    /// which the town is built and nothing is worse than to stand there without wood.
+    fn builds_up(&self) -> bool {
+        self.index == 0
+    }
+
+    /// Sites along a leg. The kinds of the first ones may be given.
+    fn scatter_sites(&mut self, leg: &Leg, first: &[SiteKind]) {
         let mut rng = self.stream(SITES);
         let mut spots = Vec::new();
         let mut x = leg.start / 1_000 + SITE_MARGIN + rng.range((0, 100));
@@ -269,14 +283,22 @@ impl Route {
             spots.push(x);
             x += rng.range(SITE_GAP);
         }
-        let mut camps = if leg.travellers { rng.range(TRAVELLERS_CAMPS) } else { 0 };
+        let given = first.iter().filter(|kind| **kind == SiteKind::Travellers).count() as i32;
+        let mut camps = if leg.travellers { rng.range(TRAVELLERS_CAMPS) - given } else { 0 };
         // Each good comes up in proportion to its richness, without long streaks.
         let shares: Goods = std::array::from_fn(|good| leg.yields[good] * SITE_SHARE[good]);
         let total: i32 = shares.iter().sum::<i32>().max(1);
         let mut due = [0; 4];
+        let grove = |site: &&Site| site.kind == SiteKind::Grove;
+        let mut wood = self.sites.iter().rfind(grove).map_or(leg.start, |site| site.x) / 1_000;
         for (index, x) in spots.iter().enumerate() {
             let left = (spots.len() - index) as i32;
-            let kind = if rng.range((1, left)) <= camps {
+            let kind = if let Some(kind) = first.get(index) {
+                *kind
+            } else if self.builds_up() && x + SITE_GAP.1 - wood > WOOD_WITHIN {
+                due[Good::Wood.index()] -= total;
+                SiteKind::Grove
+            } else if rng.range((1, left)) <= camps {
                 camps -= 1;
                 SiteKind::Travellers
             } else {
@@ -291,6 +313,9 @@ impl Route {
                 due[best.1.index()] -= total;
                 SiteKind::of(best.1)
             };
+            if kind == SiteKind::Grove {
+                wood = *x;
+            }
             let amount = rng.range(SITE_AMOUNT[kind.index()]);
             self.sites.push(Site {
                 id: self.next_site,

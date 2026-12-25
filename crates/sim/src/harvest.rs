@@ -167,12 +167,13 @@ impl Sim {
         self.people.iter().filter(|person| person.job.is_some_and(|job| self.town.rope(job).is_some()))
     }
 
-    /// Gatherers who are free for a site, or beds for those who camp there.
+    /// Everybody who is free for a site, or beds for those who camp there.
     pub(crate) fn hands_for(&self, site: &Site) -> u32 {
-        if site.kind == SiteKind::Travellers {
-            return self.free_beds();
-        }
-        self.gatherers().filter(|person| Self::ready_to_gather(person)).count() as u32
+        let Some(good) = site.kind.good() else { return self.free_beds() };
+        let ready = self.gatherers().filter(|person| Self::ready_to_gather(person)).count();
+        let helpers = self.people.iter().filter(|person| self.may_stand_in(person)).count();
+        let helpers = if self.runs_short(good) { helpers.min(self.places_free().saturating_sub(ready)) } else { 0 };
+        (ready + helpers) as u32
     }
 
     /// Every gatherer and what keeps them, while none of them is free.
@@ -298,33 +299,71 @@ impl Sim {
         if self.stores_full() || !self.site_coming() || self.hunted() {
             return;
         }
-        let speed = self.expected_speed();
         let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
-        for (lift, rope) in ropes {
+        for (lift, rope) in &ropes {
             for index in 0..self.people.len() {
                 let person = &self.people[index];
-                if person.job != Some(lift) || !Self::ready_to_gather(person) {
-                    continue;
-                }
-                let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
-                let site = self
-                    .route
-                    .sites
-                    .iter()
-                    .filter(|site| site.marked)
-                    .filter_map(|site| {
-                        let good = site.kind.good().filter(|good| !self.has_plenty(*good))?;
-                        let crew = self.crew(site.id).count() as i32;
-                        let ahead = site.x - self.beast.x - rope - speed * walk;
-                        (site.amount > crew * HAND[good.index()] && within_reach(ahead, speed, site.work()))
-                            .then_some((crew, ahead, site.id))
-                    })
-                    .min();
-                if let Some((_, _, site)) = site {
-                    self.people[index].act = Act::ToLift { lift, site };
+                if person.job == Some(*lift)
+                    && Self::ready_to_gather(person)
+                    && let Some(site) = self.pick_site(person, *rope, false)
+                {
+                    self.people[index].act = Act::ToLift { lift: *lift, site };
                 }
             }
         }
+        for index in 0..self.people.len() {
+            let person = &self.people[index];
+            if !self.may_stand_in(person) || self.places_free() == 0 {
+                continue;
+            }
+            let near = |(_, rope): &&(u32, i32)| (person.x - rope).abs();
+            if let Some((lift, rope)) = ropes.iter().min_by_key(near)
+                && let Some(site) = self.pick_site(person, *rope, true)
+            {
+                self.people[index].act = Act::ToLift { lift: *lift, site };
+            }
+        }
+    }
+
+    /// Whoever has no task goes in place of a gatherer who sleeps, eats or is
+    /// still on the way home, but only for what the town runs short of.
+    fn may_stand_in(&self, person: &Resident) -> bool {
+        person.job.is_none() && Self::ready_to_gather(person)
+    }
+
+    /// Places in the crews of all lifts that nobody has taken right now.
+    fn places_free(&self) -> usize {
+        let places: usize =
+            self.town.ropes().filter_map(|(lift, _)| self.town.get(lift)).map(|lift| usize::from(lift.wanted)).sum();
+        let sets_out = |person: &&Resident| {
+            matches!(person.act, Act::ToLift { .. } | Act::Descend { .. } | Act::ToSite { .. } | Act::Gather { .. })
+        };
+        places.saturating_sub(self.people.iter().filter(sets_out).count())
+    }
+
+    /// Too little for the next few minutes.
+    fn runs_short(&self, good: Good) -> bool {
+        match good {
+            Good::Wood => self.stores.get(good) < WOOD_IS_SHORT,
+            Good::Food => self.food_lasts() < FOOD_IS_LOW,
+            Good::Stone | Good::Herbs => false,
+        }
+    }
+
+    /// The chosen site that somebody at this rope goes for: first what the town
+    /// runs short of, then where the fewest are, then what passes first.
+    fn pick_site(&self, person: &Resident, rope: i32, only_short: bool) -> Option<u32> {
+        let speed = self.expected_speed();
+        let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
+        let chosen = self.route.sites.iter().filter(|site| site.marked).filter_map(|site| {
+            let good = site.kind.good().filter(|good| !self.has_plenty(*good))?;
+            let short = self.runs_short(good);
+            let crew = self.crew(site.id).count() as i32;
+            let ahead = site.x - self.beast.x - rope - speed * walk;
+            let goes = (short || !only_short) && site.amount > crew * HAND[good.index()];
+            (goes && within_reach(ahead, speed, site.work())).then_some((!short, crew, ahead, site.id))
+        });
+        chosen.min().map(|(_, _, _, site)| site)
     }
 
     // ------------------------------------------------------------ trip
