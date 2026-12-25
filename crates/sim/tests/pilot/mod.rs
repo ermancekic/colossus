@@ -3,6 +3,7 @@
 //! Each test file uses its own part of this.
 #![allow(dead_code)]
 
+mod tales;
 mod war;
 
 use colossus_sim::Sim;
@@ -88,6 +89,7 @@ impl Pilot {
         }
         self.mark_sites(sim, &hud);
         self.choose_route(sim, &hud);
+        self.answer(sim, &hud);
         self.build(sim, &hud);
     }
 

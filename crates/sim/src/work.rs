@@ -95,7 +95,8 @@ impl Sim {
             self.events.push(Event::Fed { food, by_keepers: true });
         } else if !upset && self.beast.health < KEEPER_HEALS_BELOW && herbs {
             self.stores.take(Good::Herbs, 1);
-            self.beast.health = (self.beast.health + share(HERB_HEALS, self.effort(person))).min(FULL);
+            let heals = share(share(HERB_HEALS, self.effort(person)), self.healing());
+            self.beast.health = (self.beast.health + heals).min(FULL);
             self.events.push(Event::Healed);
         } else {
             let twice = if upset && herbs { 1 + self.stores.take(Good::Herbs, 1) } else { 1 };

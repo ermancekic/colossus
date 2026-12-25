@@ -5,7 +5,7 @@
 use colossus_sim::Sim;
 use colossus_sim::api::{
     AlertCode, BeastMotion, Biome, Boon, BuildingInfo, BuildingKind, Command, FoeKind, Good, Hud, Pace, SiteKind, Spot,
-    Wish,
+    WaysideState, Wish,
 };
 
 /// Ticks between two looks at the game.
@@ -44,6 +44,7 @@ impl Steward {
         }
         self.walk(&hud, &mut todo);
         gather(&hud, &mut todo);
+        todo.extend(answer(&hud));
         let town: Vec<BuildingInfo> = sim.building_ids().filter_map(|id| sim.building(id)).collect();
         staff(&hud, &town, &mut todo);
         let altar = self.red && hud.deeds.weakest.is_some();
@@ -170,6 +171,13 @@ fn deeds(hud: &Hud, todo: &mut Vec<Command>) {
     }
 }
 
+/// Takes the first answer by the wayside that is possible and brings no fight.
+fn answer(hud: &Hud) -> Option<Command> {
+    let card = hud.encounter.as_ref().filter(|card| card.state == WaysideState::Open)?;
+    let good = card.choices.iter().position(|choice| choice.blocked.is_none() && choice.foes.is_empty());
+    Some(Command::Decide { choice: good.unwrap_or(card.choices.len() - 1) as u8 })
+}
+
 /// What the stores should hold of each good at most. The rest is for food.
 fn enough(hud: &Hud, good: Good) -> i32 {
     match good {
@@ -220,8 +228,9 @@ fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo], altar: bool) -> Option<Com
     }
     let number = |kind| town.iter().filter(|building| building.kind == kind).count();
     let crowded = hud.people.beds < hud.people.count + 2;
+    let altar = altar && number(BuildingKind::Altar) < 1;
     let wishes = [
-        (altar && number(BuildingKind::Altar) < 1, BuildingKind::Altar),
+        (altar, BuildingKind::Altar),
         (crowded && number(BuildingKind::Tent) < 3, BuildingKind::Tent),
         (crowded, BuildingKind::House),
         (number(BuildingKind::Guardhouse) < 1, BuildingKind::Guardhouse),
@@ -242,7 +251,9 @@ fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo], altar: bool) -> Option<Com
     ];
     // Saves up wood for the most important one that fits on the back. Stone
     // and herbs may not turn up for a long time, so those are passed over.
-    let (missing, build) = wishes.into_iter().filter(|(wanted, _)| *wanted).find_map(|(_, kind)| {
+    // The altar comes before everything else, or its place is taken by then.
+    let first = if altar { 1 } else { wishes.len() };
+    let (missing, build) = wishes.into_iter().take(first).filter(|(wanted, _)| *wanted).find_map(|(_, kind)| {
         let placement = sim.placement(kind, None);
         let [wood, others @ ..] = placement.missing;
         let balance = |spot: &&Spot| (spot.lean.abs(), spot.level);

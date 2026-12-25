@@ -37,7 +37,8 @@ impl Fickle {
                 let site = random.pick(&sites).map_or((99_999, true), |site| (site.id, !site.marked));
                 Command::MarkSite { site: site.0, on: site.1 }
             }
-            25..38 => {
+            25 | 26 => Command::Decide { choice: random.below(4) as u8 },
+            27..38 => {
                 let kind = *random.pick(BuildingKind::ALL).unwrap_or(&BuildingKind::Tent);
                 let (col, level) = self.spot(&sim.placement(kind, None).spots);
                 Command::Build { kind, col, level }
