@@ -912,6 +912,9 @@ pub const HOUND_IDS: u32 = 1_000_000_000;
 /// at the last distance.
 pub const FOE_FROM: i32 = 760_000;
 pub const FOE_BEHIND: i32 = 520_000;
+/// Whoever lives by the road stands this far ahead when an attack is announced:
+/// out of sight, and further than the beast gets until the others show up.
+pub const DWELLS_AHEAD: i32 = 1_120_000;
 /// Between two of a group.
 pub const FOE_GAP: i32 = 30_000;
 pub const FOE_GONE: i32 = 1_150_000;

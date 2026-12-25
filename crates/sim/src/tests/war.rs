@@ -10,6 +10,7 @@ use crate::graves::Rest;
 use crate::hounds::HoundState;
 use crate::people::{Act, Resident};
 use crate::raids::{Coming, Plan, Raid};
+use crate::route::Leg;
 use crate::tuning::*;
 use crate::war::Chain;
 
@@ -729,6 +730,9 @@ fn a_land_is_attacked_by_those_who_belong_there() {
         let mut kinds: Vec<FoeKind> = raiders.leaders.iter().map(|(kind, ..)| *kind).collect();
         kinds.extend([raiders.band.0, raiders.band.1]);
         kinds.extend(raiders.reserve);
+        assert!(kinds[raiders.leaders.len()..].iter().all(|kind| !kind.spec().dwells), "{land:?}");
+        // Room for those who live by the road.
+        sim.route.leg.length = sim.beast.x - sim.route.leg.start + 2 * DWELLS_AHEAD;
         let mut seen = std::collections::BTreeSet::new();
         for turn in 0..400 {
             sim.route.index = 1 + turn % (LEGS - 1);
@@ -740,6 +744,70 @@ fn a_land_is_attacked_by_those_who_belong_there() {
         kinds.dedup();
         assert_eq!(seen.into_iter().collect::<Vec<FoeKind>>(), kinds, "{land:?}");
     }
+}
+
+/// Somebody who lives there leads the attack that is announced now, if anybody does.
+fn dweller_ahead(sim: &mut Sim) -> bool {
+    (0..40).any(|_| {
+        sim.war.last_lead = None;
+        let (foes, ahead) = sim.muster(DANGER[4]);
+        let there = foes.iter().any(|party| party.kind.spec().dwells);
+        if there {
+            sim.announce(foes, ahead);
+        }
+        there
+    })
+}
+
+#[test]
+fn a_troll_only_stands_where_it_lives() {
+    let trolls = |land: Biome| land.spec().raiders.leaders.iter().any(|(kind, ..)| *kind == FoeKind::Troll);
+    let home = *Biome::ALL.iter().find(|land| trolls(**land)).unwrap();
+    let away = *Biome::ALL.iter().find(|land| !trolls(**land)).unwrap();
+    let paces = [Pace::Rest, Pace::Steady, Pace::Fast];
+    for (pace, left) in paces.iter().flat_map(|pace| (400..2_000).step_by(80).map(|left| (*pace, left))) {
+        let mut sim = town();
+        sim.apply(&Command::SetPace { pace }).ok();
+        run(&mut sim, 60);
+        (sim.route.index, sim.war.planned_for, sim.route.leg.biome) = (4, 4, home);
+        sim.route.leg.length = sim.beast.x + left * 1_000 - sim.route.leg.start;
+        let met = dweller_ahead(&mut sim);
+        assert_eq!(met, left * 1_000 > DWELLS_AHEAD, "{left} units before the border");
+        if !met {
+            continue;
+        }
+        let mut last = sim.hud().war.coming.unwrap().ticks;
+        while sim.war.foes.is_empty() {
+            (sim.beast.stamina, sim.beast.anger) = (FULL, 0);
+            run(&mut sim, 1);
+            let now = sim.war.coming.as_ref().map_or(0, |coming| coming.left);
+            assert!(now <= last && last - now <= 2, "from {last} to {now} at {pace:?}");
+            last = now;
+        }
+        let troll = sim.war.foes.iter().find(|foe| foe.kind == FoeKind::Troll).unwrap();
+        assert!(sim.route.leg_at(troll.x).is_some_and(|(leg, _)| leg.biome == home), "{left} at {pace:?}");
+        let ahead = troll.x - sim.beast.x;
+        assert!((FOE_FROM - 30_000..FOE_GONE).contains(&ahead), "{ahead} at {pace:?}: out of nowhere, or out of sight");
+    }
+
+    // And already from the land before, if that is where the road leads.
+    let mut sim = town();
+    (sim.route.index, sim.war.planned_for, sim.route.leg.biome) = (4, 4, away);
+    sim.route.leg.length = sim.beast.x + 300_000 - sim.route.leg.start;
+    assert!(!dweller_ahead(&mut sim));
+    sim.route.next = Some(Leg { biome: home, start: sim.route.leg.end(), ..sim.route.leg });
+    sim.route.next.as_mut().unwrap().length = 2_000_000;
+    assert!(dweller_ahead(&mut sim));
+
+    // It does not wait for a second wave.
+    let mut sim = town();
+    sim.route.index = WAVES_FROM;
+    sim.announce(vec![party(FoeKind::Reaver, 8), party(FoeKind::Butcher, 2), party(FoeKind::Troll, 1)], true);
+    while sim.war.foes.is_empty() {
+        run(&mut sim, 1);
+    }
+    assert!(sim.war.foes.iter().any(|foe| foe.kind == FoeKind::Troll));
+    assert_eq!(sim.war.wave.unwrap().foes, [party(FoeKind::Reaver, 4), party(FoeKind::Butcher, 2)]);
 }
 
 #[test]

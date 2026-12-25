@@ -33,6 +33,9 @@ pub struct Coming {
     pub left: u32,
     /// The first of them can already be seen on the road.
     pub sighted: bool,
+    /// World position of whoever among them lives there and does not come at all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at: Option<i32>,
 }
 
 /// The attack that is going on, and what has come of it so far.
@@ -70,6 +73,10 @@ struct Courage {
     heart: u32,
     usual: u32,
     steady: bool,
+}
+
+fn dwells(party: &&FoeCount) -> bool {
+    party.kind.spec().dwells
 }
 
 fn fights(foe: &Foe) -> bool {
@@ -181,7 +188,8 @@ impl Sim {
         self.war.packs = 0;
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
         self.events.push(Event::RaidComing { foes: foes.clone(), ahead, ticks });
-        self.war.coming = Some(Coming { foes, ahead, left: ticks, ..Coming::default() });
+        let at = foes.iter().find(dwells).map(|_| self.beast.x + DWELLS_AHEAD);
+        self.war.coming = Some(Coming { foes, ahead, left: ticks, at, ..Coming::default() });
     }
 
     /// A small town is not worth many axes. For a red beast they come whatever
@@ -205,7 +213,11 @@ impl Sim {
             let big = kind.spec().role == Role::Leader;
             stage >= *from && (big || !last) && price(*kind) <= left && self.war.last_lead != Some(*kind)
         };
-        let choice: Vec<&(FoeKind, i32, u32)> = raiders.leaders.iter().filter(open).collect();
+        // Whoever lives by the road belongs to the land where it will stand.
+        let there = self.route.leg_at(self.beast.x + DWELLS_AHEAD).map(|(leg, _)| leg.biome.spec());
+        let dwellers = there.iter().flat_map(|land| land.raiders.leaders).filter(|(kind, ..)| kind.spec().dwells);
+        let others = raiders.leaders.iter().filter(|(kind, ..)| !kind.spec().dwells);
+        let choice: Vec<&(FoeKind, i32, u32)> = others.chain(dwellers).filter(open).collect();
         let total: i32 = choice.iter().map(|(_, weight, _)| weight).sum();
         let mut roll = self.rng.range((0, total.max(1) - 1));
         let lead = choice
@@ -265,13 +277,23 @@ impl Sim {
             };
             coming.left = self.war.foes.iter().filter(|foe| fights(foe)).map(there).min().unwrap_or(0);
         } else if self.war.raid.is_none() {
-            coming.left = coming.left.saturating_sub(1);
-            let distance = if coming.ahead { FOE_FROM } else { FOE_BEHIND };
-            let first = coming.foes.iter().map(|party| Self::arrives_in(party.kind, coming.ahead, distance)).min();
-            coming.sighted = coming.left <= first.unwrap_or(0);
+            let arrives = |party: &FoeCount| {
+                let stands = coming.at.filter(|_| dwells(&party)).map(|at| at - self.beast.x);
+                let distance = stands.unwrap_or(if coming.ahead { FOE_FROM } else { FOE_BEHIND });
+                Self::arrives_in(party.kind, coming.ahead, distance)
+            };
+            let first = coming.foes.iter().map(arrives).min().unwrap_or(0);
+            // Whoever hurries is sooner with somebody who stands there.
+            let there = coming.foes.iter().find(dwells).map_or(u32::MAX, arrives);
+            coming.left = coming.left.saturating_sub(1).min(there);
+            coming.sighted = coming.left <= first;
             if coming.sighted {
                 let (first, second) = self.in_waves(&coming.foes);
                 self.send_out(&first, coming.ahead);
+                let dweller = self.war.foes.iter_mut().rfind(|foe| foe.kind.spec().dwells);
+                if let Some((dweller, at)) = dweller.zip(coming.at) {
+                    dweller.x = at;
+                }
                 if !second.is_empty() {
                     let left = self.rng.range(WAVE_GAP).cast_unsigned();
                     self.war.wave = Some(Coming { foes: second, ahead: coming.ahead, left, ..Coming::default() });
@@ -351,8 +373,10 @@ impl Sim {
         if self.route.index % LEGS < WAVES_FROM || all < WAVES_OF {
             return (foes.to_vec(), Vec::new());
         }
-        let mut leader = false;
+        // Somebody who stands there is there from the beginning.
+        let mut leader = foes.iter().find(dwells).is_some();
         let mut split = |party: &FoeCount| match party.kind.spec().role {
+            _ if dwells(&party) => party.count,
             Role::Flock => party.count,
             Role::Leader => u32::from(!std::mem::replace(&mut leader, true)),
             Role::Band | Role::Alone => party.count.div_ceil(2),

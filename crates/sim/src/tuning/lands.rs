@@ -32,7 +32,8 @@ pub struct Raiders {
     /// Their company: who goes for the town, who shoots, and the chance that the
     /// next one bought is one who shoots, permille.
     pub band: (FoeKind, FoeKind, i32),
-    /// What is bought after that, once the band is as large as it gets.
+    /// What is bought after that, once the band is as large as it gets. Nobody
+    /// who lives by the road: only for a leader a place is chosen.
     pub reserve: &'static [FoeKind],
     /// Chance that they wait on the road ahead, permille.
     pub ahead: i32,
