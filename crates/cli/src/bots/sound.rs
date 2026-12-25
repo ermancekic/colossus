@@ -1,7 +1,16 @@
 //! What must hold in every game at any time.
 
 use colossus_sim::Sim;
-use colossus_sim::api::{BuildingInfo, BuildingKind, Hud};
+use colossus_sim::api::{BuildingInfo, BuildingKind, Doing, Event, Good, Hud, Loss, Place};
+use colossus_sim::frame::{Head, ResidentSlot};
+use std::collections::BTreeMap;
+
+/// Ticks between two looks at the people.
+const LOOK: u32 = 10;
+/// Nobody who is on the way may stand still for longer.
+const STUCK: u32 = 80;
+/// Whoever has had food in reach for so long cannot starve.
+const SERVED: u32 = 600;
 
 /// Panics with what is wrong.
 pub fn check(sim: &Sim, hud: &Hud) {
@@ -32,4 +41,66 @@ pub fn check(sim: &Sim, hud: &Hud) {
     }
     let alive = sim.book().iter().filter(|name| name.fate.is_none()).count();
     assert_eq!(alive, people.len(), "the Book of Names is wrong");
+}
+
+/// What only shows over time: everybody gets where they want to go, and nobody
+/// starves beside full stores.
+#[derive(Default)]
+pub struct Watch {
+    /// Where everybody on their way was when they last got any further, and when.
+    ways: BTreeMap<i32, (i32, i32, u32)>,
+    /// Tick since which there has always been something to eat, and who was on
+    /// the road or on a rope at the last look, where nobody can reach it.
+    served: Option<u32>,
+    below: Vec<u32>,
+}
+
+impl Watch {
+    /// To be called after every tick, with what has happened in it.
+    pub fn look(&mut self, sim: &Sim, events: &[Event]) {
+        let now = sim.tick();
+        for event in events {
+            if let Event::PersonLost { name, loss: Loss::Starved, .. } = event {
+                let served = self.served.map_or(0, |since| now - since);
+                let below = sim.book().iter().any(|entry| entry.name == *name && self.below.contains(&entry.id));
+                assert!(served < SERVED || below, "{name} starves beside full stores at tick {now}");
+            }
+        }
+        if !now.is_multiple_of(LOOK) {
+            return;
+        }
+        let frame = sim.frame();
+        let food = sim.hud().stores.amounts[Good::Food.index()] >= 6;
+        self.served = if food { self.served.or(Some(now)) } else { None };
+        let start = frame[Head::ResidentsAt as usize] as usize;
+        let count = frame[Head::ResidentsLen as usize] as usize;
+        let mut ways = BTreeMap::new();
+        self.below.clear();
+        for person in frame[start..].chunks(ResidentSlot::STRIDE).take(count) {
+            let slot = |slot: ResidentSlot| person[slot as usize];
+            let height = match Place::ALL[slot(ResidentSlot::Place) as usize] {
+                Place::Back => 0,
+                Place::Deck => 1_000,
+                Place::Ladder => slot(ResidentSlot::H),
+                Place::Inside => continue,
+                Place::Ground | Place::Rope | Place::Air => {
+                    self.below.push(slot(ResidentSlot::Id) as u32);
+                    continue;
+                }
+            };
+            let moves = matches!(
+                Doing::ALL[slot(ResidentSlot::Doing) as usize],
+                Doing::Walk | Doing::Run | Doing::Climb | Doing::Limp | Doing::Bear
+            );
+            if !moves {
+                continue;
+            }
+            let (id, x) = (slot(ResidentSlot::Id), slot(ResidentSlot::X));
+            let (was, stood, since) = self.ways.get(&id).copied().unwrap_or((x, height, now));
+            let further = (x - was).abs() > 3_000 || (height - stood).abs() > 150;
+            assert!(further || now - since < STUCK, "{:?} gets nowhere at tick {now}", sim.resident(id as u32));
+            ways.insert(id, if further { (x, height, now) } else { (was, stood, since) });
+        }
+        self.ways = ways;
+    }
 }

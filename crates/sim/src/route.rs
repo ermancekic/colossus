@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 /// Purposes of the random streams.
 const FORKS: u32 = 1;
 const SITES: u32 = 2;
+const OPENING: u32 = 3;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -29,17 +30,40 @@ pub struct Leg {
     pub danger: i32,
 }
 
+/// How a journey with this seed begins.
+pub fn opening_of(seed: [u32; 2]) -> &'static Opening {
+    &OPENINGS[Rng::new(seed, OPENING).below(OPENINGS.len() as u32) as usize]
+}
+
 impl Leg {
     /// Every journey starts with an easy stretch of meadow.
-    fn gentle(start: i32) -> Self {
+    fn gentle(start: i32, mut rng: Rng) -> Self {
+        let opening = &OPENINGS[rng.below(OPENINGS.len() as u32) as usize];
         Leg {
             biome: Biome::Meadow,
             start,
-            length: FIRST_LEG,
-            yields: [2, 1, 3, 1],
+            length: rng.range(FIRST_LEG) * 1_000,
+            yields: opening.yields,
             travellers: true,
             steep: STEEP[Biome::Meadow.index()],
             danger: 1_000,
+        }
+    }
+
+    fn draw(rng: &mut Rng, biome: Biome, start: i32) -> Self {
+        let richness = RICHNESS[biome.index()];
+        Leg {
+            biome,
+            start,
+            length: rng.range(LEG_LENGTH[biome.index()]) * 1_000,
+            yields: std::array::from_fn(|good| rng.range(richness[good])),
+            travellers: rng.chance(TRAVELLERS_CHANCE),
+            steep: STEEP[biome.index()],
+            danger: match rng.range((0, 999)) {
+                roll if roll < CALM_ROAD.0 => CALM_ROAD.1,
+                roll if roll < CALM_ROAD.0 + CROWS_ROAD.0 => CROWS_ROAD.1,
+                _ => 1_000,
+            },
         }
     }
 
@@ -153,7 +177,7 @@ pub struct Route {
 
 impl Route {
     pub fn new(seed: [u32; 2]) -> Self {
-        let leg = Leg::gentle(0);
+        let leg = Leg::gentle(0, Rng::new(seed, OPENING));
         let mut route = Route {
             seed,
             path: 0,
@@ -174,10 +198,10 @@ impl Route {
         };
         route.scatter_sites(&leg);
         // A gentle start: food and wood right away, then the first company.
-        for (index, kind) in [SiteKind::Berries, SiteKind::Grove, SiteKind::Travellers].into_iter().enumerate() {
-            let site = &mut route.sites[index];
-            let amount = SITE_AMOUNT[kind.index()].1.min(30);
-            (site.kind, site.amount, site.max) = (kind, amount, amount);
+        for (site, kind) in route.sites.iter_mut().zip(opening_of(seed).sites) {
+            let (least, most) = SITE_AMOUNT[kind.index()];
+            let amount = if *kind == SiteKind::Travellers { most } else { least.max(site.amount.min(most)) };
+            (site.kind, site.amount, site.max) = (*kind, amount, amount);
         }
         route.draw_fork();
         route
@@ -187,7 +211,9 @@ impl Route {
         Rng::new([self.seed[0] ^ self.path, self.seed[1] ^ self.index], purpose)
     }
 
-    /// Two branches, mostly one through each landscape.
+    /// Two branches, mostly one through each landscape. Nobody needs a lookout to
+    /// tell them apart: through the same land one is short, steep and watched by
+    /// crows, the other one long and flatter, but calm, richer and inhabited.
     fn draw_fork(&mut self) {
         self.options.clear();
         self.choice = None;
@@ -197,22 +223,25 @@ impl Route {
         }
         let mut rng = self.stream(FORKS);
         let first = Biome::ALL[rng.below(2) as usize];
+        let twins = rng.chance(SAME_LAND);
         let second = match first {
-            _ if rng.chance(250) => first,
+            _ if twins => first,
             Biome::Meadow => Biome::Highland,
             Biome::Highland => Biome::Meadow,
         };
-        for biome in [first, second] {
-            let richness = RICHNESS[biome.index()];
-            self.options.push(Leg {
-                biome,
-                start: self.leg.end(),
-                length: rng.range(LEG_LENGTH[biome.index()]) * 1_000,
-                yields: std::array::from_fn(|good| rng.range(richness[good])),
-                travellers: rng.chance(TRAVELLERS_CHANCE),
-                steep: STEEP[biome.index()],
-                danger: 1_000,
-            });
+        let start = self.leg.end();
+        self.options.extend([first, second].map(|biome| Leg::draw(&mut rng, biome, start)));
+        if twins {
+            let (least, most) = LEG_LENGTH[first.index()];
+            let short = rng.below(2) as usize;
+            let steep = &mut self.options[short];
+            steep.length = share(least * 1_000, SHORT_CUT);
+            steep.steep += STEEPER;
+            (steep.danger, steep.travellers) = (CROWS_ROAD.1, false);
+            let mild = &mut self.options[1 - short];
+            mild.length = most * 1_000;
+            (mild.danger, mild.travellers) = (CALM_ROAD.1, true);
+            mild.yields = RICHNESS[first.index()].map(|(_, most)| most);
         }
     }
 
@@ -237,9 +266,9 @@ impl Route {
     /// A new journey starts where the last one ended.
     pub fn travel_on(&mut self, beast_x: i32) {
         self.legs += LEGS;
-        let leg = Leg::gentle(self.leg.end());
-        self.next = Some(leg);
         self.path = self.path.wrapping_mul(31).wrapping_add(7);
+        let leg = Leg::gentle(self.leg.end(), self.stream(OPENING));
+        self.next = Some(leg);
         self.scatter_sites(&leg);
         self.frost_x = self.frost_x.min(beast_x + TAIL - FROST_AGAIN);
         self.frost_age = 0;
@@ -304,7 +333,8 @@ impl Route {
     /// Speed of the frost, milli-units per tick.
     pub fn frost_speed(&self) -> i32 {
         let journeys = (self.legs / LEGS).cast_signed() - 1;
-        let faster = (self.frost_age / FROST_FASTER_TICKS).cast_signed() * 100;
+        // On average as if it grew by a whole unit at a time, but without the leaps.
+        let faster = (self.frost_age.saturating_sub(FROST_FASTER_TICKS / 2) * 100 / FROST_FASTER_TICKS).cast_signed();
         FROST_SPEED * (1_000 + journeys * FROST_HARDER) / 1_000 + faster
     }
 
@@ -333,10 +363,20 @@ impl Route {
         if self.gain.abs() < FROST_KEEPS_UP { 0 } else { self.gain.signum() }
     }
 
-    /// Permille, full when the frost touches the tail.
+    /// How much of winter is in the air, permille: nothing before the frost is
+    /// near, everything when it touches the tail.
+    pub fn winter(&self, beast_x: i32) -> i32 {
+        self.closeness(beast_x, FROST_NEAR)
+    }
+
+    /// The same, but only from where it begins to bite.
     pub fn cold(&self, beast_x: i32) -> i32 {
-        let near = FROST_NEAR - self.frost_distance(beast_x);
-        (near.clamp(0, FROST_NEAR) / (FROST_NEAR / 1_000)).min(1_000)
+        self.closeness(beast_x, FROST_BITES)
+    }
+
+    fn closeness(&self, beast_x: i32, ticks: i32) -> i32 {
+        let reach = ticks * self.frost_speed();
+        ((reach - self.frost_distance(beast_x)).clamp(0, reach) / (reach / 1_000)).min(1_000)
     }
 
     /// The frost makes a leap, but never past the beast.
@@ -459,9 +499,10 @@ impl Sim {
         let limit = self.beast.x + TAIL + FROST_OVERLAP;
         route.frost_x = (route.frost_x + route.frost_speed()).min(limit).max(route.frost_x);
         let distance = route.frost_distance(self.beast.x);
+        let within = |ticks: i32| distance <= ticks * route.frost_speed();
         let stage = if distance <= 0 || (route.frost == FrostStage::Here && distance <= FROST_LETS_GO) {
             FrostStage::Here
-        } else if distance <= FROST_NEAR || (route.frost >= FrostStage::Near && distance <= FROST_GONE) {
+        } else if within(FROST_NEAR) || (route.frost >= FrostStage::Near && within(FROST_GONE)) {
             FrostStage::Near
         } else {
             FrostStage::Far

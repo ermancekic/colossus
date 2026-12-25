@@ -1017,6 +1017,14 @@ export const t = {
         return 'There is no free bed. Build a Tent first (B).';
       case 'no_hands':
         return 'Everyone has a task already.';
+      case 'nothing_to_heal':
+        return 'There is nothing to heal. The beast is well.';
+      case 'too_weak':
+        return 'The beast would not survive that.';
+      case 'too_tired':
+        return 'The beast is too tired for that.';
+      case 'no_shortcut':
+        return 'The road is too short from here on.';
       case 'not_yet':
         return `Ready again in ${f.duration(reject.ticks)}.`;
       case 'no_fork':

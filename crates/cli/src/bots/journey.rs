@@ -185,6 +185,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let (mut fury, mut near) = (0, 0);
     let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
     let (mut still, mut idle, mut newest) = (0, 0, 0);
+    let mut watch = sound::Watch::default();
     while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
         for command in hands.commands(sim) {
             if sim.apply(&command).is_ok() {
@@ -199,7 +200,9 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         let age = sim.tick() - start;
         quiet += 1;
         still += 1;
-        for event in sim.take_events() {
+        let events = sim.take_events();
+        watch.look(sim, &events);
+        for event in events {
             seen.event(&event);
             if matters(&event) {
                 dull += u32::from(quiet > DULL);

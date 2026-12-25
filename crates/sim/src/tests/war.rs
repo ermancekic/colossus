@@ -4,6 +4,7 @@ use super::{game, newcomers, put, rich_game, run};
 use crate::Sim;
 use crate::api::*;
 use crate::foes::{Aim, Foe};
+use crate::graves::Rest;
 use crate::people::{Act, Resident};
 use crate::raids::{Coming, Raid};
 use crate::tuning::*;
@@ -676,6 +677,23 @@ fn the_dead_are_shrouded_lowered_and_mourned() {
     assert_eq!((sim.war.bodies.len(), sim.war.cairns.len()), (0, 1));
     let entry = sim.record.book.iter().find(|entry| entry.id == dead).unwrap();
     assert_eq!((&entry.name, &entry.fate, entry.leg), (&name, &Some(Loss::Slain), 0));
+}
+
+#[test]
+fn whoever_bears_the_dead_lays_them_down_when_the_rope_is_gone() {
+    let mut sim = town();
+    let id = sim.people[1].id;
+    sim.hurt(id, FULL, Loss::Slain, None);
+    while !sim.war.bodies.iter().any(|body| matches!(body.rest, Rest::Borne(_))) {
+        run(&mut sim, 1);
+    }
+    let lifts: Vec<u32> = sim.town.ropes().map(|(lift, _)| lift).collect();
+    for lift in lifts {
+        sim.throw_building(lift);
+    }
+    run(&mut sim, 3);
+    assert_eq!(sim.war.bodies[0].rest, Rest::Lies);
+    assert!(!sim.people.iter().any(|person| matches!(person.act, Act::Bury { .. })));
 }
 
 #[test]

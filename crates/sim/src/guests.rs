@@ -2,7 +2,7 @@
 //! those who left. They become residents at the top of the rope.
 
 use crate::Sim;
-use crate::api::{Doing, Event, Place, SiteKind};
+use crate::api::{Doing, Encounter, Event, Place, SiteKind};
 use crate::harvest::within_reach;
 use crate::names;
 use crate::people::{Act, Resident};
@@ -29,8 +29,9 @@ pub struct Guest {
     pub id: u32,
     pub name: u32,
     pub look: u8,
-    /// 0 for people who have left the town.
+    /// 0 for people who have left the town, and for those from an encounter.
     pub site: u32,
+    pub origin: Option<Encounter>,
     pub place: Place,
     /// World position on the ground, relative to the beast on the rope.
     pub x: i32,
@@ -78,6 +79,7 @@ impl Sim {
                     name,
                     look,
                     site,
+                    origin: None,
                     place: Place::Ground,
                     x: x + spot,
                     h: 0,
@@ -96,6 +98,7 @@ impl Sim {
             name: person.name,
             look: person.look,
             site: 0,
+            origin: None,
             place: Place::Ground,
             x: person.x,
             h: 0,
@@ -226,6 +229,7 @@ impl Sim {
             let mut person = Resident::new(guest.id, guest.name, guest.look, guest.x);
             person.happy = 60;
             person.fed = 600_000;
+            person.origin = guest.origin;
             person.act = Act::Cheer { left: 25 };
             self.enroll(person);
             self.record.joined += 1;
