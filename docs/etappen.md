@@ -57,14 +57,15 @@ Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen.
 
 - Eine Gabelung bietet zwei verschiedene Landschaften an, am besten nie die, durch die man gerade geht. Tester empfanden zwei gleiche Wege als leere Entscheidung. Ein Test über viele Startwerte prüft, dass jede Reise durch mindestens drei führt.
 - Wasser als fünfter Rohstoff würde zu Wüste und Meer passen, ist aber teuer: `Goods` ist ein Feld mit vier Zahlen, ein fünfter zieht sich durch Regeln, Spielstand, Bots und Oberfläche. Durst geht auch ohne, etwa als höherer Verbrauch von Nahrung und Kraft.
-- Achtung: Auf den ersten beiden Wegstücken erzwingt `route.rs` Holz (`WOOD_AT_FIRST`, `WOOD_WITHIN`). Eine Landschaft ohne Holz darf dort nicht vorkommen.
+- Achtung: Auf den ersten beiden Wegstücken erzwingt `route.rs` Holz (`WOOD_AT_FIRST`, `WOOD_WITHIN`). Eine Landschaft ohne Holz darf dort nicht vorkommen, sie bekommt `early: false`. Aber zwei neben den Meadowlands müssen `early` sein, sonst schlägt ein Test an.
 
 Wo eine neue Landschaft andockt:
 
 | Bereich | Stellen |
 | --- | --- |
-| Regeln | `Biome` in `crates/sim/src/api.rs` · `LEG_LENGTH`, `STEEP`, `RICHNESS` in `tuning.rs` · `draw_fork` und `beast_prefers` in `route.rs`, beide kennen nur zwei Landschaften · Gras in `beast.rs` und `tales/calf.rs` · Trolle in `raids.rs` · Begegnungen je Landschaft in `OMENS` in `tuning/tales.rs` |
-| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` entscheiden nach dem Namen der Landschaft. Mit mehr davon müssen sie nach Eigenschaften wählen: Länge, Steigung, Gras, Gefahr |
+| Regeln | `Biome` in `crates/sim/src/api.rs`, hinten anhängen · eine Zeile in `LANDS` in `tuning/lands.rs`: Länge, Steigung, Reichtum und die Fundstelle je Gut, Abstand, Lager, Gras, `early`, Angreifer. Gabelungen, Rast, Kalb und Angriffe lesen nur sie, der Compiler verlangt jedes Feld · `OMENS` in `tuning/tales.rs`: vorhandene Begegnungen, die dort auch passen, und eigene. `ANYWHERE` gilt von selbst auch für die neue, für ein Land ohne trockenen Boden also ändern · eigene Regeln (Durst, Sporen, Boote) fehlen noch ganz |
+| Gegner und Fundstellen | Schritte in [simulation.md](simulation.md) (Angriffe, Fundstellen) |
+| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` kennen keinen Namen mehr, aber nur zwei Arten von Wegen: mit Gras oder ohne (`ForkOption::grass`). Mit mehr Landschaften müssen sie auch Länge, Steigung, Ertrag und Gefahr abwägen |
 | Weltbild | `BIOMES`, `SCENERY`, die Luftfarbe, `CLOUD_TINTS` und `VALLEY` (Zahl der Landschaften) in `web/src/world/land/land.ts`, gleiche Reihenfolge wie `Biome` · `land/props.ts` · kleine Tiere wie in `life/meadow-life.ts` |
 | Bilder | `land('<name>', …)` in `web/src/assets/manifest.ts`: elf Bilder und drei Wunder am Horizont · Haine `grove-<name>-0` und `-1` unter `sites`, gelesen in `web/src/world/life/sites.ts`; die Typprüfung merkt nicht, wenn einer fehlt · ein Icon mit dem Namen der Landschaft in `ICONS_MENU` · `ALL_SPRITES` · Liste `passed` in `tests/unit/assets.test.ts` |
 | Texte | `biomes` in `web/src/i18n/en.ts` und die Sätze, die heute nur die Meadowlands nennen |
@@ -89,7 +90,7 @@ Einen Anfang gibt es: Die Arznei vom Pestkarren kann drei Leute krank machen (`f
 16 Begegnungen sind da, ihre Texte und Bilder wurden in allen Testrunden gelobt. Jede neue Landschaft sollte eigene bekommen. Ton: ein Erzähler am Feuer, grimmig, warm, knapp. Eine neue braucht:
 
 - `Encounter` und je Ausgang ein `Ending` in `api.rs`
-- in `tuning/tales.rs` eine Zeile in `OMENS`, eine Tabelle ihrer Antworten und einen Zweig in `choices()`; was keine Zahl ist, in `tales/mod.rs` oder `tales/legacy.rs`
+- in `tuning/tales.rs` eine Zeile in `OMENS` mit ihren Landschaften, eine Tabelle ihrer Antworten und einen Zweig in `choices()`; was keine Zahl ist, in `tales/mod.rs` oder `tales/legacy.rs`
 - Texte in `web/src/i18n/tales.ts`
 - den Namen in `ENCOUNTERS` im Manifest und die gemalte Szene `tales/<name>` (192×108)
 - etwas am Weg unter `wayside/` und einen Eintrag in `SCENERY` in `web/src/world/war/tales.ts`

@@ -51,7 +51,7 @@ Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zi
 
 - Alle Spielregeln stehen in `crates/sim`, nichts davon im Frontend. Was die Oberfläche wissen muss, sagt ihr die Simulation.
 - Nur ganze Zahlen und feste Reihenfolgen im Zustand, damit nativ und im Browser dasselbe herauskommt ([architektur.md](architektur.md)).
-- **Ein neues Feld im Spielstand braucht eine neue `SAVE_VERSION`**, einen Schritt in `save::upgrade` und einen echten Stand der **neuen** Version in `tests/fixtures/old`, zum Beispiel `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/old/version-10.colossus.json`. Alte Stände dort nie neu schreiben. Arbeiten mehrere am Zustand, vergibt der die Nummer, der zusammenführt.
+- **Ein neues Feld im Spielstand braucht eine neue `SAVE_VERSION`**, einen Schritt in `save::upgrade` und einen echten Stand der **neuen** Version in `tests/fixtures/old`, zum Beispiel `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/old/version-11.colossus.json`. Alte Stände dort nie neu schreiben. Arbeiten mehrere am Zustand, vergibt der die Nummer, der zusammenführt.
 - Ein neuer Befehl muss auch in `tests/support/trace.ts` und in die Bots, sonst schlagen Typprüfung oder Tests an.
 - Neue Typen für das Frontend in `crates/xtask/src/main.rs` eintragen: in `declare!`, und Aufzählungen, die als Zahl im Bildpuffer stehen, zusätzlich in `orders!`.
 - Wer eine Regel oder eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
