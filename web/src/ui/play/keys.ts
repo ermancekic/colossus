@@ -85,7 +85,7 @@ export function useKeys(
             s: () => act({ do: 'pet' }),
             x: () => act({ do: 'brace', on: !session.hud.get().beast.bracing }),
             m: () => act({ do: 'arms', on: !session.hud.get().war.arms }),
-            l: () => act({ do: 'burn_road' }),
+            l: () => act({ do: 'burn_road', building: null }),
             b: actions.build,
             p: actions.people,
             i: actions.stores,

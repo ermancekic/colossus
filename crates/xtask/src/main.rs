@@ -94,6 +94,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         DeedsHud,
         OfferingHud,
         BurnHud,
+        BurnFuel,
         HoundsHud,
         FoeCount,
         WarHud,

@@ -40,7 +40,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
         off={!ready}
         tip={about.filter(Boolean).join('\n')}
         aria-label={t.burn.name}
-        onClick={() => act({ do: 'burn_road' })}
+        onClick={() => act({ do: 'burn_road', building: null })}
       >
         {wait > 0 && <b className="seconds">{number(wait / 10)}</b>}
         <span>{narrow ? t.burn.name : `${t.burn.name} (L)`}</span>

@@ -171,7 +171,7 @@ impl Sim {
         let heard = self.hounds.howl;
         HoundsHud {
             count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
-            coming: heard.map(|howl| howl.ticks),
+            coming: self.hounds_arrive(),
             distance: match heard {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
@@ -190,8 +190,13 @@ impl Sim {
     fn war_hud(&self) -> WarHud {
         let war = &self.war;
         let hostile = || war.foes.iter().filter(|foe| foe.hostile());
+        // Of the second wave, which is not here yet.
+        let waits = |kind: FoeKind| {
+            let parties = war.wave.iter().flat_map(|wave| &wave.foes).filter(|party| party.kind == kind);
+            parties.map(|party| party.count as usize).sum::<usize>()
+        };
         let here = FoeKind::ALL.iter().filter_map(|kind| {
-            let late = war.late.iter().filter(|late| late.kind == *kind).count();
+            let late = war.late.iter().filter(|late| late.kind == *kind).count() + waits(*kind);
             let hounds = if *kind == FoeKind::Hound { self.hounds.hunting().count() } else { 0 };
             let count = late + hounds + hostile().filter(|foe| foe.kind == *kind).count();
             (count > 0).then_some(FoeCount { kind: *kind, count: count as u32 })
@@ -199,10 +204,11 @@ impl Sim {
         // Hounds never leave the road.
         let away = |foe: &Foe| (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR;
         let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() > FOE_NEAR).count();
-        let far = (hostile().filter(|foe| away(foe)).count() + hounds + war.late.len()) as u32;
+        let late: usize = war.late.len() + FoeKind::ALL.iter().map(|kind| waits(*kind)).sum::<usize>();
+        let far = (hostile().filter(|foe| away(foe)).count() + hounds + late) as u32;
         let aboard = hostile().filter(|foe| foe.aboard()).count() as u32;
         let climbing = hostile().filter(|foe| foe.place == Place::Rope).count() as u32;
-        let all = (hostile().count() + self.hounds.hunting().count() + war.late.len()) as u32;
+        let all = (hostile().count() + self.hounds.hunting().count() + late) as u32;
         WarHud {
             coming: war.coming.as_ref().map(|coming| RaidHud {
                 foes: coming.foes.clone(),

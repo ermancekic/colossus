@@ -3,9 +3,10 @@
 //! between two of them.
 
 use crate::Sim;
-use crate::api::{Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Place};
+use crate::api::{BeastMotion, Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Pace, Place};
 use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
+use crate::route::FrostStage;
 use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -39,6 +40,7 @@ pub struct Coming {
 #[serde(default)]
 pub struct Raid {
     pub age: u32,
+    /// Those whose courage counts: crows have none and know nobody else's.
     pub size: u32,
     pub slain: u32,
     pub killed: u32,
@@ -77,6 +79,7 @@ impl Sim {
         }
         if self.war.raid.is_some() {
             self.send_late();
+            self.send_wave();
             self.watch_raid();
         }
         if self.war.coming.is_some() {
@@ -86,7 +89,13 @@ impl Sim {
         } else {
             self.await_raid();
         }
-        self.war.quiet = if self.in_danger() { 0 } else { self.war.quiet.saturating_add(1) };
+        self.war.quiet = if self.in_danger() || self.helpless() { 0 } else { self.war.quiet.saturating_add(1) };
+    }
+
+    /// The beast lies worn out or stands in the frost. That is danger enough:
+    /// nothing else is announced, and it gets its time to breathe afterwards.
+    fn helpless(&self) -> bool {
+        self.beast.motion == BeastMotion::Exhausted || self.route.frost == FrostStage::Here
     }
 
     /// Somebody hostile is here or on the way.
@@ -100,7 +109,7 @@ impl Sim {
     pub(crate) fn at_peace(&self) -> bool {
         let late = self.route.index % LEGS >= LEGS - 2;
         let quiet = self.war.quiet >= if late { PEACE_LATE } else { PEACE };
-        quiet && !self.in_danger() && self.tales.lets_fight(self.beast.x)
+        quiet && !self.in_danger() && !self.helpless() && self.tales.lets_fight(self.beast.x)
     }
 
     // -------------------------------------------------------- planning
@@ -248,17 +257,22 @@ impl Sim {
         if coming.sighted {
             let world = self.beast.x;
             let there = |foe: &Foe| {
-                let now = self.arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
+                let now = Self::arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
                 now.max(self.arrives_after_fire(foe))
             };
             coming.left = self.war.foes.iter().filter(|foe| fights(foe)).map(there).min().unwrap_or(0);
         } else if self.war.raid.is_none() {
             coming.left = coming.left.saturating_sub(1);
             let distance = if coming.ahead { FOE_FROM } else { FOE_BEHIND };
-            let first = coming.foes.iter().map(|party| self.arrives_in(party.kind, coming.ahead, distance)).min();
+            let first = coming.foes.iter().map(|party| Self::arrives_in(party.kind, coming.ahead, distance)).min();
             coming.sighted = coming.left <= first.unwrap_or(0);
             if coming.sighted {
-                self.send_out(&coming.foes, coming.ahead);
+                let (first, second) = self.in_waves(&coming.foes);
+                self.send_out(&first, coming.ahead);
+                if !second.is_empty() {
+                    let left = self.rng.range(WAVE_GAP).cast_unsigned();
+                    self.war.wave = Some(Coming { foes: second, ahead: coming.ahead, left, ..Coming::default() });
+                }
                 self.war.scout = self.war.foes.last().filter(|_| coming.scout).map(|foe| foe.id);
             }
         }
@@ -270,8 +284,10 @@ impl Sim {
     }
 
     /// Ticks until somebody so far away is at the tail or the head, or at the
-    /// place they fight from, as fast as the beast walks now.
-    fn arrives_in(&self, kind: FoeKind, ahead: bool, away: i32) -> u32 {
+    /// place they fight from, if the beast walks at its steady pace. That makes it
+    /// a measure of their distance: whoever hurries sees it stand still or grow
+    /// slowly, but it never leaps.
+    fn arrives_in(kind: FoeKind, ahead: bool, away: i32) -> u32 {
         let edge = if ahead { MUZZLE } else { -TAIL };
         let (pace, place) = match kind {
             FoeKind::Archer => (ARCHER_RUN, if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + 3 * ARCHER_GAP),
@@ -282,8 +298,8 @@ impl Sim {
             FoeKind::Wyrm => return 0,
             FoeKind::Hound | FoeKind::Reaver => (REAVER_RUN, edge),
         };
-        let pace = pace + if ahead { self.beast.speed } else { -self.beast.speed };
-        ((away - place).max(0) / pace.max(ACCELERATION)).cast_unsigned().min(RAID_FAR)
+        let steady = PACE_SPEED[Pace::Steady.index()];
+        ((away - place).max(0) / (pace + if ahead { steady } else { -steady })).cast_unsigned()
     }
 
     /// The same for somebody who has to wait for a fire on the road first, 0 for
@@ -293,8 +309,8 @@ impl Sim {
         if foe.place != Place::Ground || !fire.bars(foe.x) {
             return 0;
         }
-        let then = self.beast.x + self.beast.speed * fire.left.cast_signed();
-        fire.left + self.arrives_in(foe.kind, false, then - self.place_before_fire(foe.id))
+        let then = self.beast.x + PACE_SPEED[Pace::Steady.index()] * fire.left.cast_signed();
+        fire.left + Self::arrives_in(foe.kind, false, then - self.place_before_fire(foe.id))
     }
 
     /// These are here at once, without a warning.
@@ -306,7 +322,8 @@ impl Sim {
     /// Puts them on the road: the big ones, the crows and the first group at once,
     /// the others in groups after them, so that no single blow meets them all.
     fn send_out(&mut self, foes: &[FoeCount], ahead: bool) {
-        self.war.raid.get_or_insert_with(Raid::default).size += foes.iter().map(|party| party.count).sum::<u32>();
+        let brave = foes.iter().filter(|party| party.kind != FoeKind::Crow);
+        self.war.raid.get_or_insert_with(Raid::default).size += brave.map(|party| party.count).sum::<u32>();
         let every = |party: &FoeCount| std::iter::repeat_n(party.kind, party.count as usize);
         let (band, first): (Vec<FoeKind>, Vec<FoeKind>) =
             foes.iter().flat_map(every).partition(|kind| matches!(kind, FoeKind::Reaver | FoeKind::Archer));
@@ -326,6 +343,49 @@ impl Sim {
             let late = Late { kind, ahead, turn, file: turn / groups, left };
             if left == 0 { self.send_in(late) } else { self.war.late.push(late) }
         }
+    }
+
+    /// Near the end of the journey a big attack comes in two waves: with the
+    /// first one their leader, the crows and half of the band.
+    fn in_waves(&self, foes: &[FoeCount]) -> (Vec<FoeCount>, Vec<FoeCount>) {
+        let all: u32 = foes.iter().filter(|party| party.kind != FoeKind::Crow).map(|party| party.count).sum();
+        if self.route.index % LEGS < WAVES_FROM || all < WAVES_OF {
+            return (foes.to_vec(), Vec::new());
+        }
+        let mut leader = false;
+        let mut split = |party: &FoeCount| match party.kind {
+            FoeKind::Crow => party.count,
+            kind if leads(kind) => u32::from(!std::mem::replace(&mut leader, true)),
+            _ => party.count.div_ceil(2),
+        };
+        let first: Vec<u32> = foes.iter().map(&mut split).collect();
+        let party = |(party, count): (&FoeCount, u32)| (count > 0).then_some(FoeCount { kind: party.kind, count });
+        let second = foes.iter().zip(&first).map(|(party, count)| party.count - count);
+        (
+            foes.iter().zip(first.iter().copied()).filter_map(party).collect(),
+            foes.iter().zip(second).filter_map(party).collect(),
+        )
+    }
+
+    /// The second wave comes after its time, or as soon as the first one is
+    /// beaten. It brings fresh courage to everybody.
+    fn send_wave(&mut self) {
+        let Some(mut wave) = self.war.wave.take() else { return };
+        let Some(raid) = self.war.raid else { return };
+        let (fighters, _) = self.fighters();
+        if fighters * 1_000 <= raid.size * LOSE_HEART {
+            wave.left = wave.left.min(WAVE_HURRIES);
+        }
+        wave.left = wave.left.saturating_sub(1);
+        if wave.left > 0 {
+            self.war.wave = Some(wave);
+            return;
+        }
+        let led = raid.leader.is_some_and(|id| self.war.foe(id).is_some());
+        let leader = raid.leader.filter(|_| led);
+        self.war.raid = Some(Raid { age: 0, size: fighters, leader, ..raid });
+        self.events.push(Event::MoreComing { foes: wave.foes.clone(), ahead: wave.ahead });
+        self.send_out(&wave.foes, wave.ahead);
     }
 
     /// The next group comes into sight.
@@ -436,13 +496,22 @@ impl Sim {
 
     // ------------------------------------------------------------- end
 
-    fn watch_raid(&mut self) {
-        let Some(mut raid) = self.war.raid else { return };
+    /// Who still fights and has courage to lose, and the crows beside them.
+    /// Those who have not shown up yet are among them.
+    fn fighters(&self) -> (u32, u32) {
+        let here = self.war.foes.iter().filter(|foe| fights(foe)).map(|foe| foe.kind);
+        let all: Vec<FoeKind> = here.chain(self.war.late.iter().map(|late| late.kind)).collect();
+        let crows = all.iter().filter(|kind| **kind == FoeKind::Crow).count();
+        ((all.len() - crows) as u32, crows as u32)
+    }
+
+    /// How few of them may be left before they run, permille, and whether they
+    /// stand firm for now, whatever happens.
+    fn courage(&self, raid: &Raid) -> (u32, bool) {
         let fighters = || self.war.foes.iter().filter(|foe| fights(foe));
-        let left = (fighters().count() + self.war.late.len()) as u32;
-        // Nobody loses heart before they have seen us, or as long as their
-        // leader has not shown yet what he can do.
-        let unseen = !self.war.late.is_empty() || fighters().any(|foe| !foe.close);
+        // Nobody loses heart before they have seen us, while others are still on
+        // their way, or as long as their leader has not shown what he can do.
+        let unseen = !self.war.late.is_empty() || self.war.wave.is_some() || fighters().any(|foe| !foe.close);
         let leader = raid.leader.and_then(|id| fighters().find(|foe| foe.id == id));
         let steady = unseen || leader.is_some_and(|foe| foe.deeds < LEADER_BLOWS);
         let heart = if raid.leader.is_some() && leader.is_none() { LEADERLESS } else { LOSE_HEART };
@@ -452,7 +521,24 @@ impl Sim {
         let armed = |building: &Building| matches!(spec_of(building.kind).job, Some(Job::Guard | Job::Bowman));
         let defied = self.town.buildings.iter().any(|building| building.done() && armed(building));
         let heart = if defied || self.route.index < UNDEFIED_FROM { heart } else { heart * UNDEFIED / 1_000 };
-        let beaten = raid.size >= 2 && left * 1_000 <= raid.size * heart && !steady;
+        (heart, steady)
+    }
+
+    /// A roar does not beat anybody, but it is enough for those who waver.
+    pub(crate) fn roar_breaks_them(&mut self) {
+        let Some(raid) = self.war.raid.filter(|raid| !raid.broken && raid.size >= 2) else { return };
+        let (heart, steady) = self.courage(&raid);
+        if !steady && self.fighters().0 * 1_000 <= raid.size * (heart + ROAR_BREAKS) {
+            self.break_raid();
+        }
+    }
+
+    fn watch_raid(&mut self) {
+        let Some(mut raid) = self.war.raid else { return };
+        let (fighters, crows) = self.fighters();
+        let left = fighters + crows;
+        let (heart, steady) = self.courage(&raid);
+        let beaten = raid.size >= 2 && fighters * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || raid.age > patience) {
             raid.broken = true;
@@ -463,7 +549,7 @@ impl Sim {
         // Climbers on their way down still count: they carry our goods. So do
         // those hit by the last arrows, who are not among the slain yet.
         let climbs = |foe: &Foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast;
-        if left > 0 || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
+        if left > 0 || self.war.wave.is_some() || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
             return;
         }
         // Whoever runs with a sack on the shoulder has got away with it.
@@ -491,6 +577,7 @@ impl Sim {
     pub(crate) fn rout(&mut self) {
         // Whoever has not even shown up yet turns round as well.
         let mut count = std::mem::take(&mut self.war.late).len() as u32;
+        count += self.war.wave.take().map_or(0, |wave| wave.foes.iter().map(|party| party.count).sum());
         let gives_up =
             |foe: &&mut Foe| fights(foe) && foe.kind != FoeKind::Troll && !matches!(foe.aim, Aim::Fall { .. });
         for foe in self.war.foes.iter_mut().filter(gives_up) {

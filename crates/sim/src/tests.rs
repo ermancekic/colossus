@@ -895,7 +895,8 @@ fn an_offering_can_be_broken_off_and_nobody_gives_the_last_one() {
 #[test]
 fn red_stages_begin_and_end_a_little_apart() {
     let mut sim = red_game();
-    sim.red.level = 220_000;
+    let below = STAGES[0] * 1_000 - 30_000;
+    sim.red.level = below;
     sim.apply(&Command::Bleed).unwrap();
     assert_eq!(sim.stage(), 1);
     assert!(sim.take_events().contains(&Event::RedRises { stage: 1 }));
@@ -908,9 +909,10 @@ fn red_stages_begin_and_end_a_little_apart() {
         }
     };
     care(&mut sim, RED_FADES_AFTER);
-    assert_eq!(sim.red.level, 220_000 + BLEED_RED);
+    assert_eq!(sim.red.level, below + BLEED_RED);
     care(&mut sim, 900);
-    assert!((249_000..251_000).contains(&sim.red.level), "{}", sim.red.level);
+    let first = STAGES[0] * 1_000;
+    assert!((first - 1_000..first + 1_000).contains(&sim.red.level), "{}", sim.red.level);
     care(&mut sim, 1_000);
     assert_eq!(sim.stage(), 1, "still stained a little below the threshold");
     care(&mut sim, 700);
@@ -1013,7 +1015,7 @@ fn hounds_come_with_frost_or_blood_and_howl_before() {
     let howl = events.iter().find_map(|e| if let Event::HoundsComing { count, .. } = e { Some(*count) } else { None });
     let count = howl.expect("a howl");
     let told = sim.hud().hounds;
-    assert!(told.count == count && told.coming.is_some_and(|ticks| ticks <= HOWL_TICKS), "{told:?}");
+    assert!(told.count == count && told.coming.is_some_and(|ticks| ticks > HOWL_TICKS), "{told:?}");
     assert!((3..=6).contains(&count));
     assert!(sim.hounds.pack.is_empty() && sim.hud().hounds.count == count);
     run(&mut sim, HOWL_TICKS);
@@ -1246,7 +1248,7 @@ fn every_save_of_version_5_can_still_be_read() {
     let mut sim = Sim::load(text).expect("a save from before the fire on the road");
     assert_eq!(sim.hud().deeds.burn.burns, 0);
     sim.stores.amounts[0] = BURN_WOOD;
-    assert_eq!(sim.apply(&Command::BurnRoad), Ok(()));
+    assert_eq!(sim.apply(&Command::BurnRoad { building: None }), Ok(()));
     let mut early: serde_json::Value = serde_json::from_str(text).unwrap();
     for (part, field) in [("beast", "since_fed"), ("beast", "harms"), ("", "crowd"), ("", "start"), ("route", "gain")] {
         let part = early.pointer_mut(format!("/state/{part}").trim_end_matches('/')).unwrap();

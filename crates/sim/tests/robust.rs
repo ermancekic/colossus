@@ -194,7 +194,7 @@ fn check_red(sim: &Sim, hud: &Hud) {
     let head = |slot: Head| sim.frame()[slot as usize];
     let (red, stage) = (hud.beast.red, usize::from(hud.beast.stage));
     assert!((0..=1_000).contains(&red) && stage <= 3);
-    let begins = [0, 250, 500, 800, 1_001];
+    let begins = [0, 195, 500, 800, 1_001];
     assert!(red >= begins[stage] - 60 && red < begins[stage + 1], "red {red} in stage {stage}");
     assert_eq!((head(Head::Red), head(Head::Stage)), (red, stage as i32));
     assert_eq!(head(Head::Wounds) & head(Head::Scars), 0, "a wound is open or closed");
