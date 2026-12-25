@@ -792,6 +792,8 @@ pub const RED_DREAD: u32 = 60;
 pub const LEADER_BLOWS: u8 = 2;
 /// Fighters who come at least, per leg.
 pub const BAND: [i32; 8] = [3, 3, 3, 3, 3, 4, 4, 4];
+/// Fighters on foot at most. More danger brings big ones instead.
+pub const BAND_MOST: i32 = 12;
 /// They come in groups of so many, at most so many groups, one after the other
 /// in so many ticks, and with more room between them from ahead, where they are
 /// at the horns at once.

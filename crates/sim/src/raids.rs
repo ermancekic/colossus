@@ -204,7 +204,9 @@ impl Sim {
             *left -= count * FOE_PRICE[kind.index()];
         };
         add(lead, if lead == FoeKind::Crow { (4 + left / 4).min(9) } else { 1 }, &mut left);
-        while left >= FOE_PRICE[FoeKind::Archer.index()] {
+        let mut band = 0;
+        while left >= FOE_PRICE[FoeKind::Archer.index()] && band < BAND_MOST {
+            band += 1;
             let shoots = stage >= 2 && self.rng.chance(ARCHER_SHARE);
             let kind =
                 if shoots || left < FOE_PRICE[FoeKind::Reaver.index()] { FoeKind::Archer } else { FoeKind::Reaver };
@@ -212,6 +214,14 @@ impl Sim {
                 break;
             }
             add(kind, 1, &mut left);
+        }
+        // More than so many would only be in each other's way. What is left buys
+        // big ones: a cart, and one Butcher after the other.
+        for kind in [FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher] {
+            let there = kind == FoeKind::Cart && lead == kind;
+            if band == BAND_MOST && !there && left >= FOE_PRICE[kind.index()] {
+                add(kind, 1, &mut left);
+            }
         }
         // Nobody comes alone to a town that is worth the way.
         let band = BAND[stage as usize] - i32::from(mercy > 0);
