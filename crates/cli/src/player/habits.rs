@@ -80,8 +80,8 @@ pub struct Town {
     pub spots: Spots,
     /// Builds up to this load, permille of what the beast carries gladly.
     pub heaviest: i32,
-    /// Throws away what nobody needs when the load gets too much.
-    pub lightens: bool,
+    /// Throws away what nobody needs above this load.
+    pub lightens: i32,
     /// What to build, in this order, and how many of it there should be by then.
     pub plan: &'static [(BuildingKind, usize)],
 }
@@ -146,7 +146,7 @@ pub const CAREFUL: Habits = Habits {
         recalls: true,
         spots: Spots::Balanced,
         heaviest: 960,
-        lightens: true,
+        lightens: 1_000,
         plan: &[
             (Tent, 3),
             (Lift, 2),
@@ -182,7 +182,7 @@ const NEWCOMER: Habits = Habits {
         recalls: true,
         spots: Spots::Anywhere,
         heaviest: 1_100,
-        lightens: false,
+        lightens: 1_300,
         plan: &[
             (Tent, 3),
             (Garden, 1),
@@ -207,25 +207,26 @@ const NEWCOMER: Habits = Habits {
 const GREEDY: Habits = Habits {
     name: "gierig",
     attention: BUSY,
-    care: Care { feeds_below: 450, leaves: 5, ..CAREFUL.care },
+    care: Care { feeds_below: 500, leaves: 4, ..CAREFUL.care },
     town: Town {
         gathers: Gathering::Everything,
         recalls: false,
         spots: Spots::Balanced,
         heaviest: 1_350,
-        lightens: false,
+        lightens: 1_350,
         plan: &[
             (Lift, 2),
-            (Store, 1),
             (Tent, 3),
+            (Store, 1),
+            (Lift, 3),
+            (House, 1),
+            (Guardhouse, 1),
             (Store, 2),
             (Garden, 1),
-            (House, 1),
-            (Lift, 3),
-            (Store, 3),
-            (Guardhouse, 1),
             (Kitchen, 1),
+            (Store, 3),
             (House, 2),
+            (Nest, 1),
             (Store, 4),
         ],
     },
@@ -237,7 +238,7 @@ const RACER: Habits = Habits {
     name: "Raser",
     attention: BUSY,
     care: Care { feeds_below: 600, ..CAREFUL.care },
-    travel: Travel { rests: (90, 500), pace: Pace::Fast, flees: 600, waits: false, route: Route::Short },
+    travel: Travel { rests: (180, 700), pace: Pace::Fast, flees: 600, waits: false, route: Route::Short },
     // No time to read.
     taste: Taste::Whim,
     ..CAREFUL
@@ -246,7 +247,7 @@ const RACER: Habits = Habits {
 const NEGLECTFUL: Habits = Habits {
     name: "nur die Stadt",
     attention: BUSY,
-    care: Care { feeds_below: 300, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
+    care: Care { feeds_below: 420, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
     travel: Travel { rests: (120, 500), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
     town: Town {
         plan: &[
@@ -270,24 +271,26 @@ const NEGLECTFUL: Habits = Habits {
 const BUILDER: Habits = Habits {
     name: "Baumeister",
     attention: BUSY,
-    care: Care { feeds_below: 550, ..CAREFUL.care },
+    care: Care { feeds_below: 600, ..CAREFUL.care },
     travel: Travel { route: Route::Mild, ..CAREFUL.travel },
     town: Town {
         gathers: Gathering::Timber,
         heaviest: 1_300,
-        lightens: false,
+        lightens: 2_000,
         plan: &[
-            (Tent, 3),
-            (Garden, 1),
-            (House, 1),
             (Lift, 2),
-            (Lookout, 1),
+            (Tent, 3),
+            (Lift, 3),
+            (House, 1),
+            (Garden, 1),
             (Drum, 1),
-            (Guardhouse, 1),
             (Kitchen, 1),
-            (Nest, 1),
+            (House, 2),
             (Store, 1),
+            (Lookout, 1),
+            (Guardhouse, 1),
             (Lodge, 1),
+            (Nest, 1),
             (House, 3),
             (Garden, 2),
             (Kettle, 1),

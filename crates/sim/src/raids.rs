@@ -203,7 +203,9 @@ impl Sim {
 
     fn send_in(&mut self, kind: FoeKind, ahead: bool, turn: i32) {
         let side = if ahead { 1 } else { -1 };
-        let from = self.beast.x + side * (FOE_FROM + turn * FOE_GAP + self.rng.range((0, 9)) * 1_000);
+        // A long column would begin out of sight, where nobody takes part any more.
+        let file = turn % FOE_FILE * FOE_GAP + self.rng.range((0, 9)) * 1_000;
+        let from = self.beast.x + side * (FOE_FROM + file);
         let post = match kind {
             FoeKind::Reaver => self.weak_spot(),
             FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * 17_000),

@@ -630,7 +630,7 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 14, 28, 44, 60, 76, 90, 102];
+pub const DANGER: [i32; 8] = [0, 12, 22, 33, 44, 54, 63, 70];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 14;
 /// Part of the danger that a town of the first size draws, permille. One of
@@ -682,6 +682,8 @@ pub const HOUND_IDS: u32 = 1_000_000_000;
 /// They appear and vanish this far from the beast's centre.
 pub const FOE_FROM: i32 = 760_000;
 pub const FOE_GAP: i32 = 40_000;
+/// So many come one after the other, the next ones beside them.
+pub const FOE_FILE: i32 = 9;
 pub const FOE_GONE: i32 = 1_150_000;
 /// Running for their lives, and what a fall takes.
 pub const FOE_FLEES: i32 = 3_900;

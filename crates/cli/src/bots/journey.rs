@@ -46,6 +46,8 @@ pub struct Story {
     pub temper: i32,
     pub lowest: i32,
     pub buildings: u32,
+    /// Load at the end, permille of what the beast carries gladly.
+    pub load: i32,
     pub buildings_lost: u32,
     /// Ticks at which something went wrong.
     pub setbacks: Vec<u32>,
@@ -243,6 +245,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         averted: newly(record.shakes_averted, before.shakes_averted),
         lowest: tempers.iter().copied().min().unwrap_or(0),
         temper: tempers.iter().sum::<i32>() / (tempers.len() as i32).max(1),
+        load: hud.load.weight * 1_000 / hud.load.comfort,
         buildings: sim.building_ids().count() as u32,
         buildings_lost: newly(record.buildings_lost, before.buildings_lost),
         setbacks,

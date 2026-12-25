@@ -129,11 +129,12 @@ impl Player {
     pub(super) fn tidy_up(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (hud, town) = (view.hud, &self.habits.town);
         let reserve = (2 * view.people()).cast_unsigned() as u16;
-        if town.lightens && hud.stores.reserve.abs_diff(reserve) > 5 {
+        if town.gathers == Gathering::Needed && hud.stores.reserve.abs_diff(reserve) > 5 {
             todo.push(Command::SetReserve { food: reserve });
         }
-        let full = hud.stores.used * 10 > hud.stores.capacity * 9 || hud.load.weight > hud.load.comfort;
-        if town.lightens && full {
+        let heavy = hud.load.weight * 1_000 / hud.load.comfort > town.lightens;
+        let full = town.gathers == Gathering::Needed && hud.stores.used * 10 > hud.stores.capacity * 9;
+        if heavy || full {
             let surplus = |good: &&Good| view.stock(**good) - enough(hud, **good);
             if let Some(good) = Good::ALL.iter().max_by_key(surplus).filter(|good| surplus(good) > 0) {
                 todo.push(Command::Discard { good: *good, amount: surplus(&good).cast_unsigned() as u16 });

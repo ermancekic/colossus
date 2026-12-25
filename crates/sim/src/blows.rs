@@ -79,7 +79,9 @@ impl Sim {
             .war
             .foes
             .iter_mut()
-            .filter(|foe| foe.kind != FoeKind::Wyrm && foe.place == Place::Ground && reach.contains(&foe.x) && foe.hp > 0)
+            .filter(|foe| {
+                foe.kind != FoeKind::Wyrm && foe.place == Place::Ground && reach.contains(&foe.x) && foe.hp > 0
+            })
             .collect();
         before.sort_by_key(|foe| (foe.x, foe.id));
         for foe in before.into_iter().take(TOSS_MOST) {

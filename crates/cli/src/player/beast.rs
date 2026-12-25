@@ -53,7 +53,9 @@ impl Player {
         // The frost gets faster, so the lead has to last for the rest of the way.
         let ahead = lead > travel.flees + 200 + hud.route.journey_left / 16;
         let (tired, fresh) = travel.rests;
-        let grazes = self.habits.care.feeds_below > 0 && hud.route.biome == Biome::Meadow && beast.satiety < 450;
+        let grazes = self.habits.care.feeds_below > 0
+            && hud.route.biome == Biome::Meadow
+            && beast.satiety < self.habits.care.feeds_below * 6 / 10;
         let wishes_rest =
             self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == Wish::Rest);
         // Never while somebody shoots at a standing target.
@@ -71,7 +73,7 @@ impl Player {
             () if behind && travel.waits && lead > 1_000 => Pace::Slow,
             () if chased && beast.stamina > 250 => Pace::Fast,
             // Nobody can gather from a beast in haste.
-            () if view.stock(Good::Food) < view.people() => Pace::Steady,
+            () if view.stock(Good::Food) < 2 * view.people() => Pace::Steady,
             () => travel.pace,
         };
         if pace != beast.pace {
