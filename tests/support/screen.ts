@@ -1,0 +1,123 @@
+/**
+ * Runs the whole world view without a browser: every picture is worked out as
+ * in the game, from the sheets of the game, only nothing is painted.
+ */
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { WebGLRenderer } from 'pixi.js';
+import { vi } from 'vitest';
+import { createViewState, type ViewState } from '../../web/src/game/view-state';
+import type { GameSession } from '../../web/src/sim/contract';
+import { createWorld, type World } from '../../web/src/world';
+
+const ASSETS = fileURLToPath(new URL('../../web/public', import.meta.url));
+const WIDTH = 1920;
+const HEIGHT = 1080;
+
+/** Takes every call and answers with `answers`, or with nothing. */
+const mute = <T extends object>(answers: T): T =>
+  new Proxy(answers, { get: (known, name) => (name in known ? known[name as keyof T] : () => undefined) });
+
+class Canvas extends EventTarget {
+  width = 1;
+  height = 1;
+  readonly clientWidth = WIDTH;
+  readonly style = {};
+  readonly #context = mute({
+    canvas: this,
+    measureText: (text: string) => ({ width: 6 * text.length }),
+    createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(4 * width * height) }),
+    // As if every pixel of every picture were drawn.
+    getImageData: (_x: number, _y: number, width: number, height: number) => ({
+      data: new Uint8ClampedArray(4 * width * height).fill(255),
+    }),
+  });
+
+  getContext(kind: string): unknown {
+    return kind === '2d' ? this.#context : null;
+  }
+
+  setPointerCapture(): void {}
+}
+
+/** What the head of a PNG says is all that is needed of it. */
+async function sizeOf(picture: Blob) {
+  const head = new DataView(await picture.arrayBuffer());
+  return { width: head.getUint32(16), height: head.getUint32(20), close: () => {} };
+}
+
+/** The next picture that somebody has asked for. */
+let next: FrameRequestCallback | null = null;
+
+class Observer {
+  readonly #seen: ResizeObserverCallback;
+  constructor(seen: ResizeObserverCallback) {
+    this.#seen = seen;
+  }
+  observe(): void {
+    const entry = {
+      devicePixelContentBoxSize: [{ inlineSize: WIDTH, blockSize: HEIGHT }],
+      contentRect: { width: WIDTH, height: HEIGHT },
+    };
+    // Never at once, just like in a browser.
+    queueMicrotask(() => this.#seen([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver));
+  }
+  disconnect(): void {}
+}
+
+function furnish(): void {
+  const page = new EventTarget();
+  const globals: Record<string, unknown> = {
+    window: globalThis,
+    document: { createElement: () => new Canvas(), documentElement: new EventTarget() },
+    HTMLCanvasElement: Canvas,
+    HTMLInputElement: class {},
+    HTMLTextAreaElement: class {},
+    ResizeObserver: Observer,
+    devicePixelRatio: 1,
+    innerWidth: WIDTH,
+    innerHeight: HEIGHT,
+    addEventListener: page.addEventListener.bind(page),
+    removeEventListener: page.removeEventListener.bind(page),
+    requestAnimationFrame: (callback: FrameRequestCallback) => ((next = callback), 1),
+    cancelAnimationFrame: () => (next = null),
+    fetch: async (url: string) => new Response(await readFile(`${ASSETS}${url}`)),
+    createImageBitmap: sizeOf,
+  };
+  for (const [name, value] of Object.entries(globals)) vi.stubGlobal(name, value);
+  const canvas = new Canvas();
+  const { prototype } = WebGLRenderer;
+  vi.spyOn(prototype, 'init').mockImplementation(function (this: WebGLRenderer) {
+    Object.assign(this, { gl: {}, state: { blendModesMap: {} } });
+    return Promise.resolve();
+  });
+  vi.spyOn(prototype, 'resize').mockReturnValue();
+  vi.spyOn(prototype, 'render').mockReturnValue();
+  vi.spyOn(prototype, 'destroy').mockReturnValue();
+  vi.spyOn(prototype, 'canvas', 'get').mockReturnValue(canvas as unknown as HTMLCanvasElement);
+}
+
+/** The world as it is on the screen, and the time in it. */
+export interface Screen {
+  readonly world: World;
+  readonly view: ViewState;
+  show(session: GameSession): void;
+  /** Lets real time pass, one picture after the other. */
+  run(milliseconds: number): void;
+}
+
+export async function openScreen(): Promise<Screen> {
+  furnish();
+  const view = createViewState();
+  const host = { style: {}, append: () => {} } as unknown as HTMLElement;
+  const world = await createWorld(host, view);
+  let now = performance.now();
+  return {
+    world,
+    view,
+    show: (session) => world.show(session),
+    run(milliseconds) {
+      for (const end = now + milliseconds; now < end;) next!((now += 50));
+    },
+  };
+}

@@ -441,6 +441,8 @@ pub const REACH_AHEAD: i32 = 340_000;
 pub const READY_AHEAD: i32 = 620_000;
 /// They turn back while catching up with the rope still takes this long.
 pub const TURN_BACK: i32 = 65;
+/// A beast that lies or grazes stands still for them until so shortly before it goes on.
+pub const GOES_ON: u32 = 60;
 /// Warning when this far behind the last rope and not getting closer in time.
 pub const BEHIND_WARN: i32 = 130_000;
 pub const BEHIND_TICKS: i32 = 110;
@@ -457,7 +459,7 @@ pub const NEARLY_FULL: i32 = 850;
 /// long as fewer than so many are on the way to a site.
 pub const WOOD_IS_SHORT: i32 = 20;
 pub const HELPERS: usize = 3;
-/// Travellers run for the rope when it is this close behind them.
+/// Travellers run for the rope of a walking beast when it is this close behind them.
 pub const TRAVELLERS_START: i32 = 120_000;
 
 // ----------------------------------------------------------------- route

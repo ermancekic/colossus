@@ -277,6 +277,17 @@ impl Sim {
         }
     }
 
+    /// Ticks until it goes on by itself, 0 if that is open.
+    pub(crate) fn stands_for(&self) -> u32 {
+        let beast = &self.beast;
+        match beast.motion {
+            BeastMotion::Exhausted => {
+                ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
+            }
+            _ => beast.motion_len.saturating_sub(beast.motion_age),
+        }
+    }
+
     /// Strength it wins back per tick while it stands or lies.
     pub(crate) fn recovery(&self) -> i32 {
         let chill = share(self.cold(), self.hardy());
