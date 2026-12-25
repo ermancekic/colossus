@@ -12,7 +12,7 @@ const OPENING_AHEAD = 150;
 const PLACES: Readonly<Record<Exclude<Shot, 'opening'>, { x: number; y: number; hertz: number }>> = {
   title: { x: 0, y: 26, hertz: 0.25 },
   play: { x: 0, y: 0, hertz: 0.75 },
-  arrival: { x: 130, y: 48, hertz: 0.06 },
+  arrival: { x: 40, y: 48, hertz: 0.06 },
 };
 /** Behind the title the camera drifts to and fro, so that the depth can be seen. */
 const DRIFT = 26;

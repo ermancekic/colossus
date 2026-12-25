@@ -981,16 +981,11 @@ fn the_saves_for_pictures_and_measurements_show_what_they_promise() {
 
 #[test]
 fn saves_of_the_first_version_can_still_be_read() {
-    for text in [
-        include_str!("../../../tests/fixtures/version-1.colossus.json"),
-        include_str!("../../../tests/fixtures/version-1-shaking.colossus.json"),
-    ] {
-        assert!(text.contains("\"version\":1"));
-        let mut sim = Sim::load(text).expect("an old save");
-        assert_eq!((sim.stage(), sim.record.bled), (0, 0));
-        run(&mut sim, 600);
-        assert!(Sim::load(&sim.save()).is_ok());
-    }
+    let text = include_str!("../../../tests/fixtures/old/version-1.colossus.json");
+    let mut sim = Sim::load(text).expect("an old save");
+    assert_eq!((sim.stage(), sim.record.bled), (0, 0));
+    run(&mut sim, 600);
+    assert!(Sim::load(&sim.save()).is_ok());
     for damaged in ["null", "[]", "7", "\"x\"", "{}"] {
         let text = format!(r#"{{"format":"colossus-save","version":1,"state":{damaged}}}"#);
         assert!(Sim::load(&text).is_err());

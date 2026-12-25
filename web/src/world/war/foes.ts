@@ -9,6 +9,7 @@ import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
+import { Edges } from './edges';
 import { RELEASES, specOf, STRIDES, tagOf, type Play } from './foe-looks';
 import type { Hooks } from './hooks';
 import { Places, type Spot } from './place';
@@ -25,6 +26,8 @@ const FLINCH_MS = 160;
 const TUMBLE = 7.5;
 /** Milliseconds between two drops that somebody flung away loses. */
 const BLEEDS_MS = 70;
+/** Nearer than this to the beast's centre a butcher can reach its legs. */
+const AT_LEGS = 190;
 const DUST_MS: Partial<Record<FoeKind, number>> = { butcher: 420, cart: 150 };
 
 /** Height of the middle of each kind, where it is hit. */
@@ -38,6 +41,11 @@ const MIDDLE: Record<FoeKind, number> = {
   troll: 46,
   wyrm: 110,
 };
+
+/** Worth a bolt of the ballista, the best last. */
+const HEAVY: readonly FoeKind[] = ['archer', 'troll', 'butcher', 'cart', 'wyrm'];
+/** Kinds that come close enough to be taken for one of ours. */
+const EDGED: readonly FoeKind[] = ['reaver', 'butcher', 'crow'];
 
 type Clips = ReadonlyMap<string, Clip>;
 
@@ -55,6 +63,8 @@ export interface Foe {
 class View implements Foe {
   readonly root = new Container();
   readonly body = new Sprite();
+  /** Marks those who do harm right now: at the houses or at the legs of the beast. */
+  readonly edge: Sprite | null;
   /** What it carries away. */
   readonly sack: Sprite | null;
   x = 0;
@@ -83,11 +93,13 @@ class View implements Foe {
     readonly id: number,
     readonly kind: FoeKind,
     readonly clips: Clips,
+    edged: boolean,
     sack: Texture | null,
   ) {
     this.way = scatter(id) * 40;
     this.lane = kind === 'troll' ? -2 : 2 + Math.round(scatter(id, 1) * 6);
     this.root.zIndex = this.lane;
+    this.edge = edged ? this.root.addChild(new Sprite()) : null;
     this.sack = sack && new Sprite({ texture: sack, visible: false });
     if (this.sack) {
       this.sack.anchor.set(0.5, 1);
@@ -111,6 +123,7 @@ export class Foes {
   readonly #boxes: Readonly<Record<'behind' | 'front' | 'rope' | 'back' | 'air', Container>>;
   readonly #clips = new Map<string, Clips>();
   readonly #tumbling = new Map<Texture, Turned>();
+  readonly #edges: Edges;
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<View>;
 
@@ -127,6 +140,7 @@ export class Foes {
     this.#shock = parts.shock;
     this.#wyrm = parts.wyrm;
     this.#places = new Places(scene, town);
+    this.#edges = new Edges(scene.textures, [art['reaver-0'], art['reaver-1'], art.butcher, art.crow]);
     const box = () => new Container({ sortableChildren: true });
     this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
     const { layers } = scene;
@@ -178,6 +192,17 @@ export class Foes {
     if (nearest) this.release(nearest.id);
   }
 
+  /** Where the one stands who is worth a heavy bolt, from the beast's centre. */
+  worst(): number | null {
+    let worst: View | null = null;
+    for (const view of this.#views.all()) {
+      if (view.act === 'flee' || view.kind === 'crow') continue;
+      if (!worst || HEAVY.indexOf(view.kind) > HEAVY.indexOf(worst.kind)) worst = view;
+    }
+    // The wyrm always comes up before the head.
+    return worst && (worst.kind === 'wyrm' ? Infinity : worst.x);
+  }
+
   /** The nearest foe within `room` units of a spot. */
   near(x: number, y: number, room: number): Foe | null {
     let found: Foe | null = null;
@@ -194,6 +219,7 @@ export class Foes {
   destroy(): void {
     for (const box of Object.values(this.#boxes)) box.destroy({ children: true });
     for (const turned of this.#tumbling.values()) turned.destroy();
+    this.#edges.destroy();
   }
 
   #show(view: View, moment: Moment, step: number, row: number, before: number): void {
@@ -304,6 +330,10 @@ export class Foes {
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
+    if (!view.edge) return;
+    view.edge.visible =
+      inTown || (kind === 'butcher' && Math.abs(x) < AT_LEGS) || (crow && (view.act === 'dive' || view.act === 'peck'));
+    if (view.edge.visible) put(view.edge, this.#edges.around(texture));
   }
 
   #frame(view: View, clip: Clip, clock: number): Texture {
@@ -340,7 +370,7 @@ export class Foes {
       this.#clips.set(spec.file, clips);
     }
     const sack = kind === 'reaver' ? this.#scene.textures.tag(art.loot, 'kind')[0]! : null;
-    return new View(id, kind, clips, sack);
+    return new View(id, kind, clips, EDGED.includes(kind), sack);
   }
 }
 

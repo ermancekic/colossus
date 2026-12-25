@@ -1,0 +1,55 @@
+import { type Page } from '@playwright/test';
+import type { Hud, OutcomeKind } from '../../web/src/generated/types.ts';
+import { button, controls, expect, test } from './player.ts';
+import { playFile } from '../support/game.ts';
+import { scene } from '../support/scenes.ts';
+
+const before = (end: OutcomeKind) =>
+  scene(end, 30, (events) => events.some((event) => event.ev === 'ended' && event.kind === end));
+
+/** Everybody who has ever been with us stands in the book, and what became of them. */
+async function readBook(page: Page, hud: Hud): Promise<void> {
+  const book = page.getByRole('region', { name: 'The Book of Names' });
+  const { book: names, tales } = hud.outcome!.record;
+  await expect(book.getByRole('listitem')).toHaveCount(names.length);
+  for (const { name } of names) await expect(book.getByText(name, { exact: true })).toBeVisible();
+  await expect(book.getByRole('paragraph')).toHaveCount(tales.length);
+}
+
+test('arrive, read the Book of Names and travel on', async ({ page }) => {
+  const arrival = before('arrived');
+  const { name } = arrival.hud.beast;
+  await playFile(page, arrival);
+  await expect(page.getByRole('heading', { name: 'The Sunvale' })).toBeVisible();
+  await expect(controls(page, name)).not.toBeInViewport();
+  // The valley could be looked at for a while. Any key goes on.
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.keyboard.press('Enter');
+
+  const end = page.getByRole('dialog', { name: 'The Sunvale' });
+  await expect(end.getByText(/^[\d,]+ points$/)).toBeVisible();
+  await expect(end.getByRole('img', { name: /^[1-3] of 3 leaves$/ })).toBeVisible();
+  await readBook(page, arrival.hud);
+
+  await end.getByRole('button', { name: 'Travel on' }).click();
+  await expect(end).toBeHidden();
+  await expect(controls(page, name)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/^Stretch \d+ of 16$/)).toBeVisible();
+  const time = page.getByText(/^\d+:\d\d on the way$/);
+  const now = await time.textContent();
+  await expect(time).not.toHaveText(now!);
+});
+
+test('lose everybody, read their names and set out again', async ({ page }) => {
+  const defeat = before('abandoned');
+  await playFile(page, defeat);
+  await expect(page.getByRole('heading', { name: 'Nobody' })).toBeVisible();
+  // Nobody presses a key: the end comes by itself.
+  const end = page.getByRole('dialog', { name: 'The back is empty' });
+  await expect(end).toBeVisible({ timeout: 10_000 });
+  await readBook(page, defeat.hud);
+  await expect(end.getByRole('button', { name: 'Travel on' })).toBeHidden();
+  await end.getByRole('button', { name: 'New journey' }).click();
+  await button(page, 'Set out').click();
+  await expect(page.getByText('Any key to begin')).toBeVisible();
+});

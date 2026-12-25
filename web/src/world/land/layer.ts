@@ -66,7 +66,8 @@ float tile(float column, float width) {
 }
 #else
 float tile(float column, float width) {
-  return mod(column, width);
+  // From the middle of the column: at its edge rounding could end up one tile too far.
+  return floor(mod(column + 0.5, width));
 }
 #endif
 

@@ -64,10 +64,7 @@ export class Hooks {
     }
   }
 
-  /**
-   * A hook on its way up, with the rope behind it. Seen from the beast its
-   * thrower falls back while it flies, so it goes up right above him.
-   */
+  /** A hook on its way up, with the rope behind it. Its thrower runs along below, so it goes up right above him. */
   fly(foe: number, handX: number, handY: number, y: number, clock: number): void {
     const up = (y - handY) / (this.#scene.back.surface(handX) - handY);
     const x = handX + SWING * Math.sin(Math.min(1, up) * Math.PI);
@@ -86,8 +83,7 @@ export class Hooks {
     const rope = this.#rope(foe, x);
     rope.weight = 1 - height;
     rope.idle = 0;
-    // The hook has bitten a step away from where he will come up.
-    return this.#bend(rope, 1 - height) + (rope.x - x) * (1 - height);
+    return this.#bend(rope, 1 - height);
   }
 
   /** Its owner is among the houses and wants to come back to it. */

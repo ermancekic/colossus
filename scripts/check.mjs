@@ -10,10 +10,10 @@ import { prepare, root } from './setup.mjs';
 
 const quick = process.argv.includes('--quick');
 
-function step(name, command) {
+function step(name, command, variables = {}) {
   const started = performance.now();
   return new Promise((resolve) => {
-    const child = spawn(command, { cwd: root, shell: true });
+    const child = spawn(command, { cwd: root, shell: true, env: { ...process.env, ...variables } });
     let output = '';
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => (output += chunk));
     child.on('exit', (code) => {
@@ -38,7 +38,8 @@ await results.at(-1);
 results.push(
   step('rust tests', 'cargo test --workspace --exclude colossus-wasm'),
   step('types', 'npx tsc --noEmit'),
-  step('frontend tests', 'npx vitest run'),
+  // Every picture has to be there, and to be used.
+  step('frontend tests', 'npx vitest run', { STRICT_ASSETS: '1' }),
 );
 if (!quick) {
   results.push(step('build', 'npx vite build --logLevel warn'));

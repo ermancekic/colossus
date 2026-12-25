@@ -3,14 +3,16 @@
 ```
 crates/sim     alle Spielregeln, ohne Browser, Dateien, Grafik, Gleitkomma
 crates/wasm    dünne Hülle für den Browser (wasm-bindgen)
-crates/cli     Bots, Protokolle und Berichte ohne Grafik
+crates/cli     Bots, Protokolle, Berichte und Spielstände für Tests, ohne Grafik
 crates/xtask   baut das wasm-Paket und die TypeScript-Typen
-web/src/sim    lädt wasm, Zeitschritte, Interpolation, Ereignisse
+web/src/sim    was Welt und Oberfläche vom laufenden Spiel erwarten dürfen
+web/src/game   lädt wasm, Zeitschritte, Ereignisse; Auswahl, Bauen, Zoom, Kamera
 web/src/world  Spielwelt mit PixiJS 8
 web/src/ui     Menüs und Anzeigen mit React 19
 web/src/save   Spielstände in IndexedDB, Export und Import
 web/src/i18n   alle Texte des Spiels
-web/public/assets  aus Pixelator exportierte Grafiken
+web/src/assets Liste aller Bilder mit Größe, Ankerpunkt und Animationen
+web/public/assets  aus Pixelator exportierte Bilder
 ```
 
 Im Frontend liegen keine Spielregeln. Was erlaubt ist, was es kostet und was es bewirkt, fragt es bei der Simulation ab.
@@ -27,6 +29,7 @@ Alle Typen stehen in `crates/sim/src/api.rs`, das Bildformat in `crates/sim/src/
 | heraus | `take_events()` | JSON-Liste, leer = `""` | nach jedem Schritt |
 | heraus | `hud()` | JSON | fünfmal je Sekunde und nach Befehlen |
 | heraus | `building(id)`, `resident(id)`, `site(id)`, `placement(kind, moving)` | JSON | nur bei Bedarf |
+| heraus | `book()` | JSON, das Buch der Namen | nur bei Bedarf |
 | heraus | `catalog()` | JSON | einmal |
 | beides | `save()`, `Game.load(json)` | JSON-Text | beim Speichern und Laden |
 | heraus | `hash()` | Text | in Tests |
@@ -42,11 +45,11 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - Nur ganze Zahlen im Zustand, `clippy::float_arithmetic` ist im Crate ein Fehler.
 - Keine Hash-Maps (`clippy.toml`), kein `usize` in gespeicherten oder gehashten Daten.
 - Der Zustands-Hash ist FNV-1a über den gespeicherten JSON-Text. Er deckt damit auch auf, wenn im Spielstand etwas fehlt.
-- Test: `colossus trace` spielt nativ einige Partien, mal planlos mit allen Befehlen, mal vernünftig bis ins Ziel, und schreibt Befehle und Hashes auf. Vitest spielt sie mit dem wasm-Paket nach, speichert und lädt dabei auf halbem Weg und vergleicht. Playwright macht dasselbe kürzer im echten Browser.
+- Test: `colossus trace` spielt nativ sieben Partien, fünf planlos mit allen Befehlen, eine auf dem roten Weg, eine vernünftig bis über das Ziel hinaus, und schreibt Befehle und Hashes auf. Vitest und Playwright spielen sie mit dem wasm-Paket nach, einmal in Node, einmal in Chrome, speichern und laden dabei auf halbem Weg und vergleichen alle 100 Schritte. Der Test besteht nur, wenn jeder Befehl angenommen wurde und jedes System vorkam: Angriffe, Wurm, Feuer, Wunden, Begräbnis, Hunde, Begegnungen, roter Weg, Schütteln, Ende.
 
 ## Grafik
 
-- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Das Mausrad wechselt zwischen den Stufen.
+- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Das Mausrad wechselt zwischen den Stufen. Die ferne Stufe gibt es nur, wo sie mehr zeigt als leeren Himmel, also erst ab etwa 1440p: `view.zooms` nennt der Oberfläche, welche Stufen es gerade gibt.
 - Hintergrundebenen, Boden und alles am Boden zeichnet die Grafik direkt und auf Bildschirmpixel gerundet, damit der langsame Lauf weich wirkt.
 - Der Koloss mit Stadt wird zuerst in eine kleine Textur in 1× gezeichnet und dann vergrößert. Gedrehte Teile bleiben so im selben Pixelraster.
 - Der Rumpf besteht aus senkrechten Streifen, die eine Welle aus Gang, Neigung und Atem verschiebt. Gebäude und Leute folgen derselben Kurve und bleiben aufrecht und scharf.
@@ -55,7 +58,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 ### Kamera und Tiefe
 
 - `camera.ts` hat eine Lage in beiden Richtungen, gemessen von der Ruhelage am Tier. Jede Ebene folgt ihr mit zwei eigenen Anteilen: einem für die Seite (derselbe wie beim Laufen) und einem für die Höhe. Ferne Ebenen sinken weniger, aber nie so wenig, dass eine Lücke aufgeht.
-- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`.
+- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`. Nach unten schaut die Kamera nie, unter dem vordersten Gras ist nichts. Auf kleinen Bildschirmen steht das Tier weiter rechts, damit die Ecke der Oberfläche die Stadt nicht verdeckt.
 - Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt.
 - Ein Stoß läuft von vorn nach hinten durch die Ebenen: nahe stark und sofort, ferne schwach und später.
 
@@ -64,9 +67,10 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder und ferne Kolosse, Hügel, dünner Dunst, Wolkenbank am Übergang, Baumgruppen, Lichtstrahlen, Weide, Boden, Tier, zwei Reihen Gras, dunkle Halme vor dem Auge. Tempo und Höhe stehen als Tabellen in `land/backdrop.ts` und `land/land.ts`.
 
 - Eine Ebene ist ein einziges Rechteck. Ihr Shader (`land/layer.ts`) wiederholt das Bild und legt Dunst, Wolkenschatten, Frost und das Zittern unter den Füßen darüber. Nur was eine Ebene braucht, wird übersetzt.
-- Himmel und Lichtstrahlen sind teuer und ändern sich kaum. Sie werden in 1× gemalt, nur wenn sich etwas ändert, und dann vergrößert (`painting.ts`). Was nähere Ebenen sicher verdecken, wird gar nicht gezeichnet.
+- Was das ganze Bild füllt, ist teuer und ändert sich kaum: Himmel, roter Himmel, Lichtstrahlen, das Licht über allem und die Dunkelheit des roten Wegs. Es wird in 1× gemalt, nur wenn sich etwas ändert, und dann vergrößert (`painting.ts`). Was nähere Ebenen sicher verdecken, wird gar nicht gezeichnet, zum Beispiel der Tageshimmel unter dem roten.
 - **Übergang zweier Landschaften:** Am Boden liegt die Grenze an einer festen Stelle. Die fernen Ebenen bewegen sich dafür zu langsam, deshalb zieht dort eine Wolkenbank quer durchs Bild (`land/passage.ts`), vor ihr die alte, hinter ihr die neue Landschaft. Ebenso öffnet sich das Tal am Ende.
 - **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
+- **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel: der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch, und wo die Reise endet, liegt das Tor gerade hinter dem Schwanz.
 - Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
 - Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
 
@@ -77,7 +81,7 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 - `tide.ts` macht aus den drei Stufen drei Werte von 0 bis 1, die in 9 bis 30 Sekunden Spielzeit steigen und ebenso langsam fallen. Jede Veränderung hängt an ihnen, darum springt nichts um. Neue Bilder breiten sich in Flecken aus (`BLOTCHES` in `pixels.ts`).
 - `blood.ts` ist das Blut des ganzen Spiels, auch für Kämpfe: `splash`, `spurt`, `drip`, `pool`, `smear`, `stain`. Tropfen fallen in Bögen und hinterlassen Flecken auf Weg, Fell und Dächern, die trocknen; hinter dem Frost bleiben sie hell. Alles sind wiederverwendete Teilchen (`specks.ts`), solange keines zu sehen ist, kostet es nichts. Auf dem Tier färbt die Mischart `on-top.ts` nur Pixel, die schon da sind, so hängt nie ein Fleck in der Luft.
 - `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen.
-- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken.
+- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken. Hals und Ohr wechseln zusammen mit dem Kopf.
 
 ### Kampf, Tod und Wegesrand
 
@@ -87,6 +91,10 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 - Bilder, die sich beim Fliegen drehen, liegen in 32 Winkeln fertig vor (`turned.ts`), damit kein Pixel schräg im Raster steht.
 - Der entscheidende Moment einer Handlung (Sehne los, Beil im Bein) kommt aus der Simulation: Bis dahin hält die Animation davor an (`RELEASES` in `foe-looks.ts`). Schüsse werden dem letzten Schritt voraus gezeichnet, damit sie genau dann da sind, wenn sie treffen.
 - **Wucht** besteht aus vier Teilen: `scene.freeze` hält das Bild für zwei bis fünf Bilder an, `scene.quake` erschüttert Kamera und Landschaft, `shock.ts` lässt alles am Boden der Reihe nach hüpfen, `bursts.ts` wirft Erde, Staub und Splitter.
+- **Freund und Feind:** Wer gerade Schaden anrichten kann, bekommt einen roten Rand von einem Pixel (`edges.ts`): Reavers am Seil und zwischen den Häusern, Butcher an den Beinen, Krähen im Sturzflug. Tote und Fliehende am Boden haben keinen.
+- **Offene Gebäude:** `life/silhouette.ts` weiß, wo ein Gebäude wirklich Holz hat. Danach richten sich Flammen und steckende Pfeile. Ruß benutzt wie Blut die Mischart `on-top.ts`.
+- **Feuer:** Ein ausgebranntes Haus sackt in sich zusammen, was darauf stand, fällt herunter, und auf dem Rücken bleibt eine Weile schwarzes Moos (`ashes.ts`).
+- **Der Wurm:** Im Zweikampf bewegt sich nur der Leib, gezeichnet in `foes/wyrm-duel`. Der Krater ist ein eigenes Bild in zwei Hälften und bleibt in der Landschaft, wo er aufgerissen wurde. Beim Hervorbrechen, Abtauchen und Sterben bringen die Bilder ihre eigene Erde mit.
 - `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
 - Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Licht, Rauch, Figuren. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
 
@@ -97,19 +105,23 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 
 ## Spielstände
 
-Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an.
+Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an (`crates/sim/src/save.rs`). Ändert sich die Form des Zustands, steigt `SAVE_VERSION`, `upgrade` bekommt einen Schritt und `tests/fixtures/old` einen echten Stand der neuen Version. Ein Test verlangt das.
 
-`web/src/save` legt ihn in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
+`web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
 
-- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben.
+- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben. Geht es schief, steht das unter den Sorgen, bis es wieder klappt, und nach dem Verlassen der Reise auf dem Startbildschirm.
 - **Benannte Stände** bleiben, bis man sie löscht. Export und Import als `<Name>.colossus.json`; der Dateiname wird beim Import zum Namen.
 
-## Tests und Messung
+## Tests
 
-- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und ob jede Grafik zum Manifest passt. Fehlende Grafiken werden nur aufgezählt, mit `STRICT_ASSETS=1` sind sie ein Fehler.
-- `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
-- `tests/fixtures`: Spielstände mit einer voll bebauten Stadt, einmal gemütlich unterwegs, einmal kurz vor dem Schütteln. Ein Test lädt sie, damit alte Stände lesbar bleiben. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`.
-- `npm run measure` lädt diese Stände über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände bei 1920×1080. Aussagekräftig nur, wenn der Rechner sonst nichts tut; die Last steht deshalb dabei. `-- --headed` misst auf dem echten Bildschirm.
+- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände aller Versionen, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und die Bilder: Passt jede Datei zur Liste, fehlt eine, benutzt sie jemand? Die letzten beiden Fragen sind nur in `npm run check` ein Fehler (`STRICT_ASSETS=1`), sonst eine Meldung, damit Code und Bilder getrennt entstehen können.
+- `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte, drei Tests nebeneinander. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
+- **Szenen** (`tests/support/scenes.ts`): Ein Test, der einen Angriff oder eine Ankunft braucht, sucht sich den Moment in den Partien aus `colossus trace`, geht ein paar Sekunden zurück, speichert dort und prüft, dass er auch ohne Spieler eintritt. So passen die Szenen immer zu den aktuellen Regeln, und niemand muss Dateien pflegen.
+- `tests/fixtures`: volle Städte aus echten Partien, für die Messung: gemütlich unterwegs, kurz vor dem Schütteln, im Gefecht, vor dem Wurm, auf dem roten Weg. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`, `battle`, `wyrm`, `red`.
+
+## Messung
+
+`npm run measure` lädt diese Stände über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt der Rechner ohne das Spiel ist, und gibt über 15 % kein Urteil ab.
 
 ## Befehle
 
@@ -118,5 +130,5 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm start` | installiert, was fehlt, baut, startet und öffnet das Spiel |
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
-| `npm run measure` | Bildrate einer vollen Stadt |
+| `npm run measure` | Bildrate in sechs Szenen |
 | `cargo run --release -p colossus-cli -- bots 30` | 30 Bot-Partien und Bericht |

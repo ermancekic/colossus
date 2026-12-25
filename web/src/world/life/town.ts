@@ -100,6 +100,14 @@ export class Town {
     return Math.round((this.#scene.back.lag * DECK_HEIGHT) / 100);
   }
 
+  /** Whether nothing but a deck overhead stands on the back between two places. */
+  isFree(from: number, to: number): boolean {
+    for (const { kind, level, root, width } of this.#buildings.values()) {
+      if (kind !== 'deck' && level === 0 && root.x - width / 2 < to && root.x + width / 2 > from) return false;
+    }
+    return true;
+  }
+
   /** The frontmost building at a point, decks last so that one can reach what stands below. */
   at(x: number, y: number): Building | null {
     let found: Building | null = null;
@@ -110,6 +118,15 @@ export class Town {
       if (!found || found.kind === 'deck' || building.level > found.level) found = building;
     }
     return found;
+  }
+
+  /** The building whose wood is right there: what flies between the posts of a deck hits nothing. */
+  hit(x: number, y: number): Building | null {
+    for (const building of this.#buildings.values()) {
+      const { root, width, height, silhouette } = building;
+      if (silhouette.covers(Math.round(x - root.x + width / 2), Math.round(y - root.y + height))) return building;
+    }
+    return null;
   }
 
   /** Writes the place on the roof where a bird can sit. False if there is none any more. */

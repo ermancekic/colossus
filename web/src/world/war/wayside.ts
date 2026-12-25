@@ -18,20 +18,22 @@ const FLIES = 9;
 /** Crows fly up when the head of the beast is this close. */
 const FRIGHT = 330;
 const FLIGHT_MS = 2600;
-const ICE = 0x9cc8ea;
 /** Endings after which those who waited there are gone: they have come along or fled. */
-const LEFT: readonly Ending[] = [
-  'toll_broken',
-  'well_saved',
-  'well_rope_torn',
-  'surgeon_joined',
-  'deserters_joined',
-  'choir_thawed',
-  'smith_joined',
-];
+const LEFT: readonly Ending[] = ['toll_broken', 'well_saved', 'well_rope_torn', 'deserters_joined'];
 /** The picture itself is gone. */
-const RAZED: readonly Ending[] = ['shrine_smashed', 'calf_fed', 'calf_chased'];
+const RAZED: readonly Ending[] = [
+  'shrine_smashed',
+  'surgeon_joined',
+  'smith_joined',
+  'choir_thawed',
+  'stag_hunted',
+  'calf_fed',
+  'calf_chased',
+];
 const CALF_FLEES = 62;
+/** It leaps away, too fast for anybody to follow. */
+const FLED: readonly Ending[] = ['stag_followed', 'stag_spared'];
+const LEAPS = 150;
 const HEART_MS = 9000;
 
 interface Actor {
@@ -57,6 +59,7 @@ interface Stage {
   readonly box: Container;
   readonly body: Sprite;
   readonly clip: Clip | null;
+  readonly leaving: Clip | null;
   readonly cast: readonly Actor[];
   readonly crows: readonly Crow[];
   readonly flies: readonly Sprite[];
@@ -126,28 +129,31 @@ export class Wayside {
   /** `seconds` since it is over, or in whatever state it is. */
   #play(stage: Stage, ending: Ending | null, seconds: number, moment: Moment, step: number): void {
     const { beastX, clock } = moment;
-    const { scenery, box, body, clip } = stage;
+    const { box, body, clip, leaving } = stage;
+    const flees = ending !== null && FLED.includes(ending);
+    const away = flees ? seconds * LEAPS : 0;
     const at = stage.x - beastX;
     const { left, right } = this.#scene;
-    box.visible = at > left - 200 && at < right + 200;
+    box.visible = at > left - 200 && at + away < right + 200;
     if (ending !== stage.ending) this.#turn(stage, ending, at);
     this.#showStray(stage, ending, seconds, moment);
     if (!box.visible) return;
     box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
 
     body.visible = stage.kind !== 'calf' && (ending === null || !RAZED.includes(ending));
-    if (clip) body.texture = frameAt(clip, clock);
+    if (clip) body.texture = frameAt((flees && leaving) || clip, clock);
+    body.x = this.#scene.groundX(stage.x + away) - box.x;
     const stayed = ending === null || !LEFT.includes(ending);
     for (const { sprite, figure, clip: pose, dead } of stage.cast) {
       sprite.visible = stayed;
       if (!stayed) continue;
       const slain = ending === 'deserters_slain' && dead;
-      sprite.texture = slain ? dead : figure.frozen ? pose.frames[0]! : frameAt(pose, clock + figure.x * 70);
+      sprite.texture = slain ? dead : frameAt(pose, clock + figure.x * 70);
       sprite.anchor.copyFrom(sprite.texture.defaultAnchor!);
     }
     for (const crow of stage.crows) this.#perch(crow, at, clock, step);
     stage.flies.forEach((fly, i) => {
-      const { x, y, reach } = scenery.flies!;
+      const { x, y, reach } = stage.scenery.flies!;
       const time = clock * 0.0021 + i * 2.4;
       fly.position.set(
         Math.round(x + reach * Math.sin(time * 1.3) * Math.cos(time * 0.37 + i)),
@@ -158,8 +164,8 @@ export class Wayside {
       flame.visible = ending === 'plague_burnt';
       flame.texture = frameAt(this.#fire, clock + i * 210);
     }
-    this.#shine(stage, ending, at, clock);
-    this.#give(stage, ending, at, step);
+    this.#shine(stage, ending, at + away, clock);
+    this.#give(stage, ending, at + away, step);
   }
 
   /** A burnt cart gives light and smoke like a burning village, a smashed shrine neither. */
@@ -197,6 +203,15 @@ export class Wayside {
         this.#bursts.rubble('rock', at, -30, 40, 34, 190);
         this.#bursts.plume(at, 50, 14, 150);
         break;
+      case 'surgeon_joined':
+      case 'smith_joined':
+        this.#effects.dust(at, 2, 70, 16);
+        break;
+      case 'choir_thawed':
+        this.#bursts.rubble('rock', at, -20, 70, 26, 120);
+        this.#effects.dust(at, 2, 90, 16);
+        break;
+      case 'stag_hunted':
       case 'deserters_slain':
       case 'hanged_robbed':
       case 'giant_carved':
@@ -299,6 +314,7 @@ export class Wayside {
       box,
       body,
       clip,
+      leaving: scenery.leaves ? clipOf(textures, scenery.art, scenery.leaves) : null,
       cast: (scenery.cast ?? []).map((figure) => this.#enter(figure, box)),
       crows: (scenery.crows ?? []).map((place) => {
         const sprite = box.addChild(new Sprite(this.#crowSits.frames[0]));
@@ -333,7 +349,6 @@ export class Wayside {
     const sprite = box.addChild(new Sprite(clip.frames[0]));
     sprite.position.set(figure.x, 3);
     sprite.scale.x = figure.dir;
-    if (figure.frozen) sprite.tint = ICE;
     return { figure, sprite, clip, dead: textures.tag(clan ?? woe[figure.who]!, 'dead')[0]! };
   }
 

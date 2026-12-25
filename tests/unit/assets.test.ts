@@ -1,7 +1,22 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { ALL_SPRITES, type SpriteSpec } from '../../web/src/assets/manifest';
+import * as manifest from '../../web/src/assets/manifest';
+import {
+  ALL_SPRITES,
+  beast,
+  buildingArt,
+  clothes,
+  foes,
+  highland,
+  meadow,
+  red,
+  scenes,
+  sites,
+  type SpriteSpec,
+  woe,
+} from '../../web/src/assets/manifest';
+import { FOE_KIND } from '../../web/src/generated/types';
 import { ATLAS_WIDTH } from '../../web/src/world/atlas';
 
 const root = fileURLToPath(new URL('../../web/public/assets/', import.meta.url));
@@ -16,6 +31,8 @@ interface Sheet {
   frames: { frame: Box; rotated: boolean; trimmed: boolean; sourceSize: { w: number; h: number }; duration: number }[];
   meta: { size: { w: number; h: number }; frameTags: { name: string; from: number; to: number }[] };
 }
+
+type SpriteTable = Readonly<Record<string, SpriteSpec>>;
 
 /** Pictures without tags are single files, all others sheets with a description. */
 const filesOf = ({ file, tags }: SpriteSpec) => (tags ? [`${file}.sheet.png`, `${file}.sheet.json`] : [`${file}.png`]);
@@ -64,8 +81,46 @@ test('no file is unknown to the manifest', () => {
   expect(files.filter((file) => !known.has(file))).toEqual([]);
 });
 
+/** `npm run check` sets it. Elsewhere pictures may still be on their way. */
+const strict = process.env.STRICT_ASSETS === '1';
+
 test('all pictures are there', () => {
-  if (missing.length > 0)
-    console.log(`${missing.length} of ${ALL_SPRITES.length} missing: ${missing.map((spec) => spec.file).join(', ')}`);
-  if (process.env.STRICT_ASSETS === '1') expect(missing.map((spec) => spec.file)).toEqual([]);
+  const files = missing.map((spec) => spec.file);
+  if (files.length > 0) console.log(`${files.length} of ${ALL_SPRITES.length} missing: ${files.join(', ')}`);
+  if (strict) expect(files).toEqual([]);
+});
+
+/** Tables that are asked by kind, trade and look: every entry is reached. */
+const asked = new Set<SpriteSpec>([
+  ...[buildingArt, scenes, clothes, woe].flatMap((table) => Object.values(table)),
+  ...FOE_KIND.map((kind) => (foes as Partial<Record<string, SpriteSpec>>)[kind]!),
+  ...Object.entries(sites).flatMap(([name, spec]) => (/-\d$/.test(name) ? [spec] : [])),
+]);
+/** Tables that are handed on, so that nobody can say which name they have where they are read. */
+const passed: readonly object[] = [beast, red, meadow, highland];
+
+const code = fileURLToPath(new URL('../../web/src/', import.meta.url));
+const text = readdirSync(code, { recursive: true, encoding: 'utf8' })
+  .filter((file) => /\.(tsx?|css)$/.test(file) && !/^(generated|assets|i18n)/.test(file))
+  .map((file) => readFileSync(code + file, 'utf8'))
+  .join('\n');
+
+/** Whether code or a style sheet names the entry `key` of a table that is exported as `name`. */
+function isNamed(name: string, table: object, key: string, { file }: SpriteSpec): boolean {
+  const aliases = [name, ...[...text.matchAll(new RegExp(`\\b${name} as (\\w+)`, 'g'))].map(([, alias]) => alias)];
+  const owner = passed.includes(table) ? '' : `\\b(${aliases.join('|')})`;
+  return (
+    new RegExp(`${owner}\\.${key}\\b|'${key}'|\\{[\\w, ]*\\b${key}\\b[\\w, ]*\\} = ${owner}`).test(text) ||
+    text.includes(`--art-${file.replace('/', '-')}`)
+  );
+}
+
+test('all pictures are used', () => {
+  const tables = Object.entries(manifest).filter(([, table]) => !Array.isArray(table)) as [string, SpriteTable][];
+  const used = tables.flatMap(([name, table]) =>
+    Object.entries(table).flatMap(([key, spec]) => (spec.file && isNamed(name, table, key, spec) ? [spec] : [])),
+  );
+  const unused = ALL_SPRITES.filter((spec) => !asked.has(spec) && !used.includes(spec)).map((spec) => spec.file);
+  if (unused.length > 0) console.log(`Nobody asks for: ${unused.join(', ')}`);
+  if (strict) expect(unused).toEqual([]);
 });

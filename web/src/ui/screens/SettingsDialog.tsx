@@ -6,20 +6,23 @@ import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { caution, motion, seenHints, type Motion } from '../settings';
 
+const ZOOMS = [
+  { value: -1, text: t.settings.zooms.far },
+  { value: 0, text: t.settings.zooms.fit },
+  { value: 1, text: t.settings.zooms.near },
+] as const;
 const MOTIONS: readonly Motion[] = ['system', 'full', 'calm'];
 
 /** Everything takes effect at once, visible behind the dialog. */
 export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: () => void }) {
   const [reset, setReset] = useState(false);
+  // Not every step looks different on every screen.
+  const steps = useReadable(view.zooms);
   return (
     <Dialog title={t.settings.title} onClose={onClose} className="settings-dialog">
       <Choice
         name={t.settings.zoom}
-        options={[
-          { value: -1 as const, text: t.settings.zooms.far },
-          { value: 0 as const, text: t.settings.zooms.fit },
-          { value: 1 as const, text: t.settings.zooms.near },
-        ]}
+        options={ZOOMS.filter(({ value }) => steps.includes(value))}
         chosen={useReadable(view.zoom)}
         onChoose={view.zoom.set}
       />

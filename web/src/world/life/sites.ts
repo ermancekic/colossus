@@ -102,7 +102,6 @@ export class Sites {
   readonly #camp: Clip;
   /** At the fork ahead and at the one just passed. */
   readonly #signs: readonly [Sprite, Sprite];
-  readonly #arch: Sprite;
   #pass = 0;
   /** Footfalls that have been felt already. */
   #steps = 0;
@@ -112,10 +111,10 @@ export class Sites {
     this.#effects = effects;
     this.#flag = clipOf(scene.textures, siteArt.mark, 'wave');
     this.#camp = clipOf(scene.textures, siteArt.travellers, 'camp');
-    this.#arch = this.#things.addChild(new Sprite(scene.textures.one(siteArt.arch)));
     const sign = () => this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
     this.#signs = [sign(), sign()];
-    scene.layers.behind.addChild(this.#things);
+    // Behind everything that lies on the path.
+    scene.layers.behind.addChildAt(this.#things, 0);
     scene.layers.front.addChildAt(this.#flags, 0);
     scene.layers.front.addChild(this.#bars);
   }
@@ -136,7 +135,6 @@ export class Sites {
     const goal = current[Head.GoalX]! / 1000;
     this.#stand(this.#signs[0], end < goal ? end : null, moment.beastX);
     this.#stand(this.#signs[1], start > 0 ? start : null, moment.beastX);
-    this.#stand(this.#arch, goal, moment.beastX);
   }
 
   get(id: number): Site | undefined {

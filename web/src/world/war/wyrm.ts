@@ -1,56 +1,59 @@
-import { Container, Sprite } from 'pixi.js';
+import { Container, Sprite, type Texture } from 'pixi.js';
 import { foes } from '../../assets/manifest';
 import { FoeSlot } from '../../generated/layout';
 import { FOE_ACT, type FoeAct } from '../../generated/types';
-import { clipOf, frameAt, type Clip } from '../life/clips';
+import { clipOf, frameAt, indexAt, type Clip } from '../life/clips';
 import { approach, between, clamp, mix } from '../life/rows';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
 import type { Glow } from './glow';
-import { at, type Keys } from './keys';
 import type { Shock } from './shock';
+import { put } from './turned';
 
 const TICK_MS = 100;
 /** The ground trembles in pulses that come closer and grow until it bursts. */
 const PULSE_MS = 340;
 const GROWS_MS = 4200;
+/** Pixels below the walking line, a little closer to us than the beast. */
+const STANDS = 4;
+/** Comes up again this close to its old hole and uses it. */
+const SAME_HOLE = 30;
 /** Nearer than this it is beneath the beast. */
 const FEET = 300;
-/** Mouth and thick middle of its body in the picture, from its foot. */
-const MAW = { x: -46, y: -176 };
+/** Thick middle of its body in the picture, from its foot. */
 const BODY = { x: 0, y: -90 };
+/** Middle of its mouth from its foot: in every picture in which it rears, and when it is hit. */
+const REARING = [
+  [-9, -133],
+  [-7, -161],
+  [-2, -170],
+] as const;
+const STRUCK = [-10, -147] as const;
 const RED = 0xff4a3c;
 const FLINCH_MS = 220;
 /** After a hit it glows for a moment. */
 const STUNG = 0xffb0a0;
 
-type Act = Extract<FoeAct, 'burst' | 'sway' | 'rear' | 'strike' | 'hurt' | 'dive'>;
+/** Acts in which it stands in its crater, drawn apart from it. The others bring their own torn earth. */
+type Duel = 'sway' | 'rear' | 'strike' | 'hurt';
+type Upheaval = 'burst' | 'dive';
 
-/** Pixels it leans away from the beast (positive) or throws itself at it, over the milliseconds of an act. */
-const LUNGE: Record<Act, Keys> = {
-  burst: [[0, 0]],
-  sway: [[0, 0]],
-  rear: [
-    [0, 0],
-    [700, 15],
-    [2400, 21],
-  ],
-  strike: [
-    [0, 21],
-    [120, 24],
-    [330, -54],
-    [520, -48],
-    [1100, 0],
-  ],
-  hurt: [
-    [0, 12],
-    [110, 34],
-    [500, 26],
-    [1400, 0],
-  ],
-  dive: [[0, 0]],
-};
+/**
+ * Milliseconds at which each picture ends. It coils before it strikes, so that
+ * it is stretched out in the moment of the bite, and it is heavy: it sinks
+ * into the ground slowly.
+ */
+const STRIKES = [390, 500, 820, 1400] as const;
+const SINKS = [240, 460, 720, 1150] as const;
+
+/** What stays where it has burst out. The beast walks through between both halves. */
+interface Crater {
+  /** World position. */
+  readonly x: number;
+  readonly rear: Sprite;
+  readonly front: Sprite;
+}
 
 /** The Carrion Wyrm: trembling earth, the eruption, and the duel before the beast's head. */
 export class Wyrm {
@@ -59,10 +62,15 @@ export class Wyrm {
   readonly #blood: Blood;
   readonly #glow: Glow;
   readonly #shock: Shock;
+  readonly #rears = new Container();
   readonly #box = new Container();
   readonly #sprite: Sprite;
-  readonly #clips: Readonly<Record<Act, Clip>>;
+  readonly #duel: Readonly<Record<Duel, Clip>>;
+  readonly #upheaval: Readonly<Record<Upheaval, Clip>>;
+  readonly #craters: Crater[] = [];
   #act: FoeAct | null = null;
+  /** World position. */
+  #x = 0;
   #health = NaN;
   #flinch = 0;
   #pulse = 0;
@@ -75,26 +83,49 @@ export class Wyrm {
     this.#blood = parts.blood;
     this.#glow = parts.glow;
     this.#shock = parts.shock;
-    const clip = (tag: Act) => clipOf(scene.textures, foes.wyrm, tag);
-    this.#clips = {
-      burst: clip('burst'),
-      sway: clip('sway'),
-      rear: clip('rear'),
-      strike: clip('strike'),
-      hurt: clip('hurt'),
-      dive: clip('dive'),
+    const { textures, layers } = scene;
+    const duel = (tag: Duel) => clipOf(textures, foes.wyrmDuel, tag);
+    this.#duel = {
+      sway: duel('sway'),
+      rear: duel('rear'),
+      strike: { ...duel('strike'), ends: STRIKES, length: STRIKES.at(-1)! },
+      hurt: duel('hurt'),
     };
+    this.#upheaval = {
+      burst: clipOf(textures, foes.wyrm, 'burst'),
+      dive: { ...clipOf(textures, foes.wyrm, 'dive'), ends: SINKS, length: SINKS.at(-1)! },
+    };
+    layers.behind.addChild(this.#rears);
     this.#sprite = this.#box.addChild(new Sprite({ visible: false }));
-    this.#sprite.anchor.set(foes.wyrm.at[0] / foes.wyrm.w, 1);
-    scene.layers.front.addChild(this.#box);
+    layers.front.addChild(this.#box);
   }
 
-  begin(): void {
+  get strikes(): boolean {
+    return this.#act === 'strike';
+  }
+
+  begin({ beastX }: Moment): void {
     this.#seen = false;
+    for (let i = this.#craters.length - 1; i >= 0; i--) {
+      const { x, rear, front } = this.#craters[i]!;
+      if (x - beastX < this.#scene.left - rear.width) {
+        this.#fill(i);
+        continue;
+      }
+      const { zoom } = this.#scene;
+      const y = STANDS - Math.round(this.#shock.lift(x - beastX) * 0.3);
+      for (const half of [rear, front]) {
+        half.visible = true;
+        half.position.set(this.#scene.groundX(x), Math.round(y * zoom) / zoom);
+      }
+    }
   }
 
   settle(): void {
-    if (this.#seen) return;
+    if (this.#seen || this.#act === null) return;
+    // Its body lies in torn earth of its own.
+    const crater = this.#act === 'below' ? undefined : this.#craterAt(this.#x);
+    if (crater) this.#fill(this.#craters.indexOf(crater));
     this.#sprite.visible = false;
     this.#act = null;
     this.#health = NaN;
@@ -103,49 +134,96 @@ export class Wyrm {
   show({ frame, clock, beastX }: Moment, step: number, row: number, before: number): void {
     const { current, previous, alpha } = frame;
     const to = current[row + FoeSlot.X]!;
-    const x = (before < 0 ? to : mix(previous[before + FoeSlot.X]!, to, alpha)) / 1000 - beastX;
+    this.#x = (before < 0 ? to : mix(previous[before + FoeSlot.X]!, to, alpha)) / 1000;
+    const x = this.#x - beastX;
     const act = FOE_ACT[current[row + FoeSlot.Act]!]!;
     const age = (current[row + FoeSlot.Age]! + alpha) * TICK_MS;
-    const first = !this.#seen && this.#act === null;
+    const first = this.#act === null;
     this.#seen = true;
     if (act !== this.#act) this.#turn(act, x, first);
     this.#act = act;
 
-    const sprite = this.#sprite;
-    sprite.visible = true;
     const health = current[row + FoeSlot.Hp]!;
     const stung = health < this.#health;
     this.#health = health;
+    this.#sprite.visible = true;
+    this.#sprite.alpha = 1;
     if (act === 'below') {
       if (stung) this.#crush(x);
       return this.#tremble(x, age, clock, step);
     }
-
-    sprite.alpha = 1;
-    const known = act in this.#clips ? (act as Act) : 'sway';
-    const clip = this.#clips[known];
-    sprite.texture = known === 'sway' ? frameAt(clip, clock) : frameAt(clip, Math.min(age, clip.length - 1));
     this.#sting(stung, x, step);
-    let lunge = at(LUNGE[known], age, known === 'strike' && age < 340);
-    if (!this.#scene.calm) {
-      if (known === 'sway') lunge += 5 * Math.sin(clock * 0.0017);
-      // Every muscle is tight: it shivers more and more.
-      if (known === 'rear') lunge += Math.sin(clock * 0.11) * clamp(age / 900, 0, 1.4);
+    const upheaval = act === 'burst' || act === 'dive' ? this.#upheaval[act] : null;
+    if (upheaval && age < upheaval.length) {
+      this.#stand(x, frameAt(upheaval, age));
+      const crater = this.#craterAt(this.#x);
+      if (crater) crater.rear.visible = crater.front.visible = false;
+      this.#churn(x, step);
+    } else if (act === 'dive') {
+      // Gone: only the hole is left.
+      this.#sprite.visible = false;
+    } else {
+      this.#fight(act in this.#duel ? (act as Duel) : 'sway', x, age, clock, step);
     }
-    const { zoom } = this.#scene;
-    const hop = this.#shock.lift(x) * 0.3;
-    sprite.position.set(Math.round((x + lunge) * zoom) / zoom, 4 - Math.round(hop));
-    if (known === 'rear') this.#threaten(x + lunge, clock, step);
-    if ((known === 'burst' || known === 'dive') && age < clip.length) this.#churn(x, step);
   }
 
   destroy(): void {
+    this.#rears.destroy({ children: true });
     this.#box.destroy({ children: true });
+  }
+
+  /** The body moves in the pictures, its foot stays in the crater. */
+  #fight(act: Duel, x: number, age: number, clock: number, step: number): void {
+    this.#craterAt(this.#x) ?? this.#tear(this.#x);
+    const clip = this.#duel[act];
+    const index = indexAt(clip, act === 'sway' ? clock : Math.min(age, clip.length - 1));
+    // Every muscle is tight: it shivers more and more.
+    const tight = act === 'rear' && !this.#scene.calm;
+    const shiver = tight ? Math.sin(clock * 0.11) * clamp(age / 900, 0, 1.4) : 0;
+    this.#stand(x + shiver, clip.frames[index]!);
+    if (act !== 'rear') return;
+    const [mawX, mawY] = REARING[index]!;
+    this.#threaten(x + mawX, mawY, clock, step);
+  }
+
+  #stand(x: number, texture: Texture): void {
+    const { zoom } = this.#scene;
+    put(this.#sprite, texture);
+    const y = STANDS - Math.round(this.#shock.lift(x) * 0.3);
+    this.#sprite.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
+  }
+
+  // ---------------------------------------------------------- the crater
+
+  #craterAt(x: number): Crater | undefined {
+    return this.#craters.find((crater) => Math.abs(crater.x - x) < SAME_HOLE);
+  }
+
+  #tear(x: number): void {
+    const { textures } = this.#scene;
+    const half = (tag: 'rear' | 'front') => {
+      const texture = textures.tag(foes.wyrmHole, tag)[0]!;
+      const sprite = new Sprite(texture);
+      sprite.position.set(this.#scene.groundX(x), STANDS);
+      return sprite;
+    };
+    this.#craters.push({
+      x,
+      rear: this.#rears.addChild(half('rear')),
+      front: this.#box.addChild(half('front')),
+    });
+  }
+
+  #fill(index: number): void {
+    const [{ rear, front }] = this.#craters.splice(index, 1) as [Crater];
+    rear.destroy();
+    front.destroy();
   }
 
   #turn(act: FoeAct, x: number, first: boolean): void {
     // A loaded journey shows it as it is.
     if (first && act !== 'below') return;
+    const [mawX, mawY] = STRUCK;
     switch (act) {
       case 'burst':
         this.#scene.freeze(60);
@@ -158,9 +236,9 @@ export class Wyrm {
       case 'hurt':
         this.#scene.freeze(90);
         this.#quake(x, 1.3);
-        this.#blood.splash(x + MAW.x, MAW.y + 24, 1, 1);
-        this.#blood.splash(x + MAW.x + 14, MAW.y + 46, 1, 0.7);
-        this.#bursts.dust(x + MAW.x, MAW.y + 30, 50, 6);
+        this.#blood.splash(x + mawX, mawY + 24, 1, 1);
+        this.#blood.splash(x + mawX + 14, mawY + 46, 1, 0.7);
+        this.#bursts.dust(x + mawX, mawY + 30, 50, 6);
         break;
       case 'dive':
         this.#quake(x, 0.8);
@@ -176,11 +254,11 @@ export class Wyrm {
   /** It cannot be seen: a mound of broken earth runs along the path where it digs. */
   #tremble(x: number, age: number, clock: number, step: number): void {
     const sprite = this.#sprite;
-    sprite.texture = this.#clips.burst.frames[0]!;
+    put(sprite, this.#upheaval.burst.frames[0]!);
     sprite.alpha = clamp((age - 300) / 700, 0, 1);
     const heave = this.#scene.calm ? 0 : Math.round(1.5 + 1.5 * Math.sin(clock * 0.03));
     const { zoom } = this.#scene;
-    sprite.position.set(Math.round(x * zoom) / zoom, 4 + heave);
+    sprite.position.set(Math.round(x * zoom) / zoom, STANDS + heave);
     this.#pulse -= step;
     if (this.#pulse > 0) return;
     // Beneath the feet of the beast there is no time left for a slow beginning.
@@ -192,14 +270,14 @@ export class Wyrm {
     this.#bursts.dust(x + between(-12, 12), 2, 60, Math.round(2 + 4 * near));
   }
 
-  /** Mouth wide open over the beast's head: this is the moment. */
-  #threaten(x: number, clock: number, step: number): void {
-    this.#glow.shine(x + MAW.x + 20, MAW.y, 74, RED, 0.55 + 0.35 * Math.sin(clock * 0.02));
+  /** Mouth wide open over the beast's head: this is the moment. `x` and `y`: the mouth. */
+  #threaten(x: number, y: number, clock: number, step: number): void {
+    this.#glow.shine(x, y, 74, RED, 0.55 + 0.35 * Math.sin(clock * 0.02));
     this.#spit -= step;
     if (this.#spit > 0) return;
     this.#spit = 110;
-    this.#blood.drip(x + MAW.x + between(0, 24), MAW.y + 16);
-    this.#bursts.dust(x + between(-34, 34), 2, 20, 1);
+    this.#blood.drip(x + between(-20, 4), y + 24);
+    this.#bursts.dust(this.#sprite.x + between(-34, 34), 2, 20, 1);
   }
 
   #churn(x: number, step: number): void {

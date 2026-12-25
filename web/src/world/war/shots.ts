@@ -180,7 +180,7 @@ export class Shots {
     if (y > 1) return true;
     const x = worldX - this.#beastX;
     if (Math.abs(x) > 165 || y > -40) return false;
-    return y > this.#scene.back.surface(x) + 4 || this.#town.at(x, y - 3) !== null;
+    return y > this.#scene.back.surface(x) + 4 || this.#town.hit(x, y) !== null;
   }
 
   #end({ sprite, kind, chain, x: worldX, y, vx, vy }: Shot): void {

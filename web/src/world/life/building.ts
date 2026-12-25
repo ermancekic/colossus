@@ -5,6 +5,7 @@ import type { TextureStore } from '../scene';
 import { BOARDS, type PicturePoint } from './building-points';
 import { clipOf, type Clip } from './clips';
 import { mix, scatter } from './rows';
+import { Silhouette } from './silhouette';
 
 /** Bits of `BuildingSlot.Flags`. */
 export const WORKING = 1;
@@ -39,6 +40,7 @@ export class Building {
   readonly #scaffold: Sprite;
   readonly #clips: ReadonlyMap<string, Clip>;
   readonly #whole: Texture;
+  #silhouette: Silhouette | null = null;
   /** The lower part of the picture that already stands, while it is being built. */
   #grown: Texture | null = null;
   #grownRows = 0;
@@ -54,6 +56,8 @@ export class Building {
   progress = 0;
   condition = 1000;
   smokeAge: number;
+  /** -1 shows its picture mirrored. */
+  facing: 1 | -1 = 1;
   seen = 0;
 
   constructor(
@@ -90,6 +94,11 @@ export class Building {
   /** What an edge can be drawn around. */
   get shape(): Sprite {
     return this.finished ? this.#body : this.#scaffold;
+  }
+
+  /** Of the finished building. */
+  get silhouette(): Silhouette {
+    return (this.#silhouette ??= new Silhouette(this.#whole));
   }
 
   /** Position of a spot of the picture, in the space of the town. */
@@ -133,10 +142,11 @@ export class Building {
         ? mix(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1)
         : 0;
     this.#body.skew.x = -Math.round(shift + crooked) / this.height;
+    this.#body.scale.x = this.facing;
     if (this.#spring === 0) return;
     this.#spring = Math.max(0, this.#spring - step);
     const part = this.#spring / SPRING_MS;
-    this.#body.scale.set(1 - 0.1 * part * Math.cos(part * 9), 1 + 0.16 * part * Math.cos(part * 9));
+    this.#body.scale.set(this.facing * (1 - 0.1 * part * Math.cos(part * 9)), 1 + 0.16 * part * Math.cos(part * 9));
   }
 
   /** Springs into place, just finished. */

@@ -1,0 +1,153 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-forge glow_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 64
+      },
+      "duration": 260
+    },
+    {
+      "filename": "wayside-forge glow_2",
+      "frame": {
+        "x": 84,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 64
+      },
+      "duration": 200
+    },
+    {
+      "filename": "wayside-forge glow_3",
+      "frame": {
+        "x": 168,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 64
+      },
+      "duration": 90
+    },
+    {
+      "filename": "wayside-forge glow_4",
+      "frame": {
+        "x": 252,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 64
+      },
+      "duration": 180
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "forge.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 336,
+      "h": 64
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "glow",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Low hill",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Forge, bellows, hood",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fire and glow",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Smith",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Anvil and blade",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Arm and hammer",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Blades, grass, sparks",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 42,
+      "y": 32
+    }
+  }
+}

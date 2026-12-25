@@ -22,14 +22,14 @@ export interface Figure {
   readonly x: number;
   /** 1 looks in walking direction. */
   readonly dir: 1 | -1;
-  /** Turned to ice: does not move. */
-  readonly frozen?: boolean;
 }
 
 export interface Scenery {
   readonly art: SpriteSpec;
   /** Its animation, if it has one. */
   readonly tag?: string;
+  /** Its animation when it runs away from us, ahead along the path. */
+  readonly leaves?: string;
   /** Where crows sit until something comes too close. */
   readonly crows?: readonly Place[];
   /** Middle of a cloud of flies and half its width. */
@@ -45,7 +45,6 @@ export interface Scenery {
 
 const marker = { art: wayside.marker, tag: 'wave' } as const;
 const FIRE = 0xff9a3c;
-const ICE = 0x9fd4f0;
 
 export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   dead_giant: {
@@ -85,11 +84,11 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     ],
     flies: { x: -4, y: -34, reach: 26 },
   },
-  well: { ...marker, cast: [{ who: 'gardener-1', tag: 'cheer', x: -24, dir: -1 }] },
+  well: { art: wayside.well, cast: [{ who: 'gardener-1', tag: 'cheer', x: -35, dir: -1 }] },
   surgeon: {
-    ...marker,
-    light: { x: 22, y: -8, radius: 34, color: FIRE, strength: 0.4 },
-    cast: [{ who: 'keeper-2', tag: 'idle', x: 24, dir: -1 }],
+    art: wayside.surgeon,
+    tag: 'idle',
+    light: { x: 25, y: -13, radius: 34, color: FIRE, strength: 0.4 },
   },
   spears: {
     art: wayside.spears,
@@ -100,9 +99,11 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     ],
   },
   stag: {
-    ...marker,
-    light: { x: 34, y: -26, radius: 86, color: 0xfff8e1, strength: 0.7 },
-    motes: { x: 34, y: -10, width: 90 },
+    art: wayside.stag,
+    tag: 'stand',
+    leaves: 'bound',
+    light: { x: 0, y: -30, radius: 110, color: 0xfff8e1, strength: 0.26 },
+    motes: { x: 0, y: -10, width: 90 },
   },
   deserters: {
     ...marker,
@@ -133,24 +134,17 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   },
   calf: { art: wayside.calf, tag: 'stand' },
   frozen_choir: {
-    ...marker,
-    light: { x: 0, y: -14, radius: 80, color: ICE, strength: 0.45 },
-    cast: [
-      { who: 'gardener-0', tag: 'cheer', x: -44, dir: -1, frozen: true },
-      { who: 'idle-0', tag: 'cheer', x: -31, dir: -1, frozen: true },
-      { who: 'scout-1', tag: 'cheer', x: -19, dir: 1, frozen: true },
-      { who: 'idle-2', tag: 'cheer', x: 18, dir: -1, frozen: true },
-      { who: 'cook-1', tag: 'cheer', x: 31, dir: -1, frozen: true },
-      { who: 'keeper-0', tag: 'cheer', x: 45, dir: 1, frozen: true },
-    ],
+    art: wayside.choir,
+    // One candle still burns.
+    light: { x: 5, y: -13, radius: 34, color: FIRE, strength: 0.6 },
   },
   smith: {
-    ...marker,
-    light: { x: 30, y: -8, radius: 60, color: FIRE, strength: 0.7 },
-    smoke: [{ x: 34, y: -16 }],
+    art: wayside.forge,
+    tag: 'glow',
+    light: { x: -14, y: -40, radius: 60, color: FIRE, strength: 0.7 },
+    smoke: [{ x: -25, y: -63 }],
     black: 0.4,
-    motes: { x: 32, y: -10, width: 10 },
-    cast: [{ who: 'idle-1', tag: 'work', x: 22, dir: 1 }],
+    motes: { x: -14, y: -46, width: 10 },
   },
   dream: {
     ...marker,

@@ -1,7 +1,7 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { peopleExtras, uiWar, type PERSON_TAGS, type WOE_TAGS } from '../../assets/manifest';
+import { peopleExtras, type PERSON_TAGS, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
-import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place, type Thought } from '../../generated/types';
+import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
 import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
@@ -45,8 +45,6 @@ const HEAD = 16;
 /** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
 const BUBBLE_CYCLE_MS = 7000;
 const BUBBLE_SHOWN_MS = 3200;
-/** War leaves no time for bubbles: these are shown by a sign over the head. */
-const SIGNS: Partial<Record<Thought, string>> = { wounded: 'wounded', armed: 'arms' };
 const ASLEEP = THOUGHT.indexOf('tired');
 const ROOF = 34;
 /** Pixels per millisecond somebody climbs up to a post above the floor. */
@@ -146,12 +144,10 @@ export class People {
     scene.layers.front.addChild(this.#onGround);
     scene.layers.air.addChild(this.#bubbles);
     this.#loads = GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!);
-    this.#thoughts = THOUGHT.slice(1).map((thought) => {
-      const sign = SIGNS[thought];
-      if (!sign) return scene.textures.tag(peopleExtras.thought, thought)[0]!;
-      const { source, frame } = scene.textures.tag(uiWar.iconsWar, sign)[0]!;
-      return new Texture({ source, frame, defaultAnchor: { x: 0.5, y: 1 } });
-    });
+    const { thought, thoughtWar } = peopleExtras;
+    this.#thoughts = THOUGHT.slice(1).map(
+      (tag) => scene.textures.tag(tag in thought.tags ? thought : thoughtWar, tag)[0]!,
+    );
   }
 
   update(moment: Moment, step: number): void {

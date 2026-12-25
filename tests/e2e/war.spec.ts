@@ -1,0 +1,87 @@
+import { type Page } from '@playwright/test';
+import { button, expect, hurryUntil, message, placeOnBack, pressed, test } from './player.ts';
+import { playFile } from '../support/game.ts';
+import { readyFor, scene, STURDY } from '../support/scenes.ts';
+
+const blow = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** A blow that has been struck has to be waited for. */
+const struck = (page: Page, name: string) => page.getByRole('button', { name, exact: true, disabled: true });
+
+test('meet a raid with all four blows and call to arms', async ({ page }) => {
+  const raid = scene(
+    'raid',
+    50,
+    (events, hud) =>
+      events.some((event) => event.ev === 'raid_coming' && event.foes.some((foe) => foe.kind === 'reaver')) &&
+      hud().encounter === null &&
+      hud().hounds.count === 0 &&
+      hud().beast.stamina > STURDY,
+  );
+  await playFile(page, raid);
+  // At triple speed until they are announced, then slowly by itself.
+  await page.keyboard.press('3');
+  const warning = page.getByRole('alert').filter({ hasText: /From behind|On the road ahead/ });
+  await expect(warning).toBeVisible();
+  await expect(pressed(page, /^1× speed/)).toBeVisible();
+
+  await button(page, 'To arms!').click();
+  await expect(button(page, 'Stand down')).toBeVisible();
+  await page.keyboard.press('m');
+  await expect(button(page, 'To arms!')).toBeVisible();
+
+  await hurryUntil(page, page.getByRole('status', { name: 'They are here' }));
+  await page.keyboard.press('m');
+  await expect(button(page, 'Stand down')).toBeVisible();
+
+  await blow(page, 'Stomp').click();
+  await expect(struck(page, 'Stomp')).toBeVisible();
+  await page.keyboard.press('v');
+  await expect(struck(page, 'Toss')).toBeVisible();
+  await blow(page, 'Roar').click();
+  await expect(struck(page, 'Roar')).toBeVisible();
+  // Hold on first, and it costs little.
+  await page.keyboard.press('x');
+  await expect(button(page, 'Let go')).toBeVisible();
+  await page.keyboard.press('g');
+  await expect(struck(page, 'Shake off')).toBeVisible();
+  await expect(message(page, /Everything held|Thrown off the back/)).toBeVisible();
+});
+
+test('a raid ends and is summed up', async ({ page }) => {
+  await playFile(
+    page,
+    scene('last blow', 50, (events, hud) => events.some((event) => event.ev === 'raid_ends') && !hud().outcome),
+  );
+  await expect(message(page, 'It is over.')).toBeVisible({ timeout: 15_000 });
+  await expect(blow(page, 'Stomp')).toBeHidden();
+  await expect(page.getByRole('img', { name: /^Balance/ })).toBeVisible();
+});
+
+test('toss the Carrion Wyrm in the moment it rears back', async ({ page }) => {
+  await playFile(
+    page,
+    scene('wyrm', 5, (events) => events.some((event) => event.ev === 'raid_begins' && event.foes[0]!.kind === 'wyrm')),
+  );
+  const strength = page.getByRole('meter', { name: 'Carrion Wyrm' });
+  await expect(strength).toBeVisible();
+  await expect(strength).toHaveAttribute('aria-valuenow', '100');
+  await hurryUntil(page, page.getByRole('alert').filter({ hasText: 'It rears back.' }));
+  await page.keyboard.press('v');
+  // At any other moment the horns take five percent.
+  await expect.poll(async () => Number(await strength.getAttribute('aria-valuenow'))).toBeLessThan(80);
+});
+
+test('build a Guardhouse and find guards in it', async ({ page }) => {
+  await playFile(page, readyFor('guardhouse'));
+  await button(page, 'Build').click();
+  await button(page, 'To fight').click();
+  await button(page, /^Guardhouse\./).click();
+  await placeOnBack(page);
+  await expect(page.getByRole('region', { name: 'Guardhouse' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await hurryUntil(page, message(page, 'Finished: Guardhouse'));
+  await message(page, 'Finished: Guardhouse').getByRole('button').click();
+  const panel = page.getByRole('complementary');
+  await expect(panel.getByText('They meet whoever climbs up.')).toBeVisible();
+  await expect(panel.getByText(/^[1-3]\/3$/)).toBeVisible();
+});

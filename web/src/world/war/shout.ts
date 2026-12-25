@@ -22,13 +22,16 @@ void main() {
   float aside = abs(atan(cell.y, cell.x) - ${AIM.toFixed(2)});
   float cone = 1.0 - smoothstep(0.42, 0.78, aside + 0.05 * sin(away * 0.09));
   float within = step(away, uRings.x) * step(uRings.y, away);
-  float ring = smoothstep(0.55, 1.0, sin((uRings.x - away) * 0.125));
+  float swing = sin((uRings.x - away) * 0.125);
   // Hoarse: no ring is equally strong all along.
-  ring *= 0.6 + 0.4 * sin(aside * 17.0 + away * 0.021);
-  float light = cone * within * ring * uRings.z * (1.0 - away / ${REACH.toFixed(1)});
-  light = floor(light * 6.0 + dither(cell)) / 6.0;
-  if (light <= 0.0) discard;
-  finalColor = vec4(vec3(1.0, 0.95, 0.8) * light * 0.3, 0.0);
+  float hoarse = 0.6 + 0.4 * sin(aside * 17.0 + away * 0.021);
+  float strength = cone * within * hoarse * uRings.z * (1.0 - away / ${REACH.toFixed(1)});
+  float grain = dither(cell);
+  // Every ring is followed by a shadow, or it would be lost before a bright sky.
+  float light = floor(smoothstep(0.55, 1.0, swing) * strength * 6.0 + grain) / 6.0;
+  float shade = floor(smoothstep(0.5, 1.0, -swing) * strength * 6.0 + grain) / 6.0;
+  if (light + shade <= 0.0) discard;
+  finalColor = vec4(vec3(1.0, 0.95, 0.8) * light * 0.34 + vec3(0.2, 0.15, 0.25) * shade * 0.3, shade * 0.3);
 }`;
 
 /** The roar as it can be seen: rings of beaten air that run out from the mouth. */

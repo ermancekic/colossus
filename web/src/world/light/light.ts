@@ -1,11 +1,11 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
-import { pixelMesh, type PixelMesh } from '../pixels';
+import { Painting } from '../painting';
+import { pixelMesh } from '../pixels';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
 out vec4 finalColor;
-uniform float uZoom;
 uniform vec2 uScreen;
 /** How warm the light from the valley is, how cold the air is, both 0..1. */
 uniform float uWarm;
@@ -15,7 +15,7 @@ uniform float uFrost;
 const vec3 SUN = vec3(1.0, 0.80, 0.46);
 const vec3 ICE = vec3(0.42, 0.58, 0.78);
 void main() {
-  vec2 at = floor(vPixel / uZoom) * uZoom / uScreen;
+  vec2 at = floor(vPixel) / uScreen;
   float sun = uWarm * smoothstep(0.25, 1.1, at.x) * (1.0 - 0.55 * at.y);
   float near = exp(-2.2 * max(0.0, at.x - uFrost));
   float ice = uCold * (0.10 + 0.34 * near);
@@ -23,35 +23,40 @@ void main() {
   finalColor = vec4(SUN * sun + ICE * ice, 0.3 * sun + ice);
 }`;
 
+/** Less light than this cannot be seen. */
+const LEAST = 0.004;
+
 /** Colored air over the whole picture: warm from the valley on the right, cold from the frost on the left. */
 export class Light {
-  readonly view: PixelMesh;
+  readonly painting: Painting;
   readonly #uniforms;
 
   constructor(atlas: TextureSource) {
     const { mesh, uniforms } = pixelMesh('light', fragment, atlas, {
-      uZoom: { value: 1, type: 'f32' },
       uScreen: { value: new Float32Array(2), type: 'vec2<f32>' },
       uWarm: { value: 0, type: 'f32' },
       uCold: { value: 0, type: 'f32' },
       uFrost: { value: -9, type: 'f32' },
     });
-    this.view = mesh;
+    this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
   }
 
   fit({ width, height, zoom }: Camera): void {
-    this.#uniforms.uZoom = zoom;
-    this.#uniforms.uScreen.set([width, height]);
-    // A little larger than the screen, because the picture can jolt.
-    this.#uniforms.uSize.set([width, height + 48]);
-    this.#uniforms.uOrigin.set([0, 24]);
+    this.painting.fit(width, height, zoom);
+    this.#uniforms.uScreen.set([width / zoom, height / zoom]);
   }
 
   /** `frost`: units from the beast's centre to the front of the frost. */
   update(warm: number, cold: number, frost: number, camera: Camera): void {
-    this.#uniforms.uWarm = warm;
-    this.#uniforms.uCold = cold;
-    this.#uniforms.uFrost = ((frost - camera.left) * camera.zoom) / camera.width;
+    const { painting } = this;
+    painting.view.visible = warm + cold > LEAST;
+    const u = this.#uniforms;
+    u.uWarm = warm;
+    u.uCold = cold;
+    u.uFrost = ((frost - camera.left) * camera.zoom) / camera.width;
+    painting.uses(0, warm);
+    painting.uses(1, cold);
+    if (cold > 0) painting.uses(2, u.uFrost);
   }
 }

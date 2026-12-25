@@ -7,12 +7,16 @@
  * given apart for both directions, because what lies far away must not sink
  * below the hills in front of it when the camera rises.
  */
+import type { ZoomStep } from '../game/view-state';
 import { clamp } from './math';
 
 /** Height of the walking line above the bottom edge, in units. */
 export const FOOTROOM = 56;
 /** The beast's centre as a part of the screen width: more room ahead than behind. */
 const CENTER = 0.4;
+/** On small screens it moves over, so that the corner of the interface does not hide half of the town. */
+const TAIL_ROOM = 310;
+const HEAD_ROOM = 290;
 /** At most this much is visible in height at zoom step 0. */
 const TALLEST = 600;
 /** The beast from tail to muzzle must fit in. */
@@ -21,10 +25,13 @@ const MIN_WIDTH = 560;
 const TALLEST_OUT = 760;
 
 /** Whole screen pixels per art pixel for a canvas of this size in device pixels. */
-export function fitZoom(width: number, height: number, step: number): number {
-  const fit = Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH)));
-  const zoom = Math.max(1, fit + step);
-  return zoom < fit && height / zoom > TALLEST_OUT ? fit : zoom;
+export const fitZoom = (width: number, height: number, step: ZoomStep): number =>
+  step + Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH)));
+
+/** The steps a canvas of this size has room for, from far to near. */
+export function zoomSteps(width: number, height: number): readonly ZoomStep[] {
+  const far = fitZoom(width, height, -1);
+  return far >= 1 && height / far <= TALLEST_OUT ? [-1, 0, 1] : [0, 1];
 }
 
 /**
@@ -64,12 +71,13 @@ export class Camera {
   /** Milliseconds since the last jolt. */
   #age = 0;
 
-  fit(width: number, height: number, step: number): void {
+  fit(width: number, height: number, step: ZoomStep): void {
     this.width = width;
     this.height = height;
     this.zoom = fitZoom(width, height, step);
-    this.homeX = Math.round(width * CENTER);
-    this.homeY = height - FOOTROOM * this.zoom;
+    const { zoom } = this;
+    this.homeX = Math.round(Math.max(width * CENTER, Math.min(TAIL_ROOM * zoom, width - HEAD_ROOM * zoom)));
+    this.homeY = height - FOOTROOM * zoom;
     this.move(this.x, this.y, 0);
   }
 

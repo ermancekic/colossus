@@ -192,11 +192,11 @@ export class Temper {
     const drowsy = this.motionAge > asleep && (exhausted || !alarmed);
     this.neck = (drowsy ? 43 : exhausted ? 34 : 14) * DEGREE + (drowsy ? 0 : look * 0.4);
     this.head = (drowsy ? 8 : exhausted ? 12 : 3) * DEGREE + (drowsy ? 0 : look);
-    this.face = drowsy ? 'sleep' : exhausted ? 'tired' : this.motionAge > 2600 ? 'chew' : 'calm';
-    this.ear = (drowsy ? 24 : 8) * DEGREE;
+    this.face = drowsy ? 'sleep' : exhausted ? 'tired' : alarmed ? 'angry' : this.motionAge > 2600 ? 'chew' : 'calm';
+    this.ear = (drowsy ? 24 : alarmed ? 20 : 8) * DEGREE;
     this.breathRate = exhausted ? lerp(0.75, 0.3, clamp(this.motionAge / 12000, 0, 1)) : drowsy ? 0.19 : 0.25;
     this.breathDepth = exhausted ? 1.8 : drowsy ? 1.9 : 1.2;
-    this.tail = 0.1;
+    this.tail = alarmed && !drowsy ? 0.8 : 0.1;
   }
 
   #graze(ms: number): void {

@@ -23,8 +23,13 @@ import type { Wounds } from './wounds';
 
 /** Letting blood: he is let down, cuts, and is gone again. All in milliseconds of game time. */
 const CUT = { strike: 640, dry: 2500, end: 2700 } as const;
-/** Goading: two thrusts, then the cry. `x` is the shoulder. */
-const GOAD = { x: 128, strike: 380, gap: 170, cry: 560, end: 1250 } as const;
+/** Goading: two thrusts, then the cry. */
+const GOAD = { strike: 380, gap: 170, cry: 560, end: 1250 } as const;
+/** Where the two of them can stand between the houses, best first. If all of it is built up, they climb on the neck. */
+const SHOULDERS = [128, 120, 112, 104, 136, 144] as const;
+const NECK = 174;
+/** Units they need behind and before that spot. */
+const STANCE = { behind: 24, ahead: 8 } as const;
 /** The offering: fire, silence, and then what it was given for. */
 const OFFER = { fire: 950, effect: 1500, end: 2600 } as const;
 /** The beast takes a life: the flight to its mouth, the bite, and the time blood runs from the muzzle. */
@@ -65,6 +70,7 @@ export class Deeds {
   readonly #offer = new Timeline();
   readonly #devour = new Timeline();
   readonly #cry = new Timeline();
+  #goadX: number = SHOULDERS[0];
   #wound = 0;
   #food = 0;
   /** Who walks to the altar. */
@@ -100,6 +106,7 @@ export class Deeds {
         break;
       case 'goaded':
         this.#goad.start();
+        this.#goadX = SHOULDERS.find((x) => this.#cast.town.isFree(x - STANCE.behind, x + STANCE.ahead)) ?? NECK;
         break;
       case 'offering_begins':
         this.#chosen = event.resident;
@@ -196,10 +203,10 @@ export class Deeds {
     const { beast, back } = this.#scene;
     const goad = this.#goad;
     if (goad.advance(step, GOAD.end)) {
-      this.#butchers.goad(GOAD.x, goad.age, GOAD.strike, GOAD.gap, GOAD.end);
+      this.#butchers.goad(this.#goadX, goad.age, GOAD.strike, GOAD.gap, GOAD.end);
       for (const [i, time] of [GOAD.strike, GOAD.strike + GOAD.gap].entries()) {
         if (!goad.passes(time)) continue;
-        const x = GOAD.x + 15 - 17 * i;
+        const x = this.#goadX + 15 - 17 * i;
         blood.splash(x, back.surface(x) + 22, 0.55, 0.4);
         beast.perform('hurt');
         this.#scene.jolt(0.35);
@@ -217,7 +224,7 @@ export class Deeds {
       if (goad.over) this.#butchers.hide();
     } else if (current[Head.Goaded]! > 0 && this.#sinceDrop > 420) {
       this.#sinceDrop = 0;
-      const x = GOAD.x + between(-4, 18);
+      const x = this.#goadX + between(-4, 18);
       blood.drip(x, back.surface(x) + 26);
       fumes.rise('steam', beast.nose.x, beast.nose.y, 34, 4, 0.6);
     }
