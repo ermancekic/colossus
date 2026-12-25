@@ -333,6 +333,22 @@
   width: min(100%, 400px);
   padding-block: 7px 8px;
 }
+/* Below the belt it would lie on the town, so here it lies on the road. */
+.compact .fork {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  width: 440px;
+  margin: 0 auto;
+}
+.compact .play:has(.fork) .messages {
+  bottom: 164px;
+}
+.compact .building-open .fork,
+.compact :is(.coming, .bristling) ~ .fork-chip {
+  display: none;
+}
 .fork header {
   display: flex;
   align-items: center;

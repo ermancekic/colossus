@@ -28,7 +28,7 @@ Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpix
 | unter dem Wegband | immer nur das Dringendste: Schütteln, verlangtes Leben, Angriff, Gabelung (einklappbar) oder ein Tipp | 480 × 80 |
 | dort, größer | Begegnung: gemalte Szene, Text, Antworten mit Preis und Chance, danach was daraus wurde | 564 × 235 |
 
-Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, Karten und Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, die Begegnung rückt neben die Karte des Tiers, und es erscheinen weniger Sorgen.
+Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, Karten und Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, die Begegnung rückt neben die Karte des Tiers, die Gabelung über die untere Leiste, damit die Stadt frei bleibt, und es erscheinen weniger Sorgen.
 
 ## Bausteine
 
