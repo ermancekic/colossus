@@ -734,7 +734,7 @@ pub const BUTCHER_WAIT: i32 = 26;
 
 pub const CART_ROLL: i32 = 3_100;
 pub const CART_AHEAD: i32 = 385_000;
-pub const CART_BEHIND: i32 = 370_000;
+pub const CART_BEHIND: i32 = 325_000;
 pub const CART_AIMS: i32 = 60_000;
 pub const CART_LOOSE: u32 = 9;
 pub const CART_WAIT: (i32, i32) = (80, 120);
@@ -857,6 +857,8 @@ pub const MILITIA_HITS: i32 = 420;
 pub const MILITIA_WAIT: i32 = 17;
 /// A climber can be struck from this height on, permille of the flank.
 pub const HEAD_SHOWS: i32 = 880;
+/// Foes near a nest come first: archers have no shields.
+pub const NEST_GUARD: i32 = 40_000;
 /// How far guards walk from their house, and how long they stop.
 pub const PATROL: i32 = 130_000;
 pub const PATROL_STOPS: (i32, i32) = (15, 45);

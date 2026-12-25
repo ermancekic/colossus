@@ -45,7 +45,9 @@ impl Sim {
             let busy =
                 self.people.iter().filter(|p| matches!(p.act, Act::Fight { foe: id, .. } if id == foe.id)).count();
             let level = i32::from(foe.level.abs_diff(person.level)) * 60_000;
-            ((foe.x - person.x).abs() + level + 50_000 * busy as i32, foe.id)
+            let nest = self.town.usable(BuildingKind::Nest).any(|nest| (nest.center() - foe.x).abs() < NEST_GUARD);
+            let urgent = if nest { NEST_GUARD } else { 0 };
+            ((foe.x - person.x).abs() + level + 50_000 * busy as i32 - urgent, foe.id)
         };
         let comes = |foe: &&Foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb);
         self.war.foes.iter().filter(comes).min_by_key(far).map(|foe| foe.id)
