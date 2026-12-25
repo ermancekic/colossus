@@ -5,7 +5,7 @@
 //! and gather again. That gives the stomp its right moment.
 
 use crate::Sim;
-use crate::api::{Event, Loss, Pace, Place};
+use crate::api::{Downfall, Event, Loss, Pace, Place};
 use crate::guests::{Errand, Guest};
 use crate::names;
 use crate::people::{Act, Resident};
@@ -346,7 +346,7 @@ impl Sim {
             None => {
                 hound.prey = None;
                 if self.calf_for(hound).is_none() {
-                    self.pain(LEG_BITE);
+                    self.pain(LEG_BITE, Downfall::Hounds);
                 }
             }
         }
