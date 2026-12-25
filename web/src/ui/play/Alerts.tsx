@@ -23,6 +23,11 @@ const ICONS: Record<AlertCode, IconName> = {
   no_builders: 'build',
   hounds: 'warning',
   demand: 'warning',
+  attack: 'blade',
+  fire: 'fire',
+  chained: 'cart',
+  wounded: 'wounded',
+  unburied: 'grave',
 };
 
 const subjectOf = (code: AlertCode, id: number | null): Selection | null => {

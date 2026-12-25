@@ -1,0 +1,409 @@
+{
+  "frames": [
+    {
+      "filename": "foes-archer run_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 90
+    },
+    {
+      "filename": "foes-archer run_2",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 80
+    },
+    {
+      "filename": "foes-archer run_3",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 90
+    },
+    {
+      "filename": "foes-archer run_4",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 80
+    },
+    {
+      "filename": "foes-archer shoot_1",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes-archer shoot_2",
+      "frame": {
+        "x": 100,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 380
+    },
+    {
+      "filename": "foes-archer shoot_3",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes-archer shoot_4",
+      "frame": {
+        "x": 140,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 340
+    },
+    {
+      "filename": "foes-archer fall_1",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-archer fall_2",
+      "frame": {
+        "x": 180,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-archer die_1",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes-archer die_2",
+      "frame": {
+        "x": 220,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-archer die_3",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 100
+    },
+    {
+      "filename": "foes-archer die_4",
+      "frame": {
+        "x": 260,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes-archer dead_1",
+      "frame": {
+        "x": 280,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "archer.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 300,
+      "h": 18
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "run",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "shoot",
+        "from": 4,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "fall",
+        "from": 8,
+        "to": 9,
+        "direction": "forward"
+      },
+      {
+        "name": "die",
+        "from": 10,
+        "to": 13,
+        "direction": "forward"
+      },
+      {
+        "name": "dead",
+        "from": 14,
+        "to": 14,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far arm and what is behind",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Furs and legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Bone mask and hood",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near arm and weapon",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 10,
+      "y": 18
+    }
+  }
+}

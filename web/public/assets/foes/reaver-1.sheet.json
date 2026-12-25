@@ -1,0 +1,653 @@
+{
+  "frames": [
+    {
+      "filename": "foes-reaver-1 run_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 90
+    },
+    {
+      "filename": "foes-reaver-1 run_2",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 80
+    },
+    {
+      "filename": "foes-reaver-1 run_3",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 90
+    },
+    {
+      "filename": "foes-reaver-1 run_4",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 80
+    },
+    {
+      "filename": "foes-reaver-1 throw_1",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 140
+    },
+    {
+      "filename": "foes-reaver-1 throw_2",
+      "frame": {
+        "x": 100,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 140
+    },
+    {
+      "filename": "foes-reaver-1 throw_3",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 220
+    },
+    {
+      "filename": "foes-reaver-1 climb_1",
+      "frame": {
+        "x": 140,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-reaver-1 climb_2",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-reaver-1 fight_1",
+      "frame": {
+        "x": 180,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes-reaver-1 fight_2",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 60
+    },
+    {
+      "filename": "foes-reaver-1 fight_3",
+      "frame": {
+        "x": 220,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-reaver-1 fight_4",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 140
+    },
+    {
+      "filename": "foes-reaver-1 torch_1",
+      "frame": {
+        "x": 260,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes-reaver-1 torch_2",
+      "frame": {
+        "x": 280,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 70
+    },
+    {
+      "filename": "foes-reaver-1 torch_3",
+      "frame": {
+        "x": 300,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes-reaver-1 fall_1",
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-reaver-1 fall_2",
+      "frame": {
+        "x": 340,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-reaver-1 die_1",
+      "frame": {
+        "x": 360,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes-reaver-1 die_2",
+      "frame": {
+        "x": 380,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-reaver-1 die_3",
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 100
+    },
+    {
+      "filename": "foes-reaver-1 die_4",
+      "frame": {
+        "x": 420,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes-reaver-1 dead_1",
+      "frame": {
+        "x": 440,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "foes-reaver-1 cheer_1",
+      "frame": {
+        "x": 460,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-reaver-1 cheer_2",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "reaver-1.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 500,
+      "h": 18
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "run",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "throw",
+        "from": 4,
+        "to": 6,
+        "direction": "forward"
+      },
+      {
+        "name": "climb",
+        "from": 7,
+        "to": 8,
+        "direction": "forward"
+      },
+      {
+        "name": "fight",
+        "from": 9,
+        "to": 12,
+        "direction": "forward"
+      },
+      {
+        "name": "torch",
+        "from": 13,
+        "to": 15,
+        "direction": "forward"
+      },
+      {
+        "name": "fall",
+        "from": 16,
+        "to": 17,
+        "direction": "forward"
+      },
+      {
+        "name": "die",
+        "from": 18,
+        "to": 21,
+        "direction": "forward"
+      },
+      {
+        "name": "dead",
+        "from": 22,
+        "to": 22,
+        "direction": "forward"
+      },
+      {
+        "name": "cheer",
+        "from": 23,
+        "to": 24,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far arm and what is behind",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Furs and legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Bone mask and hood",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near arm and weapon",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 10,
+      "y": 18
+    }
+  }
+}

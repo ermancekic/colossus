@@ -56,6 +56,7 @@ impl Pilot {
         if self.minds_beast {
             self.mind_beast(sim, &hud);
         }
+        self.face_hounds(sim, &hud);
         self.wage_war(sim, &hud);
         if self.minds_beast {
             self.lighten(sim, &hud);
@@ -104,6 +105,21 @@ impl Pilot {
         for good in Good::ALL {
             let amount = (hud.stores.amounts[good.index()] - useful[good.index()]).max(0) as u16;
             let _ = sim.apply(&Command::Discard { good: *good, amount });
+        }
+    }
+
+    /// Calls everybody back when the pack is near and stomps when it is under
+    /// the forelegs.
+    fn face_hounds(&self, sim: &mut Sim, hud: &Hud) {
+        let hounds = &hud.hounds;
+        if !self.minds_beast || hounds.count == 0 {
+            return;
+        }
+        if hounds.on_ground > 0 && hounds.distance.is_some_and(|away| away < 500) {
+            let _ = sim.apply(&Command::Recall);
+        }
+        if hounds.in_reach >= hounds.count.min(2) {
+            let _ = sim.apply(&Command::Stomp);
         }
     }
 

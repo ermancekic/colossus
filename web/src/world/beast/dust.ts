@@ -4,7 +4,7 @@ import { onGround } from '../camera';
 import type { TextureStore } from '../scene';
 
 /** Puffs that can hang in the air at the same time. */
-const POOL = 36;
+const POOL = 110;
 const LIFE_MS = 900;
 
 interface Puff {
@@ -38,7 +38,22 @@ export class Dust {
   step(x: number, y: number, count: number, speed: number): void {
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
-      this.#add(x + side * (15 + Math.random() * 5), y - 1, side * (8 + Math.random() * 12), 0.6 + speed / 60);
+      this.#add(x + side * (13 + Math.random() * 9), y - 1, side * (8 + Math.random() * 18), 0.6 + speed / 60);
+    }
+  }
+
+  /** The weight of a whole foot: a ring that rolls away along the ground and hangs in the air behind. */
+  stomp(x: number, y: number, speed: number): void {
+    const count = 6 + Math.round(speed / 5);
+    this.step(x, y, count, speed);
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 ? 1 : -1;
+      this.#add(
+        x + side * (10 + Math.random() * 22),
+        y + Math.random() * 3,
+        side * (22 + Math.random() * 26),
+        0.9 + speed / 40,
+      );
     }
   }
 

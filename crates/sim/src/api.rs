@@ -494,6 +494,8 @@ border! {
         /// Units between the nearest one and the feet of the beast, 0 when it is
         /// among them. `None` if there is no hound.
         pub distance: Option<i32>,
+        /// How many a stomp would crush if the forelegs came down now.
+        pub in_reach: u32,
         /// People on the ground, whom they go for first.
         pub on_ground: u32,
     }

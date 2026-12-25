@@ -489,8 +489,8 @@ pub const STOMP_RISE: i32 = 6;
 pub const STOMP_SETTLES: i32 = 5;
 pub const STOMP_STRAIN: i32 = 25_000;
 pub const STOMP_WAIT: u32 = 80;
-/// It crushes everything from the belly to a little before the forelegs.
-pub const STOMP_REACH: (i32, i32) = (-20_000, 210_000);
+/// It crushes everything around the forelegs, milli-units from the centre.
+pub const STOMP_REACH: (i32, i32) = (30_000, 205_000);
 /// Our own people in its reach lie on the ground for so long.
 pub const STOMP_DAZES: i32 = 18;
 /// Crushing this many at one blow makes the town cheer.
@@ -498,13 +498,16 @@ pub const STOMP_CHEER: u32 = 2;
 
 /// Hounds are drawn by a frost this close to the tail, by blood and by a red beast.
 pub const HOUND_FROST: i32 = 1_400_000;
-/// Time in danger until the next pack, and the size of a pack.
+/// Time in danger until the next pack. Without danger some still roam from the
+/// second leg on: then only every so many-th tick counts.
 pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
+pub const HOUND_ROAMS: u32 = 5;
+/// Size of a pack.
 pub const PACK: (i32, i32) = (3, 6);
 /// They howl this long before they come into sight, this far behind the centre.
 pub const HOWL_TICKS: u32 = 50;
-pub const HOUND_FROM: i32 = 900_000;
-pub const HOUND_GAP: i32 = 26_000;
+pub const HOUND_FROM: i32 = 800_000;
+pub const HOUND_GAP: i32 = 15_000;
 pub const HOUND_RUN: i32 = 4_400;
 pub const HOUND_FLEES: i32 = 4_800;
 /// They go for people on the ground this close to them, otherwise for the legs.
@@ -514,14 +517,17 @@ pub const LEAP_FROM: i32 = 24_000;
 pub const LEAP_TICKS: u32 = 5;
 pub const LEAP_SPEED: i32 = 7_000;
 pub const LEAP_HITS: i32 = 10_000;
-/// A bite lasts so long. Then the hound falls back and circles for a while.
+/// A bite lasts so long. Then the hound falls back and waits for the others,
+/// and the pack attacks again together after a while.
 pub const BITE_TICKS: u32 = 9;
-pub const HOUND_CIRCLES: (i32, i32) = (45, 80);
-/// How far it falls back, and the distance between two of them.
-pub const CIRCLE_BACK: i32 = 75_000;
-pub const CIRCLE_GAP: i32 = 22_000;
+pub const CHARGE_PAUSE: (i32, i32) = (25, 55);
+/// Where they wait: behind the forelegs and out of the reach of a stomp, or
+/// this far behind somebody on the ground. Then the distance between two.
+pub const LURK_AT: i32 = -20_000;
+pub const LURK_BACK: i32 = 55_000;
+pub const LURK_GAP: i32 = 17_000;
 /// Health one bite into the leg costs.
-pub const LEG_BITE: i32 = 3_500;
+pub const LEG_BITE: i32 = 6_000;
 /// Life a bite takes: the third one kills. In between they are safe for a moment.
 pub const HOUND_BITE: i32 = 335_000;
 pub const SPARED_TICKS: u32 = 28;

@@ -5,7 +5,7 @@ import { clipOf, frameAt, type Clip } from './clips';
 import { between } from './rows';
 import type { Town } from './town';
 
-const FLOCK = 5;
+const FLOCK = 8;
 const SPEED = 62;
 const ALARM_MS = 8000;
 /** Birds do not sit where the head and the tail move too much. */
@@ -43,8 +43,8 @@ export class Birds {
   constructor(scene: Scene, town: Town) {
     this.#scene = scene;
     this.#town = town;
-    this.#fly = clipOf(scene.textures, fx.bird, 'fly');
-    this.#perch = clipOf(scene.textures, fx.bird, 'perch');
+    this.#fly = clipOf(scene.textures, fx.swallow, 'fly');
+    this.#perch = clipOf(scene.textures, fx.swallow, 'perch');
     scene.layers.air.addChild(this.#box);
     this.#birds = Array.from({ length: FLOCK }, (_, i) => {
       const sprite = this.#box.addChild(new Sprite());

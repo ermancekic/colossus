@@ -1,0 +1,123 @@
+{
+  "frames": [
+    {
+      "filename": "ui-band-danger wave_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 28
+      },
+      "duration": 160
+    },
+    {
+      "filename": "ui-band-danger wave_2",
+      "frame": {
+        "x": 16,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 28
+      },
+      "duration": 160
+    },
+    {
+      "filename": "ui-band-danger wave_3",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 28
+      },
+      "duration": 160
+    },
+    {
+      "filename": "ui-band-danger wave_4",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 28
+      },
+      "duration": 160
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "band-danger.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 64,
+      "h": 28
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "wave",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Pennant and stick",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 8,
+      "y": 28
+    }
+  }
+}

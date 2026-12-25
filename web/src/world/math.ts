@@ -23,3 +23,9 @@ export function hash(a: number, b = 0): number {
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
   return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32;
 }
+
+/** Between two colors given as 0xrrggbb. */
+export function mixColor(from: number, to: number, part: number): number {
+  const channel = (shift: number) => Math.round(lerp((from >> shift) & 255, (to >> shift) & 255, part)) << shift;
+  return channel(16) | channel(8) | channel(0);
+}

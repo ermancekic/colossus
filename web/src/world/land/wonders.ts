@@ -6,6 +6,7 @@ import { hash, smoothstep } from '../math';
 import type { TextureStore } from '../scene';
 import type { Color } from './backdrop';
 import { Distant } from './distant';
+import type { Passage } from './passage';
 
 const PARALLAX = 0.09;
 const SINK = 0.47;
@@ -42,13 +43,17 @@ export class Wonders {
     this.#picture = new Distant(textures.one(lands[0]!.wonders[0]!), 0.5);
   }
 
-  /** `landOf` tells the landscape at a world position, -1 if there must be no wonder. */
-  update(beastX: number, frost: number, camera: Camera, landOf: (x: number) => number): void {
+  /** World position in the middle of the stretch that the beast is on: the wonder belongs to the landscape there. */
+  middle(beastX: number): number {
+    return (Math.floor(beastX / STRETCH) + 0.5) * STRETCH;
+  }
+
+  /** `land`: which landscape it stands in, -1 if there must be no wonder. */
+  update(beastX: number, frost: number, camera: Camera, passage: Passage, land: number): void {
     const stretch = Math.floor(beastX / STRETCH);
     const into = beastX - stretch * STRETCH;
     const shown = smoothstep(COMES, COMES + CLEARS, into) * (1 - smoothstep(GOES - CLEARS, GOES, into));
-    const land = shown > 0 ? landOf((stretch + 0.5) * STRETCH) : -1;
-    const kinds = this.#kinds[land];
+    const kinds = shown > 0 ? this.#kinds[land] : undefined;
     const { view } = this.#picture;
     if (!kinds?.length) {
       view.visible = false;
@@ -56,8 +61,9 @@ export class Wonders {
     }
     const place = this.#places[land]!;
     if (view.parent !== place) place.addChildAt(view, 0);
+    this.#picture.crop(passage.from(land), passage.to(land));
     this.#picture.show(kinds[pick(stretch, kinds.length)]!);
-    this.#picture.haze(this.#airs[land]!, 0.12, 0.62, 34);
+    this.#picture.haze(this.#airs[land]!, 0.02, 0.4, 30);
     // On a narrow screen it has to stand a little closer.
     const room = Math.min(AHEAD, (camera.width - camera.homeX) / camera.zoom - 90);
     const middle = hash(stretch, 71) < BEHINDS ? BEHIND : room;
@@ -101,7 +107,7 @@ export class Giants {
     });
   }
 
-  /** `walked`: units our beast has come since the last picture. `welcome`: false lets none appear. */
+  /** `walked`: units our beast has come since the last picture. `welcome`: false lets none appear or stay. */
   update(walked: number, ms: number, frost: number, camera: Camera, welcome: boolean): void {
     if (!this.#kinds.length) return;
     this.#age += ms;
@@ -113,6 +119,8 @@ export class Giants {
       }
       this.#appear(camera);
     }
+    // Goes back into the haze before the clouds between two landscapes come over it.
+    if (!welcome) this.#age = Math.max(this.#age, SEEN - FADE);
     const { picture, frames, times } = this.#kinds[this.#kind]!;
     this.#walked += ms;
     this.#x += (this.#speed * ms) / 1000 - walked * PARALLAX;

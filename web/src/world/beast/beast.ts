@@ -4,13 +4,15 @@ import { BEAST_JOINTS, beast as art } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Event } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
-import { clamp, lerp, TAU } from '../math';
+import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
 import { Dust } from './dust';
 import { Fur } from './fur';
 import { Gait, type Foot } from './gait';
 import { Leg } from './leg';
 import { Part } from './part';
+import { Pebbles } from './pebbles';
+import { Settling } from './settling';
 import { Shadows } from './shadows';
 import { Spring } from './spring';
 import { Temper, type Face } from './temper';
@@ -34,6 +36,10 @@ const FAR_TINT = 0x8f7d99;
 
 const DEGREE = Math.PI / 180;
 
+/** The light on a beast that has died, and the time it takes to get there. */
+const COLD_TINT = 0x93a3c4;
+const COOLING_MS = 9000;
+
 type Joint = readonly [number, number];
 interface Movable {
   x: number;
@@ -49,12 +55,16 @@ export class Beast implements Back, BeastPose {
   readonly nose = { x: 0, y: 0 };
   /** Strength of a jolt since the last picture, 0..1. */
   impact = 0;
-  /** World position of a foot that has just come down, or `null`. */
-  stepped: number | null = null;
+  readonly footfall = { x: 0, force: 0, count: 0 };
 
   readonly #body = picture();
   readonly #shadows: Shadows;
   readonly #dust: Dust;
+  readonly #pebbles = new Pebbles();
+  readonly #settling: Settling;
+  readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
+  /** How much warmth has gone out of it, 0..1. */
+  #cooled = 0;
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -100,6 +110,7 @@ export class Beast implements Back, BeastPose {
       breathDepth: 0,
       tremble: 0,
       shake: 0,
+      slump: 0,
       calm: false,
     };
 
@@ -145,6 +156,8 @@ export class Beast implements Back, BeastPose {
       fur(art.ridge, BEAST_JOINTS.ridge, 0, shift),
       this.aboveTown,
     );
+    this.#settling = new Settling(textures);
+    this.#body.root.addChild(this.#settling.view);
 
     // ------------------------------------------------------------- legs
     // All legs come out from under the fur, so they stay behind the trunk.
@@ -173,7 +186,7 @@ export class Beast implements Back, BeastPose {
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
-    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view);
+    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view, this.#pebbles.view);
 
     this.#think(moment, 0, null);
     this.#trunk.start(this.#strain);
@@ -183,7 +196,8 @@ export class Beast implements Back, BeastPose {
 
   fit(camera: Camera): void {
     const { zoom } = camera;
-    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view]) child.scale.set(zoom);
+    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view, this.#pebbles.view])
+      child.scale.set(zoom);
     this.#body.sprite.position.set(-ORIGIN_X * zoom, -ORIGIN_Y * zoom);
     for (const leg of this.#legs) leg.zoom(zoom);
     this.#zoom = zoom;
@@ -226,7 +240,6 @@ export class Beast implements Back, BeastPose {
     this.#clock = moment.clock;
     this.#strain.calm = calm;
     this.impact = 0;
-    this.stepped = null;
 
     this.#gait.update(moment.beastX, moment.speed, ms);
     this.#think(moment, ms, mouse);
@@ -237,8 +250,26 @@ export class Beast implements Back, BeastPose {
     this.#moveLegs(moment.beastX);
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
+    this.#pebbles.update(moment.beastX, ms, this.#zoom);
+    this.#fade(moment);
     const sway = moment.frame.current[Head.Sway]! / 1000;
     this.#lag = calm ? 0 : this.#trunk.lag(sway);
+  }
+
+  /** When it has died, the warmth goes out of it, and what falls from the sky stays on it. */
+  #fade(moment: Moment): void {
+    const { motion, motionAge } = this.#temper;
+    const age = motion === 'dead' ? motionAge : 0;
+    const gone = smoothstep(0, COOLING_MS, age);
+    if (gone > 0 || this.#cooled > 0) {
+      this.#cooled = gone;
+      this.#body.sprite.tint = mixColor(0xffffff, COLD_TINT, gone);
+      this.#legs.forEach((leg, i) => {
+        leg.view.tint = mixColor(this.#gait.feet[i]!.near ? 0xffffff : FAR_TINT, COLD_TINT, gone);
+      });
+    }
+    if (age > 0) this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
+    this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }
 
   #think(moment: Moment, ms: number, mouse: Point | null): void {
@@ -255,6 +286,7 @@ export class Beast implements Back, BeastPose {
     strain.breathDepth = temper.breathDepth;
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
+    strain.slump = temper.motion === 'dead' ? smoothstep(1800, 6000, temper.motionAge) : 0;
   }
 
   /** Every footfall is felt: in the body, in the dust and a little in the picture. */
@@ -264,8 +296,13 @@ export class Beast implements Back, BeastPose {
     for (const foot of this.#gait.feet) {
       if (!foot.landed || this.#strain.lying) continue;
       (foot.fore ? fore : hind).kick(14 + 0.5 * speed);
-      this.stepped = foot.x;
-      this.#dust.step(foot.x, foot.near ? NEAR_Y : FAR_Y, foot.near ? 5 : 3, speed);
+      this.footfall.x = foot.x;
+      this.footfall.force = clamp(0.3 + speed / 45, 0, 1);
+      this.footfall.count++;
+      const y = foot.near ? NEAR_Y : FAR_Y;
+      if (foot.near) this.#dust.stomp(foot.x, y, speed);
+      else this.#dust.step(foot.x, y, 5, speed);
+      this.#pebbles.step(foot.x, y, speed);
       this.impact = Math.max(this.impact, 0.1 + 0.008 * speed);
     }
     this.#thud(hind.thud, beastX - 100);
@@ -388,6 +425,16 @@ const HIPS: readonly Joint[] = [
 /** On the head's canvas. */
 const HORN: Joint = [115, 5];
 const NOSE: Joint = [120, 72];
+/** Along the top of the skull and the muzzle. */
+const CROWN: readonly Joint[] = [
+  [52, 24],
+  [62, 19],
+  [72, 17],
+  [82, 18],
+  [92, 24],
+  [106, 58],
+  [114, 60],
+];
 
 // Scratch values, so that nothing is allocated per picture.
 const EAR = { x: 0, y: 0 };

@@ -57,10 +57,9 @@ export class Camera {
   /** The beast's centre and the walking line in device pixels right now. */
   centerX = 0;
   groundY = 0;
-  /** Edges of the screen in units from the beast's centre and the walking line. */
+  /** Edges of the screen in units from the beast's centre. */
   left = 0;
   right = 0;
-  top = 0;
   #strength = 0;
   /** Milliseconds since the last jolt. */
   #age = 0;
@@ -83,7 +82,6 @@ export class Camera {
     this.groundY = this.homeY + this.sink(1, 1);
     this.left = -this.centerX / zoom;
     this.right = (this.width - this.centerX) / zoom;
-    this.top = -this.groundY / zoom;
   }
 
   /** Screen pixels a plane has moved to the left because the camera looks ahead. */

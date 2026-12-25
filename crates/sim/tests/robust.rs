@@ -24,7 +24,7 @@ impl Dice {
 
     /// Any command, sensible or not.
     fn command(&mut self) -> Command {
-        match self.roll(24) {
+        match self.roll(28) {
             0 | 1 => Command::SetPace { pace: self.pick(Pace::ALL) },
             2..=4 => Command::MarkSite { site: self.roll(40), on: self.roll(5) > 0 },
             5 => Command::Recall,
@@ -41,11 +41,18 @@ impl Dice {
             15 => Command::Pet,
             16 => Command::Brace { on: self.roll(2) == 0 },
             17 => Command::SetReserve { food: self.roll(200) as u16 },
-            20 => Command::Toss,
-            21 => Command::Roar,
-            22 if self.roll(3) == 0 => Command::ShakeOff,
-            23 => Command::Arms { on: self.roll(3) > 0 },
             18 if self.roll(4) == 0 => Command::Discard { good: self.pick(Good::ALL), amount: self.roll(90) as u16 },
+            19 => Command::Bleed,
+            20 => Command::Goad,
+            21 => Command::Offer {
+                resident: if self.roll(2) == 0 { None } else { Some(self.roll(30)) },
+                boon: self.pick(Boon::ALL),
+            },
+            22 => Command::Stomp,
+            23 => Command::Toss,
+            24 => Command::Roar,
+            25 if self.roll(3) == 0 => Command::ShakeOff,
+            26 => Command::Arms { on: self.roll(3) > 0 },
             _ => Command::TravelOn,
         }
     }
@@ -78,6 +85,7 @@ fn check(sim: &Sim) {
         end += head(len) as usize * stride;
     }
     assert_eq!(end, frame.len());
+    check_red(sim, &hud);
     assert_eq!(head(Head::BuildingsLen) as usize, buildings.len());
 
     let mut ids = Vec::new();
@@ -175,6 +183,25 @@ fn check_war(sim: &Sim, hud: &Hud) {
     let here: u32 = hud.war.here.iter().map(|foes| foes.count).sum();
     assert!(here as usize <= foes.len() && hud.war.aboard as usize <= foes.len());
     assert_eq!(hud.war.wyrm.is_some(), frame[Head::Wyrm as usize] > 0);
+}
+
+/// What must always hold on the Red Way.
+fn check_red(sim: &Sim, hud: &Hud) {
+    let head = |slot: Head| sim.frame()[slot as usize];
+    let (red, stage) = (hud.beast.red, usize::from(hud.beast.stage));
+    assert!((0..=1_000).contains(&red) && stage <= 3);
+    let begins = [0, 250, 500, 800, 1_001];
+    assert!(red >= begins[stage] - 60 && red < begins[stage + 1], "red {red} in stage {stage}");
+    assert_eq!((head(Head::Red), head(Head::Stage)), (red, stage as i32));
+    assert_eq!(head(Head::Wounds) & head(Head::Scars), 0, "a wound is open or closed");
+    assert!(head(Head::Wounds) < 64 && head(Head::Scars) < 64);
+    assert_eq!(head(Head::Wounds).count_ones(), u32::from(hud.beast.wounds));
+    assert!(hud.beast.demand.is_none() || stage == 3);
+    let altars = sim.building_ids().filter(|id| sim.building(*id).unwrap().kind == BuildingKind::Altar).count();
+    assert!(altars <= 1);
+    if let Some(offering) = &hud.deeds.offering {
+        assert!(sim.resident(offering.resident).is_some(), "{offering:?}");
+    }
 }
 
 /// Where somebody is, seen from the beast, in milli-units.

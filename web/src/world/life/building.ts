@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import { buildings as buildingArt, city, type SpriteSpec } from '../../assets/manifest';
+import { buildingArt, city, type SpriteSpec } from '../../assets/manifest';
 import type { BuildingKind } from '../../generated/types';
 import type { TextureStore } from '../scene';
 import { BOARDS, type PicturePoint } from './building-points';

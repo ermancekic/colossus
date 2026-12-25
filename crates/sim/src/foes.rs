@@ -279,9 +279,10 @@ impl Sim {
     /// Runs to where the hook goes up. Whoever is in the way gets the axe.
     fn close_in(&mut self, foe: &mut Foe) {
         if foe.act == FoeAct::Throw {
+            // Runs along below the spot while the hook goes up.
+            foe.x += self.beast.speed;
             if foe.age == HOOK_LOOSE {
-                let top = foe.x - self.beast.x + self.beast.speed * HOOK_FLIES.cast_signed();
-                self.loose(ShotKind::Hook, foe.x, 12_000, Mark::Flank(top), foe.id);
+                self.loose(ShotKind::Hook, foe.x, 12_000, Mark::Flank(foe.x - self.beast.x), foe.id);
             } else if foe.age >= HOOK_LOOSE + HOOK_FLIES {
                 foe.x -= self.beast.x;
                 (foe.place, foe.h, foe.post) = (Place::Rope, 0, foe.x);

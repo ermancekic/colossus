@@ -22,6 +22,17 @@ export function useSelect<T, S>(value: Readable<T>, select: (value: T) => S): S 
   });
 }
 
+/** Keys that are held for something else than an answer. */
+const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F11', 'F12']);
+
+/** Any key or click ends a moment that would otherwise take its time. */
+export function useSkip(active: boolean, skip: () => void): void {
+  useWindowEvent('keydown', (event) => {
+    if (active && !event.repeat && !SILENT.has(event.key)) skip();
+  });
+  useWindowEvent('pointerdown', () => active && skip());
+}
+
 /** Window event listener that always sees the latest render. */
 export function useWindowEvent<K extends keyof WindowEventMap>(type: K, handle: (event: WindowEventMap[K]) => void) {
   const latest = useRef(handle);

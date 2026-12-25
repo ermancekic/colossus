@@ -1,0 +1,264 @@
+{
+  "frames": [
+    {
+      "filename": "city-kettle boil_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 180
+    },
+    {
+      "filename": "city-kettle boil_2",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 160
+    },
+    {
+      "filename": "city-kettle boil_3",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 180
+    },
+    {
+      "filename": "city-kettle boil_4",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 160
+    },
+    {
+      "filename": "city-kettle pour_1",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 220
+    },
+    {
+      "filename": "city-kettle pour_2",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 90
+    },
+    {
+      "filename": "city-kettle pour_3",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 140
+    },
+    {
+      "filename": "city-kettle pour_4",
+      "frame": {
+        "x": 224,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 160
+    },
+    {
+      "filename": "city-kettle pour_5",
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 40
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "kettle.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 288,
+      "h": 40
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "boil",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "pour",
+        "from": 4,
+        "to": 8,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Smoke",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Tilting frame",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Hearth and embers",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Cauldron",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Chute, stones, tufts",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Burning pitch",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 16,
+      "y": 20
+    }
+  }
+}

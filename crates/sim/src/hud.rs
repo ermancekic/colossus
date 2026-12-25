@@ -124,6 +124,7 @@ impl Sim {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
             },
+            in_reach: self.hounds_in_reach(),
             on_ground: self.people.iter().filter(|person| person.place == Place::Ground).count() as u32,
         }
     }

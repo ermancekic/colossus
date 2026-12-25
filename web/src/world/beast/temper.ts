@@ -137,10 +137,12 @@ export class Temper {
         break;
       case 'dead':
         this.face = 'sleep';
-        this.neck = 46 * DEGREE;
-        this.head = 9 * DEGREE;
-        this.ear = 40 * DEGREE;
+        // The head lies flat on the ground and does not follow anything any more.
+        this.neck = 48 * DEGREE;
+        this.head = 18 * DEGREE;
+        this.ear = 52 * DEGREE;
         this.breathDepth = 0;
+        this.breathRate = 0;
         this.tail = 0;
         return;
     }

@@ -354,8 +354,6 @@ impl Sim {
                 if body.ours() {
                     self.war.bodies[index].shrouded = true;
                     self.war.bodies[index].rest = Rest::Borne(person.id);
-                    // It is lifted from where it lies.
-                    person.x = body.x;
                 } else {
                     self.throw_body(index, 0);
                     person.act = Act::Stand { left: 0 };

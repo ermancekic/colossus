@@ -113,7 +113,7 @@ impl Sim {
         self.redden(red);
     }
 
-    fn redden(&mut self, red: i32) {
+    pub(crate) fn redden(&mut self, red: i32) {
         self.red.level = (self.red.level + red).clamp(0, FULL);
         self.record.reddest = self.record.reddest.max(self.red.level / 1_000);
         let stage = self.red.stage_for();

@@ -1,0 +1,123 @@
+{
+  "frames": [
+    {
+      "filename": "war-pitch fall_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 24
+      },
+      "duration": 70
+    },
+    {
+      "filename": "war-pitch fall_2",
+      "frame": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 24
+      },
+      "duration": 70
+    },
+    {
+      "filename": "war-pitch fall_3",
+      "frame": {
+        "x": 24,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 24
+      },
+      "duration": 70
+    },
+    {
+      "filename": "war-pitch fall_4",
+      "frame": {
+        "x": 36,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 24
+      },
+      "duration": 70
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "pitch.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 48,
+      "h": 24
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "fall",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Pitch and fire",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 6,
+      "y": 12
+    }
+  }
+}

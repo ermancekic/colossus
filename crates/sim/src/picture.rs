@@ -96,7 +96,7 @@ impl Sim {
                 person.look.into(),
                 self.job_of(person).map_or(0, |job| 1 + job as i32),
                 self.thought(person) as i32,
-                person.life / 1_000,
+                (person.life / 1_000).max(1),
             ]);
         }
         let near = SITE_FORGOTTEN;
