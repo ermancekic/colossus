@@ -43,7 +43,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
         onClick={() => act({ do: 'burn_road' })}
       >
         {wait > 0 && <b className="seconds">{number(wait / 10)}</b>}
-        {narrow ? t.burn.name : `${t.burn.name} (L)`}
+        <span>{narrow ? t.burn.name : `${t.burn.name} (L)`}</span>
       </Button>
       <span className="terms">
         <span className="bad" data-tip={t.goods.wood}>

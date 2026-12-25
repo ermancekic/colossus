@@ -108,6 +108,7 @@ export function Fight() {
   const burn = useBurn();
   if (wyrm) return <Wyrm {...wyrm} />;
   if (here.length === 0) return null;
+  const fire = burn.holds > 0 && burn.ready;
   return (
     <section
       className={aboard + climbing > 0 ? 'panel strip near' : 'panel strip'}
@@ -120,9 +121,10 @@ export function Fight() {
         {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
         {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
         {on_ground > 0 && <span className="away">{t.war.below(on_ground)}</span>}
-        {far > 0 && <span className="away soft">{t.war.far(far)}</span>}
+        {/* Where the button needs the room, the boards at the edge of the picture tell of them. */}
+        {far > 0 && !fire && <span className="away soft">{t.war.far(far)}</span>}
       </span>
-      {burn.holds > 0 && burn.ready && <BurnRoad />}
+      {fire && <BurnRoad narrow />}
     </section>
   );
 }
