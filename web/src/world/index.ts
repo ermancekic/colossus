@@ -217,7 +217,7 @@ export async function createWorld(
     // The first flakes fly as soon as the fog can be seen.
     const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
-    light.update(0.14 + 0.12 * land.arrival, Math.max(cold, 0.5 * seen), frost, camera);
+    light.update((0.14 + 0.12 * land.arrival) * (1 - 0.8 * tide.reign), Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);

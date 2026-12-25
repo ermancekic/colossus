@@ -8,7 +8,7 @@ import { lerp } from '../math';
 type Shade = readonly [number, number, number, number];
 /** Color and how much of it lies on the furthest planes: rust while the beast turns red, and the night of the Red Colossus. */
 const RUST: Shade = [0.5, 0.16, 0.13, 0.26];
-const NIGHT: Shade = [0.17, 0.045, 0.085, 0.84];
+const NIGHT: Shade = [0.12, 0.03, 0.065, 0.9];
 
 export const dusk = new UniformGroup({ uDusk: { value: new Float32Array(4), type: 'vec4<f32>' } });
 

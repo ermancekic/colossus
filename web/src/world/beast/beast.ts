@@ -141,6 +141,8 @@ export class Beast implements Back, BeastPose {
     this.#skin = new Skin(textures, fur);
     const torso = fur(art.torso, [0, 0], 0.25, false).view;
     const fringe = fur(art.fringe, BEAST_JOINTS.fringe, 1, true).view;
+    // The moss at its upper edge has to stay the color of the moss around it.
+    const blanket = fur(art.blanket, blanketCorner, 0.5, true).view;
     const ridge = fur(art.ridge, BEAST_JOINTS.ridge, 0, false).view;
     this.#neck = new Part(textures.one(art.neck), art.neck.at, 0.75);
     this.#head = new Part(textures.one(art.head), art.head.at);
@@ -162,7 +164,7 @@ export class Beast implements Back, BeastPose {
       this.town,
       fringe,
       this.#skin.fringe.view,
-      fur(art.blanket, blanketCorner, 0.5, true).view,
+      blanket,
       this.#skin.blanket.view,
       ridge,
       this.aboveTown,
@@ -196,6 +198,9 @@ export class Beast implements Back, BeastPose {
     this.#coat = [
       torso,
       fringe,
+      ridge,
+      blanket,
+      this.#skin.blanket.view,
       this.#neck.view,
       this.#ear.view,
       this.#tail.view,

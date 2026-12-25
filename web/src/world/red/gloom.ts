@@ -32,9 +32,9 @@ type Light = readonly [number, number, number];
 const DAY: Light = [1, 1, 1];
 /** Stage 2: rust. Stage 3: a blood red dusk that still lets the town be read. */
 const RUST: { middle: Light; edge: Light } = { middle: [1, 0.87, 0.82], edge: [0.86, 0.62, 0.58] };
-const NIGHT: { middle: Light; edge: Light } = { middle: [0.94, 0.7, 0.67], edge: [0.5, 0.26, 0.29] };
+const NIGHT: { middle: Light; edge: Light } = { middle: [0.94, 0.7, 0.67], edge: [0.62, 0.34, 0.37] };
 /** At every beat of the heart a red light runs over the picture. */
-const BEAT: Light = [1, 0.62, 0.6];
+const BEAT: Light = [1, 0.72, 0.7];
 
 /** Takes light away from the whole picture: more and more the redder the beast, and for a moment when a life is given. */
 export class Gloom {
@@ -83,7 +83,7 @@ export class Gloom {
     }
     u.uHush[0] = centerX / zoom + this.spotX;
     u.uHush[1] = groundY / zoom + this.spotY;
-    u.uHush[2] = 90;
+    u.uHush[2] = 64;
     u.uHush[3] = 0.72 * this.hush;
   }
 }

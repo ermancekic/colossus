@@ -185,7 +185,9 @@ export class Blood {
   spurt(x: number, y: number, vx: number, vy: number, count: number): void {
     for (let i = 0; i < count; i++) {
       const strength = between(0.75, 1.1);
-      this.#fling(x, y + between(-1, 1), vx * strength + between(-7, 7), vy * strength + between(-7, 7));
+      const drop = this.#fling(x, y + between(-1, 1), vx * strength + between(-7, 7), vy * strength + between(-7, 7));
+      // Most of a jet falls clear of the fur, or it would soon be one red patch.
+      if (Math.random() < 0.6) drop.stick = Infinity;
     }
   }
 

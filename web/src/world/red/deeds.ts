@@ -180,7 +180,7 @@ export class Deeds {
       const pulse = Math.abs(Math.sin((cut.age * Math.PI) / 410));
       const count = cut.every(1000 / (24 + 110 * left * (0.4 + 0.6 * pulse)));
       blood.spurt(x + 2, y, 22 + 26 * pulse * left, -26 - 52 * pulse * left, count);
-      if (cut.passes(CUT.strike, 130)) blood.stain(x + between(-9, 9), y + between(3, 16), between(6, 18));
+      if (cut.passes(CUT.strike, 240)) blood.stain(x + between(-9, 9), y + between(3, 16), between(6, 18));
       if (cut.passes(CUT.strike, 150)) fumes.rise('steam', x + 4, y - 2, 12, -24, 0.75 * left + 0.1);
     }
     if (cut.over) this.#butchers.hide();

@@ -129,8 +129,8 @@ export class Land {
   readonly #air = new Float32Array(3);
   /** The latest two footfalls: units from the beast's centre in the world, strength, age. */
   readonly #steps = [
-    { x: 0, strength: 0, age: Infinity },
-    { x: 0, strength: 0, age: Infinity },
+    { x: 0, strength: 0, age: 1e6 },
+    { x: 0, strength: 0, age: 1e6 },
   ];
   #nextStep = 0;
   #here = -1;

@@ -18,6 +18,8 @@ export class Embers {
       return new Particle({ texture: kinds[Math.floor(hash(seed, 21) * kinds.length)]!, anchorX: 0.5, anchorY: 0.5 });
     });
     this.view = new ParticleContainer({ particles: [...this.#flakes], dynamicProperties: { color: true } });
+    // Their pictures never change, so they are handed over only this once.
+    this.view.update();
   }
 
   /** `amount` 0..1. */

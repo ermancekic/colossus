@@ -100,7 +100,7 @@ export class Birds {
       bird.away = bird.x < edge;
     } else if (!unwanted && bird.away) {
       bird.away = false;
-      bird.x = edge;
+      bird.x = edge - between(0, 160);
       bird.y = between(-330, -220);
       bird.goal = this.#sky();
     }
