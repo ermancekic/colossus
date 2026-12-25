@@ -46,6 +46,8 @@ const WIND = 17;
 
 /** It steams while the wall is no further behind the fire than this. Milliseconds, and units per second. */
 const STEAM = { within: 520, comes: 260, goes: 3200, follows: 90 } as const;
+/** How long the ice may take to shy from the blood of the wyrm. */
+const SCALDS_MS = 7_000;
 
 /** Units above the road where the light comes from, and how far it reaches on the land and on the fur. */
 const LIGHT_HEIGHT = 34;
@@ -359,10 +361,18 @@ export class RoadFire {
     quad.alpha = (1 - part * part) * (0.7 + 0.3 * Math.sin(age * 0.021 + seed));
   };
 
+  /** Hot blood has run over the ice: it shies as from a fire. */
+  scald(): void {
+    this.#scalded = SCALDS_MS;
+  }
+  #scalded = 0;
+
   /** Where the heat meets the wall of the frost, it goes up in steam, and hides in it as it runs. */
   #hiss(heat: number, frost: number, beastX: number, step: number): void {
     const { pall } = this.#scene.omens;
-    const shies = heat > 0 && frost < this.#frost - 0.01 && frost > this.#x - STEAM.within;
+    this.#scalded = Math.max(0, this.#scalded - step);
+    const near = heat > 0 && frost > this.#x - STEAM.within;
+    const shies = (near || this.#scalded > 0) && frost < this.#frost - 0.01;
     this.#frost = frost;
     if (shies && this.#steam === 0) this.#steamX = frost;
     this.#steam = approach(this.#steam, shies ? 1 : 0, step / (shies ? STEAM.comes : STEAM.goes));

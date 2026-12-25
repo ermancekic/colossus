@@ -179,7 +179,7 @@ fn nobody_in_the_picture_means_harm_once_they_are_gone() {
         run(&mut sim, 1);
         assert_eq!(seen(&sim), [(kind, true)]);
         // A troll has to be passed, everybody else runs.
-        sim.rout();
+        sim.rout(false);
         let over = |sim: &mut Sim| run(sim, 1).iter().any(|event| matches!(event, Event::RaidEnds { .. }));
         assert!((0..400).any(|_| over(&mut sim)), "{kind:?}");
         assert_eq!(seen(&sim), [(kind, false)], "it can still be seen, but it is no danger");
@@ -208,7 +208,10 @@ fn few_who_are_left_lose_heart() {
         sim.war.foe_mut(*id).unwrap().hp = 0;
     }
     let events = run(&mut sim, 5);
-    assert_eq!((slain(&events, FoeKind::Archer), events.contains(&Event::FoesFlee { count: 2 })), (3, true));
+    assert_eq!(
+        (slain(&events, FoeKind::Archer), events.contains(&Event::FoesFlee { count: 2, dread: false })),
+        (3, true)
+    );
     assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { slain: 3, killed: 0, .. })), "{events:?}");
 }
 
@@ -229,6 +232,26 @@ fn where_nobody_is_armed_they_have_no_reason_to_run() {
     };
     assert_eq!((flee(true, UNDEFIED_FROM), flee(false, UNDEFIED_FROM)), (true, false));
     assert!(flee(false, UNDEFIED_FROM - 1), "the first attacks are only a warning");
+}
+
+#[test]
+fn they_run_sooner_from_what_has_become_of_the_beast() {
+    let flee = |stage: u8, of: u32, left: usize| {
+        let mut sim = town();
+        staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
+        sim.red.stage = stage;
+        let ids: Vec<u32> = (0..of as i32).map(|turn| foe(&mut sim, FoeKind::Archer, -300 - turn * 10)).collect();
+        run(&mut sim, 1);
+        for id in &ids[left..] {
+            sim.war.foe_mut(*id).unwrap().hp = 0;
+        }
+        run(&mut sim, 5).into_iter().find_map(|event| match event {
+            Event::FoesFlee { count, dread } => Some((count, dread)),
+            _ => None,
+        })
+    };
+    assert_eq!((flee(0, 4, 2), flee(3, 4, 2)), (None, Some((2, true))), "half of them would still fight");
+    assert_eq!(flee(3, 5, 2), Some((2, false)), "so few run from any beast");
 }
 
 #[test]
@@ -311,7 +334,7 @@ fn nobody_loses_heart_before_the_leader_has_fought() {
         (foe.hp, alive) = (0, alive - 1);
     }
     assert_eq!(alive, 3);
-    assert!(run(&mut sim, 3).contains(&Event::FoesFlee { count: 3 }));
+    assert!(run(&mut sim, 3).contains(&Event::FoesFlee { count: 3, dread: false }));
 }
 
 #[test]
@@ -326,7 +349,9 @@ fn the_butcher_gets_up_after_a_toss_and_comes_back() {
         sim.step();
         flown |= sim.war.foe(id).is_some_and(|foe| foe.act == FoeAct::Fall);
     }
-    assert!(flown && sim.war.foe(id).is_some_and(|foe| foe.hp < FOE_HP[FoeKind::Butcher.index()] / 2));
+    let left = sim.war.foe(id).expect("he has come back").hp;
+    assert!(flown && left < FOE_HP[FoeKind::Butcher.index()] * 2 / 3, "that has hurt him badly");
+    assert!((STOMP_HARM + 1..=STOMP_HARM * 2).contains(&left), "and two stomps are still needed: {left}");
 }
 
 #[test]
@@ -1114,6 +1139,30 @@ fn the_wyrm_is_hit_exactly_as_long_as_the_call_lasts() {
 }
 
 #[test]
+fn the_frost_creeps_while_the_wyrm_is_in_the_way_and_shies_from_its_blood() {
+    let mut sim = wyrm();
+    let speed = sim.route.frost_speed();
+    sim.route.frost_x = sim.beast.x + TAIL - 400 * speed;
+    let before = sim.route.frost_x;
+    run(&mut sim, 90);
+    let crept = (sim.route.frost_x - before) / speed;
+    assert!((29..=31).contains(&crept), "{crept} ticks of its way in 90");
+
+    let lead = sim.hud().frost.lead.cast_signed();
+    let id = sim.war.foes[0].id;
+    sim.strike(id, 99, None);
+    let events = run(&mut sim, 1);
+    assert!(events.contains(&Event::FrostShies { ticks: WYRM_BLOOD, blood: true }), "{events:?}");
+    sim.beast.speed = 0;
+    let shies = WYRM_BLOOD.cast_signed() * FROST_SHIES / BURN_GAIN.cast_signed();
+    let x = sim.beast.x;
+    run(&mut sim, shies.cast_unsigned());
+    let walked = (sim.beast.x - x) / speed;
+    let gained = sim.hud().frost.lead.cast_signed() - lead - walked;
+    assert!((gained - WYRM_BLOOD.cast_signed()).abs() <= 3, "{gained} ticks instead of {WYRM_BLOOD}");
+}
+
+#[test]
 fn a_slain_wyrm_feeds_the_beast_and_frees_the_way() {
     let mut sim = wyrm();
     (sim.beast.satiety, sim.beast.stamina) = (300_000, 300_000);
@@ -1434,7 +1483,7 @@ fn burning_the_road_buys_time_for_wood_while_the_beast_lies_there() {
     assert_eq!(wood, before.stores.amounts[Good::Wood.index()] - BURN_WOOD);
     let events = run(&mut sim, FROST_SHIES as u32);
     assert!(matches!(events[0], Event::RoadLit { ticks: ROAD_FIRE_TICKS, .. }), "{events:?}");
-    assert!(events.contains(&Event::FrostShies { ticks: BURN_GAIN }), "{events:?}");
+    assert!(events.contains(&Event::FrostShies { ticks: BURN_GAIN, blood: false }), "{events:?}");
     let after = sim.hud();
     let gained = after.frost.lead.cast_signed() - before.frost.lead.cast_signed();
     assert!((gained - BURN_GAIN.cast_signed()).abs() <= 2, "{gained} ticks instead of {BURN_GAIN}");
@@ -1508,6 +1557,8 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
     for (id, post) in behind.into_iter().zip([0, FORE_FEET]) {
         sim.war.foe_mut(id).unwrap().post = post;
     }
+    // The Butcher leads them, and he has not fought yet.
+    sim.war.raid.as_mut().unwrap().leader = Some(behind[1]);
     let ahead = foe(&mut sim, FoeKind::Reaver, 700);
     sim.war.foe_mut(ahead).unwrap().post = 100_000;
     let archers = [foe(&mut sim, FoeKind::Archer, -270), foe(&mut sim, FoeKind::Archer, -300)];
@@ -1535,10 +1586,56 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
 }
 
 #[test]
+fn whoever_is_cut_off_by_the_fire_gives_up_after_ten_seconds() {
+    let mut sim = town();
+    sim.stores.amounts[Good::Wood.index()] = 60;
+    let cut_off = [foe(&mut sim, FoeKind::Reaver, -400), foe(&mut sim, FoeKind::Reaver, -430)];
+    let aboard = boarder(&mut sim, 60, Aim::Kill);
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
+    run(&mut sim, ASTRAY_TICKS - 1);
+    assert!(cut_off.iter().all(|id| sim.war.foe(*id).unwrap().hostile()));
+    let mut events = run(&mut sim, 30);
+    events.retain(|event| matches!(event, Event::FoesFlee { .. }));
+    let fled: u32 = events.iter().map(|e| if let Event::FoesFlee { count, .. } = e { *count } else { 0 }).sum();
+    assert_eq!(fled, 2);
+    assert!(sim.war.foe(aboard).is_none_or(|foe| foe.astray == 0));
+}
+
+#[test]
+fn whoever_falls_behind_gives_up_unless_a_leader_drives_them_on() {
+    let chase = |led: bool| {
+        let mut sim = town();
+        let archer = foe(&mut sim, FoeKind::Archer, -420);
+        sim.war.foe_mut(archer).unwrap().post = -ARCHER_BEHIND;
+        let butcher = foe(&mut sim, FoeKind::Butcher, -420);
+        sim.war.foe_mut(butcher).unwrap().post = FORE_FEET;
+        sim.war.raid.as_mut().unwrap().leader = led.then_some(butcher);
+        sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+        (sim.beast.speed, sim.red.goaded) = (4_800, GOAD_TICKS);
+        let events = run(&mut sim, ASTRAY_TICKS + 20);
+        (events.contains(&Event::FoesFlee { count: 2, dread: false }), sim.war.raid.is_some())
+    };
+    assert_eq!((chase(false), chase(true)), ((true, false), (false, true)));
+}
+
+#[test]
+fn a_scout_who_never_came_close_has_nothing_to_tell() {
+    let mut sim = town();
+    sim.stores.amounts[Good::Wood.index()] = 60;
+    let id = foe(&mut sim, FoeKind::Reaver, -400);
+    sim.war.scout = Some(id);
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
+    let events = run(&mut sim, ASTRAY_TICKS + 30);
+    assert!(events.contains(&Event::ScoutGone { told: false }), "{events:?}");
+    run(&mut sim, 300);
+    assert_eq!((sim.war.mercy, sim.war.foes.len()), (0, 0));
+}
+
+#[test]
 fn the_countdown_of_a_raid_knows_the_fire_on_the_road() {
     let mut sim = town();
     sim.stores.amounts[Good::Wood.index()] = 60;
-    sim.announce(vec![FoeCount { kind: FoeKind::Reaver, count: 3 }], false);
+    sim.announce(vec![party(FoeKind::Reaver, 2), party(FoeKind::Butcher, 1)], false);
     while sim.war.foes.is_empty() {
         run(&mut sim, 1);
     }

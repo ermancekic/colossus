@@ -130,7 +130,7 @@ impl Sim {
         if close && self.tales.legacy.echo && !self.war.blocked() {
             self.tales.legacy.echo = false;
             self.tell(Aftermath::GiantsAnswer, Vec::new());
-            self.break_raid();
+            self.break_raid(false);
             return;
         }
         if reavers {

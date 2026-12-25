@@ -210,7 +210,7 @@ impl Sim {
             }
             let Some(foe) = self.war.foe_mut(id).filter(|foe| foe.place == Place::Ground) else { continue };
             hits += 1;
-            foe.hp -= TOSS_HARM;
+            foe.hp -= if foe.kind == FoeKind::Butcher { TOSS_HARM_BUTCHER } else { TOSS_HARM };
             let far = TOSS_FLINGS.0 + (foe.id % 4).cast_signed() * 900;
             match foe.kind {
                 FoeKind::Reaver | FoeKind::Archer => foe.throw(world, far, TOSS_FLINGS.1),

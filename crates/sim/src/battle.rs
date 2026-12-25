@@ -223,6 +223,8 @@ impl Sim {
                 if foe.kind == FoeKind::Wyrm {
                     self.record.wyrms += 1;
                     self.beast_feasts();
+                    self.route.scare_frost(WYRM_BLOOD);
+                    self.events.push(Event::FrostShies { ticks: WYRM_BLOOD, blood: true });
                     self.come_and_see();
                 }
                 self.win_loot(*kind, foe.carry, last);
