@@ -74,10 +74,15 @@ impl Sim {
         let reach = world + TOSS_REACH.0..=world + TOSS_REACH.1;
         let mut hits = u32::from(self.wyrm_struck(false));
         hits += self.crush_hounds(&reach);
-        for foe in &mut self.war.foes {
-            if foe.kind == FoeKind::Wyrm || foe.place != Place::Ground || !reach.contains(&foe.x) || foe.hp <= 0 {
-                continue;
-            }
+        // There is only so much room between two horns: the nearest ones fly.
+        let mut before: Vec<&mut crate::foes::Foe> = self
+            .war
+            .foes
+            .iter_mut()
+            .filter(|foe| foe.kind != FoeKind::Wyrm && foe.place == Place::Ground && reach.contains(&foe.x) && foe.hp > 0)
+            .collect();
+        before.sort_by_key(|foe| (foe.x, foe.id));
+        for foe in before.into_iter().take(TOSS_MOST) {
             hits += 1;
             foe.hp -= TOSS_HARM;
             if matches!(foe.kind, FoeKind::Reaver | FoeKind::Archer | FoeKind::Butcher) {

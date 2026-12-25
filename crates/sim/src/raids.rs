@@ -78,8 +78,11 @@ impl Sim {
         let wyrm = missed || index == self.war.wyrm_leg;
         let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
         let first = if twice || wyrm { FIRST_RAID } else { ONLY_RAID };
-        let place = self.rng.range(first);
-        self.war.plans.push(Plan { x: at(place), danger, wyrm: false });
+        // Now and then a leg stays quiet, and the wyrm needs nobody beside it.
+        if !wyrm && (twice || self.rng.chance(RAID_CHANCE[stage])) {
+            let place = self.rng.range(first);
+            self.war.plans.push(Plan { x: at(place), danger, wyrm: false });
+        }
         if twice || wyrm {
             let place = self.rng.range(LATE_RAID);
             self.war.plans.push(Plan { x: at(place), danger: share(danger, SECOND_DANGER), wyrm });
@@ -275,6 +278,9 @@ impl Sim {
         {
             return;
         }
+        // Whoever runs with a sack on the shoulder has got away with it.
+        let sacks = self.war.foes.iter().filter(|foe| foe.hp > 0).filter_map(|foe| foe.carry);
+        raid.stolen += sacks.map(|(_, amount)| amount).sum::<i32>();
         self.war.raid = None;
         self.war.quiet = 0;
         self.war.arms = false;

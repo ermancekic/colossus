@@ -286,6 +286,7 @@ impl Sim {
             } else if foe.age >= HOOK_LOOSE + HOOK_FLIES {
                 foe.x -= self.beast.x;
                 (foe.place, foe.h, foe.post) = (Place::Rope, 0, foe.x);
+                self.enrage(HOOK_ANGERS);
                 foe.aim = Aim::Climb;
             }
             return;

@@ -112,6 +112,8 @@ impl Sim {
         self.stores.lose(storage, capacity);
         self.dismiss(id);
         self.town.buildings.retain(|building| building.id != id);
+        // What is left of single pieces may still be too much.
+        self.stores.squeeze(self.town.capacity());
         self.shaken_off.buildings += 1;
         self.record.buildings_lost += 1;
         self.grieve(GRIEF_PER_SHAKE);

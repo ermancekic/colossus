@@ -234,6 +234,19 @@ impl Sim {
         }
     }
 
+    /// A wound dealt by an enemy: it hurts, and it makes the beast angry.
+    pub(crate) fn pain(&mut self, health: i32) {
+        self.enrage(share(health, PAIN_ANGERS));
+        self.hurt_beast(health);
+    }
+
+    pub(crate) fn enrage(&mut self, anger: i32) {
+        let beside_itself = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
+        if self.red.calm == 0 && !beside_itself {
+            self.beast.anger = (self.beast.anger + anger).min(FULL);
+        }
+    }
+
     fn beast_mood(&mut self) {
         let calm = self.red.calm > 0;
         let target = (MOOD_BASE + self.mood_causes().iter().sum::<i32>()).clamp(0, 1_000) * 1_000;
@@ -414,6 +427,7 @@ impl Sim {
             }
             BeastMotion::Bristling => {
                 if beast.anger < AVERTED_BELOW {
+                    beast.anger = beast.anger.min(AVERTED_LEAVES);
                     self.record.shakes_averted += 1;
                     self.events.push(Event::ShakeAverted);
                     self.go_on();

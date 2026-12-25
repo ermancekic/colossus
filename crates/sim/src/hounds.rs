@@ -305,7 +305,7 @@ impl Sim {
             Some(id) => self.bite(id),
             None => {
                 hound.prey = None;
-                self.hurt_beast(LEG_BITE);
+                self.pain(LEG_BITE);
             }
         }
     }

@@ -33,9 +33,9 @@ pub const PACE_SPEED: [i32; 4] = [0, 1_200, 2_000, 3_200];
 /// Change of speed per tick. Low values make the beast feel heavy.
 pub const ACCELERATION: i32 = 60;
 /// Satiety lost per tick for each `Pace`.
-pub const HUNGER: [i32; 4] = [104, 167, 208, 303];
+pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 /// Stamina lost per tick for each `Pace`.
-pub const STRAIN: [i32; 4] = [0, 128, 278, 725];
+pub const STRAIN: [i32; 4] = [0, 128, 278, 1_300];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
 /// Satiety per tick from grass while standing in the meadow.
@@ -60,7 +60,7 @@ pub const DRUM_RELIEF: i32 = 200;
 
 /// Health lost per tick with an empty stomach, no strength, full overload and full cold.
 pub const HURT_HUNGER: i32 = 280;
-pub const HURT_TIRED: i32 = 140;
+pub const HURT_TIRED: i32 = 900;
 pub const HURT_LOAD: i32 = 220;
 pub const HURT_COLD: i32 = 670;
 pub const HURT_HUNGER_BELOW: i32 = 150_000;
@@ -76,7 +76,7 @@ pub const HEAL: i32 = 60;
 pub const GRAZE_BELOW: i32 = 120_000;
 pub const GRAZE_TICKS: u32 = 200;
 /// Lies down at zero stamina and gets up again here.
-pub const EXHAUSTED_UNTIL: i32 = 350_000;
+pub const EXHAUSTED_UNTIL: i32 = 450_000;
 
 /// Hand-feeding: portion, satiety per piece, pause between two portions.
 pub const FEED_PORTION: i32 = 12;
@@ -84,30 +84,30 @@ pub const FOOD_VALUE: i32 = 8_000;
 pub const FEED_WAIT: u32 = 80;
 pub const PET_WAIT: u32 = 100;
 /// Anger that a full portion or a good scratch takes away. Both together avert a shake.
-pub const FEED_CALMS: i32 = 120_000;
-pub const PET_CALMS: i32 = 120_000;
+pub const FEED_CALMS: i32 = 130_000;
+pub const PET_CALMS: i32 = 80_000;
 
 // ------------------------------------------------------------------ mood
 
 /// Mood when nothing speaks for or against it, permille.
-pub const MOOD_BASE: i32 = 620;
+pub const MOOD_BASE: i32 = 430;
 /// Mood moves a 250th of the way to its target each tick: about 25 seconds.
 pub const MOOD_INERTIA: i32 = 250;
 /// Largest effect of each cause, permille.
 pub const MOOD_FED: i32 = 60;
-pub const MOOD_HUNGRY: i32 = 260;
+pub const MOOD_HUNGRY: i32 = 300;
 pub const MOOD_RESTED: i32 = 40;
-pub const MOOD_TIRED: i32 = 170;
+pub const MOOD_TIRED: i32 = 280;
 pub const MOOD_LEAN: i32 = 240;
 pub const MOOD_LOAD: i32 = 260;
-pub const MOOD_HASTE: i32 = 130;
-pub const MOOD_HASTE_DRUM: i32 = 60;
+pub const MOOD_HASTE: i32 = 300;
+pub const MOOD_HASTE_DRUM: i32 = 180;
 pub const MOOD_SLOW: i32 = 20;
 pub const MOOD_PAUSE: i32 = 50;
 pub const MOOD_COLD: i32 = 220;
 pub const MOOD_PAIN: i32 = 220;
 /// Bounds of the remembered good and bad deeds.
-pub const SOOTHED_MAX: i32 = 160;
+pub const SOOTHED_MAX: i32 = 110;
 pub const MEMORY_MAX: i32 = 200;
 /// Lean and load the beast does not mind, permille.
 pub const LEAN_FREE: i32 = 120;
@@ -118,17 +118,23 @@ pub const LOAD_SPAN: i32 = 450;
 /// Care and memories fade by one part in so many per tick.
 pub const SOOTHED_FADES: i32 = 600;
 pub const MEMORY_FADES: i32 = 900;
-pub const PET_SOOTHES: i32 = 70;
+pub const PET_SOOTHES: i32 = 60;
 pub const FEED_SOOTHES: i32 = 30;
 
 /// Anger grows below this mood, and fills up in this time at mood zero.
-pub const ANGER_BELOW: i32 = 300_000;
-pub const ANGER_TICKS: i32 = 350;
-pub const ANGER_COOLS: i32 = 2_500;
+pub const ANGER_BELOW: i32 = 400_000;
+pub const ANGER_TICKS: i32 = 450;
+pub const ANGER_COOLS: i32 = 1_600;
 /// The town is warned when anger passes this point.
 pub const RESTLESS_AT: i32 = 250_000;
 /// Below this the shake is averted.
 pub const AVERTED_BELOW: i32 = 800_000;
+/// Anger left when a shake has been averted.
+pub const AVERTED_LEAVES: i32 = 500_000;
+/// Anger for the health a blow or a bite costs, permille, and for every hook
+/// that catches in its flank.
+pub const PAIN_ANGERS: i32 = 8_000;
+pub const HOOK_ANGERS: i32 = 35_000;
 pub const BRISTLE_TICKS: u32 = 70;
 pub const SHAKE_TICKS: u32 = 35;
 /// Nobody holds on longer than this at a stretch.
@@ -137,11 +143,11 @@ pub const BRACE_TICKS: u32 = 250;
 pub const SHAKE_RELIEF: i32 = 80;
 
 /// Pause between wishes and time to grant one.
-pub const WISH_PAUSE: (i32, i32) = (700, 1_300);
+pub const WISH_PAUSE: (i32, i32) = (500, 900);
 pub const WISH_TICKS: u32 = 300;
 /// A rest counts as granted after standing this long.
 pub const WISH_REST_TICKS: u32 = 60;
-pub const WISH_GRANTED: i32 = 120;
+pub const WISH_GRANTED: i32 = 90;
 pub const WISH_IGNORED: i32 = 60;
 
 // --------------------------------------------------------------- shaking
@@ -153,7 +159,7 @@ pub const SHAKE_DECK: i32 = 1_700;
 /// Extra at the very edge of the back.
 pub const SHAKE_EDGE: i32 = 500;
 pub const SHAKE_UNFINISHED: i32 = 1_500;
-pub const SHAKE_BRACED: i32 = 250;
+pub const SHAKE_BRACED: i32 = 350;
 /// Chance to be thrown off when standing outside, permille.
 pub const THROWN_BACK: i32 = 120;
 pub const THROWN_DECK: i32 = 280;
@@ -164,8 +170,8 @@ pub const THROWN_BRACED: i32 = 10;
 pub const GOODS_WEIGHT: Goods = [2, 5, 1, 1];
 pub const PERSON_WEIGHT: i32 = 3;
 /// What a healthy beast carries without trouble; a sick one carries less.
-pub const COMFORT: i32 = 1_000;
-pub const COMFORT_SICK: i32 = 700;
+pub const COMFORT: i32 = 850;
+pub const COMFORT_SICK: i32 = 600;
 /// Distance at which the comfortable load would mean full lean, units.
 pub const LEAN_ARM: i32 = 80;
 /// Weight on decks that means full sway.
@@ -280,7 +286,7 @@ pub const AMBLE: i32 = 3_000;
 pub const BREATH: i32 = 250;
 
 /// Lost per tick: a full stomach lasts 4 minutes, a good sleep 6.
-pub const PEOPLE_HUNGER: i32 = 417;
+pub const PEOPLE_HUNGER: i32 = 380;
 pub const PEOPLE_TIRE: i32 = 280;
 /// Extra hunger and tiredness at full cold, permille.
 pub const PEOPLE_COLD: i32 = 800;
@@ -298,7 +304,7 @@ pub const SLEEP_BED: i32 = 2_700;
 pub const SLEEP_FIRE: i32 = 1_350;
 pub const SLEEP_FIRE_UNTIL: i32 = 700_000;
 /// Somebody without food dies after this time, one at a time.
-pub const STARVE_TICKS: u32 = 750;
+pub const STARVE_TICKS: u32 = 1_000;
 pub const LOSS_PAUSE: u32 = 200;
 /// Below this need, nobody starts a trip or a building job.
 pub const TOO_HUNGRY: i32 = 120_000;
@@ -327,7 +333,7 @@ pub const SLOW_WORK: i32 = 200;
 // --------------------------------------------------------------- harvest
 
 /// Load and ticks per piece for each `Good`.
-pub const HAND: Goods = [5, 3, 6, 4];
+pub const HAND: Goods = [8, 4, 7, 4];
 pub const PICK_TICKS: Goods = [12, 20, 9, 12];
 /// Gatherers climb down when a site is this close ahead of their rope.
 pub const REACH_AHEAD: i32 = 340_000;
@@ -347,20 +353,20 @@ pub const TRAVELLERS_START: i32 = 120_000;
 
 pub const LEGS: u32 = 8;
 /// Length per `Biome`, units.
-pub const LEG_LENGTH: [(i32, i32); 2] = [(3_000, 3_800), (2_200, 2_700)];
+pub const LEG_LENGTH: [(i32, i32); 2] = [(3_000, 3_800), (1_900, 2_400)];
 /// The first leg of a journey, milli-units.
 pub const FIRST_LEG: i32 = 3_400_000;
 /// Extra strain per `Biome`, permille.
-pub const STEEP: [i32; 2] = [0, 400];
+pub const STEEP: [i32; 2] = [0, 300];
 /// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
-pub const RICHNESS: [[(i32, i32); 4]; 2] = [[(1, 3), (0, 1), (2, 3), (0, 2)], [(0, 2), (2, 3), (0, 1), (1, 3)]];
+pub const RICHNESS: [[(i32, i32); 4]; 2] = [[(2, 3), (0, 1), (2, 3), (0, 2)], [(0, 2), (2, 3), (1, 1), (1, 3)]];
 /// How often each `Good` turns up per point of richness.
 pub const SITE_SHARE: Goods = [10, 9, 12, 6];
 /// Units between two sites, and free road around a fork.
 pub const SITE_GAP: (i32, i32) = (220, 380);
 pub const SITE_MARGIN: i32 = 260;
 /// Goods at a site per `SiteKind`, travellers in people.
-pub const SITE_AMOUNT: [(i32, i32); 5] = [(16, 28), (22, 40), (10, 20), (8, 16), (1, 3)];
+pub const SITE_AMOUNT: [(i32, i32); 5] = [(26, 40), (26, 44), (12, 22), (8, 16), (1, 3)];
 /// Chance that travellers camp on a leg, permille, and most camps per leg.
 pub const TRAVELLERS_CHANCE: i32 = 800;
 pub const TRAVELLERS_CAMPS: (i32, i32) = (1, 3);
@@ -510,7 +516,7 @@ pub const HOUND_FROST: i32 = 1_400_000;
 /// Time in danger until the next pack. Without danger some still roam from the
 /// second leg on: then only every so many-th tick counts.
 pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
-pub const HOUND_ROAMS: u32 = 6;
+pub const HOUND_ROAMS: u32 = 10;
 /// Size of a pack.
 pub const PACK: (i32, i32) = (3, 6);
 /// They howl this long before they come into sight, this far behind the centre.
@@ -542,9 +548,9 @@ pub const SPARED_TICKS: u32 = 14;
 /// Who has been bitten is weak and needs a bed: rest left at most.
 pub const BITTEN_REST: i32 = 450_000;
 /// Nobody climbs down while a hound is this close to the beast.
-pub const HOUND_DREAD: i32 = 330_000;
+pub const HOUND_DREAD: i32 = 200_000;
 /// Gatherers run for the rope when a hound is this close to them.
-pub const HOUND_FEAR: i32 = 110_000;
+pub const HOUND_FEAR: i32 = 30_000;
 /// Room around a foot where a hound may get under the hoof, and the chance
 /// per tick at normal speed, permille.
 pub const HOOF_ROOM: i32 = 22_000;
@@ -583,7 +589,7 @@ pub const FALL_LIMIT: i32 = -23_000;
 /// A fall from the back.
 pub const FALL_HURTS: (i32, i32) = (140_000, 330_000);
 /// Part of a blow that gets past the shield of a guard, permille.
-pub const GUARD_SHIELD: i32 = 420;
+pub const GUARD_SHIELD: i32 = 350;
 
 /// Spirit lost when badly wounded, while mourning a friend, and per unburied dead.
 pub const SPIRIT_HURT: i32 = 200;
@@ -624,15 +630,17 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 21, 33, 44, 54, 63, 70];
+pub const DANGER: [i32; 8] = [0, 14, 28, 44, 60, 76, 90, 102];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 14;
 /// Part of the danger that a town of the first size draws, permille. One of
 /// the second size draws all of it.
 pub const SMALL_PREY: i32 = 450;
 pub const PREY: (i32, i32) = (5, 15);
+/// Chance that a leg sees an attack at all, permille.
+pub const RAID_CHANCE: [i32; 8] = [0, 1_000, 850, 900, 850, 900, 900, 850];
 /// Chance of a second attack per leg, permille, and its share of the danger.
-pub const SECOND_RAID: [i32; 8] = [0, 0, 150, 350, 450, 450, 500, 250];
+pub const SECOND_RAID: [i32; 8] = [0, 0, 0, 0, 150, 200, 250, 0];
 pub const SECOND_DANGER: i32 = 650;
 /// Where on the leg they are announced, permille of its length.
 pub const ONLY_RAID: (i32, i32) = (250, 600);
@@ -673,7 +681,7 @@ pub const HOUND_IDS: u32 = 1_000_000_000;
 
 /// They appear and vanish this far from the beast's centre.
 pub const FOE_FROM: i32 = 760_000;
-pub const FOE_GAP: i32 = 24_000;
+pub const FOE_GAP: i32 = 40_000;
 pub const FOE_GONE: i32 = 1_150_000;
 /// Running for their lives, and what a fall takes.
 pub const FOE_FLEES: i32 = 3_900;
@@ -772,7 +780,7 @@ pub const BOULDER_HURTS: (i32, i32) = (260_000, 560_000);
 pub const BOULDER_ROOM: i32 = 20_000;
 
 /// Mood each wound by a foe costs, permille.
-pub const BLOW_STINGS: i32 = 6;
+pub const BLOW_STINGS: i32 = 14;
 
 // ------------------------------------------------------------- the wyrm
 
@@ -820,9 +828,11 @@ pub const WYRM_MEAL: i32 = 350_000;
 pub const TOSS_RISE: i32 = 7;
 pub const TOSS_SETTLES: i32 = 8;
 pub const TOSS_STRAIN: i32 = 20_000;
-pub const TOSS_WAIT: u32 = 150;
+pub const TOSS_WAIT: u32 = 200;
 pub const TOSS_REACH: (i32, i32) = (225_000, 430_000);
 pub const TOSS_HARM: i32 = 8;
+/// It catches at most so many.
+pub const TOSS_MOST: usize = 4;
 pub const TOSS_FLINGS: (i32, i32) = (7_000, 13_000);
 /// A roar: when it is heard, how long it lasts, pause, mood it costs, reach,
 /// and how long everybody stands frozen.
@@ -836,12 +846,12 @@ pub const ROAR_FREEZES: u32 = 40;
 /// permille, and mood it costs.
 pub const SHAKE_OFF_TICKS: u32 = 25;
 pub const SHAKE_OFF_STRAIN: i32 = 50_000;
-pub const SHAKE_OFF_WAIT: u32 = 450;
-pub const ORDERED_SHAKE: i32 = 420;
-pub const ORDER_COSTS: i32 = 30;
+pub const SHAKE_OFF_WAIT: u32 = 600;
+pub const ORDERED_SHAKE: i32 = 700;
+pub const ORDER_COSTS: i32 = 70;
 /// Chance that a shake throws off climbers and those among the houses, permille.
-pub const SHAKES_CLIMBERS: i32 = 850;
-pub const SHAKES_BOARDERS: i32 = 550;
+pub const SHAKES_CLIMBERS: i32 = 400;
+pub const SHAKES_BOARDERS: i32 = 200;
 pub const STOMP_HARM: i32 = 4;
 /// Chance that somebody as small as a person leaps aside, permille.
 pub const STOMP_MISSES: i32 = 450;
@@ -852,8 +862,8 @@ pub const STOMP_MISSES: i32 = 450;
 pub const GUARD_RUN: i32 = 3_100;
 /// Chance to hit and ticks between two blows, with a spear and with a rake.
 pub const GUARD_HITS: i32 = 850;
-pub const GUARD_WAIT: i32 = 10;
-pub const MILITIA_HITS: i32 = 420;
+pub const GUARD_WAIT: i32 = 8;
+pub const MILITIA_HITS: i32 = 220;
 pub const MILITIA_WAIT: i32 = 17;
 /// A climber can be struck from this height on, permille of the flank.
 pub const HEAD_SHOWS: i32 = 880;
