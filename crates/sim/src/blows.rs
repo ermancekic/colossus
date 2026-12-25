@@ -1,9 +1,12 @@
 //! The beast fights along: stomp, horn toss, roar, and shaking itself on
 //! command. A blow keeps its promise: whoever is in its reach when it is ordered
 //! is hit when it lands, wherever they have run to by then.
+//!
+//! Worn out it is not helpless: where it lies it can still kick and roar
+//! hoarsely. Both do less, and they cost health, because no strength is left.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Event, FoeAct, FoeKind, Place, Reject};
+use crate::api::{BeastMotion, Downfall, Event, FoeAct, FoeKind, Place, Reject};
 use crate::foes::{Aim, Foe};
 use crate::people::Act;
 use crate::tuning::*;
@@ -16,6 +19,9 @@ pub struct Meant {
     foes: Vec<u32>,
     /// The moment was right for the wyrm.
     wyrm: bool,
+    /// The beast lay worn out when it was ordered.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    lying: bool,
 }
 
 impl Meant {
@@ -35,6 +41,11 @@ pub struct Aimed {
     pub roar: Meant,
 }
 
+/// Room around the forelegs in which hooves hit, seen from the beast's centre.
+fn hooves_reach(lying: bool) -> (i32, i32) {
+    if lying { KICK_REACH } else { STOMP_REACH }
+}
+
 impl Sim {
     /// A blow needs a beast that listens and has some strength left.
     pub(crate) fn may_strike(&self, wait: u32, strain: i32) -> Result<(), Reject> {
@@ -48,20 +59,37 @@ impl Sim {
         Ok(())
     }
 
-    /// An angry beast stomps gladly, also when it is about to shake itself.
+    fn lies_worn_out(&self) -> bool {
+        self.beast.motion == BeastMotion::Exhausted
+    }
+
+    /// What a blow from the ground costs must not be its last.
+    fn survives(&self, health: i32) -> Result<(), Reject> {
+        if self.lies_worn_out() && self.beast.health <= health { Err(Reject::BeastUnwilling) } else { Ok(()) }
+    }
+
+    /// An angry beast stomps gladly, also when it is about to shake itself, and
+    /// one that lies worn out still kicks.
     pub(crate) fn may_stomp(&self) -> Result<(), Reject> {
         match (self.red.stomp_wait, self.beast.motion) {
             (wait @ 1.., _) => Err(Reject::NotYet { ticks: wait }),
-            (_, BeastMotion::Shaking | BeastMotion::Exhausted | BeastMotion::Dead) => Err(Reject::BeastUnwilling),
-            _ => Ok(()),
+            (_, BeastMotion::Shaking | BeastMotion::Dead) => Err(Reject::BeastUnwilling),
+            _ => self.survives(KICK_HURTS),
+        }
+    }
+
+    fn may_roar(&self) -> Result<(), Reject> {
+        match self.war.roar_wait {
+            wait @ 1.. => Err(Reject::NotYet { ticks: wait }),
+            0 => self.willing().and_then(|()| self.survives(HOARSE_HURTS)),
         }
     }
 
     /// Which of the four it would refuse now even if they were ready.
     pub(crate) fn refused_blows(&self) -> [bool; 4] {
         let refuses = |strain| self.may_strike(0, strain).is_err();
-        let stomp = matches!(self.may_stomp(), Err(Reject::BeastUnwilling));
-        [stomp, refuses(TOSS_STRAIN), refuses(0), refuses(SHAKE_OFF_STRAIN)]
+        let unwilling = |may: Result<(), Reject>| may == Err(Reject::BeastUnwilling);
+        [unwilling(self.may_stomp()), refuses(TOSS_STRAIN), unwilling(self.may_roar()), refuses(SHAKE_OFF_STRAIN)]
     }
 
     pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
@@ -69,25 +97,35 @@ impl Sim {
         if self.beast.motion == BeastMotion::Bristling {
             self.beast.calm(STOMP_CALMS);
         }
-        self.war.aimed.stomp = Meant { foes: self.under_hooves(), wyrm: self.wyrm_beneath().is_some() };
-        (self.red.stomp, self.red.stomp_wait) = (1, STOMP_WAIT);
-        self.beast.stamina = (self.beast.stamina - STOMP_STRAIN).max(0);
+        let lying = self.lies_worn_out();
+        self.war.aimed.stomp = Meant { foes: self.under_hooves(), wyrm: self.wyrm_beneath().is_some(), lying };
+        (self.red.stomp, self.red.stomp_wait) = (1, if lying { KICK_WAIT } else { STOMP_WAIT });
+        if lying {
+            self.hurt_beast(KICK_HURTS, Downfall::Exhaustion);
+        } else {
+            self.beast.stamina = (self.beast.stamina - STOMP_STRAIN).max(0);
+        }
         Ok(())
     }
 
     pub(crate) fn horn_toss(&mut self) -> Result<(), Reject> {
         self.may_strike(self.war.toss_wait, TOSS_STRAIN)?;
-        self.war.aimed.toss = Meant { foes: self.before_horns(), wyrm: self.wyrm_rears().is_some() };
+        self.war.aimed.toss = Meant { foes: self.before_horns(), wyrm: self.wyrm_rears().is_some(), lying: false };
         (self.war.toss, self.war.toss_wait) = (1, TOSS_WAIT);
         self.beast.stamina -= TOSS_STRAIN;
         Ok(())
     }
 
     pub(crate) fn roar(&mut self) -> Result<(), Reject> {
-        self.may_strike(self.war.roar_wait, 0)?;
-        self.war.aimed.roar = Meant { foes: self.in_earshot(), wyrm: false };
-        (self.war.roar, self.war.roar_wait) = (1, ROAR_WAIT);
-        self.beast.remember(-ROAR_COSTS);
+        self.may_roar()?;
+        let lying = self.lies_worn_out();
+        self.war.aimed.roar = Meant { foes: self.in_earshot(), wyrm: false, lying };
+        (self.war.roar, self.war.roar_wait) = (1, if lying { HOARSE_WAIT } else { ROAR_WAIT });
+        if lying {
+            self.hurt_beast(HOARSE_HURTS, Downfall::Exhaustion);
+        } else {
+            self.beast.remember(-ROAR_COSTS);
+        }
         Ok(())
     }
 
@@ -130,8 +168,9 @@ impl Sim {
         there.into_iter().map(|(_, id)| id).collect()
     }
 
+    /// Whom a stomp would hit, or a kick from where it lies.
     pub(crate) fn under_hooves(&self) -> Vec<u32> {
-        self.on_the_road(STOMP_REACH)
+        self.on_the_road(hooves_reach(self.lies_worn_out()))
     }
 
     /// There is only so much room between two horns: the nearest ones fly.
@@ -143,12 +182,17 @@ impl Sim {
 
     /// Whom a roar would frighten.
     pub(crate) fn in_earshot(&self) -> Vec<u32> {
+        self.hear(self.lies_worn_out())
+    }
+
+    fn hear(&self, hoarse: bool) -> Vec<u32> {
+        let reach = if hoarse { HOARSE_REACH } else { ROAR_REACH };
         let hears = |foe: &&Foe| {
-            let near = (foe.world(self.beast.x) - self.beast.x).abs() < ROAR_REACH;
+            let near = (foe.world(self.beast.x) - self.beast.x).abs() < reach;
             let small = matches!(foe.kind, FoeKind::Crow | FoeKind::Reaver | FoeKind::Archer | FoeKind::Butcher);
             foe.hp > 0 && near && small && !matches!(foe.aim, Aim::Flee | Aim::Fall { .. })
         };
-        let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() < ROAR_REACH);
+        let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() < reach);
         self.war.foes.iter().filter(hears).map(|foe| foe.id).chain(hounds.map(|hound| HOUND_IDS + hound.id)).collect()
     }
 
@@ -189,7 +233,8 @@ impl Sim {
     fn roar_sounds(&mut self) {
         let aimed = std::mem::take(&mut self.war.aimed.roar);
         let mut scared = 0;
-        for id in aimed.with(self.in_earshot()) {
+        let there = self.hear(aimed.lying);
+        for id in aimed.with(there) {
             if id >= HOUND_IDS {
                 scared += u32::from(self.scare_hound(id, ROAR_FREEZES));
                 continue;
@@ -206,22 +251,24 @@ impl Sim {
         self.roar_breaks_them();
     }
 
-    /// The forelegs come down on everybody around them.
+    /// The forelegs come down on everybody around them, or kick those beside them.
     pub(crate) fn stomp_lands(&mut self) {
         let aimed = std::mem::take(&mut self.war.aimed.stomp);
-        let mut foes = u32::from(self.hooves_meet_wyrm(aimed.wyrm));
+        let (reach, harm) = (hooves_reach(aimed.lying), if aimed.lying { KICK_HARM } else { STOMP_HARM });
+        let mut foes = u32::from(self.hooves_meet_wyrm(aimed.wyrm, aimed.lying));
         let mut hounds = 0;
-        for id in aimed.with(self.under_hooves()) {
+        let there = self.on_the_road(reach);
+        for id in aimed.with(there) {
             if id >= HOUND_IDS {
                 hounds += self.crush_hound(id);
             } else if self.war.foe(id).is_some_and(|foe| !foe.aboard()) {
-                self.strike(id, STOMP_HARM, None);
+                self.strike(id, harm, None);
                 foes += 1;
             }
         }
         self.quench(foes);
         let crushed = hounds + foes;
-        let reach = self.beast.x + STOMP_REACH.0..=self.beast.x + STOMP_REACH.1;
+        let reach = self.beast.x + reach.0..=self.beast.x + reach.1;
         for person in &mut self.people {
             // Whoever is thrown down keeps the load and gets up again.
             if person.place == Place::Ground && reach.contains(&person.x) && person.gone.is_none() {

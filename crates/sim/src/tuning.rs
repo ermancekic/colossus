@@ -1090,6 +1090,16 @@ pub const ORDER_COSTS: i32 = 70;
 pub const SHAKES_CLIMBERS: i32 = 400;
 pub const SHAKES_BOARDERS: i32 = 200;
 pub const STOMP_HARM: i32 = 7;
+/// Worn out on the ground it only kicks those right at its forelegs: reach from
+/// the centre, harm, health it costs, pause. And it roars hoarsely: reach, health,
+/// pause.
+pub const KICK_REACH: (i32, i32) = (66_000, 150_000);
+pub const KICK_HARM: i32 = 4;
+pub const KICK_HURTS: i32 = 15_000;
+pub const KICK_WAIT: u32 = 120;
+pub const HOARSE_REACH: i32 = ROAR_REACH / 2;
+pub const HOARSE_HURTS: i32 = 15_000;
+pub const HOARSE_WAIT: u32 = 600;
 /// Anger a stomp works off while it bristles. With a scratch that averts the shake.
 pub const STOMP_CALMS: i32 = 130_000;
 

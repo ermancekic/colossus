@@ -897,7 +897,7 @@ fn shaking_on_command_clears_the_flank_and_is_cheaper_when_everybody_holds_on() 
 }
 
 #[test]
-fn a_worn_out_beast_does_not_strike() {
+fn a_tired_beast_neither_tosses_nor_shakes() {
     let mut sim = town();
     sim.beast.stamina = TOSS_STRAIN - 1;
     let blows = [Command::Toss, Command::ShakeOff];
@@ -905,6 +905,73 @@ fn a_worn_out_beast_does_not_strike() {
         assert_eq!(sim.apply(blow), Err(Reject::BeastUnwilling));
     }
     assert_eq!(sim.apply(&Command::Roar), Ok(()), "it can always roar");
+}
+
+/// Lies worn out, and does not get up for a while.
+fn worn_out() -> Sim {
+    let mut sim = town();
+    sim.beast.stamina = 0;
+    run(&mut sim, 100);
+    assert_eq!((sim.beast.motion, sim.beast.speed), (BeastMotion::Exhausted, 0));
+    sim
+}
+
+#[test]
+fn a_beast_that_lies_there_kicks_whoever_is_at_its_forelegs() {
+    let mut sim = worn_out();
+    let butcher = foe(&mut sim, FoeKind::Butcher, 118);
+    let (near, far) = (foe(&mut sim, FoeKind::Reaver, 80), foe(&mut sim, FoeKind::Reaver, 175));
+    for id in [butcher, near, far] {
+        sim.war.foe_mut(id).unwrap().frozen = 60;
+    }
+    let BlowsHud { under_hooves, refused, .. } = sim.hud().war.blows;
+    assert_eq!((under_hooves, refused), (2, [false, true, false, true]), "neither horns nor shaking");
+    let (health, strength) = (sim.beast.health, sim.beast.stamina);
+    sim.apply(&Command::Stomp).unwrap();
+    assert_eq!((sim.beast.health, sim.beast.stamina), (health - KICK_HURTS, strength), "it has only health to give");
+    assert_eq!(sim.apply(&Command::Stomp), Err(Reject::NotYet { ticks: KICK_WAIT }));
+    let events = run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 2 }), "{events:?}");
+    assert_eq!(slain(&events, FoeKind::Reaver), 1);
+    assert_eq!(sim.war.foe(butcher).unwrap().hp, FOE_HP[FoeKind::Butcher.index()] - KICK_HARM);
+    assert_eq!(sim.war.foe(far).unwrap().hp, FOE_HP[FoeKind::Reaver.index()]);
+    assert_eq!(sim.beast.motion, BeastMotion::Exhausted, "and it still lies there");
+}
+
+#[test]
+fn a_kick_keeps_its_promise_when_the_beast_gets_up_meanwhile() {
+    let mut sim = worn_out();
+    let id = foe(&mut sim, FoeKind::Butcher, 100);
+    sim.war.foe_mut(id).unwrap().frozen = 60;
+    sim.beast.stamina = EXHAUSTED_UNTIL - RECOVERY;
+    sim.apply(&Command::Stomp).unwrap();
+    run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert_eq!(sim.beast.motion, BeastMotion::Walking);
+    assert_eq!(sim.war.foe(id).unwrap().hp, FOE_HP[FoeKind::Butcher.index()] - KICK_HARM);
+}
+
+#[test]
+fn a_beast_that_lies_there_roars_hoarsely() {
+    let mut sim = worn_out();
+    let [near, far] = [100, HOARSE_REACH / 1_000 + 40].map(|x| foe(&mut sim, FoeKind::Archer, x));
+    assert_eq!(sim.hud().war.blows.in_earshot, 1);
+    let (health, memory) = (sim.beast.health, sim.beast.memory);
+    sim.apply(&Command::Roar).unwrap();
+    assert_eq!((sim.beast.health, sim.beast.memory), (health - HOARSE_HURTS, memory));
+    assert_eq!(sim.apply(&Command::Roar), Err(Reject::NotYet { ticks: HOARSE_WAIT }));
+    let events = run(&mut sim, ROAR_SOUNDS.cast_unsigned());
+    assert!(events.contains(&Event::Roared { scared: 1 }), "{events:?}");
+    assert_eq!([near, far].map(|id| sim.war.foe(id).unwrap().frozen > 0), [true, false]);
+}
+
+#[test]
+fn no_blow_from_the_ground_is_its_last() {
+    let mut sim = worn_out();
+    sim.beast.health = KICK_HURTS.max(HOARSE_HURTS);
+    assert_eq!(sim.hud().war.blows.refused, [true; 4]);
+    for blow in [Command::Stomp, Command::Roar] {
+        assert_eq!(sim.apply(&blow), Err(Reject::BeastUnwilling));
+    }
 }
 
 #[test]
@@ -989,6 +1056,16 @@ fn a_stomp_hits_the_wyrm_beneath_the_feet() {
     sim.apply(&Command::Stomp).unwrap();
     run(&mut sim, STOMP_RISE.cast_unsigned());
     assert_eq!(before - sim.war.foes[0].hp, WYRM_CRUSHED);
+
+    // From the ground it is called just the same, and does half as much.
+    let mut sim = wyrm();
+    assert!(wait_for(&mut sim, |wyrm| wyrm.stomp_now));
+    (sim.beast.motion, sim.beast.stamina) = (BeastMotion::Exhausted, 0);
+    assert!(sim.hud().war.wyrm.unwrap().stomp_now.is_some());
+    let before = sim.war.foes[0].hp;
+    sim.apply(&Command::Stomp).unwrap();
+    run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert_eq!(before - sim.war.foes[0].hp, WYRM_CRUSHED / 2);
 }
 
 #[test]

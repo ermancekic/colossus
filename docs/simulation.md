@@ -152,7 +152,7 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 **Carrion Wyrm** (60 Leben), einmal je Reise auf Wegstück 5, 6 oder 7. Kommt etwas dazwischen, wartet er auf dem nächsten. Solange er da ist, kommt das Tier nicht vorbei, holt aber Atem. Ablauf: Beben, Hervorbrechen, Wiegen (2,5 bis 4,5 s), Ausholen (3 s), Schlag. Nach zwei Schlägen gräbt er sich unter die Füße und rammt den Bauch, dann beginnt es von vorn. Er schlägt nach dem Hals (5 % Gesundheit) oder nach dem vordersten Menschen und Gebäude.
 
 - Horn Toss im Ausholen nimmt ihm 18 und lässt ihn taumeln, zu jeder anderen Zeit nur 3. `WyrmHud::toss_now` sagt, wie lange ein Befehl jetzt noch trifft.
-- Stomp, wenn er unter den Hufen ist, nimmt ihm 14. `stomp_now` gilt genau so lange, wie ein Befehl ihn trifft, `stomp_soon` sagt vorher, wann es so weit ist. Bolzen nehmen 5, Pfeile 1.
+- Stomp, wenn er unter den Hufen ist, nimmt ihm 14, ein Tritt aus dem Liegen 7. `stomp_now` gilt genau so lange, wie ein Befehl ihn trifft, `stomp_soon` sagt vorher, wann es so weit ist. Bolzen nehmen 5, Pfeile 1.
 - Besiegt macht er das Tier satt und stark (je 35 %). Wer nichts tut, wird ihn nach sechs Schlägen los.
 
 ## Schläge des Tiers
@@ -162,9 +162,11 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 | `Stomp` | 7 Schaden allen um die Vorderhufe (50 bis 190) | 2,5 % Kraft | 8 s |
 | `Toss` | 8 Schaden den vier Vordersten vor dem Kopf (225 bis 430), Menschengroße fliegen davon | 2 % Kraft | 20 s |
 | `Roar` | Krähen fliehen, Angreifer und Hunde im Umkreis von 620 stehen 4 Sekunden starr. Beendet nur, was schon wankt: wenn höchstens 15 Punkte mehr übrig sind, als sie von selbst laufen ließen | 2,5 % Laune | 40 s |
+| `Stomp`, erschöpft | ein Tritt aus dem Liegen: 4 Schaden, nur denen direkt an den Vorderbeinen (66 bis 150) | 1,5 % Gesundheit | 12 s |
+| `Roar`, erschöpft | heiser: dasselbe im Umkreis von 310 | 1,5 % Gesundheit | 60 s |
 | `ShakeOff` | wirft 40 % der Kletterer und 20 % der Feinde zwischen den Häusern ab. Der Stadt schadet es wie 80 % eines Schüttelns im Zorn, festgehalten drei Zehntel davon | 5 % Kraft, 7 % Laune | 60 s |
 
-**Ein Schlag hält sein Versprechen:** `BlowsHud` zählt, wen ein Befehl jetzt träfe, und genau die trifft er, auch wenn sie beim Ausholen weiterlaufen. Jeder Schlag nimmt einem Angriff die Spitze, keiner beendet ihn allein. Ein erschöpftes Tier schlägt nicht zu. Ein bebendes stampft noch und wird dabei 13 % seines Zorns los, alles andere verweigert es. Brüllen kann es sonst immer. `BlowsHud::refused` sagt, welche Schläge es gerade verweigert.
+**Ein Schlag hält sein Versprechen:** `BlowsHud` zählt, wen ein Befehl jetzt träfe, und genau die trifft er, auch wenn sie beim Ausholen weiterlaufen. Jeder Schlag nimmt einem Angriff die Spitze, keiner beendet ihn allein. Ein erschöpftes Tier hat keine Kraft mehr, aber es ist nicht wehrlos: Es tritt und brüllt aus dem Liegen, auf Kosten seiner Gesundheit, nur nie mit dem letzten Rest davon. Horn Toss und Abschütteln verweigert es. Ein bebendes stampft noch und wird dabei 13 % seines Zorns los, alles andere verweigert es. Brüllen kann es sonst immer. `BlowsHud::refused` sagt, welche Schläge es gerade verweigert.
 
 ## Verteidigung
 
