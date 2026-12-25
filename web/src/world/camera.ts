@@ -14,6 +14,9 @@ import { clamp } from './math';
 export const FOOTROOM = 56;
 /** The beast's centre as a part of the screen width: more room ahead than behind. */
 const CENTER = 0.4;
+/** On small screens it moves over, so that the corner of the interface does not hide half of the town. */
+const TAIL_ROOM = 310;
+const HEAD_ROOM = 290;
 /** At most this much is visible in height at zoom step 0. */
 const TALLEST = 600;
 /** The beast from tail to muzzle must fit in. */
@@ -72,8 +75,9 @@ export class Camera {
     this.width = width;
     this.height = height;
     this.zoom = fitZoom(width, height, step);
-    this.homeX = Math.round(width * CENTER);
-    this.homeY = height - FOOTROOM * this.zoom;
+    const { zoom } = this;
+    this.homeX = Math.round(Math.max(width * CENTER, Math.min(TAIL_ROOM * zoom, width - HEAD_ROOM * zoom)));
+    this.homeY = height - FOOTROOM * zoom;
     this.move(this.x, this.y, 0);
   }
 

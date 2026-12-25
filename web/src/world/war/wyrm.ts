@@ -23,37 +23,20 @@ const SAME_HOLE = 30;
 const FEET = 300;
 /** Thick middle of its body in the picture, from its foot. */
 const BODY = { x: 0, y: -90 };
-/** Middle of its mouth in every picture of the duel, from its foot. */
-const MAWS = {
-  sway: [
-    [-29, -135],
-    [-21, -142],
-    [-20, -137],
-    [-25, -133],
-  ],
-  rear: [
-    [-9, -133],
-    [-7, -161],
-    [-2, -170],
-  ],
-  strike: [
-    [-37, -150],
-    [-92, -117],
-    [-132, -100],
-    [-82, -120],
-  ],
-  hurt: [
-    [-10, -147],
-    [-25, -113],
-  ],
-} as const satisfies Partial<Record<FoeAct, readonly (readonly [x: number, y: number])[]>>;
+/** Middle of its mouth from its foot: in every picture in which it rears, and when it is hit. */
+const REARING = [
+  [-9, -133],
+  [-7, -161],
+  [-2, -170],
+] as const;
+const STRUCK = [-10, -147] as const;
 const RED = 0xff4a3c;
 const FLINCH_MS = 220;
 /** After a hit it glows for a moment. */
 const STUNG = 0xffb0a0;
 
 /** Acts in which it stands in its crater, drawn apart from it. The others bring their own torn earth. */
-type Duel = keyof typeof MAWS;
+type Duel = 'sway' | 'rear' | 'strike' | 'hurt';
 type Upheaval = 'burst' | 'dive';
 
 /**
@@ -126,9 +109,7 @@ export class Wyrm {
     for (let i = this.#craters.length - 1; i >= 0; i--) {
       const { x, rear, front } = this.#craters[i]!;
       if (x - beastX < this.#scene.left - rear.width) {
-        rear.destroy();
-        front.destroy();
-        this.#craters.splice(i, 1);
+        this.#fill(i);
         continue;
       }
       const { zoom } = this.#scene;
@@ -143,7 +124,8 @@ export class Wyrm {
   settle(): void {
     if (this.#seen || this.#act === null) return;
     // Its body lies in torn earth of its own.
-    if (this.#act !== 'below') this.#hide(this.#craterAt(this.#x));
+    const crater = this.#act === 'below' ? undefined : this.#craterAt(this.#x);
+    if (crater) this.#fill(this.#craters.indexOf(crater));
     this.#sprite.visible = false;
     this.#act = null;
     this.#health = NaN;
@@ -174,7 +156,8 @@ export class Wyrm {
     const upheaval = act === 'burst' || act === 'dive' ? this.#upheaval[act] : null;
     if (upheaval && age < upheaval.length) {
       this.#stand(x, frameAt(upheaval, age));
-      this.#hide(this.#craterAt(this.#x));
+      const crater = this.#craterAt(this.#x);
+      if (crater) crater.rear.visible = crater.front.visible = false;
       this.#churn(x, step);
     } else if (act === 'dive') {
       // Gone: only the hole is left.
@@ -199,7 +182,7 @@ export class Wyrm {
     const shiver = tight ? Math.sin(clock * 0.11) * clamp(age / 900, 0, 1.4) : 0;
     this.#stand(x + shiver, clip.frames[index]!);
     if (act !== 'rear') return;
-    const [mawX, mawY] = MAWS.rear[index]!;
+    const [mawX, mawY] = REARING[index]!;
     this.#threaten(x + mawX, mawY, clock, step);
   }
 
@@ -231,14 +214,16 @@ export class Wyrm {
     });
   }
 
-  #hide(crater: Crater | undefined): void {
-    if (crater) crater.rear.visible = crater.front.visible = false;
+  #fill(index: number): void {
+    const [{ rear, front }] = this.#craters.splice(index, 1) as [Crater];
+    rear.destroy();
+    front.destroy();
   }
 
   #turn(act: FoeAct, x: number, first: boolean): void {
     // A loaded journey shows it as it is.
     if (first && act !== 'below') return;
-    const [mawX, mawY] = MAWS.hurt[0];
+    const [mawX, mawY] = STRUCK;
     switch (act) {
       case 'burst':
         this.#scene.freeze(60);

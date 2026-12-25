@@ -259,6 +259,9 @@ export class Land {
     this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = this.#cloudTint;
     this.#props.far.tint = this.#props.near.tint = waysideTint(rust, night);
     this.#night = night;
+    // Then the red sky lies over all of it.
+    this.#sky.painting.view.visible = night < 1;
+    if (this.#moon) this.#moon.view.renderable = night < 1;
     this.#dusk = Math.max(rust, night);
   }
   #night = 0;

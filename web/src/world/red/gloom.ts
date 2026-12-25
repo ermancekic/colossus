@@ -1,13 +1,13 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
 import { DITHER } from '../land/paint';
-import { pixelMesh, type PixelMesh } from '../pixels';
+import { Painting } from '../painting';
+import { pixelMesh } from '../pixels';
 import type { Tide } from './tide';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
 out vec4 finalColor;
-uniform float uZoom;
 uniform vec2 uScreen;
 /** What is left of the light in the middle of the picture, and at its edges. */
 uniform vec3 uMiddle;
@@ -16,7 +16,7 @@ uniform vec3 uEdge;
 uniform vec4 uHush;
 ${DITHER}
 void main() {
-  vec2 cell = floor(vPixel / uZoom);
+  vec2 cell = floor(vPixel);
   float grain = dither(cell);
   vec2 at = cell / uScreen * 2.0 - 1.0;
   float rim = clamp(dot(at * vec2(0.72, 0.8), at * vec2(0.72, 0.8)), 0.0, 1.0);
@@ -38,7 +38,7 @@ const BEAT: Light = [1, 0.72, 0.7];
 
 /** Takes light away from the whole picture: more and more the redder the beast, and for a moment when a life is given. */
 export class Gloom {
-  readonly view: PixelMesh;
+  readonly painting: Painting;
   /** Where it stays bright while everything holds its breath, from the beast's centre and the walking line. */
   spotX = 0;
   spotY = 0;
@@ -50,15 +50,14 @@ export class Gloom {
 
   constructor(atlas: TextureSource) {
     const { mesh, uniforms } = pixelMesh('gloom', fragment, atlas, {
-      uZoom: { value: 1, type: 'f32' },
       uScreen: { value: new Float32Array(2), type: 'vec2<f32>' },
       uMiddle: { value: new Float32Array(3), type: 'vec3<f32>' },
       uEdge: { value: new Float32Array(3), type: 'vec3<f32>' },
       uHush: { value: new Float32Array(4), type: 'vec4<f32>' },
     });
-    this.view = mesh;
-    this.view.blendMode = 'multiply';
-    this.view.visible = false;
+    this.painting = new Painting(mesh);
+    this.painting.view.blendMode = 'multiply';
+    this.painting.view.visible = false;
     this.#uniforms = uniforms;
   }
 
@@ -66,16 +65,17 @@ export class Gloom {
     this.hush = this.beat = 0;
   }
 
+  fit({ width, height, zoom }: Camera): void {
+    this.painting.fit(width, height, zoom);
+    this.#uniforms.uScreen.set([width / zoom, height / zoom]);
+  }
+
   update({ crimson, reign }: Tide, camera: Camera): void {
-    this.view.visible = crimson + reign + this.hush + this.beat > 0.004;
-    if (!this.view.visible) return;
-    const { width, height, zoom, centerX, groundY } = camera;
+    const { painting } = this;
+    painting.view.visible = crimson + reign + this.hush + this.beat > 0.004;
+    if (!painting.view.visible) return;
+    const { zoom, centerX, groundY } = camera;
     const u = this.#uniforms;
-    u.uZoom = zoom;
-    u.uSize[0] = width;
-    u.uSize[1] = height;
-    u.uScreen[0] = width / zoom;
-    u.uScreen[1] = height / zoom;
     for (let i = 0; i < 3; i++) {
       const pulse = 1 - (1 - BEAT[i]!) * this.beat;
       u.uMiddle[i] = shade(i, RUST.middle, NIGHT.middle, crimson, reign) * pulse;
@@ -86,6 +86,12 @@ export class Gloom {
     u.uHush[2] = 64;
     // At night there is less light left to take.
     u.uHush[3] = (0.72 - 0.24 * reign) * this.hush;
+    for (let i = 0; i < 3; i++) {
+      painting.uses(i, u.uMiddle[i]!);
+      painting.uses(3 + i, u.uEdge[i]!);
+    }
+    // The bright spot moves with every step, but mostly there is none.
+    for (let i = 0; i < 4; i++) painting.uses(6 + i, this.hush > 0 ? u.uHush[i]! : 0);
   }
 }
 

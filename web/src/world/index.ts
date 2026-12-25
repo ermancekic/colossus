@@ -85,7 +85,7 @@ export async function createWorld(
     air,
     motes.near,
     snow.view,
-    light.view,
+    light.painting.view,
     omens.view,
   );
 
@@ -103,6 +103,7 @@ export async function createWorld(
     camera.fit(size.width, size.height, view.zoom.get());
     land.fit();
     light.fit(camera);
+    omens.fit(camera);
     playing?.beast.fit(camera);
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
     follow();
@@ -176,6 +177,7 @@ export async function createWorld(
   };
 
   const quake = (x: number, strength: number) => {
+    if (view.calm.get()) return;
     jolt(strength);
     land.step(playing!.moment.beastX + x, 2 * strength);
   };
@@ -245,6 +247,8 @@ export async function createWorld(
   const paint = () => {
     if (!playing) return;
     land.draw(renderer);
+    light.painting.draw(renderer);
+    omens.draw(renderer);
     playing.beast.draw(renderer);
     renderer.render(stage);
   };
@@ -257,7 +261,7 @@ export async function createWorld(
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
-    const warm = (0.11 + 0.12 * land.arrival) * (1 - 0.8 * tide.reign);
+    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign);
     light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
   };
   const loop = (now: number) => {
