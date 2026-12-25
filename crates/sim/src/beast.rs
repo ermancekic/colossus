@@ -624,12 +624,12 @@ impl Sim {
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
         let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
-        let fighting = self.war.raid.is_some();
+        let reason = self.war.raid.is_some() || self.is_overheard();
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
             beast.brace_left = beast.brace_left.saturating_sub(1);
-            if !fighting && !matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
+            if !reason && !matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
                 beast.brace_left = beast.brace_left.min(BRACE_RELAXES);
             }
             beast.bracing = beast.brace_left > 0;

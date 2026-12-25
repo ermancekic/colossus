@@ -20,12 +20,11 @@ pub const STIR_CALLS: i32 = 500_000;
 pub const STIR_BREATH: i32 = -6_000;
 pub const STIR_PACE: [i32; 4] = [-2_500, -800, 1_200, 4_500];
 pub const STIR_DRUM: i32 = 600;
-/// For each building site somebody hammers at, each house on a deck, each
-/// gatherer at wood or stone and everybody who strikes.
+/// For each building site somebody hammers at, each house on a deck and each
+/// gatherer at wood or stone.
 pub const STIR_BUILDS: i32 = 500;
 pub const STIR_CREAKS: i32 = 100;
 pub const STIR_BREAKS: i32 = 150;
-pub const STIR_FIGHTS: i32 = 1_500;
 /// A beast that is crimson or worse, or goaded.
 pub const STIR_GROWLS: i32 = 600;
 
@@ -38,6 +37,10 @@ pub const NOISE_SHAKE: i32 = 600_000;
 /// One of ours has been hurt.
 pub const NOISE_SCREAM: i32 = 200_000;
 pub const NOISE_BELL: i32 = 180_000;
+/// A blow among the houses, theirs or ours, and about how many ticks lie between
+/// two blows of the same hand.
+pub const NOISE_BLOW: i32 = 15_000;
+pub const BLOW_EVERY: i32 = 10;
 
 /// Of what makes noise all the time a town can have so much and still get through.
 pub const STIR_SUITS: i32 = 2;
@@ -50,8 +53,14 @@ pub const LAND_PEACE: i32 = 400_000;
 /// So many come out of their doors at once, and the next ones after so many ticks.
 pub const HUSHED_GROUP: (i32, i32) = (3, 4);
 pub const HUSHED_NEXT: u32 = 150;
-/// Where these doors are, seen from the beast's centre, one after the other.
-pub const HUSHED_DOORS: [i32; 4] = [330_000, -260_000, 380_000, -310_000];
+/// A door stands at every multiple of this in the world, all along the city.
+pub const DOOR_GAP: i32 = 170_000;
+/// They come out of the nearest ones that are not hidden behind the beast: so far
+/// from its centre, and at most so many doors away.
+pub const HUSHED_FROM: i32 = 210_000;
+pub const DOORS_AROUND: i32 = 4;
+/// Room between two who climb up the same leg.
+pub const HUSHED_APART: i32 = 22_000;
 pub const HUSHED_RISES: u32 = 12;
 pub const HUSHED_WALK: i32 = 3_600;
 /// Among the houses, and up the flank without a hook, permille per tick.

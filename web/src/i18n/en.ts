@@ -388,6 +388,7 @@ const events: EventTexts = {
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
   land_warns: ([e]) => landWarnings[e!.gauge],
+  clan_stays_behind: () => 'The clan does not follow us in here. That should have told us something.',
   hushed_wake: (list) =>
     `Doors open along the street. ${f.number(list.reduce((sum, e) => sum + e.count, 0))} of them are up.`,
   hushed_lose_us: () => 'They have lost us. One after the other they go back to bed.',

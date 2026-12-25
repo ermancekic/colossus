@@ -78,6 +78,7 @@ const LOOKS: Record<Kind, Look | null> = {
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
   land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
+  clan_stays_behind: { icon: 'ruins', tone: 'plain' },
   hushed_wake: { icon: 'hushed', tone: 'urgent' },
   hushed_lose_us: { icon: 'hushed', tone: 'good' },
   city_empty: { icon: 'ruins', tone: 'good' },

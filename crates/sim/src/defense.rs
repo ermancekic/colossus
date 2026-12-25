@@ -194,6 +194,9 @@ impl Sim {
         let (hits, wait) = if guard { (GUARD_HITS, GUARD_WAIT) } else { (MILITIA_HITS, MILITIA_WAIT) };
         let hits = if self.is_scout(&foe) { share(hits, SCOUT_DODGES) } else { hits };
         person.act = Act::Fight { foe: id, left: wait + self.rng.range((0, 3)) };
+        if person.on_back() {
+            self.noise(NOISE_BLOW);
+        }
         if self.rng.chance(share(hits, self.effort(person).min(1_000))) {
             let harm = if guard && self.rng.chance(self.war.blades) { 2 } else { 1 };
             self.strike(id, harm, Some(person.id));

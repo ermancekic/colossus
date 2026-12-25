@@ -663,6 +663,8 @@ border! {
         /// An earlier decision shows its consequence.
         /// `frost`: ticks the frost falls back for it, 0 if it does not.
         Aftermath { what: Aftermath, names: Vec<String>, frost: u32 },
+        /// We have gone where the clan does not follow us.
+        ClanStaysBehind,
         /// The number of a land is close to its limit.
         LandWarns { gauge: Gauge },
         /// So many of them have got up and come out of their doors.

@@ -34,6 +34,9 @@ pub const ROAR_LASTS: i32 = crate::tuning::ROAR_LASTS;
 /// middle to both sides, milli-units.
 pub const ROAD_FIRE_LASTS: u32 = crate::tuning::ROAD_FIRE_TICKS;
 pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
+/// In the Fallen City a door stands at every multiple of this in the world,
+/// milli-units. Those who sleep there come out of the ones next to us.
+pub const DOOR_GAP: i32 = crate::tuning::DOOR_GAP;
 
 slots! {
     /// Header slots.

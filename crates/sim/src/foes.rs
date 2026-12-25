@@ -270,15 +270,18 @@ impl Sim {
         let mut stolen = 0;
         let scout = self.war.scout;
         let mut told = false;
+        let mut sleepers = 0;
         self.war.foes.retain(|foe| {
             let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
             told |= away && Some(foe.id) == scout;
+            sleepers += i32::from(away && foe.kind == FoeKind::Hushed);
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
             !away
         });
         if let Some(raid) = &mut self.war.raid {
             raid.stolen += stolen;
         }
+        self.go_to_bed_again(sleepers);
         if told {
             // The others will come in greater number.
             self.war.mercy -= SCOUT_TELLS;
@@ -444,6 +447,9 @@ impl Sim {
             return;
         }
         foe.wait = foe.kind.spec().blow_wait;
+        if foe.aboard() {
+            self.noise(NOISE_BLOW);
+        }
         // Down on the road nobody has a wall at their back.
         let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
         let blow = share(self.rng.range(foe.kind.spec().blow), open);
