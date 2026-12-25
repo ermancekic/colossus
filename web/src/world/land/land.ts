@@ -322,7 +322,7 @@ export class Land {
     this.#moon?.haze(this.#air, 0.36, 0.5, 0);
     // Whole on every screen, as long as it stays above the town.
     const moonY = -clamp(camera.homeY / camera.zoom - MOON.room, MOON.low, MOON.high);
-    this.#moon?.place(MOON.x, moonY, MOON.parallax, MOON.sink, 0.5, -NO_END, camera);
+    this.#moon?.place(MOON.x, moonY, MOON.parallax, MOON.sink, 0.36, -NO_END, camera);
     this.#towers.tint(from);
     this.#towers.update(beastX, ms, frost - beastX, camera);
     this.#highClouds.update(beastX, ms, camera);

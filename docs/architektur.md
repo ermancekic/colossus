@@ -46,11 +46,28 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 
 ## Grafik
 
-- Weltpixel werden ganzzahlig vergrößert (bei 1080p 2-fach, also 960×540 sichtbar), ohne Weichzeichnen. Das Mausrad wechselt zwischen den Stufen.
+- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Das Mausrad wechselt zwischen den Stufen.
 - Hintergrundebenen, Boden und alles am Boden zeichnet die Grafik direkt und auf Bildschirmpixel gerundet, damit der langsame Lauf weich wirkt.
 - Der Koloss mit Stadt wird zuerst in eine kleine Textur in 1× gezeichnet und dann vergrößert. Gedrehte Teile bleiben so im selben Pixelraster.
 - Der Rumpf besteht aus senkrechten Streifen, die eine Welle aus Gang, Neigung und Atem verschiebt. Gebäude und Leute folgen derselben Kurve und bleiben aufrecht und scharf.
 - Beine: Zwei-Knochen-IK mit Fußpunkten, die am Boden haften. Hals, Kopf und Schwanz: gefederte Ketten.
+
+### Kamera und Tiefe
+
+- `camera.ts` hat eine Lage in beiden Richtungen, gemessen von der Ruhelage am Tier. Jede Ebene folgt ihr mit zwei eigenen Anteilen: einem für die Seite (derselbe wie beim Laufen) und einem für die Höhe. Ferne Ebenen sinken weniger, aber nie so wenig, dass eine Lücke aufgeht.
+- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`.
+- Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt.
+- Ein Stoß läuft von vorn nach hinten durch die Ebenen: nahe stark und sofort, ferne schwach und später.
+
+### Ebenen der Landschaft
+
+Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder und ferne Kolosse, Hügel, dünner Dunst, Wolkenbank am Übergang, Baumgruppen, Lichtstrahlen, Weide, Boden, Tier, zwei Reihen Gras, dunkle Halme vor dem Auge. Tempo und Höhe stehen als Tabellen in `land/backdrop.ts` und `land/land.ts`.
+
+- Eine Ebene ist ein einziges Rechteck. Ihr Shader (`land/layer.ts`) wiederholt das Bild und legt Dunst, Wolkenschatten, Frost und das Zittern unter den Füßen darüber. Nur was eine Ebene braucht, wird übersetzt.
+- **Übergang zweier Landschaften:** Am Boden liegt die Grenze an einer festen Stelle. Die fernen Ebenen bewegen sich dafür zu langsam, deshalb zieht dort eine Wolkenbank quer durchs Bild (`land/passage.ts`), vor ihr die alte, hinter ihr die neue Landschaft. Ebenso öffnet sich das Tal am Ende.
+- **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
+- Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
+- Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
 
 ## Oberfläche
 
