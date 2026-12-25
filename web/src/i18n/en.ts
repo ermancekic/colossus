@@ -1229,7 +1229,7 @@ export const t = {
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',
-    broken: 'A little wood mends it, and nobody can climb down before that. If there is none, take something down.',
+    broken: 'A little wood mends it. If there is none, take something down.',
     unfinished: 'Nobody can climb down before that. Free hands build it.',
   } satisfies Record<LiftState, string>,
 

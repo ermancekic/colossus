@@ -233,7 +233,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const kept = useSelect(session.hud, roomForFight);
   const fire = useSelect(session.hud, (hud) => offersFire(hud, card === 'raid'));
   const spoken = words && <BigWords key={words.key} words={words} thin={compact} />;
-  const [bottom, floor] = useHeight();
+  const [ground, floor] = useHeight();
   // The token on the belt is enough while there is fighting.
   const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
   const waiting = !silence && (
@@ -279,35 +279,37 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
           <StoresCard onOpen={openDetail} />
           {beside ? shown : !placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        <div className="bottom" ref={bottom}>
+        <div className="bottom">
           {atTheRoad && waiting}
-          {atTheRoad && shown}
-          {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
-          {!(compact && building && !placing) && (
-            <div className="bottom-row">
-              <Button
-                icon="build"
-                className="build-button"
-                aria-pressed={building}
-                tip={`${t.build.open} (B)`}
-                onClick={() => setBuilding(!building)}
-              >
-                {t.build.open}
-              </Button>
-              <section className="panel controls">
-                {fighting && !placing ? (
-                  <>
-                    <Blows />
-                    <Balance small />
-                  </>
-                ) : (
-                  <Balance />
-                )}
-                <Pace />
-              </section>
-              <Time onPause={togglePause} onSpeed={(speed) => tempo.choose(speed)} onMenu={onMenu} />
-            </div>
-          )}
+          <div className="ground" ref={ground}>
+            {atTheRoad && shown}
+            {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
+            {!(compact && building && !placing) && (
+              <div className="bottom-row">
+                <Button
+                  icon="build"
+                  className="build-button"
+                  aria-pressed={building}
+                  tip={`${t.build.open} (B)`}
+                  onClick={() => setBuilding(!building)}
+                >
+                  {t.build.open}
+                </Button>
+                <section className="panel controls">
+                  {fighting && !placing ? (
+                    <>
+                      <Blows />
+                      <Balance small />
+                    </>
+                  ) : (
+                    <Balance />
+                  )}
+                  <Pace />
+                </section>
+                <Time onPause={togglePause} onSpeed={(speed) => tempo.choose(speed)} onMenu={onMenu} />
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </Game>

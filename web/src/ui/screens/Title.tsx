@@ -40,16 +40,18 @@ export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps
       </h1>
       <nav onKeyDown={walkButtons}>
         {last && (
-          <Button
-            className="large main"
-            icon="play"
-            tip={`${t.title.continueAbout(last.leg + 1, last.people)}\n${t.format.clock(last.tick)}, ${t.format.date(last.savedAt)}`}
-            onClick={() => void resume(last)}
-          >
-            {last.stretch === undefined
-              ? t.title.continue(last.beastName)
-              : t.title.takeUp(last.beastName, last.stretch + 1)}
-          </Button>
+          <span className={last.stretch === undefined ? undefined : 'trail'}>
+            <Button
+              className="large main"
+              icon="play"
+              tip={`${t.title.continueAbout(last.leg + 1, last.people)}\n${t.format.clock(last.tick)}, ${t.format.date(last.savedAt)}`}
+              onClick={() => void resume(last)}
+            >
+              {last.stretch === undefined
+                ? t.title.continue(last.beastName)
+                : t.title.takeUp(last.beastName, last.stretch + 1)}
+            </Button>
+          </span>
         )}
         <Button className={last ? 'large' : 'large main'} icon="goal" onClick={() => onOpen('new')}>
           {t.title.newJourney}
