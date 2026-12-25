@@ -719,7 +719,7 @@ export const t = {
       calf: () => 'a calf',
     } satisfies Record<Gift, (time: string) => string>,
     noRoom: 'The stores are too full for it',
-    room: (count: number) => `room for ${f.number(count)}`,
+    room: (count: number) => `${f.number(count)} fit`,
     /** How it went, if anything was left to luck. */
     luck: {
       came_off: 'It went well.',
