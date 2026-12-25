@@ -110,7 +110,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 
 - **Schauen ist kein Umschalten.** Ein Klick auf eine Fundstelle öffnet ihre Karte und markiert sie, falls sie es noch nicht ist. Zurücknehmen kann man das nur mit dem Knopf in der Karte oder mit der rechten Taste.
 - Ein Klick auf den Kopf krault, ein Klick auf die Marke darüber erfüllt den Wunsch.
-- **Setzen:** Freie Plätze leuchten strohgelb zwischen zwei Pflöcken, der gewählte ist golden und so breit wie das Gebäude. Es rückt von selbst an seinen Nachbarn, wenn sonst eine Spalte verloren ginge. Lässt sich das nicht vermeiden, ist sie rot markiert. Was nur auf den Rücken passt, landet dort, egal wie hoch die Maus steht.
+- **Setzen:** Alle freien Plätze sind umrahmt und leuchten strohgelb zwischen zwei Pflöcken, unten wie auf den Decks. Der gewählte ist golden und so breit wie das Gebäude. Es springt zum nächsten freien Platz, bis zu zwei Spalten zur Seite und ein Stockwerk hinauf oder hinunter: Ist unten alles voll und oben ein Deck frei, landet es auf dem Deck, auch wenn die Maus noch darunter steht. Erst wenn in der Nähe nichts frei ist, sagt der Platz unter der Maus, warum. Es rückt von selbst an seinen Nachbarn, wenn sonst eine Spalte verloren ginge. Lässt sich das nicht vermeiden, ist sie rot markiert. Was nur auf den Rücken passt, landet dort, egal wie hoch die Maus steht.
 - Steht jemand vor einem Haus, gilt der Klick dem Haus, außer die Maus steht genau auf dem Menschen.
 - Kreidestrich und Pflöcke zeigen beim Setzen und in der Auswahl, wie weit Pechkessel, Nest, Wachhaus und Ballista reichen.
 - Über einem Gebäude, in dem niemand arbeitet, steht nach einigen Sekunden ein kleines Zeichen.

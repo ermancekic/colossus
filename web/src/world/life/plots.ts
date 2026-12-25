@@ -4,6 +4,32 @@ import type { Spot } from '../../generated/types';
 /** The narrowest building needs so many columns: a gap below that stays empty for good. */
 const NARROWEST = 2;
 
+/** So many columns beside the mouse a free place still counts as meant. */
+const REACH = 2.5;
+/** Going up or down a whole storey is as far as so many columns. */
+const STOREY = 2;
+
+/**
+ * The free place closest to the mouse, `null` if there is none near it.
+ * `wanted`: column its left edge would have, with a fraction. `storeys`: how
+ * high the mouse is, 0 on the back and 1 at the planks of a deck.
+ */
+export function nearest(spots: readonly Spot[], wanted: number, storeys: number): Spot | null {
+  let found: Spot | null = null;
+  let least = Infinity;
+  for (const spot of spots) {
+    const aside = Math.abs(spot.col - wanted);
+    if (spot.blocked || aside > REACH) continue;
+    // Whatever is above the planks is up there, whatever is below them is down here.
+    const away = spot.level > 0 ? Math.max(0, 1 - storeys) : Math.max(0, storeys - 1);
+    const far = aside + STOREY * away;
+    if (far >= least) continue;
+    least = far;
+    found = spot;
+  }
+  return found;
+}
+
 /** For every column of a level whether a building of this width could cover it, wherever its left edge stands. */
 export function freeColumns(spots: readonly Spot[], columns: number, level: number, width: number): boolean[] {
   const free = new Array<boolean>(columns).fill(false);
