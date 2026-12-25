@@ -1,0 +1,568 @@
+{
+  "frames": [
+    {
+      "filename": "people-idle-1-woe fight_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 240
+    },
+    {
+      "filename": "people-idle-1-woe fight_2",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 60
+    },
+    {
+      "filename": "people-idle-1-woe fight_3",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 170
+    },
+    {
+      "filename": "people-idle-1-woe fight_4",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 190
+    },
+    {
+      "filename": "people-idle-1-woe limp_1",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 230
+    },
+    {
+      "filename": "people-idle-1-woe limp_2",
+      "frame": {
+        "x": 100,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 170
+    },
+    {
+      "filename": "people-idle-1-woe limp_3",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 130
+    },
+    {
+      "filename": "people-idle-1-woe limp_4",
+      "frame": {
+        "x": 140,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 270
+    },
+    {
+      "filename": "people-idle-1-woe down_1",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 520
+    },
+    {
+      "filename": "people-idle-1-woe down_2",
+      "frame": {
+        "x": 180,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 680
+    },
+    {
+      "filename": "people-idle-1-woe die_1",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 160
+    },
+    {
+      "filename": "people-idle-1-woe die_2",
+      "frame": {
+        "x": 220,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 420
+    },
+    {
+      "filename": "people-idle-1-woe die_3",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 110
+    },
+    {
+      "filename": "people-idle-1-woe die_4",
+      "frame": {
+        "x": 260,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 600
+    },
+    {
+      "filename": "people-idle-1-woe dead_1",
+      "frame": {
+        "x": 280,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "people-idle-1-woe mourn_1",
+      "frame": {
+        "x": 300,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 1100
+    },
+    {
+      "filename": "people-idle-1-woe mourn_2",
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 800
+    },
+    {
+      "filename": "people-idle-1-woe bear_1",
+      "frame": {
+        "x": 340,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 220
+    },
+    {
+      "filename": "people-idle-1-woe bear_2",
+      "frame": {
+        "x": 360,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 200
+    },
+    {
+      "filename": "people-idle-1-woe bear_3",
+      "frame": {
+        "x": 380,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 220
+    },
+    {
+      "filename": "people-idle-1-woe bear_4",
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "idle-1-woe.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 420,
+      "h": 16
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "fight",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "limp",
+        "from": 4,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "down",
+        "from": 8,
+        "to": 9,
+        "direction": "forward"
+      },
+      {
+        "name": "die",
+        "from": 10,
+        "to": 13,
+        "direction": "forward"
+      },
+      {
+        "name": "dead",
+        "from": 14,
+        "to": 14,
+        "direction": "forward"
+      },
+      {
+        "name": "mourn",
+        "from": 15,
+        "to": 16,
+        "direction": "forward"
+      },
+      {
+        "name": "bear",
+        "from": 17,
+        "to": 20,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Blood on the ground",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Behind the body",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Body, arms, legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Head and hair",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Hat",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Wrapped body",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Tool and front arm",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 10,
+      "y": 16
+    }
+  }
+}
