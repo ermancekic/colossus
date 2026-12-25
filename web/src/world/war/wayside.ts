@@ -1,0 +1,347 @@
+import { Container, Sprite, Texture } from 'pixi.js';
+import { clothes, foes, red, type SpriteSpec, war, wayside as art, woe } from '../../assets/manifest';
+import { CompanionSlot, Head, WaysideSlot } from '../../generated/layout';
+import { COMPANION_ACT, ENCOUNTER, ENDING, type Encounter, type Ending, WAYSIDE_STATE } from '../../generated/types';
+import { clipOf, frameAt, type Clip } from '../life/clips';
+import type { Effects } from '../life/effects';
+import { between, mix, scatter } from '../life/rows';
+import type { Blood } from '../red/blood';
+import type { Moment, Scene } from '../scene';
+import type { Bursts } from './bursts';
+import { Calf } from './calf';
+import type { Glow } from './glow';
+import type { Shock } from './shock';
+import { SCENERY, type Figure, type Scenery } from './tales';
+
+const OVER = WAYSIDE_STATE.indexOf('over');
+const FLIES = 9;
+/** Crows fly up when the head of the beast is this close. */
+const FRIGHT = 330;
+const FLIGHT_MS = 2600;
+const ICE = 0x9cc8ea;
+/** Endings after which those who waited there are gone: they have come along or fled. */
+const LEFT: readonly Ending[] = [
+  'toll_broken',
+  'well_saved',
+  'well_rope_torn',
+  'surgeon_joined',
+  'deserters_joined',
+  'choir_thawed',
+  'smith_joined',
+];
+/** The picture itself is gone. */
+const RAZED: readonly Ending[] = ['shrine_smashed', 'calf_fed', 'calf_chased'];
+const CALF_FLEES = 62;
+const HEART_MS = 9000;
+
+interface Actor {
+  readonly figure: Figure;
+  readonly sprite: Sprite;
+  readonly clip: Clip;
+  readonly dead: Texture | null;
+}
+
+interface Crow {
+  readonly sprite: Sprite;
+  readonly x: number;
+  readonly y: number;
+  /** Milliseconds since it took off, negative while it sits. */
+  flown: number;
+}
+
+interface Stage {
+  readonly kind: Encounter;
+  /** World position. */
+  readonly x: number;
+  readonly scenery: Scenery;
+  readonly box: Container;
+  readonly body: Sprite;
+  readonly clip: Clip | null;
+  readonly cast: readonly Actor[];
+  readonly crows: readonly Crow[];
+  readonly flies: readonly Sprite[];
+  readonly flames: readonly Sprite[];
+  ending: Ending | null;
+  due: number;
+  motes: number;
+}
+
+/** What waits by the wayside, what becomes of it, and the calf that comes along. */
+export class Wayside {
+  readonly #scene: Scene;
+  readonly #effects: Effects;
+  readonly #bursts: Bursts;
+  readonly #blood: Blood;
+  readonly #glow: Glow;
+  readonly #shock: Shock;
+  readonly #box = new Container();
+  readonly #calf: Calf;
+  readonly #stray: Calf;
+  readonly #crowFly: Clip;
+  readonly #crowSits: Clip;
+  readonly #fire: Clip;
+  #stage: Stage | null = null;
+  #hearts = HEART_MS / 2;
+  #mourned = false;
+
+  constructor(
+    scene: Scene,
+    parts: { effects: Effects; bursts: Bursts; blood: Blood; glow: Glow; shock: Shock },
+  ) {
+    this.#scene = scene;
+    this.#effects = parts.effects;
+    this.#bursts = parts.bursts;
+    this.#blood = parts.blood;
+    this.#glow = parts.glow;
+    this.#shock = parts.shock;
+    this.#crowFly = clipOf(scene.textures, red.crow, 'fly');
+    this.#crowSits = clipOf(scene.textures, red.crow, 'perch');
+    this.#fire = clipOf(scene.textures, war.flames, 'big');
+    scene.layers.behind.addChild(this.#box);
+    this.#stray = new Calf(scene.textures, scene.layers.behind);
+    this.#calf = new Calf(scene.textures, scene.layers.behind);
+  }
+
+  update(moment: Moment, step: number): void {
+    this.#walkAlong(moment, step);
+    const { current } = moment.frame;
+    const row = current[Head.WaysideAt]!;
+    const kind = current[Head.WaysideLen]! > 0 ? ENCOUNTER[current[row + WaysideSlot.Kind]!]! : null;
+    const x = current[row + WaysideSlot.X]! / 1000;
+    if (this.#stage && (kind !== this.#stage.kind || x !== this.#stage.x)) this.#clear();
+    if (!kind) return;
+    this.#stage ??= this.#build(kind, x);
+    const over = current[row + WaysideSlot.State] === OVER;
+    const ending = over ? ENDING[current[row + WaysideSlot.Ending]! - 1]! : null;
+    this.#play(this.#stage, ending, (current[row + WaysideSlot.Age]! + moment.frame.alpha) / 10, moment, step);
+  }
+
+  destroy(): void {
+    this.#clear();
+    this.#box.destroy({ children: true });
+    this.#calf.destroy();
+    this.#stray.destroy();
+  }
+
+  // ----------------------------------------------------------- the scene
+
+  /** `seconds` since it is over, or in whatever state it is. */
+  #play(stage: Stage, ending: Ending | null, seconds: number, moment: Moment, step: number): void {
+    const { beastX, clock } = moment;
+    const { scenery, box, body, clip } = stage;
+    const at = stage.x - beastX;
+    const { left, right } = this.#scene;
+    box.visible = at > left - 200 && at < right + 200;
+    if (ending !== stage.ending) this.#turn(stage, ending, at);
+    this.#showStray(stage, ending, seconds, moment);
+    if (!box.visible) return;
+    box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
+
+    body.visible = stage.kind !== 'calf' && (ending === null || !RAZED.includes(ending));
+    if (clip) body.texture = frameAt(clip, clock);
+    const stayed = ending === null || !LEFT.includes(ending);
+    for (const { sprite, figure, clip: pose, dead } of stage.cast) {
+      sprite.visible = stayed;
+      if (!stayed) continue;
+      const slain = ending === 'deserters_slain' && dead;
+      sprite.texture = slain ? dead : figure.frozen ? pose.frames[0]! : frameAt(pose, clock + figure.x * 70);
+      sprite.anchor.copyFrom(sprite.texture.defaultAnchor!);
+    }
+    for (const crow of stage.crows) this.#perch(crow, at, clock, step);
+    stage.flies.forEach((fly, i) => {
+      const { x, y, reach } = scenery.flies!;
+      const time = clock * 0.0021 + i * 2.4;
+      fly.position.set(
+        Math.round(x + reach * Math.sin(time * 1.3) * Math.cos(time * 0.37 + i)),
+        Math.round(y + 10 * Math.sin(time * 2.1 + i) - 5 * Math.cos(time * 0.9)),
+      );
+    });
+    for (const [i, flame] of stage.flames.entries()) {
+      flame.visible = ending === 'plague_burnt';
+      flame.texture = frameAt(this.#fire, clock + i * 210);
+    }
+    this.#shine(stage, ending, at, clock);
+    this.#give(stage, ending, at, step);
+  }
+
+  /** A burnt cart gives light and smoke like a burning village, a smashed shrine neither. */
+  #shine({ scenery: { light } }: Stage, ending: Ending | null, at: number, clock: number): void {
+    const flicker = this.#scene.calm ? 1 : 0.88 + 0.08 * Math.sin(clock * 0.013) + 0.06 * Math.sin(clock * 0.0057);
+    if (ending === 'plague_burnt') this.#glow.shine(at, -22, 90, 0xff9a3c, 0.8 * flicker);
+    if (!light || (ending && RAZED.includes(ending))) return;
+    this.#glow.shine(at + light.x, light.y, light.radius, light.color, light.strength * flicker);
+  }
+
+  #give(stage: Stage, ending: Ending | null, at: number, step: number): void {
+    const { smoke, black, motes } = stage.scenery;
+    if (ending && RAZED.includes(ending)) return;
+    const burns = ending === 'plague_burnt';
+    stage.due += step;
+    if ((smoke || burns) && stage.due > 170) {
+      stage.due = 0;
+      const place = smoke ? smoke[Math.floor(Math.random() * smoke.length)]! : { x: between(-20, 20), y: -40 };
+      this.#bursts.smoke(at + place.x, place.y, burns ? 1 : ending === 'village_saved' ? 0.3 : black!);
+    }
+    stage.motes += step;
+    if (!motes || stage.motes < 260) return;
+    stage.motes = 0;
+    this.#bursts.embers(at + motes.x, motes.y, motes.width, 1);
+  }
+
+  /** The moment it is decided. A loaded journey shows only what is left of it. */
+  #turn(stage: Stage, ending: Ending | null, at: number): void {
+    const before = stage.ending;
+    stage.ending = ending;
+    if (!ending || before === ending || Math.abs(at) > 700) return;
+    switch (ending) {
+      case 'shrine_smashed':
+        this.#scene.quake(at, 0.8);
+        this.#bursts.rubble('rock', at, -30, 40, 34, 190);
+        this.#bursts.plume(at, 50, 14, 150);
+        break;
+      case 'deserters_slain':
+      case 'hanged_robbed':
+      case 'giant_carved':
+      case 'calf_slaughtered':
+        for (const offset of [-20, 4, 26]) {
+          this.#blood.splash(at + offset, -10, 0.9, offset / 40);
+          this.#blood.pool(at + offset, 4, 'large');
+        }
+        break;
+      case 'plague_burnt':
+        this.#bursts.sparks(at, -20, 24, 120);
+        break;
+      case 'horn_blown':
+        this.#scene.quake(at, 1.4);
+        this.#shock.strike(at, 0.7);
+        this.#bursts.gust(at + 40, 80, 14);
+        break;
+      case 'giant_mourned':
+      case 'spears_buried':
+      case 'dream_shared':
+        this.#effects.hearts(at, -40, 90, 6);
+        break;
+    }
+    for (const crow of stage.crows) if (crow.flown < 0) crow.flown = 0;
+  }
+
+  #perch(crow: Crow, at: number, clock: number, step: number): void {
+    const { sprite, x, y } = crow;
+    if (crow.flown < 0 && at + x < FRIGHT && at + x > -200) crow.flown = 0;
+    if (crow.flown < 0) {
+      sprite.texture = frameAt(this.#crowSits, clock + x * 130);
+      return;
+    }
+    crow.flown += step;
+    const part = crow.flown / FLIGHT_MS;
+    sprite.visible = part < 1;
+    sprite.texture = frameAt(this.#crowFly, clock + x * 20);
+    // Up and away over the beast.
+    sprite.scale.x = -1;
+    sprite.position.set(Math.round(x - 210 * part * part - 20 * part), Math.round(y - 230 * part));
+  }
+
+  // -------------------------------------------------------------- the calf
+
+  /** Before it is adopted, and what becomes of it if it is not. */
+  #showStray(stage: Stage, ending: Ending | null, seconds: number, { clock }: Moment): void {
+    const { sprite } = this.#stray;
+    sprite.visible = stage.kind === 'calf' && ending !== 'calf_fed';
+    if (!sprite.visible) return;
+    const flees = ending === 'calf_chased';
+    const x = stage.x + (flees ? seconds * CALF_FLEES : 0);
+    this.#stray.pose(ending === 'calf_slaughtered' ? 'lie' : flees ? 'walk' : 'stand', x, clock);
+    sprite.position.set(this.#scene.groundX(x), 0);
+    // It looks at us until it runs.
+    sprite.scale.x = flees ? 1 : -1;
+  }
+
+  /** The adopted one trots under the belly of ours. */
+  #walkAlong(moment: Moment, step: number): void {
+    const { frame, beastX, clock } = moment;
+    const { current, previous, alpha } = frame;
+    const { sprite } = this.#calf;
+    sprite.visible = current[Head.CompanionsLen]! > 0;
+    if (!sprite.visible) {
+      this.#mourned = false;
+      return;
+    }
+    const row = current[Head.CompanionsAt]!;
+    const to = current[row + CompanionSlot.X]!;
+    const from = previous[Head.CompanionsLen]! > 0 ? previous[previous[Head.CompanionsAt]! + CompanionSlot.X]! : to;
+    const x = mix(from, to, alpha) / 1000;
+    const act = COMPANION_ACT[current[row + CompanionSlot.Act]!]!;
+    this.#calf.pose(act, x, clock);
+    sprite.position.set(this.#scene.groundX(x), Math.round(-this.#shock.lift(x - beastX) * 0.5));
+    sprite.scale.x = current[row + CompanionSlot.Dir]! < 0 ? -1 : 1;
+    if (act === 'lie') {
+      if (!this.#mourned) this.#blood.pool(x - beastX, 4, 'large');
+      this.#mourned = true;
+      return;
+    }
+    this.#hearts -= step;
+    if (this.#hearts > 0 || Math.abs(x - beastX) > 300) return;
+    this.#hearts = HEART_MS * between(0.7, 1.5);
+    this.#effects.hearts(x - beastX + 34 * sprite.scale.x, -76, 16, 2);
+  }
+
+  // ------------------------------------------------------------ setting up
+
+  #build(kind: Encounter, x: number): Stage {
+    const { textures } = this.#scene;
+    const scenery = SCENERY[kind];
+    const box = this.#box.addChild(new Container());
+    const clip = scenery.tag ? clipOf(textures, scenery.art, scenery.tag) : null;
+    const body = box.addChild(new Sprite(clip ? clip.frames[0]! : textures.one(scenery.art)));
+    const flames = scenery.art === art.plagueCart ? [-20, 2, 18] : [];
+    return {
+      kind,
+      x,
+      scenery,
+      box,
+      body,
+      clip,
+      cast: (scenery.cast ?? []).map((figure) => this.#enter(figure, box)),
+      crows: (scenery.crows ?? []).map((place) => {
+        const sprite = box.addChild(new Sprite(this.#crowSits.frames[0]));
+        sprite.anchor.set(0.5, 1);
+        sprite.position.set(place.x, place.y);
+        sprite.scale.x = scatter(place.x) < 0.5 ? -1 : 1;
+        return { sprite, x: place.x, y: place.y, flown: -1 };
+      }),
+      flies: Array.from({ length: scenery.flies ? FLIES : 0 }, () => {
+        const fly = box.addChild(new Sprite(Texture.WHITE));
+        fly.tint = 0x231a2b;
+        return fly;
+      }),
+      flames: flames.map((offset) => {
+        const flame = box.addChild(new Sprite({ texture: this.#fire.frames[0]!, visible: false }));
+        flame.anchor.set(0.5, 1);
+        flame.position.set(offset, -8 - Math.abs(offset) / 4);
+        return flame;
+      }),
+      ending: null,
+      due: 0,
+      motes: 0,
+    };
+  }
+
+  #enter(figure: Figure, box: Container): Actor {
+    const { textures } = this.#scene;
+    const clan = (foes as Readonly<Record<string, SpriteSpec>>)[figure.who];
+    const everyday = clan ?? clothes[figure.who]!;
+    const spec = figure.tag in everyday.tags! ? everyday : woe[figure.who]!;
+    const clip = clipOf(textures, spec, figure.tag);
+    const sprite = box.addChild(new Sprite(clip.frames[0]));
+    sprite.position.set(figure.x, 3);
+    sprite.scale.x = figure.dir;
+    if (figure.frozen) sprite.tint = ICE;
+    return { figure, sprite, clip, dead: textures.tag(clan ?? woe[figure.who]!, 'dead')[0]! };
+  }
+
+  #clear(): void {
+    this.#stage?.box.destroy({ children: true });
+    this.#stage = null;
+    this.#stray.sprite.visible = false;
+  }
+}

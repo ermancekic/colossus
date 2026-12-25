@@ -27,6 +27,7 @@ import { Shock } from './shock';
 import { Shots } from './shots';
 import { Spoils } from './spoils';
 import { StuckShots } from './stuck';
+import { Wayside } from './wayside';
 import { Wyrm } from './wyrm';
 
 export interface Neighbors {
@@ -66,6 +67,7 @@ export class War {
   readonly #pitch: Pitch;
   readonly #scavengers: Scavengers;
   readonly #pennants: Pennants;
+  readonly #wayside: Wayside;
   #nests: Nests | null = null;
   #hurts: Hurts | null = null;
   #spoils: Spoils | null = null;
@@ -102,6 +104,7 @@ export class War {
     this.#cairns = new Cairns(scene, { glow: light, bursts, shock });
     this.#scavengers = new Scavengers(scene, this.#bodies);
     this.#pennants = new Pennants(scene);
+    this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock });
   }
 
   meet({ people, birds, arrivals }: Guests): void {
@@ -206,6 +209,7 @@ export class War {
     this.#scavengers.update(moment, step);
     this.#spoils?.update(moment.beastX, step);
     this.#pennants.update(moment, step);
+    this.#wayside.update(moment, step);
     this.#bursts.update(step, moment.beastX);
     this.#glow.settle();
     this.#light.settle();
@@ -228,6 +232,7 @@ export class War {
       this.#scavengers,
       this.#spoils,
       this.#pennants,
+      this.#wayside,
       this.#nests,
       this.#bursts,
       this.#glow,

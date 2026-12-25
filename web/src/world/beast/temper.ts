@@ -130,7 +130,7 @@ export class Temper {
     switch (motion) {
       case 'resting':
       case 'exhausted':
-        this.#rest(motion === 'exhausted', look);
+        this.#rest(motion === 'exhausted', frame[Head.FoesLen]! > 0, look);
         break;
       case 'grazing':
         this.#graze(ms);
@@ -184,10 +184,11 @@ export class Temper {
     }
   }
 
-  #rest(exhausted: boolean, look: number): void {
+  /** With enemies around it stays awake, unless it is too tired for that. */
+  #rest(exhausted: boolean, alarmed: boolean, look: number): void {
     // First it only lies there, then the head goes down and the eyes close.
     const asleep = exhausted ? 2600 : 5200;
-    const drowsy = this.motionAge > asleep;
+    const drowsy = this.motionAge > asleep && (exhausted || !alarmed);
     this.neck = (drowsy ? 43 : exhausted ? 34 : 14) * DEGREE + (drowsy ? 0 : look * 0.4);
     this.head = (drowsy ? 8 : exhausted ? 12 : 3) * DEGREE + (drowsy ? 0 : look);
     this.face = drowsy ? 'sleep' : exhausted ? 'tired' : this.motionAge > 2600 ? 'chew' : 'calm';
