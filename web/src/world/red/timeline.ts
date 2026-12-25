@@ -5,11 +5,12 @@ export class Timeline {
   /** True in the picture in which it ends. */
   over = false;
   #before = Infinity;
+  #fresh = false;
   #due = 0;
 
   start(): void {
     this.age = 0;
-    this.#before = -1;
+    this.#fresh = true;
     this.#due = 0;
   }
 
@@ -20,8 +21,9 @@ export class Timeline {
       this.age = Infinity;
       return false;
     }
-    // The first picture shows the very beginning.
-    if (this.#before >= 0 || this.age > 0) this.#before = this.age;
+    // The first picture passes the very beginning, and only that one, even if the game stands still.
+    this.#before = this.#fresh ? -1 : this.age;
+    this.#fresh = false;
     this.age += step;
     this.over = this.age >= end;
     return true;

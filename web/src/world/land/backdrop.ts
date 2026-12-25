@@ -22,9 +22,9 @@ export interface Scenery {
 
 /** From the horizon to the front hills. `air`: how much of it lies before the plane at its foot, and the part of that at its top. */
 const PLANES = {
-  peaks: { parallax: 0.02, sink: 0.34, foot: 57, below: 60, pale: 0.4, air: [0.36, 0.16] },
-  mist: { parallax: 0.035, sink: 0.38, foot: 60, below: 0, drift: 1.6, pale: 0.4, air: [0.1, 1] },
-  range: { parallax: 0.05, sink: 0.42, foot: 57, below: 60, air: [0.3, 0.1] },
+  peaks: { parallax: 0.02, sink: 0.34, foot: 57, below: 60, covered: 104, pale: 0.4, air: [0.36, 0.16] },
+  mist: { parallax: 0.035, sink: 0.38, foot: 60, below: 0, covered: 104, drift: 1.6, pale: 0.4, air: [0.1, 1] },
+  range: { parallax: 0.05, sink: 0.42, foot: 57, below: 60, covered: 66, air: [0.3, 0.1] },
   hills: { parallax: 0.14, sink: 0.52, foot: 27, below: 60, air: [0.24, 0.15], features: ['SHADE'] },
   veil: { parallax: 0.2, sink: 0.57, foot: 30, below: 0, drift: 3.4, air: [0, 0] },
 } as const satisfies Record<string, LayerOptions & { air: readonly [number, number] }>;
@@ -49,7 +49,11 @@ export class Backdrop {
     const add = (box: Container, name: Plane, spec: SpriteSpec | null) => {
       if (!spec || !textures.has(spec)) return;
       const { air, ...options }: (typeof PLANES)[Plane] & LayerOptions = PLANES[name];
-      if (name === 'range' && scenery.lone) options.features = ['LONE'];
+      if (name === 'range' && scenery.lone) {
+        options.features = ['LONE'];
+        // The hills before it lie low.
+        options.covered = 0;
+      }
       const layer = new LandLayer(textures.one(spec), options);
       layer.haze(scenery.air, air[0], air[1]);
       this.#layers[name] = layer;
