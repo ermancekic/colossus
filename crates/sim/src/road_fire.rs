@@ -7,7 +7,7 @@
 //! wood left either, a building can go into the fire.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, BurnFuel, BurnHud, Event, FoeKind, Good, Place, Reject};
+use crate::api::{BeastMotion, BuildingKind, BurnFuel, BurnHud, Event, Good, Place, Reject};
 use crate::foes::Foe;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -174,7 +174,7 @@ impl Sim {
         if foe.place != Place::Ground || foe.done() || !fire.bars(foe.x) {
             return false;
         }
-        let chained = foe.kind == FoeKind::Cart && self.war.chains.iter().any(|chain| chain.cart == foe.id);
+        let chained = self.war.chains.iter().any(|chain| chain.cart == foe.id);
         let prey = |x: i32| fire.bars(x) && (x - foe.x).abs() < FOE_NOTICES;
         foe.x >= self.place_before_fire(foe.id)
             && !chained

@@ -397,7 +397,7 @@ fn the_butcher_gets_up_after_a_toss_and_comes_back() {
         flown |= sim.war.foe(id).is_some_and(|foe| foe.act == FoeAct::Fall);
     }
     let left = sim.war.foe(id).expect("he has come back").hp;
-    assert!(flown && left < FOE_HP[FoeKind::Butcher.index()] * 2 / 3, "that has hurt him badly");
+    assert!(flown && left < FoeKind::Butcher.spec().hp * 2 / 3, "that has hurt him badly");
     assert!((STOMP_HARM + 1..=STOMP_HARM * 2).contains(&left), "and two stomps are still needed: {left}");
 }
 
@@ -730,7 +730,7 @@ fn a_ballista_waits_for_the_big_ones() {
     run(&mut sim, 40);
     assert!(!wound_up(&sim));
     run(&mut sim, 200);
-    assert!(sim.war.foe(butcher).is_none_or(|foe| foe.hp < FOE_HP[FoeKind::Butcher.index()]));
+    assert!(sim.war.foe(butcher).is_none_or(|foe| foe.hp < FoeKind::Butcher.spec().hp));
 }
 
 #[test]
@@ -1005,8 +1005,8 @@ fn a_beast_that_lies_there_kicks_whoever_is_at_its_forelegs() {
     let events = run(&mut sim, STOMP_RISE.cast_unsigned());
     assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 2 }), "{events:?}");
     assert_eq!(slain(&events, FoeKind::Reaver), 1);
-    assert_eq!(sim.war.foe(butcher).unwrap().hp, FOE_HP[FoeKind::Butcher.index()] - KICK_HARM);
-    assert_eq!(sim.war.foe(far).unwrap().hp, FOE_HP[FoeKind::Reaver.index()]);
+    assert_eq!(sim.war.foe(butcher).unwrap().hp, FoeKind::Butcher.spec().hp - KICK_HARM);
+    assert_eq!(sim.war.foe(far).unwrap().hp, FoeKind::Reaver.spec().hp);
     assert_eq!(sim.beast.motion, BeastMotion::Exhausted, "and it still lies there");
 }
 
@@ -1019,7 +1019,7 @@ fn a_kick_keeps_its_promise_when_the_beast_gets_up_meanwhile() {
     sim.apply(&Command::Stomp).unwrap();
     run(&mut sim, STOMP_RISE.cast_unsigned());
     assert_eq!(sim.beast.motion, BeastMotion::Walking);
-    assert_eq!(sim.war.foe(id).unwrap().hp, FOE_HP[FoeKind::Butcher.index()] - KICK_HARM);
+    assert_eq!(sim.war.foe(id).unwrap().hp, FoeKind::Butcher.spec().hp - KICK_HARM);
 }
 
 #[test]
@@ -1616,7 +1616,7 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
     assert_eq!(burnt(&events), 2, "{events:?}");
     assert_eq!(slain(&events, FoeKind::Archer), 2);
     assert!(archers.iter().all(|id| sim.war.foe(*id).is_none()));
-    assert_eq!(sim.war.foe(aboard).unwrap().hp, FOE_HP[FoeKind::Reaver.index()], "nothing to those aboard");
+    assert_eq!(sim.war.foe(aboard).unwrap().hp, FoeKind::Reaver.spec().hp, "nothing to those aboard");
 
     let edge = sim.road_fire.edge();
     for _ in 2..ROAD_FIRE_TICKS {

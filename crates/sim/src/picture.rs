@@ -195,7 +195,7 @@ impl Sim {
                 foe.act as i32,
                 foe.age.cast_signed(),
                 foe.dir,
-                (foe.hp * 1_000 / FOE_HP[foe.kind.index()]).max(1),
+                (foe.hp * 1_000 / foe.kind.spec().hp).max(1),
                 foe.look.into(),
                 foe.carry.map_or(0, |(good, _)| 1 + good as i32),
                 foe.hostile().into(),

@@ -189,8 +189,7 @@ impl Sim {
         let reach = if hoarse { HOARSE_REACH } else { ROAR_REACH };
         let hears = |foe: &&Foe| {
             let near = (foe.world(self.beast.x) - self.beast.x).abs() < reach;
-            let small = matches!(foe.kind, FoeKind::Crow | FoeKind::Reaver | FoeKind::Archer | FoeKind::Butcher);
-            foe.hp > 0 && near && small && !matches!(foe.aim, Aim::Flee | Aim::Fall { .. })
+            foe.hp > 0 && near && foe.kind.spec().fear != Fear::None && !matches!(foe.aim, Aim::Flee | Aim::Fall { .. })
         };
         let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() < reach);
         self.war.foes.iter().filter(hears).map(|foe| foe.id).chain(hounds.map(|hound| HOUND_IDS + hound.id)).collect()
@@ -210,13 +209,12 @@ impl Sim {
             }
             let Some(foe) = self.war.foe_mut(id).filter(|foe| foe.place == Place::Ground) else { continue };
             hits += 1;
-            foe.hp -= if foe.kind == FoeKind::Butcher { TOSS_HARM_BUTCHER } else { TOSS_HARM };
-            let far = TOSS_FLINGS.0 + (foe.id % 4).cast_signed() * 900;
-            match foe.kind {
-                FoeKind::Reaver | FoeKind::Archer => foe.throw(world, far, TOSS_FLINGS.1),
-                // Even the horns do not get him far off the ground.
-                FoeKind::Butcher => foe.throw(world, far, TOSS_FLINGS.1 / 2),
-                _ => foe.begin(FoeAct::Hurt),
+            let (harm, up) = foe.kind.spec().tossed;
+            foe.hp -= harm;
+            if up > 0 {
+                foe.throw(world, TOSS_FLINGS.0 + (foe.id % 4).cast_signed() * 900, up);
+            } else {
+                foe.begin(FoeAct::Hurt);
             }
         }
         // Whoever of ours runs there is lucky to be only knocked over.
@@ -229,7 +227,7 @@ impl Sim {
         self.events.push(Event::Tossed { x: MUZZLE, hits });
     }
 
-    /// Crows scatter, everything else on legs stands frozen.
+    /// Crows scatter, the others stand frozen.
     fn roar_sounds(&mut self) {
         let aimed = std::mem::take(&mut self.war.aimed.roar);
         let mut scared = 0;
@@ -240,8 +238,8 @@ impl Sim {
                 continue;
             }
             let Some(foe) = self.war.foe_mut(id) else { continue };
-            match foe.kind {
-                FoeKind::Crow => foe.aim = Aim::Flee,
+            match foe.kind.spec().fear {
+                Fear::Flees => foe.aim = Aim::Flee,
                 _ if matches!(foe.aim, Aim::Flee | Aim::Fall { .. }) => continue,
                 _ => foe.frozen = ROAR_FREEZES,
             }

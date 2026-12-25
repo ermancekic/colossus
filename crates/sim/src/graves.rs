@@ -4,7 +4,7 @@
 //! where a cairn stays behind. Slain foes on the back are heaved over the side.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Doing, Event, FoeAct, FoeKind, Job, Loss, Named, Place};
+use crate::api::{BeastMotion, Doing, Event, FoeKind, Job, Loss, Named, Place};
 use crate::foes::{Aim, Foe};
 use crate::guests::Guest;
 use crate::people::{Act, Resident};
@@ -299,7 +299,6 @@ impl Sim {
                 let mut crow = Foe::new(id, FoeKind::Crow, 0, x, 0);
                 (crow.place, crow.h) = (Place::Air, CROW_HEIGHT + 60_000);
                 (crow.aim, crow.rival) = (Aim::Feast, Some(body.id));
-                crow.set(FoeAct::Fly);
                 self.war.foes.push(crow);
             }
         }

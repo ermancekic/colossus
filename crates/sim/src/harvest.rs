@@ -1,9 +1,7 @@
 //! Trips to the ground: who goes where, and how they get back up in time.
 
 use crate::Sim;
-use crate::api::{
-    Absence, BeastMotion, Chance, Doing, Event, FoeKind, Good, Hindrance, Loss, Place, Reject, SiteKind, Wish,
-};
+use crate::api::{Absence, BeastMotion, Chance, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind, Wish};
 use crate::foes::Foe;
 use crate::people::{Act, Resident};
 use crate::route::Site;
@@ -141,7 +139,7 @@ impl Sim {
     /// below come home, until nobody on foot is near who means harm.
     fn hunted(&self) -> bool {
         let near = |foe: &Foe| {
-            let on_foot = foe.hostile() && foe.place == Place::Ground && foe.kind != FoeKind::Troll;
+            let on_foot = foe.hostile() && foe.place == Place::Ground && !foe.kind.spec().dwells;
             on_foot && (-CREW_WAITS..FOE_FROM * 2).contains(&(foe.x - self.beast.x))
         };
         let announced = self.war.coming.is_some() || self.hounds.howl.is_some();

@@ -3,7 +3,7 @@
 use crate::Sim;
 use crate::api::{Downfall, Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind};
 use crate::beast::share;
-use crate::foes::{Aim, Foe};
+use crate::foes::Aim;
 use crate::people::Resident;
 use crate::tuning::*;
 use crate::war::{Chain, Mark, Shot};
@@ -38,7 +38,7 @@ impl Sim {
             }),
             Mark::Foe(id) if id >= HOUND_IDS => self.hound(id - HOUND_IDS).map(|hound| (hound.x, 8_000, speed)),
             Mark::Foe(id) => self.war.foe(id).map(|foe| {
-                let middle = FOE_SIZE[foe.kind.index()] / 2;
+                let middle = foe.kind.spec().size / 2;
                 (foe.world(world), foe.height() + middle, foe.pace)
             }),
             Mark::Building(id) => self.town.get(id).map(|building| {
@@ -81,16 +81,11 @@ impl Sim {
     /// Chance to aim well at a foe, permille: runners are hard to hit, and so is
     /// whoever is small or careful.
     fn bow_hits(&self, id: u32) -> i32 {
-        let runs = |foe: &Foe| foe.kind == FoeKind::Reaver && foe.place == Place::Ground;
         match self.war.foe(id) {
-            Some(foe) if self.war.scout != Some(id) => {
-                if runs(foe) {
-                    BOW_HITS_RUNNER
-                } else {
-                    BOW_HITS
-                }
-            }
-            _ => BOW_HITS_QUICK,
+            Some(foe) if self.is_scout(foe) => BOW_HITS_QUICK,
+            Some(foe) if foe.place == Place::Ground => foe.kind.spec().bow_hits,
+            Some(_) => BOW_HITS,
+            None => FoeKind::Hound.spec().bow_hits,
         }
     }
 
@@ -126,7 +121,7 @@ impl Sim {
             }
             (ShotKind::Arrow | ShotKind::Bolt, Mark::Foe(id)) => {
                 let kind = self.war.foe(id).map_or(FoeKind::Hound, |foe| foe.kind);
-                if meets(ARROW_ROOM + FOE_SIZE[kind.index()] / 2) {
+                if meets(ARROW_ROOM + kind.spec().size / 2) {
                     let harm = if shot.kind == ShotKind::Bolt { BOLT_HARM } else { 1 };
                     self.strike(id, harm, None);
                 }
@@ -194,13 +189,13 @@ impl Sim {
         }
         let Some(foe) = self.war.foe_mut(id) else { return };
         foe.hp -= harm;
-        if foe.kind == FoeKind::Reaver && by.is_some() && foe.aboard() {
+        if by.is_some() && foe.aboard() {
             foe.rival = by;
             if matches!(foe.aim, Aim::Burn | Aim::Rob) {
                 foe.aim = Aim::Kill;
             }
         }
-        if harm >= HARM_STAGGERS && matches!(foe.kind, FoeKind::Butcher | FoeKind::Troll) && foe.aim != Aim::Feast {
+        if harm >= HARM_STAGGERS && foe.kind.spec().staggers && foe.aim != Aim::Feast {
             foe.begin(FoeAct::Hurt);
         }
     }
@@ -254,7 +249,7 @@ impl Sim {
         if let Some((good, amount)) = stolen {
             goods[good.index()] += amount;
         }
-        let (chance, amounts) = LOOT[kind.index()];
+        let (chance, amounts) = kind.spec().loot;
         if self.rng.chance(chance) {
             // Provisions are taken first as long as people go short of them.
             let short = self.stores.get(Good::Food) < 4 * self.people.len() as i32;

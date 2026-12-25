@@ -126,7 +126,7 @@ impl War {
 
     /// Nobody without a weapon should be out in the open.
     pub fn open_danger(&self) -> bool {
-        let shoots = |foe: &Foe| foe.hp > 0 && foe.kind == FoeKind::Archer && !foe.done();
+        let shoots = |foe: &Foe| foe.hostile() && foe.kind.spec().shoots;
         self.aboard().next().is_some() || self.foes.iter().any(shoots)
     }
 

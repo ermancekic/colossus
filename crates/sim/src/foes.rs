@@ -90,8 +90,8 @@ impl Foe {
             level: 0,
             pace: 0,
             dir: 1,
-            hp: FOE_HP[kind.index()],
-            act: FoeAct::Run,
+            hp: kind.spec().hp,
+            act: kind.spec().moves,
             age: 0,
             aim: Aim::Reach,
             post,
@@ -249,14 +249,14 @@ impl Sim {
         }
     }
 
-    /// The first sight of the beast. Before a red one the small ones stand and
-    /// stare for a moment.
+    /// The first sight of the beast. Before a red one a band stands and stares for
+    /// a moment.
     fn comes_close(&mut self, foe: &mut Foe) {
         if foe.close || (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR {
             return;
         }
         foe.close = true;
-        if self.stage() >= 2 && matches!(foe.kind, FoeKind::Reaver | FoeKind::Archer) {
+        if self.stage() >= 2 && foe.kind.spec().role == Role::Band {
             foe.frozen = self.rng.range(RED_STARES).cast_unsigned();
         }
     }
@@ -268,7 +268,7 @@ impl Sim {
         let scout = self.war.scout;
         let mut told = false;
         self.war.foes.retain(|foe| {
-            let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE && foe.kind == FoeKind::Crow;
+            let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
             told |= away && Some(foe.id) == scout;
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
             !away
@@ -297,8 +297,7 @@ impl Sim {
         if foe.h <= 0 {
             (foe.h, foe.place) = (0, Place::Ground);
             foe.hp -= FOE_FALLS;
-            if foe.kind == FoeKind::Butcher {
-                // Gets up and comes back.
+            if foe.kind.spec().gets_up {
                 foe.aim = Aim::Reach;
                 foe.begin(FoeAct::Hurt);
             } else {
@@ -309,17 +308,18 @@ impl Sim {
     }
 
     fn flee(&mut self, foe: &mut Foe) {
+        let moves = foe.kind.spec().moves;
         match foe.kind {
-            FoeKind::Crow => {
+            FoeKind::Wyrm => self.wyrm_leaves(foe),
+            _ if moves == FoeAct::Fly => {
                 foe.set(FoeAct::Fly);
                 foe.dir = -1;
                 foe.x -= CROW_SPEED / 2;
                 foe.h += CROW_SPEED / 2;
             }
-            FoeKind::Wyrm => self.wyrm_leaves(foe),
             _ if foe.place != Place::Ground => foe.aim = Aim::Retreat,
             _ => {
-                foe.set(if foe.kind == FoeKind::Cart { FoeAct::Roll } else { FoeAct::Flee });
+                foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };
                 foe.x += foe.dir * FOE_FLEES;
             }
@@ -434,17 +434,16 @@ impl Sim {
         if foe.wait > 0 {
             return;
         }
-        foe.wait = if foe.kind == FoeKind::Butcher { BUTCHER_WAIT } else { REAVER_WAIT };
-        let blow = if foe.kind == FoeKind::Butcher { BUTCHER_BLOW } else { REAVER_BLOW };
+        foe.wait = foe.kind.spec().blow_wait;
         // Down on the road nobody has a wall at their back.
         let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
-        let blow = share(self.rng.range(blow), open);
+        let blow = share(self.rng.range(foe.kind.spec().blow), open);
         if self.hurt(victim.id, blow, Loss::Slain, Some(foe.id)) {
             foe.rival = None;
             foe.begin(FoeAct::Cheer);
             // Blood on the axe is often enough for one day.
             let enough = if self.route.index < UNDEFIED_FROM { REAVER_SATED_EARLY } else { REAVER_SATED };
-            if foe.kind == FoeKind::Reaver && foe.aboard() && self.rng.chance(enough) {
+            if foe.aboard() && self.rng.chance(enough) {
                 foe.aim = Aim::Retreat;
             }
         }

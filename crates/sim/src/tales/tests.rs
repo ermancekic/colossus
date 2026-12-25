@@ -110,7 +110,7 @@ fn every_end_belongs_to_exactly_one_answer() {
 fn sides(sim: &Sim, answer: &Choice) -> Vec<i32> {
     let deal = &answer.good.1;
     let danger: i32 =
-        sim.attackers(answer.threat).iter().map(|foes| foes.count.cast_signed() * FOE_PRICE[foes.kind.index()]).sum();
+        sim.attackers(answer.threat).iter().map(|foes| foes.count.cast_signed() * foes.kind.spec().price).sum();
     let mut sides: Vec<i32> = answer.cost.iter().map(|cost| -cost).chain(deal.goods).collect();
     sides.extend([
         deal.people.0,

@@ -4,10 +4,12 @@
 //! per tick. Stats of the beast and of people run from 0 to [`FULL`], shares
 //! are permille.
 
+mod foes;
 mod lands;
 mod tales;
 
-use crate::api::{BuildingKind, BuildingSpec, FoeKind, Good, Goods, Job, SiteKind};
+use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
+pub use foes::*;
 pub use lands::*;
 pub use tales::*;
 
@@ -883,6 +885,8 @@ pub const LEADER_BLOWS: u8 = 2;
 pub const BAND: [i32; 8] = [3, 3, 3, 3, 3, 4, 4, 4];
 /// Fighters on foot at most. More danger brings big ones instead.
 pub const BAND_MOST: i32 = 12;
+/// Most crows of one flock.
+pub const FLOCK_MOST: i32 = 9;
 /// They come in groups of so many, at most so many groups, one after the other
 /// in so many ticks, and with more room between them from ahead, where they are
 /// at the horns at once.
@@ -901,16 +905,6 @@ pub const WYRM_LEGS: (i32, i32) = (4, 6);
 /// On this leg reavers come for certain, unless a band of them has been here before.
 pub const REAVERS_BY: usize = 3;
 
-/// Order of the tables: hound, reaver, archer, butcher, cart, crow, troll, wyrm.
-const FOES: usize = FoeKind::ALL.len();
-pub const FOE_HP: [i32; FOES] = [1, 3, 2, 14, 16, 1, 12, 60];
-/// Danger one of them stands for.
-pub const FOE_PRICE: [i32; FOES] = [2, 4, 3, 9, 12, 1, 10, 0];
-/// Height, milli-units.
-pub const FOE_SIZE: [i32; FOES] = [18_000, 16_000, 16_000, 34_000, 44_000, 10_000, 74_000, 180_000];
-/// Chance of loot in permille and pieces of it.
-pub const LOOT: [(i32, i32); FOES] =
-    [(0, 0), (280, 5), (230, 4), (1_000, 8), (1_000, 12), (0, 0), (1_000, 12), (1_000, 40)];
 /// A piece of loot in pieces of each `Good`, permille.
 pub const LOOT_WORTH: Goods = [1_000, 600, 1_500, 400];
 /// Numbers of hounds among all foes start here.

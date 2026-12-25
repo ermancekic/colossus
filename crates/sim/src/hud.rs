@@ -183,7 +183,7 @@ impl Sim {
     }
 
     pub(crate) fn wyrm_strength(&self) -> Option<i32> {
-        let full = FOE_HP[FoeKind::Wyrm.index()];
+        let full = FoeKind::Wyrm.spec().hp;
         let wyrm = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)?;
         Some((wyrm.hp * 1_000 / full).max(1))
     }

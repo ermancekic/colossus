@@ -217,19 +217,23 @@ impl Sim {
         };
     }
 
-    /// The most pressing target in reach of a post: `rank` 0 comes first.
-    fn target(&self, x: i32, reach: i32, rank: impl Fn(FoeKind, &Foe) -> i32) -> Option<(u32, i32)> {
+    /// The most pressing target in reach of a post: the lowest `rank` comes first,
+    /// and whoever has none is no target. `hounds` is the rank of a hound.
+    fn target(
+        &self,
+        x: i32,
+        reach: i32,
+        hounds: Option<i32>,
+        rank: impl Fn(&Foe) -> Option<i32>,
+    ) -> Option<(u32, i32)> {
         let world = self.beast.x;
-        let hunted = self.hounds.hunting().filter(|hound| (hound.x - world - x).abs() < reach);
-        let hounds = hunted.map(|hound| (5, (hound.x - world - x).abs(), HOUND_IDS + hound.id, hound.x - world));
-        self.war
-            .foes
-            .iter()
-            .filter(|foe| foe.hp > 0 && !matches!(foe.aim, Aim::Fall { .. }))
-            .map(|foe| (foe, foe.world(world) - world))
-            .filter(|(foe, at)| (at - x).abs() < reach && rank(foe.kind, foe) < 9)
-            .map(|(foe, at)| (rank(foe.kind, foe), (at - x).abs(), foe.id, at))
-            .chain(hounds.filter(|_| reach < BALLISTA_REACH))
+        let flies = |foe: &Foe| matches!(foe.aim, Aim::Fall { .. });
+        let foes = self.war.foes.iter().filter(|foe| foe.hp > 0 && !flies(foe));
+        let foes = foes.filter_map(|foe| Some((rank(foe)?, foe.id, foe.world(world) - world)));
+        let pack = self.hounds.hunting().filter_map(|hound| Some((hounds?, HOUND_IDS + hound.id, hound.x - world)));
+        foes.chain(pack)
+            .map(|(rank, id, at)| (rank, (at - x).abs(), id, at))
+            .filter(|(_, away, ..)| *away < reach)
             .min()
             .map(|(_, _, id, at)| (id, at))
     }
@@ -237,15 +241,13 @@ impl Sim {
     /// Bowmen in the nest. `left` counts down to the next arrow.
     pub(crate) fn man_nest(&mut self, person: &mut Resident, level: u8, left: i32) -> i32 {
         let left = left.min(BOW_WAIT * 1_000);
-        let rank = |kind, foe: &Foe| match kind {
-            _ if foe.aim == Aim::Feast && kind == FoeKind::Troll => 9,
-            _ if foe.place == Place::Rope => 0,
-            FoeKind::Archer => 1,
-            FoeKind::Wyrm if !foe.above_ground() => 9,
-            FoeKind::Crow | FoeKind::Reaver => 2,
-            _ => 3,
+        let rank = |foe: &Foe| {
+            let fed = foe.aim == Aim::Feast && foe.kind.spec().dwells;
+            let climbs = foe.place == Place::Rope;
+            (foe.above_ground() && !fed).then_some(if climbs { 0 } else { foe.kind.spec().for_bows })
         };
-        let Some((id, at)) = self.target(person.x, bow_reach(level), rank) else {
+        let hounds = Some(FoeKind::Hound.spec().for_bows);
+        let Some((id, at)) = self.target(person.x, bow_reach(level), hounds, rank) else {
             person.doing = Doing::Idle;
             return left;
         };
@@ -268,15 +270,11 @@ impl Sim {
         if !ready {
             return;
         }
-        let rank = |kind, foe: &Foe| match kind {
-            _ if foe.done() || foe.aboard() || foe.place == Place::Rope => 9,
-            FoeKind::Wyrm if foe.above_ground() => 0,
-            FoeKind::Cart => 1,
-            FoeKind::Butcher | FoeKind::Troll => 2,
-            FoeKind::Archer => 4,
-            _ => 9,
+        let rank = |foe: &Foe| {
+            let open = foe.above_ground() && !foe.done() && !foe.aboard() && foe.place != Place::Rope;
+            foe.kind.spec().for_bolts.filter(|_| open)
         };
-        let Some((id, x)) = self.target(center, BALLISTA_REACH, rank) else {
+        let Some((id, x)) = self.target(center, BALLISTA_REACH, FoeKind::Hound.spec().for_bolts, rank) else {
             person.doing = Doing::Idle;
             return;
         };
