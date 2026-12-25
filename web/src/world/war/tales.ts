@@ -51,21 +51,22 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   dead_giant: {
     art: wayside.deadGiant,
     crows: [
-      { x: -96, y: -108 },
-      { x: -30, y: -128 },
-      { x: 52, y: -112 },
-      { x: 104, y: -92 },
+      { x: -100, y: -141 },
+      { x: 22, y: -163 },
+      { x: 46, y: -134 },
+      { x: 4, y: -117 },
     ],
-    flies: { x: 10, y: -84, reach: 60 },
+    flies: { x: 88, y: -62, reach: 34 },
   },
   gallows: {
     art: wayside.gallows,
     tag: 'sway',
     crows: [
-      { x: -22, y: -92 },
-      { x: 21, y: -84 },
+      { x: -20, y: -99 },
+      { x: 24, y: -93 },
+      { x: 14, y: -82 },
     ],
-    flies: { x: 6, y: -48, reach: 22 },
+    flies: { x: 8, y: -56, reach: 24 },
   },
   toll: {
     ...marker,
@@ -117,9 +118,9 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     tag: 'burn',
     light: { x: 0, y: -40, radius: 170, color: FIRE, strength: 0.8 },
     smoke: [
-      { x: -58, y: -62 },
-      { x: 2, y: -76 },
-      { x: 56, y: -60 },
+      { x: -66, y: -88 },
+      { x: -8, y: -80 },
+      { x: 52, y: -88 },
     ],
     black: 1,
     motes: { x: 0, y: -52, width: 130 },
@@ -127,7 +128,7 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   bone_shrine: {
     art: wayside.shrine,
     tag: 'glow',
-    light: { x: 0, y: -30, radius: 80, color: 0xff3a34, strength: 0.75 },
+    light: { x: 0, y: -33, radius: 66, color: 0xff3a34, strength: 0.42 },
     motes: { x: 0, y: -34, width: 22 },
   },
   calf: { art: wayside.calf, tag: 'stand' },
@@ -159,8 +160,9 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   great_horn: {
     art: wayside.greatHorn,
     crows: [
-      { x: -34, y: -70 },
-      { x: 26, y: -88 },
+      { x: -35, y: -63 },
+      { x: 15, y: -68 },
+      { x: 55, y: -94 },
     ],
   },
 };
