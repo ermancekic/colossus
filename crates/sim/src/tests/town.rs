@@ -718,19 +718,22 @@ fn the_lead_of_the_frost_is_one_calm_number() {
 fn two_ways_always_differ_in_something_anybody_can_see() {
     let mut signs = 0;
     let mut numbers = std::collections::BTreeSet::new();
+    // Three legs in a row are three lands, as soon as there are enough of them.
+    let shunned = (Biome::ALL.len() - 2).min(2);
     for seed in 0..150 {
         let mut sim = Sim::new(&NewGame { seed: format!("fork {seed}"), beast_name: String::new(), known: vec![] });
+        let mut walked = Vec::new();
         for leg in 0..LEGS - 1 {
+            walked.insert(0, sim.route.leg.biome);
             sim.beast.x = sim.route.leg.end() - 1_000_000;
             let fork = sim.hud().route.fork.unwrap();
             let [one, other] = &fork.options[..] else { panic!("two ways") };
-            assert!(one.yields.is_none() && one.known.len() >= 2, "{one:?}");
+            assert!(one.yields.is_none() && !one.known.is_empty(), "{one:?}");
             assert_ne!(one.biome, other.biome, "never the same land twice");
+            let seen = |way: &ForkOption| walked.iter().take(shunned).any(|land| *land == way.biome);
+            assert!(!seen(one) && !seen(other), "{walked:?}, and now {:?} or {:?}", one.biome, other.biome);
             assert!(one.signs.iter().all(|sign| !other.signs.contains(sign)), "a hint for both ways is none");
             signs += u32::from(one.signs != other.signs);
-            let (long, short) = if one.ticks > other.ticks { (one, other) } else { (other, one) };
-            assert!(long.ticks > short.ticks + 100, "{long:?} {short:?}");
-            assert!(long.steep < short.steep, "nobody would go the long way: {long:?} {short:?}");
             numbers.extend([one, other].map(|way| (way.ticks / 10, way.steep / 10)));
             sim.apply(&Command::ChooseRoute { option: (seed % 2) as u8 }).unwrap();
             sim.beast.x = sim.route.leg.end() - 1_000;
@@ -742,11 +745,38 @@ fn two_ways_always_differ_in_something_anybody_can_see() {
     assert!(numbers.len() > 500, "only {} different ways", numbers.len());
 }
 
+/// What a traveller may like about a land, more is better.
+fn merits(land: Biome) -> Vec<i32> {
+    let land = land.spec();
+    let middle = |(least, most): (i32, i32)| least + most;
+    let mut merits = vec![-middle(land.length), -middle(land.steep), -middle(land.gap), land.grass, land.travellers];
+    merits.extend(land.richness.map(middle));
+    merits
+}
+
+#[test]
+fn every_land_is_good_for_something() {
+    for land in Biome::ALL {
+        for other in Biome::ALL.iter().filter(|other| *other != land) {
+            let better = merits(*land).into_iter().zip(merits(*other)).any(|(one, other)| one > other);
+            assert!(better, "nobody would go through {land:?} instead of {other:?}");
+        }
+        let spec = land.spec();
+        assert!(!spec.known().is_empty(), "{land:?} is known for nothing");
+        for good in Good::ALL {
+            assert_eq!(spec.sites[good.index()].good(), Some(*good), "{land:?}");
+        }
+    }
+    // Two others at the first fork, or it would have to offer the first land again.
+    let early = Biome::ALL.iter().filter(|land| **land != FIRST_LAND && land.spec().early).count();
+    assert!(early >= (Biome::ALL.len() - 1).min(2));
+}
+
 #[test]
 fn the_time_of_a_way_is_the_time_it_takes() {
     let mut sim = rich_game();
-    for (biome, steep) in [(Biome::Meadow, 0), (Biome::Highland, 300), (Biome::Highland, 450)] {
-        (sim.route.leg.biome, sim.route.leg.steep) = (biome, steep);
+    for (biome, steep) in Biome::ALL.iter().flat_map(|land| [land.spec().steep.0, 450].map(|steep| (land, steep))) {
+        (sim.route.leg.biome, sim.route.leg.steep) = (*biome, steep);
         run(&mut sim, 60);
         let (start, ticks) = (sim.beast.x, sim.route.leg.ticks());
         for _ in 0..200 {
@@ -783,15 +813,19 @@ fn there_is_wood_all_along_the_first_two_legs() {
         sim.route.choice = Some((seed % 2) as u8);
         sim.beast.x = sim.route.leg.end() - FORK_LOCK;
         assert!(sim.route.options.iter().all(|leg| leg.yields[Good::Wood.index()] > 0));
-        let mut groves: Vec<i32> = sim.route.sites.iter().filter(|s| s.kind == SiteKind::Grove).map(|s| s.x).collect();
+        let wood = |sim: &Sim, from: i32| {
+            let sites = sim.route.sites.iter().filter(|site| site.kind.good() == Some(Good::Wood) && site.x > from);
+            sites.map(|site| site.x).collect::<Vec<i32>>()
+        };
+        let mut groves = wood(&sim, 0);
         run(&mut sim, 1);
         let next = sim.route.next.unwrap();
-        groves.extend(sim.route.sites.iter().filter(|s| s.kind == SiteKind::Grove && s.x > next.start).map(|s| s.x));
+        groves.extend(wood(&sim, next.start));
         groves.extend([0, next.end()]);
         groves.sort_unstable();
         widest = groves.windows(2).map(|pair| pair[1] - pair[0]).max().unwrap().max(widest);
     }
-    assert!((WOOD_WITHIN * 700..=WOOD_WITHIN * 1_000).contains(&widest), "{widest}");
+    assert!(widest <= WOOD_WITHIN * 1_000, "{widest}");
 }
 
 #[test]

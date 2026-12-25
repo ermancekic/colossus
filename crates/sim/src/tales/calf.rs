@@ -2,7 +2,7 @@
 //! cannot keep up with haste, and everything that bites goes for it.
 
 use crate::Sim;
-use crate::api::{Aftermath, Biome, CompanionAct, Event, Grudge, Place};
+use crate::api::{Aftermath, CompanionAct, Event, Grudge, Place};
 use crate::foes::Foe;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -89,7 +89,7 @@ impl Sim {
         let drift = (self.tick / 90 % 5).cast_signed() - 2;
         let gap = self.beast.x + CALF_PLACE + drift * 14_000 - calf.x;
         if gap.abs() < CALF_STRAYS && (self.beast.speed == 0 || calf.act != CompanionAct::Walk) {
-            let grass = self.route.leg.biome == Biome::Meadow && !self.hound_near(calf.x, HOUND_SCENT);
+            let grass = self.route.leg.biome.spec().grass > 0 && !self.hound_near(calf.x, HOUND_SCENT);
             calf.set(if grass && self.beast.speed == 0 { CompanionAct::Eat } else { CompanionAct::Stand });
             return;
         }

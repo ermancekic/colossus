@@ -1,9 +1,7 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{
-    BeastMotion, Biome, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, Wish,
-};
+use crate::api::{BeastMotion, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, Wish};
 use crate::people::Resident;
 use crate::route::FrostStage;
 use crate::tuning::*;
@@ -253,12 +251,12 @@ impl Sim {
     pub(crate) fn beast_needs(&mut self) {
         let cold = self.cold();
         let steep = self.route.leg.steep;
-        let grass = self.route.leg.biome == Biome::Meadow && cold < 1_000;
+        let grass = if cold < 1_000 { share(GRASS, self.route.leg.biome.spec().grass) } else { 0 };
         let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
         let blocked = self.war.blocked();
         let chill = share(cold, self.hardy());
         let recovery = self.recovery();
-        let grass = if grass { share(GRASS, self.food_value() * 1_000 / FOOD_VALUE) } else { 0 };
+        let grass = share(grass, self.food_value() * 1_000 / FOOD_VALUE);
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
         beast.graze_wait = beast.graze_wait.saturating_sub(1);
@@ -618,14 +616,14 @@ impl Sim {
     }
 
     fn own_will(&mut self) {
-        let meadow = self.route.leg.biome == Biome::Meadow;
+        let grass = self.route.leg.biome.spec().grass > 0;
         let goaded = self.red.goaded > 0;
         let pace = self.wanted_pace();
         // With axes in its back or teeth in its legs it does not think of grass, nor
         // with the frost at its tail.
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
-        let grazes = meadow && !afraid && !goaded && pace != Pace::Rest;
+        let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
         let fighting = self.war.raid.is_some();
         let beast = &mut self.beast;
         beast.motion_age += 1;

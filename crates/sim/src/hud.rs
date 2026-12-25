@@ -6,7 +6,7 @@ use crate::beast::{share, tires};
 use crate::foes::Foe;
 use crate::names;
 use crate::people::{Act, Resident};
-use crate::route::{FrostStage, Site, known_for};
+use crate::route::{FrostStage, Site};
 use crate::town::Building;
 use crate::tuning::*;
 
@@ -352,7 +352,7 @@ impl Sim {
                     length: leg.length / 1_000,
                     ticks: leg.ticks(),
                     steep: leg.steep,
-                    known: known_for(leg.biome),
+                    known: leg.biome.spec().known(),
                     signs: leg.signs().into_iter().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),

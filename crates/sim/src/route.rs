@@ -9,6 +9,7 @@ use crate::beast::share;
 use crate::rng::Rng;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
+use std::cmp::Reverse;
 
 /// Purposes of the random streams.
 const FORKS: u32 = 1;
@@ -36,29 +37,29 @@ pub fn opening_of(seed: [u32; 2]) -> &'static Opening {
 }
 
 impl Leg {
-    /// Every journey starts with an easy stretch of meadow.
+    /// Every journey starts with an easy stretch.
     fn gentle(start: i32, mut rng: Rng) -> Self {
         let opening = &OPENINGS[rng.below(OPENINGS.len() as u32) as usize];
         Leg {
-            biome: Biome::Meadow,
+            biome: FIRST_LAND,
             start,
             length: rng.range(FIRST_LEG) * 1_000,
             yields: opening.yields,
             travellers: true,
-            steep: rng.range(STEEP[Biome::Meadow.index()]),
+            steep: rng.range(FIRST_LAND.spec().steep),
             danger: 1_000,
         }
     }
 
     fn draw(rng: &mut Rng, biome: Biome, start: i32) -> Self {
-        let richness = RICHNESS[biome.index()];
+        let land = biome.spec();
         Leg {
             biome,
             start,
-            length: rng.range(LEG_LENGTH[biome.index()]) * 1_000,
-            yields: std::array::from_fn(|good| rng.range(richness[good])),
-            travellers: rng.chance(TRAVELLERS_CHANCE),
-            steep: rng.range(STEEP[biome.index()]),
+            length: rng.range(land.length) * 1_000,
+            yields: land.richness.map(|richness| rng.range(richness)),
+            travellers: rng.chance(land.travellers),
+            steep: rng.range(land.steep),
             danger: match rng.range((0, 999)) {
                 roll if roll < CALM_ROAD.0 => CALM_ROAD.1,
                 roll if roll < CALM_ROAD.0 + CROWS_ROAD.0 => CROWS_ROAD.1,
@@ -95,15 +96,22 @@ impl Leg {
     }
 }
 
-/// What a land is known for: the goods it usually has plenty of, best first.
-pub fn known_for(biome: Biome) -> Vec<Good> {
-    let usual = |good: &Good| {
-        let (least, most) = RICHNESS[biome.index()][good.index()];
-        least + most
+/// The lands that may lie behind a fork: neither the one we are in nor the one
+/// before it, so that three legs in a row are three lands. Where that leaves no
+/// choice the one before may come again, and if there are only two, our own as well.
+fn lands_ahead<T: Copy + PartialEq>(lands: &[T], here: T, before: Option<T>) -> Vec<T> {
+    let without = |shunned: &[Option<T>]| -> Vec<T> {
+        lands.iter().copied().filter(|land| !shunned.contains(&Some(*land))).collect()
     };
-    let mut goods: Vec<Good> = Good::ALL.iter().copied().filter(|good| usual(good) >= 4).collect();
-    goods.sort_by_key(|good| std::cmp::Reverse(usual(good)));
-    goods
+    let strict = [without(&[Some(here), before]), without(&[Some(here)])];
+    strict.into_iter().find(|left| left.len() >= 2).unwrap_or_else(|| lands.to_vec())
+}
+
+/// Two different ones of them for a single number, however many there are.
+fn two_of<T>(mut lands: Vec<T>, rng: &mut Rng) -> [T; 2] {
+    let others = lands.len() - 1;
+    let roll = rng.below((lands.len() * others) as u32) as usize;
+    [roll / others, roll % others].map(|place| lands.remove(place))
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -130,15 +138,6 @@ impl SiteKind {
             SiteKind::Rock => Some(Good::Stone),
             SiteKind::Herbs => Some(Good::Herbs),
             SiteKind::Travellers => None,
-        }
-    }
-
-    fn of(good: Good) -> Self {
-        match good {
-            Good::Wood => SiteKind::Grove,
-            Good::Food => SiteKind::Berries,
-            Good::Stone => SiteKind::Rock,
-            Good::Herbs => SiteKind::Herbs,
         }
     }
 }
@@ -216,8 +215,8 @@ impl Route {
         Rng::new([self.seed[0] ^ self.path, self.seed[1] ^ self.index], purpose)
     }
 
-    /// Two branches, one through each landscape, so that nobody needs a lookout
-    /// to tell them apart.
+    /// Two branches through different lands, so that nobody needs a lookout to tell
+    /// them apart.
     fn draw_fork(&mut self) {
         self.options.clear();
         self.choice = None;
@@ -226,8 +225,9 @@ impl Route {
             return;
         }
         let mut rng = self.stream(FORKS);
-        let mut lands = [Biome::Meadow, Biome::Highland];
-        lands.rotate_left(rng.below(2) as usize);
+        let fits = |land: &Biome| land.spec().early || !self.builds_up();
+        let lands: Vec<Biome> = Biome::ALL.iter().copied().filter(fits).collect();
+        let lands = two_of(lands_ahead(&lands, self.leg.biome, self.before), &mut rng);
         let start = self.leg.end();
         self.options.extend(lands.map(|biome| Leg::draw(&mut rng, biome, start)));
         if self.builds_up() {
@@ -276,21 +276,22 @@ impl Route {
 
     /// Sites along a leg. The kinds of the first ones may be given.
     fn scatter_sites(&mut self, leg: &Leg, first: &[SiteKind]) {
+        let land = leg.biome.spec();
         let mut rng = self.stream(SITES);
         let mut spots = Vec::new();
         let mut x = leg.start / 1_000 + SITE_MARGIN + rng.range((0, SITE_MARGIN_MORE));
         while x < leg.end() / 1_000 - SITE_MARGIN {
             spots.push(x);
-            x += rng.range(SITE_GAP);
+            x += rng.range(land.gap);
         }
         let given = first.iter().filter(|kind| **kind == SiteKind::Travellers).count() as i32;
-        let mut camps = if leg.travellers { rng.range(TRAVELLERS_CAMPS) - given } else { 0 };
+        let mut camps = if leg.travellers { rng.range(land.camps) - given } else { 0 };
         // Each good comes up in proportion to its richness, without long streaks.
         let shares: Goods = std::array::from_fn(|good| leg.yields[good] * SITE_SHARE[good]);
         let total: i32 = shares.iter().sum::<i32>().max(1);
         let mut due = [0; 4];
-        let grove = |site: &&Site| site.kind == SiteKind::Grove;
-        let mut wood = self.sites.iter().rfind(grove).map_or(leg.start, |site| site.x) / 1_000;
+        let has_wood = |kind: SiteKind| kind.good() == Some(Good::Wood);
+        let mut wood = self.sites.iter().rfind(|site| has_wood(site.kind)).map_or(leg.start, |site| site.x) / 1_000;
         for (index, x) in spots.iter().enumerate() {
             let left = (spots.len() - index) as i32;
             let next = spots.get(index + 1).copied().unwrap_or(leg.end() / 1_000 + SITE_MARGIN + SITE_MARGIN_MORE);
@@ -298,7 +299,7 @@ impl Route {
                 *kind
             } else if self.builds_up() && next - wood > WOOD_WITHIN {
                 due[Good::Wood.index()] -= total;
-                SiteKind::Grove
+                land.sites[Good::Wood.index()]
             } else if rng.range((1, left)) <= camps {
                 camps -= 1;
                 SiteKind::Travellers
@@ -312,9 +313,9 @@ impl Route {
                     }
                 }
                 due[best.1.index()] -= total;
-                SiteKind::of(best.1)
+                land.sites[best.1.index()]
             };
-            if kind == SiteKind::Grove {
+            if has_wood(kind) {
                 wood = *x;
             }
             let amount = rng.range(SITE_AMOUNT[kind.index()]);
@@ -494,11 +495,12 @@ impl Sim {
         let hunger = (FULL - self.beast.satiety) / 1_000;
         let weary = (FULL - self.beast.stamina) / 1_000;
         let appeal = |leg: &Leg| {
-            let grass = if leg.biome == Biome::Meadow { 400 + hunger } else { 0 };
+            let grass = share(400 + hunger, leg.biome.spec().grass);
             grass + leg.yields[Good::Food.index()] * 100 - leg.steep * weary / 500 - leg.length / 5_000
         };
-        let options = &self.route.options;
-        (options.len() == 2 && appeal(&options[1]) > appeal(&options[0])).into()
+        // Of two that please it alike the first.
+        let options = self.route.options.iter().map(appeal).enumerate();
+        options.min_by_key(|(_, appeal)| Reverse(*appeal)).map_or(0, |(option, _)| option as u8)
     }
 
     pub(crate) fn phase_route(&mut self) {
@@ -572,6 +574,40 @@ impl Sim {
             };
             route.frost = stage;
             self.events.extend(event);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fork_leads_somewhere_else_as_soon_as_there_are_enough_lands() {
+        let ahead = |lands: usize, before| lands_ahead(&(0..lands).collect::<Vec<usize>>(), 0, before);
+        assert_eq!(ahead(2, Some(1)), [0, 1], "with two of them both are always open");
+        assert_eq!(ahead(3, Some(1)), [1, 2], "with three only our own is out");
+        assert_eq!(ahead(3, None), [1, 2]);
+        assert_eq!(ahead(6, Some(1)), [2, 3, 4, 5]);
+        assert_eq!(ahead(6, Some(0)), [1, 2, 3, 4, 5], "a new journey may begin in the land of the last one");
+    }
+
+    #[test]
+    fn every_pair_of_lands_comes_up_as_often_and_costs_one_number() {
+        for lands in 2..=6 {
+            let (mut rng, mut other) = (Rng::new([3, 4], 0), Rng::new([3, 4], 0));
+            let mut seen = vec![vec![0; lands]; lands];
+            for _ in 0..6_000 {
+                let [one, two] = two_of((0..lands).collect(), &mut rng);
+                seen[one][two] += 1;
+                other.next();
+            }
+            assert_eq!(rng, other);
+            let usual = 6_000 / (lands * (lands - 1));
+            for (one, two) in (0..lands).flat_map(|one| (0..lands).map(move |two| (one, two))) {
+                let expected = if one == two { 0..=0 } else { usual * 7 / 10..=usual * 13 / 10 };
+                assert!(expected.contains(&seen[one][two]), "{one} and {two} of {lands}: {}", seen[one][two]);
+            }
         }
     }
 }

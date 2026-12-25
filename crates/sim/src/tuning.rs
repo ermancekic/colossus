@@ -4,9 +4,11 @@
 //! per tick. Stats of the beast and of people run from 0 to [`FULL`], shares
 //! are permille.
 
+mod lands;
 mod tales;
 
 use crate::api::{BuildingKind, BuildingSpec, FoeKind, Goods, Job, SiteKind};
+pub use lands::*;
 pub use tales::*;
 
 pub const FULL: i32 = 1_000_000;
@@ -38,7 +40,7 @@ pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 pub const STRAIN: [i32; 4] = [0, 138, 308, 1_350];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
-/// Satiety per tick from grass while standing in the meadow.
+/// Satiety per tick from the best grass there is, while the beast stands in it.
 pub const GRASS: i32 = 500;
 
 /// Largest slowdowns, permille of the speed.
@@ -49,7 +51,7 @@ pub const SLOW_HUNGRY: i32 = 200;
 /// Below these the slowdown for tired and hungry legs sets in.
 pub const TIRED_BELOW: i32 = 300_000;
 pub const HUNGRY_BELOW: i32 = 250_000;
-/// Part of a highland leg's steepness that also costs speed.
+/// Part of a leg's steepness that also costs speed.
 pub const STEEP_SPEED_SHARE: i32 = 300;
 
 /// Every load costs strength and food. From the first on, permille of what it
@@ -473,34 +475,21 @@ pub const TRAVELLERS_START: i32 = 120_000;
 // ----------------------------------------------------------------- route
 
 pub const LEGS: u32 = 8;
-/// Length per `Biome`, units.
-pub const LEG_LENGTH: [(i32, i32); 2] = [(2_800, 3_900), (1_600, 2_250)];
-/// The first leg of a journey, units.
-pub const FIRST_LEG: (i32, i32) = (2_900, 3_500);
 /// Chance that a road is calm or that crows circle over it, and how dangerous
 /// it is then, compared with the others, permille.
 pub const CALM_ROAD: (i32, i32) = (300, 700);
 pub const CROWS_ROAD: (i32, i32) = (300, 1_250);
-/// Extra strain per `Biome`, permille, lowest and highest.
-pub const STEEP: [(i32, i32); 2] = [(0, 0), (200, 400)];
-/// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
-pub const RICHNESS: [[(i32, i32); 4]; 2] = [[(2, 3), (0, 1), (2, 3), (0, 2)], [(0, 2), (2, 3), (1, 1), (1, 3)]];
 /// While the town is built, in the first two legs, a road has at least so much
 /// wood, and from one grove to the next it is never further than this, units.
 pub const WOOD_AT_FIRST: i32 = 1;
 pub const WOOD_WITHIN: i32 = 1_400;
 /// How often each `Good` turns up per point of richness.
 pub const SITE_SHARE: Goods = [10, 9, 12, 6];
-/// Units between two sites, and free road around a fork: on the far side up to so
-/// much more.
-pub const SITE_GAP: (i32, i32) = (220, 380);
+/// Units of free road around a fork: on the far side up to so much more.
 pub const SITE_MARGIN: i32 = 260;
 pub const SITE_MARGIN_MORE: i32 = 100;
 /// Goods at a site per `SiteKind`, travellers in people.
 pub const SITE_AMOUNT: [(i32, i32); 5] = [(30, 46), (30, 48), (12, 24), (8, 16), (1, 3)];
-/// Chance that travellers camp on a leg, permille, and most camps per leg.
-pub const TRAVELLERS_CHANCE: i32 = 800;
-pub const TRAVELLERS_CAMPS: (i32, i32) = (1, 3);
 
 /// How far sites are visible from the beast's centre, without and with a scout.
 pub const SIGHT: i32 = 900_000;
@@ -516,8 +505,6 @@ pub const SITE_PASSED: i32 = 380_000;
 pub const GOAL_STOP: i32 = 352_000;
 /// Sites are forgotten this far behind the beast's centre.
 pub const SITE_FORGOTTEN: i32 = 900_000;
-/// Assumed length of legs nobody has chosen yet, units.
-pub const LEG_GUESS: i32 = 2_850;
 
 // ----------------------------------------------------------------- frost
 
