@@ -50,7 +50,8 @@ export interface Saves {
   save(session: GameSession, name: string, id?: string): Promise<Result<SaveEntry>>;
   /**
    * Writes the automatic save of this journey. Every journey has its own, and
-   * the latest few are kept, so a new journey never wipes out the last one.
+   * the latest few are kept, so a new journey never wipes out the last one. As
+   * many that have been played to their end are kept apart from those.
    * The state is taken before the call returns: the session may be disposed of
    * right afterwards. Reports `apart` once if another tab had taken the place;
    * the save has been written all the same.
@@ -58,7 +59,7 @@ export interface Saves {
   autosave(session: GameSession): Promise<Result<SaveEntry>>;
   /** Keeps the start of the stretch that has just begun, counting from 0, and the one before it. */
   keepStretch(session: GameSession, leg: number): Promise<Result<SaveEntry>>;
-  /** The kept starts of the last stretches of this journey, the latest first. */
+  /** The kept starts of the last stretches of this journey, the latest first, or else the save it was taken up from. */
   trail(session: GameSession): Promise<Result<SaveEntry[]>>;
   /**
    * Starts a session from a save. The caller owns it and has to dispose of it.

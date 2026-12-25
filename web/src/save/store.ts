@@ -3,14 +3,27 @@ import { loadSession } from '../game/session';
 import type { GameSession } from '../sim/contract';
 import type { Result, SaveEntry, SaveError, Saves } from './types';
 
-/** Automatic saves of this many journeys are kept, and always the one that ended last. */
+/**
+ * Automatic saves of this many journeys are kept, and apart from them of as many
+ * that have been played to their end, with their Book of Names.
+ */
 export const JOURNEYS_KEPT = 5;
+/** Whoever takes up a trail and ends within so many ticks has only tried something, three minutes. */
+const TRIAL_TICKS = 1_800;
 /** Starts of stretches kept per journey. */
 const STRETCHES_KEPT = 2;
 const FILE_ENDING = '.colossus.json';
 
-/** The journey ties a loaded game to its automatic save. */
-type StoredEntry = SaveEntry & { journey: string };
+/** Ties a game to its automatic saves. */
+interface Journey {
+  journey: string;
+  /** The tick at which it was taken up from another one. */
+  since?: number;
+  /** The save it was taken up from. */
+  from?: string;
+}
+
+type StoredEntry = SaveEntry & Journey;
 
 interface Schema extends DBSchema {
   /** What the list needs. */
@@ -64,9 +77,20 @@ function inOrder(entries: readonly StoredEntry[]): StoredEntry[] {
 
 const lost = ({ outcome }: SaveEntry) => outcome === 'beast_died' || outcome === 'abandoned';
 
+/** Played to its end, and not only for a try. */
+const isFinished = ({ outcome, tick, since = 0 }: StoredEntry) => outcome !== null && tick - since >= TRIAL_TICKS;
+
+/** Where a journey can be taken up again, the latest first: at the start of a stretch, or else where it was taken up last. */
+function trailOf(entries: readonly StoredEntry[], { journey, from }: Journey): StoredEntry[] {
+  const starts = entries.filter((entry) => isStretch(entry) && entry.journey === journey);
+  return starts.length > 0 ? starts : entries.filter((entry) => entry.id === from && entry.outcome === null);
+}
+
 export function createSaves(): Saves {
   let connection: Promise<IDBPDatabase<Schema>> | undefined;
-  const journeys = new WeakMap<GameSession, string>();
+  const journeys = new WeakMap<GameSession, Journey>();
+  /** Those that go on in this tab and have no save of their own yet, only the starts of their stretches. */
+  const starting = new Set<string>();
   /** Journeys that another tab has saved since this one has last read them. */
   const taken = new Set<string>();
   const tabs = new BroadcastChannel('colossus-saves');
@@ -86,11 +110,14 @@ export function createSaves(): Saves {
     return connection;
   }
 
-  function journeyOf(session: GameSession): string {
-    let journey = journeys.get(session);
-    if (!journey) journeys.set(session, (journey = crypto.randomUUID()));
+  function begin(session: GameSession, journey: Journey): Journey {
+    journeys.set(session, journey);
+    starting.add(journey.journey);
     return journey;
   }
+
+  const journeyOf = (session: GameSession): Journey =>
+    journeys.get(session) ?? begin(session, { journey: crypto.randomUUID() });
 
   function describe(session: GameSession, own: Pick<SaveEntry, 'id' | 'auto' | 'name'>): StoredEntry {
     const hud = session.hud.get();
@@ -102,7 +129,7 @@ export function createSaves(): Saves {
       leg: hud.route.leg,
       people: hud.people.count,
       outcome: hud.outcome?.kind ?? null,
-      journey: journeyOf(session),
+      ...journeyOf(session),
     };
   }
 
@@ -147,13 +174,15 @@ export function createSaves(): Saves {
   /** Makes room: older stretches of the same journey, and whole journeys, those that were lost first. */
   async function tidy(): Promise<void> {
     const own = (await all()).filter((entry) => entry.auto);
+    const itself = own
+      .filter((entry) => !isStretch(entry))
+      .sort((a, b) => Number(lost(a)) - Number(lost(b)) || newestFirst(a, b));
+    // However often somebody only tries something, the finished journeys stay.
+    const { finished = [], open = [] } = Object.groupBy(itself, (entry) => (isFinished(entry) ? 'finished' : 'open'));
     const kept = new Set(
-      own
-        .filter((entry) => !isStretch(entry))
-        .sort((a, b) => Number(lost(a)) - Number(lost(b)) || newestFirst(a, b))
-        .slice(0, JOURNEYS_KEPT)
-        .map((entry) => entry.journey),
+      [...finished.slice(0, JOURNEYS_KEPT), ...open.slice(0, JOURNEYS_KEPT)].map((entry) => entry.journey),
     );
+    for (const journey of starting) kept.add(journey);
     // A journey that has only just begun has no other save yet.
     kept.add(own[0]!.journey);
     // Whoever has just lost one wants to take up its trail, whatever is looked at before.
@@ -171,10 +200,10 @@ export function createSaves(): Saves {
   }
 
   /** The way up to here belongs to both once a journey has split in two. */
-  async function copyStarts(from: Pick<StoredEntry, 'journey' | 'tick'>, journey: string): Promise<void> {
+  async function copyStarts(from: Pick<StoredEntry, 'journey' | 'tick'>, to: Journey): Promise<void> {
     for (const start of await all()) {
       if (start.journey !== from.journey || !isStretch(start) || start.tick > from.tick) continue;
-      await write({ ...start, id: stretchId(journey, start.stretch!), journey }, await textOf(start.id));
+      await write({ ...start, ...to, id: stretchId(to.journey, start.stretch!) }, await textOf(start.id));
     }
   }
 
@@ -187,7 +216,7 @@ export function createSaves(): Saves {
         for (const entry of entries) {
           if (isStretch(entry)) continue;
           if (!lost(entry)) return entry;
-          const start = entry.auto && entries.find((other) => isStretch(other) && other.journey === entry.journey);
+          const [start] = entry.auto ? trailOf(entries, entry) : [];
           if (start) return start;
         }
         return null;
@@ -198,14 +227,14 @@ export function createSaves(): Saves {
 
     autosave: (session) => {
       const before = journeyOf(session);
-      const apart = taken.has(before);
-      const journey = apart ? crypto.randomUUID() : before;
-      journeys.set(session, journey);
+      const apart = taken.has(before.journey);
+      const own = apart ? begin(session, { ...before, journey: crypto.randomUUID() }) : before;
       return attempt(async () => {
-        const entry = describe(session, { id: autoId(journey), auto: true, name: '' });
+        const entry = describe(session, { id: autoId(own.journey), auto: true, name: '' });
         await write(entry, session.save());
-        tabs.postMessage(journey);
-        if (apart) await copyStarts({ ...entry, journey: before }, journey);
+        starting.delete(own.journey);
+        tabs.postMessage(own.journey);
+        if (apart) await copyStarts({ ...entry, journey: before.journey }, own);
         await tidy();
         if (apart) throw new Failure('apart');
         return entry;
@@ -214,7 +243,7 @@ export function createSaves(): Saves {
 
     keepStretch: (session, leg) =>
       attempt(async () => {
-        const journey = journeyOf(session);
+        const { journey } = journeyOf(session);
         const about = describe(session, { id: stretchId(journey, leg), auto: true, name: '' });
         // The summary may still be the one from before the signpost.
         const entry = await write({ ...about, leg, stretch: leg }, session.save());
@@ -222,22 +251,21 @@ export function createSaves(): Saves {
         return entry;
       }),
 
-    trail: (session) =>
-      attempt(async () => {
-        const journey = journeyOf(session);
-        return (await all()).filter((entry) => isStretch(entry) && entry.journey === journey);
-      }),
+    trail: (session) => attempt(async () => trailOf(await all(), journeyOf(session))),
 
     load: (id) =>
       attempt(async () => {
         const [entry, text] = await Promise.all([entryOf(id), textOf(id)]);
         const reached = await (await database()).get('entries', autoId(entry.journey));
         const session = open(text);
-        const further = reached !== undefined && reached.tick > entry.tick;
-        const journey = further ? crypto.randomUUID() : entry.journey;
-        journeys.set(session, journey);
-        if (further) await copyStarts(entry, journey);
-        else taken.delete(journey);
+        const { journey, since } = entry;
+        if (reached && reached.tick > entry.tick) {
+          const own = begin(session, { journey: crypto.randomUUID(), since: entry.tick, from: entry.id });
+          await copyStarts(entry, own);
+        } else {
+          begin(session, { journey, since, from: entry.auto ? entry.from : entry.id });
+          taken.delete(journey);
+        }
         return session;
       }),
 
