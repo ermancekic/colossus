@@ -40,11 +40,12 @@ export function Belt({ onFork }: { onFork: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale } = useHud((hud) => ({
     route: hud.route,
     frost: hud.frost,
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
+    tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
   }));
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
@@ -97,6 +98,18 @@ export function Belt({ onFork }: { onFork: () => void }) {
           <Sprite spec={ui.medal} tag="plain" />
           <Icon name="fork" />
         </button>
+      )}
+      {tale !== null && x(tale) < width - 34 && x(tale) > 8 && (
+        <span
+          className="token"
+          style={{ left: x(tale) - 11 }}
+          data-tip={t.belt.tale}
+          role="img"
+          aria-label={t.belt.tale}
+        >
+          <Sprite spec={ui.medal} tag="plain" />
+          <Icon name="tale" />
+        </span>
       )}
       {pennant !== null && (
         <Sprite

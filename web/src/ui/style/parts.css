@@ -76,7 +76,7 @@ input {
 }
 
 .card {
-  border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 stretch;
+  border-image: var(--art-ui-card-normal) 8 fill / 8px / 0 repeat;
   padding: 4px;
 }
 .card:hover {
@@ -165,10 +165,24 @@ input {
   width: 340px;
   max-width: calc(100% - 16px);
   max-height: calc(100% - 16px);
-  overflow: auto;
+  overflow: hidden;
   background: none;
   color: var(--cream);
   font: inherit;
+}
+/* Long lists scroll inside, so that nothing slides over the frame. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog > :is(.columns, .save-list) {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-light) transparent;
+}
+.dialog > :not(.columns, .save-list) {
+  flex: none;
 }
 .dialog::backdrop {
   background: rgb(35 26 43 / 0.55);
