@@ -14,7 +14,8 @@ import { learn, seenHints, type HintId } from '../settings';
 export const isDeserted = ({ jobs }: Hud['people']): boolean =>
   jobs.some(({ job, slots, filled }) => job === 'scout' && slots > 0 && filled === 0);
 
-type CardHint = Exclude<HintId, 'fork'>;
+/** Those about the fork and about looking around stand on the cards of a fork and of an attack. */
+type CardHint = Exclude<HintId, 'fork' | 'look'>;
 const alerted = (hud: Hud, code: Hud['alerts'][number]['code']) => hud.alerts.some((alert) => alert.code === code);
 /** Well before the warning, while there is still something light enough to move. Permille. */
 const TILTED = 100;
@@ -25,11 +26,12 @@ const WEAK = 80;
 const TOO_LATE = 450;
 const CHASED = 750;
 
-/** When each hint is due, the most urgent first. The one about the fork stands on its card. */
+/** When each hint is due, the most urgent first. */
 const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: boolean) => boolean }[] = [
   { id: 'behind', icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
   { id: 'burn', icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
+  { id: 'herbs', icon: 'herbs', when: ({ war }) => war.wounded > 0 },
   { id: 'row', icon: 'build', when: (_, building) => building },
   { id: 'tilt', icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
   { id: 'lookout', icon: 'scout', when: ({ people }) => isDeserted(people) },
@@ -76,17 +78,22 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
   return useSelect(session.hud, (hud) => dueHint(hud, building, seen));
 }
 
-export function Hint({ id }: { id: CardHint }) {
+/** Once the moment is over, a hint that was there long enough does not come again. */
+export function useLearning(id: HintId | null): void {
   const { session } = useGame();
   useEffect(() => {
+    if (id === null) return;
     let read = false;
     const stop = afterRunning(session, READ_MS, () => (read = true));
     return () => {
       stop();
-      // Once the moment is over, the hint has been there long enough.
       if (read && id !== FIRST) learn(id);
     };
   }, [session, id]);
+}
+
+export function Hint({ id }: { id: CardHint }) {
+  useLearning(id);
   const { title, text } = t.hints[id];
   return (
     <aside className="cloth-panel hint" role="status">

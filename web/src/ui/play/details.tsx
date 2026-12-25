@@ -300,11 +300,12 @@ function whatNow({ doing, place, carrying }: ResidentInfo): string {
 const FORBIDS: ReadonlySet<string | null> = new Set(['no_lift', 'no_beds', 'feared']);
 
 function SiteDetail({ info }: { info: SiteInfo }) {
-  const { act } = useGame();
+  const { session, act } = useGame();
   const travellers = info.kind === 'travellers';
   const look = lookOf(info);
-  const lies = useHud(({ beast }) => beast.motion === 'exhausted');
-  const { text, tone } = prospectOf(info, lies);
+  const { lies, idle } = useHud(({ beast, people }) => ({ lies: beast.motion === 'exhausted', idle: people.idle }));
+  const { text, tone, kept } = prospectOf(info, lies);
+  const lift = session.catalog.buildings.find(({ kind }) => kind === 'lift')!;
   const mark = (on: boolean) => act({ do: 'mark_site', site: info.id, on });
   return (
     <>
@@ -329,6 +330,7 @@ function SiteDetail({ info }: { info: SiteInfo }) {
         <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />
         <span>{text}</span>
       </p>
+      {kept && idle > 0 && <p className="soft">{t.site.moreHands(lift.slots)}</p>}
       {info.crew.length > 0 && <People list={info.crew} />}
       {look !== 'spent' && (
         <div className="row end">
@@ -360,7 +362,7 @@ function BeastDetail() {
   const { beast, load, temper, reasons } = useHud((hud) => ({
     beast: hud.beast,
     load: hud.load,
-    temper: temperOf(hud.beast, hud.alerts),
+    temper: temperOf(hud),
     reasons: reasonsOf(hud.beast, hud.alerts),
   }));
   return (

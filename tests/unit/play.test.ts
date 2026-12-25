@@ -4,10 +4,10 @@ import { Observable } from '../../web/src/game/observable';
 import type { Alert, Event, Hud } from '../../web/src/generated/types';
 import type { GameSession, Speed } from '../../web/src/sim/contract';
 import { Tempo } from '../../web/src/ui/play/caution';
-import { isWarnedOf, Messages } from '../../web/src/ui/play/messages';
+import { digestOf, isWarnedOf, Messages } from '../../web/src/ui/play/messages';
 import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
-import { fightersOf, fireAt, roomForFight } from '../../web/src/ui/play/War';
+import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
 import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -16,7 +16,8 @@ afterEach(() => void vi.useRealTimers());
 type Raid = NonNullable<Hud['war']['coming']>;
 const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200 };
 const PEACE = {
-  beast: { motion: 'walking', demand: null },
+  beast: { motion: 'walking', demand: null, stage: 0 },
+  people: { count: 6, beds: 6, idle: 0 },
   hounds: { count: 0, coming: null },
   war: { coming: null, here: [], wyrm: null, aboard: 0, climbing: 0, on_ground: 0 },
   encounter: null,
@@ -203,6 +204,84 @@ test('a refusal replaces the one before', () => {
   expect(texts(messages)).toEqual(['There is no bed for them. Build one more Tent first (B).']);
 });
 
+test('a refusal goes with its reason', () => {
+  const { messages, tell } = messagesOf();
+  messages.refuse({ why: 'no_beds' });
+  tell({ people: { count: 6, beds: 6, idle: 0 } });
+  expect(texts(messages)).toHaveLength(1);
+  tell({ people: { count: 6, beds: 8, idle: 0 } });
+  expect(texts(messages)).toEqual([]);
+
+  tell({ stores: { amounts: [3, 9, 0, 0] } });
+  messages.refuse({ why: 'not_enough', missing: [5, 0, 0, 0] });
+  tell({ stores: { amounts: [7, 0, 0, 0] } });
+  expect(texts(messages)).toEqual(['Missing: 5 wood.']);
+  tell({ stores: { amounts: [8, 0, 0, 0] } });
+  expect(texts(messages)).toEqual([]);
+  // Nobody can tell when this one ends. It goes after its time.
+  messages.refuse({ why: 'feared' });
+  tell({});
+  expect(texts(messages)).toHaveLength(1);
+});
+
+test('that the altar is gone is said for itself, and what it means', () => {
+  const { messages, emit, tell } = messagesOf();
+  const lost = (id: number, kind: 'altar' | 'tent', thrown = true): Event => ({
+    ev: 'building_lost',
+    id,
+    kind,
+    x: 0,
+    level: 0,
+    thrown,
+    back: [0, 0, 0, 0],
+  });
+  tell({ beast: { motion: 'walking', demand: null, stage: 3 } });
+  emit({ ev: 'shake_begins' }, lost(1, 'altar'), lost(2, 'tent'), { ev: 'shake_ends', buildings: 2, people: 0 });
+  expect(texts(messages)).toEqual([
+    'Thrown off: Blood Altar and Tent.',
+    'The altar is gone. It will choose for itself.',
+  ]);
+  // Burnt down it is told once, and before the beast wants lives nothing is said about them.
+  const calm = messagesOf();
+  calm.emit({ ev: 'burnt_down', id: 1, kind: 'altar', x: 0, level: 0 }, lost(1, 'altar'));
+  expect(texts(calm.messages)).toEqual(['The altar is gone, and with it the three deeds.']);
+  // Whoever takes it down knows it.
+  calm.emit(lost(3, 'altar', false));
+  expect(texts(calm.messages)[0]).toBe('Taken down: Blood Altar.');
+});
+
+test('in danger there are three lines at most, about the worst', () => {
+  const { messages, emit } = messagesOf();
+  const alert = (code: Alert['code'], level: number): Alert => ({
+    code,
+    level,
+    subject: null,
+    people: [],
+    buildings: [],
+    missing: [0, 0, 0, 0],
+  });
+  const alerts = [alert('frost_near', 2), alert('fire', 3), alert('starving', 3), alert('no_beds', 1)];
+  const digest = (danger: boolean, button = false) => {
+    const { alerts: warnings, messages: news } = digestOf(alerts, messages.list.get(), { danger, most: 3, button });
+    return [warnings.map(({ code }) => code), news.map(({ text }) => text)];
+  };
+  emit(
+    { ev: 'fire_out', id: 1, kind: 'tent' },
+    { ev: 'wounded', resident: 3, name: 'Wren', foe: null, health: 200, x: 0 },
+  );
+  expect(digest(false)).toEqual([
+    ['frost_near', 'fire', 'starving'],
+    ['Wren is wounded.', 'The fire is out: Tent.'],
+  ]);
+  expect(digest(true)).toEqual([['frost_near', 'fire', 'starving'], []]);
+  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 });
+  messages.refuse({ why: 'beast_unwilling' });
+  const refusal = 'The beast does not listen right now.';
+  expect(digest(true)).toEqual([['frost_near', 'fire'], [refusal]]);
+  // The button for the fire on the road needs a line, too.
+  expect(digest(true, true)).toEqual([['frost_near'], [refusal]]);
+});
+
 test('a shaking is summed up once, and says that all held only if it did', () => {
   const { messages, emit } = messagesOf();
   const end = { ev: 'shake_ends', buildings: 0, people: 0 } as const;
@@ -232,7 +311,10 @@ test('a shaking is summed up once, and says that all held only if it did', () =>
 
 test('what an old decision brings is only bad news if it is bad', () => {
   const { messages, emit } = messagesOf();
-  emit({ ev: 'aftermath', what: 'calf_parts', names: [] }, { ev: 'aftermath', what: 'calf_dies', names: [] });
+  emit(
+    { ev: 'aftermath', what: 'calf_parts', names: [], frost: 410 },
+    { ev: 'aftermath', what: 'calf_dies', names: [], frost: 0 },
+  );
   expect(messages.list.get().map(({ tone }) => tone)).toEqual(['urgent', 'good']);
 });
 
@@ -255,6 +337,14 @@ test('no message repeats a warning that can be seen', () => {
   expect(isWarnedOf(fire!, [alert('frost_near')])).toBe(false);
   expect(isWarnedOf(wounded!, [alert('wounded', [3, 5])])).toBe(true);
   expect(isWarnedOf(wounded!, [alert('wounded', [5])])).toBe(false);
+});
+
+test('after a fight nobody is called to arms again', () => {
+  const at = (war: object, hounds: object = PEACE.hounds) =>
+    isFight({ war: { ...PEACE.war, arms: false, ...war }, hounds } as unknown as Hud);
+  expect(at({})).toBe(false);
+  expect([at({ coming: RAID }), at({ here: RAID.foes }), at({ arms: true })]).toEqual([true, true, true]);
+  expect(at({}, { count: 3, coming: 90 })).toBe(true);
 });
 
 // ------------------------------------------------------------ big words
@@ -346,7 +436,7 @@ test('the calf dies as one of us, and the end of the raid does not pass over it'
   sky.room = ROOM.none;
   emit(
     { ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 },
-    { ev: 'aftermath', what: 'calf_dies', names: [] },
+    { ev: 'aftermath', what: 'calf_dies', names: [], frost: 0 },
     { ev: 'raid_ends', slain: 0, stolen: 0, killed: 1 },
   );
   sky.room = ROOM.free;

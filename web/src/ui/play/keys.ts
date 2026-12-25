@@ -4,7 +4,7 @@ import type { GameContext } from '../game';
 import { useWindowEvent } from '../hooks';
 import { PACES } from './Pace';
 import { buildingIds } from './tables';
-import { BLOWS } from './War';
+import { BLOWS, isFight } from './War';
 
 interface KeyActions {
   pause: () => void;
@@ -85,7 +85,11 @@ export function useKeys(
             f: () => act({ do: 'feed' }),
             s: () => act({ do: 'pet' }),
             x: () => act({ do: 'brace', on: !session.hud.get().beast.bracing }),
-            m: () => act({ do: 'arms', on: !session.hud.get().war.arms }),
+            m: () => {
+              // After a fight they have laid them down already. Whoever wanted to say so does not call them up again.
+              const hud = session.hud.get();
+              if (isFight(hud)) act({ do: 'arms', on: !hud.war.arms });
+            },
             l: actions.burn,
             b: actions.build,
             p: actions.people,

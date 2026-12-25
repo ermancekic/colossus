@@ -1,5 +1,5 @@
 import { ui } from '../../assets/manifest';
-import type { Alert, BeastHud, MoodCause, Offence } from '../../generated/types';
+import type { Alert, BeastHud, Hud, MoodCause, Offence } from '../../generated/types';
 import { t } from '../../i18n';
 
 type Face = keyof typeof ui.portrait.tags;
@@ -22,26 +22,37 @@ export interface Temper {
 /** Angry enough for a warning: then the card is about its anger, and not about its mood. */
 const isRaging = (alerts: readonly Alert[]) => alerts.some(({ code }) => code === 'beast_angry');
 
-/** The face is for the most important thing about the beast. */
-export function temperOf(beast: BeastHud, alerts: readonly Alert[]): Temper {
+/** Driven on, held by chains, or eye to eye with the Wyrm: it bares its teeth, whatever its mood. */
+const isFurious = ({ deeds, war }: Pick<Hud, 'deeds' | 'war'>) =>
+  deeds.goaded > 0 || war.chains > 0 || war.wyrm !== null;
+/** Somebody is on the way to the altar, the town burns, or there are foes at its legs: nobody smiles or sleeps then. */
+const isGrim = ({ deeds, war }: Pick<Hud, 'deeds' | 'war'>) =>
+  deeds.offering !== null || war.fires > 0 || war.aboard + war.climbing + war.on_ground > 0;
+
+/** The face is for the most important thing about the beast, the same that its head in the picture shows. */
+export function temperOf(hud: Pick<Hud, 'beast' | 'alerts' | 'deeds' | 'war'>): Temper {
+  const { beast, alerts } = hud;
   const { motion, mood } = beast;
   const has = (code: Alert['code']) => alerts.some((alert) => alert.code === code);
   const raging = isRaging(alerts);
+  const grim = isGrim(hud);
   const face = raging
     ? 'angry'
     : motion === 'dead'
       ? 'blink'
       : motion === 'exhausted'
-        ? 'sleep'
-        : has('beast_hurt')
-          ? 'hurt'
-          : has('beast_hungry')
-            ? 'hungry'
-            : has('beast_tired')
-              ? 'tired'
-              : motion === 'resting'
-                ? 'sleep'
-                : ((['tired', 'tired', 'calm', 'calm', 'happy'] as const)[step(mood)] ?? 'calm');
+        ? 'tired'
+        : isFurious(hud)
+          ? 'angry'
+          : has('beast_hurt')
+            ? 'hurt'
+            : has('beast_hungry')
+              ? 'hungry'
+              : has('beast_tired') || grim
+                ? 'tired'
+                : motion === 'resting'
+                  ? 'sleep'
+                  : ((['tired', 'tired', 'calm', 'calm', 'happy'] as const)[step(mood)] ?? 'calm');
   if (raging) return { word: t.beast.angry, value: beast.anger, measure: t.beast.anger, tone: 'poor', face };
   const word = t.beast.moods[step(mood)]!;
   return { word, value: mood, measure: t.beast.mood, tone: mood >= 400 ? 'good' : mood >= 200 ? 'fair' : 'poor', face };

@@ -1,9 +1,10 @@
-import type { Command } from '../../generated/types';
+import type { Command, DeedsHud } from '../../generated/types';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
 import type { IconName } from '../parts/Sprite';
+import { buildingKinds } from './tables';
 
 interface Deed {
   id: 'bleed' | 'goad' | 'offer';
@@ -14,21 +15,30 @@ interface Deed {
   takes: string;
   /** Ticks until it can be done again, 0 if ready. */
   wait: number;
+  /** What keeps it from being done at all. */
+  why: string | null;
   /** Offering a life is a question of its own and has no command here. */
   command?: Command;
 }
 
-/** The three deeds at the altar with their price, `null` without a finished altar. */
+/** `broken`: it stands, but is damaged or not finished yet. */
+export type AltarState = 'works' | 'broken' | 'gone';
+
+export const altarOf = (session: GameSession, { altar }: DeedsHud): AltarState =>
+  altar ? 'works' : buildingKinds(session).has('altar') ? 'broken' : 'gone';
+
+/** The three deeds at the altar with their price, `null` without an altar. One that does not work says so. */
 function useDeeds(session: GameSession): readonly Deed[] | null {
   const now = useHud(({ deeds }) => ({
-    altar: deeds.altar,
+    altar: altarOf(session, deeds),
     food: deeds.bleed_food,
     health: deeds.bleed_health,
     bleed: Math.ceil(deeds.bleed_wait / 10) * 10,
     goad: Math.ceil(deeds.goad_wait / 10) * 10,
     offer: Math.ceil(deeds.offer_wait / 10) * 10,
   }));
-  if (!now.altar) return null;
+  if (now.altar === 'gone') return null;
+  const why = now.altar === 'broken' ? t.deeds.broken : null;
   const { deeds } = session.catalog;
   return [
     {
@@ -38,6 +48,7 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
       gives: t.deeds.bleedGives(now.food),
       takes: t.deeds.bleedTakes(now.health),
       wait: now.bleed,
+      why,
       command: { do: 'bleed' },
     },
     {
@@ -47,6 +58,7 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
       gives: t.deeds.goadGives(deeds.goad_speed, deeds.goad_ticks),
       takes: t.deeds.goadTakes(deeds.goad_health),
       wait: now.goad,
+      why,
       command: { do: 'goad' },
     },
     {
@@ -56,6 +68,7 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
       gives: t.deeds.offerGives,
       takes: t.deeds.offerTakes,
       wait: now.offer,
+      why,
     },
   ];
 }
@@ -67,7 +80,7 @@ const about = (deed: Deed): string =>
     `+ ${deed.gives}`,
     `\u2212 ${deed.takes}`,
     t.deeds.also[deed.id],
-    ...(deed.wait > 0 ? [t.beast.waits(t.format.duration(deed.wait))] : []),
+    ...(deed.why ? [deed.why] : deed.wait > 0 ? [t.beast.waits(t.format.duration(deed.wait))] : []),
   ].join('\n');
 
 /** Near the beast, below what is good for it. */
@@ -81,7 +94,7 @@ export function DeedButtons() {
         <Button
           key={deed.id}
           icon={deed.icon}
-          off={deed.wait > 0}
+          off={deed.why !== null || deed.wait > 0}
           tip={about(deed)}
           aria-label={t.deeds[deed.id]}
           onClick={() => (deed.command ? act(deed.command) : askForLife())}
@@ -102,7 +115,7 @@ export function DeedList() {
     <div key={deed.id} className="deed">
       <Button
         icon={deed.icon}
-        off={deed.wait > 0}
+        off={deed.why !== null || deed.wait > 0}
         tip={about(deed)}
         onClick={() => (deed.command ? act(deed.command) : askForLife())}
       >

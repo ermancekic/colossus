@@ -39,7 +39,7 @@ describe('places along the back', () => {
     const spots = [...ground].map((_, col): Spot => {
       const under = ground.slice(col, col + width);
       const blocked = under === '.'.repeat(width) ? null : ({ why: 'occupied' } as const);
-      return { col, level: 0, blocked, lean: 0, load: 0, reach: null };
+      return { col, level: 0, blocked, lean: 0, load: 0, tires: 0, reach: null };
     });
     return freeColumns(spots, ground.length, 0, width);
   };

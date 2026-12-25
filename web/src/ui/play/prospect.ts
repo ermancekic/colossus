@@ -7,6 +7,8 @@ const RETURNS: ReadonlySet<Absence> = new Set(['brings', 'away']);
 export interface Prospect {
   text: string;
   tone: 'good' | 'open' | 'bad';
+  /** Something else keeps all the gatherers for now. */
+  kept?: boolean;
 }
 
 /** The one thing to know about a place by the road: who goes there and when, or why nobody does. `lies`: the beast is worn out. */
@@ -24,7 +26,8 @@ export function prospectOf(info: SiteInfo, lies: boolean): Prospect {
   if (hindrance && hindrance !== 'no_hands') return bad(t.site.hindrances[hindrance]);
   // Until a place comes within reach they may well be free again.
   if (hindrance && chance !== 'coming') {
-    return { text: t.site.absent(absent), tone: absent.some(({ why }) => RETURNS.has(why)) ? 'open' : 'bad' };
+    const tone = absent.some(({ why }) => RETURNS.has(why)) ? 'open' : 'bad';
+    return { text: t.site.absent(absent), tone, kept: true };
   }
   // Whoever has been there has brought something: no reason for an alarm.
   if (chance === 'late') return { text: t.site.late, tone: amount < info.max ? 'open' : 'bad' };

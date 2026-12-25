@@ -139,6 +139,11 @@ input {
 .bar-fill.fair {
   background-image: var(--art-ui-bar-fill-fair);
 }
+/* Between straw and red: a bar that is nearly full and already costs. */
+.bar-fill.heavy {
+  background-image: var(--art-ui-bar-fill-fair);
+  filter: hue-rotate(-20deg) saturate(1.3);
+}
 .bar-fill.poor {
   background-image: var(--art-ui-bar-fill-poor);
 }

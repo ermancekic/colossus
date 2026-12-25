@@ -284,8 +284,8 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   horn_passed: 'We left the king’s horn to the heather.',
 };
 
-/** What a decision brings later on, for the messages. */
-export const aftermath: Record<Aftermath, (names: readonly string[], beast: string) => string> = {
+/** What a decision brings later on, for the messages. `frost`: ticks it falls back for it. */
+export const aftermath: Record<Aftermath, (names: readonly string[], beast: string, frost: number) => string> = {
   spy_strikes: (names) => `${all(names)} has let down the rope. The scarf is gone. Under it is the mark of the clan.`,
   deserters_turn: (names) => `${all(names)} have put their masks back on.`,
   deserters_prove: (names) => `${all(names)} stood with us. Their masks are burning in the hearth.`,
@@ -297,5 +297,6 @@ export const aftermath: Record<Aftermath, (names: readonly string[], beast: stri
   calf_dies: (_, beast) => `The calf is dead. ${beast} tried twice to lift it.`,
   calf_falls_behind: () => 'The calf is falling behind. It is trying very hard.',
   calf_lost: () => 'The calf could not keep up. We heard it for a while.',
-  calf_parts: () => 'The calf has found its mother’s track and is off at a gallop. It fell over twice.',
+  calf_parts: (_, __, frost) =>
+    `The calf has found its mother’s track and is off at a gallop. It fell over twice. The track is a short cut: ${format.span(frost)} more before the Frost.`,
 };

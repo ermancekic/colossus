@@ -13,7 +13,7 @@ const SHOWN_REASONS = 2;
 /** Face, mood with its reasons, values and what the player can do for the beast. */
 export function BeastCard() {
   const { session, view } = useGame();
-  const temper = useHud((hud) => temperOf(hud.beast, hud.alerts));
+  const temper = useHud(temperOf);
   const beast = useHud(({ beast: b, alerts }) => ({
     satiety: Math.round(b.satiety / 10) * 10,
     stamina: Math.round(b.stamina / 10) * 10,

@@ -75,5 +75,14 @@ export function buildingKinds({ frame }: GameSession): Set<BuildingKind> {
 
 /** So much less than usual, in permille, that it is worth a word. A scratch is not. */
 export const NOTABLE_WEAKNESS = 50;
-/** The same for how much faster it tires under its load. */
-export const NOTABLE_TOLL = 100;
+/** From here on it is worth a word how much faster it tires under its load: one percent. */
+export const NOTABLE_TOLL = 10;
+/** From this load on hardly anything more fits, permille of what it carries gladly. */
+const NEARLY_FULL = 900;
+
+/** How a load is to be seen: it costs nothing, it costs strength, it costs a lot of it, or it is too much. */
+export function toneOfLoad(load: number, tires: number): 'good' | 'fair' | 'heavy' | 'poor' {
+  if (load > 1000) return 'poor';
+  if (load > NEARLY_FULL) return 'heavy';
+  return tires >= NOTABLE_TOLL ? 'fair' : 'good';
+}

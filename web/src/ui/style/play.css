@@ -24,6 +24,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
+  /* The tails of large letters end above the next line. */
+  row-gap: 4px;
   text-align: center;
   text-wrap: balance;
   text-shadow: var(--outline);
@@ -199,12 +201,18 @@
 }
 /* Room for one line, but not for two: rather its beginning than two halves. */
 @container (max-height: 31px) {
-  .news .alert > span,
-  .news .message > span {
+  .news :is(.alert, .message) > span {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+}
+/* So in a fight, because the town burns behind them. */
+.news.brief :is(.alert, .message) > span,
+.news.brief .message > button > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .alert {
   display: grid;
@@ -393,6 +401,15 @@
 }
 .chip.alarm {
   font-weight: 700;
+}
+/* Somebody has to decide before this is over. */
+.chip .asks {
+  animation: asks 1s steps(1) infinite;
+}
+@keyframes asks {
+  50% {
+    color: var(--gold);
+  }
 }
 .belt {
   position: relative;
@@ -815,6 +832,9 @@
 }
 .change {
   gap: 4px;
+}
+.change.costly {
+  color: var(--gold);
 }
 .pace {
   width: 130px;
@@ -1240,6 +1260,14 @@
 }
 .burn .button > span {
   padding: 0 1px;
+}
+/* As on the blows: so many it would stop now. */
+.burn .crew {
+  inset: -4px auto auto 14px;
+  font-size: 12px;
+  line-height: 12px;
+  color: var(--gold);
+  text-shadow: var(--outline);
 }
 .burn .terms {
   gap: 3px;

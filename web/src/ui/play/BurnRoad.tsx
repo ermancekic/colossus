@@ -29,7 +29,7 @@ export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null
  * house, and the button says which one. `narrow`: only the tip names the key.
  */
 export function BurnRoad({ narrow }: { narrow?: boolean }) {
-  const { act } = useGame();
+  const { session, act } = useGame();
   const { wood, has, gain, holds, wait, fuel, ready } = useBurn();
   const house = fuel && t.buildings[fuel.kind];
   const name = house ? t.burn.with(house) : t.burn.name;
@@ -40,6 +40,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
     t.burn.about,
     house && t.burn.instead(house),
     holds > 0 && t.burn.holds(holds),
+    t.burn.dearer(session.catalog.deeds.burn_more),
     wait > 0 && t.beast.waits(duration(wait)),
     !house && missing > 0 && t.build.missing(`${number(missing)} ${t.goods.wood}`),
   ];
@@ -54,6 +55,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
       >
         {wait > 0 && <b className="seconds">{number(wait / 10)}</b>}
         <span>{narrow ? name : `${name} (L)`}</span>
+        {holds > 0 && ready && wait === 0 && <b className="crew">{number(holds)}</b>}
       </Button>
       <span className="terms">
         {house ? (

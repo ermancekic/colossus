@@ -92,7 +92,7 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
               {choice.blocked ? (
                 <span className="lacking">{t.tale.blocked(kind, choice.blocked)}</span>
               ) : (
-                <Terms choice={choice} last={i === choices.length - 1} />
+                <Terms choice={choice} beast={session.beastName} last={i === choices.length - 1} />
               )}
             </button>
           </li>
@@ -111,7 +111,7 @@ const LONG = 5;
 type Term = readonly [icon: IconName, value: string, tone: 'good' | 'bad' | '', name: string];
 
 /** Price, chance and gain of an answer, each as a sign with a number. */
-function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
+function Terms({ choice, beast, last }: { choice: ChoiceHud; beast: string; last: boolean }) {
   const { number, percent, span } = t.format;
   const terms: Term[] = [];
   GOODS.forEach((good, i) => {
@@ -130,6 +130,7 @@ function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
   if (choice.stand > 0) terms.push(['rest', span(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);
+  if (choice.peril) terms.push(['warning', t.tale.perils[choice.peril](beast), 'bad', t.tale.perilAbout]);
   return <Signs terms={terms} nothing={last} />;
 }
 
