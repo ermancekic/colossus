@@ -49,6 +49,7 @@ const CLAN: Raiders = Raiders {
 
 /// In the order of [`Biome::ALL`].
 pub static LANDS: [LandSpec; Biome::ALL.len()] = [
+    // The Meadowlands.
     LandSpec {
         length: (2_800, 3_900),
         steep: (0, 0),
@@ -61,7 +62,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         early: true,
         raiders: CLAN,
     },
-    // Hard, but short.
+    // The High Fells: hard, but short.
     LandSpec {
         length: (1_600, 2_250),
         steep: (200, 400),

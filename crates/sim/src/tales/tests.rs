@@ -564,10 +564,10 @@ fn an_answer_can_call_any_kind_for_its_share_of_the_danger() {
     let mut sim = game(7);
     let count = |sim: &Sim, kind, part| sim.attackers(Threat::Band(kind, part))[0].count.cast_signed();
     sim.route.index = 4;
-    for kind in [FoeKind::Crow, FoeKind::Reaver, FoeKind::Butcher, FoeKind::Troll] {
-        let price = kind.spec().price;
-        let bought =
-            (sim.drawn(DANGER[4]) / price).clamp(1, if kind == FoeKind::Crow { FLOCK_MOST } else { BAND_MOST });
+    for (kind, most) in
+        [(FoeKind::Crow, FLOCK_MOST), (FoeKind::Reaver, BAND_MOST), (FoeKind::Butcher, BAND_MOST), (FoeKind::Troll, 1)]
+    {
+        let bought = (sim.drawn(DANGER[4]) / kind.spec().price).clamp(1, most);
         assert_eq!((count(&sim, kind, 1_000), count(&sim, kind, 1)), (bought, 1), "{kind:?}");
     }
     sim.bring_on(Threat::Band(FoeKind::Butcher, 1_000));

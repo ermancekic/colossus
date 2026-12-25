@@ -494,7 +494,11 @@ impl Sim {
             Threat::Nobody => vec![],
             Threat::Hounds(count) => vec![(FoeKind::Hound, count)],
             Threat::Band(kind, part) => {
-                let most = if kind.spec().role == Role::Flock { FLOCK_MOST } else { BAND_MOST };
+                let most = match kind.spec() {
+                    FoeSpec { single: true, .. } => 1,
+                    FoeSpec { role: Role::Flock, .. } => FLOCK_MOST,
+                    _ => BAND_MOST,
+                };
                 vec![(kind, number(share(usual, part), kind).clamp(1, most.cast_unsigned()))]
             }
             Threat::Clan(part, shoots) => {
