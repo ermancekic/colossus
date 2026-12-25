@@ -457,7 +457,7 @@ pub const NEARLY_FULL: i32 = 850;
 /// long as fewer than so many are on the way to a site.
 pub const WOOD_IS_SHORT: i32 = 20;
 pub const HELPERS: usize = 3;
-/// Travellers run for the rope when it is this close behind them.
+/// Travellers run for the rope of a walking beast when it is this close behind them.
 pub const TRAVELLERS_START: i32 = 120_000;
 
 // ----------------------------------------------------------------- route
