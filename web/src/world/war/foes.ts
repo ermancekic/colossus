@@ -273,8 +273,10 @@ export class Foes {
     if (act !== view.act || !view.tag) this.#begin(view, act);
 
     const onGround = place === 'ground';
-    if (place === 'rope') spot.x += this.#hooks.climb(view.id, spot.x, current[row + FoeSlot.H]! / 1000);
-    else if (place === 'back' || place === 'deck' || place === 'ladder') this.#hooks.hold(view.id);
+    if (view.look.hooks) {
+      if (place === 'rope') spot.x += this.#hooks.climb(view.id, spot.x, current[row + FoeSlot.H]! / 1000);
+      else if (place === 'back' || place === 'deck' || place === 'ladder') this.#hooks.hold(view.id);
+    }
     this.#walk(view, place === 'rope' || place === 'ladder' ? spot.y : onGround ? spot.x + moment.beastX : spot.x);
     view.x = spot.x;
     view.y = spot.y;

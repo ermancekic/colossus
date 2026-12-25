@@ -91,6 +91,8 @@ export interface FigureLook extends FoeLook {
   readonly torch: Bearer | null;
   /** Carries away what it robs in a sack. */
   readonly sack: boolean;
+  /** Climbs up on a rope with a hook. */
+  readonly hooks: boolean;
 }
 
 /** These have code of their own: the pack in red/hounds.ts, the wyrm in wyrm.ts. */
@@ -130,6 +132,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: null,
     torch: { x: 8, y: -14, every: 2, tags: ['run'] },
     sack: true,
+    hooks: true,
   },
   archer: {
     art: [foes.archer],
@@ -151,6 +154,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: null,
     torch: null,
     sack: false,
+    hooks: false,
   },
   butcher: {
     art: [foes.butcher],
@@ -172,6 +176,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: 420,
     torch: { x: 14, y: -20, every: 1, tags: ['walk'] },
     sack: false,
+    hooks: false,
   },
   cart: {
     art: [foes.cart],
@@ -194,6 +199,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     // Beside the one who aims.
     torch: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
     sack: false,
+    hooks: false,
   },
   crow: {
     art: [foes.crow],
@@ -215,6 +221,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: null,
     torch: null,
     sack: false,
+    hooks: false,
   },
   troll: {
     art: [foes.troll],
@@ -236,6 +243,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: null,
     torch: null,
     sack: false,
+    hooks: false,
   },
   wyrm: {
     art: [foes.wyrm],
@@ -267,6 +275,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: null,
     torch: null,
     sack: false,
+    hooks: false,
   },
   ringer: {
     art: [foes.ringer],
@@ -288,6 +297,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: null,
     torch: null,
     sack: false,
+    hooks: false,
   },
 };
 

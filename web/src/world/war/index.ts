@@ -142,7 +142,8 @@ export class War {
         break;
       case 'raid_begins':
         this.#birds?.scare();
-        this.#pennants.plant(event.ahead);
+        // Whoever gets out of bed has no banner.
+        if (event.foes[0]!.kind !== 'hushed') this.#pennants.plant(event.ahead);
         break;
       case 'stomped':
       case 'tossed':
