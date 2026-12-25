@@ -713,6 +713,9 @@ border! {
         pub gain: u32,
         /// Ticks the last fire still stands, 0 if there is none.
         pub burns: u32,
+        /// How many of those who come after us on the road one lit now would hold
+        /// up or burn, hounds included.
+        pub holds: u32,
         /// Why it is not possible now.
         pub blocked: Option<Reject>,
     }

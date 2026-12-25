@@ -4,7 +4,7 @@ import { Gait, strideLength } from '../../web/src/world/beast/gait';
 import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { beyond } from '../../web/src/world/edge-marks';
 import { chillOf } from '../../web/src/world/light/chill';
-import { leanTo, type Threat } from '../../web/src/world/watch';
+import { leanTo, leanToFire, type Threat } from '../../web/src/world/watch';
 
 describe('atlas', () => {
   it('places pictures inside the width without overlaps', () => {
@@ -97,6 +97,22 @@ describe('leaning towards danger', () => {
     expect(leanTo([...at('hound', -700), ...at('archer', 600)], home)).toBeGreaterThan(0);
     const small = homeOf(1366, 768);
     expect(leanTo([...at('hound', -330), ...at('wyrm', 395)], small)).toBeGreaterThan(0);
+  });
+
+  it.each(SCREENS)('shows the whole road fire with the town beside it at %i x %i', (width, height) => {
+    const home = homeOf(width, height);
+    // Lit 95 units behind the tail, 65 to each side.
+    const lean = leanToFire(-295, -5000, home);
+    expect(home.left + lean).toBeLessThan(-360);
+    expect(home.right + lean).toBeGreaterThanOrEqual(186);
+    // The fire stands still while the beast walks on, and is never farther in than when it was lit.
+    expect(leanToFire(-360, -5000, home)).toBeLessThanOrEqual(lean);
+  });
+
+  it('shows the wall of the frost that comes behind the fire, too', () => {
+    const home = homeOf(1920, 1080);
+    expect(leanToFire(-295, -430, home)).toBeLessThan(leanToFire(-295, -5000, home));
+    expect(leanToFire(-295, -900, home)).toBe(leanToFire(-295, -5000, home));
   });
 
   it('counts who is still beyond the edge, the worst one first', () => {

@@ -23,6 +23,7 @@ Alles geht auch mit der Maus.
 | A, D | zurück- und vorausschauen |
 | F, S, X, H | füttern, kraulen, festhalten, alle heimrufen |
 | C, V, T, G, M | im Kampf: stampfen, mit den Hörnern werfen, brüllen, abschütteln, zu den Waffen |
+| L | die Straße hinter uns verbrennen: kostet Holz, hält den Frost und Verfolger auf |
 | B, I, P | bauen, Vorräte, Leute |
 | Pfeile, Eingabe | Gebäude auswählen, beim Bauen verschieben und setzen |
 | Esc, F1 | zurück oder Menü, Kurzanleitung |

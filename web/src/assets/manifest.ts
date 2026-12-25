@@ -1519,6 +1519,15 @@ export const war = spec({
     fill: '#f7b733',
     note: 'Fire on a building, stands on the bottom edge, transparent around it.',
   },
+  roadfire: {
+    file: 'war/roadfire',
+    w: 64,
+    h: 80,
+    at: foot(64, 80),
+    tags: { light: 3, burn: 6, die: 4, light_end: 3, burn_end: 6, die_end: 4 },
+    fill: '#f7b733',
+    note: 'The road behind us on fire: a wall of flames as high as the hind legs, over a low pile of logs and branches on the walking line. light: runs along the wood and leaps up. burn: tall ragged tongues with dark tips, white-hot at the foot, loops. die: tongues sink, plumes of black smoke, embers in the wood. Tiles in width as long as neighbours show the same picture; two rows, the rear one half a tile further and in another picture, hide the repetition. The _end pieces close the wall on the right, picture for picture the same as the tile at their left edge; mirrored they close it on the left.',
+  },
   burnt: {
     file: 'war/burnt',
     w: 32,
@@ -1820,6 +1829,7 @@ export const ICONS_WAR = [
   'people_plus',
   'people_minus',
   'spirit',
+  'burn_road',
 ] as const;
 
 export const uiWar = spec({
@@ -1830,7 +1840,7 @@ export const uiWar = spec({
     at: [8, 8],
     tags: iconTags(ICONS_WAR),
     fill: '#bd3f43',
-    note: "Icons for defense, the beast's blows, enemies and encounters, in the style of icons-game.",
+    note: "Icons for defense, the beast's blows, enemies and encounters, in the style of icons-game. burn_road: a torch over a burning road.",
   },
   bandDanger: {
     file: 'ui/band-danger',

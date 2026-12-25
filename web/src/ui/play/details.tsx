@@ -11,6 +11,7 @@ import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { SiteToken, amountOf } from './Belt';
 import { Reasons } from './BeastCard';
 import { BuildingPicture } from './BuildBar';
+import { BurnRoad } from './BurnRoad';
 import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
@@ -149,6 +150,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
       {(info.progress < 1000 || info.builders.length > 0) && <Builders info={info} />}
       {info.kind === 'altar' && <DeedList />}
+      {info.kind === 'hearth' && <BurnRoad />}
       {info.slots > 0 && (
         <>
           <div className="line">

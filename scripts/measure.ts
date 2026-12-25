@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util';
 import { preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
 import { playFile, type SaveFile } from '../tests/support/game.ts';
-import { scene } from '../tests/support/scenes.ts';
+import { scene, sceneAfter } from '../tests/support/scenes.ts';
 
 /** A picture that stays longer than this has kept the next one from its turn on a 60 Hz display. */
 const LATE_MS = 25;
@@ -117,17 +117,19 @@ interface Scene {
 }
 
 const fixture = (name: string) => `${root}tests/fixtures/${name}.colossus.json`;
+/** The first warband that comes for the Red Colossus of the fixture. */
 const redRaid = () =>
-  scene(
-    'red raid',
-    30,
-    (events, hud) =>
-      hud().beast.stage === 3 &&
-      events.some((event) => event.ev === 'raid_begins' && event.foes.every((foe) => foe.kind !== 'wyrm')),
+  sceneAfter(readFileSync(fixture('red'), 'utf8'), 'red raid', 30, (events) =>
+    events.some((event) => event.ev === 'raid_begins' && event.foes.every((foe) => foe.kind !== 'wyrm')),
   );
+/** Flames, smoke over half of the sky and the light of both. */
+const burning = () => scene('burning', 0, (events) => events.some((event) => event.ev === 'road_lit'));
 
 /** Snow, ice at the edge and a darkened picture, until the wall itself is there. */
-const frost = () => scene('frost', 200, (events) => events.some((event) => event.ev === 'frost_here'));
+const frost = () =>
+  sceneAfter(readFileSync(fixture('shaking'), 'utf8'), 'frost', 200, (events) =>
+    events.some((event) => event.ev === 'frost_here'),
+  );
 
 const scenes: Record<string, Scene> = {
   walking: { save: () => fixture('full-town'), speed: '1', rounds: 1 },
@@ -136,6 +138,7 @@ const scenes: Record<string, Scene> = {
   battle: { save: () => fixture('battle'), speed: '1', rounds: 2 },
   'Carrion Wyrm': { save: () => fixture('wyrm'), speed: '1', rounds: 2 },
   'the Frost is close': { save: frost, speed: '1', rounds: 1 },
+  'the road burns': { save: burning, speed: '1', rounds: 2 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
 };
 /** Until loading is over and the beast starts to shake where it should. */

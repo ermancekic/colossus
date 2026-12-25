@@ -134,6 +134,21 @@ test('the interface is enlarged by whole numbers that leave enough room', async 
   vi.unstubAllGlobals();
 });
 
+test('an encounter stands beside the town only where it leaves the head of the beast free', async () => {
+  const lowIn = async (width: number, height: number) => {
+    vi.resetModules();
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    vi.stubGlobal('devicePixelRatio', 1);
+    vi.stubGlobal('addEventListener', () => {});
+    return (await import('../../web/src/ui/scale')).layout.get().low;
+  };
+  expect([await lowIn(1920, 1080), await lowIn(1920, 1200), await lowIn(3840, 2160)]).toEqual([false, false, false]);
+  // A browser with its bars on the same screen, a screen without room at the side, a small laptop.
+  expect([await lowIn(1920, 940), await lowIn(2560, 1440), await lowIn(1366, 768)]).toEqual([true, true, true]);
+  vi.unstubAllGlobals();
+});
+
 test('advice in a warning is one short line and names the key', () => {
   for (const kind of FOE_KIND)
     for (const armed of [true, false])

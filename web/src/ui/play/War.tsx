@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
+import { BurnRoad, useBurn } from './BurnRoad';
 
 /** The worst first: it gives the attack its name. */
 const MENACE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher', 'reaver', 'archer', 'crow', 'hound'];
@@ -49,6 +50,7 @@ export function Coming() {
         : '',
   );
   const share = useShare(raid?.ticks ?? 0);
+  const burn = useBurn();
   if (!raid) return null;
   const worst = worstOf(raid.foes);
   const title = raid.scout ? t.war.scout : t.war.title[worst];
@@ -67,6 +69,7 @@ export function Coming() {
           <strong>{t.format.span(raid.ticks)}</strong>
         </span>
         <p>{advice}</p>
+        {!raid.ahead && burn.ready && <BurnRoad />}
       </div>
     </section>
   );
@@ -82,6 +85,7 @@ export function Fight() {
     far: war.far,
     wyrm: war.wyrm,
   }));
+  const burn = useBurn();
   if (wyrm) return <Wyrm {...wyrm} />;
   if (here.length === 0) return null;
   return (
@@ -94,6 +98,7 @@ export function Fight() {
         {on_ground > 0 && <span>{t.war.below(on_ground)}</span>}
         {far > 0 && <span className="soft">{t.war.far(far)}</span>}
       </span>
+      {burn.holds > 0 && burn.ready && <BurnRoad />}
     </section>
   );
 }

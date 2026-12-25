@@ -28,7 +28,7 @@ Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpix
 | über der unteren Leiste | Gebäudekarten, nur offen: links die Reiter „To live“ und „To fight“, dann die Karten, für sich der Blutaltar, rechts die Worte zur Karte unter der Maus. So breit wie der Bildschirm, nichts darin rückt je zur Seite. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 952 × 118 |
 | unter dem Wegband | der eine Platz für etwas Großes, siehe unten | 480 × 170 |
 
-Unter 930 Pixeln Breite stehen die Worte über den Gebäudekarten statt daneben. Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen. Ist neben der Stadt kein Platz für eine Begegnung (unter 950 Pixeln Breite, also auch bei 2560×1440), liegen Begegnung, Gabelung und Ausgang als breiter, flacher Streifen über der unteren Leiste. Das Bild steigt dabei sanft (`view.lift`), sodass Stadt, Rücken und Gesicht des Tiers darüber zu sehen sind. Unter 380 Pixeln Höhe (1280×720) nennt das Tier nur noch einen Grund seiner Laune, und sobald es rot ist, stehen die drei Werte ohne Namen da: So bleiben Füttern, Kraulen und Festhalten auch über einer Begegnung mit vier Antworten frei.
+Unter 930 Pixeln Breite stehen die Worte über den Gebäudekarten statt daneben. Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen. Ist neben der Stadt kein Platz für eine Begegnung (unter 950 Pixeln Breite oder 520 Pixeln Höhe, also auch bei 2560×1440 und in einem Browserfenster mit Leisten auf 1920×1080), liegen Begegnung, Gabelung und Ausgang als breiter, flacher Streifen über der unteren Leiste. Das Bild steigt dabei sanft (`view.lift`), sodass Stadt, Rücken und Gesicht des Tiers darüber zu sehen sind. Unter 380 Pixeln Höhe (1280×720) nennt das Tier nur noch einen Grund seiner Laune, und sobald es rot ist, stehen die drei Werte ohne Namen da: So bleiben Füttern, Kraulen und Festhalten auch über einer Begegnung mit vier Antworten frei.
 
 ## Der eine Platz
 
@@ -44,7 +44,7 @@ Es steht immer nur **eine** große Karte im Bild, die Geschichten rechts neben d
 - Karten, Meldungen und große Worte zählen nur, solange das Spiel läuft (`web/src/game/countdown.ts`).
 - Kein Bauteil legt sich absolut über einen anderen: Band, Zeilen, Karte, Schildchen und große Worte stehen in einer Spalte.
 
-**Große Worte im Himmel** (`sky.ts`) sagen eine neue Landschaft an, eine neue Stufe Rot, ein vom Tier genommenes Leben, den Tod des Wurms, die Antwort der Giganten und das Ende eines Angriffs mit den Namen unserer Toten. Tod und Begräbnis bekommen eine kleine, stille Zeile. Alles steht in einer Schlange, nichts überschreibt etwas anderes. Eine neue Stufe Rot wartet auf Frieden, eine Landschaft verfällt nach einigen Sekunden.
+**Große Worte im Himmel** (`sky.ts`) sagen eine neue Landschaft an, den Aufbruch aus dem warmen Tal („Spring is gone.“), eine neue Stufe Rot, ein vom Tier genommenes Leben, den Tod des Wurms, die Antwort der Giganten und das Ende eines Angriffs mit den Namen unserer Toten. Tod und Begräbnis bekommen eine kleine, stille Zeile. Alles steht in einer Schlange, nichts überschreibt etwas anderes. Eine neue Stufe Rot wartet auf Frieden, eine Landschaft verfällt nach einigen Sekunden.
 
 ## Bausteine
 
@@ -75,12 +75,13 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Wren, Hob, and Nell climb up and stay.“ Aus mehr als zwei Arten von Gebäuden wird eine Zahl mit dem schmerzlichsten: „Damaged: 9 buildings, Drum Tower among them.“ Unwichtiges (Wunsch erfüllt, ausgebessert) macht Platz und schweigt in Gefahr. Keine Meldung wiederholt eine Sorge, die gerade dasteht. Die Sorge um den Frost wird nie verdrängt.
 - **Der rote Weg:** Jede Tat nennt am Altar und an ihrem Knopf, was sie bringt und kostet. Ein Leben zu geben geht nie mit einem Klick: wählen, wer und wofür, dann drei Sekunden vor einem Namen und einem Satz darüber, was dieser Mensch gerade tut. Der Knopf, der ihn verschont, ist sofort da. Verlangt das Tier ein Leben, läuft die Frist gut sichtbar.
 - **Angriff:** Karte mit Art, Zahl, Richtung und Zeit und dem Einen, was jetzt hilft, mit Taste. Der Rat folgt dem Stand: erst „Call to arms (M)“, unter Waffen „Shake them off (G)“, sonst keiner. Die Schläge zeigen Taste, Wartezeit und wie viele sie jetzt träfen; der goldene Rand heißt: jetzt. „In arms“ ist ein Zustand und trägt darum kein Gold, sondern sitzt gedrückt mit einem Haken. Der Wurm ruft den Moment aus, in dem man ihn treffen kann.
+- **Die Straße verbrennen** (`BurnRoad.tsx`) steht da, wo die Not ist: unter der Warnung vor dem Frost, auf der Karte eines Angriffs oder von Hunden von hinten, in der Zeile des Kampfes, solange ein Feuer dort jemanden aufhielte (`burn.holds`), und immer am Herd. Preis, Gewinn („+0:25“) und Wartezeit stehen in einer Zeile. Fehlt Holz, steht dort „18/25“; auf den Karten fehlt der Knopf dann ganz. Beim ersten Mal, wenn der Vorsprung knapp und genug Holz da ist, erklärt es ein Tipp.
 - **Festhalten** ruht alle Arbeit. Solange es an ist, steht das in den Sorgen, ein Klick darauf lässt los. Ohne Schütteln und Kampf lassen die Leute nach zehn Sekunden von selbst los.
 - **Begegnung:** Die Zeit läuft weiter, der Balken neben dem Titel zeigt den restlichen Weg. Kosten, Gewinn, Gaben für später („sharper blades“) und Chance kommen aus der Simulation. Passt der Gewinn nicht in die Lager, steht dort „3 fit“. Eine gesperrte Antwort sagt mit den Worten der Szene, warum. Woran man nur vorbeigeht, wird eine Meldung.
 - **Gabelung:** Zeiten als m:ss bei normalem Schritt, was die Steigung kostet, wofür das Land bekannt ist und was man vom Wegweiser aus sieht. Steht ein Ausguck leer, sagt die Karte das.
 - **Zeiten**, die ablaufen, stehen überall als m:ss (`format.span`). Nur Wartezeiten von Taten heißen „17 s“.
 - **Vorsicht:** Kommt ein Angriff, eine Forderung oder eine Begegnung, fällt die Zeit auf 1×. Die alte Geschwindigkeit kommt erst zurück, wenn nichts Gefährliches und nichts Unentschiedenes mehr da ist, auch über eine Pause hinweg. Wer selbst eine Geschwindigkeit wählt, behält sie. Abschaltbar.
-- Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, das erste Bauen (der Rücken ist kurz), beginnende Schieflage, leerer Ausguck, Schwäche, Hunger, Wunsch, jemand fällt zurück. In den Einstellungen lassen sie sich zurückholen.
+- Tipps erscheinen einmal, wenn etwas zum ersten Mal vorkommt: Fundstelle, Gabelung, das erste Bauen (der Rücken ist kurz), beginnende Schieflage, leerer Ausguck, Schwäche, Hunger, Wunsch, jemand fällt zurück, der Frost ist nah und Holz ist da. In den Einstellungen lassen sie sich zurückholen.
 - Dialoge halten das Spiel an und nehmen alle Tasten, nichts dahinter hört etwas. Kein Dialog lässt sich am Spiel vorbei schließen. Kommt eine Seite von selbst (`unasked`, das Ende), hat kein Knopf den Fokus, und die Eingabetaste wartet eine Sekunde.
 - Gold steht nie als Schrift auf Holz. Ein Knopf, der ruft, pulsiert im Rahmen; was unter der Maus liegt, bekommt einen helleren Rand, keinen helleren Grund.
 - Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen. Die Oberfläche gibt den Wunsch über `view.calm` an die Welt weiter.
@@ -96,6 +97,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 | A, D | zurück- und vorausschauen (macht die Welt) |
 | F, S, H, X | füttern, kraulen, Horn, festhalten |
 | C, V, T, G, M | Stomp, Toss, Roar, Shake off, To arms! |
+| L | Burn the road |
 | B, I, P | Bauen, Vorräte, Leute |
 | Pfeile | Gebäude der Reihe nach. In den Karten: nächste Karte. Beim Setzen: Platz verschieben, Eingabe baut |
 | Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband. In Menüs und Dialogen gehen auch die Pfeile von Knopf zu Knopf |
