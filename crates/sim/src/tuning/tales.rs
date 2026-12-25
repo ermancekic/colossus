@@ -1,0 +1,399 @@
+//! The encounters by the wayside in numbers: when they come, what every
+//! answer costs and what it brings.
+//!
+//! What cannot be said with a number is done in `tales/deeds.rs`.
+
+use crate::api::{Biome, Encounter, Ending, Goods};
+
+// ------------------------------------------------------------ when and where
+
+/// Milli-units from the start to the first encounter, and between two of them:
+/// about one and a half legs.
+pub const FIRST_TALE: (i32, i32) = (3_900_000, 4_900_000);
+pub const TALE_GAP: (i32, i32) = (3_500_000, 5_100_000);
+/// It gets its place this far ahead, before even a scout can see it, or a bit
+/// closer when the road there is only known since the last fork.
+pub const TALE_AHEAD: i32 = 2_300_000;
+pub const TALE_CLOSEST: i32 = 1_000_000;
+/// It moves on by so much when the road there is full or nothing fits.
+pub const TALE_STEP: i32 = 700_000;
+/// Free road before the gate.
+pub const TALE_GOAL: i32 = 1_400_000;
+/// It takes the widest room between two sites this close to its place.
+pub const TALE_ROOM: i32 = 600_000;
+/// The card opens this far before the beast's centre and closes this far behind it.
+pub const TALE_OPENS: i32 = 470_000;
+pub const TALE_CLOSES: i32 = 150_000;
+/// Where the beast stops when an answer takes time.
+pub const TALE_HALT: i32 = 200_000;
+/// No attack begins when one is this close ahead.
+pub const TALE_QUIET: i32 = 1_100_000;
+
+/// When a kind may come up.
+#[derive(Clone, Copy)]
+pub struct Omen {
+    /// Earliest leg, counting from 0.
+    pub leg: u32,
+    pub biome: Option<Biome>,
+    /// Stages of red, first and last.
+    pub red: (u8, u8),
+    /// How often, compared with the others.
+    pub weight: i32,
+}
+
+const fn omen(leg: u32, weight: i32) -> Omen {
+    Omen { leg, biome: None, red: (0, 3), weight }
+}
+
+const fn omen_in(biome: Biome, leg: u32, weight: i32) -> Omen {
+    Omen { biome: Some(biome), ..omen(leg, weight) }
+}
+
+/// In the order of [`Encounter::ALL`].
+pub static OMENS: [Omen; 16] = [
+    omen(2, 10),
+    omen(1, 8),
+    omen(2, 10),
+    omen(1, 8),
+    omen_in(Biome::Meadow, 1, 10),
+    omen(2, 10),
+    omen(1, 10),
+    // Seldom has the room it needs.
+    omen(1, 24),
+    omen(3, 12),
+    omen_in(Biome::Meadow, 2, 12),
+    Omen { red: (1, 3), ..omen(1, 40) },
+    Omen { red: (0, 1), ..omen_in(Biome::Meadow, 1, 14) },
+    // The highlands are seldom taken twice.
+    omen_in(Biome::Highland, 2, 36),
+    omen_in(Biome::Highland, 1, 18),
+    omen(1, 8),
+    omen_in(Biome::Highland, 3, 40),
+];
+
+// --------------------------------------------------------------- the answers
+
+/// What an end brings and takes at once.
+#[derive(Clone, Copy)]
+pub struct Deal {
+    pub goods: Goods,
+    /// Fewest and most people who come along.
+    pub people: (i32, i32),
+    /// Shared joy, or grief if negative, permille.
+    pub spirit: i32,
+    /// What the beast remembers, its health and its strength, permille.
+    pub mood: i32,
+    pub health: i32,
+    pub stamina: i32,
+    /// Permille.
+    pub red: i32,
+    /// Units the frost falls back, or catches up if negative.
+    pub frost: i32,
+}
+
+/// Who comes at us for an answer: always, or only at its bad end if it has one.
+#[derive(Clone, Copy)]
+pub enum Threat {
+    Nobody,
+    /// So many of them have the scent.
+    Hounds(u32),
+    /// Share of the danger of a usual attack on this leg, permille.
+    Crows(i32),
+    /// The same, and the part of it that shoots.
+    Clan(i32, i32),
+}
+
+/// One answer on a card.
+#[derive(Clone, Copy)]
+pub struct Choice {
+    pub cost: Goods,
+    /// Asks for one of our people.
+    pub life: bool,
+    /// Is only worth it with a free bed.
+    pub bed: bool,
+    /// Ticks the beast stands for it, and how many hands climb down.
+    pub stand: u32,
+    pub hands: usize,
+    pub threat: Threat,
+    /// Chance of the good end, permille.
+    pub odds: i32,
+    pub good: (Ending, Deal),
+    /// `None` if there is no bad end, or if it only shows later.
+    pub bad: Option<(Ending, Deal)>,
+}
+
+const NOTHING: Deal =
+    Deal { goods: [0; 4], people: (0, 0), spirit: 0, mood: 0, health: 0, stamina: 0, red: 0, frost: 0 };
+
+const fn answer(ending: Ending, deal: Deal) -> Choice {
+    Choice {
+        cost: [0; 4],
+        life: false,
+        bed: false,
+        stand: 0,
+        hands: 0,
+        threat: Threat::Nobody,
+        odds: 1_000,
+        good: (ending, deal),
+        bad: None,
+    }
+}
+
+const fn pass(ending: Ending) -> Choice {
+    answer(ending, NOTHING)
+}
+
+/// The last answer of every card is what happens when nobody decides.
+pub fn choices(kind: Encounter) -> &'static [Choice] {
+    match kind {
+        Encounter::DeadGiant => &DEAD_GIANT,
+        Encounter::Gallows => &GALLOWS,
+        Encounter::Toll => &TOLL,
+        Encounter::PlagueCart => &PLAGUE_CART,
+        Encounter::Well => &WELL,
+        Encounter::Surgeon => &SURGEON,
+        Encounter::Spears => &SPEARS,
+        Encounter::Stag => &STAG,
+        Encounter::Deserters => &DESERTERS,
+        Encounter::BurningVillage => &BURNING_VILLAGE,
+        Encounter::BoneShrine => &BONE_SHRINE,
+        Encounter::Calf => &CALF,
+        Encounter::FrozenChoir => &FROZEN_CHOIR,
+        Encounter::Smith => &SMITH,
+        Encounter::Dream => &DREAM,
+        Encounter::GreatHorn => &GREAT_HORN,
+    }
+}
+
+static DEAD_GIANT: [Choice; 4] = [
+    Choice {
+        stand: 160,
+        hands: 3,
+        threat: Threat::Hounds(4),
+        ..answer(Ending::GiantCarved, Deal { goods: [0, 0, 60, 0], spirit: -80, mood: -90, red: 60, ..NOTHING })
+    },
+    Choice {
+        stand: 160,
+        hands: 3,
+        odds: 700,
+        threat: Threat::Crows(400),
+        bad: Some((Ending::GiantStirred, Deal { goods: [30, 10, 0, 0], ..NOTHING })),
+        ..answer(Ending::GiantStripped, Deal { goods: [30, 10, 0, 0], ..NOTHING })
+    },
+    Choice { stand: 260, ..answer(Ending::GiantMourned, Deal { spirit: 90, mood: 130, red: -80, ..NOTHING }) },
+    pass(Ending::GiantPassed),
+];
+
+static GALLOWS: [Choice; 3] = [
+    Choice {
+        stand: 90,
+        hands: 1,
+        odds: 650,
+        ..answer(Ending::HangedFreed, Deal { people: (1, 1), spirit: 20, ..NOTHING })
+    },
+    Choice {
+        stand: 90,
+        hands: 2,
+        ..answer(Ending::HangedRobbed, Deal { goods: [6, 0, 8, 6], spirit: -60, ..NOTHING })
+    },
+    answer(Ending::HangedPassed, Deal { spirit: -30, ..NOTHING }),
+];
+
+static TOLL: [Choice; 3] = [
+    Choice { cost: [0, 0, 40, 0], ..answer(Ending::TollPaid, NOTHING) },
+    Choice { life: true, ..answer(Ending::TollLife, Deal { spirit: -60, red: 60, ..NOTHING }) },
+    Choice { threat: Threat::Clan(1_100, 250), ..pass(Ending::TollBroken) },
+];
+
+static PLAGUE_CART: [Choice; 3] = [
+    Choice { stand: 90, hands: 2, odds: 600, ..answer(Ending::PlagueTaken, Deal { goods: [0, 0, 0, 20], ..NOTHING }) },
+    Choice { cost: [6, 0, 0, 0], stand: 60, hands: 1, ..answer(Ending::PlagueBurnt, Deal { spirit: 70, ..NOTHING }) },
+    pass(Ending::PlaguePassed),
+];
+
+static WELL: [Choice; 2] = [
+    Choice {
+        stand: 180,
+        hands: 1,
+        odds: 680,
+        bad: Some((Ending::WellRopeTorn, Deal { people: (1, 1), ..NOTHING })),
+        ..answer(Ending::WellSaved, Deal { people: (2, 2), spirit: 60, ..NOTHING })
+    },
+    answer(Ending::WellPassed, Deal { spirit: -80, ..NOTHING }),
+];
+
+static SURGEON: [Choice; 3] = [
+    Choice { stand: 160, ..answer(Ending::SurgeonCut, Deal { mood: -110, health: 350, ..NOTHING }) },
+    Choice { cost: [0, 0, 0, 6], bed: true, ..answer(Ending::SurgeonJoined, Deal { people: (1, 1), ..NOTHING }) },
+    pass(Ending::SurgeonPassed),
+];
+
+static SPEARS: [Choice; 3] = [
+    Choice {
+        stand: 130,
+        hands: 3,
+        odds: 700,
+        threat: Threat::Clan(700, 0),
+        bad: Some((Ending::SpearsRise, NOTHING)),
+        ..answer(Ending::SpearsTaken, NOTHING)
+    },
+    Choice {
+        stand: 280,
+        hands: 3,
+        ..answer(Ending::SpearsBuried, Deal { spirit: 110, mood: 30, red: -60, ..NOTHING })
+    },
+    pass(Ending::SpearsPassed),
+];
+
+static STAG: [Choice; 3] = [
+    Choice {
+        stand: 60,
+        hands: 2,
+        ..answer(Ending::StagHunted, Deal { goods: [0, 0, 40, 0], mood: -30, frost: -400, ..NOTHING })
+    },
+    answer(Ending::StagFollowed, Deal { stamina: -140, ..NOTHING }),
+    answer(Ending::StagSpared, Deal { mood: 70, ..NOTHING }),
+];
+
+static DESERTERS: [Choice; 4] = [
+    Choice { bed: true, odds: 650, ..answer(Ending::DesertersJoined, Deal { people: (4, 4), ..NOTHING }) },
+    Choice { cost: [0, 0, 15, 0], ..answer(Ending::DesertersFed, Deal { spirit: 20, ..NOTHING }) },
+    answer(Ending::DesertersSlain, Deal { goods: [0, 8, 0, 0], spirit: -90, red: 50, ..NOTHING }),
+    pass(Ending::DesertersPassed),
+];
+
+static BURNING_VILLAGE: [Choice; 3] = [
+    Choice {
+        threat: Threat::Clan(800, 200),
+        ..answer(Ending::VillageSaved, Deal { people: (3, 5), spirit: 40, ..NOTHING })
+    },
+    Choice {
+        stand: 140,
+        hands: 3,
+        ..answer(Ending::VillageLooted, Deal { goods: [20, 0, 30, 6], spirit: -130, red: 60, ..NOTHING })
+    },
+    answer(Ending::VillagePassed, Deal { spirit: -50, ..NOTHING }),
+];
+
+static BONE_SHRINE: [Choice; 3] = [
+    Choice { stand: 60, ..answer(Ending::ShrineFed, Deal { mood: -40, health: -90, red: 110, frost: 900, ..NOTHING }) },
+    Choice {
+        stand: 60,
+        hands: 2,
+        threat: Threat::Hounds(5),
+        ..answer(Ending::ShrineSmashed, Deal { red: -180, ..NOTHING })
+    },
+    pass(Ending::ShrinePassed),
+];
+
+static CALF: [Choice; 3] = [
+    Choice { cost: [0, 0, 30, 0], ..answer(Ending::CalfFed, Deal { spirit: 60, mood: 150, ..NOTHING }) },
+    Choice {
+        stand: 160,
+        hands: 3,
+        ..answer(Ending::CalfSlaughtered, Deal { goods: [0, 0, 90, 0], spirit: -110, mood: -200, red: 200, ..NOTHING })
+    },
+    answer(Ending::CalfChased, Deal { mood: -40, ..NOTHING }),
+];
+
+static FROZEN_CHOIR: [Choice; 3] = [
+    Choice {
+        cost: [10, 0, 0, 0],
+        stand: 180,
+        hands: 2,
+        odds: 600,
+        bad: Some((Ending::ChoirSilent, Deal { spirit: -50, ..NOTHING })),
+        ..answer(Ending::ChoirThawed, Deal { people: (2, 3), spirit: 50, ..NOTHING })
+    },
+    Choice { stand: 120, ..answer(Ending::ChoirHeard, Deal { spirit: 140, frost: -300, ..NOTHING }) },
+    pass(Ending::ChoirPassed),
+];
+
+static SMITH: [Choice; 3] = [
+    Choice { cost: [0, 20, 0, 0], stand: 90, ..answer(Ending::SmithPaid, NOTHING) },
+    Choice { bed: true, stand: 90, hands: 3, ..answer(Ending::SmithJoined, Deal { people: (1, 1), ..NOTHING }) },
+    pass(Ending::SmithPassed),
+];
+
+static DREAM: [Choice; 2] = [
+    Choice { stand: 300, ..answer(Ending::DreamShared, Deal { mood: 130, ..NOTHING }) },
+    answer(Ending::DreamBroken, Deal { mood: -60, ..NOTHING }),
+];
+
+static GREAT_HORN: [Choice; 3] = [
+    Choice { stand: 100, ..answer(Ending::HornBlown, Deal { spirit: 50, mood: 80, stamina: -200, ..NOTHING }) },
+    Choice { stand: 160, hands: 3, ..answer(Ending::HornSawn, Deal { goods: [0, 18, 0, 0], mood: -100, ..NOTHING }) },
+    pass(Ending::HornPassed),
+];
+
+// ------------------------------------------------------------ what follows
+
+/// Most crows that nest in one dead giant.
+pub const CROWS_NEST: u32 = 9;
+
+/// Ticks without attacks for food, and for a life.
+pub const TOLL_TRUCE: u32 = 1_200;
+pub const LIFE_TRUCE: u32 = 3_600;
+
+/// Medicine from the plague cart: when the fever shows, how many fall ill and
+/// what it takes from each of them.
+pub const FEVER_AFTER: u32 = 450;
+pub const FEVER_PEOPLE: usize = 3;
+pub const FEVER_HURTS: i32 = 640_000;
+
+/// The surgeon has something to cut only below this health.
+pub const SURGEON_BELOW: i32 = 950_000;
+/// Permille of what keepers heal without her.
+pub const SURGEON_HEALS: i32 = 2_000;
+/// Blood for the shrine only from a beast that can spare it.
+pub const SHRINE_ABOVE: i32 = 200_000;
+
+/// The path of the stag: milli-units it saves, road behind it that must still
+/// be out of sight, strength it asks for, and free road the stag needs.
+pub const STAG_SAVES: i32 = 700_000;
+pub const STAG_UNSEEN: i32 = 1_200_000;
+pub const STAG_ABOVE: i32 = 200_000;
+pub const STAG_ROOM: i32 = 2_100_000;
+
+/// How much the spirit of the town sways the deserters, permille.
+pub const DESERTERS_SWAYED: i32 = 800;
+/// Danger they keep off us for a meal, permille, and joy once they have proved true.
+pub const DESERTERS_TIP: i32 = 500;
+pub const DESERTERS_PROVE: i32 = 70;
+
+/// Better blades: how often at most, and how much more often a blow counts
+/// twice with each of them, permille.
+pub const BLADES_MOST: u8 = 3;
+pub const BLADE_EDGE: i32 = 300;
+/// The smith's forge: weight, and ticks until the first blades are done.
+pub const FORGE_WEIGHT: i32 = 60;
+pub const FORGE_TICKS: u32 = 1_200;
+
+/// Traitors and distant giants show themselves when attackers are this close.
+pub const SHOWDOWN: i32 = 330_000;
+/// A climber this close to the spy's rope takes hold of it.
+pub const ROPE_GRASP: i32 = 9_000;
+
+// --------------------------------------------------------------- the calf
+
+/// It walks along for about a leg.
+pub const CALF_WAY: i32 = 3_000_000;
+/// Its place under the belly, and how far it may be from there.
+pub const CALF_PLACE: i32 = 10_000;
+pub const CALF_STRAYS: i32 = 30_000;
+/// It cannot keep up with a beast in haste. There is a warning when it is this
+/// far behind the tail.
+pub const CALF_RUNS: i32 = 2_500;
+pub const CALF_WARNS: i32 = 60_000;
+/// To its mother it runs faster.
+pub const CALF_LEAVES: i32 = 3_400;
+/// Joy and care it brings while it is there, permille.
+pub const CALF_CHEERS: i32 = 80;
+pub const CALF_SOOTHES: i32 = 90;
+/// Enemies this close hurt it, each by so much per tick. Without any it heals.
+pub const CALF_REACH: i32 = 60_000;
+pub const CALF_HURTS: i32 = 2_600;
+pub const CALF_HEALS: i32 = 700;
+/// What its death takes and its thanks give, permille.
+pub const CALF_MOURNED: i32 = 180;
+pub const CALF_THANKS: i32 = 90;

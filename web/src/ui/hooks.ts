@@ -49,14 +49,18 @@ export function useSkip(active: boolean, skip: () => void): void {
 }
 
 /** Window event listener that always sees the latest render. */
-export function useWindowEvent<K extends keyof WindowEventMap>(type: K, handle: (event: WindowEventMap[K]) => void) {
+export function useWindowEvent<K extends keyof WindowEventMap>(
+  type: K,
+  handle: (event: WindowEventMap[K]) => void,
+  { capture = false } = {},
+) {
   const latest = useRef(handle);
   useEffect(() => {
     latest.current = handle;
   });
   useEffect(() => {
     const listen = (event: WindowEventMap[K]) => latest.current(event);
-    window.addEventListener(type, listen);
-    return () => window.removeEventListener(type, listen);
-  }, [type]);
+    window.addEventListener(type, listen, { capture });
+    return () => window.removeEventListener(type, listen, { capture });
+  }, [type, capture]);
 }

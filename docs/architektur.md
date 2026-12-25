@@ -64,6 +64,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder und ferne Kolosse, Hügel, dünner Dunst, Wolkenbank am Übergang, Baumgruppen, Lichtstrahlen, Weide, Boden, Tier, zwei Reihen Gras, dunkle Halme vor dem Auge. Tempo und Höhe stehen als Tabellen in `land/backdrop.ts` und `land/land.ts`.
 
 - Eine Ebene ist ein einziges Rechteck. Ihr Shader (`land/layer.ts`) wiederholt das Bild und legt Dunst, Wolkenschatten, Frost und das Zittern unter den Füßen darüber. Nur was eine Ebene braucht, wird übersetzt.
+- Himmel und Lichtstrahlen sind teuer und ändern sich kaum. Sie werden in 1× gemalt, nur wenn sich etwas ändert, und dann vergrößert (`painting.ts`). Was nähere Ebenen sicher verdecken, wird gar nicht gezeichnet.
 - **Übergang zweier Landschaften:** Am Boden liegt die Grenze an einer festen Stelle. Die fernen Ebenen bewegen sich dafür zu langsam, deshalb zieht dort eine Wolkenbank quer durchs Bild (`land/passage.ts`), vor ihr die alte, hinter ihr die neue Landschaft. Ebenso öffnet sich das Tal am Ende.
 - **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
 - Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
@@ -77,6 +78,17 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 - `blood.ts` ist das Blut des ganzen Spiels, auch für Kämpfe: `splash`, `spurt`, `drip`, `pool`, `smear`, `stain`. Tropfen fallen in Bögen und hinterlassen Flecken auf Weg, Fell und Dächern, die trocknen; hinter dem Frost bleiben sie hell. Alles sind wiederverwendete Teilchen (`specks.ts`), solange keines zu sehen ist, kostet es nichts. Auf dem Tier färbt die Mischart `on-top.ts` nur Pixel, die schon da sind, so hängt nie ein Fleck in der Luft.
 - `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen.
 - `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken.
+
+### Kampf, Tod und Wegesrand
+
+Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und übersetzt Ereignisse, die Teile selbst lesen nur Tabellen des Bildes.
+
+- `views.ts` hält zu jeder Zeile einer Tabelle eine Ansicht, nach Kennung. `place.ts` sagt, wo etwas steht: am Boden, am Seil, auf dem Rücken, in der Luft.
+- Bilder, die sich beim Fliegen drehen, liegen in 32 Winkeln fertig vor (`turned.ts`), damit kein Pixel schräg im Raster steht.
+- Der entscheidende Moment einer Handlung (Sehne los, Beil im Bein) kommt aus der Simulation: Bis dahin hält die Animation davor an (`RELEASES` in `foe-looks.ts`). Schüsse werden dem letzten Schritt voraus gezeichnet, damit sie genau dann da sind, wenn sie treffen.
+- **Wucht** besteht aus vier Teilen: `scene.freeze` hält das Bild für zwei bis fünf Bilder an, `scene.quake` erschüttert Kamera und Landschaft, `shock.ts` lässt alles am Boden der Reihe nach hüpfen, `bursts.ts` wirft Erde, Staub und Splitter.
+- `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
+- Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Licht, Rauch, Figuren. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
 
 ## Oberfläche
 

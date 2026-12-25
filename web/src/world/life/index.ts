@@ -17,6 +17,7 @@ import { Ropes } from './ropes';
 import { Sites } from './sites';
 import { Town } from './town';
 import { Wrecks } from './wrecks';
+import { War } from '../war';
 
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
@@ -25,6 +26,8 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
   const ropes = new Ropes(scene, town);
+  // Before the people, so that they stand in front of the dead and of the flames.
+  const war = new War(scene, { town, ropes, effects, blood });
   const people = new People(scene, town, ropes);
   const sites = new Sites(scene, effects);
   const wrecks = new Wrecks(scene, effects);
@@ -34,6 +37,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
   const red = new Red(scene, { town, people, effects, arrivals, blood, swallows: birds, crows });
+  war.meet({ people, birds, arrivals });
   const placing = new PlacingGhost(scene, session, town);
   const mouse = new Mouse(scene, session, { town, people, sites, placing });
   const parts = [
@@ -48,6 +52,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     wrecks,
     sites,
     people,
+    war,
     ropes,
     garlands,
     blood,
@@ -122,6 +127,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     for (const event of pending) {
       react(event);
       red.hear(event);
+      war.hear(event);
     }
     pending.length = 0;
     town.update(moment, step);
@@ -130,6 +136,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ropes.update(moment, step);
     people.update(moment, step);
     sites.update(moment);
+    war.update(moment, step);
     wrecks.update(step);
     birds.update(moment, step);
     crows.update(moment, step);

@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 3;
+pub const FRAME_VERSION: i32 = 4;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -96,6 +96,10 @@ slots! {
         BodiesLen,
         CairnsAt,
         CairnsLen,
+        WaysideAt,
+        WaysideLen,
+        CompanionsAt,
+        CompanionsLen,
         /// Permille, and the stage that follows from it, 0..=3.
         Red,
         Stage,
@@ -184,7 +188,7 @@ slots! {
         Hp,
         /// Permille, 1000 when finished.
         Progress,
-        /// Bit 0 working, bit 1 being built or moved, bit 2 lacks workers,
+        /// Bit 0 working (altar: somebody kneels), bit 1 being built or moved, bit 2 lacks workers,
         /// bit 3 rope down (lift only).
         Flags,
         /// Permille: stock of a store, growth of a garden, how far a ballista
@@ -284,5 +288,39 @@ slots! {
         X,
         /// 0..=2, picks one of three looks.
         Look,
+    }
+}
+
+slots! {
+    /// What stands by the wayside, at most one record.
+    WaysideSlot {
+        /// `Encounter`.
+        Kind,
+        /// World position of its foot, milli-units.
+        X,
+        /// `WaysideState`, and the ticks since it began.
+        State,
+        Age,
+        /// 0 none, 1 + the answer that was given.
+        Choice,
+        /// 0 none, 1 + `Ending`.
+        Ending,
+    }
+}
+
+slots! {
+    /// Somebody who walks along with the beast for a while.
+    CompanionSlot {
+        /// `CompanionKind`.
+        Kind,
+        /// World position, always on the ground.
+        X,
+        /// `CompanionAct`, and the ticks since it began.
+        Act,
+        Age,
+        /// 1 looks in walking direction, -1 back.
+        Dir,
+        /// Permille of its life.
+        Hp,
     }
 }

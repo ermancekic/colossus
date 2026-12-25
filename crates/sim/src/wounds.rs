@@ -163,8 +163,9 @@ impl Sim {
         if self.stores.take(Good::Herbs, 1) == 0 {
             return;
         }
+        let life = share(HERB_LIFE, self.healing());
         if let Some(person) = self.people.iter_mut().find(|person| person.id == who) {
-            person.life = (person.life + HERB_LIFE).min(FULL);
+            person.life = (person.life + life).min(FULL);
             self.events.push(Event::Tended { resident: who, name: person.name() });
         }
     }

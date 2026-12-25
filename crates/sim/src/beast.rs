@@ -208,6 +208,7 @@ impl Sim {
     fn beast_health(&mut self) {
         let cold = self.cold();
         let hardy = self.hardy();
+        let heal = share(HEAL, RED_HEALS[usize::from(self.stage())]);
         let wounds = self.red.open_wounds().count_ones().cast_signed();
         let beast = &mut self.beast;
         let hurt = HURT_HUNGER * way(beast.satiety, HURT_HUNGER_BELOW, 0)
@@ -218,7 +219,7 @@ impl Sim {
         if hurt > 0 {
             self.hurt_beast(hurt / 1_000);
         } else {
-            beast.health = (beast.health + HEAL).min(FULL);
+            beast.health = (beast.health + heal).min(FULL);
         }
     }
 
@@ -384,9 +385,15 @@ impl Sim {
 
     // ------------------------------------------------------------ will
 
+    /// What the player asks for, unless the beast has to stand by the wayside.
+    fn wanted_pace(&self) -> Pace {
+        if self.tales.holds(self.beast.x) { Pace::Rest } else { self.beast.pace }
+    }
+
     fn own_will(&mut self) {
         let meadow = self.route.leg.biome == Biome::Meadow;
         let goaded = self.red.goaded > 0;
+        let pace = self.wanted_pace();
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
@@ -421,7 +428,7 @@ impl Sim {
                 self.events.push(Event::Bristles { ticks: BRISTLE_TICKS });
                 return;
             }
-            BeastMotion::Grazing if !over && beast.pace != Pace::Rest => return,
+            BeastMotion::Grazing if !over && pace != Pace::Rest => return,
             BeastMotion::Exhausted if beast.stamina < EXHAUSTED_UNTIL => return,
             BeastMotion::Grazing | BeastMotion::Exhausted => {
                 self.go_on();
@@ -431,14 +438,14 @@ impl Sim {
                 return;
             }
             BeastMotion::Walking | BeastMotion::Resting if beast.stamina == 0 && !goaded => (BeastMotion::Exhausted, 0),
-            BeastMotion::Walking if beast.pace != Pace::Rest && meadow && beast.satiety < GRAZE_BELOW && !goaded => {
+            BeastMotion::Walking if pace != Pace::Rest && meadow && beast.satiety < GRAZE_BELOW && !goaded => {
                 (BeastMotion::Grazing, GRAZE_TICKS)
             }
-            BeastMotion::Walking if beast.pace == Pace::Rest && beast.speed == 0 => {
+            BeastMotion::Walking if pace == Pace::Rest && beast.speed == 0 => {
                 beast.set_motion(BeastMotion::Resting, 0);
                 return;
             }
-            BeastMotion::Resting if beast.pace != Pace::Rest => {
+            BeastMotion::Resting if pace != Pace::Rest => {
                 beast.set_motion(BeastMotion::Walking, 0);
                 return;
             }
@@ -463,7 +470,7 @@ impl Sim {
 
     /// Back to what the player asked for.
     fn go_on(&mut self) {
-        let motion = if self.beast.pace == Pace::Rest { BeastMotion::Resting } else { BeastMotion::Walking };
+        let motion = if self.wanted_pace() == Pace::Rest { BeastMotion::Resting } else { BeastMotion::Walking };
         self.beast.set_motion(motion, 0);
     }
 
@@ -475,8 +482,9 @@ impl Sim {
         let chained = SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32;
         let slow_tired = if goaded { 0 } else { share(SLOW_TIRED, self.hardy()) };
         let red = RED_SPEED[usize::from(self.stage())];
+        let pace = self.wanted_pace();
         let beast = &mut self.beast;
-        let mut speed = share(PACE_SPEED[beast.pace.index()], red);
+        let mut speed = share(PACE_SPEED[pace.index()], red);
         if goaded {
             speed = share(speed, GOAD_SPEED);
         }

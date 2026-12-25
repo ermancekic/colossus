@@ -114,6 +114,9 @@ impl Sim {
             if self.town.ropes().next().is_none() {
                 return Err(Reject::NoLift);
             }
+            if site.kind == SiteKind::Travellers && self.feared() {
+                return Err(Reject::Feared);
+            }
             if site.kind == SiteKind::Travellers && self.free_beds() == 0 {
                 return Err(Reject::NoBeds);
             }
@@ -134,7 +137,10 @@ impl Sim {
     /// The horn: everybody on a trip comes home, and their sites are given up.
     pub(crate) fn recall(&mut self) -> Result<(), Reject> {
         let trip = |act: Act| {
-            matches!(act, Act::ToLift { .. } | Act::Descend { .. } | Act::ToSite { .. } | Act::Gather { .. })
+            matches!(
+                act,
+                Act::ToLift { .. } | Act::Descend { .. } | Act::ToSite { .. } | Act::Gather { .. } | Act::Errand { .. }
+            )
         };
         if !self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground) {
             return Err(Reject::NoEffect);
@@ -154,6 +160,7 @@ impl Sim {
             person.act = match person.act {
                 Act::ToLift { .. } => Act::Stand { left: 0 },
                 Act::Descend { lift, .. } => Act::Ascend { lift },
+                Act::Errand { lift } => person.way_home(lift),
                 _ => Act::Home,
             };
         }

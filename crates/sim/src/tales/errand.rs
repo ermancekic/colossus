@@ -1,0 +1,144 @@
+//! Hands that climb down to the wayside while the beast stands, and people
+//! who come up from there.
+
+use crate::Sim;
+use crate::api::{Doing, Loss, Place};
+use crate::guests::{Errand, Guest};
+use crate::people::{Act, Resident};
+use crate::tuning::*;
+
+impl Resident {
+    /// How somebody on an errand gets back, depending on how far they have come.
+    pub(crate) fn way_home(&self, lift: u32) -> Act {
+        match self.place {
+            Place::Rope => Act::Ascend { lift },
+            Place::Ground => Act::Home,
+            _ => Act::Stand { left: 0 },
+        }
+    }
+}
+
+impl Sim {
+    /// Who could be sent down now.
+    pub(super) fn errand_hands(&self) -> impl Iterator<Item = &Resident> {
+        self.people.iter().filter(|person| {
+            let busy = matches!(person.act, Act::Work { .. } | Act::Build { .. });
+            (busy || person.act.leisure())
+                && person.on_back()
+                && person.gone.is_none()
+                && person.carry.is_none()
+                && person.fed > TOO_HUNGRY
+        })
+    }
+
+    /// Those at leisure go first.
+    pub(super) fn send_hands(&mut self, count: usize) {
+        for _ in 0..count {
+            let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
+            let nearest = |x: i32| ropes.iter().min_by_key(|(_, rope)| (rope - x).abs()).copied();
+            let sent = self
+                .errand_hands()
+                .filter_map(|person| nearest(person.x).map(|(lift, rope)| (person, lift, (rope - person.x).abs())))
+                .min_by_key(|(person, _, way)| (!person.act.leisure(), *way, person.id))
+                .map(|(person, lift, _)| (person.id, lift));
+            let Some((id, lift)) = sent else { return };
+            if let Some(person) = self.people.iter_mut().find(|person| person.id == id) {
+                person.act = Act::Errand { lift };
+            }
+        }
+    }
+
+    /// Down the rope, to the wayside and to work there, until it is settled.
+    pub(crate) fn run_errand(&mut self, person: &mut Resident, lift: u32) {
+        let target = self.tales.wayside.filter(|wayside| wayside.left > 0).map(|wayside| wayside.x);
+        let Some(target) = target else {
+            person.act = person.way_home(lift);
+            return;
+        };
+        match person.place {
+            Place::Rope => {
+                self.keep_rope_down(lift);
+                person.doing = Doing::Climb;
+                person.h = (person.h - ROPE_DOWN).max(0);
+                if person.h == 0 {
+                    person.place = Place::Ground;
+                    person.x += self.beast.x;
+                    person.breath = BREATH;
+                }
+            }
+            Place::Ground => {
+                let spot = target + [-14_000, 12_000, -3_000, 21_000, -25_000][(person.id % 5) as usize];
+                // Ahead they run before the beast, back they can take their time.
+                let there = if spot < person.x { person.step_to(spot, AMBLE) } else { self.run(person, spot, false) };
+                if there {
+                    person.face(target);
+                    person.doing = Doing::Gather;
+                }
+            }
+            _ => {
+                let Some(rope) = self.town.rope(lift) else {
+                    person.act = Act::Stand { left: 0 };
+                    return;
+                };
+                if !self.go(person, rope, 0, WALK) {
+                    return;
+                }
+                person.doing = Doing::Idle;
+                person.dir = 1;
+                let near = target - self.beast.x - rope <= REACH_AHEAD;
+                if near && self.grab_rope(lift) {
+                    (person.place, person.h) = (Place::Rope, 1_000);
+                }
+            }
+        }
+    }
+
+    /// Whoever had gone down does not come back.
+    pub(super) fn lose_rescuer(&mut self) -> Option<String> {
+        let below = |person: &&mut Resident| matches!(person.act, Act::Errand { .. }) && person.gone.is_none();
+        let person = self.people.iter_mut().filter(below).max_by_key(|p| (p.place == Place::Ground, p.id))?;
+        person.gone = Some(Loss::Fell);
+        Some(person.name())
+    }
+
+    /// The one with the least hope climbs down and stays with the clan.
+    pub(super) fn give_away(&mut self) -> Option<String> {
+        let id = self.weakest()?.id;
+        let person = self.people.iter_mut().find(|person| person.id == id)?;
+        person.act = Act::Leave;
+        self.tales.legacy.given = Some(id);
+        Some(person.name())
+    }
+
+    /// Why somebody who climbs down for good is leaving.
+    pub(crate) fn why_leaving(&mut self, id: u32) -> Loss {
+        if self.tales.legacy.given != Some(id) {
+            return Loss::GaveUp;
+        }
+        self.tales.legacy.given = None;
+        self.tales.legacy.captive = Some(id);
+        Loss::Given
+    }
+
+    /// New people run from the wayside to the rope, like travellers.
+    pub(super) fn newcomers(&mut self, x: i32, count: i32) -> Vec<String> {
+        (0..count)
+            .map(|turn| {
+                let (id, name, look) = self.new_person();
+                self.guests.push(Guest {
+                    id,
+                    name,
+                    look,
+                    site: 0,
+                    place: Place::Ground,
+                    x: x + (turn * 9 - count * 4) * 1_000,
+                    h: 0,
+                    dir: 1,
+                    doing: Doing::Run,
+                    errand: Errand::Board,
+                });
+                crate::names::person(name)
+            })
+            .collect()
+    }
+}

@@ -86,7 +86,11 @@ impl Sim {
 
     fn await_raid(&mut self) {
         let Some(plan) = self.war.plans.first().copied() else { return };
-        if self.beast.x < plan.x || self.war.quiet < RAID_PAUSE || self.hounds.hunting().next().is_some() {
+        if self.beast.x < plan.x
+            || self.tales.keeps_peace(self.beast.x)
+            || self.war.quiet < RAID_PAUSE
+            || self.hounds.hunting().next().is_some()
+        {
             return;
         }
         self.war.plans.remove(0);
@@ -180,6 +184,15 @@ impl Sim {
         }
     }
 
+    /// One more for the attack that is going on.
+    pub(crate) fn join_raid(&mut self, kind: FoeKind) {
+        let Some(raid) = &mut self.war.raid else { return };
+        raid.size += 1;
+        let turn = raid.size.cast_signed();
+        let ahead = self.war.foes.first().is_some_and(|foe| foe.dir < 0);
+        self.send_in(kind, ahead, turn);
+    }
+
     fn send_in(&mut self, kind: FoeKind, ahead: bool, turn: i32) {
         let side = if ahead { 1 } else { -1 };
         let from = self.beast.x + side * (FOE_FROM + turn * FOE_GAP + self.rng.range((0, 9)) * 1_000);
@@ -265,6 +278,14 @@ impl Sim {
         if raid.killed == 0 && raid.slain > 0 {
             self.celebrate(PRIDE, 40);
         }
+    }
+
+    /// Something frightens them so much that the attack is over.
+    pub(crate) fn break_raid(&mut self) {
+        if let Some(raid) = &mut self.war.raid {
+            raid.broken = true;
+        }
+        self.rout();
     }
 
     /// All of them give up.

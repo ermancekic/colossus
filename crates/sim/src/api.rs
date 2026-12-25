@@ -161,6 +161,8 @@ kinds! {
     Loss {
         Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell, Offered, Devoured, Torn,
         Slain, Shot, Crushed, Burnt, Pecked, Swallowed,
+        /// `Given` to the Marrow Clan, `Turned` against us, dead of the `Fever`.
+        Given, Turned, Fever,
     }
 }
 
@@ -212,6 +214,83 @@ kinds! {
     Boon { Calm, Warmth, Flesh }
 }
 
+kinds! {
+    /// What lies by the wayside and asks for a decision. Each comes at most
+    /// once per journey.
+    Encounter {
+        DeadGiant, Gallows, Toll, PlagueCart, Well, Surgeon, Spears, Stag, Deserters, BurningVillage, BoneShrine,
+        Calf, FrozenChoir, Smith, Dream, GreatHorn,
+    }
+}
+
+kinds! {
+    /// `Waiting` ahead, `Open` while it asks, `Busy` while the beast stands for
+    /// the answer, `Over` from then on.
+    WaysideState { Waiting, Open, Busy, Over }
+}
+
+kinds! {
+    /// Every end of every encounter. New ones go last, so that the numbers stay.
+    Ending {
+        GiantCarved, GiantStripped,
+        /// Crows have nested in it.
+        GiantStirred,
+        GiantMourned, GiantPassed,
+        HangedFreed, HangedRobbed, HangedPassed,
+        TollPaid, TollLife, TollBroken,
+        PlagueTaken, PlagueBurnt, PlaguePassed,
+        WellSaved,
+        /// The child is up, the one who went down is not.
+        WellRopeTorn,
+        WellPassed,
+        SurgeonCut, SurgeonJoined, SurgeonPassed,
+        SpearsTaken,
+        /// The blades are ours, but the dead want them back.
+        SpearsRise,
+        SpearsBuried, SpearsPassed,
+        StagHunted, StagFollowed, StagSpared,
+        DesertersJoined, DesertersFed, DesertersSlain, DesertersPassed,
+        VillageSaved, VillageLooted, VillagePassed,
+        ShrineFed, ShrineSmashed, ShrinePassed,
+        CalfFed, CalfSlaughtered, CalfChased,
+        ChoirThawed, ChoirSilent, ChoirHeard, ChoirPassed,
+        SmithPaid, SmithJoined, SmithPassed,
+        DreamShared, DreamBroken,
+        HornBlown, HornSawn, HornPassed,
+    }
+}
+
+kinds! {
+    /// How a decision comes back later on.
+    Aftermath {
+        /// The one from the gallows lets down a rope for the attackers.
+        SpyStrikes,
+        /// The deserters turn on us, or fight for us and have proved true.
+        DesertersTurn, DesertersProve,
+        /// The one we gave to the clan comes back with it.
+        CaptiveReturns,
+        FeverBreaksOut,
+        /// Distant giants call, and the attackers run.
+        GiantsAnswer,
+        /// The smith's forge is hot: the first blades are done.
+        ForgeHot,
+        CalfHurt, CalfDies,
+        /// The beast is too fast for it, and then it is gone.
+        CalfFallsBehind, CalfLost,
+        /// It has found its mother's track and thanks us.
+        CalfParts,
+    }
+}
+
+kinds! {
+    CompanionKind { Calf }
+}
+
+kinds! {
+    /// `Lie`: dead by the way.
+    CompanionAct { Stand, Walk, Eat, Lie }
+}
+
 // ------------------------------------------------------------- commands
 
 border! {
@@ -259,6 +338,10 @@ border! {
         ShakeOff,
         /// Call free hands and gatherers to arms, or let them go back to work.
         Arms { on: bool },
+        /// Answer the encounter by the wayside. The last answer of a card is what
+        /// happens when nobody decides; while the beast stands for another one,
+        /// it calls that off.
+        Decide { choice: u8 },
     }
 }
 
@@ -291,8 +374,12 @@ border! {
         NoAltar,
         /// Nobody on the back who could be given, or only one is left.
         NobodyToOffer,
+        /// Travellers do not climb up to the Red Colossus.
+        Feared,
         /// The beast lies down, bristles or shakes itself and does not obey.
         BeastUnwilling,
+        /// Nothing by the wayside asks for a decision.
+        NothingAsked,
     }
 }
 
@@ -406,6 +493,25 @@ border! {
         Buried { resident: u32, name: String, mourners: Vec<String>, x: i32 },
         /// Has been lying there for so long that crows come and spirits sink.
         Unburied { resident: u32, name: String, x: i32 },
+        /// Something by the wayside has come into sight.
+        EncounterAhead { kind: Encounter },
+        /// It is close enough to decide.
+        EncounterOpens { kind: Encounter },
+        /// The answer takes time: the beast stops, hands climb down.
+        EncounterBegins { kind: Encounter, choice: u8, ticks: u32 },
+        /// `by_itself`: nobody has decided. `goods` won, or paid if negative.
+        /// `joined` are on their way to the rope, `lost` have gone.
+        EncounterEnds {
+            kind: Encounter,
+            choice: u8,
+            ending: Ending,
+            by_itself: bool,
+            goods: Goods,
+            joined: Vec<String>,
+            lost: Vec<String>,
+        },
+        /// An earlier decision shows its consequence.
+        Aftermath { what: Aftermath, names: Vec<String> },
     }
 }
 
@@ -426,6 +532,9 @@ border! {
         pub people: PeopleHud,
         pub frost: FrostHud,
         pub route: RouteHud,
+        /// What lies by the wayside, from the moment it is in sight.
+        pub encounter: Option<EncounterHud>,
+        pub legacy: LegacyHud,
         pub alerts: Vec<Alert>,
     }
 }
@@ -625,6 +734,75 @@ border! {
 }
 
 border! {
+    /// The card of an encounter.
+    pub struct EncounterHud {
+        pub kind: Encounter,
+        pub state: WaysideState,
+        /// Units ahead of the beast's centre, negative behind it.
+        pub ahead: i32,
+        /// `Open`: ticks left to decide at this speed, `None` while the beast
+        /// stands, and permille of the way that is left.
+        pub left: Option<u32>,
+        pub window: i32,
+        /// `Busy`: ticks the beast still has to stand.
+        pub busy: u32,
+        pub choice: Option<u8>,
+        pub ending: Option<Ending>,
+        /// The last one is what happens when nobody decides.
+        pub choices: Vec<ChoiceHud>,
+    }
+}
+
+border! {
+    /// One answer: its price, and what its good end brings for certain. What
+    /// is not told here shows later.
+    pub struct ChoiceHud {
+        pub cost: Goods,
+        /// Who would have to go.
+        pub life: Option<Person>,
+        /// Chance of a good end, permille. `None` if nothing is left to luck.
+        pub odds: Option<i32>,
+        /// Ticks the beast stands for it, while the frost comes closer.
+        pub stand: u32,
+        /// Who comes at us for it. With `odds` only at the bad end.
+        pub foes: Vec<FoeCount>,
+        /// Why it is not possible now.
+        pub blocked: Option<Reject>,
+        pub goods: Goods,
+        /// Fewest and most people who come along.
+        pub people: (i32, i32),
+        /// Permille.
+        pub spirit: i32,
+        pub mood: i32,
+        pub health: i32,
+        pub stamina: i32,
+        pub red: i32,
+        /// Units the frost falls back, or catches up if negative.
+        pub frost: i32,
+    }
+}
+
+border! {
+    /// What earlier decisions have left us.
+    pub struct LegacyHud {
+        /// How often the blades of the guards have been made better, 0..=3.
+        pub blades: u8,
+        /// The smith's forge is aboard: ticks until it is hot, 0 once it is.
+        pub forge: Option<u32>,
+        /// Alive and with us: wounds of people and beast heal twice as well.
+        pub surgeon: Option<Person>,
+        /// Ticks the Marrow Clan still keeps its word.
+        pub truce: u32,
+        /// Distant giants will answer in the next attack.
+        pub echo: bool,
+        /// The next fork is known as if a scout had seen it.
+        pub foresight: bool,
+        /// Permille of its life, while it walks along.
+        pub calf: Option<i32>,
+    }
+}
+
+border! {
     pub struct FrostHud {
         /// Units between the frost and the beast's tail, 0 when it is there.
         pub distance: i32,
@@ -738,6 +916,8 @@ border! {
         pub wishes_granted: u32,
         pub distance: i32,
         pub rested_ticks: u32,
+        /// How the encounters of the journey ended, in order.
+        pub tales: Vec<Ending>,
         /// The Red Way: how often each deed was done, and whom it cost.
         pub bled: u32,
         pub goaded: u32,

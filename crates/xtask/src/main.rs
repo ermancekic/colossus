@@ -74,6 +74,12 @@ fn types() -> Result<(), Box<dyn Error>> {
         FoeKind,
         FoeAct,
         ShotKind,
+        Encounter,
+        WaysideState,
+        Ending,
+        Aftermath,
+        CompanionKind,
+        CompanionAct,
         Command,
         Reject,
         Event,
@@ -93,6 +99,9 @@ fn types() -> Result<(), Box<dyn Error>> {
         StoresHud,
         PeopleHud,
         JobHud,
+        EncounterHud,
+        ChoiceHud,
+        LegacyHud,
         FrostHud,
         RouteHud,
         SiteHud,
@@ -138,7 +147,13 @@ fn types() -> Result<(), Box<dyn Error>> {
         Boon,
         FoeKind,
         FoeAct,
-        ShotKind
+        ShotKind,
+        Encounter,
+        WaysideState,
+        Ending,
+        Aftermath,
+        CompanionKind,
+        CompanionAct
     );
     fs::write(dir.join("types.ts"), text)?;
 
@@ -159,6 +174,8 @@ fn types() -> Result<(), Box<dyn Error>> {
         ("ChainSlot", frame::ChainSlot::NAMES),
         ("BodySlot", frame::BodySlot::NAMES),
         ("CairnSlot", frame::CairnSlot::NAMES),
+        ("WaysideSlot", frame::WaysideSlot::NAMES),
+        ("CompanionSlot", frame::CompanionSlot::NAMES),
     ] {
         writeln!(layout, "\nexport const {name} = {{")?;
         for (index, slot) in slots.iter().enumerate() {

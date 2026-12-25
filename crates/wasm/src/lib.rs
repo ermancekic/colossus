@@ -86,6 +86,11 @@ impl Game {
         Ok(json(&self.sim.placement(kind, moving)))
     }
 
+    /// JSON list of `Named`: the Book of Names as it stands.
+    pub fn book(&self) -> String {
+        json(&self.sim.book())
+    }
+
     /// JSON of `Catalog`.
     pub fn catalog() -> String {
         json(&Sim::catalog())

@@ -4,6 +4,7 @@
 use crate::Sim;
 use crate::api::{Doing, Event, Place, SiteKind};
 use crate::harvest::within_reach;
+use crate::names;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -129,7 +130,8 @@ impl Sim {
             self.guests[index] = guest;
         }
         let forgotten = self.beast.x - SITE_FORGOTTEN;
-        self.guests.retain(|guest| guest.site != 0 || guest.x > forgotten);
+        let beast_x = self.beast.x;
+        self.guests.retain(|guest| guest.site != 0 || guest.world(beast_x) > forgotten);
         self.welcome();
     }
 
@@ -140,7 +142,7 @@ impl Sim {
         // They set off when the rope is about to pass, so that nobody has to run far.
         let rope = self.town.ropes().map(|(_, rope)| self.beast.x + rope - guest.x);
         let close = rope.into_iter().any(|gap| gap > -TRAVELLERS_START && within_reach(-gap, self.expected_speed(), 0));
-        if marked && close && self.free_beds() > 0 {
+        if marked && close && self.free_beds() > 0 && !self.feared() {
             guest.errand = Errand::Board;
             if let Some(site) = self.route.site_mut(guest.site) {
                 site.amount -= 1;
@@ -151,8 +153,11 @@ impl Sim {
         if left > 0 {
             return;
         }
-        // The sight of the beast gets everybody up and waving.
-        let (doing, time) = if away.abs() < 330_000 {
+        // The sight of the beast gets everybody up and waving. Before the red
+        // one they kneel and hope that it walks on.
+        let (doing, time) = if away.abs() < 400_000 && self.feared() {
+            (Doing::Kneel, 40)
+        } else if away.abs() < 330_000 {
             let doing = if marked || self.rng.chance(550) { Doing::Wave } else { Doing::Idle };
             (doing, self.rng.range((15, 35)))
         } else {
@@ -169,6 +174,11 @@ impl Sim {
     fn board(&mut self, guest: &mut Guest) {
         let best = self.best_rope(guest.x, RUN);
         let Some((lift, gap, _)) = best.filter(|(_, _, time)| *time < 200) else {
+            if guest.site == 0 {
+                // They have nothing left behind them, so they never stop running.
+                (guest.x, guest.dir) = (guest.x + RUN, 1);
+                return;
+            }
             // Too fast for them: they stop and look after the beast.
             guest.errand = Errand::Camp { left: 0 };
             guest.doing = Doing::Idle;
@@ -232,6 +242,8 @@ impl Sim {
                     self.events.push(Event::Joined { names });
                     self.celebrate(50, 30);
                 }
+            } else {
+                self.events.push(Event::Joined { names: vec![names::person(guest.name)] });
             }
         }
         // A camp whose travellers have all come along is done with.
