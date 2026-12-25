@@ -135,12 +135,25 @@ button {
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
+/* The strip slides behind a window. Moving a layer costs nothing, moving a background paints the picture anew. */
 .sprite.moving {
+  overflow: clip;
+  background-size: 0;
+}
+:where(.sprite.moving) {
+  position: relative;
+}
+.sprite.moving::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(-1 * var(--strip));
+  background-image: inherit;
   animation: strip var(--round) steps(var(--frames)) infinite;
 }
 @keyframes strip {
   to {
-    background-position-x: var(--strip);
+    transform: translateX(var(--strip));
   }
 }
 
@@ -159,7 +172,7 @@ button {
   text-shadow: var(--outline);
 }
 
-.calm .surface * {
+.calm .surface :is(*, *::before) {
   animation: none !important;
   transition: none !important;
 }
