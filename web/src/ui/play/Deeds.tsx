@@ -1,10 +1,10 @@
 import type { Command, DeedsHud } from '../../generated/types';
-import { t } from '../../i18n';
+import { t, type AltarTrouble } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
 import type { IconName } from '../parts/Sprite';
-import { buildingKinds } from './tables';
+import { buildingIds, buildingKinds } from './tables';
 
 interface Deed {
   id: 'bleed' | 'goad' | 'offer';
@@ -21,24 +21,28 @@ interface Deed {
   command?: Command;
 }
 
-/** `broken`: it stands, but is damaged or not finished yet. */
-export type AltarState = 'works' | 'broken' | 'gone';
+/** How it is with the altar, `null` if the deeds can be done there. */
+export function altarTrouble(session: GameSession, { altar }: DeedsHud): AltarTrouble | null {
+  if (altar) return null;
+  if (!buildingKinds(session).has('altar')) return 'gone';
+  const standing = buildingIds(session)
+    .map((id) => session.building(id))
+    .find((info) => info?.kind === 'altar');
+  return standing && standing.progress < 1000 ? 'unfinished' : 'broken';
+}
 
-export const altarOf = (session: GameSession, { altar }: DeedsHud): AltarState =>
-  altar ? 'works' : buildingKinds(session).has('altar') ? 'broken' : 'gone';
-
-/** The three deeds at the altar with their price, `null` without an altar. One that does not work says so. */
+/** The three deeds at the altar with their price, `null` without a finished one. A broken one says so. */
 function useDeeds(session: GameSession): readonly Deed[] | null {
   const now = useHud(({ deeds }) => ({
-    altar: altarOf(session, deeds),
+    trouble: altarTrouble(session, deeds),
     food: deeds.bleed_food,
     health: deeds.bleed_health,
     bleed: Math.ceil(deeds.bleed_wait / 10) * 10,
     goad: Math.ceil(deeds.goad_wait / 10) * 10,
     offer: Math.ceil(deeds.offer_wait / 10) * 10,
   }));
-  if (now.altar === 'gone') return null;
-  const why = now.altar === 'broken' ? t.deeds.broken : null;
+  if (now.trouble === 'gone' || now.trouble === 'unfinished') return null;
+  const why = now.trouble && t.deeds.broken;
   const { deeds } = session.catalog;
   return [
     {

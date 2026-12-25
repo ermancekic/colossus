@@ -77,7 +77,7 @@ test('toss the Carrion Wyrm in the moment it rears back', async ({ page }) => {
 
 test('build a Guardhouse and find guards in it', async ({ page }) => {
   await playFile(page, readyFor('guardhouse'));
-  await button(page, 'Build').click();
+  await button(page, /^Build$/).click();
   await button(page, 'To fight').click();
   await button(page, /^Guardhouse\./).click();
   await placeOnBack(page, 'Guardhouse');

@@ -37,7 +37,7 @@ test('set out, gather, build and change the pace', async ({ page }) => {
   await site.click();
   await expect(site).toHaveAttribute('aria-pressed', 'true');
 
-  await button(page, 'Build').click();
+  await button(page, /^Build$/).click();
   await button(page, /^Tent\./).click();
   await placeOnBack(page, 'Tent');
 

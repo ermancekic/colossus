@@ -457,6 +457,8 @@ const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved
 const FEW = 3;
 
 export type LiftState = 'gone' | 'broken' | 'unfinished';
+/** Why nothing can be done at the altar. */
+export type AltarTrouble = LiftState;
 
 export interface AlertFacts {
   beast: string;
@@ -628,6 +630,7 @@ export const t = {
     offer: 'Offer a life',
     words: { bleed: 'Blood', goad: 'Goad', offer: 'Life' },
     broken: 'The altar is broken. Wood and builders mend it.',
+    gone: 'The altar is gone, and with it the three deeds.',
     bleedGives: (food: number) => `${f.number(food)} food`,
     bleedTakes: (health: number) => `${f.percent(health)} health`,
     goadGives: (speed: number, ticks: number) => `${f.percent(speed - 1000)} pace, ${f.duration(ticks)}`,
@@ -857,10 +860,12 @@ export const t = {
   demand: {
     title: (beast: string) => `${beast} wants a life!`,
     until: 'Until it takes one',
-    /** From the third stage on it takes what nobody gives. Before that only the deeds are missing. */
-    altarGone: (stage: number) =>
-      stage >= 3 ? 'The altar is gone. It will choose for itself.' : 'The altar is gone, and with it the three deeds.',
-    altarBroken: 'The altar is broken. It will choose for itself.',
+    /** It takes what nobody can give. */
+    withoutAltar: {
+      gone: 'The altar is gone. It will choose for itself.',
+      broken: 'The altar is broken. It will choose for itself.',
+      unfinished: 'The altar is not finished. It will choose for itself.',
+    } satisfies Record<AltarTrouble, string>,
     onTheWay: (name: string) => `${name} is walking to the altar. It waits.`,
   },
 
