@@ -48,6 +48,8 @@ const REAR_LIFT = 40;
 const REAR_REACH = 16;
 /** In a lunge the feet follow the body by this part of the way, and are lifted this high in the middle of it. */
 const LUNGE_STEP = { fore: 0.72, hind: 0.4, lift: 11 } as const;
+/** Pixels the neck stretches to look over the houses. */
+const LOOKS_BACK = 18;
 /** Where the forefeet stand, from the centre. */
 const FORE_FEET = 118;
 /** How much harder it hits the ground than the heaviest step. */
@@ -71,6 +73,7 @@ export class Beast implements Back, BeastPose {
   readonly aboveTown = new Container();
   readonly horn = { x: 0, y: 0 };
   readonly nose = { x: 0, y: 0 };
+  readonly mouth = { x: 0, y: 0 };
   /** Strength of a jolt since the last picture, 0..1. */
   impact = 0;
   readonly footfall = { x: 0, force: 0, count: 0 };
@@ -246,6 +249,24 @@ export class Beast implements Back, BeastPose {
     this.#acting.start(act, power);
     if (act === 'hurt') this.#trunk.fore.kick(-34);
   }
+
+  /** While it looks back over the town, its head is in front of the houses. */
+  #turnHead(facing: number): void {
+    this.#head.face(facing);
+    this.#ear.face(facing);
+    this.#facing = facing;
+    const back = facing < 1;
+    if (back === this.#looksBack) return;
+    this.#looksBack = back;
+    const { root } = this.#body;
+    const front = back ? this.aboveTown : this.town;
+    for (const { view } of [this.#head, this.#ear]) {
+      root.removeChild(view);
+      root.addChildAt(view, root.getChildIndex(front));
+    }
+  }
+  #facing = 1;
+  #looksBack = false;
 
   // ------------------------------------------------------------- for the town
 
@@ -431,11 +452,12 @@ export class Beast implements Back, BeastPose {
     this.#neckTurn.follow(neckGoal, hasty);
     this.#headTurn.follow(headGoal, hasty);
 
+    this.#turnHead(acting.facing);
     const neck = this.#neckTurn.value;
     const head = this.#headTurn.value;
     const [neckX, neckY] = BEAST_JOINTS.neck;
     const baseX = neckX + LEFT;
-    const baseY = neckY + TOP + this.#trunk.height(baseX);
+    const baseY = neckY + TOP + this.#trunk.height(baseX) - (LOOKS_BACK * (1 - acting.facing)) / 2;
     place(this.#neck, baseX, baseY);
     this.#neck.turn(neck);
     reach(this.#headAt, baseX, baseY, art.neck.at, BEAST_JOINTS.headOnNeck, neck);
@@ -449,8 +471,8 @@ export class Beast implements Back, BeastPose {
     this.#onHead(this.#eye, BEAST_JOINTS.eyeOnHead);
     this.#onHead(this.horn, HORN);
     this.#onHead(this.nose, NOSE);
-    this.horn.x += this.#thrust;
-    this.nose.x += this.#thrust;
+    this.#onHead(this.mouth, BEAST_JOINTS.mouthOnHead);
+    for (const point of [this.horn, this.nose, this.mouth]) point.x += this.#thrust;
     const drag = -this.#headTurn.velocity * 0.12 - this.#neckTurn.velocity * 0.1;
     this.#earTurn.velocity += temper.twitch > 0.95 ? -9 : 0;
     this.#earTurn.follow(temper.ear + head * 0.4 + drag, ms);
@@ -461,6 +483,7 @@ export class Beast implements Back, BeastPose {
 
   #onHead(target: Movable, spot: Joint): void {
     reach(target, this.#headAt.x, this.#headAt.y, art.head.at, spot, this.#headTurn.value);
+    target.x = this.#headAt.x + (target.x - this.#headAt.x) * this.#facing;
   }
 
   #face(faces: Faces): Texture {

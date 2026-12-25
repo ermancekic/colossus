@@ -16,6 +16,8 @@ uniform vec2 uAnchor;
 uniform float uAngle;
 uniform float uSkew;
 uniform float uBend;
+/** Width it is seen in: 1 from the side, 0 edge on, -1 from its other side. */
+uniform float uWide;
 /** Another picture that takes the place of the first, and how much of it already has. */
 uniform vec4 uOther;
 uniform float uTurned;
@@ -35,6 +37,7 @@ vec2 unturned(vec2 at, float angle) {
 
 void main() {
   vec2 start = floor(vPixel / uZoom) + 0.5;
+  if (uWide < 1.0) start.x = floor(start.x / uWide) + 0.5;
   vec2 at = unturned(start, uAngle);
   if (uBend > 0.0) at = unturned(start, uAngle * mix(1.0 - uBend, 1.0, smoothstep(-24.0, 40.0, at.x)));
   vec2 cell = floor(at + uAnchor);
@@ -61,6 +64,7 @@ export class Part {
       uAngle: { value: 0, type: 'f32' },
       uSkew: { value: 0, type: 'f32' },
       uBend: { value: bend, type: 'f32' },
+      uWide: { value: 1, type: 'f32' },
       uOther: { value: new Float32Array(4), type: 'vec4<f32>' },
       uTurned: { value: 0, type: 'f32' },
     });
@@ -78,6 +82,12 @@ export class Part {
   become(texture: Texture, part: number): void {
     writeFrame(this.#uniforms.uOther, texture);
     this.#uniforms.uTurned = part;
+  }
+
+  /** Turns it around its upright axis: 1 faces ahead, -1 faces back, in between it is narrow. */
+  face(wide: number): void {
+    // Edge on there would be nothing left of it.
+    this.#uniforms.uWide = Math.abs(wide) < 0.12 ? 0.12 : wide;
   }
 
   /** Target pixels per art pixel. */

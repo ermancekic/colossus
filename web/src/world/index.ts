@@ -215,6 +215,9 @@ export async function createWorld(
   /** Milliseconds the picture still stands still after a blow. */
   let held = 0;
   const freeze = (milliseconds: number) => (held = Math.max(held, milliseconds));
+  /** Milliseconds the game still waits while the picture tells something. */
+  let hushed = 0;
+  const hush = (milliseconds: number) => (hushed = Math.max(hushed, milliseconds));
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
@@ -242,6 +245,10 @@ export async function createWorld(
     jolt,
     quake,
     freeze,
+    hush,
+    get hushed() {
+      return hushed > 0;
+    },
   });
 
   const show = (session: GameSession | null) => {
@@ -255,6 +262,7 @@ export async function createWorld(
     land.reset();
     shots.reset();
     watch.reset();
+    held = hushed = 0;
     tide.reset();
     omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
@@ -304,14 +312,16 @@ export async function createWorld(
     const { session, moment } = playing;
     const holds = held > 0;
     held -= elapsed;
-    session.advance(holds ? 0 : elapsed);
+    session.advance(holds || hushed > 0 ? 0 : elapsed);
 
-    const speed = holds ? 0 : session.speed.get();
+    // A scene is told at the pace it was made for.
+    const speed = holds ? 0 : hushed > 0 ? Math.min(1, session.speed.get()) : session.speed.get();
     // The interface stops the game when a journey has ended, but the world must not freeze then.
     const over = speed === 0 && moment.frame.current[Head.Outcome] !== 0;
     moment.realDt = Math.min(elapsed, MAX_STEP_MS);
     moment.dt = speed === 0 && !over ? 0 : moment.realDt;
     moment.clock += moment.dt * (over ? 1 : speed);
+    hushed = Math.max(0, hushed - moment.dt);
     read(moment);
     rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;

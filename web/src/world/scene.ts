@@ -57,6 +57,8 @@ export interface BeastPose {
   readonly horn: Point;
   /** Nostrils, where the breath comes out. */
   readonly nose: Point;
+  /** Between the teeth. */
+  readonly mouth: Point;
   /** Strides walked so far. Four feet land in every stride, evenly spaced. */
   readonly strides: number;
   /** The latest foot that came down: world position, how hard 0..1, and how many there have been. */
@@ -126,6 +128,10 @@ export interface Scene {
   quake(x: number, strength: number): void;
   /** Holds the whole picture for a moment, so that a blow can be felt. */
   freeze(milliseconds: number): void;
+  /** Lets the game wait while the picture tells something on its own: everybody stands where they are. */
+  hush(milliseconds: number): void;
+  /** True while the game waits like that. */
+  readonly hushed: boolean;
 }
 
 /** Implemented by world/life. One instance per shown session. */

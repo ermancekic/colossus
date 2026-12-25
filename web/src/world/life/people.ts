@@ -133,6 +133,8 @@ export class People {
   readonly #thoughts: readonly Texture[];
   readonly #from: Spot = { x: 0, y: 0 };
   readonly #to: Spot = { x: 0, y: 0 };
+  /** Animation clock of the people. It stands while everybody holds their breath. */
+  #clock = 0;
   #pass = 0;
 
   constructor(scene: Scene, town: Town, ropes: Ropes) {
@@ -156,6 +158,8 @@ export class People {
     this.#pass++;
     // Those on the back are carried along by themselves.
     this.#bubbles.x = this.#scene.back.thrust;
+    if (!this.#scene.hushed) this.#clock += step;
+    this.#bubbles.visible = !this.#scene.hushed;
     for (let i = 0; i < count; i++) this.#show(moment, step, i);
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
@@ -305,7 +309,7 @@ export class People {
 
     const tag = view.raised === view.perch ? TAG[doing] : 'climb';
     const clip = view.clips[tag];
-    const time = moment.clock + view.id * 433;
+    const time = this.#clock + view.id * 433;
     let lift = 0;
     if (STEPS.includes(tag)) {
       const frame = Math.floor(view.stride + view.raised / STRIDE) % clip.frames.length;
@@ -319,7 +323,7 @@ export class People {
         view.strokes = strokes;
       } else if (tag === 'cheer') {
         lift = Math.max(0, Math.round(Math.sin(time * 0.012) * 3));
-      } else if (tag === 'hold' && moment.dt > 0 && !this.#scene.calm) {
+      } else if (tag === 'hold' && moment.dt > 0 && !this.#scene.calm && !this.#scene.hushed) {
         lift = Math.random() < 0.2 ? 1 : 0;
       }
     }
