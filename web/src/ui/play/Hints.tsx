@@ -26,29 +26,32 @@ const WEAK = 80;
 const TOO_LATE = 450;
 const CHASED = 750;
 
+interface Due {
+  readonly icon: IconName;
+  readonly when: (hud: Hud, building: boolean) => boolean;
+}
+
 /** When each hint is due, the most urgent first. */
-const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: boolean) => boolean }[] = [
-  { id: 'behind', icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
-  { id: 'burn', icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
-  { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
-  { id: 'herbs', icon: 'herbs', when: ({ war }) => war.wounded > 0 },
-  { id: 'row', icon: 'build', when: (_, building) => building },
-  { id: 'tilt', icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
-  { id: 'lookout', icon: 'scout', when: ({ people }) => isDeserted(people) },
-  { id: 'weak', icon: 'weight', when: ({ load }) => load.weakness >= WEAK },
-  { id: 'wish', icon: 'mood', when: (hud) => hud.beast.wish !== null },
-  {
-    id: 'site',
+const DUE: Record<CardHint, Due> = {
+  behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
+  burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
+  hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
+  herbs: { icon: 'herbs', when: ({ war }) => war.wounded > 0 },
+  row: { icon: 'build', when: (_, building) => building },
+  tilt: { icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
+  lookout: { icon: 'scout', when: ({ people }) => isDeserted(people) },
+  weak: { icon: 'weight', when: ({ load }) => load.weakness >= WEAK },
+  wish: { icon: 'mood', when: (hud) => hud.beast.wish !== null },
+  site: {
     icon: 'gatherer',
     when: ({ route }) => route.sites.some((site) => site.ahead > 0) && !route.sites.some((site) => site.marked),
   },
-];
+};
+const HINTS = Object.keys(DUE) as CardHint[];
 
 /** The most urgent one that has not been read yet. */
 export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): CardHint | null =>
-  hud.frost.lead < TOO_LATE
-    ? null
-    : (DUE.find(({ id, when }) => !seen.includes(id) && when(hud, building))?.id ?? null);
+  hud.frost.lead < TOO_LATE ? null : (HINTS.find((id) => !seen.includes(id) && DUE[id].when(hud, building)) ?? null);
 
 /** The player has just begun to build. */
 const BUILDING_MS = 40_000;
@@ -97,7 +100,7 @@ export function Hint({ id }: { id: CardHint }) {
   const { title, text } = t.hints[id];
   return (
     <aside className="cloth-panel hint" role="status">
-      <Icon name={DUE.find((hint) => hint.id === id)!.icon} />
+      <Icon name={DUE[id].icon} />
       <p>
         <strong>{title}</strong>
         {text}

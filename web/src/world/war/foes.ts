@@ -10,7 +10,7 @@ import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
 import { Edges, moonlit, threatening } from './edges';
-import { RELEASES, specOf, STRIDES, tagOf, type Play } from './foe-looks';
+import { FIGURES, FOE_LOOKS, specOf, tagOf, type FigureLook, type Play } from './foe-looks';
 import type { Hooks } from './hooks';
 import { Places, type Spot } from './place';
 import type { Shock } from './shock';
@@ -23,11 +23,6 @@ const HOUND = FOE_KIND.indexOf('hound');
 const TICK_MS = 100;
 /** Flinches this long when something hits it, and by so many pixels. The big ones reel from a heavy blow. */
 const FLINCH = { ms: 160, pixels: 3 } as const;
-const REELS: Partial<Record<FoeKind, { readonly ms: number; readonly pixels: number }>> = {
-  troll: { ms: 900, pixels: 17 },
-  butcher: { ms: 620, pixels: 13 },
-  cart: { ms: 700, pixels: 10 },
-};
 /** Lives a blow must take to make them reel. */
 const HEAVY_BLOW = 3;
 /** Those with so many lives show how many are left, for a while after every hit. */
@@ -40,28 +35,13 @@ const LIFE = 0xbd3f43;
 const TUMBLE = 7.5;
 /** Milliseconds between two drops that somebody flung away loses. */
 const BLEEDS_MS = 70;
-/** Nearer than this to the beast's centre a butcher can reach its legs. */
+/** Nearer than this to the beast's centre a blade can reach its legs. */
 const AT_LEGS = 190;
-const DUST_MS: Partial<Record<FoeKind, number>> = { butcher: 420, cart: 150 };
-
-/** Height of the middle of each kind, where it is hit. */
-const MIDDLE: Record<FoeKind, number> = {
-  hound: 8,
-  reaver: 9,
-  archer: 9,
-  butcher: 20,
-  cart: 24,
-  crow: 0,
-  troll: 46,
-  wyrm: 110,
+/** What flies off under a blow: how far around, how much and how hard. */
+const SPLINTERS: Record<'wood' | 'rock', readonly [width: number, count: number, power: number]> = {
+  wood: [30, 12, 120],
+  rock: [24, 9, 90],
 };
-
-/** Worth a bolt of the ballista, the best last. */
-const HEAVY: readonly FoeKind[] = ['archer', 'troll', 'butcher', 'cart', 'wyrm'];
-/** Kinds that come close enough to be taken for one of ours. */
-const EDGED: readonly FoeKind[] = ['reaver', 'butcher', 'crow'];
-/** On whom the red moon shines, on the road and in the air. */
-const MOONLIT = [art['reaver-0'], art['reaver-1'], art.archer, art.butcher, art.cart, art.troll, art.crow];
 
 type Clips = ReadonlyMap<string, Clip>;
 
@@ -118,15 +98,15 @@ class View implements Foe {
   constructor(
     readonly id: number,
     readonly kind: FoeKind,
+    readonly look: FigureLook,
     readonly clips: Clips,
-    edged: boolean,
-    sack: Texture | null,
+    sack: Texture,
   ) {
     this.way = scatter(id) * 40;
-    this.lane = kind === 'troll' ? -2 : 2 + Math.round(scatter(id, 1) * 6);
+    this.lane = look.far ? -2 : 2 + Math.round(scatter(id, 1) * 6);
     this.root.zIndex = this.lane;
-    this.edge = edged ? this.root.addChild(new Sprite()) : null;
-    this.sack = sack && new Sprite({ texture: sack, visible: false });
+    this.edge = look.edge ? this.root.addChild(new Sprite()) : null;
+    this.sack = look.sack ? new Sprite({ texture: sack, visible: false }) : null;
     if (this.sack) {
       this.sack.anchor.set(0.5, 1);
       this.sack.position.set(-6, -4);
@@ -174,7 +154,12 @@ export class Foes {
     this.#shock = parts.shock;
     this.#wyrm = parts.wyrm;
     this.#places = new Places(scene, town);
-    this.#edges = new Edges(scene.textures, [art['reaver-0'], art['reaver-1'], art.butcher, art.crow], threatening);
+    const edged = FIGURES.filter((look) => look.edge);
+    this.#edges = new Edges(
+      scene.textures,
+      edged.flatMap((look) => look.art),
+      threatening,
+    );
     this.#torches = new Torches(scene);
     const box = () => new Container({ sortableChildren: true });
     this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
@@ -200,7 +185,11 @@ export class Foes {
   update(moment: Moment, step: number): void {
     this.#hostile = moment.frame.current[Head.FoesLen]! > 0;
     if (this.#hostile && this.#scene.tide.reign > 0) {
-      this.#moonlight ??= new Edges(this.#scene.textures, MOONLIT, moonlit);
+      this.#moonlight ??= new Edges(
+        this.#scene.textures,
+        FIGURES.flatMap((look) => look.art),
+        moonlit,
+      );
     }
     this.#views.update(moment.frame, (view, row, before) => {
       if (view.kind === 'wyrm') this.#wyrm.show(moment, step, row, before);
@@ -241,9 +230,12 @@ export class Foes {
   /** Where the one stands who is worth a heavy bolt, from the beast's centre. */
   worst(): number | null {
     let worst: View | null = null;
+    let most = -1;
     for (const view of this.#views.all()) {
-      if (view.act === 'flee' || view.kind === 'crow') continue;
-      if (!worst || HEAVY.indexOf(view.kind) > HEAVY.indexOf(worst.kind)) worst = view;
+      const { bolt } = FOE_LOOKS[view.kind];
+      if (view.act === 'flee' || bolt === null || bolt <= most) continue;
+      most = bolt;
+      worst = view;
     }
     // The wyrm always comes up before the head.
     return worst && (worst.kind === 'wyrm' ? Infinity : worst.x);
@@ -254,7 +246,7 @@ export class Foes {
     let found: Foe | null = null;
     let best = room;
     for (const foe of this.#views.all()) {
-      const distance = Math.hypot(foe.x - x, foe.y - MIDDLE[foe.kind] - y);
+      const distance = Math.hypot(foe.x - x, foe.y - FOE_LOOKS[foe.kind].middle - y);
       if (distance >= best) continue;
       best = distance;
       found = foe;
@@ -294,19 +286,11 @@ export class Foes {
 
   #enter(view: View, place: Place): void {
     const { behind, front, rope, back, air } = this.#boxes;
-    const landed = view.place === 'air' && place === 'ground' && view.kind !== 'crow' && view.root.parent;
+    const landed = view.place === 'air' && place === 'ground' && !view.look.flies && view.root.parent;
     view.place = place;
     view.walked = NaN;
     const box =
-      place === 'ground'
-        ? view.kind === 'troll'
-          ? behind
-          : front
-        : place === 'rope'
-          ? rope
-          : place === 'air'
-            ? air
-            : back;
+      place === 'ground' ? (view.look.far ? behind : front) : place === 'rope' ? rope : place === 'air' ? air : back;
     if (view.root.parent !== box) box.addChild(view.root);
     if (landed) {
       this.#blood.splash(view.x, view.lane, 0.6);
@@ -318,7 +302,7 @@ export class Foes {
     if (act === 'fall' && view.tag) this.#blood.splash(view.x, view.y - 8, 0.4, view.direction);
     view.act = act;
     view.released = Infinity;
-    Object.assign(view, tagOf(view.kind as Parameters<typeof tagOf>[0], act));
+    Object.assign(view, tagOf(view.look, act));
   }
 
   /** `at`: where it is on its own way, so that the beast does not move its feet. */
@@ -332,17 +316,17 @@ export class Foes {
   /** Something has hit it: blood, a jerk, and what else comes off. */
   #notice(view: View, health: number): void {
     if (health < view.health) {
-      const y = view.y - MIDDLE[view.kind];
+      const { middle, reels, pool, sheds } = view.look;
+      const y = view.y - middle;
       const lost = view.health - health;
-      view.recoil = (lost >= HEAVY_BLOW && REELS[view.kind]) || FLINCH;
+      view.recoil = (lost >= HEAVY_BLOW && reels) || FLINCH;
       view.flinch = view.recoil.ms;
       view.barred = view.whole >= TOUGH ? BAR_MS : 0;
       if (view.recoil !== FLINCH) this.#reel(view);
       const hard = Math.min(1, 0.25 + (view.health - health) / 900);
-      if (view.kind === 'cart') this.#bursts.rubble('wood', view.x, y, 30, 12, 120);
-      else this.#blood.splash(view.x, y, hard, -view.direction * 0.6);
-      if (view.kind === 'troll') this.#bursts.rubble('rock', view.x, y, 24, 9, 90);
-      if (view.kind === 'crow') this.#bursts.feathers(view.x, y, 6);
+      if (pool) this.#blood.splash(view.x, y, hard, -view.direction * 0.6);
+      if (sheds === 'feathers') this.#bursts.feathers(view.x, y, 6);
+      else if (sheds) this.#bursts.rubble(sheds, view.x, y, ...SPLINTERS[sheds]);
     }
     view.health = health;
     view.whole = Math.max(view.whole, health);
@@ -359,24 +343,23 @@ export class Foes {
   #leave(view: View, step: number, speed: number): void {
     view.leaves -= step;
     if (view.leaves > 0) return;
-    if (view.place === 'air' && view.kind !== 'crow') {
+    if (view.place === 'air' && !view.look.flies) {
       view.leaves = BLEEDS_MS;
       this.#blood.drip(view.x, view.y - 6);
       return;
     }
-    const every = DUST_MS[view.kind];
+    const every = view.look.dust;
     if (!every || view.play !== 'step' || view.place !== 'ground') return;
     view.leaves = every;
     if (speed > 2 || view.act === 'flee') this.#effects.dust(view.x - view.direction * 8, view.lane, 20, 2);
   }
 
   #draw(view: View, { clock }: Moment, step: number): void {
-    const { root, body, kind, place, age } = view;
+    const { root, body, look, place, age } = view;
     const clip = view.clips.get(view.tag)!;
     const texture = this.#frame(view, clip, clock);
     const { zoom } = this.#scene;
-    const crow = kind === 'crow';
-    const tumbles = place === 'air' && !crow;
+    const tumbles = place === 'air' && !look.flies;
     put(body, tumbles ? this.#turned(texture).at((age / 1000) * TUMBLE * (view.id % 2 ? 1 : -1.3)) : texture);
 
     view.flinch = approach(view.flinch, 0, step);
@@ -394,7 +377,7 @@ export class Foes {
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
     const { reign } = this.#scene.tide;
-    view.rim.visible = reign > 0 && (place === 'ground' || crow);
+    view.rim.visible = reign > 0 && (place === 'ground' || look.flies);
     if (view.rim.visible) {
       put(view.rim, this.#moonlight!.around(texture));
       view.rim.alpha = reign;
@@ -402,7 +385,9 @@ export class Foes {
     }
     if (!view.edge) return;
     view.edge.visible =
-      inTown || (kind === 'butcher' && Math.abs(x) < AT_LEGS) || (crow && (view.act === 'dive' || view.act === 'peck'));
+      inTown ||
+      (look.edge === 'legs' && Math.abs(x) < AT_LEGS) ||
+      (look.edge === 'dive' && (view.act === 'dive' || view.act === 'peck'));
     if (view.edge.visible) put(view.edge, this.#edges.around(texture));
   }
 
@@ -424,7 +409,7 @@ export class Foes {
     const { frames } = clip;
     switch (view.play) {
       case 'step': {
-        const stride = view.place === 'rope' ? 6 : STRIDES[view.kind as keyof typeof STRIDES];
+        const stride = view.place === 'rope' ? 6 : view.look.stride;
         return frames[Math.floor(view.way / stride) % frames.length]!;
       }
       case 'once':
@@ -453,14 +438,15 @@ export class Foes {
       clips = new Map(Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const));
       this.#clips.set(spec.file, clips);
     }
-    const sack = kind === 'reaver' ? this.#scene.textures.tag(art.loot, 'kind')[0]! : null;
-    return new View(id, kind, clips, EDGED.includes(kind), sack);
+    // The wyrm is counted here, but drawn elsewhere: nobody asks for the part of the look that it does not have.
+    const look = FOE_LOOKS[kind] as FigureLook;
+    return new View(id, kind, look, clips, this.#scene.textures.tag(art.loot, 'kind')[0]!);
   }
 }
 
 /** Time on the clip of an act that is played once: waits before the decisive frame until its moment comes. */
-function released({ kind, act, age, released }: View, { ends }: Clip): number {
-  const decisive = RELEASES[kind as keyof typeof RELEASES]?.[act];
+function released({ look, act, age, released }: View, { ends }: Clip): number {
+  const decisive = look.releases[act];
   if (decisive === undefined) return age;
   const strikes = ends[decisive - 1]!;
   return released === Infinity ? Math.min(age, strikes - 1) : strikes + age - released;

@@ -1,0 +1,75 @@
+/**
+ * What makes a landscape in the picture: one entry per `Biome`, so that
+ * nothing can be forgotten. Whoever draws something of a landscape reads it
+ * from here. What a landscape gives and demands is a matter of the simulation.
+ */
+import { fx, highland, landExtras, meadow, type SpriteSpec } from '../../assets/manifest';
+import { BIOME, type Biome } from '../../generated/types';
+import type { TextureStore } from '../scene';
+import type { Color } from './backdrop';
+
+/** The planes, the small things by the wayside and the wonders at the horizon. */
+type LandArt = Readonly<Record<keyof typeof meadow, SpriteSpec>>;
+
+/** A picture that has these animations. */
+type Moving<Tag extends string> = SpriteSpec & { readonly tags: Readonly<Record<Tag, number>> };
+
+interface Kind {
+  readonly count: number;
+  /** One animal after the other gets the next of these colors laid over its picture. */
+  readonly tints: readonly number[];
+}
+/** Flutters to and fro above the path. */
+export interface Flutterer extends Kind {
+  readonly art: Moving<'fly'>;
+}
+/** Sits beside the path and bolts when the beast comes close. */
+export interface Bolter extends Kind {
+  readonly art: Moving<'sit' | 'hop'>;
+}
+
+export interface Landscape {
+  readonly art: LandArt;
+  /** The ground behind the frost. */
+  readonly rime: SpriteSpec;
+  /** Color of the air. The farther away something is, the more of it lies before it. */
+  readonly air: Color;
+  /** The light on the bank of clouds that brings this landscape, 0xrrggbb. */
+  readonly clouds: number;
+  readonly flutterers: readonly Flutterer[];
+  readonly bolters: readonly Bolter[];
+  /** Autumn leaves that sail by per second on a screen of 640 units. 0: not even its groves have any to shed. */
+  readonly leaves: number;
+}
+
+const PLAIN = [0xffffff];
+
+export const LANDS: Readonly<Record<Biome, Landscape>> = {
+  meadow: {
+    art: meadow,
+    rime: landExtras.rime,
+    air: [0.87, 0.88, 0.75],
+    clouds: 0xf6f8f0,
+    flutterers: [{ art: fx.butterfly, count: 5, tints: [0xffffff, 0xf0deb4, 0xe8785a] }],
+    bolters: [{ art: fx.hare, count: 2, tints: PLAIN }],
+    leaves: 0.9,
+  },
+  highland: {
+    art: highland,
+    rime: landExtras.rime,
+    air: [0.79, 0.84, 0.9],
+    clouds: 0xe2eaf4,
+    flutterers: [],
+    bolters: [],
+    leaves: 0.9,
+  },
+};
+
+/** All of them in the order of `Biome`, by which the frame counts them. */
+export const LANDSCAPES: readonly Landscape[] = BIOME.map((biome) => LANDS[biome]);
+
+export type PlaneName = Exclude<keyof LandArt, `wonder-${number}`>;
+
+/** A plane of a landscape. While it is not drawn yet, that of the meadow is borrowed. */
+export const planeOf = (textures: TextureStore, { art }: Landscape, name: PlaneName): SpriteSpec =>
+  textures.has(art[name]) ? art[name] : meadow[name];

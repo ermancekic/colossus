@@ -17,6 +17,7 @@ import { Bursts } from './bursts';
 import { Cairns } from './cairns';
 import { Chains } from './chains';
 import { Fires } from './fires';
+import { figureOf } from './foe-looks';
 import { Foes, type Foe } from './foes';
 import { Glow } from './glow';
 import { Hooks } from './hooks';
@@ -308,7 +309,8 @@ export class War {
     const wyrm = foe === 'wyrm';
     this.#neighbors.blood.splash(x, y, force, wyrm ? -0.5 : 0);
     this.#scene.beast.perform('hurt');
-    if (foe === 'butcher') this.#foes.strike('butcher', x);
+    // A shot tells by itself when it was loosed, an axe does not.
+    if (figureOf(foe)?.releases.hew) this.#foes.strike(foe, x);
     if (foe !== 'cart') this.#scene.quake(x, wyrm ? 1.6 : 0.45);
     if (!wyrm) return;
     this.#scene.freeze(70);

@@ -1,6 +1,6 @@
 /** Sky, mountains, hills and ground: moves the planes and changes from one landscape to the next. */
 import { Container, type Renderer, type Texture } from 'pixi.js';
-import { highland, landExtras, meadow, type SpriteSpec } from '../../assets/manifest';
+import { landExtras, meadow } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
 import { Glow } from '../light/glow';
@@ -12,6 +12,7 @@ import { Distant } from './distant';
 import { cloudTint, setDusk, waysideTint } from './dusk';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
+import { LANDSCAPES, planeOf, type PlaneName } from './lands';
 import { LandLayer, type LayerOptions } from './layer';
 import { Passage } from './passage';
 import { Props } from './props';
@@ -36,36 +37,27 @@ const BANDS = {
 } as const satisfies Record<BandName, LayerOptions & { edge: number; air: number; shade: number }>;
 
 const BAND_NAMES = Object.keys(BANDS) as BandName[];
-/** The verge is a second row of the foremost grass. */
-const pictureOf = (biome: (typeof BIOMES)[number], name: BandName): SpriteSpec =>
-  biome[name === 'verge' ? 'fore' : name];
 
 /** Units the two rows of grass are shifted against each other, as they share one picture. */
 const VERGE_SLIP = 137;
 
-/** Same order as `Biome`. */
-const BIOMES = [meadow, highland] as const;
-/** Position of the valley in the list of backdrops, after the biomes. */
-const VALLEY = 2;
-
-const MEADOW_AIR: Color = [0.87, 0.88, 0.75];
-const HIGHLAND_AIR: Color = [0.79, 0.84, 0.9];
-const VALLEY_AIR: Color = [0.98, 0.88, 0.66];
+/**
+ * The goal at the horizon. No way leads through it, so it is none of the
+ * landscapes and comes after all of them in the list of backdrops.
+ */
+const VALLEY = LANDSCAPES.length;
+const VALLEY_SCENERY: Scenery = {
+  peaks: null,
+  mist: null,
+  range: landExtras.valley,
+  hills: meadow.hills,
+  air: [0.98, 0.88, 0.66],
+  open: 46,
+  lone: true,
+};
+const VALLEY_CLOUDS = 0xfff0dc;
 /** The light on the clouds that pass between two landscapes, by the one that comes. */
-const CLOUD_TINTS = [0xf6f8f0, 0xe2eaf4, 0xfff0dc];
-
-const SCENERY: readonly Scenery[] = [
-  { peaks: meadow.peaks, mist: meadow.mist, range: meadow.range, hills: meadow.hills, air: MEADOW_AIR, open: 0 },
-  {
-    peaks: highland.peaks,
-    mist: highland.mist,
-    range: highland.range,
-    hills: highland.hills,
-    air: HIGHLAND_AIR,
-    open: 0,
-  },
-  { peaks: null, mist: null, range: landExtras.valley, hills: meadow.hills, air: VALLEY_AIR, open: 46, lone: true },
-];
+const CLOUD_TINTS = [...LANDSCAPES.map(({ clouds }) => clouds), VALLEY_CLOUDS];
 
 /** Time a landscape takes to appear when the way is chosen while it is already in sight. */
 const REVEAL_MS = 1500;
@@ -102,7 +94,7 @@ const SHADE_DRIFT = 9;
 const HOARFROST = 430;
 
 const NO_END = 1e6;
-/** Giants are seen in both landscapes, so their haze lies between the two. */
+/** Giants are seen in every landscape, and their haze has to suit all of them. */
 const HAZE_OF_GIANTS: Color = [0.83, 0.86, 0.82];
 
 export class Land {
@@ -141,6 +133,9 @@ export class Land {
     pictures: readonly Texture[];
   }[];
   readonly #verge: LandLayer;
+  readonly #ground: LandLayer;
+  /** The ground of each landscape behind the frost. */
+  readonly #rimes: readonly Texture[];
   readonly #props: Props;
   readonly #frost: Frost;
   readonly #wake: Wake;
@@ -161,8 +156,10 @@ export class Land {
   constructor(textures: TextureStore, camera: Camera) {
     this.#camera = camera;
     const atlas = textures.one(landExtras.valley).source;
-    this.#domes = BIOMES.map(({ dome }) => textures.one(dome));
-    this.#hills = BIOMES.map(({ hills }) => textures.one(hills));
+    const planes = (name: PlaneName) => LANDSCAPES.map((land) => textures.one(planeOf(textures, land, name)));
+    this.#domes = planes('dome');
+    this.#hills = planes('hills');
+    this.#rimes = LANDSCAPES.map(({ rime }) => textures.one(rime));
     this.#sky = new Sky(this.#domes[0]!, atlas);
     this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;
     this.#towers = new Towers(textures);
@@ -170,37 +167,43 @@ export class Land {
     this.#lowClouds = Clouds.low(textures);
     this.#flocks = new Flocks(textures);
     this.#nearClouds = new NearClouds(textures);
-    this.#backdrops = SCENERY.map((scenery) => new Backdrop(textures, scenery));
+    const sceneries = LANDSCAPES.map((land): Scenery => ({
+      peaks: planeOf(textures, land, 'peaks'),
+      mist: planeOf(textures, land, 'mist'),
+      range: planeOf(textures, land, 'range'),
+      hills: planeOf(textures, land, 'hills'),
+      air: land.air,
+      open: 0,
+    }));
+    this.#backdrops = [...sceneries, VALLEY_SCENERY].map((scenery) => new Backdrop(textures, scenery));
     this.#passage = new Passage(textures);
     this.#wonders = new Wonders(
       textures,
-      BIOMES.map((biome, i) => ({
-        wonders: [biome['wonder-0'], biome['wonder-1'], biome['wonder-2']],
+      LANDSCAPES.map(({ art, air }, i) => ({
+        wonders: [art['wonder-0'], art['wonder-1'], art['wonder-2']],
         place: this.#backdrops[i]!.far,
-        air: SCENERY[i]!.air,
+        air,
       })),
     );
     this.#giants = new Giants(textures, this.#roaming, HAZE_OF_GIANTS);
     this.#glow = new Glow(atlas);
-    this.#props = new Props(textures);
+    this.#props = new Props(LANDSCAPES.map((land) => textures.tag(planeOf(textures, land, 'props'), 'prop')));
     this.#frost = new Frost(textures);
     this.#wake = new Wake(textures);
     this.fog = this.#frost.before;
 
     const layers = {} as Record<BandName, LandLayer>;
-    this.#bands = BAND_NAMES.filter((name) => BIOMES.every((biome) => textures.has(pictureOf(biome, name)))).map(
-      (name) => {
-        const { edge, air, shade, ...options } = BANDS[name];
-        const pictures = BIOMES.map((biome) => textures.one(pictureOf(biome, name)));
-        const features = name === 'near' ? (['SEAM'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
-        const layer = new LandLayer(pictures[0]!, { ...options, features });
-        if (name === 'ground') layer.freeze(textures.one(landExtras.rime));
-        layers[name] = layer;
-        return { layer, edge, air, shade, pictures };
-      },
-    );
-
+    this.#bands = BAND_NAMES.map((name) => {
+      const { edge, air, shade, ...options } = BANDS[name];
+      // The verge is a second row of the foremost grass.
+      const pictures = planes(name === 'verge' ? 'fore' : name);
+      const features = name === 'near' ? (['SEAM'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
+      const layer = new LandLayer(pictures[0]!, { ...options, features });
+      layers[name] = layer;
+      return { layer, edge, air, shade, pictures };
+    });
     this.#verge = layers.verge;
+    this.#ground = layers.ground;
 
     const [high, low] = [new Container(), new Container()];
     for (const backdrop of this.#backdrops) {
@@ -226,9 +229,7 @@ export class Land {
       this.#props.far,
       this.#frost.behind,
     );
-    this.front.addChild(this.#props.near, layers.verge.view, layers.fore.view);
-    if (layers.near) this.front.addChild(layers.near.view);
-    this.front.addChild(this.#nearClouds.view);
+    this.front.addChild(this.#props.near, layers.verge.view, layers.fore.view, layers.near.view, this.#nearClouds.view);
   }
 
   /** Another journey begins: nothing has to change gradually. */
@@ -414,5 +415,6 @@ export class Land {
     this.#here = here;
     this.#ahead = ahead;
     for (const { layer, pictures } of this.#bands) layer.show(pictures[here]!, pictures[ahead]!);
+    this.#ground.freeze(this.#rimes[here]!, this.#rimes[ahead]!);
   }
 }

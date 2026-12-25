@@ -9,6 +9,7 @@ import { FOE_ACT, FOE_KIND, PLACE, type FoeKind, type Hud } from '../generated/t
 import { Spring } from './beast/spring';
 import type { Moment } from './scene';
 import { clamp } from './math';
+import { FOE_LOOKS } from './war/foe-looks';
 
 /** Somebody on the road or in the air who means harm. */
 export interface Threat {
@@ -26,9 +27,6 @@ interface Edges {
 /** The camera leans by this much at most, and never so far that the town leaves the picture. */
 const MOST = 210;
 const TOWN = { tail: -168, neck: 186 } as const;
-/** Room to the edge of the picture around the one who is farthest away. */
-const ROOM: Partial<Record<FoeKind, number>> = { wyrm: 84, cart: 58, troll: 48 };
-const USUAL_ROOM = 34;
 /** Announced ones are looked for this many ticks before they come into sight. The wyrm always comes up here. */
 const SOON = 25;
 const WYRM_POST = 395;
@@ -102,7 +100,7 @@ export function leanTo(threats: readonly Threat[], { left, right }: Edges): numb
   let [nearestBack, nearestAhead] = [Infinity, Infinity];
   let wyrm = false;
   for (const { kind, x } of threats) {
-    const room = ROOM[kind] ?? USUAL_ROOM;
+    const { room } = FOE_LOOKS[kind];
     const missing = x < 0 ? x - room - left : x + room - right;
     if (x < 0 && missing < 0) {
       back = Math.min(back, missing);

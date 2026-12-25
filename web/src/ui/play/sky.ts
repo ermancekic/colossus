@@ -32,8 +32,27 @@ const SILENCE_MS = 2_000;
 /** What has waited longer than this is no news any more, unless it matters. */
 const STALE_MS = 9_000;
 
-/** Whoever is gone in one of these ways has not fallen to the attackers. */
-const LEFT: ReadonlySet<Loss> = new Set(['gave_up', 'given', 'turned']);
+/** Whether somebody who is gone in this way is counted with the dead of an attack, or has only left us. */
+const FALLEN: Record<Loss, boolean> = {
+  shaken: true,
+  left_behind: true,
+  starved: true,
+  frozen: true,
+  fell: true,
+  offered: true,
+  devoured: true,
+  torn: true,
+  slain: true,
+  shot: true,
+  crushed: true,
+  burnt: true,
+  pecked: true,
+  swallowed: true,
+  fever: true,
+  gave_up: false,
+  given: false,
+  turned: false,
+};
 
 const CALF_GONE: ReadonlySet<Aftermath> = new Set(['calf_dies', 'calf_lost']);
 
@@ -124,7 +143,7 @@ export class Sky {
   #namesOf(killed: number): readonly string[] | number {
     if (this.#fallen.length === killed) return this.#fallen;
     const { leg } = this.#session.hud.get().route;
-    const dead = this.#session.book().filter(({ fate, leg: at }) => fate !== null && !LEFT.has(fate) && at === leg);
+    const dead = this.#session.book().filter(({ fate, leg: at }) => fate !== null && FALLEN[fate] && at === leg);
     // If as many have died on the whole stretch, it was all of them. Otherwise nobody is named by mistake.
     return dead.length === killed ? dead.map(({ name }) => name) : killed;
   }
@@ -163,7 +182,7 @@ export class Sky {
         this.#wyrmSlain = false;
         return;
       case 'person_lost':
-        if (LEFT.has(event.loss)) return;
+        if (!FALLEN[event.loss]) return;
         this.#fallen.push(event.name);
         // Whom the beast takes is told in big words.
         if (event.loss !== 'devoured')

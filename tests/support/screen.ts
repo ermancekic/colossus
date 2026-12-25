@@ -65,7 +65,8 @@ class Observer {
   disconnect(): void {}
 }
 
-function furnish(canvas: Canvas): void {
+/** `missing`: files that are not there, as long as nobody has drawn them. */
+function furnish(canvas: Canvas, missing?: RegExp): void {
   const page = new EventTarget();
   const globals: Record<string, unknown> = {
     window: globalThis,
@@ -81,7 +82,8 @@ function furnish(canvas: Canvas): void {
     removeEventListener: page.removeEventListener.bind(page),
     requestAnimationFrame: (callback: FrameRequestCallback) => ((next = callback), 1),
     cancelAnimationFrame: () => (next = null),
-    fetch: async (url: string) => new Response(await readFile(`${ASSETS}${url}`)),
+    fetch: async (url: string) =>
+      missing?.test(url) ? new Response(null, { status: 404 }) : new Response(await readFile(`${ASSETS}${url}`)),
     createImageBitmap: sizeOf,
   };
   for (const [name, value] of Object.entries(globals)) vi.stubGlobal(name, value);
@@ -107,9 +109,9 @@ export interface Screen {
   click(x: number, y: number): void;
 }
 
-export async function openScreen(): Promise<Screen> {
+export async function openScreen(missing?: RegExp): Promise<Screen> {
   const canvas = new Canvas();
-  furnish(canvas);
+  furnish(canvas, missing);
   const view = createViewState();
   const host = { style: {}, append: () => {} } as unknown as HTMLElement;
   const world = await createWorld(host, view);

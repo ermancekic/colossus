@@ -11,10 +11,26 @@ import { walkButtons } from '../parts/walk';
 import { usePanelFocus } from './focus';
 import { buildingKinds, coverOf } from './tables';
 
-/** What keeps the town alive when somebody comes for it. */
-const DEFENSE: ReadonlySet<string> = new Set(['guardhouse', 'nest', 'ballista', 'kettle']);
 type Group = 'live' | 'fight';
-const groupOf = (kind: BuildingKind): Group => (DEFENSE.has(kind) ? 'fight' : 'live');
+/** What a town needs, and what keeps it alive when somebody comes for it. */
+const GROUPS: Record<BuildingKind, Group> = {
+  hearth: 'live',
+  tent: 'live',
+  house: 'live',
+  store: 'live',
+  lift: 'live',
+  garden: 'live',
+  kitchen: 'live',
+  lodge: 'live',
+  drum: 'live',
+  lookout: 'live',
+  deck: 'live',
+  altar: 'live',
+  guardhouse: 'fight',
+  nest: 'fight',
+  ballista: 'fight',
+  kettle: 'fight',
+};
 
 /** From this width on, the words have a place beside the cards, below it above them. In art pixels. */
 const ROOM_BESIDE = 930;
@@ -43,11 +59,11 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
     return { covers: reach && coverOf(reach, session.catalog), room: spots.some((spot) => !spot.blocked) };
   }, [session, shown, spec, serial]);
   const bar = usePanelFocus<HTMLElement>();
-  const cards = specs.filter(({ kind }) => kind !== 'altar' && groupOf(kind) === group);
+  const cards = specs.filter(({ kind }) => kind !== 'altar' && GROUPS[kind] === group);
   const altar = specs.find(({ kind }) => kind === 'altar');
   const open = (next: Group) => {
     setGroup(next);
-    setShown(specs.find(({ kind }) => groupOf(kind) === next)!.kind);
+    setShown(specs.find(({ kind }) => GROUPS[kind] === next)!.kind);
   };
   return (
     <section
@@ -126,7 +142,7 @@ function Card({ spec, stock, first, onShow }: CardProps) {
       </span>
       <span className="card-name">
         <span>{t.buildings[kind]}</span>
-        {groupOf(kind) === 'fight' && <span className="soft">{t.build.crew(spec.slots, spec.job!)}</span>}
+        {GROUPS[kind] === 'fight' && <span className="soft">{t.build.crew(spec.slots, spec.job!)}</span>}
       </span>
       <Cost cost={spec.cost} missing={lacks} />
     </button>
@@ -139,7 +155,7 @@ export function BuildingPicture({ kind }: { kind: BuildingKind }) {
   if (kind === 'altar') return <Sprite spec={spec} tag="idle" round={1200} />;
   // Fully grown, filled or alight. Weapons rest.
   const tags = spec.tags && Object.keys(spec.tags);
-  return <Sprite spec={spec} tag={DEFENSE.has(kind) ? tags?.[0] : tags?.at(-1)} />;
+  return <Sprite spec={spec} tag={GROUPS[kind] === 'fight' ? tags?.[0] : tags?.at(-1)} />;
 }
 
 function missingFor(spec: BuildingSpec, stock: Goods): Goods | null {

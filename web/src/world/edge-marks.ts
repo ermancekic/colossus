@@ -3,17 +3,16 @@
  * the edge it will come from: the worst of them and how many there are.
  */
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { ui, uiWar } from '../assets/manifest';
+import { ui } from '../assets/manifest';
 import { FOE_KIND, type FoeKind } from '../generated/types';
 import type { Camera } from './camera';
-import { clipOf, frameAt, type Clip } from './life/clips';
+import { clipOf, frameAt, iconOf, type Clip } from './life/clips';
 import { approach } from './math';
 import type { TextureStore } from './scene';
+import { byMenace, FOE_LOOKS } from './war/foe-looks';
 import type { Threat } from './watch';
 import { Words } from './words';
 
-/** The worst first: it stands for all of them. */
-const MENACE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher', 'reaver', 'archer', 'crow', 'hound'];
 /** Whoever is this close to the edge already counts as seen. */
 const SEEN = 5;
 const APPEARS_MS = 240;
@@ -25,8 +24,6 @@ const RECESS = 18;
 const FREE = 33;
 /** Beyond the board a click still counts so far. */
 const GRASP = 5;
-/** These get the red board. */
-const TERRIBLE: readonly FoeKind[] = ['wyrm', 'troll', 'cart', 'butcher'];
 
 export type Side = -1 | 1;
 
@@ -43,16 +40,16 @@ interface Mark {
   y: number;
 }
 
-/** How many of them are beyond this edge of the picture, and the worst of those. */
-export function beyond(threats: readonly Threat[], side: Side, edge: number): { count: number; worst: FoeKind } {
+/** How many of them are beyond this edge of the picture, and the worst of those, who stands for all of them. */
+export function beyond(threats: readonly Threat[], side: Side, edge: number): { count: number; worst: FoeKind | null } {
   let count = 0;
-  let worst = MENACE.length - 1;
+  let worst: FoeKind | null = null;
   for (const { kind, x } of threats) {
     if ((x - edge) * side < SEEN) continue;
     count++;
-    worst = Math.min(worst, MENACE.indexOf(kind));
+    if (!worst || byMenace(kind, worst) < 0) worst = kind;
   }
-  return { count, worst: MENACE[worst]! };
+  return { count, worst };
 }
 
 export class EdgeMarks {
@@ -65,7 +62,7 @@ export class EdgeMarks {
   #zoom = 1;
 
   constructor(textures: TextureStore) {
-    this.#icons = FOE_KIND.map((kind) => textures.tag(uiWar.iconsWar, kind)[0]!);
+    this.#icons = FOE_KIND.map((kind) => iconOf(textures, kind));
     this.#calm = textures.tag(ui.edge, 'calm')[0]!;
     this.#alarm = clipOf(textures, ui.edge, 'alarm');
     this.#marks = ([-1, 1] as const).map((side): Mark => {
@@ -88,12 +85,12 @@ export class EdgeMarks {
     for (const mark of this.#marks) {
       const { side, root } = mark;
       const { count, worst } = beyond(threats, side, side < 0 ? left : right);
-      if (count > 0) {
+      if (worst) {
         mark.icon.texture = this.#icons[FOE_KIND.indexOf(worst)]!;
         mark.number.texture = this.#words.write(String(count));
         // On whole pixels, however wide the number is.
         mark.number.position.set(-side * FREE - (mark.number.width % 2) / 2, -1.5);
-        mark.terrible = TERRIBLE.includes(worst);
+        mark.terrible = FOE_LOOKS[worst].terrible;
       }
       mark.board.texture = mark.terrible ? frameAt(this.#alarm, calm ? 0 : clock) : this.#calm;
       mark.shown = approach(mark.shown, count > 0 ? 1 : 0, ms / APPEARS_MS);
