@@ -1035,6 +1035,22 @@ export const red = spec({
     fill: '#7a2439',
     note: 'The same head as beast/head, same position and size, from stage 2 on: glowing red eye, gaunt, darker matted fringe, scars, one horn tip broken, bared teeth, blood on the muzzle. Still recognizably the animal the player knew. devour: snaps something up from the ground.',
   },
+  neck: {
+    file: 'red/neck',
+    w: 104,
+    h: 112,
+    at: [28, 52],
+    fill: '#7a2439',
+    note: 'beast/neck for the Red Way, same size and position, to go with red/head: darker matted mane.',
+  },
+  ear: {
+    file: 'red/ear',
+    w: 36,
+    h: 24,
+    at: [31, 8],
+    fill: '#7a2439',
+    note: 'beast/ear for the Red Way, same size and position.',
+  },
   wound: {
     file: 'red/wound',
     w: 40,
