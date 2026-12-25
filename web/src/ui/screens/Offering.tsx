@@ -61,10 +61,8 @@ export function Offering({ session, onClose }: OfferingProps) {
                 }}
               >
                 <Sprite spec={clothesOf(person)} tag="idle" />
-                <span>
-                  <strong>{person.name}</strong>
-                  {tradeOf(person)}
-                </span>
+                <strong>{person.name}</strong>
+                <span>{tradeOf(person)}</span>
                 <span className="soft">{t.people.joined(since.get(person.id) ?? 0)}</span>
               </button>
             </li>
