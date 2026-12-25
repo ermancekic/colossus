@@ -19,6 +19,8 @@ uniform vec2 uSun;
 uniform float uGlow;
 /** Cold air from the frost, 0..1. */
 uniform float uCold;
+/** The last stretch, 0..1: behind us it grows dark, and the valley sends its light ahead. */
+uniform float uLast;
 ${DITHER}
 
 vec3 pick(vec4 place, vec2 cell) {
@@ -42,6 +44,13 @@ void main() {
   float band = exp(-height * height) * smoothstep(-520.0, 40.0, at.x - uSun.x);
   float light = uGlow * (0.30 * disc + 0.24 * band) + grain * 0.03;
   color += vec3(1.0, 0.74, 0.42) * max(0.0, light) * (1.0 - 0.5 * color);
+  if (uLast > 0.0) {
+    float ahead = clamp((at.x + grain * 14.0) / max(uSun.x, 1.0), 0.0, 1.2);
+    color *= mix(vec3(1.0), mix(vec3(0.46, 0.52, 0.72), vec3(1.0), smoothstep(0.0, 0.62, ahead)), uLast);
+    float rising = (at.y - uSun.y) / 150.0;
+    float dawn = exp(-rising * rising) * smoothstep(0.35, 1.1, ahead);
+    color += vec3(1.0, 0.68, 0.30) * dawn * uLast * 0.5 * (1.0 - 0.45 * color);
+  }
   color = mix(color, vec3(0.60, 0.70, 0.80), uCold * 0.5);
   finalColor = vec4(color, 1.0);
 }`;
@@ -69,6 +78,7 @@ export class Sky {
   sunY = 0;
   glow = 1;
   cold = 0;
+  last = 0;
   /** The same on the screen, in art pixels. */
   readonly sun: Float32Array;
   readonly #uniforms;
@@ -82,6 +92,7 @@ export class Sky {
       uSun: { value: new Float32Array(2), type: 'vec2<f32>' },
       uGlow: { value: 1, type: 'f32' },
       uCold: { value: 0, type: 'f32' },
+      uLast: { value: 0, type: 'f32' },
     });
     this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
@@ -110,6 +121,7 @@ export class Sky {
     // In small steps, so that the sky is not painted anew for changes that nobody sees.
     u.uGlow = Math.round(this.glow * STEPS) / STEPS;
     u.uCold = Math.round(this.cold * STEPS) / STEPS;
+    u.uLast = Math.round(this.last * STEPS) / STEPS;
     u.uBlend = Math.round(u.uBlend * STEPS) / STEPS;
     // The range covers the lower part, no need to paint it. While landscapes change it has an open edge.
     const range = camera.homeY - RANGE * zoom + camera.sink(RANGE_SINK, 0);
@@ -124,5 +136,6 @@ export class Sky {
     painting.uses(5, u.uBlend);
     painting.uses(6, u.uHere[0]! + u.uHere[1]! * WIDE);
     painting.uses(7, u.uAhead[0]! + u.uAhead[1]! * WIDE);
+    painting.uses(8, u.uLast);
   }
 }

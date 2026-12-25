@@ -13,6 +13,9 @@ import type { Town } from './town';
 
 /** A press that moves further than this many screen pixels is a drag, not a click. */
 const DRAG = 6;
+/** Units between the mouse and somebody who is meant, before a house and in the open. */
+const ON_THEM = 4;
+const BESIDE_THEM = 9;
 
 const same = (a: Selection | null, b: Selection | null): boolean =>
   a === b || (a !== null && b !== null && a.type === b.type && ('id' in a ? a.id : 0) === ('id' in b ? b.id : 0));
@@ -90,14 +93,22 @@ export class Mouse {
   }
 
   #pick(x: number, y: number): Selection | null {
-    const person = this.#people.at(x, y);
-    // Travellers at their camp are in the picture, but do not belong to the town yet.
-    if (person && this.#session.resident(person.id)) return { type: 'resident', id: person.id };
+    // Whoever stands before a house is only meant if the mouse is right on them.
+    const exactly = this.#person(x, y, ON_THEM);
+    if (exactly) return exactly;
     const building = this.#town.at(x, y);
     if (building) return { type: 'building', id: building.id };
     const site = this.#sites.at(x, y);
     if (site) return { type: 'site', id: site.id };
+    const nearby = this.#person(x, y, BESIDE_THEM);
+    if (nearby) return nearby;
     return this.#scene.beast.partAt(x, y) ? { type: 'beast' } : null;
+  }
+
+  #person(x: number, y: number, reach: number): Selection | null {
+    const person = this.#people.at(x, y, reach);
+    // Travellers at their camp are in the picture, but do not belong to the town yet.
+    return person && this.#session.resident(person.id) ? { type: 'resident', id: person.id } : null;
   }
 
   #shape(target: Selection | null): Sprite | null {
