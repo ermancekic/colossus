@@ -14,9 +14,15 @@ impl Player {
     /// The blows of the beast, each when it would hit something.
     pub(super) fn strike(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (hud, war) = (view.hud, &view.hud.war);
-        // Every blow would wake more of those who listen. Only the wyrm is worse.
-        let quiet = self.sneaks(view) && war.wyrm.is_none();
-        if !self.habits.strikes || war.here.is_empty() || quiet {
+        if !self.habits.strikes || war.here.is_empty() {
+            return;
+        }
+        if view.listeners().is_some() && war.wyrm.is_none() {
+            // Every blow wakes the next ones. Whoever wants that has it done with a
+            // roar, and saves the strength of the beast.
+            if !self.sneaks(view) && war.blows.roar == 0 && view.boarders() > 0 {
+                todo.push(Command::Roar);
+            }
             return;
         }
         let (blows, beast) = (&war.blows, &hud.beast);

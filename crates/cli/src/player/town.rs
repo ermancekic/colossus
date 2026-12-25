@@ -21,7 +21,7 @@ impl Player {
         let free_beds = hud.people.beds.cast_signed() - view.people();
         // Whoever has blown the horn sends nobody down again before it is over.
         let hunted = town.recalls && view.hunted();
-        for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {
+        for site in hud.route.sites.iter().filter(|site| site.ahead > -60 && site.amount > 0) {
             let builds = timber && matches!(site.kind, SiteKind::Grove | SiteKind::Rock);
             let short = |good| greedy || builds || view.stock(good) < enough(hud, good);
             let wanted = match site.kind {

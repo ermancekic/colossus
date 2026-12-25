@@ -7,10 +7,10 @@ use colossus_sim::api::{
     AlertCode, BeastMotion, Boon, Command, ForkOption, Good, MarkHud, MarkState, Pace, RoadSign, Wish,
 };
 
+/// Permille of grass from which on a rest fills the beast in good time.
+const PASTURE: i32 = 600;
 /// Seconds that each thing that makes noise takes from a town that has to be quiet.
 const LOUD_COSTS: i32 = 3;
-/// Units from which he hears the horn for certain.
-const RINGER_HEARS: i32 = 480;
 
 impl Player {
     /// The beast bristles: food, a scratch and everybody holds on.
@@ -52,7 +52,7 @@ impl Player {
             todo.push(Command::Pet);
         }
         // The Ringer waits for the horn, everybody else there would wake from it.
-        let bell = |mark: &MarkHud| mark.state == MarkState::Active && mark.ahead < RINGER_HEARS;
+        let bell = |mark: &MarkHud| mark.state == MarkState::Active;
         let sneaks = self.sneaks(view);
         if wishes(Wish::Horn) && !sneaks || sneaks && view.hud.route.marks.iter().any(bell) {
             todo.push(Command::Recall);
@@ -68,7 +68,7 @@ impl Player {
         let ahead = lead > travel.flees + 200 + hud.route.journey_left / 16;
         let (tired, fresh) = travel.rests;
         let grazes = self.habits.care.feeds_below > 0
-            && hud.route.grass > 0
+            && hud.route.grass >= PASTURE
             && beast.satiety < self.habits.care.feeds_below * 6 / 10;
         let wishes = |wish| self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == wish);
         // Never while somebody shoots at a standing target.

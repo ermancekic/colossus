@@ -170,14 +170,14 @@ impl Sim {
             return;
         }
         person.act = Act::Fight { foe: id, left: (left - 1).max(0) };
-        let side = if person.x < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
         let level = if foe.place == Place::Air { person.level } else { foe.level };
         let level_with = person.level == level && person.stands_outside() && person.place != Place::Ladder;
         if away > ARM || !(person.place == Place::Ground || level_with) {
             if person.place == Place::Ground {
+                let side = if person.x < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
                 person.step_to(x + side, RUN_LOADED);
             } else {
-                self.go(person, (x + side).clamp(-BACK_END, BACK_END), level, GUARD_RUN);
+                self.go(person, self.beside(x, person.x, level), level, GUARD_RUN);
             }
             if person.doing == Doing::Walk {
                 person.doing = Doing::Run;

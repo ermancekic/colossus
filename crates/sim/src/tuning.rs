@@ -463,7 +463,7 @@ const fn site(good: Good, amount: (i32, i32), hand: i32, pick: i32) -> SiteSpec 
 /// In the order of [`SiteKind::ALL`].
 pub static SITES: [SiteSpec; SiteKind::ALL.len()] = [
     site(Good::Wood, (30, 46), 5, 12),
-    site(Good::Food, (30, 48), 6, 9),
+    site(Good::Food, (38, 60), 6, 9),
     site(Good::Stone, (12, 24), 3, 20),
     site(Good::Herbs, (8, 16), 4, 12),
     SiteSpec { good: None, amount: (1, 3), hand: 0, pick: 0 },

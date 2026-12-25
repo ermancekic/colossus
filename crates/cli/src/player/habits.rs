@@ -455,16 +455,41 @@ pub fn travellers() -> Vec<Habits> {
 }
 
 /// Quietly or loudly through every city there is, with a town that has just enough
-/// guards and with one that has too many.
-pub fn manners() -> [Habits; 4] {
-    let city = Route::Seek(Biome::Ruins);
+/// guards, with one full of weapons and with one that has none.
+pub fn manners() -> [Habits; 6] {
+    let through = |name, stealth, habits: Habits| Habits { name, stealth, ..habits.going(Route::Seek(Biome::Ruins)) };
     [
-        Habits { name: "sorgfältig, leise", ..CAREFUL.going(city) },
-        Habits { name: "sorgfältig, laut", stealth: None, ..CAREFUL.going(city) },
-        Habits { name: "kriegerisch, leise", stealth: QUIET, ..WARLIKE.going(city) },
-        Habits { name: "kriegerisch, laut", ..WARLIKE.going(city) },
+        through("sorgfältig, leise", QUIET, CAREFUL),
+        through("sorgfältig, laut", None, CAREFUL),
+        through("kriegerisch, leise", QUIET, WARLIKE),
+        through("kriegerisch, laut", None, WARLIKE),
+        through("wehrlos, leise", QUIET, UNARMED),
+        through("wehrlos, laut", None, UNARMED),
     ]
 }
+
+/// The careful player without a single weapon.
+const UNARMED: Habits = Habits {
+    name: "baut keine Verteidigung",
+    town: Town {
+        plan: &[
+            (Tent, 3),
+            (Lift, 2),
+            (Lift, 3),
+            (Drum, 1),
+            (Lodge, 1),
+            (Garden, 1),
+            (House, 1),
+            (Kitchen, 1),
+            (Store, 1),
+            (House, 2),
+            (Lookout, 1),
+            (Garden, 2),
+        ],
+        ..CAREFUL.town
+    },
+    ..CAREFUL
+};
 
 /// The careful player with exactly one habit changed.
 pub const DECISIONS: [Habits; 9] = [
@@ -472,27 +497,7 @@ pub const DECISIONS: [Habits; 9] = [
     Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
     Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
     Habits { name: "achtet nicht auf die Balance", town: Town { spots: Spots::InARow, ..CAREFUL.town }, ..CAREFUL },
-    Habits {
-        name: "baut keine Verteidigung",
-        town: Town {
-            plan: &[
-                (Tent, 3),
-                (Lift, 2),
-                (Lift, 3),
-                (Drum, 1),
-                (Lodge, 1),
-                (Garden, 1),
-                (House, 1),
-                (Kitchen, 1),
-                (Store, 1),
-                (House, 2),
-                (Lookout, 1),
-                (Garden, 2),
-            ],
-            ..CAREFUL.town
-        },
-        ..CAREFUL
-    },
+    UNARMED,
     Habits {
         name: "verzichtet auf den Pechkessel",
         town: Town {

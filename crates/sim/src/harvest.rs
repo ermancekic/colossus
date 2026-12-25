@@ -136,10 +136,13 @@ impl Sim {
     }
 
     /// From the first word of an attack or a howl on nobody climbs down, and those
-    /// below come home, until nobody on foot is near who means harm.
-    fn hunted(&self) -> bool {
+    /// below come home, until nobody on foot is near who means harm. The blind only
+    /// keep us from what makes noise.
+    fn hunted(&self, after: Option<Good>) -> bool {
+        let loud = after.is_none_or(Good::is_loud);
         let near = |foe: &Foe| {
-            let on_foot = foe.hostile() && foe.place == Place::Ground && !foe.kind.spec().dwells;
+            let FoeSpec { dwells, blind, .. } = foe.kind.spec();
+            let on_foot = foe.hostile() && foe.place == Place::Ground && !dwells && (loud || !blind);
             on_foot && (-CREW_WAITS..FOE_FROM * 2).contains(&(foe.x - self.beast.x))
         };
         let announced = self.war.coming.is_some() || self.hounds.howl.is_some();
@@ -205,7 +208,7 @@ impl Sim {
             Some(Hindrance::StoresFull)
         } else if site.kind.spec().good.is_some_and(|good| self.has_plenty(good)) {
             Some(Hindrance::Plenty)
-        } else if !company && self.hunted() {
+        } else if !company && self.hunted(site.kind.spec().good) {
             Some(Hindrance::Danger)
         } else if !within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
             Some(Hindrance::TooFast)
@@ -299,7 +302,7 @@ impl Sim {
     // ------------------------------------------------------ assignment
 
     pub(crate) fn assign_trips(&mut self) {
-        if self.stores_full() || !self.site_coming() || self.hunted() {
+        if self.stores_full() || !self.site_coming() {
             return;
         }
         let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
@@ -353,7 +356,7 @@ impl Sim {
             let crew = self.crew(site.id).count() as i32;
             let ahead = site.x - self.beast.x - rope - speed * walk;
             let goes = !helps || short && crew < HELPERS as i32;
-            let goes = goes && site.amount > crew * site.kind.spec().hand;
+            let goes = goes && site.amount > crew * site.kind.spec().hand && !self.hunted(Some(good));
             (goes && within_reach(ahead, speed, site.work())).then_some((!short, crew, ahead, site.id))
         });
         chosen.min().map(|(_, _, _, site)| site)
@@ -422,11 +425,11 @@ impl Sim {
         }
         person.doing = Doing::Idle;
         person.dir = 1;
-        if self.hunted() {
+        let place = self.route.site(site).filter(|site| site.amount > 0);
+        if self.hunted(place.and_then(|site| site.kind.spec().good)) {
             person.act = Act::Stand { left: 10 };
             return;
         }
-        let place = self.route.site(site).filter(|site| site.amount > 0);
         let ahead = place.map(|site| site.x - self.beast.x - rope);
         if ahead.is_some_and(|ahead| ahead > REACH_AHEAD) {
             // The beast has stopped on the way there: waits with the rope at hand.
@@ -469,7 +472,11 @@ impl Sim {
         let loaded = person.carry.is_some();
         // Turns back as soon as catching up would take too long.
         let must_go = self.best_rope(person.x, RUN_LOADED).is_none_or(|(_, gap, time)| gap > 0 && time >= TURN_BACK);
-        let flees = self.hunted();
+        let after = match person.act {
+            Act::ToSite { site } | Act::Gather { site, .. } => self.route.site(site).and_then(|s| s.kind.spec().good),
+            _ => None,
+        };
+        let flees = self.hunted(after);
         match person.act {
             Act::ToSite { site } if !must_go && !flees => {
                 let Some((x, open)) = self.route.site(site).map(|s| (s.x, s.amount > 0 && s.marked)) else {

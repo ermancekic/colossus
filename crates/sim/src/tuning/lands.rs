@@ -105,7 +105,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
     LandSpec {
         length: (2_000, 2_800),
         steep: (0, 150),
-        richness: [(1, 2), (2, 3), (1, 1), (0, 1)],
+        richness: [(1, 2), (2, 3), (1, 2), (0, 1)],
         sites: WOODLAND,
         gap: (240, 400),
         travellers: 1_000,

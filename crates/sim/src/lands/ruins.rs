@@ -46,6 +46,13 @@ fn nearest(doors: &[i32], x: i32) -> Option<i32> {
     doors.iter().copied().min_by_key(|door| (door - x).abs())
 }
 
+impl Good {
+    /// Has to be broken out of the ground or out of a roof.
+    pub(crate) fn is_loud(self) -> bool {
+        matches!(self, Good::Wood | Good::Stone)
+    }
+}
+
 impl Sim {
     /// Somebody here can hear us.
     pub(crate) fn listens(&self) -> bool {
@@ -154,7 +161,7 @@ impl Sim {
     fn breaks(&self, person: &Resident) -> bool {
         let Act::Gather { site, .. } = person.act else { return false };
         let good = self.route.site(site).and_then(|site| site.kind.spec().good);
-        person.doing == Doing::Gather && matches!(good, Some(Good::Wood | Good::Stone))
+        person.doing == Doing::Gather && good.is_some_and(Good::is_loud)
     }
 
     // ------------------------------------------------------ up and to bed
@@ -166,12 +173,13 @@ impl Sim {
     }
 
     fn rise_and_rest(&mut self) {
-        let looked = self.beast.x - self.route.leg.start >= LAND_PEACE;
+        let (x, leg) = (self.beast.x, self.route.leg);
+        let within = x - leg.start >= LAND_PEACE && leg.end() - x >= HUSHED_LAST;
         // One danger after the other, and none while something asks for an answer.
         let free = !self.in_danger() && !self.tales.asks();
         let ruins = &mut self.lands.ruins;
         ruins.wait = ruins.wait.saturating_sub(1);
-        if !ruins.awake && ruins.stir == FULL && looked && free {
+        if !ruins.awake && ruins.stir == FULL && within && free {
             (ruins.awake, ruins.woken, ruins.wait) = (true, true, 0);
         } else if ruins.awake && ruins.stir < STIR_LOSES {
             self.lose_us();

@@ -47,6 +47,8 @@ pub const STIR_SUITS: i32 = 2;
 
 /// On the first units of a land nothing bad happens. One should be able to look.
 pub const LAND_PEACE: i32 = 400_000;
+/// So close to the border nobody gets up any more: we would be gone.
+pub const HUSHED_LAST: i32 = 200_000;
 
 // ----------------------------------------------------------- the Hushed
 

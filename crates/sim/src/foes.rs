@@ -429,12 +429,11 @@ impl Sim {
         let away = (foe.x - victim.x).abs();
         let close = away <= ARM && (foe.place == Place::Ground || foe.level == victim.level && foe.aboard());
         if !close || foe.place == Place::Ladder {
-            let x = victim.x + if foe.x < victim.x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
             if foe.place == Place::Ground {
                 foe.set(FoeAct::Run);
-                foe.step_to(x, REAVER_RUN);
+                foe.step_to(victim.x + if foe.x < victim.x { -ARM * 2 / 3 } else { ARM * 2 / 3 }, REAVER_RUN);
             } else {
-                self.prowl(foe, x.clamp(-BACK_END, BACK_END), victim.level);
+                self.prowl(foe, self.beside(victim.x, foe.x, victim.level), victim.level);
             }
             return;
         }

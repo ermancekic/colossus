@@ -400,7 +400,9 @@ impl Sim {
             // this person in the list, others are fine.
             let mut person = self.people[index];
             self.needs(&mut person, unburied, grim);
-            if person.stands_outside() && (holding || (wary && person.act.leisure())) {
+            // Nobody has to starve so that it stays quiet.
+            let eats = self.famished(&person) && self.holds_breath();
+            if person.stands_outside() && !eats && (holding || (wary && person.act.leisure())) {
                 self.hold_on(&mut person);
             } else {
                 self.act(&mut person);
