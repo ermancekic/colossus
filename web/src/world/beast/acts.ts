@@ -13,11 +13,12 @@ const DEGREE = Math.PI / 180;
 /** Pairs of milliseconds and degrees, eased from one to the next. */
 type Curve = readonly (readonly [number, number])[];
 
+type Pictures = readonly [spec: SpriteSpec, tag: string];
+
 interface Act {
-  /** The kind animal and the red one, with the same frames under the same tag. */
-  readonly kind: SpriteSpec;
-  readonly red: SpriteSpec;
-  readonly tag: string;
+  /** For the animal we know and for the red one, both with frames of the same length. */
+  readonly kind: Pictures;
+  readonly red: Pictures;
   /** Face of every day that stands in while the picture has not been drawn. */
   readonly face: string;
   /** Milliseconds the first frame is held before the others, and the last one after them. */
@@ -30,9 +31,8 @@ interface Act {
 const ACTS = {
   /** A blade or a spike goes in. */
   hurt: {
-    kind: war.headFight,
-    red: war.headFightRed,
-    tag: 'hurt',
+    kind: [war.headFight, 'hurt'],
+    red: [war.headFightRed, 'hurt'],
     face: 'angry',
     wait: 0,
     hold: 450,
@@ -51,9 +51,8 @@ const ACTS = {
   },
   /** Bellows with the head thrown up. */
   roar: {
-    kind: war.headFight,
-    red: war.headFightRed,
-    tag: 'roar',
+    kind: [war.headFight, 'roar'],
+    red: [war.headFightRed, 'roar'],
     face: 'call',
     wait: 150,
     hold: 700,
@@ -72,11 +71,34 @@ const ACTS = {
       [1900, 0],
     ],
   },
+  /** Digs the horns under whatever stands before it and flings it up. The blow lands after 600 ms. */
+  toss: {
+    kind: [war.headFight, 'toss'],
+    red: [war.headFightRed, 'toss'],
+    face: 'angry',
+    wait: 240,
+    hold: 150,
+    neck: [
+      [0, 0],
+      [440, 34],
+      [570, 32],
+      [710, -20],
+      [1010, -14],
+      [1500, 0],
+    ],
+    head: [
+      [0, 0],
+      [440, 26],
+      [570, 20],
+      [710, -34],
+      [1010, -22],
+      [1500, 0],
+    ],
+  },
   /** Snaps somebody out of the air. */
   devour: {
-    kind: beast.head,
-    red: red.head,
-    tag: 'devour',
+    kind: [war.headFight, 'bite'],
+    red: [red.head, 'devour'],
     face: 'chew',
     wait: 420,
     hold: 700,
@@ -123,8 +145,8 @@ export class Acting {
   start(name: ActName): void {
     const act: Act = ACTS[name];
     this.#act = act;
-    this.#kind = this.#clip(act.kind, act, beast.head);
-    this.#red = this.#clip(act.red, act, red.head);
+    this.#kind = this.#clip(act.kind, act.face, beast.head);
+    this.#red = this.#clip(act.red, act.face, red.head);
     this.#age = 0;
   }
 
@@ -147,9 +169,8 @@ export class Acting {
     return frameAt(clip, Math.min(Math.max(0, time), clip.length - 1));
   }
 
-  #clip(spec: SpriteSpec, { tag, face }: Act, everyday: SpriteSpec): Clip {
-    const drawn = this.#textures.has(spec) && tag in spec.tags!;
-    return clipOf(this.#textures, drawn ? spec : everyday, drawn ? tag : face);
+  #clip([spec, tag]: Pictures, face: string, everyday: SpriteSpec): Clip {
+    return this.#textures.has(spec) ? clipOf(this.#textures, spec, tag) : clipOf(this.#textures, everyday, face);
   }
 }
 
