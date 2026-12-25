@@ -1,11 +1,14 @@
 /** The beast with the town on its back: puts the parts together and moves them. */
 import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
-import { BEAST_JOINTS, beast as art } from '../../assets/manifest';
+import { BEAST_JOINTS, beast as art, red, type SpriteSpec } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Event } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
 import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
+import { Skin } from '../red/skin';
+import type { Tide } from '../red/tide';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
+import { Acting, type ActName } from './acts';
 import { Dust } from './dust';
 import { Fur } from './fur';
 import { Gait, type Foot } from './gait';
@@ -36,10 +39,20 @@ const FAR_TINT = 0x8f7d99;
 
 const DEGREE = Math.PI / 180;
 
+/** Milliseconds from the command to stomp until the forelegs hit the ground, see `Head.Stomp`. */
+const STOMP_LANDS = 500;
+const STOMP_RISES = 380;
+/** Pixels the forefeet are lifted and thrown forward at the top. */
+const REAR_LIFT = 40;
+const REAR_REACH = 16;
+/** How much harder it hits the ground than the heaviest step. */
+const STOMP_FORCE = 1.7;
+
 /** The light on a beast that has died, and the time it takes to get there. */
 const COLD_TINT = 0x93a3c4;
 const COOLING_MS = 9000;
 
+type Faces = Readonly<Record<Face | 'blink', readonly Texture[]>>;
 type Joint = readonly [number, number];
 interface Movable {
   x: number;
@@ -63,12 +76,17 @@ export class Beast implements Back, BeastPose {
   readonly #pebbles = new Pebbles();
   readonly #settling: Settling;
   readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
-  /** How much warmth has gone out of it, 0..1. */
-  #cooled = 0;
+  /** How much warmth has gone out of it, 0..1; -1 before the first picture. */
+  #cooled = -1;
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
   readonly #temper = new Temper();
+  readonly #acting: Acting;
+  readonly #tide: Tide;
+  readonly #skin: Skin;
+  /** Everything that takes on the color of the coat, but for the legs. */
+  readonly #coat: readonly Container[];
   readonly #strain: Strain;
   readonly #legs: readonly Leg[];
   readonly #neck: Part;
@@ -76,7 +94,8 @@ export class Beast implements Back, BeastPose {
   readonly #ear: Part;
   readonly #tail: Part;
   readonly #tuft: Part;
-  readonly #faces: Readonly<Record<Face | 'blink', readonly Texture[]>>;
+  readonly #faces: Faces;
+  readonly #redFaces: Faces;
   readonly #chewTimes: readonly number[];
 
   readonly #neckTurn = new Spring(0, 0.75, 0.75);
@@ -88,8 +107,12 @@ export class Beast implements Back, BeastPose {
   readonly #headAt = { x: 0, y: 0 };
   #lag = 0;
   #clock = -1;
+  /** Milliseconds since the forelegs rose for a stomp, 0 while they do not. */
+  #rearing = 0;
 
-  constructor(textures: TextureStore, moment: Moment) {
+  constructor(textures: TextureStore, moment: Moment, tide: Tide) {
+    this.#tide = tide;
+    this.#acting = new Acting(textures);
     this.#gait = new Gait(
       {
         hindNear: BEAST_JOINTS.hindNear[0] + LEFT,
@@ -110,6 +133,7 @@ export class Beast implements Back, BeastPose {
       breathDepth: 0,
       tremble: 0,
       shake: 0,
+      rear: 0,
       slump: 0,
       calm: false,
     };
@@ -120,40 +144,40 @@ export class Beast implements Back, BeastPose {
       BEAST_JOINTS.blanket[0] - art.blanket.at[0],
       BEAST_JOINTS.blanket[1] - art.blanket.at[1],
     ];
-    const fur = (spec: typeof art.torso, corner: Joint, loose: number, shifts: Float32Array) => {
-      const piece = new Fur(textures.one(spec), corner, loose, shifts, hang);
+    const fur = (spec: SpriteSpec, corner: Joint, loose: number, late: boolean) => {
+      const piece = new Fur(textures.one(spec), corner, loose, late ? furShift : shift, hang);
       piece.view.position.set(corner[0] + LEFT, corner[1] + TOP);
-      return piece.view;
+      return piece;
     };
+    this.#skin = new Skin(textures, fur);
+    const torso = fur(art.torso, [0, 0], 0.25, false).view;
+    const fringe = fur(art.fringe, BEAST_JOINTS.fringe, 1, true).view;
+    // The moss at its upper edge has to stay the color of the moss around it.
+    const blanket = fur(art.blanket, blanketCorner, 0.5, true).view;
+    const ridge = fur(art.ridge, BEAST_JOINTS.ridge, 0, false).view;
     this.#neck = new Part(textures.one(art.neck), art.neck.at, 0.75);
     this.#head = new Part(textures.one(art.head), art.head.at);
     this.#ear = new Part(textures.one(art.ear), art.ear.at);
     this.#tail = new Part(textures.one(art.tail), art.tail.at);
     this.#tuft = new Part(textures.one(art.tuft), art.tuft.at);
-    const face = (name: Face | 'blink') => textures.tag(art.head, name);
-    this.#faces = {
-      calm: face('calm'),
-      blink: face('blink'),
-      happy: face('happy'),
-      tired: face('tired'),
-      sleep: face('sleep'),
-      angry: face('angry'),
-      chew: face('chew'),
-      call: face('call'),
-    };
+    this.#faces = facesOf(textures, art.head);
+    this.#redFaces = facesOf(textures, red.head);
     this.#chewTimes = textures.times(art.head, 'chew');
 
     this.#body.root.addChild(
       this.#tail.view,
       this.#tuft.view,
-      fur(art.torso, [0, 0], 0.25, shift),
+      torso,
+      this.#skin.marks.view,
       this.#neck.view,
       this.#head.view,
       this.#ear.view,
       this.town,
-      fur(art.fringe, BEAST_JOINTS.fringe, 1, furShift),
-      fur(art.blanket, blanketCorner, 0.5, furShift),
-      fur(art.ridge, BEAST_JOINTS.ridge, 0, shift),
+      fringe,
+      this.#skin.fringe.view,
+      blanket,
+      this.#skin.blanket.view,
+      ridge,
       this.aboveTown,
     );
     this.#settling = new Settling(textures);
@@ -180,9 +204,19 @@ export class Beast implements Back, BeastPose {
         : new Leg(textures.one(art.hindUpper), textures.one(art.hindLower), hind, -1);
       if (foot.near) legs.addChild(leg.view);
       else legs.addChildAt(leg.view, 0);
-      leg.view.tint = foot.near ? 0xffffff : FAR_TINT;
       return leg;
     });
+    this.#coat = [
+      torso,
+      fringe,
+      ridge,
+      blanket,
+      this.#skin.blanket.view,
+      this.#neck.view,
+      this.#ear.view,
+      this.#tail.view,
+      this.#tuft.view,
+    ];
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
@@ -207,6 +241,11 @@ export class Beast implements Back, BeastPose {
   hear = (events: readonly Event[]): void => {
     for (const event of events) this.#temper.hear(event);
   };
+
+  perform(act: ActName): void {
+    this.#acting.start(act);
+    if (act === 'hurt') this.#trunk.fore.kick(-34);
+  }
 
   // ------------------------------------------------------------- for the town
 
@@ -243,6 +282,8 @@ export class Beast implements Back, BeastPose {
 
     this.#gait.update(moment.beastX, moment.speed, ms);
     this.#think(moment, ms, mouse);
+    this.#acting.update(ms);
+    this.#rear(moment);
     this.#trunk.update(this.#strain, ms);
     this.#land(moment);
     this.#moveHead(ms);
@@ -261,13 +302,7 @@ export class Beast implements Back, BeastPose {
     const { motion, motionAge } = this.#temper;
     const age = motion === 'dead' ? motionAge : 0;
     const gone = smoothstep(0, COOLING_MS, age);
-    if (gone > 0 || this.#cooled > 0) {
-      this.#cooled = gone;
-      this.#body.sprite.tint = mixColor(0xffffff, COLD_TINT, gone);
-      this.#legs.forEach((leg, i) => {
-        leg.view.tint = mixColor(this.#gait.feet[i]!.near ? 0xffffff : FAR_TINT, COLD_TINT, gone);
-      });
-    }
+    this.#dye(gone);
     if (age > 0) this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
     this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }
@@ -287,6 +322,38 @@ export class Beast implements Back, BeastPose {
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
     strain.slump = temper.motion === 'dead' ? smoothstep(1800, 6000, temper.motionAge) : 0;
+  }
+
+  /** The coat darkens as the Red Way takes hold of the beast, and pales when it is dead. */
+  #dye(cooled: number): void {
+    const before = this.#skin.tint;
+    this.#skin.update(this.#tide);
+    const { tint } = this.#skin;
+    if (tint === before && cooled === this.#cooled) return;
+    this.#cooled = cooled;
+    for (const piece of this.#coat) piece.tint = tint;
+    this.#body.sprite.tint = mixColor(0xffffff, COLD_TINT, cooled);
+    this.#legs.forEach((leg, i) => {
+      const own = this.#gait.feet[i]!.near ? tint : through(FAR_TINT, tint);
+      leg.view.tint = mixColor(own, COLD_TINT, cooled);
+    });
+  }
+
+  /** Both forelegs go up, hang in the air for a moment and come down with all the weight. */
+  #rear({ frame: { previous, current, alpha }, beastX }: Moment): void {
+    const before = this.#rearing;
+    const stomp = current[Head.Stomp]!;
+    this.#rearing = stomp === 0 ? 0 : (lerp(Math.min(stomp, previous[Head.Stomp]!), stomp, alpha) - 1) * 100;
+    const fall = clamp((this.#rearing - STOMP_RISES - 40) / (STOMP_LANDS - STOMP_RISES - 40), 0, 1);
+    this.#strain.rear = smoothstep(0, STOMP_RISES, this.#rearing) * (1 - fall * fall);
+    if (this.#rearing < STOMP_LANDS || before >= STOMP_LANDS || before === 0) return;
+    this.#trunk.fore.kick(95);
+    for (const { fore, x } of this.#gait.feet) if (fore) this.#dust.step(x + REAR_REACH, NEAR_Y, 8, 60);
+    this.#dust.belly(beastX + 100);
+    this.footfall.x = beastX + 118;
+    this.footfall.force = STOMP_FORCE;
+    this.footfall.count++;
+    this.impact = 1;
   }
 
   /** Every footfall is felt: in the body, in the dust and a little in the picture. */
@@ -324,10 +391,23 @@ export class Beast implements Back, BeastPose {
     // The head goes down as each fore foot takes the weight, the skull a moment later.
     const nod = Math.cos(TAU * 2 * (phase - 0.32));
     const nodLate = Math.cos(TAU * 2 * (phase - 0.4));
-    const neckGoal = temper.neck + 3.6 * DEGREE * vigor * nod + 13 * DEGREE * whip * Math.sin(wave + 1);
-    const headGoal = temper.head - 2.4 * DEGREE * vigor * nodLate + 24 * DEGREE * whip * Math.sin(wave + 0.2);
-    this.#neckTurn.follow(neckGoal, whip > 0 ? ms * 4 : ms);
-    this.#headTurn.follow(headGoal, whip > 0 ? ms * 4 : ms);
+    const acting = this.#acting;
+    const { rear } = this.#strain;
+    const neckGoal =
+      temper.neck +
+      acting.neck -
+      12 * DEGREE * rear +
+      3.6 * DEGREE * vigor * nod +
+      13 * DEGREE * whip * Math.sin(wave + 1);
+    const headGoal =
+      temper.head +
+      acting.head -
+      9 * DEGREE * rear -
+      2.4 * DEGREE * vigor * nodLate +
+      24 * DEGREE * whip * Math.sin(wave + 0.2);
+    const hasty = whip > 0 || rear > 0 || acting.busy ? ms * 4 : ms;
+    this.#neckTurn.follow(neckGoal, hasty);
+    this.#headTurn.follow(headGoal, hasty);
 
     const neck = this.#neckTurn.value;
     const head = this.#headTurn.value;
@@ -339,7 +419,8 @@ export class Beast implements Back, BeastPose {
     reach(this.#headAt, baseX, baseY, art.neck.at, BEAST_JOINTS.headOnNeck, neck);
     place(this.#head, this.#headAt.x, this.#headAt.y);
     this.#head.turn(head);
-    this.#head.show(this.#face());
+    this.#head.show(this.#acting.picture(false) ?? this.#face(this.#faces));
+    this.#head.become(this.#acting.picture(true) ?? this.#face(this.#redFaces), this.#skin.head);
 
     this.#onHead(this.#eye, BEAST_JOINTS.eyeOnHead);
     this.#onHead(this.horn, HORN);
@@ -356,12 +437,12 @@ export class Beast implements Back, BeastPose {
     reach(target, this.#headAt.x, this.#headAt.y, art.head.at, spot, this.#headTurn.value);
   }
 
-  #face(): Texture {
+  #face(faces: Faces): Texture {
     const { face, blinking } = this.#temper;
-    if (blinking && face !== 'sleep' && face !== 'happy') return this.#faces.blink[0]!;
-    if (face === 'chew') return frameAt(this.#faces.chew, this.#chewTimes, this.#clock);
-    if (face === 'call') return this.#faces.call[Math.floor(this.#clock / 260) % 2]!;
-    return this.#faces[face][0]!;
+    if (blinking && face !== 'sleep' && face !== 'happy') return faces.blink[0]!;
+    if (face === 'chew') return frameAt(faces.chew, this.#chewTimes, this.#clock);
+    if (face === 'call') return faces.call[Math.floor(this.#clock / 260) % 2]!;
+    return faces[face][0]!;
   }
 
   #moveTail(ms: number): void {
@@ -386,15 +467,20 @@ export class Beast implements Back, BeastPose {
       const joint = HIPS[i]!;
       const hipX = joint[0] + LEFT;
       const hipY = joint[1] + TOP + this.#trunk.height(hipX);
-      const { x, lift } = this.#scraped(foot);
+      const { x, lift } = this.#raised(foot);
       this.#legs[i]!.pose(hipX, hipY, onGround(x, beastX, this.#zoom), (foot.near ? NEAR_Y : FAR_Y) - lift, lift);
     });
   }
 
-  /** An angry bull paws the ground with the near fore foot. */
-  #scraped(foot: Foot): { x: number; lift: number } {
+  /** An angry bull paws the ground with the near fore foot. For a stomp it rears up. */
+  #raised(foot: Foot): { x: number; lift: number } {
     SCRAPED.x = foot.x;
     SCRAPED.lift = foot.lift;
+    if (foot.fore && this.#strain.rear > 0) {
+      SCRAPED.x += REAR_REACH * this.#strain.rear;
+      SCRAPED.lift = Math.max(foot.lift, (foot.near ? REAR_LIFT : REAR_LIFT - 7) * this.#strain.rear);
+      return SCRAPED;
+    }
     if (!this.#temper.scrape || !foot.fore || !foot.near || foot.swing >= 0) return SCRAPED;
     const beat = (this.#temper.motionAge / 1100) % 1;
     const back = beat < 0.35 ? beat / 0.35 : 1 - (beat - 0.35) / 0.65;
@@ -440,6 +526,26 @@ const CROWN: readonly Joint[] = [
 const EAR = { x: 0, y: 0 };
 const TUFT = { x: 0, y: 0 };
 const SCRAPED = { x: 0, lift: 0 };
+
+const facesOf = (textures: TextureStore, head: typeof art.head): Faces => ({
+  calm: textures.tag(head, 'calm'),
+  blink: textures.tag(head, 'blink'),
+  happy: textures.tag(head, 'happy'),
+  tired: textures.tag(head, 'tired'),
+  sleep: textures.tag(head, 'sleep'),
+  angry: textures.tag(head, 'angry'),
+  chew: textures.tag(head, 'chew'),
+  call: textures.tag(head, 'call'),
+});
+
+/** A color seen through another one. */
+function through(a: number, b: number): number {
+  let mixed = 0;
+  for (const shift of [16, 8, 0]) {
+    mixed |= Math.round((((a >> shift) & 255) * ((b >> shift) & 255)) / 255) << shift;
+  }
+  return mixed;
+}
 
 function place(part: Part, x: number, y: number): void {
   part.view.position.set(Math.round(x), Math.round(y));

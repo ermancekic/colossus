@@ -3,7 +3,7 @@
 
 use crate::random::Random;
 use colossus_sim::Sim;
-use colossus_sim::api::{BuildingKind, Command, Good, Pace, Spot};
+use colossus_sim::api::{Boon, BuildingKind, Command, Good, Pace, Spot};
 
 /// Longest pause between two commands in ticks.
 const PATIENCE: usize = 25;
@@ -37,11 +37,19 @@ impl Fickle {
                 let site = random.pick(&sites).map_or((99_999, true), |site| (site.id, !site.marked));
                 Command::MarkSite { site: site.0, on: site.1 }
             }
-            25..50 => {
+            25..42 => {
                 let kind = *random.pick(BuildingKind::ALL).unwrap_or(&BuildingKind::Tent);
                 let (col, level) = self.spot(&sim.placement(kind, None).spots);
                 Command::Build { kind, col, level }
             }
+            42 | 43 => Command::Bleed,
+            44 => Command::Goad,
+            45 | 46 => {
+                let people = Vec::from_iter(sim.resident_ids());
+                let resident = random.pick(&people).copied().filter(|_| random.chance(50));
+                Command::Offer { resident, boon: *random.pick(Boon::ALL).unwrap_or(&Boon::Calm) }
+            }
+            47..50 => Command::Stomp,
             50..55 => {
                 let building = self.building(sim);
                 let kind = sim.building(building).map_or(BuildingKind::Tent, |info| info.kind);

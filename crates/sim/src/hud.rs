@@ -26,6 +26,17 @@ impl Sim {
             levels: 2,
             goods_weight: GOODS_WEIGHT,
             buildings: BUILDINGS.to_vec(),
+            deeds: DeedFacts {
+                bleed_food: BLEED_FOOD,
+                bleed_health: BLEED_HURTS / 1_000,
+                goad_ticks: GOAD_TICKS,
+                goad_speed: GOAD_SPEED,
+                goad_health: GOAD_HURTS / 1_000,
+                calm_ticks: CALM_TICKS,
+                warmth: WARMTH_REACH / 1_000,
+                flesh: FLESH_VALUE / 1_000,
+                demand_ticks: DEMAND_TICKS,
+            },
             beast_names: names::BEASTS.map(String::from).to_vec(),
         }
     }
@@ -39,6 +50,8 @@ impl Sim {
             tick: self.tick,
             outcome: self.outcome.clone(),
             beast: self.beast_hud(),
+            deeds: self.deeds_hud(),
+            hounds: self.hounds_hud(),
             load: self.load_hud(),
             stores: StoresHud {
                 amounts: self.stores.amounts,
@@ -86,6 +99,43 @@ impl Sim {
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,
             bracing: beast.bracing,
+            red: self.red.level / 1_000,
+            stage: self.stage(),
+            wounds: self.red.open_wounds().count_ones() as u8,
+            demand: self.red.demand,
+        }
+    }
+
+    fn deeds_hud(&self) -> DeedsHud {
+        let red = &self.red;
+        let offering = red.offering.and_then(|offering| {
+            let person = self.people.iter().find(|person| person.id == offering.person)?;
+            Some(OfferingHud { resident: person.id, name: person.name(), boon: offering.boon })
+        });
+        DeedsHud {
+            altar: self.altar().is_some(),
+            bleed_wait: red.bleed_wait,
+            goad_wait: red.goad_wait,
+            offer_wait: red.offer_wait,
+            stomp_wait: red.stomp_wait,
+            goaded: red.goaded,
+            weakest: self.weakest().map(person),
+            offering,
+        }
+    }
+
+    fn hounds_hud(&self) -> HoundsHud {
+        let feet = self.beast.x + HIND_FEET..=self.beast.x + FORE_FEET;
+        let away = |x: i32| (feet.start() - x).max(x - feet.end()).max(0) / 1_000;
+        let heard = self.hounds.howl;
+        HoundsHud {
+            count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
+            distance: match heard {
+                Some(_) => Some(away(self.beast.x - HOUND_FROM)),
+                None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
+            },
+            in_reach: self.hounds_in_reach(),
+            on_ground: self.people.iter().filter(|person| person.place == Place::Ground).count() as u32,
         }
     }
 
@@ -215,6 +265,9 @@ impl Sim {
             FrostStage::Here => 3,
         };
         tell(AlertCode::FrostNear, frost, None);
+        let hounds = self.hounds_hud();
+        tell(AlertCode::Hounds, if hounds.count > 0 { 2 + u8::from(hounds.on_ground > 0) } else { 0 }, None);
+        tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
         for person in self.people.iter().filter(|person| person.behind) {
             tell(AlertCode::FallingBehind, 3, Some(person.id));
         }
@@ -284,6 +337,7 @@ impl Sim {
             doing: resident.doing,
             thought: self.thought(resident),
             carrying: resident.carry,
+            bites: resident.bites,
         })
     }
 

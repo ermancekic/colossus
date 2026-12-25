@@ -1,0 +1,433 @@
+{
+  "frames": [
+    {
+      "filename": "red-head-fight toss_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 120
+    },
+    {
+      "filename": "red-head-fight toss_2",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 240
+    },
+    {
+      "filename": "red-head-fight toss_3",
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 60
+    },
+    {
+      "filename": "red-head-fight toss_4",
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 300
+    },
+    {
+      "filename": "red-head-fight toss_5",
+      "frame": {
+        "x": 512,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 180
+    },
+    {
+      "filename": "red-head-fight roar_1",
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 240
+    },
+    {
+      "filename": "red-head-fight roar_2",
+      "frame": {
+        "x": 768,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 120
+    },
+    {
+      "filename": "red-head-fight roar_3",
+      "frame": {
+        "x": 896,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 120
+    },
+    {
+      "filename": "red-head-fight roar_4",
+      "frame": {
+        "x": 1024,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 240
+    },
+    {
+      "filename": "red-head-fight bite_1",
+      "frame": {
+        "x": 1152,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 200
+    },
+    {
+      "filename": "red-head-fight bite_2",
+      "frame": {
+        "x": 1280,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 60
+    },
+    {
+      "filename": "red-head-fight bite_3",
+      "frame": {
+        "x": 1408,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 240
+    },
+    {
+      "filename": "red-head-fight bite_4",
+      "frame": {
+        "x": 1536,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 160
+    },
+    {
+      "filename": "red-head-fight hurt_1",
+      "frame": {
+        "x": 1664,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 120
+    },
+    {
+      "filename": "red-head-fight hurt_2",
+      "frame": {
+        "x": 1792,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 112
+      },
+      "duration": 260
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "head-fight.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1920,
+      "h": 112
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "toss",
+        "from": 0,
+        "to": 4,
+        "direction": "forward"
+      },
+      {
+        "name": "roar",
+        "from": 5,
+        "to": 8,
+        "direction": "forward"
+      },
+      {
+        "name": "bite",
+        "from": 9,
+        "to": 12,
+        "direction": "forward"
+      },
+      {
+        "name": "hurt",
+        "from": 13,
+        "to": 14,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far horn",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far ear",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Lower jaw",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Skull and cheek",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Muzzle",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Eye",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Forelock on the bridge",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near horn",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fringe",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Flying hair",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Spittle, breath, blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 64,
+      "y": 112
+    }
+  }
+}

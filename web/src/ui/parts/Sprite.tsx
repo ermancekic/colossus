@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { ICONS_GAME, ICONS_MENU, ui, type SpriteSpec } from '../../assets/manifest';
+import { ICONS_GAME, ICONS_MENU, ICONS_RED, ICONS_WAR, ui, uiRed, uiWar, type SpriteSpec } from '../../assets/manifest';
 import { artUrl } from '../art';
 
 interface SpriteProps {
@@ -33,9 +33,12 @@ export function Sprite({ spec, tag, round, className = '', style }: SpriteProps)
   );
 }
 
-export type IconName = (typeof ICONS_GAME)[number] | (typeof ICONS_MENU)[number];
+export type IconName =
+  (typeof ICONS_GAME)[number] | (typeof ICONS_MENU)[number] | (typeof ICONS_RED)[number] | (typeof ICONS_WAR)[number];
+
+/** Where an icon is drawn. The first sheet that has it counts. */
+const SHEETS: readonly SpriteSpec[] = [ui.iconsGame, ui.iconsMenu, uiRed.iconsRed, uiWar.iconsWar];
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
-  const sheet = (ICONS_GAME as readonly string[]).includes(name) ? ui.iconsGame : ui.iconsMenu;
-  return <Sprite spec={sheet} tag={name} className={className} />;
+  return <Sprite spec={SHEETS.find((sheet) => name in sheet.tags!)!} tag={name} className={className} />;
 }
