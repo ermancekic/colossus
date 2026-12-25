@@ -89,6 +89,9 @@ const foes: Record<FoeKind, readonly [one: string, more: string]> = {
 
 const counted = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) => many(count, ...foes[kind])));
 
+/** More than this are only counted. The dead are always named. */
+const MANY = 2;
+
 /** One text for all events of the same kind that came close together. */
 type EventTexts = {
   [K in Event['ev']]: (events: readonly Extract<Event, { ev: K }>[], beast: string) => string;
@@ -225,6 +228,7 @@ const events: EventTexts = {
   },
   wounded: (list) => {
     const names = [...new Set(list.map((e) => e.name))];
+    if (names.length > MANY) return `${f.number(names.length)} of us are wounded.`;
     return `${f.list(names)} ${names.length > 1 ? 'are' : 'is'} wounded.`;
   },
   tended: (list) => `${f.list([...new Set(list.map((e) => e.name))])} will live.`,
@@ -237,7 +241,8 @@ const events: EventTexts = {
   pitch_poured: ([e]) => (e!.hits > 0 ? 'The pitch burns on more than stone.' : 'The kettle pours.'),
   troll_fed: () => 'The troll sits down to eat and lets us pass.',
   arms_taken: ([e]) => (e!.on ? 'Everybody takes what is sharp.' : 'The rakes are rakes again.'),
-  fire_breaks_out: (list) => `Fire: ${named(list)}.`,
+  fire_breaks_out: (list) =>
+    list.length > MANY ? `${f.number(list.length)} buildings are on fire.` : `Fire: ${named(list)}.`,
   fire_out: (list) => `The fire is out: ${named(list)}.`,
   burnt_down: (list) => `Burned to the ground: ${named(list)}.`,
   buried: ([e]) =>

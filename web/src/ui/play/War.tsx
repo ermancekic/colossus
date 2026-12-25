@@ -103,8 +103,8 @@ export const BLOWS: readonly Blow[] = [
 /** In the place of the balance while there is fighting: the beast strikes, the people take up arms. */
 export function Blows() {
   const { act } = useGame();
-  const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms }));
-  const hits = { stomp: war.blows.under_hooves, toss: war.blows.before_horns, roar: 0, shake_off: 0 };
+  const war = useHud(({ war: w }) => ({ blows: w.blows, arms: w.arms, aboard: w.aboard }));
+  const hits = { stomp: war.blows.under_hooves, toss: war.blows.before_horns, roar: 0, shake_off: war.aboard };
   return (
     <div className="blows">
       {BLOWS.map((blow) => (
