@@ -7,7 +7,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { fx, street as art, type SpriteSpec } from '../../assets/manifest';
 import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../generated/layout';
 import type { FrameView } from '../../sim/contract';
-import { dustTint, waysideTint } from '../land/dusk';
+import { waysideTint } from '../land/dusk';
 import { clamp, hash } from '../math';
 import type { Moment, Scene } from '../scene';
 import { Glow } from '../war/glow';
@@ -107,10 +107,12 @@ const LAMP = 0xf7b733;
 
 /** Noise in permille that comes all at once and makes everybody start. */
 const BANG = 55;
-/** From this noise on dust trickles from the ledges. Milliseconds between two grains when it could not be louder. */
+/** From this noise on dust trickles from the ledges, so many grains at a time. Milliseconds between two when it could not be louder. */
 const TRICKLES = 260;
-const GRAIN_MS = 130;
-const SAND = [0xf0deb4, 0xd9b9a4, 0xb5988d] as const;
+const TRICKLE_MS = 420;
+const GRAINS = 5;
+/** Lit and in the shade, or it would not be seen before the wall. */
+const SAND = [0xfff3cf, 0xf0deb4, 0x7d5d5c] as const;
 
 const GRAIN: ParticleKind = {
   frames: [Texture.WHITE],
@@ -118,7 +120,7 @@ const GRAIN: ParticleKind = {
   life: 1250,
   gravity: 130,
   drag: 0.3,
-  flutter: 5,
+  flutter: 3,
   spin: 0,
   floor: 2,
   follows: false,
@@ -159,7 +161,7 @@ class House {
   #rattles = 0;
   /** The shutters move in this very picture. */
   #opens = false;
-  /** Milliseconds until the next grain falls. */
+  /** Milliseconds until the next dust falls. */
   #due = 0;
 
   constructor({ textures }: Scene, look: HouseArt, id: number) {
@@ -206,15 +208,15 @@ class House {
     return this.#slit.visible ? { x: x - WIDTH / 2, y: y + height / 2 - HEIGHT } : null;
   }
 
-  /** Lets dust fall from the ledges: a handful at a bang, and grain by grain as long as it is loud. */
+  /** Lets dust fall from the ledges: from several at a bang, and here and there as long as it is loud. */
   trickle({ stir, bang }: Heard, step: number, drop: (x: number, y: number) => void): void {
     this.#due -= step * clamp((stir - TRICKLES) / (1000 - TRICKLES), 0, 1);
-    let grains = bang || this.#opens ? 9 : 0;
+    let places = bang || this.#opens ? 4 : 0;
     if (this.#due < 0) {
-      this.#due = GRAIN_MS * between(0.5, 1.5);
-      grains++;
+      this.#due = TRICKLE_MS * between(0.5, 1.5);
+      places++;
     }
-    for (; grains > 0; grains--) {
+    for (; places > 0; places--) {
       const { ledges } = this.#art;
       const [from, to, y] = ledges[Math.floor(Math.random() * ledges.length)]!;
       drop(between(from, to) - WIDTH / 2, y - HEIGHT);
@@ -245,6 +247,7 @@ export class Street {
   readonly #scene: Scene;
   readonly #houses = new Container();
   readonly #dust: Particles;
+  readonly #cloud: ParticleKind;
   readonly #glow: Glow;
   readonly #fronts: Views<Front>;
   /** How loud it was in the picture before. */
@@ -256,7 +259,9 @@ export class Street {
     // Behind everything that stands on the road.
     scene.layers.behind.addChildAt(this.#houses, 0);
     this.#glow = new Glow(this.#houses);
-    this.#dust = new Particles(scene, this.#houses, 110);
+    this.#dust = new Particles(scene, this.#houses, 180);
+    const puffs = scene.textures.tag(fx.puff, 'dust');
+    this.#cloud = { ...GRAIN, frames: puffs, life: 900, gravity: 0, drag: 2, floor: Infinity };
     this.#fronts = new Views(
       { at: 'FrontsAt', count: 'FrontsLen', stride: FRONTSLOT_STRIDE },
       (buffer, row, id) => this.#make(buffer[row + FrontSlot.Look]!, id),
@@ -302,12 +307,15 @@ export class Street {
     this.#houses.destroy({ children: true });
   }
 
+  /** A thin stream of it, and the little cloud that it leaves at the ledge. */
   #drop(x: number, y: number): void {
-    const grain = this.#dust.emit(GRAIN, x, y, between(-5, 5), between(0, 14));
-    if (!grain) return;
-    const { crimson, reign } = this.#scene.tide;
-    grain.sprite.tint = reign > 0 ? dustTint(crimson, reign) : SAND[Math.floor(Math.random() * SAND.length)]!;
-    grain.sprite.scale.set(1, Math.random() < 0.3 ? 2 : 1);
+    this.#dust.emit(this.#cloud, x, y, between(-4, 4), between(2, 8));
+    for (let i = 0; i < GRAINS; i++) {
+      const grain = this.#dust.emit(GRAIN, x + between(-1.5, 1.5), y, between(-3, 3), 9 * i);
+      if (!grain) return;
+      grain.sprite.tint = SAND[i % SAND.length]!;
+      grain.sprite.scale.set(1, 1 + (i % 2));
+    }
   }
 
   #make(look: number, id: number): Front {
