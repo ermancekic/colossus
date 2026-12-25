@@ -13,8 +13,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Who {
     /// Id, number of the name, trade.
-    Ours { person: u32, name: u32, job: Option<Job> },
-    Foe { kind: FoeKind },
+    Ours {
+        person: u32,
+        name: u32,
+        job: Option<Job>,
+    },
+    Foe {
+        kind: FoeKind,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -180,7 +186,8 @@ impl Sim {
                     }
                 }
                 Rest::Borne(bearer) => {
-                    let carried = self.person(bearer).filter(|p| matches!(p.act, Act::Bury { body: id, .. } if id == body.id));
+                    let carried =
+                        self.person(bearer).filter(|p| matches!(p.act, Act::Bury { body: id, .. } if id == body.id));
                     match carried {
                         Some(person) if person.place != Place::Inside => {
                             (body.place, body.x, body.h) = (person.place, person.x, person.h);
@@ -233,7 +240,12 @@ impl Sim {
                     .filter(|other| matches!(other.act, Act::Mourn { .. } | Act::Bury { .. }))
                     .map(Resident::name)
                     .collect();
-                self.events.push(Event::Buried { resident: person, name: crate::names::person(name), mourners, x: body.x });
+                self.events.push(Event::Buried {
+                    resident: person,
+                    name: crate::names::person(name),
+                    mourners,
+                    x: body.x,
+                });
             }
         }
     }

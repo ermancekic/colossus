@@ -205,11 +205,13 @@ impl Sim {
                 count += 1;
                 last = foe.world(self.beast.x) - self.beast.x;
                 self.lay_out_foe(&foe);
+                if foe.kind == FoeKind::Wyrm {
+                    self.beast_feasts();
+                }
                 self.win_loot(*kind, foe.carry, last);
             }
             if count > 0 {
                 self.record.foes_slain += count;
-                self.beast.remember(if *kind == FoeKind::Wyrm { WYRM_TRIUMPH } else { 0 });
                 if let Some(raid) = &mut self.war.raid {
                     raid.slain += count;
                 }
@@ -217,6 +219,14 @@ impl Sim {
             }
         }
         self.war.foes.retain(|foe| foe.hp > 0);
+    }
+
+    /// The beast eats its fill of the wyrm and walks on with new strength.
+    fn beast_feasts(&mut self) {
+        let beast = &mut self.beast;
+        beast.remember(WYRM_TRIUMPH);
+        beast.satiety = (beast.satiety + WYRM_MEAL).min(FULL);
+        beast.stamina = (beast.stamina + WYRM_MEAL).min(FULL);
     }
 
     /// What the slain carried away comes back, and some have more on them.
@@ -227,7 +237,9 @@ impl Sim {
         }
         let (chance, amounts) = LOOT[kind.index()];
         if self.rng.chance(chance) {
-            let good = Good::ALL[self.rng.below(4) as usize];
+            // Provisions are taken first as long as people go short of them.
+            let short = self.stores.get(Good::Food) < 4 * self.people.len() as i32;
+            let good = if short { Good::Food } else { Good::ALL[self.rng.below(4) as usize] };
             goods[good.index()] += share(amounts, LOOT_WORTH[good.index()]).max(1);
         }
         let capacity = self.town.capacity();

@@ -59,6 +59,15 @@ impl Sim {
         }
     }
 
+    /// Foes on the ground within a reach seen from the beast's centre. The wyrm
+    /// is a matter of the right moment instead.
+    pub(crate) fn in_reach_of(&self, reach: (i32, i32)) -> u32 {
+        let reach = self.beast.x + reach.0..=self.beast.x + reach.1;
+        let foes = self.war.foes.iter().filter(|foe| foe.kind != FoeKind::Wyrm && foe.place == Place::Ground);
+        let hounds = self.hounds.hunting().filter(|hound| reach.contains(&hound.x)).count();
+        (foes.filter(|foe| foe.hp > 0 && reach.contains(&foe.x)).count() + hounds) as u32
+    }
+
     /// Flings away what stands before the head.
     fn toss_lands(&mut self) {
         let world = self.beast.x;
@@ -115,7 +124,9 @@ impl Sim {
             .war
             .foes
             .iter()
-            .filter(|foe| foe.kind != FoeKind::Wyrm && foe.place == Place::Ground && reach.contains(&foe.x) && foe.hp > 0)
+            .filter(|foe| {
+                foe.kind != FoeKind::Wyrm && foe.place == Place::Ground && reach.contains(&foe.x) && foe.hp > 0
+            })
             .map(|foe| foe.id)
             .collect();
         hits += ids.len() as u32;

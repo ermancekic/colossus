@@ -2,14 +2,16 @@
 
 use crate::Sim;
 use crate::hounds::Hounds;
+use crate::names;
 use crate::red::Red;
 use crate::rng::fnv;
-use crate::tuning::HOUND_PAUSE;
+use crate::tuning::{FULL, HOUND_PAUSE, LEGS, WYRM_LEGS};
+use crate::war::War;
 use serde_json::{Value, json};
 
 pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
-pub const SAVE_VERSION: u32 = 2;
+pub const SAVE_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -51,10 +53,47 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             fill(outcome.get_mut("record"), RECORD_2);
         }
         for person in state.get_mut("people").and_then(Value::as_array_mut).into_iter().flatten() {
-            fill(Some(person), &["bites", "spared"]);
+            fill(Some(person), &["spared"]);
+        }
+    }
+    if version < 3 {
+        // War, wounds, fire and the Book of Names. Nobody attacks before the next leg.
+        let route = &state["route"];
+        let leg = route["index"].as_u64().unwrap_or(0) as u32;
+        let first = (route["legs"].as_u64().unwrap_or(0) as u32).saturating_sub(LEGS);
+        let mut war = War::new(first + WYRM_LEGS.1.cast_unsigned());
+        war.planned_for = leg;
+        state["war"] = json!(war);
+        let mut book = Vec::new();
+        for person in list(&mut state, "people") {
+            person["life"] = json!(FULL);
+            person["friend"] = Value::Null;
+            fill(Some(person), &["mourns"]);
+            book.push(json!({
+                "id": person["id"],
+                "name": names::person(person["name"].as_u64().unwrap_or(0) as u32),
+                "look": person["look"],
+                "trade": null,
+                "joined": 0,
+                "fate": null,
+                "leg": leg,
+            }));
+        }
+        for building in state.get_mut("town").map(|town| list(town, "buildings")).into_iter().flatten() {
+            fill(Some(building), &["fire"]);
+        }
+        for path in ["/record", "/outcome/record"] {
+            if let Some(record) = state.pointer_mut(path).filter(|record| record.is_object()) {
+                fill(Some(record), &["raids", "foes_slain", "buried"]);
+                record["book"] = json!(book);
+            }
         }
     }
     Ok(state)
+}
+
+fn list<'a>(object: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut Value> {
+    object.get_mut(name).and_then(Value::as_array_mut).into_iter().flatten()
 }
 
 /// Counts that version 2 added to the record.

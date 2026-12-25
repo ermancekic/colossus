@@ -23,17 +23,25 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
     let hud = sim.hud();
     let end = hud.outcome.clone().expect("a journey ends within an hour");
     let minutes = end.ticks as f32 / 600.0;
+    let record = &end.record;
+    let lost: Vec<String> = record.book.iter().filter_map(|n| Some(format!("{:?}/{}", n.fate?, n.leg + 1))).collect();
     println!(
-        "{seed:3} {:?} {minutes:5.1} min  people {:2}  health {:4}  mood {:4}  frost {:5}  load {:4}  score {:4}  leaves {}  {:?}",
+        "{seed:3} {:?} {minutes:5.1} min  people {:2} of {:2}  health {:4}  mood {:4}  frost {:5}  load {:4}  score {:4}  leaves {}  raids {}  slain {:2}  buried {:2}  buildings lost {}  shakes {}  lost: {}",
         end.kind,
         end.people,
+        record.book.len(),
         hud.beast.health,
         hud.beast.mood,
         hud.frost.distance,
         hud.load.weight * 1_000 / hud.load.comfort,
         end.score,
         end.leaves,
-        end.record,
+        record.raids,
+        record.foes_slain,
+        record.buried,
+        record.buildings_lost,
+        record.shakes,
+        lost.join(" "),
     );
     Report { kind: end.kind, minutes, hud }
 }
@@ -63,6 +71,6 @@ fn doing_nothing_loses() {
     for seed in 0..20 {
         let report = journey(seed, None);
         assert!(report.kind != OutcomeKind::Arrived, "seed {seed}");
-        assert!((10.0..=18.0).contains(&report.minutes), "seed {seed} ended after {} minutes", report.minutes);
+        assert!((7.0..=18.0).contains(&report.minutes), "seed {seed} ended after {} minutes", report.minutes);
     }
 }

@@ -60,7 +60,7 @@ pub struct Foe {
     /// Whom it fights.
     pub rival: Option<u32>,
     pub carry: Option<(Good, i32)>,
-    /// Deeds done: visits of a crow, fires laid, strikes of the wyrm.
+    /// Deeds done: visits of a crow, arrows shot, fires laid, strikes of the wyrm.
     pub deeds: u8,
 }
 
@@ -245,6 +245,7 @@ impl Sim {
             Stride::There => return true,
             Stride::Climbs => foe.set(FoeAct::Climb),
             Stride::Walks => foe.set(FoeAct::Run),
+            Stride::Steps => {}
             Stride::NoWay => foe.aim = Aim::Kill,
         }
         false
@@ -266,6 +267,7 @@ impl Sim {
                     };
                 }
             }
+            _ if foe.act == FoeAct::Cheer && foe.age < CHEER_TICKS => {}
             Aim::Kill => self.hunt_people(foe),
             Aim::Burn => self.lay_fire(foe),
             Aim::Rob => self.rob(foe),
@@ -320,9 +322,6 @@ impl Sim {
     }
 
     fn attack(&mut self, foe: &mut Foe, victim: &Resident) {
-        if foe.act == FoeAct::Cheer && foe.age < CHEER_TICKS {
-            return;
-        }
         let away = (foe.x - victim.x).abs();
         let close = away <= ARM && (foe.place == Place::Ground || foe.level == victim.level && foe.aboard());
         if !close || foe.place == Place::Ladder {
@@ -346,6 +345,10 @@ impl Sim {
         if self.hurt(victim.id, blow, Loss::Slain, Some(foe.id)) {
             foe.rival = None;
             foe.begin(FoeAct::Cheer);
+            // Blood on the axe is often enough for one day.
+            if foe.kind == FoeKind::Reaver && foe.aboard() && self.rng.chance(REAVER_SATED) {
+                foe.aim = Aim::Retreat;
+            }
         }
     }
 
@@ -421,8 +424,12 @@ impl Sim {
                 && let Some(mark) = foe.rival.filter(|id| self.person(*id).is_some())
             {
                 self.loose(ShotKind::Arrow, foe.x, 14_000, Mark::Person(mark), foe.id);
+                foe.deeds += 1;
             }
             if foe.age >= ARCHER_LOOSE + 6 {
+                if foe.deeds >= ARCHER_ARROWS {
+                    foe.aim = Aim::Flee;
+                }
                 foe.wait = self.rng.range(ARCHER_WAIT);
                 foe.set(FoeAct::Run);
             }
@@ -534,9 +541,8 @@ impl Sim {
             FoeAct::Dive | FoeAct::Peck => {
                 let prey = foe.rival.and_then(|id| self.person(id)).filter(|person| person.stands_outside()).copied();
                 // Without prey it goes for the food by the fire.
-                let (x, h) = prey.map_or((self.hearth_x(), BACK_HEIGHT + 8_000), |person| {
-                    (person.x, person.height() + 12_000)
-                });
+                let (x, h) =
+                    prey.map_or((self.hearth_x(), BACK_HEIGHT + 8_000), |person| (person.x, person.height() + 12_000));
                 let there = self.fly(foe, x, h, CROW_SPEED);
                 if foe.act == FoeAct::Dive {
                     if there {

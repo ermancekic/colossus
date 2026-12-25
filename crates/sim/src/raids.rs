@@ -140,7 +140,8 @@ impl Sim {
         add(lead, if lead == FoeKind::Crow { (4 + left / 4).min(9) } else { 1 }, &mut left);
         while left >= FOE_PRICE[FoeKind::Archer.index()] {
             let shoots = stage >= 2 && self.rng.chance(ARCHER_SHARE);
-            let kind = if shoots || left < FOE_PRICE[FoeKind::Reaver.index()] { FoeKind::Archer } else { FoeKind::Reaver };
+            let kind =
+                if shoots || left < FOE_PRICE[FoeKind::Reaver.index()] { FoeKind::Archer } else { FoeKind::Reaver };
             if kind == FoeKind::Archer && stage < 2 {
                 break;
             }
@@ -183,7 +184,13 @@ impl Sim {
             FoeKind::Reaver => self.weak_spot(),
             FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * 17_000),
             FoeKind::Butcher => FORE_FEET - (turn % 3) * 22_000,
-            FoeKind::Cart => if ahead { CART_AHEAD } else { -CART_BEHIND },
+            FoeKind::Cart => {
+                if ahead {
+                    CART_AHEAD
+                } else {
+                    -CART_BEHIND
+                }
+            }
             FoeKind::Wyrm => WYRM_POST,
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
             FoeKind::Hound | FoeKind::Troll => 0,
@@ -235,7 +242,7 @@ impl Sim {
         let Some(mut raid) = self.war.raid else { return };
         let left = self.war.foes.iter().filter(|foe| fights(foe)).count() as u32;
         let wyrm = self.war.blocked();
-        let beaten = raid.size >= 3 && left * 1_000 <= raid.size * LOSE_HEART;
+        let beaten = raid.size >= 2 && left * 1_000 <= raid.size * LOSE_HEART;
         if left > 0 && !raid.broken && !wyrm && (beaten || raid.age > RAID_PATIENCE) {
             raid.broken = true;
             self.war.raid = Some(raid);
@@ -243,7 +250,8 @@ impl Sim {
             return;
         }
         // Climbers on their way down still count: they carry our goods.
-        if left > 0 || self.war.foes.iter().any(|foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast) {
+        if left > 0 || self.war.foes.iter().any(|foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast)
+        {
             return;
         }
         self.war.raid = None;
@@ -274,15 +282,14 @@ impl Sim {
             self.rout();
             self.war.plans.clear();
             (self.war.coming, self.war.arms) = (None, false);
+            for building in &mut self.town.buildings {
+                building.fire = 0;
+            }
         }
     }
 
     pub(crate) fn wyrm_waits(&mut self) {
         let first = self.route.legs - LEGS;
         self.war.wyrm_leg = first + self.rng.range(WYRM_LEGS).cast_unsigned();
-    }
-
-    pub(crate) fn weaken_next_raid(&mut self, permille: i32) {
-        self.war.mercy = permille;
     }
 }

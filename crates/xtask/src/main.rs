@@ -71,7 +71,9 @@ fn types() -> Result<(), Box<dyn Error>> {
         OutcomeKind,
         Loss,
         Boon,
-        HoundState,
+        FoeKind,
+        FoeAct,
+        ShotKind,
         Command,
         Reject,
         Event,
@@ -80,6 +82,11 @@ fn types() -> Result<(), Box<dyn Error>> {
         DeedsHud,
         OfferingHud,
         HoundsHud,
+        FoeCount,
+        WarHud,
+        RaidHud,
+        BlowsHud,
+        WyrmHud,
         Cause,
         WishHud,
         LoadHud,
@@ -95,6 +102,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         AlertCode,
         Outcome,
         Record,
+        Named,
         Catalog,
         BuildingSpec,
         Placement,
@@ -127,7 +135,9 @@ fn types() -> Result<(), Box<dyn Error>> {
         Thought,
         OutcomeKind,
         Boon,
-        HoundState
+        FoeKind,
+        FoeAct,
+        ShotKind
     );
     fs::write(dir.join("types.ts"), text)?;
 
@@ -135,12 +145,19 @@ fn types() -> Result<(), Box<dyn Error>> {
     writeln!(layout, "export const FRAME_VERSION = {};", frame::FRAME_VERSION)?;
     writeln!(layout, "/** Ticks between the command to stomp and the blow, see Head.Stomp. */")?;
     writeln!(layout, "export const STOMP_HITS = {};", frame::STOMP_HITS)?;
+    writeln!(layout, "/** The same for a toss of the horns, and how long a roar lasts. */")?;
+    writeln!(layout, "export const TOSS_HITS = {};", frame::TOSS_HITS)?;
+    writeln!(layout, "export const ROAR_LASTS = {};", frame::ROAR_LASTS)?;
     for (name, slots) in [
         ("Head", frame::Head::NAMES),
         ("ResidentSlot", frame::ResidentSlot::NAMES),
         ("SiteSlot", frame::SiteSlot::NAMES),
         ("BuildingSlot", frame::BuildingSlot::NAMES),
-        ("HoundSlot", frame::HoundSlot::NAMES),
+        ("FoeSlot", frame::FoeSlot::NAMES),
+        ("ShotSlot", frame::ShotSlot::NAMES),
+        ("ChainSlot", frame::ChainSlot::NAMES),
+        ("BodySlot", frame::BodySlot::NAMES),
+        ("CairnSlot", frame::CairnSlot::NAMES),
     ] {
         writeln!(layout, "\nexport const {name} = {{")?;
         for (index, slot) in slots.iter().enumerate() {

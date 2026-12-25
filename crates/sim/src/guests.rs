@@ -217,9 +217,8 @@ impl Sim {
             person.happy = 60;
             person.fed = 600_000;
             person.act = Act::Cheer { left: 25 };
-            self.people.push(person);
+            self.enroll(person);
             self.record.joined += 1;
-            self.record.most_people = self.record.most_people.max(self.people.len() as u32);
             let more = self.guests.iter().any(|other| other.site == guest.site && other.coming());
             if let Some(site) = self.route.site_mut(guest.site) {
                 site.boarded.push(guest.id);

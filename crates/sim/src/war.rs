@@ -5,10 +5,11 @@
 //! `defense.rs` what the people do about it, `blows.rs` how the beast fights.
 //! `battle.rs` holds what both sides share: shots, hits and the slain.
 
-use crate::api::{FoeKind, ShotKind};
+use crate::api::{FoeKind, Place, ShotKind};
 use crate::foes::Foe;
 use crate::graves::{Body, Cairn};
 use crate::raids::{Coming, Plan, Raid};
+use crate::tuning::CLOSE_AHEAD;
 use serde::{Deserialize, Serialize};
 
 /// What a shot is aimed at.
@@ -68,12 +69,13 @@ pub struct War {
     pub last_lead: Option<FoeKind>,
     /// Ticks since the last attack was over.
     pub quiet: u32,
-    /// Danger taken off the next attack, permille.
+    /// Danger taken off the next attack, permille. Encounters set it.
     pub mercy: i32,
 
     /// Free hands have taken up arms.
     pub arms: bool,
-    /// Chance that a guard's blow counts twice, permille.
+    /// Chance that a guard's blow counts twice, permille. Good blades come from
+    /// encounters.
     pub blades: i32,
 
     /// 0, or ticks since the blow began, counting from 1.
@@ -114,6 +116,17 @@ impl War {
     /// The wyrm stands in the way of the beast.
     pub fn blocked(&self) -> bool {
         self.foes.iter().any(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)
+    }
+
+    /// Foes run about below or are about to: nobody should climb down.
+    pub fn below(&self) -> bool {
+        let hunts = |kind| matches!(kind, FoeKind::Reaver | FoeKind::Wyrm);
+        let near = |foe: &Foe| foe.hp > 0 && foe.place == Place::Ground && !foe.done() && hunts(foe.kind);
+        self.foes.iter().any(near)
+            || self
+                .coming
+                .as_ref()
+                .is_some_and(|coming| coming.left < CLOSE_AHEAD && coming.foes.iter().any(|party| hunts(party.kind)))
     }
 
     /// Somebody is out for blood, here or on the way.

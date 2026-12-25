@@ -41,7 +41,8 @@ impl Sim {
     /// about to climb onto it, but not all of them the same.
     fn opponent(&self, person: &Resident) -> Option<u32> {
         let far = |foe: &&Foe| {
-            let busy = self.people.iter().filter(|p| matches!(p.act, Act::Fight { foe: id, .. } if id == foe.id)).count();
+            let busy =
+                self.people.iter().filter(|p| matches!(p.act, Act::Fight { foe: id, .. } if id == foe.id)).count();
             let level = i32::from(foe.level.abs_diff(person.level)) * 60_000;
             ((foe.x - person.x).abs() + level + 50_000 * busy as i32, foe.id)
         };
@@ -69,7 +70,8 @@ impl Sim {
     }
 
     fn hiding_place(&self, person: &Resident) -> Act {
-        if let Some(home) = person.home.and_then(|id| self.town.get(id)).filter(|home| home.usable() && home.fire == 0) {
+        if let Some(home) = person.home.and_then(|id| self.town.get(id)).filter(|home| home.usable() && home.fire == 0)
+        {
             return Act::Hide { at: Some(home.id), x: home.center(), level: home.level, left: HIDE_TICKS };
         }
         // Without a door to bolt, away from the nearest of them.
@@ -85,6 +87,7 @@ impl Sim {
             person.act = Act::Stand { left: 5 };
             return;
         }
+        let still = person.x;
         if !person.is_in(x, level) && !self.go(person, x, level, GUARD_RUN) {
             if person.doing == Doing::Walk {
                 person.doing = Doing::Run;
@@ -94,7 +97,7 @@ impl Sim {
         if at.is_some() {
             person.place = Place::Inside;
         }
-        person.doing = Doing::HoldOn;
+        person.doing = if person.x == still { Doing::HoldOn } else { Doing::Run };
         person.act = Act::Hide { at, x, level, left: left - 1 };
     }
 

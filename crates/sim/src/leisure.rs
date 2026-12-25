@@ -152,8 +152,12 @@ impl Sim {
         if self.go(person, x, person.level, STROLL) {
             person.doing = Doing::Idle;
             person.face(partner.x);
-            if partner.doing != Doing::Walk {
+            if !matches!(partner.doing, Doing::Walk | Doing::Limp) {
                 person.act = Act::Chat { with, x, left: left - 1 };
+                // Whoever has a good talk to the end and is still alone finds a friend.
+                if left == 1 && person.friend.is_none() {
+                    person.friend = Some(with);
+                }
             }
         }
     }

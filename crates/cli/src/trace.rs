@@ -77,7 +77,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
 mod tests {
     use super::*;
 
-    const KINDS: usize = 18;
+    const KINDS: usize = 22;
 
     /// The match makes sure that nobody forgets a new command here.
     fn index(command: &Command) -> usize {
@@ -100,6 +100,10 @@ mod tests {
             Command::Goad => 15,
             Command::Offer { .. } => 16,
             Command::Stomp => 17,
+            Command::Toss => 18,
+            Command::Roar => 19,
+            Command::ShakeOff => 20,
+            Command::Arms { .. } => 21,
         }
     }
 

@@ -77,11 +77,19 @@ kinds! {
         Deck,
         /// Blood altar: without it none of the three deeds is possible. One per town.
         Altar,
+        /// Guards with spears: patrol the back and meet whoever climbs up.
+        Guardhouse,
+        /// Archers' nest: shoots what is in reach, further from a deck.
+        Nest,
+        /// Slow and heavy, for the big ones.
+        Ballista,
+        /// Pours burning pitch on whoever climbs up below it.
+        Kettle,
     }
 }
 
 kinds! {
-    Job { Gatherer, Gardener, Cook, Keeper, Drummer, Scout }
+    Job { Gatherer, Gardener, Cook, Keeper, Drummer, Scout, Guard, Bowman }
 }
 
 kinds! {
@@ -121,12 +129,16 @@ kinds! {
 
 kinds! {
     /// What a resident is doing. Decides the animation.
-    Doing { Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer, Kneel }
+    /// `Limp` walks wounded, `Down` lies wounded, `Bear` carries one of the dead.
+    Doing {
+        Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer, Kneel,
+        Fight, Limp, Down, Mourn, Bear,
+    }
 }
 
 kinds! {
     /// Topmost need, shown as a bubble over the head. `None` is the normal case.
-    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy }
+    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy, Wounded, Armed }
 }
 
 kinds! {
@@ -143,19 +155,61 @@ impl OutcomeKind {
 
 kinds! {
     /// Why something fell off or somebody is gone.
-    /// `Offered` at the altar, `Devoured` by the beast, `Torn` by hounds.
-    Loss { Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell, Offered, Devoured, Torn }
+    /// `Offered` at the altar, `Devoured` by the beast, `Torn` by hounds,
+    /// `Slain` by blades, `Crushed` by boulders, `Pecked` by crows, `Swallowed`
+    /// by the wyrm.
+    Loss {
+        Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell, Offered, Devoured, Torn,
+        Slain, Shot, Crushed, Burnt, Pecked, Swallowed,
+    }
+}
+
+kinds! {
+    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm }
+}
+
+kinds! {
+    /// What a foe is doing. Decides the animation; most names are tags of its
+    /// picture. The slain move to the table of bodies.
+    FoeAct {
+        Idle, Walk, Run, Roll, Fly, Climb, Flee, Fall,
+        /// A hook from below, or a boulder.
+        Throw,
+        /// Boulder over the head, about to be thrown.
+        Lift,
+        Shoot, Fight, Torch,
+        /// Fills a sack with our goods.
+        Rob,
+        /// Over somebody it has killed.
+        Cheer,
+        /// Hacks into a leg of the beast.
+        Hew,
+        /// A crow comes down on somebody, or the wyrm vanishes into the earth.
+        Dive,
+        Peck, Eat,
+        /// Staggers from a heavy blow.
+        Hurt,
+        /// Stands stiff with fear after a roar.
+        Frozen,
+        /// The wyrm: under the earth, where only trembling tells of it.
+        Below,
+        Burst, Sway,
+        /// Draws back: the moment for a toss of the horns.
+        Rear,
+        Strike,
+        /// The hounds.
+        Leap, Bite,
+    }
+}
+
+kinds! {
+    ShotKind { Arrow, Bolt, Boulder, Harpoon, Torch, Hook }
 }
 
 kinds! {
     /// What a life is given for: it calms the beast, drives the frost back, or
     /// heals and feeds the beast.
     Boon { Calm, Warmth, Flesh }
-}
-
-kinds! {
-    /// What a hound is doing. `Crushed` ones stay where they lie.
-    HoundState { Run, Leap, Bite, Flee, Crushed }
 }
 
 // ------------------------------------------------------------- commands
@@ -197,6 +251,14 @@ border! {
         Offer { resident: Option<u32>, boon: Boon },
         /// A heavy blow with the forelegs. Needs no altar.
         Stomp,
+        /// Fling away with the horns what stands before the head.
+        Toss,
+        /// Crows scatter, people and hounds stand frozen for a moment.
+        Roar,
+        /// The beast shakes itself: throws climbers off, but hits the town as well.
+        ShakeOff,
+        /// Call free hands and gatherers to arms, or let them go back to work.
+        Arms { on: bool },
     }
 }
 
@@ -299,14 +361,51 @@ border! {
         /// The pack gives up.
         HoundsGone { crushed: u32 },
         HoundCrushed { x: i32 },
-        /// A hound has bitten somebody. The third bite kills.
-        Bitten { resident: u32, name: String, bites: u8, x: i32 },
+        /// A hound has bitten somebody. `health` is permille; the third bite kills.
+        Bitten { resident: u32, name: String, health: i32, x: i32 },
         /// The forelegs hit the ground. Every crushed hound also has its own event.
         Stomped { x: i32, crushed: u32 },
         /// The Red Colossus wants a life and takes one itself after so many ticks.
         DemandsLife { ticks: u32 },
         /// It has taken somebody. `PersonLost` follows.
         Devoured { name: String, x: i32 },
+        /// An attack is on its way: horns, pennants, birds take off.
+        RaidComing { foes: Vec<FoeCount>, ahead: bool, ticks: u32 },
+        /// They come into sight.
+        RaidBegins { foes: Vec<FoeCount>, ahead: bool },
+        /// Those who are left lose heart and run.
+        FoesFlee { count: u32 },
+        /// It is over. `killed` are ours, `stolen` counts pieces of goods.
+        RaidEnds { slain: u32, killed: u32, stolen: i32 },
+        /// Foes of one kind who died in this tick, `x` of the last one.
+        FoesSlain { kind: FoeKind, count: u32, x: i32 },
+        /// Goods found on the slain or taken back from them.
+        LootWon { goods: Goods, x: i32 },
+        Robbed { good: Good, amount: i32, x: i32 },
+        /// Somebody can only limp from now on, or goes down. `health` is permille.
+        Wounded { resident: u32, name: String, foe: Option<FoeKind>, health: i32, x: i32 },
+        /// A keeper has treated somebody with herbs.
+        Tended { resident: u32, name: String },
+        /// A foe has hurt the beast, `harm` in permille of its health.
+        BeastStruck { foe: FoeKind, harm: i32, x: i32, h: i32 },
+        /// The horns have been flung up. `hits` counts foes.
+        Tossed { x: i32, hits: u32 },
+        Roared { scared: u32 },
+        /// A harpoon holds: `chains` now slow the beast down.
+        Harpooned { x: i32, chains: u32 },
+        ChainCut { x: i32, left: u32 },
+        BoulderHits { building: u32, x: i32 },
+        PitchPoured { building: u32, x: i32, hits: u32 },
+        TrollFed { x: i32 },
+        ArmsTaken { on: bool },
+        FireBreaksOut { id: u32, kind: BuildingKind, x: i32 },
+        FireOut { id: u32, kind: BuildingKind },
+        /// Nothing is left of it. `BuildingLost` follows.
+        BurntDown { id: u32, kind: BuildingKind, x: i32, level: u8 },
+        /// Lowered to the road, where a cairn stays. `mourners` stood by.
+        Buried { resident: u32, name: String, mourners: Vec<String>, x: i32 },
+        /// Has been lying there for so long that crows come and spirits sink.
+        Unburied { resident: u32, name: String, x: i32 },
     }
 }
 
@@ -321,6 +420,7 @@ border! {
         pub beast: BeastHud,
         pub deeds: DeedsHud,
         pub hounds: HoundsHud,
+        pub war: WarHud,
         pub load: LoadHud,
         pub stores: StoresHud,
         pub people: PeopleHud,
@@ -396,6 +496,70 @@ border! {
         pub distance: Option<i32>,
         /// People on the ground, whom they go for first.
         pub on_ground: u32,
+    }
+}
+
+border! {
+    pub struct FoeCount {
+        pub kind: FoeKind,
+        pub count: u32,
+    }
+}
+
+border! {
+    /// Attackers, and what the town and the beast can do about them.
+    pub struct WarHud {
+        pub coming: Option<RaidHud>,
+        /// Everything hostile that is here, hounds included, without those who flee.
+        pub here: Vec<FoeCount>,
+        /// Foes among the houses or on their way up.
+        pub aboard: u32,
+        pub blows: BlowsHud,
+        pub arms: bool,
+        /// Chains that slow the beast down.
+        pub chains: u32,
+        /// Buildings on fire.
+        pub fires: u32,
+        /// People who lie wounded.
+        pub wounded: u32,
+        /// Our dead who still wait for their burial.
+        pub unburied: u32,
+        pub wyrm: Option<WyrmHud>,
+    }
+}
+
+border! {
+    pub struct RaidHud {
+        pub foes: Vec<FoeCount>,
+        /// They wait on the road ahead, otherwise they come from behind.
+        pub ahead: bool,
+        /// Until they come into sight.
+        pub ticks: u32,
+    }
+}
+
+border! {
+    /// Ticks until each blow of the beast works again, 0 if ready.
+    pub struct BlowsHud {
+        pub stomp: u32,
+        pub toss: u32,
+        pub roar: u32,
+        pub shake_off: u32,
+        /// Foes that a stomp or a toss would hit if it came down now, hounds
+        /// included.
+        pub under_hooves: u32,
+        pub before_horns: u32,
+    }
+}
+
+border! {
+    pub struct WyrmHud {
+        /// Permille.
+        pub strength: i32,
+        /// It rears back: ticks left in which a toss counters the strike.
+        pub toss_now: Option<u32>,
+        /// It is beneath the feet: ticks left in which a stomp hits it.
+        pub stomp_now: Option<u32>,
     }
 }
 
@@ -537,7 +701,7 @@ kinds! {
     AlertCode {
         BeastHungry, BeastTired, BeastHurt, BeastAngry, Leaning, Overloaded,
         FoodLow, PeopleHungry, NoBeds, StoresFull, FrostNear, FallingBehind,
-        ForkSoon, NoBuilders, Hounds, Demand,
+        ForkSoon, NoBuilders, Hounds, Demand, Attack, Fire, Chained, Wounded, Unburied,
     }
 }
 
@@ -581,6 +745,27 @@ border! {
         pub hounds_crushed: u32,
         /// Highest red, permille.
         pub reddest: i32,
+        pub raids: u32,
+        pub foes_slain: u32,
+        pub buried: u32,
+        /// The Book of Names: everybody who travelled along, in the order they came.
+        pub book: Vec<Named>,
+    }
+}
+
+border! {
+    pub struct Named {
+        pub id: u32,
+        pub name: String,
+        pub look: u8,
+        /// The last work they had.
+        pub trade: Option<Job>,
+        /// Leg on which they joined, counting from 0.
+        pub joined: u32,
+        /// How they were lost, `None` for those still alive.
+        pub fate: Option<Loss>,
+        /// Leg on which that happened.
+        pub leg: u32,
     }
 }
 
@@ -694,8 +879,10 @@ border! {
         pub doing: Doing,
         pub thought: Thought,
         pub carrying: Option<(Good, i32)>,
-        /// Bites of hounds that have not healed yet. The third kills.
-        pub bites: u8,
+        /// Permille: limps below 600, lies down below 300.
+        pub health: i32,
+        /// Who is closest to them.
+        pub friend: Option<Person>,
     }
 }
 

@@ -5,9 +5,8 @@
 //! Rearing is the moment for a toss of the horns, below is the moment to stomp.
 
 use crate::Sim;
-use crate::api::{FoeAct, FoeKind, Loss, Place};
+use crate::api::{FoeAct, FoeKind, Loss};
 use crate::foes::{Aim, Foe};
-use crate::people::Act;
 use crate::tuning::*;
 
 impl Foe {
@@ -20,7 +19,6 @@ impl Foe {
 impl Sim {
     pub(crate) fn wyrm(&mut self, foe: &mut Foe) {
         foe.dir = -1;
-        let at = |foe: &Foe| foe.x - self.beast.x;
         match foe.act {
             FoeAct::Below => {
                 // First in front of the beast, later beneath its feet and back.
@@ -32,13 +30,13 @@ impl Sim {
                 if hunts && foe.age + 1 == WYRM_BELOW {
                     self.ram_belly(foe);
                 }
-                if !hunts && at(foe) == WYRM_POST && foe.age >= WYRM_TREMBLES {
+                if !hunts && foe.x == self.beast.x + WYRM_POST && foe.age >= WYRM_TREMBLES {
                     foe.begin(FoeAct::Burst);
                 }
             }
             FoeAct::Burst if foe.age >= WYRM_BURSTS => self.wyrm_sways(foe),
             FoeAct::Hurt if foe.age >= WYRM_REELS => self.wyrm_sways(foe),
-            FoeAct::Sway if foe.age >= foe.wait_until() => foe.begin(FoeAct::Rear),
+            FoeAct::Sway if foe.wait == 0 => foe.begin(FoeAct::Rear),
             FoeAct::Rear if foe.age >= WYRM_REARS => foe.begin(FoeAct::Strike),
             FoeAct::Strike => {
                 if foe.age == WYRM_HITS {
@@ -63,7 +61,7 @@ impl Sim {
 
     fn wyrm_sways(&mut self, foe: &mut Foe) {
         foe.begin(FoeAct::Sway);
-        foe.rival = Some(self.rng.range(WYRM_SWAYS).cast_unsigned());
+        foe.wait = self.rng.range(WYRM_SWAYS);
     }
 
     /// Down into the earth for good.
@@ -155,13 +153,5 @@ impl Sim {
         let wyrm = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)?;
         let left = WYRM_BELOW.saturating_sub(wyrm.age + STOMP_RISE.cast_unsigned());
         (wyrm.deeds > 0 && !wyrm.above_ground() && left > 0).then_some(left)
-    }
-}
-
-impl Foe {
-    /// How long the wyrm sways this time. It fights nobody in particular, so
-    /// the place for a rival holds the number.
-    fn wait_until(&self) -> u32 {
-        self.rival.unwrap_or_default()
     }
 }

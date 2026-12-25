@@ -4,7 +4,7 @@
 //! they go down and need a bed. A keeper with herbs heals fastest.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Doing, Event, FoeKind, Good, Loss, Place};
+use crate::api::{BuildingKind, Doing, Event, Good, Loss, Place};
 use crate::beast::share;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
@@ -84,6 +84,9 @@ impl Sim {
 
     /// Too weak to do anything but lie down.
     pub(crate) fn needs_bed(&self, person: &Resident) -> bool {
+        if person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0 {
+            return false;
+        }
         let idle = person.act.leisure() && !self.war.alarm();
         person.life < if idle { LIMPS_BELOW } else { DOWN_BELOW }
     }
@@ -118,7 +121,7 @@ impl Sim {
         person.rest = (person.rest + SLEEP_FIRE).min(FULL);
         person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
         let hungry = person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0;
-        if person.life >= RECOVERED || hungry && person.life >= CRAWLS {
+        if person.life >= RECOVERED || hungry {
             person.act = Act::Stand { left: 0 };
         }
     }
@@ -173,10 +176,5 @@ impl Sim {
 
     pub(crate) fn post_of(&self, person: &Resident) -> Option<BuildingKind> {
         person.job.and_then(|id| self.town.get(id)).map(|building| building.kind)
-    }
-
-    /// Crows are fought off with bare hands, everything else with what is there.
-    pub(crate) fn is_crow(&self, foe: u32) -> bool {
-        self.war.foe(foe).is_some_and(|foe| foe.kind == FoeKind::Crow)
     }
 }

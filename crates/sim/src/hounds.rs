@@ -5,7 +5,7 @@
 //! circles. That gives the stomp its right moment.
 
 use crate::Sim;
-use crate::api::{Event, HoundState, Loss, Place};
+use crate::api::{Event, Loss, Place};
 use crate::people::{Act, Resident};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -15,6 +15,16 @@ use std::ops::RangeInclusive;
 /// Most go for the forelegs, the others hang back.
 const SNAPS: [i32; 6] =
     [FORE_FEET - 12_000, FORE_FEET - 30_000, HIND_FEET + 10_000, FORE_FEET + 8_000, 60_000, HIND_FEET - 8_000];
+
+/// What a hound is doing. `Crushed` ones stay where they lie.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HoundState {
+    Run,
+    Leap,
+    Bite,
+    Flee,
+    Crushed,
+}
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Hound {
@@ -84,6 +94,22 @@ impl Sim {
     /// What draws the hounds: the frost they run before, blood, a red beast.
     fn hounds_drawn(&self) -> bool {
         self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST
+    }
+
+    /// A living hound by its own number.
+    pub(crate) fn hound(&self, id: u32) -> Option<&Hound> {
+        self.hounds.pack.iter().find(|hound| hound.id == id && hound.state != HoundState::Crushed)
+    }
+
+    /// Those who hunt fall back for a while. Returns how many.
+    pub(crate) fn scare_hounds(&mut self, ticks: u32) -> u32 {
+        let mut scared = 0;
+        for hound in self.hounds.pack.iter_mut().filter(|hound| hound.hunts()) {
+            hound.set(HoundState::Run);
+            hound.circles = hound.circles.max(0) + ticks.cast_signed();
+            scared += 1;
+        }
+        scared
     }
 
     /// Is a hound this close to a spot in the world?
@@ -248,21 +274,18 @@ impl Sim {
     }
 
     fn bite(&mut self, id: u32) {
-        let Some(person) = self.people.iter_mut().find(|person| person.id == id) else { return };
-        person.bites += 1;
+        let dead = self.hurt(id, HOUND_BITE, Loss::Torn, None);
+        self.record.torn += u32::from(dead);
+        let world = self.beast.x;
+        let Some(person) = self.people.iter_mut().find(|person| person.id == id && !dead) else { return };
         person.spared = SPARED_TICKS;
         person.carry = None;
         person.rest = person.rest.min(BITTEN_REST);
-        if person.bites >= DEADLY_BITES {
-            person.gone = Some(Loss::Torn);
-            self.record.torn += 1;
-            return;
-        }
-        if !matches!(person.act, Act::Dazed { .. }) {
+        if !matches!(person.act, Act::Dazed { .. } | Act::Down { .. }) {
             person.act = Act::Home;
         }
-        let (name, bites, x) = (person.name(), person.bites, person.x - self.beast.x);
-        self.events.push(Event::Bitten { resident: id, name, bites, x });
+        let (name, health, x) = (person.name(), person.life / 1_000, person.x - world);
+        self.events.push(Event::Bitten { resident: id, name, health, x });
     }
 
     // ---------------------------------------------------------- hooves

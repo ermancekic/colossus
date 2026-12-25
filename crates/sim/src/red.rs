@@ -95,7 +95,7 @@ impl Sim {
     }
 
     /// Whether the beast can be made to do something right now.
-    fn willing(&self) -> Result<(), Reject> {
+    pub(crate) fn willing(&self) -> Result<(), Reject> {
         match self.beast.motion {
             BeastMotion::Bristling | BeastMotion::Shaking | BeastMotion::Dead => Err(Reject::BeastUnwilling),
             _ => Ok(()),
@@ -362,7 +362,7 @@ impl Sim {
 
     fn stomp_lands(&mut self) {
         let reach = self.beast.x + STOMP_REACH.0..=self.beast.x + STOMP_REACH.1;
-        let crushed = self.crush_hounds(&reach);
+        let crushed = self.crush_hounds(&reach) + self.stomp_foes();
         for person in &mut self.people {
             // Whoever is thrown down keeps the load and gets up again.
             if person.place == Place::Ground && reach.contains(&person.x) && person.gone.is_none() {
