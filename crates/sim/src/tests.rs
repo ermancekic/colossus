@@ -1,5 +1,6 @@
 //! One test per rule that players rely on.
 
+mod town;
 mod war;
 
 use crate::Sim;

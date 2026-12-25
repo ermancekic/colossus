@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { BeastHud, Event } from '../../web/src/generated/types';
+import type { Alert, BeastHud, Event } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { t } from '../../web/src/i18n';
 import { same } from '../../web/src/ui/hooks';
@@ -94,7 +94,7 @@ test('word, bar, face and reasons for the mood say the same', () => {
   const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
   expect(words).toEqual(['Furious', 'Grumpy', 'Calm', 'Content', 'Happy']);
   expect(temperOf(beast({ mood: 450 }), [])).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
-  const angry = [{ code: 'beast_angry', level: 2, subject: null }] as const;
+  const angry: Alert[] = [{ code: 'beast_angry', level: 2, subject: null, people: [], missing: [0, 0, 0, 0] }];
   expect(temperOf(beast({ mood: 650, anger: 700 }), angry)).toEqual({
     word: 'Angry',
     value: 700,
