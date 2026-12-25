@@ -122,6 +122,12 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 - **Weideland:** Beeren, Haine, gutes Gras. Flach, aber der längere Weg. Kaum Stein.
 - **Felsenhöhen:** Stein und Kräuter, wenig Essen, kein Gras. Steil und anstrengend, dafür kürzer.
 
+## Landschaften in Etappe 2
+
+Jede neue Landschaft ist das Grab einer Stadt wie unserer. Sie starb an einem Fehler, und genau den verbietet ihre Regel. Jede hat eine einzige eigene Zahl, sagt schon an der Gabelung, ob sie zu unserer Stadt passt, und lässt uns die ersten 400 Einheiten in Ruhe schauen.
+
+- **The Fallen City:** Die Stadt der Vorfahren schläft, und unser Lärm weckt sie. Horn, Hammer, Trommel und Eile sind Gefahr, eine Rast ist Stille. Niemand greift von sich aus an, wir bestimmen, wann es beginnt. Die Hushed besiegt man, indem man stillsteht und sich festhält, oder man ist laut, bis niemand mehr zu wecken ist. Den Ringer schickt das Horn in den Feierabend.
+
 ## Ziel, Wertung und Niederlage
 
 - **Ziel:** die Sonnensenke erreichen. Bewertet werden Menschen, Zustand des Tiers, Stadt und Vorsprung vor dem Frost.

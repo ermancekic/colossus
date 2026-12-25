@@ -273,6 +273,7 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Ent
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | den Bericht, in gut einer Minute und mit Prüfung auf Überlauf |
 | `colossus list <Spielweise> [Partien]` | eine Zeile je Partie |
 | `colossus watch <Spielweise> <Welt>` | das Tagebuch einer Partie: jeder Befehl, jedes Ereignis, alle 30 Sekunden der Zustand |
+| `colossus visit <Landschaft> [Wegstück] > stelle.colossus.json` | ein Spielstand kurz hinter der Grenze dieser Landschaft, frühestens auf diesem Wegstück |
 | `colossus stop <Spielweise> <Welt> <Schritt> > stelle.colossus.json` | ein Spielstand dieser Partie nach so vielen Schritten, zehn je Sekunde. Die passende Stelle zeigt `watch` |
 | `colossus worth buildings` | was es kostet, auf ein Gebäude zu verzichten oder damit anzufangen |
 
