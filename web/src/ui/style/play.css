@@ -193,6 +193,15 @@
   flex: none;
   width: 100%;
 }
+/* Room for one line, but not for two: rather its beginning than two halves. */
+@container (max-height: 31px) {
+  .news .alert > span,
+  .news .message > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
 .alert {
   display: grid;
   grid-template-columns: 16px auto;
@@ -617,6 +626,28 @@
 .compact .anger .bar {
   min-width: 24px;
 }
+/* While there are foes among the houses it lies on the road, as flat as it gets. */
+.bottom .urgent {
+  min-width: min(100%, 560px);
+  padding: 8px 12px 10px;
+}
+.bottom .urgent > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bottom .urgent .big {
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.bottom .urgent .deed-row {
+  flex: 1;
+  margin-top: 0;
+}
+.bottom .urgent .face {
+  display: none;
+}
 
 /* ------------------------------------------------------------ bottom */
 
@@ -839,6 +870,19 @@
   justify-items: center;
   padding: 3px 0;
 }
+/* Each as wide as its name, its picture and its price need. */
+.live .card:is(.store, .garden, .kitchen, .lodge) {
+  flex-grow: 16;
+}
+.live .card:is(.house, .deck) {
+  flex-grow: 14;
+}
+.live .card:is(.lookout, .drum) {
+  flex-grow: 12;
+}
+.live .card:is(.tent, .lift) {
+  flex-grow: 11;
+}
 .picture {
   display: flex;
   align-items: safe flex-end;
@@ -903,10 +947,12 @@
 .compact .live .cost {
   gap: 1px;
 }
-.live .cost.tight {
+.live .cost.tight,
+.compact .altar .cost {
   gap: 0;
 }
-.cost.tight .sprite {
+.cost.tight .sprite,
+.compact .altar .cost .sprite {
   margin-inline: -1px -5px;
 }
 .cost b {
@@ -943,6 +989,11 @@
 }
 .hint strong {
   display: block;
+}
+/* Above the lower bar there is width, but no height. */
+.low .hint {
+  width: min(100%, 660px);
+  padding: 10px 14px 12px;
 }
 
 /* ------------------------------------------------------------ detail */
@@ -1091,6 +1142,9 @@
   position: relative;
   flex: 0 0 64px;
   margin: 0 3px 0 8px;
+  /* Its price stands above the woven edge. */
+  grid-template-rows: 46px 22px 16px;
+  padding-bottom: 7px;
 }
 .card.altar::before {
   filter: brightness(0.55) saturate(1.3);
@@ -1101,6 +1155,7 @@
 }
 .card.altar .card-name {
   color: var(--red-light);
+  line-height: 11px;
 }
 .compact .card.altar {
   flex-basis: 52px;
@@ -1303,9 +1358,12 @@ kbd {
   height: 3px;
   background: var(--red);
 }
-/* At the corner, so that it covers neither the name nor the next blow. */
+/* At the upper right corner of the picture. A second digit grows to the left, so that it covers neither the name nor the next blow. */
 .blow .crew {
-  right: 0;
+  left: 0;
+  width: 38px;
+  right: auto;
+  text-align: right;
   top: -5px;
   bottom: auto;
   font-size: 24px;
@@ -1313,8 +1371,8 @@ kbd {
   color: var(--gold);
   text-shadow: var(--outline-2);
 }
-/* Two digits are drawn half as large and stand on the picture. */
 .blow .crew.many {
+  width: 35px;
   letter-spacing: -2px;
 }
 /* Gold calls: now it would hit something. */

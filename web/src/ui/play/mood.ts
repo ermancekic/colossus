@@ -83,10 +83,14 @@ export function reasonsOf(beast: BeastHud, alerts: readonly Alert[]): Reason[] {
   const good = all.filter(({ sign }) => sign === 'good');
   if (isRaging(alerts)) {
     const lasts = offence === 'blows' && grudge === 'wounds' ? 'memory' : offence && LASTS[offence];
-    const first =
-      bad.find(({ cause }) => cause === lasts) ??
-      ({ cause: 'anger', sign: 'bad', text: offence ? t.offences[offence] : t.beast.stillAngry } as const);
-    return [first, ...bad.filter((reason) => reason !== first), ...good];
+    const still = bad.find(({ cause }) => cause === lasts);
+    const past = offence ? t.offences[offence] : t.beast.stillAngry;
+    const first: Reason[] = still
+      ? [still]
+      : offence || bad.length === 0
+        ? [{ cause: 'anger', sign: 'bad', text: past }]
+        : [];
+    return [...first, ...bad.filter((reason) => reason !== still), ...good];
   }
   if (mood >= WELL) return all;
   const missing: Reason[] =
