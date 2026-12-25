@@ -406,6 +406,8 @@ border! {
         OutOfBounds,
         /// Level 1 needs a finished deck under the whole footprint.
         NeedsDeck,
+        /// There is a deck, but this can only stand on the back itself.
+        GroundOnly,
         /// A deck that still carries buildings, or the hearth.
         CannotRemove,
         /// Only one of this kind.
@@ -614,6 +616,9 @@ border! {
         pub motion_left: u32,
         /// Strongest reasons for the mood first, at most four.
         pub causes: Vec<Cause>,
+        /// What would do it good and is not there. Worth a word while its mood
+        /// is low and nothing in `causes` speaks against us.
+        pub misses: Option<MoodCause>,
         pub wish: Option<WishHud>,
         /// Ticks until hand-feeding or petting works again, 0 if ready.
         pub feed_wait: u32,

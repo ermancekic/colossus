@@ -99,6 +99,7 @@ impl Sim {
                 _ => beast.motion_len.saturating_sub(beast.motion_age),
             },
             causes,
+            misses: self.mood_misses(),
             wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,

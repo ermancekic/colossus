@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Event } from '../../web/src/generated/types';
+import type { BeastHud, Event } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { t } from '../../web/src/i18n';
 import { same } from '../../web/src/ui/hooks';
 import { Messages } from '../../web/src/ui/play/messages';
+import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -85,6 +86,40 @@ test('numbers, times and goods', () => {
   expect(goods([10, 0, 0, 4], t.goods)).toBe('10 wood and 4 herbs');
 });
 
+/** A beast without a worry, and what is different about it. */
+const beast = (changes: Partial<BeastHud>) =>
+  ({ motion: 'walking', mood: 500, anger: 0, causes: [], misses: null, ...changes }) as BeastHud;
+
+test('word, bar, face and reasons for the mood say the same', () => {
+  const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
+  expect(words).toEqual(['Furious', 'Grumpy', 'Calm', 'Content', 'Happy']);
+  expect(temperOf(beast({ mood: 450 }), [])).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
+  const angry = [{ code: 'beast_angry', level: 2, subject: null }] as const;
+  expect(temperOf(beast({ mood: 650, anger: 700 }), angry)).toEqual({
+    word: 'Angry',
+    value: 700,
+    measure: 'Anger',
+    tone: 'poor',
+    face: 'angry',
+  });
+});
+
+test('a beast that is not well tells first what is wrong, or what it misses', () => {
+  const causes = [
+    { cause: 'fed', weight: 60 },
+    { cause: 'balance', weight: -30 },
+    { cause: 'memory', weight: -20 },
+  ] as const;
+  const told = (changes: Partial<BeastHud>) => reasonsOf(beast(changes)).map(({ cause, sign }) => `${sign} ${cause}`);
+  expect(told({ causes: [...causes], misses: 'soothed' })).toEqual(['bad balance', 'bad memory', 'good fed']);
+  expect(told({ causes: [causes[0]], misses: 'soothed' })).toEqual(['none soothed', 'good fed']);
+  expect(told({ causes: [...causes], mood: 700, misses: 'soothed' })).toEqual([
+    'good fed',
+    'bad balance',
+    'bad memory',
+  ]);
+});
+
 test('comparing plain data goes all the way down', () => {
   expect(same({ a: [1, { b: null }] }, { a: [1, { b: null }] })).toBe(true);
   expect(same({ a: [1, { b: null }] }, { a: [1, { b: 0 }] })).toBe(false);
@@ -98,7 +133,9 @@ test('the interface is enlarged by whole numbers that leave enough room', async 
   vi.stubGlobal('devicePixelRatio', 1);
   vi.stubGlobal('addEventListener', () => {});
   const { fitScale, layout } = await import('../../web/src/ui/scale');
-  expect(layout.get()).toEqual({ scale: 2, width: 960, height: 540, compact: false });
+  expect(layout.get()).toEqual({ scale: 2, width: 960, height: 540, compact: false, cramped: false });
   expect([fitScale(1366, 768), fitScale(2560, 1440), fitScale(3840, 2160)]).toEqual([2, 3, 4]);
+  // A laptop whose browser takes a part of the screen, and windows in which only the smallest step fits.
+  expect([fitScale(1280, 720), fitScale(1366, 650), fitScale(1024, 600), fitScale(600, 900)]).toEqual([2, 2, 1, 1]);
   vi.unstubAllGlobals();
 });

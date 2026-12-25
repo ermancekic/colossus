@@ -3,12 +3,12 @@ import { ui } from '../../assets/manifest';
 import { t } from '../../i18n';
 import { saves, type SaveEntry, type SaveError } from '../../save';
 import type { GameSession } from '../../sim/contract';
-import type { Dialog } from '../App';
+import type { DialogName } from '../App';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 
 interface TitleProps {
-  onOpen: (dialog: Dialog) => void;
+  onOpen: (dialog: DialogName) => void;
   onContinue: (session: GameSession) => void;
   /** Changes whenever saves may have changed. */
   listVersion: number;
