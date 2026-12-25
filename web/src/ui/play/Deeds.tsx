@@ -1,0 +1,93 @@
+import type { Command } from '../../generated/types';
+import { t } from '../../i18n';
+import type { GameSession } from '../../sim/contract';
+import { useGame, useHud } from '../game';
+import { Button } from '../parts/Button';
+import type { IconName } from '../parts/Sprite';
+
+interface Deed {
+  id: 'bleed' | 'goad' | 'offer';
+  icon: IconName;
+  gives: string;
+  takes: string;
+  /** Ticks until it can be done again, 0 if ready. */
+  wait: number;
+  /** Offering a life is a question of its own and has no command here. */
+  command?: Command;
+}
+
+/** The three deeds at the altar with their price, `null` without a finished altar. */
+function useDeeds(session: GameSession): readonly Deed[] | null {
+  const now = useHud(({ deeds }) => ({
+    altar: deeds.altar,
+    bleed: Math.ceil(deeds.bleed_wait / 10) * 10,
+    goad: Math.ceil(deeds.goad_wait / 10) * 10,
+    offer: Math.ceil(deeds.offer_wait / 10) * 10,
+  }));
+  if (!now.altar) return null;
+  const { deeds } = session.catalog;
+  return [
+    {
+      id: 'bleed',
+      icon: 'bleed',
+      gives: t.deeds.bleedGives(deeds.bleed_food),
+      takes: t.deeds.bleedTakes(deeds.bleed_health),
+      wait: now.bleed,
+      command: { do: 'bleed' },
+    },
+    {
+      id: 'goad',
+      icon: 'goad',
+      gives: t.deeds.goadGives(deeds.goad_speed, deeds.goad_ticks),
+      takes: t.deeds.goadTakes(deeds.goad_health),
+      wait: now.goad,
+      command: { do: 'goad' },
+    },
+    { id: 'offer', icon: 'offer', gives: t.deeds.offerGives, takes: t.deeds.offerTakes, wait: now.offer },
+  ];
+}
+
+const waiting = (deed: Deed) => (deed.wait > 0 ? t.beast.waits(t.format.duration(deed.wait)) : null);
+
+/** Near the beast, below what is good for it. */
+export function DeedButtons() {
+  const { session, act, askForLife } = useGame();
+  const deeds = useDeeds(session);
+  if (!deeds) return null;
+  return (
+    <div className="deeds row">
+      {deeds.map((deed) => (
+        <Button
+          key={deed.id}
+          icon={deed.icon}
+          off={deed.wait > 0}
+          tip={`${t.deeds[deed.id]}\n+ ${deed.gives}\n\u2212 ${deed.takes}${deed.wait > 0 ? `\n${waiting(deed)}` : ''}`}
+          aria-label={t.deeds[deed.id]}
+          onClick={() => (deed.command ? act(deed.command) : askForLife())}
+        >
+          {deed.wait > 0 ? t.format.duration(deed.wait) : null}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** At the altar itself, with everything that is to be said about them. */
+export function DeedList() {
+  const { session, act, askForLife } = useGame();
+  const deeds = useDeeds(session);
+  return deeds?.map((deed) => (
+    <div key={deed.id} className="deed">
+      <Button icon={deed.icon} off={deed.wait > 0} onClick={() => (deed.command ? act(deed.command) : askForLife())}>
+        {t.deeds[deed.id]}
+      </Button>
+      <span className="cause good">
+        <b>+</b> {deed.gives}
+      </span>
+      <span className="cause bad">
+        <b>{'\u2212'}</b> {deed.takes}
+      </span>
+      {deed.wait > 0 && <span className="soft">{waiting(deed)}</span>}
+    </div>
+  ));
+}

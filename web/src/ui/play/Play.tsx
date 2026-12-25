@@ -14,6 +14,7 @@ import { Belt } from './Belt';
 import { Bristling } from './Bristling';
 import { BuildBar } from './BuildBar';
 import { DetailPanel, type Detail } from './details';
+import { Demand } from './Demand';
 import { Fork } from './Fork';
 import { Hints } from './Hints';
 import { useKeys } from './keys';
@@ -35,10 +36,11 @@ interface PlayProps {
   saveError: SaveError | null;
   onMenu: () => void;
   onGuide: () => void;
+  onOffer: () => void;
 }
 
 /** Everything around the beast while the journey goes on. */
-export function Play({ session, view, covered, away, saveError, onMenu, onGuide }: PlayProps) {
+export function Play({ session, view, covered, away, saveError, onMenu, onGuide, onOffer }: PlayProps) {
   const { compact } = useReadable(layout);
   const messages = useMemo(() => new Messages(session), [session]);
   useEffect(() => () => messages.destroy(), [messages]);
@@ -53,8 +55,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide 
         if (reject && reject.why !== 'no_effect') messages.refuse(reject);
         return ok;
       },
+      askForLife: onOffer,
     }),
-    [session, view, messages],
+    [session, view, messages, onOffer],
   );
 
   const [building, setBuilding] = useState(false);
@@ -62,6 +65,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide 
   const placing = useReadable(view.placing) !== null;
   const selected = useReadable(view.selection) !== null;
   const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
+  const demanding = useSelect(session.hud, (hud) => hud.beast.demand !== null);
+  const stage = useSelect(session.hud, (hud) => hud.beast.stage);
   const forkAhead = useSelect(session.hud, (hud) => hud.route.fork !== null);
   // Folded in a loaded journey whose way is already chosen.
   const [forkOpen, setForkOpen] = useState(() => (session.hud.get().route.fork?.choice ?? null) === null);
@@ -70,6 +75,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide 
     if (!forkAhead) setForkOpen(true);
   }, [forkAhead]);
   const forkShown = forkOpen && !placing;
+  /** Something that cannot wait has the place below the belt for itself. */
+  const urgent = bristling || demanding;
   const newLeg = useNewLeg(session, away);
 
   const resumeAt = useRef<Speed>(1);
@@ -103,21 +110,24 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide 
 
   return (
     <Game value={game}>
-      <div className={`play ${building && !placing ? 'building-open' : ''} ${away ? 'away' : ''}`} inert={away}>
+      <div
+        className={`play red-${stage} ${building && !placing ? 'building-open' : ''} ${away ? 'away' : ''}`}
+        inert={away}
+      >
         <div className="top-left">
           <BeastCard />
           <Alerts most={compact ? 2 : 3} saveError={saveError} />
         </div>
         <div className="top-middle">
           <Belt onFork={() => setForkOpen(true)} />
-          {bristling ? <Bristling /> : <Fork open={forkShown} onOpen={setForkOpen} />}
-          {!covered && !away && !newLeg && !placing && !bristling && !(forkAhead && forkShown) && <Hints />}
+          {bristling ? <Bristling /> : demanding ? <Demand /> : <Fork open={forkShown} onOpen={setForkOpen} />}
+          {!covered && !away && !newLeg && !placing && !urgent && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        {newLeg && !forkAhead && !bristling && <LegTitle {...newLeg} />}
+        {newLeg && !forkAhead && !urgent && <LegTitle {...newLeg} />}
         <div className="bottom">
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
           <div className="bottom-row">

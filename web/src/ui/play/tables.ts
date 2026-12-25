@@ -1,4 +1,5 @@
 import { BUILDINGSLOT_STRIDE, BuildingSlot, Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
+import { BUILDING_KIND, type BuildingKind } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 
 /** Ids of everyone in the town, in a steady order. */
@@ -22,4 +23,15 @@ export function buildingIds({ frame }: GameSession): number[] {
     };
   });
   return rows.sort((a, b) => a.col - b.col || a.level - b.level).map((row) => row.id);
+}
+
+/** Every kind of building the town has, finished or not. */
+export function buildingKinds({ frame }: GameSession): Set<BuildingKind> {
+  const data = frame.current;
+  return new Set(
+    Array.from({ length: data[Head.BuildingsLen]! }, (_, i) => {
+      const at = data[Head.BuildingsAt]! + i * BUILDINGSLOT_STRIDE;
+      return BUILDING_KIND[data[at + BuildingSlot.Kind]!]!;
+    }),
+  );
 }

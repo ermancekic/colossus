@@ -1,0 +1,707 @@
+{
+  "frames": [
+    {
+      "filename": "foes-wyrm burst_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-wyrm burst_2",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 80
+    },
+    {
+      "filename": "foes-wyrm burst_3",
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 80
+    },
+    {
+      "filename": "foes-wyrm burst_4",
+      "frame": {
+        "x": 600,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 100
+    },
+    {
+      "filename": "foes-wyrm burst_5",
+      "frame": {
+        "x": 800,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 220
+    },
+    {
+      "filename": "foes-wyrm sway_1",
+      "frame": {
+        "x": 1000,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes-wyrm sway_2",
+      "frame": {
+        "x": 1200,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes-wyrm sway_3",
+      "frame": {
+        "x": 1400,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes-wyrm sway_4",
+      "frame": {
+        "x": 1600,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes-wyrm rear_1",
+      "frame": {
+        "x": 1800,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes-wyrm rear_2",
+      "frame": {
+        "x": 2000,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-wyrm rear_3",
+      "frame": {
+        "x": 2200,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 460
+    },
+    {
+      "filename": "foes-wyrm strike_1",
+      "frame": {
+        "x": 2400,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 60
+    },
+    {
+      "filename": "foes-wyrm strike_2",
+      "frame": {
+        "x": 2600,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 60
+    },
+    {
+      "filename": "foes-wyrm strike_3",
+      "frame": {
+        "x": 2800,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes-wyrm strike_4",
+      "frame": {
+        "x": 3000,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-wyrm hurt_1",
+      "frame": {
+        "x": 3200,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-wyrm hurt_2",
+      "frame": {
+        "x": 3400,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 220
+    },
+    {
+      "filename": "foes-wyrm dive_1",
+      "frame": {
+        "x": 3600,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 130
+    },
+    {
+      "filename": "foes-wyrm dive_2",
+      "frame": {
+        "x": 3800,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 100
+    },
+    {
+      "filename": "foes-wyrm dive_3",
+      "frame": {
+        "x": 4000,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 100
+    },
+    {
+      "filename": "foes-wyrm dive_4",
+      "frame": {
+        "x": 4200,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-wyrm die_1",
+      "frame": {
+        "x": 4400,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-wyrm die_2",
+      "frame": {
+        "x": 4600,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 180
+    },
+    {
+      "filename": "foes-wyrm die_3",
+      "frame": {
+        "x": 4800,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-wyrm die_4",
+      "frame": {
+        "x": 5000,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 90
+    },
+    {
+      "filename": "foes-wyrm die_5",
+      "frame": {
+        "x": 5200,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 180
+    },
+    {
+      "filename": "foes-wyrm die_6",
+      "frame": {
+        "x": 5400,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 220
+      },
+      "duration": 1500
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "wyrm.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 5600,
+      "h": 220
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "burst",
+        "from": 0,
+        "to": 4,
+        "direction": "forward"
+      },
+      {
+        "name": "sway",
+        "from": 5,
+        "to": 8,
+        "direction": "forward"
+      },
+      {
+        "name": "rear",
+        "from": 9,
+        "to": 11,
+        "direction": "forward"
+      },
+      {
+        "name": "strike",
+        "from": 12,
+        "to": 15,
+        "direction": "forward"
+      },
+      {
+        "name": "hurt",
+        "from": 16,
+        "to": 17,
+        "direction": "forward"
+      },
+      {
+        "name": "dive",
+        "from": 18,
+        "to": 21,
+        "direction": "forward"
+      },
+      {
+        "name": "die",
+        "from": 22,
+        "to": 27,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Torn earth behind",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Body segments",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Head",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Torn earth in front",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Blood, slime, stones, dust",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 100,
+      "y": 220
+    }
+  }
+}
