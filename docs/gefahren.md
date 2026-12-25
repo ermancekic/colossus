@@ -13,7 +13,7 @@ Ton: grimmiges Volksmärchen. Die Welt ist schön und will dich fressen.
 
 ## Angreifer
 
-Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Etappe zu Etappe wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
+Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück zu Wegstück wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
 
 | Art | Leben | Verhalten | Was hilft |
 | --- | --- | --- | --- |
@@ -50,9 +50,9 @@ Liegt es erschöpft da, ist es nicht wehrlos: Aus Stomp wird ein Tritt (**Kick**
 | Gebäude | Spalten | Holz / Stein | Gewicht | Wirkung |
 | --- | --- | --- | --- | --- |
 | Guardhouse (`guardhouse`) | 3 | 16 / 4 | 52 | 3 Wachen mit Speer, laufen Streife und fangen Kletterer ab |
-| Archers' Nest (`nest`) | 2 | 16 / 0 | 35 | 2 Schützen, schießen weiter vom Hochdeck |
+| Archers' Nest (`nest`) | 2 | 16 / 0 | 48 | 2 Schützen, schießen weiter vom Hochdeck |
 | Ballista (`ballista`) | 3 | 20 / 12 | 60 | 1 Wache, langsamer, schwerer Bolzen gegen Große |
-| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 45 | 1 Wache, schüttet brennendes Pech auf alles, was an der Flanke klettert |
+| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 60 | 1 Wache, schüttet brennendes Pech auf alles, was an der Flanke klettert |
 
 **Feuer** springt auf Nachbarn über. Freie Hände löschen.
 
@@ -65,7 +65,7 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `dead_giant` | Ein toter Koloss mit einer stillen Stadt auf dem Rücken | Fleisch schneiden (+50 Nahrung, Mut sinkt, Hunde kommen) · Balken holen (+34 Holz, +12 Stein, manchmal lebt dort noch etwas) · Totenwache halten (Rast, Mut und Laune steigen) |
 | `gallows` | Der Galgenbaum. Einer atmet noch | losschneiden (+1 Mensch, vielleicht ein Spitzel der Reavers) · Stiefel nehmen (Beute, Mut sinkt) |
 | `toll` | Der Marrow Clan sperrt den Weg und verlangt Zoll | 20 Nahrung zahlen · einen Menschen geben · durchbrechen (Kampf sofort) |
-| `plague_cart` | Ein Pestkarren voller Arznei | Arznei nehmen (+20 Kräuter, vielleicht werden drei krank) · verbrennen (−6 Holz, Mut steigt) |
+| `plague_cart` | Ein Pestkarren voller Arznei | Arznei nehmen (+20 Kräuter, vielleicht werden drei krank) · verbrennen (−4 Holz, Mut steigt) |
 | `well` | Ein Kind ist in den Brunnen gefallen | jemanden hinablassen (meist +2 Menschen, manchmal stirbt der Retter) · weitergehen (Mut sinkt) |
 | `surgeon` | Die blinde Wundärztin will das Faule aus dem Tier schneiden | machen lassen (Gesundheit +35 %, Laune sinkt, Blut) · mitnehmen (+1 Mensch, heilt doppelt) |
 | `spears` | Ein altes Schlachtfeld voller Speere | Waffen sammeln (Wachen werden stärker, manchmal stehen Tote auf) · die Toten begraben (dauert, Mut steigt) |
@@ -77,7 +77,7 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `frozen_choir` | Menschen, im Singen erfroren | auftauen (−10 Holz, manche leben noch) · zuhören (Mut steigt, Frost kommt näher) |
 | `smith` | Die Schmiedin am Hügel | 10 Stein gegen Klingen (Wachen stärker) · ihre Esse mitnehmen (+1 Mensch, schwer) |
 | `dream` | Das Tier bleibt stehen und starrt | mit ihm träumen (Rast, die nächste Gabelung wird ganz sichtbar, Laune) · antreiben |
-| `great_horn` | Das Horn des letzten Königskolosses | hineinblasen (alle Feinde fliehen, ferne Kolosse antworten) · das Horn zersägen (+15 Stein, Laune sinkt) |
+| `great_horn` | Das Horn des letzten Königskolosses | hineinblasen (alle Feinde fliehen, ferne Kolosse antworten) · das Horn zersägen (+18 Stein, Laune sinkt) |
 
 ## Wie viel davon wann
 

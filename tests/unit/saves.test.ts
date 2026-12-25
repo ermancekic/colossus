@@ -316,7 +316,7 @@ test.for([...old, ...current])('%s can be read, played on and saved again', asyn
 test('there is an old save of every version', () => {
   const versions = old.map((path) => (JSON.parse(readFileSync(new URL(path, fixtures), 'utf8')) as Save).version);
   const latest = (JSON.parse(journey().save()) as Save).version;
-  expect(versions).toEqual(Array.from({ length: latest }, (_, i) => i + 1));
+  expect(versions.toSorted((a, b) => a - b)).toEqual(Array.from({ length: latest }, (_, i) => i + 1));
 });
 
 test('a full or blocked storage is reported, and the next try starts over', async () => {

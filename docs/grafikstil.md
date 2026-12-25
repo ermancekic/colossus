@@ -26,10 +26,24 @@ Festgelegt nach der Stilprobe vom 24.12.2026. Referenz: `docs/bilder/stilprobe.p
 ## Paletten
 
 - Projekt **Colossus** (`project_81c62d8a-93a6-4b63-ba2d-5b36b7fe19cb`): 32 Farben für Koloss, Stadt, Leute, Fundstellen, Effekte und Oberfläche. Rampen: `fur`, `moss`, `wood`, `stone`, `horn`, `red`, `teal`, `gold`.
-- Projekt **Colossus Weideland** (`project_84e1157e-1905-412f-a61f-843d307874ec`): 32 Farben für den Hintergrund.
-- Jede weitere Landschaft bekommt ein eigenes Projekt mit 32 Farben im selben Aufbau.
+- Projekt **Colossus Weideland** (`project_84e1157e-1905-412f-a61f-843d307874ec`): 32 Farben für den Hintergrund der Meadowlands.
+- Projekt **Colossus Felsenhoehen** (`project_f9c1ec64-82b2-4ce6-b290-baebcba6be69`): 32 Farben für den Hintergrund der High Fells.
+- Projekt **Colossus Red Way** (`project_82427b29-b17c-4c60-a97f-cb39bdd8a812`): roter Himmel und Blutmond, jedes Bild mit eigener Palette. `red-view` darin ist nur eine Vorschau.
 
-Die Paletten sind gesperrt. Mit höchstens 32 Farben passt jeder Pixel in ein Zeichen (`1`-`9`, `a`-`w`).
+Jede weitere Landschaft bekommt ein eigenes Projekt mit 32 Farben im selben Aufbau, von fern nach nah immer kräftiger:
+
+| Rampe | Töne |
+| --- | --- |
+| Himmel | 5, der letzte ist das Leuchten am Horizont, das mit dem hellsten Wolkenton endet |
+| Wolken oder Schnee | 3 |
+| ferne Berge, blass und dunstig | 2 bis 4 |
+| Hügel oder Grate | 3 |
+| Bäume, Nadeln oder was dort wächst | 3 bis 4 |
+| zweite Pflanze als Farbakzent (Herbstlaub, Heide) | 3 |
+| Bodenbewuchs | 5 bis 6 |
+| Weg und Erde oder Fels | 5 |
+
+Die Paletten der Landschaften und des Hauptprojekts sind gesperrt. Mit höchstens 32 Farben passt jeder Pixel in ein Zeichen (`1`-`9`, `a`-`w`).
 
 ## Technik, die sich bewährt hat
 

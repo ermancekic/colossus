@@ -35,7 +35,7 @@ Der Koloss ist kein Fahrzeug, sondern die Hauptfigur: ein Hochlandrind in Berggr
 | alle 15 Sekunden | Eine Fundstelle zieht vorbei: Trupp hinunterschicken oder lassen? Noch eine Ladung oder zurückrufen? |
 | jede Minute | Was baue ich, und wo auf dem Rücken? Wer bekommt das Essen: die Leute oder das Tier? |
 | alle drei bis vier Minuten | Eine Weggabelung: das milde Weideland oder der kurze, harte Weg durch die Felsenhöhen? |
-| einmal je Etappe | Rasten, damit das Tier Kraft schöpft, während der Frost aufholt |
+| einmal je Wegstück | Rasten, damit das Tier Kraft schöpft, während der Frost aufholt |
 
 Eine Partie hat acht Wegstücke und dauert bei normaler Geschwindigkeit 25 bis 30 Minuten. Pause, 2× und 3× gibt es immer.
 

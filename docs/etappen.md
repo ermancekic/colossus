@@ -4,14 +4,14 @@ Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wi
 
 | Etappe | Inhalt, wie vom Auftraggeber festgelegt | Stand |
 | --- | --- | --- |
-| 1 Spielbarer Kern | ein Koloss, zwei Landschaften, Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Berufe, ein Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
+| 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
 | 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | offen |
 | 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | offen |
-| 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen, Ton darf auf Wunsch vorgezogen werden |
+| 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen |
 
-Festgelegt sind die Inhalte in dieser Tabelle. Alles, was unten **Vorschlag** heißt, darf anders gelöst werden.
+**Festgelegt sind nur die Inhalte in dieser Tabelle und die Regeln in [mitarbeit.md](mitarbeit.md).** Alles Weitere auf dieser Seite sind Beobachtungen und Vorschläge der bisherigen Agenten und darf anders gelöst werden.
 
-**Rückmeldung geht vor.** Nach Etappe 1 war ein Halt vereinbart, damit der Auftraggeber spielen kann. Was er dazu sagt, kommt in den nächsten Abschnitt und wird vor allem anderen erledigt.
+**Darf ich anfangen?** Der Auftraggeber hat festgelegt, dass nach Etappe 1 angehalten wird, damit er spielen und Rückmeldung geben kann. Der Halt gilt, bis er sagt, dass es weitergeht. Wer von ihm den Auftrag für eine Etappe bekommt, hat diese Zusage und fängt an. Seine Rückmeldung kommt in den nächsten Abschnitt und wird vor allem anderen erledigt.
 
 ## Rückmeldung des Auftraggebers
 
@@ -21,10 +21,10 @@ Noch keine.
 
 Mehr als der ursprüngliche Kern, weil unterwegs Wünsche dazukamen: der rote Weg mit Blutaltar und drei Stufen, acht Arten von Angreifern samt Wurm, vier Schläge des Tiers, Verteidigung, Feuer, Wunden, Begräbnisse, das Buch der Namen, 16 Begegnungen, „Burn the road“, Weiterziehen nach der Ankunft. Einzelheiten: [spielkonzept.md](spielkonzept.md), [gefahren.md](gefahren.md), [simulation.md](simulation.md).
 
-Bewusst weggelassen oder offen geblieben:
+Offen geblieben:
 
 - Kein Ton, kein Code dafür.
-- Nur zwei Landschaften. Das war in zwei Testrunden der häufigste Kritikpunkt.
+- Nur zwei Landschaften. Beide Neulinge unter den Testern haben das bemängelt, einer sah in 59 Minuten nur diese zwei.
 - Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
 - Getestet nur in Chrome. Die Bildrate ist ohne sichtbares Fenster gemessen, im sichtbaren steht sie aus: `npm run measure -- --headed`, der Bildschirm muss an sein.
 - `Placement.weak_spots` sagt, wo Angreifer gern hochklettern. Beim Bauen zeichnet das noch niemand ein.
@@ -32,35 +32,51 @@ Bewusst weggelassen oder offen geblieben:
 
 ## Etappe 2: Volle Welt
 
+Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
+
+1. Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen** ganz fertig, von der Regel bis zum Bild. Sie brauchen weder Tageszeit noch Krankheit noch einen neuen Rohstoff. Testen lassen, erst dann die nächsten.
+2. Tag und Nacht als Regel, Wetter, dann die **Wüste**.
+3. Krankheiten, dann der **Pilzwald**.
+4. Das **flache Meer**, weil es am meisten anders macht.
+5. Ausbaustufen. Sie hängen an nichts und können nebenher entstehen.
+
+Ereignisse kommen mit jeder Landschaft.
+
 ### Landschaften
 
-Am dringendsten, weil am meisten vermisst. Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen, und jede Reise soll durch mindestens drei führen.
-
-Vorschlag:
+Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen.
 
 | Landschaft | gibt | macht schwer | eigenes Bild |
 | --- | --- | --- | --- |
+| Ruinen | Stein, Funde, Leute | Hinterhalte, Fallen, Enge | überwucherte Stadt der Vorfahren |
 | Wüste | Stein, Wracks, wenig Holz | Durst, Hitze am Tag, Kälte in der Nacht | Dünen, Gerippe, Sandsturm |
 | Pilzwald | viel Nahrung und Kräuter | Sporen, die krank machen, schlechte Sicht | Riesenpilze, Leuchten im Dunkeln |
-| Ruinen | Stein, Funde, Leute | Hinterhalte, Fallen, Enge | überwucherte Stadt der Vorfahren |
-| Flaches Meer | Fisch, Strandgut | kein Holz, Sammler brauchen Boote, Wellen, Tiefe | Spiegelung, der Koloss watet |
+| Flaches Meer | Fisch, Strandgut, kein Holz | Sammler brauchen Boote, Wellen, Tiefe | Spiegelung, der Koloss watet |
 
-Wasser als fünfter Rohstoff war für diese Etappe vorgesehen und passt zu Wüste und Meer. `Goods` ist ein Feld mit vier Zahlen, ein fünfter Rohstoff zieht sich deshalb durch Regeln, Spielstand und Oberfläche.
+- Eine Gabelung bietet zwei verschiedene Landschaften an, am besten nie die, durch die man gerade geht. Tester empfanden zwei gleiche Wege als leere Entscheidung. Ein Test über viele Startwerte prüft, dass jede Reise durch mindestens drei führt.
+- Wasser als fünfter Rohstoff würde zu Wüste und Meer passen, ist aber teuer: `Goods` ist ein Feld mit vier Zahlen, ein fünfter zieht sich durch Regeln, Spielstand, Bots und Oberfläche. Durst geht auch ohne, etwa als höherer Verbrauch von Nahrung und Kraft.
+- Achtung: Auf den ersten beiden Wegstücken erzwingt `route.rs` Holz (`WOOD_AT_FIRST`, `WOOD_WITHIN`). Eine Landschaft ohne Holz darf dort nicht vorkommen.
 
-Wo es andockt:
+Wo eine neue Landschaft andockt:
 
-- `Biome` in `crates/sim/src/api.rs`, Zahlen je Landschaft in `crates/sim/src/tuning.rs` (`LEG_LENGTH`, `STEEP`, `RICHNESS`)
-- `draw_fork` in `crates/sim/src/route.rs`: Eine Gabelung bietet heute genau einen Weg durch jede der beiden Landschaften. Mit sechs braucht sie eine Auswahl. Nie zweimal dieselbe anbieten, Tester empfanden das als leere Entscheidung.
-- Gras in `beast.rs` und `tales/calf.rs`, Trolle nur in den Höhen in `raids.rs`, Begegnungen je Landschaft in `tuning/tales.rs`
-- Bild: `BIOMES` und `VALLEY` in `web/src/world/land/land.ts` (gleiche Reihenfolge wie `Biome`), `props.ts`, Bilderliste `land(…)` in `web/src/assets/manifest.ts`: elf Ebenen und drei Wunder am Horizont je Landschaft
-- Texte: `biomes` in `web/src/i18n/en.ts` und die Sätze, die heute nur die Meadowlands nennen
-- Pixelator: ein eigenes Projekt mit 32 Farben je Landschaft, Aufbau wie bei den beiden vorhandenen ([grafikstil.md](grafikstil.md))
+| Bereich | Stellen |
+| --- | --- |
+| Regeln | `Biome` in `crates/sim/src/api.rs` · `LEG_LENGTH`, `STEEP`, `RICHNESS` in `tuning.rs` · `draw_fork` und `beast_prefers` in `route.rs`, beide kennen nur zwei Landschaften · Gras in `beast.rs` und `tales/calf.rs` · Trolle in `raids.rs` · Begegnungen je Landschaft in `OMENS` in `tuning/tales.rs` |
+| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` entscheiden nach dem Namen der Landschaft. Mit mehr davon müssen sie nach Eigenschaften wählen: Länge, Steigung, Gras, Gefahr |
+| Weltbild | `BIOMES`, `SCENERY`, die Luftfarbe, `CLOUD_TINTS` und `VALLEY` (Zahl der Landschaften) in `web/src/world/land/land.ts`, gleiche Reihenfolge wie `Biome` · `land/props.ts` · kleine Tiere wie in `life/meadow-life.ts` |
+| Bilder | `land('<name>', …)` in `web/src/assets/manifest.ts`: elf Bilder und drei Wunder am Horizont · Haine `grove-<name>-0` und `-1` unter `sites`, gelesen in `web/src/world/life/sites.ts`; die Typprüfung merkt nicht, wenn einer fehlt · ein Icon mit dem Namen der Landschaft in `ICONS_MENU` · `ALL_SPRITES` · Liste `passed` in `tests/unit/assets.test.ts` |
+| Texte | `biomes` in `web/src/i18n/en.ts` und die Sätze, die heute nur die Meadowlands nennen |
+| Pixelator | ein eigenes Projekt mit 32 Farben, Aufbau in [grafikstil.md](grafikstil.md) |
+
+Einen Spielstand mitten in einer Landschaft liefert `colossus stop`, siehe [simulation.md](simulation.md) (Abstimmung).
 
 ### Tag und Nacht, Wetter
 
-Licht, Wetter und Teilchen entstehen im Code, nicht als Bilder (`web/src/world/light`, `land/sky.ts`, `land/dusk.ts`). Die Tageszeit gehört als Regel in die Simulation, weil Schlaf, Sicht und Angriffe davon abhängen.
+Licht, Wetter und Teilchen entstehen im Code, nicht als Bilder (`web/src/world/light`, `land/sky.ts`, `land/dusk.ts`). Wetter gibt es bisher nur als Bild beim nahen Frost (`light/chill.ts`, `light/snow.ts`), Regeln dafür fehlen ganz.
 
-Aufpassen: Der nahe Frost und der rote Weg färben den Himmel schon um. Nacht, Frost und Blutmond müssen auf einen Blick zu unterscheiden sein.
+- Die Tageszeit gehört in die Simulation, wenn Schlaf, Sicht und Angriffe davon abhängen sollen.
+- Regen, Sturm, Nebel und Sandsturm als Zustand der Simulation, je Landschaft verschieden häufig, vorher am Himmel und auf dem Wegband angekündigt. Jedes sollte eine Entscheidung verlangen: Sturm lässt Hochdecks stärker schwanken, Nebel verkürzt die Sicht des Ausgucks, Regen löscht Feuer und macht das Seil langsam.
+- Aufpassen: Der nahe Frost, der rote Weg und das letzte Wegstück (`land/wake.ts`) färben den Himmel schon um. Nacht, Frost und Blutmond müssen auf einen Blick zu unterscheiden sein.
 
 ### Krankheiten
 
@@ -68,15 +84,22 @@ Einen Anfang gibt es: Die Arznei vom Pestkarren kann drei Leute krank machen (`f
 
 ### Ereignisse
 
-16 Begegnungen sind da, die Tester mochten sie am meisten. Eine neue braucht: `Encounter` in `api.rs`, eine Zeile in `tuning/tales.rs`, Texte in `web/src/i18n/tales.ts`, eine gemalte Szene (`tales/<name>`, 192×108) und etwas am Weg (`wayside/<name>`). Jede neue Landschaft sollte mindestens drei eigene bekommen. Ton: ein Erzähler am Feuer, grimmig, warm, knapp.
+16 Begegnungen sind da, ihre Texte und Bilder wurden in allen Testrunden gelobt. Jede neue Landschaft sollte eigene bekommen. Ton: ein Erzähler am Feuer, grimmig, warm, knapp. Eine neue braucht:
+
+- `Encounter` und je Ausgang ein `Ending` in `api.rs`
+- in `tuning/tales.rs` eine Zeile in `OMENS`, eine Tabelle ihrer Antworten und einen Zweig in `choices()`; was keine Zahl ist, in `tales/mod.rs` oder `tales/legacy.rs`
+- Texte in `web/src/i18n/tales.ts`
+- den Namen in `ENCOUNTERS` im Manifest und die gemalte Szene `tales/<name>` (192×108)
+- etwas am Weg unter `wayside/` und einen Eintrag in `SCENERY` in `web/src/world/war/tales.ts`
+- eine Zeile in [gefahren.md](gefahren.md)
 
 ### Ausbaustufen
 
-Löst ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, dann gibt es wenig zu bauen und Holz wird Ballast. Ausbauen heißt mehr Wirkung auf demselben Platz, bezahlt mit Gewicht. Andockstellen: `BuildingSpec` in `tuning.rs`, `town.rs`, die Karte des Gebäudes in `web/src/ui/play/details.tsx`, ein Bild je Stufe.
+Lösen ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, dann gibt es wenig zu bauen und Holz wird Ballast. Ausbauen könnte heißen: mehr Wirkung auf demselben Platz, bezahlt mit Gewicht. Andockstellen: `BuildingSpec` in `api.rs`, die Tabelle `BUILDINGS` in `tuning.rs`, `town.rs`, die Karte des Gebäudes in `web/src/ui/play/details.tsx`, ein Bild je Stufe.
 
 ### Wünsche der Tester, die hierher passen
 
-- Reisen erzählen mehr eigene Geschichten: seltener dieselben Hunde, mehr verschiedene Gegner je Reise
+- mehr verschiedene Gegner je Reise, seltener dieselben Hunde
 - neue Arten von Wünschen des Tiers, etwa an einem Teich halten oder einen anderen Koloss ansehen
 - beim Weiterziehen eine Wahl aus drei Geschenken des Tals und eine fremdere Straße
 - Holz im letzten Drittel eintauschen oder verbauen können
@@ -85,32 +108,32 @@ Löst ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, dann gibt e
 
 Kolosse mit KI-Städten, mit denen man handelt, die man entert oder gegen die man kämpft.
 
-Schon da: Riesen am Horizont, die auf das Horn antworten (`web/src/world/land/wonders.ts`), die Reste einer toten Stadt auf einem toten Koloss als Begegnung, Kletterer, Haken, Ketten, Ballisten und Brand auf der eigenen Seite.
+Schon da: Riesen, die ab und zu am Horizont vorbeiziehen (`Giants` in `web/src/world/land/wonders.ts`, reine Zierde). Davon getrennt die Antwort auf das große Horn (`giants_answer` in `web/src/world/war/index.ts`): Der Boden bebt, unser Tier brüllt, die Riesen selbst tun nichts. Dazu ein toter Koloss mit leerer Stadt als Begegnung und auf der eigenen Seite Kletterer, Haken, Ketten, Ballisten und Brand.
 
 Vorschlag für den Aufbau:
 
-- Die fremde Stadt benutzt dieselben Regeln wie die eigene (`Town`, `Resident`, Balance, Laune), damit Schieflage und Zorn dort genauso gefährlich sind. Heute hält `Sim` genau ein Tier und eine Stadt. Das zu trennen ist der größte Umbau dieser Etappe und kommt zuerst.
-- Ein Treffen dauert zwei bis vier Minuten: Der andere kommt aus dem Dunst, man läuft nebeneinander, dann trennt der Weg sich wieder.
+- Die fremde Stadt benutzt dieselben Regeln wie die eigene, damit Schieflage und Zorn dort genauso gefährlich sind. Heute hält `Sim` genau ein Tier und eine Stadt. Das zu trennen ist der größte Umbau dieser Etappe und kommt zuerst.
+- Ein Treffen dauert zwei bis vier Minuten: Der andere kommt aus dem Dunst, man läuft nebeneinander, dann trennt sich der Weg wieder.
 - Drei Arten: **Handel** über Seile und Körbe, **Entern** mit den eigenen Leuten über Haken, **Kampf** mit Geschossen und Hörnern. Jede Stadt hat einen Charakter, und sie erinnert sich.
-- Andere Tierarten: Auf den Steinen des Tors zur Sunvale ist ein Zug von Kolossen gemalt, darunter Langhals und Mammut. Das ist die Vorlage.
+- Andere Tierarten: Auf den Steinen des Tors zur Sunvale ist ein Zug von Kolossen gemalt, darunter ein Langhals und ein Mammut. Das kann die Vorlage sein.
 - Leistung im Blick behalten: Ein zweiter voller Rücken verdoppelt Leute und Gebäude im Bild.
 
 ## Etappe 4: Feinschliff
 
 ### Einführung ins Spiel
 
-Schon da: Tipps, die einmal erscheinen (`web/src/ui/play/Hints.tsx`), eine Kurzanleitung (`web/src/ui/screens/Guide.tsx`), Gründe an jeder Anzeige. Es fehlt eine geführte erste Reise. Aus den Tests: Neulinge lernen am besten an der Vorschau beim Bauen und an den Zahlen auf den Schlägen, und sie übersehen alles, was nur in der Anleitung steht.
+Schon da: Tipps, die einmal erscheinen (`web/src/ui/play/Hints.tsx`), eine Kurzanleitung (`web/src/ui/screens/Guide.tsx`), Gründe an jeder Anzeige. Es fehlt eine geführte erste Reise. Aus den Tests: Neulinge lernen am besten an der Vorschau beim Bauen und an den Zahlen auf den Schlägen, und sie übersehen, was nur in der Anleitung steht.
 
 ### Sound und Musik
 
-Nur über Codex, siehe [mitarbeit.md](mitarbeit.md). Vorschlag:
+Nur über Codex, siehe [mitarbeit.md](mitarbeit.md). Hängt an keiner anderen Etappe und lässt sich vorziehen, wenn der Auftraggeber das will.
 
 - Zuerst wenige Probestücke zum Anhören, erst danach alles.
 - Musik: weit und ruhig für die Meadowlands, karger für die High Fells, düster in drei Stufen für den roten Weg, dazu Kampf, Wurm, naher Frost, Ankunft, Niederlage. Sie soll ineinander übergehen, nicht umschalten.
 - Der Koloss klingt groß: Schritte, Schnauben, Brüllen, Schütteln, zufriedenes Brummen beim Kraulen.
-- Auslöser sind die Ereignisse der Simulation (`Event` in `api.rs`), nicht Bilder. Die Oberfläche bekommt eigene, leise Klänge.
-- Lautstärke für Musik, Welt und Oberfläche in die Einstellungen, stumm beim ersten Laden, bis jemand klickt: Browser verlangen das.
-- Dateien ins Repo unter `web/public/assets/sound`, dazu eine Liste mit Test wie bei den Bildern.
+- Auslöser sind die Ereignisse der Simulation (`Event` in `api.rs`). Schritte und Trommelschlag kennt nur das Bild: `beast.footfall` in `web/src/world/scene.ts`, der Takt in `web/src/world/life/town.ts`.
+- Lautstärke für Musik, Welt und Oberfläche in die Einstellungen. Browser erlauben Ton erst nach dem ersten Klick.
+- Dateien ins Repo unter `web/public/sound`, nicht unter `web/public/assets`: Dort lässt `tests/unit/assets.test.ts` nur Bilder aus dem Manifest zu. Dazu eine eigene Liste mit Test.
 
 ### Balancing
 
@@ -118,13 +141,19 @@ Läuft schon mit und gehört zu jeder Etappe: elf Spielweisen, tausend Partien, 
 
 ## Wann eine Etappe fertig ist
 
-Für Etappe 1 hat der Auftraggeber das festgelegt. Vorschlag: Diese Punkte gelten weiter, dazu alle Inhalte der Etappe aus der Tabelle oben.
+Für Etappe 1 hat der Auftraggeber festgelegt:
 
-- Ein Befehl startet das Spiel, aus einem frischen Klon.
-- `npm run check` ist grün, damit auch: nativ und im Browser gleich, jedes Bild da und benutzt.
-- 1.000 Bot-Partien ohne Absturz, der Bericht ist neu, die Ziele stimmen.
-- 60 Bilder pro Sekunde bei 1920×1080 in allen Szenen auf dem ruhigen Laptop, neue Szenen für neue Inhalte.
+- Ein einziger Befehl startet das Spiel und steht in der README.
+- Eine Partie trägt mindestens 20 Minuten, und gute wie schlechte Entscheidungen haben spürbare Folgen.
+- Ein automatischer Test zeigt, dass die Simulation nativ und in WebAssembly gleich läuft.
+- Bots haben 1.000 Partien ohne Absturz gespielt, und ein kurzer Bericht zeigt, wie und wann sie enden.
+- Eine voll bebaute Stadt läuft auf seinem Laptop bei 1920×1080 mit 60 Bildern pro Sekunde, gemessen.
+- Alle sichtbaren Grafiken stammen aus Pixelator, keine Platzhalter sind übrig.
+- Alles ist im privaten Repo gepusht.
+- Am Ende erfährt er, wie er das Spiel startet, worauf er beim Spielen achten soll und was unfertig oder ungetestet ist.
+
+Vorschlag: Das gilt auch für jede weitere Etappe, zusammen mit ihren Inhalten aus der Tabelle ganz oben. Bewährt hat sich zusätzlich:
+
 - Spielstände der Vorversionen lassen sich laden.
-- Alle sichtbaren Grafiken stammen aus Pixelator, keine Platzhalter.
-- Unabhängige Tester haben ganze Reisen gespielt, ihre schweren Befunde sind behoben.
-- Alles ist im privaten Repo, und der Auftraggeber weiß, worauf er achten soll und was unfertig ist.
+- `npm run measure` hat Szenen für das Neue.
+- Unabhängige Tester haben ganze Reisen gespielt, und ihre schweren Befunde sind behoben.

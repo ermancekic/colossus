@@ -9,7 +9,7 @@ import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, openSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createConnection, createServer } from 'node:net';
+import { createConnection, createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,11 +18,12 @@ import { GPU_FLAGS } from '../tests/support/chrome.ts';
 
 const HELP = `First start the game: npm start -- --no-open
 
-npm run play -- <name> start [1920x1080] [http://127.0.0.1:5198/]   opens Chrome, one session per name
+npm run play -- <name> start [1920x1080] [http://127.0.0.1:5198/]   opens Chrome with an empty browser of its own
 npm run play -- <name> '<step>' ['<step>' ...]                    does the steps in order
-npm run play -- <name> stop                                       closes it
+npm run play -- <name> stop                                       closes it and forgets all saves
 
-Time in the game passes only in these steps:
+One call at a time, a second one waits for the first. Time in the game passes only in these steps, and for
+two or three seconds in reload, back and a new tab:
   run <seconds>                      let the game run
   until <seconds> <regexp>           let it run until this text is on the screen, at most so long
   film <seconds> <count> [x y w h]   let it run and take <count> pictures on one sheet, to judge movement
@@ -42,6 +43,9 @@ Other:
   eval <javascript>         to find the cause of a fault, never to play
 Pictures are numbered and stay in tmp/play/<name>/. New console errors are printed after every call.`;
 
+/** Begins every line about something that did not work. */
+const FAILED = 'FAILED:';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 const [name = 'help', ...rest] = process.argv.slice(2);
 const folder = join(root, 'tmp', 'play', name);
@@ -50,8 +54,14 @@ const socket = join(tmpdir(), `colossus-play-${createHash('sha1').update(folder)
 
 if (name === 'help' || !rest.length) console.log(HELP);
 else if (rest[0] === 'serve') await serve(rest[1]!, rest[2]!);
-else if (rest[0] === 'start') console.log(await start(rest[1] ?? '1920x1080', rest[2] ?? 'http://127.0.0.1:5198/'));
-else console.log(await ask(rest).catch(() => `"${name}" is not running: npm run play -- ${name} start`));
+else {
+  const answer =
+    rest[0] === 'start'
+      ? await start(rest[1] ?? '1920x1080', rest[2] ?? `http://127.0.0.1:${process.env.PORT ?? 5198}/`)
+      : await ask(rest).catch(() => `${FAILED} "${name}" is not running: npm run play -- ${name} start`);
+  console.log(answer);
+  if (answer.includes(FAILED)) process.exitCode = 1;
+}
 
 /** Opens the browser in a process of its own that outlives this one. */
 async function start(size: string, url: string): Promise<string> {
@@ -67,7 +77,9 @@ async function start(size: string, url: string): Promise<string> {
   server.unref();
   // Up to 40 seconds, but no longer than it lives.
   for (let i = 0; i < 200 && !existsSync(socket) && server.exitCode === null; i++) await sleep(200);
-  return existsSync(socket) ? ask(['look']) : `did not start, see ${join(folder, 'server.log')}`;
+  if (existsSync(socket)) return ask(['look']);
+  server.kill();
+  return `${FAILED} it did not start, see ${join(folder, 'server.log')}`;
 }
 
 function ask(steps: string[]): Promise<string> {
@@ -180,6 +192,7 @@ async function serve(size: string, url: string): Promise<void> {
         return `${seen ? 'seen' : 'NOT seen'} after ${((played - before) / 1_000).toFixed(1)} s: ${wanted}`;
       }
       case 'film':
+        if (!(b >= 2)) throw new Error('say how many pictures, at least two: film <seconds> <count>');
         return film(a, b, words.length > 2 ? at(c, d, e, f) : undefined);
       case 'look':
         return keep('look', await sheet(desk, [await page.screenshot()], 1, width >= 1900 && ratio === '1' ? 0.5 : 1));
@@ -251,33 +264,38 @@ async function serve(size: string, url: string): Promise<void> {
         await page.bringToFront();
         break;
       default:
-        return `unknown step "${line}", see: npm run play -- help`;
+        throw new Error('no such step, see: npm run play -- help');
     }
     await pass(34);
   };
 
   await open();
   await standStill(context, page!);
+  /** Errors that have been reported already. Those from loading come with the first answer. */
+  let told = 0;
+  const answer = async (steps: string[], connection: Socket): Promise<void> => {
+    for (const line of steps) {
+      if (line === 'stop') {
+        connection.end('closed');
+        await browser.close();
+        rmSync(socket, { force: true });
+        process.exit();
+      }
+      appendFileSync(join(folder, 'steps.log'), `${(played / 1_000).toFixed(1)} ${line}\n`);
+      const result = await step(line).catch((error: unknown) => `${FAILED} "${line}", ${String(error)}`);
+      for (const words of [result, ...news.splice(0)]) if (words) connection.write(`${words}\n`);
+    }
+    if (errors.length > told) connection.write(`NEW CONSOLE ERRORS:\n${errors.slice(told).join('\n')}\n`);
+    told = errors.length;
+    connection.end();
+  };
+  let busy = Promise.resolve();
   const server = createServer((connection) => {
     let input = '';
     connection.on('error', () => {});
-    connection.on('data', async (chunk) => {
+    connection.on('data', (chunk) => {
       input += String(chunk);
-      if (!input.endsWith('\n')) return;
-      const known = errors.length;
-      for (const line of JSON.parse(input) as string[]) {
-        if (line === 'stop') {
-          connection.end('closed');
-          await browser.close();
-          rmSync(socket, { force: true });
-          process.exit();
-        }
-        appendFileSync(join(folder, 'steps.log'), `${(played / 1_000).toFixed(1)} ${line}\n`);
-        const answer = await step(line).catch((error: unknown) => `step "${line}" failed: ${String(error)}`);
-        for (const words of [answer, ...news.splice(0)]) if (words) connection.write(`${words}\n`);
-      }
-      if (errors.length > known) connection.write(`NEW CONSOLE ERRORS:\n${errors.slice(known).join('\n')}\n`);
-      connection.end();
+      if (input.endsWith('\n')) busy = busy.then(() => answer(JSON.parse(input) as string[], connection));
     });
   });
   server.listen(socket);

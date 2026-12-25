@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node scripts/start.mjs",
     "dev": "vite",
-    "wasm": "cargo xtask wasm",
+    "wasm": "node scripts/wasm.mjs",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

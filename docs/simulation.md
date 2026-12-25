@@ -7,7 +7,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Zeit:** 10 Schritte je Sekunde. Alle Werte im Zustand sind ganze Zahlen, Gleitkomma ist im Crate verboten.
 - **Längen:** Einheit = 1 Pixel bei 1×. Positionen in Tausendsteln davon. `x` wächst in Laufrichtung, 0 ist die Mitte des Tiers.
 - **Werte des Tiers und der Leute:** intern 0 bis 1 000 000, nach außen Promille. Voll ist gut.
-- **Zufall:** eigener Generator im Zustand, ein Strom für die Welt, einer für das Geschehen. Er rechnet mit 32-Bit-Zahlen, weil Spielstände durch JavaScript gehen. Etappen, Fundstellen und Gabelungen folgen nur aus Startwert und Weg.
+- **Zufall:** eigener Generator im Zustand, ein Strom für die Welt, einer für das Geschehen. Er rechnet mit 32-Bit-Zahlen, weil Spielstände durch JavaScript gehen. Wegstücke, Fundstellen und Gabelungen folgen nur aus Startwert und Weg.
 - **Ablauf eines Schritts** (`Sim::step`): Tier → Weg und Frost → Angriffe planen → Zuteilung von Betten, Stellen, Alarm, Baustellen und Gängen → Gebäude → Leute → Roter Weg → Hunde → Schläge des Tiers → Angreifer → Geschosse → Feuer an Bord und auf der Straße → Tote → Verluste → Gäste → Ende prüfen → Bild schreiben.
 - **Rücken:** 20 Spalten zu je 16 Einheiten, Spalte 0 am Schwanz, also `x` von −160 bis 160. Schwanzende bei −200, Maul bei +275. Zwei Ebenen: Rücken (0) und Hochdeck (1).
 
@@ -254,11 +254,14 @@ Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht höher. Kleine Unter
 
 Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Entscheidungen, die meisten davon schlechte Gewohnheiten, gespielt von Bots mit menschlicher Aufmerksamkeit. Das Programm schreibt das Ergebnis nach [bot-bericht.md](bot-bericht.md). Wer eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
 
+`colossus` steht für `cargo run --profile bots -p colossus-cli --`. Die Spielweisen heißen wie im Bericht, zum Beispiel `colossus watch sorgfältig 0`.
+
 | Befehl | zeigt |
 | --- | --- |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | den Bericht, in gut einer Minute und mit Prüfung auf Überlauf |
 | `colossus list <Spielweise> [Partien]` | eine Zeile je Partie |
 | `colossus watch <Spielweise> <Welt>` | das Tagebuch einer Partie: jeder Befehl, jedes Ereignis, alle 30 Sekunden der Zustand |
+| `colossus stop <Spielweise> <Welt> <Schritt> > stelle.colossus.json` | ein Spielstand dieser Partie nach so vielen Schritten, zehn je Sekunde. Die passende Stelle zeigt `watch` |
 | `colossus worth buildings` | was es kostet, auf ein Gebäude zu verzichten oder damit anzufangen |
 
 Ziele, an denen die Zahlen hängen:

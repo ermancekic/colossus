@@ -19,7 +19,7 @@ Im Frontend liegen keine Spielregeln. Was erlaubt ist, was es kostet und was es 
 
 ## Schnittstelle
 
-Alle Typen stehen in `crates/sim/src/api.rs`, das Bildformat in `crates/sim/src/frame.rs`. `cargo xtask wasm` erzeugt daraus `web/src/generated/`: wasm-Paket, `types.ts` und `layout.ts`. Der Ordner ist ein Build-Ergebnis und nicht im Repo.
+Alle Typen stehen in `crates/sim/src/api.rs`, das Bildformat in `crates/sim/src/frame.rs`. `cargo xtask wasm` erzeugt daraus `web/src/generated/`: wasm-Paket, `types.ts` und `layout.ts`. Welche Typen das sind, steht in `crates/xtask/src/main.rs`: jeder in `declare!`, Aufzählungen aus dem Bildpuffer zusätzlich in `orders!`. Der Ordner ist ein Build-Ergebnis und nicht im Repo.
 
 | Richtung | Aufruf | Form | Wann |
 | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 
 Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an (`crates/sim/src/save.rs`). Ändert sich die Form des Zustands, steigt `SAVE_VERSION`, `upgrade` bekommt einen Schritt und `tests/fixtures/old` einen echten Stand der neuen Version. Ein Test verlangt das. `cargo run -p colossus-cli -- renew <Datei>` schreibt einen alten Stand so, wie ihn das Spiel heute schreibt.
 
-`web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`, `apart`), die Oberfläche hat für jedes einen Satz.
+`web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Wegstück, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`, `apart`), die Oberfläche hat für jedes einen Satz.
 
 - **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten fünf bleiben, verlorene gehen zuerst, nur nicht die, die zuletzt zu Ende ging. Dazu kommt der Anfang der letzten zwei Wegstücke. Geht es schief, steht das unter den Sorgen, bis es wieder klappt, und nach dem Verlassen der Reise auf dem Startbildschirm.
 - **Nichts wird überschrieben, was weiter ist.** Lädt man einen älteren Stand, bekommt die Reise einen eigenen Platz, und was schon erreicht war, bleibt in der Liste. Spielen zwei Tabs dieselbe Reise, sagt ein `BroadcastChannel`, wer gespeichert hat. Der andere Tab sichert sich ab da getrennt und sagt das einmal (`apart`).
@@ -146,6 +146,7 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | --- | --- |
 | `npm start` | installiert, was fehlt, baut, startet und öffnet das Spiel |
 | `npm run dev` | Entwicklungsserver |
+| `npm run wasm` | nur die Simulation neu bauen |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
 | `npm run measure` | Bildrate in acht Szenen |
 | `npm run play -- help` | das laufende Spiel mit echter Maus und Tastatur steuern (`scripts/play.ts`) |
