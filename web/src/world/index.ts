@@ -177,6 +177,7 @@ export async function createWorld(
   };
 
   const quake = (x: number, strength: number) => {
+    if (view.calm.get()) return;
     jolt(strength);
     land.step(playing!.moment.beastX + x, 2 * strength);
   };
