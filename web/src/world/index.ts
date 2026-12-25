@@ -11,7 +11,7 @@ import { createLife } from './life';
 import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
-import { clamp, lerp, smoothstep } from './math';
+import { lerp, smoothstep } from './math';
 import { addOnTop } from './red/on-top';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
