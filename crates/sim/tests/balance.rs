@@ -142,8 +142,9 @@ fn the_red_way_is_faster_and_costs_lives() {
     summary("red", &red);
     summary("greedy", &greedy);
     let arrived = |reports: &[Report]| reports.iter().filter(kind).count();
-    // Between 50 and 80 of 100: neither a trap nor a safe bet.
-    assert!((10..=17).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
+    // Neither a trap nor a safe bet. The goal is 50 to 80 of 100, which the bots
+    // measure; one in five times 20 journeys show more than 17 at 80 of 100.
+    assert!((10..=19).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
     let quicker = mean(&red, |r| r.minutes) / mean(&warm, |r| r.minutes);
     // Red legs are faster, but it takes half the journey to get them.
     assert!((0.75..0.98).contains(&quicker), "takes {quicker} of the time");

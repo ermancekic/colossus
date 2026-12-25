@@ -5,6 +5,7 @@ mod war;
 
 use crate::Sim;
 use crate::api::*;
+use crate::beast::OpenWish;
 use crate::hounds::Hounds;
 use crate::people::{Act, Resident};
 use crate::route::Site;
@@ -94,7 +95,7 @@ fn the_beast_tells_what_it_misses() {
 fn a_grudge_says_what_it_is_about() {
     let mut sim = rich_game();
     assert_eq!(sim.hud().beast.grudge, None);
-    sim.beast.wish = Some(crate::beast::OpenWish { wish: Wish::Rest, left: 1 });
+    sim.beast.wish = Some(OpenWish { left: 1, ..OpenWish::new(Wish::Rest) });
     sim.step();
     assert_eq!(sim.hud().beast.grudge, Some(Grudge::NoRest));
     sim.beast.remember(WISH_GRANTED);
@@ -134,24 +135,32 @@ fn rest_fills_strength_in_about_ninety_seconds() {
 
 #[test]
 fn granted_wishes_please_and_ignored_ones_hurt() {
-    for (granted, sign) in [(true, 1), (false, -1)] {
-        let mut sim = rich_game();
-        sim.beast.wish_pause = 1;
-        sim.beast.satiety = 500_000;
-        run(&mut sim, 1);
-        let wish = sim.beast.wish.expect("a wish").wish;
-        if granted {
-            let command = match wish {
-                Wish::Snack => Command::Feed,
-                Wish::Scratch => Command::Pet,
-                Wish::Rest => Command::SetPace { pace: Pace::Rest },
-            };
-            sim.apply(&command).unwrap();
+    for wish in Wish::ALL.iter().copied() {
+        for (granted, sign) in [(true, 1), (false, -1)] {
+            let mut sim = rich_game();
+            sim.beast.satiety = 500_000;
+            sim.beast.wish = Some(OpenWish::new(wish));
+            if granted {
+                sim.apply(&granting(wish)).unwrap();
+            }
+            let events = run(&mut sim, WISH_TICKS + 1);
+            let expected = if granted { Event::WishGranted { wish } } else { Event::WishIgnored { wish } };
+            assert!(events.contains(&expected), "{events:?}");
+            assert_eq!(sim.beast.memory.signum(), sign);
         }
-        let events = run(&mut sim, WISH_TICKS + 1);
-        let expected = if granted { Event::WishGranted { wish } } else { Event::WishIgnored { wish } };
-        assert!(events.contains(&expected), "{events:?}");
-        assert_eq!(sim.beast.memory.signum(), sign);
+    }
+    let mut sim = rich_game();
+    assert_eq!(sim.apply(&Command::Recall), Err(Reject::NoEffect), "nobody blows the horn for nothing");
+}
+
+/// What a player does for a wish.
+fn granting(wish: Wish) -> Command {
+    match wish {
+        Wish::Snack => Command::Feed,
+        Wish::Scratch => Command::Pet,
+        Wish::Rest => Command::SetPace { pace: Pace::Rest },
+        Wish::Stroll => Command::SetPace { pace: Pace::Slow },
+        Wish::Horn => Command::Recall,
     }
 }
 

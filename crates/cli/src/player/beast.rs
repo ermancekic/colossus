@@ -43,6 +43,9 @@ impl Player {
         if beast.pet_wait == 0 && (grumpy || wishes(Wish::Scratch)) {
             todo.push(Command::Pet);
         }
+        if wishes(Wish::Horn) {
+            todo.push(Command::Recall);
+        }
     }
 
     pub(super) fn set_pace(&mut self, view: &View, todo: &mut Vec<Command>) {
@@ -56,15 +59,14 @@ impl Player {
         let grazes = self.habits.care.feeds_below > 0
             && hud.route.biome == Biome::Meadow
             && beast.satiety < self.habits.care.feeds_below * 6 / 10;
-        let wishes_rest =
-            self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == Wish::Rest);
+        let wishes = |wish| self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == wish);
         // Never while somebody shoots at a standing target.
         let fights = !hud.war.here.is_empty();
         let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && grazes;
         let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 };
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
         // To grant a wish it is enough to stand for a moment.
-        let pauses = wishes_rest && ahead && !fights;
+        let pauses = wishes(Wish::Rest) && ahead && !fights;
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let pace = match () {
@@ -77,6 +79,7 @@ impl Player {
                 }
             }
             () if chased && beast.stamina > 250 => Pace::Fast,
+            () if wishes(Wish::Stroll) && ahead && !fights => Pace::Slow,
             // Nobody can gather from a beast in haste.
             () if view.stock(Good::Food) < 2 * view.people() => Pace::Steady,
             () => travel.pace,

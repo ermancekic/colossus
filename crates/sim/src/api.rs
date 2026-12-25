@@ -114,7 +114,8 @@ kinds! {
 }
 
 kinds! {
-    Wish { Rest, Snack, Scratch }
+    /// `Stroll`: to walk slowly for a while. `Horn`: to hear it.
+    Wish { Rest, Snack, Scratch, Stroll, Horn }
 }
 
 kinds! {
@@ -356,7 +357,8 @@ border! {
         SetPace { pace: Pace },
         /// Send free gatherers to a site, or call them off.
         MarkSite { site: u32, on: bool },
-        /// Blow the horn: everyone on the ground runs home at once.
+        /// Blow the horn: everyone on the ground runs home at once. Works without
+        /// anybody down there if the beast wants to hear it.
         Recall,
         /// Pick a branch of the next fork. Can be changed until it is reached.
         ChooseRoute { option: u8 },
@@ -1341,9 +1343,9 @@ border! {
 }
 
 kinds! {
-    /// What the beast holds against us. The first three: a wish nobody granted.
+    /// What the beast holds against us. The first five: a wish nobody granted.
     /// `Ordered`: we made it shake itself. `Losses`: people it carried are gone.
-    Grudge { NoRest, NoTreat, NoScratch, Wounds, Ordered, Calf, Losses }
+    Grudge { NoRest, NoTreat, NoScratch, NoStroll, NoHorn, Wounds, Ordered, Calf, Losses }
 }
 
 kinds! {
@@ -1358,7 +1360,8 @@ kinds! {
     /// `NoGatherers`: nobody works at a lift. `NoHands`: all who do are busy,
     /// asleep, hungry or hurt.
     /// `TooFast`: nobody could catch up with the beast at this pace.
-    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, NoBeds, Feared, Danger, TooFast }
+    /// `Plenty`: the stores are nearly full, and more than half of it is this.
+    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast }
 }
 
 border! {

@@ -9,12 +9,20 @@ import { approach } from './rows';
 const BRISTLING = BEAST_MOTION.indexOf('bristling');
 const DEAD = BEAST_MOTION.indexOf('dead');
 
-const WISH_ICONS: Record<Wish, string> = { rest: 'rest', snack: 'food', scratch: 'scratch' };
+const WISH_ICONS: Record<Wish, string> = {
+  rest: 'rest',
+  snack: 'food',
+  scratch: 'scratch',
+  stroll: 'slow',
+  horn: 'horn',
+};
 /** What fulfills a wish. */
 const GRANTS: Record<Wish, Command> = {
   rest: { do: 'set_pace', pace: 'rest' },
   snack: { do: 'feed' },
   scratch: { do: 'pet' },
+  stroll: { do: 'set_pace', pace: 'slow' },
+  horn: { do: 'recall' },
 };
 /** Around the middle of the token a click still counts. */
 const GRASP = 14;

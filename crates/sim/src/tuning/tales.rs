@@ -359,6 +359,10 @@ static GREAT_HORN: [Choice; 3] = [
 /// Most crows that nest in one dead giant.
 pub const CROWS_NEST: u32 = 9;
 
+/// Part of the food the clan asks for as toll, permille, and how far ahead
+/// travellers dare to camp once there is peace.
+pub const TOLL_SHARE: i32 = 350;
+pub const PEACE_CAMP: i32 = 1_300_000;
 /// Ticks without attacks for food, and for a life.
 pub const TOLL_TRUCE: u32 = 2_400;
 pub const LIFE_TRUCE: u32 = 5_000;

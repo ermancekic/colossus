@@ -340,6 +340,26 @@ fn a_scout_steals_and_runs_and_tells_the_others() {
 }
 
 #[test]
+fn a_guard_without_a_post_does_not_go_back_to_bed_in_a_fight() {
+    let mut sim = town();
+    put(&mut sim, BuildingKind::Deck, 14, 0);
+    let home = put(&mut sim, BuildingKind::House, 14, 1);
+    let post = staff(&mut sim, BuildingKind::Guardhouse, 1, 0);
+    // The house has been wrecked.
+    sim.town.get_mut(post).unwrap().hp = 50_000;
+    sim.stores.amounts[0] = 0;
+    let guard = sim.people.iter().position(|person| person.job == Some(post)).unwrap();
+    (sim.people[guard].home, sim.people[guard].rest) = (Some(home), 250_000);
+    (sim.people[guard].x, sim.people[guard].act) = (75_000, Act::Stand { left: 0 });
+    sim.announce(vec![FoeCount { kind: FoeKind::Reaver, count: 3 }], false);
+    let climbed = (0..60).filter(|_| {
+        run(&mut sim, 1);
+        sim.people[guard].place == Place::Ladder
+    });
+    assert_eq!(climbed.count(), 0);
+}
+
+#[test]
 fn whoever_bears_arms_wakes_up_when_an_attack_is_announced() {
     let mut sim = town();
     let nest = staff(&mut sim, BuildingKind::Nest, 14, 0);

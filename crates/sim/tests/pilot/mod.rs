@@ -130,9 +130,13 @@ impl Pilot {
         } else if wish != Some(Wish::Rest) && beast.stamina > if chased { 450 } else { 850 } {
             self.resting = false;
         }
+        if wish == Some(Wish::Horn) {
+            let _ = sim.apply(&Command::Recall);
+        }
         let pace = match () {
             _ if self.resting => Pace::Rest,
             _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
+            _ if wish == Some(Wish::Stroll) => Pace::Slow,
             _ => Pace::Steady,
         };
         let _ = sim.apply(&Command::SetPace { pace });

@@ -642,7 +642,8 @@ impl Sim {
             },
             // A chosen site comes up: back to the rope.
             Some(_) if person.builds().is_some() && !self.may_help_out(person) => Some(Act::Stand { left: 0 }),
-            _ if person.act.leisure() && person.rest < NAP_BELOW && !self.site_coming() => Some(self.go_to_bed(person)),
+            _ if stands_to || !person.act.leisure() || self.site_coming() => None,
+            _ if person.rest < NAP_BELOW => Some(self.go_to_bed(person)),
             _ => None,
         }
     }

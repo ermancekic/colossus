@@ -413,6 +413,10 @@ impl Sim {
         let kind = self.town.get(id).ok_or(Reject::UnknownId)?.kind;
         self.may_place(kind, col, level, Some(id))?;
         self.clear_building(id);
+        // Its workers are free to put it up again. They get their post back then.
+        for person in self.people.iter_mut().filter(|person| person.job == Some(id)) {
+            person.job = None;
+        }
         if let Some(building) = self.town.get_mut(id) {
             building.moved |= building.done();
             building.work_left = building.work_left.max(building.work_total / MOVE_SHARE.cast_signed());

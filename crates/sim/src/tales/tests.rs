@@ -342,6 +342,41 @@ fn a_player_meets_what_they_do_not_know_yet() {
     assert!(kinds.len() > 4, "{kinds:?}");
 }
 
+#[test]
+fn a_card_without_a_choice_is_never_shown() {
+    let mut sim = game(4);
+    sim.raise(Encounter::Surgeon, sim.beast.x + 480_000);
+    // She has nothing to cut and nowhere to sleep.
+    sim.beast.health = FULL;
+    sim.town.buildings.retain(|building| building.kind != BuildingKind::House);
+    let events = run(&mut sim, 400);
+    assert!(!events.iter().any(|event| matches!(event, Event::EncounterOpens { .. })), "{events:?}");
+    assert!(sim.record.tales.is_empty() && sim.tales.met == 0);
+    assert!(!sim.may_come(Encounter::Surgeon, &sim.route.leg.clone(), 3, sim.beast.x));
+    sim.beast.health = 500_000;
+    assert!(sim.may_come(Encounter::Surgeon, &sim.route.leg.clone(), 3, sim.beast.x));
+}
+
+#[test]
+fn the_toll_grows_with_the_stores_and_peace_brings_people_to_the_road() {
+    let price = |food: i32| {
+        let mut sim = meet(5, Encounter::Toll);
+        sim.stores.amounts = [10, 0, food, 0];
+        sim.hud().encounter.unwrap().choices[0].cost[2]
+    };
+    assert_eq!([10, 60, 100, 200].map(price), [20, 20, 35, 70]);
+
+    let mut sim = meet(5, Encounter::Toll);
+    let food = sim.stores.amounts[2];
+    let camps = |sim: &Sim| sim.route.sites.iter().filter(|site| site.kind == SiteKind::Travellers).count();
+    assert_eq!(camps(&sim), 0);
+    let end = answer(&mut sim, 0);
+    assert_eq!(end.goods, [0, 0, -20, 0]);
+    assert_eq!((sim.stores.amounts[2], camps(&sim)), (food - 20, 1));
+    let camp = &sim.route.sites[0];
+    assert!(camp.x > sim.beast.x + 600_000 && sim.guests.iter().filter(|guest| guest.site == camp.id).count() == 3);
+}
+
 // ------------------------------------------------------------------- time
 
 #[test]
