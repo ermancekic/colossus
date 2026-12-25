@@ -1,5 +1,6 @@
 import { Texture } from 'pixi.js';
 import { city, fx } from '../../assets/manifest';
+import { dustTint } from '../land/dusk';
 import { Particles, type ParticleKind } from '../life/particles';
 import { between } from '../life/rows';
 import type { Scene } from '../scene';
@@ -145,7 +146,7 @@ export class Bursts {
     const layer = y > -20 ? this.#ground : this.#air;
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
-      layer.emit(this.#kinds.dust, x + side * width, y - between(0, 5), side * 70, between(-18, -4));
+      this.#puff(layer, 'dust', x + side * width, y - between(0, 5), side * 70, between(-18, -4));
     }
   }
 
@@ -156,8 +157,9 @@ export class Bursts {
       const side = i % 2 ? 1 : -1;
       const reach = between(0.25, 1);
       const layer = i % 3 ? this.#ground : this.#air;
-      layer.emit(
-        this.#kinds.dust,
+      this.#puff(
+        layer,
+        'dust',
         x + side * between(4, 22),
         between(-3, 6),
         side * reach * (120 + 190 * strength),
@@ -171,20 +173,14 @@ export class Bursts {
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
       const layer = i % 2 ? this.#ground : this.#air;
-      layer.emit(this.#kinds.cloud, x + side * width, between(-6, 4), side * power * 1.2, -power * between(0.3, 1));
+      this.#puff(layer, 'cloud', x + side * width, between(-6, 4), side * power * 1.2, -power * between(0.3, 1));
     }
   }
 
   /** Dust that a roar drives along the path before it. */
   gust(x: number, width: number, count: number): void {
     for (let i = 0; i < count; i++) {
-      this.#ground.emit(
-        this.#kinds.dust,
-        x + Math.random() * width,
-        between(-4, 6),
-        between(160, 330),
-        between(-22, -2),
-      );
+      this.#puff(this.#ground, 'dust', x + Math.random() * width, between(-4, 6), between(160, 330), between(-22, -2));
     }
   }
 
@@ -203,6 +199,13 @@ export class Bursts {
       feather.sprite.tint = i % 3 ? 0x231a2b : 0x343a50;
       feather.sprite.scale.set(2, 1);
     }
+  }
+
+  /** Dust takes on the darkness of the land. */
+  #puff(layer: Particles, kind: 'dust' | 'cloud', x: number, y: number, vx: number, vy: number): void {
+    const { crimson, reign } = this.#scene.tide;
+    const puff = layer.emit(this.#kinds[kind], x, y, vx, vy);
+    if (puff) puff.sprite.tint = dustTint(crimson, reign);
   }
 
   destroy(): void {
