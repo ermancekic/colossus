@@ -45,7 +45,7 @@ impl Leg {
             length: rng.range(FIRST_LEG) * 1_000,
             yields: opening.yields,
             travellers: true,
-            steep: STEEP[Biome::Meadow.index()],
+            steep: rng.range(STEEP[Biome::Meadow.index()]),
             danger: 1_000,
         }
     }
@@ -58,7 +58,7 @@ impl Leg {
             length: rng.range(LEG_LENGTH[biome.index()]) * 1_000,
             yields: std::array::from_fn(|good| rng.range(richness[good])),
             travellers: rng.chance(TRAVELLERS_CHANCE),
-            steep: STEEP[biome.index()],
+            steep: rng.range(STEEP[biome.index()]),
             danger: match rng.range((0, 999)) {
                 roll if roll < CALM_ROAD.0 => CALM_ROAD.1,
                 roll if roll < CALM_ROAD.0 + CROWS_ROAD.0 => CROWS_ROAD.1,
@@ -215,9 +215,8 @@ impl Route {
         Rng::new([self.seed[0] ^ self.path, self.seed[1] ^ self.index], purpose)
     }
 
-    /// Two branches, mostly one through each landscape. Nobody needs a lookout to
-    /// tell them apart: through the same land one is short, steep and watched by
-    /// crows, the other one long and flatter, but calm, richer and inhabited.
+    /// Two branches, one through each landscape, so that nobody needs a lookout
+    /// to tell them apart.
     fn draw_fork(&mut self) {
         self.options.clear();
         self.choice = None;
@@ -226,27 +225,10 @@ impl Route {
             return;
         }
         let mut rng = self.stream(FORKS);
-        let first = Biome::ALL[rng.below(2) as usize];
-        let twins = rng.chance(SAME_LAND);
-        let second = match first {
-            _ if twins => first,
-            Biome::Meadow => Biome::Highland,
-            Biome::Highland => Biome::Meadow,
-        };
+        let mut lands = [Biome::Meadow, Biome::Highland];
+        lands.rotate_left(rng.below(2) as usize);
         let start = self.leg.end();
-        self.options.extend([first, second].map(|biome| Leg::draw(&mut rng, biome, start)));
-        if twins {
-            let (least, most) = LEG_LENGTH[first.index()];
-            let short = rng.below(2) as usize;
-            let steep = &mut self.options[short];
-            steep.length = share(least * 1_000, SHORT_CUT);
-            steep.steep += STEEPER;
-            (steep.danger, steep.travellers) = (CROWS_ROAD.1, false);
-            let mild = &mut self.options[1 - short];
-            mild.length = most * 1_000;
-            (mild.danger, mild.travellers) = (CALM_ROAD.1, true);
-            mild.yields = RICHNESS[first.index()].map(|(_, most)| most);
-        }
+        self.options.extend(lands.map(|biome| Leg::draw(&mut rng, biome, start)));
     }
 
     /// The beast has reached the signpost.

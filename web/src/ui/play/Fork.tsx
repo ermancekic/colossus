@@ -99,20 +99,13 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
         </span>
       )}
       <span className="signs">
-        {travellers && (
-          <span>
-            <Icon name="people" />
-            {t.fork.travellers}
+        {signs.map((sign) => (
+          <span key={sign}>
+            <Icon name={SIGNS[sign]} />
+            {/* A lookout sees whose smoke it is. */}
+            {sign === 'smoke' && travellers ? t.fork.travellers : t.fork.signs[sign]}
           </span>
-        )}
-        {signs
-          .filter((sign) => sign !== 'smoke' || !travellers)
-          .map((sign) => (
-            <span key={sign}>
-              <Icon name={SIGNS[sign]} />
-              {t.fork.signs[sign]}
-            </span>
-          ))}
+        ))}
       </span>
     </button>
   );

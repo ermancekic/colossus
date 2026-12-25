@@ -1063,7 +1063,8 @@ border! {
         pub steep: i32,
         /// What such a land is known for, best first.
         pub known: Vec<Good>,
-        /// What can be seen of this road without a lookout.
+        /// What can be seen of this road without a lookout, and not of the other
+        /// one as well.
         pub signs: Vec<RoadSign>,
         /// Richness 0..=3 per good; `None` until a lookout sees that far.
         pub yields: Option<Goods>,

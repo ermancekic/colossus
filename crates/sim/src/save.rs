@@ -9,7 +9,7 @@ use crate::rng::fnv;
 use crate::sim::Start;
 use crate::tales::Tales;
 use crate::town::Balance;
-use crate::tuning::{FULL, HOUND_PAUSE, LEGS, STEEP, TALE_GAP, WYRM_LEGS};
+use crate::tuning::{FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
 use crate::war::War;
 use serde_json::{Value, json};
 
@@ -115,7 +115,7 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
         fill(state.get_mut("tales"), &["known"]);
         for path in ["/route/leg", "/route/next", "/route/options/0", "/route/options/1"] {
             if let Some(leg) = state.pointer_mut(path).filter(|leg| leg.is_object()) {
-                let steep = STEEP[usize::from(leg["biome"] == "highland")];
+                let steep = if leg["biome"] == "highland" { 300 } else { 0 };
                 add(leg, "steep", json!(steep));
                 add(leg, "danger", json!(1_000));
             }

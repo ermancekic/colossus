@@ -329,13 +329,14 @@ impl Sim {
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
         let ahead = (ahead - FORK_LOCK).max(0);
+        let options = &self.route.options;
+        // What is the same on both ways helps nobody to decide.
+        let everywhere = |sign: &RoadSign| options.iter().all(|leg| leg.signs().contains(sign));
         ForkHud {
             ahead: ahead / 1_000,
             ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
-            options: self
-                .route
-                .options
+            options: options
                 .iter()
                 .map(|leg| ForkOption {
                     biome: leg.biome,
@@ -343,7 +344,7 @@ impl Sim {
                     ticks: leg.ticks(),
                     steep: leg.steep,
                     known: known_for(leg.biome),
-                    signs: leg.signs(),
+                    signs: leg.signs().into_iter().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
                 })

@@ -153,6 +153,20 @@ fn granted_wishes_please_and_ignored_ones_hurt() {
     assert_eq!(sim.apply(&Command::Recall), Err(Reject::NoEffect), "nobody blows the horn for nothing");
 }
 
+#[test]
+fn a_beast_that_lies_worn_out_does_not_ask_for_a_rest() {
+    let mut sim = rich_game();
+    (sim.beast.wish, sim.beast.stamina) = (Some(OpenWish::new(Wish::Rest)), 0);
+    let mut events = run(&mut sim, 2);
+    assert_eq!((sim.beast.motion, sim.beast.wish.is_none()), (BeastMotion::Exhausted, true));
+    while sim.beast.motion == BeastMotion::Exhausted {
+        events.extend(run(&mut sim, 1));
+    }
+    events.extend(run(&mut sim, WISH_TICKS));
+    assert!(!events.iter().any(|event| matches!(event, Event::WishIgnored { .. })), "{events:?}");
+    assert_eq!((sim.beast.memory, sim.beast.grudge), (0, None));
+}
+
 /// What a player does for a wish.
 fn granting(wish: Wish) -> Command {
     match wish {

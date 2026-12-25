@@ -359,6 +359,11 @@ impl Sim {
     // ---------------------------------------------------------- wishes
 
     fn wishes(&mut self) {
+        let wants_rest = self.beast.wish.is_some_and(|open| open.wish == Wish::Rest);
+        if wants_rest && self.beast.motion == BeastMotion::Exhausted {
+            // Worn out it takes its rest by itself, and holds nothing against us.
+            self.end_wish();
+        }
         if !matches!(self.beast.motion, BeastMotion::Walking | BeastMotion::Resting) {
             return;
         }

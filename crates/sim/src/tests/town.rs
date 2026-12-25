@@ -646,7 +646,8 @@ fn the_lead_of_the_frost_is_one_calm_number() {
 
 #[test]
 fn two_ways_always_differ_in_something_anybody_can_see() {
-    let (mut twins, mut signs) = (0, 0);
+    let mut signs = 0;
+    let mut numbers = std::collections::BTreeSet::new();
     for seed in 0..150 {
         let mut sim = Sim::new(&NewGame { seed: format!("fork {seed}"), beast_name: String::new(), known: vec![] });
         for leg in 0..LEGS - 1 {
@@ -654,21 +655,21 @@ fn two_ways_always_differ_in_something_anybody_can_see() {
             let fork = sim.hud().route.fork.unwrap();
             let [one, other] = &fork.options[..] else { panic!("two ways") };
             assert!(one.yields.is_none() && one.known.len() >= 2, "{one:?}");
-            assert!(one.biome != other.biome || one.steep != other.steep, "{one:?} {other:?}");
-            twins += u32::from(one.biome == other.biome);
+            assert_ne!(one.biome, other.biome, "never the same land twice");
+            assert!(one.signs.iter().all(|sign| !other.signs.contains(sign)), "a hint for both ways is none");
             signs += u32::from(one.signs != other.signs);
             let (long, short) = if one.ticks > other.ticks { (one, other) } else { (other, one) };
             assert!(long.ticks > short.ticks + 100, "{long:?} {short:?}");
-            let calm = |way: &ForkOption, sign| way.signs.contains(&sign);
-            let worth = long.steep < short.steep || calm(long, RoadSign::Calm) && !calm(short, RoadSign::Calm);
-            assert!(worth, "nobody would go the long way: {long:?} {short:?}");
+            assert!(long.steep < short.steep, "nobody would go the long way: {long:?} {short:?}");
+            numbers.extend([one, other].map(|way| (way.ticks / 10, way.steep / 10)));
             sim.apply(&Command::ChooseRoute { option: (seed % 2) as u8 }).unwrap();
             sim.beast.x = sim.route.leg.end() - 1_000;
             run(&mut sim, 2);
             assert_eq!(sim.route.index, leg + 1);
         }
     }
-    assert!((130..300).contains(&twins) && signs > 500, "{twins} twins, {signs} with different signs");
+    assert!(signs > 500, "{signs} of 1050 have different signs");
+    assert!(numbers.len() > 500, "only {} different ways", numbers.len());
 }
 
 #[test]

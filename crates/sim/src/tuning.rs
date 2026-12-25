@@ -460,21 +460,15 @@ pub const TRAVELLERS_START: i32 = 120_000;
 
 pub const LEGS: u32 = 8;
 /// Length per `Biome`, units.
-pub const LEG_LENGTH: [(i32, i32); 2] = [(2_850, 3_600), (1_850, 2_300)];
+pub const LEG_LENGTH: [(i32, i32); 2] = [(2_800, 3_900), (1_600, 2_250)];
 /// The first leg of a journey, units.
 pub const FIRST_LEG: (i32, i32) = (2_900, 3_500);
-/// Chance that both ways of a fork lead through the same land, permille. Then
-/// one is as short as the shortest of its kind times the second, and so much
-/// steeper, permille.
-pub const SAME_LAND: i32 = 200;
-pub const SHORT_CUT: i32 = 850;
-pub const STEEPER: i32 = 150;
 /// Chance that a road is calm or that crows circle over it, and how dangerous
 /// it is then, compared with the others, permille.
 pub const CALM_ROAD: (i32, i32) = (300, 700);
 pub const CROWS_ROAD: (i32, i32) = (300, 1_250);
-/// Extra strain per `Biome`, permille.
-pub const STEEP: [i32; 2] = [0, 300];
+/// Extra strain per `Biome`, permille, lowest and highest.
+pub const STEEP: [(i32, i32); 2] = [(0, 0), (200, 400)];
 /// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
 pub const RICHNESS: [[(i32, i32); 4]; 2] = [[(2, 3), (0, 1), (2, 3), (0, 2)], [(0, 2), (2, 3), (1, 1), (1, 3)]];
 /// How often each `Good` turns up per point of richness.
