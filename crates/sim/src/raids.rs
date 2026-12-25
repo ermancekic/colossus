@@ -66,6 +66,8 @@ impl Sim {
         let leg = self.route.leg;
         let index = self.route.index;
         self.war.planned_for = index;
+        // Other attacks may fall through, the wyrm only comes later.
+        let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
         let stage = (index % LEGS) as usize;
         let danger = DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER;
@@ -73,7 +75,7 @@ impl Sim {
             return;
         }
         let at = |part: i32| leg.start + share(leg.length, part);
-        let wyrm = index == self.war.wyrm_leg;
+        let wyrm = missed || index == self.war.wyrm_leg;
         let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
         let first = if twice || wyrm { FIRST_RAID } else { ONLY_RAID };
         let place = self.rng.range(first);
@@ -291,10 +293,12 @@ impl Sim {
         self.rout();
     }
 
-    /// All of them give up.
+    /// All of them give up. A troll stays, it lives there.
     pub(crate) fn rout(&mut self) {
         let mut count = 0;
-        for foe in self.war.foes.iter_mut().filter(|foe| fights(foe) && !matches!(foe.aim, Aim::Fall { .. })) {
+        let gives_up =
+            |foe: &&mut Foe| fights(foe) && foe.kind != FoeKind::Troll && !matches!(foe.aim, Aim::Fall { .. });
+        for foe in self.war.foes.iter_mut().filter(gives_up) {
             foe.aim = if foe.aboard() || foe.place == Place::Rope { Aim::Retreat } else { Aim::Flee };
             count += 1;
         }

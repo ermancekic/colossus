@@ -74,6 +74,20 @@ fn the_first_leg_is_peaceful_and_danger_grows() {
 }
 
 #[test]
+fn a_wyrm_that_was_missed_waits_on_the_next_leg() {
+    let mut sim = town();
+    let waits = |sim: &mut Sim, leg: u32| {
+        sim.route.index = leg;
+        run(sim, 1);
+        sim.war.plans.iter().filter(|plan| plan.wyrm).count()
+    };
+    sim.war.wyrm_leg = 4;
+    assert_eq!([3, 4, 5].map(|leg| waits(&mut sim, leg)), [0, 1, 1]);
+    sim.war.plans.clear();
+    assert_eq!(waits(&mut sim, 6), 0, "once is enough");
+}
+
+#[test]
 fn an_attack_is_announced_and_there_is_time_to_breathe_after_it() {
     let mut sim = town();
     sim.route.index = 2;

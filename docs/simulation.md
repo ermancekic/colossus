@@ -136,9 +136,9 @@ Regeln in `raids.rs` (wer kommt wann), `foes.rs` und `wyrm.rs` (was sie tun), `d
 | Butcher | 8 | haut den Vorderbeinen 2,4 % Gesundheit je Hieb ab. Geht das Tier weiter, muss er immer wieder hinterher |
 | War cart | 16 | bis zu zwei Harpunen. Jede Kette bremst um 22 %, bis zwei freie Hände sie in 4,5 Sekunden losschlagen |
 | Krähe | 1 | pickt viermal nach Leuten oder Vorräten, dann fliegt sie davon |
-| Troll | 12 | steht in den Felsenhöhen am Weg und wirft alle fünf Sekunden einen Felsbrocken, am liebsten auf Hohes und Breites. 20 Nahrung auf einmal über Bord, und er setzt sich hin und isst |
+| Troll | 12 | steht in den Felsenhöhen am Weg und wirft alle fünf Sekunden einen Felsbrocken, am liebsten auf Hohes und Breites. 20 Nahrung auf einmal über Bord, und er setzt sich hin und isst. Er wohnt dort und läuft nie weg |
 
-**Carrion Wyrm** (60 Leben), einmal je Reise auf Wegstück 5, 6 oder 7. Solange er da ist, kommt das Tier nicht vorbei, holt aber Atem. Ablauf: Beben, Hervorbrechen, Wiegen (2,5 bis 4,5 s), Ausholen (3 s), Schlag. Nach zwei Schlägen taucht er für 5 Sekunden unter die Füße und rammt den Bauch, dann beginnt es von vorn. Er schlägt nach dem Hals (5 % Gesundheit) oder nach dem vordersten Menschen und Gebäude.
+**Carrion Wyrm** (60 Leben), einmal je Reise auf Wegstück 5, 6 oder 7. Kommt etwas dazwischen, wartet er auf dem nächsten. Solange er da ist, kommt das Tier nicht vorbei, holt aber Atem. Ablauf: Beben, Hervorbrechen, Wiegen (2,5 bis 4,5 s), Ausholen (3 s), Schlag. Nach zwei Schlägen taucht er für 5 Sekunden unter die Füße und rammt den Bauch, dann beginnt es von vorn. Er schlägt nach dem Hals (5 % Gesundheit) oder nach dem vordersten Menschen und Gebäude.
 
 - Horn Toss im Ausholen nimmt ihm 18 und lässt ihn taumeln, zu jeder anderen Zeit nur 3. `WyrmHud::toss_now` sagt, wie lange es noch passt.
 - Stomp, wenn er unter den Füßen ist, nimmt ihm 14 (`stomp_now`). Bolzen nehmen 5, Pfeile 1.
@@ -157,7 +157,7 @@ Ein erschöpftes Tier schlägt nicht zu, ein bebendes gehorcht nicht. Brüllen k
 
 ## Verteidigung
 
-- **Wachen** laufen auf dem Rücken Streife, auch wenn ihr Haus auf einem Hochdeck steht, und empfangen Kletterer an der Kante. Ein Schild hält 58 % jedes Hiebs ab.
+- **Wachen** laufen auf dem Rücken Streife, auch wenn ihr Haus auf einem Hochdeck steht, und empfangen Kletterer an der Kante, zuerst die neben einem Nest: Schützen haben keine Schilde. Ein Schild hält 58 % jedes Hiebs ab.
 - **To arms!** (`Arms`) ruft freie Hände und Sammler. Sie treffen halb so oft und langsamer als Wachen. Ist der Angriff vorbei, legen sie die Waffen von selbst weg.
 - Alle anderen arbeiten weiter, bis ein Feind auf 75 Einheiten heran ist, und verstecken sich dann. Wer nichts zu tun hat, geht schon in Deckung, wenn Schützen unten stehen. Wer angegriffen wird, wehrt sich.
 - **Schützen** schießen zuerst auf Kletterer, dann auf fremde Schützen. Pfeile werden vorgehalten und können danebengehen. Die Balliste spart ihre Bolzen für Große.
