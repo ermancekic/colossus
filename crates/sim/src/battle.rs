@@ -152,7 +152,7 @@ impl Sim {
     pub(crate) fn wound_beast(&mut self, foe: FoeKind, harm: i32, x: i32, h: i32) {
         self.events.push(Event::BeastStruck { foe, harm: harm / 1_000, x, h });
         self.beast.remember(-BLOW_STINGS);
-        self.hurt_beast(harm);
+        self.pain(harm);
     }
 
     /// Damage to a building in permille of its condition. The hearth holds.

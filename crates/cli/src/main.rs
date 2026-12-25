@@ -3,30 +3,50 @@
 mod bots;
 mod fickle;
 mod fixture;
+mod player;
 mod random;
-mod steward;
 mod trace;
 
 use std::env;
 use std::error::Error;
 
-const USAGE: &str = "usage: colossus <trace [--short] | fixture <full-town | shaking> | bots [games] | red [games]>";
+const USAGE: &str = "usage: colossus <command>
+  bots [--games <n>] [--out <file>]   plays many games in every style and writes the report
+  list <style> [games]                one line per game of one style
+  watch <style> <world>               the diary of one of these games
+  worth <buildings | answers> [games] what single parts of the game are worth
+  fixture <name>                      a save for tests, see tests/fixtures
+  trace [--short]                     games to be repeated by the wasm package";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args[..] {
-        ["trace"] => print(&trace::full().ok_or("the steward never arrives")?)?,
+        ["trace"] => print(&trace::full().ok_or("nobody ever arrives")?)?,
         ["trace", "--short"] => print(&trace::short())?,
-        ["fixture", "full-town"] => println!("{}", fixture::full_town().save()),
-        ["fixture", "shaking"] => println!("{}", fixture::shaking().ok_or("the beast stayed calm")?.save()),
-        ["bots"] => bots::report(20, false),
-        ["bots", games] => bots::report(games.parse()?, false),
-        ["red"] => bots::report(20, true),
-        ["red", games] => bots::report(games.parse()?, true),
+        ["fixture", name] => println!("{}", fixture::make(name)?.save()),
+        ["bots", ref options @ ..] => {
+            let (mut games, mut out) = (100, None);
+            for option in options.chunks(2) {
+                match option {
+                    ["--games", number] => games = number.parse()?,
+                    ["--out", file] => out = Some(*file),
+                    _ => return Err(USAGE.into()),
+                }
+            }
+            bots::report(games, out)?;
+        }
+        ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
+        ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
+        ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
+        ["watch", style, world] => bots::watch(style, world.parse()?)?,
         _ => return Err(USAGE.into()),
     }
     Ok(())
+}
+
+fn number(args: &[&str], usual: usize) -> Result<usize, std::num::ParseIntError> {
+    args.first().map_or(Ok(usual), |number| number.parse())
 }
 
 fn print(value: &impl serde::Serialize) -> Result<(), Box<dyn Error>> {

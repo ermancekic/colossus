@@ -376,7 +376,7 @@ impl Sim {
             col: building.col,
             level: building.level,
             weight: spec_of(building.kind).weight + goods,
-            hp: building.hp / 1_000,
+            hp: (building.hp / 1_000).max(1),
             progress: building.progress(),
             workers: self.people.iter().filter(|p| p.job == Some(id)).map(person).collect(),
             slots: spec_of(building.kind).slots,
@@ -409,7 +409,7 @@ impl Sim {
             doing: resident.doing,
             thought: self.thought(resident),
             carrying: resident.carry,
-            health: resident.life / 1_000,
+            health: (resident.life / 1_000).max(1),
             friend: resident.friend.and_then(|id| self.person(id)).map(person),
         })
     }

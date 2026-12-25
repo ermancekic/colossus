@@ -16,6 +16,11 @@ impl Random {
         ((z ^ (z >> 31)) % (bound as u64).max(1)) as usize
     }
 
+    /// A number from the first to the second, both included.
+    pub fn between(&mut self, (least, most): (u32, u32)) -> u32 {
+        least + self.below((most - least + 1) as usize) as u32
+    }
+
     pub fn chance(&mut self, percent: usize) -> bool {
         self.below(100) < percent
     }

@@ -28,3 +28,9 @@ opt-level = 1
 opt-level = 3
 lto = "thin"
 codegen-units = 4
+
+# Bots and tuning: as fast as a release, but a number that overflows is a crash.
+[profile.bots]
+inherits = "release"
+overflow-checks = true
+debug-assertions = true

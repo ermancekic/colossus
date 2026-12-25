@@ -63,12 +63,19 @@ fn the_first_leg_is_peaceful_and_danger_grows() {
     let mut before = 0;
     for leg in 0..LEGS {
         sim.route.index = leg;
-        sim.war.wyrm_leg = 99;
-        sim.war.planned_for = 99;
-        run(&mut sim, 1);
-        let danger: i32 = sim.war.plans.iter().map(|plan| plan.danger).max().unwrap_or(0);
-        assert_eq!(danger == 0, leg == 0, "leg {leg}");
-        assert!(danger >= before, "leg {leg}");
+        let mut plans = [(); 40].map(|()| {
+            (sim.war.wyrm_leg, sim.war.planned_for) = (99, 99);
+            run(&mut sim, 1);
+            sim.war.plans.iter().map(|plan| plan.danger).max().unwrap_or(0)
+        });
+        plans.sort_unstable();
+        let (quiet, danger) = (plans.iter().filter(|danger| **danger == 0).count(), plans[39]);
+        if leg == 0 {
+            assert_eq!(danger, 0);
+            continue;
+        }
+        assert!(quiet < 16, "{quiet} of 40 are quiet on leg {leg}");
+        assert!(danger > before, "leg {leg}");
         before = danger;
     }
 }
@@ -140,9 +147,14 @@ fn nobody_climbs_down_while_reavers_are_near() {
     let site = super::only_site(&mut sim, SiteKind::Grove, 250);
     sim.apply(&Command::MarkSite { site, on: true }).unwrap();
     let foes = vec![FoeCount { kind: FoeKind::Reaver, count: 2 }];
-    sim.war.coming = Some(Coming { foes, ahead: false, left: CLOSE_AHEAD - 1 });
+    sim.war.coming = Some(Coming { foes, ahead: true, left: CLOSE_AHEAD - 1 });
+    run(&mut sim, 10);
+    assert!(sim.people.iter().all(Resident::on_back), "they are about to appear");
+    sim.war.coming = None;
+    let id = foe(&mut sim, FoeKind::Reaver, -100);
+    sim.war.foe_mut(id).unwrap().frozen = 60;
     run(&mut sim, 40);
-    assert!(sim.people.iter().all(Resident::on_back));
+    assert!(sim.people.iter().all(Resident::on_back), "one of them waits below");
 }
 
 // --------------------------------------------------------------- reavers
@@ -191,20 +203,25 @@ fn reavers_kill_burn_and_rob() {
 #[test]
 fn guards_meet_climbers_and_their_shields_hold() {
     let fight = |guarded: bool| {
-        let mut sim = town();
-        if guarded {
-            staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
-            run(&mut sim, 60);
+        let (mut won, mut dead) = (0, 0);
+        for from in [-110, -60, -20, 30, 70] {
+            let mut sim = town();
+            if guarded {
+                staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
+                run(&mut sim, 60);
+            }
+            for x in [from, from + 50] {
+                boarder(&mut sim, x, Aim::Kill);
+            }
+            let events = run(&mut sim, 500);
+            won += slain(&events, FoeKind::Reaver);
+            dead += lost(&events);
         }
-        for x in [-60, 20] {
-            boarder(&mut sim, x, Aim::Kill);
-        }
-        let events = run(&mut sim, 500);
-        (slain(&events, FoeKind::Reaver), lost(&events))
+        (won, dead)
     };
     let ((slain, lost), (_, undefended)) = (fight(true), fight(false));
-    assert_eq!(slain, 2);
-    assert!(lost <= 1 && undefended > lost, "{lost} lost with guards, {undefended} without");
+    assert!(slain >= 7, "{slain} of 10 reavers slain");
+    assert!(lost <= 5 && undefended >= lost * 2, "{lost} lost with guards, {undefended} without");
 }
 
 #[test]
@@ -238,10 +255,13 @@ fn whoever_fights_on_the_road_runs_home_afterwards() {
     person.breath = 0;
     let id = person.id;
     let reaver = foe(&mut sim, FoeKind::Reaver, -30);
-    run(&mut sim, 25);
-    assert!(sim.person(id).unwrap().life < FULL);
+    while sim.person(id).unwrap().life == FULL {
+        assert!(sim.tick < 60, "nobody strikes");
+        sim.step();
+    }
     sim.strike(reaver, 9, None);
-    run(&mut sim, 200);
+    // It may take a while to get up again.
+    run(&mut sim, 400);
     assert!(sim.person(id).unwrap().on_back());
 }
 
@@ -454,7 +474,8 @@ fn shaking_on_command_clears_the_flank_and_is_cheaper_when_everybody_holds_on() 
         (thrown, harm)
     };
     let (loose, braced) = (shake(false), shake(true));
-    assert!(loose.0 >= 40 && braced.0 >= 40, "{loose:?} {braced:?} of 60");
+    // Some fly off, but it does not win a battle alone.
+    assert!((15..=36).contains(&loose.0) && (15..=36).contains(&braced.0), "{loose:?} {braced:?} of 60");
     assert!(braced.1 * 3 < loose.1, "{loose:?} {braced:?}");
 }
 

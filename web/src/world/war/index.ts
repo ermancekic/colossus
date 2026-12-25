@@ -189,6 +189,15 @@ export class War {
         this.#scene.jolt(0.6);
         break;
       }
+      case 'aftermath':
+        if (event.what !== 'giants_answer') break;
+        // Their voices come over the hills, the ground hums, and ours answers.
+        this.#birds?.scare();
+        this.#scene.quake(280, 1.5);
+        this.#shock.strike(280, 0.8);
+        this.#bursts.gust(-420, 700, 40);
+        this.#scene.beast.perform('roar');
+        break;
       case 'loot_won':
         this.#spoils?.win(event.goods, event.x / 1000 + this.#beastX);
         break;

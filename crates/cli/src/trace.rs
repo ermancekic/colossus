@@ -2,7 +2,7 @@
 //! came out. A test replays them with the wasm package and compares.
 
 use crate::fickle::Fickle;
-use crate::steward::Steward;
+use crate::player::{CAREFUL, Player, RED};
 use colossus_sim::Sim;
 use colossus_sim::api::{Command, NewGame, OutcomeKind};
 use serde::Serialize;
@@ -23,7 +23,7 @@ pub struct Game {
 }
 
 const EVERY: u32 = 100;
-/// Journeys the steward may lose before the trace is given up.
+/// Journeys that may be lost before the trace is given up.
 const ATTEMPTS: u64 = 60;
 
 /// Games played at random, one on the Red Way, and one played well until some
@@ -47,15 +47,19 @@ fn fickle(seed: u64, ticks: u32) -> Game {
 
 /// `None` if nobody has been offered in time.
 fn red_journey(seed: u64) -> Option<Game> {
-    let mut steward = Steward::red();
-    let (game, seen) = play(seed, 12_000, |sim| steward.commands(sim));
+    let mut player = Player::new(RED, seed);
+    let (game, seen) = play(seed, 12_000, |sim| player.commands(sim));
     seen.offering.then_some(game)
 }
 
 /// `None` if the goal is not reached.
 fn journey(seed: u64, ticks: u32) -> Option<Game> {
-    let mut steward = Steward::default();
-    let (game, seen) = play(seed, ticks, |sim| steward.commands(sim));
+    let mut player = Player::new(CAREFUL, seed);
+    let (game, seen) = play(seed, ticks, |sim| match sim.outcome() {
+        // Refused after a lost game, which does no harm.
+        Some(_) => vec![Command::TravelOn],
+        None => player.commands(sim),
+    });
     seen.arrival.then_some(game)
 }
 
@@ -91,40 +95,10 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bots::seen::{COMMANDS, command_index};
 
-    const KINDS: usize = 23;
-
-    /// The match makes sure that nobody forgets a new command here.
-    fn index(command: &Command) -> usize {
-        match command {
-            Command::SetPace { .. } => 0,
-            Command::MarkSite { .. } => 1,
-            Command::Recall => 2,
-            Command::ChooseRoute { .. } => 3,
-            Command::Build { .. } => 4,
-            Command::Move { .. } => 5,
-            Command::Demolish { .. } => 6,
-            Command::SetWorkers { .. } => 7,
-            Command::Feed => 8,
-            Command::Pet => 9,
-            Command::Brace { .. } => 10,
-            Command::SetReserve { .. } => 11,
-            Command::Discard { .. } => 12,
-            Command::TravelOn => 13,
-            Command::Bleed => 14,
-            Command::Goad => 15,
-            Command::Offer { .. } => 16,
-            Command::Stomp => 17,
-            Command::Toss => 18,
-            Command::Roar => 19,
-            Command::ShakeOff => 20,
-            Command::Arms { .. } => 21,
-            Command::Decide { .. } => 22,
-        }
-    }
-
-    fn accepted(trace: &Trace) -> [u32; KINDS] {
-        let mut accepted = [0; KINDS];
+    fn accepted(trace: &Trace) -> [u32; COMMANDS.len()] {
+        let mut accepted = [0; COMMANDS.len()];
         for game in &trace.games {
             let mut sim = Sim::new(&game.options);
             let mut now = 0;
@@ -134,7 +108,7 @@ mod tests {
                     sim.step();
                     now += 1;
                 }
-                accepted[index(command)] += u32::from(sim.apply(command).is_ok());
+                accepted[command_index(command)] += u32::from(sim.apply(command).is_ok());
             }
         }
         accepted
@@ -142,7 +116,9 @@ mod tests {
 
     #[test]
     fn the_trace_covers_every_command() {
-        let accepted = accepted(&full().expect("the steward never arrives"));
-        assert!(accepted.iter().all(|count| *count > 0), "{accepted:?}");
+        let accepted = accepted(&full().expect("nobody ever arrives"));
+        let never: Vec<&str> =
+            COMMANDS.iter().zip(accepted).filter(|(_, count)| *count == 0).map(|(name, _)| *name).collect();
+        assert!(never.is_empty(), "never accepted: {never:?}");
     }
 }

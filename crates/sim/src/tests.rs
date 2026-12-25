@@ -62,9 +62,11 @@ fn mood_heads_for_the_sum_of_its_causes() {
     let mut sim = rich_game();
     sim.beast.wish_pause = u32::MAX;
     sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    sim.beast.mood = 200_000;
     for _ in 0..900 {
-        // Only the pace changes anything.
+        // Only the pace changes anything, and a shake would be a relief.
         (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (600_000, 600_000, FULL);
+        sim.beast.anger = 0;
         sim.step();
     }
     let sum: i32 = sim.mood_causes().iter().sum();
@@ -86,7 +88,9 @@ fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     sim.beast.stamina = 0;
     run(&mut sim, 2);
     assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
-    run(&mut sim, 400);
+    run(&mut sim, (EXHAUSTED_UNTIL / RECOVERY).cast_unsigned() - 20);
+    assert_eq!(sim.beast.motion, BeastMotion::Exhausted, "it takes its time");
+    run(&mut sim, 30);
     assert_eq!(sim.beast.motion, BeastMotion::Walking);
 }
 
@@ -355,7 +359,12 @@ fn haste_leaves_people_behind_and_a_stop_saves_them() {
         if stop {
             sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
         }
-        let events = run(&mut sim, 900);
+        let mut events = Vec::new();
+        for _ in 0..900 {
+            // A beast that can go on like this, or it lies down and they catch up.
+            (sim.beast.stamina, sim.beast.anger) = (FULL, 0);
+            events.extend(run(&mut sim, 1));
+        }
         let lost = events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::LeftBehind, .. }));
         let saved = events.iter().any(|e| matches!(e, Event::CaughtUp { .. }));
         assert_eq!((lost, saved), (!stop, stop), "{events:?}");
@@ -372,8 +381,15 @@ fn the_horn_calls_everybody_back() {
     while !sim.people.iter().any(|person| matches!(person.act, Act::Gather { .. })) {
         sim.step();
     }
+    // One close by and one far off, both chosen.
+    let mut sites = vec![sim.route.sites[0].clone(), sim.route.sites[0].clone()];
+    (sites[0].id, sites[0].x) = (site + 1, sim.beast.x + 400_000);
+    (sites[1].id, sites[1].x) = (site + 2, sim.beast.x + 800_000);
+    sim.route.sites.extend(sites);
     sim.apply(&Command::Recall).unwrap();
     assert!(sim.people.iter().all(|person| !matches!(person.act, Act::Gather { .. } | Act::ToSite { .. })));
+    assert_eq!(sim.route.sites.iter().map(|site| site.marked).collect::<Vec<_>>(), [false, false, true]);
+    sim.route.sites.truncate(2);
     run(&mut sim, 150);
     assert!(sim.people.iter().all(Resident::on_back));
 }
@@ -495,18 +511,20 @@ fn the_same_way_is_the_same_world() {
     let walk = |feed: bool| {
         let mut sim = rich_game();
         sim.apply(&Command::ChooseRoute { option: 1 }).unwrap();
+        let mut sites = std::collections::BTreeMap::new();
         for _ in 0..4_000 {
-            (sim.beast.satiety, sim.beast.stamina) = (500_000, FULL);
+            (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (500_000, FULL, 0);
             if feed {
                 let _ = sim.apply(&Command::Feed);
             }
             sim.step();
+            sites.extend(sim.route.sites.iter().map(|site| (site.id, (site.x, site.max))));
         }
-        sim.route.sites.iter().map(|site| (site.id, site.x, site.max)).collect::<Vec<_>>()
+        sites
     };
     let (one, two) = (walk(false), walk(true));
-    let both: Vec<_> = one.iter().filter(|site| two.contains(site)).collect();
-    assert!(both.len() + 3 >= one.len() && both.len() > 5, "{one:?} {two:?}");
+    let both = one.iter().filter(|(id, _)| two.contains_key(id));
+    assert!(both.clone().count() > 15 && both.clone().all(|(id, site)| two[id] == *site), "{one:?} {two:?}");
 }
 
 #[test]
@@ -806,7 +824,7 @@ fn hounds_come_with_frost_or_blood_and_howl_before() {
 }
 
 #[test]
-fn hounds_bite_people_on_the_ground_and_the_third_bite_kills() {
+fn hounds_bite_people_on_the_ground_and_the_second_bite_kills() {
     let mut sim = rich_game();
     pack(&mut sim, 4, -330);
     let world = sim.beast.x;
@@ -814,9 +832,11 @@ fn hounds_bite_people_on_the_ground_and_the_third_bite_kills() {
     (victim.place, victim.x, victim.act, victim.breath) = (Place::Ground, world - 300_000, Act::Home, 0);
     victim.carry = Some((Good::Wood, 3));
     let id = victim.id;
-    let events = run(&mut sim, 40);
-    assert!(events.iter().any(|e| matches!(e, Event::Bitten { resident, health: 600..700, .. } if *resident == id)));
-    assert!(sim.people.iter().find(|p| p.id == id).is_none_or(|p| p.carry.is_none()), "drops the load");
+    let bitten = |e: &Event| matches!(e, Event::Bitten { resident, health: 450..500, .. } if *resident == id);
+    while !run(&mut sim, 1).iter().any(bitten) {
+        assert!(sim.tick < 60, "nobody bites");
+    }
+    assert!(sim.people.iter().any(|p| p.id == id && p.carry.is_none()), "drops the load");
     let events = run(&mut sim, 200);
     let torn = events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::Torn, .. }));
     assert!(torn, "nobody outruns them without breath: {events:?}");
@@ -868,13 +888,21 @@ fn a_crimson_beast_eats_what_it_crushes() {
 #[test]
 fn nobody_climbs_down_to_the_hounds() {
     let mut sim = rich_game();
-    pack(&mut sim, 4, -300);
+    pack(&mut sim, 4, -50);
     let site = only_site(&mut sim, SiteKind::Grove, 330);
     sim.apply(&Command::MarkSite { site, on: true }).unwrap();
     for _ in 0..100 {
         sim.step();
         assert!(sim.people.iter().all(Resident::on_back));
     }
+
+    // As long as they are only on their way, that is up to the horn.
+    let mut sim = rich_game();
+    pack(&mut sim, 4, -700);
+    let site = only_site(&mut sim, SiteKind::Grove, 330);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    run(&mut sim, 60);
+    assert!(!sim.people.iter().all(Resident::on_back));
 }
 
 /// A pack meets a walking beast. `stomps` decides from the number of hounds
@@ -940,17 +968,32 @@ fn travellers_do_not_join_the_red_colossus() {
 // ------------------------------------------------------------------- saves
 
 #[test]
-fn saves_of_the_first_version_can_still_be_read() {
-    for text in [
-        include_str!("../../../tests/fixtures/full-town.colossus.json"),
-        include_str!("../../../tests/fixtures/shaking.colossus.json"),
-    ] {
-        assert!(text.contains("\"version\":1"));
-        let mut sim = Sim::load(text).expect("an old save");
-        assert_eq!((sim.stage(), sim.record.bled), (0, 0));
+fn the_saves_for_pictures_and_measurements_show_what_they_promise() {
+    type Shows = fn(&Hud) -> bool;
+    let scenes: [(&str, Shows); 5] = [
+        (include_str!("../../../tests/fixtures/full-town.colossus.json"), |hud| hud.people.count >= 12),
+        (include_str!("../../../tests/fixtures/shaking.colossus.json"), |hud| {
+            hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15
+        }),
+        (include_str!("../../../tests/fixtures/battle.colossus.json"), |hud| hud.war.aboard > 1 && hud.war.fires > 0),
+        (include_str!("../../../tests/fixtures/wyrm.colossus.json"), |hud| hud.war.wyrm.is_some()),
+        (include_str!("../../../tests/fixtures/red.colossus.json"), |hud| hud.beast.stage == 3),
+    ];
+    for (index, (text, shows)) in scenes.into_iter().enumerate() {
+        let mut sim = Sim::load(text).expect("write the saves anew: colossus fixture <name>");
+        assert!(shows(&sim.hud()), "scene {index}");
         run(&mut sim, 600);
-        assert!(Sim::load(&sim.save()).is_ok());
+        assert!(sim.outcome.is_none(), "scene {index} is over too soon");
     }
+}
+
+#[test]
+fn saves_of_the_first_version_can_still_be_read() {
+    let text = include_str!("../../../tests/fixtures/old/version-1.colossus.json");
+    let mut sim = Sim::load(text).expect("an old save");
+    assert_eq!((sim.stage(), sim.record.bled), (0, 0));
+    run(&mut sim, 600);
+    assert!(Sim::load(&sim.save()).is_ok());
     for damaged in ["null", "[]", "7", "\"x\"", "{}"] {
         let text = format!(r#"{{"format":"colossus-save","version":1,"state":{damaged}}}"#);
         assert!(Sim::load(&text).is_err());

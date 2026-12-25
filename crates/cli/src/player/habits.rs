@@ -1,0 +1,445 @@
+//! What sets the players apart. Everything a player does is decided by the
+//! same code in `player/`, these tables say how well, how often and how gladly.
+
+use colossus_sim::api::{BuildingKind, Pace};
+
+/// How well somebody watches. Nobody sees everything, and every click takes a moment.
+#[derive(Clone, Copy)]
+pub struct Attention {
+    /// Ticks between two looks at the game, fewest and most, while all is quiet.
+    pub calm: (u32, u32),
+    /// The same while something attacks or burns.
+    pub danger: (u32, u32),
+    /// Ticks from seeing something to the click.
+    pub reaction: (u32, u32),
+    /// Clicks per look at most.
+    pub hands: usize,
+    /// Chance to miss a matter that asks for something, percent per look.
+    pub overlooks: usize,
+}
+
+/// Looking after the beast. Stats are permille.
+#[derive(Clone, Copy)]
+pub struct Care {
+    /// Feeds by hand below this satiety, as long as so many pieces per head are left.
+    pub feeds_below: i32,
+    pub leaves: i32,
+    pub scratches_below: i32,
+    pub grants_wishes: bool,
+    /// Feeds, scratches and holds on when the beast bristles.
+    pub calms: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    /// Looks at stores, strength and frost.
+    Judged,
+    /// The short way through the highlands, whatever it costs.
+    Short,
+    /// Grass and berries, however long it takes.
+    Mild,
+    Whim,
+}
+
+#[derive(Clone, Copy)]
+pub struct Travel {
+    /// Rests below this strength and walks on above the second.
+    pub rests: (i32, i32),
+    pub pace: Pace,
+    /// Hurries when the frost is closer than so many units.
+    pub flees: i32,
+    /// Slows down for those who fall behind.
+    pub waits: bool,
+    pub route: Route,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Gathering {
+    /// What is needed, as long as the way back is safe.
+    Needed,
+    /// Every site there is.
+    Everything,
+    /// Wood and stone first, food when it runs out.
+    Timber,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Spots {
+    /// Where the beast hardly leans.
+    Balanced,
+    /// Wherever it looks nice.
+    Anywhere,
+    /// One after the other, from the tail forward.
+    InARow,
+}
+
+#[derive(Clone, Copy)]
+pub struct Town {
+    pub gathers: Gathering,
+    pub recalls: bool,
+    pub spots: Spots,
+    /// Builds up to this load, permille of what the beast carries gladly.
+    pub heaviest: i32,
+    /// Throws away what nobody needs above this load.
+    pub lightens: i32,
+    /// What to build, in this order, and how many of it there should be by then.
+    pub plan: &'static [(BuildingKind, usize)],
+}
+
+/// How somebody answers a card by the wayside.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Taste {
+    /// Adds up what the card tells.
+    Weighs,
+    /// Follows the heart, a bit differently every time.
+    Feels,
+    /// Whatever fills the stores.
+    Takes,
+    /// Rather a fight than a price.
+    Fights,
+    /// Blood is a currency.
+    Bleeds,
+    Whim,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Altar {
+    Never,
+    /// Builds it, offers one life in need and leaves it at that.
+    Once,
+    /// Lives off the beast on purpose, but wants to arrive.
+    Lives,
+    /// Every deed whenever it works.
+    Reckless,
+}
+
+#[derive(Clone, Copy)]
+pub struct Habits {
+    /// Name in the report.
+    pub name: &'static str,
+    pub attention: Attention,
+    pub care: Care,
+    pub travel: Travel,
+    pub town: Town,
+    /// Uses the blows of the beast, and calls free hands to arms.
+    pub strikes: bool,
+    pub taste: Taste,
+    pub altar: Altar,
+}
+
+use BuildingKind::{
+    Altar as BloodAltar, Ballista, Drum, Garden, Guardhouse, House, Kettle, Kitchen, Lift, Lodge, Lookout, Nest, Store,
+    Tent,
+};
+
+const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
+const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
+const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 20 };
+
+pub const CAREFUL: Habits = Habits {
+    name: "sorgfältig",
+    attention: PRACTISED,
+    care: Care { feeds_below: 700, leaves: 2, scratches_below: 700, grants_wishes: true, calms: true },
+    travel: Travel { rests: (280, 900), pace: Pace::Steady, flees: 600, waits: true, route: Route::Judged },
+    town: Town {
+        gathers: Gathering::Needed,
+        recalls: true,
+        spots: Spots::Balanced,
+        heaviest: 820,
+        lightens: 1_000,
+        plan: &[
+            (Tent, 3),
+            (Nest, 1),
+            (Lift, 2),
+            (Guardhouse, 1),
+            (Lift, 3),
+            (Drum, 1),
+            (Lodge, 1),
+            (Garden, 1),
+            (House, 1),
+            (Kettle, 1),
+            (Kitchen, 1),
+            (Store, 1),
+            (Ballista, 1),
+            (House, 2),
+            (Lookout, 1),
+            (Garden, 2),
+            (Nest, 2),
+        ],
+    },
+    strikes: true,
+    taste: Taste::Weighs,
+    altar: Altar::Never,
+};
+
+const NEWCOMER: Habits = Habits {
+    name: "Neuling",
+    attention: SLOW,
+    care: Care { feeds_below: 540, leaves: 3, scratches_below: 500, grants_wishes: true, calms: true },
+    travel: Travel { rests: (200, 800), pace: Pace::Steady, flees: 400, waits: true, route: Route::Whim },
+    town: Town {
+        gathers: Gathering::Needed,
+        recalls: true,
+        spots: Spots::Anywhere,
+        heaviest: 1_100,
+        lightens: 1_300,
+        plan: &[
+            (Tent, 3),
+            (Garden, 1),
+            (Guardhouse, 1),
+            (Lookout, 1),
+            (Nest, 1),
+            (Kitchen, 1),
+            (Lift, 2),
+            (House, 1),
+            (Drum, 1),
+            (Garden, 2),
+            (Lodge, 1),
+            (Store, 1),
+            (House, 2),
+        ],
+    },
+    strikes: true,
+    taste: Taste::Feels,
+    altar: Altar::Never,
+};
+
+const GREEDY: Habits = Habits {
+    name: "gierig",
+    attention: BUSY,
+    care: Care { feeds_below: 600, ..CAREFUL.care },
+    town: Town {
+        gathers: Gathering::Everything,
+        recalls: false,
+        spots: Spots::Balanced,
+        heaviest: 1_200,
+        lightens: 1_100,
+        plan: &[
+            (Tent, 3),
+            (Lift, 2),
+            (Nest, 1),
+            (Lift, 3),
+            (Guardhouse, 1),
+            (Drum, 1),
+            (Store, 1),
+            (Lodge, 1),
+            (House, 1),
+            (Garden, 1),
+            (Kitchen, 1),
+            (Store, 2),
+            (House, 2),
+        ],
+    },
+    taste: Taste::Takes,
+    ..CAREFUL
+};
+
+const RACER: Habits = Habits {
+    name: "Raser",
+    attention: BUSY,
+    care: Care { ..CAREFUL.care },
+    travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
+    // No time to read.
+    taste: Taste::Whim,
+    ..CAREFUL
+};
+
+pub const NEGLECTFUL: Habits = Habits {
+    name: "nur die Stadt",
+    attention: BUSY,
+    care: Care { feeds_below: 450, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
+    travel: Travel { rests: (150, 600), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
+    town: Town {
+        plan: &[
+            (Tent, 3),
+            (Garden, 1),
+            (House, 1),
+            (Kitchen, 1),
+            (Guardhouse, 1),
+            (Lift, 2),
+            (Store, 1),
+            (Garden, 2),
+            (House, 2),
+            (Nest, 1),
+            (Lookout, 1),
+        ],
+        ..CAREFUL.town
+    },
+    ..CAREFUL
+};
+
+const BUILDER: Habits = Habits {
+    name: "Baumeister",
+    attention: BUSY,
+    care: Care { feeds_below: 600, ..CAREFUL.care },
+    travel: Travel { route: Route::Mild, ..CAREFUL.travel },
+    town: Town {
+        gathers: Gathering::Timber,
+        heaviest: 1_300,
+        lightens: 1_400,
+        plan: &[
+            (Lift, 2),
+            (Tent, 3),
+            (Lift, 3),
+            (House, 1),
+            (Garden, 1),
+            (Drum, 1),
+            (Kitchen, 1),
+            (House, 2),
+            (Store, 1),
+            (Lookout, 1),
+            (Guardhouse, 1),
+            (Lodge, 1),
+            (Nest, 1),
+            (House, 3),
+            (Garden, 2),
+            (Kettle, 1),
+            (Ballista, 1),
+            (Store, 2),
+            (House, 4),
+            (Tent, 9),
+        ],
+        ..CAREFUL.town
+    },
+    ..CAREFUL
+};
+
+pub const WARLIKE: Habits = Habits {
+    name: "kriegerisch",
+    care: Care { feeds_below: 480, scratches_below: 550, ..CAREFUL.care },
+    town: Town {
+        plan: &[
+            (Nest, 1),
+            (Tent, 3),
+            (Guardhouse, 1),
+            (Lift, 2),
+            (Kettle, 1),
+            (Ballista, 1),
+            (Drum, 1),
+            (House, 1),
+            (Guardhouse, 2),
+            (Lodge, 1),
+            (Nest, 2),
+            (Garden, 1),
+            (Kitchen, 1),
+            (Ballista, 2),
+        ],
+        ..CAREFUL.town
+    },
+    taste: Taste::Fights,
+    ..CAREFUL
+};
+
+pub const RED: Habits = Habits {
+    name: "roter Weg",
+    town: Town {
+        plan: &[
+            (BloodAltar, 1),
+            (Lift, 2),
+            (Tent, 3),
+            (Guardhouse, 1),
+            (Nest, 1),
+            (Lift, 3),
+            (House, 1),
+            (Lodge, 1),
+            (Kettle, 1),
+            (Kitchen, 1),
+            (House, 2),
+            (Ballista, 1),
+        ],
+        ..CAREFUL.town
+    },
+    taste: Taste::Bleeds,
+    altar: Altar::Lives,
+    ..CAREFUL
+};
+
+const RECKLESS: Habits = Habits {
+    name: "Blutrausch",
+    attention: BUSY,
+    care: Care { feeds_below: 300, leaves: 6, scratches_below: 0, grants_wishes: false, calms: true },
+    travel: Travel { rests: (40, 300), pace: Pace::Fast, flees: 600, waits: false, route: Route::Short },
+    town: Town {
+        gathers: Gathering::Everything,
+        recalls: false,
+        plan: &[(BloodAltar, 1), (Tent, 3), (Lift, 2), (Guardhouse, 1), (House, 1), (Store, 1), (House, 2)],
+        ..CAREFUL.town
+    },
+    altar: Altar::Reckless,
+    ..RED
+};
+
+/// Has a fine town and stops caring for the beast altogether.
+pub const CARELESS: Habits = Habits {
+    care: Care { feeds_below: 0, leaves: 9, scratches_below: 0, grants_wishes: false, calms: false },
+    travel: Travel { rests: (0, 0), pace: Pace::Fast, flees: 0, waits: false, route: Route::Short },
+    ..CAREFUL
+};
+
+/// Everybody who plays with a plan. The report adds the one who clicks anything
+/// and the one who does nothing.
+pub const STYLES: [Habits; 9] = [CAREFUL, NEWCOMER, GREEDY, RACER, NEGLECTFUL, BUILDER, WARLIKE, RED, RECKLESS];
+
+/// The careful player with exactly one habit changed.
+pub const DECISIONS: [Habits; 8] = [
+    Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
+    Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
+    Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
+    Habits { name: "achtet nicht auf die Balance", town: Town { spots: Spots::InARow, ..CAREFUL.town }, ..CAREFUL },
+    Habits {
+        name: "baut keine Verteidigung",
+        town: Town {
+            plan: &[
+                (Tent, 3),
+                (Lift, 2),
+                (Lift, 3),
+                (Drum, 1),
+                (Lodge, 1),
+                (Garden, 1),
+                (House, 1),
+                (Kitchen, 1),
+                (Store, 1),
+                (House, 2),
+                (Lookout, 1),
+                (Garden, 2),
+            ],
+            ..CAREFUL.town
+        },
+        ..CAREFUL
+    },
+    Habits {
+        name: "ruft nie jemanden zurück",
+        town: Town { recalls: false, ..CAREFUL.town },
+        travel: Travel { waits: false, ..CAREFUL.travel },
+        ..CAREFUL
+    },
+    Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
+    Habits {
+        name: "opfert ein Mal am Blutaltar",
+        altar: Altar::Once,
+        town: Town {
+            plan: &[
+                (Tent, 3),
+                (Nest, 1),
+                (BloodAltar, 1),
+                (Lift, 2),
+                (Guardhouse, 1),
+                (Lift, 3),
+                (Drum, 1),
+                (Lodge, 1),
+                (Garden, 1),
+                (House, 1),
+                (Kettle, 1),
+                (Kitchen, 1),
+                (Store, 1),
+                (Ballista, 1),
+                (House, 2),
+                (Lookout, 1),
+                (Garden, 2),
+                (Nest, 2),
+            ],
+            ..CAREFUL.town
+        },
+        ..CAREFUL
+    },
+];

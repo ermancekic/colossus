@@ -1,0 +1,147 @@
+//! Players with a plan. They look at the game now and then like a person does,
+//! see only what the interface shows, and need a moment for every click.
+
+mod beast;
+mod habits;
+mod town;
+mod war;
+mod wayside;
+
+use crate::random::Random;
+use colossus_sim::Sim;
+use colossus_sim::api::{BeastMotion, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
+#[cfg(test)]
+pub use habits::NEGLECTFUL;
+pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, STYLES, Town, WARLIKE};
+use std::cell::OnceCell;
+use std::collections::VecDeque;
+
+pub struct Player {
+    habits: Habits,
+    random: Random,
+    next_look: u32,
+    /// Clicks on their way and the ticks they arrive at.
+    clicks: VecDeque<(u32, Command)>,
+    resting: bool,
+    /// Tick at which the last horn was blown, and when the open card was first seen.
+    recalled: u32,
+    reading: Option<u32>,
+    /// The one life has been given.
+    offered: bool,
+}
+
+/// What a player sees at one look.
+struct View<'a> {
+    sim: &'a Sim,
+    hud: &'a Hud,
+    /// Fetched when somebody asks for it.
+    town: OnceCell<Vec<BuildingInfo>>,
+}
+
+impl View<'_> {
+    fn town(&self) -> &[BuildingInfo] {
+        self.town.get_or_init(|| self.sim.building_ids().filter_map(|id| self.sim.building(id)).collect())
+    }
+
+    fn stock(&self, good: Good) -> i32 {
+        self.hud.stores.amounts[good.index()]
+    }
+
+    fn people(&self) -> i32 {
+        self.hud.people.count.cast_signed()
+    }
+
+    fn number(&self, kind: FoeKind) -> u32 {
+        self.hud.war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count)
+    }
+
+    /// Somebody who goes for people on the ground is here or about to come.
+    fn hunted(&self) -> bool {
+        let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
+        // From behind they need a while, from ahead they are there at once.
+        let coming = self
+            .hud
+            .war
+            .coming
+            .as_ref()
+            .is_some_and(|raid| raid.ahead && raid.ticks < 80 && raid.foes.iter().any(hunts));
+        // Those among the houses do nobody below any harm.
+        let below: u32 = self.hud.war.here.iter().filter(|foes| hunts(foes)).map(|foes| foes.count).sum();
+        coming || below > self.hud.war.aboard || self.hud.hounds.distance.is_some_and(|away| away < 650)
+    }
+
+    fn danger(&self) -> bool {
+        let war = &self.hud.war;
+        let upset = matches!(self.hud.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
+        upset || !war.here.is_empty() || war.coming.is_some() || war.fires > 0 || self.hud.hounds.count > 0
+    }
+}
+
+/// One matter a player may care about: what to do about it now.
+type Matter = fn(&mut Player, &View, &mut Vec<Command>);
+
+/// The most urgent first.
+const MATTERS: [Matter; 13] = [
+    Player::calm_the_beast,
+    Player::strike,
+    Player::call_back,
+    Player::call_to_arms,
+    Player::set_pace,
+    Player::do_deeds,
+    Player::answer,
+    Player::care,
+    Player::choose_route,
+    Player::mark_sites,
+    Player::staff,
+    Player::build,
+    Player::tidy_up,
+];
+
+impl Player {
+    pub fn new(habits: Habits, seed: u64) -> Self {
+        Player {
+            habits,
+            random: Random::new(seed),
+            next_look: 0,
+            clicks: VecDeque::new(),
+            resting: false,
+            recalled: 0,
+            reading: None,
+            offered: false,
+        }
+    }
+
+    /// What to do before the next tick.
+    pub fn commands(&mut self, sim: &Sim) -> Vec<Command> {
+        let now = sim.tick();
+        if self.clicks.is_empty() && now >= self.next_look {
+            self.look(sim);
+        }
+        let due = self.clicks.iter().take_while(|(at, _)| *at <= now).count();
+        self.clicks.drain(..due).map(|(_, command)| command).collect()
+    }
+
+    fn look(&mut self, sim: &Sim) {
+        let hud = sim.hud();
+        let view = View { sim, hud: &hud, town: OnceCell::new() };
+        let attention = self.habits.attention;
+        let mut todo = Vec::new();
+        if hud.outcome.is_none() {
+            for matter in MATTERS {
+                if !self.random.chance(attention.overlooks) {
+                    matter(self, &view, &mut todo);
+                }
+                if todo.len() >= attention.hands {
+                    break;
+                }
+            }
+        }
+        let mut at = sim.tick();
+        for command in todo {
+            at += self.random.between(attention.reaction);
+            self.clicks.push_back((at, command));
+        }
+        self.next_look =
+            sim.tick() + self.random.between(if view.danger() { attention.danger } else { attention.calm });
+    }
+}

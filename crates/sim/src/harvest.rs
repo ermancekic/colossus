@@ -145,10 +145,10 @@ impl Sim {
         if !self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground) {
             return Err(Reject::NoEffect);
         }
-        let busy: Vec<u32> =
-            self.route.sites.iter().filter(|site| self.crew(site.id).next().is_some()).map(|site| site.id).collect();
-        for site in &mut self.route.sites {
-            site.marked &= !busy.contains(&site.id);
+        // Everything within reach is given up, or they would climb down again at once.
+        let near = self.beast.x + READY_AHEAD;
+        for site in self.route.sites.iter_mut().filter(|site| site.x < near) {
+            site.marked = false;
         }
         self.call_home(trip);
         self.events.push(Event::Horn);
@@ -170,7 +170,11 @@ impl Sim {
 
     pub(crate) fn assign_trips(&mut self) {
         // Nobody climbs down to hounds or into an attack.
-        if self.stores_full() || !self.site_coming() || self.hound_near(self.beast.x, HOUND_DREAD) || self.war.below() {
+        if self.stores_full()
+            || !self.site_coming()
+            || self.hound_near(self.beast.x, HOUND_DREAD)
+            || self.war.below(self.beast.x)
+        {
             return;
         }
         let speed = self.expected_speed();

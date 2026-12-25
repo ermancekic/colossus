@@ -1,0 +1,182 @@
+//! Gathering, building and who works where.
+
+use super::habits::{Gathering, Spots};
+use super::{Player, View};
+use colossus_sim::api::{AlertCode, BuildingKind, Command, Good, Hud, SiteKind, Spot};
+
+/// Lean in permille from which on a balancing player moves a building.
+const CROOKED: i32 = 230;
+
+impl Player {
+    pub(super) fn mark_sites(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (hud, town) = (view.hud, &self.habits.town);
+        let greedy = town.gathers == Gathering::Everything;
+        // First of all, everybody has to eat.
+        let timber = town.gathers == Gathering::Timber;
+        let fed = view.stock(Good::Food) > if timber { 1 } else { 2 } * view.people();
+        let free_beds = hud.people.beds.cast_signed() - view.people();
+        // Whoever has blown the horn sends nobody down again before it is over.
+        let hunted = town.recalls && view.hunted();
+        for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {
+            let builds = timber && matches!(site.kind, SiteKind::Grove | SiteKind::Rock);
+            let short = |good| greedy || builds || view.stock(good) < enough(hud, good);
+            let wanted = match site.kind {
+                SiteKind::Travellers => (fed || greedy) && free_beds > 0 && self.welcomes(view),
+                SiteKind::Berries => short(Good::Food),
+                SiteKind::Grove => (fed || greedy || view.stock(Good::Wood) < 10) && short(Good::Wood),
+                SiteKind::Rock => (fed || greedy) && short(Good::Stone),
+                SiteKind::Herbs => (fed || greedy) && short(Good::Herbs),
+            } && !(hunted && site.ahead < 600);
+            if wanted && !site.marked || !wanted && site.marked && site.crew == 0 && !greedy {
+                todo.push(Command::MarkSite { site: site.id, on: wanted });
+            }
+        }
+    }
+
+    /// More mouths only as long as there is something for them to do.
+    fn welcomes(&self, view: &View) -> bool {
+        let idle = if self.habits.town.gathers == Gathering::Needed { 4 } else { 6 };
+        view.hud.people.idle <= idle || view.stock(Good::Food) > 8 * view.people()
+    }
+
+    /// Fills open posts as long as somebody is left to build, and takes somebody
+    /// from their post when nobody is.
+    pub(super) fn staff(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let hud = view.hud;
+        if hud.alerts.iter().any(|alert| alert.code == AlertCode::NoBuilders) {
+            let easy = [
+                BuildingKind::Lookout,
+                BuildingKind::Garden,
+                BuildingKind::Ballista,
+                BuildingKind::Nest,
+                BuildingKind::Lodge,
+                BuildingKind::Lift,
+            ];
+            let spare = easy.iter().find_map(|kind| {
+                view.town().iter().find(|building| building.kind == *kind && !building.workers.is_empty())
+            });
+            if let Some(building) = spare {
+                let count = building.workers.len() as u8 - 1;
+                todo.push(Command::SetWorkers { building: building.id, count });
+            }
+            return;
+        }
+        if hud.people.idle >= 2 && hud.people.jobs.iter().any(|job| job.filled < job.slots) {
+            let open = view.town().iter().find(|b| b.progress == 1_000 && b.workers.len() < usize::from(b.slots));
+            if let Some(building) = open {
+                let count = building.workers.len() as u8 + 1;
+                todo.push(Command::SetWorkers { building: building.id, count });
+            }
+        }
+    }
+
+    pub(super) fn build(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (hud, habits) = (view.hud, self.habits);
+        let busy = view.town().iter().filter(|building| building.progress < 1_000).count();
+        let burning = hud.war.fires > 0 || hud.war.aboard > 0;
+        if busy > usize::from(hud.people.idle > 3) || burning {
+            return;
+        }
+        let number = |kind| view.town().iter().filter(|building| building.kind == kind).count();
+        // Whoever may join needs a bed first.
+        let crowded = hud.people.beds < hud.people.count + 1 && self.welcomes(view);
+        // Tents are quickly put up, but they take the room from everything else.
+        let homes = [(BuildingKind::House, 9), (BuildingKind::Tent, 5)];
+        let first = homes.iter().filter(|_| crowded);
+        for (kind, _) in first.chain(habits.town.plan).filter(|(kind, count)| number(*kind) < *count) {
+            let placement = view.sim.placement(*kind, None);
+            let [wood, others @ ..] = placement.missing;
+            // Stone and herbs may not turn up for a long time, so those are passed over.
+            if others != [0; 3] {
+                continue;
+            }
+            let free = |spot: &&Spot| spot.blocked.is_none() && spot.load < habits.town.heaviest;
+            let spots: Vec<&Spot> = placement.spots.iter().filter(free).collect();
+            let Some(spot) = self.pick_spot(&spots) else {
+                // Up there is still room for most of them, once a deck carries it.
+                let grounded = matches!(kind, BuildingKind::Lift | BuildingKind::Altar);
+                if !grounded && self.raise_deck(view, todo) {
+                    return;
+                }
+                continue;
+            };
+            // Saves up wood for the most important one.
+            if wood == 0 {
+                todo.push(Command::Build { kind: *kind, col: spot.col, level: spot.level });
+            }
+            return;
+        }
+    }
+
+    /// True if a deck is on its way or worth saving for.
+    fn raise_deck(&mut self, view: &View, todo: &mut Vec<Command>) -> bool {
+        let placement = view.sim.placement(BuildingKind::Deck, None);
+        let free = |spot: &&Spot| spot.blocked.is_none() && spot.load < self.habits.town.heaviest;
+        let spots: Vec<&Spot> = placement.spots.iter().filter(free).collect();
+        let Some(spot) = self.pick_spot(&spots) else { return false };
+        if placement.missing == [0; 4] {
+            todo.push(Command::Build { kind: BuildingKind::Deck, col: spot.col, level: spot.level });
+        }
+        true
+    }
+
+    fn pick_spot<'a>(&mut self, spots: &[&'a Spot]) -> Option<&'a Spot> {
+        match self.habits.town.spots {
+            Spots::Balanced => spots.iter().min_by_key(|spot| (spot.lean.abs() / 20, spot.level, spot.lean.abs())),
+            Spots::Anywhere => self.random.pick(spots),
+            Spots::InARow => spots.iter().min_by_key(|spot| (spot.level, spot.col)),
+        }
+        .copied()
+    }
+
+    /// Straightens the load and throws away what nobody needs.
+    pub(super) fn tidy_up(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (hud, town) = (view.hud, &self.habits.town);
+        let reserve = (2 * view.people()).cast_unsigned() as u16;
+        if town.gathers == Gathering::Needed && hud.stores.reserve.abs_diff(reserve) > 5 {
+            todo.push(Command::SetReserve { food: reserve });
+        }
+        let heavy = hud.load.weight * 1_000 / hud.load.comfort > town.lightens;
+        let full = town.gathers == Gathering::Needed && hud.stores.used * 10 > hud.stores.capacity * 9;
+        if heavy || full {
+            let surplus = |good: &&Good| view.stock(**good) - enough(hud, **good);
+            if let Some(good) = Good::ALL.iter().max_by_key(surplus).filter(|good| surplus(good) > 0) {
+                todo.push(Command::Discard { good: *good, amount: surplus(&good).cast_unsigned() as u16 });
+            }
+        }
+        let calm = !view.danger() && view.town().iter().all(|building| building.progress == 1_000);
+        if town.spots == Spots::Balanced && hud.load.lean.abs() > CROOKED && calm {
+            todo.extend(straighten(view));
+        }
+    }
+}
+
+/// What the stores should hold of each good at most.
+fn enough(hud: &Hud, good: Good) -> i32 {
+    match good {
+        Good::Wood => (hud.stores.capacity / 4).min(60),
+        Good::Stone => 28,
+        Good::Food => hud.stores.capacity,
+        Good::Herbs => 14,
+    }
+}
+
+/// The move of one building that helps the balance most.
+fn straighten(view: &View) -> Option<Command> {
+    let now = view.hud.load.lean.abs();
+    let movable = view
+        .town()
+        .iter()
+        .filter(|building| !matches!(building.kind, BuildingKind::Hearth | BuildingKind::Deck | BuildingKind::Lift));
+    let best = movable
+        .flat_map(|building| {
+            let spots = view.sim.placement(building.kind, Some(building.id)).spots;
+            spots
+                .into_iter()
+                .filter(|spot| spot.blocked.is_none())
+                .map(move |spot| (spot.lean.abs(), building.id, spot))
+        })
+        .min_by_key(|(lean, id, spot)| (*lean, *id, spot.col, spot.level))?;
+    let (lean, building, spot) = best;
+    (lean + 120 < now).then_some(Command::Move { building, col: spot.col, level: spot.level })
+}

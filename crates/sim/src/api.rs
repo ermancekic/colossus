@@ -448,7 +448,7 @@ border! {
         /// The pack gives up.
         HoundsGone { crushed: u32 },
         HoundCrushed { x: i32 },
-        /// A hound has bitten somebody. `health` is permille; the third bite kills.
+        /// A hound has bitten somebody. `health` is permille; the second bite kills.
         Bitten { resident: u32, name: String, health: i32, x: i32 },
         /// The forelegs hit the ground. Every crushed hound also has its own event.
         Stomped { x: i32, crushed: u32 },

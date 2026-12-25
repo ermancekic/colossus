@@ -93,7 +93,7 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 - **Wucht** besteht aus vier Teilen: `scene.freeze` hält das Bild für zwei bis fünf Bilder an, `scene.quake` erschüttert Kamera und Landschaft, `shock.ts` lässt alles am Boden der Reihe nach hüpfen, `bursts.ts` wirft Erde, Staub und Splitter.
 - **Freund und Feind:** Wer gerade Schaden anrichten kann, bekommt einen roten Rand von einem Pixel (`edges.ts`): Reavers am Seil und zwischen den Häusern, Butcher an den Beinen, Krähen im Sturzflug. Tote und Fliehende am Boden haben keinen.
 - **Offene Gebäude:** `life/silhouette.ts` weiß, wo ein Gebäude wirklich Holz hat. Danach richten sich Flammen und steckende Pfeile. Ruß benutzt wie Blut die Mischart `on-top.ts`.
-- **Feuer:** Ein ausgebranntes Haus sackt in sich zusammen, was darauf stand, fällt herunter, und auf dem Rücken bleibt eine Weile schwarzes Moos (`ashes.ts`).
+- **Feuer:** Ein ausgebranntes Haus sackt in sich zusammen, was darauf stand, fällt herunter, und auf dem Rücken bleibt gut drei Minuten lang schwarzes Moos (`ashes.ts`).
 - **Der Wurm:** Im Zweikampf bewegt sich nur der Leib, gezeichnet in `foes/wyrm-duel`. Der Krater ist ein eigenes Bild in zwei Hälften und bleibt in der Landschaft, wo er aufgerissen wurde. Beim Hervorbrechen, Abtauchen und Sterben bringen die Bilder ihre eigene Erde mit.
 - `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
 - Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Licht, Rauch, Figuren. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
@@ -131,4 +131,4 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
 | `npm run measure` | Bildrate in sechs Szenen |
-| `cargo run --release -p colossus-cli -- bots 30` | 30 Bot-Partien und Bericht |
+| `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |
