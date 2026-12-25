@@ -105,7 +105,7 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 
 ## Spielstände
 
-Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an (`crates/sim/src/save.rs`). Ändert sich die Form des Zustands, steigt `SAVE_VERSION`, `upgrade` bekommt einen Schritt und `tests/fixtures/old` einen echten Stand der neuen Version. Ein Test verlangt das.
+Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an (`crates/sim/src/save.rs`). Ändert sich die Form des Zustands, steigt `SAVE_VERSION`, `upgrade` bekommt einen Schritt und `tests/fixtures/old` einen echten Stand der neuen Version. Ein Test verlangt das. `cargo run -p colossus-cli -- renew <Datei>` schreibt einen alten Stand so, wie ihn das Spiel heute schreibt.
 
 `web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
 

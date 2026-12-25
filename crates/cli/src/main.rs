@@ -7,8 +7,9 @@ mod player;
 mod random;
 mod trace;
 
-use std::env;
+use colossus_sim::Sim;
 use std::error::Error;
+use std::{env, fs};
 
 const USAGE: &str = "usage: colossus <command>
   bots [--games <n>] [--out <file>]   plays many games in every style and writes the report
@@ -16,6 +17,7 @@ const USAGE: &str = "usage: colossus <command>
   watch <style> <world>               the diary of one of these games
   worth <buildings | answers> [games] what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
+  renew <file>                        the same save as the game writes it today
   trace [--short]                     games to be repeated by the wasm package";
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -25,6 +27,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["trace"] => print(&trace::full().ok_or("nobody ever arrives")?)?,
         ["trace", "--short"] => print(&trace::short())?,
         ["fixture", name] => println!("{}", fixture::make(name)?.save()),
+        ["renew", file] => println!("{}", Sim::load(&fs::read_to_string(file)?).map_err(|why| why.to_string())?.save()),
         ["bots", ref options @ ..] => {
             let (mut games, mut out) = (100, None);
             for option in options.chunks(2) {
