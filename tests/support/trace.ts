@@ -101,6 +101,7 @@ const COMMANDS: Record<Command['do'], true> = {
   shake_off: true,
   arms: true,
   decide: true,
+  send_hands: true,
 };
 
 /** One sign at least of every part of the game, so that the comparison is worth something. */
