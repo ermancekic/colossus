@@ -1202,7 +1202,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 32px 1fr;
-  gap: 0 3px;
+  gap: 0 1px;
   /* As wide as five of them have room for. */
   width: clamp(40px, round(down, (var(--width) - 480px) / 5, 1px), 78px);
   container-type: inline-size;
@@ -1273,7 +1273,8 @@ kbd {
 .compact .fighting .build-button > span {
   display: none;
 }
-@container (max-width: 69px) {
+/* Of what is inside its frame. */
+@container (max-width: 61px) {
   .blow-name {
     display: none;
   }
@@ -1367,9 +1368,12 @@ kbd {
   gap: 5px 8px;
   padding: 9px 10px 8px;
 }
+.compact .tale {
+  grid-template-columns: 80px minmax(0, 8fr) minmax(0, 9fr);
+}
 /* A part of it, never made smaller, so that its pixels stay in the grid. */
 .low .scene {
-  width: 96px !important;
+  width: 100% !important;
   height: 100% !important;
   max-height: 108px;
   background-position: center;
