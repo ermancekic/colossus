@@ -59,7 +59,7 @@ export class Wonders {
     if (view.parent !== place) place.addChildAt(view, 0);
     this.#picture.crop(passage.from(land), passage.to(land));
     this.#picture.show(kinds[pick(stretch, kinds.length)]!);
-    this.#picture.haze(this.#airs[land]!, 0.12, 0.62, 34);
+    this.#picture.haze(this.#airs[land]!, 0.02, 0.4, 30);
     // On a narrow screen it has to stand a little closer.
     const room = Math.min(AHEAD, (camera.width - camera.homeX) / camera.zoom - 90);
     const middle = hash(stretch, 71) < BEHINDS ? BEHIND : room;
