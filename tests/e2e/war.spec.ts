@@ -52,8 +52,11 @@ test('a raid ends and is summed up', async ({ page }) => {
     page,
     scene('last blow', 50, (events, hud) => {
       const ends = events.some((event) => event.ev === 'raid_ends') && !hud().outcome;
-      // Nothing more urgent may follow at once. In the Fallen City they are not gone, they only sleep again.
-      return ends && isPeaceful([], hud()) && hud().beast.anger < 500 && hud().land === null;
+      if (!ends || !isPeaceful([], hud()) || hud().beast.anger >= 500) return false;
+      // Nothing more urgent may follow at once. In the Fallen City and right behind it they are not gone, they
+      // only sleep again.
+      const { leg_length, leg_left } = hud().route;
+      return hud().land === null && leg_length - leg_left > 1_000;
     }),
   );
   await expect(page.getByRole('status').filter({ hasText: 'They are gone' })).toBeVisible();
