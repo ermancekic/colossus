@@ -3,8 +3,13 @@
  * animation becomes one image, frames side by side, and is known to CSS as
  * `--art-<file>` or `--art-<file>-<tag>`, with `-` instead of `/`.
  */
-import { buildingArt, fighters, people, red, ui, uiRed, uiWar, type SpriteSpec } from '../assets/manifest';
+import { buildingArt, clothes, fighters, people, red, ui, uiRed, uiWar, type SpriteSpec } from '../assets/manifest';
+import type { ResidentInfo } from '../generated/types';
 import { drawStandIn, loadPicture } from '../world/textures';
+
+/** What somebody looks like, by trade and face. Show it with the tag `idle`. */
+export const clothesOf = ({ job, look }: Pick<ResidentInfo, 'job' | 'look'>): SpriteSpec =>
+  clothes[`${job ?? 'idle'}-${look}`]!;
 
 /** Clothes and faces only: the interface shows people standing. */
 const portraits = [...Object.values(people), ...Object.values(fighters)].map((spec) => ({

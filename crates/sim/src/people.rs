@@ -722,7 +722,9 @@ impl Sim {
     // --------------------------------------------------------- pictures
 
     pub(crate) fn thought(&self, person: &Resident) -> Thought {
-        let danger = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
+        // Everybody knows whom the red beast may take.
+        let danger = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking)
+            || (self.red.demand.is_some() && person.stands_outside());
         let chosen = matches!(person.act, Act::ToAltar | Act::Kneel { .. });
         let hides = matches!(person.act, Act::Hide { .. });
         let hunted = chosen || hides || (person.place == Place::Ground && self.hound_near(person.x, HOUND_SCENT));

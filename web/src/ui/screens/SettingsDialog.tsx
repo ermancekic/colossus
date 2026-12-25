@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
-import { motion, seenHints, type Motion } from '../settings';
+import { caution, motion, seenHints, type Motion } from '../settings';
 
 const MOTIONS: readonly Motion[] = ['system', 'full', 'calm'];
 
@@ -22,6 +22,15 @@ export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: ()
         ]}
         chosen={useReadable(view.zoom)}
         onChoose={view.zoom.set}
+      />
+      <Choice
+        name={t.settings.danger}
+        options={[
+          { value: 'slow', text: t.settings.dangers.slow },
+          { value: 'keep', text: t.settings.dangers.keep },
+        ]}
+        chosen={useReadable(caution) ? 'slow' : 'keep'}
+        onChoose={(value) => caution.set(value === 'slow')}
       />
       <Choice
         name={t.settings.motion}

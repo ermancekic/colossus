@@ -1,5 +1,5 @@
 /** Sky, mountains, hills and ground: moves the planes and changes from one landscape to the next. */
-import { Container, type Texture } from 'pixi.js';
+import { Container, type Renderer, type Texture } from 'pixi.js';
 import { highland, landExtras, meadow, type SpriteSpec } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
@@ -197,7 +197,7 @@ export class Land {
       low.addChild(backdrop.low);
     }
     if (this.#moon) this.back.addChild(this.#moon.view);
-    this.back.addChildAt(this.#sky.view, 0);
+    this.back.addChildAt(this.#sky.painting.view, 0);
     this.back.addChild(
       this.heavens,
       this.#towers.view,
@@ -208,7 +208,7 @@ export class Land {
       low,
       this.#passage.view,
       layers.copse.view,
-      this.#glow.view,
+      this.#glow.painting.view,
       layers.pasture.view,
       layers.ground.view,
       this.#props.far,
@@ -234,6 +234,12 @@ export class Land {
     this.#glow.fit(camera);
     for (const backdrop of this.#backdrops) backdrop.fit(camera);
     for (const { layer } of this.#bands) layer.fit(camera);
+  }
+
+  /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
+  draw(renderer: Renderer): void {
+    this.#sky.painting.draw(renderer);
+    this.#glow.painting.draw(renderer);
   }
 
   /** A foot comes down at a world position: the land around it shivers. */

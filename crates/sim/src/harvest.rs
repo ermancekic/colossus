@@ -114,6 +114,9 @@ impl Sim {
             if self.town.ropes().next().is_none() {
                 return Err(Reject::NoLift);
             }
+            if site.kind == SiteKind::Travellers && self.feared() {
+                return Err(Reject::Feared);
+            }
             if site.kind == SiteKind::Travellers && self.free_beds() == 0 {
                 return Err(Reject::NoBeds);
             }

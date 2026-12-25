@@ -336,7 +336,7 @@ impl Sim {
 
     fn leave_sites_behind(&mut self) {
         let x = self.beast.x;
-        let full = self.free_beds() == 0;
+        let full = self.free_beds() == 0 && !self.feared();
         for site in self.route.sites.iter_mut().filter(|site| !site.passed && site.x < x - SITE_PASSED) {
             (site.passed, site.marked) = (true, false);
             if site.kind == SiteKind::Travellers && site.amount > 0 && full {

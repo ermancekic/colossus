@@ -140,7 +140,7 @@ impl Sim {
         // They set off when the rope is about to pass, so that nobody has to run far.
         let rope = self.town.ropes().map(|(_, rope)| self.beast.x + rope - guest.x);
         let close = rope.into_iter().any(|gap| gap > -TRAVELLERS_START && within_reach(-gap, self.expected_speed(), 0));
-        if marked && close && self.free_beds() > 0 {
+        if marked && close && self.free_beds() > 0 && !self.feared() {
             guest.errand = Errand::Board;
             if let Some(site) = self.route.site_mut(guest.site) {
                 site.amount -= 1;
@@ -151,8 +151,11 @@ impl Sim {
         if left > 0 {
             return;
         }
-        // The sight of the beast gets everybody up and waving.
-        let (doing, time) = if away.abs() < 330_000 {
+        // The sight of the beast gets everybody up and waving. Before the red
+        // one they kneel and hope that it walks on.
+        let (doing, time) = if away.abs() < 400_000 && self.feared() {
+            (Doing::Kneel, 40)
+        } else if away.abs() < 330_000 {
             let doing = if marked || self.rng.chance(550) { Doing::Wave } else { Doing::Idle };
             (doing, self.rng.range((15, 35)))
         } else {

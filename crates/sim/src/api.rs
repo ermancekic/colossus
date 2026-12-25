@@ -291,6 +291,8 @@ border! {
         NoAltar,
         /// Nobody on the back who could be given, or only one is left.
         NobodyToOffer,
+        /// Travellers do not climb up to the Red Colossus.
+        Feared,
         /// The beast lies down, bristles or shakes itself and does not obey.
         BeastUnwilling,
     }

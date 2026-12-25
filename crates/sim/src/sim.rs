@@ -206,6 +206,11 @@ impl Sim {
         self.outcome.as_ref()
     }
 
+    /// What has happened so far.
+    pub fn record(&self) -> &Record {
+        &self.record
+    }
+
     pub fn take_events(&mut self) -> Vec<Event> {
         std::mem::take(&mut self.events)
     }

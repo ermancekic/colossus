@@ -1,4 +1,4 @@
-import { ui } from '../../assets/manifest';
+import { ui, uiWar } from '../../assets/manifest';
 import type { SiteHud, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import type { GameSession } from '../../sim/contract';
@@ -18,6 +18,8 @@ const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
 const FROST_IN_SIGHT = 2400;
 const TICKS_PER_MINUTE = 600;
+/** An attack that is this far away stands at the end of the belt. */
+const RAID_TICKS = 200;
 
 export const SITE_ICONS: Record<SiteKind, IconName> = {
   grove: 'wood',
@@ -38,7 +40,12 @@ export function Belt({ onFork }: { onFork: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost } = useHud(({ route: r, frost: f }) => ({ route: r, frost: f }));
+  const { route, frost, raid, hounds } = useHud((hud) => ({
+    route: hud.route,
+    frost: hud.frost,
+    raid: hud.war.coming,
+    hounds: hud.hounds.distance,
+  }));
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
 
@@ -46,6 +53,15 @@ export function Belt({ onFork }: { onFork: () => void }) {
   const frostX = Math.round((beastAt - 12) * (1 - Math.min(1, frost.distance / FROST_IN_SIGHT)));
   const goalInSight = x(route.journey_left) < width - 14;
   const last = route.leg + 1 >= route.legs;
+  // An attack comes closer with the time that is left, hounds are where they are.
+  const near = raid ? Math.min(1, raid.ticks / RAID_TICKS) : 0;
+  const pennant = raid
+    ? raid.ahead
+      ? beastAt + 18 + near * (width - beastAt - 50)
+      : (beastAt - 18) * (1 - near)
+    : hounds === null
+      ? null
+      : Math.max(8, x(-hounds) - 18);
   return (
     <nav className="belt" aria-label={t.belt.title} style={{ width }}>
       <div className="cloth">
@@ -81,6 +97,15 @@ export function Belt({ onFork }: { onFork: () => void }) {
           <Sprite spec={ui.medal} tag="plain" />
           <Icon name="fork" />
         </button>
+      )}
+      {pennant !== null && (
+        <Sprite
+          spec={uiWar.bandDanger}
+          tag="wave"
+          round={600}
+          className="pennant"
+          style={{ left: Math.round(pennant) - 8 }}
+        />
       )}
       <span
         className="token goal"

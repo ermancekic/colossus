@@ -210,7 +210,7 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { job: Some(Job::Drummer), slots: 1, ..spec(BuildingKind::Drum, 2, [12, 2, 0, 0], 30, 300) },
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
-    BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 10, 0, 0], 55, 350) },
+    BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
     BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 8, 0, 0], 55, 400) },
     BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 75, 450) },
@@ -431,7 +431,7 @@ pub const OFFER_WAIT: u32 = 600;
 /// back. Flesh: health and satiety won.
 pub const CALM_TICKS: u32 = 900;
 pub const WARMTH_REACH: i32 = 900_000;
-pub const FLESH_VALUE: i32 = 300_000;
+pub const FLESH_VALUE: i32 = 250_000;
 
 /// Red that bleeding, goading and offering add, of [`FULL`].
 pub const BLEED_RED: i32 = 90_000;
@@ -441,8 +441,8 @@ pub const OFFER_RED: i32 = 180_000;
 pub const BLEED_CRUEL: i32 = 70;
 pub const GOAD_CRUEL: i32 = 60;
 pub const OFFER_CRUEL: i32 = 30;
-pub const CRUELTY_MAX: i32 = 260;
-pub const CRUELTY_FADES: i32 = 900;
+pub const CRUELTY_MAX: i32 = 340;
+pub const CRUELTY_FADES: i32 = 2_400;
 /// Red fades by 40 permille a minute, once the last deed is this old and the
 /// beast is fed, rested and tended at least this well.
 pub const RED_FADES: i32 = 67;
@@ -455,6 +455,9 @@ pub const RED_TENDED: i32 = 20;
 pub const STAGES: [i32; 3] = [250, 500, 800];
 pub const STAGE_HOLDS: i32 = 60;
 
+/// What is left per stage of the healing that comes by itself, permille. A red
+/// beast lives on what it is given.
+pub const RED_HEALS: [i32; 4] = [1_000, 500, 0, 0];
 /// Speed per stage, permille.
 pub const RED_SPEED: [i32; 4] = [1_000, 1_000, 1_100, 1_200];
 /// From stage 1: people work faster out of fear, scratching helps less, permille.
@@ -467,8 +470,11 @@ pub const HOUND_MEAL: i32 = 60_000;
 /// Stage 3: what is left of the effects of cold and weariness, permille.
 pub const RED_HARDY: i32 = 250;
 /// Stage 3: time between two demands for a life, and the warning.
-pub const CRAVING_TICKS: u32 = 500;
+pub const CRAVING_TICKS: u32 = 800;
 pub const DEMAND_TICKS: u32 = 250;
+/// Every enemy it crushes keeps its craving down for so long, up to a bound.
+pub const QUENCH_TICKS: u32 = 200;
+pub const QUENCH_MOST: u32 = 1_300;
 /// On the ground the beast takes whom it can reach, milli-units from its centre.
 pub const DEVOUR_REACH: (i32, i32) = (-180_000, 420_000);
 /// Satiety from somebody it has taken itself.
@@ -501,7 +507,7 @@ pub const HOUND_FROST: i32 = 1_400_000;
 /// Time in danger until the next pack. Without danger some still roam from the
 /// second leg on: then only every so many-th tick counts.
 pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
-pub const HOUND_ROAMS: u32 = 5;
+pub const HOUND_ROAMS: u32 = 6;
 /// Size of a pack.
 pub const PACK: (i32, i32) = (3, 6);
 /// They howl this long before they come into sight, this far behind the centre.
@@ -521,22 +527,21 @@ pub const LEAP_HITS: i32 = 10_000;
 /// and the pack attacks again together after a while.
 pub const BITE_TICKS: u32 = 9;
 pub const CHARGE_PAUSE: (i32, i32) = (25, 55);
-/// Where they wait: behind the forelegs and out of the reach of a stomp, or
-/// this far behind somebody on the ground. Then the distance between two.
+/// Where they wait: behind the forelegs and out of the reach of a stomp. Then
+/// the distance between two.
 pub const LURK_AT: i32 = -20_000;
-pub const LURK_BACK: i32 = 55_000;
 pub const LURK_GAP: i32 = 17_000;
 /// Health one bite into the leg costs.
 pub const LEG_BITE: i32 = 6_000;
 /// Life a bite takes: the third one kills. In between they are safe for a moment.
 pub const HOUND_BITE: i32 = 335_000;
-pub const SPARED_TICKS: u32 = 28;
+pub const SPARED_TICKS: u32 = 14;
 /// Who has been bitten is weak and needs a bed: rest left at most.
 pub const BITTEN_REST: i32 = 450_000;
 /// Nobody climbs down while a hound is this close to the beast.
-pub const HOUND_DREAD: i32 = 600_000;
+pub const HOUND_DREAD: i32 = 330_000;
 /// Gatherers run for the rope when a hound is this close to them.
-pub const HOUND_FEAR: i32 = 170_000;
+pub const HOUND_FEAR: i32 = 110_000;
 /// Room around a foot where a hound may get under the hoof, and the chance
 /// per tick at normal speed, permille.
 pub const HOOF_ROOM: i32 = 22_000;
