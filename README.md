@@ -34,6 +34,6 @@ Alles geht auch mit der Maus.
 | `npm run dev` | Entwicklungsserver, vorher einmal `npm run wasm` |
 | `npm run wasm` | Simulation neu bauen, nach jeder Änderung in `crates/` |
 | `npm run check` | alles, was auf main grün sein muss (`-- --quick` ohne Browser). Braucht Google Chrome |
-| `npm run measure` | Bildrate in sechs Szenen (`-- --headed` auf dem echten Bildschirm) |
+| `npm run measure` | Bildrate in sieben Szenen (`-- --headed` auf dem echten Bildschirm) |
 
 Mehr dazu: [Spielkonzept](docs/spielkonzept.md) · [Gefahren](docs/gefahren.md) · [Spielregeln](docs/simulation.md) · [Architektur](docs/architektur.md) · [Oberfläche](docs/oberflaeche.md) · [Grafikstil](docs/grafikstil.md)

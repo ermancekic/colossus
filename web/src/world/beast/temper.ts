@@ -162,7 +162,7 @@ export class Temper {
           : mood > 0.82
             ? 'happy'
             : 'calm';
-    const smarts = this.#smarting > 0 || (goaded && wounded);
+    const smarts = this.#smarting > 0 || goaded;
     if (smarts && moment.clock % WINCES.every < WINCES.lasts) this.face = 'pain';
 
     switch (motion) {
