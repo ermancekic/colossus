@@ -309,9 +309,9 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
     BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 52, 400) },
-    BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 35, 300) },
+    BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 48, 300) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 60, 450) },
-    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 45, 300) },
+    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 60, 300) },
 ];
 
 pub fn spec_of(kind: BuildingKind) -> &'static BuildingSpec {
@@ -523,10 +523,10 @@ pub const LEG_GUESS: i32 = 2_850;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 6_200_000;
+pub const FROST_AGAIN: i32 = 5_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 3_150;
+pub const FROST_FASTER_TICKS: u32 = 2_550;
 /// The town is warned when the frost needs less than this many ticks to the
 /// tail, and from the third on the cold begins to bite.
 pub const FROST_NEAR: i32 = 450;
@@ -537,7 +537,7 @@ pub const FROST_LETS_GO: i32 = 60_000;
 /// The frost never rolls further over the beast than this, so that haste can still save it.
 pub const FROST_OVERLAP: i32 = 150_000;
 /// The frost is this much faster on every further journey, permille.
-pub const FROST_HARDER: i32 = 20;
+pub const FROST_HARDER: i32 = 50;
 /// Whether it gains on the beast is averaged over about this many ticks, and
 /// a difference in speed below the second is neither gaining nor falling back.
 pub const FROST_TREND: i32 = 60;

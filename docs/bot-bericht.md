@@ -4,8 +4,8 @@ Geschrieben von `cargo run --profile bots -p colossus-cli -- bots --games 1000 -
 
 ## Was die Zahlen sagen
 
-Von 100 Partien kommen an: sorgfältig 91, kriegerisch 90, roter Weg 69, Neuling 41, gierig 38, Baumeister 13, Raser 7, nur die Stadt 2, Blutrausch 0, planlos 0, tut nichts 0.
-Eine einzige schlechte Angewohnheit bringt den sorgfältigen Spieler von 92 auf bis zu 11 (»füttert nie«). Am ehesten verzeiht das Spiel »opfert ein Mal am Blutaltar«: 92 kommen an, mit 3,7 statt 2,0 Toten.
+Von 100 Partien kommen an: sorgfältig 87, kriegerisch 86, roter Weg 73, Neuling 42, gierig 37, Baumeister 15, Raser 9, nur die Stadt 1, Blutrausch 0, planlos 0, tut nichts 0.
+Eine einzige schlechte Angewohnheit bringt den sorgfältigen Spieler von 87 auf bis zu 10 (»füttert nie«). Am ehesten verzeiht das Spiel »opfert ein Mal am Blutaltar«: 90 kommen an, mit 3,5 statt 2,8 Toten.
 Verlieren der sorgfältige Spieler oder der Neuling, dann zu 100 % nach Minute 12 und nach im Mittel 13 Rückschlägen, nicht durch einen einzigen Schlag.
 
 ## Spielweisen
@@ -14,17 +14,17 @@ Anteile in Prozent, sonst Mediane. »Leute«, »Tote« und »Zustand« (Gesundhe
 
 | Spielweise | Partien | Ankunft | rot | Tier tot | verlassen | Minuten | Leute | Tote | Zustand | Gebäude | Kämpfe | Schütteln + fast |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| sorgfältig | 91 | 91 | 0 | 9 | 0 | 29,9 | 14 (14) | 1 (2) | 94 % | 17 | 8 | 0,1 + 1,1 |
-| Neuling | 91 | 41 | 0 | 55 | 4 | 26,1 | 11 (11) | 1 (3) | 80 % | 15 | 7 | 1,4 + 1,6 |
-| gierig | 91 | 38 | 0 | 62 | 0 | 30,5 | 15 (13) | 2 (3) | 84 % | 17 | 9 | 0,6 + 1,4 |
-| Raser | 91 | 7 | 0 | 92 | 1 | 27,1 | 12 (9) | 1 (3) | 97 % | 17 | 6 | 0,5 + 0,9 |
-| nur die Stadt | 91 | 2 | 0 | 80 | 18 | 25,2 | 10 (5) | 1 (6) | 42 % | 6 | 5 | 3,4 + 2,4 |
-| Baumeister | 91 | 13 | 0 | 67 | 20 | 27,9 | 7 (8) | 9 (9) | 85 % | 18 | 6 | 0,9 + 0,9 |
-| kriegerisch | 91 | 90 | 0 | 10 | 0 | 29,8 | 13 (13) | 1 (1) | 92 % | 16 | 9 | 0,1 + 1,0 |
-| roter Weg | 91 | 69 | 63 | 9 | 22 | 27,4 | 6 (4) | 8 (10) | 48 % | 14 | 10 | 1,2 + 2,0 |
-| Blutrausch | 91 | 0 | 0 | 91 | 9 | 9,4 | – (5) | – (5) | – | 10 | 2 | 4,4 + 3,6 |
-| planlos | 91 | 0 | 0 | 2 | 98 | 9,2 | – (0) | – (6) | – | 2 | 1 | 0,9 + 0,5 |
-| tut nichts | 91 | 0 | 0 | 0 | 100 | 12,9 | – (0) | – (6) | – | 2 | 2 | 5,1 + 3,4 |
+| sorgfältig | 91 | 87 | 0 | 12 | 1 | 30,1 | 14 (13) | 2 (2) | 95 % | 17 | 8 | 0,1 + 1,0 |
+| Neuling | 91 | 42 | 0 | 53 | 5 | 25,7 | 12 (10) | 1 (2) | 79 % | 14 | 7 | 1,5 + 1,7 |
+| gierig | 91 | 37 | 0 | 59 | 3 | 30,1 | 14 (13) | 2 (4) | 83 % | 17 | 9 | 0,9 + 1,2 |
+| Raser | 91 | 9 | 0 | 90 | 1 | 26,3 | 10 (9) | 1 (4) | 64 % | 16 | 6 | 0,5 + 0,6 |
+| nur die Stadt | 91 | 1 | 0 | 80 | 19 | 24,6 | 12 (5) | 1 (8) | 84 % | 5 | 6 | 3,5 + 2,7 |
+| Baumeister | 91 | 15 | 0 | 77 | 8 | 27,3 | 12 (10) | 3 (5) | 89 % | 18 | 6 | 0,9 + 1,0 |
+| kriegerisch | 91 | 86 | 0 | 12 | 2 | 29,0 | 12 (12) | 1 (1) | 92 % | 16 | 9 | 0,3 + 0,9 |
+| roter Weg | 91 | 73 | 69 | 15 | 12 | 27,5 | 7 (6) | 7 (7) | 49 % | 14 | 10 | 0,9 + 1,9 |
+| Blutrausch | 91 | 0 | 0 | 98 | 2 | 9,9 | – (8) | – (4) | – | 10 | 2 | 4,7 + 3,9 |
+| planlos | 91 | 0 | 0 | 5 | 95 | 9,4 | – (0) | – (6) | – | 2 | 1 | 1,0 + 0,6 |
+| tut nichts | 91 | 0 | 0 | 12 | 88 | 12,8 | – (0) | – (6) | – | 2 | 2 | 5,9 + 4,0 |
 
 ## Wann Partien enden
 
@@ -32,28 +32,28 @@ Je Säule 3 Minuten, obere Zeile Ankunft, untere Zeile Niederlage.
 
 ```
 Minute          0  3  6  9 12 15 18 21 24 27 30 33 36 39 42
-sorgfältig      ·  ·  ·  ·  ·  ·  ·  ·  ▁  █  █  ▁  ·  ·  ·
-                ·  ·  ·  ·  ·  ·  ·  ·  ·  ▆  █  ▂  ·  ·  ·
-Neuling         ·  ·  ·  ·  ·  ·  ·  ▃  ▄  █  ▁  ·  ·  ·  ·
-                ·  ·  ·  ·  ·  ▁  ▂  ▅  █  ▅  ▁  ·  ·  ·  ·
-gierig          ·  ·  ·  ·  ·  ·  ·  ·  ▁  ▃  █  ▃  ·  ·  ·
-                ·  ·  ·  ·  ·  ·  ·  ▁  ▅  █  ▇  ▃  ·  ·  ·
-Raser           ·  ·  ·  ·  ·  ·  ·  ·  ▂  ▂  █  ·  ·  ·  ·
-                ·  ·  ·  ·  ·  ·  ▁  ▄  █  ▇  ▄  ·  ·  ·  ·
+sorgfältig      ·  ·  ·  ·  ·  ·  ·  ·  ▁  ▇  █  ▁  ·  ·  ·
+                ·  ·  ·  ·  ·  ·  ▂  ·  ▃  ▃  █  ·  ·  ·  ·
+Neuling         ·  ·  ·  ·  ·  ·  ·  ▂  █  ▅  ▁  ·  ·  ·  ·
+                ·  ·  ·  ·  ·  ▁  ▄  ▅  █  █  ▁  ·  ·  ·  ·
+gierig          ·  ·  ·  ·  ·  ·  ·  ·  ▁  ▃  █  ▂  ·  ·  ·
+                ·  ·  ·  ·  ·  ·  ▁  ▁  ▃  █  ▆  ▂  ·  ·  ·
+Raser           ·  ·  ·  ·  ·  ·  ·  ·  ·  █  ▆  ▂  ·  ·  ·
+                ·  ·  ·  ·  ·  ·  ▂  ▆  █  ▆  ▂  ▁  ·  ·  ·
 nur die Stadt   ·  ·  ·  ·  ·  ·  ·  ·  ·  █  ·  ·  ·  ·  ·
-                ·  ·  ·  ·  ·  ·  ▁  ▆  █  ▃  ·  ·  ·  ·  ·
-Baumeister      ·  ·  ·  ·  ·  ·  ·  ·  ·  ▆  █  ▃  ·  ·  ·
-                ·  ·  ·  ·  ·  ·  ▁  ▄  █  ▇  ▅  ▁  ·  ·  ·
-kriegerisch     ·  ·  ·  ·  ·  ·  ·  ·  ▁  █  ▇  ▁  ·  ·  ·
-                ·  ·  ·  ·  ·  ·  ·  ·  ▂  ▃  █  ·  ·  ·  ·
-roter Weg       ·  ·  ·  ·  ·  ·  ·  ▁  ▆  █  ▃  ·  ·  ·  ·
-                ·  ·  ·  ·  ▁  ▃  ▃  ▁  █  ▇  ▂  ·  ·  ·  ·
+                ·  ·  ·  ·  ·  ▁  ▁  ▆  █  ▄  ▁  ·  ·  ·  ·
+Baumeister      ·  ·  ·  ·  ·  ·  ·  ·  ·  ▃  █  ·  ·  ·  ·
+                ·  ·  ·  ·  ·  ▁  ▂  ▅  █  ▆  ▅  ▁  ·  ·  ·
+kriegerisch     ·  ·  ·  ·  ·  ·  ·  ·  ▁  █  ▄  ·  ·  ·  ·
+                ·  ·  ·  ·  ·  ·  ·  ·  ▄  █  ▄  ·  ·  ·  ·
+roter Weg       ·  ·  ·  ·  ·  ·  ·  ▁  ▅  █  ▁  ·  ·  ·  ·
+                ·  ·  ·  ·  ·  ▁  ▃  ▃  ▃  █  ▃  ·  ·  ·  ·
 Blutrausch      ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·
-                ·  ·  █  ▆  ▅  ▁  ·  ·  ·  ·  ·  ·  ·  ·  ·
+                ·  ▁  █  █  ▄  ▂  ▁  ·  ·  ·  ·  ·  ·  ·  ·
 planlos         ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·
-                ·  ·  █  █  ▃  ▁  ·  ·  ·  ·  ·  ·  ·  ·  ·
+                ·  ·  █  █  ▃  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·
 tut nichts      ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·
-                ·  ·  ▁  ▂  █  ▁  ·  ·  ·  ·  ·  ·  ·  ·  ·
+                ·  ·  ·  ▃  █  ▁  ·  ·  ·  ·  ·  ·  ·  ·  ·
 ```
 
 ## Woran Menschen sterben
@@ -62,17 +62,17 @@ Verluste je Partie und ihre häufigsten Gründe.
 
 | Spielweise | je Partie | Gründe |
 | --- | --- | --- |
-| sorgfältig | 2,1 | fortgegangen 32 %, erschlagen 21 %, Verrat 11 %, erfroren 10 %, Wurm 10 % |
-| Neuling | 3,2 | erschlagen 32 %, erfroren 16 %, Wurm 16 %, erschossen 13 %, verhungert 6 % |
-| gierig | 4,1 | erfroren 47 %, fortgegangen 19 %, erschlagen 12 %, erschossen 6 %, gestürzt 4 % |
-| Raser | 3,8 | erfroren 51 %, erschlagen 21 %, fortgegangen 8 %, erschossen 7 %, Wurm 4 % |
-| nur die Stadt | 7,5 | erfroren 44 %, erschlagen 31 %, fortgegangen 7 %, erschossen 7 %, Hunde 4 % |
-| Baumeister | 8,7 | erschlagen 58 %, erfroren 15 %, erschossen 13 %, fortgegangen 5 %, verhungert 3 % |
-| kriegerisch | 1,3 | fortgegangen 34 %, Verrat 15 %, erschossen 12 %, Wurm 12 %, erfroren 10 % |
-| roter Weg | 9,3 | geopfert 56 %, erschlagen 17 %, verschlungen 10 %, erschossen 5 %, fortgegangen 4 % |
-| Blutrausch | 5,5 | geopfert 71 %, erschlagen 10 %, Hunde 6 %, verschlungen 6 %, verhungert 3 % |
-| planlos | 6,1 | verhungert 69 %, erschlagen 12 %, fortgegangen 7 %, geopfert 3 %, erfroren 3 % |
-| tut nichts | 6,0 | verhungert 61 %, erschlagen 30 %, fortgegangen 5 %, erschossen 3 %, Krähen 1 % |
+| sorgfältig | 2,8 | erschlagen 31 %, fortgegangen 25 %, erschossen 10 %, gestürzt 7 %, Wurm 7 % |
+| Neuling | 3,6 | erschlagen 41 %, erschossen 11 %, erfroren 11 %, Wurm 11 %, verhungert 9 % |
+| gierig | 4,7 | erfroren 41 %, fortgegangen 19 %, verhungert 15 %, erschlagen 12 %, erschossen 5 % |
+| Raser | 3,9 | erfroren 64 %, erschlagen 13 %, fortgegangen 8 %, Wurm 5 %, erschossen 4 % |
+| nur die Stadt | 8,8 | erfroren 45 %, erschlagen 30 %, erschossen 8 %, fortgegangen 7 %, Verrat 3 % |
+| Baumeister | 6,3 | erschlagen 44 %, erfroren 27 %, erschossen 8 %, verhungert 7 %, Wurm 5 % |
+| kriegerisch | 1,9 | fortgegangen 29 %, verhungert 18 %, Verrat 11 %, erschlagen 9 %, erschossen 9 % |
+| roter Weg | 8,0 | geopfert 65 %, erschlagen 11 %, verschlungen 6 %, fortgegangen 5 %, erschossen 5 % |
+| Blutrausch | 4,9 | geopfert 87 %, verhungert 6 %, erschlagen 3 %, fortgegangen 1 %, Hunde 1 % |
+| planlos | 5,9 | verhungert 74 %, erschlagen 10 %, fortgegangen 6 %, erfroren 3 %, geopfert 2 % |
+| tut nichts | 5,8 | verhungert 53 %, erschlagen 34 %, erschossen 6 %, fortgegangen 5 %, Krähen 1 % |
 
 ## Einzelne Entscheidungen
 
@@ -80,30 +80,30 @@ Der sorgfältige Spieler mit genau einer geänderten Gewohnheit, in denselben 10
 
 | Er … | Ankunft | Minuten | Leute | Tote | Zustand | Schütteln |
 | --- | --- | --- | --- | --- | --- | --- |
-| ändert nichts | 92 % | 29,9 | 12,6 | 2,0 | 82 % | 0,1 |
-| rastet nie | 60 % | 29,4 | 11,3 | 3,4 | 37 % | 0,8 |
-| füttert nie | 11 % | 23,6 | 12,0 | 2,4 | 10 % | 0,7 |
-| eilt immer | 19 % | 28,8 | 9,0 | 4,9 | 16 % | 0,6 |
-| achtet nicht auf die Balance | 39 % | 30,2 | 10,3 | 4,2 | 35 % | 0,3 |
-| baut keine Verteidigung | 63 % | 28,6 | 7,5 | 10,0 | 76 % | 0,2 |
-| verzichtet auf den Pechkessel | 90 % | 29,9 | 12,5 | 2,1 | 81 % | 0,1 |
-| ruft nie jemanden zurück | 92 % | 30,0 | 12,5 | 2,3 | 82 % | 0,1 |
-| nimmt immer den kurzen Weg | 24 % | 19,6 | 5,0 | 6,3 | 27 % | 0,7 |
-| opfert ein Mal am Blutaltar | 92 % | 29,4 | 10,6 | 3,7 | 85 % | 0,1 |
+| ändert nichts | 87 % | 30,0 | 12,1 | 2,8 | 81 % | 0,1 |
+| rastet nie | 64 % | 29,5 | 11,4 | 2,6 | 38 % | 0,7 |
+| füttert nie | 10 % | 19,2 | 12,9 | 0,8 | 9 % | 0,6 |
+| eilt immer | 23 % | 28,8 | 8,9 | 4,6 | 18 % | 0,4 |
+| achtet nicht auf die Balance | 44 % | 30,1 | 10,4 | 4,0 | 38 % | 0,4 |
+| baut keine Verteidigung | 70 % | 28,8 | 7,1 | 9,9 | 77 % | 0,2 |
+| verzichtet auf den Pechkessel | 86 % | 30,0 | 12,1 | 2,9 | 81 % | 0,1 |
+| ruft nie jemanden zurück | 86 % | 30,0 | 12,6 | 2,4 | 77 % | 0,1 |
+| nimmt immer den kurzen Weg | 20 % | 19,0 | 4,6 | 7,1 | 26 % | 0,8 |
+| opfert ein Mal am Blutaltar | 90 % | 29,7 | 10,6 | 3,5 | 80 % | 0,1 |
 
 ## Spannung
 
-- **Leerlauf** bei sorgfältigem Spieler und Neuling: Länger als 40 Sekunden passiert nichts, was man entscheiden oder ansehen müsste, 2,0 Mal in zehn Minuten. Die längste Lücke einer Partie dauert im Mittel 83 Sekunden. Fundstellen, die alle 15 Sekunden kommen, sind dabei nicht mitgezählt.
+- **Leerlauf** bei sorgfältigem Spieler und Neuling: Länger als 40 Sekunden passiert nichts, was man entscheiden oder ansehen müsste, 2,1 Mal in zehn Minuten. Die längste Lücke einer Partie dauert im Mittel 81 Sekunden. Fundstellen, die alle 15 Sekunden kommen, sind dabei nicht mitgezählt.
 - **Die ersten drei Minuten:** In 0 von 1001 Partien verliert man dort jemanden, Opfer am Blutaltar nicht mitgezählt.
-- **Schläge des Tiers:** Stomp 5,6 je Partie (80 % treffen), Horn Toss 3,7 je Partie (91 % treffen), Roar 1,6 je Partie (73 % treffen), Shake them off 0,9 je Partie (69 % treffen).
-- **Der Pechkessel:** In 149 Angriffen klettert jemand hoch, während ein besetzter Kessel steht. In 66 % davon wird gegossen und trifft im Mittel 1,5 Kletterer.
-- **Die brennende Straße**, Feuer je Partie: sorgfältig 2,6, Neuling 1,7, gierig 6,9, Raser 3,1, Baumeister 3,6, kriegerisch 2,2, roter Weg 1,3, Blutrausch 0,3, planlos 0,7.
-- **Der rote Weg:** Stained wird das Tier im Mittel auf Wegstück 2 (91 von 91), Crimson auf Wegstück 4 (91 von 91), zum Red Colossus auf Wegstück 6 (84 von 91).
-- **Der Wurm** kommt in 588 von 1001 Partien.
+- **Schläge des Tiers:** Stomp 5,7 je Partie (78 % treffen), Horn Toss 3,6 je Partie (91 % treffen), Roar 1,6 je Partie (71 % treffen), Shake them off 0,8 je Partie (68 % treffen).
+- **Der Pechkessel:** In 144 Angriffen klettert jemand hoch, während ein besetzter Kessel steht. In 79 % davon wird gegossen und trifft im Mittel 1,6 Kletterer.
+- **Die brennende Straße**, Feuer je Partie: sorgfältig 2,9, Neuling 1,4, gierig 6,4, Raser 3,4, Baumeister 3,4, kriegerisch 2,1, roter Weg 1,5, Blutrausch 0,4, planlos 0,7.
+- **Der rote Weg:** Stained wird das Tier im Mittel auf Wegstück 2 (91 von 91), Crimson auf Wegstück 4 (91 von 91), zum Red Colossus auf Wegstück 7 (84 von 91).
+- **Der Wurm** kommt in 560 von 1001 Partien.
 
 ## Die zweite Reise
 
-Wer angekommen ist, zieht mit derselben Stadt weiter. Es schaffen: sorgfältig 49 von 83, Neuling 2 von 37, gierig 4 von 35, Raser 0 von 6, Baumeister 0 von 12, kriegerisch 41 von 82, roter Weg 0 von 63.
+Wer angekommen ist, zieht mit derselben Stadt weiter. Es schaffen: sorgfältig 31 von 79, Neuling 2 von 38, gierig 1 von 34, Raser 1 von 8, Baumeister 0 von 14, kriegerisch 22 von 78, roter Weg 3 von 66.
 
 ## Was vorgekommen ist
 

@@ -16,7 +16,8 @@ use serde_json::{Value, json};
 pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
 /// Even a field with a default counts: the hash covers all of them, so without a
-/// new version every save from before would seem to be damaged.
+/// new version every save from before would seem to be damaged. Only a field that
+/// is left out while it is empty needs none.
 pub const SAVE_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

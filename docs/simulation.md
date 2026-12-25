@@ -54,9 +54,9 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | `deck` | 4 | 16 | – | – | 25 | trägt Ebene 1, nur Ebene 0; darunter bleibt Platz für Gebäude |
 | `altar` | 3 | 12 | 6 | – | 55 | ermöglicht die drei Taten, einmalig, nur Ebene 0 |
 | `guardhouse` | 3 | 16 | 4 | – | 52 | 3 Wachen |
-| `nest` | 2 | 16 | – | – | 35 | 2 Schützen, Reichweite 330, vom Hochdeck 450 |
+| `nest` | 2 | 16 | – | – | 48 | 2 Schützen, Reichweite 330, vom Hochdeck 450 |
 | `ballista` | 3 | 20 | 12 | – | 60 | 1 Wache, ein Bolzen alle 7,5 Sekunden, Reichweite 640. Der erste liegt bereit, wenn sie fertig ist |
-| `kettle` | 2 | 8 | 8 | – | 45 | 1 Wache, alle 20 Sekunden Pech auf Kletterer in der oberen Hälfte der Flanke, 96 Einheiten nach beiden Seiten |
+| `kettle` | 2 | 8 | 8 | – | 60 | 1 Wache, alle 20 Sekunden Pech auf Kletterer in der oberen Hälfte der Flanke, 96 Einheiten nach beiden Seiten |
 
 - Ein Hochdeck belegt keinen Bauplatz auf dem Rücken. Es braucht 4 freie Spalten auf Ebene 1 und steht über dem, was dort ist.
 - Material wird beim Setzen bezahlt. Freie Hände bauen und reparieren (1 Holz je 15 % Zustand). Mehr Hände bauen schneller, höchstens drei zugleich. Fehlen freie Hände, helfen Sammler, solange keine markierte Stelle näher als 480 Einheiten ist, und in Friedenszeiten die Wachen.
@@ -197,10 +197,10 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 - An jeder Gabelung zwei Wege, einer durch jede Landschaft: nie zweimal dieselbe. Die Zeit im normalen Schritt (`ForkOption::ticks`), die Steigung, wofür die Landschaft bekannt ist (`known`) und was man von weitem sieht (`signs`) stehen immer da, die Zeichen aber nur, wenn sie nicht für beide Wege gelten: Rauch heißt Reisende, Krähen ein Viertel mehr Gefahr bei Angriffen, Ruhe 30 % weniger. Den genauen Ertrag kennt nur ein besetzter Ausguck.
 - Die Gabelung kommt 500 Einheiten früher in Sicht als eine Fundstelle. Entschieden ist sie, wenn das Maul den Wegweiser erreicht (340 Einheiten vor der Mitte des Tiers), dann werden auch die Fundstellen dahinter sichtbar. Ohne Wahl geht das Tier hungrig zum Gras, müde um die Berge herum, sonst den kurzen Weg.
 - Fundstellen verteilen sich nach der Reichhaltigkeit des Wegstücks (0 bis 3 je Rohstoff, das zeigt der Ausguck), ohne lange Serien. Auf vier von fünf Wegstücken lagern Reisende, ein- bis dreimal.
-- **Frost:** startet 2400 Einheiten hinter dem Schwanz, 13 Einheiten/s, alle fünf Minuten 1 schneller. Überall gilt eine Zahl, der **Vorsprung** (`FrostHud::lead`): wie lange er bis zum Schwanz brauchte, wenn das Tier stehen bliebe, am Anfang gut drei Minuten. `trend` sagt über einige Sekunden gemittelt, ob er aufholt. Auch was Begegnungen und ein Opfer am Frost ändern, steht in dieser Zeit. Unter 45 Sekunden kommt die Warnung, und das Bild wird winterlich (`winter`). Ab 33 Sekunden beißt die Kälte: Hunger und Müdigkeit steigen, ab 30 % Kälte ruhen die Gärten, und das Tier leidet. Ist er da, stirbt das Tier in etwa zweieinhalb Minuten, und alle 20 Sekunden erfriert jemand. Weiter als bis unter das Tier rollt er nicht: Mit Eile kommt man wieder heraus.
+- **Frost:** startet 2400 Einheiten hinter dem Schwanz, 13 Einheiten/s, alle gut vier Minuten 1 schneller. Was er vor dem Wurm verliert, holt er damit im letzten Drittel wieder auf. Überall gilt eine Zahl, der **Vorsprung** (`FrostHud::lead`): wie lange er bis zum Schwanz brauchte, wenn das Tier stehen bliebe, am Anfang gut drei Minuten. `trend` sagt über einige Sekunden gemittelt, ob er aufholt. Auch was Begegnungen und ein Opfer am Frost ändern, steht in dieser Zeit. Unter 45 Sekunden kommt die Warnung, und das Bild wird winterlich (`winter`). Ab 33 Sekunden beißt die Kälte: Hunger und Müdigkeit steigen, ab 30 % Kälte ruhen die Gärten, und das Tier leidet. Ist er da, stirbt das Tier in etwa zweieinhalb Minuten, und alle 20 Sekunden erfriert jemand. Weiter als bis unter das Tier rollt er nicht: Mit Eile kommt man wieder heraus.
 - **Die Straße verbrennen** (`burn_road`): Holz kauft Vorsprung. 25 Holz beim ersten Mal, 10 mehr für jedes weitere Mal auf demselben Wegstück, dann 90 Sekunden warten. Die Glut kommt vom Herd, und der geht nie aus: Es geht jederzeit, auch im Kampf, im Stehen und wenn das Tier erschöpft daliegt. Hinter dem Schwanz steht 20 Sekunden lang eine Feuerwand (Mitte bei −295, 65 zu beiden Seiten) und bleibt auf der Straße zurück. Der Frost weicht binnen vier Sekunden um 25 Sekunden Vorsprung zurück und kommt von dort wieder. Hunde, die von hinten kommen, kehren vor dem Feuer um; findet das ganze Rudel die Straße brennend, gibt es auf. Angreifer am Boden warten davor, bis es heruntergebrannt ist, und der Countdown rechnet das mit. Führt sie niemand Großes an, geben sie nach zehn Sekunden auf. Wer darin steht, nimmt jede Sekunde 3 Schaden: Bogenschützen hinter dem Schwanz, ein Kriegswagen an seiner Kette. Gegen alles, was vorn, an Seilen, an Bord oder schon an den Beinen ist, hilft es nicht. Unsere eigenen Leute kennen den Weg daran vorbei. **Ohne Holz** kann ein Gebäude ins Feuer, aber nur in echter Not: wenn das Tier erschöpft daliegt oder der Vorsprung unter 45 Sekunden ist. Es trifft, was am nächsten am Schwanz steht und entbehrlich ist, nie Feuerstelle, Seilaufzug, Altar oder ein Hochdeck, das etwas trägt. Alle kommen heraus, aber wer dort gewohnt hat, hat kein Bett mehr, und die Stadt trauert. Der Befehl muss die Nummer aus `BurnHud::fuel` nennen, damit niemand aus Versehen sein Haus verbrennt; reicht das Holz inzwischen, bleibt es stehen. `BurntForRoad` sagt, welches es war, und es zählt nicht als verloren. Damit das selten nötig ist, lassen Ausbesserungen das Holz für das nächste Feuer liegen, solange der Vorsprung unter anderthalb Minuten ist. `DeedsHud::burn` nennt Preis, Wartezeit, Gewinn, ein Hindernis und wie viele Verfolger ein Feuer jetzt aufhielte (`holds`), der Kopf des Bildes Ort und Restzeit (`RoadFire`, `RoadFireX`).
 - **Punkte** (`Outcome::tally`) bekommt jede Reise, auch eine verlorene: 25 je Wegstück, 40 je lebendem Menschen, 10 je beantworteter Begegnung, 5 je erfülltem Wunsch, 10 je überstandenem Angriff, 100 für den Wurm. Nur was ankommt, zählt dazu: Zustand des Tiers (bis 400, die Hälfte davon Gesundheit), Gebäude (12), Vorräte und Vorsprung (bis 180). Nach dem Weiterwandern addieren sich die Reisen; Blätter gibt es für jede einzeln.
-- **Ankunft:** Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 6200 Einheiten Vorsprung, und jedes Mal ist der Frost 2 % schneller und die Gefahr je Wegstück um 6 größer. Ein friedliches erstes Wegstück gibt es nicht mehr: Keines ist ruhiger als das dritte der ersten Reise. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
+- **Ankunft:** Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 5200 Einheiten Vorsprung, und jedes Mal ist der Frost 5 % schneller und die Gefahr je Wegstück um 6 größer. Ein friedliches erstes Wegstück gibt es nicht mehr: Keines ist ruhiger als das dritte der ersten Reise. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
 - **Niederlage:** Tier tot oder niemand mehr da. `Outcome::cause` sagt, woran es lag: was dem Tier in den letzten anderthalb Minuten am meisten Gesundheit genommen hat (Frost, Hunger, Erschöpfung, zu viel Last, eigene Wunden, Äxte und Speere, Hunde).
 
 ## Begegnungen
@@ -265,20 +265,20 @@ Ziele, an denen die Zahlen hängen:
 
 - Wer sorgfältig spielt, kommt in 80 bis 90 von 100 Partien an, nach 25 bis 30 Minuten, mit zwei bis acht Toten, fünf bis neun Kämpfen und meist einem Schütteln oder fast einem. Er verbrennt die Straße ein- bis dreimal je Reise. Die zweite Reise gelingt in etwa jedem dritten Fall.
 - Ein Neuling kommt in 35 bis 50 von 100 an und verliert sonst spät, durch eine Kette von Rückschlägen.
-- Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf (70 bis 90) und roter Weg (50 bis 80) sind echte Möglichkeiten, Blutrausch endet im Untergang.
+- Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf und roter Weg (je 60 bis 85) sind echte Möglichkeiten, Blutrausch endet im Untergang. Eine Stadt voller Waffen ist klein und beweglich, darum wiegen Nester und Kessel schwer.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 17 von 20 kommen an, im Schnitt nach 28 Minuten mit 12 Leuten |
-| ebenso, aber ohne Wachen | 10 von 20, mit 11 Leuten |
-| ohne Wachen und ohne Schläge des Tiers | niemand |
+| vernünftig | 13 von 20 kommen an, im Schnitt nach 28 Minuten mit 12 Leuten |
+| ebenso, aber ohne Wachen | 8 von 20, mit 10 Leuten |
+| ohne Wachen und ohne Schläge des Tiers | 4 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 17 von 20, im Schnitt nach 26 Minuten, mit 5 Leuten und gut halber Gesundheit |
+| roter Weg | 18 von 20, im Schnitt nach 26 Minuten, mit 8 Leuten und gut halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
-| tut nichts | verliert nach 8 bis 15 Minuten |
+| tut nichts | verliert nach 12 bis 15 Minuten |
 
 ## Spielstände
 
@@ -288,4 +288,4 @@ Version 4 brachte die Begegnungen. In älteren Ständen steht die erste ein gute
 
 Version 5 brachte Wege, die sich in Steigung und Gefahr unterscheiden, die Punkte für jede Reise und was im Buch der Namen jeder getan hat. In älteren Ständen sind alle Wege gewöhnlich, und gezählt wird von jetzt an. Sie wuchs, während schon damit gespielt wurde; `upgrade` ergänzt, was einem Stand davon fehlt.
 
-Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.
+Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.
