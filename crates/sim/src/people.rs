@@ -594,7 +594,9 @@ impl Sim {
             person.act,
             Act::Sleep { .. } | Act::ToLift { .. } | Act::Tend { .. } | Act::Mourn { .. } | Act::Hide { .. }
         );
-        if breaks_off && self.famished(person) && self.war.aboard().next().is_none() {
+        // Fires and chains only for those who have nothing left in the stomach.
+        let toils = matches!(person.act, Act::Douse { .. } | Act::Cut { .. }) && person.fed < TOO_HUNGRY;
+        if (breaks_off || toils) && self.famished(person) && self.war.aboard().next().is_none() {
             return Some(self.go_to_table(person));
         }
         if drops { self.duty(person) } else { None }

@@ -116,6 +116,7 @@ impl Sim {
 
     /// Everybody who has nothing better to do runs for the fire.
     pub(crate) fn assign_dousers(&mut self) {
+        let food = self.stores.get(Good::Food) > 0;
         for index in 0..self.town.buildings.len() {
             let burning = &self.town.buildings[index];
             if burning.fire == 0 {
@@ -128,6 +129,7 @@ impl Sim {
                     .people
                     .iter_mut()
                     .filter(|p| p.available() || p.can_drop_tools())
+                    .filter(|p| p.fed >= TOO_HUNGRY || !food)
                     .min_by_key(|p| ((p.x - x).abs() + i32::from(p.level.abs_diff(level)) * 60_000, p.id));
                 let Some(person) = free else { return };
                 person.act = Act::Douse { at: id, x: x + [-reach, reach, -5_000, 5_000][turn] };

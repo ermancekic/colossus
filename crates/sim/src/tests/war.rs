@@ -1225,6 +1225,24 @@ fn a_further_journey_is_dangerous_from_its_first_leg_on() {
     assert!(plans.iter().all(|danger| *danger == 0 || *danger >= share(DANGER[2], CALM_ROAD.1)), "{plans:?}");
 }
 
+#[test]
+fn who_beats_out_fires_does_not_starve_over_it() {
+    let mut sim = town();
+    let burning = put(&mut sim, BuildingKind::Store, 0, 0);
+    for person in &mut sim.people {
+        person.fed = TOO_HUNGRY + 20_000;
+    }
+    let mut fed = Vec::new();
+    for _ in 0..600 {
+        // A fire that does not go out, and food for everybody.
+        sim.town.get_mut(burning).unwrap().fire = 200_000;
+        sim.stores.amounts[Good::Food.index()] = 40;
+        run(&mut sim, 1);
+        fed = sim.people.iter().map(|person| person.fed).collect();
+    }
+    assert!(fed.iter().all(|fed| *fed > TOO_HUNGRY / 2), "{fed:?}");
+}
+
 // ------------------------------------------------------- fire on the road
 
 fn burnt(events: &[Event]) -> u32 {
