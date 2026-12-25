@@ -5,6 +5,7 @@
  *   --headed        on the real display instead of an invisible one. The screen has to be on
  *   --seconds <n>   per scene, 20 unless told otherwise
  */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { cpus, loadavg } from 'node:os';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -135,21 +136,52 @@ const scenes: Record<string, Scene> = {
 };
 /** Until loading is over and the beast starts to shake where it should. */
 const SETTLE_MS = 1500;
+/** Loading takes this long only if other programs keep the graphics card busy. */
+const PATIENCE_MS = 120_000;
 
-/** Share of all processors that is busy, in percent. */
-async function busy(milliseconds: number): Promise<number> {
+interface Usage {
+  /** Percent. */
+  processors: number;
+  graphics: number | null;
+}
+
+/** What other programs use. Call it while Chrome is not running. */
+async function othersUse(): Promise<Usage> {
   const read = () => {
     const times = cpus().map((cpu) => cpu.times);
     return { idle: sum(times.map((t) => t.idle)), all: sum(times.flatMap((t) => Object.values(t))) };
   };
   const before = read();
-  await setTimeout(milliseconds);
+  const graphics: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    await setTimeout(100);
+    graphics.push(...graphicsBusy());
+  }
   const after = read();
-  return 100 * (1 - (after.idle - before.idle) / (after.all - before.all));
+  return {
+    processors: 100 * (1 - (after.idle - before.idle) / (after.all - before.all)),
+    graphics: graphics.length > 0 ? sum(graphics) / graphics.length : null,
+  };
 }
 
-// Without Chrome, so before it starts and after it is gone.
-const busyBefore = await busy(2_000);
+/** Only AMD cards on Linux tell. */
+function graphicsBusy(): number[] {
+  const cards = '/sys/class/drm';
+  if (!existsSync(cards)) return [];
+  return readdirSync(cards)
+    .map((card) => `${cards}/${card}/device/gpu_busy_percent`)
+    .filter((file) => /card\d+\/device/.test(file) && existsSync(file))
+    .map((file) => Number(readFileSync(file, 'utf8')));
+}
+
+const isBusy = ({ processors, graphics }: Usage) => Math.max(processors, graphics ?? 0) > TOO_BUSY;
+const describe = ({ processors, graphics }: Usage) =>
+  `processors ${processors.toFixed(0)} %, load ${loadavg()[0]!.toFixed(1)}, ` +
+  `graphics card ${graphics === null ? 'unknown' : `${graphics.toFixed(0)} %`}`;
+
+const before = await othersUse();
+console.log(`Other programs use: ${describe(before)}`);
+if (isBusy(before)) console.log('That is too much for a verdict, and everything is going to take long.');
 const server = await preview({
   root: `${root}web`,
   configFile: `${root}vite.config.ts`,
@@ -160,6 +192,7 @@ const { browser, page, errors } = await openPage('about:blank', { headless: !opt
 const results: Record<string, ReturnType<typeof summary>> = {};
 let card = '';
 try {
+  page.setDefaultTimeout(PATIENCE_MS);
   await page.addInitScript(watchWork);
   for (const [name, { save, speed, rounds }] of Object.entries(scenes)) {
     const file = save();
@@ -179,15 +212,13 @@ try {
   await browser.close();
   await server.close();
 }
-const others = Math.max(busyBefore, await busy(2_000));
+const after = await othersUse();
 
 console.log(`Graphics card: ${card}`);
-console.log(`Without the game the machine is ${others.toFixed(0)} % busy, load ${loadavg()[0]!.toFixed(1)}.`);
+console.log(`Other programs use afterwards: ${describe(after)}`);
 console.table(results);
 if (errors.length > 0) console.log('Errors in the console:', errors);
-if (others > TOO_BUSY)
+const smooth = Object.values(results).every((scene) => scene['late %'] < LATE_SHARE);
+if (isBusy(before) || isBusy(after))
   console.log('No verdict: other programs need the machine as well. Close them and measure again.');
-else
-  console.log(
-    Object.values(results).every((scene) => scene['late %'] < LATE_SHARE) ? 'Smooth.' : 'Not smooth everywhere.',
-  );
+else console.log(smooth ? 'Smooth.' : 'Not smooth everywhere.');
