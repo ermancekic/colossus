@@ -113,6 +113,12 @@ impl War {
         self.foes.iter().filter(|foe| foe.hp > 0 && foe.aboard())
     }
 
+    /// Nobody without a weapon should be out in the open.
+    pub fn open_danger(&self) -> bool {
+        let shoots = |foe: &Foe| foe.hp > 0 && foe.kind == FoeKind::Archer && !foe.done();
+        self.aboard().next().is_some() || self.foes.iter().any(shoots)
+    }
+
     /// The wyrm stands in the way of the beast.
     pub fn blocked(&self) -> bool {
         self.foes.iter().any(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)

@@ -578,10 +578,12 @@ pub const HERB_LIFE: i32 = 340_000;
 /// Hunger takes life down to this, death by hunger comes later.
 pub const STARVING_HURTS: i32 = 1_500;
 pub const STARVED_LIFE: i32 = 420_000;
+/// Nothing falls faster than this per tick.
+pub const FALL_LIMIT: i32 = -23_000;
 /// A fall from the back.
 pub const FALL_HURTS: (i32, i32) = (140_000, 330_000);
 /// Part of a blow that gets past the shield of a guard, permille.
-pub const GUARD_SHIELD: i32 = 550;
+pub const GUARD_SHIELD: i32 = 420;
 
 /// Spirit lost when badly wounded, while mourning a friend, and per unburied dead.
 pub const SPIRIT_HURT: i32 = 200;
@@ -622,9 +624,13 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 9, 13, 18, 24, 28, 33, 38];
+pub const DANGER: [i32; 8] = [0, 12, 21, 33, 44, 54, 63, 70];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 14;
+/// Part of the danger that a town of the first size draws, permille. One of
+/// the second size draws all of it.
+pub const SMALL_PREY: i32 = 450;
+pub const PREY: (i32, i32) = (5, 15);
 /// Chance of a second attack per leg, permille, and its share of the danger.
 pub const SECOND_RAID: [i32; 8] = [0, 0, 150, 350, 450, 450, 500, 250];
 pub const SECOND_DANGER: i32 = 650;
@@ -687,9 +693,9 @@ pub const REAVER_WALK: i32 = 2_300;
 /// Winding up the hook, its flight, and climbing, permille of the flank per tick.
 pub const HOOK_LOOSE: u32 = 7;
 pub const HOOK_FLIES: u32 = 8;
-pub const REAVER_CLIMBS: i32 = 15;
+pub const REAVER_CLIMBS: i32 = 18;
 /// Life one blow takes, and ticks between two.
-pub const REAVER_BLOW: (i32, i32) = (150_000, 250_000);
+pub const REAVER_BLOW: (i32, i32) = (260_000, 420_000);
 pub const REAVER_WAIT: i32 = 15;
 pub const CHEER_TICKS: u32 = 14;
 /// Chance that a reaver who has killed somebody has had enough, permille.
@@ -713,16 +719,16 @@ pub const ARCHER_LOOSE: u32 = 9;
 pub const ARCHER_ARROWS: u8 = 8;
 pub const ARCHER_WAIT: (i32, i32) = (28, 48);
 /// Chance to aim well, permille, how near the arrow must come down, life it takes.
-pub const ARCHER_HITS: i32 = 520;
+pub const ARCHER_HITS: i32 = 450;
 pub const ARROW_ROOM: i32 = 15_000;
-pub const ARROW_HURTS: (i32, i32) = (170_000, 330_000);
+pub const ARROW_HURTS: (i32, i32) = (260_000, 480_000);
 
 pub const BUTCHER_WALK: i32 = 2_700;
 /// Hacking into a leg: blow, end, reach, health it costs the beast.
 pub const HEW_HITS: u32 = 13;
 pub const HEW_TICKS: u32 = 27;
 pub const HEW_REACH: i32 = 44_000;
-pub const HEW_HURTS: i32 = 13_000;
+pub const HEW_HURTS: i32 = 24_000;
 pub const BUTCHER_BLOW: (i32, i32) = (480_000, 800_000);
 pub const BUTCHER_WAIT: i32 = 26;
 
@@ -733,7 +739,7 @@ pub const CART_AIMS: i32 = 60_000;
 pub const CART_LOOSE: u32 = 9;
 pub const CART_WAIT: (i32, i32) = (80, 120);
 pub const CART_CHAINS: usize = 2;
-pub const HARPOON_HURTS: i32 = 10_000;
+pub const HARPOON_HURTS: i32 = 16_000;
 /// Where the harpoons hit, from the centre.
 pub const FLANK_END: i32 = 146_000;
 /// Each chain slows the beast down by so much, permille, up to this many of them.
@@ -777,7 +783,7 @@ pub const WYRM_DIGS: i32 = 9_000;
 /// Trembling before the first burst, and the length of each phase.
 pub const WYRM_TREMBLES: u32 = 40;
 pub const WYRM_BURSTS: u32 = 14;
-pub const WYRM_SWAYS: (i32, i32) = (28, 55);
+pub const WYRM_SWAYS: (i32, i32) = (25, 45);
 pub const WYRM_REARS: u32 = 30;
 /// The strike lands at the first and is over at the second.
 pub const WYRM_HITS: u32 = 5;
@@ -791,7 +797,7 @@ pub const WYRM_ENOUGH: u8 = 10;
 /// Chance to go for the neck instead of the town, permille.
 pub const WYRM_BITES_NECK: i32 = 500;
 /// Health a strike costs the beast, life and condition it costs the town.
-pub const WYRM_HURTS: i32 = 34_000;
+pub const WYRM_HURTS: i32 = 50_000;
 pub const WYRM_MAULS: (i32, i32) = (450_000, 1_100_000);
 pub const WYRM_WRECKS: i32 = 340;
 /// It reaches the town from the neck back to here.
@@ -799,9 +805,9 @@ pub const WYRM_REACHES: i32 = 20_000;
 /// Chance to fall when it rams the belly, permille.
 pub const WYRM_SHAKES: i32 = 90;
 /// Harm by the horns: while it rears, at any other time. By the hooves.
-pub const WYRM_COUNTERED: i32 = 14;
+pub const WYRM_COUNTERED: i32 = 18;
 pub const WYRM_BUTTED: i32 = 3;
-pub const WYRM_CRUSHED: i32 = 10;
+pub const WYRM_CRUSHED: i32 = 14;
 /// What its death does for the mood of the beast, permille, and what its
 /// flesh gives in satiety and strength.
 pub const WYRM_TRIUMPH: i32 = 100;
@@ -837,15 +843,17 @@ pub const ORDER_COSTS: i32 = 30;
 pub const SHAKES_CLIMBERS: i32 = 850;
 pub const SHAKES_BOARDERS: i32 = 550;
 pub const STOMP_HARM: i32 = 4;
+/// Chance that somebody as small as a person leaps aside, permille.
+pub const STOMP_MISSES: i32 = 450;
 
 // ------------------------------------------------------------ the defense
 
 /// Running to arms, to a fire or into hiding.
 pub const GUARD_RUN: i32 = 3_100;
 /// Chance to hit and ticks between two blows, with a spear and with a rake.
-pub const GUARD_HITS: i32 = 780;
-pub const GUARD_WAIT: i32 = 11;
-pub const MILITIA_HITS: i32 = 360;
+pub const GUARD_HITS: i32 = 850;
+pub const GUARD_WAIT: i32 = 10;
+pub const MILITIA_HITS: i32 = 420;
 pub const MILITIA_WAIT: i32 = 17;
 /// A climber can be struck from this height on, permille of the flank.
 pub const HEAD_SHOWS: i32 = 880;
@@ -857,8 +865,8 @@ pub const HIDES_FROM: i32 = 75_000;
 pub const HIDE_TICKS: i32 = 90;
 
 /// Bows: pause, chance to aim well, reach from the back and what a deck adds.
-pub const BOW_WAIT: i32 = 24;
-pub const BOW_HITS: i32 = 640;
+pub const BOW_WAIT: i32 = 20;
+pub const BOW_HITS: i32 = 700;
 pub const BOW_REACH: i32 = 330_000;
 pub const BOW_DECK_REACH: i32 = 120_000;
 /// The ballista: ticks to wind it up, chance to aim well, harm, reach.

@@ -27,10 +27,13 @@ impl Sim {
         }
         // Everyone outside risks a fall once, spread over the shake.
         let turns = self.beast.motion_len.max(6) - 5;
+        if !(FIRST_HIT..FIRST_HIT + turns).contains(&age) {
+            return;
+        }
         let turn = age % turns;
         for index in 0..self.people.len() {
             let person = &self.people[index];
-            if person.id % turns != turn || age < FIRST_HIT || !person.stands_outside() {
+            if person.id % turns != turn || !person.stands_outside() {
                 continue;
             }
             let risk = match (self.beast.bracing, person.level) {
@@ -43,9 +46,7 @@ impl Sim {
                 self.throw_off(index, Loss::Shaken);
             }
         }
-        if age >= FIRST_HIT {
-            self.shake_foes(turn, turns);
-        }
+        self.shake_foes(turn, turns);
     }
 
     fn hit_next_building(&mut self) -> bool {

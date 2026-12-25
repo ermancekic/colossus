@@ -8,7 +8,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Längen:** Einheit = 1 Pixel bei 1×. Positionen in Tausendsteln davon. `x` wächst in Laufrichtung, 0 ist die Mitte des Tiers.
 - **Werte des Tiers und der Leute:** intern 0 bis 1 000 000, nach außen Promille. Voll ist gut.
 - **Zufall:** eigener Generator im Zustand, ein Strom für die Welt, einer für das Geschehen. Er rechnet mit 32-Bit-Zahlen, weil Spielstände durch JavaScript gehen. Etappen, Fundstellen und Gabelungen folgen nur aus Startwert und Weg.
-- **Ablauf eines Schritts** (`Sim::step`): Tier → Weg und Frost → Zuteilung von Betten, Stellen, Baustellen und Gängen → Gebäude → Leute → Roter Weg → Hunde → Verluste → Gäste → Ende prüfen → Bild schreiben.
+- **Ablauf eines Schritts** (`Sim::step`): Tier → Weg und Frost → Angriffe planen → Zuteilung von Betten, Stellen, Alarm, Baustellen und Gängen → Gebäude → Leute → Roter Weg → Hunde → Schläge des Tiers → Angreifer → Geschosse → Feuer → Tote → Verluste → Gäste → Ende prüfen → Bild schreiben.
 - **Rücken:** 20 Spalten zu je 16 Einheiten, Spalte 0 am Schwanz, also `x` von −160 bis 160. Schwanzende bei −200, Maul bei +275. Zwei Ebenen: Rücken (0) und Hochdeck (1).
 
 ## Tier
@@ -52,6 +52,10 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | `lookout` | 2 | 10 | – | – | 15 | 1 Späher, Sicht 900 → 2200 Einheiten, zeigt Erträge an Gabelungen |
 | `deck` | 4 | 16 | – | – | 25 | trägt Ebene 1, nur Ebene 0; darunter bleibt Platz für Gebäude |
 | `altar` | 3 | 12 | 6 | – | 55 | ermöglicht die drei Taten, einmalig, nur Ebene 0 |
+| `guardhouse` | 3 | 16 | 8 | – | 55 | 3 Wachen |
+| `nest` | 2 | 16 | – | – | 25 | 2 Schützen, Reichweite 330, vom Hochdeck 450 |
+| `ballista` | 3 | 20 | 12 | – | 75 | 1 Wache, ein Bolzen alle 7,5 Sekunden, Reichweite 640 |
+| `kettle` | 2 | 8 | 8 | – | 40 | 1 Wache, alle 11 Sekunden Pech auf 44 Einheiten nach beiden Seiten |
 
 - Ein Hochdeck belegt keinen Bauplatz auf dem Rücken. Es braucht 4 freie Spalten auf Ebene 1 und steht über dem, was dort ist.
 - Material wird beim Setzen bezahlt. Freie Hände bauen und reparieren (1 Holz je 15 % Zustand). Mehr Hände bauen schneller, höchstens drei zugleich.
@@ -110,11 +114,63 @@ Regeln in `red.rs`, Wirkung der Stufen dort, wo die betroffene Regel steht (Such
 - **Wann:** Die Zeit bis zum nächsten Rudel (80 bis 150 s) läuft, wenn der Frost näher als 1400 Einheiten ist, eine Blutspur liegt oder das Tier mindestens Stufe 1 hat. Sonst zählt ab dem zweiten Wegstück nur jeder sechste Schritt: Auch wer zügig geht, trifft etwa zwei Rudel je Reise.
 - **Ablauf:** Geheul (`HoundsComing`), nach 5 Sekunden sind 3 bis 6 Hunde 800 Einheiten hinter dem Tier zu sehen, bei normalem Schritt gut 30 Sekunden später sind sie da, im Stand nach 20. Sie fliehen, wenn die Hälfte tot ist, 40 Sekunden nach der Ankunft oder wenn sie das Tier in 90 Sekunden nicht einholen.
 - **Beine:** Das Rudel greift in Wellen an. Alle laufen zugleich hinein, springen, beißen (je 0,6 % Gesundheit) und sammeln sich wieder unter dem Bauch, außer Reichweite eines Stampfens.
-- **Menschen am Boden** gehen vor, und bei ihnen wartet kein Hund auf die anderen. Wer gebissen wird, lässt die Last fallen und rennt. Der dritte Biss tötet. Bisse heilen im Schlaf, vorher geht niemand wieder hinunter. Sind Hunde näher als 330 Einheiten, steigt niemand mehr hinab, unter 110 laufen Sammler von selbst zum Seil. Seile klettern Hunde nicht hinauf.
+- **Menschen am Boden** gehen vor, und bei ihnen wartet kein Hund auf die anderen. Wer gebissen wird, lässt die Last fallen und rennt. Der dritte Biss tötet. Wer unter 60 % Leben hat, geht nicht wieder hinunter. Sind Hunde näher als 330 Einheiten, steigt niemand mehr hinab, unter 110 laufen Sammler von selbst zum Seil. Seile klettern Hunde nicht hinauf.
 - **Hufe:** Unter dem gehenden Tier gerät ab und zu einer unter die Hufe.
 - **Stampfen** (`stomp`): Das Tier bleibt stehen, 0,5 Sekunden später kommen die Vorderhufe herunter und zermalmen alles zwischen 30 und 205 Einheiten vor der Mitte. Kostet 2,5 % Kraft, 8 Sekunden Pause. Eigene Leute dort werden nur umgeworfen. Zwei auf einmal lassen die Stadt jubeln. `HoundsHud::in_reach` zählt, wen ein Schlag jetzt träfe.
 
 Ein Rudel aus fünf Hunden kostet im Schnitt: nichts tun 4,6 % Gesundheit und 38 Sekunden, blind stampfen 3,0 % und 23, im richtigen Moment 1,0 % und 16.
+
+## Angriffe
+
+Regeln in `raids.rs` (wer kommt wann), `foes.rs` und `wyrm.rs` (was sie tun), `defense.rs` (was die Leute tun), `blows.rs` (was das Tier tut), `battle.rs` (Geschosse, Treffer, Beute).
+
+- **Wann:** Wegstück 1 ist friedlich. Danach ein Angriff je Wegstück, auf späteren oft zwei. Ein Angriff wird 15 bis 20 Sekunden vorher angesagt (`RaidComing`), zwischen zweien liegen mindestens 50 Sekunden. Eine Reise hat im Schnitt neun Kämpfe.
+- **Wie schwer:** Jedes Wegstück hat ein Budget an Gefahr (12, 21, 33, 44, 54, 63, 70), jede Art einen Preis (Reaver 4, Schütze 3, Krähe 1, Butcher 9, Troll 10, War cart 12). Eine Stadt mit 5 Leuten zieht nur 45 % davon an, eine mit 15 alles: Wo wenig zu holen ist, kommen wenige. Erst wird ein Anführer gekauft, nie zweimal hintereinander dieselbe Art, vom Rest seine Begleitung.
+- **Ende:** Sind nur noch zwei Fünftel übrig oder 90 Sekunden vorbei, verlieren sie den Mut. Ging niemand verloren, ist die Stadt stolz und feiert.
+- **Beute:** Erschlagene haben oft etwas dabei, zuerst Nahrung, solange die Stadt zu wenig hat. Gestohlenes gibt es zurück, wenn der Dieb noch zu fassen ist.
+
+| Art | Leben | Verhalten |
+| --- | --- | --- |
+| Reaver | 3 | läuft 39 Einheiten/s, wirft bei einem Lager oder einer schwach bewachten Stelle den Haken, klettert in 5,5 Sekunden hoch. Oben geht er auf Leute los (45 %), stiehlt 8 Stück (25 %) oder legt Feuer (30 %). Verstecken sich alle, zündet er an, was da ist. Wer jemanden erschlagen hat, geht meist wieder |
+| Schütze | 2 | hält sich 265 bis 320 Einheiten hinter oder 345 bis 400 vor dem Tier, acht Pfeile im Köcher. Bei Eile kommt er kaum mit und trifft nichts |
+| Butcher | 8 | haut den Vorderbeinen 2,4 % Gesundheit je Hieb ab. Geht das Tier weiter, muss er immer wieder hinterher |
+| War cart | 16 | bis zu zwei Harpunen. Jede Kette bremst um 22 %, bis zwei freie Hände sie in 4,5 Sekunden losschlagen |
+| Krähe | 1 | pickt viermal nach Leuten oder Vorräten, dann fliegt sie davon |
+| Troll | 12 | steht in den Felsenhöhen am Weg und wirft alle fünf Sekunden einen Felsbrocken, am liebsten auf Hohes und Breites. 20 Nahrung auf einmal über Bord, und er setzt sich hin und isst |
+
+**Carrion Wyrm** (60 Leben), einmal je Reise auf Wegstück 5, 6 oder 7. Solange er da ist, kommt das Tier nicht vorbei, holt aber Atem. Ablauf: Beben, Hervorbrechen, Wiegen (2,5 bis 4,5 s), Ausholen (3 s), Schlag. Nach zwei Schlägen taucht er für 5 Sekunden unter die Füße und rammt den Bauch, dann beginnt es von vorn. Er schlägt nach dem Hals (5 % Gesundheit) oder nach dem vordersten Menschen und Gebäude.
+
+- Horn Toss im Ausholen nimmt ihm 18 und lässt ihn taumeln, zu jeder anderen Zeit nur 3. `WyrmHud::toss_now` sagt, wie lange es noch passt.
+- Stomp, wenn er unter den Füßen ist, nimmt ihm 14 (`stomp_now`). Bolzen nehmen 5, Pfeile 1.
+- Besiegt macht er das Tier satt und stark (je 35 %). Wer nichts tut, wird ihn nach zehn Schlägen los.
+
+## Schläge des Tiers
+
+| Befehl | Wirkung | Preis | Pause |
+| --- | --- | --- | --- |
+| `Stomp` | 4 Schaden allen unter dem vorderen Bauch bis knapp vor die Vorderhufe. Kleine springen in 45 % der Fälle beiseite | 2,5 % Kraft | 8 s |
+| `Toss` | 8 Schaden allen vor dem Kopf (225 bis 430), Menschengroße fliegen davon | 2 % Kraft | 15 s |
+| `Roar` | Krähen fliehen, Angreifer und Hunde stehen 4 Sekunden starr | 2,5 % Laune | 40 s |
+| `ShakeOff` | wirft 85 % der Kletterer und 55 % der Feinde zwischen den Häusern ab. Der Stadt schadet es wie 42 % eines Schüttelns im Zorn, festgehalten ein Viertel davon | 5 % Kraft, 3 % Laune | 45 s |
+
+Ein erschöpftes Tier schlägt nicht zu, ein bebendes gehorcht nicht. Brüllen kann es immer. `BlowsHud` nennt Pausen und wie viele ein Schlag gerade träfe.
+
+## Verteidigung
+
+- **Wachen** laufen auf dem Rücken Streife, auch wenn ihr Haus auf einem Hochdeck steht, und empfangen Kletterer an der Kante. Ein Schild hält 58 % jedes Hiebs ab.
+- **To arms!** (`Arms`) ruft freie Hände und Sammler. Sie treffen halb so oft und langsamer als Wachen. Ist der Angriff vorbei, legen sie die Waffen von selbst weg.
+- Alle anderen arbeiten weiter, bis ein Feind auf 75 Einheiten heran ist, und verstecken sich dann. Wer nichts zu tun hat, geht schon in Deckung, wenn Schützen unten stehen. Wer angegriffen wird, wehrt sich.
+- **Schützen** schießen zuerst auf Kletterer, dann auf fremde Schützen. Pfeile werden vorgehalten und können danebengehen. Die Balliste spart ihre Bolzen für Große.
+- Solange Reavers oder der Wurm unten sind, steigt niemand hinab.
+
+## Wunden, Tod, Feuer
+
+- **Leben:** Unter 60 % humpelt jemand und arbeitet bis zu 45 % langsamer, unter 30 % geht er zu Boden und schleppt sich ins Bett. Dort heilt er in etwa einer Minute so weit, dass er aufsteht (72 %), am Feuer in der doppelten Zeit. Eine Pflegerin mit einem Kraut bringt auf einen Schlag 34 %. Hunger zehrt bis auf 42 % hinunter. Ein Sturz vom Rücken kostet 14 bis 33 %, ein Hundebiss 33,5 %.
+- **Tote** bleiben liegen. Freie Hände hüllen sie ein, tragen sie zum Seil und lassen sie hinab, am Weg bleibt ein Steinhügel. Unter den Häusern darf dabei nicht gekämpft werden. Tote Angreifer gehen über Bord.
+- **Trauer:** Wer ein Gespräch zu Ende führt und noch niemanden hat, findet einen Freund. Stirbt der, verliert er ein Viertel der Stimmung, kniet am Toten und trauert zwei Minuten.
+- **Unbestattet:** Nach einer Minute kommen zwei Krähen, und die Stimmung aller sinkt je Totem um 9 %.
+- **Feuer** wächst ohne Löschen in gut einer halben Minute zur vollen Höhe, mit viel Holz im Lager deutlich schneller, in der Kälte langsamer. Ab 42 % muss jeder hinaus, ab 55 % springt es auf Nachbarn im Umkreis von 12 Einheiten über, auch auf das Deck darüber. Bis zu vier freie Hände löschen. Die Feuerstelle verkohlt, brennt aber nie ab.
+- **Buch der Namen** (`Record::book`): alle, die mitgezogen sind, mit letztem Beruf, Wegstück und Todesart.
 
 ## Weg, Frost, Ende
 
@@ -132,7 +188,9 @@ Einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balan
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig: füttert, krault, rastet unter 30 % Kraft, baut nach Plan | alle kommen an, nach 27 bis 31 Minuten, meist mit 16 bis 21 Leuten |
+| vernünftig: füttert, krault, rastet unter 30 % Kraft, baut nach Plan Wachhaus, Nest und Balliste, wirft im Kampf alle drei Sekunden einen Blick auf die Schläge | 57 von 60 kommen an, nach 26 bis 31 Minuten, mit 8 bis 20 Leuten. Im Schnitt drei Tote, der Wurm fällt nach 50 Sekunden |
+| ebenso, aber ohne Wachen | 56 von 60 kommen an, im Schnitt sechs Tote |
+| ohne Wachen und ohne Schläge des Tiers | höchstens jede dritte Reise gelingt |
 | sorgt nur für die Stadt, nie für das Tier | verliert nach 16 bis 27 Minuten, das Tier stirbt |
 | vernünftig auf dem roten Weg: Altar statt Wachhaus, stachelt an, lässt bei Hunger zur Ader, gibt ein Leben, wenn es verlangt wird | 18 von 20 kommen an, im Schnitt nach 25 statt 30 Minuten, mit halb so vielen Leuten und zwei Dritteln der Gesundheit |
 | gierig: jede Tat, sooft es geht, keine Pflege | niemand kommt an |
@@ -142,4 +200,4 @@ Einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balan
 
 ## Spielstände
 
-Version 2 brachte den roten Weg. Stände der Version 1 lädt `save::upgrade`: Rot, Hunde und die neuen Zähler beginnen bei null.
+Version 2 brachte den roten Weg. Stände der Version 1 lädt `save::upgrade`: Rot, Hunde und die neuen Zähler beginnen bei null. Version 3 brachte Angriffe, Leben, Feuer und das Buch der Namen: Alle sind gesund, das Buch beginnt mit denen, die da sind, und auf dem laufenden Wegstück greift niemand an.
