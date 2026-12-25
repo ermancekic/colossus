@@ -1,12 +1,15 @@
 //! Saved games: versioned JSON around the whole state.
 
 use crate::Sim;
+use crate::hounds::Hounds;
+use crate::red::Red;
 use crate::rng::fnv;
-use serde_json::Value;
+use crate::tuning::HOUND_PAUSE;
+use serde_json::{Value, json};
 
 pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
-pub const SAVE_VERSION: u32 = 1;
+pub const SAVE_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -31,13 +34,44 @@ fn unreadable(why: impl ToString) -> LoadError {
 
 /// Brings the state of an older version up to date, one version at a time:
 /// `if version < 2 { … } if version < 3 { … }`.
-fn upgrade(state: Value, version: u32) -> Result<Value, LoadError> {
-    if version == SAVE_VERSION { Ok(state) } else { Err(unreadable(format!("unknown version {version}"))) }
+fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
+    if version == 0 {
+        return Err(unreadable("unknown version 0"));
+    }
+    if !state.is_object() {
+        return Err(unreadable("no state"));
+    }
+    if version < 2 {
+        // The Red Way and the hounds.
+        state["red"] = json!(Red::default());
+        state["hounds"] = json!(Hounds::new(HOUND_PAUSE.0.cast_unsigned()));
+        fill(state.get_mut("record"), RECORD_2);
+        if let Some(outcome) = state.get_mut("outcome").filter(|outcome| outcome.is_object()) {
+            fill(Some(outcome), &["stage"]);
+            fill(outcome.get_mut("record"), RECORD_2);
+        }
+        for person in state.get_mut("people").and_then(Value::as_array_mut).into_iter().flatten() {
+            fill(Some(person), &["bites", "spared"]);
+        }
+    }
+    Ok(state)
+}
+
+/// Counts that version 2 added to the record.
+const RECORD_2: &[&str] = &["bled", "goaded", "offered", "devoured", "torn", "hounds_crushed", "reddest"];
+
+/// Adds fields that start at zero.
+fn fill(object: Option<&mut Value>, fields: &[&str]) {
+    if let Some(object) = object.and_then(Value::as_object_mut) {
+        for field in fields {
+            object.insert((*field).into(), json!(0));
+        }
+    }
 }
 
 impl Sim {
     pub fn save(&self) -> String {
-        serde_json::json!({
+        json!({
             "format": SAVE_FORMAT,
             "version": SAVE_VERSION,
             "beastName": self.beast_name,

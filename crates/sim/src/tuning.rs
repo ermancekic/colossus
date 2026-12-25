@@ -187,13 +187,14 @@ const fn spec(kind: BuildingKind, width: u8, cost: Goods, weight: i32, build_tic
         slots: 0,
         build_ticks,
         ground_only: false,
+        unique: false,
     }
 }
 
 /// In the order of [`BuildingKind::ALL`]. `build_ticks` is the time one pair
 /// of hands needs.
-pub static BUILDINGS: [BuildingSpec; 11] = [
-    BuildingSpec { storage: 140, ground_only: true, ..spec(BuildingKind::Hearth, 3, [0; 4], 60, 100) },
+pub static BUILDINGS: [BuildingSpec; 12] = [
+    BuildingSpec { storage: 140, ground_only: true, unique: true, ..spec(BuildingKind::Hearth, 3, [0; 4], 60, 100) },
     BuildingSpec { beds: 2, ..spec(BuildingKind::Tent, 2, [10, 0, 0, 0], 20, 150) },
     BuildingSpec { beds: 5, ..spec(BuildingKind::House, 3, [18, 14, 0, 0], 80, 500) },
     BuildingSpec { storage: 120, ..spec(BuildingKind::Store, 3, [16, 4, 0, 0], 35, 300) },
@@ -209,6 +210,7 @@ pub static BUILDINGS: [BuildingSpec; 11] = [
     BuildingSpec { job: Some(Job::Drummer), slots: 1, ..spec(BuildingKind::Drum, 2, [12, 2, 0, 0], 30, 300) },
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
+    BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 10, 0, 0], 55, 350) },
 ];
 
 pub fn spec_of(kind: BuildingKind) -> &'static BuildingSpec {
@@ -401,3 +403,142 @@ pub const SCORE_LEAD: i32 = 6;
 pub const SCORE_LEAD_MAX: i32 = 180;
 /// Points for the second and the third leaf.
 pub const LEAVES: [i32; 2] = [1_050, 1_550];
+
+// ----------------------------------------------------------- the Red Way
+
+/// Letting blood: food won, health lost, pause until the next time.
+pub const BLEED_FOOD: i32 = 24;
+pub const BLEED_HURTS: i32 = 70_000;
+pub const BLEED_WAIT: u32 = 250;
+/// A fresh wound bleeds this long and costs so much health per tick, 1.2 % in all.
+pub const WOUND_TICKS: u32 = 600;
+pub const WOUND_HURTS: i32 = 20;
+/// Hounds can follow the trail for so long after the last drop.
+pub const TRAIL_TICKS: u32 = 600;
+/// Goading: duration, speed in permille of the chosen pace, health lost, pause.
+pub const GOAD_TICKS: u32 = 200;
+pub const GOAD_SPEED: i32 = 1_500;
+pub const GOAD_HURTS: i32 = 40_000;
+pub const GOAD_WAIT: u32 = 450;
+/// Kneeling at the altar before it is done, and pause between two offerings.
+pub const KNEEL_TICKS: i32 = 30;
+pub const OFFER_WAIT: u32 = 600;
+/// Calm: time in which anger cannot grow. Warmth: how far the frost falls
+/// back. Flesh: health and satiety won.
+pub const CALM_TICKS: u32 = 900;
+pub const WARMTH_REACH: i32 = 900_000;
+pub const FLESH_VALUE: i32 = 300_000;
+
+/// Red that bleeding, goading and offering add, of [`FULL`].
+pub const BLEED_RED: i32 = 90_000;
+pub const GOAD_RED: i32 = 60_000;
+pub const OFFER_RED: i32 = 180_000;
+/// Mood lost by each of them, permille, its bound and how fast it is forgotten.
+pub const BLEED_CRUEL: i32 = 70;
+pub const GOAD_CRUEL: i32 = 60;
+pub const OFFER_CRUEL: i32 = 30;
+pub const CRUELTY_MAX: i32 = 260;
+pub const CRUELTY_FADES: i32 = 900;
+/// Red fades by 40 permille a minute, once the last deed is this old and the
+/// beast is fed, rested and tended at least this well.
+pub const RED_FADES: i32 = 67;
+pub const RED_FADES_AFTER: u32 = 600;
+pub const RED_FED: i32 = 450_000;
+pub const RED_RESTED: i32 = 350_000;
+/// Care it still enjoys, permille: one scratch lasts for about half a minute.
+pub const RED_TENDED: i32 = 20;
+/// Red at which the stages begin, permille, and how far below them they end.
+pub const STAGES: [i32; 3] = [250, 500, 800];
+pub const STAGE_HOLDS: i32 = 60;
+
+/// Speed per stage, permille.
+pub const RED_SPEED: [i32; 4] = [1_000, 1_000, 1_100, 1_200];
+/// From stage 1: people work faster out of fear, scratching helps less, permille.
+pub const FEAR_HASTE: i32 = 1_100;
+pub const RED_SCRATCH: i32 = 500;
+/// From stage 2: what plants are worth, damage of shaking, and satiety from a crushed hound.
+pub const RED_PLANTS: i32 = 500;
+pub const RED_SHAKE: i32 = 1_400;
+pub const HOUND_MEAL: i32 = 60_000;
+/// Stage 3: what is left of the effects of cold and weariness, permille.
+pub const RED_HARDY: i32 = 250;
+/// Stage 3: time between two demands for a life, and the warning.
+pub const CRAVING_TICKS: u32 = 500;
+pub const DEMAND_TICKS: u32 = 250;
+/// On the ground the beast takes whom it can reach, milli-units from its centre.
+pub const DEVOUR_REACH: (i32, i32) = (-180_000, 420_000);
+/// Satiety from somebody it has taken itself.
+pub const DEVOUR_VALUE: i32 = 200_000;
+/// Grief when somebody is offered or devoured, permille per stage. From stage 2
+/// on some are devoted to the beast.
+pub const GRIEF_PER_LIFE: [i32; 4] = [230, 230, 120, 90];
+
+// ---------------------------------------------------------------- hounds
+
+/// Feet of the beast, hind and fore, milli-units from its centre.
+pub const HIND_FEET: i32 = -104_000;
+pub const FORE_FEET: i32 = 118_000;
+
+/// A stomp: ticks until the forelegs come down and until the beast walks on,
+/// stamina it costs, and pause until the next one.
+pub const STOMP_RISE: i32 = 6;
+pub const STOMP_SETTLES: i32 = 5;
+pub const STOMP_STRAIN: i32 = 25_000;
+pub const STOMP_WAIT: u32 = 80;
+/// It crushes everything around the forelegs, milli-units from the centre.
+pub const STOMP_REACH: (i32, i32) = (30_000, 205_000);
+/// Our own people in its reach lie on the ground for so long.
+pub const STOMP_DAZES: i32 = 18;
+/// Crushing this many at one blow makes the town cheer.
+pub const STOMP_CHEER: u32 = 2;
+
+/// Hounds are drawn by a frost this close to the tail, by blood and by a red beast.
+pub const HOUND_FROST: i32 = 1_400_000;
+/// Time in danger until the next pack. Without danger some still roam from the
+/// second leg on: then only every so many-th tick counts.
+pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
+pub const HOUND_ROAMS: u32 = 5;
+/// Size of a pack.
+pub const PACK: (i32, i32) = (3, 6);
+/// They howl this long before they come into sight, this far behind the centre.
+pub const HOWL_TICKS: u32 = 50;
+pub const HOUND_FROM: i32 = 800_000;
+pub const HOUND_GAP: i32 = 15_000;
+pub const HOUND_RUN: i32 = 4_400;
+pub const HOUND_FLEES: i32 = 4_800;
+/// They go for people on the ground this close to them, otherwise for the legs.
+pub const HOUND_SCENT: i32 = 650_000;
+/// The leap: distance, ticks, and how near the target must be when it lands.
+pub const LEAP_FROM: i32 = 24_000;
+pub const LEAP_TICKS: u32 = 5;
+pub const LEAP_SPEED: i32 = 7_000;
+pub const LEAP_HITS: i32 = 10_000;
+/// A bite lasts so long. Then the hound falls back and waits for the others,
+/// and the pack attacks again together after a while.
+pub const BITE_TICKS: u32 = 9;
+pub const CHARGE_PAUSE: (i32, i32) = (25, 55);
+/// Where they wait: behind the forelegs and out of the reach of a stomp, or
+/// this far behind somebody on the ground. Then the distance between two.
+pub const LURK_AT: i32 = -20_000;
+pub const LURK_BACK: i32 = 55_000;
+pub const LURK_GAP: i32 = 17_000;
+/// Health one bite into the leg costs.
+pub const LEG_BITE: i32 = 6_000;
+/// This many bites kill somebody. In between they are safe for a moment.
+pub const DEADLY_BITES: u8 = 3;
+pub const SPARED_TICKS: u32 = 28;
+/// Who has been bitten is weak and needs a bed: rest left at most.
+pub const BITTEN_REST: i32 = 450_000;
+/// Nobody climbs down while a hound is this close to the beast.
+pub const HOUND_DREAD: i32 = 600_000;
+/// Gatherers run for the rope when a hound is this close to them.
+pub const HOUND_FEAR: i32 = 170_000;
+/// Room around a foot where a hound may get under the hoof, and the chance
+/// per tick at normal speed, permille.
+pub const HOOF_ROOM: i32 = 22_000;
+pub const HOOF_RISK: i32 = 6;
+/// They give up this long after reaching the beast, or if they cannot reach it.
+pub const HUNT_TICKS: u32 = 400;
+pub const CHASE_TICKS: u32 = 900;
+/// Out of sight behind the beast.
+pub const HOUND_GONE: i32 = 1_000_000;

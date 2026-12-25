@@ -260,6 +260,11 @@ impl Route {
         FROST_SPEED * (1_000 + journeys * FROST_HARDER) / 1_000 + faster
     }
 
+    /// A life for the warmth. The frost comes on again from there.
+    pub fn drive_frost_back(&mut self, way: i32) {
+        self.frost_x -= way;
+    }
+
     /// Room between the frost and the beast's tail, negative when it is over it.
     pub fn frost_distance(&self, beast_x: i32) -> i32 {
         beast_x + TAIL - self.frost_x
@@ -323,7 +328,7 @@ impl Sim {
         if ahead <= 0 && self.route.enter_next() {
             self.events.push(Event::LegBegins { leg: self.route.index, biome: self.route.leg.biome });
         } else if self.route.last_leg() && ahead <= GOAL_STOP {
-            self.finish(OutcomeKind::Arrived);
+            self.finish(if self.stage() == 3 { OutcomeKind::ArrivedRed } else { OutcomeKind::Arrived });
         }
 
         self.leave_sites_behind();

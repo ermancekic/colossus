@@ -1,6 +1,6 @@
 //! Compact per-tick picture for the renderer: one flat `i32` buffer.
 //!
-//! The header has fixed slots, then come three tables with fixed strides.
+//! The header has fixed slots, then come four tables with fixed strides.
 //! `cargo xtask wasm` writes the same indices as TypeScript constants, so
 //! this file is the only place where the layout is defined.
 //!
@@ -23,7 +23,10 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 1;
+pub const FRAME_VERSION: i32 = 2;
+
+/// Ticks between the command to stomp and the blow, see `Head::Stomp`.
+pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
 
 slots! {
     /// Header slots.
@@ -80,6 +83,37 @@ slots! {
         SitesLen,
         BuildingsAt,
         BuildingsLen,
+        HoundsAt,
+        HoundsLen,
+        /// Permille, and the stage that follows from it, 0..=3.
+        Red,
+        Stage,
+        /// Bit sets over six fixed places on the flank, bit 0 near the tail,
+        /// bit 5 near the neck: wounds that bleed, and those that have closed.
+        Wounds,
+        Scars,
+        /// Ticks the beast is still driven on, 0 if it is not.
+        Goaded,
+        /// 0, or ticks since the forelegs rose for a stomp, counting from 1.
+        /// They hit the ground with the event `stomped`, at `STOMP_HITS`.
+        Stomp,
+        /// Ticks until the Red Colossus takes a life itself, -1 while it wants none.
+        Demand,
+    }
+}
+
+slots! {
+    /// One hound, always on the ground.
+    HoundSlot {
+        Id,
+        /// World position, milli-units.
+        X,
+        /// `HoundState`.
+        State,
+        /// 1 looks in walking direction, -1 back.
+        Dir,
+        /// Ticks since it is in this state.
+        Age,
     }
 }
 
