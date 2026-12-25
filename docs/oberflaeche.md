@@ -21,23 +21,25 @@ Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpix
 | darunter, eine Spalte | Füttern, Kraulen, Festhalten, mit Altar die drei Taten mit Wartezeit, dann der Wunsch, bis zu drei Sorgen und darunter die letzten Meldungen, die neueste zuerst. Sie endet über der Straße. Was nicht mehr hineinpasst, fehlt ganz | 198 × 420 |
 | oben rechts | Vorräte mit Trend, Lagerplatz, Leute, Betten, Leute ohne Aufgabe | 176 × 84 |
 | darunter | Auswahl: Gebäude, Bewohner, Fundstelle, Koloss, Vorräte, Leute. Nur solange etwas offen ist | bis zur unteren Leiste |
+| ebenda, statt der Auswahl | Begegnung und ihr Ausgang: im freien Himmel neben der Stadt, sodass Decks, Kopf und alles am Weg zu sehen bleiben | 420 × 240 |
 | unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 154 × 52 |
 | links daneben | Balance und Last, Tempo des Tiers, Horn. Im Kampf stehen links die vier Schläge und „To arms!“, dann Balance und Last in klein. Tempo und Zeit bleiben dabei auf den Pixel an ihrem Ort | 640 × 52 |
 | unten links | Bauen | 72 × 34 |
 | über der unteren Leiste | Gebäudekarten, nur offen: links die Reiter „To live“ und „To fight“, dann die Karten, für sich der Blutaltar, rechts die Worte zur Karte unter der Maus. So breit wie der Bildschirm, nichts darin rückt je zur Seite. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 952 × 118 |
-| unter dem Wegband | der eine Platz für etwas Großes, siehe unten | 564 × 235 |
+| unter dem Wegband | der eine Platz für etwas Großes, siehe unten | 480 × 170 |
 
-Unter 930 Pixeln Breite stehen die Worte über den Gebäudekarten statt daneben. Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen. Ist zwischen den Karten in den Ecken weniger Platz als eine Begegnung braucht (unter 950 Pixeln Breite, also auch bei 2560×1440), liegen Begegnung, Gabelung und Ausgang als breiter, flacher Streifen über der unteren Leiste. Das Bild steigt dabei sanft (`view.lift`), sodass Stadt, Rücken und Gesicht des Tiers darüber zu sehen sind.
+Unter 930 Pixeln Breite stehen die Worte über den Gebäudekarten statt daneben. Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen. Ist neben der Stadt kein Platz für eine Begegnung (unter 950 Pixeln Breite, also auch bei 2560×1440), liegen Begegnung, Gabelung und Ausgang als breiter, flacher Streifen über der unteren Leiste. Das Bild steigt dabei sanft (`view.lift`), sodass Stadt, Rücken und Gesicht des Tiers darüber zu sehen sind.
 
 ## Der eine Platz
 
-Unter dem Wegband steht immer nur **eine** große Karte. Wer sie bekommt, entscheidet allein `web/src/ui/play/slot.ts`, in dieser Reihenfolge:
+Es steht immer nur **eine** große Karte im Bild, die Geschichten rechts neben der Stadt, alles andere unter dem Wegband. Wer sie bekommt, entscheidet allein `web/src/ui/play/slot.ts`, in dieser Reihenfolge:
 
 1. Das Tier verlangt ein Leben, 2. es sträubt sich, 3. ein Angriff, Hunde oder der Wurm sind angekündigt, 4. eine offene Begegnung, 5. die Gabelung, 6. was aus einer Begegnung wurde, 7. ein Tipp.
 
 - Wer verliert, wird ein **Schildchen** unter der Karte: Name und Restzeit, Dringendes mit pulsierendem Rahmen. Ein Klick holt ihn nach vorn, bis etwas Dringenderes kommt.
 - Was läuft, aber nichts fragt, ist eine **schmale Zeile** direkt unter dem Band: der Kampf („2 up here, 1 climbing, 5 below“), der Wurm mit seiner Stärke, die Arbeit an einer Begegnung („Stop in 0:14“, danach der Balken). So lässt sich mitten im Kampf ein Weg oder eine Antwort wählen.
 - Kommt eine Begegnung, ein Angriff oder eine Forderung, klappen die Gebäudekarten zu. Wer gerade setzt, setzt in Ruhe zu Ende, so lange warten Begegnung, Gabelung und Ausgang als Schildchen.
+- Begegnung und Auswahl teilen sich den rechten Rand: Kommt eine Begegnung, geht die Auswahl zu. Wer danach ein Haus öffnet, sieht das Haus, und die Begegnung wartet als Schildchen, ohne dass etwas anderes für sie einspringt.
 - Der Ausgang wartet, bis keine Gefahr mehr da ist. Sein Kern steht sofort in den Meldungen. Er sagt, ob das Wagnis gelang, und zeigt mit denselben Zeichen wie die Antworten, was gewonnen und verloren wurde. Ein Klick irgendwohin auf die Karte schließt sie.
 - Karten, Meldungen und große Worte zählen nur, solange das Spiel läuft (`web/src/game/countdown.ts`).
 - Kein Bauteil legt sich absolut über einen anderen: Band, Zeilen, Karte, Schildchen und große Worte stehen in einer Spalte.
@@ -73,7 +75,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - **Der rote Weg:** Jede Tat nennt am Altar und an ihrem Knopf, was sie bringt und kostet. Ein Leben zu geben geht nie mit einem Klick: wählen, wer und wofür, dann drei Sekunden vor einem Namen und einem Satz darüber, was dieser Mensch gerade tut. Der Knopf, der ihn verschont, ist sofort da. Verlangt das Tier ein Leben, läuft die Frist gut sichtbar.
 - **Angriff:** Karte mit Art, Zahl, Richtung und Zeit und dem Einen, was jetzt hilft, mit Taste. Der Rat folgt dem Stand: erst „Call to arms (M)“, unter Waffen „Shake them off (G)“, sonst keiner. Die Schläge zeigen Taste, Wartezeit und wie viele sie jetzt träfen; der goldene Rand heißt: jetzt. „In arms“ ist ein Zustand und trägt darum kein Gold, sondern sitzt gedrückt mit einem Haken. Der Wurm ruft den Moment aus, in dem man ihn treffen kann.
 - **Festhalten** ruht alle Arbeit. Solange es an ist, steht das in den Sorgen, ein Klick darauf lässt los. Ohne Schütteln und Kampf lassen die Leute nach zehn Sekunden von selbst los.
-- **Begegnung:** Die Zeit läuft weiter, der Balken unten zeigt den restlichen Weg. Kosten, Gewinn, Gaben für später („sharper blades“) und Chance kommen aus der Simulation. Passt der Gewinn nicht in die Lager, steht dort „room for 3“. Eine gesperrte Antwort sagt mit den Worten der Szene, warum. Woran man nur vorbeigeht, wird eine Meldung.
+- **Begegnung:** Die Zeit läuft weiter, der Balken neben dem Titel (im flachen Streifen darunter) zeigt den restlichen Weg. Kosten, Gewinn, Gaben für später („sharper blades“) und Chance kommen aus der Simulation. Passt der Gewinn nicht in die Lager, steht dort „room for 3“. Eine gesperrte Antwort sagt mit den Worten der Szene, warum. Woran man nur vorbeigeht, wird eine Meldung.
 - **Gabelung:** Zeiten als m:ss bei normalem Schritt, was die Steigung kostet, wofür das Land bekannt ist und was man vom Wegweiser aus sieht. Steht ein Ausguck leer, sagt die Karte das.
 - **Zeiten**, die ablaufen, stehen überall als m:ss (`format.span`). Nur Wartezeiten von Taten heißen „17 s“.
 - **Vorsicht:** Kommt ein Angriff, eine Forderung oder eine Begegnung, fällt die Zeit auf 1×. Die alte Geschwindigkeit kommt erst zurück, wenn nichts Gefährliches und nichts Unentschiedenes mehr da ist, auch über eine Pause hinweg. Wer selbst eine Geschwindigkeit wählt, behält sie. Abschaltbar.

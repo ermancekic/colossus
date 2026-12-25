@@ -17,7 +17,7 @@ export interface Layout {
   readonly height: number;
   /** Little room: shorter belt, fewer messages. */
   readonly compact: boolean;
-  /** An encounter would cover the corners, so it lies above the lower bar, like the fork. */
+  /** Beside the town there is no room for an encounter, so it lies above the lower bar, like the fork. */
   readonly low: boolean;
   /** CSS pixels at the lower edge that the lower bar hides. */
   readonly bar: number;
@@ -25,9 +25,8 @@ export interface Layout {
   readonly cramped: boolean;
 }
 
-/** The width an encounter needs below the belt, and what the cards in the upper corners take of the window. */
-const TALE = 564;
-const CORNERS = 386;
+/** In a window this wide an encounter stands at the right edge without lying on the town. */
+const BESIDE = 950;
 
 /**
  * Whole device pixels per art pixel for a window of this size in device
@@ -50,7 +49,7 @@ function measure(): Layout {
     width,
     height,
     compact,
-    low: compact || width - CORNERS < TALE,
+    low: compact || width < BESIDE,
     cramped: width < LEAST_WIDTH || height < LEAST_HEIGHT,
     bar: BAR * scale,
   };

@@ -28,7 +28,7 @@ import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
 import { ROOM, Sky } from './sky';
-import { givesWay, share, type Claim, type Claims } from './slot';
+import { givesWay, isStory, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
 import { Blows, comingOf, Coming, Fight } from './War';
@@ -87,6 +87,14 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   const [building, setBuilding] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const openDetail = useCallback(
+    (next: Detail | null) => {
+      view.selection.set(null);
+      setDetail(next);
+    },
+    [view],
+  );
+  const closeDetail = useCallback(() => openDetail(null), [openDetail]);
   const placing = useReadable(view.placing) !== null;
   const selected = useReadable(view.selection) !== null;
   const stage = useSelect(session.hud, (hud) => hud.beast.stage);
@@ -98,12 +106,12 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   // Every new fork shows itself, even if the last one was folded up. One whose way is chosen waits folded.
   const fork = useSelect(session.hud, ({ route }) => (route.fork ? route.leg : null));
-  const [forkFolded, foldFork] = useState(() => (session.hud.get().route.fork?.choice ?? null) !== null);
+  const [forkFolded, foldFork] = useState(() => isChosen(session));
   const forkBefore = useRef(fork);
   useEffect(() => {
-    if (forkBefore.current !== fork) foldFork(false);
+    if (forkBefore.current !== fork) foldFork(isChosen(session));
     forkBefore.current = fork;
-  }, [fork]);
+  }, [session, fork]);
 
   // ------------------------------------------- the place below the belt
 
@@ -126,7 +134,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   /** Whoever is reading an encounter while the big words come goes on reading. */
   const [reading, setReading] = useState(false);
   const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, reading });
-  const { card, chips } = share(there, folded, placing ? null : asked);
+  /** An encounter and what the player looks at share the right edge. Whatever was opened last has it. */
+  const looking = !low && (selected || detail !== null);
+  const { card, chips } = share(there, folded, placing ? null : asked, looking);
+  /** Where there is room it stands beside the town, in the open sky. */
+  const beside = !low && isStory(card);
   useEffect(() => {
     if (!speaking) setReading(card === 'tale');
   }, [speaking, card]);
@@ -138,12 +150,14 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     // Whoever has to decide or to fight wants to see the beast, not the building cards.
     const comes = (claim: Claim) => there[claim] && !before[claim];
     if (comes('tale') || comes('raid') || comes('demand')) setBuilding(false);
-  }, [there]);
+    if (!low && (comes('tale') || comes('ending'))) closeDetail();
+  }, [there, low, closeDetail]);
   const bring = (claim: Claim) => {
     if (!there[claim]) return;
     setBuilding(false);
     view.placing.set(null);
     if (claim === 'fork') foldFork(false);
+    if (!low && isStory(claim)) closeDetail();
     setAsked(claim);
   };
   const foldTheFork = () => {
@@ -153,7 +167,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const closeEnding = useCallback(() => setEnded(null), [setEnded]);
 
   /** On small screens the wide cards would lie on the town, so they lie on the road. */
-  const atTheRoad = low && (card === 'tale' || card === 'fork' || card === 'ending');
+  const atTheRoad = low && (card === 'fork' || isStory(card));
   const urgentCard = card === 'demand' || card === 'shaking' || card === 'raid';
   useEffect(() => {
     // An encounter leaves no sky, and a landscape is not worth folding a card for.
@@ -174,14 +188,6 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   // --------------------------------------------------------------- keys
 
   const togglePause = useCallback(() => tempo.togglePause(), [tempo]);
-  const openDetail = useCallback(
-    (next: Detail | null) => {
-      view.selection.set(null);
-      setDetail(next);
-    },
-    [view],
-  );
-  const closeDetail = useCallback(() => openDetail(null), [openDetail]);
   const question = useRef<Asked | null>(null);
   useKeys(
     game,
@@ -225,7 +231,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   return (
     <Game value={game}>
       <div
-        className={`play red-${stage} ${fighting ? 'fighting' : ''} ${away ? 'away' : ''}`}
+        className={`play red-${stage} ${fighting ? 'fighting' : ''} ${beside ? 'telling' : ''} ${away ? 'away' : ''}`}
         style={{ '--floor': `${floor}px` } as React.CSSProperties}
         inert={away}
       >
@@ -241,13 +247,13 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
               <Busy />
             </div>
           )}
-          {!atTheRoad && shown}
+          {!atTheRoad && !beside && shown}
           {!atTheRoad && waiting}
           {words && <BigWords key={words.key} words={words} />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
-          {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
+          {beside ? shown : !placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
         <div className="bottom" ref={bottom}>
           {atTheRoad && waiting}
