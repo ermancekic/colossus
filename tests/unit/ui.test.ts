@@ -28,7 +28,7 @@ test('what we take down ourselves tells what came back', () => {
   const taken = (id: number, back: [number, number, number, number]) =>
     ({ ev: 'building_lost', id, kind: 'tent', x: 0, level: 0, thrown: false, back }) as const;
   expect(t.events.building_lost([taken(1, [5, 0, 0, 0]), taken(2, [5, 1, 0, 0])], 'Bramble')).toBe(
-    'Taken down: 2×\u00a0Tent. We keep 10 wood and 1 stone.',
+    'Taken down: 2×\u00a0Tent. 10 wood and 1 stone back.',
   );
   expect(t.events.building_lost([taken(1, [0, 0, 0, 0])], 'Bramble')).toBe('Taken down: Tent.');
 });
@@ -74,7 +74,9 @@ test('word, bar, face and reasons for the mood say the same', () => {
   const words = [100, 300, 500, 700, 900].map((mood) => temperOf(beast({ mood }), []).word);
   expect(words).toEqual(['Furious', 'Grumpy', 'Calm', 'Content', 'Happy']);
   expect(temperOf(beast({ mood: 450 }), [])).toMatchObject({ value: 450, measure: 'Mood', tone: 'good', face: 'calm' });
-  const angry: Alert[] = [{ code: 'beast_angry', level: 2, subject: null, people: [], missing: [0, 0, 0, 0] }];
+  const angry: Alert[] = [
+    { code: 'beast_angry', level: 2, subject: null, people: [], buildings: [], missing: [0, 0, 0, 0] },
+  ];
   expect(temperOf(beast({ mood: 650, anger: 700 }), angry)).toEqual({
     word: 'Angry',
     value: 700,

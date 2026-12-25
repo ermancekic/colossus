@@ -56,10 +56,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const { messages, sky, tempo } = useMemo(
     () => ({
       messages: new Messages(session),
-      sky: new Sky(session),
+      sky: new Sky(session, view.hushed),
       tempo: new Tempo(session, caution.get),
     }),
-    [session],
+    [session, view],
   );
   useEffect(
     () => () => {
@@ -122,6 +122,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const [asked, setAsked] = useState<Claim | null>(null);
   const words = useReadable(sky.words);
   const speaking = words?.title !== undefined;
+  const silence = useReadable(sky.silence);
   /** Whoever is reading an encounter while the big words come goes on reading. */
   const [reading, setReading] = useState(false);
   const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, reading });
@@ -211,11 +212,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
     hint: () => hint && <Hint key={hint} id={hint} />,
   };
-  const shown = card && cards[card]();
+  const shown = card && !silence && cards[card]();
   const [bottom, floor] = useHeight();
   // The token on the belt is enough while there is fighting.
   const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
-  const waiting = (
+  const waiting = !silence && (
     <div className="chips">
       <Chips claims={planks} ended={ended} onBring={bring} />
     </div>
@@ -229,14 +230,16 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       >
         <div className="top-left">
           <BeastCard />
-          <News messages={messages} most={compact ? 2 : 3} saveError={saveError} />
+          <News messages={messages} most={compact ? 2 : 3} saveError={saveError} onOpen={openDetail} />
         </div>
         <div className="top-middle">
           <Belt onFork={() => bring('fork')} />
-          <div className="strips">
-            <Fight />
-            <Busy />
-          </div>
+          {!silence && (
+            <div className="strips">
+              <Fight />
+              <Busy />
+            </div>
+          )}
           {!atTheRoad && shown}
           {!atTheRoad && waiting}
           {words && <BigWords key={words.key} words={words} />}

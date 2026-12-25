@@ -100,7 +100,17 @@ impl Sim {
             },
             causes,
             misses: self.mood_misses(),
-            wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
+            wish: beast.wish.map(|open| WishHud {
+                wish: open.wish,
+                left: open.left,
+                total: WISH_TICKS,
+                granted: match beast.motion {
+                    BeastMotion::Resting if open.wish == Wish::Rest => {
+                        (beast.motion_age * 1_000 / WISH_REST_TICKS).min(1_000)
+                    }
+                    _ => 0,
+                },
+            }),
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,
             bracing: beast.bracing,
@@ -309,7 +319,7 @@ impl Sim {
         }
         let mut tell = |code, level: u8, subject| {
             if level > 0 {
-                alerts.push(Alert { code, level, subject, people: Vec::new(), missing: [0; 4] });
+                alerts.push(Alert { code, level, subject, people: Vec::new(), buildings: Vec::new(), missing: [0; 4] });
             }
         };
         let beast = &self.beast;
@@ -367,6 +377,7 @@ impl Sim {
             tell(AlertCode::NoBuilders, 2, Some(site.id));
         }
         alerts.extend(self.lift_alert());
+        alerts.extend(self.idle_alert());
         alerts.extend(self.people_alerts());
         alerts
     }
@@ -383,7 +394,22 @@ impl Sim {
             level: 3,
             subject: old.map(|lift| lift.id),
             people: Vec::new(),
+            buildings: Vec::new(),
             missing: self.stores.missing(cost),
+        })
+    }
+
+    /// Posts nobody works at. In a fight there are other worries.
+    fn idle_alert(&self) -> Option<Alert> {
+        let idle = |building: &&Building| self.trouble(building) == Some(Trouble::NoWorkers);
+        let buildings: Vec<u32> = self.town.buildings.iter().filter(idle).map(|building| building.id).collect();
+        (!buildings.is_empty() && !self.war.alarm()).then(|| Alert {
+            code: AlertCode::Idle,
+            level: 1,
+            subject: buildings.first().copied(),
+            people: Vec::new(),
+            buildings,
+            missing: [0; 4],
         })
     }
 
@@ -412,7 +438,14 @@ impl Sim {
         ]
         .into_iter()
         .filter(|(_, level, _)| *level > 0)
-        .map(|(code, level, people)| Alert { code, level, subject: people.first().copied(), people, missing: [0; 4] })
+        .map(|(code, level, people)| Alert {
+            code,
+            level,
+            subject: people.first().copied(),
+            people,
+            buildings: Vec::new(),
+            missing: [0; 4],
+        })
         .collect()
     }
 

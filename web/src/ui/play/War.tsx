@@ -42,7 +42,7 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 export function Coming() {
   const raid = useHud(comingOf);
   const advice = useHud(({ war, people }) =>
-    raid ? t.war.advice(worstOf(raid.foes), { armed: war.arms, down: people.on_ground > 0 }) : '',
+    raid ? t.war.advice(worstOf(raid.foes), { armed: war.arms, down: people.on_ground > 0, ahead: raid.ahead }) : '',
   );
   const share = useShare(raid?.ticks ?? 0);
   if (!raid) return null;

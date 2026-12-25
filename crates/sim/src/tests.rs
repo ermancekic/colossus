@@ -308,6 +308,8 @@ fn new_buildings_take_workers_but_leave_one_pair_of_hands() {
     run(&mut sim, 11);
     assert_eq!(sim.building(garden).unwrap().workers.len(), 2);
     assert_eq!(sim.building(lodge).unwrap().trouble, Some(Trouble::NoWorkers));
+    let idle = |sim: &Sim| sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::Idle);
+    assert!(idle(&sim).is_some_and(|alert| alert.buildings.contains(&lodge) && !alert.buildings.contains(&garden)));
     assert_eq!(sim.hud().people.idle, 1);
     // The player may send the last one, but there is nobody after that.
     sim.apply(&Command::SetWorkers { building: lodge, count: 1 }).unwrap();
