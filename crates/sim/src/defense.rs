@@ -63,9 +63,15 @@ impl Sim {
         }
     }
 
-    /// Bears arms by trade, and there is danger: nobody sleeps through that.
+    /// Guards and archers, also those at a kettle or a ballista.
+    fn bears_arms(&self, person: &Resident) -> bool {
+        matches!(self.job_of(person), Some(Job::Guard | Job::Bowman))
+    }
+
+    /// Bears arms while there is danger: nobody sleeps through that, and a meal
+    /// can wait.
     pub(crate) fn stands_to(&self, person: &Resident) -> bool {
-        self.in_danger() && matches!(self.job_of(person), Some(Job::Guard | Job::Bowman))
+        self.in_danger() && self.bears_arms(person)
     }
 
     /// Whom somebody under arms should turn to: the nearest foe on the back or
@@ -93,6 +99,10 @@ impl Sim {
         }
         if self.armed(person) {
             return self.opponent(person).map(|foe| Act::Fight { foe, left: 0 });
+        }
+        // Pitch, bows and bolts are of no use with nobody beside them.
+        if self.bears_arms(person) {
+            return None;
         }
         let near = |foe: &Foe| foe.level == person.level && (foe.x - person.x).abs() < HIDES_FROM;
         // Those who have work go on with it until somebody comes close.
@@ -275,12 +285,28 @@ impl Sim {
         }
     }
 
-    /// Pitch is heated until climbers hang below. Then it runs along the gutters
-    /// of the flank and down on all of them.
-    pub(crate) fn man_kettle(&mut self, person: &mut Resident, at: u32) {
+    /// Pitch is heated until climbers hang below.
+    pub(crate) fn man_kettle(&mut self, person: &Resident, at: u32) {
         let effort = self.effort(person);
-        let Some(kettle) = self.town.get_mut(at) else { return };
-        kettle.growth = (kettle.growth + share(FULL / KETTLE_HEATS, effort)).min(FULL);
+        if let Some(kettle) = self.town.get_mut(at) {
+            kettle.growth = (kettle.growth + share(FULL / KETTLE_HEATS, effort)).min(FULL);
+        }
+        self.pour_pitch(at);
+    }
+
+    /// Whoever holds on beside the kettle can still kick it over.
+    pub(crate) fn hold_on(&mut self, person: &mut Resident) {
+        person.doing = Doing::HoldOn;
+        let Act::Work { at, x, .. } = person.act else { return };
+        let there = self.town.get(at).filter(|post| post.usable() && post.level == person.level && person.x == x);
+        if there.is_some_and(|post| post.kind == BuildingKind::Kettle) {
+            self.pour_pitch(at);
+        }
+    }
+
+    /// Runs along the gutters of the flank and down on everybody who climbs there.
+    fn pour_pitch(&mut self, at: u32) {
+        let Some(kettle) = self.town.get(at) else { return };
         let (hot, x) = (kettle.growth == FULL, kettle.center());
         let below = |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && (foe.x - x).abs() < KETTLE_REACH;
         if !hot || !self.war.foes.iter().any(|foe| below(foe) && foe.h > KETTLE_FROM) {
