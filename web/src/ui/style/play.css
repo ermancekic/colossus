@@ -403,7 +403,8 @@
   position: absolute;
   left: 0;
   bottom: 56px;
-  width: 270px;
+  /* The hind legs begin behind it. */
+  width: 216px;
   max-height: 76px;
   display: flex;
   flex-direction: column;
