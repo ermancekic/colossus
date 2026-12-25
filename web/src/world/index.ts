@@ -241,6 +241,7 @@ export async function createWorld(
   let last = performance.now();
   const paint = () => {
     if (!playing) return;
+    land.draw(renderer);
     playing.beast.draw(renderer);
     renderer.render(stage);
   };
