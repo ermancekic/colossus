@@ -3,6 +3,7 @@
 use super::{game, newcomers, put, rich_game, run};
 use crate::Sim;
 use crate::api::*;
+use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::graves::Rest;
 use crate::people::{Act, Resident};
@@ -1209,6 +1210,19 @@ fn the_town_comes_to_see_the_dead_wyrm_and_then_it_cheers() {
         cheered = cheered.max(sim.people.iter().filter(|person| person.doing == Doing::Cheer && person.x > 0).count());
     }
     assert!(cheered >= running / 2, "{cheered} cheered at the neck");
+}
+
+#[test]
+fn a_further_journey_is_dangerous_from_its_first_leg_on() {
+    let mut sim = town();
+    (sim.route.index, sim.route.legs) = (LEGS, 2 * LEGS);
+    let plans = [(); 40].map(|()| {
+        (sim.war.wyrm_leg, sim.war.planned_for) = (99, 99);
+        run(&mut sim, 1);
+        sim.war.plans.first().map_or(0, |plan| plan.danger)
+    });
+    assert!(plans.iter().filter(|danger| **danger > 0).count() >= 28, "{plans:?}");
+    assert!(plans.iter().all(|danger| *danger == 0 || *danger >= share(DANGER[2], CALM_ROAD.1)), "{plans:?}");
 }
 
 // ------------------------------------------------------- fire on the road

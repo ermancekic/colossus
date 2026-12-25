@@ -784,6 +784,8 @@ pub const ROAD_FIRE_ROOM: i32 = 9_000;
 pub const DANGER: [i32; 8] = [0, 12, 22, 36, 50, 62, 74, 84];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
+/// And none of its legs is quieter than this one was, counting from 0.
+pub const CALMEST_AGAIN: u32 = 2;
 /// Part of the danger that a town of the first size draws, permille. One of
 /// the second size draws all of it.
 pub const SMALL_PREY: i32 = 450;

@@ -112,7 +112,9 @@ impl Sim {
         // Other attacks may fall through, the wyrm only comes later.
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
-        let stage = (index % LEGS) as usize;
+        // Only a first journey begins in peace.
+        let calmest = if index < LEGS { 0 } else { CALMEST_AGAIN };
+        let stage = (index % LEGS).max(calmest) as usize;
         let danger = share(DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER, leg.danger);
         if stage == 0 {
             return;
