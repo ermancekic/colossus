@@ -5,7 +5,8 @@
  */
 import { Container, Sprite, Texture } from 'pixi.js';
 import { fx, street as art, type SpriteSpec } from '../../assets/manifest';
-import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../generated/layout';
+import { FOESLOT_STRIDE, FoeSlot, FrontSlot, FRONTSLOT_STRIDE, Head } from '../../generated/layout';
+import { FOE_KIND, PLACE } from '../../generated/types';
 import type { FrameView } from '../../sim/contract';
 import { waysideTint } from '../land/dusk';
 import { clamp, hash } from '../math';
@@ -138,6 +139,21 @@ export function atDoor({ current }: FrameView, worldX: number): boolean {
   return false;
 }
 
+const HUSHED = FOE_KIND.indexOf('hushed');
+const GROUND = PLACE.indexOf('ground');
+/** Units from their door at which it is opened for those who go back to bed. */
+const HOME = 80;
+
+/** Whether somebody comes out of this door or is about to go in. */
+function isUsed({ current }: FrameView, door: number): boolean {
+  for (let i = 0; i < current[Head.FoesLen]!; i++) {
+    const row = current[Head.FoesAt]! + i * FOESLOT_STRIDE;
+    if (current[row + FoeSlot.Kind] !== HUSHED || current[row + FoeSlot.Place] !== GROUND) continue;
+    if (Math.abs(current[row + FoeSlot.X]! / 1000 - door) < HOME) return true;
+  }
+  return false;
+}
+
 /** How loud it is in this picture. */
 interface Heard {
   /** Permille, less than nothing where nobody listens. */
@@ -145,6 +161,8 @@ interface Heard {
   /** They have all gone, and what is left stands open. */
   readonly empty: boolean;
   readonly bang: boolean;
+  /** Somebody needs the door. */
+  readonly used: boolean;
 }
 
 class House {
@@ -228,12 +246,12 @@ class House {
     this.root.destroy({ children: true });
   }
 
-  #wanted({ stir, empty }: Heard): number {
+  #wanted({ stir, empty, used }: Heard): number {
     const before = this.#stage ?? 0;
     if (stir < 0) return empty ? AJAR : before;
     const heard = stir + NERVE * (2 * hash(this.#id, 3) - 1);
     const opened = (noise: number) => OPENS.filter((from) => noise >= from).length;
-    return clamp(before, opened(heard), opened(heard + CALMS));
+    return Math.max(used ? AJAR : 0, clamp(before, opened(heard), opened(heard + CALMS)));
   }
 }
 
@@ -285,7 +303,8 @@ export class Street {
       if (!house) return;
       const x = worldX / 1000 - moment.beastX;
       const empty = stir < 0 && worldX > current[Head.LegStart]! && worldX < current[Head.LegEnd]!;
-      const heard = { stir, empty, bang };
+      const used = isUsed(moment.frame, current[row + FrontSlot.Door]! / 1000);
+      const heard = { stir, empty, bang, used };
       house.root.visible = x > left - WIDTH && x < right + WIDTH;
       house.root.position.set(this.#scene.groundX(worldX / 1000), FOOT);
       house.show(heard, moment, step, calm);
