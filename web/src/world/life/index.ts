@@ -42,7 +42,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const red = new Red(scene, { town, people, effects, arrivals, blood, swallows: birds, crows });
   war.meet({ people, birds, arrivals });
   const placing = new PlacingGhost(scene, session, town);
-  const mouse = new Mouse(scene, session, { town, people, sites, placing });
+  const mouse = new Mouse(scene, session, { town, people, sites, placing, moods });
   const parts = [
     mouse,
     placing,
@@ -162,7 +162,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     arrivals.update(step);
     effects.update(step, moment.beastX);
     placing.update(moment);
-    mouse.update();
+    mouse.update(moment);
   };
 
   return {
