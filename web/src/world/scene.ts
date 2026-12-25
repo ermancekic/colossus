@@ -39,6 +39,8 @@ export interface Back {
   surface(x: number): number;
   /** Shift in pixels per 100 px of height, from the swaying walk. Positive leans forward. */
   readonly lag: number;
+  /** Pixels the whole body with the town is ahead of its place, when it throws itself against somebody. */
+  readonly thrust: number;
 }
 
 export interface Point {
@@ -61,8 +63,8 @@ export interface BeastPose {
   readonly footfall: { readonly x: number; readonly force: number; readonly count: number };
   /** Which part of the beast is at this point. Legs, tail and blanket count as body. */
   partAt(x: number, y: number): 'head' | 'body' | null;
-  /** Lets the head play a short scene, e.g. a roar. */
-  perform(act: ActName): void;
+  /** Lets the head play a short scene, e.g. a roar. `power`: how much weight it puts into a lunge, usually 1. */
+  perform(act: ActName, power?: number): void;
 }
 
 export interface TextureStore {

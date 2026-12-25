@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { pack } from '../../web/src/world/atlas';
 import { Gait, strideLength } from '../../web/src/world/beast/gait';
-import { fitZoom, zoomSteps } from '../../web/src/world/camera';
+import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
+import { beyond } from '../../web/src/world/edge-marks';
+import { leanTo, type Threat } from '../../web/src/world/watch';
 
 describe('atlas', () => {
   it('places pictures inside the width without overlaps', () => {
@@ -35,6 +37,72 @@ describe('zoom', () => {
     expect(zoomSteps(1366, 768)).toEqual([0, 1]);
     expect(zoomSteps(400, 300)).toEqual([0, 1]);
     expect(zoomSteps(2560, 1440)).toEqual([-1, 0, 1]);
+  });
+});
+
+/** With the height of the lower bar in device pixels, see ui/scale.ts. */
+const SCREENS = [
+  [1280, 720, 108],
+  [1366, 768, 108],
+  [1920, 1080, 108],
+  [2560, 1440, 162],
+  [3840, 2160, 216],
+] as const;
+
+describe('camera', () => {
+  it.each(SCREENS)('keeps the nearest lane of the road above the lower bar at %i x %i', (width, height, bar) => {
+    const camera = new Camera();
+    for (const step of zoomSteps(width, height)) {
+      camera.fit(width, height, step, bar);
+      // Hounds and raiders run up to eight units before the walking line.
+      expect(camera.homeY + 9 * camera.zoom).toBeLessThan(height - bar);
+      expect(Number.isInteger(camera.homeY)).toBe(true);
+    }
+  });
+});
+
+describe('leaning towards danger', () => {
+  const homeOf = (width: number, height: number) => {
+    const camera = new Camera();
+    camera.fit(width, height, 0);
+    return camera.home;
+  };
+  const at = (kind: Threat['kind'], ...places: number[]): Threat[] => places.map((x) => ({ kind, x }));
+
+  it.each(SCREENS)('shows the whole wyrm and most of the town at %i x %i', (width, height) => {
+    const home = homeOf(width, height);
+    const lean = leanTo(at('wyrm', 395), home);
+    expect(home.right + lean).toBeGreaterThan(470);
+    expect(home.left + lean).toBeLessThan(-160);
+  });
+
+  it('goes back to those behind and comes home with them', () => {
+    const home = homeOf(1920, 1080);
+    const leans = [-760, -560, -480, -390, -340, -180].map((x) => leanTo(at('reaver', x), home));
+    expect(leans[0]).toBe(-210);
+    leans.forEach((lean, i) => i && expect(lean).toBeGreaterThanOrEqual(leans[i - 1]!));
+    expect(leans.at(-1)).toBeCloseTo(0);
+  });
+
+  it('never loses the town, however far away they are', () => {
+    const home = homeOf(1366, 768);
+    expect(home.right + leanTo(at('hound', -800), home)).toBeGreaterThanOrEqual(186);
+    expect(home.left + leanTo(at('reaver', 800), home)).toBeLessThanOrEqual(-168);
+  });
+
+  it('chooses the side that is nearer, and the wyrm before everybody else', () => {
+    const home = homeOf(1920, 1080);
+    expect(leanTo([...at('hound', -450), ...at('archer', 760)], home)).toBeLessThan(0);
+    expect(leanTo([...at('hound', -700), ...at('archer', 600)], home)).toBeGreaterThan(0);
+    const small = homeOf(1366, 768);
+    expect(leanTo([...at('hound', -330), ...at('wyrm', 395)], small)).toBeGreaterThan(0);
+  });
+
+  it('counts who is still beyond the edge, the worst one first', () => {
+    const threats = [...at('reaver', -500, -600, -300), ...at('butcher', -640), ...at('archer', 700)];
+    expect(beyond(threats, -1, -384)).toEqual({ count: 3, worst: 'butcher' });
+    expect(beyond(threats, 1, 576)).toEqual({ count: 1, worst: 'archer' });
+    expect(beyond(threats, 1, 800).count).toBe(0);
   });
 });
 

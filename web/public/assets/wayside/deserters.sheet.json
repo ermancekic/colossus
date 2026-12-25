@@ -1,0 +1,99 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-deserters beg_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 92,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 92,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 92,
+        "h": 46
+      },
+      "duration": 620
+    },
+    {
+      "filename": "wayside-deserters beg_2",
+      "frame": {
+        "x": 92,
+        "y": 0,
+        "w": 92,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 92,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 92,
+        "h": 46
+      },
+      "duration": 480
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "deserters.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 184,
+      "h": 46
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "beg",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Snow",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Spear with white rag",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "The four",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Masks and axe",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 46,
+      "y": 23
+    }
+  }
+}

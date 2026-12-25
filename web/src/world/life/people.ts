@@ -154,6 +154,8 @@ export class People {
     const { current } = moment.frame;
     const count = current[Head.ResidentsLen]!;
     this.#pass++;
+    // Those on the back are carried along by themselves.
+    this.#bubbles.x = this.#scene.back.thrust;
     for (let i = 0; i < count; i++) this.#show(moment, step, i);
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);

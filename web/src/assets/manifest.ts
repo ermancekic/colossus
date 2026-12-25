@@ -816,6 +816,15 @@ export const fx = spec({
     fill: '#fff8e1',
     note: 'Snort from the nostrils, blows to the right.',
   },
+  reach: {
+    file: 'fx/reach',
+    w: 18,
+    h: 18,
+    at: [14, 17],
+    tags: { peg: 1, chalk: 1 },
+    fill: '#fff8e1',
+    note: 'Right end of the reach of kettle, nest and ballista while placing; mirror it for the left end. An arrow of chalk points at the end from inside. peg: a wooden peg with a red and white band, where the end lies on ground or road. chalk: a chalk bracket, where it lies in the air or on fur. The peg or bracket stands on the anchor.',
+  },
 });
 
 // ------------------------------------------------------------ interface
@@ -886,6 +895,9 @@ export const ICONS_MENU = [
   'info',
 ] as const;
 
+/** What a way is like, and what the Frost does. No name twice in all icon sheets. */
+export const ICONS_WAY = ['road_flat', 'road_steep', 'way_long', 'way_short', 'frost_gains', 'frost_falls'] as const;
+
 const iconTags = (names: readonly string[]) => Object.fromEntries(names.map((n) => [n, 1]));
 
 export const ui = spec({
@@ -906,6 +918,15 @@ export const ui = spec({
     tags: iconTags(ICONS_MENU),
     fill: '#f0deb4',
     note: 'Tools, menu entries, landscapes.',
+  },
+  iconsWay: {
+    file: 'ui/icons-way',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: iconTags(ICONS_WAY),
+    fill: '#f0deb4',
+    note: 'The two ways of a fork: flat road with a green arrow, wedge with a red one, winding and straight path to a flag. The lead of the Frost: snowflake with a red arrow to the right (gains on us) or a green one to the left (falls back).',
   },
   portrait: {
     file: 'ui/portrait',
@@ -949,6 +970,14 @@ export const ui = spec({
     fill: '#7a2439',
     note: 'Nine-slice, 12 px corners: woven cloth like the saddle blanket, patterned border, calm inside. For dialogs.',
   },
+  clothLost: {
+    file: 'ui/cloth-lost',
+    w: 48,
+    h: 48,
+    at: [0, 0],
+    fill: '#45232f',
+    note: 'Nine-slice like ui/cloth for a journey that was lost: washed out, no gold, stitches missing, frayed edge, a patch at the lower left, the lower right corner torn off. Dark plum inside, for the same light words.',
+  },
   button: {
     file: 'ui/button',
     w: 32,
@@ -956,7 +985,7 @@ export const ui = spec({
     at: [0, 0],
     tags: { normal: 1, hover: 1, pressed: 1, disabled: 1 },
     fill: '#93704f',
-    note: 'Nine-slice, 8 px corners: wooden button. Pressed sits one pixel lower.',
+    note: 'Nine-slice, 8 px corners: wooden button. Pressed sits one pixel lower. Grain only in the outer 6 px left and right and under the upper edge, nothing where the words stand.',
   },
   card: {
     file: 'ui/card',
@@ -1035,6 +1064,15 @@ export const ui = spec({
     at: [6, 8],
     fill: '#fff8e1',
     note: 'Pointer of the balance gauge: a horn bead.',
+  },
+  edge: {
+    file: 'ui/edge',
+    w: 44,
+    h: 22,
+    at: [0, 11],
+    tags: { calm: 1, alarm: 2 },
+    fill: '#93704f',
+    note: 'Small board at the edge of the screen for foes outside the picture, cut to a point on the left with a carved arrow; mirror it for the right. Dark recess of 14x14 from (11, 3) for a picture of 12x12 at (12, 4), a 16x16 icon fits at (10, 2); number in the free wood from x 26 to 38. alarm: painted red with gold, blinks. Mirror only the board, not picture and number.',
   },
   cursor: {
     file: 'ui/cursor',
@@ -1534,6 +1572,24 @@ export const war = spec({
     fill: '#7a2439',
     note: 'The same frames for the beast of the Red Way, see red/head.',
   },
+  devour: {
+    file: 'beast/devour',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { lift: 2, bite: 2, after: 2 },
+    fill: '#c46d3c',
+    note: 'The head of beast/head taking a life, same position and size. lift: head up, a townsman sits in the open jaws, arms against the teeth, legs kicking; the two frames can loop. bite: snaps down, two legs stick out in front, blood; then shut, a boot falls. after: chews once with a sleeve between the lips, then the calm face with blood on the snout, one eye on us.',
+  },
+  devourRed: {
+    file: 'red/devour',
+    w: 128,
+    h: 112,
+    at: [30, 56],
+    tags: { lift: 2, bite: 2, after: 2 },
+    fill: '#7a2439',
+    note: 'The same frames for the beast of the Red Way, see red/head. At the end the slit red eye stands wide open.',
+  },
 });
 
 /** Picture of every kind of building in the simulation, wherever its art belongs. */
@@ -1703,6 +1759,33 @@ export const wayside = spec({
     at: foot(130, 96),
     fill: '#f0deb4',
     note: 'Horn of a dead king among giants, half buried, large enough to walk into, carved and mossy.',
+  },
+  toll: {
+    file: 'wayside/toll',
+    w: 116,
+    h: 76,
+    at: foot(116, 76),
+    tags: { burn: 4 },
+    fill: '#343a50',
+    note: 'The Marrow Clan bars the road, see tales/toll. The speaker sits on a boar, faces us from ahead (left), horned skull, fur collar, great axe. In his hand the scales, perfectly level: a loaf and a small carved man. Behind him what others have paid. A torch on each side, flames at (6, 14) and (110, 20). Room for reavers left and right of it.',
+  },
+  deserters: {
+    file: 'wayside/deserters',
+    w: 92,
+    h: 46,
+    at: foot(92, 46),
+    tags: { beg: 2 },
+    fill: '#dfe5d8',
+    note: 'Four Reavers kneel in the snow without their masks, see tales/deserters: one with his forehead on the ground, an old one, the thinnest with open coat and raised hands, a boy who looks away. Masks and an axe lie in front of them, a white rag on a spear, a coil of rope. All four are in the picture, it needs no cast.',
+  },
+  dream: {
+    file: 'wayside/dream',
+    w: 144,
+    h: 62,
+    at: foot(144, 62),
+    tags: { glow: 4 },
+    fill: '#1f4b60',
+    note: 'Two moons, see tales/dream: two mossy standing stones, on the left one a red moon, on the right one a pale moon, both glow. Between them a pond, shaped like the eye of the beast, in which it is night by day: two moons, and a herd walks there with a very small one in the middle. The field around it is empty. Moons at (16, 32) and (128, 22).',
   },
 });
 

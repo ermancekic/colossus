@@ -3,6 +3,8 @@ import { Observable } from '../game/observable';
 /** Smallest space the full layout needs, in art pixels. */
 const WIDTH = 850;
 const HEIGHT = 430;
+/** Height of the lower bar with its distance to the edge, in art pixels. The road in the picture stands above it. */
+const BAR = 54;
 /** Smallest space the compact layout needs. */
 const LEAST_WIDTH = 600;
 const LEAST_HEIGHT = 320;
@@ -15,6 +17,8 @@ export interface Layout {
   readonly height: number;
   /** Little room: shorter belt, fewer messages. */
   readonly compact: boolean;
+  /** CSS pixels at the lower edge that the lower bar hides. */
+  readonly bar: number;
   /** Not even that fits. */
   readonly cramped: boolean;
 }
@@ -40,6 +44,7 @@ function measure(): Layout {
     height,
     compact: width < WIDTH - 50 || height < HEIGHT,
     cramped: width < LEAST_WIDTH || height < LEAST_HEIGHT,
+    bar: BAR * scale,
   };
 }
 

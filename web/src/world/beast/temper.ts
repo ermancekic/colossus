@@ -19,6 +19,11 @@ const DEGREE = Math.PI / 180;
 /** How far the beast turns its head to look at something. */
 const LOOK_UP = -16 * DEGREE;
 const LOOK_DOWN = 20 * DEGREE;
+/** Below these the mood shows: gloomy, and then beside itself. */
+const GLOOMY = 0.4;
+const FURIOUS = 0.2;
+/** A fresh wound is felt for so long. */
+const SMARTS_MS = 6000;
 /** The mouse is interesting this close to the eye, people on the ground this far ahead. */
 const MOUSE_NEAR = 110;
 const PEOPLE_AHEAD = 260;
@@ -48,6 +53,7 @@ export class Temper {
   #pleased = 0;
   #cross = 0;
   #calling = 0;
+  #smarting = 0;
   #blinkIn = 2000;
   #twitchIn = 1500;
   #twitch = 0;
@@ -79,6 +85,11 @@ export class Temper {
       case 'ended':
         this.#calling = 1300;
         break;
+      case 'bled':
+      case 'beast_struck':
+        this.#smarting = SMARTS_MS;
+        this.#pleased = this.#chewing = 0;
+        break;
       case 'horn':
         this.#twitch = 1;
         this.#blinkIn = 0;
@@ -96,17 +107,23 @@ export class Temper {
     this.#pleased = Math.max(0, this.#pleased - ms);
     this.#cross = Math.max(0, this.#cross - ms);
     this.#calling = Math.max(0, this.#calling - ms);
+    this.#smarting = Math.max(0, this.#smarting - ms);
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
     const attacked = frame[Head.FoesLen]! > 0;
     const duel = frame[Head.Wyrm]! > 0;
     const chained = frame[Head.ChainsLen]! > 0;
+    const goaded = frame[Head.Goaded]! > 0;
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
       this.#cross > 0 ? 0.8 : 0,
-      duel || chained ? 1 : attacked ? 0.6 : 0,
+      mood < FURIOUS ? 0.7 : 0,
+      duel || chained || goaded ? 1 : attacked || this.#smarting > 0 ? 0.6 : 0,
     );
+    /** Nothing it feels right now leaves room for a smile. */
+    const grim = duel || chained || goaded || attacked || this.#smarting > 0 || mood < FURIOUS;
+    const wounded = frame[Head.Wounds]! !== 0;
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
     const look = this.#look;
@@ -126,7 +143,9 @@ export class Temper {
     this.breathDepth = 0.7 + 0.5 * tired;
     this.tail = 0.25 + 0.15 * hurry + 0.6 * angry;
     this.ear = (14 * tired + 26 * angry) * DEGREE;
-    this.face = angry > 0.5 ? 'angry' : tired > 0.55 ? 'tired' : mood > 0.82 ? 'happy' : 'calm';
+    // The everyday face has a smile in it, so gloom and open wounds need another one.
+    this.face =
+      angry > 0.5 ? 'angry' : tired > 0.55 || mood < GLOOMY || wounded ? 'tired' : mood > 0.82 ? 'happy' : 'calm';
 
     switch (motion) {
       case 'resting':
@@ -156,7 +175,18 @@ export class Temper {
     if (duel) this.#faceOff(moment.clock);
     // Throws its weight against the chains.
     else if (chained) this.neck += 9 * DEGREE;
-    this.#express();
+    else if (goaded && motion === 'walking') this.#storm(moment.clock);
+    this.#express(grim);
+  }
+
+  /** Driven on with open wounds: head low and forward, snorting, ears flat, tail lashing. */
+  #storm(clock: number): void {
+    this.neck += (13 + 2 * Math.sin(clock * 0.009)) * DEGREE;
+    this.head += (-4 + 3 * Math.sin(clock * 0.013)) * DEGREE;
+    this.ear = 36 * DEGREE;
+    this.tail = 1;
+    this.breathRate = 1.1;
+    this.breathDepth = 1.8;
   }
 
   /** Eye to eye with the wyrm: head up, horns forward, swaying from side to side as it does. */
@@ -169,10 +199,11 @@ export class Temper {
     this.tail = 1;
   }
 
-  #express(): void {
+  #express(grim: boolean): void {
     if (this.motion === 'shaking' || this.motion === 'bristling') return;
     if (this.#pleased > 0) {
-      this.face = 'happy';
+      // In pain or in a fight a kind hand only makes it easier.
+      this.face = grim ? 'tired' : 'happy';
       this.head -= 7 * DEGREE;
       this.neck -= 4 * DEGREE;
       this.ear -= 8 * DEGREE;

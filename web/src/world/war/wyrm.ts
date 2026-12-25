@@ -1,15 +1,16 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import { foes } from '../../assets/manifest';
 import { FoeSlot } from '../../generated/layout';
 import { FOE_ACT, type FoeAct } from '../../generated/types';
 import { clipOf, frameAt, indexAt, type Clip } from '../life/clips';
 import { approach, between, clamp, mix } from '../life/rows';
 import type { Blood } from '../red/blood';
+import { Spring } from '../beast/spring';
 import type { Moment, Scene } from '../scene';
+import { Bent } from './bent';
 import type { Bursts } from './bursts';
 import type { Glow } from './glow';
 import type { Shock } from './shock';
-import { put } from './turned';
 
 const TICK_MS = 100;
 /** The ground trembles in pulses that come closer and grow until it bursts. */
@@ -34,6 +35,16 @@ const RED = 0xff4a3c;
 const FLINCH_MS = 220;
 /** After a hit it glows for a moment. */
 const STUNG = 0xffb0a0;
+/** The flash in which horns and wyrm meet. */
+const FLASH = 0xfff3d0;
+const FLASH_MS = 190;
+/** While it waits it snaps at the head of the beast from time to time: how often, how long, and how far in pixels. */
+const SNAP = { every: 2300, lasts: 420, reach: 46 } as const;
+/** How fast it is thrown back when the horns hit, in pixels per second, and how long it gushes from its mouth. */
+const THROWN = 560;
+const GUSHES_MS = 1500;
+/** It holds the first picture of its pain for so long, then it staggers. */
+const REELS_MS = 900;
 
 /** Acts in which it stands in its crater, drawn apart from it. The others bring their own torn earth. */
 type Duel = 'sway' | 'rear' | 'strike' | 'hurt';
@@ -64,7 +75,7 @@ export class Wyrm {
   readonly #shock: Shock;
   readonly #rears = new Container();
   readonly #box = new Container();
-  readonly #sprite: Sprite;
+  readonly #body: Bent;
   readonly #duel: Readonly<Record<Duel, Clip>>;
   readonly #upheaval: Readonly<Record<Upheaval, Clip>>;
   readonly #craters: Crater[] = [];
@@ -76,6 +87,10 @@ export class Wyrm {
   #pulse = 0;
   #spit = 0;
   #seen = false;
+  /** Pixels its head is thrown to the right. */
+  readonly #recoil = new Spring(0, 0.75, 0.22);
+  /** Where horns and wyrm have met, and milliseconds since then. */
+  readonly #flash = { x: 0, y: 0, age: Infinity };
 
   constructor(scene: Scene, parts: { bursts: Bursts; blood: Blood; glow: Glow; shock: Shock }) {
     this.#scene = scene;
@@ -96,7 +111,9 @@ export class Wyrm {
       dive: { ...clipOf(textures, foes.wyrm, 'dive'), ends: SINKS, length: SINKS.at(-1)! },
     };
     layers.behind.addChild(this.#rears);
-    this.#sprite = this.#box.addChild(new Sprite({ visible: false }));
+    this.#body = new Bent(this.#duel.sway.frames[0]!);
+    this.#body.view.visible = false;
+    this.#box.addChild(this.#body.view);
     layers.front.addChild(this.#box);
   }
 
@@ -126,9 +143,10 @@ export class Wyrm {
     // Its body lies in torn earth of its own.
     const crater = this.#act === 'below' ? undefined : this.#craterAt(this.#x);
     if (crater) this.#fill(this.#craters.indexOf(crater));
-    this.#sprite.visible = false;
+    this.#body.view.visible = false;
     this.#act = null;
     this.#health = NaN;
+    this.#recoil.value = this.#recoil.velocity = 0;
   }
 
   show({ frame, clock, beastX }: Moment, step: number, row: number, before: number): void {
@@ -146,8 +164,11 @@ export class Wyrm {
     const health = current[row + FoeSlot.Hp]!;
     const stung = health < this.#health;
     this.#health = health;
-    this.#sprite.visible = true;
-    this.#sprite.alpha = 1;
+    this.#recoil.follow(0, step);
+    this.#body.view.visible = true;
+    this.#body.view.alpha = 1;
+    this.#body.bend(0, 0, 0);
+    this.#shineFlash(step);
     if (act === 'below') {
       if (stung) this.#crush(x);
       return this.#tremble(x, age, clock, step);
@@ -155,13 +176,14 @@ export class Wyrm {
     this.#sting(stung, x, step);
     const upheaval = act === 'burst' || act === 'dive' ? this.#upheaval[act] : null;
     if (upheaval && age < upheaval.length) {
-      this.#stand(x, frameAt(upheaval, age));
+      this.#stand(x);
+      this.#body.show(frameAt(upheaval, age));
       const crater = this.#craterAt(this.#x);
       if (crater) crater.rear.visible = crater.front.visible = false;
       this.#churn(x, step);
     } else if (act === 'dive') {
       // Gone: only the hole is left.
-      this.#sprite.visible = false;
+      this.#body.view.visible = false;
     } else {
       this.#fight(act in this.#duel ? (act as Duel) : 'sway', x, age, clock, step);
     }
@@ -172,25 +194,52 @@ export class Wyrm {
     this.#box.destroy({ children: true });
   }
 
-  /** The body moves in the pictures, its foot stays in the crater. */
+  /** The body moves in the pictures, its foot stays in the crater. In between it never stands still. */
   #fight(act: Duel, x: number, age: number, clock: number, step: number): void {
     this.#craterAt(this.#x) ?? this.#tear(this.#x);
-    const clip = this.#duel[act];
-    const index = indexAt(clip, act === 'sway' ? clock : Math.min(age, clip.length - 1));
+    const { calm } = this.#scene;
+    const lively = calm ? 0.35 : 1;
     // Every muscle is tight: it shivers more and more.
-    const tight = act === 'rear' && !this.#scene.calm;
-    const shiver = tight ? Math.sin(clock * 0.11) * clamp(age / 900, 0, 1.4) : 0;
-    this.#stand(x + shiver, clip.frames[index]!);
-    if (act !== 'rear') return;
-    const [mawX, mawY] = REARING[index]!;
-    this.#threaten(x + mawX, mawY, clock, step);
+    const shiver = act === 'rear' && !calm ? Math.sin(clock * 0.11) * clamp(age / 900, 0, 1.4) : 0;
+    this.#stand(x + shiver);
+    const breath = 2.2 * Math.sin(clock * 0.0026);
+    const recoil = this.#recoil.value * lively;
+    const clip = this.#duel[act];
+    switch (act) {
+      case 'sway': {
+        const snap = clock % SNAP.every;
+        const bites = snap < SNAP.lasts ? Math.sin((Math.PI * snap) / SNAP.lasts) : 0;
+        const roll = lively * (14 * Math.sin(clock * 0.0017) + 5 * Math.sin(clock * 0.0041 + 1));
+        this.#body.bend(roll - SNAP.reach * bites + recoil, lively * 7 * Math.sin(clock * 0.0017 + 1.3), breath);
+        // Its jaws are open while it waits, and shut at the end of every bite.
+        const shut = snap > 0.42 * SNAP.lasts && snap < 0.8 * SNAP.lasts;
+        this.#body.show(shut ? this.#duel.rear.frames[0]! : frameAt(clip, clock));
+        return;
+      }
+      case 'hurt': {
+        const dazed = clamp(age / REELS_MS, 0, 1);
+        this.#body.bend(recoil + dazed * lively * 20 * Math.sin(age * 0.0034), recoil * 0.4, breath - 3 * dazed);
+        this.#body.show(
+          age < REELS_MS ? frameAt(clip, Math.min(age, clip.length - 1)) : frameAt(this.#duel.sway, clock),
+        );
+        if (age < GUSHES_MS) this.#gush(x + recoil, 1 - age / GUSHES_MS, step);
+        return;
+      }
+      default: {
+        const index = indexAt(clip, Math.min(age, clip.length - 1));
+        this.#body.bend(recoil, 0, act === 'rear' ? breath : 0);
+        this.#body.show(clip.frames[index]!);
+        if (act !== 'rear') return;
+        const [mawX, mawY] = REARING[index]!;
+        this.#threaten(x + mawX, mawY, clock, step);
+      }
+    }
   }
 
-  #stand(x: number, texture: Texture): void {
+  #stand(x: number): void {
     const { zoom } = this.#scene;
-    put(this.#sprite, texture);
     const y = STANDS - Math.round(this.#shock.lift(x) * 0.3);
-    this.#sprite.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
+    this.#body.view.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
   }
 
   // ---------------------------------------------------------- the crater
@@ -234,16 +283,47 @@ export class Wyrm {
         this.#bursts.plume(x, 120, 34, 420);
         break;
       case 'hurt':
-        this.#scene.freeze(90);
-        this.#quake(x, 1.3);
+        this.#scene.freeze(130);
+        this.#quake(x, 1.7);
+        this.#meet((this.#scene.beast.horn.x + x + mawX - 30) / 2, (this.#scene.beast.horn.y + mawY + 20) / 2);
+        this.#recoil.velocity += THROWN;
         this.#blood.splash(x + mawX, mawY + 24, 1, 1);
         this.#blood.splash(x + mawX + 14, mawY + 46, 1, 0.7);
+        this.#blood.splash(x + mawX - 24, mawY + 8, 1, -0.6);
         this.#bursts.dust(x + mawX, mawY + 30, 50, 6);
         break;
       case 'dive':
         this.#quake(x, 0.8);
         break;
     }
+  }
+
+  /** Horns against teeth: a flash, sparks and splinters of bone. */
+  #meet(x: number, y: number): void {
+    this.#flash.x = x;
+    this.#flash.y = y;
+    this.#flash.age = 0;
+    this.#bursts.sparks(x, y, 26, 210);
+    this.#bursts.rubble('rock', x, y, 16, 14, 210);
+  }
+
+  #shineFlash(step: number): void {
+    const { x, y, age } = this.#flash;
+    if (age > FLASH_MS) return;
+    this.#flash.age += step;
+    const left = (1 - age / FLASH_MS) * (this.#scene.calm ? 0.4 : 1);
+    this.#glow.shine(x, y, 112, FLASH, 0.85 * left);
+    this.#glow.shine(x, y, 44, 0xffffff, left);
+  }
+
+  /** It pours from its mouth in beats, and less and less. */
+  #gush(x: number, left: number, step: number): void {
+    this.#spit -= step;
+    if (this.#spit > 0) return;
+    this.#spit = 55;
+    const [mawX, mawY] = STRUCK;
+    this.#blood.spurt(x + mawX - 22, mawY + 34, -26 * left, 10, Math.ceil(5 * left));
+    this.#blood.drip(x + mawX - between(6, 34), mawY + 38);
   }
 
   #quake(x: number, strength: number): void {
@@ -253,12 +333,12 @@ export class Wyrm {
 
   /** It cannot be seen: a mound of broken earth runs along the path where it digs. */
   #tremble(x: number, age: number, clock: number, step: number): void {
-    const sprite = this.#sprite;
-    put(sprite, this.#upheaval.burst.frames[0]!);
-    sprite.alpha = clamp((age - 300) / 700, 0, 1);
+    const { view } = this.#body;
+    this.#body.show(this.#upheaval.burst.frames[0]!);
+    view.alpha = clamp((age - 300) / 700, 0, 1);
     const heave = this.#scene.calm ? 0 : Math.round(1.5 + 1.5 * Math.sin(clock * 0.03));
     const { zoom } = this.#scene;
-    sprite.position.set(Math.round(x * zoom) / zoom, STANDS + heave);
+    view.position.set(Math.round(x * zoom) / zoom, STANDS + heave);
     this.#pulse -= step;
     if (this.#pulse > 0) return;
     // Beneath the feet of the beast there is no time left for a slow beginning.
@@ -277,7 +357,7 @@ export class Wyrm {
     if (this.#spit > 0) return;
     this.#spit = 110;
     this.#blood.drip(x + between(-20, 4), y + 24);
-    this.#bursts.dust(this.#sprite.x + between(-34, 34), 2, 20, 1);
+    this.#bursts.dust(this.#body.view.x + between(-34, 34), 2, 20, 1);
   }
 
   #churn(x: number, step: number): void {
@@ -303,6 +383,6 @@ export class Wyrm {
       this.#blood.splash(x + BODY.x - 18, BODY.y - between(0, 60), 0.8, between(-0.4, 0.9));
     }
     this.#flinch = approach(this.#flinch, 0, step);
-    this.#sprite.tint = this.#flinch > FLINCH_MS * 0.55 ? STUNG : 0xffffff;
+    this.#body.tint(this.#flinch > FLINCH_MS * 0.55 ? STUNG : 0xffffff);
   }
 }
