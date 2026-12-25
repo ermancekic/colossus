@@ -4,7 +4,7 @@ import type { Town } from '../life/town';
 import type { Moment, Scene } from '../scene';
 
 /** Every table of the war names a place the same way. */
-export interface PlaceSlots {
+interface PlaceSlots {
   readonly Place: number;
   readonly X: number;
   readonly H: number;

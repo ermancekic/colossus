@@ -99,12 +99,13 @@ export class Temper {
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
+    const attacked = frame[Head.FoesLen]! > 0;
     const duel = frame[Head.Wyrm]! > 0;
     const chained = frame[Head.ChainsLen]! > 0;
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
       this.#cross > 0 ? 0.8 : 0,
-      duel || chained ? 1 : 0,
+      duel || chained ? 1 : attacked ? 0.6 : 0,
     );
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
@@ -130,7 +131,7 @@ export class Temper {
     switch (motion) {
       case 'resting':
       case 'exhausted':
-        this.#rest(motion === 'exhausted', frame[Head.FoesLen]! > 0, look);
+        this.#rest(motion === 'exhausted', attacked, look);
         break;
       case 'grazing':
         this.#graze(ms);

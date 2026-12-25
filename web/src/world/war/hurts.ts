@@ -39,7 +39,7 @@ export class Hurts {
       const id = current[row + ResidentSlot.Id]!;
       const health = current[row + ResidentSlot.Health]!;
       const before = this.#health.get(id) ?? health;
-      if (health !== before || !this.#health.has(id)) this.#health.set(id, health);
+      this.#health.set(id, health);
       if (health >= BLEEDS && health >= before) continue;
       const person = this.#people.get(id);
       if (!person?.shown) continue;
@@ -53,12 +53,6 @@ export class Hurts {
       if (act !== 'fight' || kind === 'crow') continue;
       this.#bursts.sparks(x + direction * 8, y - 9 - scatter(id) * 3, 5, 70);
     }
-  }
-
-  /** The dead are gone from the table; those who come anew start whole. */
-  forget(id: number): void {
-    this.#health.delete(id);
-    this.#drips.delete(id);
   }
 
   #drip(id: number, health: number, x: number, y: number, step: number): void {

@@ -109,22 +109,32 @@
     ],
     "layers": [
       {
-        "name": "Dithered veil",
+        "name": "Dark back wall",
         "opacity": 255,
         "blendMode": "normal"
       },
       {
-        "name": "Fog bank",
+        "name": "Deep billows",
         "opacity": 255,
         "blendMode": "normal"
       },
       {
-        "name": "Billows",
+        "name": "Breaking crest",
         "opacity": 255,
         "blendMode": "normal"
       },
       {
-        "name": "Ice crystals",
+        "name": "Torn claws and wisps",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Rushing foot",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ice spears",
         "opacity": 255,
         "blendMode": "normal"
       }
