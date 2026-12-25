@@ -3,8 +3,10 @@ import { pack } from '../../web/src/world/atlas';
 import { Gait, strideLength } from '../../web/src/world/beast/gait';
 import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { beyond } from '../../web/src/world/edge-marks';
+import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
+import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind, type Place } from '../../web/src/generated/types';
 import { chillOf } from '../../web/src/world/light/chill';
-import { leanTo, leanToFire, type Threat } from '../../web/src/world/watch';
+import { leanTo, leanToFire, threatsOf, type Threat } from '../../web/src/world/watch';
 
 describe('atlas', () => {
   it('places pictures inside the width without overlaps', () => {
@@ -113,6 +115,30 @@ describe('leaning towards danger', () => {
     const home = homeOf(1920, 1080);
     expect(leanToFire(-295, -430, home)).toBeLessThan(leanToFire(-295, -5000, home));
     expect(leanToFire(-295, -900, home)).toBe(leanToFire(-295, -5000, home));
+  });
+
+  it('takes nobody for a threat who has given up, whatever they still do', () => {
+    const rows: [kind: FoeKind, act: FoeAct, place: Place, x: number, hostile: number][] = [
+      ['cart', 'roll', 'ground', 700, 0],
+      ['troll', 'idle', 'ground', -300, 0],
+      ['crow', 'fly', 'air', -400, 0],
+      ['reaver', 'fall', 'air', 100, 1],
+      ['reaver', 'climb', 'rope', 60, 1],
+      ['archer', 'frozen', 'ground', 500, 1],
+    ];
+    const current = new Int32Array(HEAD_STRIDE + rows.length * FOESLOT_STRIDE);
+    [current[Head.FoesAt], current[Head.FoesLen]] = [HEAD_STRIDE, rows.length];
+    rows.forEach(([kind, act, place, x, hostile], i) => {
+      const row = HEAD_STRIDE + i * FOESLOT_STRIDE;
+      current[row + FoeSlot.Kind] = FOE_KIND.indexOf(kind);
+      current[row + FoeSlot.Act] = FOE_ACT.indexOf(act);
+      current[row + FoeSlot.Place] = PLACE.indexOf(place);
+      current[row + FoeSlot.X] = (1000 + x) * 1000;
+      current[row + FoeSlot.Hostile] = hostile;
+    });
+    const frame = { previous: current, current, alpha: 1, serial: 0 };
+    const moment = { frame, dt: 0, realDt: 0, clock: 0, beastX: 1000, frost: -1e6, speed: 0 };
+    expect(threatsOf(moment, [])).toEqual([{ kind: 'archer', x: 500 }]);
   });
 
   it('counts who is still beyond the edge, the worst one first', () => {

@@ -198,6 +198,7 @@ impl Sim {
                 (foe.hp * 1_000 / FOE_HP[foe.kind.index()]).max(1),
                 foe.look.into(),
                 foe.carry.map_or(0, |(good, _)| 1 + good as i32),
+                foe.hostile().into(),
             ]);
         }
         for hound in &self.hounds.pack {
@@ -220,6 +221,7 @@ impl Sim {
                 1_000,
                 (hound.id % 2).cast_signed(),
                 0,
+                hound.hunts().into(),
             ]);
         }
     }
