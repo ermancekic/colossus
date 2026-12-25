@@ -1729,6 +1729,21 @@ fn the_countdown_of_a_raid_knows_the_fire_on_the_road() {
 }
 
 #[test]
+fn whoever_cannot_catch_up_does_not_upset_the_countdown() {
+    let mut sim = town();
+    sim.stores.amounts[Good::Wood.index()] = 60;
+    sim.announce(vec![party(FoeKind::Reaver, 2)], false);
+    while sim.war.foes.is_empty() {
+        run(&mut sim, 1);
+    }
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
+    foe(&mut sim, FoeKind::Troll, -420);
+    run(&mut sim, 1);
+    let told = sim.hud().war.coming.unwrap().ticks;
+    assert!((ROAD_FIRE_TICKS..600).contains(&told), "{told}");
+}
+
+#[test]
 fn in_real_need_a_building_can_go_into_the_fire() {
     let mut sim = town();
     sim.town.buildings.retain(|building| building.kind == BuildingKind::Hearth);

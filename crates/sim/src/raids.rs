@@ -294,7 +294,9 @@ impl Sim {
         let FoeSpec { pace, begins, .. } = kind.spec();
         let place = if ahead { begins.0 } else { begins.1 };
         let steady = PACE_SPEED[Pace::Steady.index()];
-        ((away - place).max(0) / (pace + if ahead { steady } else { -steady })).cast_unsigned()
+        // Whoever cannot catch up takes next to forever.
+        let nearer = (pace + if ahead { steady } else { -steady }).max(1);
+        ((away - place).max(0) / nearer).cast_unsigned()
     }
 
     /// The same for somebody who has to wait for a fire on the road first, 0 for
