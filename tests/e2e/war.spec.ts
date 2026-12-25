@@ -10,9 +10,11 @@ const struck = (page: Page, name: string) => page.getByRole('button', { name, ex
 test('meet a raid with all four blows and call to arms', async ({ page }) => {
   const raid = scene(
     'raid',
-    5,
+    50,
     (events, hud) =>
       events.some((event) => event.ev === 'raid_coming' && event.foes.some((foe) => foe.kind === 'reaver')) &&
+      hud().encounter === null &&
+      hud().hounds.count === 0 &&
       hud().beast.stamina > STURDY,
   );
   await playFile(page, raid);
@@ -43,8 +45,14 @@ test('meet a raid with all four blows and call to arms', async ({ page }) => {
   await page.keyboard.press('g');
   await expect(struck(page, 'Shake off')).toBeVisible();
   await expect(message(page, /Everything held|Thrown off the back/)).toBeVisible();
+});
 
-  await hurryUntil(page, message(page, 'It is over.').filter({ hasNotText: 'Everything held' }));
+test('a raid ends and is summed up', async ({ page }) => {
+  await playFile(
+    page,
+    scene('last blow', 50, (events, hud) => events.some((event) => event.ev === 'raid_ends') && !hud().outcome),
+  );
+  await expect(message(page, 'It is over.')).toBeVisible({ timeout: 15_000 });
   await expect(blow(page, 'Stomp')).toBeHidden();
   await expect(page.getByRole('img', { name: /^Balance/ })).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { button, expect, fixture, setOut, test } from './player.ts';
-import { addFile, playFile } from '../support/game.ts';
+import { addFile, load, playFile } from '../support/game.ts';
 
 test('save, come back after a reload and load', async ({ page }) => {
   await setOut(page, 'Thistle');
@@ -23,8 +23,7 @@ test('save, come back after a reload and load', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
-  const named = page.getByRole('listitem').filter({ hasText: 'At the start' });
-  await named.getByRole('button', { name: 'Load' }).click();
+  await load(page, 'At the start');
   await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
 });
 
