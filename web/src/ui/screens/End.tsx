@@ -25,7 +25,7 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
   const dark = outcome.kind === 'arrived_red';
   const arrived = outcome.kind === 'arrived' || dark;
   return (
-    <Dialog title={headline(outcome, beast)} className={dark ? 'end-dialog dark' : 'end-dialog'}>
+    <Dialog title={headline(outcome, beast)} className={dark ? 'end-dialog dark' : 'end-dialog'} unasked>
       <div className="pages">
         <div className="numbers">
           <div className="verdict-row">
@@ -55,16 +55,11 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
       </div>
       <div className="row centered">
         {arrived && (
-          <Button icon="steady" className="large main" data-first tip={t.end.travelOnAbout} onClick={onTravelOn}>
+          <Button icon="steady" className="large main" tip={t.end.travelOnAbout} onClick={onTravelOn}>
             {t.end.travelOn}
           </Button>
         )}
-        <Button
-          icon="goal"
-          className={arrived ? 'large' : 'large main'}
-          data-first={!arrived || undefined}
-          onClick={onNew}
-        >
+        <Button icon="goal" className={arrived ? 'large' : 'large main'} onClick={onNew}>
           {t.end.again}
         </Button>
         <Button icon="back" className="large" onClick={onHome}>

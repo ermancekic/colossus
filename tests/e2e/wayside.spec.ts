@@ -32,6 +32,8 @@ test('answer an encounter with the mouse and read how it ended', async ({ page }
   const title = (await card.getAttribute('aria-label'))!;
   const question = await card.getByRole('paragraph').textContent();
   const answers = card.getByRole('listitem');
+  // A click that was on its way to the picture is no answer.
+  await page.waitForTimeout(600);
   await expect(answers).toHaveCount(save.hud.encounter!.choices.length);
 
   await answers.nth(answer).getByRole('button').click();
@@ -53,7 +55,23 @@ test('walk past an encounter with a key', async ({ page }) => {
   const last = String(save.hud.encounter!.choices.length);
   await page.keyboard.press(last);
   await expect(card).toBeVisible();
-  await page.waitForTimeout(1_000);
+  await page.waitForTimeout(1_400);
   await page.keyboard.press(last);
   await expect(card.getByRole('listitem')).toHaveCount(0);
+});
+
+test('a dialog takes all keys, and an encounter behind it hears none', async ({ page }) => {
+  await playFile(page, encounter().save);
+  const card = page.getByRole('dialog', { name: /./ }).filter({ has: page.getByRole('listitem') });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1_400);
+  await page.keyboard.press('Escape');
+  await button(page, 'Save / Load').click();
+  const field = page.getByRole('textbox', { name: 'Name for the new save' });
+  await field.fill('');
+  await field.pressSequentially('day 1 of 2', { delay: 60 });
+  await expect(field).toHaveValue('day 1 of 2');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(card).toBeVisible();
 });

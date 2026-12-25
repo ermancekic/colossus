@@ -83,7 +83,6 @@ fn types() -> Result<(), Box<dyn Error>> {
         Gift,
         Luck,
         RoadSign,
-        Hindrance,
         CompanionKind,
         CompanionAct,
         Command,
@@ -130,6 +129,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         Person,
         ResidentInfo,
         SiteInfo,
+        Hindrance,
         NewGame,
         Answer,
     );
