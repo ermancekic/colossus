@@ -1,0 +1,112 @@
+{
+  "frames": [
+    {
+      "filename": "ui-edge calm",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 22
+      },
+      "duration": 400
+    },
+    {
+      "filename": "ui-edge alarm_1",
+      "frame": {
+        "x": 44,
+        "y": 0,
+        "w": 44,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 22
+      },
+      "duration": 300
+    },
+    {
+      "filename": "ui-edge alarm_2",
+      "frame": {
+        "x": 88,
+        "y": 0,
+        "w": 44,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 22
+      },
+      "duration": 300
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "edge.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 132,
+      "h": 22
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "calm",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "alarm",
+        "from": 1,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Board",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Arrow",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 22,
+      "y": 11
+    }
+  }
+}
