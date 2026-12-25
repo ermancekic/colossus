@@ -22,26 +22,32 @@ export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   const hide = land?.awake && !war.arms && countOf(hud, 'hushed') > 0;
   const calls: [Call, boolean | undefined][] = [
-    ['horn', countOf(hud, 'ringer') > 0],
+    ['horn', countOf(hud, 'ringer') > 0 && !land?.over],
     ['rest', hide && !isStill(beast)],
     ['brace', hide && !beast.bracing],
   ];
   return calls.filter(([, due]) => due).map(([call]) => call);
 }
 
+/** The one thing that helps now. */
+function adviceOf(hud: Hud): string {
+  const { war, land, beast } = hud;
+  if (countOf(hud, 'ringer') > 0) return land?.over ? t.war.ringsAlone : t.war.answer;
+  return t.war.hush({ still: isStill(beast), holds: beast.bracing, armed: war.arms });
+}
+
 /** Those who listen for us: how many stand between us, how long until they lose us, and what helps. */
 export function Hush() {
   const { hushed, rings, aboard, climbing, awake, left, advice } = useHud((hud) => {
-    const { war, land, beast } = hud;
-    const ringing = countOf(hud, 'ringer') > 0;
+    const { war, land } = hud;
     return {
       hushed: countOf(hud, 'hushed'),
-      rings: ringing,
+      rings: countOf(hud, 'ringer') > 0,
       aboard: war.aboard,
       climbing: war.climbing,
       left: land?.awake && land.ticks !== null ? t.format.span(land.ticks) : null,
       awake: land?.awake ?? false,
-      advice: ringing ? t.war.answer : t.war.hush({ still: isStill(beast), holds: beast.bracing, armed: war.arms }),
+      advice: adviceOf(hud),
     };
   });
   const below = hushed - aboard - climbing;

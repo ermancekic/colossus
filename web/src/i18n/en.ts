@@ -41,7 +41,7 @@ import type {
 } from '../generated/types';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
-import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
+import { gauges, lands, marks, reasonsOfLand, ringsAlone, siteName } from './lands';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
@@ -389,7 +389,7 @@ const events: EventTexts = {
   },
   hushed_lose_us: () => 'They have lost us, and go back to bed.',
   city_empty: () => 'Nobody is left to wake. Now we may be loud.',
-  ringer_wakes: () => 'The last night watchman wakes, and rings.',
+  ringer_wakes: () => 'The last watchman wakes, and rings.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
 };
@@ -796,6 +796,7 @@ export const t = {
     goesToBed: 'They go back to bed.',
     rings: 'The Ringer rings',
     answer: 'Answer him with the horn (H).',
+    ringsAlone,
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),

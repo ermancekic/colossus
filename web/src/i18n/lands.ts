@@ -115,7 +115,7 @@ export const gauges: Record<Gauge, GaugeWords> = {
     lasts: 'They find us for as long as they hear us.',
     over: {
       text: 'Nobody left to wake',
-      short: 'empty',
+      short: 'Nobody left',
       about: 'We may be as loud as we like until the border.',
     },
     limit: 'At 100% they are up.',
@@ -154,13 +154,25 @@ export function reasonsOfLand({ causes }: Pick<LandHud, 'causes'>, gait: Gait): 
   return [drives && `${capital(drives)}.`, helps && `What helps: ${helps}.`].filter(Boolean);
 }
 
-/** Places on the belt that are no sites. `gate`: while it still lies ahead of us on the last stretch. */
-export const marks: Record<MarkKind, { name: string; gate: string } & Record<MarkState, string>> = {
+/** `last`: on the stretch before the gate. `empty`: nobody is left there to be woken. */
+interface MarkFacts {
+  state: MarkState;
+  last: boolean;
+  empty: boolean;
+}
+
+/** Places on the belt that are no sites. */
+export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) => string }> = {
   bell: {
     name: 'The Ringer',
-    idle: 'He sleeps standing up. If we are loud when we get there, he wakes and rings his bell.',
-    active: 'Every stroke wakes the city. Answer him with the horn (H).',
-    over: 'His watch is over.',
-    gate: 'He guards the last street, and here he never sleeps. Answer him with the horn (H).',
+    about: ({ state, last, empty }) => {
+      if (state === 'over') return 'His watch is over.';
+      if (empty) return ringsAlone;
+      if (state === 'active') return 'Every stroke wakes the city. Answer him with the horn (H).';
+      return last
+        ? 'He guards the last street, and here he never sleeps. Answer him with the horn (H).'
+        : 'He sleeps standing up. If we are loud when we get there, he wakes and rings his bell.';
+    },
   },
 };
+export const ringsAlone = 'Nobody is left to hear him.';
