@@ -84,7 +84,8 @@ export class Gloom {
     u.uHush[0] = centerX / zoom + this.spotX;
     u.uHush[1] = groundY / zoom + this.spotY;
     u.uHush[2] = 64;
-    u.uHush[3] = 0.72 * this.hush;
+    // At night there is less light left to take.
+    u.uHush[3] = (0.72 - 0.24 * reign) * this.hush;
   }
 }
 

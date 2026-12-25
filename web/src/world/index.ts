@@ -204,14 +204,14 @@ export async function createWorld(
     shots.reset();
     tide.reset();
     omens.reset();
-    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, speed: 0 };
+    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
     read(moment);
     tide.update(moment);
     const beast = new Beast(textures, moment, tide);
     beast.fit(camera);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
-    playing = { session, beast, moment, life, forget: session.onEvents(beast.hear) };
+    playing = { session, beast, moment, life, yielding: 0, forget: session.onEvents(beast.hear) };
   };
 
   // --------------------------------------------------------------- loop
@@ -230,7 +230,7 @@ export async function createWorld(
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
     const cold = current[Head.Cold]! / 1000;
-    const frost = current[Head.FrostX]! / 1000 - moment.beastX;
+    const frost = moment.frost - moment.beastX;
     // The first flakes fly as soon as the fog can be seen.
     const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
     snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
@@ -255,6 +255,7 @@ export async function createWorld(
     moment.dt = speed === 0 && !over ? 0 : moment.realDt;
     moment.clock += moment.dt * (over ? 1 : speed);
     read(moment);
+    rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;
 
     look.update(moment.realDt);
@@ -307,7 +308,23 @@ interface Playing {
   readonly beast: Beast;
   readonly life: Life;
   readonly moment: Mutable<Moment>;
+  /** Milliseconds since the frost was driven back, 0 while it is where the game says. */
+  yielding: number;
   forget(): void;
+}
+
+/** Milliseconds the frost still holds out against the warmth, and units per second it then gives way. */
+const FROST_HOLDS = 1700;
+const FROST_YIELDS = 520;
+
+/** The frost comes as the game says, but it goes with the wave of warmth that drives it back. */
+function rollBack(playing: Playing, ms: number): void {
+  const { moment } = playing;
+  const { previous, current, alpha } = moment.frame;
+  const frost = lerp(previous[Head.FrostX]!, current[Head.FrostX]!, alpha) / 1000;
+  playing.yielding = frost < moment.frost ? playing.yielding + ms : 0;
+  const least = playing.yielding < FROST_HOLDS ? moment.frost : moment.frost - (FROST_YIELDS * ms) / 1000;
+  moment.frost = Math.max(frost, least);
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };

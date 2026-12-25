@@ -9,7 +9,6 @@
  */
 import { Texture, type Particle } from 'pixi.js';
 import { red } from '../../assets/manifest';
-import { Head } from '../../generated/layout';
 import type { Building } from '../life/building';
 import { between } from '../life/rows';
 import type { Town } from '../life/town';
@@ -220,9 +219,9 @@ export class Blood {
     stain.quad.scaleX = Math.random() < 0.5 ? 2 : 1;
   }
 
-  update({ frame, beastX }: Moment, step: number): void {
+  update({ frost, beastX }: Moment, step: number): void {
     this.#beastX = beastX;
-    this.#frost = frame.current[Head.FrostX]! / 1000;
+    this.#frost = frost;
     this.#drops.update(step, this.#fall);
     this.#bursts.update(step, this.#burst);
     this.#dots.update(step, this.#dryDot);

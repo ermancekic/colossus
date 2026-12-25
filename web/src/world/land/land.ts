@@ -264,7 +264,7 @@ export class Land {
     const x = moment.beastX;
     const walked = this.#beastX === null ? 0 : x - this.#beastX;
     this.#beastX = x;
-    const frost = lerp(moment.frame.previous[Head.FrostX]!, head[Head.FrostX]!, moment.frame.alpha) / 1000;
+    const { frost } = moment;
 
     // Only one edge can be in sight, legs are much longer than the screen is wide.
     const nearStart = head[Head.PrevBiome]! >= 0 && x - start < end - x;
