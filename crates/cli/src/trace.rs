@@ -2,10 +2,11 @@
 //! came out. A test replays them with the wasm package and compares.
 
 use crate::fickle::Fickle;
-use crate::player::{CAREFUL, Player, RED};
+use crate::player::{CAREFUL, Player, RED, Route};
 use colossus_sim::Sim;
-use colossus_sim::api::{Command, Event, NewGame, OutcomeKind};
+use colossus_sim::api::{Biome, Command, Event, NewGame, OutcomeKind};
 use serde::Serialize;
+use std::collections::BTreeSet;
 
 #[derive(Serialize)]
 pub struct Trace {
@@ -25,14 +26,17 @@ pub struct Game {
 const EVERY: u32 = 100;
 /// Journeys that may be lost before the trace is given up.
 const ATTEMPTS: u64 = 60;
+/// Journeys tried in search of one through every land.
+const TOURS: u64 = 12;
 
-/// Games played at random, one on the Red Way, and one played well until some
-/// time after the arrival, with a fire and a burial on the way, so that every
-/// part of the game is covered.
+/// Games played at random, one on the Red Way, one played well until some time
+/// after the arrival, with a fire and a burial on the way, and one through as many
+/// lands as possible, so that every part of the game is covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
     games.push((1..=ATTEMPTS).find_map(red_journey)?);
     games.push((1..=ATTEMPTS).find_map(|seed| journey(seed, 25_000))?);
+    games.push(tour()?);
     Some(Trace { every: EVERY, games })
 }
 
@@ -64,9 +68,27 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
     (seen.arrival && seen.fire && seen.burial).then_some(game)
 }
 
+/// The first journey through every land, or the one through most of them.
+fn tour() -> Option<Game> {
+    let mut best: Option<(Game, usize)> = None;
+    for seed in 1..=TOURS {
+        let mut player = Player::new(CAREFUL.going(Route::Tour), seed);
+        let (game, seen) = play(seed, 18_000, |sim| player.commands(sim));
+        let lands = seen.lands.len();
+        if best.as_ref().is_none_or(|(_, most)| lands > *most) {
+            best = Some((game, lands));
+        }
+        if lands == Biome::ALL.len() {
+            break;
+        }
+    }
+    best.map(|(game, _)| game)
+}
+
 /// What has happened in a game that is worth looking for.
 #[derive(Default)]
 struct Seen {
+    lands: BTreeSet<Biome>,
     arrival: bool,
     offering: bool,
     fire: bool,
@@ -78,7 +100,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
     let mut sim = Sim::new(&options);
     let mut commands = Vec::new();
     let mut hashes = Vec::new();
-    let mut seen = Seen::default();
+    let mut seen = Seen { lands: BTreeSet::from([sim.hud().route.biome]), ..Seen::default() };
     for tick in 0..ticks {
         seen.arrival |= sim.outcome().is_some_and(|end| end.kind == OutcomeKind::Arrived);
         for command in player(&sim) {
@@ -91,6 +113,9 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
         for event in sim.take_events() {
             seen.fire |= matches!(event, Event::FireBreaksOut { .. });
             seen.burial |= matches!(event, Event::Buried { .. });
+            if let Event::LegBegins { biome, .. } = event {
+                seen.lands.insert(biome);
+            }
         }
         if (tick + 1).is_multiple_of(EVERY) {
             hashes.push(format!("{:016x}", sim.hash()));

@@ -270,15 +270,19 @@ impl Sim {
         let mut stolen = 0;
         let scout = self.war.scout;
         let mut told = false;
+        let mut sleepers = 0;
         self.war.foes.retain(|foe| {
-            let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
+            let asleep = foe.act == FoeAct::Lie && foe.age >= HUSHED_RISES;
+            let away = asleep || (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
             told |= away && Some(foe.id) == scout;
+            sleepers += i32::from(away && foe.kind == FoeKind::Hushed);
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
             !away
         });
         if let Some(raid) = &mut self.war.raid {
             raid.stolen += stolen;
         }
+        self.go_to_bed_again(sleepers);
         if told {
             // The others will come in greater number.
             self.war.mercy -= SCOUT_TELLS;
@@ -321,12 +325,8 @@ impl Sim {
                 foe.h += CROW_SPEED / 2;
             }
             _ if foe.place != Place::Ground => foe.aim = Aim::Retreat,
-            // Nobody has chased them. They only go back to bed.
-            FoeKind::Hushed => {
-                foe.set(FoeAct::Walk);
-                foe.dir = if foe.x > self.beast.x { 1 } else { -1 };
-                foe.x += foe.dir * HUSHED_WALK;
-            }
+            // Nobody has chased them.
+            FoeKind::Hushed => self.lie_down_again(foe),
             _ => {
                 foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };
@@ -444,6 +444,9 @@ impl Sim {
             return;
         }
         foe.wait = foe.kind.spec().blow_wait;
+        if foe.aboard() {
+            self.noise(NOISE_BLOW);
+        }
         // Down on the road nobody has a wall at their back.
         let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
         let blow = share(self.rng.range(foe.kind.spec().blow), open);

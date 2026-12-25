@@ -87,6 +87,7 @@ const LOOKS: Record<Kind, Look | null> = {
   devoured: null,
   buried: null,
   foes_slain: null,
+  clan_stays_behind: null,
   hushed_wake: null,
   hushed_lose_us: null,
   ringer_wakes: null,

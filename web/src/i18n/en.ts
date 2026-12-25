@@ -382,6 +382,7 @@ const events: EventTexts = {
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
   land_warns: ([e]) => `${gauges[e!.gauge].warns}.`,
+  clan_stays_behind: () => 'The clan does not follow us in here.',
   hushed_wake: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
     return `${count === 1 ? 'One of them is' : `${f.number(count)} of them are`} up.`;
@@ -1279,6 +1280,8 @@ export const t = {
     asleep: 'They sleep again',
     doors: 'Doors open along the street.',
     watch: 'Somebody else has the watch.',
+    /** Of the clan, which stays outside. */
+    omen: 'That should have told us something.',
     wyrm: { title: 'The Carrion Wyrm is dead', line: 'It takes everybody a while to believe it.' },
     /** After the arrival, back on the road. */
     onAgain: { title: 'Spring is gone.', line: 'Something white stands at the gate.' },

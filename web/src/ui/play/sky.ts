@@ -78,6 +78,7 @@ export class Sky {
   readonly #stop: readonly (() => void)[];
   #cancel: (() => void) | null = null;
   #breath: (() => void) | null = null;
+  #later: (() => void) | null = null;
   #room: Room = ROOM.none;
   #next = 0;
   /** Those of us who have fallen in the attack that is going on. */
@@ -104,6 +105,7 @@ export class Sky {
     for (const stop of this.#stop) stop();
     this.#cancel?.();
     this.#breath?.();
+    this.#later?.();
   }
 
   #break = (): void => {
@@ -181,6 +183,12 @@ export class Sky {
           this.say(t.sky.wyrm);
         }
         if (event.kind === 'ringer') this.say({ line: t.events.foes_slain([event], beast), dark: true });
+        return;
+      case 'clan_stays_behind':
+        // First the land has its name.
+        this.#later = afterRunning(this.#session, SILENCE_MS, () =>
+          this.say({ line: t.events.clan_stays_behind([event], beast), more: t.sky.omen }, ROOM.peace, false),
+        );
         return;
       case 'hushed_wake':
         return this.say(

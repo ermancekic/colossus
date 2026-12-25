@@ -3,7 +3,7 @@
 use super::habits::{Altar, Gathering, Spots};
 use super::{Player, View};
 use colossus_sim::Sim;
-use colossus_sim::api::{AlertCode, BuildingKind, Command, Good, Hud, SiteKind, Spot};
+use colossus_sim::api::{AlertCode, BuildingInfo, BuildingKind, Command, Good, Hud, SiteKind, Spot};
 
 /// Whoever knows how to burn the road keeps the wood for it from this lead on, in
 /// parts of the one at which they do it.
@@ -66,7 +66,9 @@ impl Player {
             return;
         }
         if hud.people.idle >= 2 && hud.people.jobs.iter().any(|job| job.filled < job.slots) {
-            let open = view.town().iter().find(|b| b.progress == 1_000 && b.workers.len() < usize::from(b.slots));
+            let open = |b: &&BuildingInfo| b.progress == 1_000 && b.workers.len() < usize::from(b.slots);
+            let mut posts = view.town().iter().filter(open);
+            let open = posts.find(|post| !(self.muted && post.kind == BuildingKind::Drum));
             if let Some(building) = open {
                 let count = building.workers.len() as u8 + 1;
                 todo.push(Command::SetWorkers { building: building.id, count });

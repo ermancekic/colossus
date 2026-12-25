@@ -11,6 +11,9 @@ const LOOK: u32 = 10;
 const STUCK: u32 = 80;
 /// Whoever has had food in reach for so long cannot starve.
 const SERVED: u32 = 600;
+/// Permille of life below which somebody crawls to their bed, right past the food,
+/// and only gets up for it from there (`Sim::recover`). They may starve on the way.
+const CRAWLS: i32 = 300;
 
 /// Panics with what is wrong.
 pub fn check(sim: &Sim, hud: &Hud) {
@@ -49,10 +52,10 @@ pub fn check(sim: &Sim, hud: &Hud) {
 pub struct Watch {
     /// Where everybody on their way was when they last got any further, and when.
     ways: BTreeMap<i32, (i32, i32, u32)>,
-    /// Tick since which there has always been something to eat, and who was on
-    /// the road or on a rope at the last look, where nobody can reach it.
+    /// Tick since which there has always been something to eat, and who could not
+    /// reach it at the last look: on the road, on a rope, or too badly wounded.
     served: Option<u32>,
-    below: Vec<u32>,
+    away: Vec<u32>,
 }
 
 impl Watch {
@@ -62,8 +65,8 @@ impl Watch {
         for event in events {
             if let Event::PersonLost { name, loss: Loss::Starved, .. } = event {
                 let served = self.served.map_or(0, |since| now - since);
-                let below = sim.book().iter().any(|entry| entry.name == *name && self.below.contains(&entry.id));
-                assert!(served < SERVED || below, "{name} starves beside full stores at tick {now}");
+                let away = sim.book().iter().any(|entry| entry.name == *name && self.away.contains(&entry.id));
+                assert!(served < SERVED || away, "{name} starves beside full stores at tick {now}");
             }
         }
         if !now.is_multiple_of(LOOK) {
@@ -75,16 +78,19 @@ impl Watch {
         let start = frame[Head::ResidentsAt as usize] as usize;
         let count = frame[Head::ResidentsLen as usize] as usize;
         let mut ways = BTreeMap::new();
-        self.below.clear();
+        self.away.clear();
         for person in frame[start..].chunks(ResidentSlot::STRIDE).take(count) {
             let slot = |slot: ResidentSlot| person[slot as usize];
+            if slot(ResidentSlot::Health) < CRAWLS {
+                self.away.push(slot(ResidentSlot::Id) as u32);
+            }
             let height = match Place::ALL[slot(ResidentSlot::Place) as usize] {
                 Place::Back => 0,
                 Place::Deck => 1_000,
                 Place::Ladder => slot(ResidentSlot::H),
                 Place::Inside => continue,
                 Place::Ground | Place::Rope | Place::Air => {
-                    self.below.push(slot(ResidentSlot::Id) as u32);
+                    self.away.push(slot(ResidentSlot::Id) as u32);
                     continue;
                 }
             };

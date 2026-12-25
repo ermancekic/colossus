@@ -18,8 +18,6 @@ interface LandWords {
   /** What they did wrong who lived there before us. It is the rule of the land as well. */
   lesson: string;
   about: string;
-  /** What is missing there, a moment after the lesson. */
-  silence?: { line: string; more: string };
   /** What gives the same as elsewhere, but is something else. */
   sites?: Partial<Record<SiteKind, string>>;
   /** Told at the end: we did better than they, or no better. */
@@ -43,7 +41,6 @@ export const lands: Record<Biome, LandWords> = {
     name: 'Fallen City',
     lesson: 'They were too loud.',
     about: 'Everybody here has been asleep for three hundred years, and every noise of ours wakes them a little.',
-    silence: { line: 'The clan does not follow us in here.', more: 'That should have told us something.' },
     sites: { grove: 'Old beams', berries: 'Wild garden', rock: 'Masonry' },
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
   },
@@ -157,12 +154,13 @@ export function reasonsOfLand({ causes }: Pick<LandHud, 'causes'>, gait: Gait): 
   return [drives && `${capital(drives)}.`, helps && `What helps: ${helps}.`].filter(Boolean);
 }
 
-/** Places on the belt that are no sites. */
-export const marks: Record<MarkKind, { name: string } & Record<MarkState, string>> = {
+/** Places on the belt that are no sites. `gate`: while it still lies ahead of us on the last stretch. */
+export const marks: Record<MarkKind, { name: string; gate: string } & Record<MarkState, string>> = {
   bell: {
     name: 'The Ringer',
     idle: 'He sleeps standing up. If we are loud when we get there, he wakes and rings his bell.',
     active: 'Every stroke wakes the city. Answer him with the horn (H).',
     over: 'His watch is over.',
+    gate: 'He guards the last street, and here he never sleeps. Answer him with the horn (H).',
   },
 };

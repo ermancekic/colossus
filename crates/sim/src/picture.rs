@@ -31,6 +31,7 @@ impl Sim {
         table(Head::CairnsAt, Head::CairnsLen, CairnSlot::STRIDE, Sim::draw_cairns);
         table(Head::WaysideAt, Head::WaysideLen, WaysideSlot::STRIDE, Sim::draw_wayside);
         table(Head::CompanionsAt, Head::CompanionsLen, CompanionSlot::STRIDE, Sim::draw_companions);
+        table(Head::FrontsAt, Head::FrontsLen, FrontSlot::STRIDE, Sim::draw_fronts);
 
         self.draw_head(&mut frame);
         self.frame = frame;
@@ -83,7 +84,7 @@ impl Sim {
         set(Head::Wyrm, self.wyrm_strength().unwrap_or(0));
         set(Head::RoadFire, self.road_fire.left.cast_signed());
         set(Head::RoadFireX, self.road_fire.x);
-        set(Head::Stir, self.lands.ruins.stir / 1_000);
+        set(Head::Stir, if self.listens() { self.lands.ruins.stir / 1_000 } else { -1 });
         set(Head::Breath, self.holds_breath().into());
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
@@ -278,6 +279,13 @@ impl Sim {
                 0,
                 0,
             ]);
+        }
+    }
+
+    fn draw_fronts(&self, frame: &mut Vec<i32>) {
+        for front in self.street() {
+            let door = front.door().unwrap_or(front.x);
+            frame.extend([front.x / 1_000, front.x, front.look as i32, door]);
         }
     }
 

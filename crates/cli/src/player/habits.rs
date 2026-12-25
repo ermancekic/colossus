@@ -1,7 +1,7 @@
 //! What sets the players apart. Everything a player does is decided by the
 //! same code in `player/`, these tables say how well, how often and how gladly.
 
-use colossus_sim::api::{BuildingKind, Pace};
+use colossus_sim::api::{Biome, BuildingKind, Pace};
 
 /// How well somebody watches. Nobody sees everything, and every click takes a moment.
 #[derive(Clone, Copy)]
@@ -32,13 +32,20 @@ pub struct Care {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Route {
-    /// Looks at stores, strength and frost.
+    /// Weighs what the signpost tells against what we lack.
     Judged,
-    /// The short way through the highlands, whatever it costs.
+    /// The quickest way, whatever it costs.
     Short,
-    /// Grass and berries, however long it takes.
+    /// Flat and through grass and berries, however long it takes.
     Mild,
+    /// Rolls a die.
     Whim,
+    /// Through this land wherever it is on offer, or never as long as there is
+    /// another way. Judges where that leaves a choice.
+    Seek(Biome),
+    Shun(Biome),
+    /// Lands it has not seen yet come first.
+    Tour,
 }
 
 #[derive(Clone, Copy)]
@@ -113,6 +120,19 @@ pub enum Altar {
     Reckless,
 }
 
+/// Goes quietly where somebody listens. All values are permille of the noise that
+/// wakes them.
+#[derive(Clone, Copy)]
+pub struct Stealth {
+    /// Stands still from here on, and walks on below the second.
+    pub stops: i32,
+    pub goes_on: i32,
+    /// Has everybody hold on while the beast stands, not only once somebody is up.
+    pub holds: bool,
+    /// Sends the drummers away for so long.
+    pub mutes: bool,
+}
+
 #[derive(Clone, Copy)]
 pub struct Habits {
     /// Name in the report.
@@ -123,6 +143,8 @@ pub struct Habits {
     pub town: Town,
     /// Uses the blows of the beast, and calls free hands to arms.
     pub strikes: bool,
+    /// `None`: is as loud as ever, and fights whoever wakes from it.
+    pub stealth: Option<Stealth>,
     /// Burns the road when the frost is only so many ticks behind, or when
     /// something comes from behind and there is wood to spare.
     pub burns_below: u32,
@@ -138,6 +160,10 @@ use BuildingKind::{
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
 const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 20 };
+
+/// Knows how to do it, and has only heard of it.
+const QUIET: Option<Stealth> = Some(Stealth { stops: 650, goes_on: 150, holds: true, mutes: true });
+const CLUMSY: Option<Stealth> = Some(Stealth { stops: 850, goes_on: 450, holds: false, mutes: false });
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -171,6 +197,7 @@ pub const CAREFUL: Habits = Habits {
         ],
     },
     strikes: true,
+    stealth: QUIET,
     burns_below: 700,
     taste: Taste::Weighs,
     altar: Altar::Never,
@@ -204,6 +231,7 @@ const NEWCOMER: Habits = Habits {
         ],
     },
     strikes: true,
+    stealth: CLUMSY,
     burns_below: 450,
     taste: Taste::Feels,
     altar: Altar::Never,
@@ -212,6 +240,7 @@ const NEWCOMER: Habits = Habits {
 const GREEDY: Habits = Habits {
     name: "gierig",
     attention: BUSY,
+    stealth: CLUMSY,
     care: Care { feeds_below: 600, ..CAREFUL.care },
     town: Town {
         gathers: Gathering::Everything,
@@ -242,6 +271,7 @@ const GREEDY: Habits = Habits {
 const RACER: Habits = Habits {
     name: "Raser",
     attention: BUSY,
+    stealth: None,
     care: Care { ..CAREFUL.care },
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
     // No time to read.
@@ -253,6 +283,7 @@ const RACER: Habits = Habits {
 pub const NEGLECTFUL: Habits = Habits {
     name: "nur die Stadt",
     attention: BUSY,
+    stealth: CLUMSY,
     care: Care { feeds_below: 450, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
     travel: Travel { rests: (150, 600), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
     town: Town {
@@ -278,6 +309,7 @@ pub const NEGLECTFUL: Habits = Habits {
 const BUILDER: Habits = Habits {
     name: "Baumeister",
     attention: BUSY,
+    stealth: CLUMSY,
     care: Care { feeds_below: 600, ..CAREFUL.care },
     travel: Travel { route: Route::Mild, ..CAREFUL.travel },
     town: Town {
@@ -314,6 +346,7 @@ const BUILDER: Habits = Habits {
 
 pub const WARLIKE: Habits = Habits {
     name: "kriegerisch",
+    stealth: None,
     care: Care { feeds_below: 480, scratches_below: 550, ..CAREFUL.care },
     town: Town {
         plan: &[
@@ -365,6 +398,7 @@ pub const RED: Habits = Habits {
 const RECKLESS: Habits = Habits {
     name: "Blutrausch",
     attention: BUSY,
+    stealth: None,
     care: Care { feeds_below: 300, leaves: 6, scratches_below: 0, grants_wishes: false, calms: true },
     travel: Travel { rests: (40, 300), pace: Pace::Fast, flees: 600, waits: false, route: Route::Short },
     town: Town {
@@ -388,6 +422,49 @@ pub const CARELESS: Habits = Habits {
 /// Everybody who plays with a plan. The report adds the one who clicks anything
 /// and the one who does nothing.
 pub const STYLES: [Habits; 9] = [CAREFUL, NEWCOMER, GREEDY, RACER, NEGLECTFUL, BUILDER, WARLIKE, RED, RECKLESS];
+
+/// The German name of a land, for the report.
+pub fn land_name(land: Biome) -> &'static str {
+    match land {
+        Biome::Meadow => "Weideland",
+        Biome::Highland => "Felsenhöhen",
+        Biome::Ruins => "Ruinen",
+    }
+}
+
+impl Habits {
+    /// The same player with another way to choose at a fork.
+    pub fn going(self, route: Route) -> Self {
+        Habits { travel: Travel { route, ..self.travel }, ..self }
+    }
+}
+
+/// The careful player who always goes through one land, or never, and the one who
+/// wants to see all of them.
+pub fn travellers() -> Vec<Habits> {
+    // A handful of names for the whole run.
+    let careful = |name: String, route| Habits { name: name.leak(), ..CAREFUL.going(route) };
+    let always = |land: &Biome| careful(format!("immer {}", land_name(*land)), Route::Seek(*land));
+    let never = |land: &Biome| careful(format!("nie {}", land_name(*land)), Route::Shun(*land));
+    let lands = Biome::ALL.iter();
+    let mut all: Vec<Habits> = lands.clone().map(always).collect();
+    // Of two lands, never one is always the other.
+    all.extend(lands.filter(|_| Biome::ALL.len() > 2).map(never));
+    all.push(careful("viele Landschaften".into(), Route::Tour));
+    all
+}
+
+/// Quietly or loudly through every city there is, with a town that has just enough
+/// guards and with one that has too many.
+pub fn manners() -> [Habits; 4] {
+    let city = Route::Seek(Biome::Ruins);
+    [
+        Habits { name: "sorgfältig, leise", ..CAREFUL.going(city) },
+        Habits { name: "sorgfältig, laut", stealth: None, ..CAREFUL.going(city) },
+        Habits { name: "kriegerisch, leise", stealth: QUIET, ..WARLIKE.going(city) },
+        Habits { name: "kriegerisch, laut", ..WARLIKE.going(city) },
+    ]
+}
 
 /// The careful player with exactly one habit changed.
 pub const DECISIONS: [Habits; 9] = [

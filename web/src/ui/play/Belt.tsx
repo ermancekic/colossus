@@ -84,7 +84,7 @@ export function Belt({ onFork }: { onFork: () => void }) {
         style={{ left: beastAt - 16 }}
       />
       {route.marks.filter(isOnIt).map((mark, i) => (
-        <Mark key={i} mark={mark} left={x(mark.ahead)} />
+        <Mark key={i} mark={mark} gate={last} left={x(mark.ahead)} />
       ))}
       {route.sites.filter(isOnIt).map((site) => (
         <Site key={site.id} site={site} left={x(site.ahead)} />
@@ -175,15 +175,16 @@ export const amountOf = ({ kind, amount }: Pick<SiteInfo, 'kind' | 'amount'>): s
 const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herbs' } as const;
 
 /** A place that is no site: nobody climbs down there, but it is good to know of it. */
-function Mark({ mark: { kind, state }, left }: { mark: MarkHud; left: number }) {
+function Mark({ mark: { kind, state }, gate, left }: { mark: MarkHud; gate: boolean; left: number }) {
   const words = t.marks[kind];
+  const about = words[gate && state === 'idle' ? 'gate' : state];
   return (
     <span
       className={`token mark ${state}`}
       style={{ left: left - 11 }}
       role="img"
-      aria-label={`${words.name}: ${words[state]}`}
-      data-tip={`${words.name}\n${words[state]}`}
+      aria-label={`${words.name}: ${about}`}
+      data-tip={`${words.name}\n${about}`}
     >
       <Sprite spec={ui.medal} tag={state === 'over' ? 'spent' : 'plain'} />
       <Icon name={MARKS[kind]} />
