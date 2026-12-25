@@ -1,0 +1,104 @@
+{
+  "frames": [
+    {
+      "filename": "city-guardhouse idle_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "duration": 320
+    },
+    {
+      "filename": "city-guardhouse idle_2",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "duration": 320
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "guardhouse.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 96,
+      "h": 48
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Pole, banner, spears",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Log walls and door",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fur roof",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Shields, stakes",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Brazier",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stones and tufts",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 24,
+      "y": 24
+    }
+  }
+}

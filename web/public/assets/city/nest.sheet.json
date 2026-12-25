@@ -1,0 +1,99 @@
+{
+  "frames": [
+    {
+      "filename": "city-nest idle_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "duration": 340
+    },
+    {
+      "filename": "city-nest idle_2",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "duration": 340
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "nest.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 64,
+      "h": 48
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Back rim, poles",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stilts and ladder",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Wicker basket",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Hides, arrows, trophies",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stones and tufts",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 16,
+      "y": 24
+    }
+  }
+}

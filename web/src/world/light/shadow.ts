@@ -4,9 +4,12 @@ import { CanvasSource, Texture } from 'pixi.js';
 const COLOR = '#231a2b';
 const cache = new Map<string, Texture>();
 
-/** A flat ellipse in art pixels that fades out in two steps, for contact shadows. */
-export function shadowTexture(width: number, height: number): Texture {
-  const key = `${width}x${height}`;
+/**
+ * A flat ellipse in art pixels for contact shadows. It fades out in `steps`
+ * even steps with dithered edges, so a large one looks soft and stays pixel art.
+ */
+export function shadowTexture(width: number, height: number, steps = 2): Texture {
+  const key = `${width}x${height}x${steps}`;
   const known = cache.get(key);
   if (known) return known;
   const canvas = document.createElement('canvas');
@@ -14,18 +17,20 @@ export function shadowTexture(width: number, height: number): Texture {
   canvas.height = height;
   const context = canvas.getContext('2d')!;
   context.fillStyle = COLOR;
-  for (const [size, alpha] of [
-    [1, 0.4],
-    [0.74, 0.6],
-  ] as const) {
-    context.globalAlpha = alpha;
-    for (let y = 0; y < height; y++) {
-      const across = ((y + 0.5) / height) * 2 - 1;
-      const half = Math.round((Math.sqrt(Math.max(0, 1 - (across / size) ** 2)) * width * size) / 2);
-      if (Math.abs(across) < size) context.fillRect(width / 2 - half, y, half * 2, 1);
+  for (let y = 0; y < height; y++) {
+    const across = ((y + 0.5) / height) * 2 - 1;
+    for (let x = 0; x < width; x++) {
+      const along = ((x + 0.5) / width) * 2 - 1;
+      const inside = 1 - Math.hypot(along, across);
+      if (inside <= 0) continue;
+      const grain = DITHER[(y % 2) * 2 + (x % 2)]!;
+      context.globalAlpha = Math.min(1, Math.ceil(Math.min(1, inside * 1.7) * steps - 1 + grain) / steps);
+      if (context.globalAlpha > 0) context.fillRect(x, y, 1, 1);
     }
   }
   const texture = new Texture({ source: new CanvasSource({ resource: canvas, scaleMode: 'nearest' }) });
   cache.set(key, texture);
   return texture;
 }
+
+const DITHER = [0.125, 0.625, 0.875, 0.375];

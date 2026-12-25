@@ -48,3 +48,7 @@ Die Paletten sind gesperrt. Mit höchstens 32 Farben passt jeder Pixel in ein Ze
 - **Wiederholung mit `copy`:** Motiv von 80 px zeichnen und verdoppeln.
 - **Polygone** mit flachen Schrägen hinterlassen gepunktete Löcher am Rand. Danach nachsehen und füllen.
 - **Falten und Schatten** auf Tuch mit `replace` in schmalen Rechtecken entlang der Rampe.
+
+## Unterbrochene Arbeit
+
+Vor dem Zeichnen nachsehen, was es schon gibt: Dateien in `web/public/assets/<Ordner>` und in Pixelator mit `inspect_assets` (`q` = Dateiname). Fertig exportierte Bilder nicht neu zeichnen. Angefangene Assets mit demselben Namen weiterführen statt neue anzulegen.
