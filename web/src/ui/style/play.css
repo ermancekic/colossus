@@ -734,7 +734,7 @@
   max-width: 952px;
 }
 .build-bar.beside {
-  grid-template: 'groups cards about' / auto minmax(0, 1fr) 168px;
+  grid-template: 'groups cards about' / auto minmax(0, 1fr) 180px;
 }
 .compact .build-bar {
   padding-inline: 7px;
@@ -766,7 +766,7 @@
 }
 .about .name {
   display: flex;
-  gap: 8px;
+  gap: 5px;
 }
 .about .name > span {
   display: flex;
