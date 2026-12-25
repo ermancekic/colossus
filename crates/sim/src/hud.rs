@@ -134,6 +134,7 @@ impl Sim {
         let heard = self.hounds.howl;
         HoundsHud {
             count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
+            coming: heard.map(|howl| howl.ticks),
             distance: match heard {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),

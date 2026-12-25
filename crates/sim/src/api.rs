@@ -602,6 +602,8 @@ border! {
     pub struct HoundsHud {
         /// Alive and not fleeing, also while they can only be heard.
         pub count: u32,
+        /// While they can only be heard: ticks until they come into sight.
+        pub coming: Option<u32>,
         /// Units between the nearest one and the feet of the beast, 0 when it is
         /// among them. `None` if there is no hound.
         pub distance: Option<i32>,

@@ -15,36 +15,34 @@ export function Demand() {
     offering: deeds.offering?.name ?? null,
   }));
   return (
-    <section className="cloth-panel bristling demand" role="alert">
-      <Sprite spec={red.portrait} tag="angry" />
+    <section className="cloth-panel urgent" role="alert">
+      <Sprite spec={red.portrait} tag="angry" className="face" />
       <div>
         <strong className="big">{t.demand.title(session.beastName)}</strong>
         {now.offering === null ? (
-          <>
+          <div className="deed-row">
             <span className="anger">
-              {t.demand.until}
+              <span className="spare">{t.demand.until}</span>
               <Bar
                 value={(now.left * 1000) / session.catalog.deeds.demand_ticks}
                 tone="poor"
                 label={t.demand.until}
-                text={t.format.duration(now.left)}
+                text={t.format.span(now.left)}
               />
-              <strong>{t.bristling.left(t.format.duration(now.left))}</strong>
+              <strong>{t.format.span(now.left)}</strong>
             </span>
-            <div className="row">
-              <Button
-                icon="offer"
-                className="danger"
-                off={!now.altar || now.wait > 0}
-                tip={
-                  now.altar ? (now.wait > 0 ? t.beast.waits(t.format.duration(now.wait)) : undefined) : t.demand.noAltar
-                }
-                onClick={askForLife}
-              >
-                {t.deeds.offer}
-              </Button>
-            </div>
-          </>
+            <Button
+              icon="offer"
+              className="danger"
+              off={!now.altar || now.wait > 0}
+              tip={
+                now.altar ? (now.wait > 0 ? t.beast.waits(t.format.duration(now.wait)) : undefined) : t.demand.noAltar
+              }
+              onClick={askForLife}
+            >
+              {t.deeds.offer}
+            </Button>
+          </div>
         ) : (
           <p>{t.demand.onTheWay(now.offering)}</p>
         )}

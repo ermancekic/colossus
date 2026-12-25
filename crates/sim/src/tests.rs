@@ -815,6 +815,8 @@ fn hounds_come_with_frost_or_blood_and_howl_before() {
     let events = run(&mut sim, 6);
     let howl = events.iter().find_map(|e| if let Event::HoundsComing { count, .. } = e { Some(*count) } else { None });
     let count = howl.expect("a howl");
+    let told = sim.hud().hounds;
+    assert!(told.count == count && told.coming.is_some_and(|ticks| ticks <= HOWL_TICKS), "{told:?}");
     assert!((3..=6).contains(&count));
     assert!(sim.hounds.pack.is_empty() && sim.hud().hounds.count == count);
     run(&mut sim, HOWL_TICKS);
