@@ -653,7 +653,6 @@ export const t = {
     climbing: (count: number) => `${f.number(count)} climbing`,
     below: (count: number) => `${f.number(count)} below`,
     far: (count: number) => `${f.number(count)} not here yet`,
-    pennant: (foesComing: readonly FoeCount[], time: string) => `${counted(foesComing)}\nin ${time}`,
     blows: { stomp: 'Stomp', toss: 'Toss', roar: 'Roar', shake_off: 'Shake off' },
     blowsAbout: {
       stomp: 'Crushes what is under the forelegs. Costs some strength.',
@@ -964,7 +963,6 @@ export const t = {
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
     fold: 'Fold up',
-    unfold: 'Look at the fork',
   },
 
   build: {
