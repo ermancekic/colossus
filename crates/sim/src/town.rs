@@ -344,7 +344,9 @@ impl Sim {
     fn may_place(&self, kind: BuildingKind, col: u8, level: u8, moving: Option<u32>) -> Result<(), Reject> {
         match moving {
             Some(id) => self.may_remove(id)?,
-            None if kind == BuildingKind::Hearth => return Err(Reject::AlreadyThere),
+            None if spec_of(kind).unique && self.town.buildings.iter().any(|building| building.kind == kind) => {
+                return Err(Reject::AlreadyThere);
+            }
             None => {}
         }
         self.town.fits(kind, col, level, moving)

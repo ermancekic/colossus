@@ -1,0 +1,377 @@
+//! The Red Way: three deeds at the blood altar, how red they make the beast,
+//! and what the Red Colossus asks for in the end.
+//!
+//! The effects of the stages sit where the rules are that they change; look
+//! for `stage()`.
+
+use crate::Sim;
+use crate::api::{BeastMotion, Boon, BuildingKind, Doing, Event, Good, Loss, Pace, Place, Reject};
+use crate::beast::share;
+use crate::people::{Act, Resident};
+use crate::tuning::*;
+use serde::{Deserialize, Serialize};
+
+/// Places on the flank where blood can be let, tail to neck.
+pub const WOUND_PLACES: usize = 6;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Offering {
+    pub person: u32,
+    pub boon: Boon,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Red {
+    /// How red the beast is, 0..=[`FULL`], and the stage that follows from it.
+    pub level: i32,
+    pub stage: u8,
+    /// Ticks since the last deed.
+    pub since_deed: u32,
+    /// Mood the deeds cost, thousandths of a permille.
+    pub cruelty: i32,
+    /// Ticks each wound still bleeds, and the closed ones as bits.
+    pub bleeding: [u32; WOUND_PLACES],
+    pub scars: u8,
+    /// Ticks until the blood on the path is too old for hounds.
+    pub trail: u32,
+    pub bleed_wait: u32,
+    pub goad_wait: u32,
+    pub offer_wait: u32,
+    pub stomp_wait: u32,
+    pub goaded: u32,
+    /// 0, or ticks since the forelegs rose, counting from 1.
+    pub stomp: i32,
+    pub offering: Option<Offering>,
+    /// Ticks in which anger cannot grow.
+    pub calm: u32,
+    /// Stage 3: ticks until it wants a life, then until it takes one.
+    pub craving: u32,
+    pub demand: Option<u32>,
+}
+
+impl Red {
+    pub fn open_wounds(&self) -> u8 {
+        self.bleeding.iter().enumerate().filter(|(_, left)| **left > 0).fold(0, |bits, (place, _)| bits | 1 << place)
+    }
+
+    /// Closed wounds; a place that bleeds again is not one of them.
+    pub fn closed_wounds(&self) -> u8 {
+        self.scars & !self.open_wounds()
+    }
+
+    /// Never below a stage that is reached, never above one that is left for good.
+    fn stage_for(&self) -> u8 {
+        let red = self.level / 1_000;
+        let begun = |lower: i32| STAGES.iter().filter(|at| red >= **at - lower).count() as u8;
+        self.stage.clamp(begun(0), begun(STAGE_HOLDS))
+    }
+}
+
+impl Sim {
+    /// Stage of red, 0..=3.
+    pub(crate) fn stage(&self) -> u8 {
+        self.red.stage
+    }
+
+    /// How well somebody works, permille. Fear of the red beast makes them quick.
+    pub(crate) fn effort(&self, person: &Resident) -> i32 {
+        if self.stage() > 0 { share(person.effort(), FEAR_HASTE) } else { person.effort() }
+    }
+
+    /// What one piece of food is worth to the beast. A red one craves meat.
+    pub(crate) fn food_value(&self) -> i32 {
+        if self.stage() >= 2 { share(FOOD_VALUE, RED_PLANTS) } else { FOOD_VALUE }
+    }
+
+    /// What is left of the effects of cold and weariness, permille.
+    pub(crate) fn hardy(&self) -> i32 {
+        if self.stage() >= 3 { RED_HARDY } else { 1_000 }
+    }
+
+    // ----------------------------------------------------------- deeds
+
+    pub(crate) fn altar(&self) -> Option<i32> {
+        self.town.usable(BuildingKind::Altar).next().map(|altar| altar.center())
+    }
+
+    /// Whether the beast can be made to do something right now.
+    fn willing(&self) -> Result<(), Reject> {
+        match self.beast.motion {
+            BeastMotion::Bristling | BeastMotion::Shaking | BeastMotion::Dead => Err(Reject::BeastUnwilling),
+            _ => Ok(()),
+        }
+    }
+
+    fn may_do(&self, wait: u32) -> Result<(), Reject> {
+        self.altar().ok_or(Reject::NoAltar)?;
+        if wait > 0 { Err(Reject::NotYet { ticks: wait }) } else { Ok(()) }
+    }
+
+    fn deed(&mut self, red: i32, cruelty: i32) {
+        self.red.since_deed = 0;
+        self.red.cruelty = (self.red.cruelty + cruelty * 1_000).min(CRUELTY_MAX * 1_000);
+        self.redden(red);
+    }
+
+    fn redden(&mut self, red: i32) {
+        self.red.level = (self.red.level + red).clamp(0, FULL);
+        self.record.reddest = self.record.reddest.max(self.red.level / 1_000);
+        let stage = self.red.stage_for();
+        if stage > self.red.stage {
+            self.red.craving = CRAVING_TICKS;
+            self.events.push(Event::RedRises { stage });
+        } else if stage < self.red.stage {
+            self.red.demand = None;
+            self.events.push(Event::RedFalls { stage });
+        }
+        self.red.stage = stage;
+    }
+
+    pub(crate) fn bleed(&mut self) -> Result<(), Reject> {
+        self.may_do(self.red.bleed_wait)?;
+        self.willing()?;
+        let food = self.stores.add(Good::Food, BLEED_FOOD, self.town.capacity());
+        if food == 0 {
+            return Err(Reject::NoEffect);
+        }
+        // A new place as long as there is one, otherwise an old scar.
+        let taken = self.red.open_wounds();
+        let marked = taken | self.red.scars;
+        let free = |used: u8| (0..WOUND_PLACES).filter(move |place| used & 1 << place == 0);
+        let places: Vec<usize> = if free(marked).next().is_some() { free(marked) } else { free(taken) }.collect();
+        let place = places[self.rng.below(places.len() as u32) as usize];
+        self.red.bleeding[place] = WOUND_TICKS;
+        self.red.trail = TRAIL_TICKS;
+        self.red.bleed_wait = BLEED_WAIT;
+        self.record.bled += 1;
+        self.events.push(Event::Bled { food, wound: place as u8 });
+        self.deed(BLEED_RED, BLEED_CRUEL);
+        self.hurt_beast(BLEED_HURTS);
+        Ok(())
+    }
+
+    pub(crate) fn goad(&mut self) -> Result<(), Reject> {
+        self.may_do(self.red.goad_wait)?;
+        self.willing()?;
+        (self.red.goaded, self.red.goad_wait) = (GOAD_TICKS, GOAD_WAIT);
+        self.record.goaded += 1;
+        self.events.push(Event::Goaded { ticks: GOAD_TICKS });
+        if self.beast.pace == Pace::Rest {
+            self.set_pace(Pace::Steady)?;
+        }
+        self.get_up();
+        self.deed(GOAD_RED, GOAD_CRUEL);
+        self.hurt_beast(GOAD_HURTS);
+        Ok(())
+    }
+
+    /// Could this one walk to the altar? Whoever is on a rope or on the ground
+    /// is out of reach.
+    fn can_be_given(person: &Resident) -> bool {
+        person.on_back() && person.gone.is_none() && !matches!(person.act, Act::Leave)
+    }
+
+    /// The one with the least hope left.
+    pub(crate) fn weakest(&self) -> Option<&Resident> {
+        if self.people.len() < 2 {
+            return None;
+        }
+        self.people.iter().filter(|person| Self::can_be_given(person)).min_by_key(|person| (person.spirit, person.id))
+    }
+
+    pub(crate) fn offer(&mut self, resident: Option<u32>, boon: Boon) -> Result<(), Reject> {
+        self.may_do(self.red.offer_wait)?;
+        let weakest = self.weakest().ok_or(Reject::NobodyToOffer)?.id;
+        let id = resident.unwrap_or(weakest);
+        let person = self.people.iter_mut().find(|person| person.id == id).ok_or(Reject::UnknownId)?;
+        if !Self::can_be_given(person) {
+            return Err(Reject::OutOfReach);
+        }
+        person.act = Act::ToAltar;
+        let name = person.name();
+        self.red.offering = Some(Offering { person: id, boon });
+        self.red.offer_wait = OFFER_WAIT;
+        self.events.push(Event::OfferingBegins { resident: id, name, boon });
+        Ok(())
+    }
+
+    // -------------------------------------------------- at the altar
+
+    pub(crate) fn walk_to_altar(&mut self, person: &mut Resident) {
+        match self.altar() {
+            Some(x) => {
+                if self.go(person, x, 0, STROLL) {
+                    person.act = Act::Kneel { left: KNEEL_TICKS };
+                }
+            }
+            None => person.act = Act::Stand { left: 0 },
+        }
+    }
+
+    pub(crate) fn kneel(&mut self, person: &mut Resident, left: i32) {
+        let offering = self.red.offering.filter(|offering| offering.person == person.id);
+        let (Some(offering), Some(_)) = (offering, self.altar()) else {
+            person.act = Act::Stand { left: 0 };
+            return;
+        };
+        person.doing = Doing::Kneel;
+        person.dir = 1;
+        person.act = Act::Kneel { left: left - 1 };
+        if left > 0 {
+            return;
+        }
+        person.gone = Some(Loss::Offered);
+        self.red.offering = None;
+        self.record.offered += 1;
+        self.events.push(Event::OfferingMade { name: person.name(), boon: offering.boon, x: person.x });
+        self.deed(OFFER_RED, OFFER_CRUEL);
+        // A life given early counts as well.
+        (self.red.demand, self.red.craving) = (None, CRAVING_TICKS);
+        match offering.boon {
+            Boon::Calm => {
+                self.beast.anger = 0;
+                self.beast.restless = false;
+                self.red.calm = CALM_TICKS;
+            }
+            Boon::Warmth => self.route.drive_frost_back(WARMTH_REACH),
+            Boon::Flesh => {
+                self.beast.health = (self.beast.health + FLESH_VALUE).min(FULL);
+                self.beast.satiety = (self.beast.satiety + FLESH_VALUE).min(FULL);
+            }
+        }
+    }
+
+    // ----------------------------------------------------------- phase
+
+    pub(crate) fn phase_red(&mut self) {
+        let red = &mut self.red;
+        for wait in [
+            &mut red.bleed_wait,
+            &mut red.goad_wait,
+            &mut red.offer_wait,
+            &mut red.stomp_wait,
+            &mut red.goaded,
+            &mut red.calm,
+            &mut red.trail,
+        ] {
+            *wait = wait.saturating_sub(1);
+        }
+        for (place, left) in red.bleeding.iter_mut().enumerate().filter(|(_, left)| **left > 0) {
+            *left -= 1;
+            red.trail = TRAIL_TICKS;
+            red.scars |= if *left == 0 { 1 << place } else { 0 };
+        }
+        red.cruelty -= red.cruelty / CRUELTY_FADES + i32::from(red.cruelty > 0);
+        red.since_deed = red.since_deed.saturating_add(1);
+        self.carry_out_stomp();
+        self.fade();
+        self.watch_offering();
+        self.crave();
+    }
+
+    /// Only time and good care wash the red away.
+    fn fade(&mut self) {
+        let beast = &self.beast;
+        let cared = beast.satiety >= RED_FED && beast.stamina >= RED_RESTED && beast.soothed >= RED_TENDED * 1_000;
+        if self.red.level > 0 && self.red.since_deed > RED_FADES_AFTER && cared {
+            self.redden(-RED_FADES);
+        }
+    }
+
+    /// Is the chosen one still on the way?
+    fn watch_offering(&mut self) {
+        let Some(offering) = self.red.offering else { return };
+        let person = self.people.iter().find(|person| person.id == offering.person);
+        if person.is_some_and(|person| matches!(person.act, Act::ToAltar | Act::Kneel { .. }) && person.gone.is_none())
+        {
+            return;
+        }
+        let name = person.map(Resident::name).unwrap_or_default();
+        (self.red.offering, self.red.offer_wait) = (None, 0);
+        self.events.push(Event::OfferingBroken { name });
+    }
+
+    fn crave(&mut self) {
+        if self.stage() < 3 {
+            return;
+        }
+        match self.red.demand {
+            None => {
+                self.red.craving = self.red.craving.saturating_sub(1);
+                if self.red.craving == 0 {
+                    self.red.demand = Some(DEMAND_TICKS);
+                    self.events.push(Event::DemandsLife { ticks: DEMAND_TICKS });
+                }
+            }
+            // It waits for whoever is already on the way.
+            Some(_) if self.red.offering.is_some() => {}
+            Some(left) if left > 1 => self.red.demand = Some(left - 1),
+            Some(_) => self.red.demand = if self.devour() { None } else { Some(1) },
+        }
+    }
+
+    /// Takes somebody from the ground, or from the back where it can reach
+    /// them. False if everybody is out of its reach.
+    fn devour(&mut self) -> bool {
+        let world = self.beast.x;
+        let reach = world + DEVOUR_REACH.0..world + DEVOUR_REACH.1;
+        let ground = |person: &&mut Resident| person.place == Place::Ground && reach.contains(&person.x);
+        let victim = self
+            .people
+            .iter_mut()
+            .filter(|person| person.gone.is_none())
+            .filter(|person| ground(person) || person.stands_outside())
+            .max_by_key(|person| (person.place == Place::Ground, person.x, person.id));
+        let Some(person) = victim else { return false };
+        person.gone = Some(Loss::Devoured);
+        let x = if person.place == Place::Ground { person.x - world } else { person.x };
+        let name = person.name();
+        self.red.craving = CRAVING_TICKS;
+        self.record.devoured += 1;
+        self.beast.satiety = (self.beast.satiety + DEVOUR_VALUE).min(FULL);
+        self.events.push(Event::Devoured { name, x });
+        true
+    }
+
+    // ----------------------------------------------------------- stomp
+
+    pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
+        if self.red.stomp_wait > 0 {
+            return Err(Reject::NotYet { ticks: self.red.stomp_wait });
+        }
+        self.willing()?;
+        if self.beast.motion == BeastMotion::Exhausted {
+            return Err(Reject::BeastUnwilling);
+        }
+        (self.red.stomp, self.red.stomp_wait) = (1, STOMP_WAIT);
+        self.beast.stamina = (self.beast.stamina - STOMP_STRAIN).max(0);
+        Ok(())
+    }
+
+    fn carry_out_stomp(&mut self) {
+        if self.red.stomp == 0 {
+            return;
+        }
+        self.red.stomp += 1;
+        if self.red.stomp == STOMP_RISE {
+            self.stomp_lands();
+        } else if self.red.stomp > STOMP_RISE + STOMP_SETTLES {
+            self.red.stomp = 0;
+        }
+    }
+
+    fn stomp_lands(&mut self) {
+        let reach = self.beast.x + STOMP_REACH.0..=self.beast.x + STOMP_REACH.1;
+        let crushed = self.crush_hounds(&reach);
+        for person in &mut self.people {
+            // Whoever is thrown down keeps the load and gets up again.
+            if person.place == Place::Ground && reach.contains(&person.x) && person.gone.is_none() {
+                person.act = Act::Dazed { left: STOMP_DAZES };
+            }
+        }
+        self.events.push(Event::Stomped { x: FORE_FEET, crushed });
+        if crushed >= STOMP_CHEER && self.stage() < 3 {
+            self.celebrate(20 + 10 * crushed.cast_signed(), 25);
+        }
+    }
+}
