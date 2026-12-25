@@ -33,6 +33,17 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   frost_near: { icon: 'frost', tone: 'bad' },
   frost_here: { icon: 'frost', tone: 'urgent' },
   frost_gone: { icon: 'frost', tone: 'good' },
+  bled: { icon: 'bleed', tone: 'plain' },
+  goaded: { icon: 'goad', tone: 'plain' },
+  offering_begins: { icon: 'offer', tone: 'plain' },
+  offering_broken: { icon: 'offer', tone: 'plain' },
+  offering_made: { icon: 'altar', tone: 'plain' },
+  red_rises: { icon: 'red', tone: 'urgent' },
+  red_falls: { icon: 'red', tone: 'good' },
+  hounds_coming: { icon: 'hound', tone: 'urgent' },
+  hounds_gone: { icon: 'hound', tone: 'good' },
+  hound_crushed: { icon: 'stomp', tone: 'good' },
+  bitten: { icon: 'wound', tone: 'bad' },
 };
 
 interface Shown {

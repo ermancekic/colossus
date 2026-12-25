@@ -1,0 +1,101 @@
+{
+  "frames": [
+    {
+      "filename": "foes-loot sack",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 13
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "foes-loot furs",
+      "frame": {
+        "x": 18,
+        "y": 0,
+        "w": 18,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 13
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "foes-loot chest",
+      "frame": {
+        "x": 36,
+        "y": 0,
+        "w": 18,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 13
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "loot.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 54,
+      "h": 13
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "kind",
+        "from": 0,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Loot",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 9,
+      "y": 6.5
+    }
+  }
+}

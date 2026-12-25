@@ -783,7 +783,28 @@ border! {
         pub levels: u8,
         pub goods_weight: Goods,
         pub buildings: Vec<BuildingSpec>,
+        pub deeds: DeedFacts,
         pub beast_names: Vec<String>,
+    }
+}
+
+border! {
+    /// What the deeds at the altar bring and cost. Health and pace in permille.
+    pub struct DeedFacts {
+        pub bleed_food: i32,
+        pub bleed_health: i32,
+        pub goad_ticks: u32,
+        /// Of the chosen pace.
+        pub goad_speed: i32,
+        pub goad_health: i32,
+        /// How long nothing angers the beast after a life was given for calm.
+        pub calm_ticks: u32,
+        /// Units the frost falls back for a life.
+        pub warmth: i32,
+        /// Health and satiety a life brings the beast.
+        pub flesh: i32,
+        /// How long the Red Colossus waits for a life before it takes one.
+        pub demand_ticks: u32,
     }
 }
 

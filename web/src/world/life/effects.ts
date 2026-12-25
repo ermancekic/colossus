@@ -1,6 +1,7 @@
 import { Texture } from 'pixi.js';
 import { city, fx } from '../../assets/manifest';
 import type { SiteKind } from '../../generated/types';
+import { mixColor } from '../math';
 import type { Scene } from '../scene';
 import { Particles, type ParticleKind } from './particles';
 import { between } from './rows';
@@ -26,6 +27,9 @@ export const CRUMB_OF_SITE: Record<SiteKind, Crumb> = {
 /** Where things come to lie: a little nearer than the walking line, but behind the grass in front. */
 const LYING = 5;
 
+/** Color of the smoke under the black sky of the Red Colossus. */
+const NIGHT_SMOKE = 0x8a6a78;
+
 const STILL: ParticleKind = {
   frames: [],
   play: 'span',
@@ -42,13 +46,13 @@ const STILL: ParticleKind = {
 export class Effects {
   readonly #ground: Particles;
   readonly #air: Particles;
-  readonly #calm: () => boolean;
+  readonly #scene: Scene;
   readonly #kinds;
 
   constructor(scene: Scene) {
     this.#ground = new Particles(scene, scene.layers.front, 160);
     this.#air = new Particles(scene, scene.layers.air, 300);
-    this.#calm = () => scene.calm;
+    this.#scene = scene;
     const { textures } = scene;
     const floating: ParticleKind = { ...STILL, follows: true, drag: 1.2, flutter: 5 };
     this.#kinds = {
@@ -98,7 +102,8 @@ export class Effects {
   }
 
   smoke(x: number, y: number): void {
-    this.#air.emit(this.#kinds.smoke, x, y, between(-7, -2), between(-17, -12));
+    const puff = this.#air.emit(this.#kinds.smoke, x, y, between(-7, -2), between(-17, -12));
+    if (puff) puff.sprite.tint = mixColor(0xffffff, NIGHT_SMOKE, this.#scene.tide.reign);
   }
 
   ember(x: number, y: number): void {
@@ -116,7 +121,7 @@ export class Effects {
   }
 
   leaves(x: number, y: number, width: number, height: number, count: number): void {
-    if (this.#calm()) return;
+    if (this.#scene.calm) return;
     for (let i = 0; i < count; i++) {
       const dx = between(-0.5, 0.5);
       this.#air.emit(this.#kinds.leaf, x + dx * width, y - between(0, height), dx * 30, between(-12, 6));
@@ -125,7 +130,7 @@ export class Effects {
 
   /** Scraps of colored cloth, thrown up when something is finished. */
   confetti(x: number, y: number, width: number): void {
-    if (this.#calm()) return;
+    if (this.#scene.calm) return;
     for (let i = 0; i < 22; i++) {
       const dx = between(-0.5, 0.5);
       const scrap = this.#air.emit(this.#kinds.confetti, x + dx * width, y, dx * 130, between(-95, -45));

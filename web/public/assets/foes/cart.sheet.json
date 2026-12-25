@@ -1,0 +1,324 @@
+{
+  "frames": [
+    {
+      "filename": "foes-cart roll_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-cart roll_2",
+      "frame": {
+        "x": 88,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-cart roll_3",
+      "frame": {
+        "x": 176,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-cart roll_4",
+      "frame": {
+        "x": 264,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes-cart shoot_1",
+      "frame": {
+        "x": 352,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 380
+    },
+    {
+      "filename": "foes-cart shoot_2",
+      "frame": {
+        "x": 440,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 70
+    },
+    {
+      "filename": "foes-cart shoot_3",
+      "frame": {
+        "x": 528,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 220
+    },
+    {
+      "filename": "foes-cart shoot_4",
+      "frame": {
+        "x": 616,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes-cart wreck_1",
+      "frame": {
+        "x": 704,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes-cart wreck_2",
+      "frame": {
+        "x": 792,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes-cart wreck_3",
+      "frame": {
+        "x": 880,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 52
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "cart.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 968,
+      "h": 52
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "roll",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "shoot",
+        "from": 4,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "wreck",
+        "from": 8,
+        "to": 10,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far boar",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far wheels",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Crew",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Harpoon thrower",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Beams, bones and hides",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near wheels",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near boar",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Dust, blood and splinters",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 44,
+      "y": 52
+    }
+  }
+}

@@ -1,10 +1,11 @@
-import { ui } from '../../assets/manifest';
+import { red, ui } from '../../assets/manifest';
 import type { Cause } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
+import { DeedButtons } from './Deeds';
 import { faceOf, moodWord } from './mood';
 
 const VALUES = ['satiety', 'stamina', 'health'] as const;
@@ -20,8 +21,11 @@ export function BeastCard() {
     health: Math.round(b.health / 10) * 10,
     mood: Math.round(b.mood / 10) * 10,
     causes: b.causes.slice(0, SHOWN_CAUSES),
+    red: Math.ceil(b.red / 10) * 10,
+    stage: b.stage,
   }));
   const mood = t.beast.moods[moodWord(beast.mood)]!;
+  const portrait = beast.stage >= 2 ? red.portrait : ui.portrait;
   return (
     <section className="beast-card" aria-label={session.beastName}>
       <button
@@ -32,8 +36,8 @@ export function BeastCard() {
         onClick={() => view.selection.set({ type: 'beast' })}
       >
         <span className="blinking">
-          <Sprite spec={ui.portrait} tag={face} />
-          {face === 'calm' && <Sprite spec={ui.portrait} tag="blink" />}
+          <Sprite spec={portrait} tag={face} />
+          {face === 'calm' && <Sprite spec={portrait} tag="blink" />}
         </span>
         <span className="beast-words">
           <strong>{session.beastName}</strong>
@@ -54,8 +58,16 @@ export function BeastCard() {
             </span>
           ))}
         </span>
+        {beast.red > 0 && (
+          <span className="red" data-tip={`${t.red.stages[beast.stage]}\n${t.red.about[beast.stage]}`}>
+            <Icon name="red" />
+            <span>{t.red.stages[beast.stage]}</span>
+            <Bar value={beast.red} tone="poor" label={t.red.name} text={t.format.percent(beast.red)} />
+          </span>
+        )}
       </button>
       <Care />
+      <DeedButtons />
     </section>
   );
 }
@@ -76,11 +88,12 @@ export function Causes({ causes }: { causes: readonly Cause[] }) {
 /** Feeding, scratching and holding on. The one that grants a wish stands out. */
 export function Care() {
   const { act } = useGame();
-  const { feedWait, petWait, bracing, wish } = useHud(({ beast }) => ({
+  const { feedWait, petWait, bracing, wish, stage } = useHud(({ beast }) => ({
     feedWait: Math.ceil(beast.feed_wait / 10) * 10,
     petWait: Math.ceil(beast.pet_wait / 10) * 10,
     bracing: beast.bracing,
     wish: beast.wish?.wish,
+    stage: beast.stage,
   }));
   const wait = (ticks: number, about: string) => (ticks > 0 ? t.beast.waits(t.format.duration(ticks)) : about);
   return (
@@ -89,7 +102,7 @@ export function Care() {
         icon="feed"
         className={wish === 'snack' ? 'wanted' : ''}
         off={feedWait > 0}
-        tip={`${t.beast.feed} (F)\n${wait(feedWait, t.beast.feedAbout)}`}
+        tip={`${t.beast.feed} (F)\n${wait(feedWait, stage >= 2 ? t.red.feedAbout : t.beast.feedAbout)}`}
         onClick={() => act({ do: 'feed' })}
       >
         {t.beast.feed}

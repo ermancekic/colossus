@@ -105,6 +105,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         Named,
         Catalog,
         BuildingSpec,
+        DeedFacts,
         Placement,
         Spot,
         BuildingInfo,

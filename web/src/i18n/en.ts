@@ -2,8 +2,10 @@
 import type {
   AlertCode,
   Biome,
+  Boon,
   BuildingKind,
   BuildingSpec,
+  DeedFacts,
   Doing,
   Event,
   FoeCount,
@@ -65,16 +67,16 @@ const party = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) =
 
 const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells' };
 
-const losses: Record<Loss, (names: string, several: boolean) => string> = {
+const losses: Record<Loss, (names: string, several: boolean, beast: string) => string> = {
   shaken: (names, several) => `${names} ${several ? 'were' : 'was'} thrown off, and nobody saw where.`,
   left_behind: (names) => `${names} could not keep up. The road has them now.`,
   starved: (names) => `${names} starved.`,
   frozen: (names) => `${names} froze to death.`,
   gave_up: (names) => `${names} lost heart and walked away.`,
   fell: (names) => `${names} fell.`,
-  offered: (names, several) => `${names} ${several ? 'were' : 'was'} given at the altar.`,
-  devoured: (names, several) => `${names} ${several ? 'were' : 'was'} devoured.`,
-  torn: (names, several) => `${names} ${several ? 'were' : 'was'} torn apart by the Pale Hounds.`,
+  offered: (names) => `${names} knelt at the altar and did not get up.`,
+  devoured: (names, _, beast) => `${beast} turned its head and took ${names}.`,
+  torn: (names) => `The hounds got ${names}.`,
   slain: (names, several) => `${names} ${several ? 'were' : 'was'} cut down.`,
   shot: (names, several) => `${names} died with ${several ? 'arrows' : 'an arrow'} in the chest.`,
   crushed: (names, several) => `${names} ${several ? 'were' : 'was'} crushed by a boulder.`,
@@ -148,7 +150,7 @@ const events: EventTexts = {
   falling_behind: (list) =>
     `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'are' : 'is'} falling behind. Slow down.`,
   caught_up: (list) => `${f.list(list.map((e) => e.name))} made it back to the rope.`,
-  person_lost: (list) => losses[list[0]!.loss](f.list(list.map((e) => e.name)), list.length > 1),
+  person_lost: (list, beast) => losses[list[0]!.loss](f.list(list.map((e) => e.name)), list.length > 1, beast),
   fork_ahead: () => 'The road forks ahead.',
   fork_taken: ([e], beast) =>
     e!.by_beast ? `${beast} chose the ${biomes[e!.biome]}.` : `The road leads into the ${biomes[e!.biome]}.`,
@@ -161,42 +163,42 @@ const events: EventTexts = {
       arrived: 'The Sunvale.',
       beast_died: `${beast} is dead.`,
       abandoned: 'Nobody is left.',
-      arrived_red: 'You have reached the Sunvale. It has gone very quiet.',
+      arrived_red: 'The Sunvale. The birds have stopped.',
     })[e!.kind],
-  bled: (list, beast) => `You let ${beast}’s blood: ${f.number(list.reduce((sum, e) => sum + e.food, 0))} food.`,
-  goaded: (_, beast) => `${beast} is driven on.`,
-  offering_begins: ([e]) => `${e!.name} walks to the altar.`,
-  offering_broken: ([e]) => `${e!.name} never reached the altar.`,
+  bled: (list) => `We filled every pot we have: ${f.number(list.reduce((sum, e) => sum + e.food, 0))} food.`,
+  goaded: (_, beast) => `${beast} screams and runs.`,
+  offering_begins: ([e]) => `${e!.name} is walking to the altar.`,
+  offering_broken: ([e]) => `${e!.name} did not get to the altar. Not today.`,
   offering_made: ([e], beast) =>
     ({
-      calm: `${beast} is calm. For a long while nothing will anger it.`,
-      warmth: 'The Frost draws back.',
-      flesh: `${beast} has eaten. Its wounds close.`,
+      calm: `${beast} is calm. Nothing will anger it for a while.`,
+      warmth: 'The Frost draws back, as if it had been paid.',
+      flesh: `${beast} has eaten. Its wounds are closing.`,
     })[e!.boon],
   red_rises: ([e], beast) =>
     [
       '',
-      `${beast} is stained. Its blood draws the Pale Hounds.`,
-      `${beast} has turned crimson. It no longer cares for berries.`,
-      `${beast} is the Red Colossus now. It will ask for lives.`,
+      `The blood will not come out of ${beast}’s fur. The Pale Hounds can smell it.`,
+      `${beast} has turned crimson. It leaves the berries and looks at us.`,
+      `This is not ${beast} anymore. This is the Red Colossus, and it will want lives.`,
     ][e!.stage]!,
   red_falls: ([e], beast) =>
     [
-      `The red has left ${beast}’s fur.`,
-      `${beast} is less red. It eats from your hand again.`,
-      `${beast} no longer asks for lives.`,
+      `The red is gone from ${beast}’s fur.`,
+      `${beast} is less red. It takes berries from our hands again.`,
+      `${beast} has stopped counting us.`,
       '',
     ][e!.stage]!,
-  hounds_coming: () => 'Howling from behind. The Pale Hounds are coming.',
-  hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough and flee.' : 'The hounds turn back.'),
-  hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} crushed under the hooves.`,
-  bitten: (list) => `The hounds have bitten ${f.list([...new Set(list.map((e) => e.name))])}.`,
+  hounds_coming: ([e]) => `Howling behind us. ${many(e!.count, 'hound', 'hounds')}.`,
+  hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough.' : 'The hounds turn back.'),
+  hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} under the hooves.`,
+  bitten: (list) => `Bitten: ${f.list([...new Set(list.map((e) => e.name))])}.`,
   stomped: (list, beast) => {
     const crushed = list.reduce((sum, e) => sum + e.crushed, 0);
-    return crushed ? `${beast} stomps and crushes ${many(crushed, 'hound', 'hounds')}.` : `${beast} stomps.`;
+    return crushed ? `${beast} stomps. ${many(crushed, 'hound', 'hounds')} less.` : `${beast} stomps.`;
   },
-  demands_life: (_, beast) => `${beast} wants a life. Give one, or it takes one.`,
-  devoured: ([e], beast) => `${beast} turns its head and takes ${e!.name}.`,
+  demands_life: (_, beast) => `${beast} wants a life.`,
+  devoured: ([e], beast) => `${beast} turned its head and took ${e!.name}.`,
   raid_coming: ([e]) => `${e!.ahead ? 'Something waits on the road' : 'Horns behind us'}: ${party(e!.foes)}.`,
   raid_begins: ([e]) => `They are here: ${party(e!.foes)}.`,
   foes_flee: () => 'They lose heart and run.',
@@ -282,7 +284,7 @@ export const t = {
     drum: () => 'The beat spares the strength of the beast.',
     lookout: () => 'Sees sites and roads earlier, and what they hold.',
     deck: () => 'Carries a second level. The space below stays free.',
-    altar: () => 'Here you let blood, goad the beast or offer a life. Each helps at once and costs later.',
+    altar: () => 'The beast is alive, so there is blood in it. Helps at once. Costs later.',
     guardhouse: (b) => `${f.number(b.slots)} guards patrol the back and meet whoever climbs up.`,
     nest: (b) => `${f.number(b.slots)} archers shoot what is in reach. Further from a High Deck.`,
     ballista: () => 'One guard, one heavy bolt at a time, for the big ones.',
@@ -343,7 +345,7 @@ export const t = {
     cold: ['is warm', 'is cold'],
     pain: ['is without pain', 'is in pain'],
     memory: ['remembers a kindness', 'bears a grudge'],
-    cruelty: ['has forgiven you', 'remembers what you did'],
+    cruelty: ['has forgiven us', 'remembers what we did'],
   } satisfies Record<MoodCause, [string, string]>,
 
   wishes: {
@@ -351,6 +353,66 @@ export const t = {
     snack: 'Wants a treat',
     scratch: 'Wants a scratch',
   } satisfies Record<Wish, string>,
+
+  red: {
+    name: 'How red the beast is',
+    stages: ['A little blood', 'Stained', 'Crimson', 'The Red Colossus'],
+    about: [
+      'It washes out with time, if the beast is fed, rested and scratched.',
+      'The Pale Hounds follow the smell. The people work faster, because they are afraid.',
+      'Faster than ever. It does not care for berries anymore. It wants meat.',
+      'Cold and weariness hardly touch it. It wants lives, and it keeps count.',
+    ],
+    feedAbout: 'It wants meat. What we have does it little good.',
+  },
+
+  deeds: {
+    bleed: 'Let blood',
+    goad: 'Goad',
+    offer: 'Offer a life',
+    bleedGives: (food: number) => `${f.number(food)} food at once`,
+    bleedTakes: (health: number) => `${f.percent(health)} of its health, and a trail of blood on the road`,
+    goadGives: (speed: number, ticks: number) =>
+      `${f.percent(speed - 1000)} faster for ${f.duration(ticks)}, however tired it is`,
+    goadTakes: (health: number) => `${f.percent(health)} of its health, and some of its trust`,
+    offerGives: 'calm, warmth or flesh, whatever we ask for',
+    offerTakes: 'one of us',
+  },
+
+  offering: {
+    title: 'A life for the beast',
+    who: 'Choose somebody',
+    what: 'What for',
+    boons: { calm: 'Calm', warmth: 'Warmth', flesh: 'Flesh' } satisfies Record<Boon, string>,
+    effects: {
+      calm: (facts, beast) => `${beast} forgets its anger. Nothing brings it back for ${f.duration(facts.calm_ticks)}.`,
+      warmth: (facts) => `The Frost falls back ${f.number(facts.warmth)} paces.`,
+      flesh: (facts, beast) => `${beast} eats. ${f.percent(facts.flesh)} of its health and hunger are mended.`,
+    } satisfies Record<Boon, (facts: DeedFacts, beast: string) => string>,
+    freeHand: 'Free hand',
+    nobody: 'Nobody',
+    choose: (name: string) => `Send for ${name}`,
+    /** What somebody does who has just been told. */
+    lastLook: [
+      'Folds the blanket first. It was borrowed.',
+      'Asks whether it will be quick.',
+      'Says nothing and ties both shoes.',
+      'Laughs, because it has to be a joke.',
+      'Wants to know who will feed the fire on Thursdays.',
+      'Had already heard it from the others.',
+      'Looks at everybody, one after the other. Everybody looks at the ground.',
+    ],
+    price: (trade: string, boon: string) => `${trade}. For ${boon.toLowerCase()}.`,
+    no: (name: string) => `No. Stay, ${name}.`,
+    yes: 'To the altar',
+  },
+
+  demand: {
+    title: (beast: string) => `${beast} wants a life!`,
+    until: 'Until it takes one',
+    noAltar: 'There is no altar. It will choose for itself.',
+    onTheWay: (name: string) => `${name} is walking to the altar. It waits.`,
+  },
 
   load: {
     balance: 'Balance',
@@ -451,7 +513,7 @@ export const t = {
     stores_full: 'Stands still: the stores are full',
     too_cold: 'Stands still: too cold',
     bracing: 'Stands still: everyone is holding on',
-    afraid: 'Stands still: the keepers do not dare go near it',
+    afraid: 'Stands still: the keepers do not dare to go near it',
   } satisfies Record<Trouble, string>,
 
   site: {
@@ -502,6 +564,7 @@ export const t = {
   build: {
     open: 'Build',
     title: 'What do you want to build?',
+    groups: { live: 'To live', fight: 'To fight' },
     weighs: (weight: number) => `Weighs ${f.number(weight)}`,
     missing: (missing: string) => `Missing: ${missing}`,
     choose: 'Find a spot on the back.',
@@ -545,11 +608,11 @@ export const t = {
       case 'no_effect':
         return 'That would change nothing.';
       case 'no_altar':
-        return 'You need a Blood Altar for that.';
+        return 'That needs a Blood Altar.';
       case 'nobody_to_offer':
-        return 'There is nobody to give.';
+        return 'There is nobody left to give.';
       case 'beast_unwilling':
-        return 'The beast does not obey right now.';
+        return 'The beast does not listen right now.';
     }
   },
 
@@ -570,7 +633,7 @@ export const t = {
     falling_behind: ({ person }) => `${person ?? 'Somebody'} is falling behind`,
     fork_soon: () => 'Fork ahead',
     no_builders: () => 'Nobody left to build',
-    hounds: () => 'Pale Hounds',
+    hounds: () => 'Pale Hounds are here',
     demand: ({ beast }) => `${beast} wants a life`,
     attack: () => 'We are under attack',
     fire: () => 'Fire!',
@@ -594,8 +657,8 @@ export const t = {
     falling_behind: 'Slow down (W) or stop (Q).',
     fork_soon: 'Choose a way, or the beast will.',
     no_builders: 'Everyone has a fixed task. Take somebody off it.',
-    hounds: 'Call everyone back with the horn. Stomp when the pack is under the forelegs.',
-    demand: 'Offer somebody at the altar, or it takes one itself.',
+    hounds: 'Call everyone home with the horn (H). Stomp (C) when the pack is under the forelegs.',
+    demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call everyone back, take up arms, and let the beast strike.',
     fire: 'Free hands put it out. Wood in the stores feeds it.',
     chained: 'Free hands cut the chains. A Ballista stops the cart.',
@@ -713,7 +776,7 @@ export const t = {
       arrived: 'arrived',
       beast_died: 'beast died',
       abandoned: 'abandoned',
-      arrived_red: 'arrived red',
+      arrived_red: 'arrived, red',
     } satisfies Record<OutcomeKind, string>,
     saved: (name: string) => `Saved: ${name}`,
     imported: (name: string) => `Added: ${name}`,

@@ -1,0 +1,35 @@
+/**
+ * Darkness over the whole land. All planes share these uniforms, so the land
+ * changes at once without telling every plane.
+ */
+import { UniformGroup } from 'pixi.js';
+import { lerp, mixColor } from '../math';
+
+type Shade = readonly [number, number, number, number];
+/** Color and how much of it lies on the furthest planes: rust while the beast turns red, and the night of the Red Colossus. */
+const RUST: Shade = [0.5, 0.16, 0.13, 0.26];
+const NIGHT: Shade = [0.12, 0.03, 0.065, 0.9];
+
+export const dusk = new UniformGroup({ uDusk: { value: new Float32Array(4), type: 'vec4<f32>' } });
+
+export const DUSK = /* glsl */ `
+uniform vec4 uDusk;
+/** \`share\`: how much of the darkness reaches this plane. */
+vec4 dusky(vec4 color, float share) {
+  return vec4(mix(color.rgb, uDusk.rgb * color.a, uDusk.a * share), color.a);
+}`;
+
+/** Both 0..1. */
+export function setDusk(rust: number, night: number): void {
+  const { uDusk } = dusk.uniforms;
+  for (let i = 0; i < 3; i++) uDusk[i] = lerp(RUST[i]!, NIGHT[i]!, night);
+  uDusk[3] = lerp(RUST[3] * rust, NIGHT[3], night);
+}
+
+/** The same for things that are drawn as plain pictures: a color to lay over them, as 0xrrggbb. */
+export const cloudTint = (rust: number, night: number): number => tint(0xf2b2a3, 0x421c26, rust, night);
+/** What stands by the wayside keeps enough light to be found. */
+export const waysideTint = (rust: number, night: number): number => tint(0xffe6dc, 0xa8747a, rust, night);
+
+const tint = (inRust: number, inNight: number, rust: number, night: number): number =>
+  mixColor(mixColor(0xffffff, inRust, rust), inNight, night);

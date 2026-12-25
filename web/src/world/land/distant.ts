@@ -1,6 +1,7 @@
 import type { Texture } from 'pixi.js';
 import type { Camera } from '../camera';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { DUSK, dusk } from './dusk';
 import { DITHER, PALE_BEHIND_FROST } from './paint';
 
 const fragment = /* glsl */ `
@@ -19,8 +20,11 @@ uniform float uMelt;
 /** Column up to which everything is frozen, and the part of the screen this may be drawn on. */
 uniform float uFrost;
 uniform vec2 uSpan;
+/** How much of the darkness reaches it. */
+uniform float uDusky;
 ${DITHER}
 ${PALE_BEHIND_FROST}
+${DUSK}
 void main() {
   vec2 at = floor(vPixel / uZoom);
   vec2 cell = at + uAnchor;
@@ -35,7 +39,7 @@ void main() {
   color = pale(color, at.x - uFrost, grain);
   // First only a shape in the color of the air, then light and shade come out.
   color.rgb = mix(uHaze * color.a, color.rgb, (1.0 - mix(uThick.y, uThick.x, height)) * uShown);
-  finalColor = color * smoothstep(0.0, 0.55, uShown);
+  finalColor = dusky(color, uDusky) * smoothstep(0.0, 0.55, uShown);
 }`;
 
 /** One thing far away: a cloud mountain, a wonder, another colossus, the moon. */
@@ -45,19 +49,27 @@ export class Distant {
   #width: number;
   #anchor: number;
 
-  constructor(texture: Texture, pale: number) {
-    const { mesh, uniforms } = pixelMesh('distant', fragment, texture.source, {
-      uZoom: { value: 1, type: 'f32' },
-      uFrame: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uAnchor: { value: new Float32Array(2), type: 'vec2<f32>' },
-      uHaze: { value: new Float32Array(3), type: 'vec3<f32>' },
-      uThick: { value: new Float32Array(2), type: 'vec2<f32>' },
-      uShown: { value: 1, type: 'f32' },
-      uMelt: { value: 0, type: 'f32' },
-      uFrost: { value: -1e6, type: 'f32' },
-      uSpan: { value: new Float32Array([-1e6, 1e6]), type: 'vec2<f32>' },
-      uPale: { value: pale, type: 'f32' },
-    });
+  /** `pale`: how much of its color it loses in the frost. `dusky`: how much of it in the dark. */
+  constructor(texture: Texture, pale: number, dusky = 1) {
+    const { mesh, uniforms } = pixelMesh(
+      'distant',
+      fragment,
+      texture.source,
+      {
+        uZoom: { value: 1, type: 'f32' },
+        uFrame: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uAnchor: { value: new Float32Array(2), type: 'vec2<f32>' },
+        uHaze: { value: new Float32Array(3), type: 'vec3<f32>' },
+        uThick: { value: new Float32Array(2), type: 'vec2<f32>' },
+        uShown: { value: 1, type: 'f32' },
+        uMelt: { value: 0, type: 'f32' },
+        uFrost: { value: -1e6, type: 'f32' },
+        uSpan: { value: new Float32Array([-1e6, 1e6]), type: 'vec2<f32>' },
+        uPale: { value: pale, type: 'f32' },
+        uDusky: { value: dusky, type: 'f32' },
+      },
+      dusk,
+    );
     this.view = mesh;
     this.#uniforms = uniforms;
     this.#width = texture.frame.width;

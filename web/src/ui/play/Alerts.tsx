@@ -21,8 +21,8 @@ const ICONS: Record<AlertCode, IconName> = {
   falling_behind: 'people',
   fork_soon: 'fork',
   no_builders: 'build',
-  hounds: 'warning',
-  demand: 'warning',
+  hounds: 'hound',
+  demand: 'red',
   attack: 'blade',
   fire: 'fire',
   chained: 'cart',
@@ -39,9 +39,12 @@ const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
 export function Alerts({ most, saveError }: { most: number; saveError: SaveError | null }) {
   const { session, view } = useGame();
   const { alerts, lean } = useHud((hud) => ({
-    // The fork has its own card, and so has the anger once it boils over.
+    // The fork has its own card, and so have the anger once it boils over and the demand for a life.
     alerts: hud.alerts
-      .filter(({ code }) => code !== 'fork_soon' && !(code === 'beast_angry' && hud.beast.motion === 'bristling'))
+      .filter(
+        ({ code }) =>
+          code !== 'fork_soon' && code !== 'demand' && !(code === 'beast_angry' && hud.beast.motion === 'bristling'),
+      )
       .sort((a, b) => b.level - a.level),
     lean: Math.sign(hud.load.lean),
   }));
