@@ -212,6 +212,7 @@ Regeln in `crates/sim/src/tales/`, die Karten mit allen Zahlen als Tabelle in `t
 - **Karte:** Sie öffnet sich 470 Einheiten vor der Mitte des Tiers und schließt sich 150 dahinter, das sind bei normalem Tempo gut 30 Sekunden. Wer anhält, hat beliebig viel Zeit. Die letzte Antwort ist immer kostenlos und gilt, wenn niemand entscheidet.
 - **Kein Kampf dazwischen:** Ab 1400 Einheiten davor und 15 bis 45 Sekunden danach beginnt kein neuer Angriff. Die Pause ist von Ort zu Ort verschieden, damit niemand mitzählen kann. Läuft noch einer oder sind Hunde da, bleibt die Karte zu. Zieht das Tier kämpfend vorbei, zählt die Begegnung nicht als gesehen. Dasselbe gilt, wenn gerade nichts möglich ist als weiterzugehen.
 - **Zeit:** Viele Antworten kosten 4 bis 24 Sekunden Stand. Das Tier hält 200 Einheiten davor von selbst an, vor breiten Dingen 320, bis zu drei Leute klettern hinab und arbeiten dort. Dafür werden sie auch vom Tisch und aus dem Bett geholt. Solange kann man es mit der letzten Antwort abbrechen; der Preis ist dann weg.
+- **Zu teuer für das Tier:** Bliebe ihm nach einer Antwort weniger als 5 % Kraft (`LAST_STEPS`) oder keine Gesundheit, sagt die Karte es vorher (`ChoiceHud::peril`): Es bricht nach ein paar Schritten zusammen oder stirbt. Verboten ist die Antwort nicht.
 - **Neue Leute** laufen wie Reisende zum Seil und klettern hinauf.
 - **Wer angreift**, richtet sich wie bei jedem Angriff nach Wegstück und Größe der Stadt und steht auf der Karte. Der Clan kommt sofort, Hunde und Krähen erst, wenn die Arbeit getan ist.
 
@@ -229,7 +230,7 @@ Was auf der Karte steht, tritt ein. Neben Zahlen nennt sie Gaben, die keine Zahl
 | Klingen (Speere, Schmiedin, erschlagene Überläufer) | Je Stufe trifft ein Hieb der Wachen 33 % öfter doppelt, höchstens drei Stufen |
 | Esse der Schmiedin | wiegt 60 an der Feuerstelle, nach zwei Minuten eine Stufe Klingen |
 | Wundärztin | Kräuter heilen Tier und Leute doppelt, solange sie lebt |
-| Kalb | läuft 3000 Einheiten mit, hebt Stimmung und Laune, spart dem Tier Kraft. Hält Eile nicht durch, und was beißt, geht auch auf das Kalb. Findet es seine Mutter, geht es für immer und dankt mit Gesundheit und 600 Einheiten Vorsprung. `Record::calves` merkt sich, was aus ihm wurde |
+| Kalb | läuft 3000 Einheiten mit, hebt Stimmung und Laune, spart dem Tier Kraft. Hält Eile nicht durch, und was beißt, geht auch auf das Kalb. Findet es seine Mutter, geht es für immer und dankt mit Gesundheit und 600 Einheiten Vorsprung; die Meldung nennt sie als Zeit. `Record::calves` merkt sich, was aus ihm wurde |
 | Horn | Der nächste Angriff flieht, sobald er nah ist |
 | Traum | Die nächste Gabelung ist sofort und ganz sichtbar |
 | Weißer Hirsch, dem man folgt | Das Wegstück wird 700 Einheiten kürzer. Geht nur, solange dessen Ende außer Sicht ist |
