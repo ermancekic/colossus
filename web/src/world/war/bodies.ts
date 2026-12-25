@@ -16,6 +16,8 @@ import { put, Turned } from './turned';
 import { Views } from './views';
 import { outfitOf } from './woe';
 
+/** In the table of bodies: 1 + `FoeKind`. */
+const HOUND = FOE_KIND.indexOf('hound') + 1;
 const TICK_MS = 100;
 const TUMBLE = 6.5;
 const DRIPS_MS = 80;
@@ -77,7 +79,13 @@ export class Bodies {
     scene.layers.aboveTown.addChild(this.#onRope);
     scene.layers.air.addChild(this.#inAir);
     this.#views = new Views(
-      { at: 'BodiesAt', count: 'BodiesLen', stride: BODYSLOT_STRIDE },
+      {
+        at: 'BodiesAt',
+        count: 'BodiesLen',
+        stride: BODYSLOT_STRIDE,
+        // The pack is at home in world/red.
+        skips: (buffer, row) => buffer[row + BodySlot.Foe] === HOUND,
+      },
       (buffer, row, id) => this.#make(buffer, row, id),
       ({ sprite }) => sprite.destroy(),
     );

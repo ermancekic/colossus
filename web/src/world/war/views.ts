@@ -7,6 +7,8 @@ export interface Table {
   readonly at: keyof typeof Head;
   readonly count: keyof typeof Head;
   readonly stride: number;
+  /** Rows that somebody else draws. */
+  readonly skips?: (buffer: Int32Array, row: number) => boolean;
 }
 
 interface Seen {
@@ -33,12 +35,15 @@ export class Views<V extends Seen> {
 
   /** `show` gets the row in the current buffer and the one before, -1 if it is new. */
   update({ current, previous }: FrameView, show: (view: V, row: number, before: number) => void): void {
-    const { at, count, stride } = this.#table;
+    const { at, count, stride, skips } = this.#table;
     const start = current[Head[at]]!;
     const length = current[Head[count]]!;
+    let shown = 0;
     this.#pass++;
     for (let i = 0; i < length; i++) {
       const row = start + i * stride;
+      if (skips?.(current, row)) continue;
+      shown++;
       const id = current[row]!;
       let view = this.#views.get(id);
       if (!view) {
@@ -48,7 +53,7 @@ export class Views<V extends Seen> {
       view.seen = this.#pass;
       show(view, row, findRow(previous, previous[Head[at]]!, previous[Head[count]]!, stride, id, i));
     }
-    if (this.#views.size === length) return;
+    if (this.#views.size === shown) return;
     for (const [id, view] of this.#views) {
       if (view.seen === this.#pass) continue;
       this.#views.delete(id);
@@ -62,9 +67,5 @@ export class Views<V extends Seen> {
 
   all(): IterableIterator<V> {
     return this.#views.values();
-  }
-
-  get size(): number {
-    return this.#views.size;
   }
 }

@@ -17,6 +17,7 @@ import { put, Turned } from './turned';
 import { Views } from './views';
 import type { Wyrm } from './wyrm';
 
+const HOUND = FOE_KIND.indexOf('hound');
 const TICK_MS = 100;
 /** Flinches this long when something hits it. */
 const FLINCH_MS = 160;
@@ -135,7 +136,13 @@ export class Foes {
     layers.town.addChild(this.#boxes.back);
     layers.air.addChild(this.#boxes.air);
     this.#views = new Views(
-      { at: 'FoesAt', count: 'FoesLen', stride: FOESLOT_STRIDE },
+      {
+        at: 'FoesAt',
+        count: 'FoesLen',
+        stride: FOESLOT_STRIDE,
+        // The pack is at home in world/red.
+        skips: (buffer, row) => buffer[row + FoeSlot.Kind] === HOUND,
+      },
       (buffer, row, id) => this.#make(buffer, row, id),
       (view) => view.root.destroy({ children: true }),
     );
@@ -169,10 +176,6 @@ export class Foes {
       if (view.kind === kind && (!nearest || Math.abs(view.x - x) < Math.abs(nearest.x - x))) nearest = view;
     }
     if (nearest) this.release(nearest.id);
-  }
-
-  get count(): number {
-    return this.#views.size;
   }
 
   /** The nearest foe within `room` units of a spot. */

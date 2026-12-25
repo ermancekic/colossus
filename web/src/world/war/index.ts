@@ -1,4 +1,5 @@
 /** War as it is seen: attackers, shots, fire, the blows of the beast, the dead and their graves. */
+import { Head } from '../../generated/layout';
 import type { Event, FoeKind, Loss, ShotKind } from '../../generated/types';
 import type { Arrivals } from '../life/arrivals';
 import type { Birds } from '../life/birds';
@@ -208,7 +209,7 @@ export class War {
     this.#bursts.update(step, moment.beastX);
     this.#glow.settle();
     this.#light.settle();
-    town.engines.alarm = this.#foes.count > 0;
+    town.engines.alarm = moment.frame.current[Head.FoesLen]! > 0;
   }
 
   destroy(): void {
