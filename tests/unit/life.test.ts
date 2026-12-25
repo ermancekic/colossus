@@ -57,7 +57,7 @@ describe('places along the back', () => {
     const free = (col: number, level: number) => (level ? col === 4 : col === 0);
     const spots = [0, 1].flatMap((level) =>
       Array.from({ length: 8 }, (_, col): Spot => ({
-        ...{ col, level, lean: 0, load: 0, reach: null },
+        ...{ col, level, lean: 0, load: 0, tires: 0, reach: null },
         blocked: free(col, level) ? null : level && col < 4 ? { why: 'needs_deck' } : { why: 'occupied' },
       })),
     );
