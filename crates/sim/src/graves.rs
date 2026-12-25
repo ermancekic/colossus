@@ -83,7 +83,7 @@ impl Sim {
             (entry.fate, entry.leg) = (Some(loss), leg);
         }
         if let Some(raid) = &mut self.war.raid {
-            raid.killed += u32::from(loss != Loss::GaveUp);
+            raid.killed += u32::from(!matches!(loss, Loss::GaveUp | Loss::Given | Loss::Turned));
         }
         for friend in self.people.iter_mut().filter(|other| other.friend == Some(person.id)) {
             friend.friend = None;
@@ -94,7 +94,14 @@ impl Sim {
         }
         let vanishes = matches!(
             loss,
-            Loss::GaveUp | Loss::LeftBehind | Loss::Offered | Loss::Devoured | Loss::Swallowed | Loss::Shaken
+            Loss::GaveUp
+                | Loss::Given
+                | Loss::Turned
+                | Loss::LeftBehind
+                | Loss::Offered
+                | Loss::Devoured
+                | Loss::Swallowed
+                | Loss::Shaken
         );
         if vanishes {
             return;

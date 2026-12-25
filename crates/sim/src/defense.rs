@@ -32,6 +32,7 @@ impl Sim {
     pub(crate) fn armed(&self, person: &Resident) -> bool {
         match self.post_of(person) {
             Some(BuildingKind::Guardhouse) => true,
+            _ if self.is_deserter(person.id) => true,
             None | Some(BuildingKind::Lift) => self.war.arms,
             Some(_) => false,
         }
@@ -143,7 +144,7 @@ impl Sim {
         if left > 0 || (foe.place == Place::Rope && foe.h < HEAD_SHOWS) {
             return;
         }
-        let guard = self.is_guard(person);
+        let guard = self.is_guard(person) || self.is_deserter(person.id);
         let (hits, wait) = if guard { (GUARD_HITS, GUARD_WAIT) } else { (MILITIA_HITS, MILITIA_WAIT) };
         person.act = Act::Fight { foe: id, left: wait + self.rng.range((0, 3)) };
         if self.rng.chance(share(hits, self.effort(person).min(1_000))) {

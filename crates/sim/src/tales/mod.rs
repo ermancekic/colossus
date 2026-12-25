@@ -1,0 +1,404 @@
+//! Encounters by the wayside: when they come, how a decision is made and what
+//! it brings at once.
+//!
+//! `errand.rs` sends hands down for it, `legacy.rs` holds what stays for later,
+//! `calf.rs` the one that walks along, `view.rs` what the interface sees. The
+//! answers and their numbers are a table in `tuning/tales.rs`.
+
+mod calf;
+mod errand;
+mod legacy;
+#[cfg(test)]
+mod tests;
+mod view;
+
+use crate::Sim;
+use crate::api::{Encounter, Ending, Event, FoeCount, FoeKind, Goods, Reject, WaysideState};
+use crate::beast::share;
+use crate::route::Leg;
+use crate::tuning::*;
+pub use legacy::Legacy;
+use serde::{Deserialize, Serialize};
+
+/// The thing by the wayside that is ahead, asks, or has just been passed.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Wayside {
+    pub kind: Encounter,
+    /// World position.
+    pub x: i32,
+    pub state: WaysideState,
+    /// Ticks in this state.
+    pub age: u32,
+    /// Has been announced.
+    seen: bool,
+    pub choice: Option<u8>,
+    /// Ticks the beast still has to stand for the answer.
+    pub left: u32,
+    pub ending: Option<Ending>,
+}
+
+impl Wayside {
+    fn set(&mut self, state: WaysideState) {
+        (self.state, self.age) = (state, 0);
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Tales {
+    /// World position from which on the next encounter may stand.
+    next: i32,
+    /// One bit for each encounter this journey has had.
+    met: u32,
+    pub wayside: Option<Wayside>,
+    pub legacy: Legacy,
+}
+
+impl Tales {
+    pub fn new(next: i32) -> Self {
+        Tales { next, met: 0, wayside: None, legacy: Legacy::default() }
+    }
+
+    /// A new journey may tell every tale again.
+    pub fn travel_on(&mut self) {
+        self.met = 0;
+    }
+
+    /// No new attack begins while something close by waits for a decision, or
+    /// while the clan keeps its word.
+    pub fn keeps_peace(&self, beast_x: i32) -> bool {
+        let near = |wayside: Wayside| wayside.x - beast_x < TALE_QUIET && wayside.state != WaysideState::Over;
+        self.legacy.truce > 0 || self.wayside.is_some_and(near)
+    }
+
+    /// Where the beast stands still because an answer takes time.
+    pub fn holds(&self, beast_x: i32) -> bool {
+        self.wayside.is_some_and(|wayside| wayside.state == WaysideState::Busy && wayside.x - beast_x <= TALE_HALT)
+    }
+}
+
+/// What a decision has brought, for the event.
+#[derive(Default)]
+struct Spoils {
+    goods: Goods,
+    joined: Vec<String>,
+    lost: Vec<String>,
+}
+
+impl Sim {
+    pub(crate) fn phase_tales(&mut self) {
+        self.place_wayside();
+        self.pass_by();
+        self.phase_legacy();
+        self.phase_calf();
+    }
+
+    // ------------------------------------------------------- appearing
+
+    fn place_wayside(&mut self) {
+        if self.tales.wayside.is_some() {
+            return;
+        }
+        let at = self.tales.next.max(self.beast.x + TALE_CLOSEST);
+        if at > self.beast.x + TALE_AHEAD {
+            return;
+        }
+        // Behind the next fork the world is not known yet.
+        let Some((leg, number)) = self.route.leg_at(at) else { return };
+        let x = self.route.room_near(at, self.beast.x + TALE_CLOSEST);
+        if self.route.journey_left(self.beast.x) < x - self.beast.x + TALE_GOAL {
+            return;
+        }
+        let kinds: Vec<(Encounter, i32)> = Encounter::ALL
+            .iter()
+            .filter(|kind| self.may_come(**kind, &leg, number, x))
+            .map(|kind| (*kind, OMENS[kind.index()].weight))
+            .collect();
+        let total: i32 = kinds.iter().map(|(_, weight)| weight).sum();
+        if total == 0 {
+            self.tales.next = at + TALE_STEP;
+            return;
+        }
+        let mut roll = self.rng.range((0, total - 1));
+        let chosen = kinds.into_iter().find(|(_, weight)| {
+            roll -= weight;
+            roll < 0
+        });
+        if let Some((kind, _)) = chosen {
+            self.raise(kind, x);
+            self.tales.next = x + self.rng.range(TALE_GAP);
+        }
+    }
+
+    fn may_come(&self, kind: Encounter, leg: &Leg, number: u32, x: i32) -> bool {
+        let omen = &OMENS[kind.index()];
+        self.tales.met & 1 << kind.index() == 0
+            && number >= omen.leg
+            && omen.biome.is_none_or(|biome| biome == leg.biome)
+            && (omen.red.0..=omen.red.1).contains(&self.stage())
+            && match kind {
+                // Its shortcut needs road that nobody has seen yet.
+                Encounter::Stag => leg.end() - x >= STAG_ROOM,
+                Encounter::Calf => self.tales.legacy.calf.is_none(),
+                _ => true,
+            }
+    }
+
+    fn raise(&mut self, kind: Encounter, x: i32) {
+        self.tales.met |= 1 << kind.index();
+        self.tales.wayside = Some(Wayside {
+            kind,
+            x,
+            state: WaysideState::Waiting,
+            age: 0,
+            seen: false,
+            choice: None,
+            left: 0,
+            ending: None,
+        });
+    }
+
+    fn pass_by(&mut self) {
+        let sight = self.sight();
+        let alarm = self.war.alarm();
+        let Some(wayside) = &mut self.tales.wayside else { return };
+        wayside.age += 1;
+        let ahead = wayside.x - self.beast.x;
+        let kind = wayside.kind;
+        if !wayside.seen && ahead <= sight {
+            wayside.seen = true;
+            self.events.push(Event::EncounterAhead { kind });
+        }
+        match wayside.state {
+            WaysideState::Waiting if ahead < -TALE_CLOSES => {
+                // There was fighting all the way past it, so it does not count.
+                wayside.set(WaysideState::Over);
+                self.tales.met &= !(1 << kind.index());
+            }
+            WaysideState::Waiting if ahead <= TALE_OPENS && !alarm => {
+                wayside.set(WaysideState::Open);
+                self.events.push(Event::EncounterOpens { kind });
+            }
+            WaysideState::Open if ahead < -TALE_CLOSES => {
+                let last = choices(kind).len() as u8 - 1;
+                self.settle(last, true);
+            }
+            WaysideState::Busy if self.beast.speed == 0 => {
+                wayside.left = wayside.left.saturating_sub(1);
+                if wayside.left == 0 {
+                    let choice = wayside.choice.unwrap_or_default();
+                    self.settle(choice, false);
+                }
+            }
+            WaysideState::Over if ahead < -SITE_FORGOTTEN => self.tales.wayside = None,
+            _ => {}
+        }
+    }
+
+    // -------------------------------------------------------- deciding
+
+    pub(crate) fn decide(&mut self, choice: u8) -> Result<(), Reject> {
+        let wayside = self.tales.wayside.ok_or(Reject::NothingAsked)?;
+        let answers = choices(wayside.kind);
+        let answer = answers.get(usize::from(choice)).ok_or(Reject::UnknownId)?;
+        match wayside.state {
+            WaysideState::Open => {}
+            // Whoever walks on now calls it off. What was paid is gone.
+            WaysideState::Busy if usize::from(choice) + 1 == answers.len() => {
+                self.settle(choice, false);
+                return Ok(());
+            }
+            _ => return Err(Reject::NothingAsked),
+        }
+        self.may_choose(answer)?;
+        self.stores.pay(answer.cost);
+        if answer.stand == 0 {
+            self.settle(choice, false);
+            return Ok(());
+        }
+        if let Some(wayside) = &mut self.tales.wayside {
+            wayside.set(WaysideState::Busy);
+            (wayside.choice, wayside.left) = (Some(choice), answer.stand);
+        }
+        self.send_hands(answer.hands);
+        self.events.push(Event::EncounterBegins { kind: wayside.kind, choice, ticks: answer.stand });
+        Ok(())
+    }
+
+    /// Whether an answer is possible now, and if not, why.
+    fn may_choose(&self, answer: &Choice) -> Result<(), Reject> {
+        let missing = self.stores.missing(answer.cost);
+        if missing != [0; 4] {
+            return Err(Reject::NotEnough { missing });
+        }
+        if answer.life && self.weakest().is_none() {
+            return Err(Reject::NobodyToOffer);
+        }
+        if answer.bed && self.free_beds() == 0 {
+            return Err(Reject::NoBeds);
+        }
+        if answer.hands > 0 {
+            if self.town.ropes().next().is_none() {
+                return Err(Reject::NoLift);
+            }
+            if self.errand_hands().next().is_none() {
+                return Err(Reject::NoHands);
+            }
+        }
+        match answer.good.0 {
+            Ending::SurgeonCut if self.beast.health >= SURGEON_BELOW => Err(Reject::NoEffect),
+            Ending::ShrineFed if self.beast.health < SHRINE_ABOVE => Err(Reject::BeastUnwilling),
+            Ending::StagFollowed if self.beast.stamina < STAG_ABOVE => Err(Reject::BeastUnwilling),
+            Ending::StagFollowed if !self.route.can_shorten(self.beast.x, STAG_SAVES) => Err(Reject::NoEffect),
+            _ => Ok(()),
+        }
+    }
+
+    /// The answer takes effect.
+    fn settle(&mut self, choice: u8, by_itself: bool) {
+        let Some(wayside) = self.tales.wayside else { return };
+        let answer = &choices(wayside.kind)[usize::from(choice)];
+        let lucky = answer.odds >= 1_000 || self.rng.chance(self.odds(answer));
+        let (ending, deal) = answer.bad.filter(|_| !lucky).unwrap_or(answer.good);
+        if let Some(wayside) = &mut self.tales.wayside {
+            wayside.set(WaysideState::Over);
+            (wayside.choice, wayside.left, wayside.ending) = (Some(choice), 0, Some(ending));
+        }
+        let mut spoils = self.make_good(&deal, wayside.x);
+        for (goods, cost) in spoils.goods.iter_mut().zip(answer.cost) {
+            *goods -= cost;
+        }
+        self.unfold(ending, lucky, wayside.x, &mut spoils);
+        if answer.bad.is_none() || !lucky {
+            self.bring_on(answer.threat);
+        }
+        self.events.push(Event::EncounterEnds {
+            kind: wayside.kind,
+            choice,
+            ending,
+            by_itself,
+            goods: spoils.goods,
+            joined: spoils.joined,
+            lost: spoils.lost,
+        });
+    }
+
+    /// Chance of the good end, permille.
+    pub(crate) fn odds(&self, answer: &Choice) -> i32 {
+        match answer.good.0 {
+            // They stay true to a town that is worth it.
+            Ending::DesertersJoined => {
+                (answer.odds + (self.spirit() - SPIRIT_BASE) * DESERTERS_SWAYED / 1_000).clamp(100, 950)
+            }
+            _ => answer.odds,
+        }
+    }
+
+    /// What the table says about an end.
+    fn make_good(&mut self, deal: &Deal, x: i32) -> Spoils {
+        let capacity = self.town.capacity();
+        let before = self.stores.amounts;
+        self.stores.refund(deal.goods, capacity);
+        let goods = std::array::from_fn(|good| self.stores.amounts[good] - before[good]);
+        if goods != deal.goods {
+            self.report_full_stores();
+        }
+        if deal.spirit > 0 {
+            self.celebrate(deal.spirit, 40);
+        } else if deal.spirit < 0 {
+            self.grieve(-deal.spirit);
+        }
+        if deal.mood != 0 {
+            self.beast.remember(deal.mood);
+        }
+        if deal.health < 0 {
+            self.hurt_beast(-deal.health * 1_000);
+        } else {
+            self.beast.health = (self.beast.health + deal.health * 1_000).min(FULL);
+        }
+        self.beast.stamina = (self.beast.stamina + deal.stamina * 1_000).clamp(0, FULL);
+        if deal.red > 0 {
+            self.red.since_deed = 0;
+        }
+        if deal.red != 0 {
+            self.redden(deal.red * 1_000);
+        }
+        match deal.frost {
+            0 => {}
+            back if back > 0 => self.route.drive_frost_back(back * 1_000),
+            closer => self.route.call_frost(-closer * 1_000, self.beast.x),
+        }
+        let joined = if deal.people.1 > 0 {
+            let count = self.rng.range(deal.people);
+            self.newcomers(x, count)
+        } else {
+            Vec::new()
+        };
+        Spoils { goods, joined, lost: Vec::new() }
+    }
+
+    /// What a table cannot say.
+    fn unfold(&mut self, ending: Ending, lucky: bool, x: i32, spoils: &mut Spoils) {
+        let newest = self.next_person - 1;
+        match ending {
+            Ending::HangedFreed if !lucky => self.tales.legacy.spy = Some(newest),
+            Ending::TollPaid => self.tales.legacy.truce = TOLL_TRUCE,
+            Ending::TollLife => {
+                self.tales.legacy.truce = LIFE_TRUCE;
+                spoils.lost.extend(self.give_away());
+            }
+            Ending::PlagueTaken if !lucky => self.tales.legacy.fever = Some(FEVER_AFTER),
+            Ending::WellRopeTorn => spoils.lost.extend(self.lose_rescuer()),
+            Ending::SurgeonCut | Ending::ShrineFed => {
+                self.open_wound();
+            }
+            Ending::SurgeonJoined => self.tales.legacy.surgeon = Some(newest),
+            Ending::StagFollowed => self.shorten_leg(STAG_SAVES),
+            Ending::DesertersJoined => {
+                let count = spoils.joined.len() as u32;
+                self.tales.legacy.deserters = (newest + 1 - count..=newest).collect();
+                self.tales.legacy.traitors = !lucky;
+            }
+            Ending::DesertersFed => self.war.mercy = DESERTERS_TIP,
+            Ending::CalfFed => self.adopt_calf(x),
+            Ending::SpearsTaken | Ending::SpearsRise | Ending::DesertersSlain | Ending::SmithPaid => self.sharpen(),
+            Ending::SmithJoined => self.tales.legacy.forge = Some(FORGE_TICKS),
+            Ending::DreamShared => self.tales.legacy.foresight = true,
+            Ending::HornBlown => self.tales.legacy.echo = true,
+            _ => {}
+        }
+    }
+    /// Who that would be on this leg.
+    fn attackers(&self, threat: Threat) -> Vec<FoeCount> {
+        let usual = DANGER[(self.route.index % LEGS) as usize].max(DANGER[1]);
+        let price = |kind: FoeKind| FOE_PRICE[kind.index()];
+        let number = |danger: i32, kind: FoeKind| (danger / price(kind)).cast_unsigned();
+        let foes = match threat {
+            Threat::Nobody => vec![],
+            Threat::Hounds(count) => vec![(FoeKind::Hound, count)],
+            Threat::Crows(part) => vec![(FoeKind::Crow, number(share(usual, part), FoeKind::Crow).min(CROWS_NEST))],
+            Threat::Clan(part, shoots) => {
+                let danger = share(usual, part);
+                let archers = number(share(danger, shoots), FoeKind::Archer);
+                let rest = danger - archers.cast_signed() * price(FoeKind::Archer);
+                vec![(FoeKind::Reaver, number(rest, FoeKind::Reaver).max(2)), (FoeKind::Archer, archers)]
+            }
+        };
+        let some = foes.into_iter().filter(|(_, count)| *count > 0);
+        some.map(|(kind, count)| FoeCount { kind, count }).collect()
+    }
+
+    /// They come at once, and from ahead.
+    fn bring_on(&mut self, threat: Threat) {
+        match threat {
+            Threat::Nobody => {}
+            Threat::Hounds(count) => self.call_pack(count),
+            _ => self.call_foes(&self.attackers(threat), true),
+        }
+    }
+
+    /// The path of the white stag: the rest of the leg gets shorter.
+    fn shorten_leg(&mut self, way: i32) {
+        let gone = self.route.shorten(way);
+        self.guests.retain(|guest| !gone.contains(&guest.site));
+    }
+}

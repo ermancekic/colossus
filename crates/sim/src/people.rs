@@ -81,6 +81,10 @@ pub enum Act {
     Ascend {
         lift: u32,
     },
+    /// Sent to the wayside while the beast stands.
+    Errand {
+        lift: u32,
+    },
     // Mishaps
     Fall {
         vx: i32,
@@ -458,7 +462,7 @@ impl Sim {
             let x = person.world(self.beast.x) - self.beast.x;
             self.events.push(Event::PersonLost { name: person.name(), loss, x });
             self.lay_to_rest(&person, loss);
-            if loss == Loss::GaveUp {
+            if matches!(loss, Loss::GaveUp | Loss::Given) {
                 self.see_off(&person);
             }
         }
@@ -519,6 +523,7 @@ impl Sim {
             Act::Mourn { dead, x, level, left } => self.mourn(person, dead, x, level, left),
             Act::Leave => self.leave(person),
             Act::LeaveByRope { lift } => self.leave_by_rope(person, lift),
+            Act::Errand { lift } => self.run_errand(person, lift),
             Act::Fall { vx, vy } => {
                 person.doing = Doing::Fall;
                 person.x += vx;
@@ -715,7 +720,7 @@ impl Sim {
         if person.h == 0 {
             person.place = Place::Ground;
             person.x += self.beast.x;
-            person.gone = Some(Loss::GaveUp);
+            person.gone = Some(self.why_leaving(person.id));
         }
     }
 

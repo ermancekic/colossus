@@ -24,7 +24,7 @@ impl Dice {
 
     /// Any command, sensible or not.
     fn command(&mut self) -> Command {
-        match self.roll(28) {
+        match self.roll(30) {
             0 | 1 => Command::SetPace { pace: self.pick(Pace::ALL) },
             2..=4 => Command::MarkSite { site: self.roll(40), on: self.roll(5) > 0 },
             5 => Command::Recall,
@@ -53,6 +53,7 @@ impl Dice {
             24 => Command::Roar,
             25 if self.roll(3) == 0 => Command::ShakeOff,
             26 => Command::Arms { on: self.roll(3) > 0 },
+            28 | 29 => Command::Decide { choice: self.roll(5) as u8 },
             _ => Command::TravelOn,
         }
     }
@@ -123,7 +124,7 @@ fn unique(mut ids: Vec<i32>) {
 }
 
 /// Offset, count and stride of every table, in the order of the frame.
-const TABLES: [(Head, Head, usize); 8] = [
+const TABLES: [(Head, Head, usize); 10] = [
     (Head::ResidentsAt, Head::ResidentsLen, ResidentSlot::STRIDE),
     (Head::SitesAt, Head::SitesLen, SiteSlot::STRIDE),
     (Head::BuildingsAt, Head::BuildingsLen, BuildingSlot::STRIDE),
@@ -132,6 +133,8 @@ const TABLES: [(Head, Head, usize); 8] = [
     (Head::ChainsAt, Head::ChainsLen, ChainSlot::STRIDE),
     (Head::BodiesAt, Head::BodiesLen, BodySlot::STRIDE),
     (Head::CairnsAt, Head::CairnsLen, CairnSlot::STRIDE),
+    (Head::WaysideAt, Head::WaysideLen, WaysideSlot::STRIDE),
+    (Head::CompanionsAt, Head::CompanionsLen, CompanionSlot::STRIDE),
 ];
 
 fn rows(frame: &[i32], at: Head, len: Head, stride: usize) -> std::slice::Chunks<'_, i32> {

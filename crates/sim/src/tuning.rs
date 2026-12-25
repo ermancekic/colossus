@@ -4,7 +4,10 @@
 //! per tick. Stats of the beast and of people run from 0 to [`FULL`], shares
 //! are permille.
 
+mod tales;
+
 use crate::api::{BuildingKind, BuildingSpec, FoeKind, Goods, Job};
+pub use tales::*;
 
 pub const FULL: i32 = 1_000_000;
 

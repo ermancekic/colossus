@@ -290,6 +290,7 @@ impl Sim {
         for person in self.people.iter().filter(|person| person.aboard()) {
             balance.add(PERSON_WEIGHT, person.x, person.level);
         }
+        balance.add(self.forge_weight(), self.hearth_x(), 0);
         balance
     }
 

@@ -68,6 +68,8 @@ impl Sim {
                 cold: self.cold(),
             },
             route: self.route_hud(),
+            encounter: self.encounter_hud(),
+            legacy: self.legacy_hud(),
             alerts: self.alerts(),
         }
     }
@@ -190,6 +192,11 @@ impl Sim {
         LoadHud { weight: balance.weight, comfort, lean: balance.lean(comfort), sway: balance.sway() }
     }
 
+    /// How the town feels on average, permille.
+    pub(crate) fn spirit(&self) -> i32 {
+        self.people.iter().map(|p| p.spirit / 1_000).sum::<i32>() / (self.people.len() as i32).max(1)
+    }
+
     fn people_hud(&self) -> PeopleHud {
         let people = &self.people;
         let count = |test: fn(&Resident) -> bool| people.iter().filter(|person| test(person)).count() as u32;
@@ -207,7 +214,7 @@ impl Sim {
             beds: self.town.beds(),
             idle: count(|person| person.job.is_none()),
             on_ground: count(|person| !person.on_back()),
-            spirit: people.iter().map(|p| p.spirit / 1_000).sum::<i32>() / (people.len() as i32).max(1),
+            spirit: self.spirit(),
             hungry: count(|person| person.fed < TOO_HUNGRY),
             jobs,
         }
@@ -218,7 +225,8 @@ impl Sim {
         let left = (route.journey_left(x) - GOAL_STOP).max(0) / 1_000;
         let ahead = route.leg.end() - x;
         let sight = self.sight();
-        let fork = !route.options.is_empty() && ahead <= sight + FORK_SIGHT;
+        let known = ahead <= sight + FORK_SIGHT || self.tales.legacy.foresight;
+        let fork = !route.options.is_empty() && known;
         RouteHud {
             leg: route.index,
             legs: route.legs,
@@ -247,7 +255,7 @@ impl Sim {
     }
 
     fn fork_hud(&self, ahead: i32) -> ForkHud {
-        let scouted = self.town.scout_at_work();
+        let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
         ForkHud {
             ahead: (ahead - FORK_LOCK).max(0) / 1_000,
             choice: self.route.choice,

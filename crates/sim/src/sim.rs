@@ -10,6 +10,7 @@ use crate::red::Red;
 use crate::rng::{Rng, fnv};
 use crate::route::Route;
 use crate::stores::Stores;
+use crate::tales::Tales;
 use crate::town::Town;
 use crate::tuning::*;
 use crate::war::War;
@@ -38,6 +39,7 @@ pub struct Sim {
     pub(crate) red: Red,
     pub(crate) hounds: Hounds,
     pub(crate) war: War,
+    pub(crate) tales: Tales,
     pub(crate) names: names::Order,
     pub(crate) next_person: u32,
     /// Shared feelings after good and bad news, thousandths of a permille.
@@ -74,6 +76,7 @@ impl Sim {
             red: Red::default(),
             hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
             war: War::new(rng.range(WYRM_LEGS).cast_unsigned()),
+            tales: Tales::new(rng.range(FIRST_TALE)),
             names: names::Order::new(&mut rng),
             next_person: 1,
             joy: 0,
@@ -146,6 +149,7 @@ impl Sim {
             Command::Roar => self.roar(),
             Command::ShakeOff => self.shake_off(),
             Command::Arms { on } => self.take_arms(on),
+            Command::Decide { choice } => self.decide(choice),
             Command::SetReserve { .. } | Command::Discard { .. } | Command::TravelOn => Err(Reject::NoEffect),
         }
     }
@@ -174,6 +178,7 @@ impl Sim {
         } else {
             self.phase_beast();
             self.phase_route();
+            self.phase_tales();
             self.phase_raids();
             self.phase_assign();
         }
@@ -262,6 +267,7 @@ impl Sim {
     fn travel_on(&mut self) -> Result<(), Reject> {
         self.outcome = None;
         self.route.travel_on(self.beast.x);
+        self.tales.travel_on();
         self.wyrm_waits();
         self.pitch_camps();
         Ok(())
