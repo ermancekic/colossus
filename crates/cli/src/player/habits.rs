@@ -59,6 +59,8 @@ pub enum Gathering {
     Needed,
     /// Every site there is.
     Everything,
+    /// Wood and stone first, food when it runs out.
+    Timber,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -146,23 +148,22 @@ pub const CAREFUL: Habits = Habits {
         heaviest: 960,
         lightens: true,
         plan: &[
-            (Lift, 2),
             (Tent, 3),
-            (Garden, 1),
+            (Lift, 2),
             (Guardhouse, 1),
             (Nest, 1),
+            (Lift, 3),
             (Lodge, 1),
             (Drum, 1),
+            (Garden, 1),
             (House, 1),
-            (Lift, 3),
-            (Store, 1),
-            (Kitchen, 1),
             (Kettle, 1),
-            (Garden, 2),
-            (Lookout, 1),
+            (Kitchen, 1),
+            (Store, 1),
             (Ballista, 1),
             (House, 2),
-            (Garden, 3),
+            (Lookout, 1),
+            (Garden, 2),
             (Nest, 2),
         ],
     },
@@ -206,7 +207,7 @@ const NEWCOMER: Habits = Habits {
 const GREEDY: Habits = Habits {
     name: "gierig",
     attention: BUSY,
-    care: Care { feeds_below: 450, leaves: 8, ..CAREFUL.care },
+    care: Care { feeds_below: 450, leaves: 5, ..CAREFUL.care },
     town: Town {
         gathers: Gathering::Everything,
         recalls: false,
@@ -245,8 +246,8 @@ const RACER: Habits = Habits {
 const NEGLECTFUL: Habits = Habits {
     name: "nur die Stadt",
     attention: BUSY,
-    care: Care { feeds_below: 200, leaves: 8, scratches_below: 0, grants_wishes: false, calms: false },
-    travel: Travel { rests: (80, 500), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
+    care: Care { feeds_below: 300, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
+    travel: Travel { rests: (120, 500), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
     town: Town {
         plan: &[
             (Tent, 3),
@@ -272,6 +273,7 @@ const BUILDER: Habits = Habits {
     care: Care { feeds_below: 550, ..CAREFUL.care },
     travel: Travel { route: Route::Mild, ..CAREFUL.travel },
     town: Town {
+        gathers: Gathering::Timber,
         heaviest: 1_300,
         lightens: false,
         plan: &[

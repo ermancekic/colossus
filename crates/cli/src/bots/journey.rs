@@ -2,7 +2,7 @@
 
 use super::seen::Seen;
 use super::{Hands, Style, sound};
-use colossus_sim::api::{BeastMotion, Command, Event, FoeKind, Loss, NewGame, OutcomeKind};
+use colossus_sim::api::{BeastMotion, Command, Event, FoeKind, Goods, Loss, NewGame, OutcomeKind};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
@@ -42,9 +42,9 @@ pub struct Story {
     pub wyrm: bool,
     pub shakes: u32,
     pub averted: u32,
-    /// Highest anger, and mood on average, permille.
-    pub angriest: i32,
+    /// Mood of the beast on average and at its worst, permille.
     pub temper: i32,
+    pub lowest: i32,
     pub buildings: u32,
     pub buildings_lost: u32,
     /// Ticks at which something went wrong.
@@ -57,6 +57,7 @@ pub struct Story {
     /// Stomp, toss, roar, shaking off.
     pub blows: [Blow; 4],
     pub reddest: i32,
+    pub gathered: Goods,
     pub seen: Seen,
     /// The journey after this one.
     pub second: Option<Box<Story>>,
@@ -77,7 +78,7 @@ impl Story {
 
     pub fn line(&self) -> String {
         let mut line = format!(
-            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3}  score {:4}  {:?}",
+            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3}  gathered {:?}  score {:4}  {:?}",
             self.end.map_or("open".into(), |end| format!("{end:?}")),
             self.minutes(),
             self.leg + 1,
@@ -96,6 +97,7 @@ impl Story {
             self.dull,
             f64::from(self.longest_dull) / f64::from(TICKS_PER_SECOND),
             self.reddest,
+            self.gathered,
             self.score,
             self.deaths,
         );
@@ -169,7 +171,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut blows = [Blow::default(); 4];
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
-    let (mut angriest, mut tempers) = (0, Vec::new());
+    let mut tempers = Vec::new();
     let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
     while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
         for command in hands.commands(sim) {
@@ -212,7 +214,6 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         if age.is_multiple_of(CHECKED) {
             let hud = sim.hud();
             sound::check(sim, &hud);
-            angriest = angriest.max(hud.beast.anger);
             tempers.push(hud.beast.mood);
         }
     }
@@ -240,7 +241,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         wyrm,
         shakes: newly(record.shakes, before.shakes),
         averted: newly(record.shakes_averted, before.shakes_averted),
-        angriest,
+        lowest: tempers.iter().copied().min().unwrap_or(0),
         temper: tempers.iter().sum::<i32>() / (tempers.len() as i32).max(1),
         buildings: sim.building_ids().count() as u32,
         buildings_lost: newly(record.buildings_lost, before.buildings_lost),
@@ -250,6 +251,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         longest_dull,
         blows,
         reddest: record.reddest,
+        gathered: std::array::from_fn(|good| record.gathered[good] - before.gathered[good]),
         seen,
         second: None,
     }

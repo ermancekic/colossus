@@ -10,7 +10,7 @@ use std::error::Error;
 fn told(name: &str, group: &Group) {
     let mean = |value: fn(&super::Story) -> f64| report::mean(group.stories.iter().map(value));
     println!(
-        "{name:<24} {:3} %  score {:5.0}  people {:4.1}  dead {:4.1}  health {:4.0}  shakes {:3.1} + {:3.1}  temper {:3.0}  town {:4.1}  fights {:4.1}",
+        "{name:<24} {:3} %  score {:5.0}  people {:4.1}  dead {:4.1}  health {:4.0}  shakes {:3.1} + {:3.1}  temper {:3.0} > {:3.0}  town {:4.1} - {:3.1}  fights {:4.1}  min {:4.1}",
         group.arrivals(),
         mean(|story| f64::from(story.score)),
         mean(|story| f64::from(story.people)),
@@ -19,8 +19,11 @@ fn told(name: &str, group: &Group) {
         mean(|story| f64::from(story.shakes)),
         mean(|story| f64::from(story.averted)),
         mean(|story| f64::from(story.temper)),
+        mean(|story| f64::from(story.lowest)),
         mean(|story| f64::from(story.buildings)),
+        mean(|story| f64::from(story.buildings_lost)),
         mean(|story| f64::from(story.fights())),
+        mean(super::Story::minutes),
     );
 }
 

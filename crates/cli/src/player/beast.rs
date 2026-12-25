@@ -70,6 +70,8 @@ impl Player {
             () if self.resting => Pace::Rest,
             () if behind && travel.waits && lead > 1_000 => Pace::Slow,
             () if chased && beast.stamina > 250 => Pace::Fast,
+            // Nobody can gather from a beast in haste.
+            () if view.stock(Good::Food) < view.people() => Pace::Steady,
             () => travel.pace,
         };
         if pace != beast.pace {

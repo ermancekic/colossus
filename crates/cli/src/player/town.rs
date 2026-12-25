@@ -12,14 +12,16 @@ impl Player {
         let (hud, town) = (view.hud, &self.habits.town);
         let greedy = town.gathers == Gathering::Everything;
         // First of all, everybody has to eat.
-        let fed = view.stock(Good::Food) > 2 * view.people();
+        let timber = town.gathers == Gathering::Timber;
+        let fed = view.stock(Good::Food) > if timber { 1 } else { 2 } * view.people();
         let free_beds = hud.people.beds.cast_signed() - view.people();
         for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {
-            let short = |good| greedy || view.stock(good) < enough(hud, good);
+            let builds = timber && matches!(site.kind, SiteKind::Grove | SiteKind::Rock);
+            let short = |good| greedy || builds || view.stock(good) < enough(hud, good);
             let wanted = match site.kind {
-                SiteKind::Travellers => (fed || greedy) && free_beds > 0,
+                SiteKind::Travellers => (fed || greedy) && free_beds > 0 && self.welcomes(view),
                 SiteKind::Berries => short(Good::Food),
-                SiteKind::Grove => (fed || greedy) && short(Good::Wood),
+                SiteKind::Grove => (fed || greedy || view.stock(Good::Wood) < 10) && short(Good::Wood),
                 SiteKind::Rock => (fed || greedy) && short(Good::Stone),
                 SiteKind::Herbs => (fed || greedy) && short(Good::Herbs),
             };
@@ -27,6 +29,12 @@ impl Player {
                 todo.push(Command::MarkSite { site: site.id, on: wanted });
             }
         }
+    }
+
+    /// More mouths only as long as there is something for them to do.
+    fn welcomes(&self, view: &View) -> bool {
+        let idle = if self.habits.town.gathers == Gathering::Needed { 3 } else { 6 };
+        view.hud.people.idle <= idle || view.stock(Good::Food) > 8 * view.people()
     }
 
     /// Fills open posts as long as somebody is left to build, and takes somebody
@@ -69,7 +77,7 @@ impl Player {
         }
         let number = |kind| view.town().iter().filter(|building| building.kind == kind).count();
         // Whoever may join needs a bed first.
-        let crowded = hud.people.beds < hud.people.count + 1;
+        let crowded = hud.people.beds < hud.people.count + 1 && self.welcomes(view);
         let homes = [(BuildingKind::House, 9), (BuildingKind::Tent, 9)];
         let first = homes.iter().filter(|_| crowded);
         for (kind, _) in first.chain(habits.town.plan).filter(|(kind, count)| number(*kind) < *count) {
