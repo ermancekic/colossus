@@ -816,6 +816,15 @@ export const fx = spec({
     fill: '#fff8e1',
     note: 'Snort from the nostrils, blows to the right.',
   },
+  reach: {
+    file: 'fx/reach',
+    w: 18,
+    h: 18,
+    at: [14, 17],
+    tags: { peg: 1, chalk: 1 },
+    fill: '#fff8e1',
+    note: 'Right end of the reach of kettle, nest and ballista while placing; mirror it for the left end. An arrow of chalk points at the end from inside. peg: a wooden peg with a red and white band, where the end lies on ground or road. chalk: a chalk bracket, where it lies in the air or on fur. The peg or bracket stands on the anchor.',
+  },
 });
 
 // ------------------------------------------------------------ interface
@@ -1750,6 +1759,33 @@ export const wayside = spec({
     at: foot(130, 96),
     fill: '#f0deb4',
     note: 'Horn of a dead king among giants, half buried, large enough to walk into, carved and mossy.',
+  },
+  toll: {
+    file: 'wayside/toll',
+    w: 116,
+    h: 76,
+    at: foot(116, 76),
+    tags: { burn: 4 },
+    fill: '#343a50',
+    note: 'The Marrow Clan bars the road, see tales/toll. The speaker sits on a boar, faces us from ahead (left), horned skull, fur collar, great axe. In his hand the scales, perfectly level: a loaf and a small carved man. Behind him what others have paid. A torch on each side, flames at (6, 14) and (110, 20). Room for reavers left and right of it.',
+  },
+  deserters: {
+    file: 'wayside/deserters',
+    w: 92,
+    h: 46,
+    at: foot(92, 46),
+    tags: { beg: 2 },
+    fill: '#dfe5d8',
+    note: 'Four Reavers kneel in the snow without their masks, see tales/deserters: one with his forehead on the ground, an old one, the thinnest with open coat and raised hands, a boy who looks away. Masks and an axe lie in front of them, a white rag on a spear, a coil of rope. All four are in the picture, it needs no cast.',
+  },
+  dream: {
+    file: 'wayside/dream',
+    w: 144,
+    h: 62,
+    at: foot(144, 62),
+    tags: { glow: 4 },
+    fill: '#1f4b60',
+    note: 'Two moons, see tales/dream: two mossy standing stones, on the left one a red moon, on the right one a pale moon, both glow. Between them a pond, shaped like the eye of the beast, in which it is night by day: two moons, and a herd walks there with a very small one in the middle. The field around it is empty. Moons at (16, 32) and (128, 22).',
   },
 });
 
