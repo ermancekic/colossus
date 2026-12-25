@@ -47,10 +47,11 @@ impl Sim {
             WaysideState::Waiting | WaysideState::Open => self.may_choose(answer).err(),
             _ => Some(Reject::NothingAsked),
         };
-        let paid: i32 = answer.cost.iter().sum();
+        let cost = self.price(answer);
+        let paid: i32 = cost.iter().sum();
         let room = self.town.capacity() - self.stores.used() + paid;
         ChoiceHud {
-            cost: answer.cost,
+            cost,
             life: self.weakest().filter(|_| answer.life).map(who),
             odds: (answer.odds < 1_000).then(|| self.odds(answer)),
             stand: answer.stand,

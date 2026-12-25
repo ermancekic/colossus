@@ -322,6 +322,30 @@ impl Route {
         }
     }
 
+    /// Travellers camp near `x`, in the widest room between two sites there.
+    pub fn add_camp(&mut self, x: i32) {
+        let Some((leg, _)) = self.leg_at(x) else { return };
+        let x = self.room_near(x, x - TALE_ROOM);
+        let index = self.sites.iter().take_while(|site| site.x < x).count();
+        let (_, most) = SITE_AMOUNT[SiteKind::Travellers.index()];
+        self.sites.insert(
+            index,
+            Site {
+                id: self.next_site,
+                kind: SiteKind::Travellers,
+                biome: leg.biome,
+                variant: 0,
+                x,
+                amount: most,
+                max: most,
+                marked: false,
+                passed: false,
+                boarded: Vec::new(),
+            },
+        );
+        self.next_site += 1;
+    }
+
     pub fn site(&self, id: u32) -> Option<&Site> {
         self.sites.iter().find(|site| site.id == id)
     }

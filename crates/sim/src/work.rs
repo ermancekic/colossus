@@ -219,8 +219,9 @@ impl Sim {
         }
         let ready = building.usable();
         let now = self.workers(id);
-        let unchanged = building.wanted == count && (now == usize::from(count) || !ready);
-        if unchanged {
+        // Nobody is sent to a building site, but whoever still belongs there can go.
+        let settled = if ready { now == usize::from(count) } else { now <= usize::from(count) };
+        if building.wanted == count && settled {
             return Err(Reject::NoEffect);
         }
         if ready && usize::from(count) > now && self.free_hands() == 0 {
@@ -233,12 +234,11 @@ impl Sim {
             for _ in now..usize::from(count) {
                 self.hire(id);
             }
-            // The last to come are the first to go; whoever is on the ground finishes the trip.
-            for person in
-                self.people.iter_mut().rev().filter(|p| p.job == Some(id)).take(now.saturating_sub(count.into()))
-            {
-                (person.job, person.kept_free) = (None, KEPT_FREE);
-            }
+        }
+        // The last to come are the first to go; whoever is on the ground finishes the trip.
+        for person in self.people.iter_mut().rev().filter(|p| p.job == Some(id)).take(now.saturating_sub(count.into()))
+        {
+            (person.job, person.kept_free) = (None, KEPT_FREE);
         }
         Ok(())
     }

@@ -1,7 +1,8 @@
 //! Trips to the ground: who goes where, and how they get back up in time.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Chance, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind};
+use crate::api::{BeastMotion, Chance, Doing, Event, FoeKind, Good, Hindrance, Loss, Place, Reject, SiteKind, Wish};
+use crate::foes::Foe;
 use crate::people::{Act, Resident};
 use crate::route::Site;
 use crate::tuning::*;
@@ -131,9 +132,28 @@ impl Sim {
         })
     }
 
-    /// Nobody climbs down to hounds or into an attack.
+    /// Nobody climbs down to hounds or into an attack, nor when there is no time
+    /// to come back before it.
     fn hunted(&self) -> bool {
-        self.hound_near(self.beast.x, HOUND_DREAD) || self.war.below(self.beast.x)
+        let hunts = |kind| matches!(kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
+        let closes_in = |foe: &Foe| {
+            let ahead = foe.x - self.beast.x;
+            let on_foot = foe.hp > 0 && foe.place == Place::Ground && !foe.done() && hunts(foe.kind);
+            on_foot && (-CREW_WAITS..FOE_FROM * 2).contains(&ahead)
+        };
+        let soon = self.war.coming.as_ref().is_some_and(|coming| {
+            coming.ahead && coming.left < CREW_WAITS_TICKS && coming.foes.iter().any(|party| hunts(party.kind))
+        });
+        self.hound_near(self.beast.x, HOUND_DREAD)
+            || self.war.below(self.beast.x)
+            || soon
+            || self.war.foes.iter().any(closes_in)
+    }
+
+    /// The last room in the stores is for something else.
+    fn has_plenty(&self, good: Good) -> bool {
+        let capacity = self.town.capacity();
+        self.stores.used() * 1_000 >= capacity * NEARLY_FULL && self.stores.get(good) * 2 > capacity
     }
 
     /// Somebody who gathers and could set out right now.
@@ -164,6 +184,8 @@ impl Sim {
             Some(Hindrance::NoGatherers)
         } else if !company && self.stores_full() {
             Some(Hindrance::StoresFull)
+        } else if site.kind.good().is_some_and(|good| self.has_plenty(good)) {
+            Some(Hindrance::Plenty)
         } else if !company && self.hunted() {
             Some(Hindrance::Danger)
         } else if !within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
@@ -218,7 +240,13 @@ impl Sim {
                 Act::ToLift { .. } | Act::Descend { .. } | Act::ToSite { .. } | Act::Gather { .. } | Act::Errand { .. }
             )
         };
+        let wanted = self.beast.wish.is_some_and(|open| open.wish == Wish::Horn);
         if !self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground) {
+            if wanted {
+                self.events.push(Event::Horn);
+                self.grant_wish(Wish::Horn);
+                return Ok(());
+            }
             return Err(Reject::NoEffect);
         }
         // Everything within reach is given up, or they would climb down again at once.
@@ -228,6 +256,7 @@ impl Sim {
         }
         self.call_home(trip);
         self.events.push(Event::Horn);
+        self.grant_wish(Wish::Horn);
         Ok(())
     }
 
@@ -263,7 +292,7 @@ impl Sim {
                     .iter()
                     .filter(|site| site.marked)
                     .filter_map(|site| {
-                        let good = site.kind.good()?;
+                        let good = site.kind.good().filter(|good| !self.has_plenty(*good))?;
                         let crew = self.crew(site.id).count() as i32;
                         let ahead = site.x - self.beast.x - rope - speed * walk;
                         (site.amount > crew * HAND[good.index()] && within_reach(ahead, speed, site.work()))

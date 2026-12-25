@@ -232,6 +232,75 @@ fn building_sites_come_before_posts_and_the_freed_stay_free() {
 }
 
 #[test]
+fn whoever_works_at_a_building_that_is_moved_puts_it_up_again() {
+    let mut sim = rich_game();
+    let kettle = put(&mut sim, BuildingKind::Kettle, 14, 0);
+    run(&mut sim, 11);
+    let guard = sim.building(kettle).unwrap().workers[0].id;
+    // Everybody else is busy.
+    for person in sim.people.iter_mut().filter(|person| person.id != guard) {
+        person.job.get_or_insert(1);
+        person.act = Act::Sleep { at: None, x: 0 };
+    }
+    let jobs = |sim: &Sim| sim.hud().people.jobs.into_iter().find(|job| job.job == Job::Guard).map(|job| job.filled);
+    assert_eq!(jobs(&sim), Some(1));
+    sim.apply(&Command::Move { building: kettle, col: 17, level: 0 }).unwrap();
+    assert_eq!((sim.building(kettle).unwrap().workers.len(), jobs(&sim)), (0, None));
+    run(&mut sim, 200);
+    let info = sim.building(kettle).unwrap();
+    assert_eq!(info.progress, 1_000, "{info:?}");
+
+    // On a site the player can always take somebody away, also before it is done.
+    let site = put(&mut sim, BuildingKind::Lodge, 0, 0);
+    sim.people[0].job = Some(site);
+    sim.town.get_mut(site).unwrap().work_left = 1_000;
+    assert_eq!(sim.apply(&Command::SetWorkers { building: site, count: 0 }), Ok(()));
+    assert!(sim.building(site).unwrap().workers.is_empty());
+    assert_eq!(sim.apply(&Command::SetWorkers { building: site, count: 0 }), Err(Reject::NoEffect));
+}
+
+#[test]
+fn a_crew_waits_while_foes_are_close_and_the_place_says_so() {
+    let mut sim = rich_game();
+    run(&mut sim, 20);
+    let site = only_site(&mut sim, SiteKind::Grove, 300);
+    sim.route.sites[0].amount = 60;
+    sim.call_foes(&[FoeCount { kind: FoeKind::Reaver, count: 1 }], false);
+    let x = sim.beast.x - CREW_WAITS + 20_000;
+    sim.war.foes[0].x = x;
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    for _ in 0..40 {
+        sim.war.foes[0].x = sim.beast.x - CREW_WAITS + 20_000;
+        sim.step();
+        assert!(sim.people.iter().all(Resident::on_back));
+        assert_eq!(sim.site(site).unwrap().hindrance, Some(Hindrance::Danger));
+    }
+    sim.war.foes.clear();
+    run(&mut sim, 60);
+    assert!(sim.people.iter().any(|person| !person.on_back()), "then they go");
+}
+
+#[test]
+fn the_last_room_in_the_stores_is_not_for_what_there_is_plenty_of() {
+    let mut sim = rich_game();
+    run(&mut sim, 11);
+    let capacity = sim.town.capacity();
+    let site = only_site(&mut sim, SiteKind::Berries, 300);
+    let told = |sim: &Sim| sim.site(site).unwrap().hindrance;
+    sim.stores.amounts = [14, 0, capacity * 86 / 100 - 14, 0];
+    assert_eq!(told(&sim), Some(Hindrance::Plenty));
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    run(&mut sim, 60);
+    assert!(sim.people.iter().all(Resident::on_back));
+    sim.route.sites[0].kind = SiteKind::Grove;
+    assert_eq!(told(&sim), None);
+    assert!((0..90).any(|_| {
+        run(&mut sim, 1);
+        sim.people.iter().any(|person| !person.on_back())
+    }));
+}
+
+#[test]
 fn hands_can_be_called_to_a_building_site() {
     let mut sim = rich_game();
     let garden = put(&mut sim, BuildingKind::Garden, 0, 0);
@@ -338,20 +407,18 @@ fn wishes_come_seldom_and_never_at_a_bad_time() {
         for event in run(&mut sim, 1) {
             if let Event::WishMade { wish } = event {
                 wishes.push((sim.tick, wish));
-                let command = match wish {
-                    Wish::Snack => Command::Feed,
-                    Wish::Scratch => Command::Pet,
-                    Wish::Rest => Command::SetPace { pace: Pace::Rest },
-                };
-                assert_eq!(sim.apply(&command), Ok(()), "a wish that cannot be granted");
+                assert_eq!(sim.apply(&granting(wish)), Ok(()), "a wish that cannot be granted");
             }
-            if let Event::WishGranted { wish: Wish::Rest } = event {
+            if let Event::WishGranted { wish: Wish::Rest | Wish::Stroll } = event {
                 sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
             }
         }
     }
     assert!((9..=14).contains(&wishes.len()), "{wishes:?}");
     assert!(wishes.windows(2).all(|pair| pair[0].1 != pair[1].1), "{wishes:?}");
+    for wish in Wish::ALL {
+        assert!(wishes.iter().any(|(_, made)| made == wish), "it never wants {wish:?}: {wishes:?}");
+    }
 
     // Danger ends a wish, and nobody bears a grudge.
     let mut sim = rich_game();
@@ -364,12 +431,49 @@ fn wishes_come_seldom_and_never_at_a_bad_time() {
     sim.beast.wish_pause = 1;
     run(&mut sim, 100);
     assert!(sim.beast.wish.is_none(), "nor does it make a new one");
-    // Without food it does not ask for any, nor for a rest with the frost at its heels.
+    // Without food it does not ask for any, nor for a rest or a slow walk with the
+    // frost at its heels, nor for the horn while somebody is down there.
     let mut sim = rich_game();
     sim.stores.amounts[2] = 5;
     (sim.beast.satiety, sim.beast.stamina, sim.beast.since_pet) = (300_000, 300_000, 0);
     sim.route.frost_x = sim.beast.x + TAIL - 1_000_000;
+    sim.people[0].place = Place::Ground;
     assert_eq!(sim.think_of_wish(), None);
+}
+
+#[test]
+fn a_scratch_counts_when_it_is_needed_not_by_habit() {
+    let mut sim = rich_game();
+    let wait = |sim: &Sim| sim.hud().beast.pet_wait;
+    assert_eq!(wait(&sim), 0);
+    sim.apply(&Command::Pet).unwrap();
+    assert_eq!(wait(&sim), PET_SELDOM);
+    assert_eq!(sim.apply(&Command::Pet), Err(Reject::NotYet { ticks: PET_SELDOM }));
+    run(&mut sim, PET_WAIT);
+    assert!(wait(&sim) > 0);
+    for needs in [
+        |sim: &mut Sim| sim.beast.anger = PET_NEEDED,
+        |sim: &mut Sim| sim.beast.mood = ANGER_BELOW - 1,
+        |sim: &mut Sim| sim.beast.motion = BeastMotion::Exhausted,
+        |sim: &mut Sim| sim.beast.wish = Some(OpenWish::new(Wish::Scratch)),
+    ] {
+        let mut sim = sim.clone();
+        needs(&mut sim);
+        assert_eq!(sim.apply(&Command::Pet), Ok(()));
+    }
+}
+
+#[test]
+fn the_beast_minds_a_load_from_where_it_is_called_too_much() {
+    let mut sim = rich_game();
+    let minds = |sim: &Sim| sim.mood_causes()[MoodCause::Load.index()] < 0;
+    let warned = |sim: &Sim| sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::Overloaded);
+    for load in [900, 1_000, 1_001, 1_100] {
+        let missing = sim.comfort() * load / 1_000 - sim.balance().weight;
+        sim.stores.amounts[2] += missing + 1;
+        sim.feel_weight();
+        assert_eq!((minds(&sim), warned(&sim)), (sim.beast.load > 1_003, sim.beast.load > 1_000), "{}", sim.beast.load);
+    }
 }
 
 #[test]
