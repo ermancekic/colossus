@@ -320,7 +320,7 @@ export async function createWorld(
     snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
-    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign) * (1 - 0.8 * chill.value);
+    const warm = (0.11 + 0.12 * land.arrival + 0.08 * land.last) * (1 - tide.reign) * (1 - 0.8 * chill.value);
     light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
     ice.update(chill.value);
   };
@@ -359,7 +359,8 @@ export async function createWorld(
   const arrange = ({ session, beast, life, moment }: Playing, step: number) => {
     const calm = view.calm.get();
     const hud = session.hud.get();
-    look.update(moment.realDt);
+    const aiming = view.placing.get() !== null || view.selection.get() !== null || session.speed.get() === 0;
+    look.update(moment.realDt, aiming);
     shots.update(moment.realDt);
     // Behind the title and in the shots that tell something, danger is not the matter.
     if (view.shot.get() === 'play') threatsOf(moment, threats);
@@ -373,8 +374,7 @@ export async function createWorld(
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
-    const wronged = hud.beast.causes.some(({ cause, weight }) => cause === 'cruelty' && weight < 0);
-    beast.update(moment, pointer(), calm, wronged);
+    beast.update(moment, pointer(), calm, hud);
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));

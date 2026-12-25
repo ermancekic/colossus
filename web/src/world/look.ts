@@ -8,9 +8,12 @@ import { Spring } from './beast/spring';
 import type { Camera } from './camera';
 import { clamp, smoothstep } from './math';
 
-/** Units the camera follows the mouse to the side and up. */
-const LEAN = 60;
-const LEAN_UP = 12;
+/**
+ * Units the camera follows the mouse to the side and up. In the game only so
+ * far that the depth can be felt: what one aims at must not slide away.
+ */
+const LEAN = { play: 18, else: 36 } as const;
+const LEAN_UP = 7;
 /** The middle of the screen, as a part of its half, where the mouse leaves the camera alone. */
 const QUIET = 0.3;
 /** Units the camera looks back or ahead at most. */
@@ -68,7 +71,8 @@ export class Look {
     this.#called = { side, left: CALLED_MS };
   }
 
-  update(ms: number): void {
+  /** `steady`: the player aims at something or reads, so the mouse leaves the camera where it is. */
+  update(ms: number, steady: boolean): void {
     if (this.#called && (this.#called.left -= ms) <= 0) this.#called = null;
     if (this.#view.calm.get()) {
       // Whoever wants less motion still gets to see what lies ahead, at once and without gliding.
@@ -76,10 +80,12 @@ export class Look {
       this.y = this.#glance.velocity = this.#leanX.value = this.#leanY.value = 0;
       return;
     }
-    const wide = this.#view.shot.get() === 'play' ? 1 : 0.6;
-    this.#leanX.follow(wide * LEAN * lean(this.#mouseX), ms);
-    // Never down: below the grass before our eyes there is nothing to see.
-    this.#leanY.follow(wide * LEAN_UP * lean(Math.max(0, -this.#mouseY)), ms);
+    if (steady) this.#leanX.velocity = this.#leanY.velocity = 0;
+    else {
+      this.#leanX.follow(LEAN[this.#view.shot.get() === 'play' ? 'play' : 'else'] * lean(this.#mouseX), ms);
+      // Never down: below the grass before our eyes there is nothing to see.
+      this.#leanY.follow(LEAN_UP * lean(Math.max(0, -this.#mouseY)), ms);
+    }
     this.#glance.follow(this.#wanted(), ms);
     this.x = this.#leanX.value + this.#glance.value;
     this.y = this.#leanY.value + RISE * smoothstep(0, FAR, Math.abs(this.#glance.value));
@@ -100,8 +106,11 @@ export class Look {
   };
 
   #move = (event: PointerEvent): void => {
-    this.#mouseX = (event.clientX / innerWidth) * 2 - 1;
-    this.#mouseY = (event.clientY / innerHeight) * 2 - 1;
+    // Over the interface it does not look around. Nothing moves while somebody reads or presses buttons.
+    if (event.target === this.#canvas || this.#view.shot.get() !== 'play') {
+      this.#mouseX = (event.clientX / innerWidth) * 2 - 1;
+      this.#mouseY = (event.clientY / innerHeight) * 2 - 1;
+    }
     const grip = this.#grip;
     if (!grip) return;
     const moved = event.clientX - grip.x;

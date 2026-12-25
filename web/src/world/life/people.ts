@@ -191,10 +191,10 @@ export class People {
     return found;
   }
 
-  /** The nearest person around a point. */
-  at(x: number, y: number): Person | null {
+  /** The nearest person around a point, at most `reach` units aside. */
+  at(x: number, y: number, reach: number): Person | null {
     let found: View | null = null;
-    let nearest = 8;
+    let nearest = reach;
     for (const view of this.#views.values()) {
       const distance = Math.abs(x - view.x);
       if (!view.shown || distance >= nearest || y > view.y + 2 || y < view.y - HEAD) continue;

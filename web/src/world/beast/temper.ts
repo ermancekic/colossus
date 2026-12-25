@@ -52,8 +52,9 @@ export class Temper {
   scrape = 0;
   /** Spares the leg on the side of its open wounds. */
   limps = false;
-  /** Remembers what was done to it. Written from outside, because no number of the frame tells it. */
+  /** What the frame does not tell: it remembers what was done to it, it is angry enough for a warning. */
   wronged = false;
+  enraged = false;
 
   /** Milliseconds left of a passing expression. */
   #chewing = 0;
@@ -126,7 +127,7 @@ export class Temper {
     const goaded = frame[Head.Goaded]! > 0;
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
-      this.#cross > 0 ? 0.8 : 0,
+      this.#cross > 0 || this.enraged ? 0.8 : 0,
       mood < FURIOUS ? 0.7 : 0,
       duel || chained || goaded ? 1 : attacked || this.#smarting > 0 ? 0.6 : 0,
     );
