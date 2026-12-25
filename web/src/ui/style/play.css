@@ -19,27 +19,39 @@
   transform: translateY(240px);
 }
 
-.leg-title {
+.big-words {
   position: absolute;
   top: 58px;
   left: 0;
   right: 0;
   display: grid;
-  justify-content: center;
+  justify-items: center;
   white-space: nowrap;
-  font-size: 48px;
-  line-height: 50px;
-  text-shadow: var(--outline-2);
+  text-shadow: var(--outline);
   pointer-events: none;
-  animation: leg-title 5.5s steps(40);
+  animation: big-words 5.5s steps(40);
+}
+.big-words strong {
+  font-size: 48px;
+  line-height: 52px;
+  text-shadow: var(--outline-2);
+}
+.big-words.dark strong {
+  color: var(--red-light);
 }
 /* Between the cards in the corners. */
-.compact .leg-title {
+.compact .big-words {
   left: 200px;
   right: 186px;
+}
+.compact .big-words strong {
   font-size: 36px;
 }
-@keyframes leg-title {
+.compact .big-words.dark {
+  white-space: normal;
+  text-align: center;
+}
+@keyframes big-words {
   0%,
   100% {
     opacity: 0;

@@ -11,6 +11,7 @@ import { Alerts } from './Alerts';
 import { Balance } from './Balance';
 import { BeastCard } from './BeastCard';
 import { Belt } from './Belt';
+import { BigWords, useBigWords } from './BigWords';
 import { Bristling } from './Bristling';
 import { BuildBar } from './BuildBar';
 import { DetailPanel, type Detail } from './details';
@@ -20,7 +21,6 @@ import { Encounter, EncounterEnding, useEncounter, useEnding } from './Encounter
 import { Fork } from './Fork';
 import { Hints } from './Hints';
 import { useKeys } from './keys';
-import { LegTitle, useNewLeg } from './LegTitle';
 import { MessageList } from './MessageList';
 import { Messages } from './messages';
 import { Pace } from './Pace';
@@ -84,7 +84,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const forkShown = forkOpen && !placing;
   /** Something that cannot wait has the place below the belt for itself. */
   const urgent = bristling || demanding || fighting;
-  const newLeg = useNewLeg(session, away);
+  const words = useBigWords(session, away);
 
   const goOn = useCaution(session);
   const encounter = useEncounter(session);
@@ -134,14 +134,16 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
           <Belt onFork={() => setForkOpen(true)} />
           {bristling ? <Bristling /> : demanding && <Demand />}
           {fighting && <Threat />}
-          {!telling && <Fork open={forkShown && !urgent} onOpen={setForkOpen} />}
-          {!covered && !away && !newLeg && !placing && !urgent && !telling && !(forkAhead && forkShown) && <Hints />}
+          {!telling && !words?.dark && <Fork open={forkShown && !urgent} onOpen={setForkOpen} />}
+          {!covered && !away && !words && !placing && !urgent && !telling && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        {newLeg && !forkAhead && !urgent && !telling && <LegTitle {...newLeg} />}
+        {words && !urgent && !telling && (words.dark || !forkAhead) && (
+          <BigWords key={words.key} title={words.title} line={words.line} dark={words.dark} />
+        )}
         {encounter ? (
           <Encounter key={encounter.kind} encounter={encounter} />
         ) : (
