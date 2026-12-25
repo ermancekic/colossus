@@ -1,0 +1,99 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-surgeon idle_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 52
+      },
+      "duration": 900
+    },
+    {
+      "filename": "wayside-surgeon idle_2",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 52
+      },
+      "duration": 700
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "surgeon.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 128,
+      "h": 52
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Tent",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Cross of thread, herbs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Old surgeon",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Cloth and knives",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 32,
+      "y": 26
+    }
+  }
+}
