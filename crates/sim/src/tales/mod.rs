@@ -16,7 +16,7 @@ mod weigh;
 
 use crate::Sim;
 use crate::api::{
-    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Goods, Luck, Pace, Reject, WaysideState,
+    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Luck, Pace, Reject, WaysideState,
 };
 use crate::beast::share;
 use crate::route::Leg;
@@ -36,6 +36,9 @@ pub struct Wayside {
     /// Has been announced.
     seen: bool,
     pub choice: Option<u8>,
+    /// What has been paid for it.
+    #[serde(default)]
+    pub paid: Goods,
     /// Ticks the beast still has to stand for the answer.
     pub left: u32,
     pub ending: Option<Ending>,
@@ -187,10 +190,16 @@ impl Sim {
                 // Its shortcut needs road that nobody has seen yet.
                 Encounter::Stag => leg.end() - x >= STAG_ROOM,
                 Encounter::Calf => self.tales.legacy.calf.is_none(),
-                // She needs somebody to cut, or a bed.
-                Encounter::Surgeon => self.beast.health < SURGEON_BELOW || self.free_beds() > 0,
                 _ => true,
             }
+            && self.can_answer(kind)
+    }
+
+    /// Whether anything can be done about it but to walk on. A card without a
+    /// choice is none.
+    fn can_answer(&self, kind: Encounter) -> bool {
+        let answers = choices(kind);
+        answers[..answers.len() - 1].iter().any(|answer| self.may_choose(answer).is_ok())
     }
 
     fn raise(&mut self, kind: Encounter, x: i32) {
@@ -202,6 +211,7 @@ impl Sim {
             age: 0,
             seen: false,
             choice: None,
+            paid: [0; 4],
             left: 0,
             ending: None,
         });
@@ -210,6 +220,7 @@ impl Sim {
     fn pass_by(&mut self) {
         let sight = self.sight();
         let alarm = self.in_danger();
+        let asks = self.tales.wayside.is_some_and(|wayside| self.can_answer(wayside.kind));
         let Some(wayside) = &mut self.tales.wayside else { return };
         wayside.age += 1;
         let ahead = wayside.x - self.beast.x;
@@ -220,11 +231,12 @@ impl Sim {
         }
         match wayside.state {
             WaysideState::Waiting if ahead < -TALE_CLOSES => {
-                // There was fighting all the way past it, so it does not count.
+                // There was fighting all the way past it, or nothing we could have
+                // done, so it does not count.
                 wayside.set(WaysideState::Over);
                 self.tales.met &= !(1 << kind.index());
             }
-            WaysideState::Waiting if ahead <= TALE_OPENS && !alarm => {
+            WaysideState::Waiting if ahead <= TALE_OPENS && !alarm && asks => {
                 wayside.set(WaysideState::Open);
                 self.events.push(Event::EncounterOpens { kind });
             }
@@ -260,7 +272,11 @@ impl Sim {
             _ => return Err(Reject::NothingAsked),
         }
         self.may_choose(answer)?;
-        self.stores.pay(answer.cost);
+        let price = self.price(answer);
+        self.stores.pay(price);
+        if let Some(wayside) = &mut self.tales.wayside {
+            wayside.paid = price;
+        }
         if answer.stand == 0 {
             self.settle(choice, false);
             return Ok(());
@@ -277,9 +293,20 @@ impl Sim {
         Ok(())
     }
 
+    /// What an answer costs. The clan has eyes in its head: its toll grows with
+    /// the stores.
+    pub(crate) fn price(&self, answer: &Choice) -> Goods {
+        let mut price = answer.cost;
+        if answer.good.0 == Ending::TollPaid {
+            let food = Good::Food.index();
+            price[food] = price[food].max(share(self.stores.amounts[food], TOLL_SHARE) / 5 * 5);
+        }
+        price
+    }
+
     /// Whether an answer is possible now, and if not, why.
     fn may_choose(&self, answer: &Choice) -> Result<(), Reject> {
-        let missing = self.stores.missing(answer.cost);
+        let missing = self.stores.missing(self.price(answer));
         if missing != [0; 4] {
             return Err(Reject::NotEnough { missing });
         }
@@ -317,7 +344,7 @@ impl Sim {
         let lead = self.route.lead(self.beast.x).cast_signed();
         let mut spoils = self.make_good(wayside.kind, &deal, wayside.x);
         let frost = self.route.lead(self.beast.x).cast_signed() - lead;
-        for (goods, cost) in spoils.goods.iter_mut().zip(answer.cost) {
+        for (goods, cost) in spoils.goods.iter_mut().zip(wayside.paid) {
             *goods -= cost;
         }
         self.unfold(ending, lucky, wayside.x, &mut spoils);
@@ -413,9 +440,9 @@ impl Sim {
         let newest = self.next_person - 1;
         match ending {
             Ending::HangedFreed if !lucky => self.tales.legacy.spy = Some(newest),
-            Ending::TollPaid => self.tales.legacy.truce = TOLL_TRUCE,
+            Ending::TollPaid => self.keep_peace(TOLL_TRUCE),
             Ending::TollLife => {
-                self.tales.legacy.truce = LIFE_TRUCE;
+                self.keep_peace(LIFE_TRUCE);
                 spoils.lost.extend(self.give_away());
             }
             Ending::PlagueTaken if !lucky => self.tales.legacy.fever = Some(FEVER_AFTER),
@@ -440,6 +467,13 @@ impl Sim {
             _ => {}
         }
     }
+    /// The clan leaves us alone. Word gets around, and people come down to the road.
+    fn keep_peace(&mut self, ticks: u32) {
+        self.tales.legacy.truce = ticks;
+        self.route.add_camp(self.beast.x + PEACE_CAMP);
+        self.pitch_camps();
+    }
+
     /// Who that would be on this leg.
     fn attackers(&self, threat: Threat) -> Vec<FoeCount> {
         let usual = self.drawn(DANGER[(self.route.index % LEGS) as usize].max(DANGER[1]));

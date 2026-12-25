@@ -91,7 +91,11 @@ pub const LIGHT_ENOUGH: i32 = 350;
 pub const FEED_PORTION: i32 = 12;
 pub const FOOD_VALUE: i32 = 8_000;
 pub const FEED_WAIT: u32 = 80;
+/// Pause between two scratches while it needs them, and when all is well.
 pub const PET_WAIT: u32 = 100;
+pub const PET_SELDOM: u32 = 400;
+/// Anger from which on it needs them.
+pub const PET_NEEDED: i32 = 100_000;
 /// Anger that a full portion or a good scratch takes away. Both together avert a shake.
 pub const FEED_CALMS: i32 = 130_000;
 pub const PET_CALMS: i32 = 80_000;
@@ -118,12 +122,13 @@ pub const MOOD_PAIN: i32 = 220;
 /// Bounds of the remembered good and bad deeds.
 pub const SOOTHED_MAX: i32 = 110;
 pub const MEMORY_MAX: i32 = 200;
-/// Lean and load the beast does not mind, permille.
+/// Lean and load the beast does not mind, permille. For the load it is the
+/// same border everywhere: what it carries gladly.
 pub const LEAN_FREE: i32 = 120;
-pub const LOAD_FREE: i32 = 850;
+pub const LOAD_FREE: i32 = 1_000;
 /// Lean and load beyond the free part where the effect is complete.
 pub const LEAN_SPAN: i32 = 380;
-pub const LOAD_SPAN: i32 = 450;
+pub const LOAD_SPAN: i32 = 300;
 /// Care and memories fade by one part in so many per tick.
 pub const SOOTHED_FADES: i32 = 600;
 pub const MEMORY_FADES: i32 = 900;
@@ -167,8 +172,9 @@ pub const WISH_HUNGRY: i32 = 850_000;
 pub const WISH_LEAD: u32 = 900;
 /// Food the stores must hold before it asks for some.
 pub const WISH_FOOD: i32 = 20;
-/// A rest counts as granted after standing this long.
+/// A rest counts as granted after standing this long, a slow walk after this.
 pub const WISH_REST_TICKS: u32 = 60;
+pub const WISH_STROLL_TICKS: u32 = 120;
 pub const WISH_GRANTED: i32 = 160;
 /// Strength it draws from being understood. Without it a wish costs more time
 /// than it is worth.
@@ -431,6 +437,13 @@ pub const BEHIND_WARN: i32 = 130_000;
 pub const BEHIND_TICKS: i32 = 110;
 /// Lost when this far behind the tail.
 pub const BEHIND_LOST: i32 = 420_000;
+/// Nobody climbs down any more while foes on foot come from behind and are this
+/// close, or from ahead at all, or are announced to come within so many ticks.
+pub const CREW_WAITS: i32 = 450_000;
+pub const CREW_WAITS_TICKS: u32 = 60;
+/// When the stores are this full, permille, the last room is kept for what there
+/// is less of than half of everything.
+pub const NEARLY_FULL: i32 = 850;
 /// Travellers run for the rope when it is this close behind them.
 pub const TRAVELLERS_START: i32 = 120_000;
 

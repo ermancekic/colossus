@@ -119,6 +119,8 @@ const grudges: Record<Grudge, string> = {
   no_rest: 'asked in vain for a rest',
   no_treat: 'asked in vain for a treat',
   no_scratch: 'asked in vain for a scratch',
+  no_stroll: 'was not allowed to slow down',
+  no_horn: 'did not get to hear the horn',
   wounds: 'has not forgotten the blows',
   ordered: 'was made to shake itself',
   calf: 'mourns the calf',
@@ -190,6 +192,8 @@ const events: EventTexts = {
       rest: `${beast} wants to rest.`,
       snack: `${beast} wants something to eat.`,
       scratch: `${beast} wants a scratch.`,
+      stroll: `${beast} wants to walk slowly for a while.`,
+      horn: `${beast} wants to hear the horn.`,
     })[e!.wish],
   wish_granted: (_, beast) => `${beast} got what it wanted. It will remember.`,
   wish_ignored: (_, beast) => `${beast} waited in vain. It will remember.`,
@@ -528,6 +532,8 @@ export const t = {
     rest: 'Wants a rest',
     snack: 'Wants a treat',
     scratch: 'Wants a scratch',
+    stroll: 'Wants to walk slowly for a while',
+    horn: 'Wants to hear the horn',
   } satisfies Record<Wish, string>,
   /** While it lies there and has what it wanted. */
   wishGranted: 'A moment longer',
@@ -535,6 +541,8 @@ export const t = {
     rest: 'Let it rest (Q) before the bar runs out.',
     snack: 'Feed it (F) before the bar runs out.',
     scratch: 'Scratch it (S) before the bar runs out.',
+    stroll: 'Walk slowly (W) until the bar is full.',
+    horn: 'Blow the horn (H). Whoever is down on the road comes home.',
   } satisfies Record<Wish, string>,
 
   red: {
@@ -921,6 +929,7 @@ export const t = {
       no_gatherers: 'Nobody can go: no gatherer works at the Rope Lift.',
       no_hands: 'Nobody can go: all gatherers are busy, asleep, hungry or hurt.',
       stores_full: 'Nobody goes: the stores are full.',
+      plenty: 'Nobody goes: the last room in the stores is for what is short.',
       no_beds: 'Nobody can join us: there is no free bed.',
       feared: 'Nobody climbs up to a beast like that.',
       danger: 'Nobody climbs down into a fight.',

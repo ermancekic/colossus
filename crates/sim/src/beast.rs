@@ -2,6 +2,7 @@
 
 use crate::Sim;
 use crate::api::{BeastMotion, Biome, Downfall, Event, Good, Grudge, MoodCause, OutcomeKind, Pace, Reject, Wish};
+use crate::people::Resident;
 use crate::route::FrostStage;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,24 @@ use serde::{Deserialize, Serialize};
 pub struct OpenWish {
     pub wish: Wish,
     pub left: u32,
+    /// Ticks for which it has had what it wants. Only some wishes take time.
+    #[serde(default)]
+    pub enjoyed: u32,
+}
+
+impl OpenWish {
+    pub fn new(wish: Wish) -> Self {
+        OpenWish { wish, left: WISH_TICKS, enjoyed: 0 }
+    }
+
+    /// Ticks it wants to have it for, 0 for what is done at once.
+    pub fn takes(&self) -> u32 {
+        match self.wish {
+            Wish::Rest => WISH_REST_TICKS,
+            Wish::Stroll => WISH_STROLL_TICKS,
+            Wish::Snack | Wish::Scratch | Wish::Horn => 0,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -45,7 +64,6 @@ pub struct Beast {
     /// What it wished for the last time.
     pub last_wish: Option<Wish>,
     pub feed_wait: u32,
-    pub pet_wait: u32,
     /// Ticks since it was fed by hand and scratched.
     pub since_fed: u32,
     pub since_pet: u32,
@@ -92,7 +110,6 @@ impl Beast {
             wish_pause,
             last_wish: None,
             feed_wait: 0,
-            pet_wait: 0,
             since_fed: WISH_SATED,
             since_pet: WISH_SATED,
             bracing: false,
@@ -198,7 +215,7 @@ impl Sim {
         self.war.alarm() || self.hounds.howl.is_some() || self.hounds.hunting().next().is_some()
     }
 
-    fn feel_weight(&mut self) {
+    pub(crate) fn feel_weight(&mut self) {
         self.feel_crowd();
         let comfort = self.comfort();
         let balance = self.balance();
@@ -220,7 +237,6 @@ impl Sim {
         let grass = if grass { share(GRASS, self.food_value() * 1_000 / FOOD_VALUE) } else { 0 };
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
-        beast.pet_wait = beast.pet_wait.saturating_sub(1);
         beast.since_fed = beast.since_fed.saturating_add(1);
         beast.since_pet = beast.since_pet.saturating_add(1);
 
@@ -350,16 +366,22 @@ impl Sim {
                     self.beast.wish_pause = WISH_AGAIN;
                     return;
                 };
-                (self.beast.wish, self.beast.last_wish) = (Some(OpenWish { wish, left: WISH_TICKS }), Some(wish));
+                (self.beast.wish, self.beast.last_wish) = (Some(OpenWish::new(wish)), Some(wish));
                 self.events.push(Event::WishMade { wish });
             }
             return;
         };
-        let rests = self.beast.motion == BeastMotion::Resting;
-        if open.wish == Wish::Rest && rests {
+        let has_it = match open.wish {
+            Wish::Rest => self.beast.motion == BeastMotion::Resting,
+            Wish::Stroll => self.beast.motion == BeastMotion::Walking && self.beast.pace == Pace::Slow,
+            Wish::Snack | Wish::Scratch | Wish::Horn => false,
+        };
+        if has_it {
             // Its patience does not run out while it gets what it wants.
-            if self.beast.motion_age >= WISH_REST_TICKS {
-                self.grant_wish(Wish::Rest);
+            open.enjoyed += 1;
+            self.beast.wish = Some(open);
+            if open.enjoyed >= open.takes() {
+                self.grant_wish(open.wish);
             }
             return;
         }
@@ -371,6 +393,8 @@ impl Sim {
                 Wish::Rest => Grudge::NoRest,
                 Wish::Snack => Grudge::NoTreat,
                 Wish::Scratch => Grudge::NoScratch,
+                Wish::Stroll => Grudge::NoStroll,
+                Wish::Horn => Grudge::NoHorn,
             };
             self.beast.resent(WISH_IGNORED, grudge);
             self.events.push(Event::WishIgnored { wish: open.wish });
@@ -382,13 +406,18 @@ impl Sim {
     pub(crate) fn think_of_wish(&mut self) -> Option<Wish> {
         let beast = &self.beast;
         let tired = beast.motion == BeastMotion::Walking && beast.stamina < WISH_TIRED;
-        let rests = tired && self.route.lead(beast.x) >= WISH_LEAD;
+        let time = self.route.lead(beast.x) >= WISH_LEAD;
+        let hurries = !matches!(beast.pace, Pace::Steady | Pace::Fast) || beast.motion != BeastMotion::Walking;
+        // The horn calls everybody home, so not while they are at work down there.
+        let alone = self.people.iter().all(Resident::on_back) && !self.site_coming();
         let served = self.stores.get(Good::Food) >= WISH_FOOD && beast.since_fed >= WISH_SATED;
         let eats = served && beast.satiety < WISH_HUNGRY;
         let weights = [
-            (Wish::Rest, if rests { (FULL - beast.stamina) / 1_000 } else { 0 }),
+            (Wish::Rest, if tired && time { (FULL - beast.stamina) / 1_000 } else { 0 }),
             (Wish::Snack, if eats { (FULL - beast.satiety) / 1_000 } else { 0 }),
-            (Wish::Scratch, if beast.since_pet >= WISH_SATED { 350 } else { 0 }),
+            (Wish::Scratch, if beast.since_pet >= WISH_SATED { 300 } else { 0 }),
+            (Wish::Stroll, if time && !hurries { 200 } else { 0 }),
+            (Wish::Horn, if alone { 150 } else { 0 }),
         ];
         let weights = weights.map(|(wish, weight)| (wish, if beast.last_wish == Some(wish) { 0 } else { weight }));
         let total: i32 = weights.iter().map(|(_, weight)| weight).sum();
@@ -406,7 +435,7 @@ impl Sim {
     }
 
     /// Something nice happened; good if the beast was longing for it.
-    fn grant_wish(&mut self, wish: Wish) {
+    pub(crate) fn grant_wish(&mut self, wish: Wish) {
         if self.beast.wish.is_some_and(|open| open.wish == wish) {
             self.end_wish();
             self.beast.remember(WISH_GRANTED);
@@ -462,9 +491,21 @@ impl Sim {
         Ok(())
     }
 
+    /// Ticks until a scratch does any good again. Keepers see to the everyday
+    /// ones; our own hand counts when the beast longs for it or needs comfort.
+    pub(crate) fn pet_wait(&self) -> u32 {
+        let beast = &self.beast;
+        let longs = beast.wish.is_some_and(|open| open.wish == Wish::Scratch);
+        let upset = beast.anger >= PET_NEEDED || beast.mood < ANGER_BELOW;
+        let low = matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Exhausted);
+        let pause = if longs || upset || low { PET_WAIT } else { PET_SELDOM };
+        pause.saturating_sub(beast.since_pet)
+    }
+
     pub(crate) fn pet(&mut self) -> Result<(), Reject> {
-        if self.beast.pet_wait > 0 {
-            return Err(Reject::NotYet { ticks: self.beast.pet_wait });
+        let ticks = self.pet_wait();
+        if ticks > 0 {
+            return Err(Reject::NotYet { ticks });
         }
         let help = if self.stage() > 0 { RED_SCRATCH } else { 1_000 };
         self.beast.calm(share(PET_CALMS, help));
@@ -472,7 +513,7 @@ impl Sim {
         if self.beast.motion == BeastMotion::Exhausted {
             self.beast.stamina = (self.beast.stamina + share(PET_RAISES, help)).min(FULL);
         }
-        (self.beast.pet_wait, self.beast.since_pet) = (PET_WAIT, 0);
+        self.beast.since_pet = 0;
         self.events.push(Event::Petted);
         self.grant_wish(Wish::Scratch);
         Ok(())

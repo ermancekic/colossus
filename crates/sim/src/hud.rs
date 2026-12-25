@@ -110,15 +110,10 @@ impl Sim {
                 wish: open.wish,
                 left: open.left,
                 total: WISH_TICKS,
-                granted: match beast.motion {
-                    BeastMotion::Resting if open.wish == Wish::Rest => {
-                        (beast.motion_age * 1_000 / WISH_REST_TICKS).min(1_000)
-                    }
-                    _ => 0,
-                },
+                granted: open.enjoyed * 1_000 / open.takes().max(1),
             }),
             feed_wait: beast.feed_wait,
-            pet_wait: beast.pet_wait,
+            pet_wait: self.pet_wait(),
             bracing: beast.bracing,
             red: self.red.level / 1_000,
             stage: self.stage(),
@@ -135,7 +130,7 @@ impl Sim {
         }
         let possible = |help: &Help| match help {
             Help::Feed => beast.feed_wait == 0 && self.stores.get(Good::Food) > 0,
-            Help::Scratch => beast.pet_wait == 0,
+            Help::Scratch => self.pet_wait() == 0,
             Help::Lighten => beast.load > LIGHT_ENOUGH,
         };
         Help::ALL.iter().copied().filter(possible).collect()
@@ -264,7 +259,9 @@ impl Sim {
             let posts = self.town.buildings.iter().filter(|b| b.usable() && spec_of(b.kind).job == Some(*job));
             let slots = posts.map(|b| u32::from(spec_of(b.kind).slots)).sum();
             if slots > 0 {
-                let filled = people.iter().filter(|person| self.job_of(person) == Some(*job)).count() as u32;
+                let there =
+                    |person: &&Resident| person.job.and_then(|id| self.town.get(id)).is_some_and(Building::usable);
+                let filled = people.iter().filter(there).filter(|p| self.job_of(p) == Some(*job)).count() as u32;
                 jobs.push(JobHud { job: *job, filled, slots });
             }
         }
