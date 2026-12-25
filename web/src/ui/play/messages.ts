@@ -235,8 +235,9 @@ function joins(first: Event, next: Event): boolean {
 
 /** Whether one of these warnings says the same, about the same person if it is about one. */
 export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[]): boolean {
-  if (!alert) return false;
-  const last = events.at(-1)!;
+  const last = events.at(-1);
+  if (last?.ev === 'beast_decides' && last.motion === 'exhausted') return alerts.some((a) => a.code === 'beast_tired');
+  if (!alert || !last) return false;
   const about = last.ev === 'wounded' ? last.resident : null;
   return alerts.some(({ code, people }) => code === alert && (about === null || people.includes(about)));
 }
