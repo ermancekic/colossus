@@ -6,7 +6,7 @@
 
 mod tales;
 
-use crate::api::{BuildingKind, BuildingSpec, FoeKind, Goods, Job};
+use crate::api::{BuildingKind, BuildingSpec, FoeKind, Goods, Job, SiteKind};
 pub use tales::*;
 
 pub const FULL: i32 = 1_000_000;
@@ -77,8 +77,15 @@ pub const HARM_FADES: i32 = 1_500;
 /// Its own will: grazes below this satiety, for this long.
 pub const GRAZE_BELOW: i32 = 120_000;
 pub const GRAZE_TICKS: u32 = 200;
-/// Lies down at zero stamina and gets up again here.
+/// Lies down at zero stamina and gets up again here. Every full portion of food
+/// and every scratch brings it there sooner. So does a light load: this much
+/// faster without any, permille.
 pub const EXHAUSTED_UNTIL: i32 = 450_000;
+pub const FEED_RAISES: i32 = 50_000;
+pub const PET_RAISES: i32 = 30_000;
+pub const LIGHT_RAISES: i32 = 800;
+/// From this load on it is worth to throw something off, permille of comfort.
+pub const LIGHT_ENOUGH: i32 = 350;
 
 /// Hand-feeding: portion, satiety per piece, pause between two portions.
 pub const FEED_PORTION: i32 = 12;
@@ -144,16 +151,27 @@ pub const BRACE_TICKS: u32 = 250;
 /// The beast feels better after a good shake, permille of mood.
 pub const SHAKE_RELIEF: i32 = 80;
 
-/// Pause between wishes and time to grant one.
-pub const WISH_PAUSE: (i32, i32) = (350, 600);
+/// Pause between wishes and time to grant one. When there is nothing it could
+/// wish for, it thinks again after the third.
+pub const WISH_PAUSE: (i32, i32) = (950, 1_300);
 pub const WISH_TICKS: u32 = 300;
+pub const WISH_AGAIN: u32 = 100;
+/// Nobody longs for what they have had this recently.
+pub const WISH_SATED: u32 = 400;
+/// It wants a rest or a snack only below this, and a rest only while the frost
+/// is at least this far behind, in ticks.
+pub const WISH_TIRED: i32 = 800_000;
+pub const WISH_HUNGRY: i32 = 850_000;
+pub const WISH_LEAD: u32 = 900;
+/// Food the stores must hold before it asks for some.
+pub const WISH_FOOD: i32 = 20;
 /// A rest counts as granted after standing this long.
 pub const WISH_REST_TICKS: u32 = 60;
-pub const WISH_GRANTED: i32 = 80;
+pub const WISH_GRANTED: i32 = 160;
 /// Strength it draws from being understood. Without it a wish costs more time
 /// than it is worth.
-pub const WISH_GIFT: i32 = 40_000;
-pub const WISH_IGNORED: i32 = 60;
+pub const WISH_GIFT: i32 = 80_000;
+pub const WISH_IGNORED: i32 = 50;
 
 // --------------------------------------------------------------- shaking
 
@@ -174,15 +192,58 @@ pub const THROWN_BRACED: i32 = 10;
 
 pub const GOODS_WEIGHT: Goods = [2, 5, 1, 1];
 pub const PERSON_WEIGHT: i32 = 3;
-/// What a healthy beast carries without trouble; a sick one carries less.
+/// What a healthy beast carries without trouble, and the part of it, permille,
+/// that is left to a dying one.
 pub const COMFORT: i32 = 850;
-pub const COMFORT_SICK: i32 = 600;
+pub const COMFORT_SICK: i32 = 800;
+/// Where the people stand is averaged over about this many ticks: the beast
+/// does not mind that they walk about.
+pub const CROWD_SETTLES: i64 = 300;
 /// Distance at which the comfortable load would mean full lean, units.
 pub const LEAN_ARM: i32 = 80;
 /// Weight on decks that means full sway.
 pub const SWAY_FULL: i32 = 400;
 
-pub const START_GOODS: Goods = [44, 4, 64, 4];
+/// How a journey may begin: what is in the stores, how rich the first leg is
+/// and what lies by the road first. None is harder than the others: there is
+/// always wood and food right away, and then the first company.
+pub struct Opening {
+    pub goods: Goods,
+    pub yields: Goods,
+    pub sites: &'static [SiteKind],
+}
+pub static OPENINGS: [Opening; 6] = [
+    Opening {
+        goods: [44, 4, 64, 4],
+        yields: [2, 1, 3, 1],
+        sites: &[SiteKind::Berries, SiteKind::Grove, SiteKind::Travellers],
+    },
+    Opening {
+        goods: [38, 4, 70, 4],
+        yields: [3, 1, 2, 1],
+        sites: &[SiteKind::Grove, SiteKind::Travellers, SiteKind::Berries],
+    },
+    Opening {
+        goods: [40, 12, 60, 2],
+        yields: [2, 0, 3, 2],
+        sites: &[SiteKind::Grove, SiteKind::Berries, SiteKind::Herbs, SiteKind::Travellers],
+    },
+    Opening {
+        goods: [48, 2, 56, 8],
+        yields: [2, 2, 3, 0],
+        sites: &[SiteKind::Berries, SiteKind::Rock, SiteKind::Grove, SiteKind::Travellers],
+    },
+    Opening {
+        goods: [36, 8, 68, 6],
+        yields: [3, 1, 3, 0],
+        sites: &[SiteKind::Grove, SiteKind::Grove, SiteKind::Travellers, SiteKind::Berries],
+    },
+    Opening {
+        goods: [52, 6, 50, 4],
+        yields: [1, 1, 3, 2],
+        sites: &[SiteKind::Berries, SiteKind::Berries, SiteKind::Travellers, SiteKind::Grove],
+    },
+];
 pub const START_PEOPLE: usize = 6;
 /// Food the keepers leave to the people unless told otherwise.
 pub const START_RESERVE: u16 = 25;
@@ -237,6 +298,10 @@ pub fn spec_of(kind: BuildingKind) -> &'static BuildingSpec {
 
 /// More hands than this are in each other's way.
 pub const BUILDERS: usize = 3;
+/// Whoever the player has taken from a post stays free at least for so long.
+pub const KEPT_FREE: u32 = 300;
+/// Gatherers go back to their rope when a chosen site is this close.
+pub const LAY_DOWN_TOOLS: i32 = 480_000;
 /// Moving takes this share of the building time.
 pub const MOVE_SHARE: u32 = 3;
 /// Builders mend below this condition, permille.
@@ -246,8 +311,10 @@ pub const REPAIR_STEP: i32 = 150;
 pub const REPAIR_TICKS: i32 = 50;
 /// Buildings in worse condition do not work.
 pub const BROKEN_BELOW: i32 = 300;
-/// The hearth is dug into the moss. It suffers but never flies off.
+/// The hearth is dug into the moss. It suffers but never flies off. The last
+/// lift is tied to the horns and stays in use.
 pub const HEARTH_HOLDS: i32 = 100;
+pub const LIFT_HOLDS: i32 = BROKEN_BELOW;
 
 /// Food per harvest, and growth per tick and gardener at full effort.
 pub const GARDEN_HARVEST: i32 = 8;
@@ -301,6 +368,11 @@ pub const MEAL: i32 = 3;
 pub const MEAL_VALUE: i32 = 500_000;
 pub const MEAL_COOKED: i32 = 750_000;
 pub const EAT_TICKS: i32 = 35;
+/// There is a warning when the food lasts for less than this.
+pub const FOOD_IS_LOW: u32 = 900;
+/// Below this a meal comes before everything but a fight, and those who have
+/// had enough for now leave the last food to the others.
+pub const EAT_FIRST: i32 = 250_000;
 /// Goes to bed below this; those without duty already at the second value.
 pub const SLEEP_BELOW: i32 = 170_000;
 pub const NAP_BELOW: i32 = 350_000;
@@ -311,7 +383,8 @@ pub const SLEEP_FIRE_UNTIL: i32 = 700_000;
 /// Somebody without food dies after this time, one at a time.
 pub const STARVE_TICKS: u32 = 1_000;
 pub const LOSS_PAUSE: u32 = 200;
-/// Below this need, nobody starts a trip or a building job.
+/// Below this somebody counts as hungry, and below the second nobody starts a
+/// trip or a building job.
 pub const TOO_HUNGRY: i32 = 120_000;
 pub const TOO_TIRED: i32 = 80_000;
 
@@ -359,8 +432,18 @@ pub const TRAVELLERS_START: i32 = 120_000;
 pub const LEGS: u32 = 8;
 /// Length per `Biome`, units.
 pub const LEG_LENGTH: [(i32, i32); 2] = [(3_000, 3_800), (1_900, 2_400)];
-/// The first leg of a journey, milli-units.
-pub const FIRST_LEG: i32 = 3_400_000;
+/// The first leg of a journey, units.
+pub const FIRST_LEG: (i32, i32) = (3_000, 3_700);
+/// Chance that both ways of a fork lead through the same land, permille. Then
+/// one is as short as the shortest of its kind times the second, and so much
+/// steeper, permille.
+pub const SAME_LAND: i32 = 200;
+pub const SHORT_CUT: i32 = 850;
+pub const STEEPER: i32 = 150;
+/// Chance that a road is calm or that crows circle over it, and how dangerous
+/// it is then, compared with the others, permille.
+pub const CALM_ROAD: (i32, i32) = (300, 700);
+pub const CROWS_ROAD: (i32, i32) = (300, 1_300);
 /// Extra strain per `Biome`, permille.
 pub const STEEP: [i32; 2] = [0, 300];
 /// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
@@ -401,9 +484,11 @@ pub const FROST_AGAIN: i32 = 3_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 2_750;
-/// It gets cold when the frost is this close to the tail.
-pub const FROST_NEAR: i32 = 600_000;
-pub const FROST_GONE: i32 = 800_000;
+/// The town is warned when the frost needs less than this many ticks to the
+/// tail, and from the third on the cold begins to bite.
+pub const FROST_NEAR: i32 = 450;
+pub const FROST_GONE: i32 = 600;
+pub const FROST_BITES: i32 = 330;
 /// Once caught, the beast has to gain this much to count as free.
 pub const FROST_LETS_GO: i32 = 60_000;
 /// The frost never rolls further over the beast than this, so that haste can still save it.

@@ -144,34 +144,72 @@ impl Sim {
         self.people.iter().filter(|person| person.job.is_none()).count()
     }
 
+    /// Something is waiting to be put up.
+    fn builds_something(&self) -> bool {
+        self.town.buildings.iter().any(|building| !building.done())
+    }
+
+    /// Somebody whose own work can wait: gatherers until a chosen site comes up,
+    /// guards in times of peace.
+    pub(crate) fn may_help_out(&self, person: &Resident) -> bool {
+        match self.post_of(person) {
+            Some(BuildingKind::Lift) => !self.site_within(LAY_DOWN_TOOLS),
+            Some(BuildingKind::Guardhouse) => !self.in_danger(),
+            _ => false,
+        }
+    }
+
     /// Takes the nearest free person.
     fn hire(&mut self, building: u32) -> bool {
         let Some(x) = self.town.get(building).map(Building::center) else { return false };
         // Somebody in the middle of building something is the last choice.
         let busy = |person: &Resident| matches!(person.act, Act::Build { .. });
-        let nearest =
-            self.people.iter_mut().filter(|p| p.job.is_none()).min_by_key(|p| (busy(p), (p.x - x).abs(), p.id));
+        let nearest = self
+            .people
+            .iter_mut()
+            .filter(|p| p.job.is_none())
+            .min_by_key(|p| (p.kept_free > 0, busy(p), (p.x - x).abs(), p.id));
         let Some(person) = nearest else { return false };
-        person.job = Some(building);
+        (person.job, person.kept_free) = (Some(building), 0);
         let (id, trade) = (person.id, self.town.get(building).and_then(|building| spec_of(building.kind).job));
         self.note_trade(id, trade);
         true
     }
 
-    /// Vacancies are filled as long as one pair of hands stays free.
+    /// Vacancies are filled as long as one pair of hands stays free, and while
+    /// there is something to build a whole crew, counting those who help out.
     fn fill_jobs(&mut self) {
-        for index in 0..self.town.buildings.len() {
-            let building = &self.town.buildings[index];
-            let (id, wanted) = (building.id, usize::from(building.wanted));
-            if !building.usable() || wanted == 0 {
-                continue;
-            }
-            for _ in self.workers(id)..wanted {
-                if self.free_hands() <= 1 || !self.hire(id) {
-                    return;
-                }
-            }
+        let builds = self.builds_something();
+        for person in self.people.iter_mut().filter(|_| !builds) {
+            person.kept_free = person.kept_free.saturating_sub(10);
         }
+        let helpers = self.people.iter().filter(|person| self.may_help_out(person)).count();
+        let stay = if builds { BUILDERS.saturating_sub(helpers).max(1) } else { 1 };
+        let kept = self.people.iter().filter(|person| person.job.is_none() && person.kept_free > 0).count();
+        for _ in stay.max(kept)..self.free_hands() {
+            let Some(id) = self.vacancy() else { return };
+            self.hire(id);
+        }
+    }
+
+    /// The post that somebody is most wanted at: first a crew for the rope, then
+    /// one for every post that stands empty, then all the rest.
+    fn vacancy(&self) -> Option<u32> {
+        let open = |building: &Building| {
+            let workers = self.workers(building.id);
+            if !building.usable() || workers >= usize::from(building.wanted) {
+                return None;
+            }
+            let first_rope = building.kind == BuildingKind::Lift
+                && !self.people.iter().any(|p| p.job != Some(building.id) && self.post_of(p) == Some(building.kind));
+            let rank = match workers {
+                _ if first_rope => 0,
+                0 if building.kind != BuildingKind::Lift => 1,
+                _ => 2,
+            };
+            Some((rank, building.id))
+        };
+        self.town.buildings.iter().filter_map(open).min().map(|(_, id)| id)
     }
 
     pub(crate) fn set_workers(&mut self, id: u32, count: u8) -> Result<(), Reject> {
@@ -199,34 +237,66 @@ impl Sim {
             for person in
                 self.people.iter_mut().rev().filter(|p| p.job == Some(id)).take(now.saturating_sub(count.into()))
             {
-                person.job = None;
+                (person.job, person.kept_free) = (None, KEPT_FREE);
             }
         }
         Ok(())
     }
 
+    /// Wood that may go into repairs: what a new lift needs is kept as long as
+    /// there is none.
+    pub(crate) fn spare_wood(&self) -> i32 {
+        let lift = self.town.buildings.iter().any(|building| building.kind == BuildingKind::Lift);
+        let kept = if lift { 0 } else { spec_of(BuildingKind::Lift).cost[Good::Wood.index()] };
+        (self.stores.get(Good::Wood) - kept).max(0)
+    }
+
+    /// Free hands first, then those whose own work can wait.
     fn assign_builders(&mut self) {
-        let wood = self.stores.get(Good::Wood);
-        // New buildings first, then repairs, in the order they were asked for.
-        for repairs in [false, true] {
-            for index in 0..self.town.buildings.len() {
-                let site = &self.town.buildings[index];
-                if site.done() != repairs || !site.needs_hands(wood) {
-                    continue;
-                }
-                let (id, x, level, reach) = (site.id, site.center(), site.level, site.width() / 2 - 5_000);
-                let crew = self.people.iter().filter(|p| matches!(p.act, Act::Build { at, .. } if at == id)).count();
-                for turn in crew..BUILDERS {
-                    let free = self
-                        .people
-                        .iter_mut()
-                        .filter(|p| p.job.is_none() && p.available())
-                        .min_by_key(|p| ((p.x - x).abs() + i32::from(p.level.abs_diff(level)) * 60_000, p.id));
-                    let Some(person) = free else { return };
-                    person.act = Act::Build { at: id, x: x + [-reach, reach, 4_000][turn] };
-                }
+        let wood = self.spare_wood();
+        // The rope first, then new buildings, then repairs, in the order they were
+        // asked for.
+        let mut sites: Vec<(bool, bool, usize)> = (self.town.buildings.iter().enumerate())
+            .filter(|(_, site)| site.needs_hands(wood))
+            .map(|(index, site)| (site.kind != BuildingKind::Lift || site.usable(), site.done(), index))
+            .collect();
+        sites.sort_unstable();
+        for (_, _, index) in sites {
+            let site = &self.town.buildings[index];
+            let (id, x, level, reach) = (site.id, site.center(), site.level, site.width() / 2 - 5_000);
+            let crew = self.people.iter().filter(|person| person.builds() == Some(id)).count();
+            for turn in crew..BUILDERS {
+                let near = |p: &Resident| (p.x - x).abs() + i32::from(p.level.abs_diff(level)) * 60_000;
+                let hands = (self.people.iter().enumerate())
+                    .filter(|(_, person)| match person.act {
+                        Act::Work { .. } => person.on_back() && person.life >= LIMPS_BELOW,
+                        _ => person.available(),
+                    })
+                    .filter(|(_, person)| person.job.is_none() || self.may_help_out(person))
+                    .min_by_key(|(_, person)| (person.job.is_some(), near(person), person.id))
+                    .map(|(index, _)| index);
+                let Some(index) = hands else { return };
+                self.people[index].act = Act::Build { at: id, x: x + [-reach, reach, 4_000][turn] };
             }
         }
+    }
+
+    /// Nobody is left who could put up a building.
+    pub(crate) fn lacks_builders(&self) -> bool {
+        let helps = |person: &Resident| {
+            matches!(self.post_of(person), None | Some(BuildingKind::Lift | BuildingKind::Guardhouse))
+        };
+        !self.people.iter().any(helps)
+    }
+
+    /// The first post that should have somebody but has nobody, once there is
+    /// nobody left who would be sent there.
+    pub(crate) fn unmanned(&self) -> Option<u32> {
+        if self.builds_something() || self.free_hands() > 1 {
+            return None;
+        }
+        let empty = |building: &&Building| building.usable() && building.wanted > 0 && self.workers(building.id) == 0;
+        self.town.buildings.iter().find(empty).map(|building| building.id)
     }
 
     pub(crate) fn trouble(&self, building: &Building) -> Option<Trouble> {

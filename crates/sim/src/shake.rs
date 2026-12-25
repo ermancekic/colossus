@@ -75,7 +75,12 @@ impl Sim {
         if self.beast.bracing {
             damage = share(damage, SHAKE_BRACED);
         }
-        let floor = if kind == BuildingKind::Hearth { HEARTH_HOLDS * 1_000 } else { 0 };
+        let last_rope = building.usable() && self.town.ropes().all(|(lift, _)| lift == id);
+        let floor = match kind {
+            BuildingKind::Hearth => HEARTH_HOLDS * 1_000,
+            BuildingKind::Lift if last_rope => LIFT_HOLDS * 1_000,
+            _ => 0,
+        };
         let hp = (building.hp - damage * 1_000).max(floor);
         if hp == 0 {
             self.throw_building(id);

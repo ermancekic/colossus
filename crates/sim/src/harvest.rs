@@ -82,11 +82,16 @@ impl Sim {
 
     /// A chosen site comes up soon, so gatherers stay close to the rope.
     pub(crate) fn site_coming(&self) -> bool {
+        self.site_within(READY_AHEAD)
+    }
+
+    /// A site that gatherers should go to is less than `ahead` away.
+    pub(crate) fn site_within(&self, ahead: i32) -> bool {
         self.route.sites.iter().any(|site| {
             site.marked
                 && site.kind != SiteKind::Travellers
                 && site.amount > 0
-                && (-100_000..READY_AHEAD).contains(&(site.x - self.beast.x))
+                && (-100_000..ahead).contains(&(site.x - self.beast.x))
         })
     }
 
@@ -308,11 +313,14 @@ impl Sim {
         }
         person.doing = Doing::Idle;
         person.dir = 1;
-        let ahead = |site: &Site| site.x - self.beast.x - rope;
-        let worth = self
-            .route
-            .site(site)
-            .is_some_and(|site| site.amount > 0 && within_reach(ahead(site), self.expected_speed(), site.work()));
+        let place = self.route.site(site).filter(|site| site.amount > 0);
+        let ahead = place.map(|site| site.x - self.beast.x - rope);
+        if ahead.is_some_and(|ahead| ahead > REACH_AHEAD) {
+            // The beast has stopped on the way there: waits with the rope at hand.
+            return;
+        }
+        let worth =
+            place.zip(ahead).is_some_and(|(site, ahead)| within_reach(ahead, self.expected_speed(), site.work()));
         if !worth {
             person.act = Act::Stand { left: 5 };
         } else if self.grab_rope(lift) {

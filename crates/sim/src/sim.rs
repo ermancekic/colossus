@@ -8,10 +8,10 @@ use crate::names;
 use crate::people::Resident;
 use crate::red::Red;
 use crate::rng::{Rng, fnv};
-use crate::route::Route;
+use crate::route::{Route, opening_of};
 use crate::stores::Stores;
 use crate::tales::Tales;
-use crate::town::Town;
+use crate::town::{Balance, Town};
 use crate::tuning::*;
 use crate::war::War;
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,8 @@ pub struct Sim {
     pub(crate) stores: Stores,
     pub(crate) town: Town,
     pub(crate) people: Vec<Resident>,
+    /// Where they press on the back, as the beast feels it.
+    pub(crate) crowd: Balance,
     pub(crate) guests: Vec<Guest>,
     pub(crate) red: Red,
     pub(crate) hounds: Hounds,
@@ -84,9 +86,10 @@ impl Sim {
             beast_name: options.beast_name.clone(),
             route: Route::new(seed),
             beast: Beast::new(rng.range(WISH_PAUSE).cast_unsigned()),
-            stores: Stores::new(START_GOODS, START_RESERVE),
+            stores: Stores::new(opening_of(seed).goods, START_RESERVE),
             town: Town::new(),
             people: Vec::new(),
+            crowd: Balance::default(),
             guests: Vec::new(),
             red: Red::default(),
             hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
@@ -116,6 +119,7 @@ impl Sim {
             person.rest = 950_000 - index * 90_000;
             sim.enroll(person);
         }
+        sim.crowd = sim.crowd_now();
         sim.pitch_camps();
         sim.write_frame();
         sim
@@ -284,7 +288,8 @@ impl Sim {
     /// for the way behind them; the rest has to arrive to count.
     pub(crate) fn tally(&self, kind: OutcomeKind) -> Vec<Points> {
         let (beast, record, start) = (&self.beast, &self.record, &self.start);
-        let since = |now: u32, then: u32| (now - then).cast_signed();
+        // The next journey only begins with its first stretch.
+        let since = |now: u32, then: u32| now.saturating_sub(then).cast_signed();
         let arrived = i32::from(kind.arrived());
         // Health counts as much as the other three together.
         let shape = (beast.health / 2_000) + (beast.satiety + beast.stamina + beast.mood) / 6_000;

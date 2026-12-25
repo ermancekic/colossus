@@ -731,6 +731,14 @@ export const t = {
         return 'There is no free bed.';
       case 'no_hands':
         return 'Everyone has a task already.';
+      case 'nothing_to_heal':
+        return 'There is nothing to heal. The beast is well.';
+      case 'too_weak':
+        return 'The beast would not survive that.';
+      case 'too_tired':
+        return 'The beast is too tired for that.';
+      case 'no_shortcut':
+        return 'The road is too short from here on.';
       case 'not_yet':
         return `Ready again in ${f.duration(reject.ticks)}.`;
       case 'no_fork':
@@ -763,6 +771,7 @@ export const t = {
     no_food: () => 'There is no food left',
     people_hungry: () => 'Some are hungry',
     starving: () => 'People are starving',
+    unmanned: () => 'A building stands empty',
     no_beds: () => 'Not enough beds',
     stores_full: () => 'The stores are full',
     frost_near: () => 'The Frost is close',
@@ -790,6 +799,7 @@ export const t = {
     no_food: 'Look for berries by the road, or let the beast bleed for you.',
     people_hungry: 'They eat as soon as they get to the fire, if there is food.',
     starving: 'They need food at once, or they die.',
+    unmanned: 'Nobody works there. Take somebody off another post, or take travelers in.',
     no_beds: 'Build a Tent or a House.',
     stores_full: 'Build a Storehouse or use something up.',
     frost_near: 'Walk faster and do not rest.',

@@ -84,3 +84,488 @@ fn nobody_gets_stuck_or_starves_beside_full_stores() {
         }
     }
 }
+
+// ------------------------------------------------------------------- food
+
+#[test]
+fn the_famished_eat_before_they_do_anything_else() {
+    for act in [Act::Sleep { at: None, x: 60_000 }, Act::Tend { who: 99, left: 30 }, Act::Stand { left: 500 }] {
+        let mut sim = rich_game();
+        run(&mut sim, 20);
+        let person = &mut sim.people[0];
+        (person.fed, person.rest, person.act) = (EAT_FIRST - 1, 100_000, act);
+        run(&mut sim, 170);
+        assert!(sim.people[0].fed > EAT_FIRST, "{act:?}: {:?}", sim.people[0]);
+    }
+    // Gatherers who come back hang up the rope and sit down to eat.
+    let mut sim = rich_game();
+    run(&mut sim, 20);
+    let site = only_site(&mut sim, SiteKind::Berries, 200);
+    sim.route.sites[0].amount = 60;
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    while !sim.people.iter().any(|person| person.place == Place::Ground) {
+        sim.step();
+    }
+    let hungry = sim.people.iter().position(|person| person.place == Place::Ground).unwrap();
+    sim.people[hungry].fed = 150_000;
+    while sim.people[hungry].place != Place::Back {
+        sim.step();
+    }
+    run(&mut sim, 150);
+    assert!(sim.people[hungry].fed > EAT_FIRST, "{:?}", sim.people[hungry]);
+}
+
+#[test]
+fn the_last_food_is_for_those_who_need_it_most() {
+    let mut sim = rich_game();
+    sim.stores.amounts[2] = 2 * MEAL;
+    for person in &mut sim.people {
+        (person.fed, person.rest) = (EAT_BELOW - 1, FULL);
+    }
+    // One at the end of their strength far away, one wounded.
+    (sim.people[4].fed, sim.people[4].x) = (60_000, -140_000);
+    sim.people[5].life = 400_000;
+    run(&mut sim, 200);
+    assert!(sim.people[4].fed > 400_000 && sim.people[5].fed > EAT_BELOW, "{:?}", sim.people);
+    assert_eq!(sim.stores.amounts[2], 0);
+}
+
+#[test]
+fn worries_about_food_say_what_is_true() {
+    let alert = |sim: &Sim, code| sim.hud().alerts.into_iter().find(|alert| alert.code == code);
+    let mut sim = rich_game();
+    let ids: Vec<u32> = sim.people.iter().map(|person| person.id).collect();
+    for code in [AlertCode::FoodLow, AlertCode::NoFood, AlertCode::PeopleHungry, AlertCode::Starving] {
+        assert_eq!(alert(&sim, code), None);
+    }
+    // Hungry, but there is food: nothing to be afraid of.
+    (sim.people[1].fed, sim.people[3].fed) = (90_000, 40_000);
+    let hungry = alert(&sim, AlertCode::PeopleHungry).unwrap();
+    assert_eq!((hungry.level, hungry.subject, hungry.people), (1, Some(ids[3]), vec![ids[3], ids[1]]));
+    assert_eq!(alert(&sim, AlertCode::Starving), None);
+    sim.people[2].fed = 0;
+    assert_eq!(alert(&sim, AlertCode::Starving).unwrap().people, [ids[2]]);
+
+    let lasts = sim.hud().stores.food_lasts;
+    sim.stores.amounts[2] = 8;
+    assert!(sim.hud().stores.food_lasts < lasts / 5);
+    assert_eq!((alert(&sim, AlertCode::FoodLow).unwrap().level, alert(&sim, AlertCode::NoFood)), (2, None));
+    sim.stores.amounts[2] = 0;
+    assert_eq!((alert(&sim, AlertCode::FoodLow), alert(&sim, AlertCode::NoFood).unwrap().level), (None, 3));
+}
+
+// ------------------------------------------------------------------ hands
+
+#[test]
+fn whoever_has_time_helps_to_build_and_goes_back_in_time() {
+    let mut sim = rich_game();
+    let house = put(&mut sim, BuildingKind::Guardhouse, 14, 0);
+    newcomers(&mut sim, 3);
+    run(&mut sim, 30);
+    assert_eq!((sim.building(house).unwrap().workers.len(), sim.hud().people.idle), (3, 3));
+    // Nobody but gatherers and guards is left.
+    for person in sim.people.iter_mut().filter(|person| person.job.is_none()) {
+        person.gone = Some(Loss::GaveUp);
+    }
+    run(&mut sim, 1);
+    assert_eq!(sim.hud().people.idle, 0);
+    sim.apply(&Command::Build { kind: BuildingKind::House, col: 0, level: 0 }).unwrap();
+    run(&mut sim, 60);
+    let site = sim.building_ids().last().unwrap();
+    let info = sim.building(site).unwrap();
+    assert_eq!(info.builders.len(), BUILDERS, "{info:?}");
+    assert!(!sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::NoBuilders));
+    // A grove comes up: gatherers lay down their tools, and somebody climbs down for it.
+    let grove = only_site(&mut sim, SiteKind::Grove, 460);
+    sim.apply(&Command::MarkSite { site: grove, on: true }).unwrap();
+    let events = run(&mut sim, 500);
+    assert!(events.contains(&Event::SiteEmpty { site: grove }), "{events:?}");
+}
+
+#[test]
+fn guards_go_back_to_their_post_when_an_attack_is_announced() {
+    let mut sim = rich_game();
+    let house = put(&mut sim, BuildingKind::Guardhouse, 14, 0);
+    newcomers(&mut sim, 3);
+    run(&mut sim, 20);
+    let guards: Vec<u32> = sim.building(house).unwrap().workers.iter().map(|person| person.id).collect();
+    sim.apply(&Command::Build { kind: BuildingKind::Tent, col: 0, level: 0 }).unwrap();
+    let site = sim.building_ids().last().unwrap();
+    for person in sim.people.iter_mut().filter(|person| guards.contains(&person.id)) {
+        person.act = Act::Build { at: site, x: -150_000 };
+    }
+    run(&mut sim, 10);
+    assert!(sim.people.iter().filter(|p| guards.contains(&p.id)).all(|person| person.builds() == Some(site)));
+    sim.announce(vec![FoeCount { kind: FoeKind::Reaver, count: 3 }], false);
+    run(&mut sim, 10);
+    assert!(sim.people.iter().filter(|p| guards.contains(&p.id)).all(|person| person.builds().is_none()));
+}
+
+#[test]
+fn building_sites_come_before_posts_and_the_freed_stay_free() {
+    let mut sim = rich_game();
+    let garden = put(&mut sim, BuildingKind::Garden, 0, 0);
+    run(&mut sim, 11);
+    assert_eq!(sim.building(garden).unwrap().workers.len(), 2);
+    sim.apply(&Command::SetWorkers { building: garden, count: 0 }).unwrap();
+    sim.stores.amounts = [60, 30, 40, 0];
+    sim.apply(&Command::Build { kind: BuildingKind::House, col: 14, level: 0 }).unwrap();
+    // Posts stand open all the while, and nobody is sent there.
+    let lookout = put(&mut sim, BuildingKind::Lookout, 18, 0);
+    put(&mut sim, BuildingKind::Deck, 4, 0);
+    let lodge = put(&mut sim, BuildingKind::Lodge, 4, 1);
+    let site = sim.town.buildings.iter().find(|building| !building.done()).unwrap().id;
+    let crews = |sim: &Sim| [lookout, lodge].map(|id| sim.building(id).unwrap().workers.len());
+    // The gatherers have to go to their rope, so all three free hands build.
+    let grove = only_site(&mut sim, SiteKind::Grove, 450);
+    sim.apply(&Command::MarkSite { site: grove, on: true }).unwrap();
+    while sim.building(site).unwrap().progress < 1_000 {
+        assert_eq!((sim.hud().people.idle, crews(&sim)), (3, [0, 0]));
+        sim.route.sites[0].x = sim.beast.x + 450_000;
+        run(&mut sim, 1);
+    }
+    sim.route.sites[0].marked = false;
+    run(&mut sim, 11);
+    assert_eq!(crews(&sim), [1, 0], "the two from the garden have just been called off");
+    run(&mut sim, KEPT_FREE);
+    assert_eq!(crews(&sim), [1, 1]);
+}
+
+#[test]
+fn a_lookout_gets_its_scout_before_the_second_crew() {
+    let mut sim = rich_game();
+    let lift = put(&mut sim, BuildingKind::Lift, 13, 0);
+    let lookout = put(&mut sim, BuildingKind::Lookout, 16, 0);
+    newcomers(&mut sim, 1);
+    run(&mut sim, 11);
+    let workers = |id| sim.building(id).unwrap().workers.len();
+    assert_eq!((workers(lookout), workers(lift)), (1, 2));
+}
+
+#[test]
+fn a_crew_waits_at_the_rope_while_the_beast_stands_still_before_a_site() {
+    let mut sim = rich_game();
+    let site = only_site(&mut sim, SiteKind::Berries, 500);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    let rope = sim.town.ropes().next().unwrap().1;
+    while !sim.people.iter().any(|person| matches!(person.act, Act::ToLift { .. })) {
+        run(&mut sim, 1);
+    }
+    // It stops to graze just before anybody could climb down.
+    sim.route.sites[0].x = sim.beast.x + rope + REACH_AHEAD + 1_000;
+    (sim.beast.satiety, sim.beast.speed) = (GRAZE_BELOW - 1, 0);
+    run(&mut sim, 60);
+    assert_eq!((sim.beast.motion, sim.beast.speed), (BeastMotion::Grazing, 0));
+    let waiting = |sim: &Sim| sim.people.iter().filter(|p| matches!(p.act, Act::ToLift { .. })).count();
+    assert!((0..40).all(|_| {
+        run(&mut sim, 1);
+        waiting(&sim) > 0
+    }));
+    let events = run(&mut sim, 600);
+    assert!(events.contains(&Event::SiteEmpty { site }), "{events:?}");
+}
+
+// --------------------------------------------------------------- the rope
+
+#[test]
+fn the_last_rope_outlasts_every_shake_but_not_a_fire() {
+    let mut sim = rich_game();
+    let lift = sim.town.ropes().next().unwrap().0;
+    let second = put(&mut sim, BuildingKind::Lift, 18, 0);
+    sim.town.get_mut(second).unwrap().hp = 1;
+    for _ in 0..12 {
+        (sim.beast.mood, sim.beast.anger) = (0, FULL);
+        run(&mut sim, BRISTLE_TICKS + SHAKE_TICKS + 5);
+        assert!(sim.town.rope(lift).is_some(), "{:?}", sim.town.get(lift));
+    }
+    assert!(sim.town.get(second).is_none(), "only the last one is tied down");
+    assert!(!sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::NoLift));
+
+    sim.throw_building(lift);
+    sim.stores.amounts = [9, 0, 20, 0];
+    for building in &mut sim.town.buildings {
+        building.hp = 500_000;
+    }
+    let alert = sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::NoLift).unwrap();
+    assert_eq!((alert.level, alert.missing), (3, [5, 0, 0, 0]));
+    run(&mut sim, 300);
+    assert_eq!(sim.stores.amounts[0], 9, "repairs leave the wood for a new one");
+    sim.stores.amounts[0] = 17;
+    run(&mut sim, 300);
+    assert_eq!(sim.stores.amounts[0], 14);
+    let col = (0..19).find(|col| sim.town.fits(BuildingKind::Lift, *col, 0, None).is_ok()).unwrap();
+    sim.apply(&Command::Build { kind: BuildingKind::Lift, col, level: 0 }).unwrap();
+    run(&mut sim, 250);
+    assert!(sim.town.ropes().next().is_some());
+}
+
+// -------------------------------------------------------------- the beast
+
+#[test]
+fn wishes_come_seldom_and_never_at_a_bad_time() {
+    let mut sim = rich_game();
+    let mut wishes = Vec::new();
+    for _ in 0..14_000 {
+        (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (700_000, 700_000, 0);
+        sim.stores.amounts[2] = 60;
+        sim.route.frost_x = sim.beast.x - 3_000_000;
+        sim.war.plans.clear();
+        sim.hounds.pause = u32::MAX;
+        sim.tales.wayside = None;
+        for event in run(&mut sim, 1) {
+            if let Event::WishMade { wish } = event {
+                wishes.push((sim.tick, wish));
+                let command = match wish {
+                    Wish::Snack => Command::Feed,
+                    Wish::Scratch => Command::Pet,
+                    Wish::Rest => Command::SetPace { pace: Pace::Rest },
+                };
+                assert_eq!(sim.apply(&command), Ok(()), "a wish that cannot be granted");
+            }
+            if let Event::WishGranted { wish: Wish::Rest } = event {
+                sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
+            }
+        }
+    }
+    assert!((9..=14).contains(&wishes.len()), "{wishes:?}");
+    assert!(wishes.windows(2).all(|pair| pair[0].1 != pair[1].1), "{wishes:?}");
+
+    // Danger ends a wish, and nobody bears a grudge.
+    let mut sim = rich_game();
+    sim.beast.wish_pause = 1;
+    run(&mut sim, 1);
+    assert!(sim.beast.wish.is_some());
+    sim.announce(vec![FoeCount { kind: FoeKind::Reaver, count: 3 }], false);
+    let events = run(&mut sim, 5);
+    assert!(sim.beast.wish.is_none() && sim.beast.memory == 0, "{events:?}");
+    sim.beast.wish_pause = 1;
+    run(&mut sim, 100);
+    assert!(sim.beast.wish.is_none(), "nor does it make a new one");
+    // Without food it does not ask for any, nor for a rest with the frost at its heels.
+    let mut sim = rich_game();
+    sim.stores.amounts[2] = 5;
+    (sim.beast.satiety, sim.beast.stamina, sim.beast.since_pet) = (300_000, 300_000, 0);
+    sim.route.frost_x = sim.beast.x + TAIL - 1_000_000;
+    assert_eq!(sim.think_of_wish(), None);
+}
+
+#[test]
+fn nobody_grazes_under_axes() {
+    let mut sim = rich_game();
+    sim.beast.satiety = GRAZE_BELOW - 1;
+    run(&mut sim, 1);
+    assert_eq!(sim.beast.motion, BeastMotion::Grazing);
+    sim.call_foes(&[FoeCount { kind: FoeKind::Reaver, count: 3 }], false);
+    run(&mut sim, 2);
+    assert_eq!(sim.beast.motion, BeastMotion::Walking, "it breaks off");
+    run(&mut sim, 40);
+    assert_eq!(sim.beast.motion, BeastMotion::Walking);
+}
+
+#[test]
+fn food_a_scratch_and_a_light_load_bring_it_to_its_feet() {
+    let lies = |weight: i32, helped: bool| {
+        let mut sim = rich_game();
+        for person in &mut sim.people {
+            person.fed = FULL;
+        }
+        sim.stores.amounts = [0, 0, 100, 0];
+        // Stones that nobody needs.
+        sim.stores.amounts[1] = weight / GOODS_WEIGHT[1];
+        put(&mut sim, BuildingKind::Store, 16, 0);
+        sim.beast.stamina = 0;
+        run(&mut sim, 60);
+        let start = sim.tick;
+        assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
+        assert_eq!(sim.hud().beast.helps.contains(&Help::Lighten), weight > 0);
+        while sim.beast.motion == BeastMotion::Exhausted {
+            if helped {
+                for (help, command) in [(Help::Feed, Command::Feed), (Help::Scratch, Command::Pet)] {
+                    let offered = sim.hud().beast.helps.contains(&help);
+                    assert_eq!(sim.apply(&command).is_ok(), offered, "{help:?}");
+                }
+            }
+            sim.step();
+        }
+        assert!(sim.hud().beast.helps.is_empty());
+        sim.tick - start
+    };
+    let (alone, light, helped) = (lies(700, false), lies(0, false), lies(0, true));
+    assert!(alone > 300 && light < alone * 4 / 5 && helped < alone / 2, "{alone}, {light}, {helped}");
+}
+
+#[test]
+fn people_who_walk_about_do_not_tilt_the_beast_at_once() {
+    let mut sim = rich_game();
+    newcomers(&mut sim, 12);
+    run(&mut sim, 1_500);
+    let before = sim.hud().load.lean;
+    for person in sim.people.iter_mut().filter(|person| person.place == Place::Back) {
+        (person.x, person.act) = (140_000, Act::Stand { left: 900 });
+    }
+    run(&mut sim, 20);
+    let soon = sim.hud().load.lean;
+    run(&mut sim, 800);
+    let later = sim.hud().load.lean;
+    assert!((soon - before).abs() < 12 && later > before + 40, "{before}, {soon}, {later}");
+}
+
+#[test]
+fn a_weak_beast_carries_a_little_less_and_says_so() {
+    let mut sim = rich_game();
+    sim.beast.health = FULL;
+    let (usual, load) = (sim.comfort(), sim.hud().load);
+    assert_eq!((load.comfort, load.weakness), (usual, 0));
+    sim.beast.health = 1_000;
+    let load = sim.hud().load;
+    assert!(load.comfort * 5 >= usual * 4 && (195..=200).contains(&load.weakness), "{load:?}");
+}
+
+// ----------------------------------------------------------------- the end
+
+#[test]
+fn a_lost_journey_says_why_and_is_worth_something() {
+    let dies = |spoil: fn(&mut Sim)| {
+        let mut sim = rich_game();
+        sim.beast.health = 60_000;
+        sim.route.index = 3;
+        sim.record.wishes_granted = 2;
+        for _ in 0..4_000 {
+            spoil(&mut sim);
+            sim.step();
+            if let Some(end) = sim.outcome() {
+                return end.clone();
+            }
+        }
+        panic!("it lives");
+    };
+    let hungry = dies(|sim| (sim.beast.satiety, sim.beast.stamina) = (0, FULL));
+    assert_eq!((hungry.kind, hungry.cause), (OutcomeKind::BeastDied, Some(Downfall::Hunger)));
+    assert_eq!(dies(|sim| (sim.beast.satiety, sim.beast.stamina) = (FULL, 0)).cause, Some(Downfall::Exhaustion));
+    assert_eq!(dies(|sim| sim.route.frost_x = sim.beast.x + TAIL).cause, Some(Downfall::Frost));
+    assert_eq!(dies(|sim| sim.pain(20_000)).cause, Some(Downfall::Foes));
+    assert_eq!(dies(|sim| sim.hurt_beast(20_000, Downfall::Wounds)).cause, Some(Downfall::Wounds));
+
+    let points =
+        |merit| hungry.tally.iter().find(|entry| entry.merit == merit).map(|entry| (entry.count, entry.points));
+    assert_eq!(points(Merit::Stretches), Some((3, 3 * SCORE_STRETCH)));
+    assert_eq!(points(Merit::Wishes), Some((2, 2 * SCORE_WISH)));
+    assert_eq!(points(Merit::Beast), None, "what has not arrived does not count");
+    assert_eq!(hungry.score, hungry.tally.iter().map(|entry| entry.points).sum::<i32>());
+    assert_eq!(hungry.leaves, 0);
+
+    let mut sim = rich_game();
+    sim.people.clear();
+    sim.step();
+    assert_eq!(sim.outcome().unwrap().cause, Some(Downfall::NobodyLeft));
+}
+
+#[test]
+fn points_add_up_when_the_journey_goes_on() {
+    let mut sim = rich_game();
+    (sim.record.raids, sim.record.wyrms, sim.record.decided) = (4, 1, 3);
+    sim.finish(OutcomeKind::Arrived);
+    let first = sim.outcome().unwrap().clone();
+    assert_eq!(first.cause, None);
+    sim.apply(&Command::TravelOn).unwrap();
+    sim.record.decided += 1;
+    sim.finish(OutcomeKind::Abandoned);
+    let second = sim.outcome().unwrap().clone();
+    let of = |merit| second.tally.iter().find(|entry| entry.merit == merit).map(|entry| (entry.count, entry.points));
+    assert_eq!(of(Merit::Earlier), Some((1, first.score)));
+    assert_eq!(of(Merit::Encounters), Some((1, SCORE_TALE)), "only what is new");
+    assert_eq!((of(Merit::Raids), of(Merit::Wyrm)), (None, None));
+    assert!(second.score > first.score);
+}
+
+// --------------------------------------------------------------- the frost
+
+#[test]
+fn the_lead_of_the_frost_is_one_calm_number() {
+    let mut sim = rich_game();
+    let mut before = sim.hud().frost.lead;
+    assert!((1_700..2_000).contains(&before), "{before}");
+    for _ in 0..3_000 {
+        (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
+        sim.step();
+        let frost = sim.hud().frost;
+        assert!(frost.lead.abs_diff(before) <= 3, "from {before} to {}", frost.lead);
+        before = frost.lead;
+    }
+    assert_eq!(sim.hud().frost.trend, -1, "at the steady pace it falls back");
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    run(&mut sim, 200);
+    assert_eq!(sim.hud().frost.trend, 1);
+    // The warning and the first flakes come with 45 seconds left, then it bites.
+    sim.route.frost_x = sim.beast.x + TAIL - 460 * sim.route.frost_speed();
+    let near = |sim: &Sim| sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::FrostNear);
+    run(&mut sim, 5);
+    assert!(!near(&sim) && sim.hud().frost.winter == 0);
+    assert!(run(&mut sim, 10).contains(&Event::FrostNear));
+    let frost = sim.hud().frost;
+    assert!(near(&sim) && frost.winter > 0 && sim.cold() == 0 && frost.lead <= 450, "{frost:?}");
+    run(&mut sim, 150);
+    assert!(sim.cold() > 0 && sim.cold() < sim.hud().frost.winter);
+}
+
+// --------------------------------------------------------------- the road
+
+#[test]
+fn two_ways_always_differ_in_something_anybody_can_see() {
+    let (mut twins, mut signs) = (0, 0);
+    for seed in 0..150 {
+        let mut sim = Sim::new(&NewGame { seed: format!("fork {seed}"), beast_name: String::new(), known: vec![] });
+        for leg in 0..LEGS - 1 {
+            sim.beast.x = sim.route.leg.end() - 1_000_000;
+            let fork = sim.hud().route.fork.unwrap();
+            let [one, other] = &fork.options[..] else { panic!("two ways") };
+            assert!(one.yields.is_none() && one.known.len() >= 2, "{one:?}");
+            assert!(one.biome != other.biome || one.steep != other.steep, "{one:?} {other:?}");
+            twins += u32::from(one.biome == other.biome);
+            signs += u32::from(one.signs != other.signs);
+            let (long, short) = if one.ticks > other.ticks { (one, other) } else { (other, one) };
+            assert!(long.ticks > short.ticks + 100, "{long:?} {short:?}");
+            let calm = |way: &ForkOption, sign| way.signs.contains(&sign);
+            let worth = long.steep < short.steep || calm(long, RoadSign::Calm) && !calm(short, RoadSign::Calm);
+            assert!(worth, "nobody would go the long way: {long:?} {short:?}");
+            sim.apply(&Command::ChooseRoute { option: (seed % 2) as u8 }).unwrap();
+            sim.beast.x = sim.route.leg.end() - 1_000;
+            run(&mut sim, 2);
+            assert_eq!(sim.route.index, leg + 1);
+        }
+    }
+    assert!((130..300).contains(&twins) && signs > 500, "{twins} twins, {signs} with different signs");
+}
+
+#[test]
+fn the_time_of_a_way_is_the_time_it_takes() {
+    let mut sim = rich_game();
+    for (biome, steep) in [(Biome::Meadow, 0), (Biome::Highland, 300), (Biome::Highland, 450)] {
+        (sim.route.leg.biome, sim.route.leg.steep) = (biome, steep);
+        run(&mut sim, 60);
+        let (start, ticks) = (sim.beast.x, sim.route.leg.ticks());
+        for _ in 0..200 {
+            (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (FULL, FULL, FULL);
+            sim.step();
+        }
+        let whole = sim.route.leg.length / ((sim.beast.x - start) / 200);
+        assert!((whole - ticks.cast_signed()).abs() < ticks.cast_signed() / 50, "{whole} instead of {ticks}");
+    }
+}
+
+#[test]
+fn journeys_begin_differently_but_none_begins_hard() {
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let sim = Sim::new(&NewGame { seed: format!("start {seed}"), beast_name: String::new(), known: vec![] });
+        let [wood, _, food, _] = sim.stores.amounts;
+        assert!(wood >= 36 && food >= 50 && wood + food >= 100, "{:?}", sim.stores.amounts);
+        let first: Vec<SiteKind> = sim.route.sites.iter().take(4).map(|site| site.kind).collect();
+        for kind in [SiteKind::Berries, SiteKind::Grove, SiteKind::Travellers] {
+            assert!(first.contains(&kind), "{first:?}");
+        }
+        assert!(matches!(first[0], SiteKind::Berries | SiteKind::Grove));
+        seen.insert((first, sim.route.leg.length / 100_000));
+    }
+    assert!(seen.len() > 20, "only {} beginnings", seen.len());
+}

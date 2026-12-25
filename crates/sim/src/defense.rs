@@ -91,7 +91,8 @@ impl Sim {
         }
         let near = |foe: &Foe| foe.level == person.level && (foe.x - person.x).abs() < HIDES_FROM;
         // Those who have work go on with it until somebody comes close.
-        let idle = person.act.leisure() && self.war.open_danger();
+        // Nor do the famished on their way to the table.
+        let idle = person.act.leisure() && self.war.open_danger() && !self.famished(person);
         if person.stands_outside() && (idle || self.war.aboard().any(near)) {
             return Some(self.hiding_place(person));
         }

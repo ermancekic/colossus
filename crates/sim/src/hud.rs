@@ -60,13 +60,14 @@ impl Sim {
                 used: self.stores.used(),
                 capacity: self.town.capacity(),
                 reserve: self.stores.reserve,
+                food_lasts: self.food_lasts(),
             },
             people: self.people_hud(),
             frost: FrostHud {
                 distance: self.route.frost_distance(self.beast.x).max(0) / 1_000,
                 lead: self.route.lead(self.beast.x),
                 trend: self.route.trend(),
-                cold: self.cold(),
+                winter: self.route.winter(self.beast.x),
             },
             route: self.route_hud(),
             encounter: self.encounter_hud(),
@@ -95,9 +96,12 @@ impl Sim {
             pace: beast.pace,
             motion: beast.motion,
             motion_left: match beast.motion {
-                BeastMotion::Exhausted => (EXHAUSTED_UNTIL - beast.stamina).max(0).cast_unsigned() / RECOVERY as u32,
+                BeastMotion::Exhausted => {
+                    ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
+                }
                 _ => beast.motion_len.saturating_sub(beast.motion_age),
             },
+            helps: self.helps(),
             causes,
             misses: self.mood_misses(),
             wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
@@ -109,6 +113,28 @@ impl Sim {
             wounds: self.red.open_wounds().count_ones() as u8,
             demand: self.red.demand,
         }
+    }
+
+    /// What would bring an exhausted beast to its feet sooner.
+    fn helps(&self) -> Vec<Help> {
+        let beast = &self.beast;
+        if beast.motion != BeastMotion::Exhausted {
+            return Vec::new();
+        }
+        let possible = |help: &Help| match help {
+            Help::Feed => beast.feed_wait == 0 && self.stores.get(Good::Food) > 0,
+            Help::Scratch => beast.pet_wait == 0,
+            Help::Lighten => beast.load > LIGHT_ENOUGH,
+        };
+        Help::ALL.iter().copied().filter(possible).collect()
+    }
+
+    /// Ticks until the last meal is eaten if nothing is added.
+    fn food_lasts(&self) -> u32 {
+        let value =
+            if self.town.usable(BuildingKind::Kitchen).any(|b| b.active > 0) { MEAL_COOKED } else { MEAL_VALUE };
+        let need = i64::from(PEOPLE_HUNGER) * self.people.len().max(1) as i64;
+        (i64::from(self.stores.get(Good::Food)) * i64::from(value / MEAL) / need) as u32
     }
 
     fn deeds_hud(&self) -> DeedsHud {
@@ -331,8 +357,7 @@ impl Sim {
         tell(AlertCode::Overloaded, if load > HURT_LOAD_ABOVE { 3 } else { 2 * u8::from(load > 1_000) }, None);
 
         let food = self.stores.get(Good::Food);
-        // Less than a good minute of meals.
-        tell(AlertCode::FoodLow, 2 * u8::from(food > 0 && food < self.people.len() as i32 * 2), None);
+        tell(AlertCode::FoodLow, 2 * u8::from(food > 0 && self.food_lasts() < FOOD_IS_LOW), None);
         tell(AlertCode::StoresFull, u8::from(self.stores.used() * 100 >= self.town.capacity() * 97), None);
         let frost = match self.route.frost {
             FrostStage::Far => 0,
@@ -360,9 +385,11 @@ impl Sim {
             tell(AlertCode::ForkSoon, level, None);
         }
         let site = self.town.buildings.iter().find(|building| !building.done());
-        if let Some(site) = site.filter(|_| self.people.iter().all(|person| person.job.is_some())) {
+        if let Some(site) = site.filter(|_| self.lacks_builders()) {
             tell(AlertCode::NoBuilders, 2, Some(site.id));
         }
+        let unmanned = self.unmanned();
+        tell(AlertCode::Unmanned, u8::from(unmanned.is_some()), unmanned);
         alerts.extend(self.lift_alert());
         alerts.extend(self.people_alerts());
         alerts
@@ -478,6 +505,8 @@ impl Sim {
             carrying: resident.carry,
             health: (resident.life / 1_000).max(1),
             friend: resident.friend.and_then(|id| self.person(id)).map(person),
+            origin: resident.origin,
+            bore: resident.bore.map(names::person),
         })
     }
 

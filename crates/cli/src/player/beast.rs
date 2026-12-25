@@ -2,7 +2,7 @@
 
 use super::habits::{Altar, Route};
 use super::{Player, View};
-use colossus_sim::api::{AlertCode, BeastMotion, Biome, Boon, Command, ForkOption, Good, Pace, Wish};
+use colossus_sim::api::{AlertCode, BeastMotion, Biome, Boon, Command, ForkOption, Good, Pace, RoadSign, Wish};
 
 impl Player {
     /// The beast bristles: food, a scratch and everybody holds on.
@@ -103,7 +103,11 @@ impl Player {
                 if (fed || chased) && hud.beast.stamina > 450 { Biome::Highland } else { Biome::Meadow }
             }
         };
-        let rich = |option: &ForkOption| option.yields.map_or(0, |yields| yields.iter().sum::<i32>());
+        let sign = |option: &ForkOption, sign| i32::from(option.signs.contains(&sign));
+        let rich = |option: &ForkOption| {
+            let goods = option.yields.map_or(0, |yields| yields.iter().sum::<i32>());
+            goods + sign(option, RoadSign::Smoke) + 2 * (sign(option, RoadSign::Calm) - sign(option, RoadSign::Crows))
+        };
         let best = (0..fork.options.len()).max_by_key(|index| {
             let option = &fork.options[*index];
             (option.biome == wanted, if wanted == Biome::Highland { -option.length } else { rich(option) })

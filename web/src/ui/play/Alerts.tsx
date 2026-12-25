@@ -17,6 +17,7 @@ const ICONS: Record<AlertCode, IconName> = {
   no_food: 'food',
   people_hungry: 'food',
   starving: 'food',
+  unmanned: 'people',
   no_beds: 'bed',
   stores_full: 'weight',
   frost_near: 'frost',
@@ -39,7 +40,7 @@ const PEOPLE: ReadonlySet<AlertCode> = new Set(['falling_behind', 'wounded', 'pe
 const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
   if (code.startsWith('beast_')) return { type: 'beast' };
   if (id === null) return null;
-  if (code === 'fire') return { type: 'building', id };
+  if (code === 'fire' || code === 'unmanned') return { type: 'building', id };
   return PEOPLE.has(code) ? { type: 'resident', id } : null;
 };
 
