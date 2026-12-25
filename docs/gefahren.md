@@ -13,7 +13,7 @@ Ton: grimmiges Volksmärchen. Die Welt ist schön und will dich fressen.
 
 ## Angreifer
 
-Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück zu Wegstück wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
+Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück zu Wegstück wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. In der Fallen City sagt sich keiner an: Dort steht unter dem Wegband, wie viel sie von uns gehört haben, und wir bestimmen, wann es beginnt. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
 
 | Art | Leben | Verhalten | Was hilft |
 | --- | --- | --- | --- |
@@ -25,6 +25,8 @@ Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück 
 | **Gore crows** (`crow`) | 1 | Schwarm, stiehlt Nahrung, hackt auf Leute ein | Roar, Trommelturm |
 | **Crag troll** (`troll`) | 12 | steht in den Felsenhöhen am Weg und wirft Felsbrocken auf Gebäude | Horn Toss, Balliste, schnell vorbei, 20 Nahrung vor die Füße |
 | **Carrion Wyrm** (`wyrm`) | 60 | der große Kampf, einmal je Reise ab dem fünften Wegstück: Die Erde bebt, ein riesiger Aaswurm bricht vor dem Tier hervor, wiegt sich, holt aus und schlägt nach Hals oder Stadt | Horn Toss genau beim Ausholen, Ballisten, Stomp, wenn er abtaucht |
+| **The Hushed** (`hushed`) | 2 | nur in der Fallen City, wo weder Clan noch Hunde hingehen. Blinde Leute im Nachthemd, vom Lärm geweckt, gehen zum Lautesten und erschlagen ihn. Beerensammler merken sie nicht | stillstehen und Hold on!, bis sie uns verlieren. Oder Wachen, bis niemand mehr zu wecken ist: Jeder Hieb ist wieder Lärm |
+| **The Ringer** (`ringer`) | 12 | der letzte Nachtwächter der Fallen City. Kommen wir laut heran, wacht er auf und läutet, bis alle wach sind. Er schlägt nie zu | leise vorbei, oder ihm mit dem Horn antworten. Horn Toss und Balliste gehen auch, aber er war nur im Dienst |
 
 Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen.
 
@@ -78,7 +80,12 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `smith` | Die Schmiedin am Hügel | 10 Stein gegen Klingen (Wachen stärker) · ihre Esse mitnehmen (+1 Mensch, schwer) |
 | `dream` | Das Tier bleibt stehen und starrt | mit ihm träumen (Rast, die nächste Gabelung wird ganz sichtbar, Laune) · antreiben |
 | `great_horn` | Das Horn des letzten Königskolosses | hineinblasen (alle Feinde fliehen, ferne Kolosse antworten) · das Horn zersägen (+18 Stein, Laune sinkt) |
+| `indoor_voices` | Elf Leute hinter einem Vorhang, die seit drei Generationen nicht laut waren, und ein Kind, das gerade aufwacht | mitnehmen (+3 Menschen, manchmal schreit es, und alle wachen auf) · 6 Kräuter zum Schlafen geben (+3 Menschen, Mut sinkt, nach vier Minuten steigt er) · weitergehen (Mut sinkt) |
+| `book_like_ours` | Ein Buch der Namen wie unseres. Die letzte Zeile bricht ab | sie zu Ende schreiben (Rast, Mut steigt, 212 Namen reisen mit) · die Regale nehmen (+24 Holz, Mut sinkt, Lärm) |
+| `bell_rope` | Ein Seil hängt auf die Straße: RING WHEN IT IS WHITE IN THE NORTH | läuten (Rast, Frost fällt weit zurück, Mut sinkt, die Stadt ist danach leer) · die Glocke abschneiden (+18 Stein, viel Lärm) |
+| `stable` | Ein Stall, in den das Tier genau passt, mit seinem Namen über dem Trog | schlafen lassen (Rast, viel Kraft und Laune) · die Ketten nehmen (+14 Stein, Laune sinkt) · herausrufen (Laune sinkt etwas) |
+| `weighing_house` | Ein Händler wiegt in einem Haus ohne Dach | 10 Stein gegen 40 Nahrung · 20 Holz gegen 12 Kräuter |
 
 ## Wie viel davon wann
 
-Wegstück 1 ist friedlich. Danach steigt es an: einzelne Hunde und Krähen, dann Reavers in kleinen Trupps, Schützen und Butcher, Trolle in den Höhen, der erste War cart, der Wurm. Vor dem Tor wartet immer noch einmal etwas Großes. Eine Reise hat etwa sechs bis neun Kämpfe und vier bis sechs Begegnungen. Zwischen zwei Kämpfen ist immer Zeit zum Atmen, Bauen und Begraben.
+Wegstück 1 ist friedlich. Danach steigt es an: einzelne Hunde und Krähen, dann Reavers in kleinen Trupps, Schützen und Butcher, Trolle in den Höhen, der erste War cart, der Wurm. Vor dem Tor wartet immer noch einmal etwas Großes. Eine Reise hat etwa vier bis neun Kämpfe und vier bis sechs Begegnungen. Wer leise durch die Fallen City kommt, hat dort keinen. Zwischen zwei Kämpfen ist immer Zeit zum Atmen, Bauen und Begraben.

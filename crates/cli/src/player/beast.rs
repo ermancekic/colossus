@@ -9,6 +9,8 @@ use colossus_sim::api::{
 
 /// Permille of grass from which on a rest fills the beast in good time.
 const PASTURE: i32 = 600;
+/// Lead that goes by while it grazes, units.
+const MEAL_TAKES: i32 = 300;
 /// Seconds that each thing that makes noise takes from a town that has to be quiet.
 const LOUD_COSTS: i32 = 3;
 
@@ -65,7 +67,8 @@ impl Player {
         let lead = hud.frost.distance;
         let chased = lead < travel.flees;
         // The frost gets faster, so the lead has to last for the rest of the way.
-        let ahead = lead > travel.flees + 200 + hud.route.journey_left / 16;
+        let spare = lead - travel.flees - 200 - hud.route.journey_left / 16;
+        let ahead = spare > 0;
         let (tired, fresh) = travel.rests;
         let grazes = self.habits.care.feeds_below > 0
             && hud.route.grass >= PASTURE
@@ -73,8 +76,9 @@ impl Player {
         let wishes = |wish| self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == wish);
         // Never while somebody shoots at a standing target.
         let fights = !hud.war.here.is_empty();
-        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && grazes;
-        let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 };
+        // A meal is worth a stop if there is time for the whole of it.
+        let begins = beast.stamina < if chased { tired / 2 } else { tired } || spare > MEAL_TAKES && grazes;
+        let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 } || ahead && grazes;
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
         // To grant a wish it is enough to stand for a moment.
         let pauses = wishes(Wish::Rest) && ahead && !fights;
