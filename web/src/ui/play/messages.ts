@@ -45,6 +45,7 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   hound_crushed: { icon: 'stomp', tone: 'good' },
   bitten: { icon: 'wound', tone: 'bad' },
   foes_flee: { icon: 'fast', tone: 'good' },
+  foes_slain: { icon: 'wyrm', tone: 'good' },
   raid_ends: { icon: 'blade', tone: 'plain' },
   loot_won: { icon: 'loot', tone: 'good' },
   robbed: { icon: 'loot', tone: 'bad' },
@@ -123,8 +124,10 @@ export class Messages {
 
   #take = (event: Event): void => {
     const look = SHOWN[event.ev];
-    // A decision of ours has a card of its own.
-    if (!look || (event.ev === 'encounter_ends' && !event.by_itself)) return;
+    if (!look) return;
+    // A decision of ours has a card of its own, and only one of the slain is worth a line.
+    if (event.ev === 'encounter_ends' && !event.by_itself) return;
+    if (event.ev === 'foes_slain' && event.kind !== 'wyrm') return;
     const now = performance.now();
     const open = this.list
       .get()

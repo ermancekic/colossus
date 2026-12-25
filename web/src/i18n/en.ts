@@ -214,7 +214,10 @@ const events: EventTexts = {
     ].filter((part) => part !== false);
     return words.length ? `It is over. ${words.join(', ')}.` : 'It is over.';
   },
-  foes_slain: ([e]) => `Slain: ${counted([e!])}.`,
+  foes_slain: ([e]) =>
+    e!.kind === 'wyrm'
+      ? 'The Carrion Wyrm is dead. It takes everybody a while to believe it.'
+      : `Slain: ${counted([e!])}.`,
   loot_won: ([e]) => `Taken from the dead: ${f.goods(e!.goods, goods)}.`,
   robbed: (list) => {
     const sum = list.reduce((all, e) => all + e.amount, 0);
