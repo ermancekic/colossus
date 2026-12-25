@@ -6,6 +6,7 @@ use crate::api::{BuildingKind, Doing, Event, FoeKind, Place, Reject, ShotKind};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
+use crate::town::Building;
 use crate::tuning::*;
 use crate::war::{Chain, Mark};
 
@@ -14,6 +15,30 @@ impl Resident {
     pub fn can_drop_tools(&self) -> bool {
         self.job.is_none() && matches!(self.act, Act::Build { .. }) && self.life >= DOWN_BELOW && self.gone.is_none()
     }
+}
+
+impl Building {
+    /// How far to both sides whoever is posted here can fight, units from the
+    /// beast's centre.
+    pub fn reach(&self) -> Option<(i32, i32)> {
+        let sides = |reach: i32| (self.center() - reach, self.center() + reach);
+        let (from, to) = match self.kind {
+            BuildingKind::Guardhouse => {
+                let (from, to) = sides(PATROL);
+                (from.max(-BACK_END), to.min(BACK_END))
+            }
+            BuildingKind::Kettle => sides(KETTLE_REACH),
+            BuildingKind::Nest => sides(bow_reach(self.level)),
+            BuildingKind::Ballista => sides(BALLISTA_REACH),
+            _ => return None,
+        };
+        Some((from / 1_000, to / 1_000))
+    }
+}
+
+/// Arrows fly further from a deck.
+fn bow_reach(level: u8) -> i32 {
+    BOW_REACH + i32::from(level) * BOW_DECK_REACH
 }
 
 impl Sim {
@@ -195,7 +220,6 @@ impl Sim {
     /// Bowmen in the nest. `left` counts down to the next arrow.
     pub(crate) fn man_nest(&mut self, person: &mut Resident, level: u8, left: i32) -> i32 {
         let left = left.min(BOW_WAIT * 1_000);
-        let reach = BOW_REACH + i32::from(level) * BOW_DECK_REACH;
         let rank = |kind, foe: &Foe| match kind {
             _ if foe.aim == Aim::Feast && kind == FoeKind::Troll => 9,
             _ if foe.place == Place::Rope => 0,
@@ -204,7 +228,7 @@ impl Sim {
             FoeKind::Crow | FoeKind::Reaver => 2,
             _ => 3,
         };
-        let Some((id, at)) = self.target(person.x, reach, rank) else {
+        let Some((id, at)) = self.target(person.x, bow_reach(level), rank) else {
             person.doing = Doing::Idle;
             return left;
         };

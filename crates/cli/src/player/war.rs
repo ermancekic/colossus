@@ -28,11 +28,11 @@ impl Player {
             todo.push(Command::Stomp);
         }
         let bitten = hounds > 2 && on_ground && hud.hounds.distance.is_some_and(|away| away < 100);
-        if blows.roar == 0 && (view.number(FoeKind::Crow) > 2 || war.aboard > 2 || bitten) {
+        if blows.roar == 0 && (view.number(FoeKind::Crow) > 2 || view.boarders() > 2 || bitten) {
             todo.push(Command::Roar);
         }
         let steady = matches!(beast.motion, BeastMotion::Walking | BeastMotion::Resting) && beast.stamina > 250;
-        if blows.shake_off == 0 && war.aboard > 1 && steady {
+        if blows.shake_off == 0 && view.boarders() > 1 && steady {
             if beast.bracing {
                 todo.push(Command::ShakeOff);
             } else {
@@ -58,9 +58,8 @@ impl Player {
     }
 
     pub(super) fn call_to_arms(&mut self, view: &View, todo: &mut Vec<Command>) {
-        let war = &view.hud.war;
-        let climbers = view.number(FoeKind::Reaver) > 0 || war.aboard > 0;
-        if self.habits.strikes && war.arms != climbers {
+        let climbers = view.number(FoeKind::Reaver) > 0 || view.boarders() > 0;
+        if self.habits.strikes && view.hud.war.arms != climbers {
             todo.push(Command::Arms { on: climbers });
         }
     }

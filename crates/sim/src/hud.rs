@@ -3,6 +3,7 @@
 use crate::Sim;
 use crate::api::*;
 use crate::beast::share;
+use crate::foes::Foe;
 use crate::names;
 use crate::people::Resident;
 use crate::route::{FrostStage, Site};
@@ -157,6 +158,14 @@ impl Sim {
             };
             (count > 0).then_some(FoeCount { kind: *kind, count: count as u32 })
         });
+        // Hounds never leave the road.
+        let hostile = || war.foes.iter().filter(|foe| foe.hp > 0 && !foe.done());
+        let away = |foe: &Foe| (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR;
+        let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() > FOE_NEAR).count();
+        let far = (hostile().filter(|foe| away(foe)).count() + hounds) as u32;
+        let aboard = hostile().filter(|foe| foe.aboard()).count() as u32;
+        let climbing = hostile().filter(|foe| foe.place == Place::Rope).count() as u32;
+        let all = (hostile().count() + self.hounds.hunting().count()) as u32;
         WarHud {
             coming: war.coming.as_ref().map(|coming| RaidHud {
                 foes: coming.foes.clone(),
@@ -164,8 +173,10 @@ impl Sim {
                 ticks: coming.left,
             }),
             here: here.collect(),
-            aboard: war.foes.iter().filter(|foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope)).count()
-                as u32,
+            aboard,
+            climbing,
+            on_ground: all - aboard - climbing - far,
+            far,
             blows: BlowsHud {
                 stomp: self.red.stomp_wait,
                 toss: war.toss_wait,
@@ -173,6 +184,7 @@ impl Sim {
                 shake_off: war.shake_wait,
                 under_hooves: self.in_reach_of(STOMP_REACH) + u32::from(self.wyrm_beneath().is_some()),
                 before_horns: self.in_reach_of(TOSS_REACH) + u32::from(self.wyrm_rears().is_some()),
+                in_earshot: self.in_earshot(),
             },
             arms: war.arms,
             chains: war.chains.len() as u32,
@@ -323,7 +335,7 @@ impl Sim {
         tell(AlertCode::Hounds, if hounds.count > 0 { 2 + u8::from(hounds.on_ground > 0) } else { 0 }, None);
         let war = self.war_hud();
         let attack = match (&war.coming, self.war.raid) {
-            _ if war.aboard > 0 || war.wyrm.is_some() => 3,
+            _ if war.aboard + war.climbing > 0 || war.wyrm.is_some() => 3,
             (None, None) => 0,
             _ => 2,
         };
@@ -385,6 +397,7 @@ impl Sim {
             refund: building.refund(),
             removable: self.may_remove(id).is_ok(),
             trouble: self.trouble(building),
+            reach: building.reach(),
         })
     }
 
