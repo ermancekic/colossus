@@ -1,7 +1,6 @@
 import { fx } from '../../assets/manifest';
 import { Head, ROAR_LASTS, STOMP_HITS, TOSS_HITS } from '../../generated/layout';
 import { BEAST_MOTION } from '../../generated/types';
-import { mix } from '../life/rows';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
 import type { Shock } from './shock';
@@ -60,10 +59,10 @@ export class Blows {
     this.#shout.destroy();
   }
 
-  /** Ticks since a blow began, between two of them; 0 while there is none. */
-  #age({ frame: { current, previous, alpha } }: Moment, slot: number): number {
-    const to = current[slot]!;
-    return to === 0 ? 0 : mix(Math.min(previous[slot]!, to), to, alpha);
+  /** Ticks since a blow began, 0 while there is none. Runs ahead of the last tick, as those it hits do. */
+  #age({ frame: { current, alpha } }: Moment, slot: number): number {
+    const ticks = current[slot]!;
+    return ticks === 0 ? 0 : ticks + alpha;
   }
 
   #stomps(): void {
@@ -71,9 +70,9 @@ export class Blows {
     this.#scene.quake(FOREFEET, 2.1);
     this.#shock.strike(FOREFEET, 1);
     this.#bursts.ring(FOREFEET, 1);
-    this.#bursts.rubble('earth', FOREFEET, 2, 78, 44, 270);
-    this.#bursts.rubble('rock', FOREFEET, 2, 60, 9, 210);
-    this.#bursts.dust(FOREFEET, 4, 170, 16);
+    this.#bursts.rubble('earth', FOREFEET, 2, 92, 72, 330);
+    this.#bursts.rubble('rock', FOREFEET, 2, 60, 12, 240);
+    this.#bursts.plume(FOREFEET, 130, 26, 260);
   }
 
   #tosses(): void {

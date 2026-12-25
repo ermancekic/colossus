@@ -111,7 +111,7 @@ export class Fires {
     const flicker = this.#scene.calm ? 1 : 0.86 + 0.09 * Math.sin(clock * 0.017 + id) + 0.08 * Math.sin(clock * 0.0071 * id);
     this.#glow.shine(root.x, root.y - height * 0.45, width * (0.8 + 0.9 * burning), LIGHT, flicker * (0.45 + 0.55 * burning));
 
-    fire.due += (step / 1000) * (2 + 9 * burning);
+    fire.due += (step / 1000) * (2 + 13 * burning);
     while (fire.due >= 1) {
       fire.due--;
       const x = root.x + (Math.random() - 0.5) * width * 0.7;

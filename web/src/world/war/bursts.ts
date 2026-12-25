@@ -11,8 +11,12 @@ const GLOW = [0xf7b733, 0xe8785a, 0xfff8e1, 0xf7b733] as const;
 const RUBBLE = { earth: EARTH, rock: ROCK, wood: SPLINTER } as const;
 export type Rubble = keyof typeof RUBBLE;
 
-/** From a thin grey thread to the black column over a burning house. */
-const SMOKE = [0x9a8f93, 0x5d5058, 0x3b2b36] as const;
+/** From a thin grey thread to the black column over a burning house, each in a lit and a shaded tone. */
+const SMOKE = [
+  [0xb5abb0, 0x9a8f93],
+  [0x6d5f68, 0x544751],
+  [0x4b3d48, 0x33262f],
+] as const;
 
 /** Where flung earth comes to lie: a little nearer than the walking line. */
 const LYING = 6;
@@ -41,9 +45,12 @@ export class Bursts {
     this.#ground = new Particles(scene, scene.layers.front, 240);
     this.#air = new Particles(scene, scene.layers.air, 360);
     const { textures } = scene;
+    const smoke = textures.tag(fx.puff, 'smoke');
     this.#kinds = {
-      smoke: { ...PLAIN, frames: textures.tag(fx.puff, 'smoke'), life: 4600, drag: 0.22, flutter: 6 },
+      // The last picture of a puff is only its outline. Thick smoke stays whole until it fades.
+      smoke: { ...PLAIN, frames: [0, 1, 2, 2, 2, 2, 2].map((i) => smoke[i]!), life: 5200, drag: 0.2, flutter: 6 },
       dust: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1150, drag: 2.6 },
+      cloud: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1900, drag: 3.2 },
       spark: { ...PLAIN, life: 520, gravity: 150, drag: 0.8 },
       ember: { ...PLAIN, life: 1700, gravity: -9, drag: 0.5, flutter: 16 },
       clod: { ...PLAIN, life: 2400, gravity: 340, floor: LYING },
@@ -60,7 +67,7 @@ export class Bursts {
   /** `black`: 0 a thin thread, 1 what burning beams give off. */
   smoke(x: number, y: number, black: number): void {
     const puff = this.#air.emit(this.#kinds.smoke, x, y, between(-9, -1), between(-26, -15));
-    if (puff) puff.sprite.tint = SMOKE[Math.min(2, Math.floor(black * 3))]!;
+    if (puff) puff.sprite.tint = SMOKE[Math.min(2, Math.floor(black * 3))]![Math.random() < 0.4 ? 0 : 1];
   }
 
   embers(x: number, y: number, width: number, count: number): void {
@@ -94,7 +101,9 @@ export class Bursts {
       );
       if (!lump) return;
       lump.sprite.tint = colors[i % colors.length]!;
-      lump.sprite.scale.set(1 + (i % 3), 1 + (i % 2));
+      // A few large ones among many crumbs.
+      const size = i % 6 === 0 ? 4 : 1 + (i % 3);
+      lump.sprite.scale.set(size, Math.ceil(size * 0.7));
     }
   }
 
@@ -128,6 +137,15 @@ export class Bursts {
         side * reach * (120 + 190 * strength),
         -between(2, 34) * (1.1 - reach) * (0.6 + strength),
       );
+    }
+  }
+
+  /** A cloud that shoots up from a blow and hangs there for a while. */
+  plume(x: number, width: number, count: number, power: number): void {
+    for (let i = 0; i < count; i++) {
+      const side = between(-0.5, 0.5);
+      const layer = i % 2 ? this.#ground : this.#air;
+      layer.emit(this.#kinds.cloud, x + side * width, between(-6, 4), side * power * 1.2, -power * between(0.3, 1));
     }
   }
 

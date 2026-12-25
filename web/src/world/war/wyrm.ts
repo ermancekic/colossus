@@ -149,7 +149,7 @@ export class Wyrm {
         this.#bursts.rubble('earth', x, 0, 96, 54, 400);
         this.#bursts.rubble('rock', x, 0, 70, 18, 320);
         this.#bursts.ring(x, 1);
-        this.#bursts.dust(x, 2, 150, 26);
+        this.#bursts.plume(x, 120, 34, 420);
         break;
       case 'hurt':
         this.#scene.freeze(90);

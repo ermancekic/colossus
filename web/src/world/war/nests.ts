@@ -9,7 +9,7 @@ const BOWMAN = JOB.indexOf('bowman') + 1;
 /** Row of the picture at which the rim of the basket begins. */
 const RIM = 19;
 /** Feet of the archers above the foot of the nest. */
-const FLOOR = 21;
+const FLOOR = 24;
 const ROOM = 13;
 
 interface Rim {

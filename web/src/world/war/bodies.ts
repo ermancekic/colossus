@@ -101,9 +101,11 @@ export class Bodies {
     const { sprite, foe } = body;
     const place = this.#places.find(moment, row, before, BodySlot, this.#spot);
     body.age = (current[row + BodySlot.Age]! + moment.frame.alpha) * TICK_MS;
-    if (place !== body.place || !sprite.parent) this.#enter(body, place);
+    const first = !sprite.parent;
+    if (place !== body.place || first) this.#enter(body, place);
     body.x = this.#spot.x;
     body.y = this.#spot.y;
+    if (first && foe && body.dies) this.#falls(body);
 
     // Whoever carries it is drawn with it in their arms.
     sprite.visible = current[row + BodySlot.Borne] === 0;
@@ -151,7 +153,7 @@ export class Bodies {
     this.#scene.quake(x, 2.6);
     this.#shock.strike(x, 1);
     this.#bursts.ring(x - 40, 1);
-    this.#bursts.dust(x - 30, 2, 260, 40);
+    this.#bursts.plume(x - 30, 240, 46, 300);
     this.#bursts.rubble('earth', x - 20, 0, 170, 40, 260);
     for (const offset of [-70, -30, 10, 44]) this.#blood.splash(x + offset, -6, 1, offset / 90);
     this.#blood.pool(x - 50, 4, 'large');
@@ -183,6 +185,16 @@ export class Bodies {
     const x = this.#ropes.at(body.x, height);
     const sway = this.#scene.calm ? 0 : Math.sin(clock * 0.0011) * 1.5 * (1 - height);
     sprite.position.set(Math.round(x + sway), Math.round(body.y));
+  }
+
+  /** The blow that has killed a foe. Ours are told about by an event. */
+  #falls({ foe, x, y }: Body): void {
+    if (foe === 'cart') {
+      this.#bursts.scraps(x, y - 20, 60, 12, 210);
+      this.#bursts.rubble('wood', x, y - 16, 60, 30, 230);
+      this.#scene.quake(x, 0.8);
+    } else if (foe === 'crow') this.#bursts.feathers(x, y, 12);
+    else this.#blood.splash(x, y - 6, 1);
   }
 
   #enter(body: Body, place: Place): void {
