@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { clothes } from '../../assets/manifest';
 import type { Boon, Reject, ResidentInfo } from '../../generated/types';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
+import { clothesOf } from '../art';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Icon, Sprite } from '../parts/Sprite';
@@ -25,6 +25,7 @@ export function Offering({ session, onClose }: OfferingProps) {
       .filter((person) => person !== null)
       .sort((a, b) => a.spirit - b.spirit),
   );
+  const [since] = useState(() => new Map(session.book().map((named) => [named.id, named.joined])));
   const [chosen, setChosen] = useState<ResidentInfo | null>(null);
   const [boon, setBoon] = useState<Boon>('calm');
   const [facing, setFacing] = useState(false);
@@ -59,11 +60,12 @@ export function Offering({ session, onClose }: OfferingProps) {
                   setRefused(null);
                 }}
               >
-                <Sprite spec={clothes[`${person.job ?? 'idle'}-${person.look}`]!} tag="idle" />
+                <Sprite spec={clothesOf(person)} tag="idle" />
                 <span>
                   <strong>{person.name}</strong>
-                  <span className="soft">{tradeOf(person)}</span>
+                  {tradeOf(person)}
                 </span>
+                <span className="soft">{t.people.joined(since.get(person.id) ?? 0)}</span>
               </button>
             </li>
           ))}
@@ -117,7 +119,7 @@ function LastLook({ person, boon, onNo, onYes }: LastLookProps) {
   }, []);
   return (
     <>
-      <Sprite spec={clothes[`${person.job ?? 'idle'}-${person.look}`]!} tag="idle" className="last-look" />
+      <Sprite spec={clothesOf(person)} tag="idle" className="last-look" />
       <p>{t.offering.lastLook[person.id % t.offering.lastLook.length]!}</p>
       <p className="soft">{t.offering.price(tradeOf(person), t.offering.boons[boon])}</p>
       <div className="row centered">

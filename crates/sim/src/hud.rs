@@ -357,6 +357,11 @@ impl Sim {
         self.town.buildings.iter().map(|building| building.id)
     }
 
+    /// Everybody who has travelled along so far, in the order they came.
+    pub fn book(&self) -> &[Named] {
+        &self.record.book
+    }
+
     pub fn resident_ids(&self) -> impl Iterator<Item = u32> {
         self.people.iter().map(|person| person.id)
     }

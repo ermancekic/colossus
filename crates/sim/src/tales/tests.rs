@@ -8,6 +8,9 @@ fn game(seed: u32) -> Sim {
     let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into() });
     sim.stores.amounts = [30, 24, 60, 8];
     (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (800_000, 800_000, 600_000);
+    // A good way down the road, where world positions and places on the beast differ.
+    sim.beast.x = 1_200_000;
+    sim.route.frost_x = sim.beast.x - 3_000_000;
     // Nothing else happens but the encounter.
     sim.war.planned_for = u32::MAX;
     sim.hounds.pause = u32::MAX;
@@ -424,7 +427,7 @@ fn the_calf_walks_along_and_finds_its_mother() {
     let mut sim = with_calf(13);
     let mut events = Vec::new();
     let mut before = sim.tales.legacy.calf.unwrap().x;
-    for _ in 0..2_400 {
+    for _ in 0..3_200 {
         (sim.beast.satiety, sim.beast.stamina) = (800_000, 800_000);
         events.extend(run(&mut sim, 1));
         let Some(calf) = sim.tales.legacy.calf else { break };

@@ -130,7 +130,8 @@ impl Sim {
             self.guests[index] = guest;
         }
         let forgotten = self.beast.x - SITE_FORGOTTEN;
-        self.guests.retain(|guest| guest.site != 0 || guest.x > forgotten);
+        let beast_x = self.beast.x;
+        self.guests.retain(|guest| guest.site != 0 || guest.world(beast_x) > forgotten);
         self.welcome();
     }
 

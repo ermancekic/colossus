@@ -10,6 +10,7 @@ import type {
   Command,
   Event,
   Hud,
+  Named,
   Placement,
   ResidentInfo,
   SiteInfo,
@@ -62,6 +63,8 @@ export interface GameSession {
   building(id: number): BuildingInfo | null;
   resident(id: number): ResidentInfo | null;
   site(id: number): SiteInfo | null;
+  /** Everybody who has travelled along so far, in the order they came. */
+  book(): readonly Named[];
   /** Where `kind` could go. Pass the building's id when moving it. */
   placement(kind: BuildingKind, moving?: number): Placement;
 

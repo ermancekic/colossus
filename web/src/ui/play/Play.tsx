@@ -14,6 +14,7 @@ import { Belt } from './Belt';
 import { Bristling } from './Bristling';
 import { BuildBar } from './BuildBar';
 import { DetailPanel, type Detail } from './details';
+import { useCaution } from './caution';
 import { Demand } from './Demand';
 import { Fork } from './Fork';
 import { Hints } from './Hints';
@@ -25,6 +26,7 @@ import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
+import { Blows, Threat } from './War';
 
 interface PlayProps {
   session: GameSession;
@@ -67,6 +69,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
   const demanding = useSelect(session.hud, (hud) => hud.beast.demand !== null);
   const stage = useSelect(session.hud, (hud) => hud.beast.stage);
+  const fighting = useSelect(
+    session.hud,
+    ({ war }) => war.coming !== null || war.here.length > 0 || war.wyrm !== null || war.arms,
+  );
   const forkAhead = useSelect(session.hud, (hud) => hud.route.fork !== null);
   // Folded in a loaded journey whose way is already chosen.
   const [forkOpen, setForkOpen] = useState(() => (session.hud.get().route.fork?.choice ?? null) === null);
@@ -76,8 +82,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   }, [forkAhead]);
   const forkShown = forkOpen && !placing;
   /** Something that cannot wait has the place below the belt for itself. */
-  const urgent = bristling || demanding;
+  const urgent = bristling || demanding || fighting;
   const newLeg = useNewLeg(session, away);
+
+  useCaution(session);
 
   const resumeAt = useRef<Speed>(1);
   const togglePause = useCallback(() => {
@@ -120,7 +128,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         </div>
         <div className="top-middle">
           <Belt onFork={() => setForkOpen(true)} />
-          {bristling ? <Bristling /> : demanding ? <Demand /> : <Fork open={forkShown} onOpen={setForkOpen} />}
+          {bristling ? <Bristling /> : demanding && <Demand />}
+          {fighting && <Threat />}
+          <Fork open={forkShown && !urgent} onOpen={setForkOpen} />
           {!covered && !away && !newLeg && !placing && !urgent && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
@@ -144,7 +154,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
               </Button>
             </div>
             <section className="panel controls">
-              <Balance />
+              {fighting && !placing ? <Blows /> : <Balance />}
               <Pace />
             </section>
             <Time onPause={togglePause} onMenu={onMenu} />

@@ -137,11 +137,35 @@ progress::-moz-progress-bar {
 }
 
 .end-dialog {
-  width: 460px;
+  width: 760px;
+  height: min(calc(100% - 16px), 524px);
+}
+.end-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .end-dialog h2 {
   margin-right: 0;
   text-align: center;
+}
+.end-dialog.dark {
+  border-image-source: var(--art-ui-panel);
+}
+.end-dialog.dark h2,
+.end-dialog.dark .big {
+  color: var(--red-light);
+}
+.pages {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 16px;
+  min-height: 0;
+  margin-bottom: 10px;
+}
+.numbers {
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-mid) transparent;
 }
 .verdict-row {
   display: grid;
@@ -151,15 +175,14 @@ progress::-moz-progress-bar {
 }
 .facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 20px;
-  margin: 12px 0;
+  gap: 1px;
+  margin-top: 10px;
 }
 .facts > div {
   display: grid;
   grid-template-columns: 16px 1fr auto;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .facts dt {
   font-weight: 400;
@@ -168,6 +191,61 @@ progress::-moz-progress-bar {
 .facts dd {
   font-weight: 700;
   color: var(--white);
+}
+/* A page of paper: ink for those who live, the other ink for those who do not. */
+.book {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  padding: 12px 6px 10px 16px;
+  background: var(--cream);
+  box-shadow:
+    4px 0 0 -2px var(--wood-light),
+    0 4px 0 -2px var(--wood-light);
+  color: var(--wood-deep);
+}
+.book h3 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  line-height: 26px;
+  color: var(--ink);
+}
+.book ol {
+  display: grid;
+  align-content: start;
+  overflow: hidden auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-light) transparent;
+}
+.book li {
+  display: grid;
+  grid-template-columns: 16px 84px 72px 1fr;
+  align-items: end;
+  gap: 8px;
+  padding-bottom: 1px;
+}
+.book strong {
+  color: var(--ink);
+}
+.book .gone,
+.book .gone strong {
+  color: var(--red-deep);
+}
+.book .gone .sprite {
+  opacity: 0.35;
+}
+.dark .book {
+  background: #2b0d18;
+  box-shadow: none;
+  color: var(--wood-light);
+}
+.dark .book :is(h3, strong) {
+  color: var(--cream);
+}
+.dark .book .gone,
+.dark .book .gone strong {
+  color: var(--red);
 }
 
 .opening {
