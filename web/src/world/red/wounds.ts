@@ -26,7 +26,7 @@ const SPURTS_MS = 9000;
 const HEARTBEAT_MS = 820;
 const DRIP_MS = 420;
 /** Units between two marks of the trail that one wound leaves on the path. */
-const TRAIL = 34;
+const TRAIL = 19;
 /** Height of the cut in its picture, below the anchor, and of the locks the blood drips from. */
 const CUT = 8;
 const TIP = 38;
@@ -131,6 +131,6 @@ export class Wounds {
     if (passed < TRAIL) return;
     // The first marks lie under the beast, the trail grows behind it.
     wound.marked = beastX + x + between(-12, 12);
-    this.#blood.pool(x + between(-6, 6), between(1, 7), Math.random() < 0.3 ? 'small' : 'drops');
+    this.#blood.pool(x + between(-6, 6), between(1, 7), Math.random() < 0.45 ? 'small' : 'drops');
   }
 }

@@ -203,3 +203,95 @@ progress::-moz-progress-bar {
     opacity: 0;
   }
 }
+
+/* Nothing festive about this one: bare wood instead of the woven cloth. */
+.offer-dialog {
+  width: 520px;
+  border-image-source: var(--art-ui-panel);
+}
+.offer-dialog .columns {
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.candidates {
+  display: grid;
+  align-content: start;
+  max-height: 228px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-mid) transparent;
+}
+.candidate {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+}
+.candidate > span {
+  display: flex;
+  justify-content: space-between;
+}
+.boons {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.boon {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 0 6px;
+  padding: 8px;
+  text-align: left;
+}
+.boon > span {
+  grid-column: 2;
+}
+/* The whole evening falls silent around one person. */
+.offer-dialog.facing {
+  width: 420px;
+  justify-items: center;
+  text-align: center;
+}
+.offer-dialog.facing[open] {
+  display: grid;
+  gap: 10px;
+}
+.offer-dialog.facing::backdrop {
+  background: rgb(35 26 43 / 0.9);
+}
+.offer-dialog.facing h2 {
+  order: 1;
+  margin: 0;
+  font-size: 48px;
+  line-height: 50px;
+}
+.offer-dialog.facing > .last-look {
+  zoom: 4;
+}
+.offer-dialog.facing > p,
+.offer-dialog.facing > .row {
+  order: 2;
+}
+.pausing {
+  position: relative;
+}
+.pausing::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  bottom: 4px;
+  height: 2px;
+  background: var(--red);
+  animation: pausing var(--pause) linear forwards;
+}
+@keyframes pausing {
+  from {
+    width: 0;
+  }
+  to {
+    width: calc(100% - 10px);
+  }
+}
