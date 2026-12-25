@@ -1,8 +1,8 @@
 //! Pale Hounds: packs that run before the frost and follow blood.
 //!
 //! They come from behind, go for people on the ground and otherwise snap at
-//! the legs. Each attack is a leap and a bite, then the hound falls back and
-//! circles. That gives the stomp its right moment.
+//! the legs. The pack attacks in waves: all run in, leap and bite, fall back
+//! and gather again. That gives the stomp its right moment.
 
 use crate::Sim;
 use crate::api::{Event, HoundState, Loss, Place};
@@ -24,13 +24,18 @@ pub struct Hound {
     pub state: HoundState,
     pub dir: i32,
     pub age: u32,
-    /// Ticks it still circles before the next attack.
-    circles: i32,
+    /// Has attacked and waits for the others.
+    lurks: bool,
     /// Whom it attacks, `None` for the legs.
     prey: Option<u32>,
 }
 
 impl Hound {
+    #[cfg(test)]
+    pub fn at(self, id: u32, x: i32) -> Self {
+        Hound { id, x, ..self }
+    }
+
     pub fn hunts(&self) -> bool {
         matches!(self.state, HoundState::Run | HoundState::Leap | HoundState::Bite)
     }
@@ -61,9 +66,11 @@ pub struct Hounds {
     pub pause: u32,
     pub howl: Option<Howl>,
     pub pack: Vec<Hound>,
-    /// Of the current pack: its size, how many were crushed, its age, and how
-    /// long it has been at the beast.
+    /// Of the current pack: its size (0 if there is none), how many were
+    /// crushed, its age, and how long it has been at the beast.
     size: u32,
+    /// Ticks until those who lurk attack together.
+    charge: u32,
     crushed: u32,
     age: u32,
     hunt: u32,
@@ -75,15 +82,28 @@ impl Hounds {
         Hounds { pause, ..Hounds::default() }
     }
 
+    #[cfg(test)]
+    pub fn set_size(&mut self, size: u32) {
+        self.size = size;
+    }
+
     pub fn hunting(&self) -> impl Iterator<Item = &Hound> {
         self.pack.iter().filter(|hound| hound.hunts())
     }
 }
 
 impl Sim {
-    /// What draws the hounds: the frost they run before, blood, a red beast.
+    /// Does time count towards the next pack? The frost they run before, blood
+    /// and a red beast draw them. Later on the way some roam far ahead.
     fn hounds_drawn(&self) -> bool {
-        self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST
+        let danger = self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST;
+        danger || (self.route.index > 0 && self.tick.is_multiple_of(HOUND_ROAMS))
+    }
+
+    /// How many a stomp would hit if the forelegs came down now.
+    pub(crate) fn hounds_in_reach(&self) -> u32 {
+        let reach = STOMP_REACH.0..=STOMP_REACH.1;
+        self.hounds.hunting().filter(|hound| reach.contains(&(hound.x - self.beast.x))).count() as u32
     }
 
     /// Is a hound this close to a spot in the world?
@@ -93,10 +113,11 @@ impl Sim {
 
     pub(crate) fn phase_hounds(&mut self) {
         let over = self.outcome.is_some();
-        let hunting = self.hounds.hunting().next().is_some();
+        let hunting = self.hounds.size > 0;
         if hunting {
             self.hounds.age += 1;
             self.hounds.hunt += u32::from(self.hounds.hunt > 0 || self.hound_near(self.beast.x, HOUND_FEAR));
+            self.gather_pack();
         } else if !over {
             self.await_pack();
         }
@@ -132,6 +153,7 @@ impl Sim {
             hound.set(HoundState::Flee);
         }
         self.hounds.pause = self.rng.range(HOUND_PAUSE).cast_unsigned();
+        self.hounds.size = 0;
         self.events.push(Event::HoundsGone { crushed: self.hounds.crushed });
     }
 
@@ -155,7 +177,7 @@ impl Sim {
     fn release_pack(&mut self, count: u32) {
         let hounds = &mut self.hounds;
         hounds.howl = None;
-        (hounds.size, hounds.crushed, hounds.age, hounds.hunt) = (count, 0, 0, 0);
+        (hounds.size, hounds.crushed, hounds.age, hounds.hunt, hounds.charge) = (count, 0, 0, 0, 0);
         for turn in 0..count.cast_signed() {
             hounds.next_id += 1;
             hounds.pack.push(Hound {
@@ -164,7 +186,7 @@ impl Sim {
                 state: HoundState::Run,
                 dir: 1,
                 age: 0,
-                circles: 0,
+                lurks: false,
                 prey: None,
             });
         }
@@ -194,13 +216,16 @@ impl Sim {
         let nearest = self.people.iter().filter(|person| Self::exposed(person)).filter(scent);
         hound.prey = nearest.min_by_key(|person| ((person.x - hound.x).abs(), person.id)).map(|person| person.id);
         let mark = self.mark(hound);
-        if hound.circles > 0 {
-            hound.circles -= 1;
-            let place = CIRCLE_BACK + (hound.id % 5).cast_signed() * CIRCLE_GAP;
-            let side = if hound.x > mark { 1 } else { -1 };
-            hound.run_to(mark + side * place, HOUND_RUN);
-            if hound.circles < 12 {
-                hound.dir = -side;
+        if hound.lurks {
+            let turn = (hound.id % 6).cast_signed() * LURK_GAP;
+            let place = match hound.prey {
+                Some(_) if hound.x > mark => mark + LURK_BACK + turn,
+                Some(_) => mark - LURK_BACK - turn,
+                None => self.beast.x + LURK_AT - turn,
+            };
+            hound.run_to(place, HOUND_RUN);
+            if (place - hound.x).abs() < HOUND_RUN {
+                hound.dir = if mark >= hound.x { 1 } else { -1 };
             }
             return;
         }
@@ -210,9 +235,25 @@ impl Sim {
         }
     }
 
-    fn fall_back(&mut self, hound: &mut Hound) {
+    /// Once everybody has had a go, they wait a little and attack together.
+    fn gather_pack(&mut self) {
+        if !self.hounds.hunting().all(|hound| hound.lurks && hound.state == HoundState::Run) {
+            return;
+        }
+        if self.hounds.charge == 0 {
+            self.hounds.charge = self.rng.range(CHARGE_PAUSE).cast_unsigned();
+        }
+        self.hounds.charge -= 1;
+        if self.hounds.charge == 0 {
+            for hound in &mut self.hounds.pack {
+                hound.lurks = false;
+            }
+        }
+    }
+
+    fn fall_back(hound: &mut Hound) {
         hound.set(HoundState::Run);
-        hound.circles = self.rng.range(HOUND_CIRCLES);
+        hound.lurks = true;
     }
 
     fn leap(&mut self, hound: &mut Hound) {
@@ -222,7 +263,7 @@ impl Sim {
             return;
         }
         if (mark - hound.x).abs() > LEAP_HITS {
-            self.fall_back(hound);
+            Self::fall_back(hound);
             return;
         }
         hound.set(HoundState::Bite);
@@ -243,7 +284,7 @@ impl Sim {
         };
         hound.run_to(mark, LEAP_SPEED);
         if hound.age >= BITE_TICKS {
-            self.fall_back(hound);
+            Self::fall_back(hound);
         }
     }
 
