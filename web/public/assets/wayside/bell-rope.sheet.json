@@ -1,0 +1,148 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/bell-rope sway_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 176
+      },
+      "duration": 440
+    },
+    {
+      "filename": "wayside/bell-rope sway_2",
+      "frame": {
+        "x": 72,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 176
+      },
+      "duration": 300
+    },
+    {
+      "filename": "wayside/bell-rope sway_3",
+      "frame": {
+        "x": 144,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 176
+      },
+      "duration": 440
+    },
+    {
+      "filename": "wayside/bell-rope sway_4",
+      "frame": {
+        "x": 216,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 176
+      },
+      "duration": 300
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "bell-rope.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 288,
+      "h": 176
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "sway",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Behind the arch: beam and bell",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Tower",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Plaster, signs and hands",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ivy and moss",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Rope",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Paving and things in front",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 36,
+      "y": 176
+    }
+  }
+}

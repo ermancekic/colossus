@@ -1,0 +1,128 @@
+{
+  "frames": [
+    {
+      "filename": "sites/herbs-ruins-1 full_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 26
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "sites/herbs-ruins-1 half_0",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 40,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 26
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "sites/herbs-ruins-1 empty_0",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 40,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 26
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "herbs-ruins-1.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 120,
+      "h": 26
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "full",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "half",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "empty",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "fountain basin",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "mint",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "paving and grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "frog, tools",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 20,
+      "y": 26
+    }
+  }
+}
