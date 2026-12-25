@@ -120,12 +120,16 @@ export interface LayerOptions {
   pale?: number;
   /** Rows its last row goes on below the picture, so that a high camera sees no gap. */
   below?: number;
+  /** Height above the walking line up to which nearer planes hide it while the camera is low. Saves painting it. */
+  covered?: number;
   features?: readonly Feature[];
   /** Units per second it drifts by itself, against the walk. */
   drift?: number;
 }
 
 const NOWHERE = 1e6;
+/** Up to this height of the camera the planes in front cover the feet of those behind. */
+const LOW = 30;
 
 /**
  * One plane of the landscape as a single quad. The shader repeats the
@@ -199,18 +203,16 @@ export class LandLayer {
 
   /** The width of the screen from the top edge of the picture down to its foot. */
   fit({ width, homeX, zoom }: Camera): void {
-    const { below = 0 } = this.#options;
     const u = this.#uniforms;
     this.view.position.x = homeX;
     u.uOrigin[0] = homeX + MARGIN;
     u.uSize[0] = width + 2 * MARGIN;
-    u.uSize[1] = (this.#height + below) * zoom;
     u.uZoom = zoom;
   }
 
   /** Follows the beast and the camera. `slip` moves the picture ahead by some units. */
   scroll(beastX: number, camera: Camera, ms: number, frost: number, slip = 0): void {
-    const { parallax, sink, foot, drift = 0 } = this.#options;
+    const { parallax, sink, foot, below = 0, covered = 0, drift = 0 } = this.#options;
     const { zoom } = camera;
     const u = this.#uniforms;
     this.#drifted += (drift * ms) / 1000;
@@ -225,6 +227,8 @@ export class LandLayer {
     u.uFrost = Math.round(frost - beastX - camera.x + this.#shift);
     const y = camera.homeY - (foot + this.#height - Math.round(this.sunk)) * zoom + camera.sink(sink, parallax);
     this.view.position.y = y;
+    const rows = covered && camera.y < LOW ? foot - covered : below;
+    u.uSize[1] = (this.#height + rows) * zoom;
     this.view.visible = y < camera.height;
   }
 
