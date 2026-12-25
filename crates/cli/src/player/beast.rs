@@ -1,0 +1,136 @@
+//! Care for the beast: food, comfort, pace and way, and what the altar offers.
+
+use super::habits::{Altar, Route};
+use super::{Player, View};
+use colossus_sim::api::{AlertCode, BeastMotion, Biome, Boon, Command, ForkOption, Good, Pace, SiteKind, Wish};
+
+impl Player {
+    /// The beast bristles: food, a scratch and everybody holds on.
+    pub(super) fn calm_the_beast(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let beast = &view.hud.beast;
+        if !self.habits.care.calms {
+            return;
+        }
+        match beast.motion {
+            BeastMotion::Bristling => {
+                if beast.feed_wait == 0 && view.stock(Good::Food) > 0 {
+                    todo.push(Command::Feed);
+                }
+                if beast.pet_wait == 0 {
+                    todo.push(Command::Pet);
+                }
+                if todo.is_empty() && !beast.bracing {
+                    todo.push(Command::Brace { on: true });
+                }
+            }
+            BeastMotion::Shaking if !beast.bracing => todo.push(Command::Brace { on: true }),
+            BeastMotion::Shaking => {}
+            _ if beast.bracing => todo.push(Command::Brace { on: false }),
+            _ => {}
+        }
+    }
+
+    pub(super) fn care(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (care, beast) = (&self.habits.care, &view.hud.beast);
+        let wishes = |wish| care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == wish);
+        let spare = view.stock(Good::Food) > care.leaves * view.people();
+        let starving = beast.satiety < care.feeds_below / 3 && view.stock(Good::Food) > view.people();
+        let hungry = beast.satiety < care.feeds_below || wishes(Wish::Snack) && care.feeds_below > 0;
+        if beast.feed_wait == 0 && (hungry && spare || starving) {
+            todo.push(Command::Feed);
+        }
+        let grumpy = beast.mood < care.scratches_below || beast.anger > 0 && care.scratches_below > 0;
+        if beast.pet_wait == 0 && (grumpy || wishes(Wish::Scratch)) {
+            todo.push(Command::Pet);
+        }
+    }
+
+    pub(super) fn set_pace(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (travel, hud) = (self.habits.travel, view.hud);
+        let beast = &hud.beast;
+        let lead = hud.frost.distance;
+        let chased = lead < travel.flees;
+        // The frost gets faster, so the lead has to last for the rest of the way.
+        let ahead = lead > travel.flees + 200 + hud.route.journey_left / 16;
+        let (tired, fresh) = travel.rests;
+        let grazes = self.habits.care.feeds_below > 0 && hud.route.biome == Biome::Meadow && beast.satiety < 450;
+        let wishes_rest =
+            self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == Wish::Rest);
+        // Never while somebody shoots at a standing target.
+        let fights = !hud.war.here.is_empty();
+        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && (wishes_rest || grazes);
+        let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 };
+        self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
+
+        let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
+        let berries = hud.route.sites.iter().any(|site| site.kind == SiteKind::Berries && site.crew > 0);
+        let harvest = berries && travel.waits && ahead && !fights && view.stock(Good::Food) < 5 * view.people();
+        let pace = match () {
+            () if self.resting => Pace::Rest,
+            () if behind && travel.waits && lead > 400 => Pace::Slow,
+            () if harvest => Pace::Slow,
+            () if chased && beast.stamina > 250 => Pace::Fast,
+            () => travel.pace,
+        };
+        if pace != beast.pace {
+            todo.push(Command::SetPace { pace });
+        }
+    }
+
+    pub(super) fn choose_route(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let hud = view.hud;
+        let Some(fork) = hud.route.fork.as_ref().filter(|fork| fork.choice.is_none()) else { return };
+        // People think about it for a while.
+        if fork.ahead > 700 {
+            return;
+        }
+        let wanted = match self.habits.travel.route {
+            Route::Short => Biome::Highland,
+            Route::Mild => Biome::Meadow,
+            Route::Whim => *self.random.pick(Biome::ALL).unwrap_or(&Biome::Meadow),
+            Route::Judged => {
+                let fed = hud.beast.satiety > 550 && view.stock(Good::Food) > 7 * view.people();
+                let chased = hud.frost.distance < 1_000;
+                if (fed || chased) && hud.beast.stamina > 450 { Biome::Highland } else { Biome::Meadow }
+            }
+        };
+        let rich = |option: &ForkOption| option.yields.map_or(0, |yields| yields.iter().sum::<i32>());
+        let best = (0..fork.options.len()).max_by_key(|index| {
+            let option = &fork.options[*index];
+            (option.biome == wanted, if wanted == Biome::Highland { -option.length } else { rich(option) })
+        });
+        todo.push(Command::ChooseRoute { option: best.unwrap_or(0) as u8 });
+    }
+
+    /// The deeds at the altar.
+    pub(super) fn do_deeds(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (hud, altar) = (view.hud, self.habits.altar);
+        let (beast, deeds) = (&hud.beast, &hud.deeds);
+        if !deeds.altar || altar == Altar::Never || beast.motion == BeastMotion::Shaking {
+            return;
+        }
+        let (reckless, once) = (altar == Altar::Reckless, altar == Altar::Once);
+        let sturdy = beast.health > if reckless { 80 } else { 500 };
+        let walks = beast.pace != Pace::Rest && beast.motion != BeastMotion::Bristling;
+        let short = view.stock(Good::Food) < 5 * view.people();
+        if !once && sturdy && deeds.bleed_wait == 0 && (short || reckless) {
+            todo.push(Command::Bleed);
+        }
+        if !once && sturdy && deeds.goad_wait == 0 && walks && (reckless || beast.anger == 0) {
+            todo.push(Command::Goad);
+        }
+        let boon = match () {
+            () if beast.motion == BeastMotion::Bristling || beast.anger > 700 => Boon::Calm,
+            () if hud.frost.distance < 250 => Boon::Warmth,
+            () if beast.health < 400 => Boon::Flesh,
+            () if beast.demand.is_none() && !reckless && !once => return,
+            () if beast.health.min(beast.satiety) < 750 => Boon::Flesh,
+            () => *self.random.pick(&[Boon::Calm, Boon::Warmth]).unwrap_or(&Boon::Calm),
+        };
+        let few = if reckless { 2 } else { 5 };
+        if deeds.offer_wait == 0 && deeds.offering.is_none() && view.people() > few && !(once && self.offered) {
+            self.offered = true;
+            todo.push(Command::Offer { resident: None, boon });
+        }
+    }
+}

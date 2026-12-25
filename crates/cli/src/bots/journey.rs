@@ -1,0 +1,246 @@
+//! One game from the start to its end, and what is worth telling about it.
+
+use super::seen::Seen;
+use super::{Hands, Style, sound};
+use colossus_sim::api::{BeastMotion, Command, Event, FoeKind, Loss, NewGame, OutcomeKind};
+use colossus_sim::{Sim, TICKS_PER_SECOND};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+
+pub const MINUTE: u32 = 60 * TICKS_PER_SECOND;
+/// Ticks after which a journey counts as unfinished.
+const GIVE_UP: u32 = 60 * MINUTE;
+/// Ticks between two checks of the state.
+const CHECKED: u32 = 200;
+/// Longest time without anything to decide or to watch.
+const DULL: u32 = 40 * TICKS_PER_SECOND;
+/// So long everything should be safe.
+const EARLY: u32 = 3 * MINUTE;
+
+/// How each blow of the beast went: how often it was struck, and how often it hit.
+#[derive(Clone, Copy, Default)]
+pub struct Blow {
+    pub struck: u32,
+    pub hit: u32,
+}
+
+#[derive(Clone)]
+pub struct Story {
+    /// `None` if nothing was decided after an hour.
+    pub end: Option<OutcomeKind>,
+    /// Length of this journey.
+    pub ticks: u32,
+    pub leg: u32,
+    pub people: u32,
+    pub score: i32,
+    pub health: i32,
+    pub mood: i32,
+    pub frost: i32,
+    pub deaths: Vec<Loss>,
+    pub joined: u32,
+    pub raids: u32,
+    pub packs: u32,
+    pub wyrm: bool,
+    pub shakes: u32,
+    pub averted: u32,
+    pub buildings_lost: u32,
+    /// Ticks at which something went wrong.
+    pub setbacks: Vec<u32>,
+    /// Losses in the first three minutes.
+    pub early: u32,
+    /// Stretches of time in which nothing happened, and the longest.
+    pub dull: u32,
+    pub longest_dull: u32,
+    /// Stomp, toss, roar, shaking off.
+    pub blows: [Blow; 4],
+    pub reddest: i32,
+    pub seen: Seen,
+    /// The journey after this one.
+    pub second: Option<Box<Story>>,
+}
+
+impl Story {
+    pub fn arrived(&self) -> bool {
+        self.end.is_some_and(OutcomeKind::arrived)
+    }
+
+    pub fn fights(&self) -> u32 {
+        self.raids + self.packs
+    }
+
+    pub fn minutes(&self) -> f64 {
+        f64::from(self.ticks) / f64::from(MINUTE)
+    }
+
+    pub fn line(&self) -> String {
+        let mut line = format!(
+            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  lost {:2}  dull {} ({:.0} s)  red {:3}  score {:4}  {:?}",
+            self.end.map_or("open".into(), |end| format!("{end:?}")),
+            self.minutes(),
+            self.leg + 1,
+            self.people,
+            self.joined,
+            self.deaths.len(),
+            self.health,
+            self.mood,
+            self.frost,
+            self.raids,
+            self.packs,
+            self.shakes,
+            self.averted,
+            self.buildings_lost,
+            self.dull,
+            f64::from(self.longest_dull) / f64::from(TICKS_PER_SECOND),
+            self.reddest,
+            self.score,
+            self.deaths,
+        );
+        if let Some(second) = &self.second {
+            line += &format!("\n      {}", second.line());
+        }
+        line
+    }
+}
+
+/// Something a player would look at or think about. Sites for the gatherers,
+/// which come every quarter of a minute, are not counted.
+fn matters(event: &Event) -> bool {
+    !matches!(
+        event,
+        Event::PaceChanged { .. }
+            | Event::Fed { .. }
+            | Event::Petted
+            | Event::Healed
+            | Event::Delivered { .. }
+            | Event::StoresFull
+            | Event::SiteEmpty { .. }
+            | Event::BuildingPlaced { .. }
+            | Event::BuildingRepaired { .. }
+            | Event::Horn
+            | Event::ArmsTaken { .. }
+            | Event::Stomped { .. }
+            | Event::Tossed { .. }
+            | Event::Roared { .. }
+            | Event::Tended { .. }
+    )
+}
+
+fn hurts(event: &Event) -> bool {
+    match event {
+        Event::PersonLost { .. } | Event::BuildingLost { .. } | Event::FrostHere | Event::ShakeBegins => true,
+        Event::BeastDecides { motion } => matches!(motion, BeastMotion::Grazing | BeastMotion::Exhausted),
+        _ => false,
+    }
+}
+
+/// The same world number gives the same world to every style.
+pub fn play(style: &Style, world: u32, second: bool) -> Story {
+    let game = || {
+        let options = NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into() };
+        let mut sim = Sim::new(&options);
+        let mut hands = Hands::new(style, u64::from(world) * 7_919 + 1);
+        let mut story = travel(&mut sim, &mut hands);
+        if second && story.arrived() && sim.apply(&Command::TravelOn).is_ok() {
+            story.seen.command(&Command::TravelOn);
+            story.second = Some(Box::new(travel(&mut sim, &mut hands)));
+        }
+        story
+    };
+    catch_unwind(AssertUnwindSafe(game)).unwrap_or_else(|panic| {
+        eprintln!("»{}« has crashed world {world}", style.name());
+        resume_unwind(panic)
+    })
+}
+
+/// One journey, until it is over.
+fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
+    let start = sim.tick();
+    let before = sim.record().clone();
+    let mut seen = Seen::default();
+    let mut blows = [Blow::default(); 4];
+    let (mut packs, mut wyrm, mut early) = (0, false, 0);
+    let mut setbacks = Vec::new();
+    let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
+    while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
+        for command in hands.commands(sim) {
+            if sim.apply(&command).is_ok() {
+                seen.command(&command);
+                if command == Command::ShakeOff {
+                    blows[3].count(sim.hud().war.aboard);
+                }
+            }
+        }
+        sim.step();
+        let age = sim.tick() - start;
+        quiet += 1;
+        for event in sim.take_events() {
+            seen.event(&event);
+            if matters(&event) {
+                dull += u32::from(quiet > DULL);
+                longest_dull = longest_dull.max(quiet);
+                quiet = 0;
+            }
+            if hurts(&event) {
+                setbacks.push(age);
+            }
+            match event {
+                Event::HoundsComing { .. } => packs += 1,
+                Event::RaidBegins { foes, .. } => wyrm |= foes.iter().any(|party| party.kind == FoeKind::Wyrm),
+                Event::PersonLost { .. } => early += u32::from(age < EARLY),
+                Event::Stomped { crushed, .. } => blows[0].count(crushed),
+                Event::Tossed { hits, .. } => blows[1].count(hits),
+                Event::Roared { scared } => blows[2].count(scared),
+
+                Event::EncounterOpens { .. } => {
+                    if let Some(card) = &sim.hud().encounter {
+                        seen.card(card);
+                    }
+                }
+                _ => {}
+            }
+        }
+        if age.is_multiple_of(CHECKED) {
+            sound::check(sim, &sim.hud());
+        }
+    }
+    let hud = sim.hud();
+    sound::check(sim, &hud);
+    let record = sim.record();
+    let newly = |now: u32, then: u32| now - then;
+    let gone = |names: &[colossus_sim::api::Named]| names.iter().filter_map(|name| name.fate).collect::<Vec<Loss>>();
+    // Whoever was lost on an earlier journey does not count again.
+    let old: Vec<u32> = before.book.iter().filter(|name| name.fate.is_some()).map(|name| name.id).collect();
+    let book: Vec<_> = record.book.iter().filter(|name| !old.contains(&name.id)).cloned().collect();
+    Story {
+        end: sim.outcome().map(|end| end.kind),
+        ticks: sim.tick() - start,
+        leg: hud.route.leg % 8,
+        people: hud.people.count,
+        score: sim.outcome().map_or(0, |end| end.score),
+        health: hud.beast.health,
+        mood: hud.beast.mood,
+        frost: hud.frost.distance,
+        deaths: gone(&book),
+        joined: newly(record.joined, before.joined),
+        raids: newly(record.raids, before.raids),
+        packs,
+        wyrm,
+        shakes: newly(record.shakes, before.shakes),
+        averted: newly(record.shakes_averted, before.shakes_averted),
+        buildings_lost: newly(record.buildings_lost, before.buildings_lost),
+        setbacks,
+        early,
+        dull,
+        longest_dull,
+        blows,
+        reddest: record.reddest,
+        seen,
+        second: None,
+    }
+}
+
+impl Blow {
+    fn count(&mut self, hits: u32) {
+        self.struck += 1;
+        self.hit += u32::from(hits > 0);
+    }
+}

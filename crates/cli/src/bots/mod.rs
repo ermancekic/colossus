@@ -1,0 +1,133 @@
+//! Plays many games at once and writes down how they went.
+
+mod journey;
+mod report;
+pub mod seen;
+mod sound;
+
+use crate::fickle::Fickle;
+use crate::player::{CAREFUL, DECISIONS, Habits, Player, STYLES};
+use colossus_sim::Sim;
+use colossus_sim::api::Command;
+use journey::Story;
+use std::error::Error;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::{fs, thread};
+
+/// Leaves room for everything else on a laptop.
+const THREADS: usize = 5;
+
+/// Who plays.
+#[derive(Clone, Copy)]
+pub enum Style {
+    Planned(Habits),
+    /// Clicks anything.
+    Random,
+    Idle,
+}
+
+impl Style {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Style::Planned(habits) => habits.name,
+            Style::Random => "planlos",
+            Style::Idle => "tut nichts",
+        }
+    }
+}
+
+pub enum Hands {
+    Player(Box<Player>),
+    Fickle(Fickle),
+    None,
+}
+
+impl Hands {
+    fn new(style: &Style, seed: u64) -> Self {
+        match style {
+            Style::Planned(habits) => Hands::Player(Box::new(Player::new(*habits, seed))),
+            Style::Random => Hands::Fickle(Fickle::new(seed)),
+            Style::Idle => Hands::None,
+        }
+    }
+
+    pub fn commands(&mut self, sim: &Sim) -> Vec<Command> {
+        match self {
+            Hands::Player(player) => player.commands(sim),
+            Hands::Fickle(player) => Vec::from_iter(player.command(sim)),
+            Hands::None => Vec::new(),
+        }
+    }
+}
+
+/// All games of one style.
+pub struct Group {
+    pub style: Style,
+    pub stories: Vec<Story>,
+}
+
+/// Plays the same worlds with every style, in parallel. Results come in the
+/// order of the worlds.
+fn play(styles: &[Style], games: usize, second: bool) -> Result<Vec<Group>, String> {
+    let next = AtomicUsize::new(0);
+    let done = Mutex::new(Vec::new());
+    let work = || {
+        loop {
+            let job = next.fetch_add(1, Ordering::Relaxed);
+            let (world, style) = (job / styles.len(), job % styles.len());
+            if world >= games {
+                return;
+            }
+            let story = journey::play(&styles[style], world as u32, second);
+            if let Ok(mut done) = done.lock() {
+                done.push((job, style, story));
+            }
+        }
+    };
+    let threads = thread::available_parallelism().map_or(1, usize::from).min(THREADS);
+    let whole = thread::scope(|scope| {
+        let threads: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
+        threads.into_iter().all(|thread| thread.join().is_ok())
+    });
+    let mut done = done.into_inner().map_err(|_| "a game has crashed")?;
+    if !whole {
+        return Err("a game has crashed, see above".into());
+    }
+    done.sort_by_key(|(job, ..)| *job);
+    let mut groups: Vec<Group> = styles.iter().map(|style| Group { style: *style, stories: Vec::new() }).collect();
+    for (_, style, story) in done {
+        groups[style].stories.push(story);
+    }
+    Ok(groups)
+}
+
+/// `games` games shared among all styles, and a tenth of that for each of the
+/// single decisions. Writes the report to a file or prints it.
+pub fn report(games: usize, file: Option<&str>) -> Result<(), Box<dyn Error>> {
+    let mut styles: Vec<Style> = STYLES.map(Style::Planned).to_vec();
+    styles.extend([Style::Random, Style::Idle]);
+    let groups = play(&styles, games.div_ceil(styles.len()), true)?;
+    let mut decisions = vec![Style::Planned(CAREFUL)];
+    decisions.extend(DECISIONS.map(Style::Planned));
+    let decisions = play(&decisions, games.div_ceil(10), false)?;
+    let text = report::write(games, &groups, &decisions);
+    match file {
+        Some(file) => fs::write(file, text)?,
+        None => print!("{text}"),
+    }
+    Ok(())
+}
+
+/// One line per game of one style, for looking closer.
+pub fn list(name: &str, games: usize) -> Result<(), Box<dyn Error>> {
+    let all = STYLES.iter().chain(&DECISIONS).map(|habits| Style::Planned(*habits));
+    let style = all.chain([Style::Random, Style::Idle]).find(|style| style.name() == name);
+    let style = style.ok_or_else(|| format!("nobody plays »{name}«"))?;
+    for group in play(&[style], games, true)? {
+        for (world, story) in group.stories.iter().enumerate() {
+            println!("{world:4}  {}", story.line());
+        }
+    }
+    Ok(())
+}
