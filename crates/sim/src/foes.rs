@@ -272,7 +272,8 @@ impl Sim {
         let mut told = false;
         let mut sleepers = 0;
         self.war.foes.retain(|foe| {
-            let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
+            let asleep = foe.act == FoeAct::Lie && foe.age >= HUSHED_RISES;
+            let away = asleep || (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
             told |= away && Some(foe.id) == scout;
             sleepers += i32::from(away && foe.kind == FoeKind::Hushed);
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
@@ -324,12 +325,8 @@ impl Sim {
                 foe.h += CROW_SPEED / 2;
             }
             _ if foe.place != Place::Ground => foe.aim = Aim::Retreat,
-            // Nobody has chased them. They only go back to bed.
-            FoeKind::Hushed => {
-                foe.set(FoeAct::Walk);
-                foe.dir = if foe.x > self.beast.x { 1 } else { -1 };
-                foe.x += foe.dir * HUSHED_WALK;
-            }
+            // Nobody has chased them.
+            FoeKind::Hushed => self.lie_down_again(foe),
             _ => {
                 foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };

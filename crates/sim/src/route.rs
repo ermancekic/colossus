@@ -459,6 +459,11 @@ impl Route {
         [Some((self.leg, self.index)), next].into_iter().flatten().find(|(leg, _)| (leg.start..leg.end()).contains(&x))
     }
 
+    /// The land at a world position, also behind the border we have just crossed.
+    pub fn land_at(&self, x: i32) -> Option<Biome> {
+        if x < self.leg.start { self.before } else { self.leg_at(x).map(|(leg, _)| leg.biome) }
+    }
+
     /// The middle of the widest room between two sites or marks around `x`, not
     /// closer than `from`.
     pub fn room_near(&self, x: i32, from: i32) -> i32 {

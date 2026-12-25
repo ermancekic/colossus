@@ -124,7 +124,7 @@ fn unique(mut ids: Vec<i32>) {
 }
 
 /// Offset, count and stride of every table, in the order of the frame.
-const TABLES: [(Head, Head, usize); 10] = [
+const TABLES: [(Head, Head, usize); 11] = [
     (Head::ResidentsAt, Head::ResidentsLen, ResidentSlot::STRIDE),
     (Head::SitesAt, Head::SitesLen, SiteSlot::STRIDE),
     (Head::BuildingsAt, Head::BuildingsLen, BuildingSlot::STRIDE),
@@ -135,6 +135,7 @@ const TABLES: [(Head, Head, usize); 10] = [
     (Head::CairnsAt, Head::CairnsLen, CairnSlot::STRIDE),
     (Head::WaysideAt, Head::WaysideLen, WaysideSlot::STRIDE),
     (Head::CompanionsAt, Head::CompanionsLen, CompanionSlot::STRIDE),
+    (Head::FrontsAt, Head::FrontsLen, FrontSlot::STRIDE),
 ];
 
 fn rows(frame: &[i32], at: Head, len: Head, stride: usize) -> std::slice::Chunks<'_, i32> {

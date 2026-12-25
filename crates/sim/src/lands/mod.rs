@@ -5,6 +5,7 @@
 //! what comes of it is decided here.
 
 mod ruins;
+mod street;
 
 use crate::Sim;
 use crate::api::{Biome, Catch, Event, Gauge, LandHud, Passage};

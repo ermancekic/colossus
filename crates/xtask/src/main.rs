@@ -195,8 +195,6 @@ fn types() -> Result<(), Box<dyn Error>> {
     writeln!(layout, "/** Ticks a fire on the road stands, and milli-units from its middle to its ends. */")?;
     writeln!(layout, "export const ROAD_FIRE_LASTS = {};", frame::ROAD_FIRE_LASTS)?;
     writeln!(layout, "export const ROAD_FIRE_HALF = {};", frame::ROAD_FIRE_HALF)?;
-    writeln!(layout, "/** Milli-units from one door of the Fallen City to the next, counting from 0 in the world. */")?;
-    writeln!(layout, "export const DOOR_GAP = {};", frame::DOOR_GAP)?;
     for (name, slots) in [
         ("Head", frame::Head::NAMES),
         ("ResidentSlot", frame::ResidentSlot::NAMES),
@@ -209,6 +207,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         ("CairnSlot", frame::CairnSlot::NAMES),
         ("WaysideSlot", frame::WaysideSlot::NAMES),
         ("CompanionSlot", frame::CompanionSlot::NAMES),
+        ("FrontSlot", frame::FrontSlot::NAMES),
     ] {
         writeln!(layout, "\nexport const {name} = {{")?;
         for (index, slot) in slots.iter().enumerate() {

@@ -6,7 +6,7 @@ use crate::Sim;
 use crate::api::*;
 use crate::frame::Head;
 use crate::people::Act;
-use crate::route::Landmark;
+use crate::route::{Landmark, Site};
 use crate::tuning::*;
 
 /// A town of twelve that has just come through the gate of the city, on this leg.
@@ -32,9 +32,12 @@ fn land(sim: &Sim) -> LandHud {
     sim.hud().land.expect("a number of its own")
 }
 
-/// Loud enough to wake them, past the first units of the city.
 fn woken(leg: u32) -> Sim {
-    let mut sim = city(leg);
+    wake(city(leg))
+}
+
+/// Loud enough to wake them, past the first units of the city.
+fn wake(mut sim: Sim) -> Sim {
     run(&mut sim, 1);
     sim.beast.x += LAND_PEACE;
     sim.noise(FULL);
@@ -166,6 +169,7 @@ fn an_empty_city_hears_nothing_any_more() {
     assert_eq!((events.contains(&Event::CityEmpty), raids), (true, 1), "one long night, not many attacks");
     let hud = land(&sim);
     assert!(hud.over && hud.value == 0 && hud.causes.is_empty(), "{hud:?}");
+    assert_eq!(sim.frame()[Head::Stir as usize], -1);
     assert_eq!(sim.lands.ruins.beds, 0);
 }
 
@@ -290,4 +294,72 @@ fn a_child_that_was_put_to_sleep_wakes_later() {
     assert!(!run(&mut sim, CHILD_SLEEPS).contains(&Event::ChildAwake));
     assert!(run(&mut sim, 1).contains(&Event::ChildAwake));
     assert!(sim.joy > 0 && sim.lands.ruins.child.is_none());
+}
+
+#[test]
+fn houses_stand_where_nothing_else_does_and_never_move() {
+    let (mut houses, mut arches) = (0, 0);
+    for seed in 0..12 {
+        let mut sim = Sim::new(&NewGame { seed: format!("street {seed}"), beast_name: String::new(), known: vec![] });
+        sim.route.options[0].biome = Biome::Ruins;
+        sim.route.choice = Some(0);
+        sim.beast.x = sim.route.leg.end() - FORK_LOCK;
+        run(&mut sim, 1);
+        let leg = sim.route.next.unwrap();
+        let mut known: Vec<(i32, usize)> = Vec::new();
+        // Until the last of them has been left behind.
+        while sim.beast.x < leg.end() + SITE_FORGOTTEN {
+            (sim.beast.health, sim.route.frost_x, sim.route.choice) = (FULL, 0, None);
+            sim.beast.x += 40_000;
+            run(&mut sim, 1);
+            let near = |x: i32| (x - sim.beast.x).abs() < 550_000;
+            let street = sim.street();
+            let seen: Vec<(i32, usize)> =
+                street.iter().map(|front| (front.x, front.look)).filter(|f| near(f.0)).collect();
+            assert!(known.iter().all(|front| !near(front.0) || seen.contains(front)), "gone: {known:?}, {seen:?}");
+            assert!(
+                seen.iter()
+                    .all(|front| known.contains(front) || !(-300_000..300_000).contains(&(front.0 - sim.beast.x)))
+            );
+            known.extend(seen.iter().filter(|front| !known.contains(front)).copied().collect::<Vec<_>>());
+            for front in &street {
+                assert!((leg.start..leg.end()).contains(&front.x), "outside of the city");
+                let half = if front.look == ARCH { ARCH_ROOM } else { HOUSE_ROOM } / 2;
+                let clear = |x: i32, room: i32| (x - front.x).abs() >= half + room;
+                assert!(sim.route.sites.iter().all(|site| clear(site.x, SITE_TAKES)), "{front:?} on a site");
+                assert!(sim.route.marks.iter().all(|mark| clear(mark.x, MARK_TAKES)), "{front:?} on the Ringer");
+                assert!(sim.tales.wayside.iter().all(|tale| clear(tale.x, TALE_TAKES)), "{front:?} on an encounter");
+            }
+        }
+        let gates = known.iter().filter(|front| front.1 == ARCH).count();
+        assert!(gates <= 2, "{gates} arches");
+        (houses, arches) = (houses + known.len() - gates, arches + gates);
+    }
+    assert!(houses > 12 * 5 && arches > 6, "{houses} houses and {arches} arches in twelve cities");
+}
+
+#[test]
+fn they_come_out_of_the_doors_and_go_back_through_them() {
+    let mut sim = city(1);
+    let (first, x) = (game().route.sites[0].clone(), sim.beast.x);
+    sim.route.sites = (0..8).map(|n| Site { id: n, x: x + n.cast_signed() * 280_000, ..first.clone() }).collect();
+    let mut sim = wake(sim);
+    let doors: Vec<i32> = sim.street().iter().filter_map(|front| front.door()).collect();
+    let at_a_door = |x: i32| doors.iter().any(|door| (0..2 * HUSHED_APART).contains(&(x - door)));
+    assert!(sim.war.foes.iter().all(|foe| foe.act == FoeAct::Rise && at_a_door(foe.x)), "{:?}", sim.war.foes);
+    let mut places: Vec<i32> = sim.war.foes.iter().map(|foe| foe.x).collect();
+    places.dedup();
+    assert_eq!(places.len(), sim.war.foes.len(), "one behind the other");
+    run(&mut sim, 40);
+    sim.lands.ruins.stir = 0;
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    let mut asleep = 0;
+    for _ in 0..200 {
+        run(&mut sim, 1);
+        for foe in sim.war.foes.iter().filter(|foe| foe.act == FoeAct::Lie) {
+            assert!(doors.contains(&foe.x), "lies down in the street");
+            asleep += 1;
+        }
+    }
+    assert!(asleep > 0 && sim.war.foes.is_empty(), "{asleep}, {:?}", sim.war.foes);
 }

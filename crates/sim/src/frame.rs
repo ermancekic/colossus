@@ -34,9 +34,6 @@ pub const ROAR_LASTS: i32 = crate::tuning::ROAR_LASTS;
 /// middle to both sides, milli-units.
 pub const ROAD_FIRE_LASTS: u32 = crate::tuning::ROAD_FIRE_TICKS;
 pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
-/// In the Fallen City a door stands at every multiple of this in the world,
-/// milli-units. Those who sleep there come out of the ones next to us.
-pub const DOOR_GAP: i32 = crate::tuning::DOOR_GAP;
 
 slots! {
     /// Header slots.
@@ -107,6 +104,8 @@ slots! {
         WaysideLen,
         CompanionsAt,
         CompanionsLen,
+        FrontsAt,
+        FrontsLen,
         /// Permille, and the stage that follows from it, 0..=3.
         Red,
         Stage,
@@ -133,8 +132,8 @@ slots! {
         /// and the world position of its middle, milli-units.
         RoadFire,
         RoadFireX,
-        /// Permille: how much those who sleep in the Fallen City have heard of us, 0
-        /// everywhere else.
+        /// Permille: how much those who sleep in the Fallen City have heard of us. -1
+        /// where nobody listens: in an empty city and everywhere else.
         Stir,
         /// 1 while all of us stand still and hold our breath.
         Breath,
@@ -340,5 +339,19 @@ slots! {
         Dir,
         /// Permille of its life.
         Hp,
+    }
+}
+
+slots! {
+    /// What stands along the street of the Fallen City, from tail to head.
+    FrontSlot {
+        /// Its place in whole units: nothing else stands there.
+        Id,
+        /// World position of its middle, milli-units.
+        X,
+        /// 0..=2 picks one of three houses, 3 is an arch across the street.
+        Look,
+        /// World position of the door, that of the middle for an arch.
+        Door,
     }
 }
