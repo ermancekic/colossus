@@ -2,7 +2,7 @@
  * `npm run measure`: how smoothly does a big town run? Serves the production
  * build, loads saves the way a player does and watches Chrome for a while.
  *
- *   --headed        on the real display instead of an invisible one
+ *   --headed        on the real display instead of an invisible one. The screen has to be on
  *   --seconds <n>   per scene, 20 unless told otherwise
  */
 import { cpus, loadavg } from 'node:os';
