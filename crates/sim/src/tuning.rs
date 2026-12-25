@@ -395,7 +395,7 @@ pub const FROST_START: i32 = 2_400_000;
 pub const FROST_AGAIN: i32 = 3_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 3_600;
+pub const FROST_FASTER_TICKS: u32 = 3_200;
 /// It gets cold when the frost is this close to the tail.
 pub const FROST_NEAR: i32 = 600_000;
 pub const FROST_GONE: i32 = 800_000;
@@ -632,7 +632,7 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 22, 33, 44, 54, 63, 70];
+pub const DANGER: [i32; 8] = [0, 12, 23, 35, 48, 60, 71, 80];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// Part of the danger that a town of the first size draws, permille. One of

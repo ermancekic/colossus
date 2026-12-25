@@ -134,7 +134,7 @@ use BuildingKind::{
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
-const SLOW: Attention = Attention { calm: (35, 90), danger: (20, 45), reaction: (8, 22), hands: 1, overlooks: 40 };
+const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 36 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -186,15 +186,15 @@ const NEWCOMER: Habits = Habits {
         plan: &[
             (Tent, 3),
             (Garden, 1),
-            (Lookout, 1),
-            (Kitchen, 1),
             (Guardhouse, 1),
+            (Lookout, 1),
+            (Nest, 1),
+            (Kitchen, 1),
+            (Lift, 2),
             (House, 1),
             (Drum, 1),
-            (Nest, 1),
             (Garden, 2),
             (Lodge, 1),
-            (Lift, 2),
             (Store, 1),
             (House, 2),
         ],
@@ -217,17 +217,16 @@ const GREEDY: Habits = Habits {
         plan: &[
             (Lift, 2),
             (Tent, 3),
-            (Guardhouse, 1),
-            (Lift, 3),
             (Nest, 1),
-            (Lodge, 1),
+            (Lift, 3),
+            (Guardhouse, 1),
             (Store, 1),
-            (House, 1),
             (Drum, 1),
+            (House, 1),
+            (Lodge, 1),
             (Store, 2),
             (Garden, 1),
             (Kitchen, 1),
-            (Store, 3),
             (House, 2),
         ],
     },
