@@ -9,22 +9,29 @@ struct Report {
     kind: OutcomeKind,
     minutes: f32,
     hud: Hud,
+    /// Packs that came, and how often they bit somebody.
+    packs: u32,
+    bites: u32,
 }
 
 fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
     let mut sim = new_game(seed);
+    let (mut packs, mut bites) = (0, 0);
     while sim.outcome().is_none() && sim.tick() < 60 * 600 {
         if let Some(pilot) = &mut pilot {
             pilot.play(&mut sim);
         }
         sim.step();
-        sim.take_events();
+        for event in sim.take_events() {
+            packs += u32::from(matches!(event, Event::HoundsComing { .. }));
+            bites += u32::from(matches!(event, Event::Bitten { .. }));
+        }
     }
     let hud = sim.hud();
     let end = hud.outcome.clone().expect("a journey ends within an hour");
     let minutes = end.ticks as f32 / 600.0;
     println!(
-        "{seed:3} {:?} {minutes:5.1} min  people {:2}  health {:4}  mood {:4}  frost {:5}  load {:4}  score {:4}  leaves {}  {:?}",
+        "{seed:3} {:?} {minutes:5.1} min  people {:2}  health {:4}  mood {:4}  frost {:5}  load {:4}  score {:4}  leaves {}  packs {packs}  bites {bites}  {:?}",
         end.kind,
         end.people,
         hud.beast.health,
@@ -35,7 +42,7 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
         end.leaves,
         end.record,
     );
-    Report { kind: end.kind, minutes, hud }
+    Report { kind: end.kind, minutes, hud, packs, bites }
 }
 
 #[test]
@@ -47,6 +54,11 @@ fn sensible_play_reaches_the_valley() {
     assert!(good >= 18, "only {good} good arrivals");
     let towns = arrived.iter().filter(|r| (15..=25).contains(&r.hud.people.count)).count();
     assert!(towns >= 14, "only {towns} towns of the right size");
+    // Hounds are an event, not a plague, and who minds them loses hardly anybody to them.
+    let packs: u32 = reports.iter().map(|report| report.packs).sum();
+    assert!((20..=60).contains(&packs), "{packs} packs in 20 journeys");
+    let bites: u32 = reports.iter().map(|report| report.bites).sum();
+    assert!(bites <= 20, "{bites} bites in 20 journeys");
 }
 
 #[test]

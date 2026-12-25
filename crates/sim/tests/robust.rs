@@ -24,7 +24,7 @@ impl Dice {
 
     /// Any command, sensible or not.
     fn command(&mut self) -> Command {
-        match self.roll(20) {
+        match self.roll(24) {
             0 | 1 => Command::SetPace { pace: self.pick(Pace::ALL) },
             2..=4 => Command::MarkSite { site: self.roll(40), on: self.roll(5) > 0 },
             5 => Command::Recall,
@@ -42,6 +42,13 @@ impl Dice {
             16 => Command::Brace { on: self.roll(2) == 0 },
             17 => Command::SetReserve { food: self.roll(200) as u16 },
             18 if self.roll(4) == 0 => Command::Discard { good: self.pick(Good::ALL), amount: self.roll(90) as u16 },
+            19 => Command::Bleed,
+            20 => Command::Goad,
+            21 => Command::Offer {
+                resident: if self.roll(2) == 0 { None } else { Some(self.roll(30)) },
+                boon: self.pick(Boon::ALL),
+            },
+            22 => Command::Stomp,
             _ => Command::TravelOn,
         }
     }
@@ -74,7 +81,10 @@ fn check(sim: &Sim) {
     let sites = head(Head::SitesLen) as usize * SiteSlot::STRIDE;
     assert_eq!(head(Head::BuildingsAt) as usize, Head::STRIDE + residents + sites);
     let built = head(Head::BuildingsLen) as usize * BuildingSlot::STRIDE;
-    assert_eq!(frame.len(), Head::STRIDE + residents + sites + built);
+    let hounds_at = Head::STRIDE + residents + sites + built;
+    assert_eq!(head(Head::HoundsAt) as usize, hounds_at);
+    assert_eq!(frame.len(), hounds_at + head(Head::HoundsLen) as usize * HoundSlot::STRIDE);
+    check_red(sim, &hud, &frame[hounds_at..]);
     assert_eq!(head(Head::BuildingsLen) as usize, buildings.len());
 
     let mut ids = Vec::new();
@@ -98,6 +108,39 @@ fn check(sim: &Sim) {
             let left = i32::from(post.col) * 16_000 - 160_000;
             assert!((left..=left + 64_000).contains(&x), "works at {post:?} from {x}");
         }
+    }
+    let all = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), all, "ids are unique");
+}
+
+/// What must always hold on the Red Way.
+fn check_red(sim: &Sim, hud: &Hud, hounds: &[i32]) {
+    let head = |slot: Head| sim.frame()[slot as usize];
+    let (red, stage) = (hud.beast.red, usize::from(hud.beast.stage));
+    assert!((0..=1_000).contains(&red) && stage <= 3);
+    let begins = [0, 250, 500, 800, 1_001];
+    assert!(red >= begins[stage] - 60 && red < begins[stage + 1], "red {red} in stage {stage}");
+    assert_eq!((head(Head::Red), head(Head::Stage)), (red, stage as i32));
+    assert_eq!(head(Head::Wounds) & head(Head::Scars), 0, "a wound is open or closed");
+    assert!(head(Head::Wounds) < 64 && head(Head::Scars) < 64);
+    assert_eq!(head(Head::Wounds).count_ones(), u32::from(hud.beast.wounds));
+    assert!(hud.beast.demand.is_none() || stage == 3);
+    let altars = sim.building_ids().filter(|id| sim.building(*id).unwrap().kind == BuildingKind::Altar).count();
+    assert!(altars <= 1);
+    if let Some(offering) = &hud.deeds.offering {
+        assert!(sim.resident(offering.resident).is_some(), "{offering:?}");
+    }
+    for resident in sim.resident_ids() {
+        assert!(sim.resident(resident).unwrap().bites < 3);
+    }
+    let mut ids: Vec<i32> = hounds.chunks(HoundSlot::STRIDE).map(|hound| hound[HoundSlot::Id as usize]).collect();
+    for hound in hounds.chunks(HoundSlot::STRIDE) {
+        let away = hound[HoundSlot::X as usize] - head(Head::BeastX);
+        assert!((-1_500_000..=700_000).contains(&away), "a hound at {away}");
+        assert!([-1, 1].contains(&hound[HoundSlot::Dir as usize]));
+        assert!((hound[HoundSlot::State as usize] as usize) < HoundState::ALL.len());
     }
     let all = ids.len();
     ids.sort_unstable();
@@ -281,6 +324,6 @@ fn foreign_newer_and_damaged_files_are_refused() {
     assert!(unreadable(r#"{"format":"other-game","version":1,"state":{}}"#));
     assert!(unreadable(&save[..save.len() / 2]));
     assert!(unreadable(&save.replace("\"satiety\":820000", "\"satiety\":999999")));
-    assert!(unreadable(&save.replace("\"version\":1", "\"version\":0")));
-    assert_eq!(Sim::load(&save.replace("\"version\":1", "\"version\":2")).err(), Some(LoadError::TooNew(2)));
+    assert!(unreadable(&save.replace("\"version\":2", "\"version\":0")));
+    assert_eq!(Sim::load(&save.replace("\"version\":2", "\"version\":3")).err(), Some(LoadError::TooNew(3)));
 }

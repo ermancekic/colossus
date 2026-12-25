@@ -26,10 +26,12 @@ const EVERY: u32 = 100;
 /// Journeys the steward may lose before the trace is given up.
 const ATTEMPTS: u64 = 60;
 
-/// Games played at random, and one played well until some time after the
-/// arrival, so that the whole way is covered.
+/// Games played at random, one on the Red Way, and one played well until some
+/// time after the arrival, so that the whole way is covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
+    let mut red = Steward::red();
+    games.push(play(1, 10_000, |sim| red.commands(sim)).0);
     games.push((1..=ATTEMPTS).find_map(|seed| journey(seed, 25_000))?);
     Some(Trace { every: EVERY, games })
 }

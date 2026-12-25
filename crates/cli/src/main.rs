@@ -10,7 +10,7 @@ mod trace;
 use std::env;
 use std::error::Error;
 
-const USAGE: &str = "usage: colossus <trace [--short] | fixture <full-town | shaking> | bots [games]>";
+const USAGE: &str = "usage: colossus <trace [--short] | fixture <full-town | shaking> | bots [games] | red [games]>";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -20,8 +20,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["trace", "--short"] => print(&trace::short())?,
         ["fixture", "full-town"] => println!("{}", fixture::full_town().save()),
         ["fixture", "shaking"] => println!("{}", fixture::shaking().ok_or("the beast stayed calm")?.save()),
-        ["bots"] => bots::report(20),
-        ["bots", games] => bots::report(games.parse()?),
+        ["bots"] => bots::report(20, false),
+        ["bots", games] => bots::report(games.parse()?, false),
+        ["red"] => bots::report(20, true),
+        ["red", games] => bots::report(games.parse()?, true),
         _ => return Err(USAGE.into()),
     }
     Ok(())

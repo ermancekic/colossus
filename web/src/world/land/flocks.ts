@@ -33,13 +33,14 @@ export class Flocks {
     const width = camera.width / zoom + 60;
     this.view.scale.set(zoom);
     this.view.position.set(homeX - camera.slide(PARALLAX), camera.homeY + camera.sink(SINK, PARALLAX));
-    this.#sprites.forEach((sprite, i) => {
+    for (let i = 0; i < this.#sprites.length; i++) {
+      const sprite = this.#sprites[i]!;
       const period = PERIOD + 23 * i;
       const turn = Math.floor(this.#time / period + i * 0.4);
       const speed = 13 + 9 * hash(turn, i + 11);
       const part = ((this.#time / period + i * 0.4) % 1) * period * speed;
       sprite.visible = part < width;
-      if (!sprite.visible) return;
+      if (!sprite.visible) continue;
       // Most fly the way we walk, towards the warmth.
       const ahead = hash(turn, i + 12) < 0.75;
       const x = ahead ? left + part : left + width - part;
@@ -47,6 +48,6 @@ export class Flocks {
       sprite.scale.x = ahead ? 1 : -1;
       sprite.texture = this.#frames[Math.floor((this.#time * 1000) / BEAT + i) % this.#frames.length]!;
       sprite.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
-    });
+    }
   }
 }

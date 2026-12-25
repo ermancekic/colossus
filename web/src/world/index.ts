@@ -4,14 +4,14 @@ import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
-import { Camera, onGround } from './camera';
+import { Camera, fitZoom, onGround } from './camera';
 import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
 import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
-import { clamp, lerp, smoothstep } from './math';
+import { lerp, smoothstep } from './math';
 import { addOnTop } from './red/on-top';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
@@ -125,6 +125,12 @@ export async function createWorld(
   const { signal } = abort;
   canvas.addEventListener('pointermove', (event) => (mouse = { x: event.offsetX, y: event.offsetY }), { signal });
   canvas.addEventListener('pointerleave', () => (mouse = null), { signal });
+  /** Goes on to the next step that looks different; on some screens the farthest one does not. */
+  const turnZoom = (way: number) => {
+    for (let step = view.zoom.get() + way; step >= -1 && step <= 1; step += way) {
+      if (fitZoom(size.width, size.height, step) !== camera.zoom) return view.zoom.set(step as -1 | 0 | 1);
+    }
+  };
   // A trackpad sends many small steps for what is one notch on a mouse wheel.
   let turned = 0;
   let turnedAt = 0;
@@ -136,7 +142,7 @@ export async function createWorld(
       turnedAt = event.timeStamp;
       turned -= event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * 40;
       if (Math.abs(turned) < WHEEL_NOTCH) return;
-      view.zoom.set(clamp(view.zoom.get() + Math.sign(turned), -1, 1) as -1 | 0 | 1);
+      turnZoom(Math.sign(turned));
       turned = 0;
     },
     { signal, passive: false },
@@ -250,7 +256,7 @@ export async function createWorld(
     follow();
     beast.update(moment, pointer(), view.calm.get());
     if (beast.impact > 0) jolt(beast.impact);
-    if (beast.footfall.count > steps) land.step(beast.footfall.x, 2 * beast.footfall.force);
+    if (beast.footfall.count > steps && !view.calm.get()) land.step(beast.footfall.x, 2 * beast.footfall.force);
     steps = beast.footfall.count;
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
