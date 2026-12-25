@@ -955,8 +955,7 @@ export const t = {
     frostHere: 'The Frost is here',
     frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
-    goal: (time: string) => `About ${time} to the Sunvale`,
-    goalResting: 'The Sunvale lies at the end of the road',
+    goal: (time: string) => `The Sunvale\n${time} at a steady pace`,
     tale: 'Something is waiting by the road',
   },
 
