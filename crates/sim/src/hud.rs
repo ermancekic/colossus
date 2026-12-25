@@ -188,7 +188,7 @@ impl Sim {
 
     fn war_hud(&self) -> WarHud {
         let war = &self.war;
-        let hostile = || war.foes.iter().filter(|foe| foe.hp > 0 && !foe.done());
+        let hostile = || war.foes.iter().filter(|foe| foe.hostile());
         let here = FoeKind::ALL.iter().filter_map(|kind| {
             let late = war.late.iter().filter(|late| late.kind == *kind).count();
             let hounds = if *kind == FoeKind::Hound { self.hounds.hunting().count() } else { 0 };
@@ -239,7 +239,7 @@ impl Sim {
     }
 
     fn cart_hud(&self) -> Option<CartHud> {
-        let cart = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Cart && foe.hp > 0 && !foe.done())?;
+        let cart = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Cart && foe.hostile())?;
         Some(CartHud {
             ahead: cart.x > self.beast.x,
             cutters: self.people.iter().filter(|person| matches!(person.act, Act::Cut { .. })).count() as u32,

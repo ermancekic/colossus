@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOESLOT_STRIDE, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
+import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import { BEAST_MOTION, type Event } from '../../web/src/generated/types';
 import { joined } from '../../web/src/world/beast/acts';
 import { Temper, type Face } from '../../web/src/world/beast/temper';
@@ -14,6 +14,7 @@ describe('the face of the beast', () => {
     const frame = new Int32Array(HEAD_STRIDE + 2 * FOESLOT_STRIDE);
     const values = { Mood: 900, Stamina: 1000, Health: 1000, ...head };
     for (const [slot, value] of Object.entries(values)) frame[Head[slot as keyof typeof Head]] = value;
+    for (let i = 0; i < 2; i++) frame[HEAD_STRIDE + i * FOESLOT_STRIDE + FoeSlot.Hostile] = 1;
     const temper = new Temper();
     for (const event of events) temper.hear(event);
     const shown = new Set<Face>();

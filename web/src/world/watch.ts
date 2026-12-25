@@ -83,8 +83,9 @@ export function threatsOf({ frame: { current }, beastX }: Moment, out: Threat[])
   for (let i = 0; i < current[Head.FoesLen]!; i++) {
     const row = start + i * FOESLOT_STRIDE;
     const place = PLACE[current[row + FoeSlot.Place]!]!;
-    const act = FOE_ACT[current[row + FoeSlot.Act]!]!;
-    if ((place !== 'ground' && place !== 'air') || act === 'flee' || act === 'fall') continue;
+    // A cart that rolls off and a troll we have left behind do not look any different from before.
+    if (current[row + FoeSlot.Hostile] === 0 || current[row + FoeSlot.Act] === FALLS) continue;
+    if (place !== 'ground' && place !== 'air') continue;
     const kind = FOE_KIND[current[row + FoeSlot.Kind]!]!;
     const x = current[row + FoeSlot.X]! / 1000 - beastX;
     // While it digs beneath the feet, the picture already waits for it where it will come up.
@@ -92,6 +93,8 @@ export function threatsOf({ frame: { current }, beastX }: Moment, out: Threat[])
   }
   return out;
 }
+
+const FALLS = FOE_ACT.indexOf('fall');
 
 /** Units the camera has to go ahead, or back if negative, so that all of them can be seen. */
 export function leanTo(threats: readonly Threat[], { left, right }: Edges): number {

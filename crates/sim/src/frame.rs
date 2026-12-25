@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 5;
+pub const FRAME_VERSION: i32 = 6;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -230,6 +230,8 @@ slots! {
         Look,
         /// 0 nothing, 1 + `Good`.
         Carry,
+        /// 1 while it means harm, 0 for whoever gives up, runs or eats.
+        Hostile,
     }
 }
 
