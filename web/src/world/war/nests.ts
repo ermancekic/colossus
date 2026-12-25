@@ -30,10 +30,16 @@ export class Nests {
     scene.layers.town.addChild(this.#box);
   }
 
-  /** Pixels somebody with this job (0 none, 1 + `Job`) stands above the floor at `x`. */
+  /**
+   * Pixels somebody with this job (0 none, 1 + `Job`) stands above the floor at `x`. Asked before the rims
+   * are drawn, so the town answers: a rim may still belong to a nest that has just been lost.
+   */
   height(job: number, x: number): number {
     if (job !== BOWMAN) return 0;
-    return this.#rims.some(({ building }) => Math.abs(building.root.x - x) < ROOM) ? FLOOR : 0;
+    for (const { kind, finished, root } of this.#town.all()) {
+      if (kind === 'nest' && finished && Math.abs(root.x - x) < ROOM) return FLOOR;
+    }
+    return 0;
   }
 
   update(): void {
