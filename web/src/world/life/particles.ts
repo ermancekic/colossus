@@ -17,6 +17,8 @@ export interface ParticleKind {
   readonly spin: number;
   /** Stops here and lies still, `Infinity` falls on forever. */
   readonly floor: number;
+  /** Thins out all along instead of fading at the end. */
+  readonly thins?: boolean;
   /** Moves along with the beast instead of staying in the land. */
   readonly follows: boolean;
 }
@@ -130,6 +132,7 @@ export class Particles {
     else if (kind.play === 'loop') sprite.texture = kind.frames[Math.floor(slot.age / LOOP_MS) % kind.frames.length]!;
     if (kind.spin) sprite.rotation = (Math.floor(slot.turn) * Math.PI) / 2;
     else sprite.rotation = 0;
-    sprite.alpha = part > 1 - FADE ? (1 - part) / FADE : 1;
+    if (kind.thins) sprite.alpha = 1 - part * part;
+    else sprite.alpha = part > 1 - FADE ? (1 - part) / FADE : 1;
   }
 }

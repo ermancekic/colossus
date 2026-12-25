@@ -16,10 +16,12 @@ export function clipOf(textures: TextureStore, spec: SpriteSpec, tag: string): C
   return { frames: textures.tag(spec, tag), ends, length };
 }
 
-/** Frame of a looping clip at `time`, which must not be negative. */
-export function frameAt(clip: Clip, time: number): Texture {
-  const now = time % clip.length;
+/** Which frame of a looping clip is shown at `time`, which must not be negative. */
+export function indexAt({ ends, length }: Clip, time: number): number {
+  const now = time % length;
   let i = 0;
-  while (i < clip.ends.length - 1 && clip.ends[i]! <= now) i++;
-  return clip.frames[i]!;
+  while (i < ends.length - 1 && ends[i]! <= now) i++;
+  return i;
 }
+
+export const frameAt = (clip: Clip, time: number): Texture => clip.frames[indexAt(clip, time)]!;

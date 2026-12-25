@@ -1,5 +1,6 @@
 import { Texture } from 'pixi.js';
 import { city, fx } from '../../assets/manifest';
+import { dustTint } from '../land/dusk';
 import { Particles, type ParticleKind } from '../life/particles';
 import { between } from '../life/rows';
 import type { Scene } from '../scene';
@@ -48,7 +49,14 @@ export class Bursts {
     const smoke = textures.tag(fx.puff, 'smoke');
     this.#kinds = {
       // The last picture of a puff is only its outline. Thick smoke stays whole until it fades.
-      smoke: { ...PLAIN, frames: [0, 1, 2, 2, 2, 2, 2].map((i) => smoke[i]!), life: 5200, drag: 0.2, flutter: 6 },
+      smoke: {
+        ...PLAIN,
+        frames: [1, 2, 2, 2, 2, 2, 2].map((i) => smoke[i]!),
+        life: 4600,
+        drag: 0.2,
+        flutter: 6,
+        thins: true,
+      },
       dust: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1150, drag: 2.6 },
       cloud: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1900, drag: 3.2 },
       spark: { ...PLAIN, life: 520, gravity: 150, drag: 0.8 },
@@ -72,10 +80,15 @@ export class Bursts {
     this.#air.update(milliseconds, beastX);
   }
 
-  /** `black`: 0 a thin thread, 1 what burning beams give off. */
+  /** A billow, lit from the right. `black`: 0 a thin thread, 1 what burning beams give off. */
   smoke(x: number, y: number, black: number): void {
-    const puff = this.#air.emit(this.#kinds.smoke, x, y, between(-9, -1), between(-26, -15));
-    if (puff) puff.sprite.tint = SMOKE[Math.min(2, Math.floor(black * 3))]![Math.random() < 0.4 ? 0 : 1];
+    const [lit, shaded] = SMOKE[Math.min(2, Math.floor(black * 3))]!;
+    const vx = between(-9, -1);
+    const vy = between(-28, -16);
+    const back = this.#air.emit(this.#kinds.smoke, x - between(0, 5), y + between(0, 5), vx, vy);
+    const front = this.#air.emit(this.#kinds.smoke, x + between(0, 4), y - between(0, 3), vx, vy);
+    if (back) back.sprite.tint = shaded;
+    if (front) front.sprite.tint = lit;
   }
 
   embers(x: number, y: number, width: number, count: number): void {
@@ -133,7 +146,7 @@ export class Bursts {
     const layer = y > -20 ? this.#ground : this.#air;
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
-      layer.emit(this.#kinds.dust, x + side * width, y - between(0, 5), side * 70, between(-18, -4));
+      this.#puff(layer, 'dust', x + side * width, y - between(0, 5), side * 70, between(-18, -4));
     }
   }
 
@@ -144,8 +157,9 @@ export class Bursts {
       const side = i % 2 ? 1 : -1;
       const reach = between(0.25, 1);
       const layer = i % 3 ? this.#ground : this.#air;
-      layer.emit(
-        this.#kinds.dust,
+      this.#puff(
+        layer,
+        'dust',
         x + side * between(4, 22),
         between(-3, 6),
         side * reach * (120 + 190 * strength),
@@ -159,20 +173,14 @@ export class Bursts {
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
       const layer = i % 2 ? this.#ground : this.#air;
-      layer.emit(this.#kinds.cloud, x + side * width, between(-6, 4), side * power * 1.2, -power * between(0.3, 1));
+      this.#puff(layer, 'cloud', x + side * width, between(-6, 4), side * power * 1.2, -power * between(0.3, 1));
     }
   }
 
   /** Dust that a roar drives along the path before it. */
   gust(x: number, width: number, count: number): void {
     for (let i = 0; i < count; i++) {
-      this.#ground.emit(
-        this.#kinds.dust,
-        x + Math.random() * width,
-        between(-4, 6),
-        between(160, 330),
-        between(-22, -2),
-      );
+      this.#puff(this.#ground, 'dust', x + Math.random() * width, between(-4, 6), between(160, 330), between(-22, -2));
     }
   }
 
@@ -191,6 +199,13 @@ export class Bursts {
       feather.sprite.tint = i % 3 ? 0x231a2b : 0x343a50;
       feather.sprite.scale.set(2, 1);
     }
+  }
+
+  /** Dust takes on the darkness of the land. */
+  #puff(layer: Particles, kind: 'dust' | 'cloud', x: number, y: number, vx: number, vy: number): void {
+    const { crimson, reign } = this.#scene.tide;
+    const puff = layer.emit(this.#kinds[kind], x, y, vx, vy);
+    if (puff) puff.sprite.tint = dustTint(crimson, reign);
   }
 
   destroy(): void {

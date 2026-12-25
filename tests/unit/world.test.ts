@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pack } from '../../web/src/world/atlas';
 import { Gait, strideLength } from '../../web/src/world/beast/gait';
-import { fitZoom } from '../../web/src/world/camera';
+import { fitZoom, zoomSteps } from '../../web/src/world/camera';
 
 describe('atlas', () => {
   it('places pictures inside the width without overlaps', () => {
@@ -30,8 +30,11 @@ describe('zoom', () => {
     expect(fitZoom(width, height, 0)).toBe(zoom);
   });
 
-  it('never goes below one', () => {
-    expect(fitZoom(400, 300, -1)).toBe(1);
+  it('offers the far step only where it shows more than empty sky', () => {
+    expect(zoomSteps(1920, 1080)).toEqual([0, 1]);
+    expect(zoomSteps(1366, 768)).toEqual([0, 1]);
+    expect(zoomSteps(400, 300)).toEqual([0, 1]);
+    expect(zoomSteps(2560, 1440)).toEqual([-1, 0, 1]);
   });
 });
 

@@ -1,6 +1,7 @@
 import { Texture } from 'pixi.js';
 import { city, fx } from '../../assets/manifest';
 import type { SiteKind } from '../../generated/types';
+import { dustTint } from '../land/dusk';
 import { mixColor } from '../math';
 import type { Scene } from '../scene';
 import { Particles, type ParticleKind } from './particles';
@@ -114,9 +115,11 @@ export class Effects {
   /** A flat cloud, `width` wide, that spreads from the middle. */
   dust(x: number, y: number, width: number, count: number): void {
     const layer = y > -20 ? this.#ground : this.#air;
+    const tint = dustTint(this.#scene.tide.crimson, this.#scene.tide.reign);
     for (let i = 0; i < count; i++) {
       const part = between(-0.5, 0.5);
-      layer.emit(this.#kinds.dust, x + part * width, y - between(1, 5), part * 60, between(-14, -4));
+      const puff = layer.emit(this.#kinds.dust, x + part * width, y - between(1, 5), part * 60, between(-14, -4));
+      if (puff) puff.sprite.tint = tint;
     }
   }
 

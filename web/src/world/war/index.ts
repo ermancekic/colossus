@@ -6,9 +6,11 @@ import type { Birds } from '../life/birds';
 import type { Effects } from '../life/effects';
 import type { People } from '../life/people';
 import type { Ropes } from '../life/ropes';
+import type { Building } from '../life/building';
 import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
+import { Ashes } from './ashes';
 import { Blows } from './blows';
 import { Bodies } from './bodies';
 import { Bursts } from './bursts';
@@ -63,6 +65,7 @@ export class War {
   readonly #shots: Shots;
   readonly #bodies: Bodies;
   readonly #cairns: Cairns;
+  readonly #ashes: Ashes;
   readonly #fires: Fires;
   readonly #pitch: Pitch;
   readonly #scavengers: Scavengers;
@@ -99,6 +102,7 @@ export class War {
       foes: this.#foes,
     });
     this.#shots.onLoose = this.#loosed;
+    this.#ashes = new Ashes(scene);
     this.#fires = new Fires(scene, town, bursts, glow);
     this.#pitch = new Pitch(scene, town, bursts, glow, light);
     this.#cairns = new Cairns(scene, { glow: light, bursts, shock });
@@ -156,6 +160,11 @@ export class War {
         effects.crumbs('wood', root.x, root.y - height * 0.5, 0, 14);
         break;
       }
+      case 'building_damaged': {
+        const building = town.get(event.id);
+        if (building) this.#batter(building);
+        break;
+      }
       case 'pitch_poured':
         this.#pitch.pour(event.building);
         break;
@@ -175,6 +184,7 @@ export class War {
       case 'burnt_down': {
         const x = event.x / 1000;
         const y = event.level > 0 ? town.floor(x) : this.#scene.back.surface(x);
+        if (event.level === 0) this.#ashes.leave(x, town.get(event.id)?.width ?? 0);
         bursts.embers(x, y - 18, 46, 30);
         for (let i = 0; i < 14; i++) bursts.smoke(x + (Math.random() - 0.5) * 44, y - 10 - Math.random() * 26, 1);
         this.#scene.jolt(0.6);
@@ -193,7 +203,7 @@ export class War {
     this.#shock.update(step);
     this.#blows.update(moment, step);
     this.#hooks.begin(moment);
-    this.#wyrm.begin();
+    this.#wyrm.begin(moment);
     this.#foes.update(moment, step);
     this.#wyrm.settle();
     this.#chains.update(moment, step);
@@ -202,6 +212,7 @@ export class War {
     this.#stuck.update(moment, step);
     this.#bodies.update(moment, step);
     this.#cairns.update(moment, step);
+    this.#ashes.update(step);
     this.#fires.update(moment, step);
     this.#pitch.update(moment, step);
     this.#nests?.update();
@@ -227,6 +238,7 @@ export class War {
       this.#shots,
       this.#bodies,
       this.#cairns,
+      this.#ashes,
       this.#fires,
       this.#pitch,
       this.#scavengers,
@@ -253,6 +265,20 @@ export class War {
     if (!wyrm) return;
     this.#scene.freeze(70);
     for (let i = 0; i < 3; i++) this.#neighbors.blood.splash(x + 14 * i, y + 9 * i, 1, i - 1);
+  }
+
+  /** Something has torn boards out of a house: the beast itself while it shakes, or the wyrm. */
+  #batter({ root, width, height }: Building): void {
+    const y = root.y - height * 0.4;
+    this.#bursts.scraps(root.x, y, width, 4, 120);
+    this.#neighbors.effects.dust(root.x, y, width, 6);
+    if (!this.#wyrm.strikes) return;
+    // Its mouth does not reach the houses. It rams the shoulder, and they feel it.
+    this.#scene.freeze(70);
+    this.#scene.quake(root.x, 1.4);
+    this.#scene.beast.perform('hurt');
+    this.#bursts.scraps(root.x, y, width, 8, 190);
+    this.#neighbors.effects.crumbs('wood', root.x, y, 0, 12);
   }
 
   /** Whoever has shot or thrown lets go in this moment. */

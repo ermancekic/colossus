@@ -29,11 +29,15 @@ export interface Placing {
  */
 export type Shot = 'title' | 'opening' | 'play' | 'arrival';
 
+/** Steps from the zoom that fits the window: farther, just right, closer. */
+export type ZoomStep = -1 | 0 | 1;
+
 export interface ViewState {
   readonly selection: Observable<Selection | null>;
   readonly placing: Observable<Placing | null>;
-  /** Steps from the zoom that fits the window: -1, 0 or 1. */
-  readonly zoom: Observable<-1 | 0 | 1>;
+  readonly zoom: Observable<ZoomStep>;
+  /** The steps that make a difference on this screen, written by the world. `zoom` is always one of them. */
+  readonly zooms: Observable<readonly ZoomStep[]>;
   /** Something the mouse points at in the interface, so that the world can highlight it. */
   readonly hint: Observable<Selection | null>;
   readonly shot: Observable<Shot>;
@@ -45,7 +49,8 @@ export function createViewState(): ViewState {
   return {
     selection: new Observable<Selection | null>(null),
     placing: new Observable<Placing | null>(null),
-    zoom: new Observable<-1 | 0 | 1>(0),
+    zoom: new Observable<ZoomStep>(0),
+    zooms: new Observable<readonly ZoomStep[]>([0]),
     hint: new Observable<Selection | null>(null),
     shot: new Observable<Shot>('play'),
     calm: new Observable(false),

@@ -1,0 +1,188 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-stag stand_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 76
+      },
+      "duration": 900
+    },
+    {
+      "filename": "wayside-stag stand_2",
+      "frame": {
+        "x": 84,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 76
+      },
+      "duration": 700
+    },
+    {
+      "filename": "wayside-stag bound_1",
+      "frame": {
+        "x": 168,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 76
+      },
+      "duration": 140
+    },
+    {
+      "filename": "wayside-stag bound_2",
+      "frame": {
+        "x": 252,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 76
+      },
+      "duration": 110
+    },
+    {
+      "filename": "wayside-stag bound_3",
+      "frame": {
+        "x": 336,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 76
+      },
+      "duration": 150
+    },
+    {
+      "filename": "wayside-stag bound_4",
+      "frame": {
+        "x": 420,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 76
+      },
+      "duration": 120
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "stag.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 504,
+      "h": 76
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "stand",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "bound",
+        "from": 2,
+        "to": 5,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Body and near legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Antlers",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Head and neck",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 42,
+      "y": 76
+    }
+  }
+}

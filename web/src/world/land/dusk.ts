@@ -31,5 +31,8 @@ export const cloudTint = (rust: number, night: number): number => tint(0xf2b2a3,
 /** What stands by the wayside keeps enough light to be found. */
 export const waysideTint = (rust: number, night: number): number => tint(0xffe6dc, 0xa8747a, rust, night);
 
+/** Dust has no light of its own, at night it is hardly more than a shadow on the path. */
+export const dustTint = (rust: number, night: number): number => tint(0xf2c8b4, 0x7a4e4e, rust, night);
+
 const tint = (inRust: number, inNight: number, rust: number, night: number): number =>
   mixColor(mixColor(0xffffff, inRust, rust), inNight, night);

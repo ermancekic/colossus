@@ -4,7 +4,7 @@ import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
-import { Camera, fitZoom, onGround } from './camera';
+import { Camera, onGround, zoomSteps } from './camera';
 import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
@@ -96,6 +96,10 @@ export async function createWorld(
   let size = { width: 1, height: 1 };
   const fit = () => {
     renderer.resize(size.width, size.height, 1);
+    const steps = zoomSteps(size.width, size.height);
+    if (steps.length !== view.zooms.get().length) view.zooms.set(steps);
+    // Fits once more. The window may have been larger when the step was chosen.
+    if (!steps.includes(view.zoom.get())) return view.zoom.set(0);
     camera.fit(size.width, size.height, view.zoom.get());
     land.fit();
     light.fit(camera);
@@ -131,11 +135,10 @@ export async function createWorld(
   const { signal } = abort;
   canvas.addEventListener('pointermove', (event) => (mouse = { x: event.offsetX, y: event.offsetY }), { signal });
   canvas.addEventListener('pointerleave', () => (mouse = null), { signal });
-  /** Goes on to the next step that looks different; on some screens the farthest one does not. */
   const turnZoom = (way: number) => {
-    for (let step = view.zoom.get() + way; step >= -1 && step <= 1; step += way) {
-      if (fitZoom(size.width, size.height, step) !== camera.zoom) return view.zoom.set(step as -1 | 0 | 1);
-    }
+    const steps = view.zooms.get();
+    const next = steps[steps.indexOf(view.zoom.get()) + way];
+    if (next !== undefined) view.zoom.set(next);
   };
   // A trackpad sends many small steps for what is one notch on a mouse wheel.
   let turned = 0;

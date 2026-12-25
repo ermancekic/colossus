@@ -2,13 +2,14 @@ import { fx, red as redArt } from '../../assets/manifest';
 import type { Event } from '../../generated/types';
 import type { CreateLife, Moment, Scene } from '../scene';
 import type { GameSession } from '../../sim/contract';
-import { Red } from '../red';
+import { flocks, Red } from '../red';
 import { Blood } from '../red/blood';
 import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
 import { Effects } from './effects';
 import { Garlands } from './garlands';
+import { Gate } from './gate';
 import { MeadowLife } from './meadow-life';
 import { Mouse } from './mouse';
 import { People, type Person } from './people';
@@ -30,9 +31,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const war = new War(scene, { town, ropes, effects, blood });
   const people = new People(scene, town, ropes);
   const sites = new Sites(scene, effects);
+  const gate = new Gate(scene);
   const wrecks = new Wrecks(scene, effects);
-  const birds = new Birds(scene, town, fx.swallow, 8);
-  const crows = new Birds(scene, town, redArt.crow, 7, 0);
+  const flock = flocks(scene.tide);
+  const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
+  const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
   const meadow = new MeadowLife(scene, effects);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
@@ -50,6 +53,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     crows,
     red,
     wrecks,
+    gate,
     sites,
     people,
     war,
@@ -67,8 +71,13 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   };
 
   const pending: Event[] = [];
+  // Somebody may already be on the way to the altar when a journey is loaded.
+  const { offering } = session.hud.get().deeds;
+  if (offering) pending.push({ ev: 'offering_begins', ...offering });
   const stopListening = session.onEvents((events) => pending.push(...events));
 
+  /** The house that has just burnt down, until all that is lost with it has been told. */
+  let burnt: number | null = null;
   const react = (event: Event): void => {
     const { crown } = moods;
     switch (event.ev) {
@@ -103,11 +112,16 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'shake_begins':
         birds.scare();
         break;
+      case 'burnt_down':
+        burnt = event.id;
+        break;
       case 'building_lost': {
         const building = town.get(event.id);
         if (!building) break;
         birds.scare();
-        if (event.thrown) wrecks.hurl(building);
+        // What has burnt down falls in, and what stood on it falls off.
+        if (event.id === burnt) wrecks.collapse(building);
+        else if (event.thrown) wrecks.hurl(building, burnt === null);
         else {
           effects.dust(building.root.x, building.root.y, building.width, building.columns * 5);
           effects.crumbs('wood', building.root.x, building.root.y - 10, 0, 12);
@@ -130,12 +144,14 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       war.hear(event);
     }
     pending.length = 0;
+    burnt = null;
     town.update(moment, step);
     blood.update(moment, step);
     garlands.update(moment);
     ropes.update(moment, step);
     people.update(moment, step);
     sites.update(moment);
+    gate.update(moment);
     war.update(moment, step);
     wrecks.update(step);
     birds.update(moment, step);
