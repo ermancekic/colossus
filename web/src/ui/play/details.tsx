@@ -138,7 +138,8 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         <span className="soft">{t.building.weight(info.weight)}</span>
       </Title>
       {info.kind !== 'altar' && <p>{t.effects[info.kind](spec)}</p>}
-      {(info.trouble || info.kind !== 'altar') && (
+      {/* A building site is no trouble: its progress stands below. */}
+      {info.trouble !== 'unfinished' && (info.trouble || info.kind !== 'altar') && (
         <p className={info.trouble ? 'state lacking' : 'state'}>
           <Icon name={info.trouble ? 'warning' : 'check'} />
           {info.trouble ? t.troubles[info.trouble] : t.building.running}
