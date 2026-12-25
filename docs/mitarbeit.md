@@ -15,7 +15,7 @@ Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.m
 - Sprich ihn auf Deutsch und mit du an. Frag nur, wenn eine Entscheidung wirklich seine ist und sich später schwer ändern lässt. Sonst entscheide und mach weiter.
 - Entscheidungen kurz in [spielkonzept.md](spielkonzept.md) festhalten.
 
-**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken.
+**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. Auf dem PC gibt es sie nicht, dort die Bilder direkt schicken. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken.
 
 ## Agenten und Modelle
 
@@ -24,7 +24,7 @@ Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.m
 - Mehrere Agenten parallel über Workflows. **Vorher** legt einer fest, was alle brauchen: Befehle und Zustand in `crates/sim/src/api.rs`, Namen und Größen der Bilder im Manifest, einen kurzen Absatz im Spielkonzept. Das kommt auf einen gemeinsamen Zweig, zum Beispiel `ruinen`, von dem alle abzweigen, und erst zusammen mit Bildern und Code auf `main`: `npm run check` scheitert an jedem Namen ohne Bild. Dann bekommt jeder seinen eigenen Bereich, damit niemand dieselben Dateien ändert.
 - Jeder Agent bekommt diese Datei als Pflichtlektüre genannt, nur der Neuling unter den Testern nicht. Was er zum Starten und Bedienen braucht, steht in seinem Auftrag.
 - **Bist du Unteragent:** Bleib in deinem Bereich, starte keine weiteren Agenten, wenn dein Auftrag es nicht sagt, und richte Fragen und Bilder an den, der leitet. Nur er spricht mit dem Auftraggeber, füllt die Bilderseite, führt zusammen und pusht.
-- **Leitest du:** Führ `/home/erman/repositories/colossus/progress/leitung.md` (nicht im Repo) mit Plan, Stand und zu jedem Workflow `scriptPath` und `runId`. Nach einem Limit oder einer Zusammenfassung des Gesprächs dort zuerst nachlesen. Damit es nach einem Limit von selbst weitergeht, zu Beginn mit `CronCreate` alle 20 bis 30 Minuten eine Nachschau einrichten, die abgebrochene Workflows fortsetzt, und sie am Ende löschen. Sie läuft nur, solange die Sitzung offen ist.
+- **Leitest du:** Führ `progress/leitung.md` im Projektordner (nicht im Repo) mit Plan, Stand und zu jedem Workflow `scriptPath` und `runId`. Nach einem Limit oder einer Zusammenfassung des Gesprächs dort zuerst nachlesen. Damit es nach einem Limit von selbst weitergeht, zu Beginn mit `CronCreate` alle 20 bis 30 Minuten eine Nachschau einrichten, die abgebrochene Workflows fortsetzt, und sie am Ende löschen. Sie läuft nur, solange die Sitzung offen ist.
 - Nach einer Pause dieselben Agenten fortsetzen, keine neuen anfangen: `Workflow({scriptPath, resumeFromRunId})`. Fertige kommen aus dem Zwischenspeicher, unterbrochene laufen weiter. Manche beginnen dabei doch von vorn. Dann hilft ein Protokoll aus ihrem gespeicherten Gespräch, es liegt unter `~/.claude/projects/-home-erman-repositories-colossus/<Sitzung>/subagents/workflows/<runId>/`.
 
 ## Bilder
@@ -61,20 +61,27 @@ Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zi
 ## Git
 
 - Kleine, sinnvolle Schritte. **Auf `main` baut das Projekt immer, und die Tests laufen durch**: vorher `npm run check`.
-- Arbeiten mehrere gleichzeitig, bekommt jeder einen eigenen Worktree **außerhalb** des Projektordners: `git worktree add /home/erman/repositories/colossus-wt/<name> -b <name> <Basiszweig>`. Er braucht gut 2 GB und baut beim ersten Mal alles neu. Vor dem Zusammenführen `main` holen und prüfen, und immer nur einer führt zusammen. Fertige Worktrees wieder entfernen.
+- Arbeiten mehrere gleichzeitig, bekommt jeder einen eigenen Worktree **außerhalb** des Projektordners, daneben unter `colossus-wt`: `git worktree add ../colossus-wt/<name> -b <name> <Basiszweig>`. Er braucht gut 2 GB und baut beim ersten Mal alles neu. Vor dem Zusammenführen `main` holen und prüfen, und immer nur einer führt zusammen. Fertige Worktrees wieder entfernen.
 - Der Projektordner selbst bleibt sauber auf `main` und Port 5198 frei, damit der Auftraggeber jederzeit mit `npm start` spielen kann.
 - Nach jedem fertigen Schritt zu `ermancekic/colossus` pushen.
 - Das Repo ist seit dem 25.12.2026 **öffentlich**, vom Auftraggeber so eingestellt. Nichts Privates in Dateien, Bilder oder Commit-Nachrichten. Commits enden nur mit der Zeile `Co-Authored-By`, **nie mit einem Link zur Sitzung**.
 - **Jeder Stand auf `main` geht von selbst online:** <https://ermancekic.github.io/colossus/>. GitHub prüft vorher alles außer den Browser-Tests (`.github/workflows/pages.yml`). Scheitert etwas, bleibt der alte Stand online. Auf `main` gehört deshalb nur, was man spielen kann. Keine Releases.
 - Exportierte Bilder gehören ins Repo. Build-Ergebnisse, Abhängigkeiten und Zugangsdaten nicht.
 
-## Der Laptop
+## Die Rechner
 
-- 8 Threads, 13 GB RAM, integrierte Radeon 610M. Immer nur ein `cargo`-Build zur Zeit, über alle Worktrees hinweg, und je Agent ein Browser. Von selbst erzwingt das nichts, darum davorsetzen: `flock /tmp/colossus.lock npm run check`, ebenso vor `cargo …`, `npm run wasm` und den Bot-Partien. Nie vor `npm start`, sonst bleibt die Sperre zu, solange das Spiel läuft.
+| | Projektordner | |
+| --- | --- | --- |
+| Laptop, Linux | `/home/erman/repositories/colossus` | 8 Threads, 13 GB RAM, integrierte Radeon 610M. Für ihn gilt das Ziel von 60 Bildern je Sekunde |
+| PC, Windows 11 | `C:\Repositories\colossus` | 12 Threads, 15 GB RAM, davon oft nur 5 frei, GeForce RTX 5070. Bildraten von hier sagen nichts über den Laptop |
+
+- Immer nur ein `cargo`-Build zur Zeit, über alle Worktrees hinweg, und je Agent ein Browser. Von selbst erzwingt das nichts, darum davorsetzen: `node scripts/alone.mjs npm run check`, ebenso vor `cargo …`, `npm run wasm` und den Bot-Partien. Das wartet, bis kein anderer mehr baut. Nie vor `npm start`, sonst wartet jeder, solange das Spiel läuft.
 - Findet die Shell `cargo` nicht: `. ~/.cargo/env`. Die `npm`-Befehle finden es selbst.
 - Headless Chrome nimmt die echte Grafikkarte nur mit den Schaltern aus `tests/support/chrome.ts`.
 - Bildraten nur messen, wenn sonst nichts läuft. Das Skript warnt.
 - Eigene Server und Browser am Ende beenden.
+- **Nur auf dem PC:** Dort fehlt der Linker von Visual Studio, darum baut Rust mit der GNU-Toolchain. Sie wird je Ordner festgelegt, auch für jeden neuen Worktree: `rustup override set 1.101-x86_64-pc-windows-gnu`. Den passenden Linker setzen die `npm`-Befehle selbst, für `cargo` von Hand steht er in `colossus-wt/.cargo/config.toml`, nicht im Repo.
+- Die Pixelator-Projekte der ersten Etappe liegen nur auf dem Laptop, die der zweiten nur auf dem PC. Was fehlt, holt `import_png` aus `web/public/assets`.
 
 ## Prüfen
 

@@ -5,7 +5,11 @@
  */
 import { chromium, type Browser, type Page } from '@playwright/test';
 
-export const GPU_FLAGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=gl'];
+export const GPU_FLAGS = [
+  '--enable-gpu',
+  '--ignore-gpu-blocklist',
+  `--use-angle=${process.platform === 'win32' ? 'd3d11' : 'gl'}`,
+];
 
 /** Opens a page and collects everything the console reports as an error. */
 export async function openPage(

@@ -1,0 +1,2 @@
+# The same line endings everywhere, also where Git would like to write others.
+* text=auto eol=lf

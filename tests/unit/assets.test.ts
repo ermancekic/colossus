@@ -77,7 +77,7 @@ test('no file is unknown to the manifest', () => {
   const known = new Set(ALL_SPRITES.flatMap(filesOf));
   const files = readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll('//', '/').slice(root.length));
+    .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/').replaceAll('//', '/').slice(root.length));
   expect(files.filter((file) => !known.has(file))).toEqual([]);
 });
 

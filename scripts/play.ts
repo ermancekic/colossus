@@ -8,7 +8,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, openSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, openSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createConnection, createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -49,8 +49,16 @@ const FAILED = 'FAILED:';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const [name = 'help', ...rest] = process.argv.slice(2);
 const folder = join(root, 'tmp', 'play', name);
+/** On Windows sockets live in a place of their own and vanish with their server. */
+const onWindows = process.platform === 'win32';
 /** Paths of sockets must be short, and two checkouts may play at the same time. */
-const socket = join(tmpdir(), `colossus-play-${createHash('sha1').update(folder).digest('hex').slice(0, 12)}`);
+const socket = join(
+  onWindows ? '\\\\.\\pipe' : tmpdir(),
+  `colossus-play-${createHash('sha1').update(folder).digest('hex').slice(0, 12)}`,
+);
+const forgetSocket = (): void => {
+  if (!onWindows) rmSync(socket, { force: true });
+};
 
 if (name === 'help' || !rest.length) console.log(HELP);
 else if (rest[0] === 'serve') await serve(rest[1]!, rest[2]!);
@@ -67,17 +75,21 @@ else {
 async function start(size: string, url: string): Promise<string> {
   const alive = await ask(['errors']).catch(() => null);
   if (alive !== null) return `already running, ${alive}`;
-  rmSync(socket, { force: true });
+  forgetSocket();
   mkdirSync(folder, { recursive: true });
   const log = openSync(join(folder, 'server.log'), 'a');
   const server = spawn(process.execPath, [fileURLToPath(import.meta.url), name, 'serve', size, url], {
     detached: true,
+    windowsHide: true,
     stdio: ['ignore', log, log],
   });
   server.unref();
   // Up to 40 seconds, but no longer than it lives.
-  for (let i = 0; i < 200 && !existsSync(socket) && server.exitCode === null; i++) await sleep(200);
-  if (existsSync(socket)) return ask(['look']);
+  for (let i = 0; i < 200 && server.exitCode === null; i++) {
+    await sleep(200);
+    const answer = await ask(['look']).catch(() => null);
+    if (answer !== null) return answer;
+  }
   server.kill();
   return `${FAILED} it did not start, see ${join(folder, 'server.log')}`;
 }
@@ -278,7 +290,7 @@ async function serve(size: string, url: string): Promise<void> {
       if (line === 'stop') {
         connection.end('closed');
         await browser.close();
-        rmSync(socket, { force: true });
+        forgetSocket();
         process.exit();
       }
       appendFileSync(join(folder, 'steps.log'), `${(played / 1_000).toFixed(1)} ${line}\n`);

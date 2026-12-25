@@ -12,7 +12,7 @@ npm start
 
 Das installiert, was fehlt, baut das Spiel und öffnet es im Browser: beim ersten Mal in ein bis zwei Minuten, danach in wenigen Sekunden. Beendet wird es mit Strg+C.
 
-Nötig sind [Node.js](https://nodejs.org) ab 24, [Rust](https://rustup.rs), ein C-Compiler und ein Browser mit WebGL 2.
+Nötig sind [Node.js](https://nodejs.org) ab 24, [Rust](https://rustup.rs), ein C-Compiler und ein Browser mit WebGL 2. Es läuft unter Linux und Windows.
 
 ## Tasten
 
