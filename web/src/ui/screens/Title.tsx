@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { ui } from '../../assets/manifest';
 import { t } from '../../i18n';
-import { saves, type SaveEntry } from '../../save';
+import { saves, type SaveEntry, type SaveError } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import type { Dialog } from '../App';
 import { Button } from '../parts/Button';
-import { Sprite } from '../parts/Sprite';
+import { Icon, Sprite } from '../parts/Sprite';
 
 interface TitleProps {
   onOpen: (dialog: Dialog) => void;
   onContinue: (session: GameSession) => void;
   /** Changes whenever saves may have changed. */
   listVersion: number;
+  /** The journey that was just left could not be saved. */
+  saveError: SaveError | null;
 }
 
 /** Name above, choices below, the walking beast in between. */
-export function Title({ onOpen, onContinue, listVersion }: TitleProps) {
+export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps) {
   const [last, setLast] = useState<SaveEntry | null>(null);
   useEffect(() => {
     let current = true;
@@ -59,6 +61,12 @@ export function Title({ onOpen, onContinue, listVersion }: TitleProps) {
           {t.title.guide}
         </Button>
       </nav>
+      {saveError && (
+        <p className="panel state lacking" role="status">
+          <Icon name="warning" />
+          {t.saves.errors[saveError]}
+        </p>
+      )}
     </main>
   );
 }
