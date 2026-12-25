@@ -1224,7 +1224,7 @@ fn every_save_of_version_5_can_still_be_read() {
     assert_eq!(sim.apply(&Command::BurnRoad), Ok(()));
     let mut early: serde_json::Value = serde_json::from_str(text).unwrap();
     for (part, field) in [("beast", "since_fed"), ("beast", "harms"), ("", "crowd"), ("", "start"), ("route", "gain")] {
-        let part = early.pointer_mut(&format!("/state/{part}").trim_end_matches('/')).unwrap();
+        let part = early.pointer_mut(format!("/state/{part}").trim_end_matches('/')).unwrap();
         assert!(part.as_object_mut().unwrap().remove(field).is_some(), "{field}");
     }
     let mut sim = Sim::load(&early.to_string()).expect("a save from the first hour of version 5");
