@@ -92,7 +92,7 @@ progress::-moz-progress-bar {
 .columns {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 24px;
+  gap: 0 24px;
 }
 .guide-dialog dl > div {
   position: relative;
@@ -304,7 +304,7 @@ progress::-moz-progress-bar {
 }
 .offer-dialog .columns {
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 0 14px;
   margin-bottom: 10px;
 }
 .candidates {

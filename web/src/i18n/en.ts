@@ -403,12 +403,12 @@ export const t = {
     bleed: 'Let blood',
     goad: 'Goad',
     offer: 'Offer a life',
-    bleedGives: (food: number) => `${f.number(food)} food at once`,
-    bleedTakes: (health: number) => `${f.percent(health)} of its health, and a trail of blood on the road`,
-    goadGives: (speed: number, ticks: number) =>
-      `${f.percent(speed - 1000)} faster for ${f.duration(ticks)}, however tired it is`,
-    goadTakes: (health: number) => `${f.percent(health)} of its health, and some of its trust`,
-    offerGives: 'calm, warmth or flesh, whatever we ask for',
+    words: { bleed: 'Blood', goad: 'Goad', offer: 'Life' },
+    bleedGives: (food: number) => `${f.number(food)} food`,
+    bleedTakes: (health: number) => `${f.percent(health)} health, and a trail of blood`,
+    goadGives: (speed: number, ticks: number) => `${f.percent(speed - 1000)} pace for ${f.duration(ticks)}`,
+    goadTakes: (health: number) => `${f.percent(health)} health, and some trust`,
+    offerGives: 'calm, warmth or flesh',
     offerTakes: 'one of us',
   },
 

@@ -169,10 +169,12 @@ function Entry({ entry, loadTip, onLoad, onRename, onExport, onRemove }: EntryPr
       <span className="soft">{t.format.date(entry.savedAt)}</span>
       {sure ? (
         <span className="row end sure">
-          <Button icon="skull" className="danger" autoFocus onClick={onRemove}>
+          <Button icon="skull" className="danger" onClick={onRemove}>
             {t.saves.removeSure}
           </Button>
-          <Button onClick={() => setSure(false)}>{t.saves.removeNot}</Button>
+          <Button autoFocus onClick={() => setSure(false)}>
+            {t.saves.removeNot}
+          </Button>
         </span>
       ) : (
         <>

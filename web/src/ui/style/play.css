@@ -924,18 +924,20 @@
 .deeds {
   margin-top: 2px;
 }
-.deed {
-  display: grid;
-  gap: 1px;
-  margin-bottom: 4px;
+/* The same width while they wait: nobody gives a life because a button has moved. */
+.deeds .button {
+  width: 60px;
+  justify-content: flex-start;
 }
 .deed .button {
+  width: 100%;
   justify-content: flex-start;
-  height: 26px;
 }
-.deed .cause {
-  display: grid;
-  grid-template-columns: 8px 1fr;
+.deed .wait {
+  margin-left: auto;
+}
+.deed b {
+  font-weight: 700;
 }
 /* Wood gives way to cloth the color of dried blood, first around the beast, then everywhere. */
 .red-1 .beast-face,

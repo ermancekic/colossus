@@ -136,7 +136,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       <Title picture={<BuildingPicture kind={info.kind} />} name={t.buildings[info.kind]}>
         <span className="soft">{t.building.weight(info.weight)}</span>
       </Title>
-      <p>{t.effects[info.kind](spec)}</p>
+      {info.kind !== 'altar' && <p>{t.effects[info.kind](spec)}</p>}
       {(info.trouble || info.kind !== 'altar') && (
         <p className={info.trouble ? 'state lacking' : 'state'}>
           <Icon name={info.trouble ? 'warning' : 'check'} />

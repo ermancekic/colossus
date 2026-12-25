@@ -203,6 +203,32 @@ input {
 .dialog > :not(.columns, .save-list) {
   flex: none;
 }
+/* An arrow at the lower edge of whatever can be scrolled, until its end is reached. */
+:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body)::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  grid-column: 1 / -1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: -16px auto 0;
+  background: var(--art-ui-icons-menu-back);
+  image-rendering: pixelated;
+  rotate: -90deg;
+  pointer-events: none;
+  visibility: hidden;
+  animation: more linear both;
+  animation-timeline: scroll();
+}
+.save-list::after {
+  margin-top: -20px;
+}
+@keyframes more {
+  from {
+    visibility: visible;
+  }
+}
 .dialog::backdrop {
   background: rgb(35 26 43 / 0.55);
 }
