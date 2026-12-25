@@ -75,6 +75,7 @@ impl Sim {
                 winter: self.route.winter(self.beast.x),
             },
             route: self.route_hud(),
+            land: self.land_hud(),
             encounter: self.encounter_hud(),
             legacy: self.legacy_hud(),
             alerts: self.alerts(),
@@ -332,6 +333,12 @@ impl Sim {
                     crew: self.crew(site.id).count() as u32,
                 })
                 .collect(),
+            marks: route
+                .marks
+                .iter()
+                .filter(|mark| (-SITE_PASSED..=sight).contains(&(mark.x - x)))
+                .map(|mark| MarkHud { kind: mark.kind, ahead: (mark.x - x) / 1_000, state: mark.state })
+                .collect(),
             fork: fork.then(|| self.fork_hud(ahead)),
         }
     }
@@ -358,6 +365,7 @@ impl Sim {
                     signs: leg.signs().into_iter().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
+                    catch: self.catch_of(leg.biome),
                 })
                 .collect(),
             beast_prefers: self.beast_prefers(),
@@ -420,6 +428,7 @@ impl Sim {
         tell(AlertCode::Chained, 2 * u8::from(war.chains > 0), None);
         tell(AlertCode::Unburied, 2 * u8::from(self.unburied() > 0), None);
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
+        tell(AlertCode::Stirring, self.stir_worry(), None);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);

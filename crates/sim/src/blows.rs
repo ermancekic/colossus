@@ -224,6 +224,7 @@ impl Sim {
                 person.act = Act::Dazed { left: STOMP_DAZES };
             }
         }
+        self.noise(NOISE_TOSS);
         self.events.push(Event::Tossed { x: MUZZLE, hits });
     }
 
@@ -245,6 +246,7 @@ impl Sim {
             }
             scared += 1;
         }
+        self.noise(NOISE_ROAR);
         self.events.push(Event::Roared { scared });
         self.roar_breaks_them();
     }
@@ -273,6 +275,7 @@ impl Sim {
                 person.act = Act::Dazed { left: STOMP_DAZES };
             }
         }
+        self.noise(NOISE_STOMP);
         self.events.push(Event::Stomped { x: FORE_FEET, crushed });
         if crushed >= STOMP_CHEER && self.stage() < 3 {
             self.celebrate(20 + 10 * crushed.cast_signed(), 25);

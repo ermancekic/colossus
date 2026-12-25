@@ -26,6 +26,7 @@ impl Sim {
         if self.outcome.is_some() {
             return false;
         }
+        self.noise(NOISE_SCREAM);
         let shield = why != Loss::Fell && self.is_guard(person);
         let before = person.life;
         person.life -= if shield { share(harm, GUARD_SHIELD) } else { harm };

@@ -733,8 +733,11 @@ impl Sim {
 
     fn build_at(&mut self, person: &mut Resident, at: u32, x: i32) {
         let wood = self.spare_wood();
-        let Some(building) = self.town.get(at).filter(|building| building.needs_hands(wood) || building.hp < FULL)
-        else {
+        let quiet = self.lets_repairs_rest();
+        let wants = |building: &&Building| {
+            (building.needs_hands(wood) || building.hp < FULL) && !(quiet && building.done())
+        };
+        let Some(building) = self.town.get(at).filter(wants) else {
             person.act = Act::Stand { left: 0 };
             return;
         };

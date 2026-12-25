@@ -28,7 +28,8 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 3] = [Encounter::DeadGiant, Encounter::BurningVillage, Encounter::GreatHorn];
+pub const WIDE: [Encounter; 4] =
+    [Encounter::DeadGiant, Encounter::BurningVillage, Encounter::GreatHorn, Encounter::Stable];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
 /// ticks after the answer: at least, and up to so many more. If it were always
 /// the same time, everybody would soon count along.
@@ -54,17 +55,20 @@ const fn omen(lands: &'static [Biome], leg: u32, weight: i32) -> Omen {
 
 /// Wherever a road runs over dry ground. Their texts name nothing that grows there.
 const ANYWHERE: &[Biome] = Biome::ALL;
+/// Where the clan and its hounds go. Nobody else brings them along.
+const HUNTED: &[Biome] = &[Biome::Meadow, Biome::Highland];
 /// Their texts speak of grass, trees, hills or fields.
 const GREEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 const MEADOW: &[Biome] = &[Biome::Meadow];
 const HIGHLAND: &[Biome] = &[Biome::Highland];
+const RUINS: &[Biome] = &[Biome::Ruins];
 
 /// In the order of [`Encounter::ALL`].
 pub static OMENS: [Omen; Encounter::ALL.len()] = [
     // The dead giant, the gallows, the toll and the plague cart.
     omen(GREEN, 2, 10),
     omen(GREEN, 1, 8),
-    omen(ANYWHERE, 2, 10),
+    omen(HUNTED, 2, 10),
     omen(ANYWHERE, 1, 8),
     // The well, the surgeon and the spears.
     omen(MEADOW, 1, 10),
@@ -73,9 +77,9 @@ pub static OMENS: [Omen; Encounter::ALL.len()] = [
     // The stag, which seldom has the room it needs.
     omen(GREEN, 1, 24),
     // The deserters, the burning village, the shrine and the calf.
-    omen(ANYWHERE, 3, 12),
+    omen(HUNTED, 3, 12),
     omen(MEADOW, 2, 12),
-    Omen { red: (1, 3), ..omen(ANYWHERE, 1, 40) },
+    Omen { red: (1, 3), ..omen(HUNTED, 1, 40) },
     Omen { red: (0, 1), ..omen(MEADOW, 1, 14) },
     // The choir and the smith: the highlands are seldom taken twice.
     omen(HIGHLAND, 2, 36),
@@ -83,6 +87,12 @@ pub static OMENS: [Omen; Encounter::ALL.len()] = [
     // The dream and the great horn.
     omen(GREEN, 1, 8),
     omen(HIGHLAND, 3, 40),
+    // The voices, the book, the bell rope, the stable and the scales.
+    omen(RUINS, 1, 20),
+    omen(RUINS, 2, 20),
+    omen(RUINS, 3, 20),
+    omen(RUINS, 1, 20),
+    omen(RUINS, 2, 20),
 ];
 
 // --------------------------------------------------------------- the answers
@@ -104,6 +114,8 @@ pub struct Deal {
     pub red: i32,
     /// Units the frost falls back, or catches up if negative.
     pub frost: i32,
+    /// How loud it is, permille. Only counts where somebody listens.
+    pub noise: i32,
 }
 
 /// Who comes at us for an answer: always, or only at its bad end if it has one.
@@ -140,7 +152,7 @@ pub struct Choice {
 }
 
 const NOTHING: Deal =
-    Deal { goods: [0; 4], people: (0, 0), spirit: 0, mood: 0, health: 0, stamina: 0, red: 0, frost: 0 };
+    Deal { goods: [0; 4], people: (0, 0), spirit: 0, mood: 0, health: 0, stamina: 0, red: 0, frost: 0, noise: 0 };
 
 const fn answer(ending: Ending, deal: Deal) -> Choice {
     Choice {
@@ -179,6 +191,11 @@ pub fn choices(kind: Encounter) -> &'static [Choice] {
         Encounter::Smith => &SMITH,
         Encounter::Dream => &DREAM,
         Encounter::GreatHorn => &GREAT_HORN,
+        Encounter::IndoorVoices => &INDOOR_VOICES,
+        Encounter::BookLikeOurs => &BOOK_LIKE_OURS,
+        Encounter::BellRope => &BELL_ROPE,
+        Encounter::Stable => &STABLE,
+        Encounter::WeighingHouse => &WEIGHING_HOUSE,
     }
 }
 
@@ -364,7 +381,63 @@ static GREAT_HORN: [Choice; 3] = [
     pass(Ending::HornPassed),
 ];
 
+static INDOOR_VOICES: [Choice; 3] = [
+    Choice {
+        bed: true,
+        stand: 60,
+        odds: 650,
+        bad: Some((Ending::VoicesCried, Deal { people: (3, 3), noise: 1_000, ..NOTHING })),
+        ..answer(Ending::VoicesTaken, Deal { people: (3, 3), ..NOTHING })
+    },
+    Choice {
+        cost: [0, 0, 0, 6],
+        bed: true,
+        stand: 60,
+        ..answer(Ending::VoicesHushed, Deal { people: (3, 3), spirit: -40, ..NOTHING })
+    },
+    answer(Ending::VoicesPassed, Deal { spirit: -50, ..NOTHING }),
+];
+
+static BOOK_LIKE_OURS: [Choice; 3] = [
+    Choice { stand: 160, ..answer(Ending::BookFinished, Deal { spirit: 150, ..NOTHING }) },
+    Choice {
+        stand: 100,
+        hands: 3,
+        ..answer(Ending::BookStripped, Deal { goods: [24, 0, 0, 0], spirit: -60, noise: 200, ..NOTHING })
+    },
+    pass(Ending::BookPassed),
+];
+
+static BELL_ROPE: [Choice; 3] = [
+    Choice { stand: 240, ..answer(Ending::BellRung, Deal { spirit: -120, frost: 900, ..NOTHING }) },
+    Choice {
+        stand: 120,
+        hands: 3,
+        ..answer(Ending::BellCut, Deal { goods: [0, 18, 0, 0], noise: 400, ..NOTHING })
+    },
+    pass(Ending::BellPassed),
+];
+
+static STABLE: [Choice; 3] = [
+    Choice { stand: 240, ..answer(Ending::StableSlept, Deal { stamina: 350, mood: 200, ..NOTHING }) },
+    Choice {
+        stand: 100,
+        hands: 3,
+        ..answer(Ending::StableStripped, Deal { goods: [0, 14, 0, 0], mood: -120, ..NOTHING })
+    },
+    answer(Ending::StableLeft, Deal { mood: -40, ..NOTHING }),
+];
+
+static WEIGHING_HOUSE: [Choice; 3] = [
+    Choice { cost: [0, 10, 0, 0], ..answer(Ending::ScalesBread, Deal { goods: [0, 0, 40, 0], ..NOTHING }) },
+    Choice { cost: [20, 0, 0, 0], ..answer(Ending::ScalesHerbs, Deal { goods: [0, 0, 0, 12], ..NOTHING }) },
+    pass(Ending::ScalesPassed),
+];
+
 // ------------------------------------------------------------ what follows
+
+/// Names in the book from the town hall that we carry along.
+pub const NAMES_CARRIED: u32 = 212;
 
 /// Part of the food the clan asks for as toll, permille, and how far ahead
 /// travellers dare to camp once there is peace.

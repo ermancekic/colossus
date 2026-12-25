@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 6;
+pub const FRAME_VERSION: i32 = 7;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -130,6 +130,11 @@ slots! {
         /// and the world position of its middle, milli-units.
         RoadFire,
         RoadFireX,
+        /// Permille: how much those who sleep in the Fallen City have heard of us, 0
+        /// everywhere else.
+        Stir,
+        /// 1 while all of us stand still and hold our breath.
+        Breath,
     }
 }
 

@@ -190,7 +190,8 @@ impl Sim {
                 self.tumble(&mut foe, vx, vy);
             } else if foe.frozen > 0 {
                 foe.frozen -= 1;
-                foe.set(if foe.frozen > 0 { FoeAct::Frozen } else { FoeAct::Run });
+                let stands = if foe.kind.spec().fear == Fear::Covers { FoeAct::Cover } else { FoeAct::Frozen };
+                foe.set(if foe.frozen > 0 { stands } else { FoeAct::Run });
             } else if foe.aim == Aim::Flee {
                 self.flee(&mut foe);
             } else if self.held_by_fire(&foe) {
@@ -205,6 +206,8 @@ impl Sim {
                     FoeKind::Crow => self.crow(&mut foe),
                     FoeKind::Troll => self.troll(&mut foe),
                     FoeKind::Wyrm => self.wyrm(&mut foe),
+                    FoeKind::Hushed => self.hushed(&mut foe),
+                    FoeKind::Ringer => self.ringer(&mut foe),
                     // Hounds live in `hounds.rs`.
                     FoeKind::Hound => {}
                 }
@@ -318,6 +321,12 @@ impl Sim {
                 foe.h += CROW_SPEED / 2;
             }
             _ if foe.place != Place::Ground => foe.aim = Aim::Retreat,
+            // Nobody has chased them. They only go back to bed.
+            FoeKind::Hushed => {
+                foe.set(FoeAct::Walk);
+                foe.dir = if foe.x > self.beast.x { 1 } else { -1 };
+                foe.x += foe.dir * HUSHED_WALK;
+            }
             _ => {
                 foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };
@@ -329,7 +338,7 @@ impl Sim {
     /// One step on the back. True once there.
     fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
         let from = Footing { place: foe.place, x: foe.x, h: foe.h, level: foe.level };
-        let pace = if self.is_scout(foe) { SCOUT_WALK } else { REAVER_WALK };
+        let pace = if self.is_scout(foe) { SCOUT_WALK } else { foe.kind.spec().prowls };
         let (to, stride) = self.stride(from, x, level, pace);
         foe.face(if to.x == foe.x { x } else { to.x });
         (foe.place, foe.x, foe.h, foe.level) = (to.place, to.x, to.h, to.level);
@@ -416,7 +425,7 @@ impl Sim {
         }
     }
 
-    fn attack(&mut self, foe: &mut Foe, victim: &Resident) {
+    pub(crate) fn attack(&mut self, foe: &mut Foe, victim: &Resident) {
         let away = (foe.x - victim.x).abs();
         let close = away <= ARM && (foe.place == Place::Ground || foe.level == victim.level && foe.aboard());
         if !close || foe.place == Place::Ladder {
@@ -498,7 +507,7 @@ impl Sim {
         }
     }
 
-    fn climb_down(&mut self, foe: &mut Foe) {
+    pub(crate) fn climb_down(&mut self, foe: &mut Foe) {
         if foe.place != Place::Rope {
             if self.prowl(foe, foe.post, 0) {
                 (foe.place, foe.h) = (Place::Rope, 1_000);

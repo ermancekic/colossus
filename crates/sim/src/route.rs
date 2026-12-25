@@ -4,7 +4,7 @@
 //! what else happens in the game.
 
 use crate::Sim;
-use crate::api::{Biome, Event, Good, Goods, OutcomeKind, Pace, RoadSign, SiteKind};
+use crate::api::{Biome, Event, Good, Goods, MarkKind, MarkState, OutcomeKind, Pace, RoadSign, SiteKind};
 use crate::beast::share;
 use crate::rng::Rng;
 use crate::tuning::*;
@@ -15,6 +15,7 @@ use std::cmp::Reverse;
 const FORKS: u32 = 1;
 const SITES: u32 = 2;
 const OPENING: u32 = 3;
+const MARKS: u32 = 4;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -130,6 +131,15 @@ pub struct Site {
     pub boarded: Vec<u32>,
 }
 
+/// A place by the way that is no site. What happens there is a matter of its land.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Landmark {
+    pub kind: MarkKind,
+    /// World position.
+    pub x: i32,
+    pub state: MarkState,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum FrostStage {
     Far,
@@ -155,6 +165,8 @@ pub struct Route {
     pub announced: bool,
     pub sites: Vec<Site>,
     next_site: u32,
+    #[serde(default)]
+    pub marks: Vec<Landmark>,
     pub frost_x: i32,
     frost_age: u32,
     pub frost: FrostStage,
@@ -181,6 +193,7 @@ impl Route {
             announced: false,
             sites: Vec::new(),
             next_site: 1,
+            marks: Vec::new(),
             frost_x: TAIL - FROST_START,
             frost_age: 0,
             frost: FrostStage::Far,
@@ -233,6 +246,7 @@ impl Route {
         self.options.clear();
         self.next = Some(leg);
         self.scatter_sites(&leg, &[]);
+        self.set_marks(&leg);
     }
 
     fn enter_next(&mut self) -> bool {
@@ -320,6 +334,18 @@ impl Route {
                 boarded: Vec::new(),
             });
             self.next_site += 1;
+        }
+    }
+
+    /// What else stands on a leg that lies behind the fork, with room around it.
+    fn set_marks(&mut self, leg: &Leg) {
+        let mut rng = self.stream(MARKS);
+        for (kind, part, from) in leg.biome.spec().marks {
+            let x = leg.start + share(leg.length, rng.range(*part));
+            if (self.index + 1) % LEGS >= *from {
+                let x = self.room_near(x, leg.start);
+                self.marks.push(Landmark { kind: *kind, x, state: MarkState::Idle });
+            }
         }
     }
 
@@ -433,12 +459,14 @@ impl Route {
         [Some((self.leg, self.index)), next].into_iter().flatten().find(|(leg, _)| (leg.start..leg.end()).contains(&x))
     }
 
-    /// The middle of the widest room between two sites around `x`, not closer than `from`.
+    /// The middle of the widest room between two sites or marks around `x`, not
+    /// closer than `from`.
     pub fn room_near(&self, x: i32, from: i32) -> i32 {
         let Some((leg, _)) = self.leg_at(x) else { return x };
-        let near =
-            |site: &&Site| (leg.start..leg.end()).contains(&site.x) && (site.x - x).abs() < TALE_ROOM && site.x >= from;
-        let spots: Vec<i32> = self.sites.iter().filter(near).map(|site| site.x).collect();
+        let near = |spot: &i32| (leg.start..leg.end()).contains(spot) && (spot - x).abs() < TALE_ROOM && *spot >= from;
+        let taken = self.sites.iter().map(|site| site.x).chain(self.marks.iter().map(|mark| mark.x));
+        let mut spots: Vec<i32> = taken.filter(near).collect();
+        spots.sort_unstable();
         let widest = spots.windows(2).max_by_key(|pair| pair[1] - pair[0]);
         widest.map_or(x, |pair| i32::midpoint(pair[0], pair[1]))
     }
@@ -457,6 +485,7 @@ impl Route {
         let end = self.leg.end() - SITE_MARGIN * 1_000;
         let gone = self.sites.iter().filter(|site| site.x > end).map(|site| site.id).collect();
         self.sites.retain(|site| site.x <= end);
+        self.marks.retain(|mark| mark.x <= end);
         gone
     }
 
@@ -533,6 +562,7 @@ impl Sim {
             let gone = self.route.sites.remove(0).id;
             self.guests.retain(|guest| guest.site != gone);
         }
+        self.route.marks.retain(|mark| mark.x >= x - SITE_FORGOTTEN);
     }
 
     fn advance_frost(&mut self) {

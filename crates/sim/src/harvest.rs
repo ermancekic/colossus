@@ -251,7 +251,8 @@ impl Sim {
         Ok(())
     }
 
-    /// The horn: everybody on a trip comes home, and their sites are given up.
+    /// The horn: everybody on a trip comes home, and their sites are given up. With
+    /// nobody down there it only sounds for somebody who wants to hear it.
     pub(crate) fn recall(&mut self) -> Result<(), Reject> {
         let trip = |act: Act| {
             matches!(
@@ -261,9 +262,8 @@ impl Sim {
         };
         let wanted = self.beast.wish.is_some_and(|open| open.wish == Wish::Horn);
         if !self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground) {
-            if wanted {
-                self.events.push(Event::Horn);
-                self.grant_wish(Wish::Horn);
+            if wanted || self.ringer_on_watch() {
+                self.blow_horn();
                 return Ok(());
             }
             return Err(Reject::NoEffect);
@@ -274,9 +274,15 @@ impl Sim {
             site.marked = false;
         }
         self.call_home(trip);
-        self.events.push(Event::Horn);
-        self.grant_wish(Wish::Horn);
+        self.blow_horn();
         Ok(())
+    }
+
+    fn blow_horn(&mut self) {
+        self.events.push(Event::Horn);
+        self.noise(NOISE_HORN);
+        self.relieve_ringer();
+        self.grant_wish(Wish::Horn);
     }
 
     fn call_home(&mut self, concerns: impl Fn(Act) -> bool) {

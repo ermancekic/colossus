@@ -119,6 +119,7 @@ fn sides(sim: &Sim, answer: &Choice) -> Vec<i32> {
         deal.stamina,
         deal.frost,
         -deal.red,
+        -deal.noise,
         answer.odds,
     ]);
     sides.extend([-answer.stand.cast_signed(), -danger, -i32::from(answer.life), -i32::from(answer.bed)]);

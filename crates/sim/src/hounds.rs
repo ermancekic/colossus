@@ -115,6 +115,9 @@ impl Sim {
     /// else's turn first. The frost they run before, blood
     /// and a red beast draw them. Later on the way some roam far ahead.
     fn hounds_drawn(&self) -> bool {
+        if !self.route.leg.biome.spec().hounds {
+            return false;
+        }
         let danger = self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST;
         danger || (self.route.index > 0 && self.tick.is_multiple_of(HOUND_ROAMS))
     }
@@ -177,6 +180,13 @@ impl Sim {
         }
         let behind = self.beast.x - HOUND_GONE;
         self.hounds.pack.retain(|hound| hound.x > behind || hound.hunts());
+    }
+
+    /// We have gone where no pack follows.
+    pub(crate) fn lose_hounds(&mut self) {
+        if self.hounds.howl.take().is_some() || self.hounds.hunting().next().is_some() {
+            self.call_pack_off();
+        }
     }
 
     fn call_pack_off(&mut self) {

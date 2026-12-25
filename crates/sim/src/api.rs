@@ -48,7 +48,31 @@ kinds! {
 }
 
 kinds! {
-    Biome { Meadow, Highland }
+    Biome { Meadow, Highland, Ruins }
+}
+
+kinds! {
+    /// The one number a land has of its own. `Stir`: how much those who sleep in
+    /// the Fallen City have heard of us.
+    Gauge { Stir }
+}
+
+kinds! {
+    /// What drives the number of a land. `Creaking`: houses on decks while we
+    /// walk. `Breaking`: gatherers at wood and stone. `Growling`: a crimson or a
+    /// goaded beast. `Ringing`: the bell of the Ringer.
+    LandCause { Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing }
+}
+
+kinds! {
+    /// Places along the way that are no sites. `Bell`: here the Ringer stands.
+    MarkKind { Bell }
+}
+
+kinds! {
+    /// `Idle` until we have woken it or got there, `Active` while it demands
+    /// something of us, `Over` from then on.
+    MarkState { Idle, Active, Over }
 }
 
 kinds! {
@@ -188,7 +212,7 @@ kinds! {
 }
 
 kinds! {
-    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm }
+    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer }
 }
 
 kinds! {
@@ -222,6 +246,11 @@ kinds! {
         Strike,
         /// The hounds.
         Leap, Bite,
+        /// The Hushed: out of a door, with the head on one side, and with both
+        /// hands over the ears.
+        Rise, Listen, Cover,
+        /// The Ringer. `Sit`: somebody else has the watch.
+        Sleep, Wake, Ring, Sit,
     }
 }
 
@@ -240,7 +269,7 @@ kinds! {
     /// once per journey.
     Encounter {
         DeadGiant, Gallows, Toll, PlagueCart, Well, Surgeon, Spears, Stag, Deserters, BurningVillage, BoneShrine,
-        Calf, FrozenChoir, Smith, Dream, GreatHorn,
+        Calf, FrozenChoir, Smith, Dream, GreatHorn, IndoorVoices, BookLikeOurs, BellRope, Stable, WeighingHouse,
     }
 }
 
@@ -278,6 +307,14 @@ kinds! {
         SmithPaid, SmithJoined, SmithPassed,
         DreamShared, DreamBroken,
         HornBlown, HornSawn, HornPassed,
+        VoicesTaken,
+        /// They are aboard, but the child has cried.
+        VoicesCried,
+        VoicesHushed, VoicesPassed,
+        BookFinished, BookStripped, BookPassed,
+        BellRung, BellCut, BellPassed,
+        StableSlept, StableStripped, StableLeft,
+        ScalesBread, ScalesHerbs, ScalesPassed,
     }
 }
 
@@ -324,6 +361,12 @@ kinds! {
         ShorterWay,
         /// It walks along with us.
         Calf,
+        /// Nobody is left in the Fallen City who could hear us.
+        Quiet,
+        /// Loud enough to wake somebody there.
+        Noise,
+        /// More names in our book.
+        Names,
     }
 }
 
@@ -620,6 +663,19 @@ border! {
         /// An earlier decision shows its consequence.
         /// `frost`: ticks the frost falls back for it, 0 if it does not.
         Aftermath { what: Aftermath, names: Vec<String>, frost: u32 },
+        /// The number of a land is close to its limit.
+        LandWarns { gauge: Gauge },
+        /// So many of them have got up and come out of their doors.
+        HushedWake { count: u32 },
+        /// It is quiet enough: they climb down and go back to bed.
+        HushedLoseUs,
+        /// Nobody is left to wake.
+        CityEmpty,
+        RingerWakes,
+        /// He has heard our horn and sits down.
+        RingerAnswered,
+        /// The child from behind the curtain has slept long enough.
+        ChildAwake,
     }
 }
 
@@ -640,6 +696,8 @@ border! {
         pub people: PeopleHud,
         pub frost: FrostHud,
         pub route: RouteHud,
+        /// What the land we are in demands of us, `None` where it demands nothing.
+        pub land: Option<LandHud>,
         /// What lies by the wayside, from the moment it is in sight.
         pub encounter: Option<EncounterHud>,
         pub legacy: LegacyHud,
@@ -1040,6 +1098,31 @@ border! {
 }
 
 border! {
+    pub struct LandHud {
+        pub gauge: Gauge,
+        /// Permille, and from where on it is too much.
+        pub value: i32,
+        pub limit: i32,
+        /// Permille it changes in a second, if everybody goes on like this.
+        pub trend: i32,
+        /// Ticks until it is at the limit then, `None` if it never gets there.
+        pub ticks: Option<u32>,
+        /// Strongest reasons first, at most three.
+        pub causes: Vec<LandReason>,
+        /// Nothing is left to be afraid of until the next border.
+        pub over: bool,
+    }
+}
+
+border! {
+    pub struct LandReason {
+        pub cause: LandCause,
+        /// Permille this adds or takes in a second.
+        pub change: i32,
+    }
+}
+
+border! {
     pub struct RouteHud {
         /// Counting from 0.
         pub leg: u32,
@@ -1058,7 +1141,18 @@ border! {
         /// How far ahead sites are visible, units from the beast's centre.
         pub sight: i32,
         pub sites: Vec<SiteHud>,
+        /// Those in sight, and the last ones behind us.
+        pub marks: Vec<MarkHud>,
         pub fork: Option<ForkHud>,
+    }
+}
+
+border! {
+    pub struct MarkHud {
+        pub kind: MarkKind,
+        /// Units ahead of the beast's centre, negative behind it.
+        pub ahead: i32,
+        pub state: MarkState,
     }
 }
 
@@ -1107,6 +1201,19 @@ border! {
         /// Richness 0..=3 per good; `None` until a lookout sees that far.
         pub yields: Option<Goods>,
         pub travellers: Option<bool>,
+        /// What is special about that land, reckoned with our town. `None`: nothing.
+        pub catch: Option<Catch>,
+    }
+}
+
+border! {
+    pub struct Catch {
+        pub gauge: Gauge,
+        /// `Stir`: what makes noise all the time. A drum, building sites and houses
+        /// on decks.
+        pub amount: i32,
+        /// Our town can live with that.
+        pub suits: bool,
     }
 }
 
@@ -1144,6 +1251,8 @@ kinds! {
         /// Posts at which nobody works, though somebody should, and nobody is left
         /// who would be sent there.
         Idle,
+        /// Those who sleep in the Fallen City are about to wake.
+        Stirring,
     }
 }
 
@@ -1204,6 +1313,12 @@ border! {
         /// What became of the calves we fed, in order. Missing while one is with us.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub calves: Vec<Aftermath>,
+        /// The lands behind us, in order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub passed: Vec<Passage>,
+        /// Names from the book of another town that we carry along.
+        #[serde(default)]
+        pub carried: u32,
         /// The Red Way: how often each deed was done, and whom it cost.
         pub bled: u32,
         pub goaded: u32,
@@ -1220,6 +1335,14 @@ border! {
         pub buried: u32,
         /// The Book of Names: everybody who travelled along, in the order they came.
         pub book: Vec<Named>,
+    }
+}
+
+border! {
+    pub struct Passage {
+        pub biome: Biome,
+        /// Its number has never been at the limit.
+        pub clean: bool,
     }
 }
 

@@ -83,6 +83,8 @@ impl Sim {
         set(Head::Wyrm, self.wyrm_strength().unwrap_or(0));
         set(Head::RoadFire, self.road_fire.left.cast_signed());
         set(Head::RoadFireX, self.road_fire.x);
+        set(Head::Stir, self.lands.ruins.stir / 1_000);
+        set(Head::Breath, self.holds_breath().into());
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }

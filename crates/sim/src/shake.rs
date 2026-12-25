@@ -16,6 +16,7 @@ impl Sim {
         }
         (self.shaken_off.buildings, self.shaken_off.people) = (0, 0);
         self.record.shakes += u32::from(!self.war.ordered);
+        self.noise(NOISE_SHAKE);
         self.events.push(Event::ShakeBegins);
     }
 

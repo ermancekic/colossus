@@ -130,6 +130,18 @@ impl Sim {
 
     // -------------------------------------------------------- planning
 
+    /// How far into a journey this leg is. Only the first one begins in peace.
+    fn stage_of_danger(&self) -> usize {
+        let calmest = if self.route.index < LEGS { 0 } else { CALMEST_AGAIN };
+        (self.route.index % LEGS).max(calmest) as usize
+    }
+
+    /// The danger of the leg we are on, whoever it belongs to.
+    pub(crate) fn danger_here(&self) -> i32 {
+        let harder = (self.route.index / LEGS).cast_signed() * DANGER_HARDER;
+        share(DANGER[self.stage_of_danger()] + harder, self.route.leg.danger)
+    }
+
     fn plan_raids(&mut self) {
         let leg = self.route.leg;
         let index = self.route.index;
@@ -137,23 +149,21 @@ impl Sim {
         // Other attacks may fall through, the wyrm only comes later.
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
-        // Only a first journey begins in peace.
-        let calmest = if index < LEGS { 0 } else { CALMEST_AGAIN };
-        let stage = (index % LEGS).max(calmest) as usize;
-        let danger = share(DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER, leg.danger);
+        let (stage, danger) = (self.stage_of_danger(), self.danger_here());
         if stage == 0 {
             return;
         }
         let at = |part: i32| leg.start + share(leg.length, part);
         let wyrm = missed || index == self.war.wyrm_leg;
-        let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
+        let roams = leg.biome.spec().raiders.roams;
+        let twice = roams && !wyrm && self.rng.chance(SECOND_RAID[stage]);
         // Everybody gets to know a band in the first half of a journey.
         let due = stage >= BAND_BY && !self.war.reavers;
         let first = if twice || wyrm || due { FIRST_RAID } else { ONLY_RAID };
         // Now and then a leg stays quiet, and the wyrm needs nobody beside it. But
         // no journey ends with a stroll: before the gate something big waits.
         let last = stage as u32 == LEGS - 1;
-        if !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
+        if roams && !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
             self.war.plans.push(Plan { x: at(place), danger, wyrm: false, scout });
@@ -451,7 +461,9 @@ impl Sim {
             }
             FoeKind::Wyrm => WYRM_POST,
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
-            FoeKind::Hound | FoeKind::Troll => 0,
+            // Up the leg that is next to their door.
+            FoeKind::Hushed => self.rng.range(CLIMBS) * 1_000,
+            FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
         };
         let id = self.war.next_id();
         let mut foe = Foe::new(id, kind, self.rng.below(2) as u8, from, post);
@@ -570,7 +582,8 @@ impl Sim {
         // Climbers on their way down still count: they carry our goods. So do
         // those hit by the last arrows, who are not among the slain yet.
         let climbs = |foe: &Foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast;
-        if left > 0 || self.war.wave.is_some() || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
+        let more = self.war.wave.is_some() || self.city_rises();
+        if left > 0 || more || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
             return;
         }
         // Whoever runs with a sack on the shoulder has got away with it.

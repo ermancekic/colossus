@@ -129,6 +129,9 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
         Ending::CalfFed => (Gift::Calf, 0),
         Ending::DreamShared => (Gift::Foresight, 0),
         Ending::HornBlown => (Gift::GiantsHelp, 0),
+        Ending::BookFinished => (Gift::Names, 0),
+        Ending::BellRung => (Gift::Quiet, 0),
+        Ending::VoicesCried | Ending::BookStripped | Ending::BellCut => (Gift::Noise, 0),
         _ => return Vec::new(),
     };
     vec![GiftHud { gift: gift.0, ticks: gift.1 }]
@@ -436,6 +439,9 @@ impl Sim {
             back if back > 0 => self.route.drive_frost_back(back * 1_000),
             closer => self.route.call_frost(-closer * 1_000, self.beast.x),
         }
+        if deal.noise > 0 {
+            self.noise(deal.noise * 1_000);
+        }
         let mut spoils = Spoils { goods, ..Spoils::default() };
         if deal.people.1 > 0 {
             let count = self.rng.range(deal.people);
@@ -475,6 +481,9 @@ impl Sim {
             Ending::SmithJoined => self.tales.legacy.forge = Some(FORGE_TICKS),
             Ending::DreamShared => self.tales.legacy.foresight = true,
             Ending::HornBlown => self.tales.legacy.echo = true,
+            Ending::VoicesHushed => self.lands.ruins.child = Some(CHILD_SLEEPS),
+            Ending::BookFinished => self.record.carried += NAMES_CARRIED,
+            Ending::BellRung => self.empty_city(),
             _ => {}
         }
     }

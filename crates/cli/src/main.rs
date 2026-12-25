@@ -6,10 +6,12 @@ mod fixture;
 mod player;
 mod random;
 mod trace;
+mod visit;
 
 use colossus_sim::Sim;
 use std::env;
 use std::error::Error;
+use std::str::FromStr;
 
 const USAGE: &str = "usage: colossus <command>
   bots [--games <n>] [--out <file>]   plays many games in every style and writes the report
@@ -17,6 +19,7 @@ const USAGE: &str = "usage: colossus <command>
   watch <style> <world>               the diary of one of these games
   stop <style> <world> <tick>         a save of one of these games at that moment
   worth <buildings | answers> [games] what single parts of the game are worth
+  visit <land> [stretch]              a save at the border of this land, for looking at it
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";
@@ -27,6 +30,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     match args[..] {
         ["trace"] => print(&trace::full().ok_or("nobody ever arrives")?)?,
         ["trace", "--short"] => print(&trace::short())?,
+        ["visit", land, ref stretch @ ..] => println!("{}", visit::make(land, number(stretch, 1)?)?.save()),
         ["fixture", name] => println!("{}", fixture::make(name)?.save()),
         ["renew", file] => println!("{}", Sim::load(&std::fs::read_to_string(file)?)?.save()),
         ["bots", ref options @ ..] => {
@@ -50,7 +54,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn number(args: &[&str], usual: usize) -> Result<usize, std::num::ParseIntError> {
+fn number<T: FromStr>(args: &[&str], usual: T) -> Result<T, T::Err> {
     args.first().map_or(Ok(usual), |number| number.parse())
 }
 

@@ -705,7 +705,7 @@ fn climbers_like_stores_and_shun_guards() {
 
 #[test]
 fn something_big_waits_before_the_gate() {
-    for land in Biome::ALL {
+    for land in Biome::ALL.iter().filter(|land| land.spec().raiders.roams) {
         let mut sim = town();
         sim.route.leg.biome = *land;
         for _ in 0..20 {

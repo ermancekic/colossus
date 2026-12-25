@@ -325,8 +325,9 @@ impl Sim {
         let wood = self.spare_wood();
         // The rope first, then new buildings, then repairs, in the order they were
         // asked for.
+        let quiet = self.lets_repairs_rest();
         let mut sites: Vec<(bool, bool, usize)> = (self.town.buildings.iter().enumerate())
-            .filter(|(_, site)| site.needs_hands(wood))
+            .filter(|(_, site)| site.needs_hands(wood) && !(quiet && site.done()))
             .map(|(index, site)| (site.kind != BuildingKind::Lift || site.usable(), site.done(), index))
             .collect();
         sites.sort_unstable();
