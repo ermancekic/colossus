@@ -2,16 +2,14 @@ import type { Game } from '../../web/src/generated/colossus.js';
 import type { ChoiceHud } from '../../web/src/generated/types.ts';
 import { button, expect, hurryUntil, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { foresee, type Scene, scene } from '../support/scenes.ts';
+import { foresee, isPeaceful, type Scene, scene } from '../support/scenes.ts';
 
 /** The first answer that can be given, is not only walking on, and has an end that nobody disturbs. */
 const peaceful = (choices: readonly ChoiceHud[], game: Game): number =>
   choices.slice(0, -1).findIndex(({ blocked, foes, stand }, choice) => {
     if (blocked || foes.length > 0 || stand > 120) return false;
     const { events, hud } = foresee(game, { do: 'decide', choice }, 500);
-    const { coming, here, arms } = hud.war;
-    const danger = events.some(({ ev }) => ev === 'raid_coming' || ev === 'hounds_coming' || ev === 'demands_life');
-    return events.some(({ ev }) => ev === 'encounter_ends') && !danger && !coming && !arms && here.length === 0;
+    return isPeaceful(events, hud) && events.some(({ ev }) => ev === 'encounter_ends');
   });
 
 function encounter(): { save: Scene; answer: number } {

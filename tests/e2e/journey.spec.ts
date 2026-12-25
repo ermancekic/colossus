@@ -1,5 +1,6 @@
-import { button, controls, expect, fixture, leave, placeOnBack, pressed, setOut, test } from './player.ts';
+import { button, controls, expect, leave, placeOnBack, pressed, setOut, test } from './player.ts';
 import { playFile } from '../support/game.ts';
+import { scene } from '../support/scenes.ts';
 
 test('the flight down from the clouds ends by itself', async ({ page }) => {
   await leave(page, 'Old Tam');
@@ -58,7 +59,13 @@ test('build with the keyboard only', async ({ page }) => {
 });
 
 test('change the choice of a branch', async ({ page }) => {
-  await playFile(page, fixture('full-town'));
+  const chosen = scene('fork', 0, (_events, hud) => {
+    const { route, encounter, war } = hud();
+    const [one, other] = route.fork?.options ?? [];
+    const decided = typeof route.fork?.choice === 'number' && route.fork.ahead > 400 && one?.biome !== other?.biome;
+    return decided && encounter === null && war.coming === null && war.here.length === 0;
+  });
+  await playFile(page, chosen);
   await button(page, /^Chosen: /).click();
   const ways = page.getByRole('region', { name: 'Which way?' });
   const other = ways.getByRole('button', { name: /flat|steep/, pressed: false }).first();

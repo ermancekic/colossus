@@ -121,7 +121,7 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 
 ## Messung
 
-`npm run measure` lädt diese Stände über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt der Rechner ohne das Spiel ist, und gibt über 15 % kein Urteil ab.
+`npm run measure` lädt diese Stände und einen Angriff auf den roten Koloss, den es sich wie die Tests sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt der Rechner ohne das Spiel ist, und gibt über 15 % kein Urteil ab.
 
 ## Befehle
 

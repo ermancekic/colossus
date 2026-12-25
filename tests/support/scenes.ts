@@ -87,12 +87,16 @@ export function foresee(game: Game, command: Command, ticks: number): { events: 
 /** Enough strength for whatever a test asks of the beast, in permille. */
 export const STURDY = 400;
 
-/** There is a place for this building, everything it needs, and nobody who disturbs the work. */
+const DANGERS: ReadonlySet<Event['ev']> = new Set(['raid_coming', 'hounds_coming', 'demands_life']);
+export const isPeaceful = (events: readonly Event[], { war }: Hud): boolean =>
+  !events.some(({ ev }) => DANGERS.has(ev)) && !war.coming && !war.arms && war.here.length === 0;
+
+/** There is a place for this building, everything it needs, and hands that finish it in half a minute of peace. */
 export const readyFor = (kind: BuildingKind): Scene =>
-  scene(`ready for ${kind}`, 0, (_events, hud, game) => {
+  scene(`ready for ${kind}`, 0, (_events, _hud, game) => {
     const { missing, spots } = JSON.parse(game.placement(JSON.stringify(kind))) as Placement;
-    if (missing.some((amount) => amount > 0) || spots.every((spot) => spot.blocked !== null)) return false;
-    const { war, beast, people } = hud();
-    const peace = war.coming === null && war.here.length === 0 && beast.demand === null;
-    return peace && beast.stamina > STURDY && people.idle > 1;
+    const spot = spots.find(({ blocked }) => blocked === null);
+    if (!spot || missing.some((amount) => amount > 0)) return false;
+    const { events, hud } = foresee(game, { do: 'build', kind, col: spot.col, level: spot.level }, 300);
+    return isPeaceful(events, hud) && events.some((event) => event.ev === 'building_done' && event.kind === kind);
   });
