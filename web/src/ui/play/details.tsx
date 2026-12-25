@@ -15,7 +15,7 @@ import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
-import { buildingIds, residentIds } from './tables';
+import { buildingIds, NOTABLE_WEAKNESS, residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -336,9 +336,6 @@ function SiteDetail({ info }: { info: SiteInfo }) {
 
 // --------------------------------------------------------------- beast
 
-/** Weakness below this makes no difference that anybody would notice, permille. */
-const NOTABLE = 50;
-
 function BeastDetail() {
   const { session } = useGame();
   const { beast, load, temper } = useHud((hud) => ({
@@ -360,7 +357,7 @@ function BeastDetail() {
       <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
-      {load.weakness >= NOTABLE && (
+      {load.weakness >= NOTABLE_WEAKNESS && (
         <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>
       )}
       <Legacy />
