@@ -1244,8 +1244,8 @@ export const t = {
   saves: {
     title: 'Saved journeys',
     empty: 'Nothing saved yet.',
-    auto: 'Automatic',
-    stretch: (beast: string, leg: number) => `${beast}, start of stretch ${f.number(leg)}`,
+    stretch: (leg: number) => `Stretch ${f.number(leg)}`,
+    start: (leg: number) => `Start of stretch ${f.number(leg)}`,
     nameNew: 'Name for the new save',
     saveNew: 'Save as new',
     load: 'Load',
@@ -1257,7 +1257,6 @@ export const t = {
     removeSure: 'Really delete',
     removeNot: 'Keep it',
     loadAbout: 'Your present journey is saved first. It stays in this list.',
-    about: (leg: number, count: number) => `stretch ${f.number(leg)}, ${people(count)}`,
     ended: {
       arrived: 'arrived',
       beast_died: 'beast died',
@@ -1393,7 +1392,10 @@ export const t = {
     /** How it came to this, in a few sentences. */
     story: ({ kind, cause, leaves, record }: Outcome, beast: string, leg: number): string[] => {
       const alive = record.book.filter((named) => !named.fate).map((named) => named.name);
-      const taken = record.offered + record.devoured;
+      const taken = [
+        record.offered > 0 && `was given ${many(record.offered, 'life', 'lives')}`,
+        record.devoured > 0 && `took ${many(record.devoured, 'life', 'lives')} by itself`,
+      ].filter((part) => part !== false);
       return [
         cause ? causes[cause](beast, f.number(leg)) : arrival(kind, beast, alive, leaves),
         kind !== 'beast_died' || alive.length === 0
@@ -1403,15 +1405,13 @@ export const t = {
             : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
         ...record.tales.filter((ending) => GREAT.has(ending)).map((ending) => deedsOfTheRoad[ending]),
-        taken > 0
-          ? `${beast} was given ${many(record.offered, 'life', 'lives')}, and took ${f.number(record.devoured)} itself.`
-          : '',
+        taken.length > 0 ? `${beast} ${f.list(taken)}.` : '',
       ].filter(Boolean);
     },
     help: ({ cause, record }: Outcome): string =>
       cause === 'nobody_left' ? helpForPeople(record.book) : cause ? help[cause] : '',
     leaves: (count: number) => `${f.number(count)} of 3 leaves`,
-    nextLeaf: (points: number) => `${f.number(points)} points more, and there would be another leaf.`,
+    nextLeaf: (points: number) => `${f.number(points)} points short of the next leaf.`,
     score: (score: number) => `${f.number(score)} points`,
     onTheWay: 'On the way',
     /** What gave points. `count` is already in words. */

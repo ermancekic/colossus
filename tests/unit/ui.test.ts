@@ -93,6 +93,7 @@ test('a beast that is not well tells first what is wrong, or what it misses', ()
   const told = (changes: Partial<BeastHud>) => reasonsOf(beast(changes)).map(({ cause, sign }) => `${sign} ${cause}`);
   expect(told({ causes: [...causes], misses: 'soothed' })).toEqual(['bad balance', 'bad memory', 'good fed']);
   expect(told({ causes: [causes[0]], misses: 'soothed' })).toEqual(['none soothed', 'good fed']);
+  expect(told({ causes: [causes[0]], misses: 'fed' }), 'never both').toEqual(['none fed']);
   expect(told({ causes: [...causes], mood: 700, misses: 'soothed' })).toEqual([
     'good fed',
     'bad balance',

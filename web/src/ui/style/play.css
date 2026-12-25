@@ -1032,6 +1032,7 @@
 .red-1 .beast-face,
 .red-2 .panel,
 .red-3 :is(.panel, .cloth-panel) {
+  --fill: transparent;
   isolation: isolate;
   border-image: none;
   background: none;

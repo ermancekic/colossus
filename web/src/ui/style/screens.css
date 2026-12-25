@@ -154,6 +154,15 @@ progress::-moz-progress-bar {
 .save-words {
   display: grid;
 }
+/* Belongs to the journey above it. */
+.save-list .start .save-words {
+  display: flex;
+  gap: 6px;
+  padding-left: 12px;
+}
+.save-list .start strong {
+  font-weight: 400;
+}
 .saves-dialog .button {
   flex: none;
 }
@@ -242,7 +251,8 @@ progress::-moz-progress-bar {
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   padding: 12px 6px 10px 16px;
-  background: var(--cream);
+  --fill: var(--cream);
+  background: var(--fill);
   box-shadow:
     4px 0 0 -2px var(--wood-light),
     0 4px 0 -2px var(--wood-light);
@@ -284,7 +294,7 @@ progress::-moz-progress-bar {
   opacity: 0.35;
 }
 .dark .book {
-  background: #2b0d18;
+  --fill: #2b0d18;
   box-shadow: none;
   color: var(--wood-light);
 }
@@ -293,7 +303,7 @@ progress::-moz-progress-bar {
 }
 .dark .book .gone,
 .dark .book .gone strong {
-  color: var(--red);
+  color: var(--red-light);
 }
 
 .opening {
@@ -336,6 +346,7 @@ progress::-moz-progress-bar {
 /* Nothing festive about this one: bare wood instead of the woven cloth. */
 .offer-dialog {
   width: 520px;
+  --fill: var(--wood-deep);
   border-image-source: var(--art-ui-panel);
 }
 .offer-dialog .columns {

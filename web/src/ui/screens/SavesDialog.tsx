@@ -152,13 +152,14 @@ function Entry({ entry, loadTip, onLoad, onRename, onExport, onRemove }: EntryPr
     );
   }
   return (
-    <li>
+    <li className={entry.stretch === undefined ? undefined : 'start'}>
       <span className="save-words">
         <strong>{titleOf(entry)}</strong>
         <span className="soft">
           {[
-            entry.auto ? t.saves.auto : entry.beastName,
-            t.saves.about(entry.leg + 1, entry.people),
+            entry.auto ? null : entry.beastName,
+            entry.stretch === undefined && t.saves.stretch(entry.leg + 1),
+            t.people.count(entry.people),
             t.format.clock(entry.tick),
             entry.outcome && t.saves.ended[entry.outcome],
           ]
@@ -191,4 +192,4 @@ function Entry({ entry, loadTip, onLoad, onRename, onExport, onRemove }: EntryPr
 }
 
 const titleOf = ({ auto, name, beastName, stretch }: SaveEntry): string =>
-  !auto ? name : stretch === undefined ? beastName : t.saves.stretch(beastName, stretch + 1);
+  !auto ? name : stretch === undefined ? beastName : t.saves.start(stretch + 1);
