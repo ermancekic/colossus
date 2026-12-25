@@ -46,7 +46,7 @@ interface PlayProps {
   onOffer: () => void;
 }
 
-/** Units the beast rises at most to look over an encounter that lies on the road, as far as the sky above the town allows. */
+/** Units the beast rises at most to look over a wide card on the road, as far as the sky above the town allows. */
 const MOST_LIFT = 56;
 const HEIGHT_LEFT = 358;
 
@@ -161,9 +161,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     else sky.room = card === null || card === 'hint' || atTheRoad ? ROOM.free : ROOM.peace;
   }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
   useEffect(() => {
-    view.lift.set(atTheRoad && card !== 'fork' ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
+    view.lift.set(atTheRoad ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
     return () => view.lift.set(0);
-  }, [view, atTheRoad, card, height]);
+  }, [view, atTheRoad, height]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
     // Triumph and death are not to be rushed either.

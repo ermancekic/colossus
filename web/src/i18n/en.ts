@@ -782,8 +782,6 @@ export const t = {
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
-    fork: (time: string) => `Fork in ${time}`,
-    forkResting: 'Fork ahead',
     tale: 'Something is waiting by the road',
   },
 
@@ -873,10 +871,14 @@ export const t = {
 
   /** What a shaking has done to the town: what flew off, who, and how many buildings are cracked. */
   shaken: (lost: readonly { kind: BuildingKind }[], thrown: number, damaged: number): string => {
-    const off = pieces(lost).length <= MANY ? pieces(lost) : [buildingsOf(lost)];
+    const long = pieces(lost).length > MANY;
+    const off = long ? [buildingsOf(lost)] : pieces(lost);
     if (thrown > 0) off.push(people(thrown));
     const cracked = damaged > 0 && `${many(damaged, 'building is', 'buildings are')} damaged.`;
-    if (off.length > 0) return `Thrown off: ${f.list(off)}.${cracked ? ` ${cracked}` : ''}`;
+    if (off.length > 0) {
+      const all = long ? off.join(', and ') : f.list(off);
+      return `Thrown off: ${all}.${cracked ? ` ${cracked}` : ''}`;
+    }
     return `It has stopped shaking. ${cracked || 'Nothing fell.'}`;
   },
 

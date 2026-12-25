@@ -1,5 +1,5 @@
 import { ui, uiWar } from '../../assets/manifest';
-import type { SiteHud, SiteKind } from '../../generated/types';
+import type { ForkHud, SiteHud, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
@@ -90,8 +90,8 @@ export function Belt({ onFork }: { onFork: () => void }) {
           type="button"
           className="token"
           style={{ left: x(route.leg_left) - 11 }}
-          data-tip={forkText(ticksTo(session, route.leg_left))}
-          aria-label={forkText(ticksTo(session, route.leg_left))}
+          data-tip={forkText(route.fork)}
+          aria-label={forkText(route.fork)}
           onClick={onFork}
         >
           <Sprite spec={ui.medal} tag="plain" />
@@ -141,8 +141,8 @@ export function Belt({ onFork }: { onFork: () => void }) {
   );
 }
 
-const forkText = (ticks: number | null) =>
-  ticks === null ? t.belt.forkResting : t.belt.fork(t.format.duration(ticks));
+/** At the steady pace, so that it does not jump. Before it is in sight nobody can say. */
+const forkText = (fork: ForkHud | null) => (fork ? t.fork.arrives(t.format.span(fork.ticks)) : t.fork.ahead);
 
 const goalText = (ticks: number | null) =>
   ticks === null ? t.belt.goalResting : t.belt.goal(t.format.duration(ticks));
