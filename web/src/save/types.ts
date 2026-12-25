@@ -39,7 +39,7 @@ export interface SaveEntry {
 
 /** None of these throw or reject. */
 export interface Saves {
-  /** Newest first, automatic ones included. */
+  /** Newest first, automatic ones included. The starts of stretches follow the journey they belong to. */
   list(): Promise<Result<SaveEntry[]>>;
   /** Writes a named save. Pass the id of an existing one to replace it. */
   save(session: GameSession, name: string, id?: string): Promise<Result<SaveEntry>>;

@@ -1046,6 +1046,10 @@ border! {
         pub tally: Vec<Points>,
         /// 0..=3 leaves for this journey alone, 0 for a lost one.
         pub leaves: u8,
+        /// Points this journey would have needed more for one leaf more, 0 with
+        /// all three or after a lost journey.
+        #[serde(default)]
+        pub next_leaf: i32,
         pub people: u32,
         /// How red the beast was in the end, 0..=3.
         pub stage: u8,

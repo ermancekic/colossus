@@ -407,6 +407,9 @@
 .token > .sprite.ring {
   inset: 0;
 }
+.token > .sprite.held {
+  inset: 12px auto auto -5px;
+}
 /* The rope hangs down: from here somebody could climb there and back. */
 .token > .sprite.rope {
   inset: 20px auto auto 6px;
@@ -1036,6 +1039,7 @@
 .red-1 .beast-face,
 .red-2 .panel,
 .red-3 :is(.panel, .cloth-panel) {
+  --fill: transparent;
   isolation: isolate;
   border-image: none;
   background: none;

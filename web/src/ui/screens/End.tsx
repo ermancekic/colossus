@@ -54,6 +54,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
             {t.end.story(outcome, beast, leg + 1).map((sentence) => (
               <p key={sentence}>{sentence}</p>
             ))}
+            {!dark && outcome.next_leaf > 0 && <p className="soft">{t.end.nextLeaf(outcome.next_leaf)}</p>}
           </div>
           {!arrived && <p className="help">{t.end.help(outcome)}</p>}
           <strong className="big">{t.end.score(outcome.score)}</strong>
@@ -81,7 +82,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
               key={entry.id}
               icon={i === 0 ? 'steady' : undefined}
               className={i === 0 ? 'large main' : 'large'}
-              tip={`${t.saves.stretch(beast, entry.leg + 1)}\n${t.saves.about(entry.leg + 1, entry.people)}, ${t.format.clock(entry.tick)}`}
+              tip={`${t.saves.start(entry.leg + 1)}\n${t.people.count(entry.people)}, ${t.format.clock(entry.tick)}`}
               onClick={() => void takeUp(entry)}
             >
               {i === 0 ? t.end.takeUp(entry.leg + 1) : t.end.orAt(entry.leg + 1)}

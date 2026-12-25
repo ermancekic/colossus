@@ -16,18 +16,18 @@ Angaben in Oberflächenpixeln. Bei 1920×1080 ist einer davon 2×2 Bildschirmpix
 
 | Ort | Inhalt | höchstens |
 | --- | --- | --- |
-| oben Mitte | Wegband mit Fundstellen (anklickbar), Begegnung, Gabelung, Frost, Wimpel, Ziel, darunter Frost und Wegstück in Worten | 460 × 46 |
-| oben links | Koloss: Gesicht, Name, Laune mit den zwei stärksten Gründen, drei Werte, wie rot er ist (erst ab dem ersten Blut) | 190 × 136 |
+| oben Mitte | Wegband mit Fundstellen (anklickbar), Begegnung, Gabelung, Frost, Wimpel, Ziel, darunter der Vorsprung vor dem Frost und das Wegstück in Worten | 460 × 46 |
+| oben links | Koloss: Gesicht, Name, Laune mit den zwei stärksten Gründen, drei gleich lange Werte, wie rot er ist (erst ab dem ersten Blut) | 190 × 142 |
 | darunter, eine Spalte | Füttern, Kraulen, Festhalten, mit Altar die drei Taten mit Wartezeit, dann der Wunsch, bis zu drei Sorgen und darunter die letzten Meldungen, die neueste zuerst. Sie endet über der Straße. Was nicht mehr hineinpasst, fehlt ganz | 198 × 420 |
 | oben rechts | Vorräte mit Trend, Lagerplatz, Leute, Betten, Leute ohne Aufgabe | 176 × 84 |
 | darunter | Auswahl: Gebäude, Bewohner, Fundstelle, Koloss, Vorräte, Leute. Nur solange etwas offen ist | bis zur unteren Leiste |
 | unten rechts | Zeit: Pause, 1×, 2×, 3×, Menü, Dauer der Reise | 154 × 52 |
 | links daneben | Balance und Last, Tempo des Tiers, Horn. Im Kampf stehen links die vier Schläge und „To arms!“, dann Balance und Last in klein. Tempo und Zeit bleiben dabei auf den Pixel an ihrem Ort | 640 × 52 |
 | unten links | Bauen | 72 × 34 |
-| über der unteren Leiste | Gebäudekarten, nur offen: „To live“ und „To fight“, daneben für sich der Blutaltar. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 952 × 124 |
+| über der unteren Leiste | Gebäudekarten, nur offen: links die Reiter „To live“ und „To fight“, dann die Karten, für sich der Blutaltar, rechts die Worte zur Karte unter der Maus. So breit wie der Bildschirm, nichts darin rückt je zur Seite. Beim Setzen schrumpfen sie auf eine Zeile, damit der Rücken frei ist | 952 × 118 |
 | unter dem Wegband | der eine Platz für etwas Großes, siehe unten | 564 × 235 |
 
-Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen. Ist zwischen den Karten in den Ecken weniger Platz als eine Begegnung braucht (unter 950 Pixeln Breite, also auch bei 2560×1440), liegen Begegnung, Gabelung und Ausgang als breiter, flacher Streifen über der unteren Leiste. Das Bild steigt dabei sanft (`view.lift`), sodass Stadt, Rücken und Gesicht des Tiers darüber zu sehen sind.
+Unter 930 Pixeln Breite stehen die Worte über den Gebäudekarten statt daneben. Unter 800×430 Oberflächenpixeln (etwa 1366×768) wird das Band kürzer, die Schläge verlieren ihren Namen, die Gebäudekarten liegen an der Stelle der unteren Leiste, und es erscheinen weniger Sorgen. Ist zwischen den Karten in den Ecken weniger Platz als eine Begegnung braucht (unter 950 Pixeln Breite, also auch bei 2560×1440), liegen Begegnung, Gabelung und Ausgang als breiter, flacher Streifen über der unteren Leiste. Das Bild steigt dabei sanft (`view.lift`), sodass Stadt, Rücken und Gesicht des Tiers darüber zu sehen sind.
 
 ## Der eine Platz
 
@@ -46,8 +46,8 @@ Unter dem Wegband steht immer nur **eine** große Karte. Wer sie bekommt, entsch
 
 ## Bausteine
 
-- **Größe:** `.surface` trägt CSS `zoom`. Darin ist ein CSS-Pixel ein Oberflächenpixel, alle Maße sind ganze Zahlen. `web/src/ui/scale.ts` wählt den Faktor: 2 bei 1080p, 3 bei 1440p, 4 bei 2160p.
-- **Bilder:** `web/src/ui/art.ts` legt die Bilder der Oberfläche, die Gebäude, die Leute und die Szenen als CSS-Variable ab: `--art-<Datei>-<Tag>`, zum Beispiel `--art-ui-button-hover`. Rahmen sind Neunteiler über `border-image`, die in den Innenabstand hineinragen. Fehlt ein Bild, steht dort eine einfarbige Fläche.
+- **Größe:** `.surface` trägt CSS `zoom`. Darin ist ein CSS-Pixel ein Oberflächenpixel, alle Maße sind ganze Zahlen. `web/src/ui/scale.ts` wählt den Faktor: 2 bei 1080p, 3 bei 1440p, 4 bei 2160p. Passt nicht einmal die enge Anordnung (600×320), gilt Faktor 1, also unter etwa 1200×640 Bildschirmpixeln. Ist auch dafür kein Platz, bittet ein Schild um ein größeres Fenster, und das Spiel wartet.
+- **Bilder:** `web/src/ui/art.ts` legt die Bilder der Oberfläche, die Gebäude, die Leute und die Szenen als CSS-Variable ab: `--art-<Datei>-<Tag>`, zum Beispiel `--art-ui-button-hover`. Rahmen sind Neunteiler über `border-image`, die in den Innenabstand hineinragen. Unter jedem liegt seine Grundfarbe (`--fill`), damit bei 125 und 150 % keine Fuge die Landschaft zeigt. Die Oberfläche hat eine eigene Ebene (`will-change`), sonst färbt der Browser die Ränder der Buchstaben ein. Fehlt ein Bild, steht dort eine einfarbige Fläche.
 - **Daten:** Bauteile lesen mit `useHud(auswahl)` nur den Teil der Zusammenfassung, den sie zeigen, und werden nur neu gezeichnet, wenn er sich ändert. Läufer und Bilder bewegt CSS.
 - **Befehle:** `act(befehl)` schickt einen Befehl und sagt in den Meldungen, warum er abgelehnt wurde. Was etwas kostet, ob es passt und was es bewirkt, kommt immer aus der Simulation.
 - **Texte:** Alle Wörter stehen auf Englisch in `web/src/i18n/en.ts`, die Begegnungen in `tales.ts`. Bauteile holen sie mit `import { t }`. Fehlt ein Text für ein Ereignis, eine Ablehnung oder eine Sorge, schlägt die Typprüfung fehl. Ton: ein Erzähler am Feuer, grimmig, warm, knapp. Im Gefecht nur das Nötigste.
@@ -61,8 +61,14 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 ## Verhalten
 
 - Balance, Laune und Vorräte sind ohne Klick lesbar. Farbe ist nie der einzige Hinweis: Form, Zeichen oder Wort kommen dazu.
-- Beim Setzen eines Gebäudes zeigt die Balance-Anzeige beide Zeiger und „5% back → 3% back“, die Last ebenso. Gesperrte Plätze nennen den Grund.
-- Die Launen-Anzeige nennt die stärksten Gründe („carries too much“, „is hungry“), damit man weiß, was hilft. Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
+- **Vorräte:** Die Änderung steht direkt hinter ihrer Zahl. Nahrung wird golden, wenn sie knapp ist, und rot bei 0, dann ruht auch „Feed“. Jedes Zeichen erklärt sich beim Draufzeigen.
+- Beim Setzen eines Gebäudes zeigt die Balance-Anzeige beide Zeiger und „5% back → 3% back“, die Last ebenso. Gesperrte Plätze nennen den Grund, Posten für den Kampf sagen, wie viel vom Rücken sie erreichen. Passt etwas nirgends mehr hin, sagt die Karte das und was hilft.
+- **Last:** Ein schwaches Tier trägt weniger. Dieser Teil fehlt am Ende des Balkens, und der Tipp nennt beide Zahlen.
+- **Laune** (`mood.ts`): Wort, Balken, Gesicht und Gründe kommen aus einer Quelle und sagen dasselbe. Zwischen 40 und 60 % heißt sie „Calm“. Unter 60 % steht zuerst, was gegen uns spricht, und wenn da nichts ist, was dem Tier fehlt („would like a scratch“). Ein Groll nennt seinen Anlass. Ist es zornig, zeigt derselbe Balken den Zorn, eine eigene Sorge gibt es dafür nicht.
+- **Fundstellen** (`prospect.ts`): Eine Marke unterscheidet sich in der Form: Fahne = eine Gruppe soll hin, Strickleiter = in Reichweite, matt = noch zu weit, gesprungen = vorbei. Karte und Tipp sagen genau einen Satz: wann die Gruppe hinuntergeht oder warum niemand geht („We are too fast for anybody to climb down“).
+- **Leute:** Wer verwundet ist oder hungert, steht oben. Posten ohne jemanden sagen, was deshalb nicht geschieht („Scouts 0/1: nobody is on the lookout“), ein Klick auf das Plus schickt eine freie Hand. Baustellen nennen, wer baut.
+- Ein Tipp hat nur dann eine fette Zeile, wenn sie eine Überschrift ist. Was sich rollen lässt, zeigt unten einen Pfeil, bis das Ende erreicht ist.
+- Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
 - Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Wren, Hob, and Nell climb up and stay.“ Aus mehr als zwei Arten von Gebäuden wird eine Zahl mit dem schmerzlichsten: „Damaged: 9 buildings, Drum Tower among them.“ Unwichtiges (Wunsch erfüllt, ausgebessert) macht Platz und schweigt in Gefahr. Keine Meldung wiederholt eine Sorge, die gerade dasteht. Die Sorge um den Frost wird nie verdrängt.
 - **Der rote Weg:** Jede Tat nennt am Altar und an ihrem Knopf, was sie bringt und kostet. Ein Leben zu geben geht nie mit einem Klick: wählen, wer und wofür, dann drei Sekunden vor einem Namen und einem Satz darüber, was dieser Mensch gerade tut. Der Knopf, der ihn verschont, ist sofort da. Verlangt das Tier ein Leben, läuft die Frist gut sichtbar.
 - **Angriff:** Karte mit Art, Zahl, Richtung und Zeit und dem Einen, was jetzt hilft, mit Taste. Der Rat folgt dem Stand: erst „Call to arms (M)“, unter Waffen „Shake them off (G)“, sonst keiner. Die Schläge zeigen Taste, Wartezeit und wie viele sie jetzt träfen; der goldene Rand heißt: jetzt. „In arms“ ist ein Zustand und trägt darum kein Gold, sondern sitzt gedrückt mit einem Haken. Der Wurm ruft den Moment aus, in dem man ihn treffen kann.
@@ -75,7 +81,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - Dialoge halten das Spiel an und nehmen alle Tasten, nichts dahinter hört etwas. Kein Dialog lässt sich am Spiel vorbei schließen. Kommt eine Seite von selbst (`unasked`, das Ende), hat kein Knopf den Fokus, und die Eingabetaste wartet eine Sekunde.
 - Gold steht nie als Schrift auf Holz. Ein Knopf, der ruft, pulsiert im Rahmen; was unter der Maus liegt, bekommt einen helleren Rand, keinen helleren Grund.
 - Bei „weniger Bewegung“ entfallen Schwanken und Einblendungen. Die Oberfläche gibt den Wunsch über `view.calm` an die Welt weiter.
-- Was gewählt ist, trägt überall denselben goldenen Rand: Tempo, Geschwindigkeit, Weg, Einstellung.
+- Was gewählt ist, trägt überall denselben goldenen Rand: Tempo, Geschwindigkeit, Weg, Einstellung. Der Fokus der Tastatur ist ein heller Rahmen außen herum.
 
 ## Tasten
 
@@ -112,4 +118,8 @@ Die untere Leiste ist mit ihrem Abstand 54 Oberflächenpixel hoch (`BAR` in `sca
 
 ## Bildschirme
 
-Start (Koloss läuft vor den Bergen, Logo und Menü im Himmel darüber) · Neue Reise (Name des Tiers, Startwert) · Flug aus den Wolken mit dem Namen der Reise · Spiel · Pausenmenü · Spielstände (laden, benennen, exportieren, importieren, löschen) · Einstellungen (Zoom mit den Stufen, die es auf diesem Bildschirm gibt, Vorsicht, Bewegung, Tipps) · Kurzanleitung · Ein Leben geben · Ende mit Wertung, Zahlen und dem **Buch der Namen**: alle, die mitgezogen sind, wer ankam und wie die anderen starben, darunter in einem Satz jede Begegnung. Kommt der rote Koloss an, ist die Seite schwarz und der Ton ein anderer.
+Start (Koloss läuft vor den Bergen, Logo und Menü im Himmel darüber) · Neue Reise (Name des Tiers, Startwert) · Flug aus den Wolken mit dem Namen der Reise · Spiel · Pausenmenü · Spielstände (jede Reise mit den Anfängen ihrer letzten zwei Wegstücke; laden, benennen, exportieren, importieren, löschen) · Einstellungen (Zoom mit den Stufen, die es auf diesem Bildschirm gibt, Vorsicht, Bewegung, Tipps) · Kurzanleitung · Ein Leben geben · Ende.
+
+**Das Ende** erzählt in zwei, drei Sätzen, wie es dazu kam, und nennt nach einer verlorenen Reise einen ehrlichen Satz, was geholfen hätte. Punkte gibt es für jede Reise, eine Tabelle sagt, was wie viele brachte, und wie viele zum nächsten Blatt fehlen. Daneben das **Buch der Namen**: alle, die mitgezogen sind, wer ankam und wie die anderen starben, darunter in einem Satz jede Begegnung. Eine verlorene Reise trägt ein ausgewaschenes, zerrissenes Tuch ohne Gold und bietet an, die Spur am Anfang der letzten zwei Wegstücke wieder aufzunehmen. War das Tier am Ende rot, ist die Seite dunkel, wie immer es ausging.
+
+„Continue“ auf dem Startbildschirm nennt das Tier und führt zur neuesten Reise, die weitergehen kann, auch zu einer, die angekommen ist.

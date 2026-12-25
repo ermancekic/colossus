@@ -65,6 +65,12 @@ body {
   pointer-events: auto;
 }
 
+/* Letters are pixels here. On a layer of its own the browser does not color their edges. */
+.surface,
+.dialog,
+.tip {
+  will-change: transform;
+}
 .surface * {
   box-sizing: border-box;
   margin: 0;

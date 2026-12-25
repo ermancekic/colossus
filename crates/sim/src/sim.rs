@@ -255,6 +255,7 @@ impl Sim {
         let tally = self.tally(kind);
         let score: i32 = tally.iter().map(|entry| entry.points).sum();
         let own = score - self.start.points;
+        let next = LEAVES.iter().find(|needed| own < **needed).filter(|_| kind.arrived());
         let leaves = if kind.arrived() { 1 + LEAVES.iter().filter(|needed| own >= **needed).count() as u8 } else { 0 };
         self.outcome = Some(Outcome {
             kind,
@@ -263,6 +264,7 @@ impl Sim {
             score,
             tally,
             leaves,
+            next_leaf: next.map_or(0, |needed| needed - own),
             people: self.people.len() as u32,
             stage: self.stage(),
             record: self.record.clone(),
