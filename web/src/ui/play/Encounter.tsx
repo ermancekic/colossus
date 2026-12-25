@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { scenes } from '../../assets/manifest';
 import type { ChoiceHud, EncounterHud, Event, Gift } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
@@ -7,12 +7,20 @@ import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
-import type { Asked } from './keys';
+import { Listening, type Asked } from './keys';
 
 export type Ended = Extract<Event, { ev: 'encounter_ends' }>;
 
 /** A click that was on its way to the picture when the card came is no answer. */
 const SETTLES_MS = 500;
+/** The number of a digit that came too early lights up. */
+const FLASH: Keyframe[] = [0, 1].map(() => ({ background: 'var(--gold)', color: 'var(--ink)', opacity: 1 }));
+const FLASH_MS = 450;
+const SHAKE: Keyframe[] = [0, -3, 3, -2, 2, 0].map((x) => ({ transform: `translateX(${x}px)`, easing: 'step-end' }));
+const SHAKE_MS = 360;
+/** A locked answer shakes its head, or only flickers where nothing should move. */
+const shakeHead = (line: Element | undefined, calm: boolean) =>
+  line?.animate(calm ? { opacity: [0.3, 1] } : SHAKE, SHAKE_MS);
 /** So long the end can be read, while the game runs. */
 const TOLD_MS = 22_000;
 
@@ -24,15 +32,37 @@ interface QuestionProps {
 
 /** A painted scene, a few sentences, and what we can do about it. */
 export function Question({ encounter: { kind, choices, window: way, left }, asked }: QuestionProps) {
-  const { session, act } = useGame();
+  const { session, view, act } = useGame();
   const since = useRef(0);
-  const count = choices.length;
-  const decide = (choice: number) => act({ do: 'decide', choice });
+  const list = useRef<HTMLOListElement>(null);
+  /** The digits do not count yet. Their numbers are dim for so long. */
+  const [deaf, setDeaf] = useState(true);
   useEffect(() => {
     since.current = performance.now();
-    asked.current = { since: since.current, count, decide: (choice) => void act({ do: 'decide', choice }) };
-    return () => void (asked.current = null);
-  }, [asked, act, count]);
+    const listening = new Listening(since.current);
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      clearTimeout(timer);
+      setDeaf(true);
+      timer = setTimeout(() => setDeaf(false), listening.from - performance.now());
+    };
+    wait();
+    asked.current = {
+      press(choice) {
+        const answer = session.hud.get().encounter?.choices[choice];
+        const heard = listening.hear(performance.now(), !!answer?.blocked);
+        const line = list.current?.children[choice];
+        if (heard === 'locked') return void shakeHead(line, view.calm.get());
+        wait();
+        if (heard === 'swallowed') line?.querySelector('kbd')?.animate(FLASH, FLASH_MS);
+        else if (answer) act({ do: 'decide', choice });
+      },
+    };
+    return () => {
+      clearTimeout(timer);
+      asked.current = null;
+    };
+  }, [asked, act, session, view]);
   const tale = t.tales[kind];
   return (
     <section className="panel tale" role="dialog" aria-label={tale.title}>
@@ -45,15 +75,16 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
       />
       <Sprite spec={scenes[kind]} className="scene" />
       <p>{tale.text(session.beastName)}</p>
-      <ol className="answers">
+      <ol className={deaf ? 'answers deaf' : 'answers'} ref={list}>
         {choices.map((choice, i) => (
           <li key={i}>
             <button
               type="button"
               className="card answer"
               aria-disabled={choice.blocked !== null || undefined}
-              onClick={() => {
-                if (!choice.blocked && performance.now() - since.current > SETTLES_MS) decide(i);
+              onClick={({ currentTarget }) => {
+                if (choice.blocked) shakeHead(currentTarget, view.calm.get());
+                else if (performance.now() - since.current > SETTLES_MS) act({ do: 'decide', choice: i });
               }}
             >
               <kbd>{i + 1}</kbd>

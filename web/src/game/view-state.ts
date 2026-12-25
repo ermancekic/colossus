@@ -12,6 +12,9 @@ export type Selection =
   | { type: 'resident'; id: number }
   | { type: 'site'; id: number };
 
+/** What the interface can point at in the world: also an enemy, who can never be selected. */
+export type Pointed = Selection | { type: 'foe'; id: number };
+
 /** Placing a new building, or moving an existing one if `moving` is set. */
 export interface Placing {
   kind: BuildingKind;
@@ -38,8 +41,8 @@ export interface ViewState {
   readonly zoom: Observable<ZoomStep>;
   /** The steps that make a difference on this screen, written by the world. `zoom` is always one of them. */
   readonly zooms: Observable<readonly ZoomStep[]>;
-  /** Something the mouse points at in the interface, so that the world can highlight it. */
-  readonly hint: Observable<Selection | null>;
+  /** Something the interface points at, so that the world can highlight it. */
+  readonly hint: Observable<Pointed | null>;
   readonly shot: Observable<Shot>;
   /** The player wants less motion: no swaying, no shaking picture, no fades. */
   readonly calm: Observable<boolean>;
@@ -57,7 +60,7 @@ export function createViewState(): ViewState {
     placing: new Observable<Placing | null>(null),
     zoom: new Observable<ZoomStep>(0),
     zooms: new Observable<readonly ZoomStep[]>([0]),
-    hint: new Observable<Selection | null>(null),
+    hint: new Observable<Pointed | null>(null),
     shot: new Observable<Shot>('play'),
     calm: new Observable(false),
     bar: new Observable(0),

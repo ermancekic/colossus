@@ -17,7 +17,7 @@ import { Bursts } from './bursts';
 import { Cairns } from './cairns';
 import { Chains } from './chains';
 import { Fires } from './fires';
-import { Foes } from './foes';
+import { Foes, type Foe } from './foes';
 import { Glow } from './glow';
 import { Hooks } from './hooks';
 import { Hurts } from './hurts';
@@ -125,6 +125,11 @@ export class War {
     this.#hurts = new Hurts({ people, blood, bursts: this.#bursts, foes: this.#foes });
     people.perch = (job, x) => nests.height(job, x);
     people.hop = (x) => this.#shock.lift(x);
+  }
+
+  /** Somebody of the attackers, as long as they are in the picture. */
+  foe(id: number): Foe | null {
+    return this.#foes.get(id) ?? null;
   }
 
   hear(event: Event): void {

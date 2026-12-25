@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import type { Observable } from '../../web/src/game/observable';
 import { createSession } from '../../web/src/game/session';
+import type { Hud, Outcome } from '../../web/src/generated/types';
 import { keepSaved } from '../../web/src/save/autosave';
 import { createSaves } from '../../web/src/save/store';
 import type { Result, Saves } from '../../web/src/save/types';
@@ -98,6 +100,45 @@ test('every journey has one automatic save, the latest five are kept', async () 
   value(await saves.save(b!, 'stays'));
   for (const session of [d!, e!, g!]) value(await saves.autosave(session));
   expect(await beasts()).toEqual(['G', 'E', 'D', 'B', 'C', 'A']);
+});
+
+/** The end of a journey, as far as the saves are concerned. */
+function lose(session: GameSession): GameSession {
+  const hud = session.hud as Observable<Hud>;
+  hud.set({ ...hud.get(), outcome: { kind: 'beast_died' } as Outcome });
+  return session;
+}
+
+test('the journey that ended last stays, however many others are looked at', async () => {
+  value(await saves.autosave(lose(journey('Lost before'))));
+  const lost = journey('Lost');
+  value(await saves.keepStretch(lost, 3));
+  value(await saves.autosave(lose(lost)));
+  for (const name of ['A', 'B', 'C', 'D', 'E', 'G']) value(await saves.autosave(journey(name)));
+  expect(value(await saves.list()).map((entry) => entry.beastName)).toEqual(['G', 'E', 'D', 'C', 'B', 'Lost', 'Lost']);
+  expect(value(await saves.trail(lost))).toHaveLength(1);
+});
+
+test('after a defeat the way goes on at the start of the last stretch, not at an older save', async () => {
+  const next = async () => {
+    const entry = value(await saves.latest());
+    return entry && [entry.beastName, entry.name, entry.stretch];
+  };
+  expect(await next()).toBeNull();
+  const session = journey();
+  value(await saves.save(session, 'early'));
+  for (const leg of [3, 4]) value(await saves.keepStretch(session, leg));
+  expect(await next()).toEqual(['Bramble', 'early', undefined]);
+  value(await saves.autosave(lose(session)));
+  expect(await next()).toEqual(['Bramble', '', 4]);
+
+  // Taken up again it is a journey like any other.
+  const again = value(await saves.load(value(await saves.latest())!.id));
+  value(await saves.autosave(again));
+  expect(await next()).toEqual(['Bramble', '', undefined]);
+  // One without a trail leads nowhere, so the one before it counts.
+  value(await saves.autosave(lose(journey('Lost'))));
+  expect(await next()).toEqual(['Bramble', '', undefined]);
 });
 
 test('a loaded journey goes on in its own automatic save', async () => {

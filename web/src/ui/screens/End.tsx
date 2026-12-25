@@ -49,7 +49,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
                 ))}
               </p>
             ) : (
-              <Sprite spec={dark ? red.portrait : ui.portrait} tag={outcome.kind === 'beast_died' ? 'sleep' : 'calm'} />
+              <Sprite spec={dark ? red.portrait : ui.portrait} tag={outcome.kind === 'beast_died' ? 'blink' : 'calm'} />
             )}
             {t.end.story(outcome, beast, leg + 1).map((sentence) => (
               <p key={sentence}>{sentence}</p>
@@ -68,7 +68,12 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
           <h3>{t.end.onTheWay}</h3>
           <Table rows={facts(outcome)} />
         </div>
-        <Book names={outcome.record.book} deeds={outcome.record.tales} arrived={arrived} />
+        <Book
+          names={outcome.record.book}
+          deeds={outcome.record.tales}
+          calves={outcome.record.calves ?? []}
+          arrived={arrived}
+        />
       </div>
       <div className="row centered">
         {arrived && (

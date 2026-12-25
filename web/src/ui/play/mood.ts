@@ -1,5 +1,5 @@
 import { ui } from '../../assets/manifest';
-import type { Alert, BeastHud, MoodCause } from '../../generated/types';
+import type { Alert, BeastHud, MoodCause, Offence } from '../../generated/types';
 import { t } from '../../i18n';
 
 type Face = keyof typeof ui.portrait.tags;
@@ -19,58 +19,76 @@ export interface Temper {
   face: Face;
 }
 
+/** Angry enough for a warning: then the card is about its anger, and not about its mood. */
+const isRaging = (alerts: readonly Alert[]) => alerts.some(({ code }) => code === 'beast_angry');
+
 /** The face is for the most important thing about the beast. */
 export function temperOf(beast: BeastHud, alerts: readonly Alert[]): Temper {
   const { motion, mood } = beast;
   const has = (code: Alert['code']) => alerts.some((alert) => alert.code === code);
-  const angry = has('beast_angry');
-  const raging = angry || motion === 'bristling' || motion === 'shaking';
+  const raging = isRaging(alerts);
   const face = raging
     ? 'angry'
-    : motion === 'exhausted' || motion === 'dead'
-      ? 'sleep'
-      : has('beast_hurt')
-        ? 'hurt'
-        : has('beast_hungry')
-          ? 'hungry'
-          : has('beast_tired')
-            ? 'tired'
-            : motion === 'resting'
-              ? 'sleep'
-              : ((['angry', 'calm', 'calm', 'calm', 'happy'] as const)[step(mood)] ?? 'calm');
+    : motion === 'dead'
+      ? 'blink'
+      : motion === 'exhausted'
+        ? 'sleep'
+        : has('beast_hurt')
+          ? 'hurt'
+          : has('beast_hungry')
+            ? 'hungry'
+            : has('beast_tired')
+              ? 'tired'
+              : motion === 'resting'
+                ? 'sleep'
+                : ((['tired', 'tired', 'calm', 'calm', 'happy'] as const)[step(mood)] ?? 'calm');
+  if (raging) return { word: t.beast.angry, value: beast.anger, measure: t.beast.anger, tone: 'poor', face };
   const word = t.beast.moods[step(mood)]!;
-  if (raging) {
-    return {
-      word: step(mood) === 0 ? word : t.beast.angry,
-      value: beast.anger,
-      measure: t.beast.anger,
-      tone: 'poor',
-      face,
-    };
-  }
   return { word, value: mood, measure: t.beast.mood, tone: mood >= 400 ? 'good' : mood >= 200 ? 'fair' : 'poor', face };
 }
 
 export interface Reason {
-  cause: MoodCause;
+  /** `anger`: what the anger comes from, which may be over by now. */
+  cause: MoodCause | 'anger';
   /** `none`: nothing against us, but it would do the beast good. */
   sign: 'good' | 'bad' | 'none';
   text: string;
 }
 
+/** The reason for its mood that says the same, as long as it lasts. */
+const LASTS: Partial<Record<Offence, MoodCause>> = {
+  hunger: 'fed',
+  weariness: 'rested',
+  lean: 'balance',
+  load: 'load',
+  haste: 'pace',
+  cold: 'cold',
+  pain: 'pain',
+  memory: 'memory',
+  cruelty: 'cruelty',
+};
+
 /**
- * Why it feels that way, what matters most first. While it is well the
- * strongest reasons, otherwise what speaks against us, or at least what is
- * missing.
+ * Why it feels that way, what matters most first. While it is angry what made
+ * it so, while it is well the strongest reasons, otherwise what speaks against
+ * us, or at least what is missing.
  */
-export function reasonsOf({ causes, misses, grudge, mood }: BeastHud): Reason[] {
+export function reasonsOf(beast: BeastHud, alerts: readonly Alert[]): Reason[] {
+  const { causes, misses, grudge, mood, offence } = beast;
   const all = causes.map(({ cause, weight }): Reason => {
     if (weight >= 0) return { cause, sign: 'good', text: t.causes[cause][0] };
     return { cause, sign: 'bad', text: cause === 'memory' && grudge ? t.grudges[grudge] : t.causes[cause][1] };
   });
-  if (mood >= WELL) return all;
   const bad = all.filter(({ sign }) => sign === 'bad');
   const good = all.filter(({ sign }) => sign === 'good');
+  if (isRaging(alerts)) {
+    const lasts = offence === 'blows' && grudge === 'wounds' ? 'memory' : offence && LASTS[offence];
+    const first =
+      bad.find(({ cause }) => cause === lasts) ??
+      ({ cause: 'anger', sign: 'bad', text: offence ? t.offences[offence] : t.beast.stillAngry } as const);
+    return [first, ...bad.filter((reason) => reason !== first), ...good];
+  }
+  if (mood >= WELL) return all;
   const missing: Reason[] =
     misses && bad.length === 0 ? [{ cause: misses, sign: 'none', text: t.misses[misses] ?? '' }] : [];
   // A little of it may still be there, but what counts is that it wants more.

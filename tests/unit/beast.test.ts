@@ -10,11 +10,16 @@ const STEP = 50;
 
 describe('the face of the beast', () => {
   /** Every face it shows while time passes, with these values in the frame. */
-  function faces(head: Partial<Record<keyof typeof Head, number>>, events: readonly Event[] = []): Set<Face> {
+  function faces(
+    head: Partial<Record<keyof typeof Head, number>>,
+    events: readonly Event[] = [],
+    enraged = false,
+  ): Set<Face> {
     const frame = new Int32Array(HEAD_STRIDE + 2 * FOESLOT_STRIDE);
     const values = { Mood: 900, Stamina: 1000, Health: 1000, ...head };
     for (const [slot, value] of Object.entries(values)) frame[Head[slot as keyof typeof Head]] = value;
     const temper = new Temper();
+    temper.enraged = enraged;
     for (const event of events) temper.hear(event);
     const shown = new Set<Face>();
     for (let clock = 0; clock < 3000; clock += STEP) {
@@ -45,10 +50,17 @@ describe('the face of the beast', () => {
     ['goaded', { Goaded: 180 }],
     ['attacked', { FoesLen: 1, FoesAt: HEAD_STRIDE }],
     ['chained', { ChainsLen: 1 }],
-    ['furious', { Mood: 120 }],
+    ['miserable', { Mood: 120 }],
   ])('never smiles while it is %s, not even when it is scratched', (_, head) => {
     expect(smiles(faces(head))).toBe(false);
     expect(smiles(faces(head, [petted]))).toBe(false);
+  });
+
+  it('looks angry as long as its card says so, and miserable otherwise', () => {
+    expect(faces({}, [], true)).toEqual(new Set(['angry']));
+    expect(smiles(faces({}, [petted], true))).toBe(false);
+    expect(faces({}, [{ ev: 'wish_made', wish: 'rest' }], true)).toEqual(new Set(['angry']));
+    expect(faces({ Mood: 120 })).toEqual(new Set(['tired']));
   });
 
   it('forgets all of it once it has arrived', () => {

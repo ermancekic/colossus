@@ -1,4 +1,4 @@
-import type { Ending, Named } from '../../generated/types';
+import type { Aftermath, Ending, Named } from '../../generated/types';
 import { t } from '../../i18n';
 import { clothesOf } from '../art';
 import { Sprite } from './Sprite';
@@ -7,11 +7,14 @@ interface BookProps {
   names: readonly Named[];
   /** How the encounters ended, in order. */
   deeds: readonly Ending[];
+  /** What became of the calves we fed, in order. */
+  calves: readonly Aftermath[];
   arrived: boolean;
 }
 
 /** The Book of Names: everybody who traveled along, what became of them, and what we did by the road. */
-export function Book({ names, deeds, arrived }: BookProps) {
+export function Book({ names, deeds, calves, arrived }: BookProps) {
+  const lines = linesOf(deeds, calves);
   return (
     <section className="book" aria-label={t.book.title}>
       <h3>{t.book.title}</h3>
@@ -32,10 +35,19 @@ export function Book({ names, deeds, arrived }: BookProps) {
             </li>
           ))}
         </ol>
-        {deeds.map((ending, i) => (
-          <p key={i}>{t.book.deeds[ending]}</p>
+        {lines.map((line, i) => (
+          <p key={i}>{line}</p>
         ))}
       </div>
     </section>
   );
+}
+
+/** A line for every encounter. One of them has a story that goes on. */
+export function linesOf(deeds: readonly Ending[], calves: readonly Aftermath[]): string[] {
+  const ends = calves.values();
+  return deeds.map((ending) => {
+    const end = ending === 'calf_fed' ? ends.next().value : undefined;
+    return [t.book.deeds[ending], end && t.book.calves[end]].filter(Boolean).join(' ');
+  });
 }

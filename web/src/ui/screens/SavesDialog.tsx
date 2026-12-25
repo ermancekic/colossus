@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
-import { saves, type Result, type SaveEntry } from '../../save';
+import { JOURNEYS_KEPT, saves, type Result, type SaveEntry } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
@@ -95,7 +95,8 @@ export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
           />
         ))}
       </ul>
-      <div className="row end">
+      <div className="line">
+        <span className="soft">{t.saves.kept(JOURNEYS_KEPT)}</span>
         <input
           ref={file}
           type="file"

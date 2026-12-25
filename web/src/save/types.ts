@@ -41,6 +41,11 @@ export interface SaveEntry {
 export interface Saves {
   /** Newest first, automatic ones included. The starts of stretches follow the journey they belong to. */
   list(): Promise<Result<SaveEntry[]>>;
+  /**
+   * Where the player most likely wants to go on: the newest journey, or the
+   * start of its last stretch if it was lost. `null` if nothing can go on.
+   */
+  latest(): Promise<Result<SaveEntry | null>>;
   /** Writes a named save. Pass the id of an existing one to replace it. */
   save(session: GameSession, name: string, id?: string): Promise<Result<SaveEntry>>;
   /**

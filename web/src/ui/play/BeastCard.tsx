@@ -14,11 +14,11 @@ const SHOWN_REASONS = 2;
 export function BeastCard() {
   const { session, view } = useGame();
   const temper = useHud((hud) => temperOf(hud.beast, hud.alerts));
-  const beast = useHud(({ beast: b }) => ({
+  const beast = useHud(({ beast: b, alerts }) => ({
     satiety: Math.round(b.satiety / 10) * 10,
     stamina: Math.round(b.stamina / 10) * 10,
     health: Math.round(b.health / 10) * 10,
-    reasons: reasonsOf(b).slice(0, SHOWN_REASONS),
+    reasons: reasonsOf(b, alerts).slice(0, SHOWN_REASONS),
     red: Math.ceil(b.red / 10) * 10,
     stage: b.stage,
   }));

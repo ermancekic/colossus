@@ -5,8 +5,9 @@ import type { Alert, Event, Hud } from '../../web/src/generated/types';
 import type { GameSession, Speed } from '../../web/src/sim/contract';
 import { Tempo } from '../../web/src/ui/play/caution';
 import { isWarnedOf, Messages } from '../../web/src/ui/play/messages';
-import { isMeant } from '../../web/src/ui/play/keys';
+import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
+import { offersFire, roomForFight } from '../../web/src/ui/play/War';
 import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -119,14 +120,21 @@ test('whoever wants to keep the speed keeps it', () => {
 
 test('hammering on the digits never decides anything', () => {
   // The card came up at 10 000. The first digit could still be meant for the speed.
-  expect(isMeant(10_300, 10_000, -Infinity)).toBe(false);
-  let last = 10_300;
-  for (let now = 10_800; now < 16_000; now += 500) {
-    expect(isMeant(now, 10_000, last)).toBe(false);
+  const listening = new Listening(10_000);
+  let last = 0;
+  for (let now = 10_300; now < 16_000; now += 500) {
+    expect(listening.hear(now, false)).toBe('swallowed');
     last = now;
   }
-  expect(isMeant(last + 1_300, 10_000, last)).toBe(true);
-  expect(isMeant(11_300, 10_000, -Infinity)).toBe(true);
+  expect(listening.from).toBe(last + 1_200);
+  expect(listening.hear(last + 1_300, false)).toBe('answer');
+  expect(new Listening(10_000).hear(11_300, false)).toBe('answer');
+});
+
+test('a digit on a locked answer costs no time', () => {
+  const listening = new Listening(10_000);
+  expect(listening.hear(11_400, true)).toBe('locked');
+  expect(listening.hear(11_900, false)).toBe('answer');
 });
 
 // ------------------------------------------------------------- messages
@@ -331,6 +339,51 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBe('The Carrion Wyrm is dead');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
+});
+
+test('the calf dies as one of us, and the end of the raid does not pass over it', () => {
+  const { sky, emit, title } = skyOf();
+  sky.room = ROOM.none;
+  emit(
+    { ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 },
+    { ev: 'aftermath', what: 'calf_dies', names: [] },
+    { ev: 'raid_ends', slain: 0, stolen: 0, killed: 1 },
+  );
+  sky.room = ROOM.free;
+  expect(title()).toBe('They are gone');
+  vi.advanceTimersByTime(6_000);
+  expect(title()).toBe('The calf is dead. Bramble tried twice to lift it.');
+});
+
+test('a burial is one short line, and who stood by comes after it where there is room', () => {
+  const { sky, emit } = skyOf();
+  emit({ ev: 'buried', resident: 1, name: 'Una', mourners: ['Hob', 'Nell'], x: 0 });
+  expect(sky.words.get()).toMatchObject({
+    line: 'Una lies by the road, under stones, with a light.',
+    more: 'Hob and Nell stood by.',
+  });
+});
+
+test('the line of a fight keeps its place from the announcement to the end', () => {
+  const hud = (war: object, hounds: object = {}) =>
+    ({ war: { ...PEACE.war, ...war }, hounds: { ...PEACE.hounds, ...hounds } }) as unknown as Hud;
+  const announced = roomForFight(hud({ coming: RAID }));
+  expect(announced).toBeGreaterThan(0);
+  expect(roomForFight(hud({ here: RAID.foes }))).toBe(announced);
+  expect(roomForFight(hud({}, { count: 4, coming: 90 }))).toBe(announced);
+  expect(roomForFight(hud({ here: [{ kind: 'wyrm', count: 1 }] }))).toBeGreaterThan(announced);
+  expect(roomForFight(hud({}))).toBe(0);
+});
+
+test('fire on the road is offered in one place only', () => {
+  const hud = (war: object, blocked: object | null = null) =>
+    ({ ...PEACE, war: { ...PEACE.war, ...war }, deeds: { burn: { blocked, holds: 2 } } }) as unknown as Hud;
+  expect(offersFire(hud({ coming: RAID }), true)).toBe(true);
+  // The card of the raid waits as a chip, or they come from ahead: then the warning has the button.
+  expect(offersFire(hud({ coming: RAID }), false)).toBe(false);
+  expect(offersFire(hud({ coming: { ...RAID, ahead: true } }), true)).toBe(false);
+  expect(offersFire(hud({ here: RAID.foes }), false)).toBe(true);
+  expect(offersFire(hud({ here: RAID.foes }, { why: 'not_yet', ticks: 9 }), false)).toBe(false);
 });
 
 test('whoever loads a journey in the middle of a fight hears the names the book still knows', () => {

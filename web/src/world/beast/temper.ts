@@ -20,9 +20,9 @@ const DEGREE = Math.PI / 180;
 /** How far the beast turns its head to look at something. */
 const LOOK_UP = -16 * DEGREE;
 const LOOK_DOWN = 20 * DEGREE;
-/** Below these the mood shows: gloomy, and then beside itself. */
+/** Below these the mood shows: gloomy, and then miserable. Its face is angry only while the beast is. */
 const GLOOMY = 0.4;
-const FURIOUS = 0.2;
+const MISERABLE = 0.2;
 /** A fresh wound is felt for so long. */
 const SMARTS_MS = 6000;
 /** While it hurts, it winces this often and for so long: eyes pressed shut, teeth bared. */
@@ -128,11 +128,11 @@ export class Temper {
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
       this.#cross > 0 || this.enraged ? 0.8 : 0,
-      mood < FURIOUS ? 0.7 : 0,
+      mood < MISERABLE ? 0.45 : 0,
       duel || chained || goaded ? 1 : attacked || this.#smarting > 0 ? 0.6 : 0,
     );
     /** Nothing it feels right now leaves room for a smile. */
-    const grim = duel || chained || goaded || attacked || this.#smarting > 0 || mood < FURIOUS;
+    const grim = duel || chained || goaded || attacked || this.enraged || this.#smarting > 0 || mood < MISERABLE;
     const wounded = !arrived && frame[Head.Wounds]! !== 0;
     this.limps = wounded && motion === 'walking';
     this.#twitches(ms, angry);
@@ -228,7 +228,7 @@ export class Temper {
       this.ear -= 8 * DEGREE;
     }
     if (this.#chewing > 0) this.face = 'chew';
-    if (this.#calling > 0 && this.face !== 'sleep') {
+    if (this.#calling > 0 && !this.enraged && this.face !== 'sleep') {
       this.face = 'call';
       this.head -= 16 * DEGREE;
       this.neck -= 10 * DEGREE;

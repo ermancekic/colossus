@@ -91,7 +91,8 @@ progress::-moz-progress-bar {
 }
 .choice {
   display: grid;
-  grid-template-columns: 116px 1fr;
+  grid-template-columns: max-content 1fr;
+  gap: 12px;
   align-items: center;
   margin-bottom: 6px;
 }

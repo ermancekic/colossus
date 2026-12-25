@@ -40,19 +40,17 @@
   color: var(--red-light);
 }
 .big-words.small {
-  font-weight: 700;
   animation-duration: 4.5s;
 }
-.big-words.small.dark {
+.big-words:is(.small, .thin) {
+  font-weight: 700;
+}
+.big-words:is(.small, .thin).dark {
   color: var(--red-light);
 }
 .low .big-words strong {
   font-size: 36px;
   line-height: 38px;
-}
-.compact .big-words strong {
-  font-size: 24px;
-  line-height: 26px;
 }
 @keyframes big-words {
   0%,
@@ -327,22 +325,36 @@
 :is(.strips, .chips):empty {
   display: none;
 }
+/* The line of a fight has its place before anybody is here, and the card below it stays where it is. */
+.strips.kept {
+  display: flex;
+  min-height: var(--kept);
+}
 /* One thin line: something is going on, and nothing has to be decided. */
 .strip {
+  height: 30px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0 10px;
-  padding-block: 5px;
+  gap: 10px;
+  padding-block: 0 1px;
+  white-space: nowrap;
 }
 .strip .bar {
   width: 90px;
 }
+.strip .button {
+  height: 20px;
+  padding: 1px 2px 3px;
+}
 .compact .strip {
-  gap: 0 6px;
+  gap: 6px;
 }
 .compact .strip .bar {
+  display: none;
+}
+/* Those who are up here count, and of all the others only the worst has a picture. */
+.compact .near :is(.away, .foes strong, .foes > span + span) {
   display: none;
 }
 .places {
@@ -1291,15 +1303,19 @@ kbd {
   height: 3px;
   background: var(--red);
 }
+/* At the corner, so that it covers neither the name nor the next blow. */
 .blow .crew {
-  left: 24px;
-  right: auto;
-  top: -4px;
+  right: 0;
+  top: -5px;
   bottom: auto;
   font-size: 24px;
   line-height: 24px;
   color: var(--gold);
   text-shadow: var(--outline-2);
+}
+/* Two digits are drawn half as large and stand on the picture. */
+.blow .crew.many {
+  letter-spacing: -2px;
 }
 /* Gold calls: now it would hit something. */
 .button.blow.now {
@@ -1385,6 +1401,11 @@ kbd {
   gap: 5px;
   padding: 3px 7px;
   text-align: left;
+}
+/* A digit does nothing yet, or never. */
+.answers.deaf kbd,
+.answer[aria-disabled='true'] > kbd {
+  opacity: 0.4;
 }
 .answer > :last-child {
   flex: 1;

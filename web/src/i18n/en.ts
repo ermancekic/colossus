@@ -1,5 +1,6 @@
 /** Every word of the game, except for the encounters. */
 import type {
+  Aftermath,
   AlertCode,
   Biome,
   Boon,
@@ -24,6 +25,7 @@ import type {
   Merit,
   MoodCause,
   Named,
+  Offence,
   Outcome,
   OutcomeKind,
   Pace,
@@ -128,6 +130,21 @@ const grudges: Record<Grudge, string> = {
   losses: 'mourns those who are gone',
 };
 
+/** What has made the beast angry, told while the anger lasts. */
+const offences: Record<Offence, string> = {
+  blows: 'was struck by our enemies',
+  hooks: 'felt hooks in its flank',
+  hunger: 'went hungry for too long',
+  weariness: 'was tired for too long',
+  lean: 'was loaded unevenly',
+  load: 'had to carry too much',
+  haste: 'was driven too hard',
+  cold: 'was cold for too long',
+  pain: 'was in pain for too long',
+  memory: 'was let down by us',
+  cruelty: 'suffered at our hands',
+};
+
 const raising: Record<Help, string> = {
   feed: 'Feed it (F).',
   scratch: 'Scratch it (S).',
@@ -199,7 +216,7 @@ const events: EventTexts = {
       rest: `${beast} wants to rest.`,
       snack: `${beast} wants something to eat.`,
       scratch: `${beast} wants a scratch.`,
-      stroll: `${beast} wants to walk slowly for a while.`,
+      stroll: `${beast} wants a slow walk.`,
       horn: `${beast} wants to hear the horn.`,
     })[e!.wish],
   wish_granted: (_, beast) => `${beast} got what it wanted. It will remember.`,
@@ -330,8 +347,7 @@ const events: EventTexts = {
     list.length > MANY ? `${f.number(list.length)} buildings are on fire.` : `Fire: ${named(list)}.`,
   fire_out: (list) => `The fire is out: ${named(list)}.`,
   burnt_down: (list) => `Burned to the ground: ${named(list)}.`,
-  buried: ([e]) =>
-    `${e!.name} lies by the road, under stones, with a light.${e!.mourners.length ? ` ${f.list(e!.mourners)} stood by.` : ''}`,
+  buried: ([e]) => `${e!.name} lies by the road, under stones, with a light.`,
   unburied: ([e]) => `${e!.name} is still lying there. The crows have noticed.`,
   encounter_ahead: () => 'Something is waiting by the road ahead.',
   encounter_opens: ([e]) => `${tales[e!.kind].title}.`,
@@ -418,6 +434,8 @@ const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved
 /** So few that nobody dances. */
 const FEW = 3;
 
+export type LiftState = 'gone' | 'broken' | 'unfinished';
+
 export interface AlertFacts {
   beast: string;
   /** Which way the beast leans: 1 to the front, -1 to the back. */
@@ -433,6 +451,10 @@ export interface AlertFacts {
   aboard: number;
   /** What kind of building it is about, the first of them. */
   building: BuildingKind | null;
+  /** It cannot get any worse. */
+  worst: boolean;
+  /** Why no rope hangs down. */
+  lift: LiftState;
 }
 
 export const t = {
@@ -508,8 +530,9 @@ export const t = {
     health: 'Health',
     mood: 'Mood',
     anger: 'Anger',
-    moods: ['Furious', 'Grumpy', 'Calm', 'Content', 'Happy'],
+    moods: ['Miserable', 'Grumpy', 'Calm', 'Content', 'Happy'],
     angry: 'Angry',
+    stillAngry: 'has not calmed down yet',
     about: {
       satiety: 'Falls with time, pace and load. Feed it, or let it graze while it rests in the Meadowlands.',
       stamina: 'Falls while it walks, faster in a hurry, uphill or leaning. Rest brings it back.',
@@ -546,12 +569,13 @@ export const t = {
 
   misses,
   grudges,
+  offences,
 
   wishes: {
     rest: 'Wants a rest',
     snack: 'Wants a treat',
     scratch: 'Wants a scratch',
-    stroll: 'Wants to walk slowly for a while',
+    stroll: 'Wants a slow walk',
     horn: 'Wants to hear the horn',
   } satisfies Record<Wish, string>,
   /** While it lies there and has what it wanted. */
@@ -663,8 +687,13 @@ export const t = {
     } satisfies Record<FoeKind, string>,
     scout: 'A scout of the Marrow Clan!',
     scoutAdvice: 'If he gets away, more will come.',
-    /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. */
-    advice: (kind: FoeKind, { armed, down, ahead }: { armed: boolean; down: boolean; ahead: boolean }): string => {
+    /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. `lies`: the beast is worn out and neither strikes nor walks. */
+    advice: (
+      kind: FoeKind,
+      { armed, down, ahead, lies }: { armed: boolean; down: boolean; ahead: boolean; lies: boolean },
+    ): string => {
+      if (lies && !(kind === 'hound' && down))
+        return armed ? 'Feed it (F), so that it gets up sooner.' : 'It cannot help. Call to arms (M).';
       switch (kind) {
         case 'hound':
           return down ? 'Call everyone home (H).' : 'Stomp (C) when they are at the forelegs.';
@@ -941,6 +970,7 @@ export const t = {
     busy: (count: number) => (count === 1 ? 'One of us is at it.' : `${f.number(count)} of us are at it.`),
     gone: 'We are past it.',
     late: 'Too late at this pace. Rest (Q), and they can still go.',
+    beyond: 'Out of reach.',
     within: (time: string | null) => (time ? `Within reach for another ${time}.` : 'Within reach as long as we rest.'),
     comes: (time: string | null) => (time ? `Within reach in ${time}.` : 'We have to get closer first.'),
     /** `when`: a time, `now`, or nothing while the beast stands. */
@@ -1108,6 +1138,8 @@ export const t = {
     wyrm: { title: 'The Carrion Wyrm is dead', line: 'It takes everybody a while to believe it.' },
     /** After the arrival, back on the road. */
     onAgain: { title: 'Spring is gone.', line: 'Something white stands at the gate.' },
+    /** After a burial. */
+    mourners: (names: readonly string[]) => `${f.list(names)} stood by.`,
     giants: { title: 'The giants answer', line: 'Far away they call back. The attackers hear it, too, and run.' },
     /** `lost`: their names, or only how many. */
     toll: ({ slain, stolen }: { slain: number; stolen: number }, lost: readonly string[] | number): string => {
@@ -1134,7 +1166,7 @@ export const t = {
     starving: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} starving`,
     no_beds: () => 'Not enough beds',
     stores_full: () => 'The stores are full',
-    frost_near: () => 'The Frost is close',
+    frost_near: ({ worst }) => (worst ? 'The Frost is here' : 'The Frost is close'),
     falling_behind: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} falling behind`,
     fork_soon: () => 'Fork ahead',
     no_builders: () => 'Nobody left to build',
@@ -1145,7 +1177,8 @@ export const t = {
     chained: () => 'We are dragging a war cart',
     wounded: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} badly wounded`,
     unburied: () => 'Our dead are still lying there',
-    no_lift: ({ missing }) => {
+    no_lift: ({ missing, lift }) => {
+      if (lift !== 'gone') return lift === 'broken' ? 'The Rope Lift is broken' : 'The Rope Lift is not finished';
       const wanted = f.goods(missing, goods);
       return wanted ? `No Rope Lift, and ${wanted} missing` : 'No Rope Lift: nobody can climb down';
     },
@@ -1184,9 +1217,21 @@ export const t = {
     chained: 'Hurry (R) tears its chains. Free hands strike them off.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
-    no_lift: 'Build a new one. If wood is missing, take something down.',
     idle: 'A click opens it. Send somebody there.',
-  } satisfies Record<AlertCode, string>,
+  } satisfies Record<Exclude<AlertCode, 'no_lift'>, string>,
+
+  /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
+  remediesLying: {
+    beast_hungry: 'Feed it (F).',
+    beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
+    chained: 'Free hands strike them off.',
+    falling_behind: 'They will catch up before the beast gets up.',
+  } as Partial<Record<AlertCode, string>>,
+  remediesLift: {
+    gone: 'Build a new one. If wood is missing, take something down.',
+    broken: 'A little wood mends it, and nobody can climb down before that. If there is none, take something down.',
+    unfinished: 'Nobody can climb down before that. Free hands build it.',
+  } satisfies Record<LiftState, string>,
 
   bristling: {
     title: (beast: string) => `${beast} is about to shake!`,
@@ -1286,6 +1331,8 @@ export const t = {
 
   title: {
     continue: (beast: string) => `Continue with ${beast}`,
+    /** After a defeat. */
+    takeUp: (beast: string, leg: number) => `Take up the trail with ${beast}, stretch ${f.number(leg)}`,
     continueAbout: (leg: number, count: number) => `Stretch ${f.number(leg)}, ${people(count)}`,
     newJourney: 'New journey',
     saves: 'Saved journeys',
@@ -1316,6 +1363,7 @@ export const t = {
   saves: {
     title: 'Saved journeys',
     empty: 'Nothing saved yet.',
+    kept: (count: number) => `The last ${f.number(count)} journeys are kept by themselves, your own saves for good.`,
     stretch: (leg: number) => `Stretch ${f.number(leg)}`,
     start: (leg: number) => `Start of stretch ${f.number(leg)}`,
     nameNew: 'Name for the new save',
@@ -1455,6 +1503,11 @@ export const t = {
       fever: 'died of the fever',
     } satisfies Record<Loss, string>,
     deeds: deedsOfTheRoad,
+    calves: {
+      calf_dies: 'It was killed beside us.',
+      calf_lost: 'It could not keep up with us.',
+      calf_parts: 'It found its mother.',
+    } as Partial<Record<Aftermath, string>>,
     noTrade: 'free hand',
     where: (fate: string, leg: number) => `${fate}, stretch ${f.number(leg + 1)}`,
   },

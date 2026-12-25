@@ -303,7 +303,8 @@ function SiteDetail({ info }: { info: SiteInfo }) {
   const { act } = useGame();
   const travellers = info.kind === 'travellers';
   const look = lookOf(info);
-  const { text, tone } = prospectOf(info);
+  const lies = useHud(({ beast }) => beast.motion === 'exhausted');
+  const { text, tone } = prospectOf(info, lies);
   const mark = (on: boolean) => act({ do: 'mark_site', site: info.id, on });
   return (
     <>
@@ -356,10 +357,11 @@ function SiteDetail({ info }: { info: SiteInfo }) {
 
 function BeastDetail() {
   const { session } = useGame();
-  const { beast, load, temper } = useHud((hud) => ({
+  const { beast, load, temper, reasons } = useHud((hud) => ({
     beast: hud.beast,
     load: hud.load,
     temper: temperOf(hud.beast, hud.alerts),
+    reasons: reasonsOf(hud.beast, hud.alerts),
   }));
   return (
     <>
@@ -371,7 +373,7 @@ function BeastDetail() {
       ))}
       {beast.anger > 0 && <Value name={t.beast.anger} value={beast.anger} tone="poor" about={t.beast.about.anger} />}
       <p className="over">{t.beast.reasons}</p>
-      <Reasons list={reasonsOf(beast)} />
+      <Reasons list={reasons} />
       <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
