@@ -55,7 +55,7 @@ export async function placeOnBack(page: Page, building: string): Promise<void> {
   const { width, height } = page.viewportSize()!;
   const card = page.getByRole('region', { name: building });
   // Just above the grass first, then up on a deck. Both keep their distance from the lower edge.
-  for (const y of [height - 455, height - 555]) {
+  for (const y of [height - 475, height - 575]) {
     for (let x = 0.15 * width; x < 0.72 * width; x += 22) {
       await page.mouse.move(x, y, { steps: 2 });
       if (!(await card.getByText('It fits here.').isVisible())) continue;

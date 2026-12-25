@@ -3,6 +3,8 @@ import { Observable } from '../game/observable';
 /** Smallest space the full layout needs, in art pixels. */
 const WIDTH = 850;
 const HEIGHT = 430;
+/** Height of the lower bar with its distance to the edge, in art pixels. The road in the picture stands above it. */
+const BAR = 54;
 
 export interface Layout {
   /** CSS pixels per art pixel. Always a whole number of device pixels. */
@@ -12,6 +14,8 @@ export interface Layout {
   readonly height: number;
   /** Little room: shorter belt, fewer messages. */
   readonly compact: boolean;
+  /** CSS pixels at the lower edge that the lower bar hides. */
+  readonly bar: number;
 }
 
 /** Whole device pixels per art pixel for a window of this size in device pixels. */
@@ -24,7 +28,7 @@ function measure(): Layout {
   const scale = fitScale(innerWidth * ratio, innerHeight * ratio) / ratio;
   const width = Math.floor(innerWidth / scale);
   const height = Math.floor(innerHeight / scale);
-  return { scale, width, height, compact: width < WIDTH - 50 || height < HEIGHT };
+  return { scale, width, height, compact: width < WIDTH - 50 || height < HEIGHT, bar: BAR * scale };
 }
 
 export const layout = new Observable(measure());
