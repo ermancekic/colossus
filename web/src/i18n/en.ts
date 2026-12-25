@@ -83,6 +83,9 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   burnt: (names) => `${names} burned.`,
   pecked: (names, several) => `${names} ${several ? 'were' : 'was'} pecked to death.`,
   swallowed: (names, several) => `${names} ${several ? 'were' : 'was'} taken by the wyrm.`,
+  given: (names) => `${names} climbed down to the Marrow Clan and did not look back.`,
+  turned: (names) => `${names} went over to the Marrow Clan.`,
+  fever: (names) => `${names} died of the fever.`,
 };
 
 /** One text for all events of the same kind that came close together. */
@@ -236,6 +239,30 @@ const events: EventTexts = {
   buried: (list) => `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'rest' : 'rests'} by the road.`,
   unburied: (list) =>
     `${f.list(list.map((e) => e.name))} still ${list.length > 1 ? 'lie' : 'lies'} there. The crows have noticed.`,
+  encounter_ahead: () => 'Something waits by the wayside.',
+  encounter_opens: () => 'It is close enough to decide.',
+  encounter_begins: (_, beast) => `${beast} stands. Our people climb down.`,
+  encounter_ends: ([e]) => {
+    const won = f.goods(e!.goods.map((amount) => Math.max(amount, 0)) as Goods, goods);
+    return [won && `Won by the wayside: ${won}.`, e!.joined.length && `On their way up: ${f.list(e!.joined)}.`]
+      .filter(Boolean)
+      .join(' ');
+  },
+  aftermath: ([e], beast) =>
+    ({
+      spy_strikes: `${f.list(e!.names)} lets down a rope for the Marrow Clan.`,
+      deserters_turn: `The deserters turn on us: ${f.list(e!.names)}.`,
+      deserters_prove: `${f.list(e!.names)} fought for us. Nobody calls them deserters any more.`,
+      captive_returns: `${f.list(e!.names)} is with the attackers and knows the way up.`,
+      fever_breaks_out: `The medicine carried the fever. It has ${f.list(e!.names)}.`,
+      giants_answer: 'Far away the giants answer the horn. The attackers run.',
+      forge_hot: 'The forge is hot. The guards have better blades.',
+      calf_hurt: 'The calf is bleeding. It needs help.',
+      calf_dies: `The calf is dead. ${beast} calls for it.`,
+      calf_falls_behind: `The calf cannot keep up with ${beast}.`,
+      calf_lost: 'The calf is gone. Nobody hears it any more.',
+      calf_parts: 'The calf has found the track of its mother. It looks back once.',
+    })[e!.what],
 };
 
 export interface AlertFacts {
@@ -613,6 +640,8 @@ export const t = {
         return 'There is nobody left to give.';
       case 'beast_unwilling':
         return 'The beast does not listen right now.';
+      case 'nothing_asked':
+        return 'Nothing by the wayside waits for an answer.';
     }
   },
 
