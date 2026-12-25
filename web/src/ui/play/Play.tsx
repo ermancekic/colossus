@@ -92,7 +92,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const stage = useSelect(session.hud, (hud) => hud.beast.stage);
   const encounter = useSelect(session.hud, (hud) => (hud.encounter?.state === 'open' ? hud.encounter : null));
   const danger = useSelect(session.hud, inDanger);
-  const fighting = useSelect(session.hud, ({ war }) => war.coming !== null || war.here.length > 0 || war.arms);
+  const fighting = useSelect(session.hud, (hud) => comingOf(hud) !== null || hud.war.here.length > 0 || hud.war.arms);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session);
 
