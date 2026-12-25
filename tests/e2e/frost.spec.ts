@@ -1,25 +1,22 @@
 import { button, expect, message, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { isPeaceful, scene } from '../support/scenes.ts';
+import { commanded, isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
 
 test('burn the road behind us when the Frost comes close', async ({ page }) => {
-  const near = scene(
-    'frost',
-    30,
-    (events, hud) =>
-      events.some(({ ev }) => ev === 'frost_near') &&
-      isPeaceful(events, hud()) &&
-      hud().encounter === null &&
-      hud().deeds.burn.blocked === null,
-  );
+  // Whoever rests for too long meets it, and nobody else.
+  const rich = scene('wood for a fire', 0, (events, hud) => {
+    const { stores, beast, encounter } = hud();
+    return isPeaceful(events, hud()) && encounter === null && stores.amounts[0] >= 60 && beast.satiety > 500;
+  });
+  const resting = commanded(rich, { do: 'set_pace', pace: 'rest' });
+  const near = sceneAfter(resting, 'frost', 150, (events) => events.some(({ ev }) => ev === 'frost_near'));
   await playFile(page, near);
-  const deed = button(page, 'Burn the road');
-  await expect(deed).toBeEnabled();
-  // It is explained once.
+  // It is explained once, and before it is urgent.
   const hint = page.getByRole('status').filter({ hasText: 'Set the road behind us on fire (L).' });
   await expect(hint).toBeVisible();
   await hint.getByRole('button').click();
   await expect(hint).toBeHidden();
+  await expect(button(page, 'Burn the road')).toBeEnabled();
 
   await page.keyboard.press('l');
   await expect(message(page, 'The Frost shies back from the fire')).toBeVisible();
