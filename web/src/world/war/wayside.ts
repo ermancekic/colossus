@@ -84,10 +84,7 @@ export class Wayside {
   #hearts = HEART_MS / 2;
   #mourned = false;
 
-  constructor(
-    scene: Scene,
-    parts: { effects: Effects; bursts: Bursts; blood: Blood; glow: Glow; shock: Shock },
-  ) {
+  constructor(scene: Scene, parts: { effects: Effects; bursts: Bursts; blood: Blood; glow: Glow; shock: Shock }) {
     this.#scene = scene;
     this.#effects = parts.effects;
     this.#bursts = parts.bursts;

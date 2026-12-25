@@ -15,6 +15,8 @@ const TICK_MS = 100;
 /** The ground trembles in pulses that come closer and grow until it bursts. */
 const PULSE_MS = 340;
 const GROWS_MS = 4200;
+/** Nearer than this it is beneath the beast. */
+const FEET = 300;
 /** Mouth and thick middle of its body in the picture, from its foot. */
 const MAW = { x: -46, y: -176 };
 const BODY = { x: 0, y: -90 };
@@ -52,9 +54,6 @@ const LUNGE: Record<Act, Keys> = {
 
 /** The Carrion Wyrm: trembling earth, the eruption, and the duel before the beast's head. */
 export class Wyrm {
-  /** From the beast's centre; `null` while it is not above the ground. */
-  x: number | null = null;
-
   readonly #scene: Scene;
   readonly #bursts: Bursts;
   readonly #blood: Blood;
@@ -99,7 +98,6 @@ export class Wyrm {
     this.#sprite.visible = false;
     this.#act = null;
     this.#health = NaN;
-    this.x = null;
   }
 
   show({ frame, clock, beastX }: Moment, step: number, row: number, before: number): void {
@@ -114,14 +112,20 @@ export class Wyrm {
     this.#act = act;
 
     const sprite = this.#sprite;
-    sprite.visible = act !== 'below';
-    this.x = sprite.visible ? x : null;
-    if (act === 'below') return this.#tremble(x, age, step);
+    sprite.visible = true;
+    const health = current[row + FoeSlot.Hp]!;
+    const stung = health < this.#health;
+    this.#health = health;
+    if (act === 'below') {
+      if (stung) this.#crush(x);
+      return this.#tremble(x, age, clock, step);
+    }
 
+    sprite.alpha = 1;
     const known = act in this.#clips ? (act as Act) : 'sway';
     const clip = this.#clips[known];
     sprite.texture = known === 'sway' ? frameAt(clip, clock) : frameAt(clip, Math.min(age, clip.length - 1));
-    this.#sting(current[row + FoeSlot.Hp]!, x, step);
+    this.#sting(stung, x, step);
     let lunge = at(LUNGE[known], age, known === 'strike' && age < 340);
     if (!this.#scene.calm) {
       if (known === 'sway') lunge += 5 * Math.sin(clock * 0.0017);
@@ -169,11 +173,18 @@ export class Wyrm {
     this.#shock.strike(x, Math.min(1, strength * 0.6));
   }
 
-  /** It cannot be seen yet: the path heaves where it digs. */
-  #tremble(x: number, age: number, step: number): void {
+  /** It cannot be seen: a mound of broken earth runs along the path where it digs. */
+  #tremble(x: number, age: number, clock: number, step: number): void {
+    const sprite = this.#sprite;
+    sprite.texture = this.#clips.burst.frames[0]!;
+    sprite.alpha = clamp((age - 300) / 700, 0, 1);
+    const heave = this.#scene.calm ? 0 : Math.round(1.5 + 1.5 * Math.sin(clock * 0.03));
+    const { zoom } = this.#scene;
+    sprite.position.set(Math.round(x * zoom) / zoom, 4 + heave);
     this.#pulse -= step;
     if (this.#pulse > 0) return;
-    const near = clamp(age / GROWS_MS, 0.12, 1);
+    // Beneath the feet of the beast there is no time left for a slow beginning.
+    const near = clamp(age / GROWS_MS, x < FEET ? 0.5 : 0.12, 1);
     this.#pulse = PULSE_MS * between(1.1 - 0.55 * near, 1.4 - 0.6 * near);
     this.#scene.quake(x, 0.14 + 0.42 * near);
     this.#shock.strike(x, 0.12 + 0.25 * near);
@@ -199,12 +210,20 @@ export class Wyrm {
     this.#bursts.dust(x, 2, 110, 3);
   }
 
-  #sting(health: number, x: number, step: number): void {
-    if (health < this.#health) {
+  /** The hooves have come down on it, right through the earth. */
+  #crush(x: number): void {
+    for (const offset of [-34, -10, 14, 38]) {
+      this.#blood.splash(x + offset, -14, 1, offset / 60);
+      this.#blood.pool(x + offset, 5, 'large');
+    }
+    this.#bursts.rubble('earth', x, -10, 90, 30, 260);
+  }
+
+  #sting(stung: boolean, x: number, step: number): void {
+    if (stung) {
       this.#flinch = FLINCH_MS;
       this.#blood.splash(x + BODY.x - 18, BODY.y - between(0, 60), 0.8, between(-0.4, 0.9));
     }
-    this.#health = health;
     this.#flinch = approach(this.#flinch, 0, step);
     this.#sprite.tint = this.#flinch > FLINCH_MS * 0.55 ? STUNG : 0xffffff;
   }
