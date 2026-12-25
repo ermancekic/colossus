@@ -73,12 +73,15 @@ interface AlertsProps {
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
 export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
-  const { lean, aboard, armed, shakes, bracing } = useHud(({ load, war, beast }) => ({
+  const { lean, aboard, armed, shakes, bracing, rises, helps } = useHud(({ load, war, beast }) => ({
     lean: Math.sign(load.lean),
     aboard: war.aboard,
     armed: war.arms,
     shakes: war.blows.shake_off === 0,
     bracing: beast.bracing,
+    /** Ticks until it gets up again, 0 unless it lies there worn out. */
+    rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
+    helps: beast.helps,
   }));
   const wish = useHud(
     ({ beast }) =>
@@ -102,7 +105,10 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
     if (target) view.selection.set(target);
   };
   const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
-  const remedyOf = (code: AlertCode) => (code === 'attack' ? t.war.remedy(armed, shakes) : t.remedies[code]);
+  const remedyOf = (code: AlertCode) => {
+    if (code === 'attack') return t.war.remedy(armed, shakes);
+    return code === 'beast_tired' && rises > 0 ? t.raise(helps) : t.remedies[code];
+  };
   return (
     <ul className="alerts">
       {bracing && (
@@ -138,6 +144,7 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
                   {t.alerts[code]({
                     beast: session.beastName,
                     lean,
+                    rises,
                     aboard,
                     person: nameOf(people[0] ?? subject),
                     count: people.length + buildings.length,

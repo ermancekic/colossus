@@ -20,7 +20,9 @@ export function Pace() {
   }));
   /** So long it could stand still. */
   const lead = useHud(({ frost }) => Math.floor(frost.lead / 50) * 50);
-  const wish = useHud(({ beast }) => beast.wish?.wish === 'rest');
+  const wish = useHud(({ beast }) => beast.wish?.wish);
+  const wanted: PaceKind | null = wish === 'rest' ? 'rest' : wish === 'stroll' ? 'slow' : null;
+  const hears = wish === 'horn';
   const willful = motion !== 'walking' && !(motion === 'resting' && pace === 'rest');
   return (
     <div className="pace">
@@ -29,7 +31,7 @@ export function Pace() {
           <Button
             key={entry.pace}
             icon={entry.pace}
-            className={wish && entry.pace === 'rest' ? 'wanted' : ''}
+            className={wanted === entry.pace ? 'wanted' : ''}
             aria-pressed={pace === entry.pace}
             tip={`${t.pace[entry.pace]} (${entry.key})\n${t.paceEffect[entry.pace]}${entry.pace === 'rest' ? `\n${t.canRest(t.format.clock(lead))}` : ''}`}
             onClick={() => act({ do: 'set_pace', pace: entry.pace })}
@@ -37,9 +39,9 @@ export function Pace() {
         ))}
         <Button
           icon="horn"
-          className="apart"
-          off={down === 0}
-          tip={`${t.horn} (H)\n${down === 0 ? t.nobodyDown : `${t.hornAbout} ${t.people.onGround(down)}.`}`}
+          className={hears ? 'apart wanted' : 'apart'}
+          off={down === 0 && !hears}
+          tip={`${t.horn} (H)\n${down > 0 ? `${t.hornAbout} ${t.people.onGround(down)}.` : hears ? t.wishes.horn : t.nobodyDown}`}
           onClick={() => act({ do: 'recall' })}
         >
           {down > 0 && <b className="crew">{down}</b>}

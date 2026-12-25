@@ -766,20 +766,29 @@ fn a_journey_has_four_to_six_encounters_that_fit() {
 
 #[test]
 fn no_attack_begins_while_a_decision_is_near() {
-    let mut sim = game(17);
-    sim.raise(Encounter::Well, sim.beast.x + 900_000);
-    sim.tales.legacy.truce = 0;
-    sim.war.planned_for = 0;
-    sim.war.quiet = u32::MAX;
-    sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false, scout: false }];
-    while sim.tales.wayside.unwrap().state != WaysideState::Over {
-        assert!(!sim.war.alarm());
-        sim.step();
-    }
-    run(&mut sim, TALE_ECHOES - 5);
-    assert!(!sim.war.alarm(), "a moment for the answer to sink in");
-    run(&mut sim, 10);
-    assert!(sim.war.alarm(), "then it comes");
+    let mut pauses: Vec<u32> = (0..6)
+        .map(|place| {
+            let mut sim = game(17);
+            sim.raise(Encounter::Well, sim.beast.x + 900_000 + place * 53_000);
+            sim.tales.legacy.truce = 0;
+            sim.war.planned_for = 0;
+            sim.war.quiet = u32::MAX;
+            sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false, scout: false }];
+            while sim.tales.wayside.unwrap().state != WaysideState::Over {
+                assert!(!sim.war.alarm());
+                sim.step();
+            }
+            let answered = sim.tick;
+            while !sim.war.alarm() {
+                sim.step();
+            }
+            sim.tick - answered
+        })
+        .collect();
+    assert!(pauses.iter().all(|pause| (TALE_ECHOES..=TALE_ECHOES + TALE_ECHOES_MORE).contains(pause)), "{pauses:?}");
+    pauses.sort_unstable();
+    pauses.dedup();
+    assert_eq!(pauses.len(), 6, "nobody can count along: {pauses:?}");
 }
 
 #[test]

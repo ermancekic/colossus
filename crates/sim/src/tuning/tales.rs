@@ -30,9 +30,11 @@ pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
 pub const WIDE: [Encounter; 3] = [Encounter::DeadGiant, Encounter::BurningVillage, Encounter::GreatHorn];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
-/// ticks after the answer.
+/// ticks after the answer: at least, and up to so many more. If it were always
+/// the same time, everybody would soon count along.
 pub const TALE_QUIET: i32 = 1_400_000;
 pub const TALE_ECHOES: u32 = 150;
+pub const TALE_ECHOES_MORE: u32 = 300;
 
 /// When a kind may come up.
 #[derive(Clone, Copy)]

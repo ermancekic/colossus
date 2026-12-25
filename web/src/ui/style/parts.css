@@ -127,12 +127,6 @@ input {
 .bar-next {
   background: var(--white);
 }
-.bar-mark {
-  position: absolute;
-  inset-block: 0;
-  width: 1px;
-  background: var(--white);
-}
 .bar-lost {
   position: absolute;
   inset: 0 0 0 auto;
