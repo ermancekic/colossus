@@ -259,18 +259,18 @@ Ziele, an denen die Zahlen hängen:
 
 - Wer sorgfältig spielt, kommt in 80 bis 90 von 100 Partien an, nach 25 bis 30 Minuten, mit zwei bis acht Toten, fünf bis neun Kämpfen und meist einem Schütteln oder fast einem. Er verbrennt die Straße ein- bis dreimal je Reise. Die zweite Reise gelingt in etwa jedem dritten Fall.
 - Ein Neuling kommt in 35 bis 50 von 100 an und verliert sonst spät, durch eine Kette von Rückschlägen.
-- Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in 10 bis 40 von 100 an, und jeder scheitert auf seine Art. Kampf (70 bis 90) und roter Weg (50 bis 80) sind echte Möglichkeiten, Blutrausch endet im Untergang.
+- Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf (70 bis 90) und roter Weg (50 bis 80) sind echte Möglichkeiten, Blutrausch endet im Untergang.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 14 von 20 kommen an, im Schnitt nach 28 Minuten mit 15 Leuten |
-| ebenso, aber ohne Wachen | 11 von 20, mit 11 Leuten |
+| vernünftig | 17 von 20 kommen an, im Schnitt nach 28 Minuten mit 12 Leuten |
+| ebenso, aber ohne Wachen | 10 von 20, mit 11 Leuten |
 | ohne Wachen und ohne Schläge des Tiers | niemand |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 10 von 20, im Schnitt nach 26 Minuten, mit 7 Leuten und halber Gesundheit |
+| roter Weg | 17 von 20, im Schnitt nach 26 Minuten, mit 5 Leuten und gut halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
 | tut nichts | verliert nach 8 bis 15 Minuten |
 
