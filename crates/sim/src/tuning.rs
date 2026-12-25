@@ -35,7 +35,7 @@ pub const ACCELERATION: i32 = 60;
 /// Satiety lost per tick for each `Pace`.
 pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 /// Stamina lost per tick for each `Pace`.
-pub const STRAIN: [i32; 4] = [0, 128, 278, 1_300];
+pub const STRAIN: [i32; 4] = [0, 140, 315, 1_350];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
 /// Satiety per tick from grass while standing in the meadow.
@@ -147,7 +147,10 @@ pub const WISH_PAUSE: (i32, i32) = (350, 600);
 pub const WISH_TICKS: u32 = 300;
 /// A rest counts as granted after standing this long.
 pub const WISH_REST_TICKS: u32 = 60;
-pub const WISH_GRANTED: i32 = 70;
+pub const WISH_GRANTED: i32 = 80;
+/// Strength it draws from being understood. Without it a wish costs more time
+/// than it is worth.
+pub const WISH_GIFT: i32 = 35_000;
 pub const WISH_IGNORED: i32 = 60;
 
 // --------------------------------------------------------------- shaking
@@ -395,7 +398,7 @@ pub const FROST_START: i32 = 2_400_000;
 pub const FROST_AGAIN: i32 = 2_600_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 3_300;
+pub const FROST_FASTER_TICKS: u32 = 3_100;
 /// It gets cold when the frost is this close to the tail.
 pub const FROST_NEAR: i32 = 600_000;
 pub const FROST_GONE: i32 = 800_000;
@@ -632,7 +635,7 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 22, 34, 47, 58, 69, 78];
+pub const DANGER: [i32; 8] = [0, 12, 23, 36, 50, 62, 74, 84];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// Part of the danger that a town of the first size draws, permille. One of

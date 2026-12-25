@@ -60,13 +60,15 @@ impl Player {
             self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == Wish::Rest);
         // Never while somebody shoots at a standing target.
         let fights = !hud.war.here.is_empty();
-        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && (wishes_rest || grazes);
+        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && grazes;
         let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 };
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
+        // To grant a wish it is enough to stand for a moment.
+        let pauses = wishes_rest && ahead && !fights;
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let pace = match () {
-            () if self.resting => Pace::Rest,
+            () if self.resting || pauses => Pace::Rest,
             () if behind && travel.waits && lead > 500 => {
                 if beast.stage > 1 {
                     Pace::Slow

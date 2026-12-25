@@ -328,6 +328,7 @@ impl Sim {
             self.end_wish();
             self.beast.remember(WISH_GRANTED);
             self.beast.calm(FULL / 5);
+            self.beast.stamina = (self.beast.stamina + WISH_GIFT).min(FULL);
             self.record.wishes_granted += 1;
             self.events.push(Event::WishGranted { wish });
             self.celebrate(60, 40);

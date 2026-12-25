@@ -131,4 +131,4 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
 | `npm run measure` | Bildrate in sechs Szenen |
-| `cargo run --release -p colossus-cli -- bots 30` | 30 Bot-Partien und Bericht |
+| `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |
