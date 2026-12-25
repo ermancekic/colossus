@@ -65,13 +65,13 @@ Wo eine neue Landschaft andockt:
 | --- | --- |
 | Regeln | `Biome` in `crates/sim/src/api.rs`, hinten anhängen · eine Zeile in `LANDS` in `tuning/lands.rs`: Länge, Steigung, Reichtum und die Fundstelle je Gut, Abstand, Lager, Gras, `early`, Angreifer. Gabelungen, Rast, Kalb und Angriffe lesen nur sie, der Compiler verlangt jedes Feld · `OMENS` in `tuning/tales.rs`: vorhandene Begegnungen, die dort auch passen, und eigene. `ANYWHERE` gilt von selbst auch für die neue, für ein Land ohne trockenen Boden also ändern · eigene Regeln (Durst, Sporen, Boote) fehlen noch ganz |
 | Gegner und Fundstellen | Schritte in [simulation.md](simulation.md) (Angriffe, Fundstellen) |
-| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` kennen keinen Namen mehr, aber nur zwei Arten von Wegen: mit Gras oder ohne (`ForkOption::grass`). Mit mehr Landschaften müssen sie auch Länge, Steigung, Ertrag und Gefahr abwägen |
+| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` kennen keinen Namen, sie wägen Zeit, Steigung, Gras und Ertrag ab. Eigene Gefahren der Landschaft (Durst, Sporen) fehlen ihnen, bis der Wegweiser sie nennt · der deutsche Name in `land_name` (`player/habits.rs`) · `LANDS` in `tests/support/trace.ts` |
 | Weltbild | `BIOMES`, `SCENERY`, die Luftfarbe, `CLOUD_TINTS` und `VALLEY` (Zahl der Landschaften) in `web/src/world/land/land.ts`, gleiche Reihenfolge wie `Biome` · `land/props.ts` · kleine Tiere wie in `life/meadow-life.ts` |
 | Bilder | `land('<name>', …)` in `web/src/assets/manifest.ts`: elf Bilder und drei Wunder am Horizont · Haine `grove-<name>-0` und `-1` unter `sites`, gelesen in `web/src/world/life/sites.ts`; die Typprüfung merkt nicht, wenn einer fehlt · ein Icon mit dem Namen der Landschaft in `ICONS_MENU` · `ALL_SPRITES` · Liste `passed` in `tests/unit/assets.test.ts` |
 | Texte | `biomes` in `web/src/i18n/en.ts` und die Sätze, die heute nur die Meadowlands nennen |
 | Pixelator | ein eigenes Projekt mit 32 Farben, Aufbau in [grafikstil.md](grafikstil.md) |
 
-Einen Spielstand mitten in einer Landschaft liefert `colossus stop`, siehe [simulation.md](simulation.md) (Abstimmung).
+Einen Spielstand mitten in einer Landschaft liefert `colossus visit`, ob sie sich lohnt und anders spielt, sagt `colossus worth lands`, siehe [simulation.md](simulation.md) (Abstimmung).
 
 ### Tag und Nacht, Wetter
 
