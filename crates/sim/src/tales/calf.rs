@@ -119,7 +119,7 @@ impl Sim {
             calf.set(CompanionAct::Lie);
             self.beast.resent(CALF_MOURNED, Grudge::Calf);
             self.grieve(CALF_MOURNED);
-            self.tell(if lost { Aftermath::CalfLost } else { Aftermath::CalfDies }, Vec::new());
+            self.calf_ends(if lost { Aftermath::CalfLost } else { Aftermath::CalfDies });
         } else if calf.hp < FULL / 2 && !calf.hurt {
             calf.hurt = true;
             self.tell(Aftermath::CalfHurt, Vec::new());
@@ -134,6 +134,11 @@ impl Sim {
         self.celebrate(CALF_THANKS, 60);
         self.redden(-CALF_THANKS * 1_000);
         self.route.drive_frost_back(CALF_TRACK);
-        self.tell(Aftermath::CalfParts, Vec::new());
+        self.calf_ends(Aftermath::CalfParts);
+    }
+
+    fn calf_ends(&mut self, how: Aftermath) {
+        self.record.calves.push(how);
+        self.tell(how, Vec::new());
     }
 }

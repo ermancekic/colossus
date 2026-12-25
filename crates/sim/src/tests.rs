@@ -103,6 +103,31 @@ fn a_grudge_says_what_it_is_about() {
 }
 
 #[test]
+fn anger_knows_where_it_comes_from_until_it_has_passed() {
+    let mut sim = rich_game();
+    let told = |sim: &Sim| sim.hud().beast.offence;
+    // It has been driven too hard, and what is wrong now does not count any more.
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    (sim.beast.mood, sim.beast.anger) = (0, RESTLESS_AT);
+    sim.step();
+    assert_eq!(told(&sim), Some(Offence::Haste));
+    sim.apply(&Command::SetPace { pace: Pace::Slow }).unwrap();
+    sim.beast.mood = FULL;
+    sim.step();
+    assert_eq!(told(&sim), Some(Offence::Haste));
+    // Blows are worse than hooks, and both are worse than any mood.
+    sim.enrage(HOOK_ANGERS, Offence::Hooks);
+    sim.pain(1_000);
+    sim.enrage(HOOK_ANGERS, Offence::Hooks);
+    sim.beast.mood = 0;
+    sim.step();
+    assert_eq!(told(&sim), Some(Offence::Blows));
+    (sim.beast.mood, sim.beast.anger) = (FULL, 0);
+    sim.step();
+    assert_eq!(told(&sim), None);
+}
+
+#[test]
 fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     let mut sim = rich_game();
     sim.beast.satiety = GRAZE_BELOW - 1;

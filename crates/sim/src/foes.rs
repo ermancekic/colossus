@@ -4,7 +4,7 @@
 //! [`Aim`] is what it wants, its `act` what can be seen of it.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, FoeAct, FoeKind, Good, Loss, Place, ShotKind};
+use crate::api::{BuildingKind, Event, FoeAct, FoeKind, Good, Loss, Offence, Place, ShotKind};
 use crate::beast::share;
 use crate::movement::{Footing, Stride};
 use crate::people::Resident;
@@ -331,7 +331,7 @@ impl Sim {
             } else if foe.age >= HOOK_LOOSE + HOOK_FLIES {
                 foe.x -= self.beast.x;
                 (foe.place, foe.h, foe.post) = (Place::Rope, 0, foe.x);
-                self.enrage(HOOK_ANGERS);
+                self.enrage(HOOK_ANGERS, Offence::Hooks);
                 foe.aim = Aim::Climb;
             }
             return;

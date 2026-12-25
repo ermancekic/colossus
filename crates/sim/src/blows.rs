@@ -57,6 +57,13 @@ impl Sim {
         }
     }
 
+    /// Which of the four it would refuse now even if they were ready.
+    pub(crate) fn refused_blows(&self) -> [bool; 4] {
+        let refuses = |strain| self.may_strike(0, strain).is_err();
+        let stomp = matches!(self.may_stomp(), Err(Reject::BeastUnwilling));
+        [stomp, refuses(TOSS_STRAIN), refuses(0), refuses(SHAKE_OFF_STRAIN)]
+    }
+
     pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
         self.may_stomp()?;
         if self.beast.motion == BeastMotion::Bristling {
