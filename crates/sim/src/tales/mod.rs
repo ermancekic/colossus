@@ -87,13 +87,21 @@ impl Tales {
         })
     }
 
+    /// Something waits for our answer or is being done about it.
+    pub fn asks(&self) -> bool {
+        self.wayside.is_some_and(|wayside| matches!(wayside.state, WaysideState::Open | WaysideState::Busy))
+    }
+
     /// Where the beast stands still because an answer takes time.
     pub fn holds(&self, beast_x: i32) -> bool {
-        self.wayside.is_some_and(|wayside| {
-            let halt = if WIDE.contains(&wayside.kind) { TALE_HALT_WIDE } else { TALE_HALT };
-            wayside.state == WaysideState::Busy && wayside.x - beast_x <= halt
-        })
+        self.wayside
+            .is_some_and(|wayside| wayside.state == WaysideState::Busy && wayside.x - beast_x <= halt(wayside.kind))
     }
+}
+
+/// How far before it the beast stops.
+fn halt(kind: Encounter) -> i32 {
+    if WIDE.contains(&kind) { TALE_HALT_WIDE } else { TALE_HALT }
 }
 
 /// What an end brings that its numbers cannot say.
@@ -181,6 +189,8 @@ impl Sim {
                 // Its shortcut needs road that nobody has seen yet.
                 Encounter::Stag => leg.end() - x >= STAG_ROOM,
                 Encounter::Calf => self.tales.legacy.calf.is_none(),
+                // She needs somebody to cut, or a bed.
+                Encounter::Surgeon => self.beast.health < SURGEON_BELOW || self.free_beds() > 0,
                 _ => true,
             }
     }
@@ -288,10 +298,10 @@ impl Sim {
             return Err(Reject::NoHands);
         }
         match answer.good.0 {
-            Ending::SurgeonCut if self.beast.health >= SURGEON_BELOW => Err(Reject::NoEffect),
-            Ending::ShrineFed if self.beast.health < SHRINE_ABOVE => Err(Reject::BeastUnwilling),
-            Ending::StagFollowed if self.beast.stamina < STAG_ABOVE => Err(Reject::BeastUnwilling),
-            Ending::StagFollowed if !self.route.can_shorten(self.beast.x, STAG_SAVES) => Err(Reject::NoEffect),
+            Ending::SurgeonCut if self.beast.health >= SURGEON_BELOW => Err(Reject::NothingToHeal),
+            Ending::ShrineFed if self.beast.health < SHRINE_ABOVE => Err(Reject::TooWeak),
+            Ending::StagFollowed if self.beast.stamina < STAG_ABOVE => Err(Reject::TooTired),
+            Ending::StagFollowed if !self.route.can_shorten(self.beast.x, STAG_SAVES) => Err(Reject::NoShortcut),
             _ => Ok(()),
         }
     }
@@ -307,7 +317,7 @@ impl Sim {
             (wayside.choice, wayside.left, wayside.ending) = (Some(choice), 0, Some(ending));
         }
         let lead = self.route.lead(self.beast.x).cast_signed();
-        let mut spoils = self.make_good(&deal, wayside.x);
+        let mut spoils = self.make_good(wayside.kind, &deal, wayside.x);
         let frost = self.route.lead(self.beast.x).cast_signed() - lead;
         for (goods, cost) in spoils.goods.iter_mut().zip(answer.cost) {
             *goods -= cost;
@@ -355,7 +365,7 @@ impl Sim {
     }
 
     /// What the table says about an end.
-    fn make_good(&mut self, deal: &Deal, x: i32) -> Spoils {
+    fn make_good(&mut self, kind: Encounter, deal: &Deal, x: i32) -> Spoils {
         let capacity = self.town.capacity();
         let before = self.stores.amounts;
         self.stores.refund(deal.goods, capacity);
@@ -393,7 +403,7 @@ impl Sim {
         let mut spoils = Spoils { goods, ..Spoils::default() };
         if deal.people.1 > 0 {
             let count = self.rng.range(deal.people);
-            spoils.joined = self.newcomers(x, count);
+            spoils.joined = self.newcomers(kind, x, count);
         } else if deal.people.0 < 0 {
             spoils.lost.extend(self.send_away());
         }

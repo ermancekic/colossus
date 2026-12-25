@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
+import type { BuildingInfo, Job, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
 import { clothesOf } from '../art';
@@ -8,13 +8,14 @@ import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
-import { SITE_ICONS, ticksTo } from './Belt';
+import { SiteToken, amountOf } from './Belt';
 import { Reasons } from './BeastCard';
 import { BuildingPicture } from './BuildBar';
 import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
-import { residentIds } from './tables';
+import { lookOf, prospectOf } from './prospect';
+import { buildingIds, NOTABLE_WEAKNESS, residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -136,7 +137,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       <Title picture={<BuildingPicture kind={info.kind} />} name={t.buildings[info.kind]}>
         <span className="soft">{t.building.weight(info.weight)}</span>
       </Title>
-      <p>{t.effects[info.kind](spec)}</p>
+      {info.kind !== 'altar' && <p>{t.effects[info.kind](spec)}</p>}
       {(info.trouble || info.kind !== 'altar') && (
         <p className={info.trouble ? 'state lacking' : 'state'}>
           <Icon name={info.trouble ? 'warning' : 'check'} />
@@ -145,6 +146,14 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       )}
       {info.progress < 1000 && <Value name={t.building.progress} value={info.progress} />}
       {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
+      {info.builders.length > 0 ? (
+        <>
+          <p>{info.progress < 1000 ? t.building.builders : t.building.menders}</p>
+          <People list={info.builders} />
+        </>
+      ) : (
+        info.progress < 1000 && <p className="soft">{t.building.noBuilders}</p>
+      )}
       {info.kind === 'altar' && <DeedList />}
       {info.slots > 0 && (
         <>
@@ -186,20 +195,21 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         <div className="row end">
           <Button
             icon="move"
+            hidden={sure}
             tip={`${t.building.move}\n${t.building.moveAbout}`}
             onClick={() => view.placing.set({ kind: info.kind, moving: info.id, col: info.col, level: info.level })}
           >
             {t.building.move}
           </Button>
           <Button
-            icon={sure ? 'check' : 'demolish'}
+            icon="demolish"
             className={sure ? 'danger' : ''}
-            tip={`${sure ? t.building.sure : t.building.demolish}\n${t.building.refund(refund)}`}
+            tip={sure ? undefined : `${t.building.demolish}\n${t.building.refund(refund)}`}
             onBlur={() => setSure(false)}
             onPointerLeave={() => setSure(false)}
             onClick={() => (sure ? act({ do: 'demolish', building: info.id }) : setSure(true))}
           >
-            {sure ? t.building.sure : t.building.demolish}
+            {sure ? t.building.sure(refund) : t.building.demolish}
           </Button>
         </div>
       )}
@@ -212,6 +222,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 function ResidentDetail({ info }: { info: ResidentInfo }) {
   const { session, view } = useGame();
   const entry = session.book().find((named) => named.id === info.id);
+  const deeds = entry && t.people.deeds(entry.brought, entry.built);
   const place = (id: number | null, tip: string) => {
     const building = id === null ? null : session.building(id);
     return (
@@ -227,10 +238,7 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
       <Title picture={<Sprite spec={clothesOf(info)} tag="idle" round={900} />} name={info.name}>
         <span className="soft">{info.job ? t.jobs[info.job].task : t.noJob}</span>
       </Title>
-      <p>
-        {t.people.does(info.name, t.doing[info.doing])}
-        {info.carrying && `, ${t.people.carrying(info.carrying[1], info.carrying[0])}`}.
-      </p>
+      <p>{t.people.does(info.name, whatNow(info))}.</p>
       <p className="state">
         <Icon name={info.thought === 'none' || info.thought === 'happy' ? 'check' : 'warning'} />
         {t.thoughts[info.thought]}
@@ -245,7 +253,12 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
           <People list={[info.friend]} />
         </p>
       )}
-      {entry && <p className="soft">{t.people.joined(entry.joined)}</p>}
+      {entry && (
+        <p className="soft">
+          {t.people.joined(entry.joined)}
+          {deeds && `, ${deeds}`}.
+        </p>
+      )}
       <div className="row end">
         {place(info.building, t.people.workplace)}
         {place(info.home, t.people.home)}
@@ -254,34 +267,37 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
   );
 }
 
+/** What somebody is doing, where that is not at home on the back, and what they carry. */
+function whatNow({ doing, place, carrying }: ResidentInfo): string {
+  const where = t.people.where[place];
+  // On a rope one climbs, and gathering is only done on the ground.
+  const what = where && doing === 'climb' ? null : t.doing[doing];
+  const load = carrying && t.people.carrying(carrying[1], carrying[0]);
+  return [what, doing === 'gather' ? null : where, load].filter(Boolean).join(', ');
+}
+
 // ---------------------------------------------------------------- site
 
+/** What refuses a mark at once. */
+const FORBIDS: ReadonlySet<string | null> = new Set(['no_lift', 'no_beds', 'feared']);
+
 function SiteDetail({ info }: { info: SiteInfo }) {
-  const { session, act } = useGame();
+  const { act } = useGame();
   const travellers = info.kind === 'travellers';
-  const ticks = ticksTo(session, info.ahead);
-  const reach = info.in_reach
-    ? info.leaves_in === null
-      ? t.site.stays
-      : t.site.leaves(t.format.duration(info.leaves_in))
-    : info.ahead <= 0
-      ? t.site.gone
-      : ticks === null
-        ? t.site.tooFar
-        : t.site.ahead(t.format.duration(ticks));
-  const action = travellers
-    ? info.marked
-      ? t.site.uninvite
-      : t.site.invite
-    : info.marked
-      ? t.site.unmark
-      : t.site.mark;
+  const look = lookOf(info);
+  const { text, tone } = prospectOf(info);
+  const mark = (on: boolean) => act({ do: 'mark_site', site: info.id, on });
   return (
     <>
-      <Title picture={<Icon name={SITE_ICONS[info.kind]} />} name={t.sites[info.kind]}>
-        <span className="soft">
-          {travellers || !info.good ? t.site.waiting(info.amount) : t.site.left(info.amount, info.max, info.good)}
-        </span>
+      <Title
+        picture={
+          <span className={`token ${look}`}>
+            <SiteToken kind={info.kind} look={look} />
+          </span>
+        }
+        name={t.sites[info.kind]}
+      >
+        <span className="soft">{info.good ? t.site.left(info.amount, info.max, info.good) : amountOf(info)}</span>
       </Title>
       {!travellers && (
         <Bar
@@ -290,21 +306,30 @@ function SiteDetail({ info }: { info: SiteInfo }) {
           text={String(info.amount)}
         />
       )}
-      <p className="state">
-        <Icon name={info.in_reach ? 'check' : 'length'} />
-        {reach}
+      <p className={tone === 'bad' ? 'state lacking' : 'state'}>
+        <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />
+        <span>{text}</span>
       </p>
-      <p>{t.site.crew}:</p>
-      {info.crew.length > 0 ? <People list={info.crew} /> : <p className="soft">{t.site.nobody}</p>}
-      <div className="row end">
-        <Button
-          icon={info.marked ? 'close' : 'check'}
-          aria-pressed={info.marked}
-          onClick={() => act({ do: 'mark_site', site: info.id, on: !info.marked })}
-        >
-          {action}
-        </Button>
-      </div>
+      {info.crew.length > 0 && <People list={info.crew} />}
+      {look !== 'spent' && (
+        <div className="row end">
+          {info.marked ? (
+            <Button icon="close" onClick={() => mark(false)}>
+              {t.site.unmark}
+            </Button>
+          ) : (
+            <Button
+              icon="check"
+              className="main"
+              off={FORBIDS.has(info.hindrance)}
+              tip={text}
+              onClick={() => mark(true)}
+            >
+              {travellers ? t.site.invite : t.site.mark}
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -329,9 +354,12 @@ function BeastDetail() {
       {beast.anger > 0 && <Value name={t.beast.anger} value={beast.anger} tone="poor" about={t.beast.about.anger} />}
       <p className="over">{t.beast.reasons}</p>
       <Reasons list={reasonsOf(beast)} />
-      <p className="soft">
+      <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
+      {load.weakness >= NOTABLE_WEAKNESS && (
+        <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>
+      )}
       <Legacy />
     </>
   );
@@ -424,45 +452,78 @@ function StoresDetail() {
 /** Below this health somebody limps, in permille. */
 const HURT = 600;
 
+/** What is wrong with somebody, the worst first. */
+function troubleOf({ health, fed, thought }: ResidentInfo): { rank: number; icon: IconName; text: string } | null {
+  if (health < HURT) return { rank: 0, icon: 'wounded', text: t.people.hurt(t.format.percent(health)) };
+  if (fed === 0) return { rank: 1, icon: 'food', text: t.people.starving };
+  return thought === 'hungry' ? { rank: 2, icon: 'food', text: t.people.hungry } : null;
+}
+
+/** Every kind of work the town has a place for. Where somebody is missing, one click sends a free hand. */
+function Posts() {
+  const { session, act } = useGame();
+  const { jobs, idle } = useHud((hud) => hud.people);
+  const send = (job: Job) => {
+    const works = new Set(session.catalog.buildings.filter((spec) => spec.job === job).map((spec) => spec.kind));
+    const post = buildingIds(session)
+      .map((id) => session.building(id))
+      .find((info) => info && works.has(info.kind) && info.progress >= 1000 && info.workers.length < info.slots);
+    if (post) act({ do: 'set_workers', building: post.id, count: post.workers.length + 1 });
+  };
+  return (
+    <ul className="jobs">
+      {jobs
+        .filter((job) => job.slots > 0)
+        .map(({ job, filled, slots }) => (
+          <li key={job} className={filled === 0 ? 'lacking' : undefined}>
+            <Icon name={job} />
+            <span>
+              {t.jobs[job].plural} {filled}/{slots}
+              {filled === 0 && `: ${t.idlePosts[job]}`}
+            </span>
+            {filled < slots && (
+              <Button
+                icon="plus"
+                className="small"
+                off={idle === 0}
+                tip={`${t.people.send}\n${idle > 0 ? t.people.sendAbout : t.people.nobodyFree}`}
+                onClick={() => send(job)}
+              />
+            )}
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 function PeopleDetail() {
   const { session, view } = useGame();
-  const { count, spirit, jobs } = useHud((hud) => hud.people);
+  const { count, spirit } = useHud((hud) => hud.people);
   const unburied = useHud((hud) => hud.war.unburied);
-  // The wounded first, everybody else in the steady order.
+  // Those in trouble first, everybody else in the steady order.
   const everyone = residentIds(session)
     .map((id) => session.resident(id))
     .filter((person) => person !== null)
-    .sort((a, b) => Math.min(a.health, HURT) - Math.min(b.health, HURT));
+    .map((person) => ({ person, trouble: troubleOf(person) }))
+    .sort((a, b) => (a.trouble?.rank ?? 9) - (b.trouble?.rank ?? 9));
   const lost = session.book().filter((named) => named.fate !== null);
   return (
     <>
       <Title picture={<Icon name="people" />} name={t.people.count(count)} />
       <Value name={t.people.spirit} value={spirit} />
-      <p className="jobs">
-        {jobs
-          .filter((job) => job.slots > 0)
-          .map((job) => (
-            <span key={job.job}>
-              <Icon name={job.job} />
-              {t.jobs[job.job].plural} {job.filled}/{job.slots}
-            </span>
-          ))}
-      </p>
+      <Posts />
       <ul className="everyone">
-        {everyone.map((person) => (
+        {everyone.map(({ person, trouble }) => (
           <li key={person.id}>
             <button
               type="button"
               className="link"
               onClick={() => view.selection.set({ type: 'resident', id: person.id })}
             >
-              <Icon name={person.health < HURT ? 'wounded' : (person.job ?? 'idle')} />
+              <Icon name={trouble?.icon ?? person.job ?? 'idle'} />
               <strong>{person.name}</strong>
-              {person.health < HURT ? (
-                <span className="lacking">{t.people.hurt(t.format.percent(person.health))}</span>
-              ) : (
-                t.doing[person.doing]
-              )}
+              {trouble && <span className="lacking">{trouble.text},</span>}
+              <span>{whatNow({ ...person, carrying: null })}</span>
             </button>
           </li>
         ))}

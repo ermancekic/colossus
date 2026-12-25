@@ -1,0 +1,325 @@
+/** Who may speak when in the play view: one card, the speed, the messages, the big words, the digits. */
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { Observable } from '../../web/src/game/observable';
+import type { Alert, Event, Hud } from '../../web/src/generated/types';
+import type { GameSession, Speed } from '../../web/src/sim/contract';
+import { Tempo } from '../../web/src/ui/play/caution';
+import { isWarnedOf, Messages } from '../../web/src/ui/play/messages';
+import { isMeant } from '../../web/src/ui/play/keys';
+import { ROOM, Sky } from '../../web/src/ui/play/sky';
+import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+type Raid = NonNullable<Hud['war']['coming']>;
+const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200 };
+const PEACE = {
+  beast: { motion: 'walking', demand: null },
+  hounds: { count: 0, coming: null },
+  war: { coming: null, here: [], wyrm: null },
+  encounter: null,
+};
+
+/** A session that passes on what a test tells it. */
+function fakeGame(speed: Speed = 1) {
+  const listeners = new Set<(events: readonly Event[]) => void>();
+  const hud = new Observable(PEACE as unknown as Hud);
+  const session = {
+    beastName: 'Bramble',
+    hud,
+    speed: new Observable<Speed>(speed),
+    setSpeed: (next: Speed) => (session.speed as Observable<Speed>).set(next),
+    onEvents: (listener: (events: readonly Event[]) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  } as unknown as GameSession;
+  return {
+    session,
+    emit: (...events: Event[]) => listeners.forEach((listener) => listener(events)),
+    tell: (changes: object) => hud.set({ ...PEACE, ...changes } as unknown as Hud),
+  };
+}
+
+// ----------------------------------------------------------------- slot
+
+test('one card at a time, the most urgent first, and everything else waits as a chip', () => {
+  const all = Object.fromEntries(CLAIMS.map((claim) => [claim, true]));
+  expect(share(all, {}, null)).toEqual({ card: 'demand', chips: ['shaking', 'raid', 'tale', 'fork', 'ending'] });
+  expect(share({ fork: true, tale: true }, {}, null)).toEqual({ card: 'tale', chips: ['fork'] });
+  // Folded, it is still there, and a hint may have the place.
+  expect(share({ fork: true, hint: true }, { fork: true }, null)).toEqual({ card: 'hint', chips: ['fork'] });
+  expect(share({}, {}, 'fork')).toEqual({ card: null, chips: [] });
+});
+
+test('a click brings a chip to the front until something more urgent comes', () => {
+  const there = { raid: true, fork: true };
+  expect(share(there, { fork: true }, 'fork')).toEqual({ card: 'fork', chips: ['raid'] });
+  expect(givesWay('fork', there, there)).toBe(false);
+  expect(givesWay('fork', there, { ...there, ending: true })).toBe(false);
+  expect(givesWay('fork', there, { ...there, demand: true })).toBe(true);
+  expect(givesWay('fork', there, { raid: true })).toBe(true);
+});
+
+// ---------------------------------------------------------------- tempo
+
+test('the speed comes back only when nothing dangerous and nothing undecided is left', () => {
+  const { session, emit, tell } = fakeGame(3);
+  const tempo = new Tempo(session, () => true);
+  emit({ ev: 'encounter_opens', kind: 'well' });
+  expect(session.speed.get()).toBe(1);
+  tell({ encounter: { state: 'open' } });
+  // Hounds come while the card is still open, and the Wyrm before they are gone.
+  tell({ encounter: { state: 'over' }, hounds: { count: 4, coming: 90 } });
+  tempo.reading = true;
+  tell({ war: { coming: RAID, here: [], wyrm: null } });
+  tempo.reading = false;
+  expect(session.speed.get()).toBe(1);
+  tell({ war: { coming: null, here: RAID.foes, wyrm: null } });
+  expect(session.speed.get()).toBe(1);
+  tell({});
+  expect(session.speed.get()).toBe(3);
+});
+
+test('a pause does not make the game forget the speed, a choice of the player does', () => {
+  const { session, emit, tell } = fakeGame(3);
+  const tempo = new Tempo(session, () => true);
+  emit({ ev: 'raid_coming', ...RAID });
+  tell({ war: { coming: RAID, here: [], wyrm: null } });
+  tempo.togglePause();
+  tell({});
+  expect(session.speed.get()).toBe(0);
+  tempo.togglePause();
+  expect(session.speed.get()).toBe(3);
+
+  emit({ ev: 'raid_coming', ...RAID });
+  tell({ war: { coming: RAID, here: [], wyrm: null } });
+  tempo.choose(1);
+  tell({});
+  expect(session.speed.get()).toBe(1);
+});
+
+test('whoever wants to keep the speed keeps it', () => {
+  const { session, emit } = fakeGame(3);
+  new Tempo(session, () => false);
+  emit({ ev: 'raid_coming', ...RAID });
+  expect(session.speed.get()).toBe(3);
+});
+
+// --------------------------------------------------------------- digits
+
+test('hammering on the digits never decides anything', () => {
+  // The card came up at 10 000. The first digit could still be meant for the speed.
+  expect(isMeant(10_300, 10_000, -Infinity)).toBe(false);
+  let last = 10_300;
+  for (let now = 10_800; now < 16_000; now += 500) {
+    expect(isMeant(now, 10_000, last)).toBe(false);
+    last = now;
+  }
+  expect(isMeant(last + 1_300, 10_000, last)).toBe(true);
+  expect(isMeant(11_300, 10_000, -Infinity)).toBe(true);
+});
+
+// ------------------------------------------------------------- messages
+
+function messagesOf(game = fakeGame()) {
+  return { ...game, messages: new Messages(game.session) };
+}
+const texts = (messages: Messages) => messages.list.get().map(({ text }) => text);
+
+test('events of the same kind that come together make one message, the newest stands first', () => {
+  const { messages, emit } = messagesOf();
+  emit({ ev: 'joined', names: ['Wren'] }, { ev: 'site_empty', site: 1 }, { ev: 'joined', names: ['Hob', 'Nell'] });
+  expect(texts(messages)).toEqual(['Nothing left to gather there.', 'Wren, Hob, and Nell climb up and stay.']);
+});
+
+test('different fates are not told in one sentence', () => {
+  const { messages, emit } = messagesOf();
+  emit(
+    { ev: 'person_lost', name: 'Wren', loss: 'fell', x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'starved', x: 0 },
+  );
+  expect(messages.list.get()).toHaveLength(2);
+});
+
+test('only the latest messages stay, and not forever', () => {
+  const { messages, emit } = messagesOf();
+  for (let id = 0; id < 9; id++) {
+    emit({ ev: 'building_done', id, kind: 'tent' });
+    vi.advanceTimersByTime(6_000);
+  }
+  expect(messages.list.get().length).toBeLessThanOrEqual(5);
+  vi.advanceTimersByTime(60_000);
+  expect(messages.list.get()).toEqual([]);
+});
+
+test('messages wait while the game is paused', () => {
+  const { messages, emit, session } = messagesOf();
+  emit({ ev: 'building_done', id: 1, kind: 'tent' });
+  vi.advanceTimersByTime(5_000);
+  session.setSpeed(0);
+  vi.advanceTimersByTime(60_000);
+  expect(messages.list.get()).toHaveLength(1);
+  session.setSpeed(1);
+  vi.advanceTimersByTime(3_000);
+  expect(messages.list.get()).toHaveLength(1);
+  vi.advanceTimersByTime(2_000);
+  expect(messages.list.get()).toEqual([]);
+});
+
+test('trivial messages make room and are not told in danger', () => {
+  const { messages, emit, tell } = messagesOf();
+  emit({ ev: 'wish_granted', wish: 'snack' });
+  for (const loss of ['fell', 'starved', 'frozen', 'slain', 'shot'] as const)
+    emit({ ev: 'person_lost', name: 'Wren', loss, x: 0 });
+  expect(messages.list.get()).toHaveLength(5);
+  expect(texts(messages).join(' ')).not.toContain('got what it wanted');
+  tell({ war: { coming: RAID, here: [], wyrm: null } });
+  emit({ ev: 'wish_granted', wish: 'snack' }, { ev: 'building_repaired', id: 1, kind: 'tent' });
+  expect(texts(messages).join(' ')).not.toMatch(/wanted|Mended/);
+});
+
+test('a refusal replaces the one before', () => {
+  const { messages } = messagesOf();
+  messages.refuse({ why: 'no_lift' });
+  messages.refuse({ why: 'no_beds' });
+  expect(texts(messages)).toEqual(['There is no free bed. Build a Tent first (B).']);
+});
+
+test('a shaking is summed up once, and says that all held only if it did', () => {
+  const { messages, emit } = messagesOf();
+  const end = { ev: 'shake_ends', buildings: 0, people: 0 } as const;
+  emit({ ev: 'shake_begins' }, end);
+  expect(texts(messages)).toEqual(['It has stopped shaking. Nothing fell.']);
+  emit({ ev: 'shake_begins' }, { ev: 'building_damaged', id: 1, kind: 'tent', hp: 500 }, end);
+  expect(texts(messages)[0]).toBe('It has stopped shaking. 1 building is damaged.');
+  const lost = (id: number): Event => ({
+    ev: 'building_lost',
+    id,
+    kind: 'tent',
+    x: 0,
+    level: 0,
+    thrown: true,
+    back: [0, 0, 0, 0],
+  });
+  emit(
+    { ev: 'shake_begins' },
+    lost(2),
+    lost(3),
+    { ev: 'building_damaged', id: 1, kind: 'tent', hp: 100 },
+    { ...end, buildings: 2, people: 1 },
+  );
+  expect(texts(messages)[0]).toBe('Thrown off: 2×\u00a0Tent and 1 person. 1 building is damaged.');
+  expect(messages.list.get()).toHaveLength(3);
+});
+
+test('what an old decision brings is only bad news if it is bad', () => {
+  const { messages, emit } = messagesOf();
+  emit({ ev: 'aftermath', what: 'calf_parts', names: [] }, { ev: 'aftermath', what: 'calf_dies', names: [] });
+  expect(messages.list.get().map(({ tone }) => tone)).toEqual(['urgent', 'good']);
+});
+
+test('no message repeats a warning that can be seen', () => {
+  const { messages, emit } = messagesOf();
+  emit(
+    { ev: 'fire_breaks_out', id: 7, kind: 'house', x: 0 },
+    { ev: 'wounded', resident: 3, name: 'Wren', foe: null, health: 200, x: 0 },
+  );
+  const [wounded, fire] = messages.list.get();
+  const alert = (code: Alert['code'], people: number[] = []): Alert => ({
+    code,
+    level: 3,
+    subject: null,
+    people,
+    buildings: [],
+    missing: [0, 0, 0, 0],
+  });
+  expect(isWarnedOf(fire!, [alert('fire')])).toBe(true);
+  expect(isWarnedOf(fire!, [alert('frost_near')])).toBe(false);
+  expect(isWarnedOf(wounded!, [alert('wounded', [3, 5])])).toBe(true);
+  expect(isWarnedOf(wounded!, [alert('wounded', [5])])).toBe(false);
+});
+
+// ------------------------------------------------------------ big words
+
+function skyOf(game = fakeGame()) {
+  const hushed = new Observable(false);
+  const sky = new Sky(game.session, hushed);
+  sky.room = ROOM.free;
+  const title = () => sky.words.get()?.title ?? sky.words.get()?.line;
+  return { ...game, sky, hushed, title };
+}
+
+test('big words queue, so that a new stage of red gets its full moment', async () => {
+  const { sky, emit, title } = skyOf();
+  sky.say({ title: 'The High Fells' }, ROOM.free, false);
+  emit({ ev: 'red_rises', stage: 2 }, { ev: 'devoured', name: 'Una', x: 0 });
+  await Promise.resolve();
+  const seen = [];
+  for (let second = 0; second < 17; second++) {
+    seen.push(title());
+    vi.advanceTimersByTime(1_000);
+  }
+  expect([...new Set(seen)]).toEqual(['The High Fells', 'Crimson', 'Una']);
+  expect(seen.filter((name) => name === 'Crimson').length).toBeGreaterThanOrEqual(5);
+  expect(title()).toBeUndefined();
+});
+
+test('death waits for room, a new stage of red for peace, and a landscape is soon no news any more', async () => {
+  const { sky, emit, title } = skyOf();
+  sky.room = ROOM.none;
+  sky.say({ title: 'The High Fells' }, ROOM.free, false);
+  emit({ ev: 'red_rises', stage: 1 }, { ev: 'devoured', name: 'Una', x: 0 });
+  await Promise.resolve();
+  vi.advanceTimersByTime(20_000);
+  expect(title()).toBeUndefined();
+  sky.room = ROOM.fight;
+  expect(title()).toBe('Una');
+  vi.advanceTimersByTime(6_000);
+  expect(title()).toBeUndefined();
+  sky.room = ROOM.free;
+  expect(title()).toBe('Stained');
+  vi.advanceTimersByTime(6_000);
+  expect(title()).toBeUndefined();
+});
+
+test('while the beast takes somebody, and for a moment after that, nobody says a word', async () => {
+  const { sky, emit, hushed, title } = skyOf();
+  emit({ ev: 'devoured', name: 'Una', x: 0 });
+  hushed.set(true);
+  await Promise.resolve();
+  expect([title(), sky.silence.get()]).toEqual([undefined, true]);
+  vi.advanceTimersByTime(3_000);
+  hushed.set(false);
+  vi.advanceTimersByTime(1_900);
+  expect([title(), sky.silence.get()]).toEqual([undefined, true]);
+  vi.advanceTimersByTime(200);
+  expect([title(), sky.silence.get()]).toEqual(['Una', false]);
+});
+
+test('the end of a raid names our dead, the end of the Wyrm speaks for itself', () => {
+  const { sky, emit, title } = skyOf();
+  const ends = { ev: 'raid_ends', slain: 4, stolen: 0 } as const;
+  emit(
+    { ev: 'raid_begins', foes: RAID.foes, ahead: false },
+    { ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'gave_up', x: 0 },
+    { ...ends, killed: 1 },
+  );
+  // A quiet line for every death, then the sum.
+  expect(title()).toBe('Una was cut down.');
+  vi.advanceTimersByTime(5_000);
+  expect(title()).toBe('They are gone');
+  expect(sky.words.get()!.line).toBe('Una is dead, and 4 of them.');
+  vi.advanceTimersByTime(6_000);
+
+  emit(
+    { ev: 'raid_begins', foes: [{ kind: 'wyrm', count: 1 }], ahead: true },
+    { ev: 'foes_slain', kind: 'wyrm', count: 1, x: 0 },
+    { ...ends, slain: 1, killed: 0 },
+  );
+  expect(title()).toBe('The Carrion Wyrm is dead');
+  vi.advanceTimersByTime(6_000);
+  expect(title()).toBeUndefined();
+});

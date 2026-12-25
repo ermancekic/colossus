@@ -1,42 +1,44 @@
-import type { Event } from '../../generated/types';
+import type { Alert } from '../../generated/types';
 import { t } from '../../i18n';
-import { useGame } from '../game';
+import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Icon } from '../parts/Sprite';
-import { subjectOf, type Message, type Messages } from './messages';
+import { inDanger } from './danger';
+import { isWarnedOf, subjectOf, type Messages } from './messages';
 
-const sentence = (message: Message, beast: string): string => {
-  if ('reject' in message) return t.rejects(message.reject);
-  // All events of one message are of the same kind, which the type of the table cannot express.
-  const write = t.events[message.events[0]!.ev] as (events: readonly Event[], beast: string) => string;
-  return write(message.events, beast);
-};
+/** Nobody reads long lists in a fight. */
+const IN_DANGER = 3;
 
-export function MessageList({ messages }: { messages: Messages }) {
-  const { session, view } = useGame();
+/** The newest first. What a warning above says already is not said twice, and what does not fit is left out whole. */
+export function MessageList({ messages, alerts }: { messages: Messages; alerts: readonly Alert[] }) {
+  const { view } = useGame();
   const list = useReadable(messages.list);
+  const danger = useHud(inDanger);
   return (
     <ul className="messages" aria-live="polite" aria-label={t.common.messages}>
-      {list.map((message) => {
-        const subject = subjectOf(message);
-        const line = (
-          <>
-            <Icon name={message.icon} />
-            <span>{sentence(message, session.beastName)}</span>
-          </>
-        );
-        return (
-          <li key={message.key} className={`message ${message.tone}`}>
-            {subject ? (
-              <button type="button" onClick={() => view.selection.set(subject)}>
-                {line}
-              </button>
-            ) : (
-              line
-            )}
-          </li>
-        );
-      })}
+      {list
+        .filter((message) => !isWarnedOf(message, alerts))
+        .slice(0, danger ? IN_DANGER : undefined)
+        .map((message) => {
+          const subject = subjectOf(message);
+          const line = (
+            <>
+              <Icon name={message.icon} />
+              <span>{message.text}</span>
+            </>
+          );
+          return (
+            <li key={message.key} className={`message ${message.tone}`}>
+              {subject ? (
+                <button type="button" onClick={() => view.selection.set(subject)}>
+                  {line}
+                </button>
+              ) : (
+                line
+              )}
+            </li>
+          );
+        })}
     </ul>
   );
 }

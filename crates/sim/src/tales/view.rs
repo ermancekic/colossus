@@ -1,6 +1,6 @@
 //! What the interface and the picture get to know about encounters.
 
-use super::{Wayside, gifts};
+use super::{Wayside, gifts, halt};
 use crate::Sim;
 use crate::api::*;
 use crate::frame::{CompanionSlot, WaysideSlot};
@@ -23,11 +23,22 @@ impl Sim {
             ahead: ahead / 1_000,
             left: (open && self.beast.speed > 0).then(|| (road / self.beast.speed).cast_unsigned()),
             window: if open { (road / ((TALE_OPENS + TALE_CLOSES) / 1_000)).min(1_000) } else { 0 },
+            arrives: if wayside.state == WaysideState::Busy {
+                self.ticks_to_halt(ahead - halt(wayside.kind))
+            } else {
+                0
+            },
             busy: wayside.left,
             choice: wayside.choice,
             ending: wayside.ending,
             choices: choices(wayside.kind).iter().map(|answer| self.choice_hud(&wayside, answer)).collect(),
         })
+    }
+
+    /// `way` until the brakes, and then what they take.
+    fn ticks_to_halt(&self, way: i32) -> u32 {
+        let speed = self.beast.speed;
+        if speed == 0 { 0 } else { (way.max(0) / speed + speed / ACCELERATION).cast_unsigned() }
     }
 
     fn choice_hud(&self, wayside: &Wayside, answer: &Choice) -> ChoiceHud {

@@ -1,7 +1,7 @@
 //! Buildings: where they may stand, what they weigh, what they do.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, Goods, Placement, Reject, Spot};
+use crate::api::{BuildingKind, Event, Good, Goods, Placement, Reject, Spot};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -101,7 +101,7 @@ fn lingers(kind: BuildingKind) -> u32 {
 }
 
 /// Weights on the back and where they press.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Balance {
     pub weight: i32,
     /// Weight times distance from the centre, milli-units.
@@ -293,12 +293,25 @@ impl Town {
 }
 
 impl Sim {
-    /// Weight and position of everyone who is on the beast.
-    fn people_balance(&self) -> Balance {
+    /// Weight of everyone who is on the beast, where they stand right now.
+    pub(crate) fn crowd_now(&self) -> Balance {
         let mut balance = Balance::default();
         for person in self.people.iter().filter(|person| person.aboard()) {
             balance.add(PERSON_WEIGHT, person.x, person.level);
         }
+        balance
+    }
+
+    /// The beast gets used to where people stand, only slowly to a new place.
+    pub(crate) fn feel_crowd(&mut self) {
+        let now = self.crowd_now();
+        let moment = self.crowd.moment + (now.moment - self.crowd.moment) / CROWD_SETTLES;
+        self.crowd = Balance { moment, ..now };
+    }
+
+    /// Everything on the beast but the buildings and what is stored in them.
+    fn people_balance(&self) -> Balance {
+        let mut balance = self.crowd;
         balance.add(self.forge_weight(), self.hearth_x(), 0);
         balance
     }
@@ -424,13 +437,14 @@ impl Sim {
         if before > capacity {
             self.events.push(Event::StoresFull);
         }
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: false });
+        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: false, back: refund });
         Ok(())
     }
 
     /// Adds the work of one pair of hands for one tick. True when there is
     /// nothing left to do.
     pub(crate) fn work_on(&mut self, id: u32, effort: i32) -> bool {
+        let wood = self.spare_wood();
         let Some(building) = self.town.get_mut(id) else { return true };
         let kind = building.kind;
         if !building.done() {
@@ -448,9 +462,10 @@ impl Sim {
             return true;
         }
         if building.mending == 0 {
-            if self.stores.take(crate::api::Good::Wood, 1) == 0 {
+            if wood == 0 {
                 return true;
             }
+            self.stores.take(Good::Wood, 1);
             building.mending = REPAIR_TICKS * 1_000;
         }
         let work = effort.min(building.mending);

@@ -5,9 +5,12 @@ import { t } from '../../i18n';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Sprite } from '../parts/Sprite';
+import { knownTales } from '../settings';
 
 const LONGEST_NAME = 16;
 const LONGEST_SEED = 32;
+/** Whatever the pixel font has no picture for. */
+const NOT_DRAWN = /[^\u0020-\u017f\u2013\u2014\u2018-\u201e\u2026]/gu;
 
 interface NewJourneyProps {
   catalog: Catalog;
@@ -25,14 +28,25 @@ export function NewJourney({ catalog, onStart, onClose }: NewJourneyProps) {
         onSubmit={(event) => {
           event.preventDefault();
           if (beastName)
-            onStart({ beast_name: beastName, seed: seed.trim() || crypto.randomUUID().slice(0, 8), known: [] });
+            onStart({
+              beast_name: beastName,
+              seed: seed.trim() || crypto.randomUUID().slice(0, 8),
+              known: [...knownTales.get()],
+            });
         }}
       >
         <div className="naming">
           <Sprite spec={ui.portrait} tag={beastName ? 'happy' : 'calm'} />
           <label>
             {t.newJourney.name}
-            <input autoFocus value={name} maxLength={LONGEST_NAME} onChange={(event) => setName(event.target.value)} />
+            <input
+              autoFocus
+              value={name}
+              maxLength={LONGEST_NAME}
+              // The suggestion is selected, so that a name of your own takes its place.
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setName(event.target.value.replace(NOT_DRAWN, ''))}
+            />
             <span className="soft">{beastName ? t.newJourney.waits(beastName) : t.newJourney.nameless}</span>
           </label>
         </div>

@@ -112,7 +112,8 @@ class Session implements GameSession {
 
     this.#hudAge += milliseconds;
     this.#hudStale ||= ticks > 0;
-    if (this.#hudStale && this.#hudAge >= HUD_INTERVAL_MS) this.#refreshHud();
+    // When the game is made to wait, nothing will change before long, so the hud catches up at once.
+    if (this.#hudStale && (this.#hudAge >= HUD_INTERVAL_MS || milliseconds === 0)) this.#refreshHud();
   }
 
   onEvents(listener: (events: readonly Event[]) => void): () => void {

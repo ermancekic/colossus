@@ -35,6 +35,7 @@ impl Sim {
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
             },
+            appetite: (MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE, HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE),
             beast_names: names::BEASTS.map(String::from).to_vec(),
         }
     }
@@ -58,13 +59,14 @@ impl Sim {
                 used: self.stores.used(),
                 capacity: self.town.capacity(),
                 reserve: self.stores.reserve,
+                food_lasts: self.food_lasts(),
             },
             people: self.people_hud(),
             frost: FrostHud {
                 distance: self.route.frost_distance(self.beast.x).max(0) / 1_000,
                 lead: self.route.lead(self.beast.x),
                 trend: self.route.trend(),
-                cold: self.cold(),
+                winter: self.route.winter(self.beast.x),
             },
             route: self.route_hud(),
             encounter: self.encounter_hud(),
@@ -93,12 +95,26 @@ impl Sim {
             pace: beast.pace,
             motion: beast.motion,
             motion_left: match beast.motion {
-                BeastMotion::Exhausted => (EXHAUSTED_UNTIL - beast.stamina).max(0).cast_unsigned() / RECOVERY as u32,
+                BeastMotion::Exhausted => {
+                    ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
+                }
                 _ => beast.motion_len.saturating_sub(beast.motion_age),
             },
+            helps: self.helps(),
             causes,
             misses: self.mood_misses(),
-            wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
+            grudge: beast.grudge.filter(|_| beast.memory < 0),
+            wish: beast.wish.map(|open| WishHud {
+                wish: open.wish,
+                left: open.left,
+                total: WISH_TICKS,
+                granted: match beast.motion {
+                    BeastMotion::Resting if open.wish == Wish::Rest => {
+                        (beast.motion_age * 1_000 / WISH_REST_TICKS).min(1_000)
+                    }
+                    _ => 0,
+                },
+            }),
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,
             bracing: beast.bracing,
@@ -107,6 +123,28 @@ impl Sim {
             wounds: self.red.open_wounds().count_ones() as u8,
             demand: self.red.demand,
         }
+    }
+
+    /// What would bring an exhausted beast to its feet sooner.
+    fn helps(&self) -> Vec<Help> {
+        let beast = &self.beast;
+        if beast.motion != BeastMotion::Exhausted {
+            return Vec::new();
+        }
+        let possible = |help: &Help| match help {
+            Help::Feed => beast.feed_wait == 0 && self.stores.get(Good::Food) > 0,
+            Help::Scratch => beast.pet_wait == 0,
+            Help::Lighten => beast.load > LIGHT_ENOUGH,
+        };
+        Help::ALL.iter().copied().filter(possible).collect()
+    }
+
+    /// Ticks until the last meal is eaten if nothing is added.
+    fn food_lasts(&self) -> u32 {
+        let value =
+            if self.town.usable(BuildingKind::Kitchen).any(|b| b.active > 0) { MEAL_COOKED } else { MEAL_VALUE };
+        let need = i64::from(PEOPLE_HUNGER) * self.people.len().max(1) as i64;
+        (i64::from(self.stores.get(Good::Food)) * i64::from(value / MEAL) / need) as u32
     }
 
     fn deeds_hud(&self) -> DeedsHud {
@@ -136,6 +174,7 @@ impl Sim {
         let heard = self.hounds.howl;
         HoundsHud {
             count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
+            coming: heard.map(|howl| howl.ticks),
             distance: match heard {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
@@ -279,7 +318,7 @@ impl Sim {
                     ahead: (site.x - x) / 1_000,
                     amount: site.amount,
                     marked: site.marked,
-                    in_reach: self.in_reach(site),
+                    chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                 })
                 .collect(),
@@ -289,8 +328,10 @@ impl Sim {
 
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
+        let ahead = (ahead - FORK_LOCK).max(0);
         ForkHud {
-            ahead: (ahead - FORK_LOCK).max(0) / 1_000,
+            ahead: ahead / 1_000,
+            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
             options: self
                 .route
@@ -318,7 +359,7 @@ impl Sim {
         }
         let mut tell = |code, level: u8, subject| {
             if level > 0 {
-                alerts.push(Alert { code, level, subject, people: Vec::new(), missing: [0; 4] });
+                alerts.push(Alert { code, level, subject, people: Vec::new(), buildings: Vec::new(), missing: [0; 4] });
             }
         };
         let beast = &self.beast;
@@ -343,8 +384,7 @@ impl Sim {
         tell(AlertCode::Overloaded, if load > HURT_LOAD_ABOVE { 3 } else { 2 * u8::from(load > 1_000) }, None);
 
         let food = self.stores.get(Good::Food);
-        // Less than a good minute of meals.
-        tell(AlertCode::FoodLow, 2 * u8::from(food > 0 && food < self.people.len() as i32 * 2), None);
+        tell(AlertCode::FoodLow, 2 * u8::from(food > 0 && self.food_lasts() < FOOD_IS_LOW), None);
         tell(AlertCode::StoresFull, u8::from(self.stores.used() * 100 >= self.town.capacity() * 97), None);
         let frost = match self.route.frost {
             FrostStage::Far => 0,
@@ -372,10 +412,11 @@ impl Sim {
             tell(AlertCode::ForkSoon, level, None);
         }
         let site = self.town.buildings.iter().find(|building| !building.done());
-        if let Some(site) = site.filter(|_| self.people.iter().all(|person| person.job.is_some())) {
+        if let Some(site) = site.filter(|_| self.lacks_builders()) {
             tell(AlertCode::NoBuilders, 2, Some(site.id));
         }
         alerts.extend(self.lift_alert());
+        alerts.extend(self.idle_alert());
         alerts.extend(self.people_alerts());
         alerts
     }
@@ -392,7 +433,21 @@ impl Sim {
             level: 3,
             subject: old.map(|lift| lift.id),
             people: Vec::new(),
+            buildings: Vec::new(),
             missing: self.stores.missing(cost),
+        })
+    }
+
+    /// Posts nobody works at. In a fight there are other worries.
+    fn idle_alert(&self) -> Option<Alert> {
+        let buildings = self.unmanned();
+        (!buildings.is_empty() && !self.war.alarm()).then(|| Alert {
+            code: AlertCode::Idle,
+            level: 1,
+            subject: buildings.first().copied(),
+            people: Vec::new(),
+            buildings,
+            missing: [0; 4],
         })
     }
 
@@ -421,7 +476,14 @@ impl Sim {
         ]
         .into_iter()
         .filter(|(_, level, _)| *level > 0)
-        .map(|(code, level, people)| Alert { code, level, subject: people.first().copied(), people, missing: [0; 4] })
+        .map(|(code, level, people)| Alert {
+            code,
+            level,
+            subject: people.first().copied(),
+            people,
+            buildings: Vec::new(),
+            missing: [0; 4],
+        })
         .collect()
     }
 
@@ -490,6 +552,8 @@ impl Sim {
             carrying: resident.carry,
             health: (resident.life / 1_000).max(1),
             friend: resident.friend.and_then(|id| self.person(id)).map(person),
+            origin: resident.origin,
+            bore: resident.bore.map(names::person),
         })
     }
 
@@ -505,7 +569,8 @@ impl Sim {
             crew: self.crew(id).map(person).collect(),
             ahead: (site.x - self.beast.x) / 1_000,
             marked: site.marked,
-            in_reach: !site.passed && self.in_reach(site),
+            chance: self.chance(site),
+            comes_in: self.comes_in(site),
             leaves_in: self.leaves_in(site),
             hands: self.hands_for(site),
             hindrance: self.hindrance(site),

@@ -3,9 +3,9 @@ import { CanvasSource, Texture } from 'pixi.js';
 
 const FONT = 'bold 12px "Colossus Pixel"';
 const BASELINE = 11;
-export const WORD_HEIGHT = 15;
+const WORD_HEIGHT = 15;
 const INK = '#231a2b';
-export const PAPER = '#fff8e1';
+const PAPER = '#fff8e1';
 
 /** Keeps every word it has written once. */
 export class Words {

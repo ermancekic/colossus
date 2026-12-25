@@ -16,13 +16,17 @@ interface TitleProps {
   saveError: SaveError | null;
 }
 
+/** The journey itself, not the start of one of its stretches. Whoever has arrived can travel on. */
+const goesOn = ({ outcome, stretch }: SaveEntry) =>
+  stretch === undefined && outcome !== 'beast_died' && outcome !== 'abandoned';
+
 /** Name above, choices below, the walking beast in between. */
 export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps) {
   const [last, setLast] = useState<SaveEntry | null>(null);
   useEffect(() => {
     let current = true;
     void saves.list().then((result) => {
-      if (current && result.ok) setLast(result.value.find((entry) => entry.outcome === null) ?? null);
+      if (current && result.ok) setLast(result.value.find(goesOn) ?? null);
     });
     return () => void (current = false);
   }, [listVersion]);
@@ -42,10 +46,10 @@ export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps
           <Button
             className="large main"
             icon="play"
-            tip={t.title.continueAbout(last.beastName, last.leg + 1, last.people)}
+            tip={`${t.title.continueAbout(last.leg + 1, last.people)}\n${t.format.clock(last.tick)}, ${t.format.date(last.savedAt)}`}
             onClick={() => void resume(last)}
           >
-            {t.title.continue}
+            {t.title.continue(last.beastName)}
           </Button>
         )}
         <Button className={last ? 'large' : 'large main'} icon="goal" onClick={() => onOpen('new')}>

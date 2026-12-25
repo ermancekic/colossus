@@ -387,7 +387,8 @@ impl Sim {
             }
             Rest::Borne(bearer) if bearer == person.id => {
                 let Some((lift, x)) = self.town.ropes().min_by_key(|(_, x)| (x - person.x).abs()) else {
-                    person.doing = Doing::Bear;
+                    // The rope is gone, so the dead have to wait for a new one.
+                    person.act = Act::Stand { left: 0 };
                     return;
                 };
                 let there = self.go(person, x, 0, BEAR);
@@ -396,6 +397,9 @@ impl Sim {
                     let body = &mut self.war.bodies[index];
                     (body.rest, body.place, body.h) = (Rest::Lowered(lift), Place::Rope, 1_000);
                     (body.x, body.level) = (x, 0);
+                    if let Who::Ours { name, .. } = body.who {
+                        person.bore = Some(name);
+                    }
                 }
             }
             Rest::Lowered(_) => person.doing = Doing::Mourn,

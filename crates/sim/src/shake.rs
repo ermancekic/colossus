@@ -1,7 +1,7 @@
 //! The great shake: what flies off, and who.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, Loss};
+use crate::api::{BuildingKind, Event, Grudge, Loss};
 use crate::beast::share;
 use crate::tuning::*;
 
@@ -75,7 +75,12 @@ impl Sim {
         if self.beast.bracing {
             damage = share(damage, SHAKE_BRACED);
         }
-        let floor = if kind == BuildingKind::Hearth { HEARTH_HOLDS * 1_000 } else { 0 };
+        let last_rope = building.usable() && self.town.ropes().all(|(lift, _)| lift == id);
+        let floor = match kind {
+            BuildingKind::Hearth => HEARTH_HOLDS * 1_000,
+            BuildingKind::Lift if last_rope => LIFT_HOLDS * 1_000,
+            _ => 0,
+        };
         let hp = (building.hp - damage * 1_000).max(floor);
         if hp == 0 {
             self.throw_building(id);
@@ -117,7 +122,7 @@ impl Sim {
         self.shaken_off.buildings += 1;
         self.record.buildings_lost += 1;
         self.grieve(GRIEF_PER_SHAKE);
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true });
+        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true, back: [0; 4] });
     }
 
     pub(crate) fn end_shake(&mut self) {
@@ -125,7 +130,7 @@ impl Sim {
         self.beast.bracing = false;
         if std::mem::take(&mut self.war.ordered) {
             // It did not do this for itself.
-            self.beast.remember(-ORDER_COSTS);
+            self.beast.resent(ORDER_COSTS, Grudge::Ordered);
         } else {
             self.beast.anger = 0;
             self.beast.restless = false;

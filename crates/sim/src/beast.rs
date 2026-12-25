@@ -1,7 +1,8 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Biome, Downfall, Event, Good, MoodCause, OutcomeKind, Pace, Reject, Wish};
+use crate::api::{BeastMotion, Biome, Downfall, Event, Good, Grudge, MoodCause, OutcomeKind, Pace, Reject, Wish};
+use crate::route::FrostStage;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -35,11 +36,19 @@ pub struct Beast {
     /// Care it still enjoys and deeds it remembers, thousandths of a permille.
     pub soothed: i32,
     pub memory: i32,
+    /// What it holds against us, while its memory is a bad one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grudge: Option<Grudge>,
     pub restless: bool,
     pub wish: Option<OpenWish>,
     pub wish_pause: u32,
+    /// What it wished for the last time.
+    pub last_wish: Option<Wish>,
     pub feed_wait: u32,
     pub pet_wait: u32,
+    /// Ticks since it was fed by hand and scratched.
+    pub since_fed: u32,
+    pub since_pet: u32,
     pub bracing: bool,
     pub brace_left: u32,
     /// Health lost lately to each `Downfall`, in their order. What it dies of
@@ -77,11 +86,15 @@ impl Beast {
             tilt: 0,
             soothed: 0,
             memory: 0,
+            grudge: None,
             restless: false,
             wish: None,
             wish_pause,
+            last_wish: None,
             feed_wait: 0,
             pet_wait: 0,
+            since_fed: WISH_SATED,
+            since_pet: WISH_SATED,
             bracing: false,
             brace_left: 0,
             harms: [0; Downfall::ALL.len()],
@@ -109,6 +122,12 @@ impl Beast {
 
     pub fn remember(&mut self, permille: i32) {
         self.memory = (self.memory + permille * 1_000).clamp(-MEMORY_MAX * 1_000, MEMORY_MAX * 1_000);
+    }
+
+    /// A bad memory, and what it is about.
+    pub fn resent(&mut self, permille: i32, grudge: Grudge) {
+        self.remember(-permille);
+        self.grudge = Some(grudge);
     }
 
     pub fn calm(&mut self, anger: i32) {
@@ -175,6 +194,7 @@ impl Sim {
     }
 
     fn feel_weight(&mut self) {
+        self.feel_crowd();
         let comfort = self.comfort();
         let balance = self.balance();
         let beast = &mut self.beast;
@@ -191,10 +211,13 @@ impl Sim {
         let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
         let blocked = self.war.blocked();
         let chill = share(cold, self.hardy());
+        let recovery = self.recovery();
         let grass = if grass { share(GRASS, self.food_value() * 1_000 / FOOD_VALUE) } else { 0 };
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
         beast.pet_wait = beast.pet_wait.saturating_sub(1);
+        beast.since_fed = beast.since_fed.saturating_add(1);
+        beast.since_pet = beast.since_pet.saturating_add(1);
 
         // Before the wyrm it stands and gets its breath back.
         let walking = beast.motion == BeastMotion::Walking && !blocked;
@@ -213,12 +236,20 @@ impl Sim {
             beast.stamina = (beast.stamina + RECOVERY / 2).min(FULL);
         }
         if matches!(beast.motion, BeastMotion::Resting | BeastMotion::Grazing | BeastMotion::Exhausted) {
-            beast.stamina = (beast.stamina + share(RECOVERY, 1_000 - chill / 2)).min(FULL);
+            beast.stamina = (beast.stamina + recovery).min(FULL);
             if beast.motion != BeastMotion::Exhausted {
                 beast.satiety = (beast.satiety + grass).min(FULL);
             }
             self.record.rested_ticks += 1;
         }
+    }
+
+    /// Strength it wins back per tick while it stands or lies.
+    pub(crate) fn recovery(&self) -> i32 {
+        let chill = share(self.cold(), self.hardy());
+        let lies = self.beast.motion == BeastMotion::Exhausted;
+        let light = if lies { share(LIGHT_RAISES, way(self.beast.load, 1_000, 0)) } else { 0 };
+        share(RECOVERY, 1_000 - chill / 2 + light)
     }
 
     fn beast_health(&mut self) {
@@ -304,11 +335,19 @@ impl Sim {
         if !matches!(self.beast.motion, BeastMotion::Walking | BeastMotion::Resting) {
             return;
         }
+        // Whoever fights or flees has no time for wishes, and the beast knows that.
+        let hurried = self.in_danger() || self.route.frost != FrostStage::Far;
+        if hurried && self.beast.wish.is_some() {
+            self.end_wish();
+        }
         let Some(mut open) = self.beast.wish else {
             self.beast.wish_pause = self.beast.wish_pause.saturating_sub(1);
             if self.beast.wish_pause == 0 {
-                let wish = self.think_of_wish();
-                self.beast.wish = Some(OpenWish { wish, left: WISH_TICKS });
+                let Some(wish) = self.think_of_wish().filter(|_| !hurried && !self.tales.asks()) else {
+                    self.beast.wish_pause = WISH_AGAIN;
+                    return;
+                };
+                (self.beast.wish, self.beast.last_wish) = (Some(OpenWish { wish, left: WISH_TICKS }), Some(wish));
                 self.events.push(Event::WishMade { wish });
             }
             return;
@@ -325,22 +364,37 @@ impl Sim {
         self.beast.wish = Some(open);
         if open.left == 0 {
             self.end_wish();
-            self.beast.remember(-WISH_IGNORED);
+            let grudge = match open.wish {
+                Wish::Rest => Grudge::NoRest,
+                Wish::Snack => Grudge::NoTreat,
+                Wish::Scratch => Grudge::NoScratch,
+            };
+            self.beast.resent(WISH_IGNORED, grudge);
             self.events.push(Event::WishIgnored { wish: open.wish });
         }
     }
 
-    /// Wishes for what it could really use.
-    fn think_of_wish(&mut self) -> Wish {
+    /// Something it could really use, that we can give it now, and not the same
+    /// as the last time.
+    pub(crate) fn think_of_wish(&mut self) -> Option<Wish> {
         let beast = &self.beast;
-        let rest = if beast.motion == BeastMotion::Walking { (FULL - beast.stamina) / 1_000 } else { 0 };
-        let snack = (FULL - beast.satiety) / 1_000;
-        let scratch = 350;
-        match self.rng.range((0, rest + snack + scratch - 1)) {
-            roll if roll < rest => Wish::Rest,
-            roll if roll < rest + snack => Wish::Snack,
-            _ => Wish::Scratch,
-        }
+        let tired = beast.motion == BeastMotion::Walking && beast.stamina < WISH_TIRED;
+        let rests = tired && self.route.lead(beast.x) >= WISH_LEAD;
+        let served = self.stores.get(Good::Food) >= WISH_FOOD && beast.since_fed >= WISH_SATED;
+        let eats = served && beast.satiety < WISH_HUNGRY;
+        let weights = [
+            (Wish::Rest, if rests { (FULL - beast.stamina) / 1_000 } else { 0 }),
+            (Wish::Snack, if eats { (FULL - beast.satiety) / 1_000 } else { 0 }),
+            (Wish::Scratch, if beast.since_pet >= WISH_SATED { 350 } else { 0 }),
+        ];
+        let weights = weights.map(|(wish, weight)| (wish, if beast.last_wish == Some(wish) { 0 } else { weight }));
+        let total: i32 = weights.iter().map(|(_, weight)| weight).sum();
+        let mut roll = self.rng.range((0, total.max(1) - 1));
+        let chosen = weights.into_iter().find(|(_, weight)| {
+            roll -= weight;
+            roll < 0
+        });
+        chosen.map(|(wish, _)| wish)
     }
 
     fn end_wish(&mut self) {
@@ -382,7 +436,8 @@ impl Sim {
         }
         let value = self.food_value();
         let room = (FULL - self.beast.satiety) / value;
-        let treat = self.beast.wish.is_some_and(|open| open.wish == Wish::Snack);
+        let lies = self.beast.motion == BeastMotion::Exhausted;
+        let treat = lies || self.beast.wish.is_some_and(|open| open.wish == Wish::Snack);
         let portion = if treat { room.max(1) } else { room }.min(FEED_PORTION);
         if portion == 0 {
             return Err(Reject::NoEffect);
@@ -394,7 +449,10 @@ impl Sim {
         self.beast.eat(food, value);
         self.beast.calm(FEED_CALMS * food / FEED_PORTION);
         self.beast.soothe(FEED_SOOTHES * food / FEED_PORTION);
-        self.beast.feed_wait = FEED_WAIT;
+        if lies {
+            self.beast.stamina = (self.beast.stamina + FEED_RAISES * food / FEED_PORTION).min(FULL);
+        }
+        (self.beast.feed_wait, self.beast.since_fed) = (FEED_WAIT, 0);
         self.record.eaten_by_beast += food;
         self.events.push(Event::Fed { food, by_keepers: false });
         self.grant_wish(Wish::Snack);
@@ -408,7 +466,10 @@ impl Sim {
         let help = if self.stage() > 0 { RED_SCRATCH } else { 1_000 };
         self.beast.calm(share(PET_CALMS, help));
         self.beast.soothe(share(PET_SOOTHES, help));
-        self.beast.pet_wait = PET_WAIT;
+        if self.beast.motion == BeastMotion::Exhausted {
+            self.beast.stamina = (self.beast.stamina + share(PET_RAISES, help)).min(FULL);
+        }
+        (self.beast.pet_wait, self.beast.since_pet) = (PET_WAIT, 0);
         self.events.push(Event::Petted);
         self.grant_wish(Wish::Scratch);
         Ok(())
@@ -433,11 +494,17 @@ impl Sim {
     fn own_will(&mut self) {
         let meadow = self.route.leg.biome == Biome::Meadow;
         let goaded = self.red.goaded > 0;
+        // With axes in its back or teeth in its legs it does not think of grass.
+        let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let pace = self.wanted_pace();
+        let fighting = self.war.raid.is_some();
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
             beast.brace_left = beast.brace_left.saturating_sub(1);
+            if !fighting && !matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
+                beast.brace_left = beast.brace_left.min(BRACE_RELAXES);
+            }
             beast.bracing = beast.brace_left > 0;
         }
         let over = beast.motion_len > 0 && beast.motion_age >= beast.motion_len;
@@ -469,7 +536,7 @@ impl Sim {
                 self.events.push(Event::Bristles { ticks: BRISTLE_TICKS });
                 return;
             }
-            BeastMotion::Grazing if !over && pace != Pace::Rest => return,
+            BeastMotion::Grazing if !over && pace != Pace::Rest && !attacked => return,
             BeastMotion::Exhausted if beast.stamina < EXHAUSTED_UNTIL => return,
             BeastMotion::Grazing | BeastMotion::Exhausted => {
                 self.go_on();
@@ -479,7 +546,9 @@ impl Sim {
                 return;
             }
             BeastMotion::Walking | BeastMotion::Resting if beast.stamina == 0 && !goaded => (BeastMotion::Exhausted, 0),
-            BeastMotion::Walking if pace != Pace::Rest && meadow && beast.satiety < GRAZE_BELOW && !goaded => {
+            BeastMotion::Walking
+                if pace != Pace::Rest && meadow && beast.satiety < GRAZE_BELOW && !goaded && !attacked =>
+            {
                 (BeastMotion::Grazing, GRAZE_TICKS)
             }
             BeastMotion::Walking if pace == Pace::Rest && beast.speed == 0 => {

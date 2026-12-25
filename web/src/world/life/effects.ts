@@ -94,6 +94,7 @@ export class Effects {
       note: { ...floating, frames: textures.tag(fx.note, 'kind'), play: 'pick', life: 1900 },
       anger: { ...floating, frames: textures.tag(fx.anger, 'pulse'), play: 'loop', life: 800, flutter: 0 },
       breath: { ...STILL, frames: textures.tag(fx.breath, 'blow'), life: 1100, drag: 1, follows: true },
+      mist: { ...STILL, frames: textures.tag(fx.puff, 'smoke').slice(0, 2), life: 700, drag: 1.2, follows: true },
     } satisfies Record<string, ParticleKind>;
   }
 
@@ -179,6 +180,11 @@ export class Effects {
 
   breath(x: number, y: number): void {
     this.#air.emit(this.#kinds.breath, x, y, 16, 3);
+  }
+
+  /** The breath of a person: a little cloud before the mouth. */
+  mist(x: number, y: number, direction: number): void {
+    this.#air.emit(this.#kinds.mist, x, y, 5 * direction, -5);
   }
 
   destroy(): void {

@@ -65,6 +65,12 @@ body {
   pointer-events: auto;
 }
 
+/* Letters are pixels here. On a layer of its own the browser does not color their edges. */
+.surface,
+.dialog,
+.tip {
+  will-change: transform;
+}
 .surface * {
   box-sizing: border-box;
   margin: 0;
@@ -88,6 +94,10 @@ caption {
 .soft {
   color: var(--wood-light);
 }
+/* Cloth is lighter than wood. */
+:is(.dialog, .cloth-panel) .soft {
+  color: var(--straw);
+}
 .lacking {
   color: var(--red-light);
 }
@@ -109,12 +119,14 @@ button {
   outline: none;
 }
 :focus-visible {
-  outline: 2px solid var(--gold);
+  /* Gold is for what is chosen. */
+  outline: 2px solid var(--white);
   outline-offset: 0;
 }
 /* Something long that can be scrolled with the arrow keys. */
 :is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list):focus-visible {
-  outline: 1px solid var(--wood-light);
+  outline: 1px solid var(--white);
+  outline-offset: -1px;
 }
 
 .sprite {

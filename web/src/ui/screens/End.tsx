@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { red, ui } from '../../assets/manifest';
-import type { Outcome } from '../../generated/types';
+import type { Merit, Outcome } from '../../generated/types';
 import { t } from '../../i18n';
+import { saves, type SaveEntry } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import { useSelect } from '../hooks';
 import { Book } from '../parts/Book';
@@ -11,60 +13,82 @@ import { Icon, Sprite, type IconName } from '../parts/Sprite';
 interface EndProps {
   session: GameSession;
   onTravelOn: () => void;
+  onTakeUp: (session: GameSession) => void;
   onNew: () => void;
   onHome: () => void;
 }
 
 const LEAVES = 3;
+/** From this stage on the page is dark, however it ended. */
+const RED = 2;
 
-/** What became of the journey: one sentence, the leaves, the numbers, and everybody's name. */
-export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
+/** What became of the journey: how it came to this, what it was worth, and everybody's name. */
+export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) {
   const outcome = useSelect(session.hud, (hud) => hud.outcome);
+  const leg = useSelect(session.hud, (hud) => hud.route.leg);
+  const trail = useTrail(session);
   if (!outcome) return null;
   const beast = session.beastName;
-  const dark = outcome.kind === 'arrived_red';
-  const arrived = outcome.kind === 'arrived' || dark;
+  const arrived = outcome.kind === 'arrived' || outcome.kind === 'arrived_red';
+  const dark = outcome.stage >= RED;
+  const takeUp = async (entry: SaveEntry) => {
+    // Before anything else is played, so that this end keeps its place in the list.
+    await saves.autosave(session);
+    const result = await saves.load(entry.id);
+    if (result.ok) onTakeUp(result.value);
+  };
   return (
-    <Dialog title={headline(outcome, beast)} className={dark ? 'end-dialog dark' : 'end-dialog'}>
+    <Dialog title={headline(outcome, beast)} className={`end-dialog ${dark ? 'dark' : arrived ? '' : 'lost'}`} unasked>
       <div className="pages">
         <div className="numbers">
           <div className="verdict-row">
-            {dark ? (
-              <Sprite spec={red.portrait} tag="calm" />
-            ) : (
+            {arrived && !dark ? (
               <p className="leaves" role="img" aria-label={t.end.leaves(outcome.leaves)}>
                 {Array.from({ length: LEAVES }, (_, i) => (
                   <Sprite key={i} spec={ui.leaf} tag={i < outcome.leaves ? 'on' : 'off'} />
                 ))}
               </p>
+            ) : (
+              <Sprite spec={dark ? red.portrait : ui.portrait} tag={outcome.kind === 'beast_died' ? 'sleep' : 'calm'} />
             )}
-            <p className="sentence">{sentence(outcome, beast)}</p>
-            <strong className="big">{t.end.score(outcome.score)}</strong>
-          </div>
-          <dl className="facts">
-            {facts(outcome).map(([icon, name, value]) => (
-              <div key={name}>
-                <Icon name={icon} />
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
+            {t.end.story(outcome, beast, leg + 1).map((sentence) => (
+              <p key={sentence}>{sentence}</p>
             ))}
-          </dl>
+            {!dark && outcome.next_leaf > 0 && <p className="soft">{t.end.nextLeaf(outcome.next_leaf)}</p>}
+          </div>
+          {!arrived && <p className="help">{t.end.help(outcome)}</p>}
+          <strong className="big">{t.end.score(outcome.score)}</strong>
+          <Table
+            rows={outcome.tally.map(({ merit, count, points }) => [
+              MERITS[merit],
+              t.end.merits[merit](t.end.counts[merit](count), beast),
+              `+${t.format.number(points)}`,
+            ])}
+          />
+          <h3>{t.end.onTheWay}</h3>
+          <Table rows={facts(outcome)} />
         </div>
         <Book names={outcome.record.book} deeds={outcome.record.tales} arrived={arrived} />
       </div>
       <div className="row centered">
         {arrived && (
-          <Button icon="steady" className="large main" data-first tip={t.end.travelOnAbout} onClick={onTravelOn}>
+          <Button icon="steady" className="large main" tip={t.end.travelOnAbout} onClick={onTravelOn}>
             {t.end.travelOn}
           </Button>
         )}
-        <Button
-          icon="goal"
-          className={arrived ? 'large' : 'large main'}
-          data-first={!arrived || undefined}
-          onClick={onNew}
-        >
+        {!arrived &&
+          trail.map((entry, i) => (
+            <Button
+              key={entry.id}
+              icon={i === 0 ? 'steady' : undefined}
+              className={i === 0 ? 'large main' : 'large'}
+              tip={`${t.saves.start(entry.leg + 1)}\n${t.people.count(entry.people)}, ${t.format.clock(entry.tick)}`}
+              onClick={() => void takeUp(entry)}
+            >
+              {i === 0 ? t.end.takeUp(entry.leg + 1) : t.end.orAt(entry.leg + 1)}
+            </Button>
+          ))}
+        <Button icon="goal" className="large" onClick={onNew}>
           {t.end.again}
         </Button>
         <Button icon="back" className="large" onClick={onHome}>
@@ -75,23 +99,59 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
   );
 }
 
+/** Where a lost journey can be taken up again, the latest stretch first. */
+function useTrail(session: GameSession): readonly SaveEntry[] {
+  const [trail, setTrail] = useState<readonly SaveEntry[]>([]);
+  useEffect(() => {
+    let current = true;
+    void saves.trail(session).then((result) => {
+      if (current && result.ok) setTrail(result.value);
+    });
+    return () => void (current = false);
+  }, [session]);
+  return trail;
+}
+
 function headline({ kind }: Outcome, beast: string): string {
   return kind === 'beast_died' ? t.end.headline.beast_died(beast) : t.end.headline[kind];
 }
 
-function sentence({ kind, leaves, people }: Outcome, beast: string): string {
-  if (kind === 'beast_died') return t.end.beastDied(beast);
-  if (kind === 'abandoned') return t.end.abandoned(beast);
-  if (kind === 'arrived_red') return t.end.arrivedRed(beast, people);
-  return t.end.arrived[Math.min(LEAVES, Math.max(1, leaves)) - 1]!(beast, people);
+type Row = readonly [icon: IconName, name: string, value: string];
+
+function Table({ rows }: { rows: readonly Row[] }) {
+  return (
+    <dl className="facts">
+      {rows.map(([icon, name, value]) => (
+        <div key={name}>
+          <Icon name={icon} />
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
-function facts({ ticks, record }: Outcome): [IconName, string, string][] {
+const MERITS: Record<Merit, IconName> = {
+  stretches: 'length',
+  people: 'people',
+  beast: 'health',
+  town: 'build',
+  goods: 'weight',
+  lead: 'frost',
+  encounters: 'tale',
+  wishes: 'mood',
+  raids: 'reaver',
+  wyrm: 'wyrm',
+  earlier: 'goal',
+};
+
+/** What gives no points but belongs to the story. */
+function facts({ ticks, record }: Outcome): Row[] {
   const { number, clock } = t.format;
   const names = t.end.facts;
   // What never happened is not worth a line, except for the losses.
-  const some = (icon: IconName, name: string, count: number): [IconName, string, string][] =>
-    count > 0 ? [[icon, name, number(count)]] : [];
+  const some = (icon: IconName, name: string, count: number): Row[] => (count > 0 ? [[icon, name, number(count)]] : []);
   return [
     ['play', names.time, clock(ticks)],
     ['length', names.distance, t.end.steps(record.distance)],
@@ -99,13 +159,14 @@ function facts({ ticks, record }: Outcome): [IconName, string, string][] {
     ['people_minus', names.peopleLost, number(record.people_lost)],
     ...some('grave', names.buried, record.buried),
     ...some('blade', names.slain, record.foes_slain),
+    ...some('hound', names.hounds, record.hounds_crushed),
     ...some('bleed', names.bled, record.bled),
+    ...some('goad', names.goaded, record.goaded),
     ...some('altar', names.offered, record.offered),
     ...some('skull', names.devoured, record.devoured),
     ['build', names.built, number(record.built)],
     ...some('demolish', names.buildingsLost, record.buildings_lost),
     ['weight', names.gathered, number(record.gathered.reduce((sum, amount) => sum + amount, 0))],
-    ...some('mood', names.wishes, record.wishes_granted),
     ...some('warning', names.shakes, record.shakes),
   ];
 }

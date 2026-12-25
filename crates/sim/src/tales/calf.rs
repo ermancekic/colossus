@@ -2,7 +2,7 @@
 //! cannot keep up with haste, and everything that bites goes for it.
 
 use crate::Sim;
-use crate::api::{Aftermath, Biome, CompanionAct, Place};
+use crate::api::{Aftermath, Biome, CompanionAct, Grudge, Place};
 use crate::foes::Foe;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -15,8 +15,10 @@ pub struct Calf {
     pub act: CompanionAct,
     pub age: u32,
     pub dir: i32,
-    /// World position at which it finds its mother's track.
+    /// World position at which it finds its mother's track, and whether it has.
     goal: i32,
+    #[serde(default)]
+    leaves: bool,
     /// Has been reported as hurt, and as falling behind.
     hurt: bool,
     behind: bool,
@@ -43,6 +45,7 @@ impl Sim {
             age: 0,
             dir: -1,
             goal: x + CALF_WAY,
+            leaves: false,
             hurt: false,
             behind: false,
         });
@@ -56,13 +59,14 @@ impl Sim {
             self.tales.legacy.calf = (away > -SITE_FORGOTTEN).then_some(calf);
             return;
         }
-        if calf.x >= calf.goal && !self.war.alarm() {
-            // On to its own herd, ahead of us and out of sight.
+        if calf.leaves || (calf.x >= calf.goal && !self.in_danger()) {
+            // On to its own herd, ahead of us and out of sight. Once it has said
+            // goodbye nothing calls it back.
             calf.set(CompanionAct::Walk);
             calf.dir = 1;
             calf.x += CALF_LEAVES;
-            if calf.age > 1 && calf.goal != i32::MIN {
-                calf.goal = i32::MIN;
+            if !calf.leaves {
+                calf.leaves = true;
                 self.calf_parts();
             }
             self.tales.legacy.calf = (away < SITE_FORGOTTEN).then_some(calf);
@@ -109,7 +113,7 @@ impl Sim {
         calf.behind = behind > 0 && (calf.behind || behind > CALF_WARNS);
         if calf.hp <= 0 || lost {
             calf.set(CompanionAct::Lie);
-            self.beast.remember(-CALF_MOURNED);
+            self.beast.resent(CALF_MOURNED, Grudge::Calf);
             self.grieve(CALF_MOURNED);
             self.tell(if lost { Aftermath::CalfLost } else { Aftermath::CalfDies }, Vec::new());
         } else if calf.hp < FULL / 2 && !calf.hurt {

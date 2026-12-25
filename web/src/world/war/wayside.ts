@@ -5,8 +5,10 @@ import { COMPANION_ACT, ENCOUNTER, ENDING, type Encounter, type Ending, WAYSIDE_
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
 import { between, mix, scatter } from '../life/rows';
+import { clamp } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
+import { Bent } from './bent';
 import type { Bursts } from './bursts';
 import { Calf } from './calf';
 import type { Glow } from './glow';
@@ -14,19 +16,22 @@ import type { Shock } from './shock';
 import { SCENERY, type Figure, type Scenery } from './tales';
 
 const OVER = WAYSIDE_STATE.indexOf('over');
+const BUSY = WAYSIDE_STATE.indexOf('busy');
 const FLIES = 9;
 /** Crows fly up when the head of the beast is this close. */
 const FRIGHT = 330;
 const FLIGHT_MS = 2600;
 /** Endings after which those who waited there are gone: they have come along or fled. */
-const LEFT: readonly Ending[] = ['toll_broken', 'well_saved', 'well_rope_torn', 'deserters_joined'];
+const LEFT: readonly Ending[] = ['toll_broken', 'well_saved', 'well_rope_torn'];
 /** The picture itself is gone. */
 const RAZED: readonly Ending[] = [
   'shrine_smashed',
   'surgeon_joined',
   'smith_joined',
   'choir_thawed',
-  'stag_hunted',
+  'toll_broken',
+  'deserters_joined',
+  'deserters_slain',
   'calf_fed',
   'calf_chased',
 ];
@@ -35,6 +40,15 @@ const CALF_FLEES = 62;
 const FLED: readonly Ending[] = ['stag_followed', 'stag_spared'];
 const LEAPS = 150;
 const HEART_MS = 9000;
+/** The shot at the stag: when both arrows are there, how long it rears and staggers, and when it lies. */
+const SHOT = { first: 260, second: 430, rears: 560, staggers: 860, lies: 1450 } as const;
+/** Pixels its legs fold under it, and how far the arrows come from. */
+const FOLDS = 23;
+const RANGE = 230;
+/** The camera stays with a shot for so long. */
+const LINGERS_S = 4;
+/** Farther ahead than this from the beast's centre the calf walks on the far side, or its face would lie in ours. */
+const CALF_NEAR = 74;
 
 interface Actor {
   readonly figure: Figure;
@@ -57,13 +71,16 @@ interface Stage {
   readonly x: number;
   readonly scenery: Scenery;
   readonly box: Container;
-  readonly body: Sprite;
+  readonly body: Bent;
   readonly clip: Clip | null;
   readonly leaving: Clip | null;
   readonly cast: readonly Actor[];
   readonly crows: readonly Crow[];
   readonly flies: readonly Sprite[];
   readonly flames: readonly Sprite[];
+  readonly arrows: readonly Sprite[];
+  /** Milliseconds since the first arrow was loosed, `Infinity` for one that lies there already. */
+  shot: number;
   ending: Ending | null;
   due: number;
   motes: number;
@@ -77,7 +94,9 @@ export class Wayside {
   readonly #blood: Blood;
   readonly #glow: Glow;
   readonly #shock: Shock;
-  readonly #box = new Container();
+  /** Beyond the road and on our side of it. */
+  readonly #far = new Container();
+  readonly #near = new Container();
   readonly #calf: Calf;
   readonly #stray: Calf;
   readonly #crowFly: Clip;
@@ -97,7 +116,8 @@ export class Wayside {
     this.#crowFly = clipOf(scene.textures, red.crow, 'fly');
     this.#crowSits = clipOf(scene.textures, red.crow, 'perch');
     this.#fire = clipOf(scene.textures, war.flames, 'big');
-    scene.layers.behind.addChild(this.#box);
+    scene.layers.behind.addChild(this.#far);
+    scene.layers.front.addChildAt(this.#near, 0);
     this.#stray = new Calf(scene.textures, scene.layers.behind);
     // In front of the flank, where one can see it. The stray stands beside the path.
     this.#calf = new Calf(scene.textures, scene.layers.front);
@@ -112,14 +132,23 @@ export class Wayside {
     if (this.#stage && (kind !== this.#stage.kind || x !== this.#stage.x)) this.#clear();
     if (!kind) return;
     this.#stage ??= this.#build(kind, x);
-    const over = current[row + WaysideSlot.State] === OVER;
+    const state = current[row + WaysideSlot.State];
+    this.#attend(this.#stage, state === BUSY, moment);
+    const over = state === OVER;
     const ending = over ? ENDING[current[row + WaysideSlot.Ending]! - 1]! : null;
     this.#play(this.#stage, ending, (current[row + WaysideSlot.Age]! + moment.frame.alpha) / 10, moment, step);
   }
 
+  /** The camera is there while the beast stands for something, and a dream takes over the sky. */
+  #attend({ kind, x, shot }: Stage, busy: boolean, { beastX }: Moment): void {
+    this.#scene.omens.dreams = busy && kind === 'dream';
+    if (busy || shot < LINGERS_S * 1000) this.#scene.attend(x - beastX);
+  }
+
   destroy(): void {
     this.#clear();
-    this.#box.destroy({ children: true });
+    this.#far.destroy({ children: true });
+    this.#near.destroy({ children: true });
     this.#calf.destroy();
     this.#stray.destroy();
   }
@@ -140,15 +169,17 @@ export class Wayside {
     if (!box.visible) return;
     box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
 
-    body.visible = stage.kind !== 'calf' && (ending === null || !RAZED.includes(ending));
-    if (clip) body.texture = frameAt((flees && leaving) || clip, clock);
-    body.x = this.#scene.groundX(stage.x + away) - box.x;
+    body.view.visible = stage.kind !== 'calf' && (ending === null || !RAZED.includes(ending));
+    if (clip) body.show(frameAt((flees && leaving) || clip, clock));
+    body.view.x = this.#scene.groundX(stage.x + away) - box.x;
+    const { breath } = stage.scenery;
+    if (breath && !flees) body.bend(0.8 * Math.sin(clock * 0.0011), 0, breath * Math.sin(clock * 0.0031));
+    if (ending === 'stag_hunted') this.#shoot(stage, at, step);
     const stayed = ending === null || !LEFT.includes(ending);
     for (const { sprite, figure, clip: pose, dead } of stage.cast) {
-      sprite.visible = stayed;
-      if (!stayed) continue;
-      const slain = ending === 'deserters_slain' && dead;
-      sprite.texture = slain ? dead : frameAt(pose, clock + figure.x * 70);
+      sprite.visible = figure.after ? figure.after === ending : stayed;
+      if (!sprite.visible) continue;
+      sprite.texture = figure.after && dead ? dead : frameAt(pose, clock + figure.x * 70);
       sprite.anchor.copyFrom(sprite.texture.defaultAnchor!);
     }
     for (const crow of stage.crows) this.#perch(crow, at, clock, step);
@@ -169,16 +200,18 @@ export class Wayside {
   }
 
   /** A burnt cart gives light and smoke like a burning village, a smashed shrine neither. */
-  #shine({ scenery: { light } }: Stage, ending: Ending | null, at: number, clock: number): void {
+  #shine({ scenery: { lights = [] } }: Stage, ending: Ending | null, at: number, clock: number): void {
     const flicker = this.#scene.calm ? 1 : 0.88 + 0.08 * Math.sin(clock * 0.013) + 0.06 * Math.sin(clock * 0.0057);
     if (ending === 'plague_burnt') this.#glow.shine(at, -22, 90, 0xff9a3c, 0.8 * flicker);
-    if (!light || (ending && RAZED.includes(ending))) return;
-    this.#glow.shine(at + light.x, light.y, light.radius, light.color, light.strength * flicker);
+    if (ending && (RAZED.includes(ending) || ending === 'stag_hunted')) return;
+    for (const { x, y, radius, color, strength } of lights) {
+      this.#glow.shine(at + x, y, radius, color, strength * flicker);
+    }
   }
 
   #give(stage: Stage, ending: Ending | null, at: number, step: number): void {
     const { smoke, black, motes } = stage.scenery;
-    if (ending && RAZED.includes(ending)) return;
+    if (ending && (RAZED.includes(ending) || ending === 'stag_hunted')) return;
     const burns = ending === 'plague_burnt';
     stage.due += step;
     if ((smoke || burns) && stage.due > 170) {
@@ -205,6 +238,8 @@ export class Wayside {
         break;
       case 'surgeon_joined':
       case 'smith_joined':
+      case 'deserters_joined':
+      case 'toll_broken':
         this.#effects.dust(at, 2, 70, 16);
         break;
       case 'choir_thawed':
@@ -212,6 +247,8 @@ export class Wayside {
         this.#effects.dust(at, 2, 90, 16);
         break;
       case 'stag_hunted':
+        stage.shot = 0;
+        break;
       case 'deserters_slain':
       case 'hanged_robbed':
       case 'giant_carved':
@@ -236,6 +273,39 @@ export class Wayside {
         break;
     }
     for (const crow of stage.crows) if (crow.flown < 0) crow.flown = 0;
+  }
+
+  /** Two arrows out of our town. It rears, staggers, and its legs fold under it. */
+  #shoot(stage: Stage, at: number, step: number): void {
+    const { body, arrows, leaving, clip, scenery } = stage;
+    const before = stage.shot;
+    const now = (stage.shot = before + step);
+    const passes = (time: number) => before < time && now >= time;
+    arrows.forEach((arrow, i) => {
+      const lands = i ? SHOT.second : SHOT.first;
+      const part = clamp(1 - (lands - now) / SHOT.first, 0, 1);
+      arrow.visible = part > 0;
+      const down = FOLDS * clamp((now - SHOT.staggers) / (SHOT.lies - SHOT.staggers), 0, 1) ** 2;
+      arrow.position.set(Math.round(-RANGE * (1 - part) + 2 + 9 * i), Math.round(-38 - 7 * i - 30 * (1 - part) + down));
+      if (!passes(lands)) return;
+      this.#blood.splash(at + 4 + 9 * i, -38 - 7 * i, 0.6, 0.6);
+      this.#scene.jolt(0.25);
+    });
+    const falls = clamp((now - SHOT.staggers) / (SHOT.lies - SHOT.staggers), 0, 1);
+    if (now > SHOT.first && now < SHOT.staggers) body.show(leaving!.frames[now < SHOT.rears ? 0 : 3]!);
+    else body.show(clip!.frames[falls > 0 ? 1 : 0]!);
+    const struggles = now < SHOT.lies ? Math.sin(now * 0.035) * 3 * (1 - falls) : 0;
+    const hit = now > SHOT.first;
+    // Its last breaths grow weaker.
+    const breath = scenery.breath! * Math.sin(now * 0.004) * Math.exp(-Math.max(0, now - SHOT.lies) / 1200);
+    body.bend(hit ? 7 * falls + struggles : 0, 0, Number.isFinite(now) ? breath : 0);
+    body.sink(FOLDS * falls * falls);
+    if (passes(SHOT.lies)) {
+      this.#scene.quake(at, 0.4);
+      this.#effects.dust(at, 2, 60, 12);
+      this.#blood.splash(at, -14, 0.8);
+      for (const offset of [-18, 6, 24]) this.#blood.pool(at + offset, 4, 'large');
+    }
   }
 
   #perch(crow: Crow, at: number, clock: number, step: number): void {
@@ -285,6 +355,8 @@ export class Wayside {
     const x = mix(from, to, alpha) / 1000;
     const act = COMPANION_ACT[current[row + CompanionSlot.Act]!]!;
     this.#calf.pose(act, x, clock);
+    const side = x - beastX > CALF_NEAR ? this.#scene.layers.behind : this.#scene.layers.front;
+    if (sprite.parent !== side) side.addChild(sprite);
     sprite.position.set(this.#scene.groundX(x), Math.round(-this.#shock.lift(x - beastX) * 0.5));
     sprite.scale.x = current[row + CompanionSlot.Dir]! < 0 ? -1 : 1;
     if (act === 'lie') {
@@ -303,9 +375,10 @@ export class Wayside {
   #build(kind: Encounter, x: number): Stage {
     const { textures } = this.#scene;
     const scenery = SCENERY[kind];
-    const box = this.#box.addChild(new Container());
+    const box = (scenery.near ? this.#near : this.#far).addChild(new Container());
     const clip = scenery.tag ? clipOf(textures, scenery.art, scenery.tag) : null;
-    const body = box.addChild(new Sprite(clip ? clip.frames[0]! : textures.one(scenery.art)));
+    const body = new Bent(clip ? clip.frames[0]! : textures.one(scenery.art));
+    box.addChild(body.view);
     const flames = scenery.art === art.plagueCart ? [-20, 2, 18] : [];
     return {
       kind,
@@ -334,6 +407,12 @@ export class Wayside {
         flame.position.set(offset, -8 - Math.abs(offset) / 4);
         return flame;
       }),
+      arrows: Array.from({ length: kind === 'stag' ? 2 : 0 }, () => {
+        const arrow = box.addChild(new Sprite({ texture: textures.one(foes.arrow), visible: false }));
+        arrow.anchor.set(1, 0.5);
+        return arrow;
+      }),
+      shot: Infinity,
       ending: null,
       due: 0,
       motes: 0,
@@ -353,6 +432,7 @@ export class Wayside {
   }
 
   #clear(): void {
+    this.#scene.omens.dreams = false;
     this.#stage?.box.destroy({ children: true });
     this.#stage = null;
     this.#stray.sprite.visible = false;

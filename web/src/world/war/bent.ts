@@ -16,8 +16,14 @@ uniform vec2 uAnchor;
 /** Pixels the top leans to the right, pixels its middle swings out, pixels it stretches upwards. */
 uniform vec3 uPose;
 uniform vec3 uTint;
+/** Pixels its foot has sunk into the ground. */
+uniform float uSunk;
 void main() {
   vec2 at = floor(vPixel);
+  if (uSunk > 0.0) {
+    if (at.y >= 0.0) discard;
+    at.y -= uSunk;
+  }
   float high = clamp(-at.y / uFrame.w, 0.0, 1.0);
   at.y += floor(uPose.z * high + 0.5);
   at.x -= floor(uPose.x * high * high + uPose.y * sin(3.14159 * high) + 0.5);
@@ -39,6 +45,7 @@ export class Bent {
       uAnchor: { value: new Float32Array(2), type: 'vec2<f32>' },
       uPose: { value: new Float32Array(3), type: 'vec3<f32>' },
       uTint: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
+      uSunk: { value: 0, type: 'f32' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -64,6 +71,11 @@ export class Bent {
     uPose[0] = lean;
     uPose[1] = swing;
     uPose[2] = stretch;
+  }
+
+  /** Goes down on its knees: so many pixels at its foot are gone. */
+  sink(pixels: number): void {
+    this.#uniforms.uSunk = Math.round(pixels);
   }
 
   tint(color: number): void {

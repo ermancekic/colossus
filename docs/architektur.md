@@ -58,8 +58,12 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 ### Kamera und Tiefe
 
 - `camera.ts` hat eine Lage in beiden Richtungen, gemessen von der Ruhelage am Tier. Jede Ebene folgt ihr mit zwei eigenen Anteilen: einem für die Seite (derselbe wie beim Laufen) und einem für die Höhe. Ferne Ebenen sinken weniger, aber nie so wenig, dass eine Lücke aufgeht.
-- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`. Nach unten schaut die Kamera nie, unter dem vordersten Gras ist nichts. Auf kleinen Bildschirmen steht das Tier weiter rechts, damit die Ecke der Oberfläche die Stadt nicht verdeckt.
-- Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt.
+- Die Lage ist die Summe aus `look.ts` (Maus am Rand, A und D, Ziehen), `watch.ts` (Gefahr und was sonst Aufmerksamkeit braucht) und `shots.ts` (Titel, Anfang, Ankunft, gesteuert über `view.shot`). Die Welt setzt nach der Anfangsfahrt selbst `play`. Nach unten schaut die Kamera nie, unter dem vordersten Gras ist nichts. Auf kleinen Bildschirmen steht das Tier weiter rechts, damit die Ecke der Oberfläche die Stadt nicht verdeckt.
+- **Die Straße bleibt frei:** Die Oberfläche sagt über `view.bar`, wie viel die untere Leiste verdeckt (`BAR` in `ui/scale.ts`, ein Browser-Test misst nach). Die Lauflinie steht zwölf Einheiten darüber, damit auch die vorderste Spur zu sehen ist, auf der Hunde und Räuber laufen.
+- **Blick zur Gefahr** (`watch.ts`): Die Kamera lehnt sich zu dem, der am weitesten draußen ist, höchstens so weit, dass die Stadt im Bild bleibt, und kommt mit ihm zurück. Der Wurm geht vor, sonst die nähere Seite. Solange der Spieler selbst schaut, tut sie nichts, beim Setzen eines Gebäudes steht sie still, bei weniger Bewegung springt sie in wenigen Stufen. `scene.attend(x)` holt etwas am Wegesrand näher zur Mitte, die Wand des Frosts kommt von selbst ins Bild.
+- Wer trotzdem draußen ist, bekommt ein Brett am Rand (`edge-marks.ts`): der Schlimmste und wie viele. Ein Klick darauf schaut für drei Sekunden hin.
+- `fit` ordnet nach jeder Größenänderung sofort alles neu, ohne dass Zeit vergeht. Sonst stünden die Ebenen ein Bild lang noch an der alten Stelle.
+- Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt. Der Maus folgt die Kamera im Spiel nur um ein paar Einheiten, und gar nicht, solange etwas ausgewählt ist, gebaut wird, das Spiel steht oder die Maus über der Oberfläche liegt.
 - Ein Stoß läuft von vorn nach hinten durch die Ebenen: nahe stark und sofort, ferne schwach und später.
 
 ### Ebenen der Landschaft
@@ -70,6 +74,8 @@ Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder
 - Was das ganze Bild füllt, ist teuer und ändert sich kaum: Himmel, roter Himmel, Lichtstrahlen, das Licht über allem und die Dunkelheit des roten Wegs. Es wird in 1× gemalt, nur wenn sich etwas ändert, und dann vergrößert (`painting.ts`). Was nähere Ebenen sicher verdecken, wird gar nicht gezeichnet, zum Beispiel der Tageshimmel unter dem roten.
 - **Übergang zweier Landschaften:** Am Boden liegt die Grenze an einer festen Stelle. Die fernen Ebenen bewegen sich dafür zu langsam, deshalb zieht dort eine Wolkenbank quer durchs Bild (`land/passage.ts`), vor ihr die alte, hinter ihr die neue Landschaft. Ebenso öffnet sich das Tal am Ende.
 - **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
+- **Der Atem des Frosts** (`light/chill.ts`): Aus dem Vorsprung, den die Simulation nennt, wird ein Wert von 0 (gut eine Minute) bis 1 (eine Viertelminute). An ihm hängen Dunkelheit und Kälte, Schnee und Böen, Reif in Flecken vor der Wand, Eis am linken Rand (`light/ice.ts`) und der Atem von Tier und Leuten. Er folgt träge, das Wetter springt nicht.
+- **Das letzte Wegstück** hat einen eigenen Himmel: Hinten wird er dunkel, vorn wächst das Licht des Tals, und am Horizont steht der Frost als Welle, so hoch wie die Berge (`land/wake.ts`).
 - **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel: der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch, und wo die Reise endet, liegt das Tor gerade hinter dem Schwanz.
 - Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
 - Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
@@ -81,7 +87,10 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 - `tide.ts` macht aus den drei Stufen drei Werte von 0 bis 1, die in 9 bis 30 Sekunden Spielzeit steigen und ebenso langsam fallen. Jede Veränderung hängt an ihnen, darum springt nichts um. Neue Bilder breiten sich in Flecken aus (`BLOTCHES` in `pixels.ts`).
 - `blood.ts` ist das Blut des ganzen Spiels, auch für Kämpfe: `splash`, `spurt`, `drip`, `pool`, `smear`, `stain`. Tropfen fallen in Bögen und hinterlassen Flecken auf Weg, Fell und Dächern, die trocknen; hinter dem Frost bleiben sie hell. Alles sind wiederverwendete Teilchen (`specks.ts`), solange keines zu sehen ist, kostet es nichts. Auf dem Tier färbt die Mischart `on-top.ts` nur Pixel, die schon da sind, so hängt nie ein Fleck in der Luft.
 - `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen.
-- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken. Hals und Ohr wechseln zusammen mit dem Kopf.
+- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, jemanden nehmen, trinken. Beim Schleudern wirft es sich mit dem ganzen Leib nach vorn, die Stadt mit ihm, und der Treffer liegt im Aufschwung. Das rote Tier hat dafür eigene Bilder mit denselben Marken. Hals und Ohr wechseln zusammen mit dem Kopf.
+
+- **Nimmt es ein Leben**, wendet es den Kopf über die Stadt (`Part.face` dreht das Bild um seine Hochachse). `scene.hush` hält so lange das Spiel an, während die Grafik weiterläuft: Alle stehen, wo sie sind, und es wird dunkel.
+- Welches Gesicht es macht, entscheidet `beast/temper.ts`. Im Alltagsgesicht steckt ein Lächeln, darum zeigt es das nie, solange es getrieben, verwundet, angegriffen, angekettet oder außer sich ist.
 
 ### Kampf, Tod und Wegesrand
 
@@ -94,9 +103,10 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 - **Freund und Feind:** Wer gerade Schaden anrichten kann, bekommt einen roten Rand von einem Pixel (`edges.ts`): Reavers am Seil und zwischen den Häusern, Butcher an den Beinen, Krähen im Sturzflug. Tote und Fliehende am Boden haben keinen.
 - **Offene Gebäude:** `life/silhouette.ts` weiß, wo ein Gebäude wirklich Holz hat. Danach richten sich Flammen und steckende Pfeile. Ruß benutzt wie Blut die Mischart `on-top.ts`.
 - **Feuer:** Ein ausgebranntes Haus sackt in sich zusammen, was darauf stand, fällt herunter, und auf dem Rücken bleibt gut drei Minuten lang schwarzes Moos (`ashes.ts`).
-- **Der Wurm:** Im Zweikampf bewegt sich nur der Leib, gezeichnet in `foes/wyrm-duel`. Der Krater ist ein eigenes Bild in zwei Hälften und bleibt in der Landschaft, wo er aufgerissen wurde. Beim Hervorbrechen, Abtauchen und Sterben bringen die Bilder ihre eigene Erde mit.
+- **Der Wurm:** Im Zweikampf bewegt sich nur der Leib, gezeichnet in `foes/wyrm-duel`. Der Krater ist ein eigenes Bild in zwei Hälften und bleibt in der Landschaft, wo er aufgerissen wurde. Beim Hervorbrechen, Abtauchen und Sterben bringen die Bilder ihre eigene Erde mit. Zwischen den gezeichneten Bildern biegt ihn `bent.ts`: Jede Zeile rückt um ganze Pixel zur Seite, je höher, desto weiter. So atmet, schwankt und schnappt er, solange er wartet.
+- **Treffer:** Troll, Butcher und Karren taumeln unter schweren Schlägen zurück und zeigen einige Sekunden lang, wie viel Leben ihnen bleibt. Ein Schlag ins Leere sagt es an der Stelle (`verdicts.ts`).
 - `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
-- Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Licht, Rauch, Figuren. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
+- Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Lichter, Rauch, Figuren und ob es diesseits der Straße steht. Was niedrig ist, steht vor dem Tier, sonst verdeckte es der liegende Leib. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
 
 ## Oberfläche
 
@@ -107,9 +117,10 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 
 Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an (`crates/sim/src/save.rs`). Ändert sich die Form des Zustands, steigt `SAVE_VERSION`, `upgrade` bekommt einen Schritt und `tests/fixtures/old` einen echten Stand der neuen Version. Ein Test verlangt das. `cargo run -p colossus-cli -- renew <Datei>` schreibt einen alten Stand so, wie ihn das Spiel heute schreibt.
 
-`web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
+`web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`, `apart`), die Oberfläche hat für jedes einen Satz.
 
-- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben. Geht es schief, steht das unter den Sorgen, bis es wieder klappt, und nach dem Verlassen der Reise auf dem Startbildschirm.
+- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten fünf bleiben, verlorene gehen zuerst. Dazu kommt der Anfang der letzten zwei Wegstücke. Geht es schief, steht das unter den Sorgen, bis es wieder klappt, und nach dem Verlassen der Reise auf dem Startbildschirm.
+- **Nichts wird überschrieben, was weiter ist.** Lädt man einen älteren Stand, bekommt die Reise einen eigenen Platz, und was schon erreicht war, bleibt in der Liste. Spielen zwei Tabs dieselbe Reise, sagt ein `BroadcastChannel`, wer gespeichert hat. Der andere Tab sichert sich ab da getrennt und sagt das einmal (`apart`).
 - **Benannte Stände** bleiben, bis man sie löscht. Export und Import als `<Name>.colossus.json`; der Dateiname wird beim Import zum Namen.
 
 ## Tests
@@ -121,7 +132,7 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 
 ## Messung
 
-`npm run measure` lädt diese Stände und einen Angriff auf den roten Koloss, den es sich wie die Tests sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt Prozessor und Grafikkarte ohne das Spiel sind, und gibt über 15 % kein Urteil ab. Die Grafikkarte zählt mehr: Ein paar andere Browserfenster lasten sie aus, ohne dass man es der Prozessorlast ansieht, und dann lädt auch das Spiel sehr langsam. Ihre Auslastung verraten nur AMD-Karten unter Linux.
+`npm run measure` lädt diese Stände, dazu einen nahen Frost und einen Angriff auf den roten Koloss, die es sich wie die Tests sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt Prozessor und Grafikkarte ohne das Spiel sind, und gibt über 15 % kein Urteil ab. Die Grafikkarte zählt mehr: Ein paar andere Browserfenster lasten sie aus, ohne dass man es der Prozessorlast ansieht, und dann lädt auch das Spiel sehr langsam. Ihre Auslastung verraten nur AMD-Karten unter Linux.
 
 ## Befehle
 
@@ -130,5 +141,5 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm start` | installiert, was fehlt, baut, startet und öffnet das Spiel |
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
-| `npm run measure` | Bildrate in sechs Szenen |
+| `npm run measure` | Bildrate in sieben Szenen |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |

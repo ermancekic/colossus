@@ -1,43 +1,57 @@
+import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Event, Reject } from '../../generated/types';
+import type { Alert, AlertCode, Event, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
+import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { IconName } from '../parts/Sprite';
+import { inDanger } from './danger';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
 type Kind = Event['ev'];
+type Of<K extends Kind> = Extract<Event, { ev: K }>;
+
+interface Look {
+  readonly icon: IconName;
+  readonly tone: Tone;
+  /** Nice to know. It makes room for everything else and is not told while there is danger. */
+  readonly trivial?: boolean;
+  /** The warning that says the same for as long as it lasts. */
+  readonly alert?: AlertCode;
+}
 
 /**
- * How an event is shown. Events that are missing here show in the world or
- * elsewhere in the interface, or are the direct answer to a click.
+ * How an event is shown. Events that are missing here show in the world, in
+ * the sky or elsewhere in the interface, or are the direct answer to a click.
  */
-const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
-  beast_decides: { icon: 'mood', tone: 'plain' },
-  healed: { icon: 'herbs', tone: 'good' },
-  wish_granted: { icon: 'mood', tone: 'good' },
+const LOOKS: Partial<Record<Kind, Look>> = {
+  beast_decides: { icon: 'mood', tone: 'plain', trivial: true },
+  healed: { icon: 'herbs', tone: 'good', trivial: true },
+  wish_granted: { icon: 'mood', tone: 'good', trivial: true },
   wish_ignored: { icon: 'mood', tone: 'bad' },
-  restless: { icon: 'warning', tone: 'bad' },
+  restless: { icon: 'warning', tone: 'bad', alert: 'beast_angry' },
   shake_averted: { icon: 'mood', tone: 'good' },
   shake_ends: { icon: 'warning', tone: 'plain' },
-  stores_full: { icon: 'weight', tone: 'bad' },
-  site_empty: { icon: 'info', tone: 'plain' },
+  stores_full: { icon: 'weight', tone: 'bad', alert: 'stores_full' },
+  site_empty: { icon: 'info', tone: 'plain', trivial: true },
   building_done: { icon: 'check', tone: 'good' },
   building_damaged: { icon: 'repair', tone: 'bad' },
-  building_repaired: { icon: 'repair', tone: 'good' },
-  building_lost: { icon: 'demolish', tone: 'bad' },
+  building_repaired: { icon: 'repair', tone: 'good', trivial: true },
+  building_lost: { icon: 'demolish', tone: 'plain' },
   joined: { icon: 'people', tone: 'good' },
   turned_away: { icon: 'bed', tone: 'bad' },
-  caught_up: { icon: 'people', tone: 'good' },
+  caught_up: { icon: 'people', tone: 'good', trivial: true },
   person_lost: { icon: 'skull', tone: 'urgent' },
-  fork_taken: { icon: 'fork', tone: 'plain' },
-  frost_near: { icon: 'frost', tone: 'bad' },
-  frost_here: { icon: 'frost', tone: 'urgent' },
-  frost_gone: { icon: 'frost', tone: 'good' },
+  fork_taken: { icon: 'fork', tone: 'plain', trivial: true },
+  frost_near: { icon: 'frost', tone: 'bad', alert: 'frost_near' },
+  frost_here: { icon: 'frost', tone: 'urgent', alert: 'frost_near' },
+  frost_gone: { icon: 'frost', tone: 'good', trivial: true },
   bled: { icon: 'bleed', tone: 'plain' },
   goaded: { icon: 'goad', tone: 'plain' },
   offering_begins: { icon: 'offer', tone: 'plain' },
   offering_broken: { icon: 'offer', tone: 'plain' },
   offering_made: { icon: 'altar', tone: 'plain' },
+  red_rises: { icon: 'red', tone: 'urgent' },
   red_falls: { icon: 'red', tone: 'good' },
   hounds_coming: { icon: 'hound', tone: 'urgent' },
   hounds_gone: { icon: 'hound', tone: 'good' },
@@ -46,37 +60,32 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   scout_gone: { icon: 'reaver', tone: 'plain' },
   bitten: { icon: 'wound', tone: 'bad' },
   foes_flee: { icon: 'fast', tone: 'good' },
-  foes_slain: { icon: 'wyrm', tone: 'good' },
-  raid_ends: { icon: 'blade', tone: 'plain' },
   loot_won: { icon: 'loot', tone: 'good' },
   robbed: { icon: 'loot', tone: 'bad' },
-  wounded: { icon: 'wounded', tone: 'bad' },
-  tended: { icon: 'herbs', tone: 'good' },
-  harpooned: { icon: 'cart', tone: 'urgent' },
+  wounded: { icon: 'wounded', tone: 'bad', alert: 'wounded' },
+  tended: { icon: 'herbs', tone: 'good', trivial: true },
+  harpooned: { icon: 'cart', tone: 'urgent', alert: 'chained' },
   chain_cut: { icon: 'cart', tone: 'good' },
   boulder_hits: { icon: 'troll', tone: 'bad' },
   troll_fed: { icon: 'troll', tone: 'good' },
-  fire_breaks_out: { icon: 'fire', tone: 'urgent' },
+  fire_breaks_out: { icon: 'fire', tone: 'urgent', alert: 'fire' },
   fire_out: { icon: 'fire', tone: 'good' },
   burnt_down: { icon: 'fire', tone: 'bad' },
-  buried: { icon: 'grave', tone: 'plain' },
-  unburied: { icon: 'crow', tone: 'bad' },
-  encounter_ahead: { icon: 'tale', tone: 'plain' },
+  unburied: { icon: 'crow', tone: 'bad', alert: 'unburied' },
+  encounter_ahead: { icon: 'tale', tone: 'plain', trivial: true },
   encounter_ends: { icon: 'tale', tone: 'plain' },
   aftermath: { icon: 'tale', tone: 'urgent' },
 };
 
-interface Shown {
+/** What an old decision brings is not always bad. */
+const GOOD_TURNS: ReadonlySet<Of<'aftermath'>['what']> = new Set(['deserters_prove', 'forge_hot', 'calf_parts']);
+
+export interface Message extends Look {
   readonly key: number;
-  readonly icon: IconName;
-  readonly tone: Tone;
+  readonly text: string;
+  /** Of one kind. Empty if it only says why the last command was refused. */
+  readonly events: readonly Event[];
 }
-export type Message = Shown &
-  (
-    | { readonly events: readonly Event[] }
-    /** Why the last command was refused. */
-    | { readonly reject: Reject }
-  );
 
 /** Each of these is told for itself. */
 const ALONE: ReadonlySet<Kind> = new Set([
@@ -86,90 +95,158 @@ const ALONE: ReadonlySet<Kind> = new Set([
   'offering_begins',
   'offering_broken',
   'offering_made',
+  'red_rises',
   'red_falls',
-  'raid_ends',
   'loot_won',
-  'buried',
   'unburied',
   'encounter_ends',
   'aftermath',
 ]);
 
-const KEPT = 4;
+const KEPT = 5;
 /** Events of the same kind within this time become one message. */
 const JOIN_MS = 5_000;
 const STAY_MS: Record<Tone, number> = { plain: 9_000, good: 9_000, bad: 14_000, urgent: 18_000 };
+const WEIGHT: Record<Tone, number> = { plain: 1, good: 1, bad: 2, urgent: 3 };
+const weightOf = ({ trivial, tone }: Message) => (trivial ? 0 : WEIGHT[tone]);
 
-/** The latest messages, oldest first. */
+/** The latest messages, the newest first. */
 export class Messages {
   readonly list = new Observable<readonly Message[]>([]);
-  readonly #timers = new Map<number, ReturnType<typeof setTimeout>>();
+  readonly #session: GameSession;
+  readonly #timers = new Map<number, () => void>();
   readonly #touched = new Map<number, number>();
   readonly #stop: () => void;
   #next = 0;
+  /** What a shaking has done so far. It is told once it is over. */
+  #shaken: { lost: Of<'building_lost'>[]; damaged: number } | null = null;
+  /** The last building that has burnt down. That has a message of its own. */
+  #burnt = -1;
 
   constructor(session: GameSession) {
+    this.#session = session;
     this.#stop = session.onEvents((events) => events.forEach(this.#take));
   }
 
   refuse(reject: Reject): void {
-    this.list.update((list) => list.filter((message) => !('reject' in message)));
-    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', reject });
+    this.list.update((list) => list.filter((message) => message.events.length > 0));
+    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', events: [], text: t.rejects(reject) });
   }
 
   destroy(): void {
     this.#stop();
-    for (const timer of this.#timers.values()) clearTimeout(timer);
+    for (const cancel of this.#timers.values()) cancel();
   }
 
   #take = (event: Event): void => {
-    const look = SHOWN[event.ev];
-    if (!look) return;
-    // A decision of ours has a card of its own, and only one of the slain is worth a line.
-    if (event.ev === 'encounter_ends' && !event.by_itself) return;
-    if (event.ev === 'foes_slain' && event.kind !== 'wyrm') return;
+    const shaken = this.#shaken;
+    switch (event.ev) {
+      case 'shake_begins':
+        this.#shaken = { lost: [], damaged: 0 };
+        break;
+      case 'building_damaged':
+        if (shaken) return void shaken.damaged++;
+        break;
+      case 'building_lost':
+        if (event.id === this.#burnt) return;
+        if (event.thrown && shaken) return void shaken.lost.push(event);
+        break;
+      case 'burnt_down':
+        this.#burnt = event.id;
+        break;
+      case 'shake_ends':
+        this.#shaken = null;
+        return this.#add(this.#shakenOff(event, shaken?.lost ?? [], shaken?.damaged ?? 0));
+      case 'person_lost':
+        // That is written in the sky.
+        if (event.loss === 'devoured') return;
+        break;
+      case 'aftermath':
+        if (event.what === 'giants_answer') return;
+        break;
+      case 'beast_decides':
+        if (event.motion === 'dead') return;
+        break;
+    }
+    const look = LOOKS[event.ev];
+    if (!look || (look.trivial && inDanger(this.#session.hud.get()))) return;
     const now = performance.now();
     const open = this.list
       .get()
-      .find(
-        (message) =>
-          'events' in message && joins(message.events[0]!, event) && now - this.#touched.get(message.key)! < JOIN_MS,
-      );
-    if (open && 'events' in open) {
-      const joined = { ...open, events: [...open.events, event] };
+      .find(({ key, events: [first] }) => first && joins(first, event) && now - this.#touched.get(key)! < JOIN_MS);
+    if (open) {
+      const events = [...open.events, event];
+      const joined = { ...open, events, text: this.#write(events) };
       this.list.update((list) => list.map((message) => (message === open ? joined : message)));
       this.#keep(joined);
-    } else this.#add({ key: this.#next++, ...look, events: [event] });
+    } else
+      this.#add({ key: this.#next++, ...look, tone: toneOf(event, look), events: [event], text: this.#write([event]) });
   };
 
+  #write(events: readonly Event[]): string {
+    const [first] = events;
+    // The card with what came of it follows. This is what remains of it.
+    if (first!.ev === 'encounter_ends' && !first!.by_itself) return t.book.deeds[first!.ending];
+    // All events of one message are of the same kind, which the type of the table cannot express.
+    const write = t.events[first!.ev] as (events: readonly Event[], beast: string) => string;
+    return write(events, this.#session.beastName);
+  }
+
+  #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
+    const tone = event.buildings + event.people > 0 ? 'urgent' : damaged > 0 ? 'bad' : 'good';
+    const text = t.shaken(lost, event.people, damaged);
+    return { key: this.#next++, icon: 'warning', tone, events: [event], text };
+  }
+
   #add(message: Message): void {
-    this.list.update((list) => [...list, message].slice(-KEPT));
+    this.list.update((list) => {
+      if (list.length < KEPT) return [message, ...list];
+      const least = Math.min(...list.map(weightOf));
+      const goes = list.findLast((old) => weightOf(old) === least)!;
+      return [message, ...list.filter((old) => old !== goes)];
+    });
     this.#keep(message);
   }
 
   /** Starts the time the message stays on screen anew. */
   #keep({ key, tone }: Message): void {
     this.#touched.set(key, performance.now());
-    clearTimeout(this.#timers.get(key));
+    this.#timers.get(key)?.();
     const forget = () => {
       this.#timers.delete(key);
       this.#touched.delete(key);
       this.list.update((list) => list.filter((message) => message.key !== key));
     };
-    this.#timers.set(key, setTimeout(forget, STAY_MS[tone]));
+    this.#timers.set(key, afterRunning(this.#session, STAY_MS[tone], forget));
   }
+}
+
+function toneOf(event: Event, { tone }: Look): Tone {
+  if (event.ev === 'aftermath' && GOOD_TURNS.has(event.what)) return 'good';
+  // What we take down ourselves is no loss.
+  return event.ev === 'building_lost' && event.thrown ? 'bad' : tone;
 }
 
 /** Only losses of the same kind fit into one sentence. */
 function joins(first: Event, next: Event): boolean {
   if (first.ev !== next.ev) return false;
   if (first.ev === 'person_lost' && next.ev === 'person_lost') return first.loss === next.loss;
+  if (first.ev === 'building_lost' && next.ev === 'building_lost') return first.thrown === next.thrown;
   return !ALONE.has(first.ev);
 }
 
+/** Whether one of these warnings says the same, about the same person if it is about one. */
+export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[]): boolean {
+  const last = events.at(-1);
+  if (last?.ev === 'beast_decides' && last.motion === 'exhausted') return alerts.some((a) => a.code === 'beast_tired');
+  if (!alert || !last) return false;
+  const about = last.ev === 'wounded' ? last.resident : null;
+  return alerts.some(({ code, people }) => code === alert && (about === null || people.includes(about)));
+}
+
 /** What a message is about, if it can still be shown. */
-export function subjectOf(message: Message): Selection | null {
-  const event = 'events' in message ? message.events.at(-1)! : null;
+export function subjectOf({ events }: Message): Selection | null {
+  const event = events.at(-1);
   if (!event) return null;
   switch (event.ev) {
     case 'building_done':

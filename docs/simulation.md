@@ -17,7 +17,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | --- | --- | --- | --- | --- |
 | Tempo (Einheiten/s) | 0 | 12 | 20 | 32 |
 | Sattheit, von voll bis leer | 16 min | 10 min | 8 min | 3,9 min |
-| Kraft, von voll bis leer | füllt sich in 90 s | 12 min | 5,3 min | 1,2 min |
+| Kraft, von voll bis leer | füllt sich in 90 s | 13 min | 5,7 min | 1,2 min |
 
 - **Eile ist ein Werkzeug, keine Gangart:** Rechnet man die Rasten danach mit, kommt man mit ihr nicht schneller voran als im normalen Schritt. Sie rettet vor dem Frost und kostet Futter, Laune und jede Ernte.
 - Last erhöht Hunger und Kraftverbrauch, Schieflage und Steigung nur den Kraftverbrauch.
@@ -27,14 +27,14 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Laune** nähert sich mit etwa 25 Sekunden Trägheit einem Zielwert: 40 % plus und minus der Gründe aus `MoodCause`. Die stärksten Gründe gehen an die Oberfläche, damit nachvollziehbar bleibt, was das Tier stört.
 - **Zorn** wächst unter 40 % Laune, bei Laune null in etwa 45 Sekunden bis zum Anschlag, und verfliegt sonst in gut drei Minuten. **Schmerz** macht sofort zornig: Jedes Prozent Gesundheit, das ein Feind ihm abnimmt, bringt 11 % Zorn, jeder Haken in der Flanke 8 %. Nach einem harten Kampf braucht das Tier also Zuwendung, bevor der nächste kommt. Voll: 7 Sekunden Anlauf (`Bristling`), dann 3,5 Sekunden Schütteln. Kraulen senkt den Zorn um 8 %, eine volle Portion Futter um 13 %, unter 80 % ist es abgewendet und fällt auf höchstens 50 %: Im Anlauf braucht es also beides, oder eines davon und Pfleger, die Kräuter verbrennen. Ab 25 % Zorn warnt das Spiel.
 - **Schütteln:** Jedes Gebäude verliert im Schnitt 38 % Zustand, auf dem Hochdeck das 1,7-Fache, zum Rand hin bis zum 1,5-Fachen, unfertige das 1,5-Fache. „Festhalten!“ senkt alles auf drei Zehntel, aber solange ruht die Arbeit. Bei null fliegt ein Gebäude herunter. Fällt ein Hochdeck, fällt alles darauf mit. Leute, die draußen stehen, können hinunterfallen (12 %, auf dem Hochdeck 28 %, festgehalten 1 %) und müssen dem Tier hinterherlaufen. Danach ist der Zorn verflogen und die Laune etwas besser. Die Feuerstelle ist eingegraben: Sie nimmt Schaden, fliegt aber nie weg. Länger als 25 Sekunden hält sich niemand fest.
-- **Eigener Wille:** Sattheit unter 12 % im Weideland: 20 Sekunden grasen. Kraft null: liegen bleiben bis 45 %.
-- **Wünsche:** 35 bis 60 Sekunden nach dem letzten, 30 Sekunden Zeit. Erfüllt +8 % Laune und 4 % Kraft, ignoriert −6 % Laune, die Laune verfliegt wieder. Die Kraft wiegt die Zeit auf, die das Anhalten kostet. Es wünscht sich eher, was ihm fehlt. Ein Rastwunsch gilt nach 6 Sekunden Stand als erfüllt.
+- **Eigener Wille:** Sattheit unter 12 % im Weideland: 20 Sekunden grasen, aber nie, solange Angreifer oder Hunde da sind. Kraft null: liegen bleiben bis 45 %, je nach Last 25 bis 40 Sekunden. Wer etwas tut, hat es nach der Hälfte der Zeit wieder auf den Beinen: Eine volle Portion Futter bringt 5 % Kraft, Kraulen 3 %, und je leichter die Last, desto schneller kommt die Kraft (ohne Last 1,8-mal). `BeastHud::helps` sagt, was davon gerade geht.
+- **Wünsche** sind ein Geschenk: etwa alle zwei Minuten einer, 30 Sekunden Zeit. Erfüllt +16 % Laune und 10 % Kraft, ignoriert −5 % Laune, die Laune verfliegt wieder. Nie zweimal hintereinander derselbe, nie etwas, das es in den letzten 40 Sekunden bekommen hat, nie etwas, das gerade nicht geht: Futter nur mit 20 Nahrung im Lager, Rast nur, wenn der Frost mindestens anderthalb Minuten zurückliegt. Solange ein Angriff, Hunde oder der nahe Frost drohen oder eine Begegnung fragt, kommt keiner, und einer, der schon da ist, endet ohne Groll. Ein Rastwunsch gilt nach 6 Sekunden Stand als erfüllt.
 
 ## Gewicht und Balance
 
-- Behagliche Last 850, sinkt mit der Gesundheit bis auf 600. Beide Ebenen voll zu bauen geht deutlich darüber hinaus. Holz wiegt 2, Stein 5, Nahrung 1, Kräuter 1, ein Mensch 3.
+- Behagliche Last 850, sinkt mit der Gesundheit um höchstens ein Fünftel. `LoadHud::weakness` sagt, wie viel gerade fehlt. Beide Ebenen voll zu bauen geht deutlich darüber hinaus. Holz wiegt 2, Stein 5, Nahrung 1, Kräuter 1, ein Mensch 3.
 - Vorräte verteilen sich nach Fassungsvermögen auf Feuerstelle und Lager und wiegen dort.
-- Schieflage = Summe aus Gewicht × Abstand zur Mitte, geteilt durch (behagliche Last × 80 Einheiten), begrenzt auf ±100 %. Bis 12 % merkt das Tier nichts.
+- Schieflage = Summe aus Gewicht × Abstand zur Mitte, geteilt durch (behagliche Last × 80 Einheiten), begrenzt auf ±100 %. Bis 12 % merkt das Tier nichts. Wo die Leute stehen, zählt nur im Mittel der letzten halben Minute: Dass sie umherlaufen, stört es nicht.
 - Gewicht auf dem Hochdeck erhöht das Schwanken und den Schaden beim Schütteln.
 
 ## Gebäude
@@ -59,13 +59,13 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | `kettle` | 2 | 8 | 8 | – | 40 | 1 Wache, alle 11 Sekunden Pech auf 44 Einheiten nach beiden Seiten |
 
 - Ein Hochdeck belegt keinen Bauplatz auf dem Rücken. Es braucht 4 freie Spalten auf Ebene 1 und steht über dem, was dort ist.
-- Material wird beim Setzen bezahlt. Freie Hände bauen und reparieren (1 Holz je 15 % Zustand). Mehr Hände bauen schneller, höchstens drei zugleich.
+- Material wird beim Setzen bezahlt. Freie Hände bauen und reparieren (1 Holz je 15 % Zustand). Mehr Hände bauen schneller, höchstens drei zugleich. Fehlen freie Hände, helfen Sammler, solange keine markierte Stelle näher als 480 Einheiten ist, und in Friedenszeiten die Wachen.
 - Abreißen gibt die Hälfte zurück. Versetzen kostet nichts, dauert aber ein Drittel der Bauzeit, und solange wirkt das Gebäude nicht.
-- Neue Gebäude nehmen sich freie Hände als Arbeiter, solange mindestens eine übrig bleibt. Wer die Zahl der Arbeiter selbst höher stellt, darf auch die letzte vergeben. Freie Stellen besetzen sich später nach derselben Regel.
+- Stellen besetzen sich von selbst, solange mindestens eine freie Hand übrig bleibt, und solange gebaut wird, drei, die Helfer mitgezählt: Baustellen gehen vor. Zuerst bekommt ein Aufzug seine Sammler, dann jede leere Stelle eine Person (also der Ausguck seinen Späher vor der zweiten Mannschaft am Seil), dann der Rest. Wer die Zahl der Arbeiter selbst höher stellt, darf auch die letzte Hand vergeben. Wen der Spieler von einer Stelle nimmt, der bleibt frei, bis nichts mehr zu bauen ist, und danach noch eine halbe Minute. Bleibt eine Stelle leer und ist niemand mehr übrig, warnt das Spiel (`Idle`).
 - Eine Baustelle, die nie fertig war, gibt beim Abbrechen alles zurück.
 - Ein versetztes Lager behält seinen Inhalt. Wird ein Lager abgerissen, geht verloren, was nirgends mehr hineinpasst. Wirft das Tier es ab, ist sein Anteil an allen Vorräten weg.
 - Unter 30 % Zustand arbeitet ein Gebäude nicht, bis es geflickt ist. Geflickt wird ab 90 % abwärts, neue Baustellen gehen vor.
-- Die Feuerstelle bleibt, wo sie ist. Ein Hochdeck muss leer sein, bevor man es abbaut oder versetzt. Der letzte Seilaufzug bleibt stehen, solange jemand unten ist.
+- Die Feuerstelle bleibt, wo sie ist. Ein Hochdeck muss leer sein, bevor man es abbaut oder versetzt. Der letzte Seilaufzug lässt sich nicht abbauen, solange jemand unten ist, und kein Schütteln wirft ihn ab oder macht ihn unbrauchbar. Verbrennen kann er. Hängt kein Seil mehr, warnt das Spiel und nennt, was für ein neues fehlt; Reparaturen lassen so lange 14 Holz liegen, und ein beschädigter Aufzug wird zuerst geflickt.
 - Was jemand bewirkt, wirkt kurz nach: Die Küche bleibt eine Minute warm, der Späher hat eine Minute lang noch alles im Blick. Der Takt der Trommel endet nach drei Sekunden.
 - Pfleger tun alle 12 Sekunden, was gerade am nötigsten ist: beruhigen, wenn der Zorn wächst (mit Kraut doppelt), füttern unter 75 % Sattheit (nie aus der Reserve für die Leute), heilen, sonst bürsten.
 
@@ -84,11 +84,11 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 
 ## Leute
 
-- **Satt:** Alle gut zwei Minuten eine Mahlzeit aus 3 Nahrung an Feuerstelle oder Küche, aus der warmen Küche hält sie drei Minuten. Ohne Essen hungern sie, nach etwa 100 Sekunden mit leerem Magen stirbt jemand.
+- **Satt:** Alle gut zwei Minuten eine Mahlzeit aus 3 Nahrung an Feuerstelle oder Küche, aus der warmen Küche hält sie drei Minuten. Unter 25 % geht das Essen allem vor außer dem Kampf, auch dem Schlaf und dem Weg zum Seil. Die letzten Mahlzeiten gehören denen unter 25 % und den Verwundeten. Ohne Essen hungern sie, nach etwa 100 Sekunden mit leerem Magen stirbt jemand. Mit leerem Lager gehen auch Hungrige noch sammeln. Die Sorgen unterscheiden: Das Essen reicht keine 90 Sekunden mehr (`FoodLow`), das Lager ist leer (`NoFood`), jemand ist hungrig (`PeopleHungry`), jemand verhungert (`Starving`).
 - **Ausgeruht:** nach etwa 5 Minuten Arbeit schlafen sie 30 Sekunden, ohne Bett am Feuer und schlechter. Wer gerade nichts zu tun hat, legt sich früher hin.
 - **Stimmung:** steigt durch warmes Essen, ein Bett und gute Nachrichten, sinkt durch Hunger, Müdigkeit, Kälte, Obdachlosigkeit, Schütteln und Verluste. Müde und mutlose Leute gehen und arbeiten bis zu 40 % langsamer. Bei null gibt jemand auf, klettert hinab und geht davon.
 - **Verluste kommen einzeln**, mindestens 20 Sekunden auseinander, damit Rettung möglich bleibt.
-- **Niemand springt:** Jeder Ortswechsel wird gelaufen, geklettert oder gefallen, ein Test prüft das Schritt für Schritt.
+- **Niemand springt:** Jeder Ortswechsel wird gelaufen, geklettert oder gefallen, ein Test prüft das Schritt für Schritt. Von einem Hochdeck zum anderen geht es über den Rücken, wenn die Bretter nicht zusammenhängen. Dass jeder ankommt und niemand neben vollen Lagern verhungert, prüfen Tests in zufälligen Städten und jede Bot-Partie (`bots/sound.rs`).
 - **Freie Zeit:** schlendern (dorthin, wo Platz ist), am Feuer sitzen, zu zweit plaudern, Reisenden winken, nach einem erfüllten Wunsch oder einer Ankunft jubeln.
 
 ## Der rote Weg
@@ -176,27 +176,28 @@ Jeder Schlag nimmt einem Angriff die Spitze, keiner beendet ihn allein. Ein ersc
 
 ## Weg, Frost, Ende
 
-- 8 Wegstücke. Weideland 3000 bis 3800 Einheiten, flach. Felsenhöhen 1900 bis 2400, steil (+30 % Kraftverbrauch), kein Gras, wenig zu essen, viel Stein und Kräuter, und Trolle: hart, aber kurz. Das erste ist immer Weideland mit leichtem Anfang: Beeren, Holz, dann Reisende.
-- An jeder Gabelung zwei Wege. Meist einer durch jede Landschaft, mit unterschiedlichen Erträgen.
+- 8 Wegstücke. Weideland 3000 bis 3800 Einheiten, flach. Felsenhöhen 1900 bis 2400, steil (+30 % Kraftverbrauch), kein Gras, wenig zu essen, viel Stein und Kräuter, und Trolle: hart, aber kurz. Das erste ist immer Weideland mit leichtem Anfang. Der Startwert wählt einen von sechs (`OPENINGS`): andere Vorräte, anderer Reichtum, andere Reihenfolge von Holz, Beeren und den ersten Reisenden.
+- An jeder Gabelung zwei Wege, die sich auch ohne Ausguck unterscheiden. Vier von fünf führen durch beide Landschaften, die übrigen zweimal durch dieselbe: dann ist einer kurz, noch steiler (+15 %) und gefährlich, der andere lang, reich, bewohnt und ruhig. Die Zeit im normalen Schritt (`ForkOption::ticks`), die Steigung, wofür die Landschaft bekannt ist (`known`) und was man von weitem sieht (`signs`) stehen immer da: Rauch heißt Reisende, Krähen ein Viertel mehr Gefahr bei Angriffen, Ruhe 30 % weniger. Den genauen Ertrag kennt nur ein besetzter Ausguck.
 - Die Gabelung kommt 500 Einheiten früher in Sicht als eine Fundstelle. Entschieden ist sie, wenn das Maul den Wegweiser erreicht (340 Einheiten vor der Mitte des Tiers), dann werden auch die Fundstellen dahinter sichtbar. Ohne Wahl geht das Tier hungrig zum Gras, müde um die Berge herum, sonst den kurzen Weg.
 - Fundstellen verteilen sich nach der Reichhaltigkeit des Wegstücks (0 bis 3 je Rohstoff, das zeigt der Ausguck), ohne lange Serien. Auf vier von fünf Wegstücken lagern Reisende, ein- bis dreimal.
-- **Frost:** startet 2400 Einheiten hinter dem Schwanz, 13 Einheiten/s, alle viereinhalb Minuten 1 schneller. Unter 600 Einheiten Abstand wird es kalt: Hunger und Müdigkeit steigen, ab 30 % Kälte ruhen die Gärten, und das Tier leidet. Ist er da, stirbt das Tier in etwa zweieinhalb Minuten, und alle 20 Sekunden erfriert jemand. Weiter als bis unter das Tier rollt er nicht: Mit Eile kommt man wieder heraus.
-- **Ankunft:** Punkte für Menschen (40 je Kopf), Zustand des Tiers (bis 400, die Hälfte davon Gesundheit), Gebäude (12), Vorräte und Vorsprung (bis 180). Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 3200 Einheiten Vorsprung, und jedes Mal ist der Frost 2 % schneller und die Gefahr je Wegstück um 6 größer. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
-- **Niederlage:** Tier tot oder niemand mehr da.
+- **Frost:** startet 2400 Einheiten hinter dem Schwanz, 13 Einheiten/s, alle viereinhalb Minuten 1 schneller. Überall gilt eine Zahl, der **Vorsprung** (`FrostHud::lead`): wie lange er bis zum Schwanz brauchte, wenn das Tier stehen bliebe, am Anfang gut drei Minuten. `trend` sagt über einige Sekunden gemittelt, ob er aufholt. Auch was Begegnungen und ein Opfer am Frost ändern, steht in dieser Zeit. Unter 45 Sekunden kommt die Warnung, und das Bild wird winterlich (`winter`). Ab 33 Sekunden beißt die Kälte: Hunger und Müdigkeit steigen, ab 30 % Kälte ruhen die Gärten, und das Tier leidet. Ist er da, stirbt das Tier in etwa zweieinhalb Minuten, und alle 20 Sekunden erfriert jemand. Weiter als bis unter das Tier rollt er nicht: Mit Eile kommt man wieder heraus.
+- **Punkte** (`Outcome::tally`) bekommt jede Reise, auch eine verlorene: 25 je Wegstück, 40 je lebendem Menschen, 10 je beantworteter Begegnung, 5 je erfülltem Wunsch, 10 je überstandenem Angriff, 100 für den Wurm. Nur was ankommt, zählt dazu: Zustand des Tiers (bis 400, die Hälfte davon Gesundheit), Gebäude (12), Vorräte und Vorsprung (bis 180). Nach dem Weiterwandern addieren sich die Reisen; Blätter gibt es für jede einzeln.
+- **Ankunft:** Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 3200 Einheiten Vorsprung, und jedes Mal ist der Frost 2 % schneller und die Gefahr je Wegstück um 6 größer. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
+- **Niederlage:** Tier tot oder niemand mehr da. `Outcome::cause` sagt, woran es lag: was dem Tier in den letzten Minuten am meisten Gesundheit genommen hat (Frost, Hunger, Erschöpfung, zu viel Last, eigene Wunden, Feinde).
 
 ## Begegnungen
 
 Regeln in `crates/sim/src/tales/`, die Karten mit allen Zahlen als Tabelle in `tuning/tales.rs`.
 
-- **Wann:** die erste nach 3900 bis 4900 Einheiten, danach alle 3500 bis 5100, also etwa alle anderthalb Wegstücke. Reisen des vernünftigen Testspielers haben im Schnitt 4,8. Jede kommt höchstens einmal je Reise. `OMENS` legt fest, ab welchem Wegstück, in welcher Landschaft und bei welcher Stufe Rot sie möglich ist: Der Knochenschrein braucht ein mindestens beflecktes Tier, das Kalb meidet ein blutrotes.
+- **Wann:** die erste nach 3900 bis 4900 Einheiten, danach alle 3500 bis 5100, also etwa alle anderthalb Wegstücke. Reisen des vernünftigen Testspielers haben im Schnitt 4,8. Jede kommt höchstens einmal je Reise. `OMENS` legt fest, ab welchem Wegstück, in welcher Landschaft und bei welcher Stufe Rot sie möglich ist: Der Knochenschrein braucht ein mindestens beflecktes Tier, das Kalb meidet ein blutrotes. Was der Spieler von früheren Reisen noch nicht kennt (`NewGame::known`), kommt zuerst.
 - **Wo:** in der breitesten Lücke zwischen zwei Fundstellen, mindestens 1400 Einheiten vor dem Ziel. Gesehen wird sie wie eine Fundstelle.
 - **Karte:** Sie öffnet sich 470 Einheiten vor der Mitte des Tiers und schließt sich 150 dahinter, das sind bei normalem Tempo gut 30 Sekunden. Wer anhält, hat beliebig viel Zeit. Die letzte Antwort ist immer kostenlos und gilt, wenn niemand entscheidet.
-- **Kein Kampf dazwischen:** Ab 1100 Einheiten davor beginnt kein neuer Angriff. Läuft noch einer, bleibt die Karte zu. Zieht das Tier kämpfend vorbei, zählt die Begegnung nicht als gesehen.
+- **Kein Kampf dazwischen:** Ab 1100 Einheiten davor beginnt kein neuer Angriff. Läuft noch einer oder sind Hunde da, bleibt die Karte zu. Zieht das Tier kämpfend vorbei, zählt die Begegnung nicht als gesehen.
 - **Zeit:** Viele Antworten kosten 4 bis 24 Sekunden Stand. Das Tier hält 200 Einheiten davor von selbst an, vor breiten Dingen 320, bis zu drei Leute klettern hinab und arbeiten dort. Dafür werden sie auch vom Tisch und aus dem Bett geholt. Solange kann man es mit der letzten Antwort abbrechen; der Preis ist dann weg.
 - **Neue Leute** laufen wie Reisende zum Seil und klettern hinauf.
 - **Wer angreift**, richtet sich wie bei jedem Angriff nach Wegstück und Größe der Stadt und steht auf der Karte. Der Clan kommt sofort, Hunde und Krähen erst, wenn die Arbeit getan ist.
 
-Was auf der Karte steht, tritt ein. Drei Dinge verrät sie nur als Chance, die Wahrheit zeigt sich erst später: ob der Gehängte ein Spitzel ist, ob die Arznei das Fieber trägt, ob die Überläufer treu bleiben. Letzteres hängt an der Stimmung der Stadt: bei 60 % sind es 62 %, je Punkt mehr oder weniger 1,3 Punkte.
+Was auf der Karte steht, tritt ein. Neben Zahlen nennt sie Gaben, die keine Zahl haben (`gifts`: Frieden, Klingen, ein kürzerer Weg …), und wie viel vom Gewinn nicht mehr ins Lager passt (`wasted`). Das Ergebnis (`EncounterEnds`) sagt, ob die Chance aufging, und alles, was gewonnen und verloren ist. Drei Dinge verrät sie nur als Chance, die Wahrheit zeigt sich erst später: ob der Gehängte ein Spitzel ist, ob die Arznei das Fieber trägt, ob die Überläufer treu bleiben. Letzteres hängt an der Stimmung der Stadt: bei 60 % sind es 62 %, je Punkt mehr oder weniger 1,3 Punkte.
 
 **Was bleibt** (`Legacy`, eine Struktur im Zustand; in der Oberfläche unter `hud.legacy`):
 
@@ -210,7 +211,7 @@ Was auf der Karte steht, tritt ein. Drei Dinge verrät sie nur als Chance, die W
 | Klingen (Speere, Schmiedin, erschlagene Überläufer) | Je Stufe trifft ein Hieb der Wachen 33 % öfter doppelt, höchstens drei Stufen |
 | Esse der Schmiedin | wiegt 60 an der Feuerstelle, nach zwei Minuten eine Stufe Klingen |
 | Wundärztin | Kräuter heilen Tier und Leute doppelt, solange sie lebt |
-| Kalb | läuft 3000 Einheiten mit, hebt Stimmung und Laune, spart dem Tier Kraft. Hält Eile nicht durch, und was beißt, geht auch auf das Kalb. Findet es seine Mutter, dankt es mit Gesundheit und 600 Einheiten Vorsprung |
+| Kalb | läuft 3000 Einheiten mit, hebt Stimmung und Laune, spart dem Tier Kraft. Hält Eile nicht durch, und was beißt, geht auch auf das Kalb. Findet es seine Mutter, geht es für immer und dankt mit Gesundheit und 600 Einheiten Vorsprung |
 | Horn | Der nächste Angriff flieht, sobald er nah ist |
 | Traum | Die nächste Gabelung ist sofort und ganz sichtbar |
 | Weißer Hirsch, dem man folgt | Das Wegstück wird 700 Einheiten kürzer. Geht nur, solange dessen Ende außer Sicht ist |
@@ -265,3 +266,5 @@ Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Te
 Version 2 brachte den roten Weg. Stände der Version 1 lädt `save::upgrade`: Rot, Hunde und die neuen Zähler beginnen bei null. Version 3 brachte Angriffe, Leben, Feuer und das Buch der Namen: Alle sind gesund, das Buch beginnt mit denen, die da sind, und auf dem laufenden Wegstück greift niemand an.
 
 Version 4 brachte die Begegnungen. In älteren Ständen steht die erste ein gutes Stück voraus.
+
+Version 5 brachte Wege, die sich in Steigung und Gefahr unterscheiden, die Punkte für jede Reise und was im Buch der Namen jeder getan hat. In älteren Ständen sind alle Wege gewöhnlich, und gezählt wird von jetzt an.

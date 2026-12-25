@@ -1,5 +1,5 @@
-import { ui, uiWar } from '../../assets/manifest';
-import type { SiteHud, SiteKind } from '../../generated/types';
+import { city, sites, ui, uiWar } from '../../assets/manifest';
+import type { ForkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
@@ -7,6 +7,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
+import { lookOf, prospectOf, type SiteLook } from './prospect';
 
 /** World units per art pixel ahead of the beast. */
 const UNITS_PER_PIXEL = 7.5;
@@ -90,8 +91,8 @@ export function Belt({ onFork }: { onFork: () => void }) {
           type="button"
           className="token"
           style={{ left: x(route.leg_left) - 11 }}
-          data-tip={forkText(ticksTo(session, route.leg_left))}
-          aria-label={forkText(ticksTo(session, route.leg_left))}
+          data-tip={forkText(route.fork)}
+          aria-label={forkText(route.fork)}
           onClick={onFork}
         >
           <Sprite spec={ui.medal} tag="plain" />
@@ -128,9 +129,15 @@ export function Belt({ onFork }: { onFork: () => void }) {
         <Icon name="goal" />
       </span>
       <p className="belt-captions">
-        <span data-tip={t.belt.frostAbout}>
-          <Icon name="frost" />
-          {frost.lead === 0 ? t.belt.frostHere : t.belt.frostBehind(t.format.clock(frost.lead), frost.trend)}
+        <span
+          data-tip={
+            frost.lead === 0
+              ? undefined
+              : `${t.belt.frostBehind(t.format.clock(frost.lead))}\n${t.belt.frostTrend[frost.trend + 1]} ${t.belt.frostAbout}`
+          }
+        >
+          <Icon name={(['frost_falls', 'frost', 'frost_gains'] as const)[frost.trend + 1]!} />
+          {frost.lead === 0 ? t.belt.frostHere : t.belt.frostBehind(t.format.clock(frost.lead))}
         </span>
         <span>
           <Icon name={route.biome} />
@@ -141,23 +148,37 @@ export function Belt({ onFork }: { onFork: () => void }) {
   );
 }
 
-const forkText = (ticks: number | null) =>
-  ticks === null ? t.belt.forkResting : t.belt.fork(t.format.duration(ticks));
+/** At the steady pace, so that it does not jump. Before it is in sight nobody can say. */
+const forkText = (fork: ForkHud | null) => (fork ? t.fork.arrives(t.format.span(fork.ticks)) : t.fork.ahead);
 
 const goalText = (ticks: number | null) =>
   ticks === null ? t.belt.goalResting : t.belt.goal(t.format.duration(ticks));
 
+/** A place as it is shown on the belt and on its own card: a token, with a rope while it is within reach and a flag once a crew is to go there. */
+export function SiteToken({ kind, look }: { kind: SiteKind; look: SiteLook }) {
+  return (
+    <>
+      {look === 'reach' && <Sprite spec={city.rope} className="rope" />}
+      <Sprite spec={ui.medal} tag={look} className="ring" />
+      <Icon name={SITE_ICONS[kind]} />
+      {look === 'marked' && <Sprite spec={sites.mark} tag="wave" round={700} className="flag" />}
+    </>
+  );
+}
+
+export const amountOf = ({ kind, amount }: Pick<SiteInfo, 'kind' | 'amount'>): string =>
+  kind === 'travellers' ? t.site.waiting(amount) : t.stores.amount(amount, SITE_GOODS[kind]);
+
+const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herbs' } as const;
+
 function Site({ site, left }: { site: SiteHud; left: number }) {
   const { session, view, act } = useGame();
-  const ticks = ticksTo(session, site.ahead);
-  const when = site.ahead > 0 && ticks !== null ? t.site.ahead(t.format.duration(ticks)) : null;
-  const amount =
-    site.kind === 'travellers'
-      ? t.site.waiting(site.amount)
-      : `${t.format.number(site.amount)} ${t.goods[SITE_GOODS[site.kind]]}`;
-  const facts = [amount, when, site.marked && t.site.marked].filter(Boolean);
-  const look = site.amount <= 0 ? 'spent' : site.marked ? 'marked' : site.in_reach ? 'reach' : 'plain';
+  const info = session.site(site.id);
+  const prospect = info && prospectOf(info);
+  const facts = [amountOf(site), prospect?.text].filter(Boolean);
+  const look = lookOf(site);
   const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);
+  const mark = (on: boolean) => act({ do: 'mark_site', site: site.id, on });
   return (
     <button
       type="button"
@@ -165,21 +186,25 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       style={{ left: left - 11 }}
       aria-pressed={site.marked}
       aria-label={`${t.sites[site.kind]}: ${facts.join(', ')}`}
-      data-tip={`${t.sites[site.kind]}\n${facts.join('\n')}`}
+      data-tip={[t.sites[site.kind], ...facts, t.site.byToken(site.marked)].join('\n')}
       onPointerEnter={point(true)}
       onPointerLeave={point(false)}
       onFocus={point(true)}
       onBlur={point(false)}
+      // Looking at a place never calls anybody off.
       onClick={() => {
-        if (act({ do: 'mark_site', site: site.id, on: !site.marked }))
-          view.selection.set({ type: 'site', id: site.id });
+        view.selection.set({ type: 'site', id: site.id });
+        if (!site.marked && look !== 'spent') mark(true);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        mark(!site.marked);
       }}
     >
-      <Sprite spec={ui.medal} tag={look} />
-      <Icon name={SITE_ICONS[site.kind]} />
+      <SiteToken kind={site.kind} look={look} />
+      {/* A flag that nobody follows. */}
+      {look === 'marked' && prospect?.tone === 'bad' && <Icon name="warning" className="held" />}
       {site.crew > 0 && <b className="crew">{site.crew}</b>}
     </button>
   );
 }
-
-const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herbs' } as const;

@@ -12,9 +12,23 @@ import { loadSimulation } from '../support/simulation';
 let saves: Saves;
 let clock = 1_000;
 
+/** Tabs that hear each other at once. */
+class Channel {
+  static open: Channel[] = [];
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  constructor() {
+    Channel.open.push(this);
+  }
+  postMessage(data: unknown): void {
+    for (const other of Channel.open) if (other !== this) other.onmessage?.({ data });
+  }
+}
+
 beforeAll(loadSimulation);
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
+  Channel.open = [];
+  vi.stubGlobal('BroadcastChannel', Channel);
   vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1_000));
   saves = createSaves();
 });
@@ -76,14 +90,14 @@ test('the list is sorted by time and follows renaming, replacing and deleting', 
   expect(await saves.rename(first.id, 'x')).toEqual({ ok: false, error: 'missing' });
 });
 
-test('every journey has one automatic save, the latest three are kept', async () => {
-  const [a, b, c, d] = ['A', 'B', 'C', 'D'].map(journey) as [GameSession, GameSession, GameSession, GameSession];
-  for (const session of [a, b, a, c]) value(await saves.autosave(session));
+test('every journey has one automatic save, the latest five are kept', async () => {
+  const [a, b, c, d, e, g] = ['A', 'B', 'C', 'D', 'E', 'G'].map(journey) as GameSession[];
+  for (const session of [a!, b!, a!, c!]) value(await saves.autosave(session));
   const beasts = async () => value(await saves.list()).map((entry) => entry.beastName);
   expect(await beasts()).toEqual(['C', 'A', 'B']);
-  value(await saves.save(b, 'stays'));
-  value(await saves.autosave(d));
-  expect(await beasts()).toEqual(['D', 'B', 'C', 'A']);
+  value(await saves.save(b!, 'stays'));
+  for (const session of [d!, e!, g!]) value(await saves.autosave(session));
+  expect(await beasts()).toEqual(['G', 'E', 'D', 'B', 'C', 'A']);
 });
 
 test('a loaded journey goes on in its own automatic save', async () => {
@@ -95,6 +109,65 @@ test('a loaded journey goes on in its own automatic save', async () => {
   const list = value(await saves.list());
   expect(list.map(({ id }) => id)).toEqual([entry.id]);
   expect(list[0]!.tick).toBeGreaterThan(entry.tick);
+});
+
+const ticks = async () => value(await saves.list()).map(({ auto, tick }) => `${auto ? 'auto' : 'named'} ${tick}`);
+
+test('loading an older save leaves what was reached where it is', async () => {
+  const session = journey();
+  play(session, 10);
+  const older = value(await saves.save(session, 'older'));
+  play(session, 20);
+  const further = value(await saves.autosave(session));
+
+  const loaded = value(await saves.load(older.id));
+  play(loaded, 5);
+  const own = value(await saves.autosave(loaded));
+  expect(own.id).not.toBe(further.id);
+  expect(await ticks()).toEqual([`auto ${own.tick}`, `auto ${further.tick}`, `named ${older.tick}`]);
+  // From then on it has a place of its own.
+  play(loaded, 5);
+  expect(value(await saves.autosave(loaded)).id).toBe(own.id);
+});
+
+test('two tabs with the same journey do not overwrite each other', async () => {
+  const other = createSaves();
+  const entry = value(await saves.autosave(journey()));
+  const [here, there] = [value(await saves.load(entry.id)), value(await other.load(entry.id))];
+  play(there, 30);
+  const theirs = value(await other.autosave(there));
+  expect(theirs.id).toBe(entry.id);
+
+  play(here, 2);
+  expect(await saves.autosave(here), 'said once').toEqual({ ok: false, error: 'apart' });
+  play(here, 1);
+  const ours = value(await saves.autosave(here));
+  expect(await ticks()).toEqual([`auto ${ours.tick}`, `auto ${theirs.tick}`]);
+  expect(value(await other.autosave(there)).id).toBe(entry.id);
+  // Whoever reads the newest state goes on from there, in the same place.
+  const again = value(await saves.load(theirs.id));
+  expect(value(await saves.autosave(again)).id).toBe(theirs.id);
+});
+
+test('the starts of the last two stretches are kept, also for a journey that takes up the trail', async () => {
+  const session = journey();
+  for (const leg of [0, 1, 2]) {
+    play(session, 3);
+    expect(value(await saves.keepStretch(session, leg))).toMatchObject({ leg, stretch: leg });
+  }
+  const kept = async (of: GameSession) => value(await saves.trail(of)).map(({ stretch }) => stretch);
+  expect(await kept(session)).toEqual([2, 1]);
+  play(session, 10);
+  value(await saves.autosave(session));
+
+  // In the list they stand behind the journey itself, whatever is newer.
+  value(await saves.save(journey('Other'), 'other'));
+  expect(value(await saves.list()).map(({ stretch }) => stretch)).toEqual([undefined, undefined, 2, 1]);
+
+  const again = value(await saves.load(value(await saves.trail(session))[1]!.id));
+  expect(again.hud.get().tick).toBeGreaterThan(50);
+  expect(await kept(again)).toEqual([1]);
+  expect(await kept(session)).toEqual([2, 1]);
 });
 
 test('a journey can be disposed of right after the call', async () => {
@@ -179,8 +252,13 @@ test('a journey saves itself every minute of play, when hidden and at the end', 
   vi.stubGlobal('addEventListener', () => {});
   vi.stubGlobal('removeEventListener', () => {});
   const autosave = vi.spyOn(saves, 'autosave');
+  const keepStretch = vi.spyOn(saves, 'keepStretch');
   const session = journey();
+  const onEvents = vi.spyOn(session, 'onEvents');
   const stop = keepSaved(saves, session);
+  expect(keepStretch, 'the first stretch').toHaveBeenCalledTimes(1);
+  onEvents.mock.calls[0]![0]([{ ev: 'leg_begins', leg: 1, biome: 'highland' }]);
+  expect(keepStretch).toHaveBeenLastCalledWith(session, 1);
 
   vi.advanceTimersByTime(180_000);
   expect(autosave, 'nothing happened yet').not.toHaveBeenCalled();

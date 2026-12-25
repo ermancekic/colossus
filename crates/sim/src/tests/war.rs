@@ -4,6 +4,7 @@ use super::{game, newcomers, put, rich_game, run};
 use crate::Sim;
 use crate::api::*;
 use crate::foes::{Aim, Foe};
+use crate::graves::Rest;
 use crate::people::{Act, Resident};
 use crate::raids::{Coming, Plan, Raid};
 use crate::tuning::*;
@@ -966,6 +967,23 @@ fn the_dead_are_shrouded_lowered_and_mourned() {
 }
 
 #[test]
+fn whoever_bears_the_dead_lays_them_down_when_the_rope_is_gone() {
+    let mut sim = town();
+    let id = sim.people[1].id;
+    sim.hurt(id, FULL, Loss::Slain, None);
+    while !sim.war.bodies.iter().any(|body| matches!(body.rest, Rest::Borne(_))) {
+        run(&mut sim, 1);
+    }
+    let lifts: Vec<u32> = sim.town.ropes().map(|(lift, _)| lift).collect();
+    for lift in lifts {
+        sim.throw_building(lift);
+    }
+    run(&mut sim, 3);
+    assert_eq!(sim.war.bodies[0].rest, Rest::Lies);
+    assert!(!sim.people.iter().any(|person| matches!(person.act, Act::Bury { .. })));
+}
+
+#[test]
 fn the_unburied_draw_crows_and_take_the_heart_away() {
     let mut sim = town();
     let dead = sim.people[0].id;
@@ -1081,4 +1099,50 @@ fn a_journey_from_before_the_war_can_go_on() {
     assert_eq!(old.record.book.len(), old.people.len());
     assert!(old.people.iter().all(|person| person.life == FULL));
     run(&mut old, 100);
+}
+
+// -------------------------------------------------------- joy and grief
+
+fn thoughts(sim: &Sim) -> Vec<Thought> {
+    sim.people.iter().map(|person| sim.thought(person)).collect()
+}
+
+#[test]
+fn joy_waits_until_the_fire_is_out() {
+    let mut sim = town();
+    let tent = put(&mut sim, BuildingKind::Tent, 0, 0);
+    sim.town.get_mut(tent).unwrap().fire = FULL / 2;
+    sim.celebrate(PRIDE, 40);
+    assert!(sim.people.iter().all(|person| !matches!(person.act, Act::Cheer { .. })), "nobody cheers beside a fire");
+    assert!(!thoughts(&sim).contains(&Thought::Happy));
+
+    sim.town.get_mut(tent).unwrap().fire = 0;
+    assert!(thoughts(&sim).contains(&Thought::Happy), "then one may be glad");
+}
+
+#[test]
+fn nobody_smiles_beside_the_dead() {
+    let mut sim = town();
+    let victim = sim.people[0].id;
+    sim.people[0].place = Place::Back;
+    sim.hurt(victim, FULL, Loss::Slain, None);
+    run(&mut sim, 2);
+    sim.celebrate(PRIDE, 40);
+    assert!(sim.grim());
+    assert!(!thoughts(&sim).contains(&Thought::Happy));
+}
+
+#[test]
+fn the_town_comes_to_see_the_dead_wyrm_and_then_it_cheers() {
+    let mut sim = wyrm();
+    sim.war.foes[0].hp = 0;
+    run(&mut sim, 2);
+    let running = sim.people.iter().filter(|person| matches!(person.act, Act::Gape { .. })).count();
+    assert!(running > sim.people.len() / 2, "{running} came");
+    let mut cheered = 0;
+    for _ in 0..200 {
+        run(&mut sim, 1);
+        cheered = cheered.max(sim.people.iter().filter(|person| person.doing == Doing::Cheer && person.x > 0).count());
+    }
+    assert!(cheered >= running / 2, "{cheered} cheered at the neck");
 }

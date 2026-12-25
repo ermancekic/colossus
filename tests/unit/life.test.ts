@@ -1,5 +1,7 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
+import type { Spot } from '../../web/src/generated/types';
 import { frameAt, type Clip } from '../../web/src/world/life/clips';
+import { freeColumns, snug, wasted } from '../../web/src/world/life/plots';
 import { approach, findRow, scatter } from '../../web/src/world/life/rows';
 
 test('finds rows by id, wherever they moved', () => {
@@ -29,4 +31,43 @@ test('scatters ids evenly and always the same way', () => {
   const average = values.reduce((sum, value) => sum + value) / values.length;
   expect(average).toBeGreaterThan(0.4);
   expect(average).toBeLessThan(0.6);
+});
+
+describe('places along the back', () => {
+  /** `.` is free ground, `#` is taken. */
+  const back = (ground: string, width: number) => {
+    const spots = [...ground].map((_, col): Spot => {
+      const under = ground.slice(col, col + width);
+      const blocked = under === '.'.repeat(width) ? null : ({ why: 'occupied' } as const);
+      return { col, level: 0, blocked, lean: 0, load: 0, reach: null };
+    });
+    return freeColumns(spots, ground.length, 0, width);
+  };
+
+  test('are free where the whole building fits', () => {
+    expect(
+      back('##...#.##..', 2)
+        .map((free) => (free ? '.' : '#'))
+        .join(''),
+    ).toBe('##...####..');
+  });
+
+  test('move up to a neighbor if that saves the room between them', () => {
+    // One column would be lost on the left, on the right, or on both sides.
+    expect(snug(back('#......#', 2), 2, 2)).toBe(1);
+    expect(snug(back('#......#', 2), 4, 2)).toBe(5);
+    expect(snug(back('#....#', 2), 2, 2)).toBe(1);
+    // Nothing is lost in the middle, and right beside a neighbor.
+    expect(snug(back('#......#', 2), 3, 2)).toBe(3);
+    expect(snug(back('#......#', 2), 1, 2)).toBe(1);
+    // It cannot be helped here.
+    expect(snug(back('#...#', 2), 1, 2)).toBe(1);
+    expect(snug(back('#...#', 2), 2, 2)).toBe(2);
+  });
+
+  test('tell which columns are lost', () => {
+    expect(wasted(back('#...#', 2), 1, 2)).toEqual([3]);
+    expect(wasted(back('.....', 3), 1, 3)).toEqual([0, 4]);
+    expect(wasted(back('......', 2), 2, 2)).toEqual([]);
+  });
 });

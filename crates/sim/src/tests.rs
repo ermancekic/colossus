@@ -91,6 +91,17 @@ fn the_beast_tells_what_it_misses() {
 }
 
 #[test]
+fn a_grudge_says_what_it_is_about() {
+    let mut sim = rich_game();
+    assert_eq!(sim.hud().beast.grudge, None);
+    sim.beast.wish = Some(crate::beast::OpenWish { wish: Wish::Rest, left: 1 });
+    sim.step();
+    assert_eq!(sim.hud().beast.grudge, Some(Grudge::NoRest));
+    sim.beast.remember(WISH_GRANTED);
+    assert_eq!(sim.hud().beast.grudge, None, "a kindness makes up for it");
+}
+
+#[test]
 fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     let mut sim = rich_game();
     sim.beast.satiety = GRAZE_BELOW - 1;
@@ -103,7 +114,9 @@ fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     sim.beast.stamina = 0;
     run(&mut sim, 2);
     assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
-    run(&mut sim, (EXHAUSTED_UNTIL / RECOVERY).cast_unsigned() - 20);
+    let left = sim.hud().beast.motion_left;
+    assert!((230..400).contains(&left), "{left} ticks with a light load");
+    run(&mut sim, left - 20);
     assert_eq!(sim.beast.motion, BeastMotion::Exhausted, "it takes its time");
     run(&mut sim, 30);
     assert_eq!(sim.beast.motion, BeastMotion::Walking);
@@ -288,6 +301,7 @@ fn some_things_cannot_be_removed() {
     assert_eq!(demolish(&mut sim, 1), Err(Reject::CannotRemove));
     assert_eq!(demolish(&mut sim, deck), Err(Reject::CannotRemove));
     assert_eq!(demolish(&mut sim, tent), Ok(()));
+    assert!(matches!(sim.events.last(), Some(Event::BuildingLost { thrown: false, back: [5, 0, 0, 0], .. })));
     assert_eq!(demolish(&mut sim, deck), Ok(()));
     assert_eq!(sim.stores.amounts[0], 40 + 5 + 8);
     // Nobody pulls up the last rope while somebody is down there.
@@ -303,14 +317,20 @@ fn new_buildings_take_workers_but_leave_one_pair_of_hands() {
     run(&mut sim, 11);
     assert_eq!(sim.hud().people.idle, 3);
     let garden = put(&mut sim, BuildingKind::Garden, 0, 0);
-    let lodge = put(&mut sim, BuildingKind::Lodge, 14, 0);
     run(&mut sim, 11);
     assert_eq!(sim.building(garden).unwrap().workers.len(), 2);
+    let lodge = put(&mut sim, BuildingKind::Lodge, 14, 0);
+    run(&mut sim, 11);
     assert_eq!(sim.building(lodge).unwrap().trouble, Some(Trouble::NoWorkers));
+    let idle = |sim: &Sim| sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::Idle);
+    assert!(idle(&sim).is_some_and(|alert| alert.buildings.contains(&lodge) && !alert.buildings.contains(&garden)));
     assert_eq!(sim.hud().people.idle, 1);
+    let unmanned = |sim: &Sim| sim.hud().alerts.iter().find(|a| a.code == AlertCode::Idle).and_then(|a| a.subject);
+    assert_eq!(unmanned(&sim), Some(lodge));
     // The player may send the last one, but there is nobody after that.
     sim.apply(&Command::SetWorkers { building: lodge, count: 1 }).unwrap();
     assert_eq!(sim.building(lodge).unwrap().workers.len(), 1);
+    assert_eq!(unmanned(&sim), None);
     assert_eq!(sim.apply(&Command::SetWorkers { building: lodge, count: 2 }), Err(Reject::NoHands));
     sim.apply(&Command::SetWorkers { building: garden, count: 0 }).unwrap();
     run(&mut sim, 20);
@@ -516,7 +536,15 @@ fn everybody_holds_on_when_told_to() {
     sim.apply(&Command::Brace { on: true }).unwrap();
     run(&mut sim, 2);
     assert!(sim.people.iter().all(|person| person.doing == Doing::HoldOn));
-    run(&mut sim, BRACE_TICKS);
+    run(&mut sim, BRACE_RELAXES);
+    assert!(!sim.beast.bracing, "with nothing to hold on for they let go by themselves");
+    sim.beast.motion = BeastMotion::Bristling;
+    sim.beast.motion_len = 2 * BRACE_TICKS;
+    sim.beast.anger = FULL;
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    run(&mut sim, BRACE_TICKS - 5);
+    assert!(sim.beast.bracing, "the beast is about to shake");
+    run(&mut sim, 5);
     assert!(!sim.beast.bracing, "nobody can hold on for ever");
 }
 
@@ -925,6 +953,8 @@ fn hounds_come_with_frost_or_blood_and_howl_before() {
     let events = run(&mut sim, 6);
     let howl = events.iter().find_map(|e| if let Event::HoundsComing { count, .. } = e { Some(*count) } else { None });
     let count = howl.expect("a howl");
+    let told = sim.hud().hounds;
+    assert!(told.count == count && told.coming.is_some_and(|ticks| ticks <= HOWL_TICKS), "{told:?}");
     assert!((3..=6).contains(&count));
     assert!(sim.hounds.pack.is_empty() && sim.hud().hounds.count == count);
     run(&mut sim, HOWL_TICKS);

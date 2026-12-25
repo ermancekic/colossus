@@ -17,11 +17,17 @@ export interface Layout {
   readonly height: number;
   /** Little room: shorter belt, fewer messages. */
   readonly compact: boolean;
+  /** An encounter would cover the corners, so it lies above the lower bar, like the fork. */
+  readonly low: boolean;
   /** CSS pixels at the lower edge that the lower bar hides. */
   readonly bar: number;
   /** Not even that fits. */
   readonly cramped: boolean;
 }
+
+/** The width an encounter needs below the belt, and what the cards in the upper corners take of the window. */
+const TALE = 564;
+const CORNERS = 386;
 
 /**
  * Whole device pixels per art pixel for a window of this size in device
@@ -38,11 +44,13 @@ function measure(): Layout {
   const scale = fitScale(innerWidth * ratio, innerHeight * ratio) / ratio;
   const width = Math.floor(innerWidth / scale);
   const height = Math.floor(innerHeight / scale);
+  const compact = width < WIDTH - 50 || height < HEIGHT;
   return {
     scale,
     width,
     height,
-    compact: width < WIDTH - 50 || height < HEIGHT,
+    compact,
+    low: compact || width - CORNERS < TALE,
     cramped: width < LEAST_WIDTH || height < LEAST_HEIGHT,
     bar: BAR * scale,
   };

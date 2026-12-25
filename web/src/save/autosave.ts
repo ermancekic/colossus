@@ -4,8 +4,8 @@ import type { Result, SaveEntry, Saves } from './types';
 const INTERVAL_MS = 60_000;
 
 /**
- * Saves a journey by itself: once a minute while something happens, and when
- * the page is hidden or closed.
+ * Saves a journey by itself: once a minute while something happens, when the
+ * page is hidden or closed, and at the start of every stretch.
  *
  * Returns the function that ends this with a last save. Call it before another
  * session takes over; the old one may be disposed of right after the call.
@@ -27,6 +27,16 @@ export function keepSaved(
     return result;
   }
 
+  const keepStretch = async (leg: number) => {
+    const result = await saves.keepStretch(session, leg);
+    if (!result.ok) onResult(result);
+  };
+  // A loaded journey has kept its last start already.
+  if (saved.tick === 0) void keepStretch(saved.route.leg);
+  const forget = session.onEvents((events) => {
+    for (const event of events) if (event.ev === 'leg_begins') void keepStretch(event.leg);
+  });
+
   const onHidden = () => document.visibilityState === 'hidden' && void save();
   const timer = setInterval(() => void save(), INTERVAL_MS);
   document.addEventListener('visibilitychange', onHidden);
@@ -36,6 +46,7 @@ export function keepSaved(
     clearInterval(timer);
     document.removeEventListener('visibilitychange', onHidden);
     removeEventListener('pagehide', save);
+    forget();
     return save();
   };
 }

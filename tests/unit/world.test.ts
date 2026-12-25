@@ -3,6 +3,7 @@ import { pack } from '../../web/src/world/atlas';
 import { Gait, strideLength } from '../../web/src/world/beast/gait';
 import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { beyond } from '../../web/src/world/edge-marks';
+import { chillOf } from '../../web/src/world/light/chill';
 import { leanTo, type Threat } from '../../web/src/world/watch';
 
 describe('atlas', () => {
@@ -103,6 +104,18 @@ describe('leaning towards danger', () => {
     expect(beyond(threats, -1, -384)).toEqual({ count: 3, worst: 'butcher' });
     expect(beyond(threats, 1, 576)).toEqual({ count: 1, worst: 'archer' });
     expect(beyond(threats, 1, 800).count).toBe(0);
+  });
+});
+
+describe('the breath of the frost', () => {
+  it('is felt from about a minute on and grows until it is here', () => {
+    const chills = [180, 64, 45, 30, 15, 0].map(chillOf);
+    expect(chills[0]).toBe(0);
+    expect(chills[1]).toBe(0);
+    expect(chills[2]).toBeGreaterThan(0.2);
+    expect(chills[3]).toBeGreaterThan(0.6);
+    expect(chills[4]).toBeGreaterThan(0.98);
+    expect(chills.at(-1)).toBe(1);
   });
 });
 
