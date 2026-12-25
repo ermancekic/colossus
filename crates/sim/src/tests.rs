@@ -381,8 +381,15 @@ fn the_horn_calls_everybody_back() {
     while !sim.people.iter().any(|person| matches!(person.act, Act::Gather { .. })) {
         sim.step();
     }
+    // One close by and one far off, both chosen.
+    let mut sites = vec![sim.route.sites[0].clone(), sim.route.sites[0].clone()];
+    (sites[0].id, sites[0].x) = (site + 1, sim.beast.x + 400_000);
+    (sites[1].id, sites[1].x) = (site + 2, sim.beast.x + 800_000);
+    sim.route.sites.extend(sites);
     sim.apply(&Command::Recall).unwrap();
     assert!(sim.people.iter().all(|person| !matches!(person.act, Act::Gather { .. } | Act::ToSite { .. })));
+    assert_eq!(sim.route.sites.iter().map(|site| site.marked).collect::<Vec<_>>(), [false, false, true]);
+    sim.route.sites.truncate(2);
     run(&mut sim, 150);
     assert!(sim.people.iter().all(Resident::on_back));
 }
@@ -962,7 +969,8 @@ fn travellers_do_not_join_the_red_colossus() {
 
 #[test]
 fn the_saves_for_pictures_and_measurements_show_what_they_promise() {
-    let scenes: [(&str, fn(&Hud) -> bool); 5] = [
+    type Shows = fn(&Hud) -> bool;
+    let scenes: [(&str, Shows); 5] = [
         (include_str!("../../../tests/fixtures/full-town.colossus.json"), |hud| hud.people.count >= 12),
         (include_str!("../../../tests/fixtures/shaking.colossus.json"), |hud| {
             hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15

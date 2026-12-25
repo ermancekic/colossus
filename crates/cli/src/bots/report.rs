@@ -105,27 +105,25 @@ fn fill(text: &mut String, games: usize, styles: &[Group], decisions: &[Group]) 
 
 /// What the numbers say, in a few sentences.
 fn says(text: &mut String, styles: &[Group], decisions: &[Group]) -> std::fmt::Result {
-    let ranks = |groups: &[Group]| {
-        let mut ranks: Vec<(usize, &'static str)> =
-            groups.iter().map(|group| (group.arrivals(), group.style.name())).collect();
-        ranks.sort_by_key(|(arrivals, _)| std::cmp::Reverse(*arrivals));
-        ranks
-    };
-    let (best, all) = (ranks(styles), ranks(&decisions[1..]));
-    let list = |ranks: &[(usize, &str)]| {
-        ranks.iter().map(|(arrivals, name)| format!("{name} {arrivals}")).collect::<Vec<_>>().join(", ")
-    };
+    let mut ranks: Vec<&Group> = styles.iter().collect();
+    ranks.sort_by_key(|group| std::cmp::Reverse(group.arrivals()));
+    let list: Vec<String> = ranks.iter().map(|group| format!("{} {}", group.style.name(), group.arrivals())).collect();
     writeln!(text, "## Was die Zahlen sagen\n")?;
-    writeln!(text, "Von 100 Partien kommen an: {}.", list(&best))?;
-    if let (Some(careful), Some(mildest), Some(worst)) = (decisions.first(), all.first(), all.last()) {
+    writeln!(text, "Von 100 Partien kommen an: {}.", list.join(", "))?;
+    let dead = |group: &Group| mean(group.stories.iter().map(|story| story.deaths.len() as f64));
+    let habits = decisions.iter().skip(1);
+    let (mildest, worst) = (habits.clone().max_by_key(|g| g.arrivals()), habits.min_by_key(|g| g.arrivals()));
+    if let (Some(careful), Some(mildest), Some(worst)) = (decisions.first(), mildest, worst) {
         writeln!(
             text,
-            "Eine einzige schlechte Angewohnheit reicht, um den sorgfältigen Spieler von {} auf bis zu {} zu bringen (»{}«), am ehesten verzeiht das Spiel »{}« ({}).",
+            "Eine einzige schlechte Angewohnheit bringt den sorgfältigen Spieler von {} auf bis zu {} (»{}«). Am ehesten verzeiht das Spiel »{}«: {} kommen an, mit {} statt {} Toten.",
             careful.arrivals(),
-            worst.0,
-            worst.1,
-            mildest.1,
-            mildest.0,
+            worst.arrivals(),
+            worst.style.name(),
+            mildest.style.name(),
+            mildest.arrivals(),
+            number(dead(mildest)),
+            number(dead(careful)),
         )?;
     }
     let lost: Vec<&Story> = styles.iter().take(2).flat_map(|group| &group.stories).filter(|s| !s.arrived()).collect();
@@ -163,7 +161,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
             "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} + {} |",
             group.style.name(),
             group.size(),
-            part(OutcomeKind::Arrived) + part(OutcomeKind::ArrivedRed),
+            group.arrivals(),
             part(OutcomeKind::ArrivedRed),
             part(OutcomeKind::BeastDied),
             part(OutcomeKind::Abandoned),
@@ -276,7 +274,12 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         number(f64::from(dull) * 10.0 / minutes.max(1.0)),
         quantile(longest, 50),
     )?;
-    writeln!(text, "- **Die ersten drei Minuten:** In {} von {} Partien stirbt dort jemand.", early, all.len())?;
+    writeln!(
+        text,
+        "- **Die ersten drei Minuten:** In {} von {} Partien verliert man dort jemanden, Opfer am Blutaltar nicht mitgezählt.",
+        early,
+        all.len()
+    )?;
     let blows = |index: usize| {
         all.iter().fold(Blow::default(), |sum, story| Blow {
             struck: sum.struck + story.blows[index].struck,

@@ -17,7 +17,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | --- | --- | --- | --- | --- |
 | Tempo (Einheiten/s) | 0 | 12 | 20 | 32 |
 | Sattheit, von voll bis leer | 16 min | 10 min | 8 min | 3,9 min |
-| Kraft, von voll bis leer | füllt sich in 90 s | 13 min | 6 min | 1,3 min |
+| Kraft, von voll bis leer | füllt sich in 90 s | 12 min | 5,3 min | 1,2 min |
 
 - **Eile ist ein Werkzeug, keine Gangart:** Rechnet man die Rasten danach mit, kommt man mit ihr nicht schneller voran als im normalen Schritt. Sie rettet vor dem Frost und kostet Futter, Laune und jede Ernte.
 - Last erhöht Hunger und Kraftverbrauch, Schieflage und Steigung nur den Kraftverbrauch.
@@ -28,7 +28,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Zorn** wächst unter 40 % Laune, bei Laune null in etwa 45 Sekunden bis zum Anschlag, und verfliegt sonst in gut drei Minuten. **Schmerz** macht sofort zornig: Jedes Prozent Gesundheit, das ein Feind ihm abnimmt, bringt 11 % Zorn, jeder Haken in der Flanke 8 %. Nach einem harten Kampf braucht das Tier also Zuwendung, bevor der nächste kommt. Voll: 7 Sekunden Anlauf (`Bristling`), dann 3,5 Sekunden Schütteln. Kraulen senkt den Zorn um 8 %, eine volle Portion Futter um 13 %, unter 80 % ist es abgewendet und fällt auf höchstens 50 %: Im Anlauf braucht es also beides, oder eines davon und Pfleger, die Kräuter verbrennen. Ab 25 % Zorn warnt das Spiel.
 - **Schütteln:** Jedes Gebäude verliert im Schnitt 38 % Zustand, auf dem Hochdeck das 1,7-Fache, zum Rand hin bis zum 1,5-Fachen, unfertige das 1,5-Fache. „Festhalten!“ senkt alles auf drei Zehntel, aber solange ruht die Arbeit. Bei null fliegt ein Gebäude herunter. Fällt ein Hochdeck, fällt alles darauf mit. Leute, die draußen stehen, können hinunterfallen (12 %, auf dem Hochdeck 28 %, festgehalten 1 %) und müssen dem Tier hinterherlaufen. Danach ist der Zorn verflogen und die Laune etwas besser. Die Feuerstelle ist eingegraben: Sie nimmt Schaden, fliegt aber nie weg. Länger als 25 Sekunden hält sich niemand fest.
 - **Eigener Wille:** Sattheit unter 12 % im Weideland: 20 Sekunden grasen. Kraft null: liegen bleiben bis 45 %.
-- **Wünsche:** 35 bis 60 Sekunden nach dem letzten, 30 Sekunden Zeit. Erfüllt +7 % Laune, ignoriert −6 %, beides verfliegt. Es wünscht sich eher, was ihm fehlt. Ein Rastwunsch gilt nach 6 Sekunden Stand als erfüllt.
+- **Wünsche:** 35 bis 60 Sekunden nach dem letzten, 30 Sekunden Zeit. Erfüllt +8 % Laune und 4 % Kraft, ignoriert −6 % Laune, die Laune verfliegt wieder. Die Kraft wiegt die Zeit auf, die das Anhalten kostet. Es wünscht sich eher, was ihm fehlt. Ein Rastwunsch gilt nach 6 Sekunden Stand als erfüllt.
 
 ## Gewicht und Balance
 
@@ -79,7 +79,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - Sie kehren um, wenn sie das Seil beim aktuellen Tempo noch in 6,5 Sekunden einholen. Danach zu beschleunigen ist die Gefahr.
 - Mehr als 130 Einheiten hinter dem letzten Aufzug und kein Einholen in Sicht: Warnung. Mehr als 420 hinter dem Schwanz oder im Frost: verloren.
 - 380 Einheiten hinter der Mitte des Tiers ist eine Stelle endgültig vorbei. Bis dahin lohnt es sich, für sie anzuhalten.
-- Das Horn ruft alle zurück und nimmt die Marken von den Stellen, an denen gerade gearbeitet wurde. Von selbst kommen sie nur, wenn der Weg knapp wird, nicht vor Hunden und Angreifern. Der richtige Moment ist das erste Geheul: Wer bläst, wenn das Rudel schon da ist, treibt die Leute hinein.
+- Das Horn ruft alle zurück und nimmt die Marken von allen Stellen bis 620 Einheiten voraus, damit niemand gleich wieder hinabsteigt. Von selbst kommen sie nur, wenn der Weg knapp wird, nicht vor Hunden und Angreifern. Der richtige Moment ist das erste Geheul: Wer bläst, wenn das Rudel schon da ist, treibt die Leute hinein.
 - Reisende (1 bis 3) lagern sichtbar am Weg und winken. Sind sie markiert, laufen sie zum Seil und klettern hinauf, aber nur so viele, wie Betten frei sind. Oben gehören sie dazu. Sind keine Betten frei, bleiben sie zurück, und das Spiel sagt es.
 
 ## Leute
@@ -163,7 +163,7 @@ Jeder Schlag nimmt einem Angriff die Spitze, keiner beendet ihn allein. Ein ersc
 - **To arms!** (`Arms`) ruft freie Hände und Sammler. Sie treffen ein Viertel so oft wie Wachen und langsamer: Sie halten auf, bis Wachen und Schützen da sind. Ist der Angriff vorbei, legen sie die Waffen von selbst weg.
 - Alle anderen arbeiten weiter, bis ein Feind auf 75 Einheiten heran ist, und verstecken sich dann. Wer nichts zu tun hat, geht schon in Deckung, wenn Schützen unten stehen. Wer angegriffen wird, wehrt sich.
 - **Schützen** schießen zuerst auf Kletterer, dann auf fremde Schützen. Pfeile werden vorgehalten und können danebengehen. Die Balliste spart ihre Bolzen für Große.
-- Sind Reavers oder der Wurm unten und näher als 220 Einheiten, steigt niemand mehr hinab. Wer schon unten ist, muss gerufen werden: Reavers gehen auf jeden los, den sie im Umkreis von 260 Einheiten sehen.
+- Sind Reavers oder der Wurm unten und näher als 220 Einheiten, steigt niemand mehr hinab. Wer schon unten ist, muss gerufen werden: Reavers gehen auf jeden los, den sie im Umkreis von 330 Einheiten sehen, und auf offener Straße trifft ein Hieb 1,7-mal so schwer.
 
 ## Wunden, Tod, Feuer
 
@@ -180,8 +180,8 @@ Jeder Schlag nimmt einem Angriff die Spitze, keiner beendet ihn allein. Ein ersc
 - An jeder Gabelung zwei Wege. Meist einer durch jede Landschaft, mit unterschiedlichen Erträgen.
 - Die Gabelung kommt 500 Einheiten früher in Sicht als eine Fundstelle. Entschieden ist sie, wenn das Maul den Wegweiser erreicht (340 Einheiten vor der Mitte des Tiers), dann werden auch die Fundstellen dahinter sichtbar. Ohne Wahl geht das Tier hungrig zum Gras, müde um die Berge herum, sonst den kurzen Weg.
 - Fundstellen verteilen sich nach der Reichhaltigkeit des Wegstücks (0 bis 3 je Rohstoff, das zeigt der Ausguck), ohne lange Serien. Auf vier von fünf Wegstücken lagern Reisende, ein- bis dreimal.
-- **Frost:** startet 2400 Einheiten hinter dem Schwanz, 13 Einheiten/s, alle fünfeinhalb Minuten 1 schneller. Unter 600 Einheiten Abstand wird es kalt: Hunger und Müdigkeit steigen, ab 30 % Kälte ruhen die Gärten, und das Tier leidet. Ist er da, stirbt das Tier in etwa zweieinhalb Minuten, und alle 20 Sekunden erfriert jemand. Weiter als bis unter das Tier rollt er nicht: Mit Eile kommt man wieder heraus.
-- **Ankunft:** Punkte für Menschen (40 je Kopf), Zustand des Tiers (bis 400, die Hälfte davon Gesundheit), Gebäude (12), Vorräte und Vorsprung (bis 180). Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 2600 Einheiten Vorsprung, und jedes Mal ist der Frost 2 % schneller und die Gefahr je Wegstück um 6 größer. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
+- **Frost:** startet 2400 Einheiten hinter dem Schwanz, 13 Einheiten/s, alle viereinhalb Minuten 1 schneller. Unter 600 Einheiten Abstand wird es kalt: Hunger und Müdigkeit steigen, ab 30 % Kälte ruhen die Gärten, und das Tier leidet. Ist er da, stirbt das Tier in etwa zweieinhalb Minuten, und alle 20 Sekunden erfriert jemand. Weiter als bis unter das Tier rollt er nicht: Mit Eile kommt man wieder heraus.
+- **Ankunft:** Punkte für Menschen (40 je Kopf), Zustand des Tiers (bis 400, die Hälfte davon Gesundheit), Gebäude (12), Vorräte und Vorsprung (bis 180). Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 3200 Einheiten Vorsprung, und jedes Mal ist der Frost 2 % schneller und die Gefahr je Wegstück um 6 größer. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
 - **Niederlage:** Tier tot oder niemand mehr da.
 
 ## Begegnungen
@@ -219,11 +219,12 @@ Was auf der Karte steht, tritt ein. Drei Dinge verrät sie nur als Chance, die W
 
 `cargo test --release -p colossus-sim --lib weigh -- --ignored --nocapture` setzt 40 Städte eines vernünftigen Spielers in sieben Arten von Not, gibt jede Antwort und zeigt, was sie nach fünf Minuten gegenüber dem Weitergehen gebracht hat (40 Punkte sind ein Mensch). Stand 25.12.2026:
 
-- **Hungrig** locken die dunklen Antworten: Fleisch schneiden +122, Kalb schlachten +114. Ohne Not bringen dieselben weniger: +36 und +7.
-- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Schrein (+487), das Kalb (+412), der Hirsch, dem man folgt (+373), der Zoll in Nahrung (+225) und ein gegebenes Leben (+211).
-- **Traurige** Städte sollten Überläufer wegschicken (−126 statt +76 ohne Not).
-- **Ist das Tier schon blutrot**, ist ein geschlachtetes Kalb der Untergang (−202), Totenwache (+26) und Zerschlagen des Schreins (+26) lohnen sich dafür.
-- **Das brennende Dorf** zu retten ist die Ausnahme: Es lohnt sich fast immer (+145), nur auf der Flucht nicht (−554).
+- **Hungrig** locken die dunklen Antworten: Hirsch jagen +186, Kalb schlachten +184, Fleisch schneiden +115. Ohne Not bringen dieselben nichts: +1, −33, −34.
+- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Schrein (+378), der Hirsch, dem man folgt (+279), der Zoll in Nahrung (+226), das Kalb (+210) und ein gegebenes Leben (+183).
+- **Traurige** Städte sollten Überläufer wegschicken (−87), hungrige brauchen ihre Hände (+94).
+- **Ist das Tier schon blutrot**, ist ein geschlachtetes Kalb der Untergang (−200), und auch der Schrein (−69) und das Fleisch des toten Kolosses (−70) schaden.
+- **Ohne Wachen** lohnen sich Speere (+88) und das große Horn (+80), sonst kaum (−10 und +18).
+- **Das brennende Dorf** zu retten ist die Ausnahme: Es lohnt sich fast immer (+118), nur auf der Flucht nicht (−449).
 
 Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht höher. Kleine Unterschiede sagen also nichts, und was Klingen in späteren Kämpfen bringen, sieht die Messung kaum.
 
@@ -251,13 +252,13 @@ Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Te
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 18 von 20 kommen an, nach 23 bis 31 Minuten, im Schnitt mit 12 Leuten |
-| ebenso, aber ohne Wachen | 11 von 20 |
+| vernünftig | 17 von 20 kommen an, im Schnitt nach 28 Minuten mit 12 Leuten |
+| ebenso, aber ohne Wachen | 12 von 20, mit 9 Leuten |
 | ohne Wachen und ohne Schläge des Tiers | 3 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 16 von 20, im Schnitt nach 25 statt 29 Minuten, mit halb so vielen Leuten |
+| roter Weg | 14 von 20, im Schnitt nach 24 Minuten, mit 4 Leuten und halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
-| tut nichts | verliert nach 10 bis 15 Minuten |
+| tut nichts | verliert nach 10 bis 16 Minuten |
 
 ## Spielstände
 

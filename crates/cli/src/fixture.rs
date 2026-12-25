@@ -102,10 +102,10 @@ fn wyrm(sim: &Sim, hud: &Hud) -> u32 {
     if fresh { size(sim, hud) } else { 0 }
 }
 
-/// The Red Colossus with a town that still lives.
+/// The Red Colossus with a town that still lives, and nobody to distract from it.
 fn red(sim: &Sim, hud: &Hud) -> u32 {
-    let walking = hud.beast.motion == BeastMotion::Walking;
-    if walking && midway(hud) && hud.beast.stage == 3 && hud.people.count > 5 { size(sim, hud) } else { 0 }
+    let alone = hud.beast.motion == BeastMotion::Walking && hud.war.here.is_empty() && hud.war.coming.is_none();
+    if alone && midway(hud) && hud.beast.stage == 3 && hud.people.count > 5 { size(sim, hud) } else { 0 }
 }
 
 /// A full town a second and a half before the beast shakes itself, and nobody

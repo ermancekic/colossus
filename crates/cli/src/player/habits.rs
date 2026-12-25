@@ -134,7 +134,7 @@ use BuildingKind::{
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
-const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 24 };
+const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 20 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -175,7 +175,7 @@ pub const CAREFUL: Habits = Habits {
 const NEWCOMER: Habits = Habits {
     name: "Neuling",
     attention: SLOW,
-    care: Care { feeds_below: 500, leaves: 3, scratches_below: 500, grants_wishes: true, calms: true },
+    care: Care { feeds_below: 540, leaves: 3, scratches_below: 500, grants_wishes: true, calms: true },
     travel: Travel { rests: (200, 800), pace: Pace::Steady, flees: 400, waits: true, route: Route::Whim },
     town: Town {
         gathers: Gathering::Needed,
@@ -247,7 +247,7 @@ const RACER: Habits = Habits {
 pub const NEGLECTFUL: Habits = Habits {
     name: "nur die Stadt",
     attention: BUSY,
-    care: Care { feeds_below: 420, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
+    care: Care { feeds_below: 450, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
     travel: Travel { rests: (150, 600), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
     town: Town {
         plan: &[
@@ -276,7 +276,7 @@ const BUILDER: Habits = Habits {
     town: Town {
         gathers: Gathering::Timber,
         heaviest: 1_300,
-        lightens: 2_000,
+        lightens: 1_400,
         plan: &[
             (Lift, 2),
             (Tent, 3),

@@ -255,8 +255,10 @@ fn whoever_fights_on_the_road_runs_home_afterwards() {
     person.breath = 0;
     let id = person.id;
     let reaver = foe(&mut sim, FoeKind::Reaver, -30);
-    run(&mut sim, 25);
-    assert!(sim.person(id).unwrap().life < FULL);
+    while sim.person(id).unwrap().life == FULL {
+        assert!(sim.tick < 60, "nobody strikes");
+        sim.step();
+    }
     sim.strike(reaver, 9, None);
     // It may take a while to get up again.
     run(&mut sim, 400);

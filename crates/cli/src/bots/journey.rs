@@ -54,7 +54,7 @@ pub struct Story {
     pub buildings_lost: u32,
     /// Ticks at which something went wrong.
     pub setbacks: Vec<u32>,
-    /// Losses in the first three minutes.
+    /// Losses in the first three minutes that nobody has chosen.
     pub early: u32,
     /// Stretches of time in which nothing happened, and the longest. `idle`
     /// counts a new site in sight as something to decide.
@@ -214,7 +214,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 Event::HoundsComing { .. } => packs += 1,
                 Event::RaidBegins { foes, .. } => wyrm |= foes.iter().any(|party| party.kind == FoeKind::Wyrm),
                 Event::ShakeBegins => fury = 0,
-                Event::PersonLost { .. } => early += u32::from(age < EARLY),
+                Event::PersonLost { loss, .. } => early += u32::from(age < EARLY && loss != Loss::Offered),
                 Event::Stomped { crushed, .. } => blows[0].count(crushed),
                 Event::Tossed { hits, .. } => blows[1].count(hits),
                 Event::Roared { scared } => blows[2].count(scared),

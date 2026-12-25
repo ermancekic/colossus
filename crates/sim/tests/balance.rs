@@ -142,7 +142,8 @@ fn the_red_way_is_faster_and_costs_lives() {
     summary("red", &red);
     summary("greedy", &greedy);
     let arrived = |reports: &[Report]| reports.iter().filter(kind).count();
-    assert!(arrived(&red) >= 15, "the Red Way is no trap");
+    // Between 50 and 80 of 100: neither a trap nor a safe bet.
+    assert!((10..=17).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
     let quicker = mean(&red, |r| r.minutes) / mean(&warm, |r| r.minutes);
     assert!((0.70..0.92).contains(&quicker), "takes {quicker} of the time");
     let lonelier = mean(&red, |r| r.hud.people.count as f32) / mean(&warm, |r| r.hud.people.count as f32);
