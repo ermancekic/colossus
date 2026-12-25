@@ -1,7 +1,8 @@
-/** What the Red Way does to sky, light and air. One for the whole world view, it outlives the sessions. */
+/** What the Red Way and great fires do to sky, light and air. One for the whole world view, it outlives the sessions. */
 import { Container, type Renderer } from 'pixi.js';
 import { red } from '../../assets/manifest';
 import type { Camera } from '../camera';
+import { Pall } from '../light/pall';
 import { Distant } from '../land/distant';
 import { MOON, moonHeight } from '../land/land';
 import { approach } from '../math';
@@ -27,6 +28,10 @@ export class Omens {
   readonly view = new Container();
   readonly gloom: Gloom;
   readonly wave: Wave;
+  /** The smoke over a burning road. It is drawn between the land and the beast. */
+  readonly pall: Pall;
+  /** How strongly a fire on the road burns, 0..1. The cold gives way to it. */
+  heat = 0;
   /** All of us dream the same dream: it grows dark, and two moons stand in the sky. */
   dreams = false;
   #dream = 0;
@@ -38,6 +43,7 @@ export class Omens {
     const dome = textures.one(red.dome);
     this.gloom = new Gloom(dome.source);
     this.wave = new Wave(dome.source);
+    this.pall = new Pall(dome.source);
     this.#sky = new RedSky(dome);
     this.#moon = new Distant(textures.one(red.moon), 0, 0);
     this.#moon.haze(HAZE, 0.1, 0.3, 0);
@@ -49,19 +55,22 @@ export class Omens {
   fit(camera: Camera): void {
     this.#sky.fit(camera);
     this.gloom.fit(camera);
+    this.pall.fit(camera);
   }
 
   /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
   draw(renderer: Renderer): void {
     this.#sky.painting.draw(renderer);
     this.gloom.painting.draw(renderer);
+    this.pall.painting.draw(renderer);
   }
 
   reset(): void {
     this.gloom.reset();
     this.wave.stop();
+    this.pall.reset();
     this.dreams = false;
-    this.#dream = 0;
+    this.heat = this.#dream = 0;
   }
 
   /** `chill`: how strongly the frost is felt, 0..1. `step`: milliseconds of game time. */
@@ -78,5 +87,6 @@ export class Omens {
     this.#embers.update(0.35 * crimson + 0.65 * reign, beastX, dt, camera);
     this.gloom.update(tide, chill, camera);
     this.wave.update(step, camera);
+    this.pall.update(reign, step, camera);
   }
 }

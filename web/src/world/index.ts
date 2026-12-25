@@ -23,7 +23,7 @@ import { Tide } from './red/tide';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
 import { loadTextures } from './textures';
-import { threatsOf, Watch, type Threat } from './watch';
+import { fireOf, threatsOf, Watch, type Threat } from './watch';
 
 /** The PixiJS side of the game. Owns the canvas and the frame loop. */
 export interface World {
@@ -89,6 +89,7 @@ export async function createWorld(
   stage.addChild(
     land.back,
     motes.far,
+    omens.pall.painting.view,
     behind,
     beastPlace,
     front,
@@ -313,7 +314,8 @@ export async function createWorld(
   };
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
-    const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value);
+    // Before a great fire the air is hardly cold any more.
+    const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value) * (1 - 0.6 * omens.heat);
     const frost = moment.frost - moment.beastX;
     // At the latest when the fog can be seen, flakes are flying.
     const seen = smoothstep(camera.home.left - 260, camera.home.left, frost);
@@ -321,7 +323,7 @@ export async function createWorld(
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
     const warm = (0.11 + 0.12 * land.arrival + 0.08 * land.last) * (1 - tide.reign) * (1 - 0.8 * chill.value);
-    light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
+    light.update(warm, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.heat)), frost, camera);
     ice.update(chill.value);
   };
   const loop = (now: number) => {
@@ -368,7 +370,12 @@ export async function createWorld(
     // Nobody finds a spot on a back that moves away.
     if (view.placing.get() === null) {
       const free = view.shot.get() === 'play' && !look.active;
-      watch.update(moment.realDt, threats, hud, moment.frost - moment.beastX, camera.home, free, calm);
+      const seen = {
+        threats,
+        frost: moment.frost - moment.beastX,
+        fire: view.shot.get() === 'play' ? fireOf(moment) : null,
+      };
+      watch.update(moment.realDt, seen, hud, camera.home, free, calm);
     }
     const lifted = calm ? view.lift.get() : lift.follow(view.lift.get(), moment.realDt);
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
@@ -382,6 +389,7 @@ export async function createWorld(
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
+    chill.heat = omens.heat;
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);
@@ -425,8 +433,9 @@ interface Playing {
 }
 
 /** Milliseconds the frost still holds out against the warmth, and units per second it then gives way. */
-const FROST_HOLDS = 1700;
-const FROST_YIELDS = 520;
+const WARMED = { holds: 1700, yields: 520 } as const;
+/** From a fire on the road it shies as soon as the flames leap up, and steams all the way back. */
+const SCORCHED = { holds: 950, yields: 230 } as const;
 
 /** The frost comes as the game says, but it goes with the wave of warmth that drives it back. */
 function rollBack(playing: Playing, ms: number): void {
@@ -434,7 +443,8 @@ function rollBack(playing: Playing, ms: number): void {
   const { previous, current, alpha } = moment.frame;
   const frost = lerp(previous[Head.FrostX]!, current[Head.FrostX]!, alpha) / 1000;
   playing.yielding = frost < moment.frost ? playing.yielding + ms : 0;
-  const least = playing.yielding < FROST_HOLDS ? moment.frost : moment.frost - (FROST_YIELDS * ms) / 1000;
+  const { holds, yields } = current[Head.RoadFire]! > 0 ? SCORCHED : WARMED;
+  const least = playing.yielding < holds ? moment.frost : moment.frost - (yields * ms) / 1000;
   moment.frost = Math.max(frost, least);
 }
 

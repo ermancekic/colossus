@@ -1,9 +1,10 @@
 /**
  * Leans the camera towards danger: back to what comes from behind, ahead to
  * what waits before the head, so that it is seen as soon as it is here. As it
- * comes closer, the camera goes home with it.
+ * comes closer, the camera goes home with it. It also looks back at the road
+ * when we have set it on fire.
  */
-import { FOESLOT_STRIDE, FoeSlot, Head } from '../generated/layout';
+import { FOESLOT_STRIDE, FoeSlot, Head, ROAD_FIRE_LASTS } from '../generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeKind, type Hud } from '../generated/types';
 import { Spring } from './beast/spring';
 import type { Moment } from './scene';
@@ -40,6 +41,41 @@ const ATTENTION = 130;
 /** With less motion the camera jumps in steps of this many units, and rests at least this long between two. */
 const STEP = 70;
 const REST_MS = 900;
+
+/** The road on fire: units from the beast's centre, and ticks since it was lit. */
+export interface Blaze {
+  readonly x: number;
+  readonly ticks: number;
+}
+
+/** What there is to look at. */
+interface Seen {
+  readonly threats: readonly Threat[];
+  /** Units from the beast's centre to the front of the frost. */
+  readonly frost: number;
+  readonly fire: Blaze | null;
+}
+
+/** Room to the left of the fire, and with the wall of the frost in the picture, if that is no further behind it. */
+const FIRE_ROOM = 150;
+const FROST_BEHIND_FIRE = 230;
+/** So many ticks nothing else matters, and after these the camera goes home. Then the fire is far behind us anyway. */
+const FIRE_FIRST = 45;
+const FIRE_LONG = 105;
+/** The flames leap up a second after the word, the camera has to be there by then. */
+const QUICKLY = 0.4;
+
+export function fireOf({ frame: { current }, beastX }: Moment): Blaze | null {
+  const left = current[Head.RoadFire]!;
+  return left > 0 ? { x: current[Head.RoadFireX]! / 1000 - beastX, ticks: ROAD_FIRE_LASTS - left } : null;
+}
+
+/** Units the camera goes back so that the whole fire is in the picture, and what comes behind it. */
+export function leanToFire(x: number, frost: number, { left, right }: Edges): number {
+  const wall = frost < x && frost > x - FROST_BEHIND_FIRE ? frost - FROST_ROOM : Infinity;
+  const missing = Math.min(x - FIRE_ROOM, wall) - left;
+  return Math.max(missing, -MOST, Math.min(0, TOWN.neck - right));
+}
 
 export function threatsOf({ frame: { current }, beastX }: Moment, out: Threat[]): readonly Threat[] {
   out.length = 0;
@@ -92,15 +128,12 @@ export class Watch {
     this.x = this.#lean.value = this.#lean.velocity = 0;
   }
 
-  /**
-   * `frost`: units from the beast's centre to its front. `free`: the player
-   * does not look around right now. `calm`: less motion.
-   */
-  update(ms: number, threats: readonly Threat[], hud: Hud, frost: number, edges: Edges, free: boolean, calm: boolean) {
-    const goal = free ? this.#goal(threats, hud, frost, edges) : 0;
+  /** `free`: the player does not look around right now. `calm`: less motion. */
+  update(ms: number, seen: Seen, hud: Hud, edges: Edges, free: boolean, calm: boolean): void {
+    const goal = free ? this.#goal(seen, hud, edges) : 0;
     this.attention = null;
     if (!calm) {
-      this.x = this.#lean.follow(goal, ms);
+      this.x = this.#lean.follow(goal, ms, seen.fire && seen.fire.ticks < FIRE_FIRST ? QUICKLY : undefined);
       return;
     }
     this.#rested += ms;
@@ -111,7 +144,8 @@ export class Watch {
     this.#lean.velocity = 0;
   }
 
-  #goal(threats: readonly Threat[], { war: { coming } }: Hud, frost: number, edges: Edges): number {
+  #goal({ threats, frost, fire }: Seen, { war: { coming } }: Hud, edges: Edges): number {
+    if (fire && fire.ticks < FIRE_FIRST) return leanToFire(fire.x, frost, edges);
     if (threats.length > 0) {
       const lean = leanTo(threats, edges);
       if (lean !== 0) return lean;
@@ -123,6 +157,7 @@ export class Watch {
       }
       return leanTo(soon, edges);
     }
+    if (fire && fire.ticks < FIRE_LONG) return leanToFire(fire.x, frost, edges);
     if (this.attention !== null) {
       const away = this.attention - (edges.left + edges.right) / 2;
       return clamp(ATTENDS * away, -ATTENTION, ATTENTION);

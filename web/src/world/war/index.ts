@@ -24,6 +24,7 @@ import { Hurts } from './hurts';
 import { Nests } from './nests';
 import { Pennants } from './pennants';
 import { Pitch } from './pitch';
+import { RoadFire } from './road-fire';
 import { Scavengers } from './scavengers';
 import { Shock } from './shock';
 import { Shots } from './shots';
@@ -69,6 +70,7 @@ export class War {
   readonly #ashes: Ashes;
   readonly #fires: Fires;
   readonly #pitch: Pitch;
+  readonly #roadFire: RoadFire;
   readonly #scavengers: Scavengers;
   readonly #pennants: Pennants;
   readonly #wayside: Wayside;
@@ -107,6 +109,7 @@ export class War {
     this.#ashes = new Ashes(scene);
     this.#fires = new Fires(scene, town, bursts, glow);
     this.#pitch = new Pitch(scene, town, bursts, glow, light);
+    this.#roadFire = new RoadFire(scene, { bursts, effects, foes: this.#foes });
     this.#cairns = new Cairns(scene, { glow: light, bursts, shock });
     this.#scavengers = new Scavengers(scene, this.#bodies);
     this.#pennants = new Pennants(scene);
@@ -176,6 +179,14 @@ export class War {
           event.at.map((x) => x / 1000),
         );
         break;
+      case 'road_lit':
+        this.#birds?.scare();
+        this.#scavengers.scare();
+        this.#roadFire.light(event.x / 1000);
+        break;
+      case 'foes_burnt':
+        this.#roadFire.burnt(event.count, event.x / 1000);
+        break;
       case 'fire_breaks_out': {
         const building = town.get(event.id);
         if (building) bursts.sparks(building.root.x, building.root.y - building.height * 0.5, 18, 110);
@@ -232,6 +243,7 @@ export class War {
     this.#ashes.update(step);
     this.#fires.update(moment, step);
     this.#pitch.update(moment, step);
+    this.#roadFire.update(moment, step);
     this.#nests?.update();
     this.#hurts?.update(moment, step);
     this.#scavengers.update(moment, step);
@@ -259,6 +271,7 @@ export class War {
       this.#ashes,
       this.#fires,
       this.#pitch,
+      this.#roadFire,
       this.#scavengers,
       this.#spoils,
       this.#pennants,
