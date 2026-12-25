@@ -38,13 +38,13 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   offering_begins: { icon: 'offer', tone: 'plain' },
   offering_broken: { icon: 'offer', tone: 'plain' },
   offering_made: { icon: 'altar', tone: 'plain' },
-  red_rises: { icon: 'red', tone: 'urgent' },
   red_falls: { icon: 'red', tone: 'good' },
   hounds_coming: { icon: 'hound', tone: 'urgent' },
   hounds_gone: { icon: 'hound', tone: 'good' },
   hound_crushed: { icon: 'stomp', tone: 'good' },
   bitten: { icon: 'wound', tone: 'bad' },
   foes_flee: { icon: 'fast', tone: 'good' },
+  foes_slain: { icon: 'wyrm', tone: 'good' },
   raid_ends: { icon: 'blade', tone: 'plain' },
   loot_won: { icon: 'loot', tone: 'good' },
   robbed: { icon: 'loot', tone: 'bad' },
@@ -59,6 +59,9 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   burnt_down: { icon: 'fire', tone: 'bad' },
   buried: { icon: 'grave', tone: 'plain' },
   unburied: { icon: 'crow', tone: 'bad' },
+  encounter_ahead: { icon: 'tale', tone: 'plain' },
+  encounter_ends: { icon: 'tale', tone: 'plain' },
+  aftermath: { icon: 'tale', tone: 'urgent' },
 };
 
 interface Shown {
@@ -81,12 +84,13 @@ const ALONE: ReadonlySet<Kind> = new Set([
   'offering_begins',
   'offering_broken',
   'offering_made',
-  'red_rises',
   'red_falls',
   'raid_ends',
   'loot_won',
   'buried',
   'unburied',
+  'encounter_ends',
+  'aftermath',
 ]);
 
 const KEPT = 4;
@@ -119,6 +123,9 @@ export class Messages {
   #take = (event: Event): void => {
     const look = SHOWN[event.ev];
     if (!look) return;
+    // A decision of ours has a card of its own, and only one of the slain is worth a line.
+    if (event.ev === 'encounter_ends' && !event.by_itself) return;
+    if (event.ev === 'foes_slain' && event.kind !== 'wyrm') return;
     const now = performance.now();
     const open = this.list
       .get()

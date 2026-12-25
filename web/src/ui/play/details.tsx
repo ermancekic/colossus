@@ -7,7 +7,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
-import { Icon, Sprite } from '../parts/Sprite';
+import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { SITE_ICONS, ticksTo } from './Belt';
 import { Causes } from './BeastCard';
 import { BuildingPicture } from './BuildBar';
@@ -327,6 +327,32 @@ function BeastDetail() {
       <p className="soft">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
+      <Legacy />
+    </>
+  );
+}
+
+/** What earlier decisions have left us. */
+function Legacy() {
+  const { blades, forge, surgeon, truce, echo, foresight, calf } = useHud((hud) => hud.legacy);
+  const list: [IconName, string][] = [];
+  if (blades > 0) list.push(['blade', t.legacy.blades(blades)]);
+  if (forge !== null) list.push(['fire', t.legacy.forge(forge)]);
+  if (surgeon) list.push(['herbs', t.legacy.surgeon(surgeon.name)]);
+  if (truce > 0) list.push(['reaver', t.legacy.truce(truce)]);
+  if (echo) list.push(['horn', t.legacy.echo]);
+  if (foresight) list.push(['fork', t.legacy.foresight]);
+  if (calf !== null) list.push(['mood', t.legacy.calf(t.format.percent(calf))]);
+  if (list.length === 0) return null;
+  return (
+    <>
+      <p className="over">{t.legacy.title}</p>
+      {list.map(([icon, text]) => (
+        <p key={icon} className="state">
+          <Icon name={icon} />
+          {text}
+        </p>
+      ))}
     </>
   );
 }

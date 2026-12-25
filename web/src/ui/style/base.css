@@ -111,6 +111,10 @@ button {
   outline: 2px solid var(--gold);
   outline-offset: 0;
 }
+/* Something long that can be scrolled with the arrow keys. */
+:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list):focus-visible {
+  outline: 1px solid var(--wood-light);
+}
 
 .sprite {
   display: inline-block;
