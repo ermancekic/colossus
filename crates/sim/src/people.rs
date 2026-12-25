@@ -279,6 +279,11 @@ impl Resident {
             && self.gone.is_none()
     }
 
+    /// The building they put up or mend, or are on their way to.
+    pub fn builds(&self) -> Option<u32> {
+        if let Act::Build { at, .. } = self.act { Some(at) } else { None }
+    }
+
     /// How well they work, permille. Tired, sad and wounded people are slower.
     pub fn effort(&self) -> i32 {
         1_000
@@ -675,6 +680,7 @@ impl Sim {
         person.doing = Doing::Build;
         person.face(center);
         if self.work_on(at, self.effort(person)) {
+            self.note_deed(person.id, 0, u32::from(fresh));
             person.happy = if fresh { 30 } else { 0 };
             person.act = if fresh { Act::Cheer { left: 20 } } else { Act::Stand { left: 10 } };
         }
@@ -692,6 +698,7 @@ impl Sim {
             person.act = Act::Stand { left: 5 };
             person.doing = Doing::Idle;
             self.record.gathered[good.index()] += stored;
+            self.note_deed(person.id, stored, 0);
             if stored > 0 {
                 self.events.push(Event::Delivered { good, amount: stored, x });
             }

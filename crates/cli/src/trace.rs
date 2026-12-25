@@ -71,7 +71,7 @@ struct Seen {
 }
 
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
-    let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Shaggs".into() };
+    let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Shaggs".into(), known: vec![] };
     let mut sim = Sim::new(&options);
     let mut commands = Vec::new();
     let mut hashes = Vec::new();

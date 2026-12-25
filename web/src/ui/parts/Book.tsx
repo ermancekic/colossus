@@ -32,8 +32,8 @@ export function Book({ names, deeds, arrived }: BookProps) {
             </li>
           ))}
         </ol>
-        {deeds.map((ending) => (
-          <p key={ending}>{t.book.deeds[ending]}</p>
+        {deeds.map((ending, i) => (
+          <p key={i}>{t.book.deeds[ending]}</p>
         ))}
       </div>
     </section>

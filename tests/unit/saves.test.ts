@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const journey = (beastName = 'Bramble') => createSession({ seed: 'saves', beast_name: beastName });
+const journey = (beastName = 'Bramble') => createSession({ seed: 'saves', beast_name: beastName, known: [] });
 
 function play(session: GameSession, seconds: number): void {
   for (let i = 0; i < seconds * 10; i++) session.advance(100);

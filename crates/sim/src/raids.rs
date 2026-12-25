@@ -71,7 +71,7 @@ impl Sim {
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
         let stage = (index % LEGS) as usize;
-        let danger = DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER;
+        let danger = share(DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER, leg.danger);
         if stage == 0 {
             return;
         }
@@ -276,9 +276,10 @@ impl Sim {
             self.rout();
             return;
         }
-        // Climbers on their way down still count: they carry our goods.
-        if left > 0 || self.war.foes.iter().any(|foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast)
-        {
+        // Climbers on their way down still count: they carry our goods. So do
+        // those hit by the last arrows, who are not among the slain yet.
+        let climbs = |foe: &Foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast;
+        if left > 0 || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
             return;
         }
         // Whoever runs with a sack on the shoulder has got away with it.

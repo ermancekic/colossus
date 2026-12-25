@@ -154,7 +154,7 @@ impl Sim {
             return;
         }
         keeper.face(x);
-        keeper.doing = Doing::Kneel;
+        keeper.doing = Doing::Tend;
         keeper.act = Act::Tend { who, left: left - 1 };
         if left > 0 {
             return;

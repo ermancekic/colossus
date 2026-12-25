@@ -419,9 +419,9 @@ export const t = {
     boons: { calm: 'Calm', warmth: 'Warmth', flesh: 'Flesh' } satisfies Record<Boon, string>,
     effects: {
       calm: (facts, beast) => `${beast} forgets its anger. Nothing brings it back for ${f.duration(facts.calm_ticks)}.`,
-      warmth: (facts) => `The Frost falls back ${f.number(facts.warmth)} paces.`,
+      warmth: (_, __, warmth) => `The Frost falls back ${f.clock(warmth)}.`,
       flesh: (facts, beast) => `${beast} eats. ${f.percent(facts.flesh)} of its health and hunger are mended.`,
-    } satisfies Record<Boon, (facts: DeedFacts, beast: string) => string>,
+    } satisfies Record<Boon, (facts: DeedFacts, beast: string, warmth: number) => string>,
     freeHand: 'Free hand',
     nobody: 'Nobody',
     choose: (name: string) => `Send for ${name}`,
@@ -491,7 +491,7 @@ export const t = {
     somebody: 'somebody',
     join: 'Join us',
     leave: 'Leaves us after that',
-    frost: 'Paces the Frost falls back, or gains on us',
+    frost: (ticks: number) => (ticks > 0 ? 'The Frost falls back' : 'The Frost comes nearer'),
     stands: 'We have to stop for it',
     odds: 'Chance that it goes well',
     nothing: 'costs nothing',
@@ -595,6 +595,7 @@ export const t = {
     limp: 'limping',
     down: 'lying wounded',
     mourn: 'mourning',
+    tend: 'kneeling beside somebody',
     bear: 'carrying one of the dead',
   } satisfies Record<Doing, string>,
 
@@ -660,10 +661,10 @@ export const t = {
 
   belt: {
     title: 'The way ahead',
-    frostGains: (time: string) => `Frost in ${time}`,
-    frostHolds: 'The Frost keeps its distance',
+    frostBehind: (time: string, trend: number) =>
+      `Frost ${time} behind${['. It falls back.', '', '. It gains.'][trend + 1]}`,
     frostHere: 'The Frost is here',
-    frostAbout: (distance: number) => `The Frost is ${f.number(distance)} paces behind us.`,
+    frostAbout: 'So long it would take to reach us if we stood still.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
@@ -759,7 +760,9 @@ export const t = {
     leaning: ({ lean }) => (lean > 0 ? 'Too heavy at the front' : 'Too heavy at the back'),
     overloaded: () => 'Too much load',
     food_low: () => 'Food is running low',
-    people_hungry: () => 'People are starving',
+    no_food: () => 'There is no food left',
+    people_hungry: () => 'Some are hungry',
+    starving: () => 'People are starving',
     no_beds: () => 'Not enough beds',
     stores_full: () => 'The stores are full',
     frost_near: () => 'The Frost is close',
@@ -773,6 +776,7 @@ export const t = {
     chained: () => 'We are dragging a war cart',
     wounded: ({ person }) => `${person ?? 'Somebody'} is badly wounded`,
     unburied: () => 'Our dead are still lying there',
+    no_lift: () => 'No Rope Lift: nobody can climb down',
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   remedies: {
@@ -783,7 +787,9 @@ export const t = {
     leaning: 'Move something heavy, or build on the lighter side.',
     overloaded: 'Throw goods overboard or take something down.',
     food_low: 'Send gatherers to berries or build a Moss Garden.',
-    people_hungry: 'There is no food left. Look for berries by the road.',
+    no_food: 'Look for berries by the road, or let the beast bleed for you.',
+    people_hungry: 'They eat as soon as they get to the fire, if there is food.',
+    starving: 'They need food at once, or they die.',
     no_beds: 'Build a Tent or a House.',
     stores_full: 'Build a Storehouse or use something up.',
     frost_near: 'Walk faster and do not rest.',
@@ -797,6 +803,7 @@ export const t = {
     chained: 'Free hands are cutting the chains.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
+    no_lift: 'Build a new one. If wood is missing, take something down.',
   } satisfies Record<AlertCode, string>,
 
   bristling: {

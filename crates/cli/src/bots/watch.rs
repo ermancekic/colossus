@@ -41,7 +41,7 @@ fn told(event: &Event) -> bool {
 }
 
 pub fn game(style: &Style, world: u32) {
-    let mut sim = Sim::new(&NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into() });
+    let mut sim = Sim::new(&NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] });
     let mut hands = Hands::new(style, journey::seed(world));
     let clock = |tick: u32| format!("{:2}:{:02}", tick / journey::MINUTE, tick % journey::MINUTE / 10);
     while sim.outcome().is_none() && sim.tick() < 60 * journey::MINUTE {

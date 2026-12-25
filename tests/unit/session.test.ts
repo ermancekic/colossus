@@ -6,7 +6,7 @@ import { loadSimulation } from '../support/simulation';
 
 beforeAll(loadSimulation);
 
-const start = () => createSession({ seed: 'session', beast_name: 'Heather' });
+const start = () => createSession({ seed: 'session', beast_name: 'Heather', known: [] });
 
 test('real time becomes ticks of 100 ms, the rest shows as progress between two frames', () => {
   const session = start();
