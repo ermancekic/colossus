@@ -50,10 +50,29 @@ const buildings: Record<BuildingKind, string> = {
   kettle: 'Pitch Kettle',
 };
 
+const jobs = {
+  gatherer: { task: 'Gatherer', plural: 'Gatherers' },
+  gardener: { task: 'Gardener', plural: 'Gardeners' },
+  cook: { task: 'Cook', plural: 'Cooks' },
+  keeper: { task: 'Keeper', plural: 'Keepers' },
+  drummer: { task: 'Drummer', plural: 'Drummers' },
+  scout: { task: 'Scout', plural: 'Scouts' },
+  guard: { task: 'Guard', plural: 'Guards' },
+  bowman: { task: 'Archer', plural: 'Archers' },
+} satisfies Record<Job, { task: string; plural: string }>;
+
 const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind]));
 const people = (count: number) => many(count, 'person', 'people');
 
 const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells' };
+
+/** What would do the beast good, while nothing speaks against us. */
+const misses: Partial<Record<MoodCause, string>> = {
+  fed: 'could eat something',
+  rested: 'could use a rest',
+  soothed: 'would like a scratch',
+  memory: 'waits for a kindness',
+};
 
 const losses: Record<Loss, (names: string, several: boolean, beast: string) => string> = {
   shaken: (names, several) => `${names} ${several ? 'were' : 'was'} thrown off, and nobody saw where.`,
@@ -279,16 +298,7 @@ export const t = {
     travellers: 'Travelers',
   } satisfies Record<SiteKind, string>,
 
-  jobs: {
-    gatherer: { plural: 'Gatherers', task: 'Gatherer' },
-    gardener: { plural: 'Gardeners', task: 'Gardener' },
-    cook: { plural: 'Cooks', task: 'Cook' },
-    keeper: { plural: 'Keepers', task: 'Keeper' },
-    drummer: { plural: 'Drummers', task: 'Drummer' },
-    scout: { plural: 'Scouts', task: 'Scout' },
-    guard: { plural: 'Guards', task: 'Guard' },
-    bowman: { plural: 'Archers', task: 'Archer' },
-  } satisfies Record<Job, { plural: string; task: string }>,
+  jobs,
   noJob: 'Free hand: builds and mends',
 
   effects: {
@@ -334,20 +344,22 @@ export const t = {
     health: 'Health',
     mood: 'Mood',
     anger: 'Anger',
-    moods: ['Furious', 'Grumpy', 'Uneasy', 'Content', 'Happy'],
+    moods: ['Furious', 'Grumpy', 'Calm', 'Content', 'Happy'],
+    angry: 'Angry',
     about: {
       satiety: 'Falls with time, pace and load. Feed it, or let it graze while it rests in the Meadowlands.',
       stamina: 'Falls while it walks, faster in a hurry, uphill or leaning. Rest brings it back.',
       health: 'Hunger, exhaustion, too much load and cold eat it away. At zero the beast dies.',
-      mood: 'Follows from everything else. At the very bottom it grows angry and shakes off what it carries.',
+      mood: 'Follows from everything else. A bad mood turns into anger.',
+      anger: 'When this is full, it shakes itself. Scratch it, feed it, and mend what troubles it.',
     },
     reasons: 'What weighs on its mood',
-    noReasons: 'Nothing worth telling.',
     feed: 'Feed',
     pet: 'Scratch',
     brace: 'Hold on!',
     release: 'Let go',
     feedAbout: 'Up to 12 food from the stores.',
+    nothingToFeed: 'There is no food left.',
     petAbout: 'Behind the ear. Calms it and lifts its mood.',
     braceAbout: 'Everyone holds on. Shaking does far less harm, but all work stops.',
     waits: (time: string) => `Ready again in ${time}.`,
@@ -366,6 +378,8 @@ export const t = {
     memory: ['remembers a kindness', 'bears a grudge'],
     cruelty: ['has forgiven us', 'remembers what we did'],
   } satisfies Record<MoodCause, [string, string]>,
+
+  misses,
 
   wishes: {
     rest: 'Wants a rest',
@@ -521,6 +535,14 @@ export const t = {
     title: 'Stores',
     space: 'Storage space',
     short: 'Space',
+    spaceAbout: 'What does not fit stays by the road. Goods weigh on the beast.',
+    amount: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]}`,
+    about: {
+      wood: 'Builds nearly everything, and mends it.',
+      stone: 'For whatever has to last.',
+      food: 'People and beast eat from it.',
+      herbs: 'Keepers heal people and beast with them.',
+    } satisfies Record<Good, string>,
     perMinute: (amount: string) => `${amount}/min`,
     weighs: (weight: number) => `weighs ${f.number(weight)}`,
     discard: (amount: number, good: Good) => `Throw ${f.number(amount)} ${goods[good]} overboard`,
@@ -532,7 +554,10 @@ export const t = {
     title: 'People',
     count: people,
     beds: (count: number) => many(count, 'bed', 'beds'),
+    bedsFor: (beds: number, count: number) => `${many(beds, 'bed', 'beds')} for ${people(count)}`,
+    bedsAbout: 'Travelers only join us if a bed is free.',
     idle: (count: number) => `${f.number(count)} without a task`,
+    idleAbout: 'They build, mend, put out fires and bury the dead.',
     free: (count: number) => `${f.number(count)} free`,
     onGround: (count: number) => `${f.number(count)} on the ground`,
     spirit: 'Spirit',
@@ -668,6 +693,7 @@ export const t = {
     groups: { live: 'To live', fight: 'To fight' },
     weighs: (weight: number) => `Weighs ${f.number(weight)}`,
     missing: (missing: string) => `Missing: ${missing}`,
+    crew: (count: number, job: Job) => many(count, jobs[job].task.toLowerCase(), jobs[job].plural.toLowerCase()),
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
     place: 'Build here',
@@ -827,6 +853,11 @@ export const t = {
 
   loading: 'The beast is waking up …',
   loadingFailed: 'The game could not start. The browser has to allow WebGL 2 and WebAssembly.',
+
+  cramped: {
+    title: 'The beast needs more room',
+    about: 'It waits until this window is larger.',
+  },
 
   opening: {
     title: 'The Migration of',

@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import type { Dialog as DialogName } from '../App';
+import type { DialogName } from '../App';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 

@@ -76,6 +76,20 @@ fn mood_heads_for_the_sum_of_its_causes() {
 }
 
 #[test]
+fn the_beast_tells_what_it_misses() {
+    let mut sim = rich_game();
+    sim.beast.soothed = 0;
+    assert_eq!(sim.hud().beast.misses, Some(MoodCause::Soothed));
+    sim.apply(&Command::Pet).unwrap();
+    sim.beast.satiety = 500_000;
+    assert_eq!(sim.hud().beast.misses, Some(MoodCause::Fed));
+    (sim.beast.satiety, sim.beast.stamina) = (FULL, FULL);
+    assert_eq!(sim.hud().beast.misses, Some(MoodCause::Memory));
+    sim.beast.remember(WISH_GRANTED);
+    assert_eq!(sim.hud().beast.misses, None);
+}
+
+#[test]
 fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     let mut sim = rich_game();
     sim.beast.satiety = GRAZE_BELOW - 1;

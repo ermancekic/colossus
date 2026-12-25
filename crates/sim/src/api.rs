@@ -557,6 +557,9 @@ border! {
         pub motion_left: u32,
         /// Strongest reasons for the mood first, at most four.
         pub causes: Vec<Cause>,
+        /// What would do it good and is not there. Worth a word while its mood
+        /// is low and nothing in `causes` speaks against us.
+        pub misses: Option<MoodCause>,
         pub wish: Option<WishHud>,
         /// Ticks until hand-feeding or petting works again, 0 if ready.
         pub feed_wait: u32,

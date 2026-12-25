@@ -144,6 +144,18 @@ impl Sim {
         })
     }
 
+    /// What would do it good and is not there, the easiest first.
+    pub(crate) fn mood_misses(&self) -> Option<MoodCause> {
+        let now = self.mood_causes();
+        let easy = [
+            (MoodCause::Soothed, PET_SOOTHES),
+            (MoodCause::Fed, MOOD_FED),
+            (MoodCause::Rested, MOOD_RESTED),
+            (MoodCause::Memory, WISH_GRANTED),
+        ];
+        easy.into_iter().find(|(cause, enough)| now[cause.index()] < enough / 2).map(|(cause, _)| cause)
+    }
+
     pub(crate) fn cold(&self) -> i32 {
         self.route.cold(self.beast.x)
     }

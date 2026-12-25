@@ -25,6 +25,13 @@ progress::-moz-progress-bar {
   background: var(--gold);
 }
 
+.cramped-dialog {
+  width: 300px;
+}
+.cramped-dialog h2 {
+  margin-right: 0;
+}
+
 .title-screen {
   position: absolute;
   inset: 0;
