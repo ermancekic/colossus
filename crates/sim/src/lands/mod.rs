@@ -8,7 +8,7 @@ mod ruins;
 mod street;
 
 use crate::Sim;
-use crate::api::{Biome, Catch, Gauge, LandHud, Passage};
+use crate::api::{Biome, Catch, Event, Gauge, LandHud, Passage};
 use ruins::Ruins;
 use serde::{Deserialize, Serialize};
 
@@ -39,8 +39,17 @@ impl Sim {
         }
         self.lands.leg = index;
         self.enter_ruins();
-        if !self.route.leg.biome.spec().hounds {
+        let land = self.route.leg.biome.spec();
+        if !land.hounds {
             self.lose_hounds();
+        }
+        if !land.raiders.roams {
+            let turned = self.lose_clan();
+            // Afterwards everybody knows it.
+            let known = self.record.passed.iter().any(|passage| !passage.biome.spec().raiders.roams);
+            if turned || !known {
+                self.events.push(Event::ClanStaysBehind);
+            }
         }
     }
 

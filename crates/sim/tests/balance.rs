@@ -81,7 +81,7 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
 fn sensible_play_reaches_the_valley() {
     let reports: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::sensible()))).collect();
     let arrived: Vec<&Report> = reports.iter().filter(|report| report.kind == OutcomeKind::Arrived).collect();
-    // This pilot arrives in about 73 of 100 worlds.
+    // This pilot arrives in about 60 of 100 worlds.
     assert!((11..=19).contains(&arrived.len()), "{} of 20 arrived", arrived.len());
     let good = arrived.iter().filter(|r| (22.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
     assert!(good * 10 >= arrived.len() * 8, "only {good} good arrivals");

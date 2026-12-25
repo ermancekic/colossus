@@ -8,6 +8,7 @@ import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
+import { isHush, isStill } from './Hush';
 import { invaderIds } from './tables';
 
 const ICONS: Record<AlertCode, IconName> = {
@@ -49,10 +50,13 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
   food_low: 'stores',
 };
 
+/** Nobody guesses what tears a chain, or that nothing helps so well as doing nothing. */
+const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring']);
+
 /** What has a card, a chip or a line of its own below the belt. */
-function shownElsewhere(code: AlertCode, { war }: Hud): boolean {
+function shownElsewhere(code: AlertCode, hud: Hud): boolean {
   // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
-  if (code === 'attack') return war.aboard === 0;
+  if (code === 'attack') return hud.war.aboard === 0 || isHush(hud);
   // Its own card says that the beast is angry, and why.
   return ['fork_soon', 'demand', 'hounds', 'beast_angry'].includes(code);
 }
@@ -79,16 +83,21 @@ interface AlertsProps {
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
 export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
-  const { lean, aboard, armed, shakes, bracing, rises, helps } = useHud(({ load, war, beast }) => ({
-    lean: Math.sign(load.lean),
-    aboard: war.aboard,
-    armed: war.arms,
-    shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
-    bracing: beast.bracing,
-    /** Ticks until it gets up again, 0 unless it lies there worn out. */
-    rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
-    helps: beast.helps,
-  }));
+  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake } = useHud(
+    ({ load, war, beast, route, land }) => ({
+      lean: Math.sign(load.lean),
+      aboard: war.aboard,
+      armed: war.arms,
+      shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
+      bracing: beast.bracing,
+      /** Ticks until it gets up again, 0 unless it lies there worn out. */
+      rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
+      helps: beast.helps,
+      still: isStill(beast),
+      grazes: route.grass > 0,
+      awake: land?.awake ?? false,
+    }),
+  );
   const wish = useHud(
     ({ beast }) =>
       beast.wish && {
@@ -127,6 +136,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
   const remedyOf = ({ code, subject }: Alert) => {
     if (code === 'attack') return t.war.remedy(armed, shakes);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
+    if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
+    if (code === 'stirring') return awake ? t.war.hush({ still, holds: bracing, armed }) : t.gauges.stir.remedy(still);
     if (rises === 0) return t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
@@ -175,12 +186,13 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
                     missing,
                     worst: level > 2,
                     lift: code === 'no_lift' ? liftOf(subject) : 'gone',
+                    awake,
                   })}
                 </span>
               </button>
             </li>
-            {/* A line of its own, so that it can be left out where there is no room. Nobody guesses what tears a chain. */}
-            {!brief && ((i === 0 && level > 2) || code === 'chained') && remedy && (
+            {/* A line of its own, so that it can be left out where there is no room. */}
+            {!brief && ((i === 0 && level > 2) || ADVISED.has(code)) && remedy && (
               <li className="alert remedy">{remedy}</li>
             )}
             {code === 'frost_near' && !burning && (

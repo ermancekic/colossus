@@ -1,11 +1,12 @@
 import { city, sites, ui, uiWar } from '../../assets/manifest';
-import type { ForkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
+import type { ForkHud, MarkHud, MarkKind, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
+import { LandNumber } from './Land';
 import { lookOf, prospectOf, type SiteLook } from './prospect';
 
 /** World units per art pixel ahead of the beast. */
@@ -13,6 +14,8 @@ const UNITS_PER_PIXEL = 7.5;
 /** Where the beast walks, as a part of the belt. */
 const BEAST_AT = 0.24;
 const WIDEST = 460;
+/** Narrower than this it has no room for words around the number of the land. */
+const ROOMY = 400;
 /** Room the cards in the upper corners need, with gaps. */
 const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
@@ -28,13 +31,16 @@ export const SITE_ICONS: Record<SiteKind, IconName> = {
   travellers: 'people',
 };
 
+const MARKS: Record<MarkKind, IconName> = { bell: 'ringer' };
+
 /** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
 export function Belt({ onFork }: { onFork: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale, hasNumber } = useHud((hud) => ({
     route: hud.route,
+    hasNumber: hud.land !== null,
     frost: hud.frost,
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
@@ -43,8 +49,11 @@ export function Belt({ onFork }: { onFork: () => void }) {
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
 
+  const narrow = width < ROOMY;
   const x = (ahead: number) => beastAt + Math.round(ahead / UNITS_PER_PIXEL);
+  const isOnIt = ({ ahead }: { ahead: number }) => x(ahead) < width - 34 && x(ahead) > 8;
   const frostX = Math.round((beastAt - 12) * (1 - Math.min(1, frost.distance / FROST_IN_SIGHT)));
+  const land = t.lands[route.biome];
   const goalInSight = x(route.journey_left) < width - 14;
   const last = route.leg + 1 >= route.legs;
   // An attack comes closer with the time that is left, hounds are where they are.
@@ -74,11 +83,12 @@ export function Belt({ onFork }: { onFork: () => void }) {
         className={walking ? 'walker' : 'walker still'}
         style={{ left: beastAt - 16 }}
       />
-      {route.sites
-        .filter((site) => x(site.ahead) < width - 34 && x(site.ahead) > 8)
-        .map((site) => (
-          <Site key={site.id} site={site} left={x(site.ahead)} />
-        ))}
+      {route.marks.filter(isOnIt).map((mark, i) => (
+        <Mark key={i} mark={mark} gate={last} left={x(mark.ahead)} />
+      ))}
+      {route.sites.filter(isOnIt).map((site) => (
+        <Site key={site.id} site={site} left={x(site.ahead)} />
+      ))}
       {!last && x(route.leg_left) < width - 34 && (
         <button
           type="button"
@@ -130,9 +140,12 @@ export function Belt({ onFork }: { onFork: () => void }) {
           }
         >
           <Icon name={(['frost_falls', 'frost', 'frost_gains'] as const)[frost.trend + 1]!} />
-          {frost.lead === 0 ? t.belt.frostHere : t.belt.frostBehind(t.format.clock(frost.lead))}
+          {frost.lead === 0
+            ? t.belt.frostHere
+            : (narrow && hasNumber ? t.belt.frost : t.belt.frostBehind)(t.format.clock(frost.lead))}
         </span>
-        <span>
+        <LandNumber narrow={narrow} />
+        <span data-tip={`${t.legTitle(route.biome)}\n${land.lesson}\n${land.about}`}>
           <Icon name={route.biome} />
           {t.belt.legs(route.leg + 1, route.legs)}
         </span>
@@ -161,6 +174,24 @@ export const amountOf = ({ kind, amount }: Pick<SiteInfo, 'kind' | 'amount'>): s
 
 const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herbs' } as const;
 
+/** A place that is no site: nobody climbs down there, but it is good to know of it. */
+function Mark({ mark: { kind, state }, gate, left }: { mark: MarkHud; gate: boolean; left: number }) {
+  const words = t.marks[kind];
+  const about = words[gate && state === 'idle' ? 'gate' : state];
+  return (
+    <span
+      className={`token mark ${state}`}
+      style={{ left: left - 11 }}
+      role="img"
+      aria-label={`${words.name}: ${about}`}
+      data-tip={`${words.name}\n${about}`}
+    >
+      <Sprite spec={ui.medal} tag={state === 'over' ? 'spent' : 'plain'} />
+      <Icon name={MARKS[kind]} />
+    </span>
+  );
+}
+
 function Site({ site, left }: { site: SiteHud; left: number }) {
   const { session, view, act } = useGame();
   const info = session.site(site.id);
@@ -176,8 +207,8 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       className={`token ${look}`}
       style={{ left: left - 11 }}
       aria-pressed={site.marked}
-      aria-label={`${t.sites[site.kind]}: ${facts.join(', ')}`}
-      data-tip={[t.sites[site.kind], ...facts, t.site.byToken(site.marked)].join('\n')}
+      aria-label={`${t.siteName(site)}: ${facts.join(', ')}`}
+      data-tip={[t.siteName(site), ...facts, t.site.byToken(site.marked)].join('\n')}
       onPointerEnter={point(true)}
       onPointerLeave={point(false)}
       onFocus={point(true)}

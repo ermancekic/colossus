@@ -38,6 +38,17 @@ pub struct Ruins {
     pub child: Option<u32>,
 }
 
+/// A noise of this land in words: `loud` is what `count` of them make together.
+fn reason(cause: LandCause, loud: i32) -> LandReason {
+    let each = match cause {
+        LandCause::Building => STIR_BUILDS,
+        LandCause::Creaking => STIR_CREAKS,
+        LandCause::Breaking => STIR_BREAKS,
+        _ => loud,
+    };
+    LandReason { cause, count: (loud / each).cast_unsigned(), change: loud / 100 }
+}
+
 fn sleeper(foe: &Foe) -> bool {
     foe.kind == FoeKind::Hushed && foe.hp > 0
 }
@@ -71,19 +82,29 @@ impl Sim {
         self.lands.ruins.stir >= STIR_CREEPS
     }
 
+    /// Everybody has reason to hold on while somebody is about to hear us.
+    pub(crate) fn is_overheard(&self) -> bool {
+        self.listens() && self.lands.ruins.stir >= STIR_LOSES
+    }
+
     pub(super) fn enter_ruins(&mut self) {
         self.lose_us();
         let child = self.lands.ruins.child;
         self.lands.ruins = Ruins { child, ..Ruins::default() };
         if self.listens() {
+            let bells = self.route.marks.iter().filter(|mark| mark.x >= self.route.leg.start).count() as i32;
+            let danger = self.drawn(self.danger_here()) - bells * FoeKind::Ringer.spec().price;
             // One group at least, however small the town.
-            let least = HUSHED_GROUP.0 * FoeKind::Hushed.spec().price;
-            self.lands.ruins.beds = self.drawn(self.danger_here()).max(least);
+            self.lands.ruins.beds = danger.max(HUSHED_GROUP.0 * FoeKind::Hushed.spec().price);
         }
     }
 
     pub(super) fn phase_ruins(&mut self) {
         self.mind_child();
+        if self.listens() {
+            // Before the noise of the last tick dies away.
+            self.rise_and_rest();
+        }
         if !self.listens() {
             return;
         }
@@ -98,12 +119,11 @@ impl Sim {
         } else if ruins.stir < STIR_CREEPS {
             ruins.warned = false;
         }
-        self.rise_and_rest();
         self.set_up_ringer();
     }
 
-    /// Noise per tick for each `LandCause`, in their order, but without the bell:
-    /// that one sounds stroke by stroke.
+    /// Noise per tick for each `LandCause`, in their order. Blows and the bell are
+    /// missing: they sound stroke by stroke, see [`Sim::forecast`].
     fn noises(&self) -> [i32; LandCause::ALL.len()] {
         let beast = &self.beast;
         let count = |loud: &dyn Fn(&Resident) -> bool| self.people.iter().filter(|person| loud(person)).count() as i32;
@@ -121,10 +141,20 @@ impl Sim {
             LandCause::Creaking if beast.speed == 0 => 0,
             LandCause::Creaking => self.houses_on_decks() * STIR_CREAKS,
             LandCause::Breaking => count(&|person| self.breaks(person)) * STIR_BREAKS,
-            LandCause::Fighting => count(&|person| person.doing == Doing::Fight) * STIR_FIGHTS,
             LandCause::Growling if self.stage() >= 2 || self.red.goaded > 0 => STIR_GROWLS,
-            LandCause::Growling | LandCause::Ringing => 0,
+            LandCause::Growling | LandCause::Fighting | LandCause::Ringing => 0,
         })
+    }
+
+    /// The same with every stroke spread over the time until the next one.
+    fn forecast(&self) -> [i32; LandCause::ALL.len()] {
+        let mut noises = self.noises();
+        let fighters = self.people.iter().filter(|person| person.on_back() && person.doing == Doing::Fight).count();
+        noises[LandCause::Fighting.index()] = fighters as i32 * NOISE_BLOW / BLOW_EVERY;
+        if self.war.foes.iter().any(|foe| foe.act == FoeAct::Ring) {
+            noises[LandCause::Ringing.index()] = NOISE_BELL / RINGER_RINGS.cast_signed();
+        }
+        noises
     }
 
     fn houses_on_decks(&self) -> i32 {
@@ -189,10 +219,20 @@ impl Sim {
             taken.push(foe.x);
             foe.face(world);
             foe.begin(FoeAct::Rise);
+            // Up the leg that is next to their door, but side by side.
+            let near = (foe.x - world).clamp(CLIMBS.0 * 1_000, CLIMBS.1 * 1_000);
+            foe.post = near - near.signum() * (foe.id % 4).cast_signed() * 2 * HUSHED_APART;
         }
         if let Some(raid) = &mut self.war.raid {
             // The others are in no hurry to give up either.
             raid.age = 0;
+        }
+    }
+
+    /// So many are back in their beds. Whoever has not been slain can be woken again.
+    pub(crate) fn go_to_bed_again(&mut self, count: i32) {
+        if self.listens() {
+            self.lands.ruins.beds += count * FoeKind::Hushed.spec().price;
         }
     }
 
@@ -247,6 +287,10 @@ impl Sim {
             Aim::Kill => self.listen(foe),
             Aim::Retreat => self.climb_down(foe),
             _ => {
+                if let Some(victim) = self.loudest(foe) {
+                    self.attack(foe, &victim);
+                    return;
+                }
                 foe.set(FoeAct::Walk);
                 if foe.step_to(self.beast.x + foe.post, HUSHED_WALK) {
                     (foe.place, foe.x, foe.h, foe.aim) = (Place::Rope, foe.post, 0, Aim::Climb);
@@ -274,17 +318,20 @@ impl Sim {
         }
     }
 
-    /// Whom they hear best from there.
+    /// Whom they hear best from there, on the road as well as among the houses.
     fn loudest(&self, foe: &Foe) -> Option<Resident> {
+        let below = foe.place == Place::Ground;
         let loud = |person: &Resident| match person.doing {
             Doing::Fight => 3,
             Doing::Build => 2,
+            Doing::Gather if self.breaks(person) => 2,
             Doing::Work if self.job_of(person) == Some(Job::Drummer) => 1,
             _ => 0,
         };
         let away = |person: &Resident| (person.x - foe.x).abs();
+        let there = |person: &Resident| if below { person.place == Place::Ground } else { person.stands_outside() };
         let heard = |person: &&Resident| {
-            person.stands_outside() && person.gone.is_none() && loud(person) > 0 && away(person) < HUSHED_HEARS
+            there(person) && person.gone.is_none() && loud(person) > 0 && away(person) < HUSHED_HEARS
         };
         self.people.iter().filter(heard).min_by_key(|p| (Reverse(loud(p)), away(p), p.id)).copied()
     }
@@ -317,8 +364,7 @@ impl Sim {
         match foe.act {
             FoeAct::Sit => {}
             FoeAct::Sleep => {
-                // Before the gate he does not sleep.
-                let heard = self.lands.ruins.stir >= STIR_CREEPS || self.route.index % LEGS == LEGS - 1;
+                let heard = self.lands.ruins.stir >= STIR_CREEPS || self.before_the_gate();
                 if heard && self.listens() && (0..RINGER_HEARS).contains(&ahead) {
                     self.wake_ringer(foe);
                 }
@@ -346,6 +392,15 @@ impl Sim {
         foe.begin(FoeAct::Wake);
         self.set_bell(foe.x, MarkState::Active);
         self.events.push(Event::RingerWakes);
+        if self.before_the_gate() {
+            // The last attack: he calls all of them out.
+            self.noise(FULL);
+        }
+    }
+
+    /// On the last leg he does not sleep, and he does not stand there alone.
+    fn before_the_gate(&self) -> bool {
+        self.route.index % LEGS == LEGS - 1
     }
 
     /// Awake and close enough to hear a horn.
@@ -391,14 +446,10 @@ impl Sim {
     pub(super) fn stir_hud(&self) -> LandHud {
         let Ruins { stir, awake, empty: over, .. } = self.lands.ruins;
         let limit = if awake { STIR_LOSES } else { FULL };
-        let mut noises = self.noises();
-        if self.war.foes.iter().any(|foe| foe.act == FoeAct::Ring) {
-            noises[LandCause::Ringing.index()] = NOISE_BELL / RINGER_RINGS.cast_signed();
-        }
+        let noises = self.forecast();
         let sum: i32 = if over || self.war.blocked() { 0 } else { noises.iter().sum() };
         let reasons = LandCause::ALL.iter().zip(noises).filter(|(_, noise)| *noise != 0);
-        let mut causes: Vec<LandReason> =
-            reasons.map(|(cause, noise)| LandReason { cause: *cause, change: noise / 100 }).collect();
+        let mut causes: Vec<LandReason> = reasons.map(|(cause, noise)| reason(*cause, noise)).collect();
         causes.sort_by_key(|reason| -reason.change.abs());
         causes.truncate(CAUSES_SHOWN);
         LandHud {
@@ -415,9 +466,16 @@ impl Sim {
     }
 
     pub(super) fn stir_catch(&self) -> Catch {
-        let loud = self.town.buildings.iter().filter(|building| !building.done() || building.level > 0);
-        let amount = i32::from(self.town.drums()) + loud.count() as i32;
-        Catch { gauge: Gauge::Stir, amount, suits: amount <= STIR_SUITS }
+        let done = |done: bool| self.town.buildings.iter().filter(move |building| building.done() == done);
+        let noises = [
+            (LandCause::Drum, i32::from(self.town.drums()) * STIR_DRUM),
+            (LandCause::Building, done(false).count() as i32 * STIR_BUILDS),
+            (LandCause::Creaking, done(true).filter(|house| house.level > 0).count() as i32 * STIR_CREAKS),
+        ];
+        let loud = noises.into_iter().filter(|(_, noise)| *noise > 0);
+        let causes: Vec<LandReason> = loud.map(|(cause, noise)| reason(cause, noise)).collect();
+        let amount = causes.iter().map(|reason| reason.count.cast_signed()).sum();
+        Catch { gauge: Gauge::Stir, amount, causes, suits: amount <= STIR_SUITS }
     }
 
     /// How close they are to waking, as a worry: 0, 2 or 3.

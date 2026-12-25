@@ -16,7 +16,6 @@ import type {
   Event,
   FoeCount,
   FoeKind,
-  Gauge,
   Gift,
   Good,
   Grudge,
@@ -36,13 +35,13 @@ import type {
   Place,
   Reject,
   RoadSign,
-  SiteKind,
   Thought,
   Trouble,
   Wish,
 } from '../generated/types';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
+import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
@@ -120,11 +119,6 @@ const DEAR: readonly BuildingKind[] = [
   'lookout',
   'house',
 ];
-
-const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells', ruins: 'Fallen City' };
-
-/** The number of a land is close to its limit. */
-const landWarnings: Record<Gauge, string> = { stir: 'Something turns over in its sleep.' };
 
 /** What would do the beast good, while nothing speaks against us. `null`: it is content without. */
 const misses: Record<MoodCause, string | null> = {
@@ -281,8 +275,8 @@ const events: EventTexts = {
   person_lost: (list, beast) => losses[list[0]!.loss](f.list(list.map((e) => e.name)), list.length > 1, beast),
   fork_ahead: () => 'The road forks ahead.',
   fork_taken: ([e], beast) =>
-    e!.by_beast ? `${beast} chose the ${biomes[e!.biome]}.` : `The road leads into the ${biomes[e!.biome]}.`,
-  leg_begins: ([e]) => `Stretch ${e!.leg + 1}: the ${biomes[e!.biome]}.`,
+    e!.by_beast ? `${beast} chose the ${lands[e!.biome].name}.` : `The road leads into the ${lands[e!.biome].name}.`,
+  leg_begins: ([e]) => `Stretch ${e!.leg + 1}: the ${lands[e!.biome].name}.`,
   frost_near: () => 'The Frost is close. Breath turns white.',
   frost_here: () => 'The Frost has caught us.',
   frost_gone: () => 'The Frost falls behind.',
@@ -387,13 +381,16 @@ const events: EventTexts = {
   encounter_begins: () => 'We stop.',
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
-  land_warns: ([e]) => landWarnings[e!.gauge],
-  hushed_wake: (list) =>
-    `Doors open along the street. ${f.number(list.reduce((sum, e) => sum + e.count, 0))} of them are up.`,
-  hushed_lose_us: () => 'They have lost us. One after the other they go back to bed.',
-  city_empty: () => 'Nobody is left to wake.',
-  ringer_wakes: () => 'The last night watchman has woken up, and he rings.',
-  ringer_answered: () => 'He hears that somebody else has the watch, and sits down.',
+  land_warns: ([e]) => `${gauges[e!.gauge].warns}.`,
+  clan_stays_behind: () => 'The clan does not follow us in here.',
+  hushed_wake: (list) => {
+    const count = list.reduce((sum, e) => sum + e.count, 0);
+    return `${count === 1 ? 'One of them is' : `${f.number(count)} of them are`} up.`;
+  },
+  hushed_lose_us: () => 'They have lost us, and go back to bed.',
+  city_empty: () => 'Nobody is left to wake. Now we may be loud.',
+  ringer_wakes: () => 'The last night watchman wakes, and rings.',
+  ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
 };
 
@@ -412,7 +409,7 @@ const causes: Record<Downfall, (beast: string, leg: string) => string> = {
 /** One honest sentence about what would have helped. */
 const help: Record<Exclude<Downfall, 'nobody_left'>, string> = {
   frost: 'Rest while the Frost is minutes behind. Once it is close, every stop costs more than it gives.',
-  hunger: 'Let it graze: it does so by itself when it rests in the Meadowlands. And feed it before it is starving.',
+  hunger: 'Let it graze: it does so by itself when it rests where grass grows. And feed it before it is starving.',
   exhaustion:
     'A short rest in time is worth more than a long one too late. An even load and a Drum Tower spare its strength.',
   burden: 'Throw goods overboard and take heavy houses down before it gets weak. A weak beast carries less.',
@@ -450,7 +447,7 @@ const FATES: Record<Loss, Fate> = {
   fever: 'heart',
 };
 const peopleHelp: Record<Fate, string> = {
-  hunger: 'Send for berries before the stores are empty. A Moss Garden feeds the town where nothing grows.',
+  hunger: 'Send for food before the stores are empty. A Moss Garden feeds the town where nothing grows.',
   frost: help.frost,
   foes: 'Guards have to be there before the horn sounds. Call to arms (M) in time, and let nobody down when hounds howl (H).',
   road: 'Hold on (X) before it shakes. Walk slowly (W) or rest (Q) while somebody is down on the road.',
@@ -471,6 +468,21 @@ function arrival(kind: OutcomeKind, beast: string, alive: readonly string[], lea
     `${count} climb down into the sun, and ${beast} lies down in the grass.`,
     `${count} dance in the orchards, and ${beast} rumbles until the apples fall.`,
   ][Math.min(3, Math.max(1, leaves)) - 1]!;
+}
+/**
+ * What we did better than those before us, or no better, land by land. `last`:
+ * the last stretch that lies behind us, counting from 0.
+ */
+function lessons(cause: Downfall | null, { book, passed = [] }: Outcome['record'], last: number): string {
+  const ways = passed.map((way, i) => ({ ...way, leg: last - (passed.length - 1 - i) }));
+  const paid = (leg: number) => book.some((named) => named.fate !== null && named.leg === leg);
+  const better: Record<Biome, (ways: readonly { clean: boolean; leg: number }[]) => boolean> = {
+    meadow: () => cause !== 'frost',
+    highland: (legs) => legs.some(({ leg }) => paid(leg)),
+    ruins: (legs) => legs.every(({ clean }) => clean),
+  };
+  const told = Map.groupBy(ways, ({ biome }) => biome);
+  return [...told].map(([biome, legs]) => lands[biome].passed[better[biome](legs) ? 0 : 1]).join(' ');
 }
 /** What we did by the road that is told again and again. */
 const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved', 'hanged_freed']);
@@ -500,6 +512,8 @@ export interface AlertFacts {
   worst: boolean;
   /** Why no rope hangs down. */
   lift: LiftState;
+  /** What the land measures has gone too far. */
+  awake: boolean;
 }
 
 export const t = {
@@ -507,15 +521,11 @@ export const t = {
 
   goods,
   buildings,
-  biomes,
-
-  sites: {
-    grove: 'Grove',
-    berries: 'Berries',
-    rock: 'Rock',
-    herbs: 'Healing herbs',
-    travellers: 'Travelers',
-  } satisfies Record<SiteKind, string>,
+  lands,
+  gauges,
+  reasonsOfLand,
+  marks,
+  siteName,
 
   jobs,
   /** One name for whoever has no post, here, in the counter and in every advice. */
@@ -583,7 +593,7 @@ export const t = {
     fights: 'Fighting',
     stillAngry: 'has not calmed down yet',
     about: {
-      satiety: 'Falls with time, pace and load. Feed it, or let it graze while it rests in the Meadowlands.',
+      satiety: 'Falls with time, pace and load. Feed it, or let it graze: it does so while it rests where grass grows.',
       stamina: 'Falls while it walks, faster in a hurry, uphill or leaning. Rest brings it back.',
       health: 'Hunger, exhaustion, too much load and cold eat it away. At zero the beast dies.',
       mood: 'Follows from everything else. A bad mood turns into anger.',
@@ -751,9 +761,9 @@ export const t = {
     /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. `lies`: the beast is worn out. It does not walk, and all it can do is kick and roar. */
     advice: (kind: FoeKind, { armed, ahead, lies }: { armed: boolean; ahead: boolean; lies: boolean }): string => {
       const kick = 'Kick (C) when they are at the forelegs.';
-      // Nobody fights these two.
-      if (kind === 'hushed') return lies ? 'Nobody breathes. Hold on (X).' : 'Stand still (Q) and hold on (X).';
-      if (kind === 'ringer') return 'Answer him with the horn (H).';
+      // Nobody should fight these two.
+      if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
+      if (kind === 'ringer') return t.war.answer;
       if (lies && kind === 'butcher') return kick;
       if (lies && kind !== 'hound' && kind !== 'crow')
         return armed ? 'Feed it (F), so that it gets up sooner.' : 'It can hardly help. Call to arms (M).';
@@ -776,6 +786,16 @@ export const t = {
           return 'Toss it (V) when it rears back.';
       }
     },
+    /** Those who only listen lose us once nobody moves. What is still missing for that. */
+    hush: ({ still, holds, armed }: { still: boolean; holds: boolean; armed: boolean }): string => {
+      if (armed) return 'It ends when nobody is left to wake.';
+      if (!still) return holds ? 'Stand still (Q), too.' : 'Stand still (Q) and hold on (X).';
+      return holds ? 'Nobody breathes.' : 'Now hold on (X). Nobody breathes.';
+    },
+    between: (count: number) => `${f.number(count)} between us`,
+    goesToBed: 'They go back to bed.',
+    rings: 'The Ringer rings',
+    answer: 'Answer him with the horn (H).',
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
@@ -840,9 +860,9 @@ export const t = {
       foresight: () => 'fork foreseen',
       shorter_way: (time) => `${time} shorter way`,
       calf: () => 'a calf',
-      quiet: () => 'nobody left to wake',
-      noise: () => 'they will hear it',
-      names: () => 'their names in our book',
+      quiet: () => 'an empty city',
+      noise: () => 'loud',
+      names: () => 'their names',
     } satisfies Record<Gift, (time: string) => string>,
     /** The beast pays with what it does not have. */
     perils: {
@@ -1111,6 +1131,8 @@ export const t = {
   belt: {
     title: 'The way ahead',
     frostBehind: (time: string) => `Frost ${time} behind`,
+    /** Where every pixel counts. The tip says the rest. */
+    frost: (time: string) => `Frost ${time}`,
     frostTrend: ['It falls back.', 'It keeps its distance.', 'It gains on us.'],
     frostHere: 'The Frost is here',
     frostAbout: 'For so long we could stand still before it is here.',
@@ -1127,6 +1149,9 @@ export const t = {
     prefers: (beast: string) => `${beast}’s choice`,
     steep: (percent: string) => `steep, tires ${percent} more`,
     flat: 'flat',
+    /** `grass`: permille of the best there is. */
+    grass: (grass: number) => (grass < 500 ? 'Some grass' : 'Grass'),
+    grassAbout: 'The beast grazes there by itself when it rests.',
     known: (list: readonly Good[]) => `Known for ${f.list(list.map((good) => goods[good]))}`,
     signs: {
       smoke: 'Travelers',
@@ -1251,6 +1276,12 @@ export const t = {
   /** What is written across the sky. */
   sky: {
     raidOver: 'They are gone',
+    /** They have only gone back to bed. */
+    asleep: 'They sleep again',
+    doors: 'Doors open along the street.',
+    watch: 'Somebody else has the watch.',
+    /** Of the clan, which stays outside. */
+    omen: 'That should have told us something.',
     wyrm: { title: 'The Carrion Wyrm is dead', line: 'It takes everybody a while to believe it.' },
     /** After the arrival, back on the road. */
     onAgain: { title: 'Spring is gone.', line: 'Something white stands at the gate.' },
@@ -1303,7 +1334,7 @@ export const t = {
       count === 1 && building
         ? `Nobody works here: ${buildings[building]}`
         : `${f.number(count)} buildings stand still`,
-    stirring: () => 'Something turns over in its sleep',
+    stirring: ({ awake }) => (awake ? 'They are awake' : gauges.stir.warns),
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1312,14 +1343,13 @@ export const t = {
       ? `${helps.map((help) => raising[help]).join(' ')} Then it gets up sooner.`
       : 'It gets its strength back now.',
   remedies: {
-    beast_hungry: 'Feed it (F) or rest in the Meadowlands (Q).',
     beast_tired: 'Let it rest (Q) or walk slowly (W).',
     beast_hurt: 'It needs food, rest and less load. Keepers heal it with herbs.',
     beast_angry: 'Scratch it (S), feed it (F), and mend what troubles it.',
     leaning: 'Move something heavy, or build on the lighter side.',
     overloaded: 'Throw goods overboard or take something down.',
-    food_low: 'Send gatherers to berries or build a Moss Garden.',
-    no_food: 'Look for berries by the road, or let the beast bleed for you.',
+    food_low: 'Send gatherers for food or build a Moss Garden.',
+    no_food: 'Look for food by the road, or let the beast bleed for you.',
     people_hungry: 'They eat as soon as they get to the fire, if there is food.',
     starving: 'They need food at once, or they die.',
     no_beds: 'Build a Tent or a House.',
@@ -1336,17 +1366,16 @@ export const t = {
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
-    stirring: 'Stand still (Q).',
-  } satisfies Record<Exclude<AlertCode, 'no_lift'>, string>,
+  } satisfies Record<Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring'>, string>,
+  /** Rest only feeds it where something grows. */
+  feedIt: (grazes: boolean) => (grazes ? 'Feed it (F), or rest here (Q): there is grass.' : 'Feed it (F).'),
 
   /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
   remediesLying: {
-    beast_hungry: 'Feed it (F).',
     beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
     chained: 'Builders strike them off.',
     falling_behind: 'They will catch up before the beast gets up.',
     hounds: 'Whoever is down there runs home. Kick (C) when the pack is at the forelegs.',
-    stirring: 'It lies still. Keep everybody else quiet, too.',
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',
@@ -1395,7 +1424,15 @@ export const t = {
     },
     hunger: {
       title: 'The beast is hungry',
-      text: 'Press F to feed it from the stores. It eats what the people eat. At rest in the Meadowlands it grazes by itself.',
+      text: 'Press F to feed it from the stores. It eats what the people eat. Where grass grows it grazes by itself while it rests.',
+    },
+    ear: {
+      title: 'The city is listening',
+      text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q).',
+    },
+    hush: {
+      title: 'If they get up, do not fight',
+      text: 'They are blind. Stand still (Q) and hold on (X) together, and they lose us.',
     },
     wish: {
       title: 'The beast wants something',
@@ -1417,6 +1454,7 @@ export const t = {
   },
   horn: 'Blow the horn',
   hornAbout: 'Calls everyone on the ground home at once.',
+  hornRelieves: 'It is the old sign: somebody else has the watch.',
   nobodyDown: 'Nobody is on the ground.',
 
   common: {
@@ -1459,7 +1497,7 @@ export const t = {
     beast_died: (beast) => [beast, 'It does not get up again.'],
     abandoned: (beast) => ['Nobody', `${beast} walks on for a while. It was never told to stop.`],
   } satisfies Record<OutcomeKind, (beast: string, alive: readonly string[]) => [title: string, line: string]>,
-  legTitle: (biome: Biome) => `The ${biomes[biome]}`,
+  legTitle: (biome: Biome) => `The ${lands[biome].name}`,
 
   title: {
     continue: (beast: string) => `Continue with ${beast}`,
@@ -1556,15 +1594,19 @@ export const t = {
       ],
       gathering: [
         'Gathering',
-        'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q) for them. Travelers join us if a bed is free.',
+        'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q). Travelers join us if a bed is free.',
       ],
       food: [
         'Food',
-        `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Berries and Moss Gardens bring it in. The beast grazes when it rests in the Meadowlands.`,
+        `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Gatherers and Moss Gardens bring it in. At rest the beast grazes where grass grows.`,
       ],
       building: [
         'Building',
         'The back is short: build side by side, then on High Decks above. Whoever has no post is a builder. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
+      ],
+      lands: [
+        'The lands',
+        'The words in the sky say what others did wrong there, and a number below the belt how close we are to it. The Fallen City wakes from noise: stand still (Q). If they get up, hold on (X), too.',
       ],
       beast: [
         'The beast',
@@ -1644,6 +1686,7 @@ export const t = {
     } as Partial<Record<Aftermath, string>>,
     noTrade: 'builder',
     where: (fate: string, leg: number) => `${fate}, stretch ${f.number(leg + 1)}`,
+    carried: (count: number) => `And ${f.number(count)} from the ${lands.ruins.name}, whose names we carried.`,
   },
 
   end: {
@@ -1662,6 +1705,7 @@ export const t = {
       ].filter((part) => part !== false);
       return [
         cause ? causes[cause](beast, f.number(leg)) : arrival(kind, beast, alive, leaves),
+        lessons(cause, record, cause ? leg - 2 : leg - 1),
         kind !== 'beast_died' || alive.length === 0
           ? ''
           : alive.length === 1

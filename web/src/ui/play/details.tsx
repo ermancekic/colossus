@@ -325,16 +325,12 @@ function SiteDetail({ info }: { info: SiteInfo }) {
             <SiteToken kind={info.kind} look={look} />
           </span>
         }
-        name={t.sites[info.kind]}
+        name={t.siteName(info)}
       >
         <span className="soft">{info.good ? t.site.left(info.amount, info.max, info.good) : amountOf(info)}</span>
       </Title>
       {!travellers && (
-        <Bar
-          value={(info.amount * 1000) / Math.max(1, info.max)}
-          label={t.sites[info.kind]}
-          text={String(info.amount)}
-        />
+        <Bar value={(info.amount * 1000) / Math.max(1, info.max)} label={t.siteName(info)} text={String(info.amount)} />
       )}
       <p className={tone === 'bad' ? 'state lacking' : 'state'}>
         <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />

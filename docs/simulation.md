@@ -264,18 +264,35 @@ Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht höher. Kleine Unter
 
 ## Abstimmung
 
-Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Entscheidungen, die meisten davon schlechte Gewohnheiten, gespielt von Bots mit menschlicher Aufmerksamkeit. Das Programm schreibt das Ergebnis nach [bot-bericht.md](bot-bericht.md). Wer eine Zahl in `tuning.rs` oder `tuning/` ändert, spielt die tausend Partien neu.
+Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Entscheidungen, die meisten davon schlechte Gewohnheiten, dazu jede Landschaft im Vergleich, gespielt von Bots mit menschlicher Aufmerksamkeit. Das Programm schreibt das Ergebnis nach [bot-bericht.md](bot-bericht.md). Wer eine Zahl in `tuning.rs` oder `tuning/` ändert, spielt die tausend Partien neu.
 
 `colossus` steht für `cargo run --profile bots -p colossus-cli --`. Die Spielweisen heißen wie im Bericht, zum Beispiel `colossus watch sorgfältig 0`.
 
 | Befehl | zeigt |
 | --- | --- |
-| `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | den Bericht, in gut einer Minute und mit Prüfung auf Überlauf |
+| `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | den Bericht, in ein bis zwei Minuten und mit Prüfung auf Überlauf |
 | `colossus list <Spielweise> [Partien]` | eine Zeile je Partie |
 | `colossus watch <Spielweise> <Welt>` | das Tagebuch einer Partie: jeder Befehl, jedes Ereignis, alle 30 Sekunden der Zustand |
-| `colossus visit <Landschaft> [Wegstück] > stelle.colossus.json` | ein Spielstand kurz hinter der Grenze dieser Landschaft, frühestens auf diesem Wegstück |
 | `colossus stop <Spielweise> <Welt> <Schritt> > stelle.colossus.json` | ein Spielstand dieser Partie nach so vielen Schritten, zehn je Sekunde. Die passende Stelle zeigt `watch` |
+| `colossus visit <Landschaft> [--at <Anlass>] [--seed <Welt>] > stelle.colossus.json` | ein Spielstand fünf Sekunden vor einem Anlass in dieser Landschaft, siehe unten |
 | `colossus worth buildings` | was es kostet, auf ein Gebäude zu verzichten oder damit anzufangen |
+| `colossus worth lands [Partien]` | was der Bericht über die Landschaften sagt, mit mehr Partien (sonst 600) und dem Gabelungsversuch nach Lage |
+
+**In eine Landschaft springen:** `colossus visit highland --at raid` sucht Welt für Welt eine Reise, in der es dazu kommt, und schreibt den Stand davor auf die Standardausgabe, Welt, Spieler, Wegstück und Uhrzeit auf die Fehlerausgabe. Gespielt wird mit `Route::Seek`, der die Landschaft nimmt, wann immer sie angeboten wird, vom sorgfältigen, kriegerischen und roten Spieler. An den Regeln ändert das nichts, der Stand ist erspielt. Er zählt nur, wenn der Anlass auch eintritt, falls danach niemand etwas tut. Das erste Wegstück ist ausgenommen. Landschaften heißen wie in `Biome`, klein geschrieben. `--seed` nennt die erste Welt, in der gesucht wird: Eine andere Zahl gibt eine andere Stadt.
+
+| Anlass | wann |
+| --- | --- |
+| `begin` (ohne `--at`) | der Übergang in die Landschaft, das Tier steht noch in der vorigen |
+| `middle` | die halbe Strecke ist geschafft |
+| `fork` | die Gabelung am Ende kommt in Sicht |
+| `raid` | ein Angriff wird angesagt oder beginnt |
+| `tale` | eine Begegnung öffnet sich |
+
+Ein neuer Anlass (Nacht, Sturm) ist eine Zeile in `OCCASIONS` in `crates/cli/src/visit.rs`: ein Name und eine Frage an Ereignisse und `Hud`. Ein Test besucht jede Landschaft zu jedem Anlass.
+
+**Der Weg der Bots:** Wer an der Gabelung nach Lage wählt (`Route::Judged`), rechnet mit dem, was der Wegweiser zeigt, in Sekunden Weg: Ertrag, soweit er fehlt, und Gras gegen Zeit und Steigung, dazu die Zeichen am Weg. Müde zählt die Steigung doppelt, mit dem Frost im Nacken die Zeit dreifach (`worth` in `crates/cli/src/player/beast.rs`). Die anderen nehmen den kürzesten Weg, den sanftesten oder würfeln. Nur `Seek`, `Shun` und `Tour` kennen Namen, sie sind zum Messen da: immer, nie, und zuerst dorthin, wo er noch nicht war. Bei zwei Landschaften ist »nie die eine« dasselbe wie »immer die andere« und fehlt deshalb im Bericht.
+
+**Landschaften vergleichen:** `Stretch` (`bots/stretch.rs`) hält je Wegstück fest, was es gekostet und gebracht hat und welche Befehle es verlangte. Verglichen werden nur die Wegstücke 3 bis 7. Diese Zahlen sagen nicht, ob die Wahl gut war, denn starke Städte wählen anders als schwache. Das sagt der Gabelungsversuch (`bots/forks.rs`): derselbe Stand, jeder Weg zu Ende gespielt.
 
 Ziele, an denen die Zahlen hängen:
 
@@ -284,15 +301,17 @@ Ziele, an denen die Zahlen hängen:
 - Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf und roter Weg (je 60 bis 85) sind echte Möglichkeiten, Blutrausch endet im Untergang. Eine Stadt voller Waffen ist klein und beweglich, darum wiegen Nester und Kessel schwer.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
+Zwei Ziele sind gerade verfehlt. Seit die Bots an der Gabelung abwägen, kommen »gierig« in 46 und der rote Weg in 87 von 100 Partien an (je 300 Welten, vorher 37 und 75).
+
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 13 von 20 kommen an, im Schnitt nach 28 Minuten mit 12 Leuten |
-| ebenso, aber ohne Wachen | 8 von 20, mit 10 Leuten |
-| ohne Wachen und ohne Schläge des Tiers | 4 von 20 |
+| vernünftig | 12 von 20 kommen an, im Schnitt nach 27 Minuten mit 13 Leuten |
+| ebenso, aber ohne Wachen | 9 von 20, mit 11 Leuten |
+| ohne Wachen und ohne Schläge des Tiers | 2 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 18 von 20, im Schnitt nach 26 Minuten, mit 8 Leuten und gut halber Gesundheit |
+| roter Weg | 17 von 20, im Schnitt nach 27 Minuten, mit 8 Leuten und gut halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
 | tut nichts | verliert nach 12 bis 15 Minuten |
 
@@ -304,4 +323,4 @@ Version 4 brachte die Begegnungen. In älteren Ständen steht die erste ein gute
 
 Version 5 brachte Wege, die sich in Steigung und Gefahr unterscheiden, die Punkte für jede Reise und was im Buch der Namen jeder getan hat. In älteren Ständen sind alle Wege gewöhnlich, und gezählt wird von jetzt an. Sie wuchs, während schon damit gespielt wurde; `upgrade` ergänzt, was einem Stand davon fehlt.
 
-Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Version 10 merkt sich die Begegnungen als Liste statt als Bits einer Zahl, damit es mehr als 32 geben kann. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.
+Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Version 10 merkt sich die Begegnungen als Liste statt als Bits einer Zahl, damit es mehr als 32 geben kann, Version 11, was eine Landschaft von uns gehört hat. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.

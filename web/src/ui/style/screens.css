@@ -126,7 +126,7 @@ progress::-moz-progress-bar {
 .guide-dialog dl > div {
   break-inside: avoid;
   position: relative;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   padding-left: 22px;
 }
 .guide-dialog dl .sprite {

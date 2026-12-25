@@ -20,12 +20,11 @@ pub const STIR_CALLS: i32 = 500_000;
 pub const STIR_BREATH: i32 = -6_000;
 pub const STIR_PACE: [i32; 4] = [-2_500, -800, 1_200, 4_500];
 pub const STIR_DRUM: i32 = 600;
-/// For each building site somebody hammers at, each house on a deck, each
-/// gatherer at wood or stone and everybody who strikes.
+/// For each building site somebody hammers at, each house on a deck and each
+/// gatherer at wood or stone.
 pub const STIR_BUILDS: i32 = 500;
 pub const STIR_CREAKS: i32 = 100;
 pub const STIR_BREAKS: i32 = 150;
-pub const STIR_FIGHTS: i32 = 1_500;
 /// A beast that is crimson or worse, or goaded.
 pub const STIR_GROWLS: i32 = 600;
 
@@ -38,6 +37,10 @@ pub const NOISE_SHAKE: i32 = 600_000;
 /// One of ours has been hurt.
 pub const NOISE_SCREAM: i32 = 200_000;
 pub const NOISE_BELL: i32 = 180_000;
+/// A blow among the houses, theirs or ours, and about how many ticks lie between
+/// two blows of the same hand.
+pub const NOISE_BLOW: i32 = 15_000;
+pub const BLOW_EVERY: i32 = 10;
 
 /// Of what makes noise all the time a town can have so much and still get through.
 pub const STIR_SUITS: i32 = 2;

@@ -401,6 +401,6 @@ function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
     else if (arrived.current) {
       arrived.current = false;
       sky.say(t.sky.onAgain, ROOM.peace);
-    } else if (!away) sky.say({ title: t.legTitle(biome) }, ROOM.free, false);
+    } else if (!away) sky.say({ title: t.legTitle(biome), line: t.lands[biome].lesson, heavy: true }, ROOM.free, false);
   }, [sky, leg, biome, away, over]);
 }

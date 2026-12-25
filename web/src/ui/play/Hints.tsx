@@ -34,8 +34,10 @@ interface Due {
 /** When each hint is due, the most urgent first. */
 const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
+  hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
+  ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },
   herbs: { icon: 'herbs', when: ({ war }) => war.wounded > 0 },
   row: { icon: 'build', when: (_, building) => building },
   tilt: { icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },

@@ -3,19 +3,23 @@
 
 mod beast;
 mod habits;
+mod hush;
 mod town;
 mod war;
 mod wayside;
 
 use crate::random::Random;
 use colossus_sim::Sim;
-use colossus_sim::api::{BeastMotion, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
+use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
-pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, STYLES, Town, WARLIKE};
+pub use habits::{
+    CAREFUL, CARELESS, DECISIONS, Habits, RED, Route, STYLES, Town, WARLIKE, land_name, manners, travellers,
+};
 use std::cell::OnceCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
+#[derive(Clone)]
 pub struct Player {
     habits: Habits,
     random: Random,
@@ -23,11 +27,16 @@ pub struct Player {
     /// Clicks on their way and the ticks they arrive at.
     clicks: VecDeque<(u32, Command)>,
     resting: bool,
+    /// Stands still because somebody listens, and has sent the drummers away.
+    still: bool,
+    muted: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
     reading: Option<u32>,
     /// The one life has been given.
     offered: bool,
+    /// Lands this player has been in.
+    walked: BTreeSet<Biome>,
 }
 
 /// What a player sees at one look.
@@ -49,6 +58,17 @@ impl View<'_> {
 
     fn people(&self) -> i32 {
         self.hud.people.count.cast_signed()
+    }
+
+    /// What one piece counts: more as long as there are few.
+    fn price(&self, good: Good) -> i32 {
+        let enough = match good {
+            Good::Wood => 30,
+            Good::Stone => 15,
+            Good::Food => 5 * self.people(),
+            Good::Herbs => 6,
+        };
+        if self.stock(good) < enough { 3 } else { 1 }
     }
 
     fn number(&self, kind: FoeKind) -> u32 {
@@ -80,7 +100,8 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 14] = [
+const MATTERS: [Matter; 15] = [
+    Player::keep_quiet,
     Player::calm_the_beast,
     Player::strike,
     Player::call_back,
@@ -105,10 +126,18 @@ impl Player {
             next_look: 0,
             clicks: VecDeque::new(),
             resting: false,
+            still: false,
+            muted: false,
             recalled: 0,
             reading: None,
             offered: false,
+            walked: BTreeSet::new(),
         }
+    }
+
+    /// The same player with other luck from now on.
+    pub fn reseed(&mut self, seed: u64) {
+        self.random = Random::new(seed);
     }
 
     /// What to do before the next tick.
@@ -126,6 +155,7 @@ impl Player {
         let view = View { sim, hud: &hud, town: OnceCell::new() };
         let attention = self.habits.attention;
         let mut todo = Vec::new();
+        self.walked.insert(hud.route.biome);
         if hud.outcome.is_none() {
             for matter in MATTERS {
                 if !self.random.chance(attention.overlooks) {

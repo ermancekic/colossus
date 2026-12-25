@@ -78,11 +78,7 @@ const LOOKS: Record<Kind, Look | null> = {
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
   land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
-  hushed_wake: { icon: 'hushed', tone: 'urgent' },
-  hushed_lose_us: { icon: 'hushed', tone: 'good' },
   city_empty: { icon: 'ruins', tone: 'good' },
-  ringer_wakes: { icon: 'ringer', tone: 'urgent' },
-  ringer_answered: { icon: 'ringer', tone: 'good' },
   child_awake: { icon: 'people', tone: 'good' },
 
   // Written in the sky.
@@ -91,6 +87,11 @@ const LOOKS: Record<Kind, Look | null> = {
   devoured: null,
   buried: null,
   foes_slain: null,
+  clan_stays_behind: null,
+  hushed_wake: null,
+  hushed_lose_us: null,
+  ringer_wakes: null,
+  ringer_answered: null,
   raid_ends: null,
   ended: null,
   // Has a card or a line of its own, or stands among the warnings.

@@ -89,6 +89,8 @@ fn hammers_the_drum_and_houses_on_decks_are_heard() {
     // The fork reckons with the same things before we go there.
     let catch = sim.catch_of(Biome::Ruins).unwrap();
     assert_eq!((catch.gauge, catch.amount, catch.suits), (Gauge::Stir, 3, false));
+    let loud: Vec<_> = catch.causes.iter().map(|reason| (reason.cause, reason.count)).collect();
+    assert_eq!(loud, [(LandCause::Drum, 1), (LandCause::Building, 1), (LandCause::Creaking, 1)]);
     assert_eq!(sim.catch_of(Biome::Meadow), None);
 }
 

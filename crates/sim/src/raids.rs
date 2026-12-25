@@ -461,9 +461,8 @@ impl Sim {
             }
             FoeKind::Wyrm => WYRM_POST,
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
-            // Up the leg that is next to their door.
-            FoeKind::Hushed => self.rng.range(CLIMBS) * 1_000,
-            FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
+            // Where they come up depends on their door, see `lands/ruins.rs`.
+            FoeKind::Hushed | FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
         };
         let id = self.war.next_id();
         let mut foe = Foe::new(id, kind, self.rng.below(2) as u8, from, post);
@@ -621,6 +620,17 @@ impl Sim {
         if count > 0 {
             self.events.push(Event::FoesFlee { count, dread });
         }
+    }
+
+    /// We have gone where the clan does not follow. True if somebody had to turn back.
+    pub(crate) fn lose_clan(&mut self) -> bool {
+        let clan = |kind: FoeKind| kind.spec().role != Role::Alone;
+        let announced = self.war.coming.take_if(|coming| coming.foes.iter().any(|party| clan(party.kind)));
+        let fights = self.war.raid.is_some_and(|raid| !raid.broken);
+        if fights {
+            self.break_raid(false);
+        }
+        fights || announced.is_some()
     }
 
     /// Nobody attacks beyond the gate of the valley, and a new journey has its own dangers.
