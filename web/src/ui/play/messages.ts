@@ -28,7 +28,7 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   joined: { icon: 'people', tone: 'good' },
   turned_away: { icon: 'bed', tone: 'bad' },
   caught_up: { icon: 'people', tone: 'good' },
-  person_lost: { icon: 'warning', tone: 'bad' },
+  person_lost: { icon: 'skull', tone: 'urgent' },
   fork_taken: { icon: 'fork', tone: 'plain' },
   frost_near: { icon: 'frost', tone: 'bad' },
   frost_here: { icon: 'frost', tone: 'urgent' },
@@ -44,6 +44,21 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   hounds_gone: { icon: 'hound', tone: 'good' },
   hound_crushed: { icon: 'stomp', tone: 'good' },
   bitten: { icon: 'wound', tone: 'bad' },
+  foes_flee: { icon: 'fast', tone: 'good' },
+  raid_ends: { icon: 'blade', tone: 'plain' },
+  loot_won: { icon: 'loot', tone: 'good' },
+  robbed: { icon: 'loot', tone: 'bad' },
+  wounded: { icon: 'wounded', tone: 'bad' },
+  tended: { icon: 'herbs', tone: 'good' },
+  harpooned: { icon: 'cart', tone: 'urgent' },
+  chain_cut: { icon: 'cart', tone: 'good' },
+  boulder_hits: { icon: 'troll', tone: 'bad' },
+  troll_fed: { icon: 'troll', tone: 'good' },
+  fire_breaks_out: { icon: 'fire', tone: 'urgent' },
+  fire_out: { icon: 'fire', tone: 'good' },
+  burnt_down: { icon: 'fire', tone: 'bad' },
+  buried: { icon: 'grave', tone: 'plain' },
+  unburied: { icon: 'crow', tone: 'bad' },
 };
 
 interface Shown {
@@ -57,6 +72,22 @@ export type Message = Shown &
     /** Why the last command was refused. */
     | { readonly reject: Reject }
   );
+
+/** Each of these is told for itself. */
+const ALONE: ReadonlySet<Kind> = new Set([
+  'fork_taken',
+  'beast_decides',
+  'shake_ends',
+  'offering_begins',
+  'offering_broken',
+  'offering_made',
+  'red_rises',
+  'red_falls',
+  'raid_ends',
+  'loot_won',
+  'buried',
+  'unburied',
+]);
 
 const KEPT = 4;
 /** Events of the same kind within this time become one message. */
@@ -124,7 +155,7 @@ export class Messages {
 function joins(first: Event, next: Event): boolean {
   if (first.ev !== next.ev) return false;
   if (first.ev === 'person_lost' && next.ev === 'person_lost') return first.loss === next.loss;
-  return first.ev !== 'fork_taken' && first.ev !== 'beast_decides' && first.ev !== 'shake_ends';
+  return !ALONE.has(first.ev);
 }
 
 /** What a message is about, if it can still be shown. */
@@ -135,7 +166,14 @@ export function subjectOf(message: Message): Selection | null {
     case 'building_done':
     case 'building_damaged':
     case 'building_repaired':
+    case 'fire_breaks_out':
+    case 'fire_out':
       return { type: 'building', id: event.id };
+    case 'bitten':
+    case 'wounded':
+    case 'tended':
+    case 'offering_begins':
+      return { type: 'resident', id: event.resident };
     case 'restless':
     case 'beast_decides':
     case 'wish_ignored':

@@ -1,4 +1,4 @@
-import type { AlertCode } from '../../generated/types';
+import type { AlertCode, Hud } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -23,25 +23,35 @@ const ICONS: Record<AlertCode, IconName> = {
   no_builders: 'build',
   hounds: 'hound',
   demand: 'red',
+  attack: 'reaver',
+  fire: 'fire',
+  chained: 'cart',
+  wounded: 'wounded',
+  unburied: 'grave',
 };
 
 const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
   if (code.startsWith('beast_')) return { type: 'beast' };
-  return code === 'falling_behind' && id !== null ? { type: 'resident', id } : null;
+  if (id === null) return null;
+  if (code === 'fire') return { type: 'building', id };
+  return code === 'falling_behind' || code === 'wounded' ? { type: 'resident', id } : null;
 };
+
+/** What has a card of its own below the belt. */
+function shownElsewhere(code: AlertCode, { beast, war }: Hud): boolean {
+  if (code === 'beast_angry') return beast.motion === 'bristling';
+  // Whoever is still on the road is counted there. Whoever is among the houses is worth more than a number.
+  if (code === 'attack') return war.aboard === 0;
+  return code === 'fork_soon' || code === 'demand' || code === 'hounds';
+}
 
 /** The wish of the beast and what needs attention now, with what helps against it. */
 export function Alerts({ most, saveError }: { most: number; saveError: SaveError | null }) {
   const { session, view } = useGame();
-  const { alerts, lean } = useHud((hud) => ({
-    // The fork has its own card, and so have the anger once it boils over and the demand for a life.
-    alerts: hud.alerts
-      .filter(
-        ({ code }) =>
-          code !== 'fork_soon' && code !== 'demand' && !(code === 'beast_angry' && hud.beast.motion === 'bristling'),
-      )
-      .sort((a, b) => b.level - a.level),
+  const { alerts, lean, aboard } = useHud((hud) => ({
+    alerts: hud.alerts.filter(({ code }) => !shownElsewhere(code, hud)).sort((a, b) => b.level - a.level),
     lean: Math.sign(hud.load.lean),
+    aboard: hud.war.aboard,
   }));
   const wish = useHud(
     ({ beast }) =>
@@ -68,7 +78,7 @@ export function Alerts({ most, saveError }: { most: number; saveError: SaveError
               onClick={() => target && view.selection.set(target)}
             >
               <Icon name={level > 1 ? 'warning' : ICONS[code]} />
-              <span>{t.alerts[code]({ beast: session.beastName, lean, person: nameOf(subject) })}</span>
+              <span>{t.alerts[code]({ beast: session.beastName, lean, aboard, person: nameOf(subject) })}</span>
               {i === 0 && level > 2 && <span className="remedy">{t.remedies[code]}</span>}
             </button>
           </li>
