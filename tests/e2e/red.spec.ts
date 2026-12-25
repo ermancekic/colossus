@@ -1,6 +1,6 @@
-import { button, expect, hurryUntil, message, placeOnBack, test } from './player.ts';
+import { button, controls, expect, fixture, hurryUntil, message, placeOnBack, test } from './player.ts';
 import { addFile, load, playFile } from '../support/game.ts';
-import { readyFor, scene } from '../support/scenes.ts';
+import { readyFor } from '../support/scenes.ts';
 
 test('build the Blood Altar and do every deed', async ({ page }) => {
   await playFile(page, readyFor('altar'));
@@ -42,11 +42,10 @@ test('build the Blood Altar and do every deed', async ({ page }) => {
 });
 
 test('a red journey comes back from a save and from a file as red as it was', async ({ page }, info) => {
-  const crimson = scene('crimson', 0, (_events, hud) => hud().beast.stage === 2 && hud().beast.red > 550);
-  await playFile(page, crimson);
+  await playFile(page, fixture('red'));
   await page.keyboard.press('Space');
   const red = page.getByRole('meter', { name: 'How red the beast is' });
-  const stage = page.getByRole('region', { name: crimson.hud.beast.name }).getByText('Crimson');
+  const stage = controls(page, 'Shaggs').getByText('The Red Colossus');
   await expect(stage).toBeVisible();
   const shade = (await red.getAttribute('aria-valuetext'))!;
 

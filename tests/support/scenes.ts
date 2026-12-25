@@ -96,16 +96,3 @@ export const readyFor = (kind: BuildingKind): Scene =>
     const peace = war.coming === null && war.here.length === 0 && beast.demand === null;
     return peace && beast.stamina > STURDY && people.idle > 1;
   });
-
-/** Lets a journey go on by itself, only fed and scratched, until the summary is wanted. */
-export function playOn(name: string, save: string, wanted: (hud: Hud) => boolean): Scene {
-  const game = Game.load(save);
-  for (let rounds = 0; rounds < 1_000; rounds++) {
-    const hud = hudOf(game);
-    if (wanted(hud)) return asScene(name, game.save(), hud);
-    if (hud.outcome) break;
-    for (const command of ['{"do":"feed"}', '{"do":"pet"}']) game.command(command);
-    game.step(10);
-  }
-  throw new Error(`the journey does not come to: ${name}`);
-}

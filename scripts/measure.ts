@@ -5,15 +5,21 @@
  *   --headed        on the real display instead of an invisible one
  *   --seconds <n>   per scene, 20 unless told otherwise
  */
-import { availableParallelism, loadavg } from 'node:os';
+import { cpus, loadavg } from 'node:os';
+import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
-import { playFile } from '../tests/support/game.ts';
+import { playFile, type SaveFile } from '../tests/support/game.ts';
+import { scene } from '../tests/support/scenes.ts';
 
-/** A frame longer than this has missed its turn on a 60 Hz display. */
-const LATE_MS = 17;
+/** A picture that stays longer than this has kept the next one from its turn on a 60 Hz display. */
+const LATE_MS = 25;
+/** Percent of late pictures up to which a scene is called smooth. */
+const LATE_SHARE = 1;
+/** Percent. Beyond it, late pictures say more about the machine than about the game. */
+const TOO_BUSY = 15;
 
 const { values: options } = parseArgs({
   options: { headed: { type: 'boolean', default: false }, seconds: { type: 'string', default: '20' } },
@@ -94,7 +100,7 @@ function summary({ frames, work, longTasks }: Recording) {
     'p95 ms': ms(percentile(frames, 0.95)),
     'p99 ms': ms(percentile(frames, 0.99)),
     'worst ms': ms(Math.max(...frames)),
-    [`over ${LATE_MS} ms`]: `${((100 * frames.filter((time) => time > LATE_MS).length) / frames.length).toFixed(1)} %`,
+    'late %': ms((100 * frames.filter((time) => time > LATE_MS).length) / frames.length),
     'long tasks': longTasks.length,
     'script median ms': ms(percentile(work, 0.5)),
     'script p99 ms': ms(percentile(work, 0.99)),
@@ -102,21 +108,48 @@ function summary({ frames, work, longTasks }: Recording) {
 }
 
 interface Scene {
-  save: string;
+  save: () => SaveFile;
   /** Key that sets the speed. */
   speed: '1' | '3';
   /** Starts over this often, for scenes that do not last. */
   rounds: number;
 }
 
+const fixture = (name: string) => `${root}tests/fixtures/${name}.colossus.json`;
+const redRaid = () =>
+  scene(
+    'red raid',
+    30,
+    (events, hud) =>
+      hud().beast.stage === 3 &&
+      events.some((event) => event.ev === 'raid_begins' && event.foes.every((foe) => foe.kind !== 'wyrm')),
+  );
+
 const scenes: Record<string, Scene> = {
-  walking: { save: 'full-town', speed: '1', rounds: 1 },
-  'walking, speed 3': { save: 'full-town', speed: '3', rounds: 1 },
-  shaking: { save: 'shaking', speed: '1', rounds: 4 },
+  walking: { save: () => fixture('full-town'), speed: '1', rounds: 1 },
+  'walking, speed 3': { save: () => fixture('full-town'), speed: '3', rounds: 1 },
+  shaking: { save: () => fixture('shaking'), speed: '1', rounds: 4 },
+  battle: { save: () => fixture('battle'), speed: '1', rounds: 2 },
+  'Carrion Wyrm': { save: () => fixture('wyrm'), speed: '1', rounds: 2 },
+  'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
 };
-/** Until loading is over and, in the last scene, the beast starts to shake. */
+/** Until loading is over and the beast starts to shake where it should. */
 const SETTLE_MS = 1500;
 
+/** Share of all processors that is busy, in percent. */
+async function busy(milliseconds: number): Promise<number> {
+  const read = () => {
+    const times = cpus().map((cpu) => cpu.times);
+    return { idle: sum(times.map((t) => t.idle)), all: sum(times.flatMap((t) => Object.values(t))) };
+  };
+  const before = read();
+  await setTimeout(milliseconds);
+  const after = read();
+  return 100 * (1 - (after.idle - before.idle) / (after.all - before.all));
+}
+
+// Without Chrome, so before it starts and after it is gone.
+const busyBefore = await busy(2_000);
 const server = await preview({
   root: `${root}web`,
   configFile: `${root}vite.config.ts`,
@@ -124,14 +157,16 @@ const server = await preview({
   logLevel: 'warn',
 });
 const { browser, page, errors } = await openPage('about:blank', { headless: !options.headed });
+const results: Record<string, ReturnType<typeof summary>> = {};
+let card = '';
 try {
   await page.addInitScript(watchWork);
-  const results: Record<string, ReturnType<typeof summary>> = {};
   for (const [name, { save, speed, rounds }] of Object.entries(scenes)) {
+    const file = save();
     const all: Recording = { frames: [], work: [], longTasks: [] };
     for (let round = 0; round < rounds; round++) {
       await page.goto('http://127.0.0.1:5196');
-      await playFile(page, `${root}tests/fixtures/${save}.colossus.json`);
+      await playFile(page, file);
       await page.keyboard.press(speed);
       await page.waitForTimeout(SETTLE_MS);
       const part = await page.evaluate(record, (Number(options.seconds) * 1000) / rounds);
@@ -139,11 +174,20 @@ try {
     }
     results[name] = summary(all);
   }
-  console.log(`Graphics card: ${await page.evaluate(graphicsCard)}`);
-  console.log(`Load of the machine: ${loadavg()[0]!.toFixed(1)} on ${availableParallelism()} threads`);
-  console.table(results);
-  if (errors.length > 0) console.log('Errors in the console:', errors);
+  card = await page.evaluate(graphicsCard);
 } finally {
   await browser.close();
   await server.close();
 }
+const others = Math.max(busyBefore, await busy(2_000));
+
+console.log(`Graphics card: ${card}`);
+console.log(`Without the game the machine is ${others.toFixed(0)} % busy, load ${loadavg()[0]!.toFixed(1)}.`);
+console.table(results);
+if (errors.length > 0) console.log('Errors in the console:', errors);
+if (others > TOO_BUSY)
+  console.log('No verdict: other programs need the machine as well. Close them and measure again.');
+else
+  console.log(
+    Object.values(results).every((scene) => scene['late %'] < LATE_SHARE) ? 'Smooth.' : 'Not smooth everywhere.',
+  );
