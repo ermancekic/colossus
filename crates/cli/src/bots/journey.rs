@@ -76,6 +76,8 @@ pub struct Story {
     pub blows: [Blow; 4],
     pub pitch: Pitch,
     pub reddest: i32,
+    /// Leg on which each stage of red was reached, counting from 0.
+    pub stages: [Option<u32>; 3],
     /// Blood let, goaded, offered, devoured.
     pub deeds: [u32; 4],
     pub gathered: Goods,
@@ -195,6 +197,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut seen = Seen::default();
     let mut blows = [Blow::default(); 4];
     let mut pitch = Pitch::default();
+    let mut stages = [None; 3];
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
     let mut tempers = Vec::new();
@@ -238,6 +241,9 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 Event::Stomped { crushed, .. } => blows[0].count(crushed),
                 Event::Tossed { hits, .. } => blows[1].count(hits),
                 Event::Roared { scared } => blows[2].count(scared),
+                Event::RedRises { stage } => {
+                    stages[usize::from(stage) - 1].get_or_insert(sim.hud().route.leg % 8);
+                }
                 Event::PitchPoured { at, .. } => {
                     pitch.pours = true;
                     pitch.burnt += at.len() as u32;
@@ -306,6 +312,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         blows,
         pitch,
         reddest: record.reddest,
+        stages,
         deeds: [record.bled, record.goaded, record.offered, record.devoured],
         gathered: std::array::from_fn(|good| record.gathered[good] - before.gathered[good]),
         seen,

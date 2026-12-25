@@ -128,7 +128,8 @@ impl Player {
         // Blood instead of berries, a goad instead of a rest.
         let short = view.stock(Good::Food) < 9 * view.people();
         let weary = beast.stamina < 450 || hud.frost.distance < 1_500;
-        if !once && sturdy && deeds.bleed_wait == 0 && (short || reckless) {
+        let devoted = altar == Altar::Lives && beast.health > 700;
+        if !once && sturdy && deeds.bleed_wait == 0 && (short || reckless || devoted) {
             todo.push(Command::Bleed);
         }
         if !once && sturdy && deeds.goad_wait == 0 && walks && (reckless || weary && beast.anger < 300) {
