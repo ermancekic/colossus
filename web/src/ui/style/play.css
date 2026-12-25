@@ -955,3 +955,115 @@ kbd {
 .compact .blow-name {
   display: none;
 }
+
+/* -------------------------------------------------------- encounters */
+
+.tale {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  width: 564px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 192px 1fr;
+  gap: 6px 12px;
+  padding: 11px 12px 10px;
+  animation: dawn 0.4s steps(4);
+}
+/* The picture lies in the wood like a window. */
+.scene {
+  outline: 2px solid var(--wood-deep);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.tale-words {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.tale > .answers,
+.tale > .bar,
+.outcome {
+  grid-column: 1 / -1;
+}
+.tale > .bar {
+  height: 8px;
+}
+.answers {
+  display: grid;
+  gap: 1px;
+  list-style: none;
+}
+.answer {
+  width: 100%;
+  min-height: 25px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  text-align: left;
+}
+.answer > :last-child {
+  flex: 1;
+  justify-content: flex-end;
+  text-align: right;
+}
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 9px;
+}
+.terms > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.terms .good b {
+  color: var(--moss-light);
+}
+.terms .bad b {
+  color: var(--red-light);
+}
+.outcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.busy-tale {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.busy-tale .bar {
+  width: 90px;
+}
+.tale-brief {
+  position: absolute;
+  top: 92px;
+  left: 0;
+  right: 0;
+  width: 380px;
+  margin: 0 auto;
+}
+.compact .tale {
+  top: 48px;
+  left: 194px;
+  right: 4px;
+  width: auto;
+}
+.compact .tale-brief {
+  left: 198px;
+  right: 4px;
+}
+.compact .tale .big {
+  font-size: 12px;
+  line-height: 14px;
+}

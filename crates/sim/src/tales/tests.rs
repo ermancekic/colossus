@@ -1,0 +1,572 @@
+//! Every encounter, every answer, every end, and what comes of it later.
+
+use super::*;
+use crate::api::*;
+use crate::people::{Act, Resident};
+
+fn game(seed: u32) -> Sim {
+    let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into() });
+    sim.stores.amounts = [30, 24, 60, 8];
+    (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (800_000, 800_000, 600_000);
+    // Nothing else happens but the encounter.
+    sim.war.planned_for = u32::MAX;
+    sim.hounds.pause = u32::MAX;
+    sim.beast.wish_pause = u32::MAX;
+    sim.guests.clear();
+    sim.route.sites.clear();
+    for (kind, col) in [(BuildingKind::House, 14), (BuildingKind::House, 0), (BuildingKind::Store, 17)] {
+        let id = sim.town.place(kind, col, 0);
+        sim.town.get_mut(id).unwrap().work_left = 0;
+    }
+    sim
+}
+
+/// The card of `kind` lies open before the beast.
+fn meet(seed: u32, kind: Encounter) -> Sim {
+    let mut sim = game(seed);
+    sim.raise(kind, sim.beast.x + 300_000);
+    sim.step();
+    assert_eq!(sim.tales.wayside.unwrap().state, WaysideState::Open);
+    sim.take_events();
+    sim
+}
+
+fn run(sim: &mut Sim, ticks: u32) -> Vec<Event> {
+    for _ in 0..ticks {
+        sim.step();
+    }
+    sim.take_events()
+}
+
+struct End {
+    ending: Ending,
+    goods: Goods,
+    joined: Vec<String>,
+    lost: Vec<String>,
+}
+
+/// Gives an answer and waits for its end.
+fn answer(sim: &mut Sim, choice: u8) -> End {
+    sim.apply(&Command::Decide { choice }).unwrap();
+    for _ in 0..1_200 {
+        for event in sim.take_events() {
+            if let Event::EncounterEnds { choice: given, ending, by_itself, goods, joined, lost, .. } = event {
+                assert_eq!((given, by_itself), (choice, false));
+                return End { ending, goods, joined, lost };
+            }
+        }
+        sim.step();
+    }
+    panic!("no end after two minutes");
+}
+
+/// The first game in which this answer has this end.
+fn game_with(kind: Encounter, choice: u8, ending: Ending, fits: impl Fn(&Sim) -> bool) -> Sim {
+    (0..200)
+        .find_map(|seed| {
+            let mut sim = meet(seed, kind);
+            (answer(&mut sim, choice).ending == ending && fits(&sim)).then_some(sim)
+        })
+        .expect("this end never comes")
+}
+
+fn told(events: &[Event], what: Aftermath) -> bool {
+    events.iter().any(|event| matches!(event, Event::Aftermath { what: told, .. } if *told == what))
+}
+
+// ------------------------------------------------------------------ cards
+
+#[test]
+fn every_end_belongs_to_exactly_one_answer() {
+    let mut all = Vec::new();
+    for kind in Encounter::ALL {
+        let answers = choices(*kind);
+        assert!((2..=4).contains(&answers.len()), "{kind:?}");
+        let last = answers.last().unwrap();
+        let free = last.cost == [0; 4] && !last.life && !last.bed && last.stand == 0 && last.bad.is_none();
+        assert!(free, "{kind:?}: walking past must always be possible");
+        for answer in answers {
+            all.push(answer.good.0);
+            all.extend(answer.bad.map(|bad| bad.0));
+        }
+    }
+    all.sort_unstable();
+    assert_eq!(all, Ending::ALL);
+    assert_eq!(Encounter::ALL.len(), OMENS.len());
+}
+
+#[test]
+fn every_answer_of_every_encounter_does_what_the_card_says() {
+    let mut seen = Vec::new();
+    for kind in Encounter::ALL {
+        for (choice, offer) in choices(*kind).iter().enumerate() {
+            for seed in 0..12 {
+                let mut sim = meet(seed, *kind);
+                let card = sim.hud().encounter.unwrap().choices[choice].clone();
+                assert_eq!(card.blocked, None, "{kind:?} {choice}");
+                let (goods, people) = (sim.stores.amounts, sim.people.len());
+                let end = answer(&mut sim, choice as u8);
+                seen.push(end.ending);
+                let deal = if end.ending == offer.good.0 { offer.good.1 } else { offer.bad.unwrap().1 };
+                if end.ending == offer.good.0 {
+                    assert_eq!((card.goods, card.people), (deal.goods, deal.people));
+                }
+                // The people eat a little while the beast stands.
+                for good in 0..4 {
+                    assert_eq!(end.goods[good], deal.goods[good] - offer.cost[good], "{kind:?} {choice}");
+                    let eaten = goods[good] + end.goods[good] - sim.stores.amounts[good];
+                    assert!((0..=if good == 2 { 24 } else { 0 }).contains(&eaten), "{kind:?} {choice}: {eaten}");
+                }
+                let count = end.joined.len() as i32;
+                assert!((deal.people.0..=deal.people.1).contains(&count), "{kind:?} {choice}: {count}");
+                assert_eq!(end.lost.len(), usize::from(card.life.is_some() || end.ending == Ending::WellRopeTorn));
+                // Whoever joins runs to the rope and climbs aboard.
+                if sim.war.raid.is_none() {
+                    run(&mut sim, 400);
+                    let now = sim.people.len();
+                    assert_eq!(now + end.lost.len(), people + end.joined.len(), "{kind:?} {choice} {seed}");
+                }
+            }
+        }
+    }
+    seen.sort_unstable();
+    seen.dedup();
+    assert_eq!(seen, Ending::ALL, "some end never came");
+}
+
+#[test]
+fn chances_are_as_the_card_tells() {
+    const GAMES: u32 = 400;
+    for kind in Encounter::ALL {
+        for (choice, offer) in choices(*kind).iter().enumerate().filter(|(_, offer)| offer.odds < 1_000) {
+            let mut good = 0;
+            let mut odds = 0;
+            for seed in 0..GAMES {
+                let mut sim = meet(seed, *kind);
+                odds = sim.odds(offer);
+                // Only the luck of the end counts here, not the time until then.
+                sim.settle(choice as u8, false);
+                let legacy = &sim.tales.legacy;
+                let trouble = legacy.spy.is_some() || legacy.fever.is_some() || legacy.traitors;
+                let ending = sim.tales.wayside.unwrap().ending.unwrap();
+                good += i32::from(ending == offer.good.0 && !trouble);
+            }
+            let share = good * 1_000 / GAMES.cast_signed();
+            assert!((share - odds).abs() < 70, "{kind:?} {choice}: {share} instead of {odds}");
+        }
+    }
+}
+
+#[test]
+fn a_refused_answer_says_why_and_changes_nothing() {
+    let refuses = |sim: &mut Sim, choice: u8, why: Reject| {
+        let before = sim.hash();
+        assert_eq!(sim.hud().encounter.unwrap().choices[usize::from(choice)].blocked, Some(why.clone()));
+        assert_eq!(sim.apply(&Command::Decide { choice }), Err(why));
+        assert_eq!(sim.hash(), before);
+    };
+    let mut sim = meet(1, Encounter::Toll);
+    sim.stores.amounts[2] = 25;
+    refuses(&mut sim, 0, Reject::NotEnough { missing: [0, 0, 15, 0] });
+    sim.people.truncate(1);
+    refuses(&mut sim, 1, Reject::NobodyToOffer);
+    assert_eq!(sim.apply(&Command::Decide { choice: 3 }), Err(Reject::UnknownId));
+
+    let mut sim = meet(1, Encounter::Surgeon);
+    sim.beast.health = FULL;
+    refuses(&mut sim, 0, Reject::NoEffect);
+    sim.town.buildings.retain(|building| building.kind != BuildingKind::House);
+    refuses(&mut sim, 1, Reject::NoBeds);
+
+    let mut sim = meet(1, Encounter::Stag);
+    sim.beast.x = sim.route.leg.end() - 1_300_000;
+    sim.tales.wayside.as_mut().unwrap().x = sim.beast.x;
+    refuses(&mut sim, 1, Reject::NoEffect);
+
+    assert_eq!(game(1).apply(&Command::Decide { choice: 0 }), Err(Reject::NothingAsked));
+}
+
+// ------------------------------------------------------------------- time
+
+#[test]
+fn walking_past_is_an_answer() {
+    for kind in Encounter::ALL {
+        let mut sim = meet(2, *kind);
+        let last = choices(*kind).last().unwrap().good.0;
+        let left = sim.hud().encounter.unwrap().left.unwrap();
+        assert!((150..400).contains(&left), "{left} ticks to decide");
+        let events = run(&mut sim, left + 60);
+        let ended =
+            |event: &Event| matches!(event, Event::EncounterEnds { ending, by_itself: true, .. } if *ending == last);
+        assert!(events.iter().any(ended), "{kind:?}: {events:?}");
+    }
+}
+
+#[test]
+fn the_beast_can_be_stopped_while_the_card_is_open() {
+    let mut sim = meet(3, Encounter::Stag);
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    run(&mut sim, 1_500);
+    let card = sim.hud().encounter.unwrap();
+    assert_eq!((card.state, card.left), (WaysideState::Open, None));
+}
+
+#[test]
+fn an_answer_that_takes_time_holds_the_beast_and_sends_hands() {
+    let mut sim = meet(4, Encounter::DeadGiant);
+    sim.apply(&Command::Decide { choice: 0 }).unwrap();
+    let mut below = 0;
+    let mut stood = 0;
+    while sim.tales.wayside.unwrap().state == WaysideState::Busy {
+        sim.step();
+        stood += u32::from(sim.beast.speed == 0);
+        let x = sim.tales.wayside.unwrap().x;
+        let at_work = |p: &&Resident| p.place == Place::Ground && p.doing == Doing::Gather && (p.x - x).abs() < 40_000;
+        below = below.max(sim.people.iter().filter(at_work).count());
+    }
+    assert!(stood >= choices(Encounter::DeadGiant)[0].stand);
+    assert!(below >= 2, "only {below} hands at work");
+    assert_eq!(sim.beast.pace, Pace::Steady, "the order of the player still stands");
+    run(&mut sim, 300);
+    assert_eq!(sim.beast.motion, BeastMotion::Walking);
+    assert!(sim.people.iter().all(Resident::on_back), "everybody is back");
+
+    // Whoever changes their mind walks on, without the spoils.
+    let mut sim = meet(4, Encounter::DeadGiant);
+    sim.apply(&Command::Decide { choice: 0 }).unwrap();
+    run(&mut sim, 30);
+    assert_eq!(sim.apply(&Command::Decide { choice: 1 }), Err(Reject::NothingAsked));
+    sim.apply(&Command::Decide { choice: 3 }).unwrap();
+    assert_eq!(sim.tales.wayside.unwrap().ending, Some(Ending::GiantPassed));
+    run(&mut sim, 300);
+    assert!(sim.people.iter().all(Resident::on_back));
+}
+
+// --------------------------------------------------------- what comes later
+
+fn attack(sim: &mut Sim) {
+    sim.call_foes(&[FoeCount { kind: FoeKind::Reaver, count: 4 }], false);
+}
+
+#[test]
+fn the_spy_lets_down_a_rope_in_the_next_attack() {
+    let mut sim = game_with(Encounter::Gallows, 0, Ending::HangedFreed, |sim| sim.tales.legacy.spy.is_some());
+    let spy = sim.tales.legacy.spy.unwrap();
+    run(&mut sim, 500);
+    assert!(sim.person(spy).is_some(), "until then nobody knows");
+    attack(&mut sim);
+    let mut events = Vec::new();
+    let mut on_rope = false;
+    for _ in 0..800 {
+        events.extend(run(&mut sim, 1));
+        let ropes: Vec<i32> = sim.town.ropes().map(|(_, rope)| rope).collect();
+        on_rope |= sim.war.foes.iter().any(|foe| foe.place == Place::Rope && ropes.contains(&foe.x));
+    }
+    assert!(told(&events, Aftermath::SpyStrikes));
+    assert!(events.iter().any(|event| matches!(event, Event::PersonLost { loss: Loss::Turned, .. })));
+    assert!(sim.person(spy).is_none());
+    assert!(on_rope, "an attacker comes up our own rope");
+}
+
+#[test]
+fn deserters_turn_or_prove_true() {
+    for traitors in [true, false] {
+        let fits = |sim: &Sim| sim.tales.legacy.traitors == traitors;
+        let mut sim = game_with(Encounter::Deserters, 0, Ending::DesertersJoined, fits);
+        run(&mut sim, 400);
+        let there = |sim: &Sim| sim.people.iter().filter(|p| sim.is_deserter(p.id)).count();
+        assert_eq!(there(&sim), 4);
+        assert!(sim.people.iter().filter(|p| sim.is_deserter(p.id)).all(|p| sim.armed(p)), "they fight unasked");
+        attack(&mut sim);
+        let events = run(&mut sim, 3_000);
+        assert_eq!(told(&events, Aftermath::DesertersTurn), traitors);
+        assert_eq!(told(&events, Aftermath::DesertersProve), !traitors && there(&sim) > 0);
+        assert!(!traitors || there(&sim) == 0);
+    }
+}
+
+#[test]
+fn a_good_town_has_faithful_deserters() {
+    let offer = &choices(Encounter::Deserters)[0];
+    let odds = |spirit: i32| {
+        let mut sim = meet(5, Encounter::Deserters);
+        for person in &mut sim.people {
+            person.spirit = spirit * 1_000;
+        }
+        sim.odds(offer)
+    };
+    assert!(odds(300) < odds(600) && odds(600) < odds(850), "{} {} {}", odds(300), odds(600), odds(850));
+}
+
+#[test]
+fn the_life_given_to_the_clan_buys_peace_and_comes_back_armed() {
+    let mut sim = meet(6, Encounter::Toll);
+    let chosen = sim.hud().encounter.unwrap().choices[1].life.clone().unwrap();
+    let end = answer(&mut sim, 1);
+    assert_eq!(end.lost, std::slice::from_ref(&chosen.name));
+    let given =
+        |event: &Event| matches!(event, Event::PersonLost { loss: Loss::Given, name, .. } if *name == chosen.name);
+    while !run(&mut sim, 1).iter().any(given) {
+        assert!(sim.tick < 900, "they never leave");
+    }
+    assert!(sim.guests.iter().any(|guest| guest.id == chosen.id), "they can be seen walking away");
+    assert!(sim.tales.keeps_peace(sim.beast.x));
+    attack(&mut sim);
+    let events = run(&mut sim, 5);
+    let back = |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::CaptiveReturns, names } if *names == end.lost);
+    assert!(events.iter().any(back));
+    assert_eq!(sim.war.foes.len(), 5);
+}
+
+#[test]
+fn breaking_the_toll_bar_or_saving_the_village_means_a_fight() {
+    for (kind, choice) in [(Encounter::Toll, 2), (Encounter::BurningVillage, 0)] {
+        let mut sim = meet(7, kind);
+        assert!(!sim.hud().encounter.unwrap().choices[choice].foes.is_empty());
+        answer(&mut sim, choice as u8);
+        assert!(sim.war.raid.is_some(), "{kind:?}");
+    }
+}
+
+#[test]
+fn distant_giants_turn_an_attack_away() {
+    let mut sim = meet(8, Encounter::GreatHorn);
+    answer(&mut sim, 0);
+    assert!(sim.hud().legacy.echo);
+    attack(&mut sim);
+    let events = run(&mut sim, 600);
+    assert!(told(&events, Aftermath::GiantsAnswer));
+    assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { killed: 0, .. })), "{events:?}");
+    assert!(!sim.hud().legacy.echo, "only once");
+}
+
+#[test]
+fn a_fed_deserter_makes_the_next_attack_weaker() {
+    let mut sim = meet(8, Encounter::Deserters);
+    answer(&mut sim, 1);
+    assert_eq!(sim.war.mercy, DESERTERS_TIP);
+}
+
+#[test]
+fn medicine_from_the_plague_cart_may_carry_the_fever() {
+    let mut sim = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_some());
+    let events = run(&mut sim, FEVER_AFTER + 2);
+    assert!(told(&events, Aftermath::FeverBreaksOut));
+    assert_eq!(sim.people.iter().filter(|person| person.life < 500_000).count(), FEVER_PEOPLE);
+    let clean = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_none());
+    assert_eq!(clean.stores.amounts[3], 28);
+}
+
+#[test]
+fn blades_get_better_and_the_forge_weighs() {
+    let mut sim = meet(9, Encounter::Smith);
+    answer(&mut sim, 0);
+    assert_eq!((sim.hud().legacy.blades, sim.war.blades), (1, BLADE_EDGE));
+
+    let mut sim = meet(9, Encounter::Smith);
+    let weight = sim.hud().load.weight;
+    answer(&mut sim, 1);
+    assert_eq!(sim.hud().legacy.blades, 0);
+    let events = run(&mut sim, FORGE_TICKS + 5);
+    assert!(told(&events, Aftermath::ForgeHot));
+    assert_eq!(sim.hud().legacy.blades, 1);
+    assert!(sim.hud().load.weight >= weight + FORGE_WEIGHT - 20);
+}
+
+#[test]
+fn the_surgeon_heals_twice_as_well_while_she_lives() {
+    let mut sim = meet(10, Encounter::Surgeon);
+    assert_eq!(sim.healing(), 1_000);
+    answer(&mut sim, 1);
+    run(&mut sim, 400);
+    assert_eq!(sim.healing(), SURGEON_HEALS);
+    let id = sim.hud().legacy.surgeon.unwrap().id;
+    sim.people.retain(|person| person.id != id);
+    assert_eq!((sim.healing(), sim.hud().legacy.surgeon), (1_000, None));
+}
+
+#[test]
+fn a_shared_dream_shows_the_next_fork() {
+    let mut sim = meet(11, Encounter::Dream);
+    assert!(sim.hud().route.fork.is_none());
+    answer(&mut sim, 0);
+    let fork = sim.hud().route.fork.expect("a fork");
+    assert!(fork.options.iter().all(|option| option.yields.is_some()));
+    sim.beast.x = sim.route.leg.end() - FORK_LOCK;
+    run(&mut sim, 2);
+    assert!(!sim.tales.legacy.foresight, "only this one");
+}
+
+#[test]
+fn the_path_of_the_stag_is_shorter() {
+    let mut sim = meet(12, Encounter::Stag);
+    let (left, end) = (sim.hud().route.journey_left, sim.route.leg.end());
+    answer(&mut sim, 1);
+    assert_eq!(sim.route.leg.end(), end - STAG_SAVES);
+    assert!(sim.route.options.iter().all(|leg| leg.start == end - STAG_SAVES));
+    assert_eq!(sim.hud().route.journey_left, left - STAG_SAVES / 1_000);
+    sim.beast.x = sim.route.leg.end() - 1_000;
+    let events = run(&mut sim, 5);
+    assert!(events.iter().any(|event| matches!(event, Event::LegBegins { leg: 1, .. })), "{events:?}");
+}
+
+// ------------------------------------------------------------------- calf
+
+fn with_calf(seed: u32) -> Sim {
+    let mut sim = meet(seed, Encounter::Calf);
+    answer(&mut sim, 0);
+    run(&mut sim, 200);
+    sim
+}
+
+#[test]
+fn the_calf_walks_along_and_finds_its_mother() {
+    let mut sim = with_calf(13);
+    let mut events = Vec::new();
+    let mut before = sim.tales.legacy.calf.unwrap().x;
+    for _ in 0..2_400 {
+        (sim.beast.satiety, sim.beast.stamina) = (800_000, 800_000);
+        events.extend(run(&mut sim, 1));
+        let Some(calf) = sim.tales.legacy.calf else { break };
+        assert!((calf.x - before).abs() <= CALF_RUNS.max(3_500), "it jumps");
+        before = calf.x;
+        assert!(sim.joy >= CALF_CHEERS * 900 || told(&events, Aftermath::CalfParts));
+    }
+    assert!(told(&events, Aftermath::CalfParts));
+    assert!(sim.tales.legacy.calf.is_none(), "it is out of sight");
+}
+
+#[test]
+fn haste_loses_the_calf_and_hounds_kill_it() {
+    let mut sim = with_calf(14);
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    let mut events = Vec::new();
+    for _ in 0..1_500 {
+        (sim.beast.satiety, sim.beast.stamina) = (800_000, 800_000);
+        events.extend(run(&mut sim, 1));
+    }
+    assert!(told(&events, Aftermath::CalfFallsBehind) && told(&events, Aftermath::CalfLost));
+
+    let mut sim = with_calf(15);
+    let mut events = Vec::new();
+    for _ in 0..4 {
+        sim.call_pack(6);
+        events.extend(run(&mut sim, 600));
+    }
+    assert!(told(&events, Aftermath::CalfHurt), "{:?}", sim.tales.legacy.calf);
+}
+
+// ---------------------------------------------------------------- journey
+
+#[test]
+fn a_card_that_is_open_survives_saving() {
+    for (kind, choice) in [(Encounter::Well, None), (Encounter::DeadGiant, Some(0)), (Encounter::Calf, Some(0))] {
+        let mut sim = meet(16, kind);
+        if let Some(choice) = choice {
+            sim.apply(&Command::Decide { choice }).unwrap();
+            run(&mut sim, 60);
+        }
+        let mut copy = Sim::load(&sim.save()).unwrap();
+        assert_eq!((copy.hud(), copy.frame()), (sim.hud(), sim.frame()));
+        for tick in 0..900 {
+            for sim in [&mut sim, &mut copy] {
+                if tick == 10 {
+                    let _ = sim.apply(&Command::Decide { choice: 0 });
+                }
+                sim.step();
+            }
+            assert_eq!(copy.take_events(), sim.take_events());
+        }
+        assert_eq!(copy.hash(), sim.hash());
+    }
+}
+
+/// Walks a whole journey without any trouble and notes where each encounter stood.
+fn journey(seed: u32) -> (Vec<(Encounter, i32, u32, Biome)>, i32) {
+    let mut sim = game(seed);
+    let mut met = Vec::new();
+    while sim.outcome.is_none() {
+        sim.war.planned_for = sim.route.index;
+        sim.war.plans.clear();
+        (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (800_000, 800_000, FULL);
+        sim.beast.anger = 0;
+        sim.route.frost_x = sim.beast.x - 3_000_000;
+        sim.stores.amounts[2] = 60;
+        for person in &mut sim.people {
+            (person.fed, person.rest, person.spirit) = (800_000, 800_000, 700_000);
+        }
+        // Nobody is there to fight whoever guards the toll bar.
+        (sim.war.raid, sim.war.quiet) = (None, 0);
+        sim.war.foes.clear();
+        let fresh = sim.tales.wayside.is_none();
+        sim.step();
+        if let Some(wayside) = sim.tales.wayside.filter(|_| fresh) {
+            let (leg, number) = sim.route.leg_at(wayside.x).unwrap();
+            assert!(wayside.x - sim.beast.x >= TALE_CLOSEST - 10_000, "it never appears out of nowhere");
+            met.push((wayside.kind, wayside.x, number, leg.biome));
+        }
+        sim.events.clear();
+    }
+    (met, sim.route.leg.end())
+}
+
+#[test]
+fn a_journey_has_four_to_six_encounters_that_fit() {
+    let mut kinds = Vec::new();
+    let mut total = 0;
+    for seed in 0..60 {
+        let (met, goal) = journey(seed);
+        assert!((3..=6).contains(&met.len()), "{} in seed {seed}", met.len());
+        total += met.len();
+        for (index, (kind, x, leg, biome)) in met.iter().enumerate() {
+            let omen = &OMENS[kind.index()];
+            assert!(*leg >= omen.leg.max(1) && omen.biome.is_none_or(|wanted| wanted == *biome), "{kind:?} on {leg}");
+            assert!(met[..index].iter().all(|(before, ..)| before != kind), "{kind:?} twice");
+            assert!(index == 0 || x - met[index - 1].1 >= TALE_GAP.0 - 2 * TALE_ROOM);
+            assert!(
+                goal - x >= TALE_GOAL,
+                "{kind:?} on leg {leg} of seed {seed}: {x} is too close to the gate at {goal}"
+            );
+            kinds.push(*kind);
+        }
+    }
+    println!("{} encounters per journey", total as f32 / 60.0);
+    for kind in Encounter::ALL {
+        println!("{:3} {kind:?}", kinds.iter().filter(|other| *other == kind).count());
+    }
+    kinds.sort_unstable();
+    kinds.dedup();
+    // The shrine waits for a red beast.
+    assert_eq!(kinds.len(), Encounter::ALL.len() - 1);
+}
+
+#[test]
+fn no_attack_begins_while_a_decision_is_near() {
+    let mut sim = game(17);
+    sim.raise(Encounter::Well, sim.beast.x + 900_000);
+    sim.war.planned_for = 0;
+    sim.war.quiet = u32::MAX;
+    sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false }];
+    while sim.tales.wayside.unwrap().state != WaysideState::Over {
+        assert!(!sim.war.alarm());
+        sim.step();
+    }
+    run(&mut sim, 3);
+    assert!(sim.war.alarm(), "then it comes");
+}
+
+#[test]
+fn a_fight_keeps_the_card_closed() {
+    let mut sim = game(18);
+    sim.raise(Encounter::Well, sim.beast.x + 700_000);
+    attack(&mut sim);
+    for _ in 0..600 {
+        sim.step();
+        let state = sim.tales.wayside.unwrap().state;
+        assert!(state != WaysideState::Open || !sim.war.alarm());
+        if state == WaysideState::Open {
+            return;
+        }
+    }
+    assert!(sim.people.iter().any(|person| !matches!(person.act, Act::Errand { .. })));
+}

@@ -24,6 +24,7 @@ import type {
 } from '../generated/types';
 import type { SaveError } from '../save';
 import { format as f } from './format';
+import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
 const many = (count: number, one: string, more: string) => `${f.number(count)} ${count === 1 ? one : more}`;
@@ -70,6 +71,9 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   burnt: (names) => `${names} did not get out of the fire.`,
   pecked: (names) => `The crows got ${names}.`,
   swallowed: (names) => `The Wyrm swallowed ${names}.`,
+  given: (names) => `${names} went with the clan.`,
+  turned: (names) => `${names} fights for the clan now.`,
+  fever: (names) => `${names} died of the fever.`,
 };
 
 const foes: Record<FoeKind, readonly [one: string, more: string]> = {
@@ -236,6 +240,11 @@ const events: EventTexts = {
   buried: ([e]) =>
     `${e!.name} lies by the road, under stones, with a light.${e!.mourners.length ? ` ${f.list(e!.mourners)} stood by.` : ''}`,
   unburied: ([e]) => `${e!.name} is still lying there. The crows have noticed.`,
+  encounter_ahead: () => 'Something is waiting by the road ahead.',
+  encounter_opens: ([e]) => `${tales[e!.kind].title}.`,
+  encounter_begins: () => 'We stop.',
+  encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
+  aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast),
 };
 
 export interface AlertFacts {
@@ -259,7 +268,7 @@ export const t = {
     berries: 'Berries',
     rock: 'Rock',
     herbs: 'Healing herbs',
-    travellers: 'Travellers',
+    travellers: 'Travelers',
   } satisfies Record<SiteKind, string>,
 
   jobs: {
@@ -454,6 +463,34 @@ export const t = {
     wyrmBelow: 'It is under us. Stomp! (C)',
   },
 
+  tales,
+  endings,
+  tale: {
+    somebody: 'somebody',
+    join: 'Join us',
+    frost: 'Paces the Frost falls back, or gains on us',
+    stands: 'We have to stop for it',
+    odds: 'Chance that it goes well',
+    nothing: 'costs nothing',
+    notNow: 'Not today.',
+    passing: 'Way until it lies behind us',
+    passes: (time: string) => `${time} until we are past it`,
+    waits: 'As long as we stand here',
+    callOff: 'Leave it',
+    goOn: 'Go on',
+  },
+
+  legacy: {
+    title: 'What we carry with us',
+    blades: (count: number) => (count > 1 ? `Blades sharpened ${f.number(count)} times` : 'Sharper blades'),
+    forge: (ticks: number) => (ticks > 0 ? `The forge is hot in ${f.duration(ticks)}` : 'A hot forge'),
+    surgeon: (name: string) => `${name}, who heals twice as well`,
+    truce: (ticks: number) => `The clan keeps its word for ${f.duration(ticks)}`,
+    echo: 'Giants who will answer once',
+    foresight: 'A dream of the next fork',
+    calf: (health: string) => `A calf, ${health} well`,
+  },
+
   demand: {
     title: (beast: string) => `${beast} wants a life!`,
     until: 'Until it takes one',
@@ -598,6 +635,7 @@ export const t = {
     goalResting: 'The Sunvale lies at the end of the road',
     fork: (time: string) => `Fork in ${time}`,
     forkResting: 'The road forks here',
+    tale: 'Something is waiting by the road',
   },
 
   fork: {
@@ -608,7 +646,7 @@ export const t = {
     strain: (percent: string) => (percent ? `steep, ${percent}%` : 'flat'),
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',
-    travellers: 'Travellers',
+    travellers: 'Travelers',
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
     fold: 'Fold up',
@@ -663,6 +701,8 @@ export const t = {
         return 'That would change nothing.';
       case 'no_altar':
         return 'That needs a Blood Altar.';
+      case 'nothing_asked':
+        return 'Nobody is asking.';
       case 'nobody_to_offer':
         return 'There is nobody left to give.';
       case 'beast_unwilling':
@@ -873,7 +913,7 @@ export const t = {
         'The beast',
         'It needs food, rest and a kind hand. The top left tells what troubles it. When it is angry, it shakes itself and throws buildings off.',
       ],
-      ['New people', 'Travellers by the road join you if there are free beds.'],
+      ['New people', 'Travelers by the road join you if there are free beds.'],
     ],
     keysTitle: 'Keys',
     keys: {
@@ -914,7 +954,11 @@ export const t = {
       burnt: 'burned',
       pecked: 'killed by crows',
       swallowed: 'swallowed by the Wyrm',
+      given: 'given to the clan',
+      turned: 'joined the clan',
+      fever: 'died of the fever',
     } satisfies Record<Loss, string>,
+    deeds: deedsOfTheRoad,
     noTrade: 'free hand',
     where: (fate: string, leg: number) => `${fate}, stretch ${f.number(leg + 1)}`,
   },

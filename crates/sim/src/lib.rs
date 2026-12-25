@@ -32,6 +32,7 @@ mod save;
 mod shake;
 mod sim;
 mod stores;
+mod tales;
 mod town;
 mod tuning;
 mod war;

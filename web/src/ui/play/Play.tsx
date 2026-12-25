@@ -16,6 +16,7 @@ import { BuildBar } from './BuildBar';
 import { DetailPanel, type Detail } from './details';
 import { useCaution } from './caution';
 import { Demand } from './Demand';
+import { Encounter, EncounterEnding, useEncounter, useEnding } from './Encounter';
 import { Fork } from './Fork';
 import { Hints } from './Hints';
 import { useKeys } from './keys';
@@ -85,7 +86,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const urgent = bristling || demanding || fighting;
   const newLeg = useNewLeg(session, away);
 
-  useCaution(session);
+  const goOn = useCaution(session);
+  const encounter = useEncounter(session);
+  const [ending, forgetEnding] = useEnding(session, goOn);
+  const telling = encounter !== null || ending !== null;
 
   const resumeAt = useRef<Speed>(1);
   const togglePause = useCallback(() => {
@@ -130,14 +134,19 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
           <Belt onFork={() => setForkOpen(true)} />
           {bristling ? <Bristling /> : demanding && <Demand />}
           {fighting && <Threat />}
-          <Fork open={forkShown && !urgent} onOpen={setForkOpen} />
-          {!covered && !away && !newLeg && !placing && !urgent && !(forkAhead && forkShown) && <Hints />}
+          {!telling && <Fork open={forkShown && !urgent} onOpen={setForkOpen} />}
+          {!covered && !away && !newLeg && !placing && !urgent && !telling && !(forkAhead && forkShown) && <Hints />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        {newLeg && !forkAhead && !urgent && <LegTitle {...newLeg} />}
+        {newLeg && !forkAhead && !urgent && !telling && <LegTitle {...newLeg} />}
+        {encounter ? (
+          <Encounter key={encounter.kind} encounter={encounter} />
+        ) : (
+          ending && <EncounterEnding ended={ending} brief={fighting} onClose={forgetEnding} />
+        )}
         <div className="bottom">
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
           <div className="bottom-row">

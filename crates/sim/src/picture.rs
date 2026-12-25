@@ -29,6 +29,8 @@ impl Sim {
         table(Head::ChainsAt, Head::ChainsLen, ChainSlot::STRIDE, Sim::draw_chains);
         table(Head::BodiesAt, Head::BodiesLen, BodySlot::STRIDE, Sim::draw_bodies);
         table(Head::CairnsAt, Head::CairnsLen, CairnSlot::STRIDE, Sim::draw_cairns);
+        table(Head::WaysideAt, Head::WaysideLen, WaysideSlot::STRIDE, Sim::draw_wayside);
+        table(Head::CompanionsAt, Head::CompanionsLen, CompanionSlot::STRIDE, Sim::draw_companions);
 
         self.draw_head(&mut frame);
         self.frame = frame;

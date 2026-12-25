@@ -59,6 +59,9 @@ const SHOWN: Partial<Record<Kind, { icon: IconName; tone: Tone }>> = {
   burnt_down: { icon: 'fire', tone: 'bad' },
   buried: { icon: 'grave', tone: 'plain' },
   unburied: { icon: 'crow', tone: 'bad' },
+  encounter_ahead: { icon: 'tale', tone: 'plain' },
+  encounter_ends: { icon: 'tale', tone: 'plain' },
+  aftermath: { icon: 'tale', tone: 'urgent' },
 };
 
 interface Shown {
@@ -87,6 +90,8 @@ const ALONE: ReadonlySet<Kind> = new Set([
   'loot_won',
   'buried',
   'unburied',
+  'encounter_ends',
+  'aftermath',
 ]);
 
 const KEPT = 4;
@@ -118,7 +123,8 @@ export class Messages {
 
   #take = (event: Event): void => {
     const look = SHOWN[event.ev];
-    if (!look) return;
+    // A decision of ours has a card of its own.
+    if (!look || (event.ev === 'encounter_ends' && !event.by_itself)) return;
     const now = performance.now();
     const open = this.list
       .get()
