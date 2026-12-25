@@ -212,14 +212,9 @@ impl Pilot {
     }
 
     fn choose_route(&self, sim: &mut Sim, hud: &Hud) {
-        let Some(fork) = &hud.route.fork else { return };
-        let food = hud.stores.amounts[Good::Food.index()];
-        // Whoever has enough to eat and is strong does without grass.
-        let grass = food <= hud.people.count as i32 * 9 || hud.beast.stamina <= 450;
-        let option = fork.options.iter().position(|option| (option.grass > 0) == grass).unwrap_or(0) as u8;
-        if fork.choice.is_none() {
-            let _ = sim.apply(&Command::ChooseRoute { option });
-        }
+        let Some(fork) = hud.route.fork.as_ref().filter(|fork| fork.choice.is_none()) else { return };
+        let best = (0..fork.options.len()).max_by_key(|option| way_worth(hud, &fork.options[*option]));
+        let _ = sim.apply(&Command::ChooseRoute { option: best.unwrap_or(0) as u8 });
     }
 
     fn build(&self, sim: &mut Sim, hud: &Hud) {
@@ -261,4 +256,15 @@ impl Pilot {
             let _ = sim.apply(&Command::Build { kind: *kind, col: *col, level: *level });
         }
     }
+}
+
+/// What the signpost tells of a way, against time and toil: the goods it is known
+/// for, as far as we lack them, and grass.
+fn way_worth(hud: &Hud, way: &ForkOption) -> i32 {
+    let enough = [40, 20, hud.people.count as i32 * 9, 10];
+    let lacks = |good: &&Good| hud.stores.amounts[good.index()] < enough[good.index()];
+    let goods: i32 = way.known.iter().filter(lacks).map(|good| if *good == Good::Food { 60 } else { 15 }).sum();
+    let grass = way.grass * (1_000 - hud.beast.satiety) / 12_500;
+    let climbs = if hud.beast.stamina <= 450 { 2 } else { 1 };
+    goods + grass - way.ticks as i32 / 10 * (1_000 + way.steep * climbs) / 1_000
 }

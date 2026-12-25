@@ -1,9 +1,10 @@
 //! The report in `docs/bot-bericht.md`. Written by the program alone, so that
 //! anybody can repeat it.
 
-use super::Group;
+use super::forks::Fork;
 use super::journey::{Blow, MINUTE, Story};
 use super::seen::Seen;
+use super::{Group, lands};
 use crate::player::RED;
 use colossus_sim::TICKS_PER_SECOND;
 use colossus_sim::api::{Loss, OutcomeKind};
@@ -15,7 +16,7 @@ const BARS: usize = 15;
 /// A defeat after this minute, seen from the last days of the journey.
 const LATE: u32 = 12 * MINUTE;
 
-fn percent(part: usize, whole: usize) -> usize {
+pub fn percent(part: usize, whole: usize) -> usize {
     (part * 100 + whole / 2) / whole.max(1)
 }
 
@@ -31,7 +32,7 @@ pub fn mean(values: impl Iterator<Item = f64>) -> f64 {
 }
 
 /// With a German comma.
-fn number(value: f64) -> String {
+pub fn number(value: f64) -> String {
     format!("{value:.1}").replace('.', ",")
 }
 
@@ -81,14 +82,26 @@ impl Group {
     }
 }
 
-pub fn write(games: usize, styles: &[Group], decisions: &[Group]) -> String {
+/// All games of a report.
+pub struct Played {
+    /// The careful player and the newcomer first.
+    pub styles: Vec<Group>,
+    /// The careful player as usual, then with one habit changed.
+    pub decisions: Vec<Group>,
+    /// The careful player with one rule for all forks, in the worlds of the decisions.
+    pub travellers: Vec<Group>,
+    pub forks: Vec<Fork>,
+}
+
+pub fn write(games: usize, played: &Played) -> String {
     let mut text = String::new();
     // Writing to a string cannot fail.
-    let _ = fill(&mut text, games, styles, decisions);
+    let _ = fill(&mut text, games, played);
     text
 }
 
-fn fill(text: &mut String, games: usize, styles: &[Group], decisions: &[Group]) -> std::fmt::Result {
+fn fill(text: &mut String, games: usize, played: &Played) -> std::fmt::Result {
+    let Played { styles, decisions, travellers, forks } = played;
     writeln!(text, "# Bot-Bericht\n")?;
     writeln!(
         text,
@@ -99,9 +112,14 @@ fn fill(text: &mut String, games: usize, styles: &[Group], decisions: &[Group]) 
     histogram(text, styles)?;
     losses(text, styles)?;
     single(text, decisions)?;
+    writeln!(text, "## Landschaften\n")?;
+    lands::always(text, &decisions[0], travellers)?;
+    lands::balance(text, &styles[..2])?;
+    lands::fingerprints(text, &styles[..2])?;
+    lands::duels(text, forks, false)?;
     tension(text, styles)?;
     second(text, styles)?;
-    coverage(text, styles, decisions)
+    coverage(text, played)
 }
 
 /// What the numbers say, in a few sentences.
@@ -347,9 +365,10 @@ fn second(text: &mut String, styles: &[Group]) -> std::fmt::Result {
     writeln!(text, "Wer angekommen ist, zieht mit derselben Stadt weiter. Es schaffen: {}.\n", told.join(", "))
 }
 
-fn coverage(text: &mut String, styles: &[Group], decisions: &[Group]) -> std::fmt::Result {
+fn coverage(text: &mut String, played: &Played) -> std::fmt::Result {
     let mut seen = Seen::default();
-    for story in styles.iter().chain(decisions).flat_map(|group| &group.stories) {
+    let groups = played.styles.iter().chain(&played.decisions).chain(&played.travellers);
+    for story in groups.flat_map(|group| &group.stories) {
         seen.add(&story.seen);
         if let Some(second) = &story.second {
             seen.add(&second.seen);

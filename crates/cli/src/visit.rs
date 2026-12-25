@@ -1,0 +1,150 @@
+//! `colossus visit`: a save some seconds before something happens in a land, so
+//! that nobody has to play for a quarter of an hour to test it. Players who go
+//! there whenever they can try one world after the other. The rules stay as they are.
+
+use crate::bots::{begin, seed};
+use crate::player::{CAREFUL, Habits, Player, RED, Route, WARLIKE};
+use colossus_sim::api::{Biome, Event, Hud};
+use colossus_sim::{Sim, TICKS_PER_SECOND};
+use std::collections::VecDeque;
+
+/// Whether it is happening right now, in the land that is looked for.
+type Happens = fn(&[Event], &Hud) -> bool;
+
+/// Everything that can be visited. To add something, add a line.
+const OCCASIONS: [(&str, Happens); 5] = [
+    ("begin", |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
+    ("middle", |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
+    ("fork", |events, _| events.contains(&Event::ForkAhead)),
+    ("raid", |events, _| {
+        events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
+    }),
+    ("tale", |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
+];
+
+/// Who tries. Some things only happen to some of them.
+const VISITORS: [Habits; 3] = [CAREFUL, WARLIKE, RED];
+/// Ticks between the save and the occasion.
+const LEAD: u32 = 5 * TICKS_PER_SECOND;
+/// Ticks between two saves that are kept.
+const EVERY: u32 = 10;
+/// Worlds that are tried.
+const WORLDS: u32 = 200;
+/// Ticks after which a journey is given up.
+const LONGEST: u32 = 36_000;
+
+/// The save, and where it was found.
+pub fn find(land: &str, occasion: &str, first: u32) -> Result<(Sim, String), String> {
+    let lands = Biome::ALL.iter().map(|land| (format!("{land:?}").to_lowercase(), *land));
+    let land = named("land", lands, land)?;
+    let happens = named("occasion", OCCASIONS.map(|(name, happens)| (name.into(), happens)), occasion)?;
+    for world in first..first + WORLDS {
+        for visitor in VISITORS {
+            if let Some(sim) = journey(visitor.going(Route::Seek(land)), world, land, happens) {
+                let (minutes, seconds) = (sim.tick() / 600, sim.tick() % 600 / 10);
+                let leg = sim.hud().route.leg + 1;
+                let place = format!("world bot-{world}, {}, leg {leg}, {minutes}:{seconds:02}", visitor.name);
+                return Ok((sim, place));
+            }
+        }
+    }
+    Err(format!("nobody has come to this in {WORLDS} worlds"))
+}
+
+/// What is called so, or an error that lists all there is.
+fn named<T>(what: &str, all: impl IntoIterator<Item = (String, T)>, name: &str) -> Result<T, String> {
+    let mut names = Vec::new();
+    for (known, value) in all {
+        if known == name {
+            return Ok(value);
+        }
+        names.push(known);
+    }
+    Err(format!("there is no {what} called {name}: {}", names.join(", ")))
+}
+
+/// Watches a game for the occasion.
+struct Lookout {
+    land: Biome,
+    happens: Happens,
+    /// The beast is in this land.
+    there: bool,
+    /// It was happening before.
+    before: bool,
+}
+
+impl Lookout {
+    fn new(sim: &Sim, land: Biome, happens: Happens) -> Self {
+        Lookout { land, happens, there: sim.hud().route.biome == land, before: false }
+    }
+
+    /// To be asked after every tick. True when it begins to happen.
+    fn sees(&mut self, sim: &mut Sim) -> bool {
+        let events = sim.take_events();
+        for event in &events {
+            if let Event::LegBegins { biome, .. } = event {
+                self.there = *biome == self.land;
+            }
+        }
+        let now = self.there && (self.happens)(&events, &sim.hud());
+        let before = std::mem::replace(&mut self.before, now);
+        now && !before
+    }
+}
+
+/// `None` if it does not happen in this world.
+fn journey(habits: Habits, world: u32, land: Biome, happens: Happens) -> Option<Sim> {
+    let mut sim = begin(world);
+    let mut player = Player::new(habits, seed(world));
+    let mut lookout = Lookout::new(&sim, land, happens);
+    let mut saves = VecDeque::from([sim.clone()]);
+    while sim.outcome().is_none() && sim.tick() < LONGEST {
+        for command in player.commands(&sim) {
+            // What is refused changes nothing.
+            let _ = sim.apply(&command);
+        }
+        sim.step();
+        // The first leg is the same everywhere, and nothing has been built yet.
+        if lookout.sees(&mut sim)
+            && sim.hud().route.leg > 0
+            && let Some(save) = saves.front().filter(|save| comes(save, land, happens))
+        {
+            return Some(save.clone());
+        }
+        if sim.tick().is_multiple_of(EVERY) {
+            saves.push_back(sim.clone());
+            if saves.len() > (LEAD / EVERY) as usize {
+                saves.pop_front();
+            }
+        }
+    }
+    None
+}
+
+/// It also happens if nobody does anything from here on.
+fn comes(save: &Sim, land: Biome, happens: Happens) -> bool {
+    let mut sim = save.clone();
+    let mut lookout = Lookout::new(&sim, land, happens);
+    (0..2 * LEAD).any(|_| {
+        sim.step();
+        lookout.sees(&mut sim)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_land_can_be_visited_shortly_before_everything() -> Result<(), String> {
+        for land in Biome::ALL {
+            for (name, happens) in OCCASIONS {
+                let (sim, place) = find(&format!("{land:?}").to_lowercase(), name, 0)?;
+                let sim = Sim::load(&sim.save()).map_err(|error| format!("{place}: {error:?}"))?;
+                assert!(sim.outcome().is_none() && comes(&sim, *land, happens), "{land:?}, {name}: {place}");
+            }
+        }
+        assert!(find("nowhere", "begin", 0).is_err() && find("meadow", "never", 0).is_err());
+        Ok(())
+    }
+}
