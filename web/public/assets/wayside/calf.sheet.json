@@ -1,0 +1,317 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-calf stand_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 1400
+    },
+    {
+      "filename": "wayside-calf stand_2",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 170
+    },
+    {
+      "filename": "wayside-calf walk_1",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 115
+    },
+    {
+      "filename": "wayside-calf walk_2",
+      "frame": {
+        "x": 360,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 115
+    },
+    {
+      "filename": "wayside-calf walk_3",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 115
+    },
+    {
+      "filename": "wayside-calf walk_4",
+      "frame": {
+        "x": 600,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 115
+    },
+    {
+      "filename": "wayside-calf walk_5",
+      "frame": {
+        "x": 720,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 115
+    },
+    {
+      "filename": "wayside-calf walk_6",
+      "frame": {
+        "x": 840,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 115
+    },
+    {
+      "filename": "wayside-calf eat_1",
+      "frame": {
+        "x": 960,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 260
+    },
+    {
+      "filename": "wayside-calf eat_2",
+      "frame": {
+        "x": 1080,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 92
+      },
+      "duration": 220
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "calf.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1200,
+      "h": 92
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "stand",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "walk",
+        "from": 2,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "eat",
+        "from": 8,
+        "to": 9,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Tail",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far hind leg",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far fore leg",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near hind leg",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near fore leg",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fluffy body",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Far horn and ear",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Head, fringe and muzzle",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Eye",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near horn and ear",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Grass in the mouth",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 60,
+      "y": 92
+    }
+  }
+}

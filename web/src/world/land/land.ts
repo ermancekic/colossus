@@ -336,7 +336,7 @@ export class Land {
     sky.glow = (1 - 0.6 * inValley) * (1 - 0.75 * cold);
     sky.cold = cold;
     sky.update(camera);
-    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms);
+    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms, camera);
 
     this.#moon?.haze(this.#air, 0.36, 0.5, 0);
     this.#moon?.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, 0.36, -NO_END, camera);
