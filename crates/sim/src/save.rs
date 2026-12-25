@@ -15,7 +15,9 @@ use serde_json::{Value, json};
 
 pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
-pub const SAVE_VERSION: u32 = 5;
+/// Even a field with a default counts: the hash covers all of them, so without a
+/// new version every save from before would seem to be damaged.
+pub const SAVE_VERSION: u32 = 6;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -105,23 +107,27 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             }
         }
     }
-    if version < 5 {
+    if version < 6 {
         // Roads differ in more than their land, every journey gets its points, and
-        // the book tells what somebody has done.
+        // the book tells what somebody has done. All of this came bit by bit while
+        // saves were already of version 5, so only what is missing is added.
         fill(state.get_mut("route"), &["gain"]);
         fill(state.get_mut("tales"), &["known"]);
         for path in ["/route/leg", "/route/next", "/route/options/0", "/route/options/1"] {
             if let Some(leg) = state.pointer_mut(path).filter(|leg| leg.is_object()) {
-                leg["steep"] = json!(STEEP[usize::from(leg["biome"] == "highland")]);
-                leg["danger"] = json!(1_000);
+                let steep = STEEP[usize::from(leg["biome"] == "highland")];
+                add(leg, "steep", json!(steep));
+                add(leg, "danger", json!(1_000));
             }
         }
-        state["crowd"] = json!(Balance::default());
+        add(&mut state, "crowd", json!(Balance::default()));
         fill(state.get_mut("beast"), &["since_fed", "since_pet"]);
-        state["beast"]["harms"] = json!(vec![0; Downfall::ALL.len()]);
+        if let Some(beast) = state.get_mut("beast") {
+            add(beast, "harms", json!(vec![0; Downfall::ALL.len()]));
+        }
         let route = &state["route"];
         let begun = (route["legs"].as_u64().unwrap_or(0) as u32).saturating_sub(LEGS);
-        state["start"] = json!(Start { leg: begun, ..Start::default() });
+        add(&mut state, "start", json!(Start { leg: begun, ..Start::default() }));
         for path in ["/record", "/outcome/record"] {
             if let Some(record) = state.pointer_mut(path).filter(|record| record.is_object()) {
                 fill(Some(record), &["wyrms", "decided"]);
@@ -131,11 +137,12 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             }
         }
         if let Some(outcome) = state.get_mut("outcome").filter(|outcome| outcome.is_object()) {
-            (outcome["cause"], outcome["tally"]) = (Value::Null, json!([]));
+            add(outcome, "cause", Value::Null);
+            add(outcome, "tally", json!([]));
         }
     }
-    // Version 5 also has new parts of the war, which begin at nothing: see the
-    // defaults of `War`, `Raid`, `Red`, `Hounds` and `Foe`.
+    // Versions 5 and 6 also have new parts of the war, wishes that take their time
+    // and fire on the road. They begin at nothing: see the defaults of the fields.
     Ok(state)
 }
 
@@ -146,11 +153,18 @@ fn list<'a>(object: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut V
 /// Counts that version 2 added to the record.
 const RECORD_2: &[&str] = &["bled", "goaded", "offered", "devoured", "torn", "hounds_crushed", "reddest"];
 
+/// Adds a field unless it is there already.
+fn add(object: &mut Value, field: &str, value: Value) {
+    if let Some(object) = object.as_object_mut() {
+        object.entry(field).or_insert(value);
+    }
+}
+
 /// Adds fields that start at zero.
 fn fill(object: Option<&mut Value>, fields: &[&str]) {
-    if let Some(object) = object.and_then(Value::as_object_mut) {
+    if let Some(object) = object {
         for field in fields {
-            object.insert((*field).into(), json!(0));
+            add(object, field, json!(0));
         }
     }
 }
@@ -184,7 +198,7 @@ impl Sim {
         if version == SAVE_VERSION && save["hash"] != format!("{:016x}", sim.hash()) {
             return Err(unreadable("damaged"));
         }
-        if version < 5 {
+        if version < 6 {
             sim.crowd = sim.crowd_now();
         }
         sim.write_frame();

@@ -160,7 +160,7 @@ pub fn stop(name: &str, world: u32, tick: u32) -> Result<Sim, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::player::{NEGLECTFUL, WARLIKE};
+    use crate::player::{NEGLECTFUL, RED, WARLIKE};
 
     /// A small copy of the report: nobody crashes, nothing breaks, and playing
     /// well pays. The exact shares are in `docs/bot-bericht.md`.
@@ -173,6 +173,16 @@ mod tests {
         assert!((60..=98).contains(&careful) && warlike >= 50, "{careful} and {warlike} of 100 arrive");
         assert!(neglectful + 25 <= careful, "{neglectful} of 100 arrive without care for the beast");
         assert!(random <= 10 && idle == 0, "{random} and {idle} of 100 arrive by luck");
+        // The Red Way takes the journey: stained early, crimson in the middle, the
+        // Red Colossus near the end.
+        let red = play(&[Style::Planned(RED)], 30, false)?;
+        assert!((40..=90).contains(&red[0].arrivals()), "{} of 100 arrive on the Red Way", red[0].arrivals());
+        for (stage, legs) in [(0, 1..=2), (1, 2..=4), (2, 4..=6)] {
+            let mut reached: Vec<u32> = red[0].stories.iter().filter_map(|story| story.stages[stage]).collect();
+            reached.sort_unstable();
+            assert!(reached.len() >= 20, "only {} of 30 get to stage {}", reached.len(), stage + 1);
+            assert!(legs.contains(&reached[reached.len() / 2]), "stage {} on legs {reached:?}", stage + 1);
+        }
         let first = |story: &Story| story.early == 0;
         assert!(groups.iter().flat_map(|group| &group.stories).all(first), "somebody dies in the first minutes");
         Ok(())

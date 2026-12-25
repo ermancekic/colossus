@@ -1213,6 +1213,25 @@ fn the_saves_for_pictures_and_measurements_show_what_they_promise() {
     }
 }
 
+/// Version 5 grew while people were already playing it, and the last thing it
+/// lacks is the fire on the road.
+#[test]
+fn every_save_of_version_5_can_still_be_read() {
+    let text = include_str!("../../../tests/fixtures/old/version-5.colossus.json");
+    let mut sim = Sim::load(text).expect("a save from before the fire on the road");
+    assert_eq!(sim.hud().deeds.burn.burns, 0);
+    sim.stores.amounts[0] = BURN_WOOD;
+    assert_eq!(sim.apply(&Command::BurnRoad), Ok(()));
+    let mut early: serde_json::Value = serde_json::from_str(text).unwrap();
+    for (part, field) in [("beast", "since_fed"), ("beast", "harms"), ("", "crowd"), ("", "start"), ("route", "gain")] {
+        let part = early.pointer_mut(&format!("/state/{part}").trim_end_matches('/').to_string()).unwrap();
+        assert!(part.as_object_mut().unwrap().remove(field).is_some(), "{field}");
+    }
+    let mut sim = Sim::load(&early.to_string()).expect("a save from the first hour of version 5");
+    run(&mut sim, 600);
+    assert!(Sim::load(&sim.save()).is_ok());
+}
+
 #[test]
 fn saves_of_the_first_version_can_still_be_read() {
     let text = include_str!("../../../tests/fixtures/old/version-1.colossus.json");
