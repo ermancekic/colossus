@@ -69,6 +69,15 @@ Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder
 - Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
 - Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
 
+### Der rote Weg
+
+Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Simulation, die Grafik zeigt nur, was sie meldet.
+
+- `tide.ts` macht aus den drei Stufen drei Werte von 0 bis 1, die in 9 bis 30 Sekunden Spielzeit steigen und ebenso langsam fallen. Jede Veränderung hängt an ihnen, darum springt nichts um. Neue Bilder breiten sich in Flecken aus (`BLOTCHES` in `pixels.ts`).
+- `blood.ts` ist das Blut des ganzen Spiels, auch für Kämpfe: `splash`, `spurt`, `drip`, `pool`, `smear`, `stain`. Tropfen fallen in Bögen und hinterlassen Flecken auf Weg, Fell und Dächern, die trocknen; hinter dem Frost bleiben sie hell. Alles sind wiederverwendete Teilchen (`specks.ts`), solange keines zu sehen ist, kostet es nichts. Auf dem Tier färbt die Mischart `on-top.ts` nur Pixel, die schon da sind, so hängt nie ein Fleck in der Luft.
+- `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen.
+- `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken.
+
 ## Oberfläche
 
 - React liest einen Store, der fünfmal je Sekunde aktualisiert wird. Nichts in React läuft je Bild.

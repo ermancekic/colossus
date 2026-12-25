@@ -9,11 +9,10 @@
  */
 import { Texture, type Particle } from 'pixi.js';
 import { red } from '../../assets/manifest';
-import { Head } from '../../generated/layout';
 import type { Building } from '../life/building';
 import { between } from '../life/rows';
 import type { Town } from '../life/town';
-import { clamp, lerp } from '../math';
+import { clamp, mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import { ON_TOP } from './on-top';
 import { end, Specks, type Speck } from './specks';
@@ -47,6 +46,8 @@ const POOL_LIFE = 90_000;
 const STAIN_LIFE = 75_000;
 
 /** Pools grow through the drawn pictures: single drops, a small pool, a large one. */
+const SIZES = ['drops', 'small', 'large'] as const;
+export type PoolSize = (typeof SIZES)[number];
 const GROWTH = [0, 1, 3] as const;
 const GROWTH_MS = [0, 700, 2400] as const;
 const SMEAR = 2;
@@ -183,7 +184,9 @@ export class Blood {
   spurt(x: number, y: number, vx: number, vy: number, count: number): void {
     for (let i = 0; i < count; i++) {
       const strength = between(0.75, 1.1);
-      this.#fling(x, y + between(-1, 1), vx * strength + between(-7, 7), vy * strength + between(-7, 7));
+      const drop = this.#fling(x, y + between(-1, 1), vx * strength + between(-7, 7), vy * strength + between(-7, 7));
+      // Most of a jet falls clear of the fur, or it would soon be one red patch.
+      if (Math.random() < 0.6) drop.stick = Infinity;
     }
   }
 
@@ -195,8 +198,8 @@ export class Blood {
   }
 
   /** Spreads slowly under something that lies there, on the path as well as up in the town. */
-  pool(x: number, y: number, size: 'small' | 'large'): void {
-    this.#spread(x, y, 0, size === 'small' ? 1 : 2, false);
+  pool(x: number, y: number, size: PoolSize): void {
+    this.#spread(x, y, 0, SIZES.indexOf(size), false);
   }
 
   /** Something was crushed or dragged along the path. */
@@ -216,9 +219,9 @@ export class Blood {
     stain.quad.scaleX = Math.random() < 0.5 ? 2 : 1;
   }
 
-  update({ frame, beastX }: Moment, step: number): void {
+  update({ frost, beastX }: Moment, step: number): void {
     this.#beastX = beastX;
-    this.#frost = frame.current[Head.FrostX]! / 1000;
+    this.#frost = frost;
     this.#drops.update(step, this.#fall);
     this.#bursts.update(step, this.#burst);
     this.#dots.update(step, this.#dryDot);
@@ -376,12 +379,4 @@ const fading = ({ age, life }: Speck): number => Math.min(1, (life - age) / FADE
 function center(quad: Particle, texture: Texture): void {
   quad.anchorX = texture.defaultAnchor?.x ?? 0.5;
   quad.anchorY = texture.defaultAnchor?.y ?? 0.5;
-}
-
-function mixColor(from: number, to: number, part: number): number {
-  let mixed = 0;
-  for (const shift of [16, 8, 0]) {
-    mixed |= Math.round(lerp((from >> shift) & 255, (to >> shift) & 255, part)) << shift;
-  }
-  return mixed;
 }

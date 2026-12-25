@@ -1,5 +1,5 @@
 import type { Texture } from 'pixi.js';
-import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { BLOTCHES, pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 
 /**
  * Turns a picture by shearing it three times (Paeth). Each shear only moves
@@ -16,6 +16,10 @@ uniform vec2 uAnchor;
 uniform float uAngle;
 uniform float uSkew;
 uniform float uBend;
+/** Another picture that takes the place of the first, and how much of it already has. */
+uniform vec4 uOther;
+uniform float uTurned;
+${BLOTCHES}
 
 float whole(float value) { return floor(value + 0.5); }
 
@@ -35,7 +39,8 @@ void main() {
   if (uBend > 0.0) at = unturned(start, uAngle * mix(1.0 - uBend, 1.0, smoothstep(-24.0, 40.0, at.x)));
   vec2 cell = floor(at + uAnchor);
   if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, uFrame.zw))) discard;
-  finalColor = texelFetch(uAtlas, ivec2(uFrame.xy + cell), 0) * uColor;
+  bool turned = uTurned > 0.0 && blotch(cell) < uTurned;
+  finalColor = texelFetch(uAtlas, ivec2((turned ? uOther.xy : uFrame.xy) + cell), 0) * uColor;
 }`;
 
 /** One stiff part of the beast that turns around its joint. */
@@ -56,6 +61,8 @@ export class Part {
       uAngle: { value: 0, type: 'f32' },
       uSkew: { value: 0, type: 'f32' },
       uBend: { value: bend, type: 'f32' },
+      uOther: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uTurned: { value: 0, type: 'f32' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -65,6 +72,12 @@ export class Part {
 
   show(texture: Texture): void {
     writeFrame(this.#uniforms.uFrame, texture);
+  }
+
+  /** Another picture of the same size shows through in blotches, more and more of it. */
+  become(texture: Texture, part: number): void {
+    writeFrame(this.#uniforms.uOther, texture);
+    this.#uniforms.uTurned = part;
   }
 
   /** Target pixels per art pixel. */
