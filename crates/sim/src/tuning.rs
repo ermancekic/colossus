@@ -35,7 +35,7 @@ pub const ACCELERATION: i32 = 60;
 /// Satiety lost per tick for each `Pace`.
 pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 /// Stamina lost per tick for each `Pace`.
-pub const STRAIN: [i32; 4] = [0, 140, 315, 1_350];
+pub const STRAIN: [i32; 4] = [0, 130, 290, 1_350];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
 /// Satiety per tick from grass while standing in the meadow.
@@ -170,7 +170,7 @@ pub const WISH_REST_TICKS: u32 = 60;
 pub const WISH_GRANTED: i32 = 160;
 /// Strength it draws from being understood. Without it a wish costs more time
 /// than it is worth.
-pub const WISH_GIFT: i32 = 80_000;
+pub const WISH_GIFT: i32 = 100_000;
 pub const WISH_IGNORED: i32 = 50;
 
 // --------------------------------------------------------------- shaking
@@ -443,7 +443,7 @@ pub const STEEPER: i32 = 150;
 /// Chance that a road is calm or that crows circle over it, and how dangerous
 /// it is then, compared with the others, permille.
 pub const CALM_ROAD: (i32, i32) = (300, 700);
-pub const CROWS_ROAD: (i32, i32) = (300, 1_300);
+pub const CROWS_ROAD: (i32, i32) = (300, 1_250);
 /// Extra strain per `Biome`, permille.
 pub const STEEP: [i32; 2] = [0, 300];
 /// Richness 0..=3 per `Biome` and `Good`, lowest and highest.
