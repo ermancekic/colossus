@@ -59,7 +59,7 @@ impl Player {
             .as_ref()
             .is_some_and(|raid| raid.ahead && raid.ticks < 80 && raid.foes.iter().any(|foes| hunts(foes.kind)));
         let here = hud.war.here.iter().any(|foes| hunts(foes.kind));
-        let hounds = hud.hounds.distance.is_some_and(|away| away < 330);
+        let hounds = hud.hounds.distance.is_some_and(|away| away < 650);
         if coming || here || hounds {
             self.recalled = now;
             todo.push(Command::Recall);

@@ -2,7 +2,7 @@
 
 use super::habits::{Altar, Route};
 use super::{Player, View};
-use colossus_sim::api::{AlertCode, BeastMotion, Biome, Boon, Command, ForkOption, Good, Pace, SiteKind, Wish};
+use colossus_sim::api::{AlertCode, BeastMotion, Biome, Boon, Command, ForkOption, Good, Pace, Wish};
 
 impl Player {
     /// The beast bristles: food, a scratch and everybody holds on.
@@ -60,17 +60,20 @@ impl Player {
             self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == Wish::Rest);
         // Never while somebody shoots at a standing target.
         let fights = !hud.war.here.is_empty();
-        // A rest pays twice where a crew is at work.
-        let berries = hud.route.sites.iter().any(|site| site.kind == SiteKind::Berries && site.crew > 0);
-        let pays = berries && travel.waits && beast.stamina < 550;
-        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && (wishes_rest || grazes || pays);
+        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && (wishes_rest || grazes);
         let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 };
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let pace = match () {
             () if self.resting => Pace::Rest,
-            () if behind && travel.waits && lead > 1_000 => Pace::Slow,
+            () if behind && travel.waits && lead > 500 => {
+                if beast.stage > 1 {
+                    Pace::Slow
+                } else {
+                    Pace::Steady
+                }
+            }
             () if chased && beast.stamina > 250 => Pace::Fast,
             // Nobody can gather from a beast in haste.
             () if view.stock(Good::Food) < 2 * view.people() => Pace::Steady,

@@ -392,7 +392,7 @@ pub const LEG_GUESS: i32 = 3_000;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 3_400_000;
+pub const FROST_AGAIN: i32 = 3_000_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 3_300;
@@ -520,7 +520,7 @@ pub const HOUND_FROST: i32 = 1_400_000;
 pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
 pub const HOUND_ROAMS: u32 = 10;
 /// Size of a pack.
-pub const PACK: (i32, i32) = (3, 6);
+pub const PACK: (i32, i32) = (4, 7);
 /// They howl this long before they come into sight, this far behind the centre.
 pub const HOWL_TICKS: u32 = 50;
 pub const HOUND_FROM: i32 = 800_000;
@@ -545,12 +545,12 @@ pub const LURK_GAP: i32 = 17_000;
 /// Health one bite into the leg costs.
 pub const LEG_BITE: i32 = 6_000;
 /// Life a bite takes: the third one kills. In between they are safe for a moment.
-pub const HOUND_BITE: i32 = 400_000;
-pub const SPARED_TICKS: u32 = 14;
+pub const HOUND_BITE: i32 = 520_000;
+pub const SPARED_TICKS: u32 = 11;
 /// Who has been bitten is weak and needs a bed: rest left at most.
 pub const BITTEN_REST: i32 = 450_000;
 /// Nobody climbs down while a hound is this close to the beast.
-pub const HOUND_DREAD: i32 = 90_000;
+pub const HOUND_DREAD: i32 = 60_000;
 /// Gatherers run for the rope when a hound is this close to them.
 pub const HOUND_FEAR: i32 = 30_000;
 /// Room around a foot where a hound may get under the hoof, and the chance
@@ -653,7 +653,7 @@ pub const RAID_WARNING: (i32, i32) = (150, 200);
 /// Nobody climbs down any more when they are this close.
 pub const CLOSE_AHEAD: u32 = 20;
 /// The same while they are on the ground and this close to the beast.
-pub const FOE_DREAD: i32 = 300_000;
+pub const FOE_DREAD: i32 = 220_000;
 /// Time to breathe after an attack.
 pub const RAID_PAUSE: u32 = 500;
 /// They give up after this time, or when so few are left, permille.
@@ -693,7 +693,7 @@ pub const FOE_GONE: i32 = 1_150_000;
 pub const FOE_FLEES: i32 = 3_900;
 pub const FOE_FALLS: i32 = 2;
 /// They go for our people on the ground this close to them.
-pub const FOE_NOTICES: i32 = 110_000;
+pub const FOE_NOTICES: i32 = 260_000;
 /// Reach of axes and spears, and how far to the sides anybody walks on the back.
 pub const ARM: i32 = 13_000;
 pub const BACK_END: i32 = 152_000;
@@ -709,7 +709,7 @@ pub const HOOK_LOOSE: u32 = 7;
 pub const HOOK_FLIES: u32 = 8;
 pub const REAVER_CLIMBS: i32 = 18;
 /// Life one blow takes, and ticks between two.
-pub const REAVER_BLOW: (i32, i32) = (260_000, 420_000);
+pub const REAVER_BLOW: (i32, i32) = (300_000, 460_000);
 pub const REAVER_WAIT: i32 = 15;
 pub const CHEER_TICKS: u32 = 14;
 /// Chance that a reaver who has killed somebody has had enough, permille.
