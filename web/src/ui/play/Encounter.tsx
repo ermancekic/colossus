@@ -126,7 +126,8 @@ function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
   change('health', t.beast.health, choice.health);
   change('stamina', t.beast.stamina, choice.stamina);
   change('red', t.red.name, choice.red, -1);
-  if (choice.frost !== 0) terms.push(['frost', signed(choice.frost), choice.frost > 0 ? 'good' : 'bad', t.tale.frost]);
+  if (choice.frost !== 0)
+    terms.push(['frost', duration(Math.abs(choice.frost)), choice.frost > 0 ? 'good' : 'bad', t.tale.frost(choice.frost)]);
   if (choice.stand > 0) terms.push(['rest', duration(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);

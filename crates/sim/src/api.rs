@@ -154,6 +154,19 @@ impl OutcomeKind {
 }
 
 kinds! {
+    /// What a lost journey failed by, as seen from its last minutes. `Exhaustion`:
+    /// no strength left. `Burden`: it had to carry too much. `Wounds` are those
+    /// that we have opened ourselves.
+    Downfall { Frost, Hunger, Exhaustion, Burden, Wounds, Foes, NobodyLeft }
+}
+
+kinds! {
+    /// What gives points. Of `Beast`, `Town`, `Goods` and `Lead` only what
+    /// arrives counts. `Earlier`: all journeys with this beast before this one.
+    Merit { Stretches, People, Beast, Town, Goods, Lead, Encounters, Wishes, Raids, Wyrm, Earlier }
+}
+
+kinds! {
     /// Why something fell off or somebody is gone.
     /// `Offered` at the altar, `Devoured` by the beast, `Torn` by hounds,
     /// `Slain` by blades, `Crushed` by boulders, `Pecked` by crows, `Swallowed`
@@ -280,6 +293,41 @@ kinds! {
         /// It has found its mother's track and thanks us.
         CalfParts,
     }
+}
+
+kinds! {
+    /// What an answer brings that is neither goods nor people nor a feeling.
+    Gift {
+        /// Our blades strike better from now on.
+        Blades,
+        /// The same, but only once the forge aboard is hot.
+        Forge,
+        /// People and beast heal twice as fast.
+        Healer,
+        /// The Marrow Clan keeps its word.
+        Truce,
+        /// Fewer of them in the next attack.
+        FewerFoes,
+        /// Distant giants stand by us in the next attack.
+        GiantsHelp,
+        /// We know what lies behind the next fork.
+        Foresight,
+        /// The way gets shorter.
+        ShorterWay,
+        /// It walks along with us.
+        Calf,
+    }
+}
+
+kinds! {
+    /// Whether the chance came off. `Open`: that shows later.
+    Luck { CameOff, Failed, Open }
+}
+
+kinds! {
+    /// What anybody can see of a road from the signpost.
+    /// `Smoke`: people camp there. `Calm`: fewer attackers. `Crows`: more of them.
+    RoadSign { Smoke, Calm, Crows }
 }
 
 kinds! {
@@ -509,6 +557,16 @@ border! {
             goods: Goods,
             joined: Vec<String>,
             lost: Vec<String>,
+            /// `None` if nothing was left to luck.
+            luck: Option<Luck>,
+            /// The rest of what it brought and took, as in [`ChoiceHud`].
+            spirit: i32,
+            mood: i32,
+            health: i32,
+            stamina: i32,
+            red: i32,
+            frost: i32,
+            gifts: Vec<GiftHud>,
         },
         /// An earlier decision shows its consequence.
         Aftermath { what: Aftermath, names: Vec<String> },
@@ -581,6 +639,8 @@ border! {
         pub stomp_wait: u32,
         /// Ticks the beast is still driven on.
         pub goaded: u32,
+        /// Ticks the frost falls back for a life.
+        pub warmth: u32,
         /// Who would be given if nobody is named.
         pub weakest: Option<Person>,
         /// Who is on the way to the altar.
@@ -699,6 +759,9 @@ border! {
         pub lean: i32,
         /// How much the town sways because of weight up on decks, permille.
         pub sway: i32,
+        /// Part of its usual load that the beast cannot carry now because it is
+        /// weak, permille.
+        pub weakness: i32,
     }
 }
 
@@ -721,6 +784,8 @@ border! {
         pub on_ground: u32,
         pub spirit: i32,
         pub hungry: u32,
+        /// Those with nothing in the stomach at all.
+        pub starving: u32,
         pub jobs: Vec<JobHud>,
     }
 }
@@ -778,8 +843,21 @@ border! {
         pub health: i32,
         pub stamina: i32,
         pub red: i32,
-        /// Units the frost falls back, or catches up if negative.
+        /// Ticks the frost falls back, or comes closer if negative. The time the
+        /// beast stands comes on top.
         pub frost: i32,
+        pub gifts: Vec<GiftHud>,
+        /// Pieces of `goods` for which the stores have no room.
+        pub wasted: i32,
+    }
+}
+
+border! {
+    pub struct GiftHud {
+        pub gift: Gift,
+        /// How long it lasts, how long it takes, or the time it saves; 0 if none
+        /// of that makes sense.
+        pub ticks: u32,
     }
 }
 
@@ -807,8 +885,10 @@ border! {
     pub struct FrostHud {
         /// Units between the frost and the beast's tail, 0 when it is there.
         pub distance: i32,
-        /// Units per minute it gains (positive) or loses (negative).
-        pub gaining: i32,
+        /// Ticks it would need to reach the tail if the beast stood still.
+        pub lead: u32,
+        /// 1 while it gains on us, -1 while it falls back, 0 if neither.
+        pub trend: i32,
         pub cold: i32,
     }
 }
@@ -860,8 +940,14 @@ border! {
         pub biome: Biome,
         /// Units.
         pub length: i32,
+        /// Time it takes at the steady pace.
+        pub ticks: u32,
         /// Extra strain for the beast, permille.
         pub steep: i32,
+        /// What such a land is known for, best first.
+        pub known: Vec<Good>,
+        /// What can be seen of this road without a lookout.
+        pub signs: Vec<RoadSign>,
         /// Richness 0..=3 per good; `None` until a lookout sees that far.
         pub yields: Option<Goods>,
         pub travellers: Option<bool>,
@@ -875,28 +961,57 @@ border! {
         pub level: u8,
         /// Building, site or resident this is about.
         pub subject: Option<u32>,
+        /// Everybody it is about, the worst off first. Empty if it is not about people.
+        pub people: Vec<u32>,
+        /// Goods we lack to put an end to it, zero where there is enough.
+        pub missing: Goods,
     }
 }
 
 kinds! {
     AlertCode {
         BeastHungry, BeastTired, BeastHurt, BeastAngry, Leaning, Overloaded,
-        FoodLow, PeopleHungry, NoBeds, StoresFull, FrostNear, FallingBehind,
+        FoodLow,
+        /// The stores hold no food at all.
+        NoFood,
+        /// They should eat soon.
+        PeopleHungry,
+        /// They have nothing in the stomach and will die of it.
+        Starving,
+        NoBeds, StoresFull, FrostNear, FallingBehind,
         ForkSoon, NoBuilders, Hounds, Demand, Attack, Fire, Chained, Wounded, Unburied,
+        /// No rope hangs down, so nobody can climb down or up. `missing` is what
+        /// a new one still needs.
+        NoLift,
     }
 }
 
 border! {
     pub struct Outcome {
         pub kind: OutcomeKind,
+        /// What it failed by, `None` after an arrival.
+        pub cause: Option<Downfall>,
         pub ticks: u32,
+        /// Sum of the tally.
         pub score: i32,
-        /// 0..=3 leaves, 0 for a lost game.
+        /// What gave how many points, most first. Every journey gets some.
+        pub tally: Vec<Points>,
+        /// 0..=3 leaves for this journey alone, 0 for a lost one.
         pub leaves: u8,
         pub people: u32,
         /// How red the beast was in the end, 0..=3.
         pub stage: u8,
         pub record: Record,
+    }
+}
+
+border! {
+    pub struct Points {
+        pub merit: Merit,
+        /// How many of them there were, permille for `Beast`, weight for `Goods`,
+        /// ticks for `Lead`, journeys for `Earlier`.
+        pub count: i32,
+        pub points: i32,
     }
 }
 
@@ -917,8 +1032,10 @@ border! {
         pub wishes_granted: u32,
         pub distance: i32,
         pub rested_ticks: u32,
-        /// How the encounters of the journey ended, in order.
+        /// How the encounters of the journey ended, in order, and how many of them
+        /// did not just pass by.
         pub tales: Vec<Ending>,
+        pub decided: u32,
         /// The Red Way: how often each deed was done, and whom it cost.
         pub bled: u32,
         pub goaded: u32,
@@ -930,6 +1047,8 @@ border! {
         pub reddest: i32,
         pub raids: u32,
         pub foes_slain: u32,
+        /// Wyrms among them.
+        pub wyrms: u32,
         pub buried: u32,
         /// The Book of Names: everybody who travelled along, in the order they came.
         pub book: Vec<Named>,
@@ -945,6 +1064,10 @@ border! {
         pub trade: Option<Job>,
         /// Leg on which they joined, counting from 0.
         pub joined: u32,
+        /// Pieces of goods they have brought home, and buildings they helped to
+        /// put up.
+        pub brought: u32,
+        pub built: u32,
         /// How they were lost, `None` for those still alive.
         pub fate: Option<Loss>,
         /// Leg on which that happened.
@@ -980,8 +1103,6 @@ border! {
         pub goad_health: i32,
         /// How long nothing angers the beast after a life was given for calm.
         pub calm_ticks: u32,
-        /// Units the frost falls back for a life.
-        pub warmth: i32,
         /// Health and satiety a life brings the beast.
         pub flesh: i32,
         /// How long the Red Colossus waits for a life before it takes one.
@@ -1045,6 +1166,8 @@ border! {
         /// Permille, 1000 when finished.
         pub progress: i32,
         pub workers: Vec<Person>,
+        /// Who builds or mends it, or is on the way there.
+        pub builders: Vec<Person>,
         pub slots: u8,
         pub sleepers: Vec<Person>,
         pub stored: Goods,
@@ -1081,6 +1204,9 @@ border! {
         pub rest: i32,
         pub spirit: i32,
         pub doing: Doing,
+        pub place: Place,
+        /// Could be sent to the altar right now.
+        pub offerable: bool,
         pub thought: Thought,
         pub carrying: Option<(Good, i32)>,
         /// Permille: limps below 600, lies down below 300.
@@ -1103,7 +1229,19 @@ border! {
         pub in_reach: bool,
         /// Ticks until it is out of reach at the current speed.
         pub leaves_in: Option<u32>,
+        /// Gatherers who would climb down for it now, or free beds for travellers.
+        pub hands: u32,
+        /// Why nobody would climb down or up for it.
+        pub hindrance: Option<Hindrance>,
     }
+}
+
+kinds! {
+    /// Why nothing comes of a site by the road.
+    /// `NoGatherers`: nobody works at a lift. `NoHands`: all who do are busy,
+    /// asleep, hungry or hurt.
+    /// `TooFast`: nobody could catch up with the beast at this pace.
+    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, NoBeds, Feared, Danger, TooFast }
 }
 
 border! {
@@ -1112,6 +1250,10 @@ border! {
         /// Any text; the same text gives the same world.
         pub seed: String,
         pub beast_name: String,
+        /// Encounters this player has already met on other journeys: those they do
+        /// not know yet come first.
+        #[serde(default)]
+        pub known: Vec<Encounter>,
     }
 }
 

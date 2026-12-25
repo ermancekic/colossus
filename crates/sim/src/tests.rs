@@ -10,7 +10,7 @@ use crate::route::Site;
 use crate::tuning::*;
 
 fn game() -> Sim {
-    Sim::new(&NewGame { seed: "rules".into(), beast_name: "Shaggs".into() })
+    Sim::new(&NewGame { seed: "rules".into(), beast_name: "Shaggs".into(), known: vec![] })
 }
 
 /// A game without needs in the way: full stores and a strong beast.
@@ -143,7 +143,7 @@ fn petting_and_feeding_together_avert_a_shake() {
 
 /// Damage in permille after one shake: average of level 0 and the tent at the very edge.
 fn shake(brace: bool, seed: &str) -> (i32, i32) {
-    let mut sim = Sim::new(&NewGame { seed: seed.into(), beast_name: String::new() });
+    let mut sim = Sim::new(&NewGame { seed: seed.into(), beast_name: String::new(), known: vec![] });
     let edge = put(&mut sim, BuildingKind::Tent, 18, 0);
     (sim.beast.mood, sim.beast.anger) = (0, FULL);
     run(&mut sim, 40);
@@ -908,7 +908,7 @@ fn nobody_climbs_down_to_the_hounds() {
 /// A pack meets a walking beast. `stomps` decides from the number of hounds
 /// in reach. Returns the health lost, permille, and the ticks they stayed.
 fn face_pack(seed: u32, stomps: fn(u32) -> bool) -> (i32, u32) {
-    let mut sim = Sim::new(&NewGame { seed: format!("pack {seed}"), beast_name: String::new() });
+    let mut sim = Sim::new(&NewGame { seed: format!("pack {seed}"), beast_name: String::new(), known: vec![] });
     pack(&mut sim, 5, -400);
     let mut lost = 0;
     for tick in 0..CHASE_TICKS {

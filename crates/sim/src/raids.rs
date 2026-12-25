@@ -70,7 +70,7 @@ impl Sim {
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
         let stage = (index % LEGS) as usize;
-        let danger = DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER;
+        let danger = share(DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER, leg.danger);
         if stage == 0 {
             return;
         }

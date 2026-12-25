@@ -451,7 +451,7 @@ fn shaking_on_command_clears_the_flank_and_is_cheaper_when_everybody_holds_on() 
     let shake = |brace: bool| {
         let (mut thrown, mut harm) = (0, 0);
         for seed in 0..12 {
-            let options = NewGame { seed: format!("shake {seed}"), beast_name: String::new() };
+            let options = NewGame { seed: format!("shake {seed}"), beast_name: String::new(), known: vec![] };
             let mut sim = Sim::new(&options);
             sim.beast.anger = 100_000;
             for x in [-100, -50, 0, 50, 100] {

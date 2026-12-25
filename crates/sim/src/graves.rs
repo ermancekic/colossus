@@ -394,11 +394,21 @@ impl Sim {
             look: person.look,
             trade: None,
             joined: self.route.index,
+            brought: 0,
+            built: 0,
             fate: None,
             leg: self.route.index,
         });
         self.people.push(person);
         self.record.most_people = self.record.most_people.max(self.people.len() as u32);
+    }
+
+    /// What somebody has done, for the Book of Names.
+    pub(crate) fn note_deed(&mut self, person: u32, brought: i32, built: u32) {
+        if let Some(entry) = self.record.book.iter_mut().find(|entry| entry.id == person) {
+            entry.brought += brought.cast_unsigned();
+            entry.built += built;
+        }
     }
 
     /// The trade somebody is remembered for is the last one they had.

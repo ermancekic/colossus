@@ -206,6 +206,7 @@ impl Sim {
                 last = foe.world(self.beast.x) - self.beast.x;
                 self.lay_out_foe(&foe);
                 if foe.kind == FoeKind::Wyrm {
+                    self.record.wyrms += 1;
                     self.beast_feasts();
                 }
                 self.win_loot(*kind, foe.carry, last);

@@ -1,7 +1,7 @@
 //! Trips to the ground: who goes where, and how they get back up in time.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Doing, Event, Good, Loss, Place, Reject, SiteKind};
+use crate::api::{BeastMotion, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind};
 use crate::people::{Act, Resident};
 use crate::route::Site;
 use crate::tuning::*;
@@ -99,6 +99,50 @@ impl Sim {
         })
     }
 
+    /// Nobody climbs down to hounds or into an attack.
+    fn hunted(&self) -> bool {
+        self.hound_near(self.beast.x, HOUND_DREAD) || self.war.below(self.beast.x)
+    }
+
+    /// Somebody who gathers and could set out right now.
+    fn ready_to_gather(person: &Resident) -> bool {
+        person.available() && person.life >= LIMPS_BELOW
+    }
+
+    /// Gatherers who are free for a site, or beds for those who camp there.
+    pub(crate) fn hands_for(&self, site: &Site) -> u32 {
+        if site.kind == SiteKind::Travellers {
+            return self.free_beds();
+        }
+        let gathers = |person: &&Resident| person.job.is_some_and(|job| self.town.rope(job).is_some());
+        self.people.iter().filter(gathers).filter(|person| Self::ready_to_gather(person)).count() as u32
+    }
+
+    /// What keeps everybody from a site for which nobody is on the way yet.
+    pub(crate) fn hindrance(&self, site: &Site) -> Option<Hindrance> {
+        let gathers = |person: &Resident| person.job.is_some_and(|job| self.town.rope(job).is_some());
+        let company = site.kind == SiteKind::Travellers;
+        if self.town.ropes().next().is_none() {
+            Some(Hindrance::NoLift)
+        } else if company && self.feared() {
+            Some(Hindrance::Feared)
+        } else if company && self.free_beds() == 0 {
+            Some(Hindrance::NoBeds)
+        } else if !company && !self.people.iter().any(gathers) {
+            Some(Hindrance::NoGatherers)
+        } else if !company && self.stores_full() {
+            Some(Hindrance::StoresFull)
+        } else if !company && self.hunted() {
+            Some(Hindrance::Danger)
+        } else if !within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
+            Some(Hindrance::TooFast)
+        } else if self.hands_for(site) == 0 && self.crew(site.id).next().is_none() {
+            Some(Hindrance::NoHands)
+        } else {
+            None
+        }
+    }
+
     // -------------------------------------------------------- commands
 
     pub(crate) fn mark_site(&mut self, id: u32, on: bool) -> Result<(), Reject> {
@@ -169,12 +213,7 @@ impl Sim {
     // ------------------------------------------------------ assignment
 
     pub(crate) fn assign_trips(&mut self) {
-        // Nobody climbs down to hounds or into an attack.
-        if self.stores_full()
-            || !self.site_coming()
-            || self.hound_near(self.beast.x, HOUND_DREAD)
-            || self.war.below(self.beast.x)
-        {
+        if self.stores_full() || !self.site_coming() || self.hunted() {
             return;
         }
         let speed = self.expected_speed();
@@ -182,7 +221,7 @@ impl Sim {
         for (lift, rope) in ropes {
             for index in 0..self.people.len() {
                 let person = &self.people[index];
-                if person.job != Some(lift) || !person.available() || person.life < LIMPS_BELOW {
+                if person.job != Some(lift) || !Self::ready_to_gather(person) {
                     continue;
                 }
                 let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
