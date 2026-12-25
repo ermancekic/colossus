@@ -134,7 +134,7 @@ use BuildingKind::{
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
-const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 30 };
+const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 27 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -213,7 +213,7 @@ const GREEDY: Habits = Habits {
         recalls: false,
         spots: Spots::Balanced,
         heaviest: 1_200,
-        lightens: 1_150,
+        lightens: 1_100,
         plan: &[
             (Tent, 3),
             (Lift, 2),
@@ -306,7 +306,7 @@ const BUILDER: Habits = Habits {
 
 pub const WARLIKE: Habits = Habits {
     name: "kriegerisch",
-    care: Care { feeds_below: 540, scratches_below: 600, ..CAREFUL.care },
+    care: Care { feeds_below: 480, scratches_below: 550, ..CAREFUL.care },
     town: Town {
         plan: &[
             (Nest, 1),
