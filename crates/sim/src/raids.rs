@@ -3,7 +3,7 @@
 //! between two of them.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Pace, Place};
+use crate::api::{BeastMotion, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Pace, Place};
 use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
 use crate::route::FrostStage;
@@ -140,8 +140,8 @@ impl Sim {
         let at = |part: i32| leg.start + share(leg.length, part);
         let wyrm = missed || index == self.war.wyrm_leg;
         let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
-        // Everybody gets to know the reavers in the first half of a journey.
-        let due = stage >= REAVERS_BY && !self.war.reavers;
+        // Everybody gets to know a band in the first half of a journey.
+        let due = stage >= BAND_BY && !self.war.reavers;
         let first = if twice || wyrm || due { FIRST_RAID } else { ONLY_RAID };
         // Now and then a leg stays quiet, and the wyrm needs nobody beside it. But
         // no journey ends with a stroll: before the gate something big waits.
@@ -166,7 +166,7 @@ impl Sim {
         if plan.wyrm {
             self.announce(vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], true);
         } else if plan.scout {
-            let ahead = self.rng.chance(FROM_AHEAD);
+            let ahead = self.rng.chance(self.route.leg.biome.spec().raiders.ahead);
             self.announce(vec![FoeCount { kind: FoeKind::Reaver, count: 1 }], ahead);
             if let Some(coming) = &mut self.war.coming {
                 coming.scout = true;
@@ -195,65 +195,59 @@ impl Sim {
     /// Spends the danger: first on who leads the attack, the rest on company.
     pub(crate) fn muster(&mut self, danger: i32) -> (Vec<FoeCount>, bool) {
         let mercy = std::mem::take(&mut self.war.mercy);
-        let mut left = share(self.drawn(danger), 1_000 - mercy).max(FoeKind::Reaver.spec().price);
+        let raiders = &self.route.leg.biome.spec().raiders;
+        let (fighter, shooter, shots) = raiders.band;
+        let price = |kind: FoeKind| kind.spec().price;
+        let mut left = share(self.drawn(danger), 1_000 - mercy).max(price(fighter));
         let stage = self.route.index % LEGS;
-        let fells = self.route.leg.biome == Biome::Highland;
         let last = stage == LEGS - 1;
-        let leaders = [
-            (FoeKind::Reaver, 10, stage >= 1 && !last),
-            (FoeKind::Crow, 7, stage >= 1 && !last),
-            (FoeKind::Troll, 14, stage >= 2 && fells),
-            (FoeKind::Butcher, 8, stage >= 3),
-            (FoeKind::Cart, 9, stage >= 4),
-        ];
-        let open = |(kind, weight, there): (FoeKind, i32, bool)| {
-            (there && kind.spec().price <= left && self.war.last_lead != Some(kind)).then_some((kind, weight))
+        let open = |(kind, _, from): &&(FoeKind, i32, u32)| {
+            let big = kind.spec().role == Role::Leader;
+            stage >= *from && (big || !last) && price(*kind) <= left && self.war.last_lead != Some(*kind)
         };
-        let choice: Vec<(FoeKind, i32)> = leaders.into_iter().filter_map(open).collect();
-        let total: i32 = choice.iter().map(|(_, weight)| weight).sum();
+        let choice: Vec<&(FoeKind, i32, u32)> = raiders.leaders.iter().filter(open).collect();
+        let total: i32 = choice.iter().map(|(_, weight, _)| weight).sum();
         let mut roll = self.rng.range((0, total.max(1) - 1));
         let lead = choice
             .into_iter()
-            .find(|(_, weight)| {
+            .find(|(_, weight, _)| {
                 roll -= weight;
                 roll < 0
             })
-            .map_or(FoeKind::Reaver, |(kind, _)| kind);
+            .map_or(fighter, |(kind, ..)| *kind);
         self.war.last_lead = Some(lead);
 
         let mut counts = [0; FoeKind::ALL.len()];
         let mut add = |kind: FoeKind, count: i32, left: &mut i32| {
             counts[kind.index()] += count.cast_unsigned();
-            *left -= count * kind.spec().price;
+            *left -= count * price(kind);
         };
         add(lead, if lead.spec().role == Role::Flock { (4 + left / 4).min(FLOCK_MOST) } else { 1 }, &mut left);
         let mut band = 0;
-        while left >= FoeKind::Archer.spec().price && band < BAND_MOST {
+        while left >= price(fighter).min(price(shooter)) && band < BAND_MOST {
             band += 1;
-            let shoots = stage >= 2 && self.rng.chance(ARCHER_SHARE);
-            let kind = if shoots || left < FoeKind::Reaver.spec().price { FoeKind::Archer } else { FoeKind::Reaver };
-            if kind == FoeKind::Archer && stage < 2 {
+            let shoots = stage >= SHOOTERS_FROM && self.rng.chance(shots) || left < price(fighter);
+            if shoots && stage < SHOOTERS_FROM {
                 break;
             }
-            add(kind, 1, &mut left);
+            add(if shoots { shooter } else { fighter }, 1, &mut left);
         }
-        // More than so many would only be in each other's way. What is left buys
-        // big ones: a cart, and one Butcher after the other.
-        for kind in [FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher] {
-            let there = lead == kind && kind.spec().single;
-            if band == BAND_MOST && !there && left >= kind.spec().price {
-                add(kind, 1, &mut left);
+        // More than so many would only be in each other's way. What is left buys big ones.
+        for kind in raiders.reserve {
+            let there = lead == *kind && kind.spec().single;
+            if band == BAND_MOST && !there && left >= price(*kind) {
+                add(*kind, 1, &mut left);
             }
         }
         // Nobody comes alone to a town that is worth the way.
         let band = BAND[stage as usize] - i32::from(mercy > 0);
         let there: u32 = FoeKind::ALL.iter().filter(|kind| brave(**kind)).map(|kind| counts[kind.index()]).sum();
         let missing = band - there.cast_signed();
-        counts[FoeKind::Reaver.index()] += missing.max(0).cast_unsigned();
+        counts[fighter.index()] += missing.max(0).cast_unsigned();
         let parties = FoeKind::ALL.iter().map(|kind| FoeCount { kind: *kind, count: counts[kind.index()] });
         let foes: Vec<FoeCount> = parties.filter(|party| party.count > 0).collect();
         let waits = foes.iter().any(|party| !party.kind.catches_up());
-        (foes, waits || self.rng.chance(FROM_AHEAD))
+        (foes, waits || self.rng.chance(raiders.ahead))
     }
 
     // ----------------------------------------------------------- begin
@@ -323,7 +317,8 @@ impl Sim {
     /// Puts them on the road: the big ones, the crows and the first group at once,
     /// the others in groups after them, so that no single blow meets them all.
     fn send_out(&mut self, foes: &[FoeCount], ahead: bool) {
-        self.war.reavers |= foes.iter().any(|party| party.kind == FoeKind::Reaver && party.count > 1);
+        let fighters = |kind: FoeKind| kind.spec().role == Role::Band && !kind.spec().shoots;
+        self.war.reavers |= foes.iter().any(|party| fighters(party.kind) && party.count > 1);
         let size: u32 = foes.iter().filter(|party| brave(party.kind)).map(|party| party.count).sum();
         self.war.raid.get_or_insert_with(Raid::default).size += size;
         let every = |party: &FoeCount| std::iter::repeat_n(party.kind, party.count as usize);

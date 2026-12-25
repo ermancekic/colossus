@@ -561,6 +561,21 @@ fn breaking_the_toll_bar_or_saving_the_village_means_a_fight() {
 }
 
 #[test]
+fn an_answer_can_call_any_kind_for_its_share_of_the_danger() {
+    let mut sim = game(7);
+    let count = |sim: &Sim, kind, part| sim.attackers(Threat::Band(kind, part))[0].count.cast_signed();
+    sim.route.index = 4;
+    for kind in [FoeKind::Crow, FoeKind::Reaver, FoeKind::Butcher, FoeKind::Troll] {
+        let price = kind.spec().price;
+        let bought =
+            (sim.drawn(DANGER[4]) / price).clamp(1, if kind == FoeKind::Crow { FLOCK_MOST } else { BAND_MOST });
+        assert_eq!((count(&sim, kind, 1_000), count(&sim, kind, 1)), (bought, 1), "{kind:?}");
+    }
+    sim.bring_on(Threat::Band(FoeKind::Butcher, 1_000));
+    assert!(sim.war.raid.is_some() && sim.war.foes.iter().all(|foe| foe.kind == FoeKind::Butcher));
+}
+
+#[test]
 fn distant_giants_turn_an_attack_away() {
     let mut sim = meet(8, Encounter::GreatHorn);
     answer(&mut sim, 0);

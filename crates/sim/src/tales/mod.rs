@@ -63,9 +63,14 @@ pub struct Tales {
 }
 
 impl Choice {
-    /// The clan does not wait until the work is done.
+    /// Whoever comes with axes does not wait until the work is done.
     fn fights_at_once(&self) -> bool {
-        self.bad.is_none() && matches!(self.threat, Threat::Clan(..))
+        let fights = match self.threat {
+            Threat::Nobody | Threat::Hounds(_) => false,
+            Threat::Band(kind, _) => kind.spec().role != Role::Flock,
+            Threat::Clan(..) => true,
+        };
+        self.bad.is_none() && fights
     }
 }
 
@@ -489,7 +494,10 @@ impl Sim {
         let foes = match threat {
             Threat::Nobody => vec![],
             Threat::Hounds(count) => vec![(FoeKind::Hound, count)],
-            Threat::Crows(part) => vec![(FoeKind::Crow, number(share(usual, part), FoeKind::Crow).min(CROWS_NEST))],
+            Threat::Band(kind, part) => {
+                let most = if kind.spec().role == Role::Flock { FLOCK_MOST } else { BAND_MOST };
+                vec![(kind, number(share(usual, part), kind).clamp(1, most.cast_unsigned()))]
+            }
             Threat::Clan(part, shoots) => {
                 let danger = share(usual, part);
                 let archers = number(share(danger, shoots), FoeKind::Archer);

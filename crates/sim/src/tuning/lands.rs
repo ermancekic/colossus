@@ -1,7 +1,7 @@
 //! The lands in numbers. What belongs to a single land stands here and nowhere
 //! else: the rules ask what a land is like, never what it is called.
 
-use crate::api::{Biome, Good, SiteKind};
+use crate::api::{Biome, FoeKind, Good, SiteKind};
 
 pub struct LandSpec {
     /// Units, shortest and longest leg.
@@ -21,7 +21,30 @@ pub struct LandSpec {
     /// May lie behind the first fork, where the town is still being built and
     /// gets wood in any case.
     pub early: bool,
+    pub raiders: Raiders,
 }
+
+/// Who attacks in a land.
+pub struct Raiders {
+    /// Who may lead them, how often compared with the others, and from which leg
+    /// on, counting from 0. Before the gate only the big ones do.
+    pub leaders: &'static [(FoeKind, i32, u32)],
+    /// Their company: who goes for the town, who shoots, and the chance that the
+    /// next one bought is one who shoots, permille.
+    pub band: (FoeKind, FoeKind, i32),
+    /// What is bought after that, once the band is as large as it gets.
+    pub reserve: &'static [FoeKind],
+    /// Chance that they wait on the road ahead, permille.
+    pub ahead: i32,
+}
+
+/// The Marrow Clan roams everywhere.
+const CLAN: Raiders = Raiders {
+    leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Crow, 7, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 9, 4)],
+    band: (FoeKind::Reaver, FoeKind::Archer, 380),
+    reserve: &[FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher],
+    ahead: 350,
+};
 
 /// In the order of [`Biome::ALL`].
 pub static LANDS: [LandSpec; Biome::ALL.len()] = [
@@ -35,6 +58,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         camps: (1, 3),
         grass: 1_000,
         early: true,
+        raiders: CLAN,
     },
     // Hard, but short.
     LandSpec {
@@ -47,6 +71,16 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         camps: (1, 3),
         grass: 0,
         early: true,
+        raiders: Raiders {
+            leaders: &[
+                (FoeKind::Reaver, 10, 1),
+                (FoeKind::Crow, 7, 1),
+                (FoeKind::Troll, 14, 2),
+                (FoeKind::Butcher, 8, 3),
+                (FoeKind::Cart, 9, 4),
+            ],
+            ..CLAN
+        },
     },
 ];
 

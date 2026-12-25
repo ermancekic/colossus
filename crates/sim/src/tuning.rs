@@ -896,14 +896,12 @@ pub const GROUP_GAP: (i32, i32) = (45, 75);
 pub const GROUP_GAP_AHEAD: (i32, i32) = (75, 110);
 /// Joy when an attack was beaten without a loss.
 pub const PRIDE: i32 = 90;
-/// Chance that the next one bought is an archer, permille.
-pub const ARCHER_SHARE: i32 = 380;
-/// Chance that they wait on the road ahead, permille.
-pub const FROM_AHEAD: i32 = 350;
+/// Nobody shoots before this leg, counting from 0.
+pub const SHOOTERS_FROM: u32 = 2;
 /// Legs on which the wyrm may wait, counting from 0.
 pub const WYRM_LEGS: (i32, i32) = (4, 6);
-/// On this leg reavers come for certain, unless a band of them has been here before.
-pub const REAVERS_BY: usize = 3;
+/// On this leg a band comes for certain, unless one has been here before.
+pub const BAND_BY: usize = 3;
 
 /// A piece of loot in pieces of each `Good`, permille.
 pub const LOOT_WORTH: Goods = [1_000, 600, 1_500, 400];

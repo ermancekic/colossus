@@ -75,7 +75,7 @@ pub struct War {
     pub last_lead: Option<FoeKind>,
     /// Packs of hounds that have come since the last attack of others.
     pub packs: u32,
-    /// A band of reavers has been here, not only their scout.
+    /// A band has been here, not only a scout or some who shoot.
     pub reavers: bool,
     /// Ticks since the last danger was over, hounds included.
     pub quiet: u32,

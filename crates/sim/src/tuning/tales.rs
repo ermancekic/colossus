@@ -1,9 +1,9 @@
 //! The encounters by the wayside in numbers: when they come, what every
 //! answer costs and what it brings.
 //!
-//! What cannot be said with a number is done in `tales/deeds.rs`.
+//! What cannot be said with a number is done in `tales/mod.rs` and `tales/legacy.rs`.
 
-use crate::api::{Biome, Encounter, Ending, Goods};
+use crate::api::{Biome, Encounter, Ending, FoeKind, Goods};
 
 // ------------------------------------------------------------ when and where
 
@@ -100,15 +100,16 @@ pub struct Deal {
 }
 
 /// Who comes at us for an answer: always, or only at its bad end if it has one.
-/// The clan comes at once, everything else when the work is done.
+/// Whoever fights comes at once, hounds and crows when the work is done.
 #[derive(Clone, Copy)]
 pub enum Threat {
     Nobody,
     /// So many of them have the scent.
     Hounds(u32),
-    /// Share of the danger of a usual attack on this leg, permille.
-    Crows(i32),
-    /// The same, and the part of it that shoots.
+    /// As many of one kind as this share of the danger of a usual attack on this
+    /// leg buys, permille.
+    Band(FoeKind, i32),
+    /// Reavers for this share, and archers for so much of it.
     Clan(i32, i32),
 }
 
@@ -185,7 +186,7 @@ static DEAD_GIANT: [Choice; 4] = [
         stand: 160,
         hands: 3,
         odds: 750,
-        threat: Threat::Crows(250),
+        threat: Threat::Band(FoeKind::Crow, 250),
         bad: Some((Ending::GiantStirred, Deal { goods: [34, 12, 0, 0], ..NOTHING })),
         ..answer(Ending::GiantStripped, Deal { goods: [34, 12, 0, 0], ..NOTHING })
     },
@@ -357,9 +358,6 @@ static GREAT_HORN: [Choice; 3] = [
 ];
 
 // ------------------------------------------------------------ what follows
-
-/// Most crows that nest in one dead giant.
-pub const CROWS_NEST: u32 = 9;
 
 /// Part of the food the clan asks for as toll, permille, and how far ahead
 /// travellers dare to camp once there is peace.

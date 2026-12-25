@@ -117,9 +117,9 @@ fn after_two_packs_in_a_row_somebody_else_comes() {
 }
 
 #[test]
-fn reavers_come_in_the_first_half_of_a_journey() {
+fn a_band_comes_in_the_first_half_of_a_journey() {
     let mut sim = town();
-    sim.route.index = REAVERS_BY as u32;
+    sim.route.index = BAND_BY as u32;
     for _ in 0..60 {
         (sim.war.wyrm_leg, sim.war.planned_for) = (99, 99);
         run(&mut sim, 1);
@@ -704,16 +704,41 @@ fn climbers_like_stores_and_shun_guards() {
 
 #[test]
 fn something_big_waits_before_the_gate() {
-    let mut sim = town();
-    for _ in 0..20 {
-        sim.war.wyrm_leg = 5;
-        (sim.route.index, sim.war.planned_for) = (LEGS - 1, 0);
-        sim.war.plans.clear();
-        run(&mut sim, 1);
-        let plan = *sim.war.plans.first().expect("an attack");
-        let (foes, _) = sim.muster(plan.danger);
-        let big = [FoeKind::Butcher, FoeKind::Cart, FoeKind::Troll];
-        assert!(foes.iter().any(|party| big.contains(&party.kind)), "{foes:?}");
+    for land in Biome::ALL {
+        let mut sim = town();
+        sim.route.leg.biome = *land;
+        for _ in 0..20 {
+            sim.war.wyrm_leg = 5;
+            (sim.route.index, sim.war.planned_for) = (LEGS - 1, 0);
+            sim.war.plans.clear();
+            run(&mut sim, 1);
+            let plan = *sim.war.plans.first().expect("an attack");
+            let (foes, _) = sim.muster(plan.danger);
+            let big = |party: &FoeCount| party.kind.spec().role == Role::Leader;
+            assert!(foes.iter().any(big), "{land:?}: {foes:?}");
+        }
+    }
+}
+
+#[test]
+fn a_land_is_attacked_by_those_who_belong_there() {
+    for land in Biome::ALL {
+        let mut sim = town();
+        sim.route.leg.biome = *land;
+        let raiders = &land.spec().raiders;
+        let mut kinds: Vec<FoeKind> = raiders.leaders.iter().map(|(kind, ..)| *kind).collect();
+        kinds.extend([raiders.band.0, raiders.band.1]);
+        kinds.extend(raiders.reserve);
+        let mut seen = std::collections::BTreeSet::new();
+        for turn in 0..400 {
+            sim.route.index = 1 + turn % (LEGS - 1);
+            let (foes, ahead) = sim.muster(DANGER[sim.route.index as usize]);
+            assert!(ahead || foes.iter().all(|party| party.kind.catches_up()), "{foes:?} from behind");
+            seen.extend(foes.iter().map(|party| party.kind));
+        }
+        kinds.sort_unstable();
+        kinds.dedup();
+        assert_eq!(seen.into_iter().collect::<Vec<FoeKind>>(), kinds, "{land:?}");
     }
 }
 
