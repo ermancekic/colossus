@@ -8,8 +8,12 @@ import type { Moment, Scene } from '../scene';
 import type { Town } from './town';
 
 interface Look {
-  /** Units its rings reach. The louder, the farther. */
+  /** Units around it at which its rings begin: beside what makes the noise, not on it. */
+  readonly from: number;
+  /** Units they reach. The louder, the farther. */
   readonly radius: number;
+  /** Units from one ring to the next. */
+  readonly gap: number;
   readonly ms: number;
   readonly rings: number;
   /** Radians above and below the horizontal that they cover, all of them to both sides. */
@@ -19,36 +23,35 @@ interface Look {
 }
 
 /** Two brackets around whatever makes the noise. */
-const SMALL = { ms: 620, rings: 2, spread: 0.7 } as const;
+const SMALL = { ms: 640, rings: 2, gap: 5, spread: 0.7 } as const;
 /** Whole rings around what everybody hears. */
-const GREAT = { ms: 1150, rings: 3, spread: Math.PI, every: 0 } as const;
+const GREAT = { ms: 1150, rings: 3, gap: 15, spread: Math.PI, from: 8, every: 0 } as const;
 
 /** What is heard by those who sleep. How loud it is decides the simulation, tuning/ruins.rs. */
 const LOOKS = {
-  creak: { ...SMALL, radius: 10, every: 1100 },
-  pick: { ...SMALL, radius: 11, every: 800 },
-  step: { ...SMALL, radius: 13, every: 0 },
-  hammer: { ...SMALL, radius: 16, every: 560 },
-  drum: { ...SMALL, radius: 18, every: 0 },
-  growl: { ...SMALL, radius: 20, every: 2300 },
-  blow: { ...SMALL, radius: 17, every: 420 },
-  gallop: { ...SMALL, radius: 27, rings: 3, every: 0 },
+  pick: { ...SMALL, from: 4, radius: 13, every: 800 },
+  step: { ...SMALL, from: 5, radius: 14, every: 0 },
+  creak: { ...SMALL, from: 26, radius: 34, every: 1100 },
+  hammer: { ...SMALL, from: 7, radius: 19, every: 560 },
+  blow: { ...SMALL, from: 6, radius: 19, every: 420 },
+  gallop: { ...SMALL, from: 8, radius: 30, rings: 3, every: 0 },
+  drum: { ...SMALL, from: 15, radius: 31, every: 0 },
+  growl: { ...SMALL, from: 15, radius: 34, every: 2300 },
   toss: { ...GREAT, radius: 74 },
   scream: { ...GREAT, radius: 84 },
   stomp: { ...GREAT, radius: 104 },
   horn: { ...GREAT, radius: 120 },
   cry: { ...GREAT, radius: 150 },
   shake: { ...GREAT, radius: 170 },
-  bell: { ms: 2500, rings: 3, spread: Math.PI, radius: 640, every: 0 },
+  bell: { ...GREAT, ms: 2500, gap: 34, radius: 640 },
 } as const satisfies Record<string, Look>;
 export type Noise = keyof typeof LOOKS;
 
 const HOOVES: Partial<Record<Pace, Noise>> = { steady: 'step', fast: 'gallop' };
 
-/** The gap between two rings as a part of the radius: close together where they have a long way to go. */
-const GAP = { near: 0.34, far: 0.055 } as const;
-/** From this radius on they are drawn as a band, with twice the line. */
+/** What goes through the whole picture is drawn as a band, with twice the line: rings and all in this outer part. */
 const FAR = 300;
+const BAND = 1 - (LOOKS.bell.rings * LOOKS.bell.gap) / LOOKS.bell.radius - 0.02;
 /** So many of them at once are enough to know who it is. */
 const MOST = 14;
 /** What is lower than this belongs to the land and stays behind. */
@@ -59,15 +62,16 @@ in vec2 vPixel;
 out vec4 finalColor;
 /** Radius of the foremost ring, gap to the next one, how many, and how much of them is left. */
 uniform vec4 uRings;
-/** Radians they cover, and pixels of the line. */
-uniform vec2 uLine;
+/** Radians they cover, pixels of the line, and the radius at which it begins. */
+uniform vec3 uLine;
 ${DITHER}
 void main() {
   vec2 cell = floor(vPixel) + 0.5;
-  float behind = uRings.x - length(cell);
+  float away = length(cell);
+  float behind = uRings.x - away;
   float ring = floor(behind / uRings.y);
   float within = behind - ring * uRings.y;
-  if (behind < 0.0 || ring >= uRings.z || within >= 2.0 * uLine.y) discard;
+  if (behind < 0.0 || away < uLine.z || ring >= uRings.z || within >= 2.0 * uLine.y) discard;
   if (atan(abs(cell.y), abs(cell.x)) > uLine.x) discard;
   // The ones that follow are weaker, and all of them crumble away in the end.
   if (uRings.w * (1.0 - 0.28 * ring) < dither(cell)) discard;
@@ -75,16 +79,15 @@ void main() {
   finalColor = within < uLine.y ? vec4(1.0, 0.95, 0.78, 1.0) : vec4(0.14, 0.1, 0.17, 1.0) * 0.6;
 }`;
 
-/** The outer part of a disc: a ring over the whole picture must not cost the whole picture. */
+/** The outer part of a disc: rings over the whole picture must not cost the whole picture. */
 const band = (() => {
   const SIDES = 48;
-  const inner = 1 - LOOKS.bell.rings * GAP.far - 0.02;
   const positions = new Float32Array(4 * (SIDES + 1));
   const indices = new Uint32Array(6 * SIDES);
   for (let i = 0; i <= SIDES; i++) {
     const angle = (2 * Math.PI * i) / SIDES;
     // The corners stand a little farther out, so that the round ring fits between them.
-    [inner, 1.01].forEach((radius, n) => {
+    [BAND, 1.01].forEach((radius, n) => {
       positions[4 * i + 2 * n] = 0.5 + 0.5 * radius * Math.cos(angle);
       positions[4 * i + 2 * n + 1] = 0.5 + 0.5 * radius * Math.sin(angle);
     });
@@ -114,6 +117,8 @@ interface Ring {
  * from whatever is loud, the larger the louder.
  */
 export class Noises {
+  /** Called when a bell sounds. */
+  onToll: () => void = () => {};
   readonly #scene: Scene;
   readonly #town: Town;
   readonly #rings: Ring[] = [];
@@ -142,6 +147,7 @@ export class Noises {
   /** A bell sounds, whether anybody is left to hear it or not. */
   toll(x: number, y: number): void {
     this.#send('bell', x, y);
+    this.onToll();
   }
 
   update(moment: Moment, step: number): void {
@@ -194,15 +200,16 @@ export class Noises {
       this.#free.push(ring);
       return;
     }
+    const { from, gap, rings, spread } = look;
     const far = look.radius > FAR;
-    const radius = look.radius * (far ? part : 1 - (1 - part) ** 2);
+    const radius = from + (look.radius - from) * (far ? part : 1 - (1 - part) ** 2);
     mesh.geometry = far ? band : ring.quad;
     uniforms.uSize.fill(2 * radius);
     uniforms.uOrigin.fill(radius);
-    const gap = Math.max(4, radius * (far ? GAP.far : GAP.near / (look.rings - 1)));
-    uniforms.uRings.set([radius, gap, this.#scene.calm ? 1 : look.rings, 1.1 * (1 - part * part)]);
-    uniforms.uLine.set([look.spread, far ? 2 : 1]);
-    const { groundX, back, zoom } = this.#scene;
+    const { groundX, back, zoom, calm } = this.#scene;
+    // In the band the rings keep their distance as a part of the way.
+    uniforms.uRings.set([radius, far ? Math.max(4, gap * part) : gap, calm ? 1 : rings, 1.2 * (1 - part ** 3)]);
+    uniforms.uLine.set([spread, far ? 2 : 1, from]);
     const place = y > ON_GROUND ? groundX(x) : x + back.thrust;
     mesh.position.set(Math.round(place * zoom) / zoom, Math.round(y * zoom) / zoom);
   }
@@ -211,7 +218,7 @@ export class Noises {
     const { textures, layers } = this.#scene;
     const { mesh, uniforms } = pixelMesh('noise', fragment, textures.one(fx.puff).source, {
       uRings: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uLine: { value: new Float32Array(2), type: 'vec2<f32>' },
+      uLine: { value: new Float32Array(3), type: 'vec3<f32>' },
     });
     // Over the dark of the red night: it has to be seen who is loud.
     layers.shine.addChild(mesh);

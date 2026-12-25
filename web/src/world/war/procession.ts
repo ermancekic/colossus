@@ -6,7 +6,7 @@ import type { Scene } from '../scene';
 import { FOE_LOOKS } from './foe-looks';
 
 /** Rows of two, as they have been taught, and units from one row to the next. */
-const ROWS = 15;
+const ROWS = 20;
 const APART = 23;
 /** Units per second. Nobody is in a hurry. */
 const PACE = 31;

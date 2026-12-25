@@ -92,6 +92,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     }
   };
   town.onBeat = ({ root, height }) => noises.make('drum', root.x, root.y - height * 0.6);
+  noises.onToll = () => street.startle();
 
   /** Milliseconds in which the town still celebrates its greatest victory. */
   let triumph = 0;

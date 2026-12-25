@@ -249,6 +249,7 @@ export class Street {
   readonly #fronts: Views<Front>;
   /** How loud it was in the picture before. */
   #stir = NaN;
+  #startled = false;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -267,8 +268,9 @@ export class Street {
     const { current } = moment.frame;
     const { left, right, tide, calm } = this.#scene;
     const stir = current[Head.Stir]!;
-    const bang = stir - this.#stir >= BANG;
+    const bang = this.#startled || stir - this.#stir >= BANG;
     this.#stir = stir;
+    this.#startled = false;
     this.#houses.tint = waysideTint(tide.crimson, tide.reign);
     this.#dust.update(step, moment.beastX);
     this.#fronts.update(moment.frame, ({ house, arch }, row) => {
@@ -287,6 +289,11 @@ export class Street {
       house.trickle(heard, step, (at, y) => this.#drop(x + at, FOOT + y));
     });
     this.#glow.settle();
+  }
+
+  /** Something sounds that nobody can sleep through, whatever the simulation makes of it. */
+  startle(): void {
+    this.#startled = true;
   }
 
   destroy(): void {
