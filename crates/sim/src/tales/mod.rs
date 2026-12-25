@@ -196,7 +196,7 @@ impl Sim {
         let omen = &OMENS[kind.index()];
         self.tales.met & 1 << kind.index() == 0
             && number >= omen.leg
-            && omen.biome.is_none_or(|biome| biome == leg.biome)
+            && omen.lands.contains(&leg.biome)
             && (omen.red.0..=omen.red.1).contains(&self.stage())
             && match kind {
                 // Its shortcut needs road that nobody has seen yet.

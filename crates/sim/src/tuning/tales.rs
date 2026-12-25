@@ -39,43 +39,50 @@ pub const TALE_ECHOES_MORE: u32 = 300;
 /// When a kind may come up.
 #[derive(Clone, Copy)]
 pub struct Omen {
+    pub lands: &'static [Biome],
     /// Earliest leg, counting from 0.
     pub leg: u32,
-    pub biome: Option<Biome>,
     /// Stages of red, first and last.
     pub red: (u8, u8),
     /// How often, compared with the others.
     pub weight: i32,
 }
 
-const fn omen(leg: u32, weight: i32) -> Omen {
-    Omen { leg, biome: None, red: (0, 3), weight }
+const fn omen(lands: &'static [Biome], leg: u32, weight: i32) -> Omen {
+    Omen { lands, leg, red: (0, 3), weight }
 }
 
-const fn omen_in(biome: Biome, leg: u32, weight: i32) -> Omen {
-    Omen { biome: Some(biome), ..omen(leg, weight) }
-}
+/// Wherever a road runs over dry ground. Their texts name nothing that grows there.
+const ANYWHERE: &[Biome] = Biome::ALL;
+/// Their texts speak of grass, trees, hills or fields.
+const GREEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
+const MEADOW: &[Biome] = &[Biome::Meadow];
+const HIGHLAND: &[Biome] = &[Biome::Highland];
 
 /// In the order of [`Encounter::ALL`].
-pub static OMENS: [Omen; 16] = [
-    omen(2, 10),
-    omen(1, 8),
-    omen(2, 10),
-    omen(1, 8),
-    omen_in(Biome::Meadow, 1, 10),
-    omen(2, 10),
-    omen(1, 10),
-    // Seldom has the room it needs.
-    omen(1, 24),
-    omen(3, 12),
-    omen_in(Biome::Meadow, 2, 12),
-    Omen { red: (1, 3), ..omen(1, 40) },
-    Omen { red: (0, 1), ..omen_in(Biome::Meadow, 1, 14) },
-    // The highlands are seldom taken twice.
-    omen_in(Biome::Highland, 2, 36),
-    omen_in(Biome::Highland, 1, 18),
-    omen(1, 8),
-    omen_in(Biome::Highland, 3, 40),
+pub static OMENS: [Omen; Encounter::ALL.len()] = [
+    // The dead giant, the gallows, the toll and the plague cart.
+    omen(GREEN, 2, 10),
+    omen(GREEN, 1, 8),
+    omen(ANYWHERE, 2, 10),
+    omen(ANYWHERE, 1, 8),
+    // The well, the surgeon and the spears.
+    omen(MEADOW, 1, 10),
+    omen(ANYWHERE, 2, 10),
+    omen(GREEN, 1, 10),
+    // The stag, which seldom has the room it needs.
+    omen(GREEN, 1, 24),
+    // The deserters, the burning village, the shrine and the calf.
+    omen(ANYWHERE, 3, 12),
+    omen(MEADOW, 2, 12),
+    Omen { red: (1, 3), ..omen(ANYWHERE, 1, 40) },
+    Omen { red: (0, 1), ..omen(MEADOW, 1, 14) },
+    // The choir and the smith: the highlands are seldom taken twice.
+    omen(HIGHLAND, 2, 36),
+    omen(HIGHLAND, 1, 18),
+    // The dream and the great horn.
+    omen(GREEN, 1, 8),
+    omen(HIGHLAND, 3, 40),
 ];
 
 // --------------------------------------------------------------- the answers

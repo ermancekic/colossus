@@ -103,7 +103,6 @@ fn every_end_belongs_to_exactly_one_answer() {
     }
     all.sort_unstable();
     assert_eq!(all, Ending::ALL);
-    assert_eq!(Encounter::ALL.len(), OMENS.len());
 }
 
 /// Everything a card tells about an answer, more is better.
@@ -762,9 +761,8 @@ fn journey(seed: u32) -> (Vec<(Encounter, i32, u32, Biome)>, i32) {
         // Nobody is there to fight whoever guards the toll bar.
         (sim.war.raid, sim.war.quiet) = (None, 0);
         sim.war.foes.clear();
-        // Both lands: left to itself the beast hardly ever goes through the highlands.
-        let highland = sim.route.options.iter().position(|leg| leg.biome == Biome::Highland);
-        sim.route.choice = highland.filter(|_| (sim.route.index + seed).is_multiple_of(2)).map(|option| option as u8);
+        // The ways come in any order, so this leads through every land.
+        sim.route.choice = (!sim.route.options.is_empty()).then_some((seed % 2) as u8);
         let fresh = sim.tales.wayside.is_none();
         sim.step();
         if let Some(wayside) = sim.tales.wayside.filter(|_| fresh) {
@@ -778,6 +776,24 @@ fn journey(seed: u32) -> (Vec<(Encounter, i32, u32, Biome)>, i32) {
 }
 
 #[test]
+fn every_encounter_comes_up_in_each_of_its_lands() {
+    for kind in Encounter::ALL {
+        let others: Vec<Encounter> = Encounter::ALL.iter().copied().filter(|other| other != kind).collect();
+        let omen = &OMENS[kind.index()];
+        assert!(!omen.lands.is_empty());
+        for land in omen.lands {
+            let mut sim = game(3);
+            sim.tales = Tales::new(0, &others);
+            (sim.route.leg.biome, sim.route.index, sim.red.stage) = (*land, omen.leg, omen.red.0);
+            // With room for the stag.
+            sim.route.leg.length += STAG_ROOM;
+            sim.place_wayside();
+            assert_eq!(sim.tales.wayside.map(|wayside| wayside.kind), Some(*kind), "{kind:?} in {land:?}");
+        }
+    }
+}
+
+#[test]
 fn a_journey_has_four_to_six_encounters_that_fit() {
     let mut kinds = Vec::new();
     let mut total = 0;
@@ -787,7 +803,7 @@ fn a_journey_has_four_to_six_encounters_that_fit() {
         total += met.len();
         for (index, (kind, x, leg, biome)) in met.iter().enumerate() {
             let omen = &OMENS[kind.index()];
-            assert!(*leg >= omen.leg.max(1) && omen.biome.is_none_or(|wanted| wanted == *biome), "{kind:?} on {leg}");
+            assert!(*leg >= omen.leg.max(1) && omen.lands.contains(biome), "{kind:?} on {leg}");
             assert!(met[..index].iter().all(|(before, ..)| before != kind), "{kind:?} twice");
             assert!(index == 0 || x - met[index - 1].1 >= TALE_GAP.0 - 2 * TALE_ROOM);
             assert!(
@@ -803,8 +819,7 @@ fn a_journey_has_four_to_six_encounters_that_fit() {
     }
     kinds.sort_unstable();
     kinds.dedup();
-    // The shrine waits for a red beast.
-    assert_eq!(kinds.len(), Encounter::ALL.len() - 1);
+    assert!(kinds.len() > Encounter::ALL.len() / 2, "{kinds:?}");
 }
 
 #[test]
