@@ -766,6 +766,8 @@ export const t = {
       stomp: 'Half as hard as a stomp, and only for those right at its forelegs. Costs some health.',
       roar: 'Hoarse now: it carries half as far. Costs some health.',
     },
+    /** Why the others have to wait until then. */
+    liesThere: 'Not while it lies there worn out.',
     hits: (count: number) => `Would hit ${f.number(count)} now.`,
     arms: 'To arms!',
     inArms: 'In arms',
@@ -1132,8 +1134,8 @@ export const t = {
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
     /** What its weight costs, compared with what the load costs already. */
-    tires: (beast: string, then: number, now: number) =>
-      `With it ${beast} tires ${f.percent(then)} faster${now < 10 ? '' : ` instead of ${f.percent(now)}`}.`,
+    tires: (then: number, now: number) =>
+      `The beast tires ${f.percent(then)} faster${now < 10 ? '' : ` (now ${f.percent(now)})`}.`,
     place: 'Build here',
     placeMoved: 'Move here',
     cancel: 'Cancel',
@@ -1346,7 +1348,7 @@ export const t = {
     },
     herbs: {
       title: 'Somebody is wounded',
-      text: 'A bed heals slowly. Herbs heal quickly, but only a keeper can use them: build a Keepers’ Lodge and keep some.',
+      text: 'Herbs heal quickly, but only a keeper can use them. Build a Keepers’ Lodge and keep some.',
     },
     burn: {
       title: 'Wood burns',

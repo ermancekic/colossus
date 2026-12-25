@@ -201,7 +201,7 @@ export function Blows() {
           key={blow.id}
           {...blow}
           wait={war.blows[blow.id]}
-          refused={refused[i]!}
+          refused={refused[i]! ? (war.lies ? t.war.liesThere : t.rejects({ why: 'beast_unwilling' })) : null}
           name={names[blow.id]}
           effect={effects[blow.id]}
           hits={hits[blow.id]}
@@ -233,8 +233,8 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
   effect: string;
   /** Ticks. */
   wait: number;
-  /** The beast bristles, shakes, or has no strength left for it. */
-  refused: boolean;
+  /** Why it would not do it now even if it were ready. */
+  refused: string | null;
   /** Foes it would hit right now. */
   hits: number;
   onStrike: (command: Command) => void;
@@ -242,15 +242,8 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
 
 function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, onStrike }: BlowButtonProps) {
   const share = useShare(wait);
-  const ready = wait === 0 && !refused;
-  const about =
-    wait > 0
-      ? t.beast.waits(t.format.duration(wait))
-      : refused
-        ? t.rejects({ why: 'beast_unwilling' })
-        : hits > 0
-          ? t.war.hits(hits)
-          : '';
+  const ready = wait === 0 && refused === null;
+  const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? t.war.hits(hits) : ''));
   return (
     <button
       type="button"
