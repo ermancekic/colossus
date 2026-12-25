@@ -4,13 +4,17 @@ import { FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
 import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind, type Place } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
-import { approach, scatter } from '../life/rows';
+import type { Noises } from '../life/noises';
+import { approach, mix, scatter } from '../life/rows';
+import { atDoor } from '../life/street';
 import type { Town } from '../life/town';
+import { mixColor, smoothstep } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
 import { Edges, moonlit, threatening } from './edges';
 import { FIGURES, FOE_LOOKS, specOf, tagOf, type FigureLook, type Play } from './foe-looks';
+import { Glow } from './glow';
 import type { Hooks } from './hooks';
 import { Places, type Spot } from './place';
 import type { Shock } from './shock';
@@ -37,6 +41,13 @@ const TUMBLE = 7.5;
 const BLEEDS_MS = 70;
 /** Nearer than this to the beast's centre a blade can reach its legs. */
 const AT_LEGS = 190;
+/** Whoever stands in the dark of a door: height of the sill, and what is to be seen of them there. */
+const SILL = -16;
+const DARK = 0x3a3040;
+/** Milliseconds until they have come out of the dark, and until they are down on the road. */
+const STEPS_OUT = [350, 1150] as const;
+const DOWN_MS = 500;
+const LAMPLIGHT = 0xffb648;
 /** What flies off under a blow: how far around, how much and how hard. */
 const SPLINTERS: Record<'wood' | 'rock', readonly [width: number, count: number, power: number]> = {
   wood: [30, 12, 120],
@@ -74,8 +85,10 @@ class View implements Foe {
   direction = 1;
   /** Milliseconds into the act at which the decisive moment came, `Infinity` before it. */
   released = Infinity;
-  /** Of the act, in this picture. */
-  age = 0;
+  /** Of the act, in this picture. At first nothing can have just happened. */
+  age = Infinity;
+  /** How far it stands in the dark of a door, 0..1. */
+  inside = 0;
   /** Way covered so far, along the ground, the back or a rope. */
   way: number;
   walked = NaN;
@@ -130,6 +143,8 @@ export class Foes {
   readonly #hooks: Hooks;
   readonly #shock: Shock;
   readonly #wyrm: Wyrm;
+  readonly #noises: Noises;
+  readonly #lamps: Glow;
   readonly #places: Places;
   readonly #boxes: Readonly<Record<'behind' | 'front' | 'rope' | 'back' | 'air', Container>>;
   readonly #clips = new Map<string, Clips>();
@@ -144,7 +159,15 @@ export class Foes {
   constructor(
     scene: Scene,
     town: Town,
-    parts: { effects: Effects; bursts: Bursts; blood: Blood; hooks: Hooks; shock: Shock; wyrm: Wyrm },
+    parts: {
+      effects: Effects;
+      bursts: Bursts;
+      blood: Blood;
+      hooks: Hooks;
+      shock: Shock;
+      wyrm: Wyrm;
+      noises: Noises;
+    },
   ) {
     this.#scene = scene;
     this.#effects = parts.effects;
@@ -153,6 +176,7 @@ export class Foes {
     this.#hooks = parts.hooks;
     this.#shock = parts.shock;
     this.#wyrm = parts.wyrm;
+    this.#noises = parts.noises;
     this.#places = new Places(scene, town);
     const edged = FIGURES.filter((look) => look.edge);
     this.#edges = new Edges(
@@ -169,6 +193,7 @@ export class Foes {
     layers.aboveTown.addChild(this.#boxes.rope);
     layers.town.addChild(this.#boxes.back);
     layers.air.addChild(this.#boxes.air);
+    this.#lamps = new Glow(layers.shine);
     this.#views = new Views(
       {
         at: 'FoesAt',
@@ -196,6 +221,7 @@ export class Foes {
       else this.#show(view, moment, step, row, before);
     });
     this.#torches.settle();
+    this.#lamps.settle();
   }
 
   get(id: number): Foe | undefined {
@@ -260,6 +286,7 @@ export class Foes {
     this.#edges.destroy();
     this.#moonlight?.destroy();
     this.#torches.destroy();
+    this.#lamps.destroy();
   }
 
   #show(view: View, moment: Moment, step: number, row: number, before: number): void {
@@ -267,10 +294,12 @@ export class Foes {
     const spot = this.#spot;
     const place = this.#places.find(moment, row, before, FoeSlot, spot);
     const act = FOE_ACT[current[row + FoeSlot.Act]!]!;
+    const { age } = view;
     view.age = (current[row + FoeSlot.Age]! + moment.frame.alpha) * TICK_MS;
     view.direction = current[row + FoeSlot.Dir]! < 0 ? -1 : 1;
-    if (place !== view.place || !view.root.parent) this.#enter(view, place);
     if (act !== view.act || !view.tag) this.#begin(view, act);
+    if (view.look.indoors) this.#leaveHouse(view, moment, step, place === 'ground' ? spot.x : null);
+    if (place !== view.place || !view.root.parent) this.#enter(view, place);
 
     const onGround = place === 'ground';
     if (view.look.hooks) {
@@ -283,21 +312,59 @@ export class Foes {
     this.#notice(view, current[row + FoeSlot.Hp]!);
     this.#leave(view, step, moment.speed);
     this.#draw(view, moment, step);
+    if (view.look.bell) this.#ring(view, view.look.bell, age, moment.clock);
     if (view.sack) view.sack.visible = current[row + FoeSlot.Carry]! > 0;
   }
 
+  /** Out of the dark of a door and down to the road, or back. `x`: where they are on the ground, `null` elsewhere. */
+  #leaveHouse(view: View, { frame, beastX }: Moment, step: number, x: number | null): void {
+    const { act, age } = view;
+    const before = view.inside;
+    const [from, to] = STEPS_OUT;
+    if (x !== null && (act === 'rise' || act === 'lie') && atDoor(frame, x + beastX)) {
+      const out = smoothstep(from, to, act === 'rise' ? age : to + from - age);
+      const inside = 1 - 0.6 * out;
+      view.inside = act === 'rise' ? inside : approach(before, inside, (2 * step) / DOWN_MS);
+      // They stand there and listen before they come.
+      Object.assign(view, { tag: out > 0 && act === 'lie' ? 'walk' : 'listen', play: 'still' });
+    } else view.inside = x === null ? 0 : approach(before, 0, step / DOWN_MS);
+    view.body.tint = mixColor(0xffffff, DARK, view.inside);
+    // In the door they are behind everything that stands on the road.
+    if (x !== null && before > 0 !== view.inside > 0) this.#home(view, 'ground');
+  }
+
+  /** The moment in which the bell strikes or is set down, and the light of his lamp. */
+  #ring(view: View, bell: NonNullable<FigureLook['bell']>, before: number, clock: number): void {
+    const { x, act, age, direction, tag, root } = view;
+    const lands = bell.lands[act];
+    if (lands !== undefined && before < lands && age >= lands) {
+      if (act === 'ring') this.#noises.toll(x + direction * bell.x, bell.y);
+      else this.#bursts.dust(x, 2, 80, 12);
+      this.#scene.quake(x, 0.45);
+    }
+    const { lamp } = bell;
+    if (!lamp.tags.includes(tag)) return;
+    const flicker = this.#scene.calm ? 1 : 0.92 + 0.08 * Math.sin(clock * 0.011);
+    this.#lamps.shine(root.x + direction * lamp.x, root.y + lamp.y, 44, LAMPLIGHT, 0.55 * flicker);
+  }
+
   #enter(view: View, place: Place): void {
-    const { behind, front, rope, back, air } = this.#boxes;
     const landed = view.place === 'air' && place === 'ground' && !view.look.flies && view.root.parent;
     view.place = place;
     view.walked = NaN;
-    const box =
-      place === 'ground' ? (view.look.far ? behind : front) : place === 'rope' ? rope : place === 'air' ? air : back;
-    if (view.root.parent !== box) box.addChild(view.root);
+    this.#home(view, place);
     if (landed) {
       this.#blood.splash(view.x, view.lane, 0.6);
       this.#bursts.dust(view.x, view.lane, 26, 7);
     }
+  }
+
+  /** Puts it among those who are drawn together. */
+  #home(view: View, place: Place): void {
+    const { behind, front, rope, back, air } = this.#boxes;
+    const far = view.look.far || view.inside > 0;
+    const box = place === 'ground' ? (far ? behind : front) : place === 'rope' ? rope : place === 'air' ? air : back;
+    if (view.root.parent !== box) box.addChild(view.root);
   }
 
   #begin(view: View, act: FoeAct): void {
@@ -373,7 +440,7 @@ export class Foes {
     if (view.act === 'frozen' && !this.#scene.calm) x += Math.sin(clock * 0.09 + view.id) > 0 ? 0.5 : 0;
     let { y } = view;
     if (tumbles) y -= 8;
-    if (place === 'ground') y += view.lane - this.#shock.lift(view.x);
+    if (place === 'ground') y += mix(view.lane, SILL, view.inside) - this.#shock.lift(view.x);
     const inTown = place !== 'ground' && place !== 'air';
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
@@ -382,7 +449,7 @@ export class Foes {
     view.rim.visible = reign > 0 && (place === 'ground' || look.flies);
     if (view.rim.visible) {
       put(view.rim, this.#moonlight!.around(texture));
-      view.rim.alpha = reign;
+      view.rim.alpha = reign * (1 - view.inside);
       this.#torches.light(view, root, clock, reign);
     }
     if (!view.edge) return;
@@ -416,6 +483,8 @@ export class Foes {
       }
       case 'once':
         return frameAt(clip, Math.min(released(view, clip), clip.length - 1));
+      case 'back':
+        return frameAt(clip, Math.max(0, clip.length - 1 - view.age));
       case 'still':
         return frames[0]!;
       case 'loop':

@@ -51,6 +51,8 @@ const ROAD = { height: 8, lifts: 0.7 } as const;
 const WINTER: { middle: Light; edge: Light } = { middle: [0.8, 0.88, 0.98], edge: [0.46, 0.58, 0.78] };
 /** Night in the middle of the day, blue and still, as long as we dream. */
 const DREAM: { middle: Light; edge: Light } = { middle: [0.66, 0.68, 0.95], edge: [0.26, 0.28, 0.56] };
+/** Nobody breathes: the world shrinks to the one who stands there and listens. */
+const BREATH: { middle: Light; edge: Light } = { middle: [0.93, 0.92, 0.97], edge: [0.36, 0.34, 0.46] };
 /** At every beat of the heart a red light runs over the picture. */
 const BEAT: Light = [1, 0.72, 0.7];
 
@@ -76,6 +78,8 @@ export class Gloom {
   beat = 0;
   /** How deep in the dream everybody is, 0..1. */
   dream = 0;
+  /** How still it is while everybody holds their breath, 0..1. */
+  breath = 0;
   readonly #uniforms;
 
   constructor(atlas: TextureSource) {
@@ -105,15 +109,21 @@ export class Gloom {
 
   update({ crimson, reign }: Tide, chill: number, camera: Camera): void {
     const { painting } = this;
-    painting.view.visible = crimson + reign + chill + this.hush + this.beat + this.dream + this.blaze > 0.004;
+    painting.view.visible =
+      crimson + reign + chill + this.hush + this.beat + this.dream + this.breath + this.blaze > 0.004;
     if (!painting.view.visible) return;
     const { zoom, centerX, groundY, homeY } = camera;
     const u = this.#uniforms;
     for (let i = 0; i < 3; i++) {
       const pulse = 1 - (1 - BEAT[i]!) * this.beat;
       const through = (light: Light, part: number) => 1 - (1 - light[i]!) * part;
-      const middle = through(DREAM.middle, this.dream) * through(WINTER.middle, chill);
-      const edge = through(DREAM.edge, this.dream) * through(WINTER.edge, chill);
+      const layers = [
+        [DREAM, this.dream],
+        [WINTER, chill],
+        [BREATH, this.breath],
+      ] as const;
+      const middle = layers.reduce((left, [{ middle }, part]) => left * through(middle, part), 1);
+      const edge = layers.reduce((left, [{ edge }, part]) => left * through(edge, part), 1);
       u.uMiddle[i] = shade(i, RUST.middle, NIGHT.middle, crimson, reign) * pulse * middle;
       u.uEdge[i] = shade(i, RUST.edge, NIGHT.edge, crimson, reign) * pulse * pulse * edge;
     }

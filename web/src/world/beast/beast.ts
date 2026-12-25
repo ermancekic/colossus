@@ -5,6 +5,7 @@ import { Head, STOMP_HITS } from '../../generated/layout';
 import type { Event, Hud } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
 import { dustTint } from '../land/dusk';
+import type { Breath } from '../light/breath';
 import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import { Skin } from '../red/skin';
 import type { Tide } from '../red/tide';
@@ -106,6 +107,7 @@ export class Beast implements Back, BeastPose {
   readonly #temper = new Temper();
   readonly #acting: Acting;
   readonly #tide: Tide;
+  readonly #breath: Breath;
   readonly #skin: Skin;
   /** Everything that takes on the color of the coat, but for the legs. Head, neck and ear have pictures of their own. */
   readonly #coat: readonly Container[];
@@ -134,8 +136,9 @@ export class Beast implements Back, BeastPose {
   /** Milliseconds since the forelegs rose for a stomp, 0 while they do not. */
   #rearing = 0;
 
-  constructor(textures: TextureStore, moment: Moment, tide: Tide) {
+  constructor(textures: TextureStore, moment: Moment, { tide, breath }: { tide: Tide; breath: Breath }) {
     this.#tide = tide;
+    this.#breath = breath;
     this.#acting = new Acting(textures);
     this.#gait = new Gait(
       {
@@ -331,7 +334,7 @@ export class Beast implements Back, BeastPose {
     this.#trunk.update(this.#strain, ms);
     this.#land(moment);
     this.#moveHead(ms);
-    this.#moveTail(ms);
+    this.#moveTail(this.#breath.slows(ms));
     this.#moveLegs(moment.beastX);
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
     this.#dust.update(moment.beastX, ms, this.#zoom);
@@ -362,7 +365,8 @@ export class Beast implements Back, BeastPose {
     strain.bow = temper.bow;
     strain.lean = current[Head.Lean]! / 1000;
     strain.load = current[Head.Load]! / 1000;
-    strain.breathRate = temper.breathRate;
+    // It holds its breath as well.
+    strain.breathRate = this.#breath.slows(temper.breathRate);
     strain.breathDepth = temper.breathDepth;
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
