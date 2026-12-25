@@ -189,7 +189,7 @@ impl Sim {
                 _ if person.carry.is_some() => Absence::Brings,
                 Act::Eat { .. } => Absence::Eats,
                 act if act.leisure() || matches!(act, Act::Sleep { .. }) => Absence::Sleeps,
-                _ if !person.on_back() => Absence::Away,
+                act if !person.on_back() || matches!(act, Act::ToLift { .. }) => Absence::Away,
                 _ => Absence::Busy,
             };
             (person, why)

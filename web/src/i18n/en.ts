@@ -52,7 +52,7 @@ const goods: Record<Good, string> = { wood: 'wood', stone: 'stone', food: 'food'
 /** What keeps a gatherer, for one and for more of them. The good news first. */
 const absences: Record<Absence, [one: string, many: string]> = {
   brings: ['is bringing a load home', 'are bringing a load home'],
-  away: ['is down on the road', 'are down on the road'],
+  away: ['is off to another place', 'are off to another place'],
   sleeps: ['sleeps', 'sleep'],
   eats: ['eats', 'eat'],
   hurt: ['is hurt', 'are hurt'],
