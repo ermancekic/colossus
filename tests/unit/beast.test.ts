@@ -51,6 +51,11 @@ describe('the face of the beast', () => {
     expect(smiles(faces(head, [petted]))).toBe(false);
   });
 
+  it('forgets all of it once it has arrived', () => {
+    const arrived = { Outcome: 1, Wounds: 1, FoesLen: 1, FoesAt: HEAD_STRIDE };
+    expect(smiles(faces(arrived, [{ ev: 'bled', food: 24, wound: 2 }]))).toBe(true);
+  });
+
   it('feels a wound for a while, and an open one all the time', () => {
     expect(smiles(faces({}, [{ ev: 'bled', food: 24, wound: 2 }]))).toBe(false);
     expect(smiles(faces({ Wounds: 0b100 }))).toBe(false);

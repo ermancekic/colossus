@@ -75,11 +75,21 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 
 Öffnet sich mit der Tastatur ein Feld neben dem Spiel, geht der Fokus hinein und danach dorthin zurück, wo er war. Nach einem Mausklick bleibt kein Fokus auf dem Knopf, sonst würde die Leertaste ihn drücken statt anzuhalten.
 
+## Maus in der Welt
+
+- **Schauen ist kein Umschalten.** Ein Klick auf eine Fundstelle öffnet ihre Karte und markiert sie, falls sie es noch nicht ist. Zurücknehmen kann man das nur mit dem Knopf in der Karte oder mit der rechten Taste.
+- Ein Klick auf den Kopf krault, ein Klick auf die Marke darüber erfüllt den Wunsch.
+- **Setzen:** Freie Plätze leuchten strohgelb zwischen zwei Pflöcken, der gewählte ist golden und so breit wie das Gebäude. Es rückt von selbst an seinen Nachbarn, wenn sonst eine Spalte verloren ginge. Lässt sich das nicht vermeiden, ist sie rot markiert. Was nur auf den Rücken passt, landet dort, egal wie hoch die Maus steht.
+- Kreidestrich und Pflöcke zeigen beim Setzen und in der Auswahl, wie weit Pechkessel, Nest, Wachhaus und Ballista reichen.
+- Über einem Gebäude, in dem niemand arbeitet, steht nach einigen Sekunden ein kleines Zeichen.
+
 ## Blick und Kamera
 
 `view.shot` sagt, was die Kamera erzählt. Die Oberfläche setzt `title` hinter dem Menü, `opening` beim Aufbruch und `arrival` am Ziel. Solange nicht `play` gilt, warten alle Bedienelemente jenseits des Randes (`.play.away`). Aufbruch und Ende enden von selbst oder mit jeder Taste und jedem Klick, erst danach kommt der Endbildschirm.
 
-Beginnt ein Wegstück, steht der Name der Landschaft einige Sekunden groß im Himmel. Die untere Leiste ist höchstens 55 Oberflächenpixel hoch, damit die Füße des Tiers darüber zu sehen sind.
+Im Spiel lehnt sich die Kamera von selbst zur Gefahr. Wer noch draußen ist, steht auf einem kleinen Brett am Rand, mit Bild und Zahl, rot bei Butcher, Karren, Troll und Wurm.
+
+Beginnt ein Wegstück, steht der Name der Landschaft einige Sekunden groß im Himmel. Die untere Leiste ist mit ihrem Abstand 54 Oberflächenpixel hoch (`BAR` in `scale.ts`), danach richtet sich, wie hoch die Straße im Bild steht.
 
 ## Bildschirme
 
