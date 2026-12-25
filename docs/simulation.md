@@ -146,7 +146,7 @@ Regeln in `raids.rs` (wer kommt wann), `foes.rs` und `wyrm.rs` (was sie tun), `d
 | Krähe | 1 | pickt viermal nach Leuten oder Vorräten, dann fliegt sie davon |
 | Troll | 12 | steht in den Felsenhöhen am Weg und wirft alle fünf Sekunden einen Felsbrocken, am liebsten auf Hohes und Breites. 20 Nahrung auf einmal über Bord, und er setzt sich hin und isst. Er wohnt dort und läuft nie weg |
 
-Wo sie gern hochkommen, zeigt die Oberfläche beim Setzen (`weak_spots`).
+Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), sagt `Placement::weak_spots` der Oberfläche für die Ansicht beim Setzen.
 
 **Carrion Wyrm** (60 Leben), einmal je Reise auf Wegstück 5, 6 oder 7. Kommt etwas dazwischen, wartet er auf dem nächsten. Solange er da ist, kommt das Tier nicht vorbei, holt aber Atem. Ablauf: Beben, Hervorbrechen, Wiegen (2,5 bis 4,5 s), Ausholen (3 s), Schlag. Nach zwei Schlägen gräbt er sich unter die Füße und rammt den Bauch, dann beginnt es von vorn. Er schlägt nach dem Hals (5 % Gesundheit) oder nach dem vordersten Menschen und Gebäude.
 
