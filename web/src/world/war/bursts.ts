@@ -54,7 +54,15 @@ export class Bursts {
       spark: { ...PLAIN, life: 520, gravity: 150, drag: 0.8 },
       ember: { ...PLAIN, life: 1700, gravity: -9, drag: 0.5, flutter: 16 },
       clod: { ...PLAIN, life: 2400, gravity: 340, floor: LYING },
-      scrap: { ...PLAIN, frames: textures.tag(city.debris, 'piece'), play: 'pick', life: 2600, gravity: 320, spin: 7, floor: LYING },
+      scrap: {
+        ...PLAIN,
+        frames: textures.tag(city.debris, 'piece'),
+        play: 'pick',
+        life: 2600,
+        gravity: 320,
+        spin: 7,
+        floor: LYING,
+      },
       feather: { ...PLAIN, life: 2600, gravity: 26, drag: 1.4, flutter: 18, floor: LYING },
     } satisfies Record<string, ParticleKind>;
   }
@@ -72,7 +80,13 @@ export class Bursts {
 
   embers(x: number, y: number, width: number, count: number): void {
     for (let i = 0; i < count; i++) {
-      const bit = this.#air.emit(this.#kinds.ember, x + between(-0.5, 0.5) * width, y, between(-6, 6), between(-34, -14));
+      const bit = this.#air.emit(
+        this.#kinds.ember,
+        x + between(-0.5, 0.5) * width,
+        y,
+        between(-6, 6),
+        between(-34, -14),
+      );
       if (!bit) return;
       bit.sprite.tint = GLOW[i % 2]!;
     }
@@ -152,7 +166,13 @@ export class Bursts {
   /** Dust that a roar drives along the path before it. */
   gust(x: number, width: number, count: number): void {
     for (let i = 0; i < count; i++) {
-      this.#ground.emit(this.#kinds.dust, x + Math.random() * width, between(-4, 6), between(160, 330), between(-22, -2));
+      this.#ground.emit(
+        this.#kinds.dust,
+        x + Math.random() * width,
+        between(-4, 6),
+        between(160, 330),
+        between(-22, -2),
+      );
     }
   }
 

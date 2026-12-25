@@ -148,9 +148,7 @@ export class Shots {
     sprite.visible = true;
     put(
       sprite,
-      isSharp(kind)
-        ? this.#turned[kind].at(Math.atan2(shot.vy, shot.vx))
-        : frameAt(this.#spinning[kind], clock),
+      isSharp(kind) ? this.#turned[kind].at(Math.atan2(shot.vy, shot.vx)) : frameAt(this.#spinning[kind], clock),
     );
     sprite.position.set(this.#scene.groundX(shot.x), Math.round(shot.y * zoom) / zoom);
     if (kind !== 'torch') return;

@@ -72,7 +72,9 @@ export class Scavengers {
       if (age < PATIENCE_MS || x < this.#scene.left + 30 || x > this.#scene.right) continue;
       if (x > HOOVES.from && x < HOOVES.to) continue;
       const world = x + beastX;
-      const guests = this.#crows.filter(({ meal, leaving }) => meal !== null && leaving < 0 && Math.abs(meal - world) < 24);
+      const guests = this.#crows.filter(
+        ({ meal, leaving }) => meal !== null && leaving < 0 && Math.abs(meal - world) < 24,
+      );
       const crow = guests.length < PER_BODY && this.#crows.find(({ meal }) => meal === null);
       if (!crow) continue;
       crow.side = guests[0] ? -guests[0].side : Math.random() < 0.5 ? -1 : 1;

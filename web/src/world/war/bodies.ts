@@ -62,11 +62,7 @@ export class Bodies {
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<Body>;
 
-  constructor(
-    scene: Scene,
-    town: Town,
-    parts: { ropes: Ropes; blood: Blood; bursts: Bursts; shock: Shock },
-  ) {
+  constructor(scene: Scene, town: Town, parts: { ropes: Ropes; blood: Blood; bursts: Bursts; shock: Shock }) {
     this.#scene = scene;
     this.#ropes = parts.ropes;
     this.#blood = parts.blood;
@@ -211,7 +207,13 @@ export class Bodies {
     const landed = body.place === 'air' && place === 'ground' && sprite.parent;
     body.place = place;
     const box =
-      place === 'ground' ? this.#onGround : place === 'rope' ? this.#onRope : place === 'air' ? this.#inAir : this.#onBack;
+      place === 'ground'
+        ? this.#onGround
+        : place === 'rope'
+          ? this.#onRope
+          : place === 'air'
+            ? this.#inAir
+            : this.#onBack;
     if (sprite.parent !== box) box.addChild(sprite);
     if (!landed) return;
     // It has died in the air or on the way down.

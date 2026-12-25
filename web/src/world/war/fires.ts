@@ -92,7 +92,8 @@ export class Fires {
     const { building, box, soot, flames } = fire;
     const { root, width, height, id } = building;
     fire.heat = approach(fire.heat, heat, step * 1.2);
-    fire.scorched = heat === 0 && condition > MENDED ? approach(fire.scorched, 0, step) : Math.max(fire.scorched, fire.heat);
+    fire.scorched =
+      heat === 0 && condition > MENDED ? approach(fire.scorched, 0, step) : Math.max(fire.scorched, fire.heat);
     box.position.copyFrom(root.position);
     soot.alpha = clamp(fire.scorched / 500, 0, 1);
 
@@ -108,8 +109,16 @@ export class Fires {
     if (burning <= 0) return;
 
     // Two swings that never meet, so that the light has no rhythm.
-    const flicker = this.#scene.calm ? 1 : 0.86 + 0.09 * Math.sin(clock * 0.017 + id) + 0.08 * Math.sin(clock * 0.0071 * id);
-    this.#glow.shine(root.x, root.y - height * 0.45, width * (0.8 + 0.9 * burning), LIGHT, flicker * (0.45 + 0.55 * burning));
+    const flicker = this.#scene.calm
+      ? 1
+      : 0.86 + 0.09 * Math.sin(clock * 0.017 + id) + 0.08 * Math.sin(clock * 0.0071 * id);
+    this.#glow.shine(
+      root.x,
+      root.y - height * 0.45,
+      width * (0.8 + 0.9 * burning),
+      LIGHT,
+      flicker * (0.45 + 0.55 * burning),
+    );
 
     fire.due += (step / 1000) * (2 + 13 * burning);
     while (fire.due >= 1) {
