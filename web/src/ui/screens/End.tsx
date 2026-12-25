@@ -54,6 +54,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
             {t.end.story(outcome, beast, leg + 1).map((sentence) => (
               <p key={sentence}>{sentence}</p>
             ))}
+            {outcome.next_leaf > 0 && <p className="soft">{t.end.nextLeaf(outcome.next_leaf)}</p>}
           </div>
           {!arrived && <p className="help">{t.end.help(outcome)}</p>}
           <strong className="big">{t.end.score(outcome.score)}</strong>

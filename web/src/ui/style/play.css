@@ -400,6 +400,9 @@
 .token > .sprite.ring {
   inset: 0;
 }
+.token > .sprite.held {
+  inset: 12px auto auto -5px;
+}
 /* The rope hangs down: from here somebody could climb there and back. */
 .token > .sprite.rope {
   inset: 20px auto auto 6px;

@@ -195,20 +195,21 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         <div className="row end">
           <Button
             icon="move"
+            hidden={sure}
             tip={`${t.building.move}\n${t.building.moveAbout}`}
             onClick={() => view.placing.set({ kind: info.kind, moving: info.id, col: info.col, level: info.level })}
           >
             {t.building.move}
           </Button>
           <Button
-            icon={sure ? 'check' : 'demolish'}
+            icon="demolish"
             className={sure ? 'danger' : ''}
-            tip={`${sure ? t.building.sure : t.building.demolish}\n${t.building.refund(refund)}`}
+            tip={sure ? undefined : `${t.building.demolish}\n${t.building.refund(refund)}`}
             onBlur={() => setSure(false)}
             onPointerLeave={() => setSure(false)}
             onClick={() => (sure ? act({ do: 'demolish', building: info.id }) : setSure(true))}
           >
-            {sure ? t.building.sure : t.building.demolish}
+            {sure ? t.building.sure(refund) : t.building.demolish}
           </Button>
         </div>
       )}

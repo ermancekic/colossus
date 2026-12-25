@@ -9,6 +9,7 @@ import type {
   Doing,
   Downfall,
   Encounter,
+  Ending,
   Event,
   FoeCount,
   FoeKind,
@@ -391,6 +392,8 @@ function arrival(kind: OutcomeKind, beast: string, alive: readonly string[], lea
     `${count} dance in the orchards, and ${beast} rumbles until the apples fall.`,
   ][Math.min(3, Math.max(1, leaves)) - 1]!;
 }
+/** What we did by the road that is told again and again. */
+const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved', 'hanged_freed']);
 /** So few that nobody dances. */
 const FEW = 3;
 
@@ -867,7 +870,7 @@ export const t = {
     moveAbout: 'Costs nothing but time.',
     demolish: 'Take down',
     refund: (refund: string) => (refund ? `Gives back ${refund}` : 'Gives nothing back'),
-    sure: 'Really take down',
+    sure: (refund: string) => (refund ? `Really? ${refund} back` : 'Really? Nothing back'),
     running: 'All is well here',
   },
 
@@ -909,6 +912,7 @@ export const t = {
         ? `${who} will climb up to us.${more}`
         : `${who} will climb up to us ${when ? `in ${when}` : 'when we get there'}.${more}`;
     },
+    waits: 'Our crew waits for the fight to end.',
     hindrances: {
       no_lift: 'Nobody can go: there is no Rope Lift.',
       no_gatherers: 'Nobody can go: no gatherer works at the Rope Lift.',
@@ -916,8 +920,8 @@ export const t = {
       stores_full: 'Nobody goes: the stores are full.',
       no_beds: 'Nobody can join us: there is no free bed.',
       feared: 'Nobody climbs up to a beast like that.',
-      danger: 'Nobody goes down while we are hunted.',
-      too_fast: 'Too fast for the crew. Slow (W) or rest (Q).',
+      danger: 'Nobody climbs down into a fight.',
+      too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
     } satisfies Record<Hindrance, string>,
     mark: 'Send a crew',
     invite: 'Take them in',
@@ -930,7 +934,7 @@ export const t = {
     frostBehind: (time: string) => `Frost ${time} behind`,
     frostTrend: ['It falls back.', 'It keeps its distance.', 'It gains on us.'],
     frostHere: 'The Frost is here',
-    frostAbout: 'So long it would need to reach us if we stood still.',
+    frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
@@ -1398,6 +1402,7 @@ export const t = {
             ? `${alive[0]} goes on alone, on foot, and tells its story.`
             : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
+        ...record.tales.filter((ending) => GREAT.has(ending)).map((ending) => deedsOfTheRoad[ending]),
         taken > 0
           ? `${beast} was given ${many(record.offered, 'life', 'lives')}, and took ${f.number(record.devoured)} itself.`
           : '',
@@ -1406,6 +1411,7 @@ export const t = {
     help: ({ cause, record }: Outcome): string =>
       cause === 'nobody_left' ? helpForPeople(record.book) : cause ? help[cause] : '',
     leaves: (count: number) => `${f.number(count)} of 3 leaves`,
+    nextLeaf: (points: number) => `${f.number(points)} points more, and there would be another leaf.`,
     score: (score: number) => `${f.number(score)} points`,
     onTheWay: 'On the way',
     /** What gave points. `count` is already in words. */

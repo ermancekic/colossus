@@ -174,7 +174,8 @@ const SITE_GOODS = { grove: 'wood', berries: 'food', rock: 'stone', herbs: 'herb
 function Site({ site, left }: { site: SiteHud; left: number }) {
   const { session, view, act } = useGame();
   const info = session.site(site.id);
-  const facts = [amountOf(site), info && prospectOf(info).text].filter(Boolean);
+  const prospect = info && prospectOf(info);
+  const facts = [amountOf(site), prospect?.text].filter(Boolean);
   const look = lookOf(site);
   const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);
   const mark = (on: boolean) => act({ do: 'mark_site', site: site.id, on });
@@ -201,6 +202,8 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       }}
     >
       <SiteToken kind={site.kind} look={look} />
+      {/* A flag that nobody follows. */}
+      {look === 'marked' && prospect?.tone === 'bad' && <Icon name="warning" className="held" />}
       {site.crew > 0 && <b className="crew">{site.crew}</b>}
     </button>
   );
