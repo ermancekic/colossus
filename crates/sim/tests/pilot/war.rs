@@ -5,6 +5,22 @@ use colossus_sim::Sim;
 use colossus_sim::api::*;
 
 impl Pilot {
+    /// Posts of the defense come before the last gatherers.
+    pub(super) fn man_posts(&self, sim: &mut Sim) {
+        let town: Vec<BuildingInfo> = sim.building_ids().filter_map(|id| sim.building(id)).collect();
+        let short = town.iter().any(|b| {
+            let enough = if b.kind == BuildingKind::Guardhouse { 3 } else { 1 };
+            let post = matches!(b.kind, BuildingKind::Guardhouse | BuildingKind::Nest | BuildingKind::Ballista);
+            post && b.progress == 1_000 && b.workers.len() < enough
+        });
+        let lifts: Vec<&BuildingInfo> = town.iter().filter(|b| b.kind == BuildingKind::Lift).collect();
+        let gatherers: usize = lifts.iter().map(|lift| lift.workers.len()).sum();
+        let spare = lifts.iter().max_by_key(|lift| lift.workers.len()).filter(|_| short && gatherers > 3);
+        if let Some(lift) = spare {
+            let _ = sim.apply(&Command::SetWorkers { building: lift.id, count: lift.workers.len() as u8 - 1 });
+        }
+    }
+
     pub(super) fn wage_war(&mut self, sim: &mut Sim, hud: &Hud) {
         let war = &hud.war;
         let number = |kind| war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count);
@@ -12,10 +28,11 @@ impl Pilot {
         if war.arms != (climbers > 0) {
             let _ = sim.apply(&Command::Arms { on: climbers > 0 });
         }
-        if war.coming.is_some() && hud.people.on_ground > 0 {
+        if war.coming.is_some() && hud.people.on_ground > 0 && sim.tick().is_multiple_of(50) {
             let _ = sim.apply(&Command::Recall);
         }
-        if !self.minds_beast {
+        // Nobody has their eyes everywhere: a glance at the battle every three seconds.
+        if !self.strikes || !sim.tick().is_multiple_of(30) {
             return;
         }
         let mut blow = |command, ready, worth| {

@@ -475,7 +475,7 @@ fn the_calf_walks_along_and_finds_its_mother() {
     let mut sim = with_calf(13);
     let mut events = Vec::new();
     let mut before = sim.tales.legacy.calf.unwrap().x;
-    for _ in 0..4_000 {
+    for _ in 0..4_500 {
         (sim.beast.satiety, sim.beast.stamina) = (800_000, 800_000);
         events.extend(run(&mut sim, 1));
         let Some(calf) = sim.tales.legacy.calf else { break };

@@ -178,7 +178,7 @@ static DEAD_GIANT: [Choice; 4] = [
         stand: 160,
         hands: 3,
         odds: 750,
-        threat: Threat::Crows(350),
+        threat: Threat::Crows(250),
         bad: Some((Ending::GiantStirred, Deal { goods: [34, 12, 0, 0], ..NOTHING })),
         ..answer(Ending::GiantStripped, Deal { goods: [34, 12, 0, 0], ..NOTHING })
     },
@@ -204,7 +204,7 @@ static GALLOWS: [Choice; 3] = [
 static TOLL: [Choice; 3] = [
     Choice { cost: [0, 0, 20, 0], ..answer(Ending::TollPaid, NOTHING) },
     Choice { life: true, ..answer(Ending::TollLife, Deal { spirit: -60, red: 60, ..NOTHING }) },
-    Choice { threat: Threat::Clan(1_500, 250), ..pass(Ending::TollBroken) },
+    Choice { threat: Threat::Clan(1_100, 250), ..pass(Ending::TollBroken) },
 ];
 
 static PLAGUE_CART: [Choice; 3] = [
@@ -245,7 +245,7 @@ static SPEARS: [Choice; 3] = [
         stand: 130,
         hands: 3,
         odds: 700,
-        threat: Threat::Clan(700, 0),
+        threat: Threat::Clan(550, 0),
         bad: Some((Ending::SpearsRise, NOTHING)),
         ..answer(Ending::SpearsTaken, NOTHING)
     },
@@ -281,7 +281,7 @@ static BURNING_VILLAGE: [Choice; 3] = [
     Choice {
         stand: 110,
         hands: 3,
-        threat: Threat::Clan(1_300, 200),
+        threat: Threat::Clan(1_000, 200),
         ..answer(Ending::VillageSaved, Deal { people: (3, 5), spirit: 60, ..NOTHING })
     },
     Choice {
@@ -333,7 +333,7 @@ static FROZEN_CHOIR: [Choice; 3] = [
 ];
 
 static SMITH: [Choice; 3] = [
-    Choice { cost: [0, 10, 0, 0], stand: 90, ..answer(Ending::SmithPaid, NOTHING) },
+    Choice { cost: [0, 10, 0, 0], stand: 50, ..answer(Ending::SmithPaid, NOTHING) },
     Choice { bed: true, stand: 90, hands: 3, ..answer(Ending::SmithJoined, Deal { people: (1, 1), ..NOTHING }) },
     pass(Ending::SmithPassed),
 ];

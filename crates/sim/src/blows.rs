@@ -129,9 +129,14 @@ impl Sim {
             })
             .map(|foe| foe.id)
             .collect();
-        hits += ids.len() as u32;
         for id in ids {
+            // Whoever is small and quick sometimes leaps aside.
+            let small = self.war.foe(id).is_some_and(|foe| matches!(foe.kind, FoeKind::Reaver | FoeKind::Archer));
+            if small && self.rng.chance(STOMP_MISSES) {
+                continue;
+            }
             self.strike(id, STOMP_HARM, None);
+            hits += 1;
         }
         hits
     }

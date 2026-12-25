@@ -386,7 +386,7 @@ impl Sim {
     }
     /// Who that would be on this leg.
     fn attackers(&self, threat: Threat) -> Vec<FoeCount> {
-        let usual = DANGER[(self.route.index % LEGS) as usize].max(DANGER[1]);
+        let usual = self.drawn(DANGER[(self.route.index % LEGS) as usize].max(DANGER[1]));
         let price = |kind: FoeKind| FOE_PRICE[kind.index()];
         let number = |danger: i32, kind: FoeKind| (danger / price(kind)).cast_unsigned();
         let foes = match threat {
