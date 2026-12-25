@@ -15,15 +15,17 @@ Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.m
 - Sprich ihn auf Deutsch und mit du an. Frag nur, wenn eine Entscheidung wirklich seine ist und sich später schwer ändern lässt. Sonst entscheide und mach weiter.
 - Entscheidungen kurz in [spielkonzept.md](spielkonzept.md) festhalten.
 
-**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. `python3 progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken. Nichts davon veröffentlichen.
+**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken. Nichts davon veröffentlichen.
 
 ## Agenten und Modelle
 
 - Agenten ausschließlich mit **Opus 5.6 (`claude-opus-5-6`) und Effort `xhigh`**. Beides bei jedem Agenten ausdrücklich angeben, in Workflows wie bei einzelnen, auch bei eingebauten Typen und bei Agenten, die ein Agent startet. Lässt sich beides nicht festlegen, diesen Typ nicht nehmen.
 - Ist das Modell nicht verfügbar oder ein Limit erreicht: nicht auf ein anderes ausweichen, Bescheid sagen. Nach dem Zurücksetzen des Limits von selbst weitermachen.
-- Mehrere Agenten parallel über Workflows. **Vorher** legt einer fest und bringt auf `main`, was alle brauchen: Befehle und Zustand in `crates/sim/src/api.rs`, Namen und Größen der Bilder, einen kurzen Absatz im Spielkonzept. Dann bekommt jeder seinen eigenen Bereich, damit niemand dieselben Dateien ändert.
-- Jeder Agent bekommt diese Datei als Pflichtlektüre genannt.
-- Nach einer Pause dieselben Agenten fortsetzen, keine neuen anfangen: `Workflow({scriptPath, resumeFromRunId})`. Fertige kommen aus dem Zwischenspeicher, unterbrochene laufen weiter. Manche beginnen dabei doch von vorn. Dann hilft ein Protokoll aus ihrem gespeicherten Gespräch.
+- Mehrere Agenten parallel über Workflows. **Vorher** legt einer fest, was alle brauchen: Befehle und Zustand in `crates/sim/src/api.rs`, Namen und Größen der Bilder im Manifest, einen kurzen Absatz im Spielkonzept. Das kommt auf einen gemeinsamen Zweig, zum Beispiel `ruinen`, von dem alle abzweigen, und erst zusammen mit Bildern und Code auf `main`: `npm run check` scheitert an jedem Namen ohne Bild. Dann bekommt jeder seinen eigenen Bereich, damit niemand dieselben Dateien ändert.
+- Jeder Agent bekommt diese Datei als Pflichtlektüre genannt, nur der Neuling unter den Testern nicht. Was er zum Starten und Bedienen braucht, steht in seinem Auftrag.
+- **Bist du Unteragent:** Bleib in deinem Bereich, starte keine weiteren Agenten, wenn dein Auftrag es nicht sagt, und richte Fragen und Bilder an den, der leitet. Nur er spricht mit dem Auftraggeber, füllt die Bilderseite, führt zusammen und pusht.
+- **Leitest du:** Führ `/home/erman/repositories/colossus/progress/leitung.md` (nicht im Repo) mit Plan, Stand und zu jedem Workflow `scriptPath` und `runId`. Nach einem Limit oder einer Zusammenfassung des Gesprächs dort zuerst nachlesen. Damit es nach einem Limit von selbst weitergeht, zu Beginn mit `CronCreate` alle 20 bis 30 Minuten eine Nachschau einrichten, die abgebrochene Workflows fortsetzt, und sie am Ende löschen. Sie läuft nur, solange die Sitzung offen ist.
+- Nach einer Pause dieselben Agenten fortsetzen, keine neuen anfangen: `Workflow({scriptPath, resumeFromRunId})`. Fertige kommen aus dem Zwischenspeicher, unterbrochene laufen weiter. Manche beginnen dabei doch von vorn. Dann hilft ein Protokoll aus ihrem gespeicherten Gespräch, es liegt unter `~/.claude/projects/-home-erman-repositories-colossus/<Sitzung>/subagents/workflows/<runId>/`.
 
 ## Bilder
 
@@ -49,7 +51,7 @@ Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zi
 
 - Alle Spielregeln stehen in `crates/sim`, nichts davon im Frontend. Was die Oberfläche wissen muss, sagt ihr die Simulation.
 - Nur ganze Zahlen und feste Reihenfolgen im Zustand, damit nativ und im Browser dasselbe herauskommt ([architektur.md](architektur.md)).
-- **Ein neues Feld im Spielstand braucht eine neue `SAVE_VERSION`**, einen Schritt in `save::upgrade` und einen echten Stand der **neuen** Version in `tests/fixtures/old`, zum Beispiel `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/old/version-10.colossus.json`. Alte Stände dort nie neu schreiben.
+- **Ein neues Feld im Spielstand braucht eine neue `SAVE_VERSION`**, einen Schritt in `save::upgrade` und einen echten Stand der **neuen** Version in `tests/fixtures/old`, zum Beispiel `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/old/version-10.colossus.json`. Alte Stände dort nie neu schreiben. Arbeiten mehrere am Zustand, vergibt der die Nummer, der zusammenführt.
 - Ein neuer Befehl muss auch in `tests/support/trace.ts` und in die Bots, sonst schlagen Typprüfung oder Tests an.
 - Neue Typen für das Frontend in `crates/xtask/src/main.rs` eintragen: in `declare!`, und Aufzählungen, die als Zahl im Bildpuffer stehen, zusätzlich in `orders!`.
 - Wer eine Regel oder eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
@@ -59,13 +61,14 @@ Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zi
 ## Git
 
 - Kleine, sinnvolle Schritte. **Auf `main` baut das Projekt immer, und die Tests laufen durch**: vorher `npm run check`.
-- Arbeiten mehrere gleichzeitig, bekommt jeder einen eigenen `git worktree` mit eigenem Zweig. Vor dem Zusammenführen `main` holen und prüfen, und immer nur einer führt zusammen. Ein Worktree braucht gut 2 GB und baut beim ersten Mal alles neu.
+- Arbeiten mehrere gleichzeitig, bekommt jeder einen eigenen Worktree **außerhalb** des Projektordners: `git worktree add /home/erman/repositories/colossus-wt/<name> -b <name> <Basiszweig>`. Er braucht gut 2 GB und baut beim ersten Mal alles neu. Vor dem Zusammenführen `main` holen und prüfen, und immer nur einer führt zusammen. Fertige Worktrees wieder entfernen.
+- Der Projektordner selbst bleibt sauber auf `main` und Port 5198 frei, damit der Auftraggeber jederzeit mit `npm start` spielen kann.
 - Nach jedem fertigen Schritt zu `ermancekic/colossus` pushen. Das Repo **bleibt privat**: keine GitHub Pages, keine Releases, keine andere Veröffentlichung.
 - Exportierte Bilder gehören ins Repo. Build-Ergebnisse, Abhängigkeiten und Zugangsdaten nicht.
 
 ## Der Laptop
 
-- 8 Threads, 13 GB RAM, integrierte Radeon 610M. Immer nur ein `cargo`-Build zur Zeit, über alle Worktrees hinweg, und je Agent ein Browser. Das erzwingt nichts, also einteilen.
+- 8 Threads, 13 GB RAM, integrierte Radeon 610M. Immer nur ein `cargo`-Build zur Zeit, über alle Worktrees hinweg, und je Agent ein Browser. Von selbst erzwingt das nichts, darum davorsetzen: `flock /tmp/colossus.lock npm run check`, ebenso vor `cargo …`, `npm run wasm` und den Bot-Partien. Nie vor `npm start`, sonst bleibt die Sperre zu, solange das Spiel läuft.
 - Findet die Shell `cargo` nicht: `. ~/.cargo/env`. Die `npm`-Befehle finden es selbst.
 - Headless Chrome nimmt die echte Grafikkarte nur mit den Schaltern aus `tests/support/chrome.ts`.
 - Bildraten nur messen, wenn sonst nichts läuft. Das Skript warnt.
@@ -99,3 +102,5 @@ Am meisten gebracht haben **Testrunden mit unabhängigen Agenten**, die nichts �
 | Prüfer der Oberfläche, mit dem Skill | Lesbarkeit, Überdeckung, Stilbrüche |
 
 Danach behebt je ein Agent einen Bereich, und ein Prüfer stellt jeden schweren Befund nach. Ein Befund gilt erst als behoben, wenn ihn jemand im laufenden Spiel nicht mehr sieht.
+
+Jede Runde findet etwas Neues, darum gibt es ein Ende: eine kleine Runde nach jedem großen Stück, eine große am Schluss der Etappe. Schwere Befunde beheben und nur diese nachprüfen lassen. Kleinere dürfen als offen in den Abschlussbericht.

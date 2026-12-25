@@ -42,6 +42,8 @@ Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
 
 Ereignisse kommen mit jeder Landschaft.
 
+Richtwert, damit es nicht ausufert: je Landschaft drei bis vier eigene Begegnungen und ein bis zwei eigene Gegner, eine Ausbaustufe für die Gebäude, bei denen sie eine echte Entscheidung ist. Eine Reise bleibt bei acht Wegstücken und knapp einer halben Stunde. Lieber weniger, das trägt, als mehr, das sich gleich anfühlt.
+
 ### Landschaften
 
 Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen.
