@@ -45,6 +45,7 @@ export const RELEASES: Partial<Record<Standing, Partial<Record<FoeAct, number>>>
   archer: { shoot: 2 },
   butcher: { hew: 2 },
   cart: { shoot: 2 },
+  troll: { throw: 1 },
 };
 
 /** Units covered while one frame of its walk is shown. */
