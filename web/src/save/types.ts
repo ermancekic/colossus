@@ -12,7 +12,9 @@ export type SaveError =
   /** The browser has no room left. */
   | 'storage_full'
   /** The browser does not let the page store anything, e.g. in some private windows. */
-  | 'storage_blocked';
+  | 'storage_blocked'
+  /** Nothing is lost: another tab plays the same journey, so from now on this one is kept apart from it. */
+  | 'apart';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: SaveError };
 
@@ -31,6 +33,8 @@ export interface SaveEntry {
   people: number;
   /** Set if the journey is over. */
   outcome: OutcomeKind | null;
+  /** Kept by the game when this stretch began, counting from 0. Missing for all other saves. */
+  stretch?: number;
 }
 
 /** None of these throw or reject. */
@@ -43,10 +47,19 @@ export interface Saves {
    * Writes the automatic save of this journey. Every journey has its own, and
    * the latest few are kept, so a new journey never wipes out the last one.
    * The state is taken before the call returns: the session may be disposed of
-   * right afterwards.
+   * right afterwards. Reports `apart` once if another tab had taken the place;
+   * the save has been written all the same.
    */
   autosave(session: GameSession): Promise<Result<SaveEntry>>;
-  /** Starts a session from a save. The caller owns it and has to dispose of it. */
+  /** Keeps the start of the stretch that has just begun, and the one before it. */
+  keepStretch(session: GameSession): Promise<Result<SaveEntry>>;
+  /** The kept starts of the last stretches of this journey, the latest first. */
+  trail(session: GameSession): Promise<Result<SaveEntry[]>>;
+  /**
+   * Starts a session from a save. The caller owns it and has to dispose of it.
+   * If the journey has already come further than this save, the session gets an
+   * automatic save of its own, and what was reached stays where it is.
+   */
   load(id: string): Promise<Result<GameSession>>;
   /** For named saves; the game overwrites the names of its own. */
   rename(id: string, name: string): Promise<Result<SaveEntry>>;

@@ -84,8 +84,10 @@ input {
 .button.main {
   font-weight: 700;
 }
-.button.danger {
-  color: var(--gold);
+/* The label stays readable, the edge warns. */
+.button.danger:not(:focus-visible) {
+  outline: 1px solid var(--red);
+  outline-offset: -2px;
 }
 
 .card {
@@ -152,7 +154,8 @@ input {
   white-space: pre-line;
   pointer-events: none !important;
 }
-.tip::first-line {
+/* Only what has a title gets one. */
+.tip.titled::first-line {
   font-weight: 700;
   color: var(--white);
 }

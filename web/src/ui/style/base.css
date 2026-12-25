@@ -88,6 +88,10 @@ caption {
 .soft {
   color: var(--wood-light);
 }
+/* Cloth is lighter than wood. */
+:is(.dialog, .cloth-panel) .soft {
+  color: var(--straw);
+}
 .lacking {
   color: var(--red-light);
 }
@@ -109,7 +113,8 @@ button {
   outline: none;
 }
 :focus-visible {
-  outline: 2px solid var(--gold);
+  /* Gold is for what is chosen. */
+  outline: 2px solid var(--white);
   outline-offset: 0;
 }
 /* Something long that can be scrolled with the arrow keys. */

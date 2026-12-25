@@ -4,7 +4,9 @@ import type { GameSession } from '../sim/contract';
 import type { Result, SaveEntry, SaveError, Saves } from './types';
 
 /** Automatic saves of this many journeys are kept. */
-const JOURNEYS_KEPT = 3;
+const JOURNEYS_KEPT = 5;
+/** Starts of stretches kept per journey. */
+const STRETCHES_KEPT = 2;
 const FILE_ENDING = '.colossus.json';
 
 /** The journey ties a loaded game to its automatic save. */
@@ -45,11 +47,17 @@ function open(text: string): GameSession {
   }
 }
 
-const newestFirst = (a: SaveEntry, b: SaveEntry) => b.savedAt - a.savedAt;
+const newestFirst = (a: SaveEntry, b: SaveEntry) => b.savedAt - a.savedAt || b.tick - a.tick;
+
+const lost = ({ outcome }: SaveEntry) => outcome === 'beast_died' || outcome === 'abandoned';
 
 export function createSaves(): Saves {
   let connection: Promise<IDBPDatabase<Schema>> | undefined;
   const journeys = new WeakMap<GameSession, string>();
+  /** Journeys that another tab has saved since this one has last read them. */
+  const taken = new Set<string>();
+  const tabs = new BroadcastChannel('colossus-saves');
+  tabs.onmessage = ({ data }: MessageEvent<string>) => taken.add(data);
 
   function database(): Promise<IDBPDatabase<Schema>> {
     const forget = () => (connection = undefined);
@@ -120,26 +128,89 @@ export function createSaves(): Saves {
 
   const all = async () => (await (await database()).getAll('entries')).sort(newestFirst);
 
+  const autoId = (journey: string) => `auto-${journey}`;
+  const stretchId = (journey: string, leg: number) => `stretch-${journey}-${leg}`;
+  const isStretch = (entry: StoredEntry) => entry.stretch !== undefined;
+
+  /** Makes room: older stretches of the same journey, and whole journeys, those that were lost first. */
+  async function tidy(): Promise<void> {
+    const own = (await all()).filter((entry) => entry.auto);
+    const kept = new Set(
+      own
+        .filter((entry) => !isStretch(entry))
+        .sort((a, b) => Number(lost(a)) - Number(lost(b)) || newestFirst(a, b))
+        .slice(0, JOURNEYS_KEPT)
+        .map((entry) => entry.journey),
+    );
+    // A journey that has only just begun has no other save yet.
+    kept.add(own[0]!.journey);
+    const starts = new Map<string, number>();
+    const outdated = own.filter((entry) => {
+      if (!kept.has(entry.journey)) return true;
+      if (!isStretch(entry)) return false;
+      const before = starts.get(entry.journey) ?? 0;
+      starts.set(entry.journey, before + 1);
+      return before >= STRETCHES_KEPT;
+    });
+    if (outdated.length > 0) await erase(outdated.map((entry) => entry.id));
+  }
+
+  /** The way up to here belongs to both once a journey has split in two. */
+  async function copyStarts(from: Pick<StoredEntry, 'journey' | 'tick'>, journey: string): Promise<void> {
+    for (const start of await all()) {
+      if (start.journey !== from.journey || !isStretch(start) || start.tick > from.tick) continue;
+      await write({ ...start, id: stretchId(journey, start.stretch!), journey }, await textOf(start.id));
+    }
+  }
+
   return {
     list: () => attempt(all),
 
     save: (session, name, id = crypto.randomUUID()) =>
       attempt(() => write(describe(session, { id, auto: false, name }), session.save())),
 
-    autosave: (session) =>
-      attempt(async () => {
-        const entry = describe(session, { id: `auto-${journeyOf(session)}`, auto: true, name: '' });
+    autosave: (session) => {
+      const before = journeyOf(session);
+      const apart = taken.has(before);
+      const journey = apart ? crypto.randomUUID() : before;
+      journeys.set(session, journey);
+      return attempt(async () => {
+        const entry = describe(session, { id: autoId(journey), auto: true, name: '' });
         await write(entry, session.save());
-        const outdated = (await all()).filter((other) => other.auto).slice(JOURNEYS_KEPT);
-        if (outdated.length > 0) await erase(outdated.map((other) => other.id));
+        tabs.postMessage(journey);
+        if (apart) await copyStarts({ ...entry, journey: before }, journey);
+        await tidy();
+        if (apart) throw new Failure('apart');
         return entry;
+      });
+    },
+
+    keepStretch: (session) =>
+      attempt(async () => {
+        const journey = journeyOf(session);
+        const { leg } = session.hud.get().route;
+        const about = describe(session, { id: stretchId(journey, leg), auto: true, name: '' });
+        const entry = await write({ ...about, stretch: leg }, session.save());
+        await tidy();
+        return entry;
+      }),
+
+    trail: (session) =>
+      attempt(async () => {
+        const journey = journeyOf(session);
+        return (await all()).filter((entry) => isStretch(entry) && entry.journey === journey);
       }),
 
     load: (id) =>
       attempt(async () => {
-        const [{ journey }, text] = await Promise.all([entryOf(id), textOf(id)]);
+        const [entry, text] = await Promise.all([entryOf(id), textOf(id)]);
+        const reached = await (await database()).get('entries', autoId(entry.journey));
         const session = open(text);
+        const further = reached !== undefined && reached.tick > entry.tick;
+        const journey = further ? crypto.randomUUID() : entry.journey;
         journeys.set(session, journey);
+        if (further) await copyStarts(entry, journey);
+        else taken.delete(journey);
         return session;
       }),
 

@@ -75,7 +75,7 @@ export function Tips() {
   if (!target || !text) return null;
   // Dialogs live in the top layer, a popover is the way to be drawn above them.
   return (
-    <div ref={show(sign)} className="tip" popover="manual" role="tooltip">
+    <div ref={show(sign)} className={text.includes('\n') ? 'tip titled' : 'tip'} popover="manual" role="tooltip">
       {text}
     </div>
   );

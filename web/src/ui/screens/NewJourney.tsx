@@ -8,6 +8,8 @@ import { Sprite } from '../parts/Sprite';
 
 const LONGEST_NAME = 16;
 const LONGEST_SEED = 32;
+/** Whatever the pixel font has no picture for. */
+const NOT_DRAWN = /[^\u0020-\u017f\u2013\u2014\u2018-\u201e\u2026]/gu;
 
 interface NewJourneyProps {
   catalog: Catalog;
@@ -31,7 +33,14 @@ export function NewJourney({ catalog, onStart, onClose }: NewJourneyProps) {
           <Sprite spec={ui.portrait} tag={beastName ? 'happy' : 'calm'} />
           <label>
             {t.newJourney.name}
-            <input autoFocus value={name} maxLength={LONGEST_NAME} onChange={(event) => setName(event.target.value)} />
+            <input
+              autoFocus
+              value={name}
+              maxLength={LONGEST_NAME}
+              // The suggestion is selected, so that a name of your own takes its place.
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setName(event.target.value.replace(NOT_DRAWN, ''))}
+            />
             <span className="soft">{beastName ? t.newJourney.waits(beastName) : t.newJourney.nameless}</span>
           </label>
         </div>

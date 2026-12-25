@@ -879,9 +879,8 @@ export const t = {
   legTitle: (biome: Biome) => `The ${biomes[biome]}`,
 
   title: {
-    continue: 'Continue',
-    continueAbout: (beast: string, leg: number, count: number) =>
-      `${beast}, stretch ${f.number(leg)}, ${people(count)}`,
+    continue: (beast: string) => `Continue with ${beast}`,
+    continueAbout: (leg: number, count: number) => `Stretch ${f.number(leg)}, ${people(count)}`,
     newJourney: 'New journey',
     saves: 'Saved journeys',
     settings: 'Settings',
@@ -911,7 +910,8 @@ export const t = {
   saves: {
     title: 'Saved journeys',
     empty: 'Nothing saved yet.',
-    auto: 'Saved automatically',
+    auto: 'Automatic',
+    stretch: (beast: string, leg: number) => `${beast}, start of stretch ${f.number(leg)}`,
     nameNew: 'Name for the new save',
     saveNew: 'Save as new',
     load: 'Load',
@@ -921,7 +921,9 @@ export const t = {
     import: 'Open a file',
     remove: 'Delete',
     removeSure: 'Really delete',
-    about: (beast: string, leg: number, count: number) => `${beast}, stretch ${f.number(leg)}, ${people(count)}`,
+    removeNot: 'Keep it',
+    loadAbout: 'Your present journey is saved first. It stays in this list.',
+    about: (leg: number, count: number) => `stretch ${f.number(leg)}, ${people(count)}`,
     ended: {
       arrived: 'arrived',
       beast_died: 'beast died',
@@ -936,6 +938,7 @@ export const t = {
       missing: 'This save no longer exists.',
       storage_full: 'The browser has no room left. Delete an old save.',
       storage_blocked: 'The browser does not allow saving here, for example in a private window.',
+      apart: 'This journey goes on in another tab, too. Both are kept.',
     } satisfies Record<SaveError, string>,
   },
 

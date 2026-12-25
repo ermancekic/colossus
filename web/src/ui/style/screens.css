@@ -120,24 +120,28 @@ progress::-moz-progress-bar {
 }
 
 .saves-dialog {
-  width: 520px;
+  width: 560px;
 }
 .save-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(5, auto);
   gap: 4px;
   margin: 8px 0;
 }
 .save-list li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.save-words {
-  flex: 1;
   display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.save-list .sure {
+  grid-column: 3 / -1;
 }
 .save-list form {
-  flex: 1;
+  grid-column: 1 / -1;
+}
+.save-words {
+  display: grid;
 }
 .saves-dialog .button {
   flex: none;

@@ -56,6 +56,7 @@ export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
             aria-label={t.saves.nameNew}
             value={name}
             maxLength={LONGEST_NAME}
+            onFocus={(event) => event.target.select()}
             onChange={(event) => setName(event.target.value)}
           />
           <Button type="submit" icon="save" className="main" off={!name.trim()}>
@@ -75,7 +76,13 @@ export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
           <Entry
             key={entry.id}
             entry={entry}
-            onLoad={async () => settle(await saves.load(entry.id), onLoad)}
+            loadTip={session ? t.saves.loadAbout : undefined}
+            onLoad={async () => {
+              // What is being played right now must not get lost for it.
+              const kept = session && (await saves.autosave(session));
+              if (kept && !kept.ok && kept.error !== 'apart') return settle(kept);
+              settle(await saves.load(entry.id), onLoad);
+            }}
             onRename={async (next) => {
               settle(await saves.rename(entry.id, next));
               await refresh();
@@ -110,13 +117,14 @@ export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
 
 interface EntryProps {
   entry: SaveEntry;
+  loadTip?: string;
   onLoad: () => void;
   onRename: (name: string) => void;
   onExport: () => void;
   onRemove: () => void;
 }
 
-function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
+function Entry({ entry, loadTip, onLoad, onRename, onExport, onRemove }: EntryProps) {
   const [name, setName] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
   if (name !== null) {
@@ -148,26 +156,37 @@ function Entry({ entry, onLoad, onRename, onExport, onRemove }: EntryProps) {
       <span className="save-words">
         <strong>{titleOf(entry)}</strong>
         <span className="soft">
-          {t.saves.about(entry.beastName, entry.leg + 1, entry.people)}, {t.format.clock(entry.tick)}
-          {entry.outcome && `, ${t.saves.ended[entry.outcome]}`}
+          {[
+            entry.auto ? t.saves.auto : entry.beastName,
+            t.saves.about(entry.leg + 1, entry.people),
+            t.format.clock(entry.tick),
+            entry.outcome && t.saves.ended[entry.outcome],
+          ]
+            .filter(Boolean)
+            .join(', ')}
         </span>
       </span>
       <span className="soft">{t.format.date(entry.savedAt)}</span>
-      <Button icon="load" onClick={onLoad}>
-        {t.saves.load}
-      </Button>
-      <Button icon="save" off={entry.auto} tip={t.saves.rename} onClick={() => setName(entry.name)} />
-      <Button icon="export" tip={t.saves.export} onClick={onExport} />
-      <Button
-        icon={sure ? 'check' : 'trash'}
-        className={sure ? 'danger' : ''}
-        tip={sure ? t.saves.removeSure : t.saves.remove}
-        onBlur={() => setSure(false)}
-        onPointerLeave={() => setSure(false)}
-        onClick={() => (sure ? onRemove() : setSure(true))}
-      />
+      {sure ? (
+        <span className="row end sure">
+          <Button icon="skull" className="danger" autoFocus onClick={onRemove}>
+            {t.saves.removeSure}
+          </Button>
+          <Button onClick={() => setSure(false)}>{t.saves.removeNot}</Button>
+        </span>
+      ) : (
+        <>
+          <Button icon="load" tip={loadTip} onClick={onLoad}>
+            {t.saves.load}
+          </Button>
+          {entry.auto ? <span /> : <Button onClick={() => setName(entry.name)}>{t.saves.rename}</Button>}
+          <Button icon="export" tip={t.saves.export} onClick={onExport} />
+          <Button icon="trash" tip={t.saves.remove} onClick={() => setSure(true)} />
+        </>
+      )}
     </li>
   );
 }
 
-const titleOf = (entry: SaveEntry): string => (entry.auto ? t.saves.auto : entry.name);
+const titleOf = ({ auto, name, beastName, stretch }: SaveEntry): string =>
+  !auto ? name : stretch === undefined ? beastName : t.saves.stretch(beastName, stretch + 1);
