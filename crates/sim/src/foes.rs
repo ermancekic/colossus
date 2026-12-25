@@ -400,7 +400,8 @@ impl Sim {
             foe.rival = None;
             foe.begin(FoeAct::Cheer);
             // Blood on the axe is often enough for one day.
-            if foe.kind == FoeKind::Reaver && foe.aboard() && self.rng.chance(REAVER_SATED) {
+            let enough = if self.route.index < UNDEFIED_FROM { REAVER_SATED_EARLY } else { REAVER_SATED };
+            if foe.kind == FoeKind::Reaver && foe.aboard() && self.rng.chance(enough) {
                 foe.aim = Aim::Retreat;
             }
         }

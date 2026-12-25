@@ -50,6 +50,15 @@ progress::-moz-progress-bar {
   justify-content: center;
   gap: 4px;
 }
+/* After a defeat the first button is long. On a small screen it has a line of its own. */
+.compact .title-screen:has(.trail) {
+  gap: 4px;
+}
+.compact .trail {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+}
 .button.large {
   height: 30px;
   padding: 3px 8px 5px;
@@ -91,8 +100,7 @@ progress::-moz-progress-bar {
 }
 .choice {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 12px;
+  grid-template-columns: 128px 1fr;
   align-items: center;
   margin-bottom: 6px;
 }

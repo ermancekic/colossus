@@ -43,7 +43,10 @@ impl Fickle {
                 let (col, level) = self.spot(&sim.placement(kind, None).spots);
                 Command::Build { kind, col, level }
             }
-            37 => Command::BurnRoad,
+            37 => {
+                let fuel = sim.hud().deeds.burn.fuel;
+                Command::BurnRoad { building: fuel.map(|fuel| fuel.id) }
+            }
             38 => Command::Toss,
             39 => Command::Roar,
             40 => Command::ShakeOff,

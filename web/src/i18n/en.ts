@@ -274,6 +274,8 @@ const events: EventTexts = {
   frost_near: () => 'The Frost is close. Breath turns white.',
   frost_here: () => 'The Frost has caught us.',
   frost_gone: () => 'The Frost falls behind.',
+  more_coming: ([e]) => `That was only the first of them. ${counted(e!.foes)}.`,
+  burnt_for_road: ([e]) => `The ${buildings[e!.kind]} goes into the fire.`,
   road_lit: () => 'We burn the road behind us.',
   frost_shies: ([e]) => `The Frost shies back from the fire: ${f.span(e!.ticks)} more for us.`,
   foes_burnt: (list) => {
@@ -1253,7 +1255,7 @@ export const t = {
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',
-    broken: 'A little wood mends it, and nobody can climb down before that. If there is none, take something down.',
+    broken: 'A little wood mends it. If there is none, take something down.',
     unfinished: 'Nobody can climb down before that. Free hands build it.',
   } satisfies Record<LiftState, string>,
 

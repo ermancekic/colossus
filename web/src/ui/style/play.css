@@ -183,6 +183,10 @@
 .news > ul {
   display: contents;
 }
+/* Above an encounter with four answers one line is left, and it is needed. */
+.compact .news {
+  margin-top: 2px;
+}
 /* Not even one line. */
 @container (max-height: 17px) {
   .news > ul {
@@ -656,9 +660,20 @@
   left: 4px;
   right: 4px;
   bottom: 2px;
+}
+.bottom,
+.ground {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 4px;
+}
+.ground {
+  justify-self: stretch;
+}
+/* They keep off the warnings, which reach down to the card below. */
+.bottom > .chips {
+  margin-left: 198px;
 }
 .bottom-row {
   display: flex;

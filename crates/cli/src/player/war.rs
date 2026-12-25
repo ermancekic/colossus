@@ -5,6 +5,8 @@ use colossus_sim::api::{BeastMotion, Command, FoeKind, Good};
 
 /// Wood that is left for other things after a fire against foes.
 const WOOD_TO_SPARE: i32 = 30;
+/// Lead over the frost at which even a building goes into the fire, ticks.
+const LAST_CHANCE: u32 = 200;
 /// Ticks between two blasts of the horn.
 const HORN_PAUSE: u32 = 200;
 
@@ -62,7 +64,17 @@ impl Player {
     /// Wood against the frost, and against what comes from behind.
     pub(super) fn burn_road(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (hud, burn) = (view.hud, &view.hud.deeds.burn);
-        if self.habits.burns_below == 0 || burn.blocked.is_some() {
+        if self.habits.burns_below == 0 {
+            return;
+        }
+        if let Some(fuel) = &burn.fuel {
+            // A house for half a minute: only when nothing else is left.
+            let lies = hud.beast.motion == BeastMotion::Exhausted;
+            if hud.frost.lead < if lies { LAST_CHANCE * 2 } else { LAST_CHANCE } {
+                todo.push(Command::BurnRoad { building: Some(fuel.id) });
+            }
+        }
+        if burn.blocked.is_some() {
             return;
         }
         let near = |away: i32| (120..700).contains(&away);
@@ -70,7 +82,7 @@ impl Player {
         let raid = hud.war.coming.as_ref().is_some_and(|raid| !raid.ahead && !raid.scout && raid.ticks < 80);
         let spare = view.stock(Good::Wood) >= burn.wood + WOOD_TO_SPARE;
         if hud.frost.lead < self.habits.burns_below || spare && (raid || hounds && hud.people.on_ground > 0) {
-            todo.push(Command::BurnRoad);
+            todo.push(Command::BurnRoad { building: None });
         }
     }
 

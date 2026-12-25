@@ -509,10 +509,10 @@ pub const LEG_GUESS: i32 = 2_850;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 5_400_000;
+pub const FROST_AGAIN: i32 = 6_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 3_900;
+pub const FROST_FASTER_TICKS: u32 = 3_150;
 /// The town is warned when the frost needs less than this many ticks to the
 /// tail, and from the third on the cold begins to bite.
 pub const FROST_NEAR: i32 = 450;
@@ -597,7 +597,7 @@ pub const RED_RESTED: i32 = 350_000;
 /// Care it still enjoys, permille: one scratch lasts for about half a minute.
 pub const RED_TENDED: i32 = 20;
 /// Red at which the stages begin, permille, and how far below them they end.
-pub const STAGES: [i32; 3] = [250, 500, 800];
+pub const STAGES: [i32; 3] = [195, 500, 800];
 pub const STAGE_HOLDS: i32 = 60;
 
 /// What is left per stage of the healing that comes by itself, permille. A red
@@ -628,6 +628,8 @@ pub const QUENCH_TICKS: u32 = 200;
 pub const QUENCH_MOST: u32 = 1_300;
 /// On the ground the beast takes whom its mouth can reach, milli-units from its centre.
 pub const DEVOUR_REACH: (i32, i32) = (150_000, 420_000);
+/// Ticks for which nothing angers it after that.
+pub const SATED_TICKS: u32 = 60;
 /// Satiety from somebody it has taken itself.
 pub const DEVOUR_VALUE: i32 = 200_000;
 /// Grief when somebody is offered or devoured, permille per stage. From stage 2
@@ -776,6 +778,12 @@ pub const BURN_WOOD_MORE: i32 = 10;
 pub const BURN_WAIT: u32 = 900;
 pub const BURN_GAIN: u32 = 250;
 pub const FROST_SHIES: i32 = 40;
+/// Repairs leave the wood for it while the frost needs less than so many ticks.
+pub const KEEPS_FIRE_WOOD: u32 = 900;
+/// Without wood a building can go into the fire, but only in real need: the
+/// beast lies worn out, or the frost needs less than so many ticks. Grief for it.
+pub const BURN_NEED: u32 = 450;
+pub const GRIEF_PER_HOME: i32 = 60;
 /// The wall of fire: how long it stands, how far behind the tail its middle is,
 /// and from there to its ends.
 pub const ROAD_FIRE_TICKS: u32 = 200;
@@ -790,7 +798,7 @@ pub const ROAD_FIRE_ROOM: i32 = 9_000;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 22, 36, 52, 68, 86, 104];
+pub const DANGER: [i32; 8] = [0, 12, 22, 36, 54, 76, 104, 130];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// And none of its legs is quieter than this one was, counting from 0.
@@ -810,8 +818,6 @@ pub const FIRST_RAID: (i32, i32) = (80, 250);
 pub const LATE_RAID: (i32, i32) = (580, 720);
 /// Warning before the first of them are at the beast.
 pub const RAID_WARNING: (i32, i32) = (200, 250);
-/// The longest time that is told for it, however fast the beast runs from them.
-pub const RAID_FAR: u32 = 600;
 /// Nobody climbs down any more when they are there so soon.
 pub const CLOSE_AHEAD: u32 = 60;
 /// Chance that the first attack of a journey is only a scout, permille, and how
@@ -828,6 +834,15 @@ pub const PEACE_LATE: u32 = 350;
 /// yet, or when so few are left, permille.
 pub const RAID_PATIENCE: u32 = 700;
 pub const LOSE_HEART: u32 = 400;
+/// A roar is enough for them when only so many more are left, permille.
+pub const ROAR_BREAKS: u32 = 150;
+/// From this leg on, counting from 0, an attack of at least so many comes in two
+/// waves. The second one is so many ticks behind, and that soon there when the
+/// first one is beaten.
+pub const WAVES_FROM: u32 = 6;
+pub const WAVES_OF: u32 = 7;
+pub const WAVE_GAP: (i32, i32) = (280, 380);
+pub const WAVE_HURRIES: u32 = 40;
 /// The same once their leader has fallen, and more for each stage of red above
 /// the first.
 pub const LEADERLESS: u32 = 650;
@@ -867,7 +882,7 @@ pub const FOE_PRICE: [i32; FOES] = [2, 4, 3, 9, 12, 1, 10, 0];
 pub const FOE_SIZE: [i32; FOES] = [18_000, 16_000, 16_000, 34_000, 44_000, 10_000, 74_000, 180_000];
 /// Chance of loot in permille and pieces of it.
 pub const LOOT: [(i32, i32); FOES] =
-    [(0, 0), (400, 5), (350, 4), (1_000, 10), (1_000, 16), (0, 0), (1_000, 14), (1_000, 50)];
+    [(0, 0), (280, 5), (230, 4), (1_000, 8), (1_000, 12), (0, 0), (1_000, 12), (1_000, 40)];
 /// A piece of loot in pieces of each `Good`, permille.
 pub const LOOT_WORTH: Goods = [1_000, 600, 1_500, 400];
 /// Numbers of hounds among all foes start here.
@@ -915,8 +930,10 @@ pub const REAVER_BLOW: (i32, i32) = (300_000, 460_000);
 pub const ROAD_BLOW: i32 = 1_700;
 pub const REAVER_WAIT: i32 = 15;
 pub const CHEER_TICKS: u32 = 14;
-/// Chance that a reaver who has killed somebody has had enough, permille.
+/// Chance that a reaver who has killed somebody has had enough, permille, and as
+/// long as the attacks are only a warning, see [`UNDEFIED_FROM`].
 pub const REAVER_SATED: i32 = 400;
+pub const REAVER_SATED_EARLY: i32 = 900;
 /// Throwing a torch: duration, distance, and how many each of them carries.
 pub const TORCH_TICKS: u32 = 14;
 pub const TORCH_REACH: i32 = 42_000;

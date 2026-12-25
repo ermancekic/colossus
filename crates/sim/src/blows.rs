@@ -203,6 +203,7 @@ impl Sim {
             scared += 1;
         }
         self.events.push(Event::Roared { scared });
+        self.roar_breaks_them();
     }
 
     /// The forelegs come down on everybody around them.

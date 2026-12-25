@@ -7,6 +7,7 @@ use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::frame::{FoeSlot, Head};
 use crate::graves::Rest;
+use crate::hounds::HoundState;
 use crate::people::{Act, Resident};
 use crate::raids::{Coming, Plan, Raid};
 use crate::tuning::*;
@@ -478,11 +479,30 @@ fn reavers_kill_burn_and_rob() {
 }
 
 #[test]
+fn the_first_raiders_have_soon_had_enough() {
+    let killed = |leg: u32| {
+        let mut dead = 0;
+        for from in [-110, -60, -20, 30, 70] {
+            let mut sim = town();
+            (sim.route.index, sim.war.planned_for) = (leg, leg);
+            for x in [from, from + 50] {
+                boarder(&mut sim, x, Aim::Kill);
+            }
+            dead += lost(&run(&mut sim, 500));
+        }
+        dead
+    };
+    let (early, late) = (killed(1), killed(UNDEFIED_FROM));
+    assert!(early <= 14 && early < late, "{early} dead in five early raids, {late} later on");
+}
+
+#[test]
 fn guards_meet_climbers_and_their_shields_hold() {
     let fight = |guarded: bool| {
         let (mut won, mut dead) = (0, 0);
         for from in [-110, -60, -20, 30, 70] {
             let mut sim = town();
+            (sim.route.index, sim.war.planned_for) = (UNDEFIED_FROM, UNDEFIED_FROM);
             if guarded {
                 staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
                 run(&mut sim, 60);
@@ -1332,7 +1352,7 @@ fn burning_the_road_buys_time_for_wood_while_the_beast_lies_there() {
     assert_eq!((burn.wood, burn.wait, burn.gain, burn.burns), (BURN_WOOD, 0, BURN_GAIN, 0));
     assert_eq!(burn.blocked, None);
 
-    sim.apply(&Command::BurnRoad).unwrap();
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
     let wood = sim.stores.get(Good::Wood);
     assert_eq!(wood, before.stores.amounts[Good::Wood.index()] - BURN_WOOD);
     let events = run(&mut sim, FROST_SHIES as u32);
@@ -1344,13 +1364,13 @@ fn burning_the_road_buys_time_for_wood_while_the_beast_lies_there() {
     assert_eq!(after.frost.trend, -1);
 
     // Again only after a while, and for more.
-    let again = sim.apply(&Command::BurnRoad);
+    let again = sim.apply(&Command::BurnRoad { building: None });
     assert!(matches!(again, Err(Reject::NotYet { ticks }) if ticks == after.deeds.burn.wait), "{again:?}");
     assert_eq!(after.deeds.burn.wood, BURN_WOOD + BURN_WOOD_MORE);
     sim.road_fire.wait = 0;
     sim.stores.amounts[Good::Wood.index()] = BURN_WOOD;
     let missing = [BURN_WOOD_MORE, 0, 0, 0];
-    assert_eq!(sim.apply(&Command::BurnRoad), Err(Reject::NotEnough { missing }));
+    assert_eq!(sim.apply(&Command::BurnRoad { building: None }), Err(Reject::NotEnough { missing }));
     sim.route.index += 1;
     assert_eq!(sim.hud().deeds.burn.wood, BURN_WOOD, "a new stretch, a new price");
 }
@@ -1364,7 +1384,7 @@ fn a_fire_on_the_road_drives_the_frost_off_the_back() {
     sim.route.frost_x = sim.beast.x + TAIL + FROST_OVERLAP;
     run(&mut sim, 2);
     assert_eq!(sim.hud().frost.lead, 0);
-    sim.apply(&Command::BurnRoad).unwrap();
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
     run(&mut sim, FROST_SHIES as u32);
     let lead = sim.hud().frost.lead;
     assert!(lead > 100, "{lead} ticks");
@@ -1381,7 +1401,7 @@ fn hounds_turn_away_from_a_fire_on_the_road() {
         hound.x = sim.beast.x;
     }
     assert_eq!(sim.hud().deeds.burn.holds, 3);
-    sim.apply(&Command::BurnRoad).unwrap();
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
     let mut turned = 0;
     for _ in 0..ROAD_FIRE_TICKS {
         run(&mut sim, 1);
@@ -1397,7 +1417,7 @@ fn a_pack_that_finds_the_road_burning_gives_up() {
     let mut sim = town();
     sim.stores.amounts[Good::Wood.index()] = 60;
     super::pack(&mut sim, 4, -700);
-    sim.apply(&Command::BurnRoad).unwrap();
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
     let events = run(&mut sim, ROAD_FIRE_TICKS);
     assert!(events.contains(&Event::HoundsGone { crushed: 0 }), "{events:?}");
     assert_eq!(sim.hud().hounds.count, 0);
@@ -1416,12 +1436,12 @@ fn raiders_wait_before_a_fire_on_the_road_and_those_in_it_burn() {
     let archers = [foe(&mut sim, FoeKind::Archer, -270), foe(&mut sim, FoeKind::Archer, -300)];
     let aboard = boarder(&mut sim, 60, Aim::Kill);
     assert_eq!(sim.hud().deeds.burn.holds, 4, "neither who is ahead nor who is aboard");
-    sim.apply(&Command::BurnRoad).unwrap();
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
     let events = run(&mut sim, 2);
     assert_eq!(burnt(&events), 2, "{events:?}");
     assert_eq!(slain(&events, FoeKind::Archer), 2);
     assert!(archers.iter().all(|id| sim.war.foe(*id).is_none()));
-    assert_eq!(sim.war.foe(aboard).unwrap().hp, FOE_HP[FoeKind::Reaver.index()], "fire on the road stays there");
+    assert_eq!(sim.war.foe(aboard).unwrap().hp, FOE_HP[FoeKind::Reaver.index()], "nothing to those aboard");
 
     let edge = sim.road_fire.edge();
     for _ in 2..ROAD_FIRE_TICKS {
@@ -1446,7 +1466,7 @@ fn the_countdown_of_a_raid_knows_the_fire_on_the_road() {
         run(&mut sim, 1);
     }
     run(&mut sim, 5);
-    sim.apply(&Command::BurnRoad).unwrap();
+    sim.apply(&Command::BurnRoad { building: None }).unwrap();
     run(&mut sim, 1);
     let told = sim.hud().war.coming.unwrap().ticks;
     assert!(told > ROAD_FIRE_TICKS, "{told}");
@@ -1460,4 +1480,211 @@ fn the_countdown_of_a_raid_knows_the_fire_on_the_road() {
         assert!(now <= last + 2, "{now} after {last}");
         last = now;
     }
+}
+
+#[test]
+fn in_real_need_a_building_can_go_into_the_fire() {
+    let mut sim = town();
+    sim.town.buildings.retain(|building| building.kind == BuildingKind::Hearth);
+    let free = |sim: &Sim, kind, last: bool| {
+        let mut cols = (0..20).filter(|col| sim.town.fits(kind, *col, 0, None).is_ok());
+        if last { cols.next_back() } else { cols.next() }.expect("room")
+    };
+    let col = free(&sim, BuildingKind::Lift, false);
+    put(&mut sim, BuildingKind::Lift, col, 0);
+    let col = free(&sim, BuildingKind::House, false);
+    let house = put(&mut sim, BuildingKind::House, col, 0);
+    let col = free(&sim, BuildingKind::Tent, true);
+    let tent = put(&mut sim, BuildingKind::Tent, col, 0);
+    let resident = sim.people[0].id;
+    (sim.people[0].home, sim.people[0].place) = (Some(house), Place::Inside);
+    (sim.people[0].act, sim.people[0].x) = (Act::Sleep { at: Some(house), x: 0 }, 0);
+    sim.stores.amounts = [BURN_WOOD - 1, 0, 60, 0];
+    let burn = sim.hud().deeds.burn;
+    assert_eq!((burn.fuel, burn.blocked.is_some()), (None, true), "no need");
+
+    sim.route.frost_x = sim.beast.x + TAIL - 200_000;
+    let fuel = sim.hud().deeds.burn.fuel.expect("what stands closest to the tail, but never a lift");
+    assert_eq!((fuel.id, fuel.kind), (house, BuildingKind::House));
+    let missing = [1, 0, 0, 0];
+    assert_eq!(sim.apply(&Command::BurnRoad { building: None }), Err(Reject::NotEnough { missing }), "never unasked");
+    assert_eq!(sim.apply(&Command::BurnRoad { building: Some(tent) }), Err(Reject::CannotRemove));
+    let lead = sim.hud().frost.lead;
+    sim.apply(&Command::BurnRoad { building: Some(house) }).unwrap();
+    let events = run(&mut sim, FROST_SHIES as u32);
+    assert!(events.iter().any(|event| matches!(event, Event::BurntForRoad { id, .. } if *id == house)), "{events:?}");
+    assert!(!events.iter().any(|event| matches!(event, Event::BuildingLost { .. } | Event::PersonLost { .. })));
+    assert!(sim.building(house).is_none() && sim.person(resident).is_some_and(|person| person.home != Some(house)));
+    assert_eq!((sim.stores.get(Good::Wood), sim.record.buildings_lost), (BURN_WOOD - 1, 0));
+    assert!(sim.hud().frost.lead > lead + BURN_GAIN / 2 && sim.grief > 0);
+
+    // With enough wood the building is spared.
+    sim.road_fire.wait = 0;
+    sim.route.index += 1;
+    sim.stores.amounts[0] = BURN_WOOD;
+    sim.apply(&Command::BurnRoad { building: Some(tent) }).unwrap();
+    assert!(sim.building(tent).is_some() && sim.stores.get(Good::Wood) == 0);
+}
+
+#[test]
+fn repairs_leave_the_wood_for_the_next_fire() {
+    let mut sim = town();
+    put(&mut sim, BuildingKind::Lift, 0, 0);
+    let tent = put(&mut sim, BuildingKind::Tent, 15, 0);
+    sim.town.get_mut(tent).unwrap().hp = 400_000;
+    sim.stores.amounts = [BURN_WOOD + 1, 0, 60, 0];
+    let lead = (KEEPS_FIRE_WOOD - 200).cast_signed();
+    for _ in 0..300 {
+        sim.route.frost_x = sim.beast.x + TAIL - lead * sim.route.frost_speed();
+        run(&mut sim, 1);
+    }
+    assert_eq!(sim.stores.get(Good::Wood), BURN_WOOD, "one log is spare, the others are for the fire");
+    sim.route.frost_x = sim.beast.x - 5_000_000;
+    run(&mut sim, 300);
+    assert!(sim.stores.get(Good::Wood) < BURN_WOOD);
+}
+
+#[test]
+fn nothing_attacks_a_beast_that_lies_there_or_stands_in_the_frost() {
+    let quiet = |sim: &mut Sim| {
+        sim.route.index = 4;
+        (sim.war.planned_for, sim.war.quiet) = (4, PEACE_LATE + PEACE);
+        sim.war.plans = vec![Plan { x: 0, danger: 60, wyrm: false, scout: false }];
+        (sim.hounds.pause, sim.red.trail) = (1, u32::MAX);
+        let events = run(sim, 60);
+        !events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::HoundsComing { .. }))
+    };
+    assert!(!quiet(&mut town()), "otherwise one of them comes at once");
+    let mut sim = town();
+    sim.beast.stamina = 0;
+    run(&mut sim, 60);
+    assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
+    assert!(quiet(&mut sim));
+    let mut sim = town();
+    sim.route.frost_x = sim.beast.x + TAIL + FROST_OVERLAP;
+    run(&mut sim, 2);
+    assert!(quiet(&mut sim));
+}
+
+#[test]
+fn arms_go_down_when_the_last_hound_is_gone() {
+    let mut sim = town();
+    super::pack(&mut sim, 4, -300);
+    sim.apply(&Command::Arms { on: true }).unwrap();
+    sim.hounds.pack.clear();
+    let events = run(&mut sim, 2);
+    assert!(events.iter().any(|event| matches!(event, Event::HoundsGone { .. })));
+    assert!(!sim.war.arms);
+    // But not while others are still on their way.
+    super::pack(&mut sim, 4, -300);
+    foe(&mut sim, FoeKind::Reaver, -480);
+    sim.apply(&Command::Arms { on: true }).unwrap();
+    sim.hounds.pack.clear();
+    run(&mut sim, 2);
+    assert!(sim.war.arms);
+}
+
+#[test]
+fn a_big_attack_near_the_end_comes_in_two_waves() {
+    let foes = [party(FoeKind::Reaver, 7), party(FoeKind::Archer, 5), party(FoeKind::Butcher, 1)];
+    let foes = [&foes[..], &[party(FoeKind::Cart, 1), party(FoeKind::Crow, 3)]].concat();
+    let attack = |leg: u32| {
+        let mut sim = town();
+        staff(&mut sim, BuildingKind::Kettle, 14, 0);
+        (sim.route.index, sim.war.planned_for) = (leg, leg);
+        sim.announce(foes.clone(), false);
+        while sim.war.raid.is_none() {
+            run(&mut sim, 1);
+        }
+        sim
+    };
+    assert!(attack(WAVES_FROM - 1).war.wave.is_none());
+    let mut sim = attack(WAVES_FROM);
+    let wave = sim.war.wave.clone().expect("a second wave");
+    assert_eq!(wave.foes, [party(FoeKind::Reaver, 3), party(FoeKind::Archer, 2), party(FoeKind::Cart, 1)]);
+    let told: u32 = sim.hud().war.here.iter().map(|party| party.count).sum();
+    assert_eq!(told, 17, "the others are not here yet, but nobody hides them");
+
+    // The first wave is cut down in no time: the others come all the sooner, and
+    // nobody runs before that.
+    sim.war.late.clear();
+    for foe in &mut sim.war.foes {
+        foe.hp = 0;
+    }
+    let events = run(&mut sim, WAVE_HURRIES + 1);
+    let more =
+        events.iter().any(|event| matches!(event, Event::MoreComing { foes, ahead: false } if *foes == wave.foes));
+    assert!(more && !events.iter().any(|event| matches!(event, Event::FoesFlee { .. } | Event::RaidEnds { .. })));
+    assert_eq!(sim.war.raid.unwrap().size, 6);
+    assert!(sim.war.foes.iter().any(|foe| foe.kind == FoeKind::Cart && Some(foe.id) == sim.war.raid.unwrap().leader));
+}
+
+#[test]
+fn a_roar_ends_only_what_is_already_shaken() {
+    let roar = |alive: usize| {
+        let mut sim = town();
+        staff(&mut sim, BuildingKind::Kettle, 14, 0);
+        let ids: Vec<u32> = (0..6).map(|turn| foe(&mut sim, FoeKind::Archer, -300 - turn * 10)).collect();
+        for _ in 0..5 {
+            let id = sim.war.next_id();
+            sim.war.foes.push(Foe::new(id, FoeKind::Crow, 0, sim.beast.x, 0));
+        }
+        run(&mut sim, 1);
+        for id in &ids[alive..] {
+            sim.war.foe_mut(*id).unwrap().hp = 0;
+        }
+        run(&mut sim, 1);
+        assert!(!sim.war.raid.unwrap().broken, "{alive} of 6 hold out by themselves");
+        sim.apply(&Command::Roar).unwrap();
+        run(&mut sim, ROAR_LASTS as u32);
+        assert!(!sim.war.foes.iter().any(|foe| foe.kind == FoeKind::Crow && !foe.done()), "crows are gone at once");
+        sim.war.raid.is_none_or(|raid| raid.broken)
+    };
+    assert!(!roar(6), "fled crows take nobody else's courage");
+    assert!(!roar(4));
+    assert!(roar(3), "half of them wavered already");
+}
+
+#[test]
+fn hurrying_does_not_throw_the_countdown_back() {
+    let mut sim = town();
+    sim.announce(vec![party(FoeKind::Reaver, 3)], false);
+    while sim.war.foes.is_empty() {
+        run(&mut sim, 1);
+    }
+    let ticks = |sim: &Sim| sim.hud().war.coming.map(|raid| raid.ticks.cast_signed());
+    run(&mut sim, 40);
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    let mut last = ticks(&sim).unwrap();
+    let start = last;
+    for _ in 0..60 {
+        run(&mut sim, 1);
+        let now = ticks(&sim).unwrap();
+        assert!((now - last).abs() <= 1, "{now} after {last}");
+        last = now;
+    }
+    assert!(start - last < 40, "but it slows down: {start} to {last} in 60 ticks");
+}
+
+#[test]
+fn hounds_are_counted_down_to_the_first_bite() {
+    let mut sim = town();
+    sim.call_pack(5);
+    let told = sim.hud().hounds.coming.expect("a countdown");
+    let mut last = told;
+    for waited in 1_u32.. {
+        run(&mut sim, 1);
+        let Some(now) = sim.hud().hounds.coming else {
+            assert!(waited.abs_diff(told) <= 25 && last <= 5, "{waited} ticks instead of {told}, the last was {last}");
+            break;
+        };
+        assert!(now <= last + 1, "{now} after {last}");
+        last = now;
+    }
+    let bites =
+        |sim: &Sim| sim.hounds.pack.iter().any(|hound| matches!(hound.state, HoundState::Leap | HoundState::Bite));
+    assert!((0..12).any(|_| {
+        run(&mut sim, 1);
+        bites(&sim)
+    }));
 }
