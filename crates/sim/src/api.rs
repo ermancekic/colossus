@@ -402,6 +402,10 @@ border! {
         /// happens when nobody decides; while the beast stands for another one,
         /// it calls that off.
         Decide { choice: u8 },
+        /// Set the road behind the tail on fire with wood from the stores: the
+        /// frost falls back, and nobody comes past it from behind for a while.
+        /// Works at any time, also while the beast lies there worn out.
+        BurnRoad,
     }
 }
 
@@ -500,6 +504,13 @@ border! {
         FrostNear,
         FrostHere,
         FrostGone,
+        /// The road behind the tail burns for so many ticks, `x` is the middle.
+        RoadLit { x: i32, ticks: u32 },
+        /// The frost has shied back from the fire by so many ticks.
+        FrostShies { ticks: u32 },
+        /// The flames on the road have caught so many foes, hounds included.
+        /// Those who die of it have their own events as well, but not the hounds.
+        FoesBurnt { count: u32, x: i32 },
         Ended { kind: OutcomeKind },
         /// Blood was let: how much food it gave, and which place on the flank
         /// (0..=5, tail to neck) is open now.
@@ -686,6 +697,24 @@ border! {
         pub weakest: Option<Person>,
         /// Who is on the way to the altar.
         pub offering: Option<OfferingHud>,
+        /// Burning the road needs no altar.
+        pub burn: BurnHud,
+    }
+}
+
+border! {
+    /// What setting the road behind us on fire costs and brings.
+    pub struct BurnHud {
+        /// Price now. It rises with every time on the same stretch.
+        pub wood: i32,
+        /// Ticks until it can be done again, 0 if ready.
+        pub wait: u32,
+        /// Ticks the frost falls back.
+        pub gain: u32,
+        /// Ticks the last fire still stands, 0 if there is none.
+        pub burns: u32,
+        /// Why it is not possible now.
+        pub blocked: Option<Reject>,
     }
 }
 

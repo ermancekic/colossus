@@ -3,6 +3,8 @@
 use super::{Player, View};
 use colossus_sim::api::{BeastMotion, Command, FoeKind, Good};
 
+/// Wood that is left for other things after a fire against foes.
+const WOOD_TO_SPARE: i32 = 30;
 /// Ticks between two blasts of the horn.
 const HORN_PAUSE: u32 = 200;
 
@@ -54,6 +56,21 @@ impl Player {
         if view.hunted() {
             self.recalled = now;
             todo.push(Command::Recall);
+        }
+    }
+
+    /// Wood against the frost, and against what comes from behind.
+    pub(super) fn burn_road(&mut self, view: &View, todo: &mut Vec<Command>) {
+        let (hud, burn) = (view.hud, &view.hud.deeds.burn);
+        if self.habits.burns_below == 0 || burn.blocked.is_some() {
+            return;
+        }
+        let near = |away: i32| (120..700).contains(&away);
+        let hounds = hud.hounds.coming.is_some() || hud.hounds.distance.is_some_and(near);
+        let raid = hud.war.coming.as_ref().is_some_and(|raid| !raid.ahead && !raid.scout && raid.ticks < 80);
+        let spare = view.stock(Good::Wood) >= burn.wood + WOOD_TO_SPARE;
+        if hud.frost.lead < self.habits.burns_below || spare && (raid || hounds && hud.people.on_ground > 0) {
+            todo.push(Command::BurnRoad);
         }
     }
 

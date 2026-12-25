@@ -310,6 +310,11 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         percent(poured as usize, needed as usize),
         number(f64::from(pitch(|story| story.pitch.burnt)) / f64::from(poured.max(1))),
     )?;
+    let fires = styles.iter().filter(|group| group.stories.iter().any(|story| story.fires > 0)).map(|group| {
+        let mean = mean(group.stories.iter().map(|story| f64::from(story.fires)));
+        format!("{} {}", group.style.name(), number(mean))
+    });
+    writeln!(text, "- **Die brennende Straße**, Feuer je Partie: {}.", Vec::from_iter(fires).join(", "))?;
     if let Some(red) = styles.iter().find(|group| group.style.name() == RED.name) {
         let stage = |index: usize| {
             let legs: Vec<f64> =

@@ -160,6 +160,7 @@ impl Sim {
             warmth: self.route.frost_ticks(WARMTH_REACH),
             weakest: self.weakest().map(person),
             offering,
+            burn: self.burn_hud(),
         }
     }
 

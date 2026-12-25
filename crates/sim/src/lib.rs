@@ -27,6 +27,7 @@ mod picture;
 mod raids;
 mod red;
 mod rng;
+mod road_fire;
 mod route;
 mod save;
 mod shake;

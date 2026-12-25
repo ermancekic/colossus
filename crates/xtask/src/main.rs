@@ -93,6 +93,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         BeastHud,
         DeedsHud,
         OfferingHud,
+        BurnHud,
         HoundsHud,
         FoeCount,
         WarHud,
@@ -176,6 +177,9 @@ fn types() -> Result<(), Box<dyn Error>> {
     writeln!(layout, "/** The same for a toss of the horns, and how long a roar lasts. */")?;
     writeln!(layout, "export const TOSS_HITS = {};", frame::TOSS_HITS)?;
     writeln!(layout, "export const ROAR_LASTS = {};", frame::ROAR_LASTS)?;
+    writeln!(layout, "/** Ticks a fire on the road stands, and milli-units from its middle to its ends. */")?;
+    writeln!(layout, "export const ROAD_FIRE_LASTS = {};", frame::ROAD_FIRE_LASTS)?;
+    writeln!(layout, "export const ROAD_FIRE_HALF = {};", frame::ROAD_FIRE_HALF)?;
     for (name, slots) in [
         ("Head", frame::Head::NAMES),
         ("ResidentSlot", frame::ResidentSlot::NAMES),

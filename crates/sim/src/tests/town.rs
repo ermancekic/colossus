@@ -395,29 +395,34 @@ fn the_last_rope_outlasts_every_shake_but_not_a_fire() {
 
 #[test]
 fn wishes_come_seldom_and_never_at_a_bad_time() {
-    let mut sim = rich_game();
-    let mut wishes = Vec::new();
-    for _ in 0..14_000 {
-        (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (700_000, 700_000, 0);
-        sim.stores.amounts[2] = 60;
-        sim.route.frost_x = sim.beast.x - 3_000_000;
-        sim.war.plans.clear();
-        sim.hounds.pause = u32::MAX;
-        sim.tales.wayside = None;
-        for event in run(&mut sim, 1) {
-            if let Event::WishMade { wish } = event {
-                wishes.push((sim.tick, wish));
-                assert_eq!(sim.apply(&granting(wish)), Ok(()), "a wish that cannot be granted");
-            }
-            if let Event::WishGranted { wish: Wish::Rest | Wish::Stroll } = event {
-                sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
+    let mut wanted = Vec::new();
+    for seed in 0..4 {
+        let mut sim = rich_game();
+        sim.rng = Rng::new([seed, 0], 0);
+        let mut wishes = Vec::new();
+        for _ in 0..14_000 {
+            (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (700_000, 700_000, 0);
+            sim.stores.amounts[2] = 60;
+            sim.route.frost_x = sim.beast.x - 3_000_000;
+            sim.war.plans.clear();
+            sim.hounds.pause = u32::MAX;
+            sim.tales.wayside = None;
+            for event in run(&mut sim, 1) {
+                if let Event::WishMade { wish } = event {
+                    wishes.push((sim.tick, wish));
+                    assert_eq!(sim.apply(&granting(wish)), Ok(()), "a wish that cannot be granted");
+                }
+                if let Event::WishGranted { wish: Wish::Rest | Wish::Stroll } = event {
+                    sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
+                }
             }
         }
+        assert!((9..=14).contains(&wishes.len()), "{wishes:?}");
+        assert!(wishes.windows(2).all(|pair| pair[0].1 != pair[1].1), "{wishes:?}");
+        wanted.extend(wishes.into_iter().map(|(_, wish)| wish));
     }
-    assert!((9..=14).contains(&wishes.len()), "{wishes:?}");
-    assert!(wishes.windows(2).all(|pair| pair[0].1 != pair[1].1), "{wishes:?}");
     for wish in Wish::ALL {
-        assert!(wishes.iter().any(|(_, made)| made == wish), "it never wants {wish:?}: {wishes:?}");
+        assert!(wanted.contains(wish), "it never wants {wish:?}: {wanted:?}");
     }
 
     // Danger ends a wish, and nobody bears a grudge.

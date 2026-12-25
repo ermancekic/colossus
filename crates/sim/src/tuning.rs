@@ -503,7 +503,7 @@ pub const FROST_START: i32 = 2_400_000;
 pub const FROST_AGAIN: i32 = 3_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 2_750;
+pub const FROST_FASTER_TICKS: u32 = 2_500;
 /// The town is warned when the frost needs less than this many ticks to the
 /// tail, and from the third on the cold begins to bite.
 pub const FROST_NEAR: i32 = 450;
@@ -760,6 +760,24 @@ pub const FIRE_HURTS: (i32, i32) = (120_000, 260_000);
 pub const DOUSE: i32 = 3_600;
 pub const DOUSERS: usize = 4;
 
+/// Burning the road: wood for the first time on a leg, more for every further
+/// time, pause, and by how many ticks the frost falls back, in how many ticks.
+pub const BURN_WOOD: i32 = 25;
+pub const BURN_WOOD_MORE: i32 = 10;
+pub const BURN_WAIT: u32 = 900;
+pub const BURN_GAIN: u32 = 250;
+pub const FROST_SHIES: i32 = 40;
+/// The wall of fire: how long it stands, how far behind the tail its middle is,
+/// and from there to its ends.
+pub const ROAD_FIRE_TICKS: u32 = 200;
+pub const ROAD_FIRE_BEHIND: i32 = 95_000;
+pub const ROAD_FIRE_HALF: i32 = 65_000;
+/// Harm to everybody hostile in it, every so many ticks, and the room between
+/// those who wait before it.
+pub const ROAD_FIRE_HARM: i32 = 3;
+pub const ROAD_FIRE_BITES: u32 = 10;
+pub const ROAD_FIRE_ROOM: i32 = 9_000;
+
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
@@ -781,6 +799,8 @@ pub const FIRST_RAID: (i32, i32) = (80, 250);
 pub const LATE_RAID: (i32, i32) = (580, 720);
 /// Warning before the first of them are at the beast.
 pub const RAID_WARNING: (i32, i32) = (200, 250);
+/// The longest time that is told for it, however fast the beast runs from them.
+pub const RAID_FAR: u32 = 600;
 /// Nobody climbs down any more when they are there so soon.
 pub const CLOSE_AHEAD: u32 = 60;
 /// Chance that the first attack of a journey is only a scout, permille, and how

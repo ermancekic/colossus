@@ -237,6 +237,12 @@ const events: EventTexts = {
   frost_near: () => 'The Frost is close. Breath turns white.',
   frost_here: () => 'The Frost has caught us.',
   frost_gone: () => 'The Frost falls behind.',
+  road_lit: () => 'We burn the road behind us.',
+  frost_shies: ([e]) => `The Frost shies back from the fire: ${f.span(e!.ticks)} more for us.`,
+  foes_burnt: (list) => {
+    const count = list.reduce((sum, e) => sum + e.count, 0);
+    return `${count === 1 ? 'One of them stands' : `${f.number(count)} of them stand`} in the fire.`;
+  },
   ended: ([e], beast) =>
     ({
       arrived: 'The Sunvale.',

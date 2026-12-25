@@ -80,11 +80,12 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 13] = [
+const MATTERS: [Matter; 14] = [
     Player::calm_the_beast,
     Player::strike,
     Player::call_back,
     Player::call_to_arms,
+    Player::burn_road,
     Player::set_pace,
     Player::do_deeds,
     Player::answer,

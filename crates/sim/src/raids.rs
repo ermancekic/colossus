@@ -245,7 +245,10 @@ impl Sim {
         let Some(mut coming) = self.war.coming.take() else { return };
         if coming.sighted {
             let world = self.beast.x;
-            let there = |foe: &Foe| self.arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
+            let there = |foe: &Foe| {
+                let now = self.arrives_in(foe.kind, coming.ahead, (foe.world(world) - world).abs());
+                now.max(self.arrives_after_fire(foe))
+            };
             coming.left = self.war.foes.iter().filter(|foe| fights(foe)).map(there).min().unwrap_or(0);
         } else if self.war.raid.is_none() {
             coming.left = coming.left.saturating_sub(1);
@@ -278,7 +281,18 @@ impl Sim {
             FoeKind::Hound | FoeKind::Reaver => (REAVER_RUN, edge),
         };
         let pace = pace + if ahead { self.beast.speed } else { -self.beast.speed };
-        ((away - place).max(0) / pace.max(ACCELERATION)).cast_unsigned().min(RAID_WARNING.1.cast_unsigned())
+        ((away - place).max(0) / pace.max(ACCELERATION)).cast_unsigned().min(RAID_FAR)
+    }
+
+    /// The same for somebody who has to wait for a fire on the road first, 0 for
+    /// everybody else.
+    fn arrives_after_fire(&self, foe: &Foe) -> u32 {
+        let fire = &self.road_fire;
+        if foe.place != Place::Ground || !fire.bars(foe.x) {
+            return 0;
+        }
+        let then = self.beast.x + self.beast.speed * fire.left.cast_signed();
+        fire.left + self.arrives_in(foe.kind, false, then - self.place_before_fire(foe.id))
     }
 
     /// These are here at once, without a warning.
@@ -337,6 +351,8 @@ impl Sim {
         // From behind they have to catch up with the beast, so they begin closer.
         let distance = if ahead { FOE_FROM } else { FOE_BEHIND };
         let from = self.beast.x + side * (distance + file * FOE_GAP + self.rng.range((0, 9)) * 1_000);
+        // Nobody steps onto the road out of the flames.
+        let from = if self.road_fire.left > 0 && !ahead { from.min(self.road_fire.edge()) } else { from };
         let post = match kind {
             FoeKind::Reaver => self.weak_spot(),
             FoeKind::Archer => side * (if ahead { ARCHER_AHEAD } else { ARCHER_BEHIND } + (turn % 4) * ARCHER_GAP),
