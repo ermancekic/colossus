@@ -1118,7 +1118,7 @@ export const t = {
     hounds: 'Call everyone home with the horn (H). Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',
-    fire: 'Free hands put it out. It jumps to the houses next to it, and it likes wood.',
+    fire: 'Free hands put it out before it jumps to the next house.',
     chained: 'Free hands are cutting the chains.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
@@ -1139,7 +1139,7 @@ export const t = {
     },
     fork: {
       title: 'The road forks',
-      text: 'Compare the two ways and click one. Until the signpost you can still change your mind.',
+      text: 'Compare the two and click one. You can change your mind until the signpost.',
     },
     tilt: {
       title: 'The load is uneven',
