@@ -17,7 +17,7 @@ fn told(name: &str, group: &Group) {
         mean(|story| story.deaths.len() as f64),
         mean(|story| f64::from(story.health)),
         mean(|story| f64::from(story.shakes)),
-        mean(|story| f64::from(story.averted)),
+        mean(|story| f64::from(story.near)),
         mean(|story| f64::from(story.temper)),
         mean(|story| f64::from(story.lowest)),
         mean(|story| f64::from(story.buildings)),
@@ -36,7 +36,7 @@ fn told(name: &str, group: &Group) {
 pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
     let mut styles = vec![("as usual".to_string(), CAREFUL)];
     for kind in &BuildingKind::ALL[1..] {
-        if matches!(kind, BuildingKind::Deck | BuildingKind::Altar) {
+        if matches!(kind, BuildingKind::Deck | BuildingKind::Altar | BuildingKind::Tent) {
             continue;
         }
         let plan =

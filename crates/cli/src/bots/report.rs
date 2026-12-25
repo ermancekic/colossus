@@ -143,7 +143,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
     writeln!(text, "## Spielweisen\n")?;
     writeln!(
         text,
-        "Anteile in Prozent, sonst Mediane. »Leute«, »Tote« und »Zustand« (Gesundheit des Tiers) gelten für angekommene Partien, in Klammern über alle. »Fast« sind abgewendete Schüttler.\n"
+        "Anteile in Prozent, sonst Mediane. »Leute«, »Tote« und »Zustand« (Gesundheit des Tiers) gelten für angekommene Partien, in Klammern über alle. »Fast« zählt, wie oft der Zorn über 70 % stand und wieder verflog.\n"
     )?;
     writeln!(
         text,
@@ -177,7 +177,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
             group.middle(|story| f64::from(story.buildings)),
             group.middle(|story| f64::from(story.fights())),
             number(mean(group.stories.iter().map(|story| f64::from(story.shakes)))),
-            number(mean(group.stories.iter().map(|story| f64::from(story.averted)))),
+            number(mean(group.stories.iter().map(|story| f64::from(story.near)))),
         )?;
     }
     writeln!(text)

@@ -13,6 +13,8 @@ const GIVE_UP: u32 = 60 * MINUTE;
 const CHECKED: u32 = 50;
 /// Longest time without anything to decide or to watch.
 const DULL: u32 = 40 * TICKS_PER_SECOND;
+/// Anger at which a shake is close, permille.
+const FURIOUS: i32 = 700;
 /// So long everything should be safe.
 const EARLY: u32 = 3 * MINUTE;
 
@@ -41,7 +43,8 @@ pub struct Story {
     pub packs: u32,
     pub wyrm: bool,
     pub shakes: u32,
-    pub averted: u32,
+    /// Times it was about to: more than 70 % angry, and calmed down again.
+    pub near: u32,
     /// Mood of the beast on average and at its worst, permille.
     pub temper: i32,
     pub lowest: i32,
@@ -97,7 +100,7 @@ impl Story {
             self.raids,
             self.packs,
             self.shakes,
-            self.averted,
+            self.near,
             self.buildings,
             self.buildings_lost,
             self.dull,
@@ -179,6 +182,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
     let mut tempers = Vec::new();
+    let (mut fury, mut near) = (0, 0);
     let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
     let (mut still, mut idle, mut newest) = (0, 0, 0);
     while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
@@ -209,6 +213,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             match event {
                 Event::HoundsComing { .. } => packs += 1,
                 Event::RaidBegins { foes, .. } => wyrm |= foes.iter().any(|party| party.kind == FoeKind::Wyrm),
+                Event::ShakeBegins => fury = 0,
                 Event::PersonLost { .. } => early += u32::from(age < EARLY),
                 Event::Stomped { crushed, .. } => blows[0].count(crushed),
                 Event::Tossed { hits, .. } => blows[1].count(hits),
@@ -226,6 +231,11 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             let hud = sim.hud();
             sound::check(sim, &hud);
             tempers.push(hud.beast.mood);
+            fury = fury.max(hud.beast.anger);
+            if hud.beast.anger < 300 && hud.beast.motion != BeastMotion::Shaking {
+                near += u32::from(fury >= FURIOUS);
+                fury = 0;
+            }
             let site = hud.route.sites.iter().map(|site| site.id).max().unwrap_or(0);
             if site > newest {
                 newest = site;
@@ -257,7 +267,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         packs,
         wyrm,
         shakes: newly(record.shakes, before.shakes),
-        averted: newly(record.shakes_averted, before.shakes_averted),
+        near,
         lowest: tempers.iter().copied().min().unwrap_or(0),
         temper: tempers.iter().sum::<i32>() / (tempers.len() as i32).max(1),
         load: hud.load.weight * 1_000 / hud.load.comfort,

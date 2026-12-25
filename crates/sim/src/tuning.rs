@@ -124,7 +124,7 @@ pub const FEED_SOOTHES: i32 = 30;
 /// Anger grows below this mood, and fills up in this time at mood zero.
 pub const ANGER_BELOW: i32 = 400_000;
 pub const ANGER_TICKS: i32 = 450;
-pub const ANGER_COOLS: i32 = 700;
+pub const ANGER_COOLS: i32 = 500;
 /// The town is warned when anger passes this point.
 pub const RESTLESS_AT: i32 = 250_000;
 /// Below this the shake is averted.
@@ -133,8 +133,8 @@ pub const AVERTED_BELOW: i32 = 800_000;
 pub const AVERTED_LEAVES: i32 = 500_000;
 /// Anger for the health a blow or a bite costs, permille, and for every hook
 /// that catches in its flank.
-pub const PAIN_ANGERS: i32 = 8_000;
-pub const HOOK_ANGERS: i32 = 50_000;
+pub const PAIN_ANGERS: i32 = 11_000;
+pub const HOOK_ANGERS: i32 = 80_000;
 pub const BRISTLE_TICKS: u32 = 70;
 pub const SHAKE_TICKS: u32 = 35;
 /// Nobody holds on longer than this at a stretch.
@@ -220,7 +220,7 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
-    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 8, 0, 0], 55, 400) },
+    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 40, 400) },
     BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 75, 450) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 40, 300) },
@@ -333,7 +333,7 @@ pub const SLOW_WORK: i32 = 200;
 // --------------------------------------------------------------- harvest
 
 /// Load and ticks per piece for each `Good`.
-pub const HAND: Goods = [8, 4, 7, 4];
+pub const HAND: Goods = [5, 3, 6, 4];
 pub const PICK_TICKS: Goods = [12, 20, 9, 12];
 /// Gatherers climb down when a site is this close ahead of their rope.
 pub const REACH_AHEAD: i32 = 340_000;
@@ -366,7 +366,7 @@ pub const SITE_SHARE: Goods = [10, 9, 12, 6];
 pub const SITE_GAP: (i32, i32) = (220, 380);
 pub const SITE_MARGIN: i32 = 260;
 /// Goods at a site per `SiteKind`, travellers in people.
-pub const SITE_AMOUNT: [(i32, i32); 5] = [(26, 40), (26, 44), (12, 22), (8, 16), (1, 3)];
+pub const SITE_AMOUNT: [(i32, i32); 5] = [(30, 46), (30, 48), (12, 24), (8, 16), (1, 3)];
 /// Chance that travellers camp on a leg, permille, and most camps per leg.
 pub const TRAVELLERS_CHANCE: i32 = 800;
 pub const TRAVELLERS_CAMPS: (i32, i32) = (1, 3);
@@ -392,7 +392,7 @@ pub const LEG_GUESS: i32 = 3_000;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 3_600_000;
+pub const FROST_AGAIN: i32 = 3_200_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 3_600;
@@ -868,7 +868,7 @@ pub const STOMP_MISSES: i32 = 450;
 pub const GUARD_RUN: i32 = 3_100;
 /// Chance to hit and ticks between two blows, with a spear and with a rake.
 pub const GUARD_HITS: i32 = 850;
-pub const GUARD_WAIT: i32 = 8;
+pub const GUARD_WAIT: i32 = 7;
 pub const MILITIA_HITS: i32 = 220;
 pub const MILITIA_WAIT: i32 = 17;
 /// A climber can be struck from this height on, permille of the flank.
@@ -883,8 +883,8 @@ pub const HIDES_FROM: i32 = 75_000;
 pub const HIDE_TICKS: i32 = 90;
 
 /// Bows: pause, chance to aim well, reach from the back and what a deck adds.
-pub const BOW_WAIT: i32 = 20;
-pub const BOW_HITS: i32 = 700;
+pub const BOW_WAIT: i32 = 25;
+pub const BOW_HITS: i32 = 620;
 pub const BOW_REACH: i32 = 330_000;
 pub const BOW_DECK_REACH: i32 = 120_000;
 /// The ballista: ticks to wind it up, chance to aim well, harm, reach.
