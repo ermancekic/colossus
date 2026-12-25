@@ -15,8 +15,8 @@ interface Engine {
 /** What ballistas and kettles show, from how far they are wound up or heated. */
 export class Engines {
   readonly #engines = new Map<number, Engine>();
-  /** Foes are in sight, so whoever is ready takes aim. */
-  alarm = false;
+  /** Whom a ballista would shoot at, from the beast's centre. `null` while there is nobody in sight. */
+  target: number | null = null;
 
   picture(building: Building, fill: number, clock: number, step: number): Texture {
     let engine = this.#engines.get(building.id);
@@ -33,7 +33,9 @@ export class Engines {
   #ballista(building: Building, { fill, since }: Engine, clock: number): Texture {
     const shoot = building.clip('shoot');
     if (since < shoot.length) return frameAt(shoot, since);
-    if (fill >= FULL) return this.alarm ? frameAt(building.clip('aim'), clock) : building.still('ready');
+    // It stands on a turntable.
+    if (this.target !== null) building.facing = this.target < building.root.x ? -1 : 1;
+    if (fill >= FULL) return this.target !== null ? frameAt(building.clip('aim'), clock) : building.still('ready');
     const { frames } = building.clip('load');
     return frames[Math.min(frames.length - 1, Math.floor((fill / FULL) * frames.length))]!;
   }

@@ -56,6 +56,8 @@ export class Building {
   progress = 0;
   condition = 1000;
   smokeAge: number;
+  /** -1 shows its picture mirrored. */
+  facing: 1 | -1 = 1;
   seen = 0;
 
   constructor(
@@ -140,10 +142,11 @@ export class Building {
         ? mix(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1)
         : 0;
     this.#body.skew.x = -Math.round(shift + crooked) / this.height;
+    this.#body.scale.x = this.facing;
     if (this.#spring === 0) return;
     this.#spring = Math.max(0, this.#spring - step);
     const part = this.#spring / SPRING_MS;
-    this.#body.scale.set(1 - 0.1 * part * Math.cos(part * 9), 1 + 0.16 * part * Math.cos(part * 9));
+    this.#body.scale.set(this.facing * (1 - 0.1 * part * Math.cos(part * 9)), 1 + 0.16 * part * Math.cos(part * 9));
   }
 
   /** Springs into place, just finished. */

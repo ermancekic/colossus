@@ -42,6 +42,8 @@ const MIDDLE: Record<FoeKind, number> = {
   wyrm: 110,
 };
 
+/** Worth a bolt of the ballista, the best last. */
+const HEAVY: readonly FoeKind[] = ['archer', 'troll', 'butcher', 'cart', 'wyrm'];
 /** Kinds that come close enough to be taken for one of ours. */
 const EDGED: readonly FoeKind[] = ['reaver', 'butcher', 'crow'];
 
@@ -188,6 +190,17 @@ export class Foes {
       if (view.kind === kind && (!nearest || Math.abs(view.x - x) < Math.abs(nearest.x - x))) nearest = view;
     }
     if (nearest) this.release(nearest.id);
+  }
+
+  /** Where the one stands who is worth a heavy bolt, from the beast's centre. */
+  worst(): number | null {
+    let worst: View | null = null;
+    for (const view of this.#views.all()) {
+      if (view.act === 'flee' || view.kind === 'crow') continue;
+      if (!worst || HEAVY.indexOf(view.kind) > HEAVY.indexOf(worst.kind)) worst = view;
+    }
+    // The wyrm always comes up before the head.
+    return worst && (worst.kind === 'wyrm' ? Infinity : worst.x);
   }
 
   /** The nearest foe within `room` units of a spot. */
