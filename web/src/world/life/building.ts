@@ -5,6 +5,7 @@ import type { TextureStore } from '../scene';
 import { BOARDS, type PicturePoint } from './building-points';
 import { clipOf, type Clip } from './clips';
 import { mix, scatter } from './rows';
+import { Silhouette } from './silhouette';
 
 /** Bits of `BuildingSlot.Flags`. */
 export const WORKING = 1;
@@ -39,6 +40,7 @@ export class Building {
   readonly #scaffold: Sprite;
   readonly #clips: ReadonlyMap<string, Clip>;
   readonly #whole: Texture;
+  #silhouette: Silhouette | null = null;
   /** The lower part of the picture that already stands, while it is being built. */
   #grown: Texture | null = null;
   #grownRows = 0;
@@ -90,6 +92,11 @@ export class Building {
   /** What an edge can be drawn around. */
   get shape(): Sprite {
     return this.finished ? this.#body : this.#scaffold;
+  }
+
+  /** Of the finished building. */
+  get silhouette(): Silhouette {
+    return (this.#silhouette ??= new Silhouette(this.#whole));
   }
 
   /** Position of a spot of the picture, in the space of the town. */

@@ -1,7 +1,7 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../../assets/manifest';
 import type { TextureStore } from '../scene';
-import { pixels } from './turned';
+import { pixels } from '../life/silhouette';
 
 /** Bright red, as 0xaabbggrr. */
 const EDGE = 0xff4358ff;

@@ -1,5 +1,4 @@
 import type { Texture } from 'pixi.js';
-import { pixels } from './turned';
 
 /** Pixels to each side that have to be wood or straw too, and how many of them. */
 const REACH = 3;
@@ -17,6 +16,12 @@ export class Silhouette {
     this.#height = texture.frame.height;
   }
 
+  /** Whether something is drawn there, counted from the top left corner. */
+  covers(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.#width || y >= this.#height) return false;
+    return this.#picture[y * this.#width + x]! >>> 24 > 0;
+  }
+
   /**
    * Pixels above the foot of the picture closest to `up` where something can
    * stand, `across` pixels from its middle. `up` itself if there is nothing.
@@ -30,12 +35,16 @@ export class Silhouette {
 
   #carries(across: number, up: number): boolean {
     const y = this.#height - 1 - up;
-    if (y < 0 || y >= this.#height) return false;
     const middle = Math.floor(this.#width / 2) + across;
     let drawn = 0;
-    for (let x = Math.max(0, middle - REACH); x <= Math.min(this.#width - 1, middle + REACH); x++) {
-      if (this.#picture[y * this.#width + x]! >>> 24 > 0) drawn++;
-    }
+    for (let x = middle - REACH; x <= middle + REACH; x++) if (this.covers(x, y)) drawn++;
     return drawn >= ENOUGH;
   }
+}
+
+/** All pictures come from the one canvas they were packed into, see textures.ts. */
+export function pixels({ source, frame }: Texture): Uint32Array {
+  const canvas = source.resource as HTMLCanvasElement;
+  const { data } = canvas.getContext('2d')!.getImageData(frame.x, frame.y, frame.width, frame.height);
+  return new Uint32Array(data.buffer);
 }

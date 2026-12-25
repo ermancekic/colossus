@@ -9,7 +9,6 @@ import { ON_TOP } from '../red/on-top';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
 import type { Glow } from './glow';
-import { Silhouette } from './silhouette';
 
 /** Fire below which a flame of its own stays small. */
 const BIG = 0.5;
@@ -137,7 +136,6 @@ export class Fires {
     soot.blendMode = ON_TOP;
     soot.y = -Math.round(building.height * 0.42);
     const count = columns + 1;
-    const picture = new Silhouette(building.shape.texture);
     const flames = Array.from({ length: count }, (_, i): Flame => {
       const sprite = new Sprite();
       sprite.anchor.set(0.5, 1);
@@ -145,7 +143,7 @@ export class Fires {
       const up = i % 2 ? 0.02 + 0.1 * scatter(id, i) : 0.3 + 0.3 * scatter(id, i);
       const place = ((i * 2 + id) % count) + 0.5;
       const across = Math.round((place / count - 0.5) * 0.85 * building.width);
-      sprite.position.set(across, -picture.support(across, Math.round(up * building.height)));
+      sprite.position.set(across, -building.silhouette.support(across, Math.round(up * building.height)));
       return { sprite, from: i / (count + 1) };
     });
     // Those on the roof burn behind those on the ground.

@@ -1,4 +1,5 @@
 import { CanvasSource, Rectangle, Texture, type Sprite } from 'pixi.js';
+import { pixels } from '../life/silhouette';
 import { TAU } from '../math';
 
 /** Angles a picture is kept in. A flying arrow is short, so finer steps could not be seen. */
@@ -64,11 +65,4 @@ export class Turned {
 export function put(sprite: Sprite, texture: Texture): void {
   sprite.texture = texture;
   sprite.anchor.copyFrom(texture.defaultAnchor!);
-}
-
-/** All pictures come from the one canvas they were packed into, see textures.ts. */
-export function pixels({ source, frame }: Texture): Uint32Array {
-  const canvas = source.resource as HTMLCanvasElement;
-  const { data } = canvas.getContext('2d')!.getImageData(frame.x, frame.y, frame.width, frame.height);
-  return new Uint32Array(data.buffer);
 }

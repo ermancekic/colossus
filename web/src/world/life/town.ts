@@ -120,6 +120,15 @@ export class Town {
     return found;
   }
 
+  /** The building whose wood is right there: what flies between the posts of a deck hits nothing. */
+  hit(x: number, y: number): Building | null {
+    for (const building of this.#buildings.values()) {
+      const { root, width, height, silhouette } = building;
+      if (silhouette.covers(Math.round(x - root.x + width / 2), Math.round(y - root.y + height))) return building;
+    }
+    return null;
+  }
+
   /** Writes the place on the roof where a bird can sit. False if there is none any more. */
   perch(id: number, out: { x: number; y: number }): boolean {
     const building = this.#buildings.get(id);

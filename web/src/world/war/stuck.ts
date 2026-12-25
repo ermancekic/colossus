@@ -60,7 +60,7 @@ export class StuckShots {
     const stuck = this.#all[this.#next] ?? this.#add();
     this.#next = (this.#next + 1) % CAPACITY;
     const surface = this.#scene.back.surface(x);
-    const building = y > -20 ? null : this.#town.at(x, y);
+    const building = y > -20 ? null : this.#town.hit(x, y);
     stuck.on = building ?? (y > -20 ? null : 'fur');
     stuck.x = building ? x - building.root.x : stuck.on ? x : x + this.#beastX;
     stuck.y = building ? y - building.root.y : stuck.on ? Math.max(3, y - surface) : 2 + (this.#next % 5);
