@@ -2,7 +2,7 @@
 //! who come up from there.
 
 use crate::Sim;
-use crate::api::{Doing, Loss, Place};
+use crate::api::{Doing, Encounter, Loss, Place};
 use crate::guests::{Errand, Guest};
 use crate::people::{Act, Resident};
 use crate::tuning::*;
@@ -144,7 +144,7 @@ impl Sim {
     }
 
     /// New people run from the wayside to the rope, like travellers.
-    pub(super) fn newcomers(&mut self, x: i32, count: i32) -> Vec<String> {
+    pub(super) fn newcomers(&mut self, kind: Encounter, x: i32, count: i32) -> Vec<String> {
         (0..count)
             .map(|turn| {
                 let (id, name, look) = self.new_person();
@@ -153,6 +153,7 @@ impl Sim {
                     name,
                     look,
                     site: 0,
+                    origin: Some(kind),
                     place: Place::Ground,
                     x: x + (turn * 9 - count * 4) * 1_000,
                     h: 0,

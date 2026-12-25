@@ -42,3 +42,6 @@ export function buildingKinds({ frame }: GameSession): Set<BuildingKind> {
     }),
   );
 }
+
+/** So much less than usual, in permille, that it is worth a word. A scratch is not. */
+export const NOTABLE_WEAKNESS = 50;

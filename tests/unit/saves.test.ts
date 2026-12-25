@@ -160,6 +160,10 @@ test('the starts of the last two stretches are kept, also for a journey that tak
   play(session, 10);
   value(await saves.autosave(session));
 
+  // In the list they stand behind the journey itself, whatever is newer.
+  value(await saves.save(journey('Other'), 'other'));
+  expect(value(await saves.list()).map(({ stretch }) => stretch)).toEqual([undefined, undefined, 2, 1]);
+
   const again = value(await saves.load(value(await saves.trail(session))[1]!.id));
   expect(again.hud.get().tick).toBeGreaterThan(50);
   expect(await kept(again)).toEqual([1]);

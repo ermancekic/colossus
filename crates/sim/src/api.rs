@@ -118,6 +118,12 @@ kinds! {
 }
 
 kinds! {
+    /// What brings a beast that lies exhausted back to its feet sooner. `Lighten`:
+    /// every weight that is taken off its back.
+    Help { Feed, Scratch, Lighten }
+}
+
+kinds! {
     /// Why the mood is what it is. `Rested`, `Fed`, `Soothed` can be positive.
     MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory, Cruelty }
 }
@@ -417,6 +423,13 @@ border! {
         NoBeds,
         /// Everybody already has work.
         NoHands,
+        /// The beast is healthy: there is nothing to cut out of it.
+        NothingToHeal,
+        /// It would not survive this, or has no strength left for it.
+        TooWeak,
+        TooTired,
+        /// The road is too short from here on for a shorter way.
+        NoShortcut,
         NotYet { ticks: u32 },
         NoFork,
         /// The command would change nothing.
@@ -616,6 +629,8 @@ border! {
         pub motion: BeastMotion,
         /// Ticks until the current motion ends by itself, 0 if open.
         pub motion_left: u32,
+        /// While it lies exhausted: what we can do for it right now.
+        pub helps: Vec<Help>,
         /// Strongest reasons for the mood first, at most four.
         pub causes: Vec<Cause>,
         /// What would do it good and is not there. Worth a word while its mood
@@ -794,6 +809,8 @@ border! {
         pub used: i32,
         pub capacity: i32,
         pub reserve: u16,
+        /// Ticks the people can live on the food there is if nothing is added.
+        pub food_lasts: u32,
     }
 }
 
@@ -912,7 +929,8 @@ border! {
         pub lead: u32,
         /// 1 while it gains on us, -1 while it falls back, 0 if neither.
         pub trend: i32,
-        pub cold: i32,
+        /// How much of winter is in the air, permille: it begins with the warning.
+        pub winter: i32,
     }
 }
 
@@ -1010,7 +1028,8 @@ kinds! {
         /// No rope hangs down, so nobody can climb down or up. `missing` is what
         /// a new one still needs.
         NoLift,
-        /// Posts at which nobody works.
+        /// Posts at which nobody works, though somebody should, and nobody is left
+        /// who would be sent there.
         Idle,
     }
 }
@@ -1027,6 +1046,10 @@ border! {
         pub tally: Vec<Points>,
         /// 0..=3 leaves for this journey alone, 0 for a lost one.
         pub leaves: u8,
+        /// Points this journey would have needed more for one leaf more, 0 with
+        /// all three or after a lost journey.
+        #[serde(default)]
+        pub next_leaf: i32,
         pub people: u32,
         /// How red the beast was in the end, 0..=3.
         pub stage: u8,
@@ -1249,6 +1272,10 @@ border! {
         pub health: i32,
         /// Who is closest to them.
         pub friend: Option<Person>,
+        /// The encounter they came to us from.
+        pub origin: Option<Encounter>,
+        /// The last of our dead they have carried down to the road.
+        pub bore: Option<String>,
     }
 }
 

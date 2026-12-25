@@ -8,6 +8,7 @@ use crate::red::Red;
 use crate::rng::fnv;
 use crate::sim::Start;
 use crate::tales::Tales;
+use crate::town::Balance;
 use crate::tuning::{FULL, HOUND_PAUSE, LEGS, STEEP, TALE_GAP, WYRM_LEGS};
 use crate::war::War;
 use serde_json::{Value, json};
@@ -115,6 +116,8 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
                 leg["danger"] = json!(1_000);
             }
         }
+        state["crowd"] = json!(Balance::default());
+        fill(state.get_mut("beast"), &["since_fed", "since_pet"]);
         state["beast"]["harms"] = json!(vec![0; Downfall::ALL.len()]);
         let route = &state["route"];
         let begun = (route["legs"].as_u64().unwrap_or(0) as u32).saturating_sub(LEGS);
@@ -180,6 +183,9 @@ impl Sim {
         // A file that was edited or cut could break rules the game relies on.
         if version == SAVE_VERSION && save["hash"] != format!("{:016x}", sim.hash()) {
             return Err(unreadable("damaged"));
+        }
+        if version < 5 {
+            sim.crowd = sim.crowd_now();
         }
         sim.write_frame();
         Ok(sim)

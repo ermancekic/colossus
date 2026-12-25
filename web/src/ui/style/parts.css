@@ -219,7 +219,7 @@ input {
   width: 16px;
   height: 16px;
   margin: -16px auto 0;
-  background: var(--art-ui-icons-menu-back);
+  background: var(--art-ui-icons-menu-back) var(--fill);
   image-rendering: pixelated;
   rotate: -90deg;
   pointer-events: none;
@@ -234,6 +234,10 @@ input {
   from {
     visibility: visible;
   }
+}
+/* One that has come by itself has the focus, but nothing in it does. */
+.dialog:focus-visible {
+  outline: none;
 }
 .dialog::backdrop {
   background: rgb(35 26 43 / 0.55);

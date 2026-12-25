@@ -6,7 +6,7 @@
 //! climbed or fallen.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Grudge, Loss, Place, Thought};
+use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Grudge, Loss, Place, Thought};
 use crate::beast::{share, way};
 use crate::names;
 use crate::route::FrostStage;
@@ -218,6 +218,14 @@ pub struct Resident {
     pub behind: bool,
     /// Why they are on the ground against their will.
     pub fallen: Option<Loss>,
+    /// Ticks in which nobody gives them a post, because the player has just
+    /// taken them from one. Stands still while there is something to build.
+    #[serde(default)]
+    pub kept_free: u32,
+    /// The encounter they came from, and the last of our dead they have carried
+    /// down, as a number for [`names::person`].
+    pub origin: Option<Encounter>,
+    pub bore: Option<u32>,
     /// Set when they are lost; removed at the end of the tick.
     pub gone: Option<Loss>,
 }
@@ -251,6 +259,9 @@ impl Resident {
             mourns: 0,
             behind: false,
             fallen: None,
+            kept_free: 0,
+            origin: None,
+            bore: None,
             gone: None,
         }
     }
@@ -277,7 +288,6 @@ impl Resident {
     pub fn available(&self) -> bool {
         self.act.leisure()
             && self.on_back()
-            && self.fed > TOO_HUNGRY
             && self.rest > TOO_TIRED
             && self.carry.is_none()
             && self.life >= DOWN_BELOW
@@ -490,8 +500,7 @@ impl Sim {
         let looks_up = (self.tick + person.id).is_multiple_of(8);
         if looks_up
             && person.on_back()
-            && self.interruptible(person)
-            && let Some(duty) = self.alarm_call(person).or_else(|| self.duty(person))
+            && let Some(duty) = self.calling(person)
         {
             person.act = duty;
         }
@@ -574,19 +583,49 @@ impl Sim {
         }
     }
 
-    fn interruptible(&self, person: &Resident) -> bool {
-        person.act.leisure() || matches!(person.act, Act::Work { .. } | Act::Build { .. })
+    /// What somebody turns to who looks up from what they are doing.
+    fn calling(&self, person: &Resident) -> Option<Act> {
+        let drops = person.act.leisure() || matches!(person.act, Act::Work { .. } | Act::Build { .. });
+        if drops && let Some(call) = self.alarm_call(person) {
+            return Some(call);
+        }
+        // Even sleep and the way to the rope have to wait for the famished.
+        let breaks_off = matches!(
+            person.act,
+            Act::Sleep { .. } | Act::ToLift { .. } | Act::Tend { .. } | Act::Mourn { .. } | Act::Hide { .. }
+        );
+        if breaks_off && self.famished(person) && self.war.aboard().next().is_none() {
+            return Some(self.go_to_table(person));
+        }
+        if drops { self.duty(person) } else { None }
+    }
+
+    /// So hungry that only a fight comes first, and there is something to eat.
+    pub(crate) fn famished(&self, person: &Resident) -> bool {
+        person.fed < EAT_FIRST && self.stores.get(Good::Food) > 0
+    }
+
+    /// Whether it is their turn at the table: the last food is for the famished
+    /// and the wounded.
+    fn may_eat(&self, person: &Resident) -> bool {
+        let food = self.stores.get(Good::Food);
+        let wounded = |person: &Resident| person.life < LIMPS_BELOW && person.fed < EAT_BELOW;
+        let first = |person: &Resident| person.fed < EAT_FIRST || wounded(person);
+        if food == 0 || person.fed >= EAT_BELOW {
+            return false;
+        }
+        first(person) || food > MEAL * self.people.iter().filter(|other| first(other)).count() as i32
     }
 
     /// The most pressing thing to do, if it differs from what they are doing.
-    fn duty(&mut self, person: &Resident) -> Option<Act> {
+    fn duty(&self, person: &Resident) -> Option<Act> {
         if self.outcome.is_some() {
             return None;
         }
         if person.carry.is_some() {
             return self.nearest_store(person).map(|to| Act::Haul { to });
         }
-        if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
+        if self.may_eat(person) {
             return Some(self.go_to_table(person));
         }
         if person.rest < SLEEP_BELOW {
@@ -596,8 +635,11 @@ impl Sim {
         match post {
             Some(building) if building.kind != BuildingKind::Lift => match person.act {
                 Act::Work { at, .. } if at == building.id => None,
+                Act::Build { .. } if self.may_help_out(person) => None,
                 _ => Some(Act::Work { at: building.id, x: building.center(), left: KEEPER_TICKS * 1_000 }),
             },
+            // A chosen site comes up: back to the rope.
+            Some(_) if person.builds().is_some() && !self.may_help_out(person) => Some(Act::Stand { left: 0 }),
             _ if person.act.leisure() && person.rest < NAP_BELOW && !self.site_coming() => Some(self.go_to_bed(person)),
             _ => None,
         }
@@ -679,15 +721,14 @@ impl Sim {
         }
         person.doing = Doing::Sleep;
         person.rest += if bed { SLEEP_BED } else { SLEEP_FIRE };
-        let starved = person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0;
-        if person.rest >= if bed { FULL } else { SLEEP_FIRE_UNTIL } || starved {
+        if person.rest >= if bed { FULL } else { SLEEP_FIRE_UNTIL } {
             person.rest = person.rest.min(FULL);
             person.act = Act::Stand { left: 0 };
         }
     }
 
     fn build_at(&mut self, person: &mut Resident, at: u32, x: i32) {
-        let wood = self.stores.get(Good::Wood);
+        let wood = self.spare_wood();
         let Some(building) = self.town.get(at).filter(|building| building.needs_hands(wood) || building.hp < FULL)
         else {
             person.act = Act::Stand { left: 0 };

@@ -6,6 +6,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Icon, Sprite } from '../parts/Sprite';
+import { NOTABLE_WEAKNESS } from './tables';
 
 /** Way of the pin from the middle to the end of the beam, in art pixels. */
 const REACH = 40;
@@ -44,7 +45,7 @@ export function Balance({ small = false }: { small?: boolean }) {
   const { session } = useGame();
   /** The bar is as long as what it carries when it is well. A weak beast loses the end of it. */
   const ofUsual = (permille: number) => (permille * (1000 - weakness)) / 1000;
-  const weak = weakness > 0 ? `\n${t.load.weak(session.beastName, comfort, weakness)}` : '';
+  const weak = weakness >= NOTABLE_WEAKNESS ? `\n${t.load.weak(session.beastName, comfort, weakness)}` : '';
   const spot = usePlacement()?.spot;
   const then = spot && !spot.blocked ? spot : null;
   const pin = (value: number) => ({ left: 48 + Math.round((value / 1000) * REACH) });

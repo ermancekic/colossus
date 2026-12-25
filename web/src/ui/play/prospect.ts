@@ -2,7 +2,7 @@ import type { Hindrance, SiteHud, SiteInfo } from '../../generated/types';
 import { t } from '../../i18n';
 
 /** What may well be over by the time a place comes within reach. */
-const PASSES: ReadonlySet<Hindrance> = new Set<Hindrance>(['no_hands', 'danger']);
+const PASSES: Hindrance = 'no_hands';
 
 export interface Prospect {
   text: string;
@@ -18,7 +18,8 @@ export function prospectOf(info: SiteInfo): Prospect {
   if (amount <= 0) return bad(travellers ? t.site.nobodyLeft : t.site.nothingLeft);
   if (crew.length > 0) return { text: t.site.busy(crew.length), tone: 'good' };
   if (chance === 'gone') return bad(t.site.gone);
-  if (hindrance && !(chance === 'coming' && PASSES.has(hindrance))) return bad(t.site.hindrances[hindrance]);
+  if (hindrance === 'danger' && marked) return bad(t.site.waits);
+  if (hindrance && !(chance === 'coming' && hindrance === PASSES)) return bad(t.site.hindrances[hindrance]);
   if (chance === 'late') return bad(t.site.late);
   if (!marked) {
     return { text: chance === 'now' ? t.site.within(time(leaves_in)) : t.site.comes(time(comes_in)), tone: 'open' };

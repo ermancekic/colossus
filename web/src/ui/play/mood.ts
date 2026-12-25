@@ -73,5 +73,6 @@ export function reasonsOf({ causes, misses, grudge, mood }: BeastHud): Reason[] 
   const good = all.filter(({ sign }) => sign === 'good');
   const missing: Reason[] =
     misses && bad.length === 0 ? [{ cause: misses, sign: 'none', text: t.misses[misses] ?? '' }] : [];
-  return [...bad, ...missing, ...good];
+  // A little of it may still be there, but what counts is that it wants more.
+  return [...bad, ...missing, ...good.filter(({ cause }) => cause !== missing[0]?.cause)];
 }

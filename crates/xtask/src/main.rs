@@ -64,6 +64,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         SiteKind,
         BeastMotion,
         Wish,
+        Help,
         MoodCause,
         Place,
         Doing,
