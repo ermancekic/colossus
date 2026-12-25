@@ -52,9 +52,15 @@ impl Sim {
         self.full_told = 300;
     }
 
-    /// Speed the beast will most likely keep.
+    /// Speed the beast will most likely keep: none while it rests, and none while
+    /// it lies or grazes, until it is about to go on by itself.
     pub(crate) fn expected_speed(&self) -> i32 {
-        if self.beast.motion == BeastMotion::Resting { 0 } else { self.beast.cruise }
+        let stands = match self.beast.motion {
+            BeastMotion::Resting => true,
+            BeastMotion::Exhausted | BeastMotion::Grazing => self.stands_for() > GOES_ON,
+            _ => false,
+        };
+        if stands { 0 } else { self.beast.cruise }
     }
 
     pub(crate) fn in_reach(&self, site: &Site) -> bool {

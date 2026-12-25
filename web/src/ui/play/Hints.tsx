@@ -3,6 +3,7 @@ import type { Hud } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
+import type { ViewState } from '../../game/view-state';
 import { useGame } from '../game';
 import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
@@ -51,9 +52,11 @@ export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): C
 const BUILDING_MS = 40_000;
 /** Whoever has had it before the eyes for this long has read it. */
 const READ_MS = 6_000;
+/** With this one everything begins: it stays until it is followed or put away. */
+const FIRST: HintId = 'site';
 
 /** One short explanation when something happens for the first time. */
-export function useHint(session: GameSession): CardHint | null {
+export function useHint(session: GameSession, view: ViewState): CardHint | null {
   const seen = useReadable(seenHints);
   const [building, setBuilding] = useState(false);
   useEffect(
@@ -64,6 +67,12 @@ export function useHint(session: GameSession): CardHint | null {
     () => (building ? afterRunning(session, BUILDING_MS, () => setBuilding(false)) : undefined),
     [session, building],
   );
+  // Whoever has looked at a place, or sent somebody there, has found out.
+  const opened = useReadable(view.selection)?.type === 'site';
+  const sent = useSelect(session.hud, ({ route }) => route.sites.some((site) => site.marked));
+  useEffect(() => {
+    if (opened || sent) learn(FIRST);
+  }, [opened, sent]);
   return useSelect(session.hud, (hud) => dueHint(hud, building, seen));
 }
 
@@ -75,7 +84,7 @@ export function Hint({ id }: { id: CardHint }) {
     return () => {
       stop();
       // Once the moment is over, the hint has been there long enough.
-      if (read) learn(id);
+      if (read && id !== FIRST) learn(id);
     };
   }, [session, id]);
   const { title, text } = t.hints[id];

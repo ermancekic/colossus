@@ -1349,6 +1349,13 @@ export const t = {
     about: 'It waits until this window is larger.',
   },
 
+  broken: {
+    title: 'The picture broke',
+    about: 'Reload the page, your journey is saved.',
+    aboutTitle: 'Reload the page.',
+    reload: 'Reload',
+  },
+
   opening: {
     title: 'The Migration of',
     line: 'Autumn is over. The Sunvale is eight stretches away, and the Frost has our scent.',

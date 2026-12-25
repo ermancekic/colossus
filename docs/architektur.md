@@ -54,6 +54,8 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - Der Koloss mit Stadt wird zuerst in eine kleine Textur in 1× gezeichnet und dann vergrößert. Gedrehte Teile bleiben so im selben Pixelraster.
 - Der Rumpf besteht aus senkrechten Streifen, die eine Welle aus Gang, Neigung und Atem verschiebt. Gebäude und Leute folgen derselben Kurve und bleiben aufrecht und scharf.
 - Beine: Zwei-Knochen-IK mit Fußpunkten, die am Boden haften. Hals, Kopf und Schwanz: gefederte Ketten.
+- **Ein Fehler hält das Bild nicht an** (`mishaps.ts`): Jeder Teil des Bildes läuft durch `attempt`. Scheitert er, fehlt nur er in diesem Bild, der Rest geht weiter, und das nächste Bild versucht es wieder. Die Konsole hört von jedem Fehler einmal. Scheitert derselbe Teil sechzig Bilder lang, setzt die Welt `view.broken`: Die Oberfläche hält das Spiel an, speichert und bittet darum, die Seite neu zu laden.
+- **Wer verschwindet:** `town.update` nimmt verlorene Gebäude als Erstes aus dem Bild. Wer sich ein Gebäude merkt, muss danach mit `root.destroyed` rechnen oder die Stadt neu fragen (`town.get`, `town.all`).
 
 ### Kamera und Tiefe
 
@@ -128,6 +130,7 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 ## Tests
 
 - `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände aller Versionen, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und die Bilder: Passt jede Datei zur Liste, fehlt eine, benutzt sie jemand? Die letzten beiden Fragen sind nur in `npm run check` ein Fehler (`STRICT_ASSETS=1`), sonst eine Meldung, damit Code und Bilder getrennt entstehen können.
+- `tests/unit/picture.test.ts` lässt die ganze Welt ohne Browser laufen (`tests/support/screen.ts`): Alles wird berechnet wie im Spiel, nur nichts gemalt. Jede Gebäudeart wird mit Leuten darin abgerissen, verbrannt und abgeschüttelt, und kein Teil des Bildes darf dabei scheitern.
 - `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte, drei Tests nebeneinander. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
 - **Szenen** (`tests/support/scenes.ts`): Ein Test, der einen Angriff oder eine Ankunft braucht, sucht sich den Moment in den Partien aus `colossus trace`, geht ein paar Sekunden zurück, speichert dort und prüft, dass er auch ohne Spieler eintritt. So passen die Szenen immer zu den aktuellen Regeln, und niemand muss Dateien pflegen.
 - `tests/fixtures`: volle Städte aus echten Partien, für die Messung: gemütlich unterwegs, kurz vor dem Schütteln, im Gefecht, vor dem Wurm, auf dem roten Weg. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`, `battle`, `wyrm`, `red`.

@@ -83,6 +83,10 @@ export function commanded({ buffer }: Scene, command: Command): string {
   return game.save();
 }
 
+/** A journey that nobody has touched yet. */
+export const beginning = (seed: string): string =>
+  new Game(JSON.stringify({ seed, beast_name: 'Shaggs', known: [] })).save();
+
 /** The same in a journey that goes on from this save without a player, as long as it lasts. */
 export function sceneAfter(save: string, name: string, lead: number, wanted: Wanted): Scene {
   const game = Game.load(save);

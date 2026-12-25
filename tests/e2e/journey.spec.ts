@@ -9,6 +9,15 @@ test('the flight down from the clouds ends by itself', async ({ page }) => {
   await expect(page.getByText('Any key to begin')).toBeHidden({ timeout: 15_000 });
   await expect(controls(page, 'Old Tam')).toBeInViewport({ ratio: 1 });
   await expect(page.getByText('The Meadowlands')).toBeVisible();
+
+  // Only now somebody can read what to do first, and it stays until it has been done.
+  const hint = page.getByRole('status').filter({ hasText: 'Something lies ahead' });
+  await expect(hint).toBeVisible();
+  await page.getByRole('navigation', { name: 'The way ahead' }).getByRole('button').last().click();
+  await expect(hint).toBeHidden();
+  await button(page, 'Close').click();
+  await expect(page.getByRole('region', { name: 'Berries' })).toBeHidden();
+  await expect(hint).toBeHidden();
 });
 
 test('a click skips the flight and does nothing else', async ({ page }) => {

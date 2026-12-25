@@ -17,6 +17,7 @@ import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
 import { lerp, smoothstep } from './math';
+import { Mishaps } from './mishaps';
 import { Omens } from './red/omens';
 import { addOnTop } from './red/on-top';
 import { Tide } from './red/tide';
@@ -105,6 +106,8 @@ export async function createWorld(
   );
 
   let playing: Playing | null = null;
+  const mishaps = new Mishaps(() => view.broken.set(true));
+  const { attempt } = mishaps;
 
   // ------------------------------------------------------------- screen
 
@@ -268,6 +271,7 @@ export async function createWorld(
     get hushed() {
       return hushed > 0;
     },
+    attempt,
   });
 
   const show = (session: GameSession | null) => {
@@ -284,6 +288,8 @@ export async function createWorld(
     chill.reset();
     held = hushed = 0;
     view.hushed.set(false);
+    mishaps.reset();
+    view.broken.set(false);
     tide.reset();
     omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
@@ -306,11 +312,14 @@ export async function createWorld(
   let last = performance.now();
   const paint = () => {
     if (!playing) return;
-    land.draw(renderer);
-    light.painting.draw(renderer);
-    omens.draw(renderer);
-    playing.beast.draw(renderer);
-    renderer.render(stage);
+    const { beast } = playing;
+    attempt('painting', () => {
+      land.draw(renderer);
+      light.painting.draw(renderer);
+      omens.draw(renderer);
+      beast.draw(renderer);
+      renderer.render(stage);
+    });
   };
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
@@ -335,7 +344,7 @@ export async function createWorld(
     const { session, moment } = playing;
     const holds = held > 0;
     held -= elapsed;
-    session.advance(holds || hushed > 0 ? 0 : elapsed);
+    attempt('game', () => session.advance(holds || hushed > 0 ? 0 : elapsed));
 
     // A scene is told at the pace it was made for.
     const speed = holds ? 0 : hushed > 0 ? Math.min(1, session.speed.get()) : session.speed.get();
@@ -349,7 +358,8 @@ export async function createWorld(
     read(moment);
     rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;
-    arrange(playing, moment.dt * speed);
+    const shown = playing;
+    attempt('scene', () => arrange(shown, moment.dt * speed));
     paint();
 
     frameTimes[count % STATS_LENGTH] = elapsed;
@@ -381,7 +391,7 @@ export async function createWorld(
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
-    beast.update(moment, pointer(), calm, hud);
+    attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
@@ -392,11 +402,12 @@ export async function createWorld(
     chill.heat = omens.gloom.heat;
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
-    land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);
-    life.update(moment);
-    weather(moment);
-    omens.update(tide, chill.value, moment, step, camera);
-    marks.update(moment.realDt, moment.clock, threats, camera, calm);
+    const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
+    attempt('land', () => land.update(moment, cold, chill.value));
+    attempt('life', () => life.update(moment));
+    attempt('weather', () => weather(moment));
+    attempt('omens', () => omens.update(tide, chill.value, moment, step, camera));
+    attempt('marks', () => marks.update(moment.realDt, moment.clock, threats, camera, calm));
     if (marked() !== null) canvas.style.cursor = HAND;
   };
   let handle = requestAnimationFrame(loop);
