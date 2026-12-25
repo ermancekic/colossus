@@ -25,15 +25,3 @@ export function usePanelFocus<T extends HTMLElement>(what: unknown = null) {
   }, [what]);
   return panel;
 }
-
-/** Left and right arrow keys walk through the buttons of a row. */
-export function walkRow(event: React.KeyboardEvent<HTMLElement>): void {
-  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-  if (!step) return;
-  const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button')];
-  const at = buttons.indexOf(document.activeElement as HTMLElement);
-  if (at < 0) return;
-  event.preventDefault();
-  event.stopPropagation();
-  buttons[(at + step + buttons.length) % buttons.length]!.focus();
-}

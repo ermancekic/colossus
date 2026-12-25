@@ -95,7 +95,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 | C, V, T, G, M | Stomp, Toss, Roar, Shake off, To arms! |
 | B, I, P | Bauen, Vorräte, Leute |
 | Pfeile | Gebäude der Reihe nach. In den Karten: nächste Karte. Beim Setzen: Platz verschieben, Eingabe baut |
-| Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband |
+| Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband. In Menüs und Dialogen gehen auch die Pfeile von Knopf zu Knopf |
 | Esc, F1 | zurück oder Menü, Kurzanleitung |
 
 Öffnet sich mit der Tastatur ein Feld neben dem Spiel, geht der Fokus hinein und danach dorthin zurück, wo er war. Nach einem Mausklick bleibt kein Fokus auf dem Knopf.

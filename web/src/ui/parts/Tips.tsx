@@ -65,9 +65,11 @@ export function Tips() {
     const at = target.getBoundingClientRect();
     const own = sign.current.getBoundingClientRect();
     const [w, h] = [own.width / scale, own.height / scale];
-    const above = at.top / scale > height / 2;
     const x = (at.left + at.width / 2) / scale - w / 2;
-    const y = above ? at.top / scale - h - GAP : at.bottom / scale + GAP;
+    // In a list of answers to compare, a sign must not lie on the next one.
+    const list = target.closest('.answers')?.getBoundingClientRect();
+    const above = list ? list.top / scale > h + GAP : at.top / scale > height / 2;
+    const y = above ? (list ?? at).top / scale - h - GAP : at.bottom / scale + GAP;
     sign.current.style.left = `${Math.round(Math.min(width - w - GAP, Math.max(GAP, x)))}px`;
     sign.current.style.top = `${Math.round(Math.max(GAP, y))}px`;
   }, [target, text]);

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { t } from '../../i18n';
 import { useWindowEvent } from '../hooks';
 import { Button } from './Button';
+import { walkButtons } from './walk';
 
 interface DialogProps {
   title: string;
@@ -74,7 +75,10 @@ export function Dialog({ title, onClose, onEscape = onClose, unasked = false, cl
       aria-label={title}
       tabIndex={-1}
       onCancel={(event) => event.preventDefault()}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        walkButtons(event);
+        event.stopPropagation();
+      }}
     >
       <h2>{title}</h2>
       {children}

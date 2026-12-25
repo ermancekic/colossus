@@ -25,6 +25,13 @@ test('save, come back after a reload and load', async ({ page }) => {
   await button(page, 'Save / Load').click();
   await load(page, 'At the start');
   await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
+
+  // What was reached before is still there, below it the start of the stretch.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('listitem').filter({ hasText: /Stretch 1, 6 people, 0:[1-4]\d/ })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Start of stretch 1' }).first()).toBeVisible();
 });
 
 test('export, delete and import', async ({ page }, info) => {

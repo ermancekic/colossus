@@ -7,7 +7,8 @@ import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
-import { usePanelFocus, walkRow } from './focus';
+import { walkButtons } from '../parts/walk';
+import { usePanelFocus } from './focus';
 import { buildingKinds, coverOf } from './tables';
 
 /** What keeps the town alive when somebody comes for it. */
@@ -62,7 +63,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
           </Button>
         ))}
       </div>
-      <div className={`cards ${group}`} onKeyDown={walkRow}>
+      <div className={`cards ${group}`} onKeyDown={walkButtons}>
         {cards.map((s, i) => (
           <Card key={s.kind} spec={s} stock={stock} first={i === 0} onShow={setShown} />
         ))}
