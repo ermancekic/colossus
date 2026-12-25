@@ -67,7 +67,7 @@ export function put(sprite: Sprite, texture: Texture): void {
 }
 
 /** All pictures come from the one canvas they were packed into, see textures.ts. */
-function pixels({ source, frame }: Texture): Uint32Array {
+export function pixels({ source, frame }: Texture): Uint32Array {
   const canvas = source.resource as HTMLCanvasElement;
   const { data } = canvas.getContext('2d')!.getImageData(frame.x, frame.y, frame.width, frame.height);
   return new Uint32Array(data.buffer);

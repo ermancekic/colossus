@@ -5,9 +5,11 @@ import type { Building } from '../life/building';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import { approach, clamp, scatter } from '../life/rows';
 import type { Town } from '../life/town';
+import { ON_TOP } from '../red/on-top';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
 import type { Glow } from './glow';
+import { Silhouette } from './silhouette';
 
 /** Fire below which a flame of its own stays small. */
 const BIG = 0.5;
@@ -17,9 +19,6 @@ const LIGHT = 0xff9a3c;
 
 interface Flame {
   readonly sprite: Sprite;
-  /** Foot of the flame as parts of the building: -0.5..0.5 across, 0..1 up. */
-  readonly across: number;
-  readonly up: number;
   /** Fire at which it catches. */
   readonly from: number;
 }
@@ -99,12 +98,11 @@ export class Fires {
 
     const burning = fire.heat / 1000;
     for (let i = 0; i < flames.length; i++) {
-      const { sprite, across, up, from } = flames[i]!;
+      const { sprite, from } = flames[i]!;
       const own = (burning - from) / (1 - from);
       sprite.visible = own > 0;
       if (own <= 0) continue;
       sprite.texture = frameAt(own > BIG ? this.#big : this.#small, clock + scatter(id, i) * 900);
-      sprite.position.set(Math.round(across * width), -Math.round(up * height));
     }
     if (burning <= 0) return;
 
@@ -120,13 +118,13 @@ export class Fires {
       flicker * (0.45 + 0.55 * burning),
     );
 
-    fire.due += (step / 1000) * (2 + 13 * burning);
+    fire.due += (step / 1000) * (2 + 6 * burning);
     while (fire.due >= 1) {
       fire.due--;
       const x = root.x + (Math.random() - 0.5) * width * 0.7;
       const y = root.y - height * (0.55 + 0.4 * burning) - 14 * burning;
       this.#bursts.smoke(x, y, 0.2 + burning);
-      if (Math.random() < 0.25 + burning * 0.5) this.#bursts.embers(x, y + 12, 10, 1);
+      if (Math.random() < 0.4 + burning) this.#bursts.embers(x, y + 12, 10, 1);
     }
   }
 
@@ -135,18 +133,23 @@ export class Fires {
     const box = this.#box.addChild(new Container());
     const soot = box.addChild(new Sprite(this.#burnt[id % this.#burnt.length]));
     soot.anchor.set(0.5);
+    // Many buildings are open between their posts.
+    soot.blendMode = ON_TOP;
     soot.y = -Math.round(building.height * 0.42);
     const count = columns + 1;
+    const picture = new Silhouette(building.shape.texture);
     const flames = Array.from({ length: count }, (_, i): Flame => {
       const sprite = new Sprite();
       sprite.anchor.set(0.5, 1);
       // Every other one licks up from the ground, the rest sit on the roof.
       const up = i % 2 ? 0.02 + 0.1 * scatter(id, i) : 0.3 + 0.3 * scatter(id, i);
       const place = ((i * 2 + id) % count) + 0.5;
-      return { sprite, across: (place / count - 0.5) * 0.85, up, from: i / (count + 1) };
+      const across = Math.round((place / count - 0.5) * 0.85 * building.width);
+      sprite.position.set(across, -picture.support(across, Math.round(up * building.height)));
+      return { sprite, from: i / (count + 1) };
     });
     // Those on the roof burn behind those on the ground.
-    box.addChild(...flames.toSorted((a, b) => b.up - a.up).map(({ sprite }) => sprite));
+    box.addChild(...flames.map(({ sprite }) => sprite).toSorted((a, b) => a.y - b.y));
     const fire: Fire = { building, box, soot, flames, heat: 0, scorched: 0, due: 0, seen: 0 };
     this.#fires.set(id, fire);
     return fire;

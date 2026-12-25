@@ -43,7 +43,7 @@ export class Birds {
   /** Part of the flock that should be around the beast, 0..1. The others leave one after the other. */
   share: number;
 
-  constructor(scene: Scene, town: Town, spec: SpriteSpec, flock: number, share = 1) {
+  constructor(scene: Scene, town: Town, spec: SpriteSpec, flock: number, share: number) {
     this.#scene = scene;
     this.#town = town;
     this.share = share;

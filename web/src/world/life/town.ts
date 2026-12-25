@@ -100,6 +100,14 @@ export class Town {
     return Math.round((this.#scene.back.lag * DECK_HEIGHT) / 100);
   }
 
+  /** Whether nothing but a deck overhead stands on the back between two places. */
+  isFree(from: number, to: number): boolean {
+    for (const { kind, level, root, width } of this.#buildings.values()) {
+      if (kind !== 'deck' && level === 0 && root.x - width / 2 < to && root.x + width / 2 > from) return false;
+    }
+    return true;
+  }
+
   /** The frontmost building at a point, decks last so that one can reach what stands below. */
   at(x: number, y: number): Building | null {
     let found: Building | null = null;

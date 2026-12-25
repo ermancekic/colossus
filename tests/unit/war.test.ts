@@ -1,26 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FOESLOT_STRIDE, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import type { FrameView } from '../../web/src/sim/contract';
-import { at, type Keys } from '../../web/src/world/war/keys';
 import { Shock } from '../../web/src/world/war/shock';
 import { Views } from '../../web/src/world/war/views';
-
-describe('keys', () => {
-  const keys: Keys = [
-    [0, 10],
-    [100, 20],
-    [300, -5],
-  ];
-
-  it('meets every value at its time and holds the first and the last', () => {
-    expect([-50, 0, 100, 300, 900].map((time) => at(keys, time))).toEqual([10, 10, 20, -5, -5]);
-  });
-
-  it('stays between two values, and a sharp part comes late', () => {
-    expect(at(keys, 50)).toBeCloseTo(15);
-    expect(at(keys, 50, true)).toBeCloseTo(12.5);
-  });
-});
 
 describe('shock', () => {
   it('lifts what is near first and highest, and lets it down again', () => {

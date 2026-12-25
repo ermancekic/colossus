@@ -9,6 +9,7 @@ import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
+import { Edges } from './edges';
 import { RELEASES, specOf, STRIDES, tagOf, type Play } from './foe-looks';
 import type { Hooks } from './hooks';
 import { Places, type Spot } from './place';
@@ -55,6 +56,8 @@ export interface Foe {
 class View implements Foe {
   readonly root = new Container();
   readonly body = new Sprite();
+  /** Marks those who can come up to the houses. */
+  readonly edge: Sprite | null;
   /** What it carries away. */
   readonly sack: Sprite | null;
   x = 0;
@@ -83,11 +86,13 @@ class View implements Foe {
     readonly id: number,
     readonly kind: FoeKind,
     readonly clips: Clips,
+    climbs: boolean,
     sack: Texture | null,
   ) {
     this.way = scatter(id) * 40;
     this.lane = kind === 'troll' ? -2 : 2 + Math.round(scatter(id, 1) * 6);
     this.root.zIndex = this.lane;
+    this.edge = climbs ? this.root.addChild(new Sprite()) : null;
     this.sack = sack && new Sprite({ texture: sack, visible: false });
     if (this.sack) {
       this.sack.anchor.set(0.5, 1);
@@ -111,6 +116,7 @@ export class Foes {
   readonly #boxes: Readonly<Record<'behind' | 'front' | 'rope' | 'back' | 'air', Container>>;
   readonly #clips = new Map<string, Clips>();
   readonly #tumbling = new Map<Texture, Turned>();
+  readonly #edges: Edges;
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<View>;
 
@@ -127,6 +133,7 @@ export class Foes {
     this.#shock = parts.shock;
     this.#wyrm = parts.wyrm;
     this.#places = new Places(scene, town);
+    this.#edges = new Edges(scene.textures, [art['reaver-0'], art['reaver-1']]);
     const box = () => new Container({ sortableChildren: true });
     this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
     const { layers } = scene;
@@ -194,6 +201,7 @@ export class Foes {
   destroy(): void {
     for (const box of Object.values(this.#boxes)) box.destroy({ children: true });
     for (const turned of this.#tumbling.values()) turned.destroy();
+    this.#edges.destroy();
   }
 
   #show(view: View, moment: Moment, step: number, row: number, before: number): void {
@@ -304,6 +312,9 @@ export class Foes {
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
+    if (!view.edge) return;
+    view.edge.visible = inTown;
+    if (inTown) put(view.edge, this.#edges.around(texture));
   }
 
   #frame(view: View, clip: Clip, clock: number): Texture {
@@ -339,8 +350,8 @@ export class Foes {
       clips = new Map(Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const));
       this.#clips.set(spec.file, clips);
     }
-    const sack = kind === 'reaver' ? this.#scene.textures.tag(art.loot, 'kind')[0]! : null;
-    return new View(id, kind, clips, sack);
+    const climbs = kind === 'reaver';
+    return new View(id, kind, clips, climbs, climbs ? this.#scene.textures.tag(art.loot, 'kind')[0]! : null);
   }
 }
 

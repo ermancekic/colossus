@@ -48,7 +48,14 @@ export class Bursts {
     const smoke = textures.tag(fx.puff, 'smoke');
     this.#kinds = {
       // The last picture of a puff is only its outline. Thick smoke stays whole until it fades.
-      smoke: { ...PLAIN, frames: [0, 1, 2, 2, 2, 2, 2].map((i) => smoke[i]!), life: 5200, drag: 0.2, flutter: 6 },
+      smoke: {
+        ...PLAIN,
+        frames: [1, 2, 2, 2, 2, 2, 2].map((i) => smoke[i]!),
+        life: 4600,
+        drag: 0.2,
+        flutter: 6,
+        thins: true,
+      },
       dust: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1150, drag: 2.6 },
       cloud: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1900, drag: 3.2 },
       spark: { ...PLAIN, life: 520, gravity: 150, drag: 0.8 },
@@ -72,10 +79,15 @@ export class Bursts {
     this.#air.update(milliseconds, beastX);
   }
 
-  /** `black`: 0 a thin thread, 1 what burning beams give off. */
+  /** A billow, lit from the right. `black`: 0 a thin thread, 1 what burning beams give off. */
   smoke(x: number, y: number, black: number): void {
-    const puff = this.#air.emit(this.#kinds.smoke, x, y, between(-9, -1), between(-26, -15));
-    if (puff) puff.sprite.tint = SMOKE[Math.min(2, Math.floor(black * 3))]![Math.random() < 0.4 ? 0 : 1];
+    const [lit, shaded] = SMOKE[Math.min(2, Math.floor(black * 3))]!;
+    const vx = between(-9, -1);
+    const vy = between(-28, -16);
+    const back = this.#air.emit(this.#kinds.smoke, x - between(0, 5), y + between(0, 5), vx, vy);
+    const front = this.#air.emit(this.#kinds.smoke, x + between(0, 4), y - between(0, 3), vx, vy);
+    if (back) back.sprite.tint = shaded;
+    if (front) front.sprite.tint = lit;
   }
 
   embers(x: number, y: number, width: number, count: number): void {

@@ -85,7 +85,7 @@ export class Beast implements Back, BeastPose {
   readonly #acting: Acting;
   readonly #tide: Tide;
   readonly #skin: Skin;
-  /** Everything that takes on the color of the coat, but for the legs. */
+  /** Everything that takes on the color of the coat, but for the legs. Head, neck and ear have pictures of their own. */
   readonly #coat: readonly Container[];
   readonly #strain: Strain;
   readonly #legs: readonly Leg[];
@@ -96,6 +96,8 @@ export class Beast implements Back, BeastPose {
   readonly #tuft: Part;
   readonly #faces: Faces;
   readonly #redFaces: Faces;
+  readonly #redNeck: Texture;
+  readonly #redEar: Texture;
   readonly #chewTimes: readonly number[];
 
   readonly #neckTurn = new Spring(0, 0.75, 0.75);
@@ -162,6 +164,8 @@ export class Beast implements Back, BeastPose {
     this.#tuft = new Part(textures.one(art.tuft), art.tuft.at);
     this.#faces = facesOf(textures, art.head);
     this.#redFaces = facesOf(textures, red.head);
+    this.#redNeck = textures.one(red.neck);
+    this.#redEar = textures.one(red.ear);
     this.#chewTimes = textures.times(art.head, 'chew');
 
     this.#body.root.addChild(
@@ -206,17 +210,7 @@ export class Beast implements Back, BeastPose {
       else legs.addChildAt(leg.view, 0);
       return leg;
     });
-    this.#coat = [
-      torso,
-      fringe,
-      ridge,
-      blanket,
-      this.#skin.blanket.view,
-      this.#neck.view,
-      this.#ear.view,
-      this.#tail.view,
-      this.#tuft.view,
-    ];
+    this.#coat = [torso, fringe, ridge, blanket, this.#skin.blanket.view, this.#tail.view, this.#tuft.view];
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
@@ -422,6 +416,8 @@ export class Beast implements Back, BeastPose {
     this.#head.turn(head);
     this.#head.show(this.#acting.picture(false) ?? this.#face(this.#faces));
     this.#head.become(this.#acting.picture(true) ?? this.#face(this.#redFaces), this.#skin.head);
+    this.#neck.become(this.#redNeck, this.#skin.head);
+    this.#ear.become(this.#redEar, this.#skin.head);
 
     this.#onHead(this.#eye, BEAST_JOINTS.eyeOnHead);
     this.#onHead(this.horn, HORN);
