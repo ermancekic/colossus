@@ -9,7 +9,7 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Hier | Im Spiel |
 | --- | --- |
 | Sonnensenke | the Sunvale |
-| Weideland, Felsenhöhen | the Meadowlands, the High Fells |
+| Weideland, Felsenhöhen, Ruinen | the Meadowlands, the High Fells, the Fallen City |
 | Frost | the Frost |
 | Feuerstelle, Zelt, Haus, Lager | Hearth, Tent, House, Storehouse |
 | Seilaufzug, Moosgarten, Küche | Rope Lift, Moss Garden, Cookhouse |
@@ -20,6 +20,7 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Füttern, Kraulen, „Festhalten!“, Horn | Feed, Scratch, Hold on!, Horn |
 | Blutaltar, Zur Ader lassen, Anstacheln, Ein Leben geben, Stampfen | Blood Altar, Let blood, Goad, Offer a life, Stomp |
 | Eishunde, der rote Weg | Pale Hounds, the Red Way |
+| Lärm in den Ruinen, die Schläfer, der Nachtwächter | Stir, the Hushed, the Ringer |
 | Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
 
 ## Worum es geht
@@ -117,7 +118,24 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 | Ausguck | zeigt Fundstellen und Gabelungen früher und genauer |
 | Hochdeck | zweite Ebene |
 
-## Landschaften in Etappe 1
+## Landschaften
+
+**Vor uns sind schon andere gegangen** (Entscheidung vom 25.12.2026 für Etappe 2). Jede Landschaft ist das Grab einer Stadt wie unserer. Jede starb an einem Fehler, und genau den verbietet die Regel der Landschaft. Der Satz beim Betreten ist Geschichte und Spielanleitung zugleich.
+
+- Jede Landschaft dreht ein System um, das man schon kennt, und hat genau **eine** eigene Zahl, immer am selben Platz unter dem Wegband.
+- An der Gabelung steht der Kniff, gerechnet mit der eigenen Stadt. Angeboten werden zwei verschiedene Landschaften, nie die, durch die man gerade geht.
+- Die ersten 400 Einheiten geschieht nichts Böses, man soll schauen dürfen. Nur eine Uhr verlangt zur selben Zeit etwas.
+
+### The Fallen City (Ruinen): „They were too loud.“
+
+Die Stadt der Vorfahren ist nicht leer, sie schläft, und jeder Laut von uns weckt sie ein Stück: Hufe, Hammer, Trommel, Horn. Kein Angriff wird angesagt, der eigene Lärm löst ihn aus. Rast ist hier Stille, und „Hold on!“ heißt Luft anhalten.
+
+- **The Hushed** sind blind und gehen dem Lärm nach. Man besiegt sie, indem man nicht kämpft: stehen bleiben, festhalten, bis sie uns verlieren und sich wieder hinlegen. Wer stark genug ist, darf laut sein und kämpfen, bis niemand mehr da ist, den man wecken könnte.
+- **The Ringer**, der letzte Nachtwächter, läutet, wenn wir zu laut kommen. Er schlägt nie zu. Das eigene Horn ist das alte Zeichen der Ablösung.
+- Gibt Stein, Balken und immer Menschen. Nimmt Zeit oder Blut. Die Stadt dafür ist fertig gebaut, flach und ohne Trommel.
+
+### Landschaften aus Etappe 1
+
 
 - **Weideland:** Beeren, Haine, gutes Gras. Flach, aber der längere Weg. Kaum Stein.
 - **Felsenhöhen:** Stein und Kräuter, wenig Essen, kein Gras. Steil und anstrengend, dafür kürzer.
