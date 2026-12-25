@@ -131,8 +131,18 @@ export class Messages {
   }
 
   refuse(reject: Reject): void {
+    this.answer(t.rejects(reject));
+  }
+
+  /** Says why the last command has done nothing. Takes the place of the answer before. */
+  answer(text: string): void {
+    this.forgetAnswer();
+    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', events: [], text });
+  }
+
+  /** It has been done after all. */
+  forgetAnswer(): void {
     this.list.update((list) => list.filter((message) => message.events.length > 0));
-    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', events: [], text: t.rejects(reject) });
   }
 
   destroy(): void {

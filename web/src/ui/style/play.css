@@ -1233,13 +1233,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: 2px;
 }
 .burn .button {
   position: relative;
 }
+.burn .button > span {
+  padding: 0 1px;
+}
 .burn .terms {
   gap: 3px;
+}
+/* The button names it, unless there is no room for that. */
+.burn .house:not(:is(.low .strip, .compact .urgent) *) {
+  display: none;
 }
 .burn .terms > span {
   gap: 1px;
