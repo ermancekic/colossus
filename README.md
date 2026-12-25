@@ -1,6 +1,6 @@
 # Colossus
 
-2D-Pixelart-Aufbauspiel für den Browser: eine Stadt auf dem Rücken eines riesigen Wandertiers, das vor dem Winter herzieht.
+Ein Pixelart-Aufbauspiel für den Browser. Ein kleines Volk lebt auf dem Rücken eines Hochlandrinds, das so groß ist wie ein Berg, und zieht mit ihm vor dem Winter her. Du baust die Stadt, schickst Sammler hinunter, hältst das Tier bei Laune und entscheidest, was am Wegrand geschieht. Unterwegs kommen Angreifer, und in der Not gibt es den roten Weg. Eine Reise dauert etwa 25 Minuten. Das Spiel selbst ist auf Englisch.
 
 ## Starten
 
@@ -8,19 +8,32 @@
 npm start
 ```
 
-Installiert fehlende Pakete, baut Simulation und Spiel, startet einen lokalen Server und öffnet den Browser. Beim ersten Mal dauert das ein bis zwei Minuten, danach wenige Sekunden.
+Das installiert, was fehlt, baut das Spiel und öffnet es im Browser: beim ersten Mal in ein bis zwei Minuten, danach in wenigen Sekunden. Beendet wird es mit Strg+C.
 
-Voraussetzungen: [Node.js](https://nodejs.org) ab 24, [Rust](https://rustup.rs) und ein C-Compiler.
+Nötig sind [Node.js](https://nodejs.org) ab 24, [Rust](https://rustup.rs), ein C-Compiler und ein Browser mit WebGL 2.
+
+## Tasten
+
+Alles geht auch mit der Maus.
+
+| | |
+| --- | --- |
+| Leertaste, 1, 2, 3 | Pause, Geschwindigkeit. Fragt eine Begegnung, sind die Ziffern Antworten |
+| Q, W, E, R | Rast, langsam, normal, Eile |
+| A, D | zurück- und vorausschauen |
+| F, S, X, H | füttern, kraulen, festhalten, alle heimrufen |
+| C, V, T, G, M | im Kampf: stampfen, mit den Hörnern werfen, brüllen, abschütteln, zu den Waffen |
+| B, I, P | bauen, Vorräte, Leute |
+| Pfeile, Eingabe | Gebäude auswählen, beim Bauen verschieben und setzen |
+| Esc, F1 | zurück oder Menü, Kurzanleitung |
 
 ## Entwickeln
 
 | | |
 | --- | --- |
-| `npm run wasm` | Simulation neu bauen |
-| `npm run dev` | Entwicklungsserver |
-| `npm run check` | Formatierung, Lints und alle Tests (`-- --quick` ohne Browser) |
-| `npm run measure` | Bildrate einer voll bebauten Stadt |
+| `npm run dev` | Entwicklungsserver, vorher einmal `npm run wasm` |
+| `npm run wasm` | Simulation neu bauen, nach jeder Änderung in `crates/` |
+| `npm run check` | alles, was auf main grün sein muss (`-- --quick` ohne Browser). Braucht Google Chrome |
+| `npm run measure` | Bildrate in sechs Szenen (`-- --headed` auf dem echten Bildschirm) |
 
-## Mehr dazu
-
-[Spielkonzept](docs/spielkonzept.md) · [Spielregeln](docs/simulation.md) · [Architektur](docs/architektur.md) · [Oberfläche](docs/oberflaeche.md) · [Grafikstil](docs/grafikstil.md)
+Mehr dazu: [Spielkonzept](docs/spielkonzept.md) · [Gefahren](docs/gefahren.md) · [Spielregeln](docs/simulation.md) · [Architektur](docs/architektur.md) · [Oberfläche](docs/oberflaeche.md) · [Grafikstil](docs/grafikstil.md)

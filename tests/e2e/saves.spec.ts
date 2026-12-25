@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { button, expect, fixture, setOut, test } from './player.ts';
-import { addFile, playFile } from '../support/game.ts';
+import { addFile, load, playFile } from '../support/game.ts';
 
 test('save, come back after a reload and load', async ({ page }) => {
   await setOut(page, 'Thistle');
@@ -23,8 +23,7 @@ test('save, come back after a reload and load', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
-  const named = page.getByRole('listitem').filter({ hasText: 'At the start' });
-  await named.getByRole('button', { name: 'Load' }).click();
+  await load(page, 'At the start');
   await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
 });
 
@@ -52,34 +51,36 @@ test('export, delete and import', async ({ page }, info) => {
   await expect(page.getByText('This file is not a save or is damaged.')).toBeVisible();
 });
 
-test('an automatic save that fails is told, and so is that it works again', async ({ page }) => {
-  await setOut(page, 'Mossback');
-  const warning = page.getByText('The browser has no room left. Delete an old save.');
-  // Leaving the page is one of the moments at which the game saves.
-  const save = (room: boolean) =>
-    page.evaluate((enough) => {
-      const { put } = IDBObjectStore.prototype;
-      if (!enough) {
-        IDBObjectStore.prototype.put = () => {
-          throw new DOMException('no room', 'QuotaExceededError');
-        };
-      }
+test('an automatic save that fails is told, during the journey and after it', async ({ page }) => {
+  await page.evaluate(() => {
+    const { put } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.put = function (...entry) {
+      if (document.documentElement.dataset.full) throw new DOMException('no room', 'QuotaExceededError');
+      return put.apply(this, entry);
+    };
+  });
+  /** Hiding the page is one of the moments at which the game saves. */
+  const hide = (full: string) =>
+    page.evaluate((value) => {
+      document.documentElement.dataset.full = value;
       dispatchEvent(new Event('pagehide'));
-      // The save has asked for its database by then, and writes in a moment.
-      return new Promise<void>((resolve) =>
-        setTimeout(() => {
-          IDBObjectStore.prototype.put = put;
-          resolve();
-        }, 300),
-      );
-    }, room);
+    }, full);
+  const warning = page.getByText('The browser has no room left. Delete an old save.');
 
+  await setOut(page, 'Mossback');
   // Only a journey that has gone on is saved again.
   await expect(page.getByText(/0:0[1-9] on the way/)).toBeVisible();
   await expect(warning).toBeHidden();
-  await save(false);
+  await hide('full');
   await expect(warning).toBeVisible();
   await page.waitForTimeout(500);
-  await save(true);
+  await hide('');
   await expect(warning).toBeHidden();
+
+  await page.evaluate(() => (document.documentElement.dataset.full = 'full'));
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape');
+  await button(page, 'Title screen').click();
+  await expect(button(page, 'New journey')).toBeVisible();
+  await expect(warning).toBeVisible();
 });

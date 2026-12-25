@@ -1,5 +1,5 @@
 import { button, expect, hurryUntil, message, placeOnBack, test } from './player.ts';
-import { addFile, playFile } from '../support/game.ts';
+import { addFile, load, playFile } from '../support/game.ts';
 import { readyFor, scene } from '../support/scenes.ts';
 
 test('build the Blood Altar and do every deed', async ({ page }) => {
@@ -64,7 +64,7 @@ test('a red journey comes back from a save and from a file as red as it was', as
   await button(page, 'Saved journeys').click();
   await addFile(page, file);
   for (const name of ['Blood on the road', 'Out of the file']) {
-    await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Load' }).click();
+    await load(page, name);
     await page.keyboard.press('Space');
     await expect(stage).toBeVisible();
     await expect(red).toHaveAttribute('aria-valuetext', shade);

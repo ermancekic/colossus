@@ -7,8 +7,9 @@ const url = `http://127.0.0.1:${process.env.PORT ?? 5197}`;
 /** Uses the installed Chrome, so nothing has to be downloaded. */
 export default defineConfig({
   testDir: 'tests/e2e',
+  globalSetup: './tests/support/compile.ts',
   outputDir: 'test-results',
-  workers: 2,
+  workers: 3,
   fullyParallel: true,
   timeout: 60_000,
   reporter: [['list']],

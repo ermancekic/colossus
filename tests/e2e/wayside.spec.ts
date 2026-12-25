@@ -3,12 +3,12 @@ import { button, expect, hurryUntil, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { scene } from '../support/scenes.ts';
 
-/** An answer that can be given and starts no fight. The last one is only walking on. */
-const peaceful = (choice: ChoiceHud) => choice.blocked === null && choice.foes.length === 0;
+/** An answer that can be given, starts no fight and takes twelve seconds at most. The last one is only walking on. */
+const peaceful = (choice: ChoiceHud) => choice.blocked === null && choice.foes.length === 0 && choice.stand <= 120;
 const encounter = () =>
   scene(
     'wayside',
-    30,
+    50,
     (events, hud) =>
       events.some((event) => event.ev === 'encounter_opens') && hud().encounter!.choices.slice(0, -1).some(peaceful),
   );

@@ -145,7 +145,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
           onOffer={askForLife}
         />
       ) : (
-        <Title onOpen={open} onContinue={play} listVersion={dialogs.length} />
+        <Title onOpen={open} onContinue={play} listVersion={dialogs.length} saveError={saveError} />
       )}
       {opening && <Opening beast={session.beastName} />}
       {ended && !told && <Finale kind={outcome} beast={session.beastName} />}

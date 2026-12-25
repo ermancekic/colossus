@@ -50,16 +50,27 @@ const asScene = (name: string, save: string, hud: Hud): Scene => ({
   hud,
 });
 
-/** `lead` ticks before the first tick of any journey whose events, or what came of them, are wanted. */
+const eventsOf = (game: Game) => JSON.parse(game.take_events() || '[]') as Event[];
+const hudOf = (game: Game) => JSON.parse(game.hud()) as Hud;
+
+/**
+ * `lead` ticks before the first tick of any journey whose events, or what came
+ * of them, are wanted. It has to come without the player of that journey, too.
+ */
 export function scene(name: string, lead: number, wanted: Wanted): Scene {
   for (const journey of journeys()) {
     let tick = -1;
     for (const game of play(journey)) {
       if (++tick === journey.hashes.length * trace!.every) break;
-      const events = JSON.parse(game.take_events() || '[]') as Event[];
-      const hud = () => JSON.parse(game.hud()) as Hud;
-      if (events.length === 0 || tick < lead || !wanted(events, hud, game)) continue;
-      return asScene(name, saveAfter(journey, tick - lead), hud());
+      const events = eventsOf(game);
+      if (events.length === 0 || tick < lead || !wanted(events, () => hudOf(game), game)) continue;
+      const save = saveAfter(journey, tick - lead);
+      const alone = Game.load(save);
+      if (lead === 0) return asScene(name, save, hudOf(alone));
+      for (let left = lead; left > 0; left--) {
+        alone.step(1);
+        if (wanted(eventsOf(alone), () => hudOf(alone), alone)) return asScene(name, save, hudOf(alone));
+      }
     }
   }
   throw new Error(`no journey of the trace comes to: ${name}`);
@@ -82,7 +93,7 @@ export const readyFor = (kind: BuildingKind): Scene =>
 export function playOn(name: string, save: string, wanted: (hud: Hud) => boolean): Scene {
   const game = Game.load(save);
   for (let rounds = 0; rounds < 1_000; rounds++) {
-    const hud = JSON.parse(game.hud()) as Hud;
+    const hud = hudOf(game);
     if (wanted(hud)) return asScene(name, game.save(), hud);
     if (hud.outcome) break;
     for (const command of ['{"do":"feed"}', '{"do":"pet"}']) game.command(command);
