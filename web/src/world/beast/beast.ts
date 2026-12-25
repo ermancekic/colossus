@@ -76,8 +76,8 @@ export class Beast implements Back, BeastPose {
   readonly #pebbles = new Pebbles();
   readonly #settling: Settling;
   readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
-  /** How much warmth has gone out of it, 0..1. */
-  #cooled = 0;
+  /** How much warmth has gone out of it, 0..1; -1 before the first picture. */
+  #cooled = -1;
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -338,8 +338,6 @@ export class Beast implements Back, BeastPose {
       leg.view.tint = mixColor(own, COLD_TINT, cooled);
     });
   }
-  /** -1 before the first picture. */
-  #cooled = -1;
 
   /** Both forelegs go up, hang in the air for a moment and come down with all the weight. */
   #rear({ frame: { previous, current, alpha }, beastX }: Moment): void {
