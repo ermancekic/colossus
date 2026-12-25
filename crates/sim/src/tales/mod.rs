@@ -81,7 +81,10 @@ impl Tales {
 
     /// Where the beast stands still because an answer takes time.
     pub fn holds(&self, beast_x: i32) -> bool {
-        self.wayside.is_some_and(|wayside| wayside.state == WaysideState::Busy && wayside.x - beast_x <= TALE_HALT)
+        self.wayside.is_some_and(|wayside| {
+            let halt = if WIDE.contains(&wayside.kind) { TALE_HALT_WIDE } else { TALE_HALT };
+            wayside.state == WaysideState::Busy && wayside.x - beast_x <= halt
+        })
     }
 }
 
@@ -248,13 +251,11 @@ impl Sim {
         if answer.bed && self.free_beds() == 0 {
             return Err(Reject::NoBeds);
         }
-        if answer.hands > 0 {
-            if self.town.ropes().next().is_none() {
-                return Err(Reject::NoLift);
-            }
-            if self.errand_hands().next().is_none() {
-                return Err(Reject::NoHands);
-            }
+        if (answer.hands > 0 || answer.life) && self.town.ropes().next().is_none() {
+            return Err(Reject::NoLift);
+        }
+        if answer.hands > 0 && self.errand_hands().next().is_none() {
+            return Err(Reject::NoHands);
         }
         match answer.good.0 {
             Ending::SurgeonCut if self.beast.health >= SURGEON_BELOW => Err(Reject::NoEffect),

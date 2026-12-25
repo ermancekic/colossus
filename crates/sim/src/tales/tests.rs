@@ -158,7 +158,8 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 seen.push(end.ending);
                 let deal = if end.ending == offer.good.0 { offer.good.1 } else { offer.bad.unwrap().1 };
                 if end.ending == offer.good.0 {
-                    assert_eq!((card.goods, card.people), (deal.goods, deal.people));
+                    let people = if offer.life { (-1, -1) } else { deal.people };
+                    assert_eq!((card.goods, card.people), (deal.goods, people));
                 }
                 // The people eat a little while the beast stands.
                 for good in 0..4 {
@@ -219,6 +220,10 @@ fn a_refused_answer_says_why_and_changes_nothing() {
     let mut sim = meet(1, Encounter::Toll);
     sim.stores.amounts[2] = 16;
     refuses(&mut sim, 0, Reject::NotEnough { missing: [0, 0, 4, 0] });
+    let town = sim.town.clone();
+    sim.town.buildings.retain(|building| building.kind != BuildingKind::Lift);
+    refuses(&mut sim, 1, Reject::NoLift);
+    sim.town = town;
     sim.people.truncate(1);
     refuses(&mut sim, 1, Reject::NobodyToOffer);
     assert_eq!(sim.apply(&Command::Decide { choice: 3 }), Err(Reject::UnknownId));
@@ -291,6 +296,23 @@ fn an_answer_that_takes_time_holds_the_beast_and_sends_hands() {
     assert_eq!(sim.tales.wayside.unwrap().ending, Some(Ending::GiantPassed));
     run(&mut sim, 300);
     assert!(sim.people.iter().all(Resident::on_back));
+}
+
+#[test]
+fn hands_are_fetched_from_table_and_bed() {
+    let mut sim = meet(4, Encounter::DeadGiant);
+    for person in &mut sim.people {
+        person.act = Act::Sleep { at: None, x: person.x };
+    }
+    assert_eq!(sim.hud().encounter.unwrap().choices[0].blocked, None);
+    sim.apply(&Command::Decide { choice: 0 }).unwrap();
+    assert_eq!(sim.people.iter().filter(|person| matches!(person.act, Act::Errand { .. })).count(), 3);
+    // The badly wounded stay where they are.
+    let mut sim = meet(4, Encounter::DeadGiant);
+    for person in &mut sim.people {
+        person.life = DOWN_BELOW - 1;
+    }
+    assert_eq!(sim.hud().encounter.unwrap().choices[0].blocked, Some(Reject::NoHands));
 }
 
 // --------------------------------------------------------- what comes later

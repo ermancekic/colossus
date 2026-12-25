@@ -19,29 +19,46 @@ impl Resident {
 }
 
 impl Sim {
-    /// Who could be sent down now.
+    /// Who could be fetched for something that will not come again: from work, from
+    /// the table and from bed, also gatherers who are down there already.
     pub(super) fn errand_hands(&self) -> impl Iterator<Item = &Resident> {
         self.people.iter().filter(|person| {
-            let busy = matches!(person.act, Act::Work { .. } | Act::Build { .. });
-            (busy || person.act.leisure())
-                && person.on_back()
-                && person.gone.is_none()
-                && person.carry.is_none()
-                && person.fed > TOO_HUNGRY
+            let free = person.act.leisure()
+                || matches!(
+                    person.act,
+                    Act::Work { .. }
+                        | Act::Build { .. }
+                        | Act::Eat { .. }
+                        | Act::Sleep { .. }
+                        | Act::ToLift { .. }
+                        | Act::ToSite { .. }
+                        | Act::Gather { .. }
+                        | Act::Home
+                );
+            let fit = person.life >= DOWN_BELOW && person.fed > 0 && person.fallen.is_none() && !person.behind;
+            free && fit && person.gone.is_none() && person.carry.is_none()
         })
     }
 
-    /// Those at leisure go first.
+    /// Those at leisure go first, then those at work.
     pub(super) fn send_hands(&mut self, count: usize) {
+        let world = self.beast.x;
         for _ in 0..count {
             let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
-            let nearest = |x: i32| ropes.iter().min_by_key(|(_, rope)| (rope - x).abs()).copied();
+            let rank = |act: Act| match act {
+                act if act.leisure() => 0,
+                Act::Work { .. } | Act::Build { .. } => 1,
+                _ => 2,
+            };
             let sent = self
                 .errand_hands()
-                .filter_map(|person| nearest(person.x).map(|(lift, rope)| (person, lift, (rope - person.x).abs())))
-                .min_by_key(|(person, _, way)| (!person.act.leisure(), *way, person.id))
-                .map(|(person, lift, _)| (person.id, lift));
-            let Some((id, lift)) = sent else { return };
+                .filter_map(|person| {
+                    let x = person.world(world) - world;
+                    let (lift, rope) = ropes.iter().min_by_key(|(_, rope)| (rope - x).abs())?;
+                    Some((rank(person.act), (rope - x).abs(), person.id, *lift))
+                })
+                .min();
+            let Some((_, _, id, lift)) = sent else { return };
             if let Some(person) = self.people.iter_mut().find(|person| person.id == id) {
                 person.act = Act::Errand { lift };
             }
