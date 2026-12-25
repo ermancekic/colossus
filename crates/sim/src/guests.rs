@@ -4,6 +4,7 @@
 use crate::Sim;
 use crate::api::{Doing, Event, Place, SiteKind};
 use crate::harvest::within_reach;
+use crate::names;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -169,6 +170,11 @@ impl Sim {
     fn board(&mut self, guest: &mut Guest) {
         let best = self.best_rope(guest.x, RUN);
         let Some((lift, gap, _)) = best.filter(|(_, _, time)| *time < 200) else {
+            if guest.site == 0 {
+                // They have nothing left behind them, so they never stop running.
+                (guest.x, guest.dir) = (guest.x + RUN, 1);
+                return;
+            }
             // Too fast for them: they stop and look after the beast.
             guest.errand = Errand::Camp { left: 0 };
             guest.doing = Doing::Idle;
@@ -232,6 +238,8 @@ impl Sim {
                     self.events.push(Event::Joined { names });
                     self.celebrate(50, 30);
                 }
+            } else {
+                self.events.push(Event::Joined { names: vec![names::person(guest.name)] });
             }
         }
         // A camp whose travellers have all come along is done with.

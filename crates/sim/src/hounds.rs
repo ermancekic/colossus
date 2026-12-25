@@ -201,6 +201,14 @@ impl Sim {
         }
     }
 
+    /// Something has drawn a pack that would not have come by itself.
+    pub(crate) fn call_pack(&mut self, count: u32) {
+        if self.hounds.howl.is_none() && self.hounds.hunting().next().is_none() {
+            self.hounds.howl = Some(Howl { count, ticks: HOWL_TICKS });
+            self.events.push(Event::HoundsComing { count, ticks: HOWL_TICKS });
+        }
+    }
+
     fn release_pack(&mut self, count: u32) {
         let hounds = &mut self.hounds;
         hounds.howl = None;

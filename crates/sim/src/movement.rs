@@ -107,7 +107,7 @@ impl Sim {
             Place::Deck => building.kind == BuildingKind::Deck && building.spans(person.x),
             Place::Rope => matches!(
                 person.act,
-                Act::Descend { lift, .. } | Act::Ascend { lift } | Act::LeaveByRope { lift } if lift == building.id
+                Act::Descend { lift, .. } | Act::Ascend { lift } | Act::LeaveByRope { lift } | Act::Errand { lift } if lift == building.id
             ),
             _ => false,
         }

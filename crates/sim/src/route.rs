@@ -276,6 +276,45 @@ impl Route {
         (near.clamp(0, FROST_NEAR) / (FROST_NEAR / 1_000)).min(1_000)
     }
 
+    /// The frost makes a leap, but never past the beast.
+    pub fn call_frost(&mut self, way: i32, beast_x: i32) {
+        let limit = beast_x + TAIL;
+        self.frost_x = (self.frost_x + way).min(limit).max(self.frost_x);
+    }
+
+    /// The leg at a world position and its number, if it is known already.
+    pub fn leg_at(&self, x: i32) -> Option<(Leg, u32)> {
+        let next = self.next.map(|leg| (leg, self.index + 1));
+        [Some((self.leg, self.index)), next].into_iter().flatten().find(|(leg, _)| (leg.start..leg.end()).contains(&x))
+    }
+
+    /// The middle of the widest room between two sites around `x`, not closer than `from`.
+    pub fn room_near(&self, x: i32, from: i32) -> i32 {
+        let Some((leg, _)) = self.leg_at(x) else { return x };
+        let near =
+            |site: &&Site| (leg.start..leg.end()).contains(&site.x) && (site.x - x).abs() < TALE_ROOM && site.x >= from;
+        let spots: Vec<i32> = self.sites.iter().filter(near).map(|site| site.x).collect();
+        let widest = spots.windows(2).max_by_key(|pair| pair[1] - pair[0]);
+        widest.map_or(x, |pair| i32::midpoint(pair[0], pair[1]))
+    }
+
+    /// Whether the leg can end earlier without anybody seeing it.
+    pub fn can_shorten(&self, beast_x: i32, way: i32) -> bool {
+        self.next.is_none() && self.leg.end() - way >= beast_x + STAG_UNSEEN
+    }
+
+    /// Ends the leg earlier. Returns the sites that are not on the way any more.
+    pub fn shorten(&mut self, way: i32) -> Vec<u32> {
+        self.leg.length -= way;
+        for option in &mut self.options {
+            option.start -= way;
+        }
+        let end = self.leg.end() - SITE_MARGIN * 1_000;
+        let gone = self.sites.iter().filter(|site| site.x > end).map(|site| site.id).collect();
+        self.sites.retain(|site| site.x <= end);
+        gone
+    }
+
     fn last_leg(&self) -> bool {
         self.index + 1 >= self.legs && self.next.is_none()
     }
@@ -320,6 +359,7 @@ impl Sim {
                 let option = self.route.choice.unwrap_or_else(|| self.beast_prefers());
                 let by_beast = self.route.choice.is_none();
                 self.route.take_branch(usize::from(option));
+                self.tales.legacy.foresight = false;
                 let biome = self.route.next.map_or(self.route.leg.biome, |leg| leg.biome);
                 self.events.push(Event::ForkTaken { option, biome, by_beast });
                 self.pitch_camps();

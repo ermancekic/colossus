@@ -134,20 +134,26 @@ impl Sim {
         if food == 0 {
             return Err(Reject::NoEffect);
         }
-        // A new place as long as there is one, otherwise an old scar.
+        let wound = self.open_wound();
+        self.red.bleed_wait = BLEED_WAIT;
+        self.record.bled += 1;
+        self.events.push(Event::Bled { food, wound });
+        self.deed(BLEED_RED, BLEED_CRUEL);
+        self.hurt_beast(BLEED_HURTS);
+        Ok(())
+    }
+
+    /// Lets it bleed from a new place as long as there is one, otherwise from an
+    /// old scar.
+    pub(crate) fn open_wound(&mut self) -> u8 {
         let taken = self.red.open_wounds();
         let marked = taken | self.red.scars;
         let free = |used: u8| (0..WOUND_PLACES).filter(move |place| used & 1 << place == 0);
         let places: Vec<usize> = if free(marked).next().is_some() { free(marked) } else { free(taken) }.collect();
-        let place = places[self.rng.below(places.len() as u32) as usize];
+        let place = if places.is_empty() { 0 } else { places[self.rng.below(places.len() as u32) as usize] };
         self.red.bleeding[place] = WOUND_TICKS;
         self.red.trail = TRAIL_TICKS;
-        self.red.bleed_wait = BLEED_WAIT;
-        self.record.bled += 1;
-        self.events.push(Event::Bled { food, wound: place as u8 });
-        self.deed(BLEED_RED, BLEED_CRUEL);
-        self.hurt_beast(BLEED_HURTS);
-        Ok(())
+        place as u8
     }
 
     pub(crate) fn goad(&mut self) -> Result<(), Reject> {

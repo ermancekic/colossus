@@ -1,0 +1,100 @@
+//! What the interface and the picture get to know about encounters.
+
+use super::Wayside;
+use crate::Sim;
+use crate::api::*;
+use crate::frame::{CompanionSlot, WaysideSlot};
+use crate::people::Resident;
+use crate::tuning::*;
+
+fn who(person: &Resident) -> Person {
+    Person { id: person.id, name: person.name() }
+}
+
+impl Sim {
+    pub(crate) fn encounter_hud(&self) -> Option<EncounterHud> {
+        let wayside = self.tales.wayside.filter(|wayside| wayside.x - self.beast.x <= self.sight())?;
+        let ahead = wayside.x - self.beast.x;
+        let open = wayside.state == WaysideState::Open;
+        let road = (ahead + TALE_CLOSES).max(0);
+        Some(EncounterHud {
+            kind: wayside.kind,
+            state: wayside.state,
+            ahead: ahead / 1_000,
+            left: (open && self.beast.speed > 0).then(|| (road / self.beast.speed).cast_unsigned()),
+            window: if open { (road / ((TALE_OPENS + TALE_CLOSES) / 1_000)).min(1_000) } else { 0 },
+            busy: wayside.left,
+            choice: wayside.choice,
+            ending: wayside.ending,
+            choices: choices(wayside.kind).iter().map(|answer| self.choice_hud(&wayside, answer)).collect(),
+        })
+    }
+
+    fn choice_hud(&self, wayside: &Wayside, answer: &Choice) -> ChoiceHud {
+        let deal = &answer.good.1;
+        let blocked = match wayside.state {
+            WaysideState::Waiting | WaysideState::Open => self.may_choose(answer).err(),
+            _ => Some(Reject::NothingAsked),
+        };
+        ChoiceHud {
+            cost: answer.cost,
+            life: self.weakest().filter(|_| answer.life).map(who),
+            odds: (answer.odds < 1_000).then(|| self.odds(answer)),
+            stand: answer.stand,
+            foes: self.attackers(answer.threat),
+            blocked,
+            goods: deal.goods,
+            people: deal.people,
+            spirit: deal.spirit,
+            mood: deal.mood,
+            health: deal.health,
+            stamina: deal.stamina,
+            red: deal.red,
+            frost: deal.frost,
+        }
+    }
+
+    pub(crate) fn legacy_hud(&self) -> LegacyHud {
+        let legacy = &self.tales.legacy;
+        let surgeon = self.people.iter().find(|person| Some(person.id) == legacy.surgeon);
+        let calf = legacy.calf.filter(|calf| calf.alive());
+        LegacyHud {
+            blades: legacy.blades,
+            forge: legacy.forge,
+            surgeon: surgeon.map(who),
+            truce: legacy.truce,
+            echo: legacy.echo,
+            foresight: legacy.foresight,
+            calf: calf.map(|calf| calf.hp / 1_000),
+        }
+    }
+
+    pub(crate) fn draw_wayside(&self, frame: &mut Vec<i32>) {
+        let sight = self.sight();
+        if let Some(wayside) = self.tales.wayside.filter(|wayside| wayside.x - self.beast.x <= sight) {
+            let mut record = [0; WaysideSlot::STRIDE];
+            let mut set = |slot: WaysideSlot, value: i32| record[slot as usize] = value;
+            set(WaysideSlot::Kind, wayside.kind as i32);
+            set(WaysideSlot::X, wayside.x);
+            set(WaysideSlot::State, wayside.state as i32);
+            set(WaysideSlot::Age, wayside.age.cast_signed());
+            set(WaysideSlot::Choice, wayside.choice.map_or(0, |choice| 1 + i32::from(choice)));
+            set(WaysideSlot::Ending, wayside.ending.map_or(0, |ending| 1 + ending as i32));
+            frame.extend(record);
+        }
+    }
+
+    pub(crate) fn draw_companions(&self, frame: &mut Vec<i32>) {
+        if let Some(calf) = &self.tales.legacy.calf {
+            let mut record = [0; CompanionSlot::STRIDE];
+            let mut set = |slot: CompanionSlot, value: i32| record[slot as usize] = value;
+            set(CompanionSlot::Kind, CompanionKind::Calf as i32);
+            set(CompanionSlot::X, calf.x);
+            set(CompanionSlot::Act, calf.act as i32);
+            set(CompanionSlot::Dir, calf.dir);
+            set(CompanionSlot::Age, calf.age.cast_signed());
+            set(CompanionSlot::Hp, calf.hp / 1_000);
+            frame.extend(record);
+        }
+    }
+}
