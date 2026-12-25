@@ -3,13 +3,14 @@ import { type SpriteSpec, war } from '../../assets/manifest';
 import { BodySlot, BODYSLOT_STRIDE } from '../../generated/layout';
 import { FOE_KIND, type FoeKind, type Place } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
+import type { Noises } from '../life/noises';
 import { scatter } from '../life/rows';
 import type { Ropes } from '../life/ropes';
 import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
-import { FOE_LOOKS, specOf } from './foe-looks';
+import { FOE_LOOKS, figureOf, specOf } from './foe-looks';
 import { Places, type Spot } from './place';
 import type { Shock } from './shock';
 import { put, Turned } from './turned';
@@ -57,6 +58,7 @@ export class Bodies {
   readonly #blood: Blood;
   readonly #bursts: Bursts;
   readonly #shock: Shock;
+  readonly #noises: Noises;
   readonly #places: Places;
   readonly #onGround = new Container();
   readonly #onBack = new Container();
@@ -68,12 +70,17 @@ export class Bodies {
   readonly #views: Views<Body>;
   #footfalls = 0;
 
-  constructor(scene: Scene, town: Town, parts: { ropes: Ropes; blood: Blood; bursts: Bursts; shock: Shock }) {
+  constructor(
+    scene: Scene,
+    town: Town,
+    parts: { ropes: Ropes; blood: Blood; bursts: Bursts; shock: Shock; noises: Noises },
+  ) {
     this.#scene = scene;
     this.#ropes = parts.ropes;
     this.#blood = parts.blood;
     this.#bursts = parts.bursts;
     this.#shock = parts.shock;
+    this.#noises = parts.noises;
     this.#places = new Places(scene, town);
     this.#shroud = scene.textures.one(war.shroud);
     scene.layers.behind.addChild(this.#onGround);
@@ -170,6 +177,17 @@ export class Bodies {
     if (pool !== 'large' || body.place !== 'ground') return;
     this.#scene.quake(body.x, 0.7);
     this.#bursts.dust(body.x, 2, 70, 10);
+    if (foe && figureOf(foe)?.bell) this.#toll(body.x);
+  }
+
+  /** The bell goes down with him, and sounds once more. */
+  #toll(x: number): void {
+    this.#scene.freeze(60);
+    this.#scene.quake(x, 1.9);
+    this.#shock.strike(x, 0.8);
+    this.#bursts.ring(x, 0.7);
+    this.#bursts.rubble('rock', x, -10, 80, 34, 210);
+    this.#noises.toll(x, -30);
   }
 
   /** The end of the wyrm: the ground takes the whole weight of it. */

@@ -1122,6 +1122,9 @@ border! {
 border! {
     pub struct LandReason {
         pub cause: LandCause,
+        /// How many of them there are: sites, houses, gatherers. 1 where there is
+        /// nothing to count.
+        pub count: u32,
         /// Permille this adds or takes in a second.
         pub change: i32,
     }
@@ -1165,6 +1168,8 @@ border! {
     pub struct SiteHud {
         pub id: u32,
         pub kind: SiteKind,
+        /// The land it belongs to: what gives wood looks different in each.
+        pub biome: Biome,
         /// Units ahead of the beast's centre, negative behind it.
         pub ahead: i32,
         pub amount: i32,
@@ -1217,6 +1222,8 @@ border! {
         /// `Stir`: what makes noise all the time. A drum, building sites and houses
         /// on decks.
         pub amount: i32,
+        /// The same one by one, with what each would add.
+        pub causes: Vec<LandReason>,
         /// Our town can live with that.
         pub suits: bool,
     }
@@ -1534,6 +1541,7 @@ border! {
     pub struct SiteInfo {
         pub id: u32,
         pub kind: SiteKind,
+        pub biome: Biome,
         pub good: Option<Good>,
         pub amount: i32,
         pub max: i32,

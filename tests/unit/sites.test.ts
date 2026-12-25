@@ -6,6 +6,7 @@ import { lookOf, prospectOf } from '../../web/src/ui/play/prospect';
 const site = (changes: Partial<SiteInfo> = {}): SiteInfo => ({
   id: 1,
   kind: 'berries',
+  biome: 'meadow',
   good: 'food',
   amount: 30,
   max: 30,

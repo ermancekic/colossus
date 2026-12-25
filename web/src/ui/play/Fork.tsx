@@ -1,4 +1,4 @@
-import type { ForkOption, RoadSign } from '../../generated/types';
+import type { Catch, ForkOption, RoadSign } from '../../generated/types';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
@@ -63,12 +63,12 @@ interface WayProps {
 
 function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
   const { session } = useGame();
-  const { biome, ticks, steep, known, signs, yields } = option;
+  const { biome, ticks, steep, grass, known, signs, yields } = option;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
       <span className="way-name">
         <Icon name={biome} />
-        <strong>{t.biomes[biome]}</strong>
+        <strong>{t.lands[biome].name}</strong>
         {chosen && <Icon name="check" />}
         {wanted && (
           <span className="wanted-way">
@@ -105,7 +105,25 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
             {t.fork.signs[sign]}
           </span>
         ))}
+        {grass > 0 && (
+          <span data-tip={`${t.fork.grass(grass)}\n${t.fork.grassAbout}`}>
+            <Icon name="satiety" />
+            {t.fork.grass(grass)}
+          </span>
+        )}
       </span>
+      {option.catch && <Meets {...option.catch} />}
     </button>
+  );
+}
+
+/** What that land will ask of us, and whether our town goes with it. */
+function Meets({ gauge, causes, suits }: Catch) {
+  const words = t.gauges[gauge];
+  return (
+    <span className="meets" data-tip={`${words.meets(causes)}\n${suits ? words.suits : words.suitsNot}`}>
+      <Icon name={suits ? 'check' : 'warning'} />
+      {words.meets(causes)}
+    </span>
   );
 }

@@ -304,8 +304,8 @@ fn nobody_ever_jumps() {
 #[test]
 fn survives_random_players() {
     let mut accepted = 0;
-    let (mut offered, mut devoured, mut bitten, mut crushed) = (0, 0, 0, 0);
-    for seed in 0..60 {
+    let (mut offered, mut devoured, mut bitten, mut crushed, mut woken) = (0, 0, 0, 0, 0);
+    for seed in 0..90 {
         let mut sim = new_game(seed);
         let mut dice = Dice(seed * 7_919 + 1);
         // Some get help, so that the wild player also sees a grown town.
@@ -328,6 +328,7 @@ fn survives_random_players() {
                 check(&sim);
                 let events = sim.take_events();
                 bitten += events.iter().filter(|event| matches!(event, Event::Bitten { .. })).count() as u32;
+                woken += events.iter().filter(|event| matches!(event, Event::HushedWake { .. })).count() as u32;
             }
         }
         check(&sim);
@@ -337,8 +338,10 @@ fn survives_random_players() {
         crushed += game.hounds_crushed;
     }
     assert!(accepted > 5_000, "only {accepted} commands were valid");
-    println!("{accepted} commands, {offered} offered, {devoured} devoured, {bitten} bitten, {crushed} hounds crushed");
-    assert!([offered, devoured, bitten, crushed].iter().all(|count| *count > 0), "not everything has happened");
+    println!(
+        "{accepted} commands, {offered} offered, {devoured} devoured, {bitten} bitten, {crushed} hounds crushed, {woken} woken"
+    );
+    assert!([offered, devoured, bitten, crushed, woken].iter().all(|count| *count > 0), "not everything has happened");
 }
 
 /// Travels on and on, and tells how often the goal was reached.

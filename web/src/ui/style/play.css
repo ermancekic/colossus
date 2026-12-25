@@ -387,8 +387,22 @@
 }
 .places {
   display: flex;
+  align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+/* Who listens for us, and below that what helps. */
+.strip.hush {
+  height: 44px;
+  flex-direction: column;
+  gap: 0;
+}
+.hush .ends {
+  color: var(--moss-light);
+}
+/* The number below the belt says it, too. */
+.compact .hush .spare {
+  display: none;
 }
 .chip b {
   padding-right: 3px;
@@ -478,8 +492,25 @@
   /* Not into the words below the belt. */
   clip-path: inset(0 0 7px);
 }
-.token.spent {
+.token.spent,
+.token.over {
   opacity: 0.75;
+}
+.token.over > .sprite + .sprite {
+  opacity: 0.55;
+}
+/* It rings, and that has to stop. */
+.token.active {
+  z-index: 1;
+  animation: rings 0.5s steps(1) infinite;
+}
+@keyframes rings {
+  0% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
 }
 .token:hover {
   z-index: 2;
@@ -504,8 +535,34 @@
   top: 29px;
   left: 0;
   right: 0;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  /* The number of the land stays in the middle, however long the others are. */
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px;
+}
+.belt-captions > :last-child {
+  grid-column: 3;
+  justify-self: end;
+}
+.land.level-2 strong {
+  color: var(--gold);
+}
+.land.level-3 strong {
+  color: var(--red-light);
+}
+/* The arrow of the letters, turned: more is worse. */
+.turn {
+  width: 14px;
+  font-style: normal;
+  text-align: center;
+}
+.turn.up {
+  color: var(--red-light);
+  transform: rotate(-90deg);
+}
+.turn.down {
+  color: var(--moss-light);
+  transform: rotate(90deg);
 }
 .belt-captions > span {
   white-space: nowrap;
@@ -558,7 +615,11 @@
   grid-template-columns: repeat(4, 1fr);
 }
 .way > .signs {
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.way > .meets {
+  color: var(--white);
 }
 .way .yields > span,
 .way .signs > span,
@@ -581,7 +642,7 @@
   grid-template-columns: auto 1fr;
   gap: 0 8px;
 }
-.low .way > :is(.way-name, .road) {
+.low .way > :is(.way-name, .road, .meets) {
   grid-column: 1 / -1;
 }
 

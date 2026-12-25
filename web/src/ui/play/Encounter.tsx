@@ -144,7 +144,7 @@ const GIFTS: Record<Gift, IconName> = {
   foresight: 'fork',
   shorter_way: 'way_short',
   calf: 'mood',
-  quiet: 'calm',
+  quiet: 'ruins',
   noise: 'stir',
   names: 'book',
 };

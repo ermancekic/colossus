@@ -1,9 +1,10 @@
 /** Every encounter: what the simulation asks and what the interface has words and pictures for. */
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { clothes, foes, type SpriteSpec, woe } from '../../web/src/assets/manifest';
-import { ENCOUNTER, type Encounter } from '../../web/src/generated/types';
+import { ENCOUNTER, ENDING, type Encounter } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
+import { Noises } from '../../web/src/world/life/noises';
 import { SCENERY } from '../../web/src/world/war/tales';
 import { edited, read } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
@@ -17,9 +18,9 @@ beforeAll(async () => {
 });
 
 /** The card of this encounter lies open, right before the beast. */
-const meet = (kind: Encounter): GameSession =>
+const meet = (kind: Encounter, more: object = {}): GameSession =>
   edited(save, ({ beast, tales }) =>
-    Object.assign(tales.wayside!, { kind, x: beast.x + 300_000, state: 'open', seen: true, age: 0 }),
+    Object.assign(tales.wayside!, { kind, x: beast.x + 300_000, state: 'open', seen: true, age: 0, ...more }),
   );
 
 describe.each(ENCOUNTER)('%s', (kind) => {
@@ -46,6 +47,37 @@ describe.each(ENCOUNTER)('%s', (kind) => {
     screen.show(meet(kind));
     screen.run(1_000);
     expect(errors.mock.calls).toEqual([]);
+    errors.mockRestore();
+  });
+});
+
+describe('what becomes of the places in the Fallen City', () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  /** How the names of their endings begin. */
+  const PLACES: Partial<Record<Encounter, string>> = {
+    indoor_voices: 'voices_',
+    book_like_ours: 'book_',
+    bell_rope: 'bell_',
+    stable: 'stable_',
+    weighing_house: 'scales_',
+  };
+  const all = Object.entries(PLACES).flatMap(([kind, name]) =>
+    ENDING.filter((ending) => ending.startsWith(name)).map((ending) => [kind as Encounter, ending] as const),
+  );
+
+  test.each(all)('%s: %s', (kind, ending) => {
+    screen.show(meet(kind, { state: 'over', ending }));
+    screen.run(4_000);
+    expect(errors.mock.calls).toEqual([]);
+  });
+
+  test('the bell sounds as long as somebody pulls the rope', () => {
+    const toll = vi.spyOn(Noises.prototype, 'toll');
+    screen.show(meet('bell_rope', { state: 'busy', choice: 0, left: 240 }));
+    screen.run(16_000);
+    expect(toll.mock.calls.length).toBeGreaterThan(2);
+    expect(errors.mock.calls).toEqual([]);
+    toll.mockRestore();
     errors.mockRestore();
   });
 });

@@ -38,6 +38,17 @@ pub struct Ruins {
     pub child: Option<u32>,
 }
 
+/// A noise of this land in words: `loud` is what `count` of them make together.
+fn reason(cause: LandCause, loud: i32) -> LandReason {
+    let each = match cause {
+        LandCause::Building => STIR_BUILDS,
+        LandCause::Creaking => STIR_CREAKS,
+        LandCause::Breaking => STIR_BREAKS,
+        _ => loud,
+    };
+    LandReason { cause, count: (loud / each).cast_unsigned(), change: loud / 100 }
+}
+
 fn sleeper(foe: &Foe) -> bool {
     foe.kind == FoeKind::Hushed && foe.hp > 0
 }
@@ -204,11 +215,12 @@ impl Sim {
         self.events.push(Event::HushedWake { count });
         self.call_foes(&[FoeCount { kind: FoeKind::Hushed, count }], true);
         let world = self.beast.x;
-        let doors: Vec<i32> = self.doors().collect();
+        let doors: Vec<i32> = self.doors().filter(|door| HUSHED_DOORS.contains(&(door - world).abs())).collect();
+        let (behind, ahead): (Vec<i32>, Vec<i32>) = doors.iter().partition(|door| **door < world);
         let mut taken = Vec::new();
         for (foe, place) in self.war.foes.iter_mut().rev().take(count as usize).zip(HUSHED_FROM) {
             let place = world + place;
-            foe.x = nearest(&doors, place).filter(|door| (door - place).abs() <= HUSHED_SEEKS).unwrap_or(place);
+            foe.x = nearest(if place < world { &behind } else { &ahead }, place).unwrap_or(place);
             while taken.contains(&foe.x) {
                 foe.x += HUSHED_APART;
             }
@@ -445,8 +457,7 @@ impl Sim {
         let noises = self.forecast();
         let sum: i32 = if over || self.war.blocked() { 0 } else { noises.iter().sum() };
         let reasons = LandCause::ALL.iter().zip(noises).filter(|(_, noise)| *noise != 0);
-        let mut causes: Vec<LandReason> =
-            reasons.map(|(cause, noise)| LandReason { cause: *cause, change: noise / 100 }).collect();
+        let mut causes: Vec<LandReason> = reasons.map(|(cause, noise)| reason(*cause, noise)).collect();
         causes.sort_by_key(|reason| -reason.change.abs());
         causes.truncate(CAUSES_SHOWN);
         LandHud {
@@ -463,9 +474,16 @@ impl Sim {
     }
 
     pub(super) fn stir_catch(&self) -> Catch {
-        let loud = self.town.buildings.iter().filter(|building| !building.done() || building.level > 0);
-        let amount = i32::from(self.town.drums()) + loud.count() as i32;
-        Catch { gauge: Gauge::Stir, amount, suits: amount <= STIR_SUITS }
+        let done = |done: bool| self.town.buildings.iter().filter(move |building| building.done() == done);
+        let noises = [
+            (LandCause::Drum, i32::from(self.town.drums()) * STIR_DRUM),
+            (LandCause::Building, done(false).count() as i32 * STIR_BUILDS),
+            (LandCause::Creaking, done(true).filter(|house| house.level > 0).count() as i32 * STIR_CREAKS),
+        ];
+        let loud = noises.into_iter().filter(|(_, noise)| *noise > 0);
+        let causes: Vec<LandReason> = loud.map(|(cause, noise)| reason(cause, noise)).collect();
+        let amount = causes.iter().map(|reason| reason.count.cast_signed()).sum();
+        Catch { gauge: Gauge::Stir, amount, causes, suits: amount <= STIR_SUITS }
     }
 
     /// How close they are to waking, as a worry: 0, 2 or 3.

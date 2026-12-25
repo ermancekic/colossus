@@ -14,10 +14,13 @@ const moment = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle
 const minus = (text: string) => text.replace('-', '\u2212');
 
 const number = (value: number) => minus(plain.format(value));
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 /** Numbers, times and lists the way the game writes them. */
 export const format = {
   number,
+  /** Small numbers the way they are spoken. */
+  words: (value: number) => WORDS[value] ?? number(value),
   /** With + or − in front, zero without. */
   signed: (value: number) => minus(signed.format(Math.round(value))),
   percent: (permille: number) => minus(share.format(permille / 1000)),

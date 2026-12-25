@@ -4,7 +4,20 @@ import type { ViewState, ZoomStep } from '../game/view-state';
 
 export type Motion = 'system' | 'full' | 'calm';
 export type HintId =
-  'site' | 'fork' | 'look' | 'row' | 'tilt' | 'lookout' | 'weak' | 'hunger' | 'herbs' | 'wish' | 'behind' | 'burn';
+  | 'site'
+  | 'fork'
+  | 'look'
+  | 'row'
+  | 'tilt'
+  | 'lookout'
+  | 'weak'
+  | 'hunger'
+  | 'herbs'
+  | 'wish'
+  | 'behind'
+  | 'burn'
+  | 'ear'
+  | 'hush';
 
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */

@@ -1,0 +1,78 @@
+import { expect, test } from 'vitest';
+import type { Hud, LandCause, LandReason, Named, Outcome } from '../../web/src/generated/types';
+import { t } from '../../web/src/i18n';
+import { callsOf, isHush } from '../../web/src/ui/play/Hush';
+
+const reason = (cause: LandCause, count: number, change: number): LandReason => ({ cause, count, change });
+
+test('the number of a land is explained in words: what drives it, then what holds it back', () => {
+  const loud = { causes: [reason('pace', 1, 12), reason('drum', 1, 6), reason('building', 2, 10)] };
+  expect(t.reasonsOfLand(loud, 'steady')).toEqual(['A steady walk, the drum, two building sites.']);
+  const quieter = { causes: [reason('pace', 1, -25), reason('building', 1, 5)] };
+  expect(t.reasonsOfLand(quieter, 'rest')).toEqual(['A building site.', 'What helps: we stand still.']);
+  expect(t.reasonsOfLand({ causes: [] }, 'rest')).toEqual([]);
+});
+
+test('a fork says what of our town does not go with the land', () => {
+  const { meets } = t.gauges.stir;
+  expect(meets([reason('drum', 1, 6), reason('building', 2, 10)])).toBe('They listen: a drum and 2 sites');
+  expect(meets([reason('building', 1, 5), reason('creaking', 3, 3)])).toBe('They listen: 1 site and 3 on decks');
+  expect(meets([])).toBe('They listen. We are quiet.');
+});
+
+type Foes = Hud['war']['here'];
+const HUSHED: Foes = [{ kind: 'hushed', count: 3 }];
+const RINGER: Foes = [{ kind: 'ringer', count: 1 }];
+const hud = (here: Foes, beast: object = {}, war: object = {}, awake = true, over = false) =>
+  ({
+    war: { here, coming: null, arms: false, ...war },
+    beast: { pace: 'steady', motion: 'walking', bracing: false, ...beast },
+    land: { gauge: 'stir', awake, over },
+  }) as unknown as Hud;
+
+test('against those who only listen the quiet buttons call, until it is done', () => {
+  expect(callsOf(hud(HUSHED))).toEqual(['rest', 'brace']);
+  expect(callsOf(hud(HUSHED, { pace: 'rest' }))).toEqual(['brace']);
+  expect(callsOf(hud(HUSHED, { pace: 'rest', bracing: true }))).toEqual([]);
+  // They have lost us already, or somebody has decided to be loud.
+  expect(callsOf(hud(HUSHED, {}, {}, false))).toEqual([]);
+  expect(callsOf(hud(HUSHED, {}, { arms: true }))).toEqual([]);
+  expect(callsOf(hud([...HUSHED, ...RINGER], { pace: 'rest', bracing: true }))).toEqual(['horn']);
+  // He rings on, but nobody is left whom he could wake.
+  expect(callsOf(hud(RINGER, {}, {}, false, true))).toEqual([]);
+  const mixed: Foes = [...HUSHED, { kind: 'crow', count: 2 }];
+  expect([isHush(hud(mixed)), callsOf(hud(mixed))]).toEqual([false, []]);
+});
+
+test('the end says of every land how we did where others failed', () => {
+  const end = (passed: Outcome['record']['passed'], book: Partial<Named>[] = [], lost: object = {}) => {
+    const outcome = { kind: 'arrived', cause: null, leaves: 1, record: { passed, book, tales: [], wyrms: 0 }, ...lost };
+    return t.end.story(outcome as unknown as Outcome, 'Bramble', 3)[1];
+  };
+  const meadow = { biome: 'meadow', clean: true } as const;
+  const highland = { biome: 'highland', clean: true } as const;
+  const ruins = (clean: boolean) => ({ biome: 'ruins', clean }) as const;
+  expect(end([meadow, ruins(true), ruins(true)])).toBe(
+    'We did not think there was time. We were quieter than they were.',
+  );
+  expect(end([ruins(true), ruins(false)])).toBe('We were as loud as they were. But our town has legs.');
+  // The short way is only paid for if somebody lies there.
+  expect(end([meadow, meadow, highland], [{ fate: 'fell', leg: 1 }])).toContain('nobody asked for the price');
+  expect(end([meadow, highland, meadow], [{ fate: 'fell', leg: 1 }])).toContain('and paid for it');
+  const frozen = { kind: 'beast_died', cause: 'frost' };
+  expect(end([meadow], [], frozen)).toBe('We, too, thought there was time.');
+  // Lost on the third stretch: the way behind us ends with the second.
+  expect(end([meadow, highland], [{ fate: 'fell', leg: 1 }], frozen)).toContain('and paid for it');
+  expect(end(undefined)).toBeUndefined();
+});
+
+test('nobody is sent to a single land for grass or berries', () => {
+  const general = [
+    ...Object.values(t.remedies),
+    ...Object.values(t.beast.about),
+    ...Object.values(t.hints).map(({ text }) => text),
+    t.feedIt(true),
+    t.feedIt(false),
+  ];
+  for (const text of general) expect(text).not.toMatch(/Meadowlands|High Fells|[Bb]erries/);
+});

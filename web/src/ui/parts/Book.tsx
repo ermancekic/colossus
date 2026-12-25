@@ -5,6 +5,8 @@ import { Sprite } from './Sprite';
 
 interface BookProps {
   names: readonly Named[];
+  /** Names from the book of another town. */
+  carried: number;
   /** How the encounters ended, in order. */
   deeds: readonly Ending[];
   /** What became of the calves we fed, in order. */
@@ -13,7 +15,7 @@ interface BookProps {
 }
 
 /** The Book of Names: everybody who traveled along, what became of them, and what we did by the road. */
-export function Book({ names, deeds, calves, arrived }: BookProps) {
+export function Book({ names, carried, deeds, calves, arrived }: BookProps) {
   const lines = linesOf(deeds, calves);
   return (
     <section className="book" aria-label={t.book.title}>
@@ -35,6 +37,7 @@ export function Book({ names, deeds, calves, arrived }: BookProps) {
             </li>
           ))}
         </ol>
+        {carried > 0 && <p className="carried">{t.book.carried(carried)}</p>}
         {lines.map((line, i) => (
           <p key={i}>{line}</p>
         ))}

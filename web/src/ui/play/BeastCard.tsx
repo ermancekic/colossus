@@ -5,6 +5,7 @@ import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { DeedButtons } from './Deeds';
+import { callsOf } from './Hush';
 import { reasonsOf, temperOf, type Reason } from './mood';
 
 const VALUES = ['satiety', 'stamina', 'health'] as const;
@@ -99,6 +100,7 @@ export function Care() {
     helps: beast.helps,
     stage: beast.stage,
   }));
+  const hide = useHud((hud) => callsOf(hud).includes('brace'));
   const larder = useHud((hud) => hud.stores.amounts[GOODS.indexOf('food')]! > 0);
   const wait = (ticks: number, about: string) => (ticks > 0 ? t.beast.waits(t.format.duration(ticks)) : about);
   return (
@@ -123,6 +125,7 @@ export function Care() {
       </Button>
       <Button
         icon="brace"
+        className={hide ? 'wanted' : ''}
         aria-pressed={bracing}
         tip={`${bracing ? t.beast.release : t.beast.brace} (X)\n${t.beast.braceAbout}`}
         onClick={() => act({ do: 'brace', on: !bracing })}

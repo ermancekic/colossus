@@ -1,19 +1,21 @@
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { clothes, foes, red, type SpriteSpec, war, wayside as art, woe } from '../../assets/manifest';
 import { CompanionSlot, Head, WaysideSlot } from '../../generated/layout';
 import { COMPANION_ACT, ENCOUNTER, ENDING, type Encounter, type Ending, WAYSIDE_STATE } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
+import type { Noises } from '../life/noises';
 import { approach, between, mix, scatter } from '../life/rows';
 import { clamp } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
-import { Bent } from './bent';
+import { Bent, type Piece } from './bent';
 import type { Bursts } from './bursts';
 import { Calf } from './calf';
 import type { Glow } from './glow';
+import { Procession } from './procession';
 import type { Shock } from './shock';
-import { REMAINS, SCENERY, type Figure, type Scenery } from './tales';
+import { FALLS, REMAINS, SCENERY, type Figure, type Scenery } from './tales';
 
 const OVER = WAYSIDE_STATE.indexOf('over');
 const BUSY = WAYSIDE_STATE.indexOf('busy');
@@ -34,8 +36,14 @@ const RANGE = 230;
 const LINGERS_S = 4;
 /** Farther ahead than this from the beast's centre the calf walks on the far side, or its face would lie in ours. */
 const CALF_NEAR = 74;
+/** What has been decided longer ago than this was seen before the journey was loaded. */
+const TURNS_S = 1;
 /** Milliseconds it takes to step over there. */
 const CALF_STEPS = 420;
+/** Where the bell of the tower hangs, how deep it falls, and milliseconds between two strokes while somebody pulls. */
+const BELL = { x: 0, y: -140, falls: 132, every: 3400 } as const;
+/** Units per second squared at which it comes down when it is cut. */
+const GRAVITY = 300;
 
 /** Nothing glows, smokes or sparkles there any more. */
 const isSpent = (ending: Ending | null): boolean =>
@@ -75,6 +83,10 @@ interface Stage {
   ending: Ending | null;
   due: number;
   motes: number;
+  /** Milliseconds until the bell sounds again. */
+  strikes: number;
+  /** What comes down in the end, and for how long it has been falling. */
+  falling: { readonly box: Container; ms: number } | null;
 }
 
 /** What waits by the wayside, what becomes of it, and the calf that comes along. */
@@ -85,6 +97,8 @@ export class Wayside {
   readonly #blood: Blood;
   readonly #glow: Glow;
   readonly #shock: Shock;
+  readonly #noises: Noises;
+  readonly #procession: Procession;
   /** Beyond the road and on our side of it. */
   readonly #far = new Container();
   readonly #near = new Container();
@@ -100,17 +114,22 @@ export class Wayside {
   #hearts = HEART_MS / 2;
   #mourned = false;
 
-  constructor(scene: Scene, parts: { effects: Effects; bursts: Bursts; blood: Blood; glow: Glow; shock: Shock }) {
+  constructor(
+    scene: Scene,
+    parts: { effects: Effects; bursts: Bursts; blood: Blood; glow: Glow; shock: Shock; noises: Noises },
+  ) {
     this.#scene = scene;
     this.#effects = parts.effects;
     this.#bursts = parts.bursts;
     this.#blood = parts.blood;
     this.#glow = parts.glow;
     this.#shock = parts.shock;
+    this.#noises = parts.noises;
     this.#crowFly = clipOf(scene.textures, red.crow, 'fly');
     this.#crowSits = clipOf(scene.textures, red.crow, 'perch');
     this.#fire = clipOf(scene.textures, war.flames, 'big');
     scene.layers.behind.addChild(this.#far);
+    this.#procession = new Procession(scene);
     scene.layers.front.addChildAt(this.#near, 0);
     this.#stray = new Calf(scene.textures, scene.layers.behind);
     // In front of the flank, where one can see it. The stray stands beside the path.
@@ -121,6 +140,7 @@ export class Wayside {
 
   update(moment: Moment, step: number): void {
     this.#walkAlong(moment, step);
+    this.#procession.update(moment.beastX, step);
     const { current } = moment.frame;
     const row = current[Head.WaysideAt]!;
     const kind = current[Head.WaysideLen]! > 0 ? ENCOUNTER[current[row + WaysideSlot.Kind]!]! : null;
@@ -130,6 +150,8 @@ export class Wayside {
     this.#stage ??= this.#build(kind, x);
     const state = current[row + WaysideSlot.State];
     this.#attend(this.#stage, state === BUSY, moment);
+    if (state === BUSY && kind === 'bell_rope')
+      this.#pull(this.#stage, current[row + WaysideSlot.Choice]!, moment, step);
     const over = state === OVER;
     const ending = over ? ENDING[current[row + WaysideSlot.Ending]! - 1]! : null;
     this.#play(this.#stage, ending, (current[row + WaysideSlot.Age]! + moment.frame.alpha) / 10, moment, step);
@@ -141,8 +163,19 @@ export class Wayside {
     if (busy || shot < LINGERS_S * 1000) this.#scene.attend(x - beastX);
   }
 
+  /** Somebody pulls the rope: the first answer is to ring it. */
+  #pull(stage: Stage, choice: number, { beastX, speed }: Moment, step: number): void {
+    if (choice !== 1 || speed > 0) return;
+    stage.strikes -= step;
+    if (stage.strikes > 0) return;
+    stage.strikes = BELL.every;
+    this.#noises.toll(stage.x - beastX + BELL.x, BELL.y);
+    this.#scene.jolt(0.25);
+  }
+
   destroy(): void {
     this.#clear();
+    this.#procession.destroy();
     this.#far.destroy({ children: true });
     this.#near.destroy({ children: true });
     this.#calf.destroy();
@@ -161,7 +194,12 @@ export class Wayside {
     const at = stage.x - beastX;
     const { left, right } = this.#scene;
     box.visible = at > left - 200 && at + away < right + 200;
-    if (ending !== stage.ending) this.#turn(stage, ending, at);
+    if (ending !== stage.ending) {
+      if (ending && FALLS[ending]) body.lose(FALLS[ending]);
+      if (seconds > TURNS_S) stage.ending = ending;
+      else this.#turn(stage, ending, at, beastX);
+    }
+    this.#drop(stage, at, step);
     this.#showStray(stage, ending, seconds, moment);
     if (!box.visible) return;
     box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
@@ -223,7 +261,7 @@ export class Wayside {
   }
 
   /** The moment it is decided. A loaded journey shows only what is left of it. */
-  #turn(stage: Stage, ending: Ending | null, at: number): void {
+  #turn(stage: Stage, ending: Ending | null, at: number, beastX: number): void {
     const before = stage.ending;
     stage.ending = ending;
     if (!ending || before === ending || Math.abs(at) > 700) return;
@@ -263,6 +301,24 @@ export class Wayside {
         this.#shock.strike(at, 0.7);
         this.#bursts.gust(at + 40, 80, 14);
         break;
+      case 'voices_cried':
+        this.#noises.make('cry', at, -30);
+        break;
+      case 'bell_rung':
+        this.#procession.start(beastX);
+        break;
+      case 'bell_cut':
+        stage.falling = this.#cut(stage, FALLS.bell_cut!);
+        break;
+      case 'book_stripped':
+      case 'stable_stripped':
+        this.#bursts.scraps(at, -30, 60, 9, 130);
+        this.#effects.dust(at, 2, 90, 14);
+        break;
+      case 'voices_taken':
+      case 'voices_hushed':
+      case 'book_finished':
+      case 'stable_slept':
       case 'giant_mourned':
       case 'spears_buried':
       case 'dream_shared':
@@ -303,6 +359,34 @@ export class Wayside {
       this.#blood.splash(at, -14, 0.8);
       for (const offset of [-18, 6, 24]) this.#blood.pool(at + offset, 4, 'large');
     }
+  }
+
+  /** The pieces of the picture that come loose, as they hung there. */
+  #cut({ box, scenery: { art } }: Stage, pieces: readonly Piece[]): Stage['falling'] {
+    const { source, frame } = this.#scene.textures.one(art);
+    const loose = box.addChild(new Container());
+    for (const [left, top, right, bottom] of pieces) {
+      const cut = new Rectangle(frame.x + left, frame.y + top, right - left, bottom - top);
+      loose.addChild(new Sprite(new Texture({ source, frame: cut }))).position.set(left - art.at[0], top - art.at[1]);
+    }
+    return { box: loose, ms: 0 };
+  }
+
+  /** Down it comes, and everybody within a mile hears where it lands. */
+  #drop(stage: Stage, at: number, step: number): void {
+    const { falling } = stage;
+    if (!falling) return;
+    falling.ms += step;
+    falling.box.y = Math.round((GRAVITY / 2) * (falling.ms / 1000) ** 2);
+    if (falling.box.y < BELL.falls) return;
+    falling.box.destroy({ children: true, texture: true });
+    stage.falling = null;
+    this.#scene.freeze(60);
+    this.#scene.quake(at, 1.5);
+    this.#shock.strike(at, 0.7);
+    this.#bursts.rubble('rock', at, -6, 60, 30, 240);
+    this.#bursts.plume(at, 70, 16, 170);
+    this.#noises.toll(at, -10);
   }
 
   #perch(crow: Crow, at: number, clock: number, step: number): void {
@@ -418,6 +502,8 @@ export class Wayside {
       ending: null,
       due: 0,
       motes: 0,
+      strikes: 0,
+      falling: null,
     };
   }
 

@@ -163,8 +163,9 @@ export class People {
     this.#pass++;
     // Those on the back are carried along by themselves.
     this.#bubbles.x = this.#scene.back.thrust;
-    if (!this.#scene.hushed) this.#clock += step;
-    this.#bubbles.visible = !this.#scene.hushed;
+    const { hushed, breath } = this.#scene;
+    if (!hushed) this.#clock += breath.slows(step);
+    this.#bubbles.visible = !hushed && breath.value < 0.5;
     for (let i = 0; i < count; i++) this.#show(moment, step, i);
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
@@ -343,7 +344,7 @@ export class People {
         if (Math.floor(hops) !== view.strokes) this.onHop(view);
         view.strokes = Math.floor(hops);
       } else if (tag === 'hold' && moment.dt > 0 && !this.#scene.calm && !this.#scene.hushed) {
-        lift = Math.random() < 0.2 ? 1 : 0;
+        lift = Math.random() < this.#scene.breath.slows(0.2) ? 1 : 0;
       }
     }
 

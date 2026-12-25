@@ -20,6 +20,8 @@ export class Town {
   /** Changes whenever a building comes, goes, moves or gets finished. */
   layout = 0;
   readonly engines = new Engines();
+  /** Called whenever a drum is struck. */
+  onBeat: (drum: Building) => void = () => {};
 
   readonly #scene: Scene;
   readonly #effects: Effects;
@@ -263,6 +265,7 @@ export class Town {
     const sounding = working && this.#sinceBeat < beat.length;
     if (sounding && this.#sinceBeat === 0) {
       this.#effects.note(building.root.x, building.root.y - building.height + 14);
+      this.onBeat(building);
     }
     building.show(sounding ? frameAt(beat, this.#sinceBeat) : building.still('rest'));
   }

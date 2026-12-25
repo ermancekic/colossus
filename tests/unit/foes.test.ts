@@ -1,7 +1,15 @@
 /** The table of foes and every one of them in the picture, whatever it does. */
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import type { SpriteSpec } from '../../web/src/assets/manifest';
-import { BODYSLOT_STRIDE, BodySlot, FOESLOT_STRIDE, FoeSlot, Head } from '../../web/src/generated/layout';
+import {
+  BODYSLOT_STRIDE,
+  BodySlot,
+  FOESLOT_STRIDE,
+  FoeSlot,
+  FRONTSLOT_STRIDE,
+  FrontSlot,
+  Head,
+} from '../../web/src/generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { FOE_LOOKS, figureOf } from '../../web/src/world/war/foe-looks';
@@ -60,20 +68,28 @@ describe('every foe can be drawn in everything it does', () => {
     screen = await openScreen();
   });
 
+  /** One house of each kind, and an arch, right where some of the foes stand. */
+  const DOORS = [-120_000, -60_000, 0, 60_000] as const;
+
   /** The pack is drawn from the tags of its picture alone. All others have something to show for every act. */
   const can = (kind: FoeKind, act: FoeAct) => kind !== 'hound' || act in FOE_LOOKS.hound.art[0].tags!;
 
-  /** A frame of this journey with all of them in it, each in every look and at every place, and one dead of each look. */
+  /**
+   * A frame of this journey with all of them in it, each in every look and at every place, and one dead of each look.
+   * Every other one on the ground stands in the door of a house.
+   */
   function crowd({ frame }: GameSession, act: FoeAct, health: number): Int32Array {
     const beastX = frame.current[Head.BeastX]!;
     const looks = FOE_KIND.flatMap((kind) => FOE_LOOKS[kind].art.map((_, look) => ({ kind, look })));
     const foes = looks.filter(({ kind }) => can(kind, act)).flatMap((foe) => PLACE.map((place) => ({ ...foe, place })));
     const start = frame.current.length;
     const bodies = start + foes.length * FOESLOT_STRIDE;
-    const next = new Int32Array(bodies + looks.length * BODYSLOT_STRIDE);
+    const fronts = bodies + looks.length * BODYSLOT_STRIDE;
+    const next = new Int32Array(fronts + DOORS.length * FRONTSLOT_STRIDE);
     next.set(frame.current);
     [next[Head.FoesAt], next[Head.FoesLen]] = [start, foes.length];
     [next[Head.BodiesAt], next[Head.BodiesLen]] = [bodies, looks.length];
+    [next[Head.FrontsAt], next[Head.FrontsLen]] = [fronts, DOORS.length];
     const put = (row: number, slots: Readonly<Record<string, number>>, values: Readonly<Record<string, number>>) => {
       for (const [name, value] of Object.entries(values)) next[row + slots[name]!] = value;
     };
@@ -102,6 +118,9 @@ describe('every foe can be drawn in everything it does', () => {
         X: beastX + i * 20_000,
         Dir: 1,
       });
+    });
+    DOORS.forEach((x, look) => {
+      put(fronts + look * FRONTSLOT_STRIDE, FrontSlot, { Id: 1 + look, X: beastX + x, Look: look, Door: beastX + x });
     });
     return next;
   }

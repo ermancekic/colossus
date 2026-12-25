@@ -45,7 +45,8 @@ export class Garlands {
 
   update(moment: Moment): void {
     if (this.#layout !== this.#town.layout) this.#hang();
-    const { crimson } = this.#scene.tide;
+    const { tide, breath, calm, back } = this.#scene;
+    const { crimson } = tide;
     for (const { sprite, from, fromHook, to, toHook } of this.#garlands) {
       // One string after the other is exchanged for rags and bones.
       sprite.texture = scatter(from.id, 11) < crimson ? this.#rags : this.#pennants;
@@ -57,8 +58,8 @@ export class Garlands {
       sprite.skew.y = Math.atan2(to.y(toHook) - y, width);
     }
     for (const { sprite, building, hook } of this.#lanterns) {
-      const swing = this.#scene.calm ? 0 : Math.sin(moment.clock * 0.0021 + building.id) * 0.8;
-      sprite.position.set(building.x(hook) + Math.round(swing - this.#scene.back.lag * 0.12), building.y(hook));
+      const swing = calm ? 0 : breath.slows(Math.sin(moment.clock * 0.0021 + building.id) * 0.8);
+      sprite.position.set(building.x(hook) + Math.round(swing - back.lag * 0.12), building.y(hook));
     }
   }
 
