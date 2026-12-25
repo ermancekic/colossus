@@ -151,12 +151,9 @@ test('two tabs with the same journey do not overwrite each other', async () => {
 
 test('the starts of the last two stretches are kept, also for a journey that takes up the trail', async () => {
   const session = journey();
-  const { get } = session.hud;
-  let leg = 0;
-  vi.spyOn(session.hud, 'get').mockImplementation(() => ({ ...get(), route: { ...get().route, leg } }));
-  for (; leg < 3; leg++) {
+  for (const leg of [0, 1, 2]) {
     play(session, 3);
-    value(await saves.keepStretch(session));
+    expect(value(await saves.keepStretch(session, leg))).toMatchObject({ leg, stretch: leg });
   }
   const kept = async (of: GameSession) => value(await saves.trail(of)).map(({ stretch }) => stretch);
   expect(await kept(session)).toEqual([2, 1]);
@@ -257,7 +254,7 @@ test('a journey saves itself every minute of play, when hidden and at the end', 
   const stop = keepSaved(saves, session);
   expect(keepStretch, 'the first stretch').toHaveBeenCalledTimes(1);
   onEvents.mock.calls[0]![0]([{ ev: 'leg_begins', leg: 1, biome: 'highland' }]);
-  expect(keepStretch).toHaveBeenCalledTimes(2);
+  expect(keepStretch).toHaveBeenLastCalledWith(session, 1);
 
   vi.advanceTimersByTime(180_000);
   expect(autosave, 'nothing happened yet').not.toHaveBeenCalled();

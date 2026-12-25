@@ -51,8 +51,8 @@ export interface Saves {
    * the save has been written all the same.
    */
   autosave(session: GameSession): Promise<Result<SaveEntry>>;
-  /** Keeps the start of the stretch that has just begun, and the one before it. */
-  keepStretch(session: GameSession): Promise<Result<SaveEntry>>;
+  /** Keeps the start of the stretch that has just begun, counting from 0, and the one before it. */
+  keepStretch(session: GameSession, leg: number): Promise<Result<SaveEntry>>;
   /** The kept starts of the last stretches of this journey, the latest first. */
   trail(session: GameSession): Promise<Result<SaveEntry[]>>;
   /**

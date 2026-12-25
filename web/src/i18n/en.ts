@@ -1221,7 +1221,11 @@ export const t = {
       const taken = record.offered + record.devoured;
       return [
         cause ? causes[cause](beast, f.number(leg)) : arrival(kind, beast, alive, leaves),
-        kind === 'beast_died' && alive.length > 0 ? `${people(alive.length)} go on, on foot, and tell its story.` : '',
+        kind !== 'beast_died' || alive.length === 0
+          ? ''
+          : alive.length === 1
+            ? `${alive[0]} goes on alone, on foot, and tells its story.`
+            : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
         taken > 0
           ? `${beast} was given ${many(record.offered, 'life', 'lives')}, and took ${f.number(record.devoured)} itself.`

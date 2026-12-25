@@ -119,7 +119,8 @@ button {
 }
 /* Something long that can be scrolled with the arrow keys. */
 :is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list):focus-visible {
-  outline: 1px solid var(--wood-light);
+  outline: 1px solid var(--white);
+  outline-offset: -1px;
 }
 
 .sprite {

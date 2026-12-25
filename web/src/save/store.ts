@@ -185,12 +185,12 @@ export function createSaves(): Saves {
       });
     },
 
-    keepStretch: (session) =>
+    keepStretch: (session, leg) =>
       attempt(async () => {
         const journey = journeyOf(session);
-        const { leg } = session.hud.get().route;
         const about = describe(session, { id: stretchId(journey, leg), auto: true, name: '' });
-        const entry = await write({ ...about, stretch: leg }, session.save());
+        // The summary may still be the one from before the signpost.
+        const entry = await write({ ...about, leg, stretch: leg }, session.save());
         await tidy();
         return entry;
       }),

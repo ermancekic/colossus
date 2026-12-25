@@ -27,14 +27,14 @@ export function keepSaved(
     return result;
   }
 
-  const keepStretch = async () => {
-    const result = await saves.keepStretch(session);
+  const keepStretch = async (leg: number) => {
+    const result = await saves.keepStretch(session, leg);
     if (!result.ok) onResult(result);
   };
   // A loaded journey has kept its last start already.
-  if (saved.tick === 0) void keepStretch();
+  if (saved.tick === 0) void keepStretch(saved.route.leg);
   const forget = session.onEvents((events) => {
-    if (events.some(({ ev }) => ev === 'leg_begins')) void keepStretch();
+    for (const event of events) if (event.ev === 'leg_begins') void keepStretch(event.leg);
   });
 
   const onHidden = () => document.visibilityState === 'hidden' && void save();
