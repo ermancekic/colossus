@@ -635,7 +635,8 @@ export const t = {
 
   belt: {
     title: 'The way ahead',
-    frostBehind: (time: string, trend: number) => `Frost ${time} behind${['. It falls back.', '', '. It gains.'][trend + 1]}`,
+    frostBehind: (time: string, trend: number) =>
+      `Frost ${time} behind${['. It falls back.', '', '. It gains.'][trend + 1]}`,
     frostHere: 'The Frost is here',
     frostAbout: 'So long it would take to reach us if we stood still.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
