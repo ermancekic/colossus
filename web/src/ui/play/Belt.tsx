@@ -1,7 +1,6 @@
 import { city, sites, ui, uiWar } from '../../assets/manifest';
 import type { ForkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
-import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
@@ -28,12 +27,6 @@ export const SITE_ICONS: Record<SiteKind, IconName> = {
   herbs: 'herbs',
   travellers: 'people',
 };
-
-/** Ticks until the beast has walked this far at its current speed, `null` while it stands. */
-export function ticksTo(session: GameSession, units: number): number | null {
-  const speed = session.frame.current[Head.Speed]! / 1000;
-  return speed > 0 ? Math.max(0, units / speed) : null;
-}
 
 /** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
 export function Belt({ onFork }: { onFork: () => void }) {
@@ -123,7 +116,7 @@ export function Belt({ onFork }: { onFork: () => void }) {
       <span
         className="token goal"
         style={{ left: (goalInSight ? x(route.journey_left) : width - 14) - 11 }}
-        data-tip={goalText(ticksTo(session, route.journey_left))}
+        data-tip={t.belt.goal(t.format.span(route.journey_ticks))}
       >
         <Sprite spec={ui.medal} tag="plain" />
         <Icon name="goal" />
@@ -150,9 +143,6 @@ export function Belt({ onFork }: { onFork: () => void }) {
 
 /** At the steady pace, so that it does not jump. Before it is in sight nobody can say. */
 const forkText = (fork: ForkHud | null) => (fork ? t.fork.arrives(t.format.span(fork.ticks)) : t.fork.ahead);
-
-const goalText = (ticks: number | null) =>
-  ticks === null ? t.belt.goalResting : t.belt.goal(t.format.duration(ticks));
 
 /** A place as it is shown on the belt and on its own card: a token, with a rope while it is within reach and a flag once a crew is to go there. */
 export function SiteToken({ kind, look }: { kind: SiteKind; look: SiteLook }) {

@@ -307,6 +307,7 @@ impl Sim {
             leg_left: ahead.max(0) / 1_000,
             leg_length: route.leg.length / 1_000,
             journey_left: left,
+            journey_ticks: (left * 1_000 / PACE_SPEED[Pace::Steady.index()]).cast_unsigned(),
             journey_length: x / 1_000 + left,
             sight: sight / 1_000,
             sites: route

@@ -619,3 +619,16 @@ fn a_site_comes_within_reach_once_and_is_then_over() {
         assert_eq!(told, expected, "{pace:?}");
     }
 }
+
+#[test]
+fn the_time_to_the_goal_does_not_hang_on_the_pace_of_the_moment() {
+    let mut sim = rich_game();
+    let told = |sim: &Sim| (sim.hud().route.journey_left, sim.hud().route.journey_ticks);
+    let (left, ticks) = told(&sim);
+    assert_eq!(ticks, (left * 1_000 / PACE_SPEED[Pace::Steady.index()]).cast_unsigned());
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    run(&mut sim, 60);
+    let standing = told(&sim);
+    run(&mut sim, 20);
+    assert_eq!(told(&sim), standing);
+}
