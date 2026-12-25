@@ -80,7 +80,9 @@ Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder
 - **Der Atem des Frosts** (`light/chill.ts`): Aus dem Vorsprung, den die Simulation nennt, wird ein Wert von 0 (gut eine Minute) bis 1 (eine Viertelminute). An ihm hängen Dunkelheit und Kälte, Schnee und Böen, Reif in Flecken vor der Wand, Eis am linken Rand (`light/ice.ts`) und der Atem von Tier und Leuten. Er folgt träge, das Wetter springt nicht.
 - **Das letzte Wegstück** hat einen eigenen Himmel: Hinten wird er dunkel, vorn wächst das Licht des Tals, und am Horizont steht der Frost als Welle, so hoch wie die Berge (`land/wake.ts`).
 - **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel: der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch, und wo die Reise endet, liegt das Tor gerade hinter dem Schwanz.
-- Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
+- **Was eine Landschaft ausmacht**, steht in einer Tabelle (`land/lands.ts`): Bilder, Luft, Licht auf den Wolken, gefrorener Boden, kleine Tiere, Laub. Alle lesen von dort, ihre Reihenfolge ist die von `Biome`. Das Tal am Ende ist keine Landschaft und steht in der Liste der Hintergründe dahinter.
+- **Fehlt ein Bild noch**, geht das Spiel trotzdem: Eine Ebene leiht sich das der Wiese (`planeOf`), ein Wunder bleibt weg, und für alles andere steht ein einfarbiger Kasten da. So können Regeln, Code und Bilder getrennt entstehen.
+- **Fundstellen** (`pictureOf` in `life/sites.ts`) nehmen zuerst ihr eigenes Bild in dieser Landschaft, `<art>-<landschaft>-<0|1>`, sonst `<art>-<0|1>` für alle. Welche es gibt, sagt allein das Manifest.
 - Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
 
 ### Der rote Weg
@@ -99,9 +101,10 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 
 Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und übersetzt Ereignisse, die Teile selbst lesen nur Tabellen des Bildes.
 
+- **Wie ein Gegner aussieht und sich zeigt**, steht in einer Tabelle je Art (`foe-looks.ts`): Bilder, Ersatz für fehlende Handlungen, Schrittweite, Rand, Taumeln, Staub, Fackel, Blut, Platz im Bild und wie schlimm er ist. Danach richten sich auch das Brett am Rand und die Karte des Angriffs. Hunde (`red/hounds.ts`) und Wurm (`wyrm.ts`) haben eigenen Code und füllen nur den gemeinsamen Teil aus.
 - `views.ts` hält zu jeder Zeile einer Tabelle eine Ansicht, nach Kennung. `place.ts` sagt, wo etwas steht: am Boden, am Seil, auf dem Rücken, in der Luft.
 - Bilder, die sich beim Fliegen drehen, liegen in 32 Winkeln fertig vor (`turned.ts`), damit kein Pixel schräg im Raster steht.
-- Der entscheidende Moment einer Handlung (Sehne los, Beil im Bein) kommt aus der Simulation: Bis dahin hält die Animation davor an (`RELEASES` in `foe-looks.ts`). Schüsse werden dem letzten Schritt voraus gezeichnet, damit sie genau dann da sind, wenn sie treffen.
+- Der entscheidende Moment einer Handlung (Sehne los, Beil im Bein) kommt aus der Simulation: Bis dahin hält die Animation davor an (`releases` in `foe-looks.ts`). Schüsse werden dem letzten Schritt voraus gezeichnet, damit sie genau dann da sind, wenn sie treffen.
 - **Wucht** besteht aus vier Teilen: `scene.freeze` hält das Bild für zwei bis fünf Bilder an, `scene.quake` erschüttert Kamera und Landschaft, `shock.ts` lässt alles am Boden der Reihe nach hüpfen, `bursts.ts` wirft Erde, Staub und Splitter.
 - **Freund und Feind:** Wer gerade Schaden anrichten kann, bekommt einen roten Rand von einem Pixel (`edges.ts`): Reavers am Seil und zwischen den Häusern, Butcher an den Beinen, Krähen im Sturzflug. Tote und Fliehende am Boden haben keinen.
 - **Angreifer unter dem roten Mond:** Kopf und Schultern bekommen von oben einen Rand aus Mondlicht (`moonlit` in `edges.ts`), mancher Reaver, jeder Butcher und der Karren tragen Fackeln (`torches.ts`). Fackeln und ihr Schein liegen in der Schicht `shine` über der Dunkelheit, darum kommen die Lichter aus dem Dunkel, bevor man ihre Träger sieht. Der Streifen um die Straße bleibt heller als das Land (`uRoad` in `gloom.ts`).
@@ -111,7 +114,17 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 - **Der Wurm:** Im Zweikampf bewegt sich nur der Leib, gezeichnet in `foes/wyrm-duel`. Der Krater ist ein eigenes Bild in zwei Hälften und bleibt in der Landschaft, wo er aufgerissen wurde. Beim Hervorbrechen, Abtauchen und Sterben bringen die Bilder ihre eigene Erde mit. Zwischen den gezeichneten Bildern biegt ihn `bent.ts`: Jede Zeile rückt um ganze Pixel zur Seite, je höher, desto weiter. So atmet, schwankt und schnappt er, solange er wartet.
 - **Treffer:** Troll, Butcher und Karren taumeln unter schweren Schlägen zurück und zeigen einige Sekunden lang, wie viel Leben ihnen bleibt. Ein Schlag ins Leere sagt es an der Stelle (`verdicts.ts`).
 - `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
-- Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Lichter, Rauch, Figuren und ob es diesseits der Straße steht. Was niedrig ist, steht vor dem Tier, sonst verdeckte es der liegende Leib. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
+- Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Lichter, Rauch, Figuren und ob es diesseits der Straße steht. Eine zweite sagt zu jedem Ausgang, was davon stehen bleibt (`REMAINS`). Was niedrig ist, steht vor dem Tier, sonst verdeckte es der liegende Leib. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
+
+### Etwas dazustellen
+
+Was fehlt, sagt die Typprüfung oder ein Test. In dieser Reihenfolge geht es am schnellsten:
+
+- **Landschaft:** `Biome` in der Simulation und `npm run wasm` · `land('<name>', …)` im Manifest und in `ALL_SPRITES` · Eintrag in `LANDS` · Haine `grove-<name>-0` und `-1` unter `sites`, oder der Name in `WITHOUT_WOOD` in `tests/unit/assets.test.ts` · ein Icon mit dem Namen der Landschaft · Name in `i18n/en.ts` · ihre Farben als Liste `<name>` in `tests/fixtures/palettes.json`.
+- **Gegner:** `FoeKind` · Bilder unter `foes` im Manifest · Eintrag in `FOE_LOOKS` · ein Icon mit seinem Namen · Texte in `i18n/en.ts`. Eine neue Handlung braucht eine Marke im Bild oder einen Ersatz in `acts`, sonst zeigt er, wie er sich fortbewegt (`usual`).
+- **Fundstelle in einer Landschaft:** `<art>-<landschaft>-0` und `-1` unter `sites` im Manifest, mehr nicht. Eine neue Art (`SiteKind`) braucht `<art>-0` und `-1` für alle.
+- **Icon:** auf einen neuen Bogen, die alten bleiben, wie sie sind: `ui/icons-lands` für Landschaften, Wetter, Tageszeit und Krankheiten, `ui/icons-foes` für Gegner. Ein Bogen ist ein Eintrag in `iconSheets` im Manifest. Oberfläche und Welt finden ein Icon über seinen Namen (`sheetOf`), und kein Name darf auf zwei Bögen stehen.
+- **Ereignis, Begegnung:** Texte, `LOOKS` in `ui/play/messages.ts` (`null`, wenn es anderswo zu sehen ist), `SCENERY` und `REMAINS` in `world/war/tales.ts`. Ohne Mahnung bleiben, weil sie Ausnahmen aufzählen: wohin ein Klick auf eine Meldung führt (`subjectOf`), was die Zeit bremst (`BEGINS` in `caution.ts`) und was auf der Schlussseite noch einmal erzählt wird (`GREAT` in `en.ts`).
 
 ## Oberfläche
 
@@ -130,8 +143,9 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 
 ## Tests
 
-- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände aller Versionen, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und die Bilder: Passt jede Datei zur Liste, fehlt eine, benutzt sie jemand? Die letzten beiden Fragen sind nur in `npm run check` ein Fehler (`STRICT_ASSETS=1`), sonst eine Meldung, damit Code und Bilder getrennt entstehen können.
-- `tests/unit/picture.test.ts` lässt die ganze Welt ohne Browser laufen (`tests/support/screen.ts`): Alles wird berechnet wie im Spiel, nur nichts gemalt. Jede Gebäudeart wird mit Leuten darin abgerissen, verbrannt und abgeschüttelt, und kein Teil des Bildes darf dabei scheitern.
+- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände aller Versionen, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und die Bilder.
+- `tests/unit/assets.test.ts` liest jedes Bild Pixel für Pixel: Passt es zur Liste, hat es nur Farben seiner Palette (`tests/fixtures/palettes.json`) und nichts halb Durchsichtiges, hat keine Ebene ein Loch, wo man hindurchsähe, und passt aneinander, was sich waagrecht wiederholt? Ob eins fehlt und ob jedes benutzt wird, ist nur in `npm run check` ein Fehler (`STRICT_ASSETS=1`), sonst eine Meldung, damit Code und Bilder getrennt entstehen können.
+- `tests/unit/picture.test.ts` lässt die ganze Welt ohne Browser laufen (`tests/support/screen.ts`): Alles wird berechnet wie im Spiel, nur nichts gemalt. Jede Gebäudeart wird mit Leuten darin abgerissen, verbrannt und abgeschüttelt, und kein Teil des Bildes darf dabei scheitern. Ebenso zeichnet `foes.test.ts` jeden Gegner in jeder Handlung, am Tag und unter dem roten Mond, `encounters.test.ts` jede Begegnung, und `stand-ins.test.ts` spielt, während Bilder fehlen.
 - `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte, drei Tests nebeneinander. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
 - **Szenen** (`tests/support/scenes.ts`): Ein Test, der einen Angriff oder eine Ankunft braucht, sucht sich den Moment in den Partien aus `colossus trace`, geht ein paar Sekunden zurück, speichert dort und prüft, dass er auch ohne Spieler eintritt. So passen die Szenen immer zu den aktuellen Regeln, und niemand muss Dateien pflegen.
 - `tests/fixtures`: volle Städte aus echten Partien, für die Messung: gemütlich unterwegs, kurz vor dem Schütteln, im Gefecht, vor dem Wurm, auf dem roten Weg. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`, `battle`, `wyrm`, `red`.

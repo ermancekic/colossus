@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { BuildingInfo, Job, Person, ResidentInfo, SiteInfo } from '../../generated/types';
+import type { BuildingInfo, Hindrance, Job, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
 import { clothesOf } from '../art';
@@ -296,8 +296,18 @@ function whatNow({ doing, place, carrying }: ResidentInfo): string {
 
 // ---------------------------------------------------------------- site
 
-/** What refuses a mark at once. */
-const FORBIDS: ReadonlySet<string | null> = new Set(['no_lift', 'no_beds', 'feared']);
+/** Whether a mark would be refused at once. With the others it can be set, and a crew goes as soon as they are over. */
+const FORBIDS: Record<Hindrance, boolean> = {
+  no_lift: true,
+  no_beds: true,
+  feared: true,
+  no_gatherers: false,
+  no_hands: false,
+  stores_full: false,
+  plenty: false,
+  danger: false,
+  too_fast: false,
+};
 
 function SiteDetail({ info }: { info: SiteInfo }) {
   const { session, act } = useGame();
@@ -342,7 +352,7 @@ function SiteDetail({ info }: { info: SiteInfo }) {
             <Button
               icon="check"
               className="main"
-              off={FORBIDS.has(info.hindrance)}
+              off={info.hindrance !== null && FORBIDS[info.hindrance]}
               tip={text}
               onClick={() => mark(true)}
             >

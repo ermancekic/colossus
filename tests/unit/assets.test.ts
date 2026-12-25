@@ -8,16 +8,21 @@ import {
   buildingArt,
   clothes,
   foes,
-  highland,
-  meadow,
+  iconSheets,
   red,
   scenes,
   sites,
   type SpriteSpec,
+  ui,
+  war,
   woe,
 } from '../../web/src/assets/manifest';
-import { FOE_KIND } from '../../web/src/generated/types';
+import { BIOME, type Biome, SITE_KIND } from '../../web/src/generated/types';
 import { ATLAS_WIDTH } from '../../web/src/world/atlas';
+import { LANDS, type PlaneName } from '../../web/src/world/land/lands';
+import { pictureOf } from '../../web/src/world/life/sites';
+import { FOE_LOOKS } from '../../web/src/world/war/foe-looks';
+import { type Pixels, readPng } from '../support/png';
 
 const root = fileURLToPath(new URL('../../web/public/assets/', import.meta.url));
 
@@ -37,15 +42,21 @@ type SpriteTable = Readonly<Record<string, SpriteSpec>>;
 /** Pictures without tags are single files, all others sheets with a description. */
 const filesOf = ({ file, tags }: SpriteSpec) => (tags ? [`${file}.sheet.png`, `${file}.sheet.json`] : [`${file}.png`]);
 
-function pngSize(path: string): { w: number; h: number } {
-  const head = readFileSync(root + path).subarray(0, 24);
-  expect(head.toString('latin1', 0, 8), `${path} is a PNG`).toBe('\x89PNG\r\n\x1a\n');
-  return { w: head.readUInt32BE(16), h: head.readUInt32BE(20) };
+const pictures = new Map<string, Pixels>();
+/** All pixels of a file, with all its frames. */
+function pixelsOf(spec: SpriteSpec): Pixels {
+  const path = filesOf(spec)[0]!;
+  let picture = pictures.get(path);
+  if (!picture) pictures.set(path, (picture = readPng(root + path)));
+  return picture;
 }
+const sheetOf = ({ file }: SpriteSpec) => JSON.parse(readFileSync(`${root}${file}.sheet.json`, 'utf8')) as Sheet;
 
-function checkSheet({ file, w, h, tags = {} }: SpriteSpec): void {
-  const { frames, meta } = JSON.parse(readFileSync(`${root}${file}.sheet.json`, 'utf8')) as Sheet;
-  const picture = pngSize(`${file}.sheet.png`);
+function checkSheet(spec: SpriteSpec): void {
+  const { w, h, tags = {} } = spec;
+  const { frames, meta } = sheetOf(spec);
+  const { width, height } = pixelsOf(spec);
+  const picture = { w: width, h: height };
   expect(picture, 'the picture is as large as the description says').toEqual({ w: meta.size.w, h: meta.size.h });
   expect(picture.w, 'fits into the atlas, or the game does not start').toBeLessThanOrEqual(ATLAS_WIDTH);
 
@@ -62,6 +73,48 @@ function checkSheet({ file, w, h, tags = {} }: SpriteSpec): void {
   }
 }
 
+/**
+ * The colors of every project in Pixelator, at most 32 each: the main one, one
+ * for the background of each landscape, and the red sky. A new landscape
+ * brings its own list, under its own name.
+ */
+const PALETTES = JSON.parse(readFileSync(new URL('../fixtures/palettes.json', import.meta.url), 'utf8')) as Record<
+  string,
+  string[]
+>;
+const MOST_COLORS = 32;
+
+function paletteOf(file: string): string {
+  if (file === 'red/dome' || file === 'red/moon') return 'red';
+  if (!file.startsWith('land/') || file === 'land/frost') return 'main';
+  // Whatever is there for all landscapes was drawn together with the meadow.
+  const [, land, picture] = file.split('/');
+  return picture ? land! : 'meadow';
+}
+
+/** Many people draw side by side, and all of it has to look as if it came from one hand. */
+function checkColors(spec: SpriteSpec): void {
+  const name = paletteOf(spec.file);
+  const palette = PALETTES[name];
+  if (!palette) throw new Error(`tests/fixtures/palettes.json lacks the list "${name}" with the colors of its project`);
+  const { data, width } = pixelsOf(spec);
+  /** Where each color comes first. */
+  const colors = new Map<number, number>();
+  for (let i = 0, before = -1; i < data.length; i++) {
+    if (data[i] === before) continue;
+    before = data[i]!;
+    if (!colors.has(before)) colors.set(before, i);
+  }
+  const wrong = [...colors].flatMap(([color, i]) => {
+    const [alpha, hex] = [color >>> 24, hexOf(color)];
+    if (alpha === 0 || (alpha === 255 && palette.includes(hex))) return [];
+    return [`${hex}${alpha === 255 ? '' : ', half transparent,'} at ${i % width}, ${Math.floor(i / width)}`];
+  });
+  expect(wrong, `every pixel is empty or has a color of the palette "${name}"`).toEqual([]);
+}
+const hexOf = (color: number) =>
+  `#${[0, 8, 16].map((shift) => ((color >> shift) & 255).toString(16).padStart(2, '0')).join('')}`;
+
 const missing = ALL_SPRITES.filter((spec) => !filesOf(spec).some((file) => existsSync(root + file)));
 const drawn = ALL_SPRITES.filter((spec) => !missing.includes(spec));
 
@@ -69,8 +122,103 @@ describe('art matches the manifest', () => {
   test.for(drawn.map((spec) => [spec.file, spec] as const))('%s', ([, spec]) => {
     for (const file of filesOf(spec)) expect(existsSync(root + file), file).toBe(true);
     if (spec.tags) checkSheet(spec);
-    else expect(pngSize(`${spec.file}.png`)).toEqual({ w: spec.w, h: spec.h });
+    else expect(pixelsOf(spec)).toMatchObject({ width: spec.w, height: spec.h });
+    checkColors(spec);
   });
+});
+
+test('a palette has at most 32 colors, and each of them once', () => {
+  for (const [name, colors] of Object.entries(PALETTES)) {
+    expect(colors.length, name).toBeLessThanOrEqual(MOST_COLORS);
+    expect(new Set(colors).size, name).toBe(colors.length);
+  }
+});
+
+/** The first row from which on a plane has no hole, or one would look through it at what the planes behind it leave out. */
+const DENSE: Partial<Record<PlaneName, number>> = { dome: 0, range: 55, hills: 41, pasture: 26, ground: 2, fore: 23 };
+
+describe.each(BIOME)('the planes of the landscape %s', (land) => {
+  const planes = Object.entries(LANDS[land].art).filter(([name]) => name !== 'props' && !name.startsWith('wonder'));
+  const here = planes.filter(([, spec]) => drawn.includes(spec));
+
+  test('have no holes where nothing lies behind them', () => {
+    const holes = here.flatMap(([name, spec]) => {
+      const { data, width } = pixelsOf(spec);
+      const from = DENSE[name as PlaneName];
+      const hole = from === undefined ? -1 : data.findIndex((color, i) => i >= from * width && color >>> 24 === 0);
+      return hole < 0 ? [] : [`${name} has one at ${hole % width}, ${Math.floor(hole / width)}, below row ${from}`];
+    });
+    expect(holes).toEqual([]);
+  });
+
+  test('go on without a seam', () => {
+    for (const [, spec] of here) expectNoSeam(spec);
+  });
+});
+
+/** What else is repeated from left to right, some of it with one frame per tile. */
+const TILES: readonly [spec: SpriteSpec, tags?: readonly string[]][] = [
+  ...new Set(Object.values(LANDS).map(({ rime }) => rime)).values().map((rime): [SpriteSpec] => [rime]),
+  [red.dome],
+  [foes.chain],
+  [war.roadfire, ['light', 'burn', 'die']],
+  [ui.band, ['middle']],
+  [ui.bandFrost, ['cover']],
+  [ui.barFill, Object.keys(ui.barFill.tags)],
+];
+test('whatever is laid side by side fits together', () => {
+  for (const [spec, tags] of TILES) if (drawn.includes(spec)) expectNoSeam(spec, tags);
+});
+
+/** An edge that rises or falls by so many rows from one column to the next goes on, it is not cut off. */
+const SLOPE = 2;
+
+/**
+ * Where the right edge meets the left one no more may break off than between
+ * two columns anywhere in the picture, except for its liveliest hundredth.
+ */
+function expectNoSeam(spec: SpriteSpec, tags?: readonly string[]): void {
+  const { data, width } = pixelsOf(spec);
+  const boxes: readonly Box[] = tags ? framesOf(spec, tags) : [{ x: 0, y: 0, w: spec.w, h: spec.h }];
+  for (const { x, y, w, h } of boxes) {
+    const at = (column: number, row: number) => data[(y + row) * width + x + column];
+    /** Pixels of the next column whose color is not to be found beside them in this one. */
+    const breaks = (column: number, next: number) => {
+      let count = 0;
+      for (let row = 0; row < h; row++) {
+        let from = Math.max(0, row - SLOPE);
+        const to = Math.min(h - 1, row + SLOPE);
+        while (from <= to && at(column, from) !== at(next, row)) from++;
+        if (from > to) count++;
+      }
+      return count;
+    };
+    const inside = Array.from({ length: w - 1 }, (_, column) => breaks(column, column + 1)).sort((a, b) => a - b);
+    const usual = inside[Math.floor(0.99 * (inside.length - 1))]!;
+    const what = `${spec.file}: pixels that break off where the right edge meets the left one`;
+    expect(breaks(w - 1, 0), what).toBeLessThanOrEqual(usual);
+  }
+}
+
+function framesOf(spec: SpriteSpec, tags: readonly string[]): Box[] {
+  const { frames, meta } = sheetOf(spec);
+  return meta.frameTags
+    .filter(({ name }) => tags.includes(name))
+    .flatMap(({ from, to }) => frames.slice(from, to + 1).map(({ frame }) => frame));
+}
+
+/** Landscapes in which the simulation lets no groves grow. */
+const WITHOUT_WOOD: readonly Biome[] = [];
+
+test('every landscape with wood has both its groves, and no site has only one of its two looks', () => {
+  const names = new Set(Object.keys(sites));
+  const groves = BIOME.filter((land) => !WITHOUT_WOOD.includes(land)).map((land) => `grove-${land}-0`);
+  const looks = [...groves, ...[...names].filter((name) => /-\d$/.test(name))];
+  const lacking = looks.flatMap((name) => [0, 1].map((look) => name.replace(/\d$/, String(look))));
+  expect(
+    [...new Set(lacking)].filter((name) => !names.has(name)),
+    'draw them, or name the landscape in WITHOUT_WOOD',
+  ).toEqual([]);
 });
 
 test('no file is unknown to the manifest', () => {
@@ -92,12 +240,12 @@ test('all pictures are there', () => {
 
 /** Tables that are asked by kind, trade and look: every entry is reached. */
 const asked = new Set<SpriteSpec>([
-  ...[buildingArt, scenes, clothes, woe].flatMap((table) => Object.values(table)),
-  ...FOE_KIND.map((kind) => (foes as Partial<Record<string, SpriteSpec>>)[kind]!),
-  ...Object.entries(sites).flatMap(([name, spec]) => (/-\d$/.test(name) ? [spec] : [])),
+  ...[buildingArt, scenes, clothes, woe, iconSheets].flatMap((table) => Object.values<SpriteSpec>(table)),
+  ...Object.values(FOE_LOOKS).flatMap(({ art }) => art),
+  ...SITE_KIND.flatMap((kind) => BIOME.flatMap((land) => [0, 1].map((look) => pictureOf(kind, land, look)))),
 ]);
 /** Tables that are handed on, so that nobody can say which name they have where they are read. */
-const passed: readonly object[] = [beast, red, meadow, highland];
+const passed: readonly object[] = [beast, red, ...Object.values(LANDS).map(({ art }) => art)];
 
 const code = fileURLToPath(new URL('../../web/src/', import.meta.url));
 const text = readdirSync(code, { recursive: true, encoding: 'utf8' })

@@ -940,12 +940,12 @@
   justify-items: center;
   padding: 3px 0;
 }
-/* Each as wide as its name, its picture and its price need. */
+/* Each as wide as its name, its picture and its price need. The usual width first, the altar has its own. */
+.live .card:where(:not(.altar)) {
+  flex-grow: 14;
+}
 .live .card:is(.store, .garden, .kitchen, .lodge) {
   flex-grow: 16;
-}
-.live .card:is(.house, .deck) {
-  flex-grow: 14;
 }
 .live .card:is(.lookout, .drum) {
   flex-grow: 12;

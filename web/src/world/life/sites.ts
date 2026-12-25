@@ -1,8 +1,9 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { sites as siteArt, type SpriteSpec } from '../../assets/manifest';
 import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
-import { BIOME, SITE_KIND, type SiteKind } from '../../generated/types';
+import { BIOME, SITE_KIND, type Biome, type SiteKind } from '../../generated/types';
 import { waysideTint } from '../land/dusk';
+import { LANDS } from '../land/lands';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
 import { CRUMB_OF_SITE, type Effects } from './effects';
@@ -64,7 +65,10 @@ class View implements Site {
   constructor(
     readonly id: number,
     readonly kind: SiteKind,
+    readonly land: Biome,
     readonly spec: SpriteSpec,
+    /** Its fire, if it is a camp. */
+    readonly camp: Clip | null,
   ) {
     this.body.anchor.set(0.5, 1);
     this.root.addChild(this.body);
@@ -84,12 +88,27 @@ class View implements Site {
   }
 }
 
-function specOf(kind: SiteKind, biome: number, variant: number): SpriteSpec {
-  if (kind === 'travellers') return siteArt.travellers;
-  const look = variant % 2;
-  if (kind === 'grove') return siteArt[`grove-${BIOME[biome] ?? 'meadow'}-${look}` as keyof typeof siteArt];
-  return siteArt[`${kind}-${look}` as keyof typeof siteArt];
+/** What there has to be. A grove looks different in every landscape, everything else may look the same in all of them. */
+type Common = `${Exclude<SiteKind, 'grove' | 'travellers'>}-${0 | 1}` | 'travellers' | `grove-meadow-${0 | 1}`;
+const PICTURES: Readonly<Record<Common, SpriteSpec> & Partial<Record<string, SpriteSpec>>> = siteArt;
+
+/**
+ * What a site looks like: `<kind>-<land>-<look>` if the manifest has it for
+ * this landscape, otherwise what is the same in all of them. A grove that is
+ * still missing is one of the meadow.
+ */
+export function pictureOf(kind: SiteKind, land: Biome, variant: number): SpriteSpec {
+  const look = variant % 2 ? 1 : 0;
+  return (
+    PICTURES[`${kind}-${land}-${look}`] ??
+    PICTURES[`${kind}-${look}`] ??
+    PICTURES[kind] ??
+    PICTURES[`grove-meadow-${look}`]
+  );
 }
+
+/** Its trees have leaves that fall when somebody shakes them. */
+const sheds = ({ kind, land }: View): boolean => kind === 'grove' && LANDS[land].leaves > 0;
 
 export class Sites {
   /** Site whose bar is shown even when nobody works there. */
@@ -102,7 +121,6 @@ export class Sites {
   readonly #flags = new Container();
   readonly #bars = new Container();
   readonly #flag: Clip;
-  readonly #camp: Clip;
   /** At the fork ahead and at the one just passed. */
   readonly #signs: readonly [Sprite, Sprite];
   #pass = 0;
@@ -113,7 +131,6 @@ export class Sites {
     this.#scene = scene;
     this.#effects = effects;
     this.#flag = clipOf(scene.textures, siteArt.mark, 'wave');
-    this.#camp = clipOf(scene.textures, siteArt.travellers, 'camp');
     const sign = () => this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
     this.#signs = [sign(), sign()];
     // Behind everything that lies on the path.
@@ -171,7 +188,7 @@ export class Sites {
     }
     if (!nearest) return;
     this.#effects.crumbs(CRUMB_OF_SITE[nearest.kind], x + direction * 7, y - 6, direction, 3);
-    if (nearest.kind === 'grove' && Math.random() < 0.5) {
+    if (sheds(nearest) && Math.random() < 0.5) {
       this.#effects.leaves(nearest.x, -nearest.height * 0.55, nearest.width * 0.7, 14, 1);
     }
   }
@@ -210,9 +227,9 @@ export class Sites {
     const x = this.#scene.groundX(worldX);
     view.root.x = x;
     this.#deplete(view, current[row + SiteSlot.Max]!);
-    if (view.kind === 'travellers') {
+    if (view.camp) {
       view.body.texture =
-        view.amount > 0 ? frameAt(this.#camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
+        view.amount > 0 ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
     }
     if (view.flag.visible) {
       view.flag.texture = frameAt(this.#flag, moment.clock + id * 90);
@@ -240,7 +257,7 @@ export class Sites {
       if (fresh && away < SHAKE_REACH && !this.#scene.calm) {
         view.shaken = footfall.force * (1 - away / SHAKE_REACH);
         view.shakenFor = 0;
-        if (view.kind === 'grove' && view.stage === 0) {
+        if (sheds(view) && view.stage === 0) {
           const leaves = Math.round(view.shaken * 4 * Math.random() + 0.3);
           this.#effects.leaves(view.x, -view.height * 0.5, view.width * 0.8, view.height * 0.3, leaves);
         }
@@ -252,12 +269,12 @@ export class Sites {
 
   /** Shows by the picture how much is left, with a small burst when it changes. */
   #deplete(view: View, max: number): void {
-    if (view.kind === 'travellers') return;
+    if (view.camp) return;
     const stage = view.amount <= 0 ? 2 : view.amount * 2 <= max ? 1 : 0;
     if (stage === view.stage) return;
     if (view.stage >= 0) {
       this.#effects.dust(view.x, 2, view.width, 8);
-      if (view.kind === 'grove') this.#effects.leaves(view.x, -view.height * 0.4, view.width, 30, 12);
+      if (sheds(view)) this.#effects.leaves(view.x, -view.height * 0.4, view.width, 30, 12);
       this.#effects.crumbs(CRUMB_OF_SITE[view.kind], view.x, -10, 0, 12);
     }
     view.stage = stage;
@@ -266,8 +283,10 @@ export class Sites {
 
   #add(id: number, buffer: Int32Array, row: number): View {
     const kind = SITE_KIND[buffer[row + SiteSlot.Kind]!]!;
-    const spec = specOf(kind, buffer[row + SiteSlot.Biome]!, buffer[row + SiteSlot.Variant]!);
-    const view = new View(id, kind, spec);
+    const land = BIOME[buffer[row + SiteSlot.Biome]!]!;
+    const spec = pictureOf(kind, land, buffer[row + SiteSlot.Variant]!);
+    const camp = kind === 'travellers' ? clipOf(this.#scene.textures, spec, 'camp') : null;
+    const view = new View(id, kind, land, spec, camp);
     view.flag.anchor.set(siteArt.mark.at[0] / siteArt.mark.w, 1);
     this.#things.addChild(view.root);
     this.#flags.addChild(view.flag);

@@ -1,6 +1,10 @@
-/** Which drawn animation shows what a foe does, and how it runs. */
-import { foes, type SpriteSpec } from '../../assets/manifest';
-import type { FoeAct, FoeKind } from '../../generated/types';
+/**
+ * How every kind of foe is shown, in the world and in the interface: one entry
+ * per `FoeKind`, so that nothing can be forgotten. The numbers of a fight are a
+ * matter of the simulation.
+ */
+import { foes, red, type SpriteSpec } from '../../assets/manifest';
+import { FOE_KIND, type FoeAct, type FoeKind } from '../../generated/types';
 
 /**
  * `step`: frames follow the way covered, so that feet do not slide. `loop`:
@@ -24,38 +28,243 @@ const PLAYS: Partial<Record<FoeAct, Play>> = {
   frozen: 'still',
 };
 
-type Standing = Exclude<FoeKind, 'hound' | 'wyrm'>;
+/** What is known of everybody, whoever draws them. */
+export interface FoeLook {
+  /** Its pictures, one for each look, all with the same tags. */
+  readonly art: readonly [SpriteSpec, ...SpriteSpec[]];
+  /** The worst gives an attack its name, its icon and its advice. No two are equally bad. */
+  readonly menace: number;
+  /** Has the red board at the edge of the picture. */
+  readonly terrible: boolean;
+  /** The ballista aims at the one worth the most. `null`: at anybody else, but not at this one. */
+  readonly bolt: number | null;
+  /** Height of its middle, where it is hit. */
+  readonly middle: number;
+  /** Units the camera leaves between it and the edge of the picture. */
+  readonly room: number;
+  /** The blood it leaves where it dies, `null` if it has none. */
+  readonly pool: 'small' | 'large' | null;
+  /** What comes off it under a blow, besides blood. */
+  readonly sheds: 'wood' | 'rock' | 'feathers' | null;
+}
 
-/** Tags for acts that have no picture of the same name. */
-const STAND_INS: Record<Standing, Partial<Record<FoeAct, string>>> = {
-  reaver: { idle: 'run', walk: 'run', flee: 'run', rob: 'fight', hurt: 'fall', frozen: 'run' },
-  archer: { idle: 'run', walk: 'run', flee: 'run', fight: 'run', cheer: 'run', hurt: 'fall', frozen: 'run' },
-  butcher: { idle: 'walk', run: 'walk', flee: 'walk', fight: 'hew', cheer: 'walk', fall: 'hurt', frozen: 'walk' },
-  cart: { idle: 'roll', run: 'roll', flee: 'roll', hurt: 'roll', frozen: 'roll' },
-  crow: { idle: 'fly', flee: 'fly', eat: 'peck', frozen: 'fly' },
-  troll: { walk: 'idle', flee: 'idle', frozen: 'idle' },
+/** A torch in the hand of a raider under the red moon. */
+interface Bearer {
+  /** From the feet to the middle of the torch, looking to the right. */
+  readonly x: number;
+  readonly y: number;
+  /** One in so many has one. */
+  readonly every: number;
+  /** While this is what they do. For everything else they need their hands. */
+  readonly tags: readonly string[];
+}
+
+/** What else is needed of those whom foes.ts draws. */
+export interface FigureLook extends FoeLook {
+  /** Shown for every act that has neither a tag of its name nor an entry in `acts`: how it gets about. */
+  readonly usual: string;
+  /** Tags for acts that look like another one. */
+  readonly acts: Readonly<Partial<Record<FoeAct, string>>>;
+  /**
+   * First frame after the decisive moment of an act: the string is let go, the
+   * axe lands. The frames before it are held until the simulation says so.
+   */
+  readonly releases: Readonly<Partial<Record<FoeAct, number>>>;
+  /** Units covered while one frame of its walk is shown. */
+  readonly stride: number;
+  readonly flies: boolean;
+  /** Stands beyond the road, behind the legs of the beast. */
+  readonly far: boolean;
+  /**
+   * When it does harm and gets a red edge, so that nobody takes it for one of
+   * ours: among the houses only, at the legs of the beast or in a dive, too.
+   */
+  readonly edge: 'aboard' | 'legs' | 'dive' | null;
+  /** Milliseconds it reels from a heavy blow, and by how many pixels. `null`: it only flinches. */
+  readonly reels: { readonly ms: number; readonly pixels: number } | null;
+  /** Milliseconds between two puffs of dust under its feet or wheels. */
+  readonly dust: number | null;
+  readonly torch: Bearer | null;
+  /** Carries away what it robs in a sack. */
+  readonly sack: boolean;
+}
+
+/** These have code of their own: the pack in red/hounds.ts, the wyrm in wyrm.ts. */
+type Special = 'hound' | 'wyrm';
+type Standing = Exclude<FoeKind, Special>;
+
+const USUAL_ROOM = 34;
+
+export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, FigureLook>> = {
+  hound: {
+    art: [red.hound],
+    menace: 1,
+    terrible: false,
+    bolt: null,
+    middle: 8,
+    room: USUAL_ROOM,
+    pool: 'small',
+    sheds: null,
+  },
+  reaver: {
+    art: [foes['reaver-0'], foes['reaver-1']],
+    menace: 4,
+    terrible: false,
+    bolt: 0,
+    middle: 9,
+    room: USUAL_ROOM,
+    pool: 'small',
+    sheds: null,
+    usual: 'run',
+    acts: { rob: 'fight', hurt: 'fall' },
+    releases: { throw: 2, torch: 1 },
+    stride: 4.6,
+    flies: false,
+    far: false,
+    edge: 'aboard',
+    reels: null,
+    dust: null,
+    torch: { x: 8, y: -14, every: 2, tags: ['run'] },
+    sack: true,
+  },
+  archer: {
+    art: [foes.archer],
+    menace: 3,
+    terrible: false,
+    bolt: 1,
+    middle: 9,
+    room: USUAL_ROOM,
+    pool: 'small',
+    sheds: null,
+    usual: 'run',
+    acts: { hurt: 'fall' },
+    releases: { shoot: 2 },
+    stride: 4.6,
+    flies: false,
+    far: false,
+    edge: null,
+    reels: null,
+    dust: null,
+    torch: null,
+    sack: false,
+  },
+  butcher: {
+    art: [foes.butcher],
+    menace: 5,
+    terrible: true,
+    bolt: 3,
+    middle: 20,
+    room: USUAL_ROOM,
+    pool: 'large',
+    sheds: null,
+    usual: 'walk',
+    acts: { fight: 'hew', fall: 'hurt' },
+    releases: { hew: 2 },
+    stride: 7,
+    flies: false,
+    far: false,
+    edge: 'legs',
+    reels: { ms: 620, pixels: 13 },
+    dust: 420,
+    torch: { x: 14, y: -20, every: 1, tags: ['walk'] },
+    sack: false,
+  },
+  cart: {
+    art: [foes.cart],
+    menace: 6,
+    terrible: true,
+    bolt: 4,
+    middle: 24,
+    room: 58,
+    pool: null,
+    sheds: 'wood',
+    usual: 'roll',
+    acts: {},
+    releases: { shoot: 2 },
+    stride: 5,
+    flies: false,
+    far: false,
+    edge: null,
+    reels: { ms: 700, pixels: 10 },
+    dust: 150,
+    // Beside the one who aims.
+    torch: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
+    sack: false,
+  },
+  crow: {
+    art: [foes.crow],
+    menace: 2,
+    terrible: false,
+    bolt: null,
+    middle: 0,
+    room: USUAL_ROOM,
+    pool: 'small',
+    sheds: 'feathers',
+    usual: 'fly',
+    acts: { eat: 'peck' },
+    releases: {},
+    stride: 8,
+    flies: true,
+    far: false,
+    edge: 'dive',
+    reels: null,
+    dust: null,
+    torch: null,
+    sack: false,
+  },
+  troll: {
+    art: [foes.troll],
+    menace: 7,
+    terrible: true,
+    bolt: 2,
+    middle: 46,
+    room: 48,
+    pool: 'large',
+    sheds: 'rock',
+    usual: 'idle',
+    acts: {},
+    releases: { throw: 1 },
+    stride: 12,
+    flies: false,
+    far: true,
+    edge: null,
+    reels: { ms: 900, pixels: 17 },
+    dust: null,
+    torch: null,
+    sack: false,
+  },
+  wyrm: {
+    art: [foes.wyrm],
+    menace: 8,
+    terrible: true,
+    bolt: 5,
+    middle: 110,
+    room: 84,
+    pool: 'large',
+    sheds: null,
+  },
 };
 
-/**
- * First frame after the decisive moment of an act: the string is let go, the
- * axe lands. The frames before it are held until the simulation says so.
- */
-export const RELEASES: Partial<Record<Standing, Partial<Record<FoeAct, number>>>> = {
-  reaver: { throw: 2, torch: 1 },
-  archer: { shoot: 2 },
-  butcher: { hew: 2 },
-  cart: { shoot: 2 },
-  troll: { throw: 1 },
+/** `null` for those who have code of their own. */
+export function figureOf(kind: FoeKind): FigureLook | null {
+  const look = FOE_LOOKS[kind];
+  return 'usual' in look ? look : null;
+}
+
+/** Everybody whom foes.ts draws. */
+export const FIGURES: readonly FigureLook[] = FOE_KIND.flatMap((kind) => figureOf(kind) ?? []);
+
+/** The worst of them first. */
+export const byMenace = (a: FoeKind, b: FoeKind): number => FOE_LOOKS[b].menace - FOE_LOOKS[a].menace;
+
+export const specOf = (kind: FoeKind, look: number): SpriteSpec => {
+  const { art } = FOE_LOOKS[kind];
+  return art[look % art.length]!;
 };
 
-/** Units covered while one frame of its walk is shown. */
-export const STRIDES: Record<Standing, number> = { reaver: 4.6, archer: 4.6, butcher: 7, cart: 5, crow: 8, troll: 12 };
-
-export const specOf = (kind: FoeKind, look: number): SpriteSpec =>
-  kind === 'reaver' ? foes[look % 2 ? 'reaver-1' : 'reaver-0'] : foes[kind as Exclude<FoeKind, 'hound' | 'reaver'>];
-
-export function tagOf(kind: Standing, act: FoeAct): { tag: string; play: Play } {
-  const tag = STAND_INS[kind][act] ?? act;
-  const idle = act === 'idle' && kind !== 'troll' && kind !== 'crow';
-  return { tag, play: idle ? 'still' : (PLAYS[act] ?? 'loop') };
+export function tagOf({ art: [picture], acts, usual }: FigureLook, act: FoeAct): { tag: string; play: Play } {
+  const tag = acts[act] ?? (act in picture.tags! ? act : usual);
+  // Whoever has no picture for standing stops in the middle of a step.
+  const halts = act === 'idle' && PLAYS[tag as FoeAct] === 'step';
+  return { tag, play: halts ? 'still' : (PLAYS[act] ?? 'loop') };
 }

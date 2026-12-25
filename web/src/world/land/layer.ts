@@ -34,8 +34,9 @@ uniform float uDusky;
 uniform vec4 uAhead;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
 uniform vec3 uSeam;
-/** The frozen look of the layer. Width 0: only paler. */
+/** The frozen look of the layer, and that of the landscape ahead. Width 0: only paler. */
 uniform vec4 uRime;
+uniform vec4 uRimeAhead;
 #endif
 #ifdef SHADE
 /** Shadows of clouds: how dark, columns they have moved, columns of the land per unit. */
@@ -102,8 +103,9 @@ void main() {
 #endif
   vec4 color = pick(uHere, from);
 #ifdef SEAM
-  if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, from);
-  if (uRime.z > 0.0 && icy(cell, grain)) color = pick(uRime, from);
+  bool beyond = grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y;
+  if (beyond) color = pick(uAhead, from);
+  if (uRime.z > 0.0 && icy(cell, grain)) color = pick(beyond ? uRimeAhead : uRime, from);
 #endif
   if (color.a == 0.0) discard;
 #ifdef SHADE
@@ -191,6 +193,7 @@ export class LandLayer {
         uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
         uSeam: { value: new Float32Array([NOWHERE, 0, 0]), type: 'vec3<f32>' },
         uRime: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uRimeAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
         uShade: { value: new Float32Array([0, 0, 1]), type: 'vec3<f32>' },
         uQuake: { value: new Float32Array(6), type: 'vec3<f32>', size: 2 },
         uLap: { value: 0, type: 'f32' },
@@ -209,9 +212,10 @@ export class LandLayer {
     writeFrame(this.#uniforms.uAhead, ahead);
   }
 
-  /** A picture of its own for the part behind the frost. */
-  freeze(rime: Texture): void {
-    writeFrame(this.#uniforms.uRime, rime);
+  /** Pictures of their own for the part behind the frost, before and behind the seam. */
+  freeze(here: Texture, ahead: Texture): void {
+    writeFrame(this.#uniforms.uRime, here);
+    writeFrame(this.#uniforms.uRimeAhead, ahead);
   }
 
   /** Patches of hoarfrost lie so many units before the wall of the frost. */

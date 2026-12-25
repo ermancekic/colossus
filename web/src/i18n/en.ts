@@ -12,7 +12,6 @@ import type {
   DeedFacts,
   Doing,
   Downfall,
-  Encounter,
   Ending,
   Event,
   FoeCount,
@@ -123,12 +122,18 @@ const DEAR: readonly BuildingKind[] = [
 
 const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells' };
 
-/** What would do the beast good, while nothing speaks against us. */
-const misses: Partial<Record<MoodCause, string>> = {
+/** What would do the beast good, while nothing speaks against us. `null`: it is content without. */
+const misses: Record<MoodCause, string | null> = {
   fed: 'could eat something',
   rested: 'could use a rest',
   soothed: 'would like a scratch',
   memory: 'waits for a kindness',
+  balance: null,
+  load: null,
+  pace: null,
+  cold: null,
+  pain: null,
+  cruelty: null,
 };
 
 /** What a bad memory is about. */
@@ -827,12 +832,8 @@ export const t = {
       failed: 'It went wrong.',
       open: 'How it ends, nobody knows yet.',
     } satisfies Record<Luck, string>,
-    /** Why an answer cannot be given, in the words of the story. */
-    blocked: (kind: Encounter, reject: Reject): string => {
-      if (reject.why === 'no_effect')
-        return kind === 'surgeon' ? 'She finds nothing to cut.' : 'The next fork is too close.';
-      if (reject.why === 'beast_unwilling')
-        return kind === 'stag' ? 'It is too tired to follow.' : 'It has no blood to spare.';
+    /** Why an answer cannot be given. On the card there is room for a short line only. */
+    blocked: (reject: Reject): string => {
       if (reject.why === 'no_beds') return 'No free bed.';
       if (reject.why === 'no_hands') return 'Nobody is free.';
       if (reject.why === 'no_lift') return 'No Rope Lift.';
@@ -1514,52 +1515,53 @@ export const t = {
 
   guide: {
     title: 'Short guide',
-    parts: (people: number, beast: number): [title: string, text: string][] => [
-      [
+    /** Title and text of each part. */
+    parts: (people: number, beast: number) => ({
+      goal: [
         'The goal',
         'Bring your beast to the Sunvale before the Frost catches up. Eight stretches lie ahead. Each one gives points, so does everybody alive, and all that arrives with you. A lost journey counts, too.',
       ],
-      [
+      looking: [
         'Looking around',
         'Hold A to look back and D to look ahead, or drag the picture. Danger comes from there. The mouse wheel changes the distance.',
       ],
-      [
+      gathering: [
         'Gathering',
         'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q) for them. Travelers join us if a bed is free.',
       ],
-      [
+      food: [
         'Food',
         `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Berries and Moss Gardens bring it in. The beast grazes when it rests in the Meadowlands.`,
       ],
-      [
+      building: [
         'Building',
         'The back is short: build side by side, then on High Decks above. Whoever has no post is a builder. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
       ],
-      [
+      beast: [
         'The beast',
         'It needs food, rest and a kind hand. The top left tells what troubles it. When it is angry, it shakes itself and throws buildings off.',
       ],
-      [
+      frost: [
         'The Frost',
         'It never sleeps. Below the belt you read how far behind it is. When it comes close, burn the road (L): that throws it back and holds up whoever follows. Each fire on a stretch costs more wood.',
       ],
-      [
+      attackers: [
         'Attackers',
         'A horn and a red pennant announce them. The number on a blow says how many it hits right now. Guards, archers, pitch and a ballista help, and weigh something.',
       ],
-      [
+      dead: [
         'The wounded and the dead',
         'The wounded need beds, and keepers with herbs. The dead want to be carried down to the road. Every name is written in a book.',
       ],
-      [
+      tales: [
         'By the road',
         'Now and then something asks for a decision. Price and chance stand next to the answers. The rest shows later.',
       ],
-      [
+      red: [
         'The Red Way',
         'At a Blood Altar the beast gives blood for food, pain for haste. A life brings calm, warmth or healing. All of it costs health or people, and makes the beast redder: stronger, and greedy for more.',
       ],
-    ],
+    }),
     keysTitle: 'Keys',
     keys: {
       pause: 'Pause',

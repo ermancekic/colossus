@@ -90,7 +90,7 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
               <kbd>{i + 1}</kbd>
               <strong>{labelOf(tale.choices[i]!, choice)}</strong>
               {choice.blocked ? (
-                <span className="lacking">{t.tale.blocked(kind, choice.blocked)}</span>
+                <span className="lacking">{t.tale.blocked(choice.blocked)}</span>
               ) : (
                 <Terms choice={choice} beast={session.beastName} last={i === choices.length - 1} />
               )}

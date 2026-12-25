@@ -8,12 +8,12 @@ import {
   city,
   clothes,
   fighters,
+  iconSheets,
   people,
   red,
   scenes,
   sites,
   ui,
-  uiRed,
   uiWar,
   type SpriteSpec,
 } from '../assets/manifest';
@@ -74,8 +74,8 @@ async function publish(spec: SpriteSpec): Promise<void> {
 export async function loadInterfaceArt(): Promise<void> {
   const groups = [
     ui,
-    uiRed,
     uiWar,
+    iconSheets,
     buildingArt,
     portraits,
     scenes,

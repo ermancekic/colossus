@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
-import { FOE_KIND, type Alert, type BeastHud, type Hud } from '../../web/src/generated/types';
+import { iconSheets, sheetOf } from '../../web/src/assets/manifest';
+import { FOE_KIND, type Alert, type AlertCode, type BeastHud, type Hud } from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
 import { endsMoment, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
@@ -240,6 +241,27 @@ test('advice in a warning is one short line and names the key', () => {
     'Shake them off (G).',
     '',
   ]);
+});
+
+test('while the beast lies there worn out nothing advises a step, a rest or a blow', () => {
+  // These have an answer of their own for it, see Alerts.tsx.
+  const { beast_tired: _tired, frost_near: _frost, attack: _attack, ...remedies } = t.remedies;
+  for (const [code, usual] of Object.entries(remedies)) {
+    const told = t.remediesLying[code as AlertCode] ?? usual;
+    expect(told, `${code} needs words of its own in remediesLying`).not.toMatch(/\([QWERVG]\)/);
+  }
+});
+
+test('an icon is found by its name, whatever sheet it is on', () => {
+  expect([sheetOf('wood'), sheetOf('meadow'), sheetOf('wyrm')]).toEqual([
+    iconSheets.game,
+    iconSheets.menu,
+    iconSheets.war,
+  ]);
+  const names = Object.values(iconSheets).flatMap(({ tags }) => Object.keys(tags));
+  const twice = names.filter((name, i) => names.indexOf(name) !== i);
+  // The second hound is the same picture. Nobody asks for the second stomp.
+  expect(twice, 'an icon with a name that another sheet has already is never shown').toEqual(['stomp', 'hound']);
 });
 
 const FACTS: AlertFacts = {

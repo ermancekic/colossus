@@ -1,5 +1,6 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../../assets/manifest';
+import { ATLAS_WIDTH, pack } from '../atlas';
 import type { TextureStore } from '../scene';
 import { pixels } from '../life/silhouette';
 
@@ -25,32 +26,33 @@ export class Edges {
 
   constructor(textures: TextureStore, specs: readonly SpriteSpec[], paint: Paint) {
     const frames = specs.flatMap((spec) => Object.keys(spec.tags!).flatMap((tag) => textures.tag(spec, tag)));
-    const room = (texture: Texture) => texture.frame.width + 2;
+    const sizes = frames.map(({ frame }) => ({ w: frame.width + 2, h: frame.height + 2 }));
+    // In one row all foes together would soon be wider than a graphics card can take.
+    const { spots, height } = pack(sizes, ATLAS_WIDTH);
     const canvas = document.createElement('canvas');
-    canvas.width = frames.reduce((width, texture) => width + room(texture), 0);
-    canvas.height = Math.max(...frames.map(({ frame }) => frame.height)) + 2;
+    canvas.width = Math.max(...spots.map(({ x }, i) => x + sizes[i]!.w));
+    canvas.height = height;
     const context = canvas.getContext('2d')!;
     const sheet = context.createImageData(canvas.width, canvas.height);
     const target = new Uint32Array(sheet.data.buffer);
     this.#source = new CanvasSource({ resource: canvas, scaleMode: 'nearest' });
-    let left = 0;
-    for (const texture of frames) {
+    for (const [i, texture] of frames.entries()) {
+      const { x: left, y: top } = spots[i]!;
       const { width, height } = texture.frame;
       const picture = pixels(texture);
       const drawn: Drawn = (x, y) => x >= 0 && y >= 0 && x < width && y < height && picture[y * width + x]! >>> 24 > 0;
       for (let y = -1; y <= height; y++) {
         for (let x = -1; x <= width; x++) {
-          target[(y + 1) * canvas.width + left + x + 1] = paint(drawn, x, y, height);
+          target[(top + y + 1) * canvas.width + left + x + 1] = paint(drawn, x, y, height);
         }
       }
       const { x, y } = texture.defaultAnchor!;
       const edge = new Texture({
         source: this.#source,
-        frame: new Rectangle(left, 0, width + 2, height + 2),
+        frame: new Rectangle(left, top, width + 2, height + 2),
         defaultAnchor: { x: (x * width + 1) / (width + 2), y: (y * height + 1) / (height + 2) },
       });
       this.#edges.set(texture, edge);
-      left += room(texture);
     }
     context.putImageData(sheet, 0, 0);
   }

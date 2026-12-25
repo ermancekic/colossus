@@ -1,6 +1,6 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Alert, AlertCode, Event, Hud, Reject } from '../../generated/types';
+import type { Aftermath, Alert, AlertCode, Event, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
@@ -22,18 +22,15 @@ interface Look {
   readonly own?: boolean;
 }
 
-/**
- * How an event is shown. Events that are missing here show in the world, in
- * the sky or elsewhere in the interface, or are the direct answer to a click.
- */
-const LOOKS: Partial<Record<Kind, Look>> = {
-  beast_decides: { icon: 'mood', tone: 'plain', trivial: true },
+/** How an event is shown. `null`: something else tells of it, and a message would only repeat that. */
+const LOOKS: Record<Kind, Look | null> = {
+  beast_decides: { icon: 'mood', tone: 'plain', trivial: true, own: true },
   healed: { icon: 'herbs', tone: 'good', trivial: true },
   wish_granted: { icon: 'mood', tone: 'good', trivial: true },
   wish_ignored: { icon: 'mood', tone: 'bad' },
   restless: { icon: 'warning', tone: 'bad', alert: 'beast_angry' },
   shake_averted: { icon: 'mood', tone: 'good' },
-  shake_ends: { icon: 'warning', tone: 'plain' },
+  shake_ends: { icon: 'warning', tone: 'plain', own: true },
   stores_full: { icon: 'weight', tone: 'bad', alert: 'stores_full' },
   site_empty: { icon: 'info', tone: 'plain', trivial: true },
   building_done: { icon: 'check', tone: 'good' },
@@ -44,7 +41,7 @@ const LOOKS: Partial<Record<Kind, Look>> = {
   turned_away: { icon: 'bed', tone: 'bad' },
   caught_up: { icon: 'people', tone: 'good', trivial: true },
   person_lost: { icon: 'skull', tone: 'urgent' },
-  fork_taken: { icon: 'fork', tone: 'plain', trivial: true },
+  fork_taken: { icon: 'fork', tone: 'plain', trivial: true, own: true },
   frost_near: { icon: 'frost', tone: 'bad', alert: 'frost_near' },
   frost_here: { icon: 'frost', tone: 'urgent', alert: 'frost_near' },
   frost_gone: { icon: 'frost', tone: 'good', trivial: true },
@@ -54,10 +51,10 @@ const LOOKS: Partial<Record<Kind, Look>> = {
   foes_burnt: { icon: 'fire', tone: 'good' },
   bled: { icon: 'bleed', tone: 'plain' },
   goaded: { icon: 'goad', tone: 'plain' },
-  offering_begins: { icon: 'offer', tone: 'plain' },
-  offering_broken: { icon: 'offer', tone: 'plain' },
-  offering_made: { icon: 'altar', tone: 'plain' },
-  red_falls: { icon: 'red', tone: 'good' },
+  offering_begins: { icon: 'offer', tone: 'plain', own: true },
+  offering_broken: { icon: 'offer', tone: 'plain', own: true },
+  offering_made: { icon: 'altar', tone: 'plain', own: true },
+  red_falls: { icon: 'red', tone: 'good', own: true },
   hounds_coming: { icon: 'hound', tone: 'urgent' },
   hounds_gone: { icon: 'hound', tone: 'good' },
   hound_crushed: { icon: 'stomp', tone: 'good' },
@@ -65,7 +62,7 @@ const LOOKS: Partial<Record<Kind, Look>> = {
   scout_gone: { icon: 'reaver', tone: 'plain' },
   bitten: { icon: 'wound', tone: 'bad' },
   foes_flee: { icon: 'fast', tone: 'good' },
-  loot_won: { icon: 'loot', tone: 'good' },
+  loot_won: { icon: 'loot', tone: 'good', own: true },
   robbed: { icon: 'loot', tone: 'bad' },
   wounded: { icon: 'wounded', tone: 'bad', alert: 'wounded' },
   tended: { icon: 'herbs', tone: 'good', trivial: true },
@@ -76,14 +73,62 @@ const LOOKS: Partial<Record<Kind, Look>> = {
   fire_breaks_out: { icon: 'fire', tone: 'urgent', alert: 'fire' },
   fire_out: { icon: 'fire', tone: 'good' },
   burnt_down: { icon: 'fire', tone: 'bad' },
-  unburied: { icon: 'crow', tone: 'bad', alert: 'unburied' },
+  unburied: { icon: 'crow', tone: 'bad', alert: 'unburied', own: true },
   encounter_ahead: { icon: 'tale', tone: 'plain', trivial: true },
-  encounter_ends: { icon: 'tale', tone: 'plain' },
-  aftermath: { icon: 'tale', tone: 'urgent' },
+  encounter_ends: { icon: 'tale', tone: 'plain', own: true },
+  aftermath: { icon: 'tale', tone: 'urgent', own: true },
+
+  // Written in the sky.
+  leg_begins: null,
+  red_rises: null,
+  devoured: null,
+  buried: null,
+  foes_slain: null,
+  raid_ends: null,
+  ended: null,
+  // Has a card or a line of its own, or stands among the warnings.
+  wish_made: null,
+  bristles: null,
+  falling_behind: null,
+  fork_ahead: null,
+  demands_life: null,
+  raid_coming: null,
+  raid_begins: null,
+  encounter_opens: null,
+  encounter_begins: null,
+  // The answer to a click, there for everybody to see.
+  pace_changed: null,
+  fed: null,
+  petted: null,
+  horn: null,
+  building_placed: null,
+  road_lit: null,
+  stomped: null,
+  tossed: null,
+  roared: null,
+  arms_taken: null,
+  // Seen in the world. What a shaking has done is told when it ends.
+  shake_begins: null,
+  delivered: null,
+  beast_struck: null,
+  pitch_poured: null,
 };
 
 /** What an old decision brings is not always bad. */
-const GOOD_TURNS: ReadonlySet<Of<'aftermath'>['what']> = new Set(['deserters_prove', 'forge_hot', 'calf_parts']);
+const TURNS: Record<Aftermath, Tone> = {
+  spy_strikes: 'urgent',
+  deserters_turn: 'urgent',
+  deserters_prove: 'good',
+  captive_returns: 'urgent',
+  fever_breaks_out: 'urgent',
+  giants_answer: 'urgent',
+  forge_hot: 'good',
+  calf_hurt: 'urgent',
+  calf_dies: 'urgent',
+  calf_falls_behind: 'urgent',
+  calf_lost: 'urgent',
+  calf_parts: 'good',
+};
 
 export interface Message extends Look {
   readonly key: number;
@@ -91,21 +136,6 @@ export interface Message extends Look {
   /** Of one kind. Empty if it only says why the last command was refused. */
   readonly events: readonly Event[];
 }
-
-/** Each of these is told for itself. */
-const ALONE: ReadonlySet<Kind> = new Set([
-  'fork_taken',
-  'beast_decides',
-  'shake_ends',
-  'offering_begins',
-  'offering_broken',
-  'offering_made',
-  'red_falls',
-  'loot_won',
-  'unburied',
-  'encounter_ends',
-  'aftermath',
-]);
 
 const KEPT = 5;
 /** Events of the same kind within this time become one message. */
@@ -260,7 +290,7 @@ export class Messages {
 }
 
 function toneOf(event: Event, { tone }: Look): Tone {
-  if (event.ev === 'aftermath' && GOOD_TURNS.has(event.what)) return 'good';
+  if (event.ev === 'aftermath') return TURNS[event.what];
   // What we take down ourselves is no loss.
   return event.ev === 'building_lost' && event.thrown ? 'bad' : tone;
 }
@@ -270,7 +300,7 @@ function joins(first: Event, next: Event): boolean {
   if (first.ev !== next.ev) return false;
   if (first.ev === 'person_lost' && next.ev === 'person_lost') return first.loss === next.loss;
   if (first.ev === 'building_lost' && next.ev === 'building_lost') return first.thrown === next.thrown;
-  return !ALONE.has(first.ev);
+  return true;
 }
 
 /** Tells later whether what a command was refused for is over by then, `null` if nobody can tell. */
