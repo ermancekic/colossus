@@ -301,7 +301,7 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
-    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 65, 400) },
+    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 52, 400) },
     BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 35, 300) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 60, 450) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 45, 300) },

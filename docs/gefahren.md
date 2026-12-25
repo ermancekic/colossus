@@ -47,7 +47,7 @@ Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen
 
 | Gebäude | Spalten | Holz / Stein | Gewicht | Wirkung |
 | --- | --- | --- | --- | --- |
-| Guardhouse (`guardhouse`) | 3 | 16 / 4 | 65 | 3 Wachen mit Speer, laufen Streife und fangen Kletterer ab |
+| Guardhouse (`guardhouse`) | 3 | 16 / 4 | 52 | 3 Wachen mit Speer, laufen Streife und fangen Kletterer ab |
 | Archers' Nest (`nest`) | 2 | 16 / 0 | 35 | 2 Schützen, schießen weiter vom Hochdeck |
 | Ballista (`ballista`) | 3 | 20 / 12 | 60 | 1 Wache, langsamer, schwerer Bolzen gegen Große |
 | Pitch Kettle (`kettle`) | 2 | 8 / 8 | 45 | 1 Wache, schüttet brennendes Pech auf alles, was an der Flanke klettert |
