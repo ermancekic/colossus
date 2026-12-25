@@ -74,14 +74,13 @@ export function Coming() {
 
 /** Who is here and where, in one thin line, and the Wyrm for itself. */
 export function Fight() {
-  const { here, aboard, climbing, on_ground, far, wyrm, chained } = useHud(({ war }) => ({
+  const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war }) => ({
     here: war.here,
     aboard: war.aboard,
     climbing: war.climbing,
     on_ground: war.on_ground,
     far: war.far,
     wyrm: war.wyrm,
-    chained: war.chains > 0,
   }));
   if (wyrm) return <Wyrm {...wyrm} />;
   if (here.length === 0) return null;
@@ -95,7 +94,6 @@ export function Fight() {
         {on_ground > 0 && <span>{t.war.below(on_ground)}</span>}
         {far > 0 && <span className="soft">{t.war.far(far)}</span>}
       </span>
-      {chained && <span>{t.war.chained}</span>}
     </section>
   );
 }
