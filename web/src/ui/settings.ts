@@ -1,5 +1,5 @@
 import { persistent } from '../game/persistent';
-import type { ViewState } from '../game/view-state';
+import type { ViewState, ZoomStep } from '../game/view-state';
 
 export type Motion = 'system' | 'full' | 'calm';
 export type HintId = 'site' | 'fork' | 'tilt' | 'hunger' | 'wish' | 'behind';
@@ -7,7 +7,7 @@ export type HintId = 'site' | 'fork' | 'tilt' | 'hunger' | 'wish' | 'behind';
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */
 export const caution = persistent('colossus-caution', true);
-const zoom = persistent<-1 | 0 | 1>('colossus-zoom', 0);
+const zoom = persistent<ZoomStep>('colossus-zoom', 0);
 /** Hints that have been read. */
 export const seenHints = persistent<readonly HintId[]>('colossus-hints', []);
 
