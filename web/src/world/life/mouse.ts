@@ -1,13 +1,15 @@
 import type { Sprite } from 'pixi.js';
-import type { Selection } from '../../game/view-state';
+import type { Pointed, Selection } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
 import { HAND, NO } from '../cursors';
 import type { Moment, Scene } from '../scene';
+import type { War } from '../war';
 import type { BeastMoods } from './beast-moods';
 import { Highlight } from './highlight';
 import type { People } from './people';
 import type { PlacingGhost } from './placing';
 import { Reach } from './reach';
+import { Ring } from './ring';
 import type { Sites } from './sites';
 import type { Town } from './town';
 
@@ -17,7 +19,7 @@ const DRAG = 6;
 const ON_THEM = 4;
 const BESIDE_THEM = 9;
 
-const same = (a: Selection | null, b: Selection | null): boolean =>
+const same = (a: Pointed | null, b: Pointed | null): boolean =>
   a === b || (a !== null && b !== null && a.type === b.type && ('id' in a ? a.id : 0) === ('id' in b ? b.id : 0));
 
 /** Turns the mouse into selections and commands, and shows what it points at. */
@@ -29,18 +31,21 @@ export class Mouse {
   readonly #sites: Sites;
   readonly #placing: PlacingGhost;
   readonly #moods: BeastMoods;
+  readonly #war: War;
   readonly #hovered = new Highlight([1, 0.97, 0.88]);
   readonly #selected = new Highlight([0.97, 0.7, 0.2]);
   readonly #listening = new AbortController();
   /** How far the selected post can fight. */
   readonly #reach: Reach;
+  /** Around the enemy the interface points at. */
+  readonly #ring: Ring;
   #reaches: { id: number; layout: number; ends: readonly [number, number] | null } | null = null;
   #press: { x: number; y: number } | null = null;
 
   constructor(
     scene: Scene,
     session: GameSession,
-    parts: { town: Town; people: People; sites: Sites; placing: PlacingGhost; moods: BeastMoods },
+    parts: { town: Town; people: People; sites: Sites; placing: PlacingGhost; moods: BeastMoods; war: War },
   ) {
     this.#scene = scene;
     this.#session = session;
@@ -49,7 +54,9 @@ export class Mouse {
     this.#sites = parts.sites;
     this.#placing = parts.placing;
     this.#moods = parts.moods;
+    this.#war = parts.war;
     this.#reach = new Reach(scene);
+    this.#ring = new Ring(scene);
     const { signal } = this.#listening;
     const { canvas } = scene;
     canvas.addEventListener('pointerdown', this.#down, { signal });
@@ -73,6 +80,7 @@ export class Mouse {
     this.#sites.pointed = hovered?.type === 'site' ? hovered.id : selected?.type === 'site' ? selected.id : 0;
     this.#hovered.follow(same(hovered, selected) ? null : this.#shape(hovered));
     this.#selected.follow(this.#shape(selected));
+    this.#ring.show(hovered?.type === 'foe' ? this.#war.foe(hovered.id) : null, realDt);
     this.#reach.show(placing || selected?.type !== 'building' ? null : this.#reachOf(selected.id), realDt);
   }
 
@@ -90,6 +98,7 @@ export class Mouse {
     this.#hovered.destroy();
     this.#selected.destroy();
     this.#reach.destroy();
+    this.#ring.destroy();
   }
 
   #pick(x: number, y: number): Selection | null {
@@ -111,7 +120,7 @@ export class Mouse {
     return person && this.#session.resident(person.id) ? { type: 'resident', id: person.id } : null;
   }
 
-  #shape(target: Selection | null): Sprite | null {
+  #shape(target: Pointed | null): Sprite | null {
     if (target?.type === 'building') return this.#town.get(target.id)?.shape ?? null;
     if (target?.type === 'site') return this.#sites.get(target.id)?.body ?? null;
     if (target?.type !== 'resident') return null;

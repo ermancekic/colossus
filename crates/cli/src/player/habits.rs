@@ -390,7 +390,7 @@ pub const CARELESS: Habits = Habits {
 pub const STYLES: [Habits; 9] = [CAREFUL, NEWCOMER, GREEDY, RACER, NEGLECTFUL, BUILDER, WARLIKE, RED, RECKLESS];
 
 /// The careful player with exactly one habit changed.
-pub const DECISIONS: [Habits; 8] = [
+pub const DECISIONS: [Habits; 9] = [
     Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
     Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
     Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
@@ -411,6 +411,31 @@ pub const DECISIONS: [Habits; 8] = [
                 (House, 2),
                 (Lookout, 1),
                 (Garden, 2),
+            ],
+            ..CAREFUL.town
+        },
+        ..CAREFUL
+    },
+    Habits {
+        name: "verzichtet auf den Pechkessel",
+        town: Town {
+            plan: &[
+                (Tent, 3),
+                (Nest, 1),
+                (Lift, 2),
+                (Guardhouse, 1),
+                (Lift, 3),
+                (Drum, 1),
+                (Lodge, 1),
+                (Garden, 1),
+                (House, 1),
+                (Kitchen, 1),
+                (Store, 1),
+                (Ballista, 1),
+                (House, 2),
+                (Lookout, 1),
+                (Garden, 2),
+                (Nest, 2),
             ],
             ..CAREFUL.town
         },

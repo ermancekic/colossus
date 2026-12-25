@@ -648,6 +648,8 @@ border! {
         pub mood: i32,
         /// Reaches 1000 right before the beast bristles.
         pub anger: i32,
+        /// What the anger comes from. It lasts longer than its reason.
+        pub offence: Option<Offence>,
         pub pace: Pace,
         pub motion: BeastMotion,
         /// Ticks until the current motion ends by itself, 0 if open.
@@ -806,6 +808,9 @@ border! {
         pub under_hooves: u32,
         pub before_horns: u32,
         pub in_earshot: u32,
+        /// Which of them the beast would refuse now even if it were ready: stomp,
+        /// toss, roar, shake off.
+        pub refused: [bool; 4],
     }
 }
 
@@ -1163,6 +1168,9 @@ border! {
         /// did not just pass by.
         pub tales: Vec<Ending>,
         pub decided: u32,
+        /// What became of the calves we fed, in order. Missing while one is with us.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub calves: Vec<Aftermath>,
         /// The Red Way: how often each deed was done, and whom it cost.
         pub bled: u32,
         pub goaded: u32,
@@ -1410,6 +1418,12 @@ kinds! {
     /// What the beast holds against us. The first five: a wish nobody granted.
     /// `Ordered`: we made it shake itself. `Losses`: people it carried are gone.
     Grudge { NoRest, NoTreat, NoScratch, NoStroll, NoHorn, Wounds, Ordered, Calf, Losses }
+}
+
+kinds! {
+    /// What has made the beast angry. `Blows` and `Hooks` come from enemies, all
+    /// others are the worst [`MoodCause`] from the time its mood was that low.
+    Offence { Blows, Hooks, Hunger, Weariness, Lean, Load, Haste, Cold, Pain, Memory, Cruelty }
 }
 
 kinds! {

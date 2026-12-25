@@ -20,10 +20,14 @@ const TILTED = 100;
 /** So much less than usual that it can be felt. Permille. */
 const WEAK = 80;
 
+/** Ticks the Frost needs to reach the tail: closer than the first nobody reads any more, and below the second it is time to hear of the fire. */
+const TOO_LATE = 450;
+const CHASED = 750;
+
 /** When each hint is due, the most urgent first. The one about the fork stands on its card. */
 const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: boolean) => boolean }[] = [
   { id: 'behind', icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
-  { id: 'burn', icon: 'burn_road', when: (hud) => alerted(hud, 'frost_near') && hud.deeds.burn.blocked === null },
+  { id: 'burn', icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   { id: 'row', icon: 'build', when: (_, building) => building },
   { id: 'tilt', icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
@@ -36,6 +40,12 @@ const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: b
     when: ({ route }) => route.sites.some((site) => site.ahead > 0) && !route.sites.some((site) => site.marked),
   },
 ];
+
+/** The most urgent one that has not been read yet. */
+export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): CardHint | null =>
+  hud.frost.lead < TOO_LATE
+    ? null
+    : (DUE.find(({ id, when }) => !seen.includes(id) && when(hud, building))?.id ?? null);
 
 /** The player has just begun to build. */
 const BUILDING_MS = 40_000;
@@ -54,10 +64,7 @@ export function useHint(session: GameSession): CardHint | null {
     () => (building ? afterRunning(session, BUILDING_MS, () => setBuilding(false)) : undefined),
     [session, building],
   );
-  return useSelect(
-    session.hud,
-    (hud) => DUE.find(({ id, when }) => !seen.includes(id) && when(hud, building))?.id ?? null,
-  );
+  return useSelect(session.hud, (hud) => dueHint(hud, building, seen));
 }
 
 export function Hint({ id }: { id: CardHint }) {

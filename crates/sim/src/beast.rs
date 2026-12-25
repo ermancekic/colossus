@@ -1,7 +1,9 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Biome, Downfall, Event, Good, Grudge, MoodCause, OutcomeKind, Pace, Reject, Wish};
+use crate::api::{
+    BeastMotion, Biome, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, Wish,
+};
 use crate::people::Resident;
 use crate::route::FrostStage;
 use crate::tuning::*;
@@ -58,6 +60,9 @@ pub struct Beast {
     /// What it holds against us, while its memory is a bad one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grudge: Option<Grudge>,
+    /// What has made it angry, until that has passed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offence: Option<Offence>,
     pub restless: bool,
     pub wish: Option<OpenWish>,
     pub wish_pause: u32,
@@ -115,6 +120,7 @@ impl Beast {
             soothed: 0,
             memory: 0,
             grudge: None,
+            offence: None,
             restless: false,
             wish: None,
             wish_pause,
@@ -318,15 +324,36 @@ impl Sim {
 
     /// A wound dealt by an enemy: it hurts, and it makes the beast angry.
     pub(crate) fn pain(&mut self, health: i32) {
-        self.enrage(share(health, PAIN_ANGERS));
+        self.enrage(share(health, PAIN_ANGERS), Offence::Blows);
         self.hurt_beast(health, Downfall::Foes);
     }
 
-    pub(crate) fn enrage(&mut self, anger: i32) {
+    /// What enemies do is remembered before everything else, blows before hooks.
+    pub(crate) fn enrage(&mut self, anger: i32, offence: Offence) {
         let beside_itself = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
         if self.red.calm == 0 && !beside_itself {
             self.beast.anger = (self.beast.anger + anger).min(FULL);
+            self.beast.offence = Some(self.beast.offence.map_or(offence, |before| before.min(offence)));
         }
+    }
+
+    /// The worst reason for its mood, as what it is angry about.
+    fn worst_offence(&self) -> Option<Offence> {
+        let causes = self.mood_causes();
+        let (cause, weight) = MoodCause::ALL.iter().zip(causes).min_by_key(|(_, weight)| *weight)?;
+        let offence = match cause {
+            MoodCause::Fed => Offence::Hunger,
+            MoodCause::Rested => Offence::Weariness,
+            MoodCause::Balance => Offence::Lean,
+            MoodCause::Load => Offence::Load,
+            MoodCause::Pace => Offence::Haste,
+            MoodCause::Cold => Offence::Cold,
+            MoodCause::Pain => Offence::Pain,
+            MoodCause::Memory => Offence::Memory,
+            MoodCause::Cruelty => Offence::Cruelty,
+            MoodCause::Soothed => return None,
+        };
+        (weight < 0).then_some(offence)
     }
 
     fn beast_mood(&mut self) {
@@ -342,7 +369,8 @@ impl Sim {
         if matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
             return;
         }
-        beast.anger = if beast.mood < ANGER_BELOW && !calm {
+        let grows = beast.mood < ANGER_BELOW && !calm;
+        beast.anger = if grows {
             let gain = (ANGER_BELOW - beast.mood) / (ANGER_BELOW / 1_000) * (FULL / 1_000) / ANGER_TICKS;
             (beast.anger + gain).min(FULL)
         } else {
@@ -352,7 +380,11 @@ impl Sim {
             beast.restless = true;
             self.events.push(Event::Restless);
         } else if beast.anger < RESTLESS_AT / 5 {
-            beast.restless = false;
+            (beast.restless, beast.offence) = (false, None);
+        }
+        let enemies = matches!(self.beast.offence, Some(Offence::Blows | Offence::Hooks));
+        if grows && !enemies && self.beast.anger >= RESTLESS_AT / 5 {
+            self.beast.offence = self.worst_offence().or(self.beast.offence);
         }
     }
 

@@ -92,6 +92,7 @@ impl Sim {
             health: beast.health / 1_000,
             mood: beast.mood / 1_000,
             anger: beast.anger / 1_000,
+            offence: beast.offence,
             pace: beast.pace,
             motion: beast.motion,
             motion_left: match beast.motion {
@@ -222,6 +223,7 @@ impl Sim {
                 under_hooves: self.under_hooves().len() as u32 + u32::from(self.wyrm_beneath().is_some()),
                 before_horns: self.before_horns().len() as u32 + u32::from(self.wyrm_rears().is_some()),
                 in_earshot: self.in_earshot().len() as u32,
+                refused: self.refused_blows(),
             },
             arms: war.arms,
             chains: war.chains.len() as u32,

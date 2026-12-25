@@ -3,8 +3,8 @@ import { loadSession } from '../game/session';
 import type { GameSession } from '../sim/contract';
 import type { Result, SaveEntry, SaveError, Saves } from './types';
 
-/** Automatic saves of this many journeys are kept. */
-const JOURNEYS_KEPT = 5;
+/** Automatic saves of this many journeys are kept, and always the one that ended last. */
+export const JOURNEYS_KEPT = 5;
 /** Starts of stretches kept per journey. */
 const STRETCHES_KEPT = 2;
 const FILE_ENDING = '.colossus.json';
@@ -156,6 +156,9 @@ export function createSaves(): Saves {
     );
     // A journey that has only just begun has no other save yet.
     kept.add(own[0]!.journey);
+    // Whoever has just lost one wants to take up its trail, whatever is looked at before.
+    const ended = own.find((entry) => entry.outcome !== null);
+    if (ended) kept.add(ended.journey);
     const starts = new Map<string, number>();
     const outdated = own.filter((entry) => {
       if (!kept.has(entry.journey)) return true;
@@ -177,6 +180,18 @@ export function createSaves(): Saves {
 
   return {
     list: () => attempt(async () => inOrder(await all())),
+
+    latest: () =>
+      attempt(async () => {
+        const entries = await all();
+        for (const entry of entries) {
+          if (isStretch(entry)) continue;
+          if (!lost(entry)) return entry;
+          const start = entry.auto && entries.find((other) => isStretch(other) && other.journey === entry.journey);
+          if (start) return start;
+        }
+        return null;
+      }),
 
     save: (session, name, id = crypto.randomUUID()) =>
       attempt(() => write(describe(session, { id, auto: false, name }), session.save())),

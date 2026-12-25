@@ -21,7 +21,7 @@ const site = (changes: Partial<SiteInfo> = {}): SiteInfo => ({
   hindrance: null,
   ...changes,
 });
-const told = (changes: Partial<SiteInfo>) => prospectOf(site(changes)).text;
+const told = (changes: Partial<SiteInfo>, lies = false) => prospectOf(site(changes), lies).text;
 const travellers = { kind: 'travellers', good: null, amount: 3, max: 3 } as const;
 
 test('a place says one thing at a time: when a crew goes, or why it does not', () => {
@@ -37,12 +37,16 @@ test('a place says one thing at a time: when a crew goes, or why it does not', (
   expect(told({ chance: 'coming', comes_in: 200, hindrance: 'no_hands' })).toBe('Within reach in 0:20.');
   expect(told({ chance: 'late' })).toContain('Too late');
   expect(told({ chance: 'gone', marked: true })).toBe('We are past it.');
+  // Whoever lies there worn out cannot be told to rest.
+  expect(told({ chance: 'late' }, true)).toBe('Out of reach.');
+  expect(told({ marked: true, hindrance: 'too_fast' }, true)).toBe('Out of reach.');
+  expect(told({}, true)).toBe('Within reach for another 0:12.');
 });
 
 test('a place names the reason when none of the gatherers is free', () => {
   const absent = (...list: [name: string, why: Absence][]) => {
     const people = list.map(([name, why], id) => ({ person: { id, name }, why }));
-    return prospectOf(site({ marked: true, hands: 0, hindrance: 'no_hands', absent: people }));
+    return prospectOf(site({ marked: true, hands: 0, hindrance: 'no_hands', absent: people }), false);
   };
   expect(absent(['Tamsin', 'sleeps'], ['Finch', 'eats'], ['Rafe', 'sleeps'])).toEqual({
     text: 'Tamsin and Rafe sleep, Finch eats.',

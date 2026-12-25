@@ -1,6 +1,6 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Event, Loss } from '../../generated/types';
+import type { Aftermath, Event, Loss } from '../../generated/types';
 import { t } from '../../i18n';
 import type { GameSession, Readable } from '../../sim/contract';
 
@@ -11,6 +11,8 @@ export interface Words {
   readonly title?: string;
   /** What it means, below. */
   readonly line?: string;
+  /** Goes on with the line where there is room for it. */
+  readonly more?: string;
   /** Something terrible. */
   readonly dark?: boolean;
 }
@@ -32,6 +34,8 @@ const STALE_MS = 9_000;
 
 /** Whoever is gone in one of these ways has not fallen to the attackers. */
 const LEFT: ReadonlySet<Loss> = new Set(['gave_up', 'given', 'turned']);
+
+const CALF_GONE: ReadonlySet<Aftermath> = new Set(['calf_dies', 'calf_lost']);
 
 interface Waiting {
   readonly words: Words;
@@ -140,9 +144,14 @@ export class Sky {
         );
       case 'aftermath':
         if (event.what === 'giants_answer') this.say(t.sky.giants);
+        // It dies as one of us.
+        if (CALF_GONE.has(event.what)) this.say({ line: t.events.aftermath([event], beast), dark: true });
         return;
-      case 'buried':
-        return this.say({ line: t.events.buried([event], beast) }, ROOM.fight, false);
+      case 'buried': {
+        const { mourners } = event;
+        const more = mourners.length > 0 ? t.sky.mourners(mourners) : undefined;
+        return this.say({ line: t.events.buried([event], beast), more }, ROOM.fight, false);
+      }
       case 'foes_slain':
         if (event.kind === 'wyrm') {
           this.#wyrmSlain = true;
@@ -161,8 +170,8 @@ export class Sky {
           this.say({ line: t.events.person_lost([event], beast), dark: true }, ROOM.fight, false);
         return;
       case 'raid_ends': {
-        // The sum has all the names.
-        this.#queue = this.#queue.filter(({ words }) => words.title || !words.dark);
+        // The sum has all the names of ours who have not been told yet.
+        this.#queue = this.#queue.filter(({ words, until }) => words.title || !words.dark || until === Infinity);
         const lost = this.#namesOf(event.killed);
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)

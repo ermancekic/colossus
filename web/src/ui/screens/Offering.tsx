@@ -7,6 +7,7 @@ import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Icon, Sprite } from '../parts/Sprite';
 import { residentIds } from '../play/tables';
+import { toldLooks } from '../settings';
 
 const BOONS: readonly Boon[] = ['calm', 'warmth', 'flesh'];
 /** Nobody is given with a slip of the hand. */
@@ -35,7 +36,10 @@ export function Offering({ session, onClose }: OfferingProps) {
 
   const give = () => {
     const { ok, reject } = session.send({ do: 'offer', resident: chosen!.id, boon });
-    if (ok) return onClose();
+    if (ok) {
+      toldLooks.update((told) => [...(told.length < LOOKS ? told : []), lookOf(chosen!.id, told)]);
+      return onClose();
+    }
     setRefused(reject);
     setFacing(false);
   };
@@ -108,6 +112,14 @@ export function Offering({ session, onClose }: OfferingProps) {
   );
 }
 
+const LOOKS = t.offering.lastLook.length;
+
+/** Which of them somebody has: always the same one, unless somebody before them had it. */
+export function lookOf(id: number, told: readonly number[]): number {
+  const own = Array.from({ length: LOOKS }, (_, i) => (id + i) % LOOKS);
+  return own.find((look) => !told.includes(look)) ?? own[0]!;
+}
+
 interface LastLookProps {
   person: ResidentInfo;
   boon: Boon;
@@ -124,7 +136,7 @@ function LastLook({ person, boon, onNo, onYes }: LastLookProps) {
   return (
     <>
       <Sprite spec={clothesOf(person)} tag="idle" className="last-look" />
-      <p>{t.offering.lastLook[person.id % t.offering.lastLook.length]!}</p>
+      <p>{t.offering.lastLook[lookOf(person.id, toldLooks.get())]!}</p>
       <p className="soft">{t.offering.price(tradeOf(person), t.offering.boons[boon])}</p>
       <div className="row centered">
         <Button className="large main" autoFocus onClick={onNo}>
