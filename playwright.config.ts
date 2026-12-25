@@ -17,7 +17,8 @@ export default defineConfig({
     baseURL: url,
     channel: 'chrome',
     launchOptions: { args: GPU_FLAGS },
-    viewport: { width: 1920, height: 1080 },
+    // Fewer pixels than on a big screen, because several games share the graphics card. Still the full layout.
+    viewport: { width: 1600, height: 900 },
     locale: 'en-US',
   },
   webServer: {

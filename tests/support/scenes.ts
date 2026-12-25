@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import init, { Game } from '../../web/src/generated/colossus.js';
-import type { BuildingKind, Event, Hud, Placement } from '../../web/src/generated/types.ts';
+import type { BuildingKind, Command, Event, Hud, Placement } from '../../web/src/generated/types.ts';
 import { colossus, type RecordedGame, type Trace } from './trace.ts';
 
 await init({
@@ -74,6 +74,14 @@ export function scene(name: string, lead: number, wanted: Wanted): Scene {
     }
   }
   throw new Error(`no journey of the trace comes to: ${name}`);
+}
+
+/** What happens in this time if the command is given now, and how things are then. */
+export function foresee(game: Game, command: Command, ticks: number): { events: Event[]; hud: Hud } {
+  const trial = Game.load(game.save());
+  trial.command(JSON.stringify(command));
+  trial.step(ticks);
+  return { events: eventsOf(trial), hud: hudOf(trial) };
 }
 
 /** Enough strength for whatever a test asks of the beast, in permille. */
