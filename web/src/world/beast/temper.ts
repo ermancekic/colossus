@@ -14,7 +14,7 @@ export type Motion = (typeof MOTIONS)[number];
 const PLACE_GROUND = 2;
 const FLEES = FOE_ACT.indexOf('flee');
 
-export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'chew' | 'call';
+export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call';
 
 const DEGREE = Math.PI / 180;
 /** How far the beast turns its head to look at something. */
@@ -25,6 +25,8 @@ const GLOOMY = 0.4;
 const FURIOUS = 0.2;
 /** A fresh wound is felt for so long. */
 const SMARTS_MS = 6000;
+/** While it hurts, it winces this often and for so long: eyes pressed shut, teeth bared. */
+const WINCES = { every: 2300, lasts: 620 } as const;
 /** The mouse is interesting this close to the eye, people on the ground this far ahead. */
 const MOUSE_NEAR = 110;
 const PEOPLE_AHEAD = 260;
@@ -48,6 +50,11 @@ export class Temper {
   shake = 0;
   /** Scrapes the ground with a fore hoof, 0..1. */
   scrape = 0;
+  /** Spares the leg on the side of its open wounds. */
+  limps = false;
+  /** What the frame does not tell: it remembers what was done to it, it is angry enough for a warning. */
+  wronged = false;
+  enraged = false;
 
   /** Milliseconds left of a passing expression. */
   #chewing = 0;
@@ -120,13 +127,14 @@ export class Temper {
     const goaded = frame[Head.Goaded]! > 0;
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
-      this.#cross > 0 ? 0.8 : 0,
+      this.#cross > 0 || this.enraged ? 0.8 : 0,
       mood < FURIOUS ? 0.7 : 0,
       duel || chained || goaded ? 1 : attacked || this.#smarting > 0 ? 0.6 : 0,
     );
     /** Nothing it feels right now leaves room for a smile. */
     const grim = duel || chained || goaded || attacked || this.#smarting > 0 || mood < FURIOUS;
     const wounded = !arrived && frame[Head.Wounds]! !== 0;
+    this.limps = wounded && motion === 'walking';
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
     const look = this.#look;
@@ -148,7 +156,15 @@ export class Temper {
     this.ear = (14 * tired + 26 * angry) * DEGREE;
     // The everyday face has a smile in it, so gloom and open wounds need another one.
     this.face =
-      angry > 0.5 ? 'angry' : tired > 0.55 || mood < GLOOMY || wounded ? 'tired' : mood > 0.82 ? 'happy' : 'calm';
+      angry > 0.5
+        ? 'angry'
+        : tired > 0.55 || mood < GLOOMY || wounded || (this.wronged && !arrived)
+          ? 'tired'
+          : mood > 0.82
+            ? 'happy'
+            : 'calm';
+    const smarts = this.#smarting > 0 || goaded;
+    if (smarts && moment.clock % WINCES.every < WINCES.lasts) this.face = 'pain';
 
     switch (motion) {
       case 'resting':

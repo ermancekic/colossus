@@ -2,7 +2,7 @@ import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
 import type { Event, Loss } from '../../generated/types';
 import { t } from '../../i18n';
-import type { GameSession } from '../../sim/contract';
+import type { GameSession, Readable } from '../../sim/contract';
 
 export interface Words {
   /** Different words begin anew. */
@@ -25,6 +25,8 @@ export type Room = (typeof ROOM)[keyof typeof ROOM];
 
 const SHOWN_MS = 5_500;
 const SMALL_MS = 4_500;
+/** So long nobody says anything after the picture has told something terrible. */
+const SILENCE_MS = 2_000;
 /** What has waited longer than this is no news any more, unless it matters. */
 const STALE_MS = 9_000;
 
@@ -38,10 +40,13 @@ const LEFT: ReadonlySet<Loss> = new Set(['gave_up', 'given', 'turned']);
  */
 export class Sky {
   readonly words = new Observable<Words | null>(null);
+  /** The picture speaks for itself, and for a while after that nobody dares to. No card either. */
+  readonly silence = new Observable(false);
   readonly #session: GameSession;
   #queue: { readonly words: Words; readonly needs: Room; readonly until: number }[] = [];
-  readonly #stop: () => void;
+  readonly #stop: readonly (() => void)[];
   #cancel: (() => void) | null = null;
+  #breath: (() => void) | null = null;
   #room: Room = ROOM.none;
   #next = 0;
   /** Those of us who have fallen in the attack that is going on. */
@@ -49,15 +54,29 @@ export class Sky {
   /** The Wyrm was in it, and it is dead. */
   #wyrmSlain = false;
 
-  constructor(session: GameSession) {
+  /** `hushed`: the picture is telling something on its own. */
+  constructor(session: GameSession, hushed: Readable<boolean>) {
     this.#session = session;
-    this.#stop = session.onEvents((events) => events.forEach(this.#take));
+    this.#stop = [
+      session.onEvents((events) => events.forEach(this.#take)),
+      hushed.subscribe(() => {
+        this.#breath?.();
+        if (hushed.get()) this.silence.set(true);
+        else this.#breath = afterRunning(session, SILENCE_MS, this.#break);
+      }),
+    ];
   }
 
   destroy(): void {
-    this.#stop();
+    for (const stop of this.#stop) stop();
     this.#cancel?.();
+    this.#breath?.();
   }
+
+  #break = (): void => {
+    this.silence.set(false);
+    this.#go();
+  };
 
   /** What is already being said may finish. */
   set room(room: Room) {
@@ -74,7 +93,7 @@ export class Sky {
   }
 
   #go(): void {
-    if (this.words.get()) return;
+    if (this.words.get() || this.silence.get()) return;
     const now = performance.now();
     this.#queue = this.#queue.filter(({ until }) => until >= now);
     const at = this.#queue.findIndex(({ needs }) => needs <= this.#room);
@@ -97,7 +116,10 @@ export class Sky {
           ROOM.peace,
         );
       case 'devoured':
-        return this.say({ title: event.name, line: t.events.devoured([event], beast), dark: true });
+        // The world hears of it in the same moment, and shows it before anybody says a word.
+        return queueMicrotask(() =>
+          this.say({ title: event.name, line: t.events.devoured([event], beast), dark: true }),
+        );
       case 'aftermath':
         if (event.what === 'giants_answer') this.say(t.sky.giants);
         return;

@@ -228,7 +228,10 @@ export async function createWorld(
   const freeze = (milliseconds: number) => (held = Math.max(held, milliseconds));
   /** Milliseconds the game still waits while the picture tells something. */
   let hushed = 0;
-  const hush = (milliseconds: number) => (hushed = Math.max(hushed, milliseconds));
+  const hush = (milliseconds: number) => {
+    hushed = Math.max(hushed, milliseconds);
+    view.hushed.set(hushed > 0);
+  };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
@@ -279,6 +282,7 @@ export async function createWorld(
     watch.reset();
     chill.reset();
     held = hushed = 0;
+    view.hushed.set(false);
     tide.reset();
     omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
@@ -316,7 +320,7 @@ export async function createWorld(
     snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
-    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign) * (1 - 0.8 * chill.value);
+    const warm = (0.11 + 0.12 * land.arrival + 0.08 * land.last) * (1 - tide.reign) * (1 - 0.8 * chill.value);
     light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
     ice.update(chill.value);
   };
@@ -339,6 +343,7 @@ export async function createWorld(
     moment.dt = speed === 0 && !over ? 0 : moment.realDt;
     moment.clock += moment.dt * (over ? 1 : speed);
     hushed = Math.max(0, hushed - moment.dt);
+    view.hushed.set(hushed > 0);
     read(moment);
     rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;
@@ -353,7 +358,9 @@ export async function createWorld(
   /** Puts everything where it belongs right now. `step`: milliseconds of game time since the last picture. */
   const arrange = ({ session, beast, life, moment }: Playing, step: number) => {
     const calm = view.calm.get();
-    look.update(moment.realDt);
+    const hud = session.hud.get();
+    const aiming = view.placing.get() !== null || view.selection.get() !== null || session.speed.get() === 0;
+    look.update(moment.realDt, aiming);
     shots.update(moment.realDt);
     // Behind the title and in the shots that tell something, danger is not the matter.
     if (view.shot.get() === 'play') threatsOf(moment, threats);
@@ -361,13 +368,13 @@ export async function createWorld(
     // Nobody finds a spot on a back that moves away.
     if (view.placing.get() === null) {
       const free = view.shot.get() === 'play' && !look.active;
-      watch.update(moment.realDt, threats, session.hud.get(), moment.frost - moment.beastX, camera.home, free, calm);
+      watch.update(moment.realDt, threats, hud, moment.frost - moment.beastX, camera.home, free, calm);
     }
     const lifted = calm ? view.lift.get() : lift.follow(view.lift.get(), moment.realDt);
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
-    beast.update(moment, pointer(), calm);
+    beast.update(moment, pointer(), calm, hud);
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
@@ -375,7 +382,7 @@ export async function createWorld(
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
-    chill.update(moment.dt, session.hud.get(), session.catalog.ticks_per_second);
+    chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);
     life.update(moment);

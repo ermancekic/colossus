@@ -214,7 +214,7 @@ const events: EventTexts = {
     if (list[0]!.thrown) return `Lost: ${buildingsOf(list)}.`;
     const back = list.reduce<Goods>((sum, e) => sum.map((amount, i) => amount + e.back[i]!) as Goods, [0, 0, 0, 0]);
     const kept = f.goods(back, goods);
-    return `Taken down: ${buildingsOf(list)}.${kept && ` We keep ${kept}.`}`;
+    return `Taken down: ${buildingsOf(list)}.${kept && ` ${kept} back.`}`;
   },
   joined: (list) => {
     const names = list.flatMap((e) => e.names);
@@ -408,6 +408,8 @@ export interface AlertFacts {
   missing: Goods;
   /** Foes among the houses. */
   aboard: number;
+  /** What kind of building it is about, the first of them. */
+  building: BuildingKind | null;
 }
 
 export const t = {
@@ -527,6 +529,8 @@ export const t = {
     snack: 'Wants a treat',
     scratch: 'Wants a scratch',
   } satisfies Record<Wish, string>,
+  /** While it lies there and has what it wanted. */
+  wishGranted: 'A moment longer',
   wishHelp: {
     rest: 'Let it rest (Q) before the bar runs out.',
     snack: 'Feed it (F) before the bar runs out.',
@@ -609,35 +613,34 @@ export const t = {
     } satisfies Record<FoeKind, string>,
     /** What they are, for whoever has the time to ask. */
     about: {
-      hound: 'They hunt whoever is on the road. The forelegs crush them.',
+      hound: 'They hunt whoever is on the road.',
       reaver: 'They climb up on hooks. Guards and pitch stop them.',
-      archer: 'They stay below and shoot. A nest answers.',
-      butcher: 'He goes for the legs. One blow is not enough.',
-      cart: 'Its chains slow us down.',
+      archer: 'They stay below and shoot. An Archers’ Nest answers.',
+      butcher: 'He goes for the legs of the beast. One blow is not enough.',
+      cart: 'Its chains slow us down. A ballista bolt reaches it from everywhere.',
       crow: 'They steal food and go for the eyes.',
       troll: 'It throws rocks at the houses.',
-      wyrm: 'It lies across the road and swallows whom it can reach.',
+      wyrm: 'It lies across the road and swallows whom it can reach. There is no way around it.',
     } satisfies Record<FoeKind, string>,
-    /** The one thing that helps now, with its key, because nobody looks for that now. */
-    advice: (kind: FoeKind, { armed, down }: { armed: boolean; down: boolean }): string => {
-      const call = 'Call to arms (M).';
+    /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. */
+    advice: (kind: FoeKind, { armed, down, ahead }: { armed: boolean; down: boolean; ahead: boolean }): string => {
       switch (kind) {
         case 'hound':
-          return down ? 'Call everyone home (H).' : 'Stomp (C) when they are under the forelegs.';
+          return down ? 'Call everyone home (H).' : 'Stomp (C) when they are at the forelegs.';
         case 'reaver':
-          return armed ? 'Shake them off (G) once they climb.' : `They climb up on hooks. ${call}`;
+          return armed ? 'Shake them off (G) once they climb.' : 'They climb up on hooks. Call to arms (M).';
         case 'archer':
-          return 'They stay below and shoot. Hurry (R) leaves them behind.';
+          return ahead ? 'Toss them (V), or hurry past (R).' : 'They shoot. Hurry (R) leaves them behind.';
         case 'butcher':
-          return 'He goes for the legs. Stomp (C), and then once more.';
+          return 'He goes for the legs. Stomp (C), twice.';
         case 'cart':
-          return 'Toss it (V) before its chains hold.';
+          return ahead ? 'Toss it (V) before its chains hold.' : 'Free hands knock its chains loose.';
         case 'crow':
-          return 'They steal food. Roar (T) when they are close.';
+          return 'Roar (T) when they are close.';
         case 'troll':
-          return 'It throws rocks. Toss it (V), or hurry past (R).';
+          return 'Toss it (V), or hurry past (R).';
         case 'wyrm':
-          return 'Toss (V) when it rears back. Stomp (C) when it is under us.';
+          return 'Toss it (V) when it rears back.';
       }
     },
     /** Against those among the houses. */
@@ -938,8 +941,6 @@ export const t = {
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `About ${time} to the Sunvale`,
     goalResting: 'The Sunvale lies at the end of the road',
-    fork: (time: string) => `Fork in ${time}`,
-    forkResting: 'Fork ahead',
     tale: 'Something is waiting by the road',
   },
 
@@ -1039,10 +1040,14 @@ export const t = {
 
   /** What a shaking has done to the town: what flew off, who, and how many buildings are cracked. */
   shaken: (lost: readonly { kind: BuildingKind }[], thrown: number, damaged: number): string => {
-    const off = pieces(lost).length <= MANY ? pieces(lost) : [buildingsOf(lost)];
+    const long = pieces(lost).length > MANY;
+    const off = long ? [buildingsOf(lost)] : pieces(lost);
     if (thrown > 0) off.push(people(thrown));
     const cracked = damaged > 0 && `${many(damaged, 'building is', 'buildings are')} damaged.`;
-    if (off.length > 0) return `Thrown off: ${f.list(off)}.${cracked ? ` ${cracked}` : ''}`;
+    if (off.length > 0) {
+      const all = long ? off.join(', and ') : f.list(off);
+      return `Thrown off: ${all}.${cracked ? ` ${cracked}` : ''}`;
+    }
     return `It has stopped shaking. ${cracked || 'Nothing fell.'}`;
   },
 
@@ -1091,6 +1096,10 @@ export const t = {
       const wanted = f.goods(missing, goods);
       return wanted ? `No Rope Lift, and ${wanted} missing` : 'No Rope Lift: nobody can climb down';
     },
+    idle: ({ building, count }) =>
+      count === 1 && building
+        ? `Nobody works here: ${buildings[building]}`
+        : `${f.number(count)} buildings stand still`,
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   remedies: {
@@ -1105,7 +1114,7 @@ export const t = {
     people_hungry: 'They eat as soon as they get to the fire, if there is food.',
     starving: 'They need food at once, or they die.',
     no_beds: 'Build a Tent or a House.',
-    stores_full: 'Build a Storehouse or use something up.',
+    stores_full: 'Click here to throw something overboard, or build a Storehouse.',
     frost_near: 'Walk faster and do not rest.',
     falling_behind: 'Slow down (W) or stop (Q).',
     fork_soon: 'Choose a way, or the beast will.',
@@ -1118,6 +1127,7 @@ export const t = {
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
     no_lift: 'Build a new one. If wood is missing, take something down.',
+    idle: 'A click opens it. Send somebody there.',
   } satisfies Record<AlertCode, string>,
 
   bristling: {

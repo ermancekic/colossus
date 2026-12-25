@@ -126,12 +126,16 @@ const redRaid = () =>
       events.some((event) => event.ev === 'raid_begins' && event.foes.every((foe) => foe.kind !== 'wyrm')),
   );
 
+/** Snow, ice at the edge and a darkened picture, until the wall itself is there. */
+const frost = () => scene('frost', 200, (events) => events.some((event) => event.ev === 'frost_here'));
+
 const scenes: Record<string, Scene> = {
   walking: { save: () => fixture('full-town'), speed: '1', rounds: 1 },
   'walking, speed 3': { save: () => fixture('full-town'), speed: '3', rounds: 1 },
   shaking: { save: () => fixture('shaking'), speed: '1', rounds: 4 },
   battle: { save: () => fixture('battle'), speed: '1', rounds: 2 },
   'Carrion Wyrm': { save: () => fixture('wyrm'), speed: '1', rounds: 2 },
+  'the Frost is close': { save: frost, speed: '1', rounds: 1 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
 };
 /** Until loading is over and the beast starts to shake where it should. */

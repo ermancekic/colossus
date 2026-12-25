@@ -765,6 +765,9 @@ border! {
         pub wish: Wish,
         pub left: u32,
         pub total: u32,
+        /// How much of it has been granted already, permille. Only a rest takes
+        /// its time.
+        pub granted: u32,
     }
 }
 
@@ -985,6 +988,8 @@ border! {
         pub subject: Option<u32>,
         /// Everybody it is about, the worst off first. Empty if it is not about people.
         pub people: Vec<u32>,
+        /// The same for buildings.
+        pub buildings: Vec<u32>,
         /// Goods we lack to put an end to it, zero where there is enough.
         pub missing: Goods,
     }
@@ -1005,6 +1010,8 @@ kinds! {
         /// No rope hangs down, so nobody can climb down or up. `missing` is what
         /// a new one still needs.
         NoLift,
+        /// Posts at which nobody works.
+        Idle,
     }
 }
 

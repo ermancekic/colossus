@@ -130,7 +130,7 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 
 ## Messung
 
-`npm run measure` lädt diese Stände und einen Angriff auf den roten Koloss, den es sich wie die Tests sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt Prozessor und Grafikkarte ohne das Spiel sind, und gibt über 15 % kein Urteil ab. Die Grafikkarte zählt mehr: Ein paar andere Browserfenster lasten sie aus, ohne dass man es der Prozessorlast ansieht, und dann lädt auch das Spiel sehr langsam. Ihre Auslastung verraten nur AMD-Karten unter Linux.
+`npm run measure` lädt diese Stände, dazu einen nahen Frost und einen Angriff auf den roten Koloss, die es sich wie die Tests sucht, über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt Prozessor und Grafikkarte ohne das Spiel sind, und gibt über 15 % kein Urteil ab. Die Grafikkarte zählt mehr: Ein paar andere Browserfenster lasten sie aus, ohne dass man es der Prozessorlast ansieht, und dann lädt auch das Spiel sehr langsam. Ihre Auslastung verraten nur AMD-Karten unter Linux.
 
 ## Befehle
 
@@ -139,5 +139,5 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm start` | installiert, was fehlt, baut, startet und öffnet das Spiel |
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
-| `npm run measure` | Bildrate in sechs Szenen |
+| `npm run measure` | Bildrate in sieben Szenen |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |
