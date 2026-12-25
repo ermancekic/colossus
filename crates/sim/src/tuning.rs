@@ -441,6 +441,8 @@ pub const REACH_AHEAD: i32 = 340_000;
 pub const READY_AHEAD: i32 = 620_000;
 /// They turn back while catching up with the rope still takes this long.
 pub const TURN_BACK: i32 = 65;
+/// A beast that lies or grazes stands still for them until so shortly before it goes on.
+pub const GOES_ON: u32 = 60;
 /// Warning when this far behind the last rope and not getting closer in time.
 pub const BEHIND_WARN: i32 = 130_000;
 pub const BEHIND_TICKS: i32 = 110;
