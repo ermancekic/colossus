@@ -115,7 +115,7 @@ export const gauges: Record<Gauge, GaugeWords> = {
     lasts: 'They find us for as long as they hear us.',
     over: {
       text: 'Nobody left to wake',
-      short: 'Nobody left',
+      short: 'all gone',
       about: 'We may be as loud as we like until the border.',
     },
     limit: 'At 100% they are up.',
