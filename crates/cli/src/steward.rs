@@ -4,7 +4,7 @@
 
 use colossus_sim::Sim;
 use colossus_sim::api::{
-    AlertCode, BeastMotion, Biome, BuildingInfo, BuildingKind, Command, Good, Hud, Pace, SiteKind, Spot, Wish,
+    AlertCode, BeastMotion, Biome, Boon, BuildingInfo, BuildingKind, Command, Good, Hud, Pace, SiteKind, Spot, Wish,
 };
 
 /// Ticks between two looks at the game.
@@ -15,9 +15,15 @@ const HEAVIEST: i32 = 950;
 #[derive(Default)]
 pub struct Steward {
     resting: bool,
+    /// Takes the Red Way: builds the altar and uses it.
+    red: bool,
 }
 
 impl Steward {
+    pub fn red() -> Self {
+        Steward { red: true, ..Steward::default() }
+    }
+
     /// What to do before the next tick.
     pub fn commands(&mut self, sim: &Sim) -> Vec<Command> {
         if !sim.tick().is_multiple_of(ATTENTION) {
@@ -30,11 +36,16 @@ impl Steward {
             return vec![Command::TravelOn];
         }
         care(&hud, &mut todo);
+        face_hounds(&hud, &mut todo);
+        if self.red {
+            deeds(&hud, &mut todo);
+        }
         self.walk(&hud, &mut todo);
         gather(&hud, &mut todo);
         let town: Vec<BuildingInfo> = sim.building_ids().filter_map(|id| sim.building(id)).collect();
         staff(&hud, &town, &mut todo);
-        todo.extend(build(sim, &hud, &town));
+        let altar = self.red && hud.deeds.weakest.is_some();
+        todo.extend(build(sim, &hud, &town, altar));
         todo
     }
 
@@ -94,6 +105,41 @@ fn care(hud: &Hud, todo: &mut Vec<Command>) {
     }
 }
 
+/// Everybody up when the pack comes, and a stomp when it is under the forelegs.
+fn face_hounds(hud: &Hud, todo: &mut Vec<Command>) {
+    let hounds = &hud.hounds;
+    if hounds.on_ground > 0 && hounds.distance.is_some_and(|away| away < 500) {
+        todo.push(Command::Recall);
+    }
+    if hounds.in_reach > 0 && hounds.in_reach >= hounds.count.min(2) && hud.deeds.stomp_wait == 0 {
+        todo.push(Command::Stomp);
+    }
+}
+
+/// Uses the altar as soon as there is something to gain.
+fn deeds(hud: &Hud, todo: &mut Vec<Command>) {
+    let (beast, deeds) = (&hud.beast, &hud.deeds);
+    if !deeds.altar {
+        return;
+    }
+    let sturdy = beast.health > 450;
+    if sturdy && deeds.bleed_wait == 0 && !plenty(hud) {
+        todo.push(Command::Bleed);
+    }
+    if sturdy && deeds.goad_wait == 0 && beast.motion != BeastMotion::Bristling {
+        todo.push(Command::Goad);
+    }
+    let boon = match () {
+        () if beast.health < 400 => Some(Boon::Flesh),
+        () if beast.anger > 700 => Some(Boon::Calm),
+        () if hud.frost.distance < 300 => Some(Boon::Warmth),
+        () => beast.demand.map(|_| Boon::Flesh),
+    };
+    if let Some(boon) = boon.filter(|_| deeds.offer_wait == 0 && hud.people.count > 5) {
+        todo.push(Command::Offer { resident: None, boon });
+    }
+}
+
 /// What the stores should hold of each good at most. The rest is for food.
 fn enough(hud: &Hud, good: Good) -> i32 {
     match good {
@@ -138,13 +184,14 @@ fn staff(hud: &Hud, town: &[BuildingInfo], todo: &mut Vec<Command>) {
 }
 
 /// The next building, one at a time.
-fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo]) -> Option<Command> {
+fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo], altar: bool) -> Option<Command> {
     if town.iter().any(|building| building.progress < 1000) {
         return None;
     }
     let number = |kind| town.iter().filter(|building| building.kind == kind).count();
     let crowded = hud.people.beds < hud.people.count + 2;
     let wishes = [
+        (altar && number(BuildingKind::Altar) < 1, BuildingKind::Altar),
         (crowded && number(BuildingKind::Tent) < 3, BuildingKind::Tent),
         (crowded, BuildingKind::House),
         (number(BuildingKind::Lift) < 2, BuildingKind::Lift),

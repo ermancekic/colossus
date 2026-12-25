@@ -52,7 +52,7 @@ test('a refusal replaces the one before', () => {
 });
 
 test('sentences fit one and several people', () => {
-  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken' }) as const);
+  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken', x: 0 }) as const);
   expect(t.events.person_lost(lost(['Wren']), 'Bramble')).toBe('Wren was thrown off, and nobody saw where.');
   expect(t.events.person_lost(lost(['Wren', 'Hob']), 'Bramble')).toBe(
     'Wren and Hob were thrown off, and nobody saw where.',
