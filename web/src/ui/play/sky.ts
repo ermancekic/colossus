@@ -116,6 +116,15 @@ export class Sky {
     });
   }
 
+  /** Whoever loads a journey in the middle of a fight has not heard all the names. The book may still know them. */
+  #namesOf(killed: number): readonly string[] | number {
+    if (this.#fallen.length === killed) return this.#fallen;
+    const { leg } = this.#session.hud.get().route;
+    const dead = this.#session.book().filter(({ fate, leg: at }) => fate !== null && !LEFT.has(fate) && at === leg);
+    // If as many have died on the whole stretch, it was all of them. Otherwise nobody is named by mistake.
+    return dead.length === killed ? dead.map(({ name }) => name) : killed;
+  }
+
   #take = (event: Event): void => {
     const beast = this.#session.beastName;
     switch (event.ev) {
@@ -154,8 +163,7 @@ export class Sky {
       case 'raid_ends': {
         // The sum has all the names.
         this.#queue = this.#queue.filter(({ words }) => words.title || !words.dark);
-        // Whoever loads a journey in the middle of a fight has not heard all the names.
-        const lost = this.#fallen.length === event.killed ? this.#fallen : event.killed;
+        const lost = this.#namesOf(event.killed);
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost) }) : undefined;

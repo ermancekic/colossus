@@ -74,6 +74,9 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
 const labelOf = (label: string | ((life: string) => string), { life }: ChoiceHud): string =>
   typeof label === 'string' ? label : label(life?.name ?? t.tale.somebody);
 
+/** More signs than this stand closer together, and in a small card they begin behind the name. */
+const LONG = 5;
+
 type Term = readonly [icon: IconName, value: string, tone: 'good' | 'bad' | '', name: string];
 
 /** Price, chance and gain of an answer, each as a sign with a number. */
@@ -134,7 +137,7 @@ function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' |
 
 function Signs({ terms, nothing }: { terms: readonly Term[]; nothing?: boolean }) {
   return (
-    <span className="terms">
+    <span className={terms.length > LONG ? 'terms long' : 'terms'}>
       {terms.map(([icon, value, tone, name]) => (
         <span key={`${icon}${value}`} className={tone} data-tip={name}>
           <Icon name={icon} />

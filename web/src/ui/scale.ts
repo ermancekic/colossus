@@ -19,12 +19,16 @@ export interface Layout {
   readonly compact: boolean;
   /** Beside the town there is no room for an encounter, so it lies above the lower bar, like the fork. */
   readonly low: boolean;
+  /** Not even an encounter and the beast fit one above the other, unless both save lines. */
+  readonly flat: boolean;
   /** CSS pixels at the lower edge that the lower bar hides. */
   readonly bar: number;
   /** Not even that fits. */
   readonly cramped: boolean;
 }
 
+/** Below this height every line counts, in art pixels. */
+const FLAT = 380;
 /** In a window this wide an encounter stands at the right edge without lying on the town. */
 const BESIDE = 950;
 
@@ -50,6 +54,7 @@ function measure(): Layout {
     height,
     compact,
     low: compact || width < BESIDE,
+    flat: height < FLAT,
     cramped: width < LEAST_WIDTH || height < LEAST_HEIGHT,
     bar: BAR * scale,
   };

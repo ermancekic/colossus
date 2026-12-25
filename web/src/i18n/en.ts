@@ -734,7 +734,7 @@ export const t = {
       calf: () => 'a calf',
     } satisfies Record<Gift, (time: string) => string>,
     noRoom: 'The stores are too full for it',
-    room: (count: number) => `room for ${f.number(count)}`,
+    room: (count: number) => `${f.number(count)} fit`,
     /** How it went, if anything was left to luck. */
     luck: {
       came_off: 'It went well.',
@@ -1099,6 +1099,8 @@ export const t = {
   sky: {
     raidOver: 'They are gone',
     wyrm: { title: 'The Carrion Wyrm is dead', line: 'It takes everybody a while to believe it.' },
+    /** After the arrival, back on the road. */
+    onAgain: { title: 'Spring is gone.', line: 'Something white stands at the gate.' },
     giants: { title: 'The giants answer', line: 'Far away they call back. The attackers hear it, too, and run.' },
     /** `lost`: their names, or only how many. */
     toll: ({ slain, stolen }: { slain: number; stolen: number }, lost: readonly string[] | number): string => {
@@ -1521,7 +1523,8 @@ export const t = {
     orAt: (leg: number) => `Or at stretch ${f.number(leg)}`,
     steps: (units: number) => `${f.number(units)} paces`,
     travelOn: 'Travel on',
-    travelOnAbout: 'The road goes on for as long as you like.',
+    harder: 'The road goes on. It gets harder.',
+    travelOnAbout: 'Everybody comes along, and so do the houses. The points add up.',
     again: 'New journey',
     home: 'Title screen',
   },

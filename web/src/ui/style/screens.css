@@ -54,6 +54,16 @@ progress::-moz-progress-bar {
   height: 30px;
   padding: 3px 8px 5px;
 }
+/* What waits there is said on the button itself, before anybody leaves the warm valley. */
+.button.on-again {
+  height: 38px;
+  text-align: left;
+}
+.on-again small {
+  display: block;
+  font-size: inherit;
+  font-weight: 400;
+}
 
 .new-dialog form {
   display: grid;
