@@ -1225,6 +1225,9 @@ border! {
         pub missing: Goods,
         pub lean_now: i32,
         pub load_now: i32,
+        /// Where climbers like to come up, both ends of each stretch of the back,
+        /// units from the beast's centre.
+        pub weak_spots: Vec<(i32, i32)>,
         /// Every column on every level, level 0 first.
         pub spots: Vec<Spot>,
     }

@@ -506,10 +506,54 @@ fn bowmen_shoot_further_from_a_deck() {
 }
 
 #[test]
+fn the_first_bolt_is_ready_when_a_ballista_is_finished() {
+    let mut sim = town();
+    sim.stores.amounts = [40, 30, 50, 0];
+    sim.apply(&Command::Build { kind: BuildingKind::Ballista, col: 14, level: 0 }).unwrap();
+    while !run(&mut sim, 1).iter().any(|event| matches!(event, Event::BuildingDone { .. })) {
+        assert!(sim.tick < 1_000);
+    }
+    assert_eq!(sim.town.buildings.last().unwrap().growth, FULL);
+}
+
+#[test]
+fn climbers_like_stores_and_shun_guards() {
+    let mut sim = town();
+    let spots = |sim: &Sim| sim.placement(BuildingKind::Kettle, None).weak_spots;
+    let hearth = sim.hearth_x() / 1_000;
+    assert!(spots(&sim).iter().any(|(left, right)| (*left..*right).contains(&hearth)));
+    put(&mut sim, BuildingKind::Guardhouse, 14, 0);
+    put(&mut sim, BuildingKind::Store, 0, 0);
+    let told = spots(&sim);
+    let inside = |x: i32| told.iter().any(|(left, right)| (*left..*right).contains(&(x / 1_000)));
+    let ropes = (0..200).filter(|_| {
+        let x = sim.weak_spot();
+        inside(x)
+    });
+    assert!(ropes.count() > 130, "{told:?}");
+    assert!(!inside(120_000), "nobody climbs up to the guards on purpose");
+}
+
+#[test]
+fn something_big_waits_before_the_gate() {
+    let mut sim = town();
+    for _ in 0..20 {
+        sim.war.wyrm_leg = 5;
+        (sim.route.index, sim.war.planned_for) = (LEGS - 1, 0);
+        sim.war.plans.clear();
+        run(&mut sim, 1);
+        let plan = *sim.war.plans.first().expect("an attack");
+        let (foes, _) = sim.muster(plan.danger);
+        let big = [FoeKind::Butcher, FoeKind::Cart, FoeKind::Troll];
+        assert!(foes.iter().any(|party| big.contains(&party.kind)), "{foes:?}");
+    }
+}
+
+#[test]
 fn a_ballista_waits_for_the_big_ones() {
     let mut sim = town();
     let engine = staff(&mut sim, BuildingKind::Ballista, 14, 0);
-    run(&mut sim, 200);
+    run(&mut sim, BALLISTA_LOADS as u32 * 2);
     let wound_up = |sim: &Sim| sim.town.get(engine).unwrap().growth == FULL;
     foe(&mut sim, FoeKind::Reaver, 350);
     run(&mut sim, 5);

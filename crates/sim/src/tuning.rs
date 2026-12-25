@@ -290,7 +290,7 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
     BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 40, 400) },
     BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 25, 300) },
-    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 75, 450) },
+    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 50, 450) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 40, 300) },
 ];
 
@@ -635,7 +635,7 @@ pub const STOMP_CHEER: u32 = 2;
 pub const HOUND_FROST: i32 = 1_400_000;
 /// Time in danger until the next pack. Without danger some still roam from the
 /// second leg on: then only every so many-th tick counts.
-pub const HOUND_PAUSE: (i32, i32) = (800, 1_500);
+pub const HOUND_PAUSE: (i32, i32) = (1_000, 1_900);
 pub const HOUND_ROAMS: u32 = 10;
 /// Size of a pack.
 pub const PACK: (i32, i32) = (4, 7);
@@ -826,12 +826,12 @@ pub const HOUND_IDS: u32 = 1_000_000_000;
 /// They appear this far from the beast's centre, ahead and behind, and vanish
 /// at the last distance.
 pub const FOE_FROM: i32 = 760_000;
-pub const FOE_BEHIND: i32 = 500_000;
+pub const FOE_BEHIND: i32 = 520_000;
 /// Between two of a group.
 pub const FOE_GAP: i32 = 30_000;
 pub const FOE_GONE: i32 = 1_150_000;
 /// From here on they are close: in sight, and in reach of horns and engines.
-pub const FOE_NEAR: i32 = 440_000;
+pub const FOE_NEAR: i32 = 500_000;
 /// Running for their lives, and what a fall takes.
 pub const FOE_FLEES: i32 = 3_900;
 pub const FOE_FALLS: i32 = 2;
@@ -845,6 +845,9 @@ pub const MUZZLE: i32 = 275_000;
 /// A blow makes the big ones stagger from this harm on.
 pub const HARM_STAGGERS: i32 = 3;
 
+/// Where they climb, units from the centre, and how far stores draw them there.
+pub const CLIMBS: (i32, i32) = (-138, 138);
+pub const TEMPTS: i32 = 45_000;
 pub const REAVER_RUN: i32 = 3_900;
 pub const REAVER_WALK: i32 = 2_300;
 /// Winding up the hook, its flight, and climbing, permille of the flank per tick.

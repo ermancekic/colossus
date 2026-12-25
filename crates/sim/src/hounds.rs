@@ -249,7 +249,14 @@ impl Sim {
     /// Where the attack of a hound is aimed.
     fn mark(&self, hound: &Hound) -> i32 {
         let legs = self.beast.x + SNAPS[hound.id as usize % SNAPS.len()];
-        hound.prey.and_then(|id| self.prey(id)).unwrap_or(legs)
+        hound.prey.and_then(|id| self.prey(id)).or(self.calf_for(hound)).unwrap_or(legs)
+    }
+
+    /// A calf that walks along is easier to bite than the beast. Every other
+    /// hound goes for it; being so close to it is what hurts it.
+    fn calf_for(&self, hound: &Hound) -> Option<i32> {
+        let calf = self.tales.legacy.calf.filter(|calf| hound.id.is_multiple_of(2) && calf.can_be_hunted())?;
+        Some(calf.x)
     }
 
     fn hunt(&mut self, hound: &mut Hound) {
@@ -309,7 +316,9 @@ impl Sim {
             Some(id) => self.bite(id),
             None => {
                 hound.prey = None;
-                self.pain(LEG_BITE);
+                if self.calf_for(hound).is_none() {
+                    self.pain(LEG_BITE);
+                }
             }
         }
     }
