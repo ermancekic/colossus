@@ -10,7 +10,7 @@ use colossus_sim::Sim;
 use colossus_sim::api::*;
 
 pub fn new_game(seed: u32) -> Sim {
-    Sim::new(&NewGame { seed: format!("seed {seed}"), beast_name: "Zottel".into() })
+    Sim::new(&NewGame { seed: format!("seed {seed}"), beast_name: "Zottel".into(), known: vec![] })
 }
 
 /// What goes where, in this order: kind, column, level.

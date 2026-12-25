@@ -11,7 +11,13 @@ const SPEEDS: readonly { speed: Speed; icon: IconName }[] = [
   { speed: 3, icon: 'play3' },
 ];
 
-export function Time({ onPause, onMenu }: { onPause: () => void; onMenu: () => void }) {
+interface TimeProps {
+  onPause: () => void;
+  onSpeed: (speed: Speed) => void;
+  onMenu: () => void;
+}
+
+export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
   const { session } = useGame();
   const speed = useReadable(session.speed);
   const elapsed = useHud((hud) => t.format.clock(hud.tick));
@@ -25,7 +31,7 @@ export function Time({ onPause, onMenu }: { onPause: () => void; onMenu: () => v
             icon={entry.icon}
             aria-pressed={speed === entry.speed}
             tip={`${t.time.speed(entry.speed)} (${entry.speed})`}
-            onClick={() => session.setSpeed(entry.speed)}
+            onClick={() => onSpeed(entry.speed)}
           />
         ))}
         <Button icon="menu" className="apart" tip={`${t.time.menu} (Esc)`} onClick={onMenu} />

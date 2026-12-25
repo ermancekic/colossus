@@ -15,7 +15,9 @@ mod view;
 mod weigh;
 
 use crate::Sim;
-use crate::api::{Encounter, Ending, Event, FoeCount, FoeKind, Goods, Reject, WaysideState};
+use crate::api::{
+    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Goods, Luck, Pace, Reject, WaysideState,
+};
 use crate::beast::share;
 use crate::route::Leg;
 use crate::tuning::*;
@@ -49,8 +51,10 @@ impl Wayside {
 pub struct Tales {
     /// World position from which on the next encounter may stand.
     next: i32,
-    /// One bit for each encounter this journey has had.
+    /// One bit for each encounter this journey has had, and for each that the
+    /// player knows from earlier ones.
     met: u32,
+    known: u32,
     pub wayside: Option<Wayside>,
     pub legacy: Legacy,
 }
@@ -63,13 +67,15 @@ impl Choice {
 }
 
 impl Tales {
-    pub fn new(next: i32) -> Self {
-        Tales { next, met: 0, wayside: None, legacy: Legacy::default() }
+    pub fn new(next: i32, known: &[Encounter]) -> Self {
+        let known = known.iter().fold(0, |bits, kind| bits | 1 << kind.index());
+        Tales { next, met: 0, known, wayside: None, legacy: Legacy::default() }
     }
 
-    /// A new journey may tell every tale again.
+    /// A new journey may tell every tale again, but not before those that have
+    /// not been told yet.
     pub fn travel_on(&mut self) {
-        self.met = 0;
+        self.known |= std::mem::take(&mut self.met);
     }
 
     /// No new attack begins while something close by waits for a decision, or
@@ -89,6 +95,24 @@ impl Tales {
 /// How far before it the beast stops.
 fn halt(kind: Encounter) -> i32 {
     if WIDE.contains(&kind) { TALE_HALT_WIDE } else { TALE_HALT }
+}
+
+/// What an end brings that its numbers cannot say.
+pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
+    let gift = match ending {
+        Ending::TollPaid => (Gift::Truce, TOLL_TRUCE),
+        Ending::TollLife => (Gift::Truce, LIFE_TRUCE),
+        Ending::SurgeonJoined => (Gift::Healer, 0),
+        Ending::SpearsTaken | Ending::SpearsRise | Ending::DesertersSlain | Ending::SmithPaid => (Gift::Blades, 0),
+        Ending::SmithJoined => (Gift::Forge, FORGE_TICKS),
+        Ending::StagFollowed => (Gift::ShorterWay, (STAG_SAVES / PACE_SPEED[Pace::Steady.index()]).cast_unsigned()),
+        Ending::DesertersFed => (Gift::FewerFoes, 0),
+        Ending::CalfFed => (Gift::Calf, 0),
+        Ending::DreamShared => (Gift::Foresight, 0),
+        Ending::HornBlown => (Gift::GiantsHelp, 0),
+        _ => return Vec::new(),
+    };
+    vec![GiftHud { gift: gift.0, ticks: gift.1 }]
 }
 
 /// What a decision has brought, for the event.
@@ -123,11 +147,15 @@ impl Sim {
         if self.route.journey_left(self.beast.x) < x - self.beast.x + TALE_GOAL {
             return;
         }
-        let kinds: Vec<(Encounter, i32)> = Encounter::ALL
+        let mut kinds: Vec<(Encounter, i32)> = Encounter::ALL
             .iter()
             .filter(|kind| self.may_come(**kind, &leg, number, x))
             .map(|kind| (*kind, OMENS[kind.index()].weight))
             .collect();
+        let fresh = |(kind, _): &(Encounter, i32)| self.tales.known & 1 << kind.index() == 0;
+        if kinds.iter().any(fresh) {
+            kinds.retain(fresh);
+        }
         let total: i32 = kinds.iter().map(|(_, weight)| weight).sum();
         if total == 0 {
             self.tales.next = at + TALE_STEP;
@@ -279,7 +307,9 @@ impl Sim {
             wayside.set(WaysideState::Over);
             (wayside.choice, wayside.left, wayside.ending) = (Some(choice), 0, Some(ending));
         }
+        let lead = self.route.lead(self.beast.x).cast_signed();
         let mut spoils = self.make_good(&deal, wayside.x);
+        let frost = self.route.lead(self.beast.x).cast_signed() - lead;
         for (goods, cost) in spoils.goods.iter_mut().zip(answer.cost) {
             *goods -= cost;
         }
@@ -288,6 +318,8 @@ impl Sim {
         if (answer.bad.is_none() || !lucky) && !fought {
             self.bring_on(answer.threat);
         }
+        self.record.tales.push(ending);
+        self.record.decided += u32::from(!by_itself);
         self.events.push(Event::EncounterEnds {
             kind: wayside.kind,
             choice,
@@ -296,6 +328,19 @@ impl Sim {
             goods: spoils.goods,
             joined: spoils.joined,
             lost: spoils.lost,
+            luck: match answer.bad {
+                _ if answer.odds >= 1_000 => None,
+                None => Some(Luck::Open),
+                Some(_) if lucky => Some(Luck::CameOff),
+                Some(_) => Some(Luck::Failed),
+            },
+            spirit: deal.spirit,
+            mood: deal.mood,
+            health: deal.health,
+            stamina: deal.stamina,
+            red: deal.red,
+            frost,
+            gifts: gifts(ending),
         });
     }
 
@@ -330,7 +375,7 @@ impl Sim {
             self.beast.remember(deal.mood);
         }
         if deal.health < 0 {
-            self.hurt_beast(-deal.health * 1_000);
+            self.hurt_beast(-deal.health * 1_000, Downfall::Wounds);
         } else {
             self.beast.health = (self.beast.health + deal.health * 1_000).min(FULL);
         }

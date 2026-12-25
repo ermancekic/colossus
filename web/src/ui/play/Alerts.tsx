@@ -1,4 +1,5 @@
-import type { AlertCode, Hud } from '../../generated/types';
+import { useRef } from 'react';
+import type { Alert, AlertCode, Hud } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -14,7 +15,9 @@ const ICONS: Record<AlertCode, IconName> = {
   leaning: 'weight',
   overloaded: 'weight',
   food_low: 'food',
+  no_food: 'food',
   people_hungry: 'food',
+  starving: 'food',
   no_beds: 'bed',
   stores_full: 'weight',
   frost_near: 'frost',
@@ -28,38 +31,66 @@ const ICONS: Record<AlertCode, IconName> = {
   chained: 'cart',
   wounded: 'wounded',
   unburied: 'grave',
+  no_lift: 'build',
 };
 
-const subjectOf = (code: AlertCode, id: number | null): Selection | null => {
-  if (code.startsWith('beast_')) return { type: 'beast' };
-  if (id === null) return null;
-  if (code === 'fire') return { type: 'building', id };
-  return code === 'falling_behind' || code === 'wounded' ? { type: 'resident', id } : null;
-};
-
-/** What has a card of its own below the belt. */
+/** What has a card, a chip or a line of its own below the belt. */
 function shownElsewhere(code: AlertCode, { beast, war }: Hud): boolean {
   if (code === 'beast_angry') return beast.motion === 'bristling';
-  // Whoever is still on the road is counted there. Whoever is among the houses is worth more than a number.
+  // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
   if (code === 'attack') return war.aboard === 0;
   return code === 'fork_soon' || code === 'demand' || code === 'hounds';
 }
 
+/** The most pressing worries. */
+export const useAlerts = (most: number): readonly Alert[] =>
+  useHud((hud) =>
+    hud.alerts
+      .filter(({ code }) => !shownElsewhere(code, hud))
+      .sort((a, b) => b.level - a.level)
+      .slice(0, most),
+  );
+
 /** The wish of the beast and what needs attention now, with what helps against it. */
-export function Alerts({ most, saveError }: { most: number; saveError: SaveError | null }) {
-  const { session, view } = useGame();
-  const { alerts, lean, aboard } = useHud((hud) => ({
-    alerts: hud.alerts.filter(({ code }) => !shownElsewhere(code, hud)).sort((a, b) => b.level - a.level),
-    lean: Math.sign(hud.load.lean),
-    aboard: hud.war.aboard,
+export function Alerts({ alerts, saveError }: { alerts: readonly Alert[]; saveError: SaveError | null }) {
+  const { session, view, act } = useGame();
+  const { lean, aboard, armed, shakes, bracing } = useHud(({ load, war, beast }) => ({
+    lean: Math.sign(load.lean),
+    aboard: war.aboard,
+    armed: war.arms,
+    shakes: war.blows.shake_off === 0,
+    bracing: beast.bracing,
   }));
   const wish = useHud(
     ({ beast }) =>
       beast.wish && { kind: beast.wish.wish, left: Math.ceil((beast.wish.left / beast.wish.total) * 40) * 25 },
   );
+  /** Whom the last click has shown, so that the next one shows somebody else. */
+  const shown = useRef(-1);
+  const show = ({ code, subject, people }: Alert) => {
+    let target: Selection | null = null;
+    if (code.startsWith('beast_')) target = { type: 'beast' };
+    else if (code === 'fire' && subject !== null) target = { type: 'building', id: subject };
+    else if (people.length > 0) {
+      const id = people[(people.indexOf(shown.current) + 1) % people.length]!;
+      shown.current = id;
+      target = { type: 'resident', id };
+    }
+    if (target) view.selection.set(target);
+  };
   const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
+  const remedyOf = (code: AlertCode) => (code === 'attack' ? t.war.remedy(armed, shakes) : t.remedies[code]);
   return (
     <ul className="alerts">
+      {bracing && (
+        <li>
+          <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
+            <Icon name="brace" />
+            <span>{t.beast.allHold}</span>
+            <span className="remedy">{t.beast.letGo}</span>
+          </button>
+        </li>
+      )}
       {wish && (
         <li className="alert wish" data-tip={t.hints.wish.text}>
           <Icon name="mood" />
@@ -67,19 +98,24 @@ export function Alerts({ most, saveError }: { most: number; saveError: SaveError
           <Bar value={wish.left} label={t.wishes[wish.kind]} text={t.format.percent(wish.left)} />
         </li>
       )}
-      {alerts.slice(0, most).map(({ code, level, subject }, i) => {
-        const target = subjectOf(code, subject);
+      {alerts.map((alert, i) => {
+        const { code, level, subject, people, missing } = alert;
+        const remedy = remedyOf(code);
         return (
           <li key={code}>
-            <button
-              type="button"
-              className={`alert level-${level}`}
-              data-tip={t.remedies[code]}
-              onClick={() => target && view.selection.set(target)}
-            >
+            <button type="button" className={`alert level-${level}`} data-tip={remedy} onClick={() => show(alert)}>
               <Icon name={level > 1 ? 'warning' : ICONS[code]} />
-              <span>{t.alerts[code]({ beast: session.beastName, lean, aboard, person: nameOf(subject) })}</span>
-              {i === 0 && level > 2 && <span className="remedy">{t.remedies[code]}</span>}
+              <span>
+                {t.alerts[code]({
+                  beast: session.beastName,
+                  lean,
+                  aboard,
+                  person: nameOf(people[0] ?? subject),
+                  count: people.length,
+                  missing,
+                })}
+              </span>
+              {i === 0 && level > 2 && remedy && <span className="remedy">{remedy}</span>}
             </button>
           </li>
         );

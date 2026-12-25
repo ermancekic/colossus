@@ -1,6 +1,6 @@
 //! What the interface and the picture get to know about encounters.
 
-use super::{Wayside, halt};
+use super::{Wayside, gifts, halt};
 use crate::Sim;
 use crate::api::*;
 use crate::frame::{CompanionSlot, WaysideSlot};
@@ -47,6 +47,8 @@ impl Sim {
             WaysideState::Waiting | WaysideState::Open => self.may_choose(answer).err(),
             _ => Some(Reject::NothingAsked),
         };
+        let paid: i32 = answer.cost.iter().sum();
+        let room = self.town.capacity() - self.stores.used() + paid;
         ChoiceHud {
             cost: answer.cost,
             life: self.weakest().filter(|_| answer.life).map(who),
@@ -61,7 +63,9 @@ impl Sim {
             health: deal.health,
             stamina: deal.stamina,
             red: deal.red,
-            frost: deal.frost,
+            frost: deal.frost.signum() * self.route.frost_ticks(deal.frost.abs() * 1_000).cast_signed(),
+            gifts: gifts(answer.good.0),
+            wasted: (deal.goods.iter().sum::<i32>() - room).max(0),
         }
     }
 

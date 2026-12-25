@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { scenes } from '../../assets/manifest';
-import type { ChoiceHud, EncounterHud, Event } from '../../generated/types';
+import type { ChoiceHud, EncounterHud, Event, Gift } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
@@ -91,14 +91,27 @@ function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
     terms.push(['people_plus', fewest === most ? number(most) : `${fewest}\u2013${most}`, 'good', t.tale.join]);
   if (fewest < 0) terms.push(['people_minus', number(-fewest), 'bad', t.tale.leave]);
   terms.push(...feelings(choice));
+  if (choice.wasted > 0) terms.push(['weight', t.tale.wasted(choice.wasted), 'bad', t.tale.wastedAbout]);
   if (choice.stand > 0) terms.push(['rest', span(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);
   return <Signs terms={terms} nothing={last} />;
 }
 
-/** What an answer, or its end, does to the people, the beast and the Frost. */
-function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' | 'red' | 'frost'>): Term[] {
+const GIFTS: Record<Gift, IconName> = {
+  blades: 'blade',
+  forge: 'blade',
+  healer: 'herbs',
+  truce: 'calm',
+  fewer_foes: 'reaver',
+  giants_help: 'horn',
+  foresight: 'fork',
+  shorter_way: 'way_short',
+  calf: 'mood',
+};
+
+/** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */
+function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' | 'red' | 'frost' | 'gifts'>): Term[] {
   const terms: Term[] = [];
   const change = (icon: IconName, name: string, permille: number, wanted = 1) =>
     permille !== 0 &&
@@ -108,8 +121,13 @@ function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' |
   change('health', t.beast.health, of.health);
   change('stamina', t.beast.stamina, of.stamina);
   change('red', t.red.name, of.red, -1);
-  if (of.frost !== 0)
-    terms.push(['frost', t.format.signed(of.frost), of.frost > 0 ? 'good' : 'bad', t.tale.frost]);
+  if (of.frost !== 0) {
+    const nearer = of.frost < 0;
+    const time = t.format.span(Math.abs(of.frost));
+    terms.push([nearer ? 'frost_gains' : 'frost_falls', time, nearer ? 'bad' : 'good', t.tale.frost(of.frost)]);
+  }
+  for (const { gift, ticks } of of.gifts)
+    terms.push([GIFTS[gift], t.tale.gifts[gift](t.format.span(ticks)), 'good', t.tale.later]);
   return terms;
 }
 
@@ -162,17 +180,19 @@ export function Busy() {
 export function EncounterEnding({ ended, onClose }: { ended: Ended; onClose: () => void }) {
   const { session } = useGame();
   useEffect(() => afterRunning(session, TOLD_MS, onClose), [session, onClose]);
-  const { kind, ending, joined, lost, goods } = ended;
+  const { kind, ending, joined, lost, goods, luck } = ended;
   const terms: Term[] = GOODS.flatMap((good, i): Term[] =>
     goods[i] === 0 ? [] : [[good, t.format.signed(goods[i]!), goods[i]! > 0 ? 'good' : 'bad', t.goods[good]]],
   );
   if (joined.length > 0) terms.push(['people_plus', t.format.list(joined), 'good', t.tale.join]);
   if (lost.length > 0) terms.push(['people_minus', t.format.list(lost), 'bad', t.tale.gone]);
+  terms.push(...feelings(ended));
   return (
     <section className="panel tale over" role="dialog" aria-label={t.tales[kind].title} onClick={onClose}>
       <Sprite spec={scenes[kind]} className="scene" />
       <div className="tale-words">
         <strong className="big">{t.tales[kind].title}</strong>
+        {luck && <strong className={`luck ${luck}`}>{t.tale.luck[luck]}</strong>}
         <p>{t.endings[ending]({ beast: session.beastName, joined, lost })}</p>
       </div>
       <div className="outcome">

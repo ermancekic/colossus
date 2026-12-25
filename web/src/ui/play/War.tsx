@@ -144,7 +144,9 @@ export function Blows() {
         className="button blow arms"
         aria-pressed={war.arms}
         aria-label={war.arms ? t.war.inArms : t.war.arms}
-        data-tip={war.arms ? `${t.war.standDown} (M)\n${t.war.standDownAbout}` : `${t.war.arms} (M)\n${t.war.armsAbout}`}
+        data-tip={
+          war.arms ? `${t.war.standDown} (M)\n${t.war.standDownAbout}` : `${t.war.arms} (M)\n${t.war.armsAbout}`
+        }
         onClick={() => act({ do: 'arms', on: !war.arms })}
       >
         <Icon name="arms" className="twice" />

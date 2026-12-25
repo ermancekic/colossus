@@ -6,7 +6,7 @@ use crate::beast::share;
 use crate::foes::Foe;
 use crate::names;
 use crate::people::Resident;
-use crate::route::{FrostStage, Site};
+use crate::route::{FrostStage, Site, known_for};
 use crate::town::Building;
 use crate::tuning::*;
 
@@ -34,7 +34,6 @@ impl Sim {
                 goad_speed: GOAD_SPEED,
                 goad_health: GOAD_HURTS / 1_000,
                 calm_ticks: CALM_TICKS,
-                warmth: WARMTH_REACH / 1_000,
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
             },
@@ -65,7 +64,8 @@ impl Sim {
             people: self.people_hud(),
             frost: FrostHud {
                 distance: self.route.frost_distance(self.beast.x).max(0) / 1_000,
-                gaining: (self.route.frost_speed() - self.beast.speed) * 600 / 1_000,
+                lead: self.route.lead(self.beast.x),
+                trend: self.route.trend(),
                 cold: self.cold(),
             },
             route: self.route_hud(),
@@ -123,6 +123,7 @@ impl Sim {
             offer_wait: red.offer_wait,
             stomp_wait: red.stomp_wait,
             goaded: red.goaded,
+            warmth: self.route.frost_ticks(WARMTH_REACH),
             weakest: self.weakest().map(person),
             offering,
         }
@@ -202,7 +203,13 @@ impl Sim {
 
     fn load_hud(&self) -> LoadHud {
         let (balance, comfort) = (self.balance(), self.comfort());
-        LoadHud { weight: balance.weight, comfort, lean: balance.lean(comfort), sway: balance.sway() }
+        LoadHud {
+            weight: balance.weight,
+            comfort,
+            lean: balance.lean(comfort),
+            sway: balance.sway(),
+            weakness: 1_000 - comfort * 1_000 / COMFORT,
+        }
     }
 
     /// How the town feels on average, permille.
@@ -229,6 +236,7 @@ impl Sim {
             on_ground: count(|person| !person.on_back()),
             spirit: self.spirit(),
             hungry: count(|person| person.fed < TOO_HUNGRY),
+            starving: count(|person| person.fed == 0),
             jobs,
         }
     }
@@ -269,8 +277,10 @@ impl Sim {
 
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
+        let ahead = (ahead - FORK_LOCK).max(0);
         ForkHud {
-            ahead: (ahead - FORK_LOCK).max(0) / 1_000,
+            ahead: ahead / 1_000,
+            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
             options: self
                 .route
@@ -279,7 +289,10 @@ impl Sim {
                 .map(|leg| ForkOption {
                     biome: leg.biome,
                     length: leg.length / 1_000,
-                    steep: leg.steep(),
+                    ticks: leg.ticks(),
+                    steep: leg.steep,
+                    known: known_for(leg.biome),
+                    signs: leg.signs(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
                 })
@@ -295,7 +308,7 @@ impl Sim {
         }
         let mut tell = |code, level: u8, subject| {
             if level > 0 {
-                alerts.push(Alert { code, level, subject });
+                alerts.push(Alert { code, level, subject, people: Vec::new(), missing: [0; 4] });
             }
         };
         let beast = &self.beast;
@@ -319,12 +332,9 @@ impl Sim {
         let load = weight * 1_000 / comfort;
         tell(AlertCode::Overloaded, if load > HURT_LOAD_ABOVE { 3 } else { 2 * u8::from(load > 1_000) }, None);
 
-        let people = self.people_hud();
         let food = self.stores.get(Good::Food);
-        tell(AlertCode::PeopleHungry, if people.hungry > 0 { 2 + u8::from(food == 0) } else { 0 }, None);
         // Less than a good minute of meals.
-        tell(AlertCode::FoodLow, 2 * u8::from(food < people.count as i32 * 2), None);
-        tell(AlertCode::NoBeds, u8::from(people.beds < people.count), None);
+        tell(AlertCode::FoodLow, 2 * u8::from(food > 0 && food < self.people.len() as i32 * 2), None);
         tell(AlertCode::StoresFull, u8::from(self.stores.used() * 100 >= self.town.capacity() * 97), None);
         let frost = match self.route.frost {
             FrostStage::Far => 0,
@@ -344,13 +354,8 @@ impl Sim {
         let burning = self.town.buildings.iter().find(|building| building.fire > 0).map(|building| building.id);
         tell(AlertCode::Fire, 3 * u8::from(burning.is_some()), burning);
         tell(AlertCode::Chained, 2 * u8::from(war.chains > 0), None);
-        let weakest = self.people.iter().filter(|p| p.life < DOWN_BELOW).min_by_key(|p| p.life).map(|p| p.id);
-        tell(AlertCode::Wounded, 2 * u8::from(weakest.is_some()), weakest);
         tell(AlertCode::Unburied, 2 * u8::from(self.unburied() > 0), None);
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
-        for person in self.people.iter().filter(|person| person.behind) {
-            tell(AlertCode::FallingBehind, 3, Some(person.id));
-        }
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);
@@ -360,7 +365,54 @@ impl Sim {
         if let Some(site) = site.filter(|_| self.people.iter().all(|person| person.job.is_some())) {
             tell(AlertCode::NoBuilders, 2, Some(site.id));
         }
+        alerts.extend(self.lift_alert());
+        alerts.extend(self.people_alerts());
         alerts
+    }
+
+    /// Without a rope nothing comes up any more, so this must never go unsaid.
+    fn lift_alert(&self) -> Option<Alert> {
+        if self.town.ropes().next().is_some() {
+            return None;
+        }
+        let old = self.town.buildings.iter().find(|building| building.kind == BuildingKind::Lift);
+        let cost = if old.is_some() { [0; 4] } else { spec_of(BuildingKind::Lift).cost };
+        Some(Alert {
+            code: AlertCode::NoLift,
+            level: 3,
+            subject: old.map(|lift| lift.id),
+            people: Vec::new(),
+            missing: self.stores.missing(cost),
+        })
+    }
+
+    /// Worries about people, each with the names of all it is about.
+    fn people_alerts(&self) -> Vec<Alert> {
+        let empty = self.stores.get(Good::Food) == 0;
+        let who = |concerned: &dyn Fn(&Resident) -> bool, worst: fn(&Resident) -> i32| {
+            let mut people: Vec<&Resident> = self.people.iter().filter(|person| concerned(person)).collect();
+            people.sort_by_key(|person| (worst(person), person.id));
+            people.iter().map(|person| person.id).collect::<Vec<u32>>()
+        };
+        let starving = who(&|person| person.fed == 0, |person| -person.starving.cast_signed());
+        let hungry = who(&|person| (1..TOO_HUNGRY).contains(&person.fed), |person| person.fed);
+        let wounded = who(&|person| person.life < DOWN_BELOW, |person| person.life);
+        let behind = who(&|person| person.behind, |person| person.x / 1_000);
+        let homeless = who(&|person| person.home.is_none(), |person| person.rest);
+        let crowded = self.town.beds() < self.people.len() as u32;
+        let anybody = |people: &[u32], level: u8| if people.is_empty() { 0 } else { level };
+        [
+            (AlertCode::FallingBehind, anybody(&behind, 3), behind),
+            (AlertCode::Starving, anybody(&starving, 3), starving),
+            (AlertCode::NoFood, if empty { 2 + u8::from(!hungry.is_empty()) } else { 0 }, Vec::new()),
+            (AlertCode::PeopleHungry, anybody(&hungry, if empty { 2 } else { 1 }), hungry),
+            (AlertCode::Wounded, anybody(&wounded, 2), wounded),
+            (AlertCode::NoBeds, u8::from(crowded), homeless),
+        ]
+        .into_iter()
+        .filter(|(_, level, _)| *level > 0)
+        .map(|(code, level, people)| Alert { code, level, subject: people.first().copied(), people, missing: [0; 4] })
+        .collect()
     }
 
     // ---------------------------------------------------------- details
@@ -392,6 +444,7 @@ impl Sim {
             hp: (building.hp / 1_000).max(1),
             progress: building.progress(),
             workers: self.people.iter().filter(|p| p.job == Some(id)).map(person).collect(),
+            builders: self.people.iter().filter(|p| p.builds() == Some(id)).map(person).collect(),
             slots: spec_of(building.kind).slots,
             sleepers: self.people.iter().filter(|p| p.home == Some(id)).map(person).collect(),
             stored,
@@ -421,6 +474,8 @@ impl Sim {
             rest: resident.rest / 1_000,
             spirit: resident.spirit / 1_000,
             doing: resident.doing,
+            place: resident.place,
+            offerable: Self::can_be_given(resident),
             thought: self.thought(resident),
             carrying: resident.carry,
             health: (resident.life / 1_000).max(1),
@@ -442,6 +497,8 @@ impl Sim {
             marked: site.marked,
             in_reach: !site.passed && self.in_reach(site),
             leaves_in: self.leaves_in(site),
+            hands: self.hands_for(site),
+            hindrance: self.hindrance(site),
         })
     }
 }

@@ -35,7 +35,7 @@ const journeyOf = (session: GameSession, kind: Journey['kind']): Journey => ({
   kind,
 });
 
-const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_name: '' }), 'title');
+const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_name: '', known: [] }), 'title');
 
 /** How long the picture tells the end by itself before the numbers come. */
 const ARRIVAL_MS = 7_000;

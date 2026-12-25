@@ -1,7 +1,11 @@
 import type { GameSession } from '../sim/contract';
 
 /** Calls back once the game has been running for this long: a pause stops the clock. Returns what cancels it. */
-export function afterRunning({ speed }: Pick<GameSession, 'speed'>, milliseconds: number, done: () => void): () => void {
+export function afterRunning(
+  { speed }: Pick<GameSession, 'speed'>,
+  milliseconds: number,
+  done: () => void,
+): () => void {
   let left = milliseconds;
   let since = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;

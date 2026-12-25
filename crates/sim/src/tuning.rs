@@ -71,6 +71,8 @@ pub const HURT_LOAD_ABOVE: i32 = 1_200;
 pub const HURT_COLD_ABOVE: i32 = 300;
 /// Health won back per tick when nothing hurts.
 pub const HEAL: i32 = 36;
+/// What has hurt the beast is forgotten by one part in so many per tick.
+pub const HARM_FADES: i32 = 1_500;
 
 /// Its own will: grazes below this satiety, for this long.
 pub const GRAZE_BELOW: i32 = 120_000;
@@ -410,9 +412,19 @@ pub const FROST_LETS_GO: i32 = 60_000;
 pub const FROST_OVERLAP: i32 = 150_000;
 /// The frost is this much faster on every further journey, permille.
 pub const FROST_HARDER: i32 = 20;
+/// Whether it gains on the beast is averaged over about this many ticks, and
+/// a difference in speed below the second is neither gaining nor falling back.
+pub const FROST_TREND: i32 = 60;
+pub const FROST_KEEPS_UP: i32 = 150;
 
 // --------------------------------------------------------------- scoring
 
+/// For what has been done on the way, arrived or not.
+pub const SCORE_STRETCH: i32 = 25;
+pub const SCORE_TALE: i32 = 10;
+pub const SCORE_WISH: i32 = 5;
+pub const SCORE_RAID: i32 = 10;
+pub const SCORE_WYRM: i32 = 100;
 pub const SCORE_PERSON: i32 = 40;
 /// For a beast in perfect shape.
 pub const SCORE_BEAST: i32 = 400;

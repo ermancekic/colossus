@@ -1,18 +1,26 @@
 import { useEffect, useState } from 'react';
 import type { Hud } from '../../generated/types';
+import { afterRunning } from '../../game/countdown';
 import { t } from '../../i18n';
-import { useHud } from '../game';
+import type { GameSession } from '../../sim/contract';
+import { useGame } from '../game';
+import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
 
+type CardHint = Exclude<HintId, 'fork'>;
 const alerted = (hud: Hud, code: Hud['alerts'][number]['code']) => hud.alerts.some((alert) => alert.code === code);
+/** Well before the warning, while there is still something light enough to move. Permille. */
+const TILTED = 100;
 
 /** When each hint is due, the most urgent first. The one about the fork stands on its card. */
-const DUE: readonly { id: HintId; icon: IconName; when: (hud: Hud) => boolean }[] = [
+const DUE: readonly { id: CardHint; icon: IconName; when: (hud: Hud, building: boolean) => boolean }[] = [
   { id: 'behind', icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
   { id: 'hunger', icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
-  { id: 'tilt', icon: 'weight', when: (hud) => alerted(hud, 'leaning') },
+  { id: 'row', icon: 'build', when: (_, building) => building },
+  { id: 'tilt', icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
+  { id: 'weak', icon: 'weight', when: ({ load }) => load.weakness > 0 },
   { id: 'wish', icon: 'mood', when: (hud) => hud.beast.wish !== null },
   {
     id: 'site',
@@ -21,36 +29,49 @@ const DUE: readonly { id: HintId; icon: IconName; when: (hud: Hud) => boolean }[
   },
 ];
 
+/** The player has just begun to build. */
+const BUILDING_MS = 40_000;
+/** Whoever has had it before the eyes for this long has read it. */
+const READ_MS = 6_000;
+
 /** One short explanation when something happens for the first time. */
-export function Hints() {
-  const due = useHud((hud) => DUE.filter((hint) => hint.when(hud)).map((hint) => hint.id));
-  const [shown, setShown] = useState<HintId | null>(null);
+export function useHint(session: GameSession): CardHint | null {
+  const seen = useReadable(seenHints);
+  const [building, setBuilding] = useState(false);
+  useEffect(
+    () => session.onEvents((events) => events.some(({ ev }) => ev === 'building_placed') && setBuilding(true)),
+    [session],
+  );
+  useEffect(
+    () => (building ? afterRunning(session, BUILDING_MS, () => setBuilding(false)) : undefined),
+    [session, building],
+  );
+  return useSelect(
+    session.hud,
+    (hud) => DUE.find(({ id, when }) => !seen.includes(id) && when(hud, building))?.id ?? null,
+  );
+}
 
+export function Hint({ id }: { id: CardHint }) {
+  const { session } = useGame();
   useEffect(() => {
-    // Once the moment is over, the hint has been there long enough.
-    if (shown && !due.includes(shown)) {
-      learn(shown);
-      setShown(null);
-    } else if (!shown) setShown(due.find((id) => !seenHints.get().includes(id)) ?? null);
-  }, [due, shown]);
-
-  if (!shown) return null;
-  const { title, text } = t.hints[shown];
+    let read = false;
+    const stop = afterRunning(session, READ_MS, () => (read = true));
+    return () => {
+      stop();
+      // Once the moment is over, the hint has been there long enough.
+      if (read) learn(id);
+    };
+  }, [session, id]);
+  const { title, text } = t.hints[id];
   return (
     <aside className="cloth-panel hint" role="status">
-      <Icon name={DUE.find((hint) => hint.id === shown)!.icon} />
+      <Icon name={DUE.find((hint) => hint.id === id)!.icon} />
       <p>
         <strong>{title}</strong>
         {text}
       </p>
-      <Button
-        onClick={() => {
-          learn(shown);
-          setShown(null);
-        }}
-      >
-        {t.understood}
-      </Button>
+      <Button onClick={() => learn(id)}>{t.understood}</Button>
     </aside>
   );
 }

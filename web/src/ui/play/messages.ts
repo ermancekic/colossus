@@ -169,15 +169,14 @@ export class Messages {
     const now = performance.now();
     const open = this.list
       .get()
-      .find(
-        ({ key, events: [first] }) => first && joins(first, event) && now - this.#touched.get(key)! < JOIN_MS,
-      );
+      .find(({ key, events: [first] }) => first && joins(first, event) && now - this.#touched.get(key)! < JOIN_MS);
     if (open) {
       const events = [...open.events, event];
       const joined = { ...open, events, text: this.#write(events) };
       this.list.update((list) => list.map((message) => (message === open ? joined : message)));
       this.#keep(joined);
-    } else this.#add({ key: this.#next++, ...look, tone: toneOf(event, look), events: [event], text: this.#write([event]) });
+    } else
+      this.#add({ key: this.#next++, ...look, tone: toneOf(event, look), events: [event], text: this.#write([event]) });
   };
 
   #write(events: readonly Event[]): string {
@@ -191,7 +190,7 @@ export class Messages {
 
   #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
     const tone = event.buildings + event.people > 0 ? 'urgent' : damaged > 0 ? 'bad' : 'good';
-    const text = t.shaken(lost, event, damaged);
+    const text = t.shaken(lost, event.people, damaged);
     return { key: this.#next++, icon: 'warning', tone, events: [event], text };
   }
 
@@ -237,7 +236,7 @@ export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[])
   if (!alert) return false;
   const last = events.at(-1)!;
   const about = last.ev === 'wounded' ? last.resident : null;
-  return alerts.some(({ code, subject }) => code === alert && (about === null || subject === about));
+  return alerts.some(({ code, people }) => code === alert && (about === null || people.includes(about)));
 }
 
 /** What a message is about, if it can still be shown. */

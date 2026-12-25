@@ -22,6 +22,13 @@ export function useSelect<T, S>(value: Readable<T>, select: (value: T) => S): S 
   });
 }
 
+/** The value from the last render for as long as it says the same. */
+export function useSame<T>(value: T): T {
+  const kept = useRef(value);
+  if (!same(kept.current, value)) kept.current = value;
+  return kept.current;
+}
+
 /** Keys that are held for something else than an answer. */
 const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F11', 'F12']);
 

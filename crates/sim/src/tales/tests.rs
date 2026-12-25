@@ -5,7 +5,7 @@ use crate::api::*;
 use crate::people::{Act, Resident};
 
 fn game(seed: u32) -> Sim {
-    let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into() });
+    let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into(), known: vec![] });
     sim.stores.amounts = [30, 24, 60, 8];
     (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (800_000, 800_000, 600_000);
     // A good way down the road, where world positions and places on the beast differ.

@@ -1,12 +1,14 @@
 //! Saved games: versioned JSON around the whole state.
 
 use crate::Sim;
+use crate::api::Downfall;
 use crate::hounds::Hounds;
 use crate::names;
 use crate::red::Red;
 use crate::rng::fnv;
+use crate::sim::Start;
 use crate::tales::Tales;
-use crate::tuning::{FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
+use crate::tuning::{FULL, HOUND_PAUSE, LEGS, STEEP, TALE_GAP, WYRM_LEGS};
 use crate::war::War;
 use serde_json::{Value, json};
 
@@ -95,14 +97,41 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
     if version < 4 {
         // Encounters. The first one stands a good way ahead.
         let beast_x = state["beast"]["x"].as_i64().unwrap_or(0) as i32;
-        state["tales"] = json!(Tales::new(beast_x + TALE_GAP.0));
+        state["tales"] = json!(Tales::new(beast_x + TALE_GAP.0, &[]));
         for path in ["/record", "/outcome/record"] {
             if let Some(record) = state.pointer_mut(path).filter(|record| record.is_object()) {
                 record["tales"] = json!([]);
             }
         }
     }
-    // Version 5 has new parts of the war, which begin at nothing: see the
+    if version < 5 {
+        // Roads differ in more than their land, every journey gets its points, and
+        // the book tells what somebody has done.
+        fill(state.get_mut("route"), &["gain"]);
+        fill(state.get_mut("tales"), &["known"]);
+        for path in ["/route/leg", "/route/next", "/route/options/0", "/route/options/1"] {
+            if let Some(leg) = state.pointer_mut(path).filter(|leg| leg.is_object()) {
+                leg["steep"] = json!(STEEP[usize::from(leg["biome"] == "highland")]);
+                leg["danger"] = json!(1_000);
+            }
+        }
+        state["beast"]["harms"] = json!(vec![0; Downfall::ALL.len()]);
+        let route = &state["route"];
+        let begun = (route["legs"].as_u64().unwrap_or(0) as u32).saturating_sub(LEGS);
+        state["start"] = json!(Start { leg: begun, ..Start::default() });
+        for path in ["/record", "/outcome/record"] {
+            if let Some(record) = state.pointer_mut(path).filter(|record| record.is_object()) {
+                fill(Some(record), &["wyrms", "decided"]);
+                for name in list(record, "book") {
+                    fill(Some(name), &["brought", "built"]);
+                }
+            }
+        }
+        if let Some(outcome) = state.get_mut("outcome").filter(|outcome| outcome.is_object()) {
+            (outcome["cause"], outcome["tally"]) = (Value::Null, json!([]));
+        }
+    }
+    // Version 5 also has new parts of the war, which begin at nothing: see the
     // defaults of `War`, `Raid`, `Red`, `Hounds` and `Foe`.
     Ok(state)
 }

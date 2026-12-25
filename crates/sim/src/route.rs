@@ -4,7 +4,8 @@
 //! what else happens in the game.
 
 use crate::Sim;
-use crate::api::{Biome, Event, Good, Goods, OutcomeKind, SiteKind};
+use crate::api::{Biome, Event, Good, Goods, OutcomeKind, Pace, RoadSign, SiteKind};
+use crate::beast::share;
 use crate::rng::Rng;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -22,21 +23,63 @@ pub struct Leg {
     /// Richness 0..=3 per good.
     pub yields: Goods,
     pub travellers: bool,
+    /// Extra strain for the beast, permille.
+    pub steep: i32,
+    /// Danger of attacks compared with other legs, permille.
+    pub danger: i32,
 }
 
 impl Leg {
     /// Every journey starts with an easy stretch of meadow.
     fn gentle(start: i32) -> Self {
-        Leg { biome: Biome::Meadow, start, length: FIRST_LEG, yields: [2, 1, 3, 1], travellers: true }
+        Leg {
+            biome: Biome::Meadow,
+            start,
+            length: FIRST_LEG,
+            yields: [2, 1, 3, 1],
+            travellers: true,
+            steep: STEEP[Biome::Meadow.index()],
+            danger: 1_000,
+        }
     }
 
     pub fn end(&self) -> i32 {
         self.start + self.length
     }
 
-    pub fn steep(&self) -> i32 {
-        STEEP[self.biome.index()]
+    /// Ticks the beast needs for it at the steady pace.
+    pub fn ticks(&self) -> u32 {
+        (self.length / self.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned()
     }
+
+    /// What is left of a speed on its slopes.
+    pub fn climbs(&self, speed: i32) -> i32 {
+        share(speed, 1_000 - self.steep * STEEP_SPEED_SHARE / 1_000)
+    }
+
+    /// What anybody can see of it from the signpost.
+    pub fn signs(&self) -> Vec<RoadSign> {
+        let there = |sign, seen: bool| seen.then_some(sign);
+        [
+            there(RoadSign::Smoke, self.travellers),
+            there(RoadSign::Calm, self.danger < 1_000),
+            there(RoadSign::Crows, self.danger > 1_000),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+}
+
+/// What a land is known for: the goods it usually has plenty of, best first.
+pub fn known_for(biome: Biome) -> Vec<Good> {
+    let usual = |good: &Good| {
+        let (least, most) = RICHNESS[biome.index()][good.index()];
+        least + most
+    };
+    let mut goods: Vec<Good> = Good::ALL.iter().copied().filter(|good| usual(good) >= 4).collect();
+    goods.sort_by_key(|good| std::cmp::Reverse(usual(good)));
+    goods
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -104,6 +147,8 @@ pub struct Route {
     pub frost_x: i32,
     frost_age: u32,
     pub frost: FrostStage,
+    /// How much faster the frost is than the beast, slowly averaged.
+    gain: i32,
 }
 
 impl Route {
@@ -125,6 +170,7 @@ impl Route {
             frost_x: TAIL - FROST_START,
             frost_age: 0,
             frost: FrostStage::Far,
+            gain: FROST_SPEED - PACE_SPEED[Pace::Steady.index()],
         };
         route.scatter_sites(&leg);
         // A gentle start: food and wood right away, then the first company.
@@ -164,6 +210,8 @@ impl Route {
                 length: rng.range(LEG_LENGTH[biome.index()]) * 1_000,
                 yields: std::array::from_fn(|good| rng.range(richness[good])),
                 travellers: rng.chance(TRAVELLERS_CHANCE),
+                steep: STEEP[biome.index()],
+                danger: 1_000,
             });
         }
     }
@@ -270,6 +318,21 @@ impl Route {
         beast_x + TAIL - self.frost_x
     }
 
+    /// Ticks the frost needs to reach the tail if the beast stood still.
+    pub fn lead(&self, beast_x: i32) -> u32 {
+        self.frost_ticks(self.frost_distance(beast_x).max(0))
+    }
+
+    /// Ticks the frost needs for a way.
+    pub fn frost_ticks(&self, way: i32) -> u32 {
+        (way / self.frost_speed()).cast_unsigned()
+    }
+
+    /// 1 while the frost gains on the beast, -1 while it falls back.
+    pub fn trend(&self) -> i32 {
+        if self.gain.abs() < FROST_KEEPS_UP { 0 } else { self.gain.signum() }
+    }
+
     /// Permille, full when the frost touches the tail.
     pub fn cold(&self, beast_x: i32) -> i32 {
         let near = FROST_NEAR - self.frost_distance(beast_x);
@@ -339,7 +402,7 @@ impl Sim {
         let weary = (FULL - self.beast.stamina) / 1_000;
         let appeal = |leg: &Leg| {
             let grass = if leg.biome == Biome::Meadow { 400 + hunger } else { 0 };
-            grass + leg.yields[Good::Food.index()] * 100 - leg.steep() * weary / 500 - leg.length / 5_000
+            grass + leg.yields[Good::Food.index()] * 100 - leg.steep * weary / 500 - leg.length / 5_000
         };
         let options = &self.route.options;
         (options.len() == 2 && appeal(&options[1]) > appeal(&options[0])).into()
@@ -392,6 +455,7 @@ impl Sim {
     fn advance_frost(&mut self) {
         let route = &mut self.route;
         route.frost_age += 1;
+        route.gain += (route.frost_speed() - self.beast.speed - route.gain) / FROST_TREND;
         let limit = self.beast.x + TAIL + FROST_OVERLAP;
         route.frost_x = (route.frost_x + route.frost_speed()).min(limit).max(route.frost_x);
         let distance = route.frost_distance(self.beast.x);
