@@ -166,6 +166,7 @@ fn posts_that_fight_tell_how_far_they_reach() {
 #[test]
 fn few_who_are_left_lose_heart() {
     let mut sim = town();
+    staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
     let ids: Vec<u32> = (0..5).map(|turn| foe(&mut sim, FoeKind::Archer, -300 - turn * 10)).collect();
     run(&mut sim, 1);
     for id in &ids[..3] {
@@ -174,6 +175,23 @@ fn few_who_are_left_lose_heart() {
     let events = run(&mut sim, 5);
     assert_eq!((slain(&events, FoeKind::Archer), events.contains(&Event::FoesFlee { count: 2 })), (3, true));
     assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { slain: 3, killed: 0, .. })), "{events:?}");
+}
+
+#[test]
+fn where_nobody_is_armed_they_have_no_reason_to_run() {
+    let flee = |armed: bool| {
+        let mut sim = town();
+        if armed {
+            staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
+        }
+        let ids: Vec<u32> = (0..5).map(|turn| foe(&mut sim, FoeKind::Archer, -300 - turn * 10)).collect();
+        run(&mut sim, 1);
+        for id in &ids[..3] {
+            sim.war.foe_mut(*id).unwrap().hp = 0;
+        }
+        run(&mut sim, 5).iter().any(|event| matches!(event, Event::FoesFlee { .. }))
+    };
+    assert_eq!((flee(true), flee(false)), (true, false));
 }
 
 #[test]
@@ -230,12 +248,13 @@ fn nobody_loses_heart_before_the_leader_has_fought() {
     let attack = || {
         let mut sim = town();
         sim.people.truncate(1);
+        staff(&mut sim, BuildingKind::Kettle, 14, 0);
         sim.call_foes(&[party(FoeKind::Butcher, 1), party(FoeKind::Reaver, 4)], false);
         sim
     };
     // All the others fall, and still he comes, hacks and has to be stopped.
     let mut sim = attack();
-    run(&mut sim, 200);
+    run(&mut sim, 130);
     for foe in sim.war.foes.iter_mut().filter(|foe| foe.kind == FoeKind::Reaver) {
         foe.hp = 0;
     }
@@ -249,7 +268,7 @@ fn nobody_loses_heart_before_the_leader_has_fought() {
 
     // Without him the others do not hold out for long.
     let mut sim = attack();
-    run(&mut sim, 200);
+    run(&mut sim, 130);
     let mut alive = 5;
     for foe in sim.war.foes.iter_mut().filter(|foe| foe.kind == FoeKind::Butcher || foe.id % 4 == 0) {
         (foe.hp, alive) = (0, alive - 1);

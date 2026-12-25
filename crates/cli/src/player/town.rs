@@ -1,9 +1,13 @@
 //! Gathering, building and who works where.
 
-use super::habits::{Gathering, Spots};
+use super::habits::{Altar, Gathering, Spots};
 use super::{Player, View};
+use colossus_sim::Sim;
 use colossus_sim::api::{AlertCode, BuildingKind, Command, Good, Hud, SiteKind, Spot};
 
+/// Whoever knows how to burn the road keeps the wood for it from this lead on, in
+/// parts of the one at which they do it.
+const KEEPS_WOOD: u32 = 2;
 /// Lean in permille from which on a balancing player moves a building.
 const CROOKED: i32 = 230;
 
@@ -78,6 +82,11 @@ impl Player {
             return;
         }
         let number = |kind| view.town().iter().filter(|building| building.kind == kind).count();
+        let kept = if hud.frost.lead < self.habits.burns_below * KEEPS_WOOD { hud.deeds.burn.wood } else { 0 };
+        // Stone for the altar may be long in coming, so its place stays free.
+        let altar_waits = habits.altar != Altar::Never && number(BuildingKind::Altar) == 0;
+        let altar_width = Sim::catalog().buildings[BuildingKind::Altar.index()].width;
+        let altar = altar_waits.then(|| free_columns(&view.sim.placement(BuildingKind::Altar, None).spots));
         // Whoever may join needs a bed first.
         let crowded = hud.people.beds < hud.people.count + 1 && self.welcomes(view);
         // Tents are quickly put up, but they take the room from everything else.
@@ -85,12 +94,19 @@ impl Player {
         let first = homes.iter().filter(|_| crowded);
         for (kind, _) in first.chain(habits.town.plan).filter(|(kind, count)| number(*kind) < *count) {
             let placement = view.sim.placement(*kind, None);
+            let spec = &Sim::catalog().buildings[kind.index()];
             let [wood, others @ ..] = placement.missing;
             // Stone and herbs may not turn up for a long time, so those are passed over.
             if others != [0; 3] {
                 continue;
             }
-            let free = |spot: &&Spot| spot.blocked.is_none() && spot.load < habits.town.heaviest;
+            let leaves_room = |spot: &Spot| {
+                let beside = |col: &u8| col + altar_width <= spot.col || spot.col + spec.width <= *col;
+                spot.level > 0
+                    || *kind == BuildingKind::Altar
+                    || altar.as_ref().is_none_or(|cols| cols.iter().any(beside))
+            };
+            let free = |spot: &&Spot| spot.blocked.is_none() && spot.load < habits.town.heaviest && leaves_room(spot);
             let spots: Vec<&Spot> = placement.spots.iter().filter(free).collect();
             let Some(spot) = self.pick_spot(&spots) else {
                 // Up there is still room for most of them, once a deck carries it.
@@ -101,7 +117,7 @@ impl Player {
                 continue;
             };
             // Saves up wood for the most important one.
-            if wood == 0 {
+            if wood == 0 && view.stock(Good::Wood) >= spec.cost[Good::Wood.index()] + kept {
                 todo.push(Command::Build { kind: *kind, col: spot.col, level: spot.level });
             }
             return;
@@ -149,6 +165,11 @@ impl Player {
             todo.extend(straighten(view));
         }
     }
+}
+
+/// Columns on the back itself where this may stand.
+fn free_columns(spots: &[Spot]) -> Vec<u8> {
+    spots.iter().filter(|spot| spot.level == 0 && spot.blocked.is_none()).map(|spot| spot.col).collect()
 }
 
 /// What the stores should hold of each good at most.

@@ -171,7 +171,7 @@ pub const CAREFUL: Habits = Habits {
         ],
     },
     strikes: true,
-    burns_below: 450,
+    burns_below: 700,
     taste: Taste::Weighs,
     altar: Altar::Never,
 };
@@ -204,7 +204,7 @@ const NEWCOMER: Habits = Habits {
         ],
     },
     strikes: true,
-    burns_below: 200,
+    burns_below: 450,
     taste: Taste::Feels,
     altar: Altar::Never,
 };

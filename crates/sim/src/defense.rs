@@ -64,7 +64,7 @@ impl Sim {
     }
 
     /// Guards and archers, also those at a kettle or a ballista.
-    fn bears_arms(&self, person: &Resident) -> bool {
+    pub(crate) fn bears_arms(&self, person: &Resident) -> bool {
         matches!(self.job_of(person), Some(Job::Guard | Job::Bowman))
     }
 

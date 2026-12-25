@@ -52,6 +52,11 @@ pub const HUNGRY_BELOW: i32 = 250_000;
 /// Part of a highland leg's steepness that also costs speed.
 pub const STEEP_SPEED_SHARE: i32 = 300;
 
+/// Every load costs strength and food. From the first on, permille of what it
+/// carries gladly, it costs so much more, permille, and half as much more food.
+pub const HEAVY_FROM: i32 = 700;
+pub const HEAVY_COSTS: i32 = 2_000;
+
 /// Extra strain at full lean and at full cold, permille.
 pub const LEAN_STRAIN: i32 = 900;
 pub const COLD_STRAIN: i32 = 300;
@@ -155,6 +160,8 @@ pub const SHAKE_TICKS: u32 = 35;
 pub const BRACE_TICKS: u32 = 250;
 /// And no longer than this while there is nothing to hold on for.
 pub const BRACE_RELAXES: u32 = 100;
+/// Raging takes this much of its strength.
+pub const SHAKE_STRAIN: i32 = 170_000;
 /// The beast feels better after a good shake, permille of mood.
 pub const SHAKE_RELIEF: i32 = 80;
 
@@ -294,9 +301,9 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
-    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 40, 400) },
+    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 50, 400) },
     BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 25, 300) },
-    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 50, 450) },
+    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 60, 450) },
     BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 40, 300) },
 ];
 
@@ -326,7 +333,7 @@ pub const LIFT_HOLDS: i32 = BROKEN_BELOW;
 
 /// Food per harvest, and growth per tick and gardener at full effort.
 pub const GARDEN_HARVEST: i32 = 8;
-pub const GARDEN_GROWS: i32 = 900;
+pub const GARDEN_GROWS: i32 = 1_100;
 /// How long the kettle stays warm after the cook has left.
 pub const KITCHEN_WARM: u32 = 600;
 
@@ -500,10 +507,10 @@ pub const LEG_GUESS: i32 = 3_000;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 3_200_000;
+pub const FROST_AGAIN: i32 = 4_600_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 2_500;
+pub const FROST_FASTER_TICKS: u32 = 3_500;
 /// The town is warned when the frost needs less than this many ticks to the
 /// tail, and from the third on the cold begins to bite.
 pub const FROST_NEAR: i32 = 450;
@@ -543,7 +550,7 @@ pub const LEAVES: [i32; 2] = [1_050, 1_550];
 
 /// Letting blood: food won, health lost, pause until the next time.
 pub const BLEED_FOOD: i32 = 24;
-pub const BLEED_HURTS: i32 = 70_000;
+pub const BLEED_HURTS: i32 = 80_000;
 pub const BLEED_WAIT: u32 = 800;
 /// A fresh wound bleeds this long and costs so much health per tick, 1.2 % in all.
 pub const WOUND_TICKS: u32 = 1_200;
@@ -566,7 +573,7 @@ pub const OFFER_WAIT: u32 = 1_000;
 /// Calm: time in which anger cannot grow. Warmth: how far the frost falls
 /// back. Flesh: health and satiety won.
 pub const CALM_TICKS: u32 = 900;
-pub const WARMTH_REACH: i32 = 900_000;
+pub const WARMTH_REACH: i32 = 700_000;
 pub const FLESH_VALUE: i32 = 250_000;
 
 /// Red that bleeding, goading and offering add, of [`FULL`].
@@ -595,7 +602,7 @@ pub const STAGE_HOLDS: i32 = 60;
 /// beast lives on what it is given.
 pub const RED_HEALS: [i32; 4] = [1_000, 500, 0, 0];
 /// Speed per stage, permille.
-pub const RED_SPEED: [i32; 4] = [1_000, 1_000, 1_100, 1_200];
+pub const RED_SPEED: [i32; 4] = [1_000, 1_000, 1_030, 1_080];
 /// From stage 1: people work faster out of fear, scratching helps less, permille.
 pub const FEAR_HASTE: i32 = 1_100;
 pub const RED_SCRATCH: i32 = 500;
@@ -609,10 +616,10 @@ pub const RED_HARDY: i32 = 250;
 pub const RED_STARES: (i32, i32) = (6, 22);
 /// Danger it draws per stage, permille, and how much of a big town's part of it
 /// even the smallest town gets.
-pub const RED_DRAWS: [i32; 4] = [1_000, 1_100, 1_200, 1_350];
+pub const RED_DRAWS: [i32; 4] = [1_000, 1_150, 1_300, 1_500];
 pub const RED_PREY: [i32; 4] = [0, 200, 500, 900];
 /// Stage 3: time between two demands for a life, and the warning.
-pub const CRAVING_TICKS: u32 = 800;
+pub const CRAVING_TICKS: u32 = 700;
 pub const DEMAND_TICKS: u32 = 250;
 /// Every enemy it crushes keeps its craving down for so long, up to a bound.
 pub const QUENCH_TICKS: u32 = 200;
@@ -781,7 +788,7 @@ pub const ROAD_FIRE_ROOM: i32 = 9_000;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 22, 36, 50, 62, 74, 84];
+pub const DANGER: [i32; 8] = [0, 13, 24, 39, 54, 67, 80, 91];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// And none of its legs is quieter than this one was, counting from 0.
@@ -789,7 +796,7 @@ pub const CALMEST_AGAIN: u32 = 2;
 /// Part of the danger that a town of the first size draws, permille. One of
 /// the second size draws all of it.
 pub const SMALL_PREY: i32 = 450;
-pub const PREY: (i32, i32) = (5, 15);
+pub const PREY: (i32, i32) = (8, 16);
 /// Chance that a leg sees an attack at all, permille.
 pub const RAID_CHANCE: [i32; 8] = [0, 1_000, 850, 900, 850, 900, 900, 850];
 /// Chance of a second attack per leg, permille, and its share of the danger.
@@ -823,6 +830,8 @@ pub const LOSE_HEART: u32 = 400;
 /// the first.
 pub const LEADERLESS: u32 = 650;
 pub const RED_DREAD: u32 = 60;
+/// Part of all that in a town without guards and archers, permille.
+pub const UNDEFIED: u32 = 300;
 /// He has fought once he has struck so many blows.
 pub const LEADER_BLOWS: u8 = 2;
 /// Fighters who come at least, per leg.
@@ -854,7 +863,7 @@ pub const FOE_PRICE: [i32; FOES] = [2, 4, 3, 9, 12, 1, 10, 0];
 pub const FOE_SIZE: [i32; FOES] = [18_000, 16_000, 16_000, 34_000, 44_000, 10_000, 74_000, 180_000];
 /// Chance of loot in permille and pieces of it.
 pub const LOOT: [(i32, i32); FOES] =
-    [(0, 0), (600, 6), (500, 5), (1_000, 14), (1_000, 24), (0, 0), (1_000, 18), (1_000, 60)];
+    [(0, 0), (420, 6), (350, 5), (1_000, 12), (1_000, 20), (0, 0), (1_000, 16), (1_000, 60)];
 /// A piece of loot in pieces of each `Good`, permille.
 pub const LOOT_WORTH: Goods = [1_000, 600, 1_500, 400];
 /// Numbers of hounds among all foes start here.
@@ -903,13 +912,13 @@ pub const ROAD_BLOW: i32 = 1_700;
 pub const REAVER_WAIT: i32 = 15;
 pub const CHEER_TICKS: u32 = 14;
 /// Chance that a reaver who has killed somebody has had enough, permille.
-pub const REAVER_SATED: i32 = 600;
+pub const REAVER_SATED: i32 = 250;
 /// Throwing a torch: duration, distance, and how many each of them carries.
 pub const TORCH_TICKS: u32 = 14;
 pub const TORCH_REACH: i32 = 42_000;
-pub const REAVER_FIRES: u8 = 2;
+pub const REAVER_FIRES: u8 = 3;
 pub const ROB_TICKS: u32 = 28;
-pub const ROB_LOAD: i32 = 8;
+pub const ROB_LOAD: i32 = 14;
 
 pub const ARCHER_RUN: i32 = 3_300;
 /// Where they keep, behind the tail or before the head.
@@ -1002,7 +1011,7 @@ pub const WYRM_BELOW: u32 = 60;
 pub const WYRM_HOOVES: i32 = 150_000;
 /// It dives after this many strikes, and leaves for good after so many.
 pub const WYRM_ROUND: u8 = 2;
-pub const WYRM_ENOUGH: u8 = 10;
+pub const WYRM_ENOUGH: u8 = 6;
 /// Chance to go for the neck instead of the town, permille.
 pub const WYRM_BITES_NECK: i32 = 500;
 /// Health a strike costs the beast, life and condition it costs the town.

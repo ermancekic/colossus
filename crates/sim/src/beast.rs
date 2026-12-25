@@ -221,7 +221,7 @@ impl Sim {
         beast.tilt += gap / 16 + gap.signum();
     }
 
-    fn beast_needs(&mut self) {
+    pub(crate) fn beast_needs(&mut self) {
         let cold = self.cold();
         let steep = self.route.leg.steep;
         let grass = self.route.leg.biome == Biome::Meadow && cold < 1_000;
@@ -239,14 +239,15 @@ impl Sim {
         let walking = beast.motion == BeastMotion::Walking && !blocked;
         let effort = if walking { beast.pace.index() } else { 0 };
         let load = beast.load.min(1_500);
-        beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10)).max(0);
+        let heavy = share((load - HEAVY_FROM).max(0), HEAVY_COSTS);
+        beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10 + heavy / 2)).max(0);
         if walking {
             let strain = 1_000
                 + steep
                 + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
                 + COLD_STRAIN * chill / 1_000
                 - relief;
-            beast.stamina = (beast.stamina - share(share(STRAIN[effort], 700 + load * 6 / 10), strain)).max(0);
+            beast.stamina = (beast.stamina - share(share(STRAIN[effort], 700 + load * 6 / 10 + heavy), strain)).max(0);
         }
         if blocked && beast.motion == BeastMotion::Walking {
             beast.stamina = (beast.stamina + RECOVERY / 2).min(FULL);

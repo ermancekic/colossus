@@ -209,6 +209,30 @@ fn holding_on_saves_the_town_and_the_edge_suffers_most() {
 }
 
 #[test]
+fn raging_costs_strength_and_so_does_a_full_back() {
+    let mut sim = rich_game();
+    (sim.beast.mood, sim.beast.anger) = (0, FULL);
+    run(&mut sim, BRISTLE_TICKS);
+    let before = sim.beast.stamina;
+    run(&mut sim, SHAKE_TICKS + 1);
+    assert_eq!(sim.record.shakes, 1);
+    let spent = before - sim.beast.stamina;
+    assert!((SHAKE_STRAIN - 20_000..=SHAKE_STRAIN + 20_000).contains(&spent), "{spent}");
+
+    // The last part of what it carries gladly costs more than the first.
+    let spent = |load: i32| {
+        let mut sim = rich_game();
+        for _ in 0..100 {
+            sim.beast.load = load;
+            sim.beast_needs();
+        }
+        FULL - sim.beast.stamina
+    };
+    let (light, usual, full) = (spent(HEAVY_FROM - 300), spent(HEAVY_FROM), spent(HEAVY_FROM + 300));
+    assert!(full - usual > 2 * (usual - light), "{light} {usual} {full}");
+}
+
+#[test]
 fn a_falling_deck_takes_everything_on_it_along() {
     let mut sim = rich_game();
     let deck = put(&mut sim, BuildingKind::Deck, 13, 0);
@@ -689,12 +713,13 @@ fn letting_blood_feeds_the_town_and_leaves_a_wound() {
     let hud = sim.hud();
     assert_eq!(
         (hud.stores.amounts[2], hud.beast.health, hud.beast.red, hud.beast.wounds),
-        (74, 930, BLEED_RED / 1_000, 1)
+        (50 + BLEED_FOOD, 1_000 - BLEED_HURTS / 1_000, BLEED_RED / 1_000, 1)
     );
     assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NotYet { ticks: BLEED_WAIT }));
     run(&mut sim, WOUND_TICKS + 1);
     assert_eq!((sim.red.open_wounds(), sim.red.closed_wounds().count_ones()), (0, 1));
-    assert!(sim.beast.health < 920_000 && sim.beast.health > 905_000, "{}", sim.beast.health);
+    let bled = FULL - BLEED_HURTS - sim.beast.health;
+    assert!((10_000..25_000).contains(&bled), "{bled}");
     assert!(sim.red.trail > 0, "hounds still smell it");
     // No more than there is room for, and nothing for nothing.
     sim.stores.amounts = [0, 0, sim.town.capacity() - 5, 0];
@@ -878,13 +903,13 @@ fn a_red_beast_is_faster_and_wants_meat() {
     assert_eq!((sim.food_value(), sim.beast.cruise), (FOOD_VALUE, 2_000));
     redden(&mut sim, 600);
     run(&mut sim, 40);
-    assert_eq!((sim.stage(), sim.food_value(), sim.beast.speed), (2, FOOD_VALUE / 2, 2_200));
+    assert_eq!((sim.stage(), sim.food_value(), sim.beast.speed), (2, FOOD_VALUE / 2, 2 * RED_SPEED[2]));
     redden(&mut sim, 900);
     run(&mut sim, 40);
-    assert_eq!((sim.stage(), sim.beast.speed), (3, 2_400));
+    assert_eq!((sim.stage(), sim.beast.speed), (3, 2 * RED_SPEED[3]));
     sim.beast.stamina = 1_000;
     run(&mut sim, 1);
-    assert!(sim.beast.cruise > 2_200, "weariness hardly slows it");
+    assert!(sim.beast.cruise > RED_SPEED[3] * 18 / 10, "weariness hardly slows it");
 }
 
 #[test]

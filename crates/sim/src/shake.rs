@@ -134,6 +134,7 @@ impl Sim {
         } else {
             self.beast.anger = 0;
             self.beast.restless = false;
+            self.beast.stamina = (self.beast.stamina - SHAKE_STRAIN).max(0);
             self.beast.remember(SHAKE_RELIEF);
             self.grieve(GRIEF_PER_SHAKE);
         }

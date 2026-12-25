@@ -447,6 +447,9 @@ impl Sim {
         let steady = unseen || leader.is_some_and(|foe| foe.deeds < LEADER_BLOWS);
         let heart = if raid.leader.is_some() && leader.is_none() { LEADERLESS } else { LOSE_HEART };
         let heart = heart + RED_DREAD * u32::from(self.stage().saturating_sub(1));
+        // Where nobody carries a spear or a bow there is little to run from.
+        let defied = self.people.iter().any(|person| self.bears_arms(person));
+        let heart = if defied { heart } else { heart * UNDEFIED / 1_000 };
         let beaten = raid.size >= 2 && left * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || raid.age > patience) {
