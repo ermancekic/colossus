@@ -2,7 +2,7 @@ import type { Sprite } from 'pixi.js';
 import type { Pointed, Selection } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
 import { HAND, NO } from '../cursors';
-import type { Moment, Scene } from '../scene';
+import type { Moment, Point, Scene } from '../scene';
 import type { War } from '../war';
 import type { BeastMoods } from './beast-moods';
 import { Highlight } from './highlight';
@@ -18,6 +18,11 @@ const DRAG = 6;
 /** Units between the mouse and somebody who is meant, before a house and in the open. */
 const ON_THEM = 4;
 const BESIDE_THEM = 9;
+
+/** A click this soon after another one is a double click and means the same, in milliseconds. */
+const DOUBLE_MS = 350;
+/** The mouse still points at the same spot, in units. */
+const STILL = 3;
 
 const same = (a: Pointed | null, b: Pointed | null): boolean =>
   a === b || (a !== null && b !== null && a.type === b.type && ('id' in a ? a.id : 0) === ('id' in b ? b.id : 0));
@@ -41,6 +46,8 @@ export class Mouse {
   readonly #ring: Ring;
   #reaches: { id: number; layout: number; ends: readonly [number, number] | null } | null = null;
   #press: { x: number; y: number } | null = null;
+  /** Where the last click was, and when. */
+  #clicked: { x: number; y: number; at: number } | null = null;
 
   constructor(
     scene: Scene,
@@ -71,7 +78,7 @@ export class Mouse {
     const placing = this.#placing.active;
     const pointer = placing ? null : this.#scene.pointer();
     const wish = pointer !== null && this.#moods.grants(pointer.x, pointer.y) !== null;
-    const target = pointer && !wish ? this.#pick(pointer.x, pointer.y) : null;
+    const target = pointer && !wish ? this.#pick(pointer) : null;
     this.#moods.pointed = wish;
     canvas.style.cursor = placing ? (this.#placing.blocked ? NO : HAND) : target || wish ? HAND : '';
 
@@ -101,17 +108,34 @@ export class Mouse {
     this.#ring.destroy();
   }
 
-  #pick(x: number, y: number): Selection | null {
-    // Whoever stands before a house is only meant if the mouse is right on them.
-    const exactly = this.#person(x, y, ON_THEM);
-    if (exactly) return exactly;
-    const building = this.#town.at(x, y);
-    if (building) return { type: 'building', id: building.id };
+  /** What a click would take: the first of all targets, or the next one if the same spot is clicked once more. */
+  #pick({ x, y }: Point): Selection | null {
+    const targets = this.#targets(x, y);
+    const last = this.#clicked;
+    const again = last !== null && Math.hypot(x - last.x, y - last.y) < STILL;
+    const chosen = again ? this.#scene.view.selection.get() : null;
+    const at = targets.findIndex((target) => same(target, chosen));
+    // The second half of a double click stays with what the first has taken.
+    if (at >= 0 && performance.now() - last!.at < DOUBLE_MS) return targets[at]!;
+    return targets[(at + 1) % targets.length] ?? null;
+  }
+
+  /** Everything at a point, what is most likely meant first. */
+  #targets(x: number, y: number): Selection[] {
+    const targets: Selection[] = [];
+    const add = (target: Selection | null) => {
+      if (target && !targets.some((other) => same(other, target))) targets.push(target);
+    };
+    const buildings = this.#town.under(x, y);
+    // Whoever stands before a house is only meant if the mouse is right on them, and never before a building
+    // site: builders are always in the way there.
+    if (buildings[0]?.finished !== false) add(this.#person(x, y, ON_THEM));
+    for (const { id } of buildings) add({ type: 'building', id });
     const site = this.#sites.at(x, y);
-    if (site) return { type: 'site', id: site.id };
-    const nearby = this.#person(x, y, BESIDE_THEM);
-    if (nearby) return nearby;
-    return this.#scene.beast.partAt(x, y) ? { type: 'beast' } : null;
+    if (site) add({ type: 'site', id: site.id });
+    add(this.#person(x, y, BESIDE_THEM));
+    if (this.#scene.beast.partAt(x, y)) add({ type: 'beast' });
+    return targets;
   }
 
   #person(x: number, y: number, reach: number): Selection | null {
@@ -144,8 +168,8 @@ export class Mouse {
     if (this.#placing.active) return this.#placing.cancel();
     // The shortcut for the button in its card: marks a place or takes the mark away.
     const pointer = this.#scene.pointer();
-    const target = pointer && this.#pick(pointer.x, pointer.y);
-    if (target?.type === 'site') this.#mark(target.id, !this.#sites.get(target.id)!.marked);
+    const site = pointer && this.#sites.at(pointer.x, pointer.y);
+    if (site) this.#mark(site.id, !site.marked);
   };
 
   #key = (event: KeyboardEvent): void => {
@@ -164,7 +188,8 @@ export class Mouse {
     if (!pointer) return;
     const granted = this.#moods.grants(pointer.x, pointer.y);
     if (granted) return void this.#session.send(granted);
-    const target = this.#pick(pointer.x, pointer.y);
+    const target = this.#pick(pointer);
+    this.#clicked = { x: pointer.x, y: pointer.y, at: performance.now() };
     if (target?.type === 'site') {
       // Looking marks it, but never takes a mark away.
       if (!this.#sites.get(target.id)!.marked) this.#mark(target.id, true);

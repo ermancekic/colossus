@@ -120,12 +120,27 @@ export class Town {
     return found;
   }
 
+  /**
+   * All buildings at a point, the one that is meant first. A deck that is still being built covers its whole
+   * scaffold, but whoever points right at the picture of a house below it means the house.
+   */
+  under(x: number, y: number): Building[] {
+    const found = [...this.#buildings.values()].filter((building) => {
+      const { root, width, height, kind, finished } = building;
+      if (Math.abs(x - root.x) > width / 2 || y > root.y + 2 || y < root.y - height) return false;
+      return kind !== 'deck' || !finished || y <= root.y - DECK_HEIGHT + 4;
+    });
+    const scaffold = found.some(({ kind, finished }) => kind === 'deck' && !finished);
+    const rank = (building: Building) => {
+      if (building.kind === 'deck') return building.finished ? 3 : 1;
+      return scaffold && !building.covers(x, y) ? 2 : 0;
+    };
+    return found.sort((a, b) => rank(a) - rank(b) || b.level - a.level);
+  }
+
   /** The building whose wood is right there: what flies between the posts of a deck hits nothing. */
   hit(x: number, y: number): Building | null {
-    for (const building of this.#buildings.values()) {
-      const { root, width, height, silhouette } = building;
-      if (silhouette.covers(Math.round(x - root.x + width / 2), Math.round(y - root.y + height))) return building;
-    }
+    for (const building of this.#buildings.values()) if (building.covers(x, y)) return building;
     return null;
   }
 

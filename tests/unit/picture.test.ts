@@ -17,6 +17,8 @@ interface State {
 }
 interface Built {
   id: number;
+  work_left: number;
+  work_total: number;
   kind: BuildingKind;
   col: number;
   level: number;
@@ -138,6 +140,53 @@ test('a fight under the red moon', () => {
   screen.show(edited(read('battle'), ({ red }) => Object.assign(red, { level: FULL, stage: 3 })));
   screen.run(10_000);
   expect(errors).not.toHaveBeenCalled();
+});
+
+describe('a click', () => {
+  // A tent, and above it the scaffold of a deck with everybody in front of it.
+  const TENT = 2;
+  const SITE = 4;
+  const clock = vi.spyOn(performance, 'now');
+  /** Units from the beast's centre and the walking line, at 1920x1080 with the camera at home. */
+  const click = (x: number, y: number) => {
+    screen.click(768 + 2 * x, 968 + 2 * y);
+    const chosen = screen.view.selection.get();
+    return chosen && 'id' in chosen ? chosen.id : chosen;
+  };
+  beforeEach(() => {
+    screen.show(
+      edited(save, (state) => {
+        const [pattern] = state.town.buildings;
+        const build = (id: number, kind: BuildingKind, col: number): Built => ({ ...pattern!, id, kind, col });
+        state.town.buildings = [build(1, 'hearth', 8), build(TENT, 'tent', 12)];
+        state.town.buildings.push({ ...build(SITE, 'deck', 12), work_left: FULL, work_total: FULL });
+        for (const person of state.people)
+          Object.assign(person, { x: 80_000, level: 0, place: 'back', job: null, act: { Stand: { left: 300 } } });
+      }),
+    );
+    screen.view.selection.set(null);
+    clock.mockReturnValue(0);
+    screen.run(100);
+  });
+
+  test('hits a building site easily, even with builders in front of it', () => {
+    expect(click(64, -204)).toBe(SITE);
+    expect(click(80, -166)).toBe(SITE);
+  });
+
+  test('takes the house whose picture it hits, and what lies behind it with the next click', () => {
+    expect(click(48, -175)).toBe(TENT);
+    // Whoever clicks twice in a hurry means the same.
+    clock.mockReturnValue(200);
+    expect(click(48, -175)).toBe(TENT);
+    clock.mockReturnValue(900);
+    expect(click(48, -175)).toBe(SITE);
+    clock.mockReturnValue(1_800);
+    expect(click(48, -175)).toBe(TENT);
+    // Somewhere else it begins anew.
+    clock.mockReturnValue(2_700);
+    expect(click(48, -185)).toBe(TENT);
+  });
 });
 
 describe('an error in one part of the picture', () => {

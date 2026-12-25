@@ -65,7 +65,7 @@ class Observer {
   disconnect(): void {}
 }
 
-function furnish(): void {
+function furnish(canvas: Canvas): void {
   const page = new EventTarget();
   const globals: Record<string, unknown> = {
     window: globalThis,
@@ -85,7 +85,6 @@ function furnish(): void {
     createImageBitmap: sizeOf,
   };
   for (const [name, value] of Object.entries(globals)) vi.stubGlobal(name, value);
-  const canvas = new Canvas();
   const { prototype } = WebGLRenderer;
   vi.spyOn(prototype, 'init').mockImplementation(function (this: WebGLRenderer) {
     Object.assign(this, { gl: {}, state: { blendModesMap: {} } });
@@ -104,10 +103,13 @@ export interface Screen {
   show(session: GameSession): void;
   /** Lets real time pass, one picture after the other. */
   run(milliseconds: number): void;
+  /** Moves the mouse there and presses its left button. */
+  click(x: number, y: number): void;
 }
 
 export async function openScreen(): Promise<Screen> {
-  furnish();
+  const canvas = new Canvas();
+  furnish(canvas);
   const view = createViewState();
   const host = { style: {}, append: () => {} } as unknown as HTMLElement;
   const world = await createWorld(host, view);
@@ -118,6 +120,12 @@ export async function openScreen(): Promise<Screen> {
     show: (session) => world.show(session),
     run(milliseconds) {
       for (const end = now + milliseconds; now < end;) next!((now += 50));
+    },
+    click(x, y) {
+      for (const type of ['pointermove', 'pointerdown', 'pointerup']) {
+        const place = { offsetX: x, offsetY: y, clientX: x, clientY: y, button: 0 };
+        canvas.dispatchEvent(Object.assign(new Event(type), place));
+      }
     },
   };
 }

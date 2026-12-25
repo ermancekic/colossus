@@ -1,23 +1,36 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { uiWar } from '../../assets/manifest';
+import { peopleExtras, uiWar } from '../../assets/manifest';
 import type { Scene } from '../scene';
-import { LACKS } from './building';
+import { bubbleAround } from './bubble';
+import { LACKS, type Building } from './building';
 import { approach } from './rows';
 import type { Town } from './town';
 
 /** A post may be empty for so long before it shows: people change places all the time. */
 const PATIENCE_MS = 3500;
 const APPEARS_MS = 200;
-/** Pixels above the roof. */
-const ABOVE = 9;
+/** Pixels between the roof and the tail of the bubble, and beside the middle of the house. */
+const ABOVE = 1;
+const ASIDE = -3;
 
 interface Sign {
   readonly sprite: Sprite;
+  /** Pixels from the foot of the house to its roof in the middle. */
+  readonly roof: number;
   waited: number;
   shown: number;
 }
 
-/** A small sign above every house that waits for somebody to work in it. */
+/** Between masts and flags the roof itself is lower. */
+function roofOf({ silhouette, width, height }: Building): number {
+  const middle = Math.floor(width / 2) + ASIDE;
+  for (let y = 0; y < height; y++) {
+    for (let x = middle - 1; x <= middle + 1; x++) if (silhouette.covers(x, y)) return height - y;
+  }
+  return height;
+}
+
+/** A speech bubble right above every house that waits for somebody to work in it. */
 export class Vacant {
   readonly #scene: Scene;
   readonly #town: Town;
@@ -28,21 +41,25 @@ export class Vacant {
   constructor(scene: Scene, town: Town) {
     this.#scene = scene;
     this.#town = town;
-    this.#nobody = scene.textures.tag(uiWar.iconsWar, 'people_minus')[0]!;
+    this.#nobody = bubbleAround(
+      scene.textures.tag(peopleExtras.thought, 'tired')[0]!,
+      scene.textures.tag(uiWar.iconsWar, 'people_minus')[0]!,
+    );
     scene.layers.air.addChild(this.#box);
   }
 
   update(clock: number, step: number): void {
     const { zoom, back } = this.#scene;
     this.#box.x = back.thrust;
-    for (const { id, flags, root, height } of this.#town.all()) {
+    for (const building of this.#town.all()) {
+      const { id, flags, root } = building;
       const empty = (flags & LACKS) !== 0;
       let sign = this.#signs.get(id);
       if (!empty && !sign) continue;
       if (!sign) {
         const sprite = this.#box.addChild(new Sprite({ texture: this.#nobody, visible: false }));
-        sprite.anchor.set(0.5, 1);
-        sign = { sprite, waited: 0, shown: 0 };
+        sprite.anchor.copyFrom(this.#nobody.defaultAnchor!);
+        sign = { sprite, roof: roofOf(building), waited: 0, shown: 0 };
         this.#signs.set(id, sign);
       }
       sign.waited = empty ? sign.waited + step : 0;
@@ -51,7 +68,8 @@ export class Vacant {
       sprite.visible = shown > 0;
       if (!sprite.visible) continue;
       const bob = Math.round(Math.sin(clock * 0.0025 + id) * 1.2);
-      sprite.position.set(root.x, Math.round((root.y - height - ABOVE * shown) * zoom) / zoom + bob);
+      const y = root.y - sign.roof - ABOVE - 4 * (shown - 1);
+      sprite.position.set(root.x + ASIDE, Math.round(y * zoom) / zoom + bob);
       sprite.alpha = shown;
     }
     if (this.#signs.size === 0) return;
@@ -64,5 +82,6 @@ export class Vacant {
 
   destroy(): void {
     this.#box.destroy({ children: true });
+    this.#nobody.destroy(true);
   }
 }
