@@ -1,5 +1,6 @@
 /** War as it is seen: attackers, shots, fire, the blows of the beast, the dead and their graves. */
 import type { Event, FoeKind, Loss, ShotKind } from '../../generated/types';
+import { t } from '../../i18n';
 import type { Arrivals } from '../life/arrivals';
 import type { Birds } from '../life/birds';
 import type { Effects } from '../life/effects';
@@ -28,6 +29,7 @@ import { Shock } from './shock';
 import { Shots } from './shots';
 import { Spoils } from './spoils';
 import { StuckShots } from './stuck';
+import { Verdicts } from './verdicts';
 import { Wayside } from './wayside';
 import { Wyrm } from './wyrm';
 
@@ -70,6 +72,7 @@ export class War {
   readonly #scavengers: Scavengers;
   readonly #pennants: Pennants;
   readonly #wayside: Wayside;
+  readonly #verdicts: Verdicts;
   #nests: Nests | null = null;
   #hurts: Hurts | null = null;
   #spoils: Spoils | null = null;
@@ -107,6 +110,7 @@ export class War {
     this.#cairns = new Cairns(scene, { glow: light, bursts, shock });
     this.#scavengers = new Scavengers(scene, this.#bodies);
     this.#pennants = new Pennants(scene);
+    this.#verdicts = new Verdicts(scene);
     this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock });
   }
 
@@ -136,6 +140,7 @@ export class War {
       case 'roared':
         this.#birds?.scare();
         this.#scavengers.scare();
+        this.#judge(event);
         break;
       case 'beast_struck':
         this.#wound(event.foe, event.harm, event.x / 1000, -event.h / 1000);
@@ -229,6 +234,7 @@ export class War {
     this.#spoils?.update(moment.beastX, step);
     this.#pennants.update(moment, step);
     this.#wayside.update(moment, step);
+    this.#verdicts.update(step);
     this.#bursts.update(step, moment.beastX);
     this.#glow.settle();
     this.#light.settle();
@@ -253,6 +259,7 @@ export class War {
       this.#spoils,
       this.#pennants,
       this.#wayside,
+      this.#verdicts,
       this.#nests,
       this.#bursts,
       this.#glow,
@@ -260,6 +267,14 @@ export class War {
     ]) {
       part?.destroy();
     }
+  }
+
+  /** A blow into the air says so, as long as there was somebody to hit. */
+  #judge(event: Event): void {
+    if (!this.#foes.hostile) return;
+    const { nose } = this.#scene.beast;
+    if (event.ev === 'tossed' && event.hits === 0) this.#verdicts.say(t.war.missed, nose.x + 34, nose.y - 26);
+    if (event.ev === 'stomped' && event.crushed === 0) this.#verdicts.say(t.war.missed, event.x / 1000, -26);
   }
 
   /** A blade, a harpoon or a mouth full of teeth has gone into the beast. */

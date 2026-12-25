@@ -245,6 +245,7 @@ export async function createWorld(
     jolt,
     quake,
     freeze,
+    attend: (x) => (watch.attention = x),
     hush,
     get hushed() {
       return hushed > 0;

@@ -1,6 +1,6 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import { foes as art } from '../../assets/manifest';
-import { FOESLOT_STRIDE, FoeSlot } from '../../generated/layout';
+import { FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
 import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind, type Place } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
@@ -20,8 +20,21 @@ import type { Wyrm } from './wyrm';
 
 const HOUND = FOE_KIND.indexOf('hound');
 const TICK_MS = 100;
-/** Flinches this long when something hits it. */
-const FLINCH_MS = 160;
+/** Flinches this long when something hits it, and by so many pixels. The big ones reel from a heavy blow. */
+const FLINCH = { ms: 160, pixels: 3 } as const;
+const REELS: Partial<Record<FoeKind, { readonly ms: number; readonly pixels: number }>> = {
+  troll: { ms: 900, pixels: 17 },
+  butcher: { ms: 620, pixels: 13 },
+  cart: { ms: 700, pixels: 10 },
+};
+/** Lives a blow must take to make them reel. */
+const HEAVY_BLOW = 3;
+/** Those with so many lives show how many are left, for a while after every hit. */
+const TOUGH = 8;
+const BAR_MS = 6000;
+const BAR_WIDTH = 24;
+const INK = 0x231a2b;
+const LIFE = 0xbd3f43;
 /** Turns per second of somebody who flies through the air. */
 const TUMBLE = 7.5;
 /** Milliseconds between two drops that somebody flung away loses. */
@@ -82,7 +95,15 @@ class View implements Foe {
   way: number;
   walked = NaN;
   health = NaN;
+  /** The most it was ever seen with. */
+  whole = 0;
+  /** Milliseconds it still flinches, of how many, and how far. */
   flinch = 0;
+  recoil: { readonly ms: number; readonly pixels: number } = FLINCH;
+  /** How much of its life is left, and how long that is still shown. */
+  readonly bar = new Container({ visible: false });
+  readonly life = new Sprite({ texture: Texture.WHITE, tint: LIFE });
+  barred = 0;
   /** Milliseconds until the next puff or drop it leaves behind. */
   leaves = 0;
   seen = 0;
@@ -106,7 +127,12 @@ class View implements Foe {
       this.sack.position.set(-6, -4);
       this.root.addChild(this.sack);
     }
-    this.root.addChild(this.body);
+    const frame = new Sprite({ texture: Texture.WHITE, tint: INK });
+    frame.setSize(BAR_WIDTH + 2, 4);
+    this.life.position.set(1, 1);
+    this.bar.addChild(frame, this.life);
+    this.bar.x = -BAR_WIDTH / 2 - 1;
+    this.root.addChild(this.body, this.bar);
   }
 }
 
@@ -163,6 +189,7 @@ export class Foes {
   }
 
   update(moment: Moment, step: number): void {
+    this.#hostile = moment.frame.current[Head.FoesLen]! > 0;
     this.#views.update(moment.frame, (view, row, before) => {
       if (view.kind === 'wyrm') this.#wyrm.show(moment, step, row, before);
       else this.#show(view, moment, step, row, before);
@@ -176,6 +203,12 @@ export class Foes {
   all(): IterableIterator<Foe> {
     return this.#views.all();
   }
+
+  /** Whether there is anybody a blow could be meant for, hounds included. */
+  get hostile(): boolean {
+    return this.#hostile;
+  }
+  #hostile = false;
 
   /** The decisive moment of what it does: it has shot, thrown or struck. */
   release(id: number): void {
@@ -285,7 +318,11 @@ export class Foes {
   #notice(view: View, health: number): void {
     if (health < view.health) {
       const y = view.y - MIDDLE[view.kind];
-      view.flinch = FLINCH_MS;
+      const lost = view.health - health;
+      view.recoil = (lost >= HEAVY_BLOW && REELS[view.kind]) || FLINCH;
+      view.flinch = view.recoil.ms;
+      view.barred = view.whole >= TOUGH ? BAR_MS : 0;
+      if (view.recoil !== FLINCH) this.#reel(view);
       const hard = Math.min(1, 0.25 + (view.health - health) / 900);
       if (view.kind === 'cart') this.#bursts.rubble('wood', view.x, y, 30, 12, 120);
       else this.#blood.splash(view.x, y, hard, -view.direction * 0.6);
@@ -293,6 +330,14 @@ export class Foes {
       if (view.kind === 'crow') this.#bursts.feathers(view.x, y, 6);
     }
     view.health = health;
+    view.whole = Math.max(view.whole, health);
+  }
+
+  /** A blow that would have killed anybody else: the ground feels it, too. */
+  #reel({ x, lane, direction }: View): void {
+    this.#scene.quake(x, 0.6);
+    this.#bursts.dust(x - direction * 14, lane, 46, 10);
+    this.#bursts.rubble('earth', x, 0, 40, 14, 150);
   }
 
   /** Dust under heavy feet and wheels, drops from whoever flies past. */
@@ -320,7 +365,10 @@ export class Foes {
     put(body, tumbles ? this.#turned(texture).at((age / 1000) * TUMBLE * (view.id % 2 ? 1 : -1.3)) : texture);
 
     view.flinch = approach(view.flinch, 0, step);
-    let x = view.x - Math.round((view.flinch / FLINCH_MS) * 3) * view.direction;
+    // Thrown back at once, and slowly forward again.
+    const thrown = view.flinch / view.recoil.ms;
+    let x = view.x - Math.round(view.recoil.pixels * thrown * thrown) * view.direction;
+    this.#showLife(view, step);
     // Stiff with fear, but not still.
     if (view.act === 'frozen' && !this.#scene.calm) x += Math.sin(clock * 0.09 + view.id) > 0 ? 0.5 : 0;
     let { y } = view;
@@ -334,6 +382,20 @@ export class Foes {
     view.edge.visible =
       inTown || (kind === 'butcher' && Math.abs(x) < AT_LEGS) || (crow && (view.act === 'dive' || view.act === 'peck'));
     if (view.edge.visible) put(view.edge, this.#edges.around(texture));
+  }
+
+  /** Only while it fights: whoever runs or flies through the air has other worries. */
+  #showLife(view: View, step: number): void {
+    const { bar, body, life, health, whole, direction, place, act } = view;
+    view.barred = approach(view.barred, 0, step);
+    bar.visible = view.barred > 0 && health > 0 && place !== 'air' && act !== 'flee';
+    if (!bar.visible) return;
+    bar.y = -body.height - 5;
+    // The picture is mirrored, the bar is not.
+    bar.scale.x = direction;
+    bar.x = -direction * (BAR_WIDTH / 2 + 1);
+    life.setSize(Math.max(1, Math.round((health / whole) * BAR_WIDTH)), 2);
+    bar.alpha = Math.min(1, view.barred / 500);
   }
 
   #frame(view: View, clip: Clip, clock: number): Texture {

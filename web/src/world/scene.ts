@@ -128,6 +128,8 @@ export interface Scene {
   quake(x: number, strength: number): void;
   /** Holds the whole picture for a moment, so that a blow can be felt. */
   freeze(milliseconds: number): void;
+  /** Asks the camera to have an eye on what is `x` units from the beast's centre, for this picture. */
+  attend(x: number): void;
   /** Lets the game wait while the picture tells something on its own: everybody stands where they are. */
   hush(milliseconds: number): void;
   /** True while the game waits like that. */

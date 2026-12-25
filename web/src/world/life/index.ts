@@ -17,6 +17,7 @@ import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
 import { Sites } from './sites';
 import { Town } from './town';
+import { Vacant } from './vacant';
 import { Wrecks } from './wrecks';
 import { War } from '../war';
 
@@ -37,6 +38,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
   const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
   const meadow = new MeadowLife(scene, effects);
+  const vacant = new Vacant(scene, town);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
   const red = new Red(scene, { town, people, effects, arrivals, blood, swallows: birds, crows });
@@ -47,6 +49,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     mouse,
     placing,
     arrivals,
+    vacant,
     moods,
     meadow,
     birds,
@@ -159,6 +162,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     red.update(moment, step);
     meadow.update(moment, step);
     moods.update(moment, step);
+    vacant.update(moment.clock, step);
     arrivals.update(step);
     effects.update(step, moment.beastX);
     placing.update(moment);

@@ -34,6 +34,9 @@ const WYRM_POST = 395;
 /** The wall of the frost is shown when this little is missing. */
 const FROST_NEAR = 130;
 const FROST_ROOM = 44;
+/** What needs attention is brought this much nearer to the middle, by so many units at most. */
+const ATTENDS = 0.7;
+const ATTENTION = 130;
 /** With less motion the camera jumps in steps of this many units, and rests at least this long between two. */
 const STEP = 70;
 const REST_MS = 900;
@@ -79,6 +82,8 @@ export function leanTo(threats: readonly Threat[], { left, right }: Edges): numb
 export class Watch {
   /** Units the camera leans ahead, back if negative. */
   x = 0;
+  /** Something else to look at while there is no danger, units from the beast's centre. */
+  attention: number | null = null;
   readonly #lean = new Spring(0, 0.22, 1);
   readonly #soon: Threat[] = [];
   #rested = 0;
@@ -93,6 +98,7 @@ export class Watch {
    */
   update(ms: number, threats: readonly Threat[], hud: Hud, frost: number, edges: Edges, free: boolean, calm: boolean) {
     const goal = free ? this.#goal(threats, hud, frost, edges) : 0;
+    this.attention = null;
     if (!calm) {
       this.x = this.#lean.follow(goal, ms);
       return;
@@ -116,6 +122,10 @@ export class Watch {
         soon.push({ kind, x: kind === 'wyrm' ? WYRM_POST : coming.ahead ? edges.right + MOST : edges.left - MOST });
       }
       return leanTo(soon, edges);
+    }
+    if (this.attention !== null) {
+      const away = this.attention - (edges.left + edges.right) / 2;
+      return clamp(ATTENDS * away, -ATTENTION, ATTENTION);
     }
     const missing = frost - FROST_ROOM - edges.left;
     return missing < 0 && missing > -FROST_NEAR ? clamp(missing, -MOST, 0) : 0;
