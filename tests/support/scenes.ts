@@ -43,6 +43,13 @@ function saveAfter(journey: RecordedGame, ticks: number): string {
   throw new Error('a journey never ends by itself');
 }
 
+const asScene = (name: string, save: string, hud: Hud): Scene => ({
+  name: `${name}.colossus.json`,
+  mimeType: 'application/json',
+  buffer: Buffer.from(save),
+  hud,
+});
+
 /** `lead` ticks before the first tick of any journey whose events, or what came of them, are wanted. */
 export function scene(name: string, lead: number, wanted: Wanted): Scene {
   for (const journey of journeys()) {
@@ -52,8 +59,7 @@ export function scene(name: string, lead: number, wanted: Wanted): Scene {
       const events = JSON.parse(game.take_events() || '[]') as Event[];
       const hud = () => JSON.parse(game.hud()) as Hud;
       if (events.length === 0 || tick < lead || !wanted(events, hud, game)) continue;
-      const buffer = Buffer.from(saveAfter(journey, tick - lead));
-      return { name: `${name}.colossus.json`, mimeType: 'application/json', buffer, hud: hud() };
+      return asScene(name, saveAfter(journey, tick - lead), hud());
     }
   }
   throw new Error(`no journey of the trace comes to: ${name}`);
@@ -71,3 +77,16 @@ export const readyFor = (kind: BuildingKind): Scene =>
     const peace = war.coming === null && war.here.length === 0 && beast.demand === null;
     return peace && beast.stamina > STURDY && people.idle > 1;
   });
+
+/** Lets a journey go on by itself, only fed and scratched, until the summary is wanted. */
+export function playOn(name: string, save: string, wanted: (hud: Hud) => boolean): Scene {
+  const game = Game.load(save);
+  for (let rounds = 0; rounds < 1_000; rounds++) {
+    const hud = JSON.parse(game.hud()) as Hud;
+    if (wanted(hud)) return asScene(name, game.save(), hud);
+    if (hud.outcome) break;
+    for (const command of ['{"do":"feed"}', '{"do":"pet"}']) game.command(command);
+    game.step(10);
+  }
+  throw new Error(`the journey does not come to: ${name}`);
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
@@ -32,6 +32,12 @@ function play(session: GameSession, seconds: number): void {
 function value<T>(result: Result<T>): T {
   if (!result.ok) throw new Error(result.error);
   return result.value;
+}
+
+/** What stands around the state in the text of a save. */
+interface Save {
+  version: number;
+  tick: number;
 }
 
 const fileOf = (text: string, name = 'Before the pass.colossus.json') => new File([text], name);
@@ -126,17 +132,26 @@ test('files that are no saves are refused and leave nothing behind', async () =>
   expect(value(await saves.list())).toEqual([]);
 });
 
-test('saves of earlier days can still be read', async () => {
-  // Players keep their saves, so a new format needs a step in `upgrade` of the
-  // simulation. Before the first release it is enough to write the files anew.
-  const advice = 'cargo run --release -p colossus-cli -- fixture <name> > tests/fixtures/<name>.colossus.json';
-  for (const name of ['full-town', 'shaking']) {
-    const url = new URL(`../fixtures/${name}.colossus.json`, import.meta.url);
-    const imported = await saves.importFile(fileOf(readFileSync(url, 'utf8'), `${name}.colossus.json`));
-    expect(imported, advice).toMatchObject({ ok: true, value: { name, outcome: null } });
-    const entry = value(imported);
-    play(value(await saves.load(entry.id)), 10);
-  }
+const fixtures = new URL('../fixtures/', import.meta.url);
+/** Real saves, each written by the game of its time. Players keep theirs, so a new format needs a step in `upgrade`. */
+const old = readdirSync(new URL('old/', fixtures)).map((file) => `old/${file}`);
+const current = readdirSync(fixtures).filter((file) => file.endsWith('.json'));
+
+test.for([...old, ...current])('%s can be read, played on and saved again', async (path) => {
+  const text = readFileSync(new URL(path, fixtures), 'utf8');
+  const name = path.replace('old/', '').replace('.colossus.json', '');
+  const imported = value(await saves.importFile(fileOf(text, `${name}.colossus.json`)));
+  expect(imported).toMatchObject({ name, outcome: null, beastName: 'Shaggs', tick: (JSON.parse(text) as Save).tick });
+  const session = value(await saves.load(imported.id));
+  play(session, 120);
+  const again = value(await saves.load(value(await saves.save(session, 'again')).id));
+  expect(again.hash()).toBe(session.hash());
+});
+
+test('there is an old save of every version', () => {
+  const versions = old.map((path) => (JSON.parse(readFileSync(new URL(path, fixtures), 'utf8')) as Save).version);
+  const latest = (JSON.parse(journey().save()) as Save).version;
+  expect(versions).toEqual(Array.from({ length: latest }, (_, i) => i + 1));
 });
 
 test('a full or blocked storage is reported, and the next try starts over', async () => {
