@@ -1,13 +1,13 @@
 import type { Texture, TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
-import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { Painting } from '../painting';
+import { pixelMesh, writeFrame } from '../pixels';
 import { DITHER } from './paint';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
 out vec4 finalColor;
 uniform sampler2D uAtlas;
-uniform float uZoom;
 uniform vec4 uHere;
 uniform vec4 uAhead;
 /** How much of the landscape ahead has come up. */
@@ -27,7 +27,7 @@ vec3 pick(vec4 place, vec2 cell) {
 }
 
 void main() {
-  vec2 at = floor(vPixel / uZoom);
+  vec2 at = floor(vPixel);
   vec2 cell = at + uFrom;
   vec3 color = pick(uHere, cell);
   if (uBlend > 0.0) color = mix(color, pick(uAhead, cell), uBlend);
@@ -56,9 +56,14 @@ const HIDDEN = 40;
 const RANGE = 106;
 const RANGE_SINK = 0.42;
 
+/** Light, cold and the change of landscapes go in this many steps. */
+const STEPS = 96;
+/** More than the atlas is wide, to make one number of a place in it. */
+const WIDE = 65_536;
+
 /** The dome behind everything: a painted sky, deeper at the top and glowing where the sun is. */
 export class Sky {
-  readonly view: PixelMesh;
+  readonly painting: Painting;
   /** Where the sun stands, in units from the beast's resting place and the walking line. */
   sunX = 0;
   sunY = 0;
@@ -70,7 +75,6 @@ export class Sky {
 
   constructor(first: Texture, atlas: TextureSource) {
     const { mesh, uniforms } = pixelMesh('sky', fragment, atlas, {
-      uZoom: { value: 1, type: 'f32' },
       uHere: { value: new Float32Array(4), type: 'vec4<f32>' },
       uAhead: { value: new Float32Array(4), type: 'vec4<f32>' },
       uBlend: { value: 0, type: 'f32' },
@@ -79,7 +83,7 @@ export class Sky {
       uGlow: { value: 1, type: 'f32' },
       uCold: { value: 0, type: 'f32' },
     });
-    this.view = mesh;
+    this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
     this.sun = uniforms.uSun;
     this.show(first, first, 0);
@@ -92,8 +96,7 @@ export class Sky {
   }
 
   fit({ width, height, zoom }: Camera): void {
-    this.#uniforms.uSize.set([width, height]);
-    this.#uniforms.uZoom = zoom;
+    this.painting.fit(width, height, zoom);
   }
 
   update(camera: Camera): void {
@@ -104,11 +107,22 @@ export class Sky {
     u.uFrom[1] = Math.round(u.uHere[3]! - FOOT - home - sunk);
     u.uSun[0] = Math.round((camera.homeX - camera.slide(0.01)) / zoom + this.sunX);
     u.uSun[1] = Math.round(home + sunk + this.sunY);
-    u.uGlow = this.glow;
-    u.uCold = this.cold;
+    // In small steps, so that the sky is not painted anew for changes that nobody sees.
+    u.uGlow = Math.round(this.glow * STEPS) / STEPS;
+    u.uCold = Math.round(this.cold * STEPS) / STEPS;
+    u.uBlend = Math.round(u.uBlend * STEPS) / STEPS;
     // The range covers the lower part, no need to paint it. While landscapes change it has an open edge.
     const range = camera.homeY - RANGE * zoom + camera.sink(RANGE_SINK, 0);
     const open = camera.homeY + camera.sink(SINK, 0) + HIDDEN * zoom;
-    u.uSize[1] = Math.min(camera.height, u.uBlend > 0 ? open : range);
+    const { painting } = this;
+    painting.show((u.uBlend > 0 ? open : range) / zoom);
+    painting.uses(0, u.uFrom[1]!);
+    painting.uses(1, u.uSun[0]!);
+    painting.uses(2, u.uSun[1]!);
+    painting.uses(3, u.uGlow);
+    painting.uses(4, u.uCold);
+    painting.uses(5, u.uBlend);
+    painting.uses(6, u.uHere[0]! + u.uHere[1]! * WIDE);
+    painting.uses(7, u.uAhead[0]! + u.uAhead[1]! * WIDE);
   }
 }

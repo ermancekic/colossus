@@ -1,0 +1,148 @@
+{
+  "frames": [
+    {
+      "filename": "wayside-marker wave_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 52
+      },
+      "duration": 170
+    },
+    {
+      "filename": "wayside-marker wave_2",
+      "frame": {
+        "x": 28,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 52
+      },
+      "duration": 150
+    },
+    {
+      "filename": "wayside-marker wave_3",
+      "frame": {
+        "x": 56,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 52
+      },
+      "duration": 170
+    },
+    {
+      "filename": "wayside-marker wave_4",
+      "frame": {
+        "x": 84,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 52
+      },
+      "duration": 150
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "marker.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 112,
+      "h": 52
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "wave",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Banner laid flat, brush only",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Crooked pole",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Raven banner",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Hanging bones",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Skull",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stones and grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 14,
+      "y": 26
+    }
+  }
+}

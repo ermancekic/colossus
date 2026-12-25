@@ -1,12 +1,12 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
 import { DITHER } from '../land/paint';
-import { pixelMesh, type PixelMesh } from '../pixels';
+import { Painting } from '../painting';
+import { pixelMesh } from '../pixels';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
 out vec4 finalColor;
-uniform float uZoom;
 uniform vec2 uSun;
 uniform float uTime;
 uniform float uStrength;
@@ -14,7 +14,7 @@ uniform float uReach;
 ${DITHER}
 const vec3 SUN = vec3(1.0, 0.83, 0.52);
 void main() {
-  vec2 at = floor(vPixel / uZoom);
+  vec2 at = floor(vPixel);
   vec2 away = at - uSun;
   float far = length(away) / uReach;
   // Broad shafts that fan out from the sun and turn very slowly.
@@ -33,41 +33,45 @@ void main() {
 /** Height above the walking line up to which the pasture is solid, and the share by which it sinks. */
 const MEADOW = 34;
 const MEADOW_SINK = 0.82;
+/** Pictures of the shafts per second. */
+const TURNS = 6;
 
 /** The light of the low sun in the air between the far planes and the meadow. */
 export class Glow {
-  readonly view: PixelMesh;
+  readonly painting: Painting;
   readonly #uniforms;
   #time = 0;
 
   constructor(atlas: TextureSource) {
     const { mesh, uniforms } = pixelMesh('glow', fragment, atlas, {
-      uZoom: { value: 1, type: 'f32' },
       uSun: { value: new Float32Array(2), type: 'vec2<f32>' },
       uTime: { value: 0, type: 'f32' },
       uStrength: { value: 1, type: 'f32' },
       uReach: { value: 1, type: 'f32' },
     });
-    this.view = mesh;
+    this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
   }
 
   fit({ width, height, zoom }: Camera): void {
-    this.#uniforms.uSize.set([width, height]);
-    this.#uniforms.uZoom = zoom;
+    this.painting.fit(width, height, zoom);
     this.#uniforms.uReach = (0.95 * width) / zoom;
   }
 
   /** `sun`: where it stands on the screen, in art pixels. */
   update(sun: Float32Array, strength: number, ms: number, camera: Camera): void {
-    // The meadow in front of it is solid from here on.
-    this.#uniforms.uSize[1] = Math.min(
-      camera.height,
-      camera.homeY - MEADOW * camera.zoom + camera.sink(MEADOW_SINK, 0),
-    );
+    const { painting } = this;
+    const u = this.#uniforms;
     this.#time += ms / 1000;
-    this.#uniforms.uSun.set(sun);
-    this.#uniforms.uTime = this.#time;
-    this.#uniforms.uStrength = strength;
+    u.uSun.set(sun);
+    // The shafts turn so slowly that a few pictures a second are enough.
+    u.uTime = Math.floor(this.#time * TURNS) / TURNS;
+    u.uStrength = Math.round(strength * 48) / 48;
+    // The meadow in front of it is solid from here on.
+    painting.show((camera.homeY - MEADOW * camera.zoom + camera.sink(MEADOW_SINK, 0)) / camera.zoom);
+    painting.uses(0, sun[0]!);
+    painting.uses(1, sun[1]!);
+    painting.uses(2, u.uTime);
+    painting.uses(3, u.uStrength);
   }
 }

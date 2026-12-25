@@ -289,6 +289,12 @@
 .token:hover {
   z-index: 2;
 }
+.pennant {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  transition: left 0.2s linear;
+}
 .crew {
   position: absolute;
   right: -3px;
@@ -720,6 +726,12 @@
 .over {
   margin-top: 4px;
 }
+.gone .link {
+  color: var(--wood-light);
+}
+.gone .link:hover {
+  color: var(--wood-light);
+}
 
 /* ----------------------------------------------------------- red way */
 
@@ -808,4 +820,138 @@
   50% {
     opacity: 0.3;
   }
+}
+
+/* --------------------------------------------------------------- war */
+
+.twice {
+  zoom: 2;
+}
+.foes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.foes > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.here {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coming {
+  max-width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.coming p {
+  margin-top: 3px;
+}
+.coming-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.wyrm {
+  width: min(100%, 340px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-shadow: var(--outline);
+}
+.wyrm .bar {
+  width: 100%;
+  height: 14px;
+}
+.wyrm .moment {
+  color: var(--gold);
+  text-shadow: var(--outline-2);
+  animation: moment 0.3s steps(2) infinite;
+}
+@keyframes moment {
+  50% {
+    color: var(--white);
+  }
+}
+
+.blows {
+  display: flex;
+  gap: 2px;
+}
+.button.blow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 0 3px;
+  width: 78px;
+  height: 38px;
+  padding: 1px 4px 4px;
+  text-align: left;
+}
+.blow[aria-disabled='true'] > .sprite {
+  opacity: 0.35;
+}
+.blow > .blow-name {
+  padding: 0;
+  align-self: center;
+  white-space: normal;
+  font-weight: 700;
+  line-height: 12px;
+}
+kbd {
+  min-width: 13px;
+  padding: 0 3px;
+  background: var(--ink);
+  color: var(--straw);
+  font: inherit;
+  line-height: 13px;
+  text-align: center;
+}
+.blow kbd {
+  position: absolute;
+  left: 2px;
+  bottom: 3px;
+}
+.blow .seconds {
+  position: absolute;
+  left: 4px;
+  width: 32px;
+  bottom: 9px;
+  text-align: center;
+  font-size: 24px;
+  line-height: 26px;
+  color: var(--white);
+}
+.blow .sweep {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  max-width: calc(100% - 8px);
+  height: 3px;
+  background: var(--red);
+}
+.blow .crew {
+  left: 24px;
+  right: auto;
+  top: -4px;
+  bottom: auto;
+  font-size: 24px;
+  line-height: 24px;
+  color: var(--gold);
+  text-shadow: var(--outline-2);
+}
+/* Now it would hit something. */
+.button.blow.now {
+  border-image-source: var(--art-ui-card-selected);
+}
+.compact .button.blow {
+  width: 40px;
+  padding-inline: 4px;
+}
+.compact .blow-name {
+  display: none;
 }
