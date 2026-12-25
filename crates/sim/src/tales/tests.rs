@@ -220,6 +220,10 @@ fn a_refused_answer_says_why_and_changes_nothing() {
     let mut sim = meet(1, Encounter::Toll);
     sim.stores.amounts[2] = 16;
     refuses(&mut sim, 0, Reject::NotEnough { missing: [0, 0, 4, 0] });
+    let town = sim.town.clone();
+    sim.town.buildings.retain(|building| building.kind != BuildingKind::Lift);
+    refuses(&mut sim, 1, Reject::NoLift);
+    sim.town = town;
     sim.people.truncate(1);
     refuses(&mut sim, 1, Reject::NobodyToOffer);
     assert_eq!(sim.apply(&Command::Decide { choice: 3 }), Err(Reject::UnknownId));

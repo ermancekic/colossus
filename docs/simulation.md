@@ -217,12 +217,11 @@ Was auf der Karte steht, tritt ein. Drei Dinge verrät sie nur als Chance, die W
 
 `cargo test --release -p colossus-sim --lib weigh -- --ignored --nocapture` setzt 40 Städte eines vernünftigen Spielers in sieben Arten von Not, gibt jede Antwort und zeigt, was sie nach fünf Minuten gegenüber dem Weitergehen gebracht hat (40 Punkte sind ein Mensch). Stand 25.12.2026:
 
-- **Hungrig** lohnen sich die dunklen Antworten am meisten: Hirsch jagen +163, Kalb schlachten +156, Fleisch schneiden +148, mitplündern +113. Nur das Dorf zu retten bringt mehr (+248).
-- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Hirsch, dem man folgt (+117), ein gegebenes Leben (+88), das Kalb (+84), der Zoll in Nahrung (+80) und der Schrein (+74).
-- **Ohne Not** liegen die Antworten nah beieinander, und die dunklen bringen wenig: Kalb schlachten −31, Hirsch jagen −5, Fleisch schneiden +12, die Balken holen dagegen +43.
-- **Traurige** Städte sollten Überläufer wegschicken (−52 statt +81 ohne Not).
-- **Ein blutrotes Tier** gewinnt am meisten, wenn die Stadt Totenwache hält (+63) oder die Toten begräbt (+54).
-- Das brennende Dorf zu retten lohnt sich fast immer (+130), nur auf der Flucht nicht (−125).
+- **Hungrig** locken die dunklen Antworten: Kalb schlachten +154, Fleisch schneiden +147, Hirsch jagen +146. Ohne Not bringen dieselben fast nichts: −34, +15, −3.
+- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Hirsch, dem man folgt (+105), das Kalb (+98), ein gegebenes Leben (+90), der Zoll in Nahrung (+80) und der Schrein (+74).
+- **Traurige** Städte sollten Überläufer wegschicken (−74 statt +55 ohne Not).
+- **Ist das Tier schon blutrot**, lohnen sich Totenwache (+44) und Begraben (+41) mehr als Fleisch (−13) und Speere (+12). Ohne Not ist es damit nicht so.
+- **Das brennende Dorf** zu retten ist die Ausnahme: Es lohnt sich fast immer (+134), nur auf der Flucht nicht (+0).
 
 Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht höher. Kleine Unterschiede sagen also nichts, und was Klingen in späteren Kämpfen bringen, sieht die Messung kaum.
 
