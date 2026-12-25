@@ -936,13 +936,13 @@
 .deed .wait {
   margin-left: auto;
 }
-.deed b {
-  font-weight: 700;
+.deed p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 /* Wood gives way to cloth the color of dried blood, first around the beast, then everywhere. */
-.red-1 .beast-face,
-.red-2 .panel,
-.red-3 :is(.panel, .cloth-panel) {
+:where(.red-1 .beast-face, .red-2 .panel, .red-3 .panel, .red-3 .cloth-panel) {
   position: relative;
 }
 .red-1 .beast-face::before,
