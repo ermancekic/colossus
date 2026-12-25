@@ -9,6 +9,7 @@ import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
 import { Effects } from './effects';
 import { Garlands } from './garlands';
+import { Gate } from './gate';
 import { MeadowLife } from './meadow-life';
 import { Mouse } from './mouse';
 import { People, type Person } from './people';
@@ -30,6 +31,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const war = new War(scene, { town, ropes, effects, blood });
   const people = new People(scene, town, ropes);
   const sites = new Sites(scene, effects);
+  const gate = new Gate(scene);
   const wrecks = new Wrecks(scene, effects);
   const flock = flocks(scene.tide);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
@@ -51,6 +53,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     crows,
     red,
     wrecks,
+    gate,
     sites,
     people,
     war,
@@ -148,6 +151,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ropes.update(moment, step);
     people.update(moment, step);
     sites.update(moment);
+    gate.update(moment);
     war.update(moment, step);
     wrecks.update(step);
     birds.update(moment, step);

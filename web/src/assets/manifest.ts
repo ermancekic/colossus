@@ -556,14 +556,6 @@ export const sites = spec({
     fill: '#e8785a',
     note: 'What joins the tops of both stones high above the beast: a leaning lintel stone seen at an angle, with garlands of flowers, cloth and bells that sway.',
   },
-  arch: {
-    file: 'sites/arch',
-    w: 112,
-    h: 120,
-    at: foot(112, 120),
-    fill: '#efe0bf',
-    note: 'Gate to the valley: two leaning standing stones joined by garlands of flowers and cloth, carved with walking beasts.',
-  },
 });
 
 // ----------------------------------------------------------------- land
