@@ -52,21 +52,23 @@ const fn omen_in(biome: Biome, leg: u32, weight: i32) -> Omen {
 /// In the order of [`Encounter::ALL`].
 pub static OMENS: [Omen; 16] = [
     omen(2, 10),
-    omen(1, 10),
+    omen(1, 8),
+    omen(2, 10),
+    omen(1, 8),
+    omen_in(Biome::Meadow, 1, 10),
     omen(2, 10),
     omen(1, 10),
-    omen_in(Biome::Meadow, 1, 12),
-    omen(2, 10),
-    omen(1, 10),
-    omen(1, 10),
+    // Seldom has the room it needs.
+    omen(1, 24),
     omen(3, 12),
-    omen_in(Biome::Meadow, 2, 14),
+    omen_in(Biome::Meadow, 2, 12),
     Omen { red: (1, 3), ..omen(1, 40) },
     Omen { red: (0, 1), ..omen_in(Biome::Meadow, 1, 14) },
-    omen_in(Biome::Highland, 2, 16),
-    omen_in(Biome::Highland, 1, 16),
-    omen(1, 10),
-    omen_in(Biome::Highland, 3, 20),
+    // The highlands are seldom taken twice.
+    omen_in(Biome::Highland, 2, 36),
+    omen_in(Biome::Highland, 1, 18),
+    omen(1, 8),
+    omen_in(Biome::Highland, 3, 40),
 ];
 
 // --------------------------------------------------------------- the answers

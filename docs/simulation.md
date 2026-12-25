@@ -8,7 +8,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Längen:** Einheit = 1 Pixel bei 1×. Positionen in Tausendsteln davon. `x` wächst in Laufrichtung, 0 ist die Mitte des Tiers.
 - **Werte des Tiers und der Leute:** intern 0 bis 1 000 000, nach außen Promille. Voll ist gut.
 - **Zufall:** eigener Generator im Zustand, ein Strom für die Welt, einer für das Geschehen. Er rechnet mit 32-Bit-Zahlen, weil Spielstände durch JavaScript gehen. Etappen, Fundstellen und Gabelungen folgen nur aus Startwert und Weg.
-- **Ablauf eines Schritts** (`Sim::step`): Tier → Weg und Frost → Zuteilung von Betten, Stellen, Baustellen und Gängen → Gebäude → Leute → Gäste → Ende prüfen → Bild schreiben.
+- **Ablauf eines Schritts** (`Sim::step`): Tier → Weg und Frost → Zuteilung von Betten, Stellen, Baustellen und Gängen → Gebäude → Leute → Roter Weg → Hunde → Verluste → Gäste → Ende prüfen → Bild schreiben.
 - **Rücken:** 20 Spalten zu je 16 Einheiten, Spalte 0 am Schwanz, also `x` von −160 bis 160. Schwanzende bei −200, Maul bei +275. Zwei Ebenen: Rücken (0) und Hochdeck (1).
 
 ## Tier
@@ -51,6 +51,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | `drum` | 2 | 12 | 2 | – | 30 | 1 Trommler, −20 % Kraftverbrauch, Eile ärgert weniger |
 | `lookout` | 2 | 10 | – | – | 15 | 1 Späher, Sicht 900 → 2200 Einheiten, zeigt Erträge an Gabelungen |
 | `deck` | 4 | 16 | – | – | 25 | trägt Ebene 1, nur Ebene 0; darunter bleibt Platz für Gebäude |
+| `altar` | 3 | 12 | 6 | – | 55 | ermöglicht die drei Taten, einmalig, nur Ebene 0 |
 
 - Ein Hochdeck belegt keinen Bauplatz auf dem Rücken. Es braucht 4 freie Spalten auf Ebene 1 und steht über dem, was dort ist.
 - Material wird beim Setzen bezahlt. Freie Hände bauen und reparieren (1 Holz je 15 % Zustand). Mehr Hände bauen schneller, höchstens drei zugleich.
@@ -85,6 +86,36 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - **Niemand springt:** Jeder Ortswechsel wird gelaufen, geklettert oder gefallen, ein Test prüft das Schritt für Schritt.
 - **Freie Zeit:** schlendern (dorthin, wo Platz ist), am Feuer sitzen, zu zweit plaudern, Reisenden winken, nach einem erfüllten Wunsch oder einer Ankunft jubeln.
 
+## Der rote Weg
+
+Regeln in `red.rs`, Wirkung der Stufen dort, wo die betroffene Regel steht (Suche nach `stage()`).
+
+| Tat | Sofort | Preis | Rot | Pause |
+| --- | --- | --- | --- | --- |
+| `bleed` | bis 24 Nahrung, soweit Platz ist | 7 % Gesundheit, eine Wunde, die eine Minute blutet (weitere 1,2 %) | +90 | 25 s |
+| `goad` | 20 s lang 1,5-faches Tempo, egal wie müde; steht auf, grast nicht. Rast beendet es | 4 % Gesundheit | +60 | 45 s |
+| `offer` | siehe unten | ein Mensch | +180 | 60 s |
+
+- Ohne fertigen Altar geht keine Tat. Eine Tat kann das Tier töten.
+- **Ein Leben geben:** Der Gewählte (sonst der mit der kleinsten Stimmung) geht zum Altar, kniet drei Sekunden, dann ist es geschehen. `calm`: Zorn null und 90 Sekunden kein neuer. `warmth`: Der Frost fällt 900 Einheiten zurück. `flesh`: +25 % Gesundheit und Sattheit. Verschwindet der Altar oder fällt der Gewählte herunter, ist es abgebrochen, und die Pause entfällt. Der Letzte wird nie gegeben.
+- **Grausamkeit** (`MoodCause::Cruelty`) drückt die Laune, bis −34 %, und verblasst über etwa vier Minuten. Wer oft zusticht, lebt am Rand des nächsten Schüttelns.
+- **Rot** sinkt um 40 Promille je Minute, aber erst eine Minute nach der letzten Tat und nur, solange das Tier satt (45 %), ausgeruht (35 %) und umsorgt ist (in der letzten halben Minute gekrault oder gebürstet). Stufen beginnen bei 250, 500 und 800 und enden 60 darunter.
+- **Stufe 1:** Hunde folgen dem Tier. Leute arbeiten 10 % schneller. Kraulen hilft halb, das Tier heilt nur noch halb so schnell von selbst.
+- **Stufe 2:** 10 % schneller. Pflanzen sättigen halb, ein zertretener Hund 6 %. Es heilt nicht mehr von selbst, Schütteln richtet 40 % mehr an. Opfer betrüben die anderen nur noch halb so sehr.
+- **Stufe 3:** 20 % schneller. Müdigkeit und Kälte wirken nur noch zu einem Viertel. Pfleger trauen sich nicht mehr heran, Reisende knien am Weg und steigen nicht zu. Etwa alle 105 Sekunden verlangt es ein Leben und wartet 25 Sekunden (`demand`). Jeder Feind, den es zertritt, hält es 20 Sekunden länger hin: Wer ihm Feinde vor die Hufe treibt, gibt weniger Freunde her. Gibt niemand eines, nimmt es sich selbst jemanden: zuerst am Boden, sonst den vordersten im Freien. Wer schon zum Altar unterwegs ist, hält die Frist an.
+- Wer auf Stufe 3 ankommt, erreicht das andere Ende (`ArrivedRed`).
+
+## Pale Hounds und Stampfen
+
+- **Wann:** Die Zeit bis zum nächsten Rudel (80 bis 150 s) läuft, wenn der Frost näher als 1400 Einheiten ist, eine Blutspur liegt oder das Tier mindestens Stufe 1 hat. Sonst zählt ab dem zweiten Wegstück nur jeder sechste Schritt: Auch wer zügig geht, trifft etwa zwei Rudel je Reise.
+- **Ablauf:** Geheul (`HoundsComing`), nach 5 Sekunden sind 3 bis 6 Hunde 800 Einheiten hinter dem Tier zu sehen, gut 20 Sekunden später sind sie da. Sie fliehen, wenn die Hälfte tot ist, 40 Sekunden nach der Ankunft oder wenn sie das Tier in 90 Sekunden nicht einholen.
+- **Beine:** Das Rudel greift in Wellen an. Alle laufen zugleich hinein, springen, beißen (je 0,6 % Gesundheit) und sammeln sich wieder unter dem Bauch, außer Reichweite eines Stampfens.
+- **Menschen am Boden** gehen vor, und bei ihnen wartet kein Hund auf die anderen. Wer gebissen wird, lässt die Last fallen und rennt. Der dritte Biss tötet. Bisse heilen im Schlaf, vorher geht niemand wieder hinunter. Sind Hunde näher als 330 Einheiten, steigt niemand mehr hinab, unter 110 laufen Sammler von selbst zum Seil. Seile klettern Hunde nicht hinauf.
+- **Hufe:** Unter dem gehenden Tier gerät ab und zu einer unter die Hufe.
+- **Stampfen** (`stomp`): Das Tier bleibt stehen, 0,5 Sekunden später kommen die Vorderhufe herunter und zermalmen alles zwischen 30 und 205 Einheiten vor der Mitte. Kostet 2,5 % Kraft, 8 Sekunden Pause. Eigene Leute dort werden nur umgeworfen. Zwei auf einmal lassen die Stadt jubeln. `HoundsHud::in_reach` zählt, wen ein Schlag jetzt träfe.
+
+Ein Rudel aus fünf Hunden kostet im Schnitt: nichts tun 4,6 % Gesundheit und 38 Sekunden, blind stampfen 3,0 % und 23, im richtigen Moment 1,0 % und 16.
+
 ## Weg, Frost, Ende
 
 - 8 Wegstücke. Weideland 3000 bis 3800 Einheiten, flach. Felsenhöhen 2200 bis 2700, steil (+40 % Kraftverbrauch), kein Gras. Das erste ist immer Weideland mit leichtem Anfang: Beeren, Holz, dann Reisende.
@@ -97,12 +128,18 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 
 ## Abstimmung
 
-Zwei einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balance.rs` prüft das Ergebnis:
+Einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balance.rs` prüft das Ergebnis:
 
 | Spielweise | Ergebnis |
 | --- | --- |
 | vernünftig: füttert, krault, rastet unter 30 % Kraft, baut nach Plan | alle kommen an, nach 27 bis 31 Minuten, meist mit 16 bis 21 Leuten |
 | sorgt nur für die Stadt, nie für das Tier | verliert nach 16 bis 27 Minuten, das Tier stirbt |
+| vernünftig auf dem roten Weg: Altar statt Wachhaus, stachelt an, lässt bei Hunger zur Ader, gibt ein Leben, wenn es verlangt wird | 18 von 20 kommen an, im Schnitt nach 25 statt 30 Minuten, mit halb so vielen Leuten und zwei Dritteln der Gesundheit |
+| gierig: jede Tat, sooft es geht, keine Pflege | niemand kommt an |
 | tut nichts | alle verhungern nach gut 12 Minuten |
 
-`cargo test -p colossus-sim --test balance -- --nocapture` zeigt die Tabelle.
+`cargo test -p colossus-sim --test balance -- --nocapture` zeigt die Tabelle. `colossus bots` und `colossus red` spielen beide Wege mit dem Verwalter aus `crates/cli`.
+
+## Spielstände
+
+Version 2 brachte den roten Weg. Stände der Version 1 lädt `save::upgrade`: Rot, Hunde und die neuen Zähler beginnen bei null.

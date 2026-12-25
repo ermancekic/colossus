@@ -228,8 +228,9 @@ fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo], altar: bool) -> Option<Com
     }
     let number = |kind| town.iter().filter(|building| building.kind == kind).count();
     let crowded = hud.people.beds < hud.people.count + 2;
+    let altar = altar && number(BuildingKind::Altar) < 1;
     let wishes = [
-        (altar && number(BuildingKind::Altar) < 1, BuildingKind::Altar),
+        (altar, BuildingKind::Altar),
         (crowded && number(BuildingKind::Tent) < 3, BuildingKind::Tent),
         (crowded, BuildingKind::House),
         (number(BuildingKind::Guardhouse) < 1, BuildingKind::Guardhouse),
@@ -250,7 +251,9 @@ fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo], altar: bool) -> Option<Com
     ];
     // Saves up wood for the most important one that fits on the back. Stone
     // and herbs may not turn up for a long time, so those are passed over.
-    let (missing, build) = wishes.into_iter().filter(|(wanted, _)| *wanted).find_map(|(_, kind)| {
+    // The altar comes before everything else, or its place is taken by then.
+    let first = if altar { 1 } else { wishes.len() };
+    let (missing, build) = wishes.into_iter().take(first).filter(|(wanted, _)| *wanted).find_map(|(_, kind)| {
         let placement = sim.placement(kind, None);
         let [wood, others @ ..] = placement.missing;
         let balance = |spot: &&Spot| (spot.lean.abs(), spot.level);
