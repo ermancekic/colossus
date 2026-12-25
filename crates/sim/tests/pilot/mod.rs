@@ -1,4 +1,5 @@
-//! Two simple players: one who minds the beast and one who only minds the town.
+//! Simple players: one who minds the beast, one who only minds the town, and
+//! one who takes the Red Way.
 //! Each test file uses its own part of this.
 #![allow(dead_code)]
 
@@ -34,18 +35,39 @@ const PLAN: [(BuildingKind, u8, u8); 18] = [
     (BuildingKind::Nest, 10, 1),
 ];
 
+/// The altar takes the place of the guards, who find another one much later.
+fn red_plan(plan: (BuildingKind, u8, u8)) -> (BuildingKind, u8, u8) {
+    match plan.0 {
+        BuildingKind::Guardhouse => (BuildingKind::Altar, 15, 0),
+        BuildingKind::Kitchen => (BuildingKind::Guardhouse, 16, 1),
+        _ => plan,
+    }
+}
+
 pub struct Pilot {
     minds_beast: bool,
+    /// Builds the altar and uses it.
+    red: bool,
+    /// Stops at nothing: uses every deed whenever it can.
+    greedy: bool,
     resting: bool,
 }
 
 impl Pilot {
     pub fn sensible() -> Self {
-        Pilot { minds_beast: true, resting: false }
+        Pilot { minds_beast: true, red: false, greedy: false, resting: false }
     }
 
     pub fn careless() -> Self {
-        Pilot { minds_beast: false, resting: false }
+        Pilot { minds_beast: false, red: false, greedy: false, resting: false }
+    }
+
+    pub fn red() -> Self {
+        Pilot { red: true, ..Pilot::sensible() }
+    }
+
+    pub fn greedy() -> Self {
+        Pilot { red: true, greedy: true, ..Pilot::careless() }
     }
 
     /// Looks at the game once a second and acts.
@@ -58,6 +80,9 @@ impl Pilot {
             self.mind_beast(sim, &hud);
         }
         self.face_hounds(sim, &hud);
+        if self.red && hud.deeds.altar {
+            self.deeds(sim, &hud);
+        }
         self.wage_war(sim, &hud);
         if self.minds_beast {
             self.lighten(sim, &hud);
@@ -96,6 +121,31 @@ impl Pilot {
             _ => Pace::Steady,
         };
         let _ = sim.apply(&Command::SetPace { pace });
+    }
+
+    /// Goads the beast on, lets blood when food is short, gives a life when it
+    /// is asked for one or when the beast would not make it otherwise.
+    fn deeds(&self, sim: &mut Sim, hud: &Hud) {
+        let beast = &hud.beast;
+        let food = hud.stores.amounts[Good::Food.index()];
+        let sturdy = beast.health > 500 || self.greedy;
+        if sturdy && (food < hud.people.count as i32 * 5 || self.greedy) {
+            let _ = sim.apply(&Command::Bleed);
+        }
+        if sturdy && beast.pace != Pace::Rest {
+            let _ = sim.apply(&Command::Goad);
+        }
+        let asked = beast.demand.is_some() || self.greedy;
+        let boon = match () {
+            () if beast.motion == BeastMotion::Bristling || asked && beast.anger > 0 => Boon::Calm,
+            () if hud.frost.distance < 200 => Boon::Warmth,
+            () if beast.health < 500 || asked && beast.health.min(beast.satiety) < 750 => Boon::Flesh,
+            () if asked => Boon::Calm,
+            () => return,
+        };
+        if hud.people.count > 5 {
+            let _ = sim.apply(&Command::Offer { resident: None, boon });
+        }
     }
 
     /// Throws away what nobody needs when the beast carries too much.
@@ -167,7 +217,8 @@ impl Pilot {
             use BuildingKind::{Drum, Guardhouse, Lodge, Nest};
             self.minds_beast || !matches!(kind, Lodge | Drum | Guardhouse | Nest)
         };
-        let next = PLAN.iter().filter(|plan| cares(plan.0) && !there(plan)).find(|(kind, col, level)| {
+        let plan = PLAN.map(|plan| if self.red { red_plan(plan) } else { plan });
+        let next = plan.iter().filter(|plan| cares(plan.0) && !there(plan)).find(|(kind, col, level)| {
             let placement = sim.placement(*kind, None);
             let spot = &placement.spots[usize::from(*level) * 20 + usize::from(*col)];
             // Without beds nobody joins, so houses come first once they are full.

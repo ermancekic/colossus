@@ -3,6 +3,7 @@
 mod pilot;
 
 use colossus_sim::api::*;
+use colossus_sim::frame::Head;
 use pilot::{Pilot, new_game};
 
 struct Report {
@@ -17,11 +18,17 @@ struct Report {
 fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
     let mut sim = new_game(seed);
     let (mut packs, mut bites) = (0, 0);
+    // Minute the altar was finished, and those the beast could not walk.
+    let (mut altar, mut stood) = (0.0, 0);
     while sim.outcome().is_none() && sim.tick() < 60 * 600 {
         if let Some(pilot) = &mut pilot {
             pilot.play(&mut sim);
         }
         sim.step();
+        if altar == 0.0 && sim.hud().deeds.altar {
+            altar = sim.tick() as f32 / 600.0;
+        }
+        stood += u32::from(sim.frame()[Head::Speed as usize] == 0);
         for event in sim.take_events() {
             packs += u32::from(matches!(event, Event::HoundsComing { .. }));
             bites += u32::from(matches!(event, Event::Bitten { .. }));
@@ -33,7 +40,7 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
     let record = &end.record;
     let lost: Vec<String> = record.book.iter().filter_map(|n| Some(format!("{:?}/{}", n.fate?, n.leg + 1))).collect();
     println!(
-        "{seed:3} {:?} {minutes:5.1} min  people {:2} of {:2}  health {:4}  mood {:4}  frost {:5}  load {:4}  score {:4}  leaves {}  raids {}  slain {:2}  buried {:2}  buildings lost {}  shakes {}  packs {packs}  bites {bites}  lost: {}",
+        "{seed:3} {:?} {minutes:5.1} min  people {:2} of {:2}  health {:4}  mood {:4}  frost {:5}  load {:4}  score {:4}  leaves {}  raids {}  slain {:2}  buried {:2}  buildings lost {}  shakes {}  packs {packs}  bites {bites}  altar {altar:4.1}  stood {:4.1}  deeds {}/{}/{}/{}  red {}  lost: {}",
         end.kind,
         end.people,
         record.book.len(),
@@ -48,6 +55,12 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
         record.buried,
         record.buildings_lost,
         record.shakes,
+        stood as f32 / 600.0,
+        record.bled,
+        record.goaded,
+        record.offered,
+        record.devoured,
+        record.reddest,
         lost.join(" "),
     );
     Report { kind: end.kind, minutes, hud, packs, bites }
@@ -67,6 +80,41 @@ fn sensible_play_reaches_the_valley() {
     assert!((20..=60).contains(&packs), "{packs} packs in 20 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
     assert!(bites <= 20, "{bites} bites in 20 journeys");
+}
+
+/// The Red Way is a real alternative: faster, with fewer people and a battered
+/// beast. Whoever stops at nothing ruins everything.
+#[test]
+fn the_red_way_is_faster_and_costs_lives() {
+    let kind = |report: &&Report| report.kind.arrived();
+    let mean = |reports: &[Report], value: fn(&Report) -> f32| {
+        let arrived: Vec<f32> = reports.iter().filter(kind).map(value).collect();
+        arrived.iter().sum::<f32>() / arrived.len() as f32
+    };
+    let warm: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::sensible()))).collect();
+    let red: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::red()))).collect();
+    let greedy: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::greedy()))).collect();
+    let summary = |name: &str, reports: &[Report]| {
+        println!(
+            "{name}: {} of 20 arrived, {:.1} min, {:.1} people, health {:.0}",
+            reports.iter().filter(kind).count(),
+            mean(reports, |r| r.minutes),
+            mean(reports, |r| r.hud.people.count as f32),
+            mean(reports, |r| r.hud.beast.health as f32),
+        );
+    };
+    summary("warm", &warm);
+    summary("red", &red);
+    summary("greedy", &greedy);
+    let arrived = |reports: &[Report]| reports.iter().filter(kind).count();
+    assert!(arrived(&red) >= 15, "the Red Way is no trap");
+    let quicker = mean(&red, |r| r.minutes) / mean(&warm, |r| r.minutes);
+    assert!((0.70..0.92).contains(&quicker), "takes {quicker} of the time");
+    let lonelier = mean(&red, |r| r.hud.people.count as f32) / mean(&warm, |r| r.hud.people.count as f32);
+    assert!((0.30..0.80).contains(&lonelier), "arrives with {lonelier} of the people");
+    assert!(mean(&red, |r| r.hud.beast.health as f32) < 850.0);
+    assert!(red.iter().filter(|r| r.kind == OutcomeKind::ArrivedRed).count() >= 10);
+    assert!(arrived(&greedy) <= 6, "greed has its price");
 }
 
 #[test]

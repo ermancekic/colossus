@@ -1,7 +1,7 @@
 //! Writes the picture of a tick, see [`crate::frame`].
 
 use crate::Sim;
-use crate::api::{Biome, BuildingKind, FoeAct, FoeKind, Place, Thought};
+use crate::api::{Biome, BuildingKind, Doing, FoeAct, FoeKind, Place, Thought};
 use crate::frame::*;
 use crate::graves::{Rest, Who};
 use crate::guests::Errand;
@@ -106,7 +106,13 @@ impl Sim {
             if (guest.world(self.beast.x) - self.beast.x).abs() > near {
                 continue;
             }
-            let thought = if guest.coming() { Thought::Happy } else { Thought::None };
+            let thought = match () {
+                () if guest.doing == Doing::Kneel || self.hound_near(guest.world(self.beast.x), HOUND_FEAR) => {
+                    Thought::Afraid
+                }
+                () if guest.coming() => Thought::Happy,
+                () => Thought::None,
+            };
             frame.extend([
                 guest.id.cast_signed(),
                 guest.place as i32,

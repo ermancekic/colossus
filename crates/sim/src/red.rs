@@ -7,6 +7,7 @@
 use crate::Sim;
 use crate::api::{BeastMotion, Boon, BuildingKind, Doing, Event, Good, Loss, Pace, Place, Reject};
 use crate::beast::share;
+use crate::names;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -17,6 +18,8 @@ pub const WOUND_PLACES: usize = 6;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offering {
     pub person: u32,
+    /// Number for [`names::person`]: told even if somebody else took them.
+    pub name: u32,
     pub boon: Boon,
 }
 
@@ -73,6 +76,11 @@ impl Sim {
         self.red.stage
     }
 
+    /// Nobody new joins the Red Colossus.
+    pub(crate) fn feared(&self) -> bool {
+        self.stage() >= 3
+    }
+
     /// How well somebody works, permille. Fear of the red beast makes them quick.
     pub(crate) fn effort(&self, person: &Resident) -> i32 {
         if self.stage() > 0 { share(person.effort(), FEAR_HASTE) } else { person.effort() }
@@ -90,8 +98,9 @@ impl Sim {
 
     // ----------------------------------------------------------- deeds
 
-    pub(crate) fn altar(&self) -> Option<i32> {
-        self.town.usable(BuildingKind::Altar).next().map(|altar| altar.center())
+    /// The finished altar: building and centre.
+    pub(crate) fn altar(&self) -> Option<(u32, i32)> {
+        self.town.usable(BuildingKind::Altar).next().map(|altar| (altar.id, altar.center()))
     }
 
     /// Whether the beast can be made to do something right now.
@@ -194,8 +203,8 @@ impl Sim {
             return Err(Reject::OutOfReach);
         }
         person.act = Act::ToAltar;
-        let name = person.name();
-        self.red.offering = Some(Offering { person: id, boon });
+        let (number, name) = (person.name, person.name());
+        self.red.offering = Some(Offering { person: id, name: number, boon });
         self.red.offer_wait = OFFER_WAIT;
         self.events.push(Event::OfferingBegins { resident: id, name, boon });
         Ok(())
@@ -205,7 +214,7 @@ impl Sim {
 
     pub(crate) fn walk_to_altar(&mut self, person: &mut Resident) {
         match self.altar() {
-            Some(x) => {
+            Some((_, x)) => {
                 if self.go(person, x, 0, STROLL) {
                     person.act = Act::Kneel { left: KNEEL_TICKS };
                 }
@@ -216,10 +225,13 @@ impl Sim {
 
     pub(crate) fn kneel(&mut self, person: &mut Resident, left: i32) {
         let offering = self.red.offering.filter(|offering| offering.person == person.id);
-        let (Some(offering), Some(_)) = (offering, self.altar()) else {
+        let (Some(offering), Some((altar, _))) = (offering, self.altar()) else {
             person.act = Act::Stand { left: 0 };
             return;
         };
+        if let Some(altar) = self.town.get_mut(altar) {
+            altar.at_post = 1;
+        }
         person.doing = Doing::Kneel;
         person.dir = 1;
         person.act = Act::Kneel { left: left - 1 };
@@ -292,9 +304,8 @@ impl Sim {
         {
             return;
         }
-        let name = person.map(Resident::name).unwrap_or_default();
         (self.red.offering, self.red.offer_wait) = (None, 0);
-        self.events.push(Event::OfferingBroken { name });
+        self.events.push(Event::OfferingBroken { name: names::person(offering.name) });
     }
 
     fn crave(&mut self) {
@@ -339,6 +350,16 @@ impl Sim {
         true
     }
 
+    /// The blood of enemies keeps the Red Colossus content for a while. Only a
+    /// life takes back a demand, but blood buys time.
+    pub(crate) fn quench(&mut self, crushed: u32) {
+        let more = crushed * QUENCH_TICKS;
+        match &mut self.red.demand {
+            Some(left) => *left = (*left + more).min(DEMAND_TICKS),
+            None => self.red.craving = (self.red.craving + more).min(QUENCH_MOST.max(self.red.craving)),
+        }
+    }
+
     // ----------------------------------------------------------- stomp
 
     pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
@@ -368,7 +389,10 @@ impl Sim {
 
     fn stomp_lands(&mut self) {
         let reach = self.beast.x + STOMP_REACH.0..=self.beast.x + STOMP_REACH.1;
-        let crushed = self.crush_hounds(&reach) + self.stomp_foes();
+        let hounds = self.crush_hounds(&reach);
+        let foes = self.stomp_foes();
+        self.quench(foes);
+        let crushed = hounds + foes;
         for person in &mut self.people {
             // Whoever is thrown down keeps the load and gets up again.
             if person.place == Place::Ground && reach.contains(&person.x) && person.gone.is_none() {
