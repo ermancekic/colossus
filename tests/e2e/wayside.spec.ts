@@ -22,6 +22,9 @@ function encounter(): { save: Scene; answer: number } {
   return { save, answer };
 }
 
+/** Five seconds pass until it opens, and big words may still be in the sky: the end of a fight, a new landscape. */
+const AFTER_THE_WORDS = { timeout: 25_000 };
+
 test('answer an encounter with the mouse and read how it ended', async ({ page }) => {
   const { save, answer } = encounter();
   await playFile(page, save);
@@ -50,7 +53,7 @@ test('walk past an encounter with a key', async ({ page }) => {
   const { save } = encounter();
   await playFile(page, save);
   const card = page.getByRole('dialog');
-  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toBeVisible(AFTER_THE_WORDS);
   // Whoever was about to change the speed has not decided anything.
   const last = String(save.hud.encounter!.choices.length);
   await page.keyboard.press(last);
@@ -63,7 +66,7 @@ test('walk past an encounter with a key', async ({ page }) => {
 test('a dialog takes all keys, and an encounter behind it hears none', async ({ page }) => {
   await playFile(page, encounter().save);
   const card = page.getByRole('dialog', { name: /./ }).filter({ has: page.getByRole('listitem') });
-  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toBeVisible(AFTER_THE_WORDS);
   await page.waitForTimeout(1_400);
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
