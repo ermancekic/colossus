@@ -138,7 +138,8 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         <span className="soft">{t.building.weight(info.weight)}</span>
       </Title>
       {info.kind !== 'altar' && <p>{t.effects[info.kind](spec)}</p>}
-      {(info.trouble || info.kind !== 'altar') && (
+      {/* A building site is no trouble: its progress stands below. */}
+      {info.trouble !== 'unfinished' && (info.trouble || info.kind !== 'altar') && (
         <p className={info.trouble ? 'state lacking' : 'state'}>
           <Icon name={info.trouble ? 'warning' : 'check'} />
           {info.trouble ? t.troubles[info.trouble] : t.building.running}
@@ -146,14 +147,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       )}
       {info.progress < 1000 && <Value name={t.building.progress} value={info.progress} />}
       {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
-      {info.builders.length > 0 ? (
-        <>
-          <p>{info.progress < 1000 ? t.building.builders : t.building.menders}</p>
-          <People list={info.builders} />
-        </>
-      ) : (
-        info.progress < 1000 && <p className="soft">{t.building.noBuilders}</p>
-      )}
+      {(info.progress < 1000 || info.builders.length > 0) && <Builders info={info} />}
       {info.kind === 'altar' && <DeedList />}
       {info.slots > 0 && (
         <>
@@ -213,6 +207,28 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           </Button>
         </div>
       )}
+    </>
+  );
+}
+
+/** Who builds here, and a way to get more of them. */
+function Builders({ info }: { info: BuildingInfo }) {
+  const { act } = useGame();
+  return (
+    <>
+      <div className="line">
+        <span>{info.progress < 1000 ? t.building.builders : t.building.menders}</span>
+        {info.wants_hands && (
+          <Button
+            className="small"
+            tip={`${t.building.sendHands}\n${t.building.sendHandsAbout}`}
+            onClick={() => act({ do: 'send_hands', building: info.id })}
+          >
+            {t.building.sendHands}
+          </Button>
+        )}
+      </div>
+      {info.builders.length > 0 ? <People list={info.builders} /> : <p className="soft">{t.building.nobody}</p>}
     </>
   );
 }
@@ -355,7 +371,7 @@ function BeastDetail() {
       <p className="over">{t.beast.reasons}</p>
       <Reasons list={reasonsOf(beast)} />
       <p className="over">
-        {t.load.load}: {t.load.weight(load.weight, load.comfort)}
+        {t.load.load}: {t.load.weight(load.weight, load.gladly, load.comfort)}
       </p>
       {load.weakness >= NOTABLE_WEAKNESS && (
         <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>

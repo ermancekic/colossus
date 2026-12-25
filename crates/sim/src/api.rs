@@ -365,6 +365,9 @@ border! {
         Move { building: u32, col: u8, level: u8 },
         Demolish { building: u32 },
         SetWorkers { building: u32, count: u8 },
+        /// Call somebody off a post to help at this building site, whoever can be
+        /// spared most easily. They go back once nothing is left to build.
+        SendHands { building: u32 },
         /// Hand-feed the beast from the stores.
         Feed,
         /// Scratch the beast behind the ear.
@@ -789,6 +792,8 @@ border! {
 border! {
     pub struct LoadHud {
         pub weight: i32,
+        /// Up to this weight its mood does not suffer, always less than `comfort`.
+        pub gladly: i32,
         /// Weight the beast carries without trouble.
         pub comfort: i32,
         /// -1000 all weight at the tail, +1000 all weight at the neck.
@@ -1225,6 +1230,8 @@ border! {
         pub workers: Vec<Person>,
         /// Who builds or mends it, or is on the way there.
         pub builders: Vec<Person>,
+        /// There is work for more of them.
+        pub wants_hands: bool,
         pub slots: u8,
         pub sleepers: Vec<Person>,
         pub stored: Goods,

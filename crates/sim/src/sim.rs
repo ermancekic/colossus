@@ -148,6 +148,7 @@ impl Sim {
             Command::Move { building, col, level } => self.relocate(building, col, level),
             Command::Demolish { building } => self.demolish(building),
             Command::SetWorkers { building, count } => self.set_workers(building, count),
+            Command::SendHands { building } => self.call_hands(building),
             Command::Feed => self.hand_feed(),
             Command::Pet => self.pet(),
             Command::Brace { on } => self.brace(on),

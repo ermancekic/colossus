@@ -62,7 +62,8 @@ impl Fickle {
                 Command::Move { building, col, level }
             }
             55..57 => Command::Demolish { building: self.building(sim) },
-            57..65 => Command::SetWorkers { building: self.building(sim), count: self.random.below(5) as u8 },
+            57..64 => Command::SetWorkers { building: self.building(sim), count: self.random.below(5) as u8 },
+            64 => Command::SendHands { building: self.building(sim) },
             65..73 => Command::Feed,
             73..79 => Command::Pet,
             79..85 => Command::SetPace { pace: *random.pick(Pace::ALL).unwrap_or(&Pace::Steady) },

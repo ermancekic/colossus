@@ -244,6 +244,7 @@ impl Sim {
         let (balance, comfort) = (self.balance(), self.comfort());
         LoadHud {
             weight: balance.weight,
+            gladly: share(comfort, LOAD_FREE),
             comfort,
             lean: balance.lean(comfort),
             sway: balance.sway(),
@@ -505,6 +506,7 @@ impl Sim {
             progress: building.progress(),
             workers: self.people.iter().filter(|p| p.job == Some(id)).map(person).collect(),
             builders: self.people.iter().filter(|p| p.builds() == Some(id)).map(person).collect(),
+            wants_hands: self.wants_hands(building),
             slots: spec_of(building.kind).slots,
             sleepers: self.people.iter().filter(|p| p.home == Some(id)).map(person).collect(),
             stored,

@@ -1,7 +1,7 @@
 //! Jobs at the buildings, and who gets which job, home and building site.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Place, Reject, Trouble};
+use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Job, Place, Reject, Trouble};
 use crate::beast::share;
 use crate::people::{Act, Resident};
 use crate::town::Building;
@@ -249,6 +249,36 @@ impl Sim {
         let lift = self.town.buildings.iter().any(|building| building.kind == BuildingKind::Lift);
         let kept = if lift { 0 } else { spec_of(BuildingKind::Lift).cost[Good::Wood.index()] };
         (self.stores.get(Good::Wood) - kept).max(0)
+    }
+
+    pub(crate) fn wants_hands(&self, site: &Building) -> bool {
+        let crew = self.people.iter().filter(|person| person.builds() == Some(site.id)).count();
+        site.needs_hands(self.spare_wood()) && crew < BUILDERS
+    }
+
+    /// Whoever leaves the fewest gaps goes: rather one of two gardeners than the
+    /// only cook, and nobody from a weapon while there is danger. Those whose own
+    /// work can wait come by themselves.
+    pub(crate) fn call_hands(&mut self, id: u32) -> Result<(), Reject> {
+        let site = self.town.get(id).ok_or(Reject::UnknownId)?;
+        if !self.wants_hands(site) {
+            return Err(Reject::NoEffect);
+        }
+        let x = site.center();
+        let fights = |person: &Resident| {
+            self.post_of(person).is_some_and(|kind| spec_of(kind).job.is_some_and(|job| job >= Job::Guard))
+        };
+        let gap = |person: &Resident| person.job.is_some_and(|job| self.workers(job) == 1);
+        let spared = (self.people.iter().enumerate())
+            .filter(|(_, person)| person.job.is_some() && !self.may_help_out(person) && person.builds().is_none())
+            .filter(|(_, person)| person.on_back() && person.life >= LIMPS_BELOW && person.gone.is_none())
+            .filter(|(_, person)| !(fights(person) && self.in_danger()))
+            .min_by_key(|(_, person)| (gap(person), (person.x - x).abs(), person.id))
+            .map(|(index, _)| index);
+        let person = &mut self.people[spared.ok_or(Reject::NoHands)?];
+        (person.job, person.kept_free) = (None, KEPT_FREE);
+        person.act = Act::Build { at: id, x };
+        Ok(())
     }
 
     /// Free hands first, then those whose own work can wait.
