@@ -63,7 +63,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - **Blick zur Gefahr** (`watch.ts`): Die Kamera lehnt sich zu dem, der am weitesten draußen ist, höchstens so weit, dass die Stadt im Bild bleibt, und kommt mit ihm zurück. Der Wurm geht vor, sonst die nähere Seite. Solange der Spieler selbst schaut, tut sie nichts, beim Setzen eines Gebäudes steht sie still, bei weniger Bewegung springt sie in wenigen Stufen. `scene.attend(x)` holt etwas am Wegesrand näher zur Mitte, die Wand des Frosts kommt von selbst ins Bild.
 - Wer trotzdem draußen ist, bekommt ein Brett am Rand (`edge-marks.ts`): der Schlimmste und wie viele. Ein Klick darauf schaut für drei Sekunden hin.
 - `fit` ordnet nach jeder Größenänderung sofort alles neu, ohne dass Zeit vergeht. Sonst stünden die Ebenen ein Bild lang noch an der alten Stelle.
-- Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt.
+- Die Umrechnung der Maus benutzt dieselben gerundeten Werte wie das Zeichnen. Darum trifft ein Klick auch mitten in der Fahrt. Der Maus folgt die Kamera im Spiel nur um ein paar Einheiten, und gar nicht, solange etwas ausgewählt ist, gebaut wird, das Spiel steht oder die Maus über der Oberfläche liegt.
 - Ein Stoß läuft von vorn nach hinten durch die Ebenen: nahe stark und sofort, ferne schwach und später.
 
 ### Ebenen der Landschaft
@@ -75,6 +75,7 @@ Von hinten nach vorn: Himmel, Mond, Wolkentürme, Gipfel, Dunst, Gebirge, Wunder
 - **Übergang zweier Landschaften:** Am Boden liegt die Grenze an einer festen Stelle. Die fernen Ebenen bewegen sich dafür zu langsam, deshalb zieht dort eine Wolkenbank quer durchs Bild (`land/passage.ts`), vor ihr die alte, hinter ihr die neue Landschaft. Ebenso öffnet sich das Tal am Ende.
 - **Wunder** hängen nur an der Position: je 2100 Einheiten Weg eines, das aus dem Dunst auftaucht und wieder darin verschwindet. Ferne Kolosse und Vogelzüge folgen der Uhr.
 - **Der Atem des Frosts** (`light/chill.ts`): Aus dem Vorsprung, den die Simulation nennt, wird ein Wert von 0 (gut eine Minute) bis 1 (eine Viertelminute). An ihm hängen Dunkelheit und Kälte, Schnee und Böen, Reif in Flecken vor der Wand, Eis am linken Rand (`light/ice.ts`) und der Atem von Tier und Leuten. Er folgt träge, das Wetter springt nicht.
+- **Das letzte Wegstück** hat einen eigenen Himmel: Hinten wird er dunkel, vorn wächst das Licht des Tals, und am Horizont steht der Frost als Welle, so hoch wie die Berge (`land/wake.ts`).
 - **Das Tor zur Sunvale** (`life/gate.ts`) steht 590 Einheiten vor dem Ziel: der nahe Stein vor dem Tier, der ferne dahinter, der Sturz hoch darüber. Tier und Stadt gehen hindurch, und wo die Reise endet, liegt das Tor gerade hinter dem Schwanz.
 - Fehlt ein Bild noch (`textures.has`), bleibt die ferne Ebene weg, statt einen Kasten zu zeigen.
 - Ist eine Reise zu Ende und das Spiel angehalten, läuft die Uhr der Grafik weiter, damit das Tier sich legt und Laub oder Schnee darauf fallen kann.
