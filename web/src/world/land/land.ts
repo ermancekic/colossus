@@ -9,7 +9,7 @@ import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
-import { cloudTint, setDusk } from './dusk';
+import { cloudTint, setDusk, waysideTint } from './dusk';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
 import { LandLayer, type LayerOptions } from './layer';
@@ -246,6 +246,7 @@ export class Land {
     setDusk(rust, night);
     this.#cloudTint = cloudTint(rust, night);
     this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = this.#cloudTint;
+    this.#props.far.tint = this.#props.near.tint = waysideTint(rust, night);
     this.#night = night;
     this.#dusk = Math.max(rust, night);
   }

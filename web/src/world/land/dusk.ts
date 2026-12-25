@@ -3,7 +3,7 @@
  * changes at once without telling every plane.
  */
 import { UniformGroup } from 'pixi.js';
-import { lerp } from '../math';
+import { lerp, mixColor } from '../math';
 
 type Shade = readonly [number, number, number, number];
 /** Color and how much of it lies on the furthest planes: rust while the beast turns red, and the night of the Red Colossus. */
@@ -26,15 +26,10 @@ export function setDusk(rust: number, night: number): void {
   uDusk[3] = lerp(RUST[3] * rust, NIGHT[3], night);
 }
 
-/** Color of a cloud in it, for things that are drawn as plain pictures. */
-export function cloudTint(rust: number, night: number): number {
-  let tint = 0;
-  for (const [light, dark] of CLOUDS) tint = (tint << 8) | Math.round(255 * lerp(lerp(1, light, rust), dark, night));
-  return tint;
-}
-/** Parts of red, green and blue that are left of a cloud: in the rust, in the night. */
-const CLOUDS = [
-  [0.95, 0.26],
-  [0.7, 0.11],
-  [0.64, 0.15],
-] as const;
+/** The same for things that are drawn as plain pictures: a color to lay over them, as 0xrrggbb. */
+export const cloudTint = (rust: number, night: number): number => tint(0xf2b2a3, 0x421c26, rust, night);
+/** What stands by the wayside keeps enough light to be found. */
+export const waysideTint = (rust: number, night: number): number => tint(0xffe6dc, 0xa8747a, rust, night);
+
+const tint = (inRust: number, inNight: number, rust: number, night: number): number =>
+  mixColor(mixColor(0xffffff, inRust, rust), inNight, night);
