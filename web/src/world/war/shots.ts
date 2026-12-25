@@ -3,7 +3,6 @@ import { foes as art } from '../../assets/manifest';
 import { SHOTSLOT_STRIDE, ShotSlot } from '../../generated/layout';
 import { SHOT_KIND, type ShotKind } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
-import { mix } from '../life/rows';
 import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
@@ -97,9 +96,9 @@ export class Shots {
   onLoose: (kind: ShotKind, from: number) => void = () => {};
 
   update(moment: Moment, step: number): void {
-    const { current, previous, alpha } = moment.frame;
+    const { current, alpha } = moment.frame;
     this.#beastX = moment.beastX;
-    this.#views.update(moment.frame, (shot, row, before) => {
+    this.#views.update(moment.frame, (shot, row) => {
       const x = current[row + ShotSlot.X]! / 1000;
       const h = current[row + ShotSlot.H]! / 1000;
       shot.vx = (current[row + ShotSlot.Vx]! / 1000) * TICKS_PER_SECOND;
@@ -108,11 +107,9 @@ export class Shots {
         shot.from = current[row + ShotSlot.From]!;
         this.onLoose(shot.kind, shot.from);
       }
-      // A new one has been on its way for no longer than this tick.
-      const fromX = before < 0 ? x - shot.vx / TICKS_PER_SECOND : previous[before + ShotSlot.X]! / 1000;
-      const fromH = before < 0 ? h + shot.vy / TICKS_PER_SECOND : previous[before + ShotSlot.H]! / 1000;
-      shot.x = mix(fromX, x, alpha);
-      shot.y = -mix(fromH, h, alpha);
+      // Drawn ahead of the last tick: when it is gone from the table, it has just arrived.
+      shot.x = x + (shot.vx * alpha) / TICKS_PER_SECOND;
+      shot.y = -h + (shot.vy * alpha) / TICKS_PER_SECOND;
       this.#fly(shot, moment, step);
     });
     for (let i = this.#astray.length - 1; i >= 0; i--) {
@@ -167,9 +164,6 @@ export class Shots {
   /** The simulation has decided that this is the end of its way. */
   #comesDown(shot: Shot): void {
     if (shot.kind === 'hook') return void shot.sprite.destroy();
-    // Its last tick was not shown.
-    shot.x += shot.vx / TICKS_PER_SECOND / 2;
-    shot.y += shot.vy / TICKS_PER_SECOND / 2;
     if (!isSharp(shot.kind)) return this.#end(shot);
     const x = shot.x - this.#beastX;
     const foe = this.#foes.near(x, shot.y, shot.kind === 'bolt' ? 30 : HIT_ROOM);
