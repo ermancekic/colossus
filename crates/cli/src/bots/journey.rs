@@ -53,9 +53,11 @@ pub struct Story {
     pub setbacks: Vec<u32>,
     /// Losses in the first three minutes.
     pub early: u32,
-    /// Stretches of time in which nothing happened, and the longest.
+    /// Stretches of time in which nothing happened, and the longest. `idle`
+    /// counts a new site in sight as something to decide.
     pub dull: u32,
     pub longest_dull: u32,
+    pub idle: u32,
     /// Stomp, toss, roar, shaking off.
     pub blows: [Blow; 4],
     pub reddest: i32,
@@ -178,6 +180,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut setbacks = Vec::new();
     let mut tempers = Vec::new();
     let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
+    let (mut still, mut idle, mut newest) = (0, 0, 0);
     while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
         for command in hands.commands(sim) {
             if sim.apply(&command).is_ok() {
@@ -190,12 +193,15 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         sim.step();
         let age = sim.tick() - start;
         quiet += 1;
+        still += 1;
         for event in sim.take_events() {
             seen.event(&event);
             if matters(&event) {
                 dull += u32::from(quiet > DULL);
                 longest_dull = longest_dull.max(quiet);
                 quiet = 0;
+                idle += u32::from(still > DULL);
+                still = 0;
             }
             if hurts(&event) {
                 setbacks.push(age);
@@ -220,6 +226,12 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             let hud = sim.hud();
             sound::check(sim, &hud);
             tempers.push(hud.beast.mood);
+            let site = hud.route.sites.iter().map(|site| site.id).max().unwrap_or(0);
+            if site > newest {
+                newest = site;
+                idle += u32::from(still > DULL);
+                still = 0;
+            }
         }
     }
     let hud = sim.hud();
@@ -255,6 +267,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         early,
         dull,
         longest_dull,
+        idle,
         blows,
         reddest: record.reddest,
         deeds: [record.bled, record.goaded, record.offered, record.devoured],

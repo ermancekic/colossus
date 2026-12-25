@@ -4,7 +4,7 @@ use super::{Player, View};
 use colossus_sim::api::{BeastMotion, Command, FoeKind, Good};
 
 /// Ticks between two blasts of the horn.
-const HORN_PAUSE: u32 = 80;
+const HORN_PAUSE: u32 = 200;
 
 impl Player {
     /// The blows of the beast, each when it would hit something.
@@ -52,10 +52,14 @@ impl Player {
             return;
         }
         let hunts = |kind: FoeKind| matches!(kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
-        let coming =
-            hud.war.coming.as_ref().is_some_and(|raid| raid.ticks < 100 && raid.foes.iter().any(|f| hunts(f.kind)));
+        // From behind they need a while, from ahead they are there at once.
+        let coming = hud
+            .war
+            .coming
+            .as_ref()
+            .is_some_and(|raid| raid.ahead && raid.ticks < 80 && raid.foes.iter().any(|foes| hunts(foes.kind)));
         let here = hud.war.here.iter().any(|foes| hunts(foes.kind));
-        let hounds = hud.hounds.distance.is_some_and(|away| away < 380);
+        let hounds = hud.hounds.distance.is_some_and(|away| away < 330);
         if coming || here || hounds {
             self.recalled = now;
             todo.push(Command::Recall);

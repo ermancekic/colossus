@@ -170,7 +170,11 @@ impl Sim {
 
     pub(crate) fn assign_trips(&mut self) {
         // Nobody climbs down to hounds or into an attack.
-        if self.stores_full() || !self.site_coming() || self.hound_near(self.beast.x, HOUND_DREAD) || self.war.below() {
+        if self.stores_full()
+            || !self.site_coming()
+            || self.hound_near(self.beast.x, HOUND_DREAD)
+            || self.war.below(self.beast.x)
+        {
             return;
         }
         let speed = self.expected_speed();

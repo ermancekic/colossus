@@ -124,7 +124,7 @@ pub const FEED_SOOTHES: i32 = 30;
 /// Anger grows below this mood, and fills up in this time at mood zero.
 pub const ANGER_BELOW: i32 = 400_000;
 pub const ANGER_TICKS: i32 = 450;
-pub const ANGER_COOLS: i32 = 1_600;
+pub const ANGER_COOLS: i32 = 700;
 /// The town is warned when anger passes this point.
 pub const RESTLESS_AT: i32 = 250_000;
 /// Below this the shake is averted.
@@ -143,11 +143,11 @@ pub const BRACE_TICKS: u32 = 250;
 pub const SHAKE_RELIEF: i32 = 80;
 
 /// Pause between wishes and time to grant one.
-pub const WISH_PAUSE: (i32, i32) = (500, 900);
+pub const WISH_PAUSE: (i32, i32) = (400, 700);
 pub const WISH_TICKS: u32 = 300;
 /// A rest counts as granted after standing this long.
 pub const WISH_REST_TICKS: u32 = 60;
-pub const WISH_GRANTED: i32 = 90;
+pub const WISH_GRANTED: i32 = 80;
 pub const WISH_IGNORED: i32 = 60;
 
 // --------------------------------------------------------------- shaking
@@ -391,6 +391,8 @@ pub const LEG_GUESS: i32 = 3_000;
 // ----------------------------------------------------------------- frost
 
 pub const FROST_START: i32 = 2_400_000;
+/// Lead at the start of a further journey, with a full town on the back.
+pub const FROST_AGAIN: i32 = 3_600_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 3_600;
@@ -402,7 +404,7 @@ pub const FROST_LETS_GO: i32 = 60_000;
 /// The frost never rolls further over the beast than this, so that haste can still save it.
 pub const FROST_OVERLAP: i32 = 150_000;
 /// The frost is this much faster on every further journey, permille.
-pub const FROST_HARDER: i32 = 50;
+pub const FROST_HARDER: i32 = 20;
 
 // --------------------------------------------------------------- scoring
 
@@ -543,12 +545,12 @@ pub const LURK_GAP: i32 = 17_000;
 /// Health one bite into the leg costs.
 pub const LEG_BITE: i32 = 6_000;
 /// Life a bite takes: the third one kills. In between they are safe for a moment.
-pub const HOUND_BITE: i32 = 335_000;
+pub const HOUND_BITE: i32 = 400_000;
 pub const SPARED_TICKS: u32 = 14;
 /// Who has been bitten is weak and needs a bed: rest left at most.
 pub const BITTEN_REST: i32 = 450_000;
 /// Nobody climbs down while a hound is this close to the beast.
-pub const HOUND_DREAD: i32 = 200_000;
+pub const HOUND_DREAD: i32 = 90_000;
 /// Gatherers run for the rope when a hound is this close to them.
 pub const HOUND_FEAR: i32 = 30_000;
 /// Room around a foot where a hound may get under the hoof, and the chance
@@ -632,7 +634,7 @@ pub const DOUSERS: usize = 4;
 /// Danger per leg of a journey. The first one is peaceful.
 pub const DANGER: [i32; 8] = [0, 12, 22, 33, 44, 54, 63, 70];
 /// More on every further journey.
-pub const DANGER_HARDER: i32 = 14;
+pub const DANGER_HARDER: i32 = 6;
 /// Part of the danger that a town of the first size draws, permille. One of
 /// the second size draws all of it.
 pub const SMALL_PREY: i32 = 450;
@@ -649,7 +651,9 @@ pub const LATE_RAID: (i32, i32) = (580, 720);
 /// Warning before they come into sight.
 pub const RAID_WARNING: (i32, i32) = (150, 200);
 /// Nobody climbs down any more when they are this close.
-pub const CLOSE_AHEAD: u32 = 80;
+pub const CLOSE_AHEAD: u32 = 20;
+/// The same while they are on the ground and this close to the beast.
+pub const FOE_DREAD: i32 = 300_000;
 /// Time to breathe after an attack.
 pub const RAID_PAUSE: u32 = 500;
 /// They give up after this time, or when so few are left, permille.

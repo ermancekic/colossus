@@ -193,7 +193,7 @@ impl Route {
         self.next = Some(leg);
         self.path = self.path.wrapping_mul(31).wrapping_add(7);
         self.scatter_sites(&leg);
-        self.frost_x = self.frost_x.min(beast_x + TAIL - FROST_START);
+        self.frost_x = self.frost_x.min(beast_x + TAIL - FROST_AGAIN);
         self.frost_age = 0;
         self.frost = FrostStage::Far;
     }
