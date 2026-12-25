@@ -369,6 +369,13 @@ const RECKLESS: Habits = Habits {
     ..RED
 };
 
+/// Has a fine town and stops caring for the beast altogether.
+pub const CARELESS: Habits = Habits {
+    care: Care { feeds_below: 0, leaves: 9, scratches_below: 0, grants_wishes: false, calms: false },
+    travel: Travel { rests: (0, 0), pace: Pace::Fast, flees: 0, waits: false, route: Route::Short },
+    ..CAREFUL
+};
+
 /// Everybody who plays with a plan. The report adds the one who clicks anything
 /// and the one who does nothing.
 pub const STYLES: [Habits; 9] = [CAREFUL, NEWCOMER, GREEDY, RACER, NEGLECTFUL, BUILDER, WARLIKE, RED, RECKLESS];

@@ -961,10 +961,29 @@ fn travellers_do_not_join_the_red_colossus() {
 // ------------------------------------------------------------------- saves
 
 #[test]
+fn the_saves_for_pictures_and_measurements_show_what_they_promise() {
+    let scenes: [(&str, fn(&Hud) -> bool); 5] = [
+        (include_str!("../../../tests/fixtures/full-town.colossus.json"), |hud| hud.people.count >= 12),
+        (include_str!("../../../tests/fixtures/shaking.colossus.json"), |hud| {
+            hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15
+        }),
+        (include_str!("../../../tests/fixtures/battle.colossus.json"), |hud| hud.war.aboard > 1 && hud.war.fires > 0),
+        (include_str!("../../../tests/fixtures/wyrm.colossus.json"), |hud| hud.war.wyrm.is_some()),
+        (include_str!("../../../tests/fixtures/red.colossus.json"), |hud| hud.beast.stage == 3),
+    ];
+    for (index, (text, shows)) in scenes.into_iter().enumerate() {
+        let mut sim = Sim::load(text).expect("write the saves anew: colossus fixture <name>");
+        assert!(shows(&sim.hud()), "scene {index}");
+        run(&mut sim, 600);
+        assert!(sim.outcome.is_none(), "scene {index} is over too soon");
+    }
+}
+
+#[test]
 fn saves_of_the_first_version_can_still_be_read() {
     for text in [
-        include_str!("../../../tests/fixtures/full-town.colossus.json"),
-        include_str!("../../../tests/fixtures/shaking.colossus.json"),
+        include_str!("../../../tests/fixtures/version-1.colossus.json"),
+        include_str!("../../../tests/fixtures/version-1-shaking.colossus.json"),
     ] {
         assert!(text.contains("\"version\":1"));
         let mut sim = Sim::load(text).expect("an old save");

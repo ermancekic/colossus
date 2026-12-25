@@ -130,7 +130,7 @@ test('saves of earlier days can still be read', async () => {
   // Players keep their saves, so a new format needs a step in `upgrade` of the
   // simulation. Before the first release it is enough to write the files anew.
   const advice = 'cargo run --release -p colossus-cli -- fixture <name> > tests/fixtures/<name>.colossus.json';
-  for (const name of ['full-town', 'shaking']) {
+  for (const name of ['full-town', 'shaking', 'battle', 'wyrm', 'red']) {
     const url = new URL(`../fixtures/${name}.colossus.json`, import.meta.url);
     const imported = await saves.importFile(fileOf(readFileSync(url, 'utf8'), `${name}.colossus.json`));
     expect(imported, advice).toMatchObject({ ok: true, value: { name, outcome: null } });

@@ -1,42 +1,46 @@
 //! Saves for tests, measurements and pictures, each reached by real play.
 
-use crate::player::{CAREFUL, Habits, Player, RED, WARLIKE};
+use crate::player::{CAREFUL, CARELESS, Habits, Player, RED, WARLIKE};
 use colossus_sim::Sim;
-use colossus_sim::api::{BeastMotion, Biome, BuildingKind, Command, ForkHud, Hud, Job, NewGame, Pace};
+use colossus_sim::api::{BeastMotion, BuildingKind, Hud, Job, NewGame, Pace};
 
 /// Journeys tried in search of the best moment.
 const JOURNEYS: u32 = 40;
 /// Ticks per journey at most, about an hour.
 const LONGEST: u32 = 36_000;
+/// Ticks after which a player may change.
+const HALFWAY: u32 = 10_000;
 /// Ticks between two looks.
 const EVERY: u32 = 10;
-/// Ticks until even the most patient beast loses its temper.
-const PATIENCE: u32 = 6_000;
 
 pub fn make(name: &str) -> Result<Sim, String> {
     let found = match name {
-        "full-town" => best(CAREFUL, full_town),
-        "shaking" => best(CAREFUL, full_town).and_then(shaking),
-        "battle" => best(WARLIKE, battle),
-        "wyrm" => best(WARLIKE, wyrm),
-        "red" => best(RED, red),
+        "full-town" => best(CAREFUL, CAREFUL, full_town),
+        "shaking" => best(CAREFUL, CARELESS, shaking),
+        "battle" => best(WARLIKE, WARLIKE, battle),
+        "wyrm" => best(WARLIKE, WARLIKE, wyrm),
+        "red" => best(RED, RED, red),
         _ => return Err(format!("there is no save called {name}: full-town, shaking, battle, wyrm, red")),
     };
     found.ok_or_else(|| format!("no journey comes to {name}"))
 }
 
 /// The moment of many journeys that is worth most. Zero is worth nothing.
-fn best(habits: Habits, worth: fn(&Sim, &Hud) -> u32) -> Option<Sim> {
+/// The player may change their ways half way through.
+fn best(first: Habits, later: Habits, worth: fn(&Sim, &Hud) -> u32) -> Option<Sim> {
     let mut best = (0, None);
     for journey in 0..JOURNEYS {
         let options = NewGame { seed: format!("town-{journey}"), beast_name: "Shaggs".into() };
         let mut sim = Sim::new(&options);
-        let mut player = Player::new(habits, journey.into());
+        let mut player = Player::new(first, journey.into());
         while sim.outcome().is_none() && sim.tick() < LONGEST {
             for command in player.commands(&sim) {
                 let _ = sim.apply(&command);
             }
             sim.step();
+            if sim.tick() == HALFWAY {
+                player = Player::new(later, journey.into());
+            }
             if sim.tick().is_multiple_of(EVERY) {
                 let value = worth(&sim, &sim.hud());
                 if value > best.0 {
@@ -78,7 +82,15 @@ fn battle(sim: &Sim, hud: &Hud) -> u32 {
     let guards = hud.people.jobs.iter().any(|job| job.job == Job::Guard && job.filled > 1);
     // Right after a roar everybody stands stiff.
     let stiff = war.blows.roar > 340;
-    if !midway(hud) || war.wyrm.is_some() || war.aboard < 2 || war.fires == 0 || !guards || foes < 5 || stiff {
+    if !midway(hud)
+        || war.wyrm.is_some()
+        || war.aboard < 2
+        || war.fires == 0
+        || !guards
+        || foes < 5
+        || stiff
+        || hud.people.count < 11
+    {
         return 0;
     }
     size(sim, hud) + 6 * war.aboard.min(4) + 2 * foes.min(9) + 6 * war.fires.min(2) + 5 * war.here.len() as u32
@@ -96,28 +108,10 @@ fn red(sim: &Sim, hud: &Hud) -> u32 {
     if walking && midway(hud) && hud.beast.stage == 3 && hud.people.count > 5 { size(sim, hud) } else { 0 }
 }
 
-/// The same town a second and a half before the beast shakes itself, after
-/// a hasty march through the highlands without food, drum or care.
-fn shaking(mut sim: Sim) -> Option<Sim> {
-    let soothing = |sim: &Sim, id: u32| {
-        sim.building(id).is_some_and(|b| matches!(b.kind, BuildingKind::Lodge | BuildingKind::Drum))
-    };
-    let soothing: Vec<u32> = sim.building_ids().filter(|id| soothing(&sim, *id)).collect();
-    for building in soothing {
-        let _ = sim.apply(&Command::SetWorkers { building, count: 0 });
-    }
-    let _ = sim.apply(&Command::SetPace { pace: Pace::Fast });
-    for _ in 0..PATIENCE {
-        sim.step();
-        let hud = sim.hud();
-        let peace = hud.war.here.is_empty() && hud.hounds.count == 0;
-        if hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15 && peace {
-            return Some(sim);
-        }
-        let highland = |fork: ForkHud| fork.options.iter().position(|option| option.biome == Biome::Highland);
-        if let Some(option) = hud.route.fork.and_then(highland) {
-            let _ = sim.apply(&Command::ChooseRoute { option: option as u8 });
-        }
-    }
-    None
+/// A full town a second and a half before the beast shakes itself, and nobody
+/// holds on.
+fn shaking(sim: &Sim, hud: &Hud) -> u32 {
+    let close = hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15;
+    let peace = hud.war.here.is_empty() && hud.hounds.count == 0;
+    if close && peace && midway(hud) && !hud.beast.bracing { size(sim, hud) } else { 0 }
 }
