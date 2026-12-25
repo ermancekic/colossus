@@ -704,6 +704,8 @@ pub const FOE_GAP: i32 = 40_000;
 /// So many come one after the other, the next ones beside them.
 pub const FOE_FILE: i32 = 9;
 pub const FOE_GONE: i32 = 1_150_000;
+/// From here on they are close: in sight, and in reach of horns and engines.
+pub const FOE_NEAR: i32 = 440_000;
 /// Running for their lives, and what a fall takes.
 pub const FOE_FLEES: i32 = 3_900;
 pub const FOE_FALLS: i32 = 2;

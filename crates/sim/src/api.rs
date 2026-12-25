@@ -129,10 +129,11 @@ kinds! {
 
 kinds! {
     /// What a resident is doing. Decides the animation.
-    /// `Limp` walks wounded, `Down` lies wounded, `Bear` carries one of the dead.
+    /// `Limp` walks wounded, `Down` lies wounded, `Bear` carries one of the dead,
+    /// `Kneel` is for the altar, `Tend` for somebody who lies there.
     Doing {
         Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer, Kneel,
-        Fight, Limp, Down, Mourn, Bear,
+        Fight, Limp, Down, Mourn, Bear, Tend,
     }
 }
 
@@ -683,8 +684,13 @@ border! {
         pub coming: Option<RaidHud>,
         /// Everything hostile that is here, hounds included, without those who flee.
         pub here: Vec<FoeCount>,
-        /// Foes among the houses or on their way up.
+        /// Where they are. The four together are `here`: among the houses, on
+        /// their ropes, close to the beast on the road or in the air, and still
+        /// too far away to be seen, to hit or to be hit.
         pub aboard: u32,
+        pub climbing: u32,
+        pub on_ground: u32,
+        pub far: u32,
         pub blows: BlowsHud,
         pub arms: bool,
         /// Chains that slow the beast down.
@@ -716,10 +722,11 @@ border! {
         pub toss: u32,
         pub roar: u32,
         pub shake_off: u32,
-        /// Foes that a stomp or a toss would hit if it came down now, hounds
-        /// included.
+        /// Foes a stomp, a toss and a roar will hit if they are ordered now,
+        /// hounds included.
         pub under_hooves: u32,
         pub before_horns: u32,
+        pub in_earshot: u32,
     }
 }
 
@@ -727,9 +734,9 @@ border! {
     pub struct WyrmHud {
         /// Permille.
         pub strength: i32,
-        /// It rears back: ticks left in which a toss counters the strike.
+        /// A toss ordered now counters the strike: ticks left in which that is so.
         pub toss_now: Option<u32>,
-        /// It is beneath the feet: ticks left in which a stomp hits it.
+        /// A stomp ordered now hits it beneath the feet: ticks left.
         pub stomp_now: Option<u32>,
     }
 }
@@ -1151,6 +1158,9 @@ border! {
         pub lean: i32,
         /// Load once it stands, permille of the comfortable load.
         pub load: i32,
+        /// What it would protect from there: both ends, units from the beast's
+        /// centre. Only for posts that fight.
+        pub reach: Option<(i32, i32)>,
     }
 }
 
@@ -1175,6 +1185,8 @@ border! {
         pub refund: Goods,
         pub removable: bool,
         pub trouble: Option<Trouble>,
+        /// What it protects, see [`Spot::reach`].
+        pub reach: Option<(i32, i32)>,
     }
 }
 

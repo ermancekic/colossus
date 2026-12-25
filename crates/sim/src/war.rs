@@ -51,6 +51,7 @@ pub struct Chain {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct War {
     pub foes: Vec<Foe>,
     pub shots: Vec<Shot>,

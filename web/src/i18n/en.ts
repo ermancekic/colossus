@@ -570,6 +570,7 @@ export const t = {
     limp: 'limping',
     down: 'lying wounded',
     mourn: 'mourning',
+    tend: 'kneeling beside somebody',
     bear: 'carrying one of the dead',
   } satisfies Record<Doing, string>,
 

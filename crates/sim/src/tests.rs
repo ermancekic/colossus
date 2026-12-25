@@ -975,7 +975,9 @@ fn the_saves_for_pictures_and_measurements_show_what_they_promise() {
         (include_str!("../../../tests/fixtures/shaking.colossus.json"), |hud| {
             hud.beast.motion == BeastMotion::Bristling && hud.beast.motion_left <= 15
         }),
-        (include_str!("../../../tests/fixtures/battle.colossus.json"), |hud| hud.war.aboard > 1 && hud.war.fires > 0),
+        (include_str!("../../../tests/fixtures/battle.colossus.json"), |hud| {
+            hud.war.aboard + hud.war.climbing > 1 && hud.war.fires > 0
+        }),
         (include_str!("../../../tests/fixtures/wyrm.colossus.json"), |hud| hud.war.wyrm.is_some()),
         (include_str!("../../../tests/fixtures/red.colossus.json"), |hud| hud.beast.stage == 3),
     ];

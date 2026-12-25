@@ -33,6 +33,8 @@ impl std::fmt::Display for LoadError {
     }
 }
 
+impl std::error::Error for LoadError {}
+
 fn unreadable(why: impl ToString) -> LoadError {
     LoadError::Unreadable(why.to_string())
 }
@@ -129,6 +131,8 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             (outcome["cause"], outcome["tally"]) = (Value::Null, json!([]));
         }
     }
+    // Version 5 also has new parts of the war, which begin at nothing: see the
+    // defaults of `War`, `Raid`, `Red`, `Hounds` and `Foe`.
     Ok(state)
 }
 

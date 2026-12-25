@@ -3,7 +3,7 @@
 
 use crate::Sim;
 use crate::api::{BeastMotion, Event, FoeAct, FoeKind, Place, Reject};
-use crate::foes::Aim;
+use crate::foes::{Aim, Foe};
 use crate::people::Act;
 use crate::tuning::*;
 
@@ -68,6 +68,16 @@ impl Sim {
         (foes.filter(|foe| foe.hp > 0 && reach.contains(&foe.x)).count() + hounds) as u32
     }
 
+    /// Whom a roar would frighten.
+    pub(crate) fn in_earshot(&self) -> u32 {
+        let hears = |foe: &&Foe| {
+            let near = (foe.world(self.beast.x) - self.beast.x).abs() < ROAR_REACH;
+            let small = matches!(foe.kind, FoeKind::Crow | FoeKind::Reaver | FoeKind::Archer | FoeKind::Butcher);
+            foe.hp > 0 && near && small && !matches!(foe.aim, Aim::Flee | Aim::Fall { .. })
+        };
+        (self.war.foes.iter().filter(hears).count() + self.hounds.hunting().count()) as u32
+    }
+
     /// Flings away what stands before the head.
     fn toss_lands(&mut self) {
         let world = self.beast.x;
@@ -75,7 +85,7 @@ impl Sim {
         let mut hits = u32::from(self.wyrm_struck(false));
         hits += self.crush_hounds(&reach);
         // There is only so much room between two horns: the nearest ones fly.
-        let mut before: Vec<&mut crate::foes::Foe> = self
+        let mut before: Vec<&mut Foe> = self
             .war
             .foes
             .iter_mut()

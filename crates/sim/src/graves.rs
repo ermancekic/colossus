@@ -353,7 +353,7 @@ impl Sim {
                     return;
                 }
                 person.face(body.x);
-                person.doing = Doing::Kneel;
+                person.doing = Doing::Tend;
                 person.act = Act::Bury { body: id, left: left - 1 };
                 if left > 0 && !body.shrouded {
                     return;

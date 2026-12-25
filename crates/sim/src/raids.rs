@@ -27,6 +27,7 @@ pub struct Coming {
 
 /// The attack that is going on, and what has come of it so far.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Raid {
     pub age: u32,
     pub size: u32,

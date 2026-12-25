@@ -238,6 +238,12 @@ impl Town {
         (col(from.min(to))..=col(from.max(to))).all(|col| self.deck_covers(col))
     }
 
+    /// Can somebody get from one spot to the other without a ladder? The very
+    /// edge of a deck belongs to it.
+    pub fn planks_lead(&self, from: i32, to: i32) -> bool {
+        self.deck_over(from).is_some_and(|deck| deck.spans(to)) || self.deck_connects(from, to)
+    }
+
     fn carries(&self, deck: &Building) -> bool {
         self.buildings
             .iter()
@@ -334,6 +340,7 @@ impl Sim {
                     blocked: self.may_place(kind, col, level, moving).err(),
                     lean: balance.lean(comfort),
                     load: balance.load(comfort),
+                    reach: town.get(id).and_then(Building::reach),
                 });
             }
         }
