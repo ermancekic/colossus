@@ -524,6 +524,11 @@ export const t = {
     snack: 'Wants a treat',
     scratch: 'Wants a scratch',
   } satisfies Record<Wish, string>,
+  wishHelp: {
+    rest: 'Let it rest (Q) before the bar runs out.',
+    snack: 'Feed it (F) before the bar runs out.',
+    scratch: 'Scratch it (S) before the bar runs out.',
+  } satisfies Record<Wish, string>,
 
   red: {
     name: 'How red the beast is',
@@ -966,8 +971,8 @@ export const t = {
           : `Reaches ${f.percent(share)} of the back.`,
     crew: (count: number, job: Job) => many(count, jobs[job].task.toLowerCase(), jobs[job].plural.toLowerCase()),
     places: (width: number) => `Needs ${f.number(width)} places in a row`,
-    noRoom: (width: number) =>
-      `No ${['', '', 'two', 'three', 'four'][width] ?? f.number(width)} places in a row. Move something, or build a High Deck.`,
+    noRoom: (width: number) => `No ${['', '', 'two', 'three', 'four'][width] ?? f.number(width)} places in a row.`,
+    makeRoom: 'Move something, or build a High Deck.',
     onHide: 'The altar must touch the hide.',
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
@@ -1281,20 +1286,34 @@ export const t = {
 
   guide: {
     title: 'Short guide',
-    parts: [
-      ['The goal', 'Bring your beast to the Sunvale before the Frost catches up. Eight stretches lie ahead.'],
+    parts: (people: number, beast: number): [title: string, text: string][] => [
+      [
+        'The goal',
+        'Bring your beast to the Sunvale before the Frost catches up. Eight stretches lie ahead. Each one gives points, so does everybody alive, and all that arrives with you. A lost journey counts, too.',
+      ],
+      [
+        'Looking around',
+        'Hold A to look back and D to look ahead, or drag the picture. Danger comes from there. The mouse wheel changes the distance.',
+      ],
       [
         'Gathering',
-        'Click places by the road. Gatherers climb down at a Rope Lift and have to catch up again, so do not speed up. Travelers join us if there are free beds.',
+        'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q) for them. Travelers join us if a bed is free.',
       ],
-      ['Building', 'Everything weighs something. Spread it evenly, or the beast leans and tires.'],
+      [
+        'Food',
+        `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Berries and Moss Gardens bring it in. The beast grazes when it rests in the Meadowlands.`,
+      ],
+      [
+        'Building',
+        'The back is short: build side by side, then on High Decks above. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
+      ],
       [
         'The beast',
         'It needs food, rest and a kind hand. The top left tells what troubles it. When it is angry, it shakes itself and throws buildings off.',
       ],
       [
         'Attackers',
-        'A horn and a red pennant announce them. The beast strikes, the people take up arms. Guards, archers, pitch and a ballista help, and weigh something.',
+        'A horn and a red pennant announce them. The number on a blow says how many it hits right now. Guards, archers, pitch and a ballista help, and weigh something.',
       ],
       [
         'The wounded and the dead',
@@ -1306,7 +1325,7 @@ export const t = {
       ],
       [
         'The Red Way',
-        'A Blood Altar turns blood and lives into food, haste and calm. Every deed makes the beast redder. It can still arrive. It will not be the same.',
+        'At a Blood Altar the beast gives blood for food, pain for haste. A life brings calm, warmth or healing. All of it costs health or people, and makes the beast redder: stronger, and greedy for more.',
       ],
     ],
     keysTitle: 'Keys',

@@ -131,6 +131,12 @@ input {
 .bar-next {
   background: var(--white);
 }
+.bar-lost {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: var(--wood-shadow);
+  border-left: 1px solid var(--wood-light);
+}
 .bar-fill.good {
   background-image: var(--art-ui-bar-fill-good);
 }

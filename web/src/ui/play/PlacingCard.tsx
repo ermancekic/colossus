@@ -45,7 +45,7 @@ export function PlacingCard() {
   const { buildings } = session.catalog;
   const verdict = () => {
     if (placement.spots.every((other) => other.blocked)) {
-      return t.build.noRoom(buildings.find(({ kind }) => kind === placing.kind)!.width);
+      return `${t.build.noRoom(buildings.find(({ kind }) => kind === placing.kind)!.width)} ${t.build.makeRoom}`;
     }
     if (!spot) return t.build.choose;
     if (spot.blocked) {

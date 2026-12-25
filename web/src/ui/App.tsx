@@ -147,7 +147,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       case 'settings':
         return <SettingsDialog view={view} onClose={back} />;
       case 'guide':
-        return <Guide onClose={back} />;
+        return <Guide catalog={session.catalog} onClose={back} />;
       case 'offer':
         return <Offering session={session} onClose={back} />;
     }

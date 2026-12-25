@@ -267,10 +267,13 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
 }
 
 /** What somebody is doing, where that is not at home on the back, and what they carry. */
-const whatNow = ({ doing, place, carrying }: ResidentInfo): string =>
-  [t.doing[doing], t.people.where[place], carrying && t.people.carrying(carrying[1], carrying[0])]
-    .filter(Boolean)
-    .join(', ');
+function whatNow({ doing, place, carrying }: ResidentInfo): string {
+  const where = t.people.where[place];
+  // On a rope one climbs, and gathering is only done on the ground.
+  const what = where && doing === 'climb' ? null : t.doing[doing];
+  const load = carrying && t.people.carrying(carrying[1], carrying[0]);
+  return [what, doing === 'gather' ? null : where, load].filter(Boolean).join(', ');
+}
 
 // ---------------------------------------------------------------- site
 

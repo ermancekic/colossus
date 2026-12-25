@@ -909,8 +909,9 @@
 
 /* ------------------------------------------------------------ detail */
 
-.detail {
-  position: relative;
+/* The whole panel has the focus: the next Tab goes inside. */
+:is(.detail, .build-bar):focus-visible {
+  outline: 1px solid var(--straw);
 }
 .detail-body {
   display: grid;
@@ -991,23 +992,24 @@
 .jobs > li > span {
   flex: 1;
 }
-.jobs > li,
-.everyone .link {
+.jobs > li {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 .everyone .link {
-  flex-wrap: wrap;
-  column-gap: 5px;
+  display: block;
   position: relative;
   padding-left: 20px;
-  min-height: 18px;
+  min-height: 16px;
   text-decoration: none;
+}
+.everyone .link > strong {
+  margin-right: 3px;
 }
 .everyone .sprite {
   position: absolute;
-  top: 0;
+  top: -1px;
   left: 0;
 }
 .over {
