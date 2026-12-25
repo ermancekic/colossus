@@ -77,7 +77,8 @@ export async function createWorld(
   const camera = new Camera();
   const land = new Land(textures, camera);
   const stage = new Container();
-  const [behind, beastPlace, front, air] = [new Container(), new Container(), new Container(), new Container()];
+  const [behind, beastPlace, front] = [new Container(), new Container(), new Container()];
+  const [air, shine] = [new Container(), new Container()];
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
@@ -101,6 +102,7 @@ export async function createWorld(
     snow.view,
     light.painting.view,
     omens.view,
+    shine,
     ice.view,
     marks.view,
   );
@@ -123,7 +125,7 @@ export async function createWorld(
     light.fit(camera);
     ice.fit(camera);
     omens.fit(camera);
-    for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
+    for (const layer of [behind, front, air, shine]) layer.scale.set(camera.zoom);
     if (!playing) return;
     playing.beast.fit(camera);
     // Every plane takes its new place at once, without any time passing.
@@ -132,7 +134,7 @@ export async function createWorld(
   };
   /** What stands on the walking line goes along with the camera. */
   const follow = () => {
-    for (const layer of [behind, beastPlace, front, air]) layer.position.set(camera.centerX, camera.groundY);
+    for (const layer of [behind, beastPlace, front, air, shine]) layer.position.set(camera.centerX, camera.groundY);
   };
   const watcher = new ResizeObserver(([entry]) => {
     const { devicePixelContentBoxSize, contentRect } = entry!;
@@ -238,7 +240,7 @@ export async function createWorld(
   };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
-    layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
+    layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air, shine },
     textures,
     back: beast,
     beast,

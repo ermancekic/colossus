@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { FOE_KIND, type Alert, type BeastHud, type Hud } from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
-import { same } from '../../web/src/ui/hooks';
+import { endsMoment, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
 import { dueHint } from '../../web/src/ui/play/Hints';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
@@ -153,6 +153,14 @@ test('comparing plain data goes all the way down', () => {
   expect(same({ a: [1, { b: null }] }, { a: [1, { b: 0 }] })).toBe(false);
   expect(same([1, 2], [1, 2, 3])).toBe(false);
   expect(same(null, {})).toBe(false);
+});
+
+test('nobody skips the end of a journey with the keys that were to save the beast', () => {
+  for (const key of ['s', 'Enter', null]) expect(endsMoment(key, 2_400, 2_500), String(key)).toBe(false);
+  for (const key of ['s', 'c', 'r', '3']) expect(endsMoment(key, 3_000, 2_500), key).toBe(false);
+  for (const key of [' ', 'Enter', 'Escape', null]) expect(endsMoment(key, 3_000, 2_500), String(key)).toBe(true);
+  // The flight at the beginning ends with whatever is pressed.
+  expect(endsMoment('s', 0, null)).toBe(true);
 });
 
 test('the interface is enlarged by whole numbers that leave enough room', async () => {

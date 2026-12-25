@@ -18,12 +18,15 @@ uniform vec4 uHush;
 uniform vec4 uBlaze;
 /** How strongly it burns: close to it no darkness holds. */
 uniform float uHeat;
+/** The road stays lighter than the land around it: its height, and how much of the dark at the edges is lifted there. */
+uniform vec2 uRoad;
 ${DITHER}
 void main() {
   vec2 cell = floor(vPixel);
   float grain = dither(cell);
   vec2 at = cell / uScreen * 2.0 - 1.0;
   float rim = clamp(dot(at * vec2(0.72, 0.8), at * vec2(0.72, 0.8)), 0.0, 1.0);
+  rim *= 1.0 - uRoad.y * (1.0 - smoothstep(12.0, 58.0, abs(cell.y - uRoad.x)));
   rim = floor(rim * 10.0 + grain) / 10.0;
   vec3 light = mix(uMiddle, uEdge, rim);
   float away = length((cell - uHush.xy) * vec2(1.0, 1.25)) / uHush.z;
@@ -42,6 +45,8 @@ const DAY: Light = [1, 1, 1];
 /** Stage 2: rust. Stage 3: a blood red dusk that still lets the town be read. */
 const RUST: { middle: Light; edge: Light } = { middle: [1, 0.87, 0.82], edge: [0.86, 0.62, 0.58] };
 const NIGHT: { middle: Light; edge: Light } = { middle: [0.94, 0.7, 0.67], edge: [0.62, 0.34, 0.37] };
+/** Middle of the lighter strip above the walking line, and what it lifts under the red moon: whoever comes there must be seen. */
+const ROAD = { height: 8, lifts: 0.7 } as const;
 /** The frost is close: less light, and all of it blue, darkest at the edges. */
 const WINTER: { middle: Light; edge: Light } = { middle: [0.8, 0.88, 0.98], edge: [0.46, 0.58, 0.78] };
 /** Night in the middle of the day, blue and still, as long as we dream. */
@@ -81,6 +86,7 @@ export class Gloom {
       uHush: { value: new Float32Array(4), type: 'vec4<f32>' },
       uBlaze: { value: new Float32Array([0, 0, 1, 0]), type: 'vec4<f32>' },
       uHeat: { value: 0, type: 'f32' },
+      uRoad: { value: new Float32Array(2), type: 'vec2<f32>' },
     });
     this.painting = new Painting(mesh);
     this.painting.view.blendMode = 'multiply';
@@ -101,7 +107,7 @@ export class Gloom {
     const { painting } = this;
     painting.view.visible = crimson + reign + chill + this.hush + this.beat + this.dream + this.blaze > 0.004;
     if (!painting.view.visible) return;
-    const { zoom, centerX, groundY } = camera;
+    const { zoom, centerX, groundY, homeY } = camera;
     const u = this.#uniforms;
     for (let i = 0; i < 3; i++) {
       const pulse = 1 - (1 - BEAT[i]!) * this.beat;
@@ -121,6 +127,11 @@ export class Gloom {
     u.uBlaze[2] = BLAZE.reach;
     u.uHeat = this.heat;
     u.uBlaze[3] = BLAZE.dark * (1 - 0.6 * reign) * this.blaze;
+    // Without the shaking of the ground, or the night would have to be painted anew at every step.
+    u.uRoad[0] = Math.round(homeY / zoom + camera.y) - ROAD.height;
+    u.uRoad[1] = ROAD.lifts * reign;
+    painting.uses(13, u.uRoad[1] > 0 ? u.uRoad[0] : 0);
+    painting.uses(14, u.uRoad[1]);
     for (let i = 0; i < 3; i++) {
       painting.uses(i, u.uMiddle[i]!);
       painting.uses(3 + i, u.uEdge[i]!);
