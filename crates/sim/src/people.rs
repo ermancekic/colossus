@@ -400,7 +400,7 @@ impl Sim {
             let mut person = self.people[index];
             self.needs(&mut person, unburied, grim);
             if person.stands_outside() && (holding || (wary && person.act.leisure())) {
-                person.doing = Doing::HoldOn;
+                self.hold_on(&mut person);
             } else {
                 self.act(&mut person);
             }
@@ -625,10 +625,12 @@ impl Sim {
         if person.carry.is_some() {
             return self.nearest_store(person).map(|to| Act::Haul { to });
         }
-        if self.may_eat(person) {
+        // Whoever has to fight waits with a meal until it is really needed.
+        let stands_to = self.stands_to(person);
+        if self.may_eat(person) && (!stands_to || person.fed < TOO_HUNGRY) {
             return Some(self.go_to_table(person));
         }
-        if person.rest < SLEEP_BELOW {
+        if person.rest < SLEEP_BELOW && !stands_to {
             return Some(self.go_to_bed(person));
         }
         let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());

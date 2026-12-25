@@ -635,14 +635,19 @@ fn red_game() -> Sim {
     sim
 }
 
+/// As if this had taken some legs.
 fn redden(sim: &mut Sim, permille: i32) {
-    sim.redden(permille * 1_000 - sim.red.level);
+    for _ in STAGES {
+        sim.red.raised_on = None;
+        sim.redden(permille * 1_000 - sim.red.level);
+    }
 }
 
 /// A pack at a place seen from the beast's centre, units.
 fn pack(sim: &mut Sim, count: u32, x: i32) {
     sim.hounds = Hounds::new(1);
     sim.red.trail = 10;
+    sim.war.quiet = PEACE;
     for _ in 0..=HOWL_TICKS {
         sim.step();
     }
@@ -673,7 +678,10 @@ fn letting_blood_feeds_the_town_and_leaves_a_wound() {
     sim.stores.amounts = [20, 20, 50, 0];
     sim.apply(&Command::Bleed).unwrap();
     let hud = sim.hud();
-    assert_eq!((hud.stores.amounts[2], hud.beast.health, hud.beast.red, hud.beast.wounds), (74, 930, 90, 1));
+    assert_eq!(
+        (hud.stores.amounts[2], hud.beast.health, hud.beast.red, hud.beast.wounds),
+        (74, 930, BLEED_RED / 1_000, 1)
+    );
     assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NotYet { ticks: BLEED_WAIT }));
     run(&mut sim, WOUND_TICKS + 1);
     assert_eq!((sim.red.open_wounds(), sim.red.closed_wounds().count_ones()), (0, 1));
@@ -685,6 +693,74 @@ fn letting_blood_feeds_the_town_and_leaves_a_wound() {
     assert_eq!(sim.stores.used(), sim.town.capacity());
     sim.red.bleed_wait = 0;
     assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NoEffect));
+}
+
+#[test]
+fn blood_from_a_beast_that_still_bleeds_is_less_and_costs_more() {
+    let mut sim = red_game();
+    sim.stores.amounts = [0; 4];
+    let mut terms = Vec::new();
+    for _ in 0..3 {
+        let deeds = sim.hud().deeds;
+        let (food, health) = (sim.stores.amounts[2], sim.beast.health);
+        sim.apply(&Command::Bleed).unwrap();
+        assert_eq!(sim.stores.amounts[2] - food, deeds.bleed_food, "what the button says");
+        assert_eq!((health - sim.beast.health) / 1_000, deeds.bleed_health);
+        terms.push((deeds.bleed_food, deeds.bleed_health));
+        sim.red.bleed_wait = 0;
+    }
+    assert!(terms.is_sorted_by(|a, b| a.0 > b.0 && a.1 < b.1), "{terms:?}");
+}
+
+#[test]
+fn no_scratch_makes_up_for_an_open_wound() {
+    let mut sim = red_game();
+    sim.apply(&Command::Bleed).unwrap();
+    for _ in 0..WOUND_TICKS - 10 {
+        (sim.beast.satiety, sim.beast.stamina, sim.beast.soothed) = (FULL, FULL, SOOTHED_MAX * 1_000);
+        (sim.red.cruelty, sim.beast.wish_pause) = (0, 99);
+        sim.step();
+        assert!(sim.red.open_wounds() > 0);
+    }
+    assert!((500..MOOD_WOUNDED + 3).contains(&sim.hud().beast.mood), "{}", sim.hud().beast.mood);
+}
+
+/// Somebody who lets blood whenever it is possible, in a journey of usual length.
+#[test]
+fn the_red_way_takes_the_journey() {
+    let mut sim = red_game();
+    let mut reached = Vec::new();
+    // The altar stands after a minute and a half; a leg takes about three and a half.
+    for tick in 900..16_000_u32 {
+        sim.route.index = tick / 2_050;
+        if sim.red.bleed_wait == 0 {
+            sim.red.bleed_wait = BLEED_WAIT;
+            sim.deed(BLEED_RED, 0);
+        }
+        sim.phase_red();
+        for event in sim.take_events() {
+            if let Event::RedRises { stage } = event {
+                reached.push((stage, sim.route.index + 1));
+            }
+        }
+    }
+    assert_eq!(reached, [(1, 2), (2, 4), (3, 6)], "stage and stretch");
+}
+
+#[test]
+fn a_stage_of_red_lasts_and_the_next_one_waits_for_the_next_leg() {
+    let mut sim = red_game();
+    sim.redden(FULL);
+    assert_eq!(sim.stage(), 1, "one at a time");
+    sim.redden(FULL);
+    sim.redden(-FULL);
+    assert_eq!(sim.stage(), 1, "neither higher nor lower on the same leg");
+    sim.route.index += 1;
+    sim.redden(FULL);
+    assert_eq!(sim.stage(), 2);
+    sim.route.index += 1;
+    sim.redden(-FULL);
+    assert_eq!(sim.stage(), 0);
 }
 
 #[test]
@@ -731,7 +807,7 @@ fn an_offered_life_helps_in_three_ways() {
         }
         assert!(knelt && events.iter().any(|e| matches!(e, Event::OfferingMade { boon: b, .. } if b == boon)));
         assert!(events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::Offered, .. })));
-        assert_eq!((sim.people.len(), sim.record.offered, sim.hud().beast.red), (5, 1, 180));
+        assert_eq!((sim.people.len(), sim.record.offered, sim.hud().beast.red), (5, 1, OFFER_RED / 1_000));
         let walked = sim.tick.cast_signed();
         match boon {
             Boon::Calm => assert!(sim.beast.anger == 0 && sim.red.calm > 0),
@@ -760,10 +836,11 @@ fn an_offering_can_be_broken_off_and_nobody_gives_the_last_one() {
 #[test]
 fn red_stages_begin_and_end_a_little_apart() {
     let mut sim = red_game();
-    sim.red.level = 200_000;
+    sim.red.level = 220_000;
     sim.apply(&Command::Bleed).unwrap();
     assert_eq!(sim.stage(), 1);
     assert!(sim.take_events().contains(&Event::RedRises { stage: 1 }));
+    sim.red.raised_on = None;
     // It fades only with care, and not right after a deed.
     let care = |sim: &mut Sim, ticks: u32| {
         for _ in 0..ticks {
@@ -772,12 +849,12 @@ fn red_stages_begin_and_end_a_little_apart() {
         }
     };
     care(&mut sim, RED_FADES_AFTER);
-    assert_eq!(sim.red.level, 290_000);
-    care(&mut sim, 600);
+    assert_eq!(sim.red.level, 220_000 + BLEED_RED);
+    care(&mut sim, 900);
     assert!((249_000..251_000).contains(&sim.red.level), "{}", sim.red.level);
-    care(&mut sim, 600);
+    care(&mut sim, 1_000);
     assert_eq!(sim.stage(), 1, "still stained a little below the threshold");
-    care(&mut sim, 400);
+    care(&mut sim, 700);
     assert_eq!(sim.stage(), 0);
     assert!(sim.take_events().contains(&Event::RedFalls { stage: 0 }));
     let level = sim.red.level;
@@ -824,6 +901,18 @@ fn the_red_colossus_takes_a_life_if_nobody_gives_one() {
 }
 
 #[test]
+fn the_demand_waits_while_the_beast_is_beside_itself() {
+    let mut sim = red_game();
+    redden(&mut sim, 950);
+    sim.red.demand = Some(40);
+    (sim.beast.mood, sim.beast.anger) = (0, FULL);
+    run(&mut sim, 1);
+    let left = sim.red.demand;
+    run(&mut sim, BRISTLE_TICKS + SHAKE_TICKS - 2);
+    assert_eq!((sim.red.demand, sim.record.devoured), (left, 0));
+}
+
+#[test]
 fn the_blood_of_enemies_buys_time_but_takes_no_demand_back() {
     let mut sim = red_game();
     redden(&mut sim, 950);
@@ -858,6 +947,7 @@ fn whoever_arrives_red_reaches_another_end() {
 fn hounds_come_with_frost_or_blood_and_howl_before() {
     let mut sim = rich_game();
     sim.hounds.pause = 5;
+    sim.war.quiet = PEACE;
     assert!(!run(&mut sim, 100).iter().any(|e| matches!(e, Event::HoundsComing { .. })), "too far from the frost");
     sim.route.frost_x = sim.beast.x + TAIL - 1_000_000;
     let events = run(&mut sim, 6);
@@ -930,6 +1020,47 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
     sim.apply(&Command::Stomp).unwrap();
     let events = run(&mut sim, STOMP_RISE.cast_unsigned());
     assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 0 }));
+}
+
+#[test]
+fn hounds_do_not_die_by_themselves() {
+    for seed in 0..5 {
+        let mut sim =
+            Sim::new(&NewGame { seed: format!("hounds {seed}"), beast_name: String::new(), known: Vec::new() });
+        sim.guests.clear();
+        pack(&mut sim, 6, -300);
+        let health = sim.beast.health;
+        let events = run(&mut sim, HUNT_TICKS + 200);
+        assert!(!events.iter().any(|event| matches!(event, Event::HoundCrushed { .. })));
+        assert!(events.contains(&Event::HoundsGone { crushed: 0 }));
+        let lost = health - sim.beast.health;
+        assert!(lost > 5 * LEG_BITE, "they bite until somebody does something: {lost}");
+    }
+}
+
+#[test]
+fn hounds_tear_travellers_unless_somebody_helps() {
+    let meet = |help: bool| {
+        let mut sim = rich_game();
+        sim.town.buildings.retain(|building| building.kind != BuildingKind::Tent);
+        only_site(&mut sim, SiteKind::Travellers, 250);
+        let camp = sim.guests.len();
+        pack(&mut sim, 5, 60);
+        let mut events = Vec::new();
+        for _ in 0..400 {
+            if help && sim.hud().war.blows.under_hooves > 2 {
+                let _ = sim.apply(&Command::Stomp);
+            }
+            events.extend(run(&mut sim, 1));
+        }
+        (camp, sim.guests.len(), sim.war.bodies.len(), events)
+    };
+    let (camp, left, bodies, events) = meet(false);
+    let torn =
+        events.iter().find_map(|e| if let Event::TravellersTorn { names } = e { Some(names.len()) } else { None });
+    assert_eq!((left, bodies, torn), (0, camp, Some(camp)), "told once, and they stay where they fell");
+    let (_, left, _, events) = meet(true);
+    assert_eq!(left, camp, "{events:?}");
 }
 
 #[test]

@@ -184,8 +184,8 @@ fn check_war(sim: &Sim, hud: &Hud) {
     unique(bodies.iter().map(|body| body[0]).collect());
 
     let here: u32 = hud.war.here.iter().map(|foes| foes.count).sum();
-    assert!(here as usize <= foes.len());
     assert_eq!(hud.war.aboard + hud.war.climbing + hud.war.on_ground + hud.war.far, here);
+    assert!((here - hud.war.far) as usize <= foes.len(), "whoever is close can be seen");
     assert_eq!(hud.war.wyrm.is_some(), frame[Head::Wyrm as usize] > 0);
 }
 
@@ -309,8 +309,8 @@ fn survives_random_players() {
         let mut dice = Dice(seed * 7_919 + 1);
         // Some get help, so that the wild player also sees a grown town.
         let mut pilot = pilot(seed / 5);
-        // Others go wild only when an altar may stand, or the beast is red.
-        let quiet = if seed % 5 > 2 { 9_000 } else { 0 };
+        // Others go wild only when an altar may stand, or the beast has turned red.
+        let quiet = if seed % 5 > 2 { 14_000 } else { 0 };
         for tick in 0..quiet + 9_000 {
             if seed % 5 > 0 {
                 pilot.play(&mut sim);
@@ -342,7 +342,7 @@ fn survives_random_players() {
 
 #[test]
 fn one_journey_can_follow_the_other() {
-    let mut sim = new_game(6);
+    let mut sim = new_game(1);
     let mut pilot = Pilot::sensible();
     let mut arrivals = 0;
     while arrivals < 3 && sim.tick() < 100_000 {

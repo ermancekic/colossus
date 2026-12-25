@@ -29,6 +29,9 @@ pub struct Red {
     /// How red the beast is, 0..=[`FULL`], and the stage that follows from it.
     pub level: i32,
     pub stage: u8,
+    /// Leg on which it was last raised to a new stage. One stage in a leg is
+    /// enough, and it does not leave that stage before the leg is over.
+    pub raised_on: Option<u32>,
     /// Ticks since the last deed.
     pub since_deed: u32,
     /// Mood the deeds cost, thousandths of a permille.
@@ -117,17 +120,26 @@ impl Sim {
         if wait > 0 { Err(Reject::NotYet { ticks: wait }) } else { Ok(()) }
     }
 
-    fn deed(&mut self, red: i32, cruelty: i32) {
+    pub(crate) fn deed(&mut self, red: i32, cruelty: i32) {
         self.red.since_deed = 0;
         self.red.cruelty = (self.red.cruelty + cruelty * 1_000).min(CRUELTY_MAX * 1_000);
         self.redden(red);
     }
 
     pub(crate) fn redden(&mut self, red: i32) {
-        self.red.level = (self.red.level + red).clamp(0, FULL);
+        let stage = usize::from(self.red.stage);
+        let before = |stage: usize| STAGES.get(stage).map_or(FULL, |at| at * 1_000 - 1);
+        // Within a leg it rises by one stage at most, and does not fall again.
+        let (least, most) = if self.red.raised_on == Some(self.route.index) {
+            (stage.checked_sub(1).map_or(0, |last| STAGES[last] * 1_000), before(stage))
+        } else {
+            (0, before(stage + 1))
+        };
+        self.red.level = (self.red.level + red).clamp(least, most);
         self.record.reddest = self.record.reddest.max(self.red.level / 1_000);
         let stage = self.red.stage_for();
         if stage > self.red.stage {
+            self.red.raised_on = Some(self.route.index);
             self.red.craving = CRAVING_TICKS;
             self.events.push(Event::RedRises { stage });
         } else if stage < self.red.stage {
@@ -140,7 +152,8 @@ impl Sim {
     pub(crate) fn bleed(&mut self) -> Result<(), Reject> {
         self.may_do(self.red.bleed_wait)?;
         self.willing()?;
-        let food = self.stores.add(Good::Food, BLEED_FOOD, self.town.capacity());
+        let (food, harm) = self.bloodletting();
+        let food = self.stores.add(Good::Food, food, self.town.capacity());
         if food == 0 {
             return Err(Reject::NoEffect);
         }
@@ -149,8 +162,15 @@ impl Sim {
         self.record.bled += 1;
         self.events.push(Event::Bled { food, wound });
         self.deed(BLEED_RED, BLEED_CRUEL);
-        self.hurt_beast(BLEED_HURTS, Downfall::Wounds);
+        self.hurt_beast(harm, Downfall::Wounds);
         Ok(())
+    }
+
+    /// Food won and health lost by letting blood now: less and more for every
+    /// wound that is still open.
+    pub(crate) fn bloodletting(&self) -> (i32, i32) {
+        let open = self.red.open_wounds().count_ones().min(2);
+        (0..open).fold((BLEED_FOOD, BLEED_HURTS), |(food, harm), _| (share(food, FRESH_FOOD), share(harm, FRESH_HURTS)))
     }
 
     /// Lets it bleed from a new place as long as there is one, otherwise from an
@@ -310,7 +330,9 @@ impl Sim {
     }
 
     fn crave(&mut self) {
-        if self.stage() < 3 {
+        // While it is beside itself with anger it wants nothing else.
+        let furious = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
+        if self.stage() < 3 || furious {
             return;
         }
         match self.red.demand {
@@ -361,21 +383,7 @@ impl Sim {
         }
     }
 
-    // ----------------------------------------------------------- stomp
-
-    pub(crate) fn stomp(&mut self) -> Result<(), Reject> {
-        if self.red.stomp_wait > 0 {
-            return Err(Reject::NotYet { ticks: self.red.stomp_wait });
-        }
-        self.willing()?;
-        if self.beast.motion == BeastMotion::Exhausted {
-            return Err(Reject::BeastUnwilling);
-        }
-        (self.red.stomp, self.red.stomp_wait) = (1, STOMP_WAIT);
-        self.beast.stamina = (self.beast.stamina - STOMP_STRAIN).max(0);
-        Ok(())
-    }
-
+    /// Up with the forelegs and down again. Everything else about it is in `blows.rs`.
     fn carry_out_stomp(&mut self) {
         if self.red.stomp == 0 {
             return;
@@ -385,24 +393,6 @@ impl Sim {
             self.stomp_lands();
         } else if self.red.stomp > STOMP_RISE + STOMP_SETTLES {
             self.red.stomp = 0;
-        }
-    }
-
-    fn stomp_lands(&mut self) {
-        let reach = self.beast.x + STOMP_REACH.0..=self.beast.x + STOMP_REACH.1;
-        let hounds = self.crush_hounds(&reach);
-        let foes = self.stomp_foes();
-        self.quench(foes);
-        let crushed = hounds + foes;
-        for person in &mut self.people {
-            // Whoever is thrown down keeps the load and gets up again.
-            if person.place == Place::Ground && reach.contains(&person.x) && person.gone.is_none() {
-                person.act = Act::Dazed { left: STOMP_DAZES };
-            }
-        }
-        self.events.push(Event::Stomped { x: FORE_FEET, crushed });
-        if crushed >= STOMP_CHEER && self.stage() < 3 {
-            self.celebrate(20 + 10 * crushed.cast_signed(), 25);
         }
     }
 }

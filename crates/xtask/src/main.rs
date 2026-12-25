@@ -98,6 +98,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         WarHud,
         RaidHud,
         BlowsHud,
+        CartHud,
         WyrmHud,
         Cause,
         WishHud,

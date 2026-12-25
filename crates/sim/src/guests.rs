@@ -39,11 +39,41 @@ pub struct Guest {
     pub dir: i32,
     pub doing: Doing,
     pub errand: Errand,
+    /// The hounds have pulled them down once. The second bite kills.
+    #[serde(default)]
+    pub bitten: bool,
+    /// Ticks until a hound can bite again.
+    #[serde(default)]
+    pub spared: u32,
 }
 
 impl Guest {
+    /// Somebody on the ground, well and with nothing to do yet.
+    pub fn new(id: u32, name: u32, look: u8, site: u32, x: i32) -> Self {
+        Guest {
+            id,
+            name,
+            look,
+            site,
+            origin: None,
+            place: Place::Ground,
+            x,
+            h: 0,
+            dir: 1,
+            doing: Doing::Idle,
+            errand: Errand::Camp { left: 0 },
+            bitten: false,
+            spared: 0,
+        }
+    }
+
     pub fn world(&self, beast_x: i32) -> i32 {
         if self.place == Place::Rope { self.x + beast_x } else { self.x }
+    }
+
+    /// Within reach of teeth.
+    pub fn exposed(&self) -> bool {
+        self.site != 0 && self.place == Place::Ground && self.spared == 0
     }
 
     /// On the way up and in need of a bed.
@@ -74,38 +104,16 @@ impl Sim {
         for (site, x, count) in camps {
             for spot in CAMP_SPOTS.iter().take(count as usize) {
                 let (id, name, look) = self.new_person();
-                self.guests.push(Guest {
-                    id,
-                    name,
-                    look,
-                    site,
-                    origin: None,
-                    place: Place::Ground,
-                    x: x + spot,
-                    h: 0,
-                    dir: if *spot < 0 { 1 } else { -1 },
-                    doing: Doing::Sit,
-                    errand: Errand::Camp { left: 0 },
-                });
+                let dir = if *spot < 0 { 1 } else { -1 };
+                self.guests.push(Guest { dir, doing: Doing::Sit, ..Guest::new(id, name, look, site, x + spot) });
             }
         }
     }
 
     /// Somebody who has given up walks off.
     pub(crate) fn see_off(&mut self, person: &Resident) {
-        self.guests.push(Guest {
-            id: person.id,
-            name: person.name,
-            look: person.look,
-            site: 0,
-            origin: None,
-            place: Place::Ground,
-            x: person.x,
-            h: 0,
-            dir: -1,
-            doing: Doing::Walk,
-            errand: Errand::Depart,
-        });
+        let gone = Guest::new(person.id, person.name, person.look, 0, person.x);
+        self.guests.push(Guest { dir: -1, doing: Doing::Walk, errand: Errand::Depart, ..gone });
     }
 
     pub(crate) fn free_beds(&self) -> u32 {
@@ -120,7 +128,11 @@ impl Sim {
             if guest.place == Place::Ground && !near.contains(&guest.x) {
                 continue;
             }
+            guest.spared = guest.spared.saturating_sub(1);
             match guest.errand {
+                Errand::Camp { .. } if guest.bitten && self.hound_near(guest.x, HOUND_FEAR * 3) => {
+                    guest.doing = Doing::Down;
+                }
                 Errand::Camp { left } => self.camp(&mut guest, left),
                 Errand::Board => self.board(&mut guest),
                 Errand::Climb { lift } => self.climb_aboard(&mut guest, lift),
@@ -229,6 +241,7 @@ impl Sim {
             let mut person = Resident::new(guest.id, guest.name, guest.look, guest.x);
             person.happy = 60;
             person.fed = 600_000;
+            person.life = if guest.bitten { FULL - HOUND_BITE } else { FULL };
             person.origin = guest.origin;
             person.act = Act::Cheer { left: 25 };
             self.enroll(person);
