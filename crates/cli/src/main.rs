@@ -13,6 +13,8 @@ use std::error::Error;
 const USAGE: &str = "usage: colossus <command>
   bots [--games <n>] [--out <file>]   plays many games in every style and writes the report
   list <style> [games]                one line per game of one style
+  watch <style> <world>               the diary of one of these games
+  worth <buildings | answers> [games] what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   trace [--short]                     games to be repeated by the wasm package";
 
@@ -34,11 +36,17 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             bots::report(games, out)?;
         }
-        ["list", style] => bots::list(style, 20)?,
-        ["list", style, games] => bots::list(style, games.parse()?)?,
+        ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
+        ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
+        ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
+        ["watch", style, world] => bots::watch(style, world.parse()?)?,
         _ => return Err(USAGE.into()),
     }
     Ok(())
+}
+
+fn number(args: &[&str], usual: usize) -> Result<usize, std::num::ParseIntError> {
+    args.first().map_or(Ok(usual), |number| number.parse())
 }
 
 fn print(value: &impl serde::Serialize) -> Result<(), Box<dyn Error>> {

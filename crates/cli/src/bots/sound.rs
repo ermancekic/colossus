@@ -27,7 +27,9 @@ pub fn check(sim: &Sim, hud: &Hud) {
     }
     let people: Vec<_> = sim.resident_ids().filter_map(|id| sim.resident(id)).collect();
     assert_eq!(people.len(), hud.people.count as usize);
-    assert!(people.iter().all(|person| (1..=1_000).contains(&person.health)), "{people:?}");
+    for person in &people {
+        assert!((1..=1_000).contains(&person.health), "{person:?}");
+    }
     let alive = sim.book().iter().filter(|name| name.fate.is_none()).count();
     assert_eq!(alive, people.len(), "the Book of Names is wrong");
 }

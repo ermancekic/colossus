@@ -1,0 +1,74 @@
+//! What single parts of the game are worth to somebody who plays well. For
+//! tuning: a building nobody would miss, or an answer everybody gives, is wrong.
+
+use super::seen::Seen;
+use super::{Group, Style, play, report};
+use crate::player::{CAREFUL, Habits, RED, STYLES, Town, WARLIKE};
+use colossus_sim::api::{BuildingKind, Encounter};
+use std::error::Error;
+
+fn told(name: &str, group: &Group) {
+    let mean = |value: fn(&super::Story) -> f64| report::mean(group.stories.iter().map(value));
+    println!(
+        "{name:<24} {:3} %  score {:5.0}  people {:4.1}  dead {:4.1}  health {:4.0}  shakes {:3.1}  town {:4.1}",
+        group.arrivals(),
+        mean(|story| f64::from(story.score)),
+        mean(|story| f64::from(story.people)),
+        mean(|story| story.deaths.len() as f64),
+        mean(|story| f64::from(story.health)),
+        mean(|story| f64::from(story.shakes)),
+        mean(|story| f64::from(story.buildings)),
+    );
+}
+
+/// The careful player without one kind of building, and with one more of it
+/// right from the start.
+pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
+    let mut styles = vec![("as usual".to_string(), CAREFUL)];
+    for kind in &BuildingKind::ALL[1..] {
+        if matches!(kind, BuildingKind::Deck | BuildingKind::Altar) {
+            continue;
+        }
+        let plan =
+            |plan: Vec<(BuildingKind, usize)>| Habits { town: Town { plan: plan.leak(), ..CAREFUL.town }, ..CAREFUL };
+        let usual = CAREFUL.town.plan;
+        styles.push((format!("no {kind:?}"), plan(usual.iter().copied().filter(|(k, _)| k != kind).collect())));
+        let first = usual.iter().filter(|(k, _)| k == kind).map(|(_, count)| *count).min().unwrap_or(1);
+        let more = usual.iter().map(|(k, count)| (*k, count + usize::from(k == kind)));
+        styles.push((format!("{kind:?} first, one more"), plan([(*kind, first)].into_iter().chain(more).collect())));
+    }
+    let players: Vec<Style> = styles.iter().map(|(_, habits)| Style::Planned(*habits)).collect();
+    for ((name, _), group) in styles.iter().zip(play(&players, games, false)?) {
+        told(name, &group);
+    }
+    Ok(())
+}
+
+/// How often each answer is given by those who read the card.
+pub fn answers(games: usize) -> Result<(), Box<dyn Error>> {
+    let players = [CAREFUL, WARLIKE, RED, STYLES[1], STYLES[2]].map(Style::Planned);
+    let groups = play(&players, games, false)?;
+    let sums: Vec<Seen> = groups
+        .iter()
+        .map(|group| {
+            let mut sum = Seen::default();
+            group.stories.iter().for_each(|story| sum.add(&story.seen));
+            sum
+        })
+        .collect();
+    println!("{:<16} {}", "", groups.iter().map(|group| format!("{:<18}", group.style.name())).collect::<String>());
+    for kind in Encounter::ALL {
+        let of = |sum: &Seen| {
+            let number = |choice: u8| sum.answers.get(&(*kind, choice)).copied().unwrap_or(0);
+            let all: u32 = (0..4).map(number).sum();
+            let answers = sum.offered.iter().filter(|(k, _)| k == kind).count() as u8;
+            (0..answers).map(|choice| format!("{} ", number(choice) * 100 / all.max(1))).collect::<String>()
+        };
+        println!(
+            "{:<16} {}",
+            format!("{kind:?}"),
+            sums.iter().map(|sum| format!("{:<18}", of(sum))).collect::<String>()
+        );
+    }
+    Ok(())
+}

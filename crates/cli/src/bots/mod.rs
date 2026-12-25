@@ -4,6 +4,8 @@ mod journey;
 mod report;
 pub mod seen;
 mod sound;
+mod watch;
+pub mod worth;
 
 use crate::fickle::Fickle;
 use crate::player::{CAREFUL, DECISIONS, Habits, Player, STYLES};
@@ -119,15 +121,24 @@ pub fn report(games: usize, file: Option<&str>) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn style(name: &str) -> Result<Style, String> {
+    let all = STYLES.iter().chain(&DECISIONS).map(|habits| Style::Planned(*habits));
+    let found = all.chain([Style::Random, Style::Idle]).find(|style| style.name() == name);
+    found.ok_or_else(|| format!("nobody plays »{name}«"))
+}
+
 /// One line per game of one style, for looking closer.
 pub fn list(name: &str, games: usize) -> Result<(), Box<dyn Error>> {
-    let all = STYLES.iter().chain(&DECISIONS).map(|habits| Style::Planned(*habits));
-    let style = all.chain([Style::Random, Style::Idle]).find(|style| style.name() == name);
-    let style = style.ok_or_else(|| format!("nobody plays »{name}«"))?;
-    for group in play(&[style], games, true)? {
+    for group in play(&[style(name)?], games, true)? {
         for (world, story) in group.stories.iter().enumerate() {
             println!("{world:4}  {}", story.line());
         }
     }
+    Ok(())
+}
+
+/// The diary of one game.
+pub fn watch(name: &str, world: u32) -> Result<(), Box<dyn Error>> {
+    watch::game(&style(name)?, world);
     Ok(())
 }

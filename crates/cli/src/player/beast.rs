@@ -64,7 +64,7 @@ impl Player {
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let berries = hud.route.sites.iter().any(|site| site.kind == SiteKind::Berries && site.crew > 0);
-        let harvest = berries && travel.waits && ahead && !fights && view.stock(Good::Food) < 5 * view.people();
+        let harvest = berries && travel.waits && lead > 1_500 && !fights && view.stock(Good::Food) < 3 * view.people();
         let pace = match () {
             () if self.resting => Pace::Rest,
             () if behind && travel.waits && lead > 400 => Pace::Slow,

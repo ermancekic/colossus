@@ -42,6 +42,7 @@ pub struct Story {
     pub wyrm: bool,
     pub shakes: u32,
     pub averted: u32,
+    pub buildings: u32,
     pub buildings_lost: u32,
     /// Ticks at which something went wrong.
     pub setbacks: Vec<u32>,
@@ -73,7 +74,7 @@ impl Story {
 
     pub fn line(&self) -> String {
         let mut line = format!(
-            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  lost {:2}  dull {} ({:.0} s)  red {:3}  score {:4}  {:?}",
+            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3}  score {:4}  {:?}",
             self.end.map_or("open".into(), |end| format!("{end:?}")),
             self.minutes(),
             self.leg + 1,
@@ -87,6 +88,7 @@ impl Story {
             self.packs,
             self.shakes,
             self.averted,
+            self.buildings,
             self.buildings_lost,
             self.dull,
             f64::from(self.longest_dull) / f64::from(TICKS_PER_SECOND),
@@ -103,7 +105,7 @@ impl Story {
 
 /// Something a player would look at or think about. Sites for the gatherers,
 /// which come every quarter of a minute, are not counted.
-fn matters(event: &Event) -> bool {
+pub fn matters(event: &Event) -> bool {
     !matches!(
         event,
         Event::PaceChanged { .. }
@@ -132,12 +134,17 @@ fn hurts(event: &Event) -> bool {
     }
 }
 
+/// What the player of a world draws its luck from.
+pub fn seed(world: u32) -> u64 {
+    u64::from(world) * 7_919 + 1
+}
+
 /// The same world number gives the same world to every style.
 pub fn play(style: &Style, world: u32, second: bool) -> Story {
     let game = || {
         let options = NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into() };
         let mut sim = Sim::new(&options);
-        let mut hands = Hands::new(style, u64::from(world) * 7_919 + 1);
+        let mut hands = Hands::new(style, seed(world));
         let mut story = travel(&mut sim, &mut hands);
         if second && story.arrived() && sim.apply(&Command::TravelOn).is_ok() {
             story.seen.command(&Command::TravelOn);
@@ -226,6 +233,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         wyrm,
         shakes: newly(record.shakes, before.shakes),
         averted: newly(record.shakes_averted, before.shakes_averted),
+        buildings: sim.building_ids().count() as u32,
         buildings_lost: newly(record.buildings_lost, before.buildings_lost),
         setbacks,
         early,

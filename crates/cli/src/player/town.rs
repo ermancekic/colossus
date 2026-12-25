@@ -12,7 +12,7 @@ impl Player {
         let (hud, town) = (view.hud, &self.habits.town);
         let greedy = town.gathers == Gathering::Everything;
         // First of all, everybody has to eat.
-        let fed = view.stock(Good::Food) > 3 * view.people();
+        let fed = view.stock(Good::Food) > 2 * view.people();
         let hunted = town.recalls && (hud.hounds.count > 0 || hud.war.coming.is_some() || !hud.war.here.is_empty());
         let free_beds = hud.people.beds.cast_signed() - view.people();
         for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {

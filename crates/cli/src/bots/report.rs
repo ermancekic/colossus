@@ -24,7 +24,7 @@ fn quantile(mut values: Vec<f64>, share: usize) -> f64 {
     values.get((values.len().saturating_sub(1)) * share / 100).copied().unwrap_or(0.0)
 }
 
-fn mean(values: impl Iterator<Item = f64>) -> f64 {
+pub fn mean(values: impl Iterator<Item = f64>) -> f64 {
     let (count, sum) = values.fold((0, 0.0), |(count, sum), value| (count + 1, sum + value));
     if count == 0 { 0.0 } else { sum / f64::from(count) }
 }
@@ -71,7 +71,7 @@ impl Group {
     }
 
     /// Of 100 games.
-    fn arrivals(&self) -> usize {
+    pub fn arrivals(&self) -> usize {
         percent(self.arrived().len(), self.size())
     }
 
@@ -147,9 +147,9 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
     )?;
     writeln!(
         text,
-        "| Spielweise | Partien | Ankunft | rot | Tier tot | verlassen | Minuten | Leute | Tote | Zustand | Kämpfe | Schütteln + fast |"
+        "| Spielweise | Partien | Ankunft | rot | Tier tot | verlassen | Minuten | Leute | Tote | Zustand | Gebäude | Kämpfe | Schütteln + fast |"
     )?;
-    writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")?;
+    writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")?;
     for group in styles {
         let part = |kind| percent(group.ended(kind), group.size());
         let arrived = group.arrived();
@@ -160,7 +160,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         };
         writeln!(
             text,
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} + {} |",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} + {} |",
             group.style.name(),
             group.size(),
             part(OutcomeKind::Arrived) + part(OutcomeKind::ArrivedRed),
@@ -174,6 +174,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
                 0 => "–".into(),
                 _ => format!("{:.0} %", middle(|story| f64::from(story.health) / 10.0)),
             },
+            group.middle(|story| f64::from(story.buildings)),
             group.middle(|story| f64::from(story.fights())),
             number(mean(group.stories.iter().map(|story| f64::from(story.shakes)))),
             number(mean(group.stories.iter().map(|story| f64::from(story.averted)))),

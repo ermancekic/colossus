@@ -1,7 +1,7 @@
 //! Which parts of the game have been played at all.
 
 use colossus_sim::api::{BuildingKind, Command, Encounter, EncounterHud, Ending, Event, FoeKind, Loss};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const COMMANDS: [&str; 23] = [
     "SetPace",
@@ -66,8 +66,8 @@ pub struct Seen {
     losses: BTreeSet<Loss>,
     encounters: BTreeSet<Encounter>,
     /// Every answer that was on a card, and those somebody has chosen.
-    offered: BTreeSet<(Encounter, u8)>,
-    answers: BTreeSet<(Encounter, u8)>,
+    pub offered: BTreeSet<(Encounter, u8)>,
+    pub answers: BTreeMap<(Encounter, u8), u32>,
     endings: BTreeSet<Ending>,
 }
 
@@ -91,7 +91,7 @@ impl Seen {
             Event::EncounterEnds { kind, choice, ending, by_itself, .. } => {
                 self.endings.insert(*ending);
                 if !by_itself {
-                    self.answers.insert((*kind, *choice));
+                    *self.answers.entry((*kind, *choice)).or_default() += 1;
                 }
             }
             _ => {}
@@ -111,7 +111,9 @@ impl Seen {
         self.losses.extend(&other.losses);
         self.encounters.extend(&other.encounters);
         self.offered.extend(&other.offered);
-        self.answers.extend(&other.answers);
+        for (answer, times) in &other.answers {
+            *self.answers.entry(*answer).or_default() += times;
+        }
         self.endings.extend(&other.endings);
     }
 
@@ -127,13 +129,14 @@ impl Seen {
         // The hearth stands from the start.
         let buildings = &BuildingKind::ALL[1..];
         let answers = Vec::from_iter(self.offered.iter().copied());
+        let chosen = self.answers.keys().copied().collect();
         [
             ("Befehle", COMMANDS.len(), commands.collect()),
             ("Gebäude", buildings.len(), left(buildings, &self.buildings)),
             ("Angreifer", FoeKind::ALL.len(), left(FoeKind::ALL, &self.foes)),
             ("Todesarten", Loss::ALL.len(), left(Loss::ALL, &self.losses)),
             ("Begegnungen", Encounter::ALL.len(), left(Encounter::ALL, &self.encounters)),
-            ("Antworten", answers.len(), left(&answers, &self.answers)),
+            ("Antworten", answers.len(), left(&answers, &chosen)),
             ("Ausgänge", Ending::ALL.len(), left(Ending::ALL, &self.endings)),
         ]
     }
