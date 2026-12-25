@@ -336,6 +336,9 @@ function SiteDetail({ info }: { info: SiteInfo }) {
 
 // --------------------------------------------------------------- beast
 
+/** Weakness below this makes no difference that anybody would notice, permille. */
+const NOTABLE = 50;
+
 function BeastDetail() {
   const { session } = useGame();
   const { beast, load, temper } = useHud((hud) => ({
@@ -357,7 +360,9 @@ function BeastDetail() {
       <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
-      {load.weakness > 0 && <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>}
+      {load.weakness >= NOTABLE && (
+        <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>
+      )}
       <Legacy />
     </>
   );

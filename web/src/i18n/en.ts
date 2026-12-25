@@ -753,7 +753,7 @@ export const t = {
     about: 'Too much weight at the neck or the tail makes the beast lean. That costs pace, strength and mood.',
     weight: (weight: number, comfort: number) => `${f.number(weight)} of the ${f.number(comfort)} it carries gladly`,
     weak: (beast: string, comfort: number, weakness: number) =>
-      `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number((comfort * 1000) / (1000 - weakness))}.`,
+      `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number(Math.round((comfort * 100) / (1000 - weakness)) * 10)}.`,
   },
 
   stores: {
