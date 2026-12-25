@@ -170,7 +170,9 @@ impl Sim {
     /// Everybody who is free for a site, or beds for those who camp there.
     pub(crate) fn hands_for(&self, site: &Site) -> u32 {
         let Some(good) = site.kind.good() else { return self.free_beds() };
-        let ready = self.gatherers().filter(|person| Self::ready_to_gather(person)).count();
+        // Whoever only helps to build comes as soon as the site is chosen.
+        let comes = |person: &&Resident| Self::ready_to_gather(person) || person.builds().is_some();
+        let ready = self.gatherers().filter(comes).count();
         let helpers = self.people.iter().filter(|person| self.may_stand_in(person)).count();
         let helpers = if self.runs_short(good) { helpers.min(self.places_free().saturating_sub(ready)) } else { 0 };
         (ready + helpers) as u32
@@ -184,7 +186,6 @@ impl Sim {
                 _ if person.life < LIMPS_BELOW => Absence::Hurt,
                 _ if person.carry.is_some() => Absence::Brings,
                 Act::Eat { .. } => Absence::Eats,
-                Act::Build { .. } => Absence::Builds,
                 act if act.leisure() || matches!(act, Act::Sleep { .. }) => Absence::Sleeps,
                 _ if !person.on_back() => Absence::Away,
                 _ => Absence::Busy,

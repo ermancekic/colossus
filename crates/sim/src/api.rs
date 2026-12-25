@@ -1411,7 +1411,7 @@ border! {
 kinds! {
     /// What a gatherer does instead of setting out. `Brings`: is on the way home
     /// with a load. `Away`: down on the road for something else.
-    Absence { Brings, Away, Builds, Sleeps, Eats, Hurt, Busy }
+    Absence { Brings, Away, Sleeps, Eats, Hurt, Busy }
 }
 
 kinds! {

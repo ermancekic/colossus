@@ -200,7 +200,7 @@ test('a refusal replaces the one before', () => {
   const { messages } = messagesOf();
   messages.refuse({ why: 'no_lift' });
   messages.refuse({ why: 'no_beds' });
-  expect(texts(messages)).toEqual(['There is no free bed. Build a Tent first (B).']);
+  expect(texts(messages)).toEqual(['There is no bed for them. Build one more Tent first (B).']);
 });
 
 test('a shaking is summed up once, and says that all held only if it did', () => {

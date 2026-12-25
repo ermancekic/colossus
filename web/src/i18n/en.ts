@@ -53,7 +53,6 @@ const goods: Record<Good, string> = { wood: 'wood', stone: 'stone', food: 'food'
 const absences: Record<Absence, [one: string, many: string]> = {
   brings: ['is bringing a load home', 'are bringing a load home'],
   away: ['is down on the road', 'are down on the road'],
-  builds: ['builds', 'build'],
   sleeps: ['sleeps', 'sleep'],
   eats: ['eats', 'eat'],
   hurt: ['is hurt', 'are hurt'],
@@ -1011,7 +1010,7 @@ export const t = {
       no_gatherers: 'Nobody can go: no gatherer works at the Rope Lift.',
       stores_full: 'Nobody goes: the stores are full.',
       plenty: 'Nobody goes: the last room in the stores is for what is short.',
-      no_beds: 'Nobody can join us: there is no free bed.',
+      no_beds: 'Nobody can join us: there is no bed for them.',
       feared: 'Nobody climbs up to a beast like that.',
       danger: 'Nobody climbs down into a fight.',
       too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
@@ -1112,7 +1111,7 @@ export const t = {
       case 'no_lift':
         return 'That needs a Rope Lift. Build one first (B).';
       case 'no_beds':
-        return 'There is no free bed. Build a Tent first (B).';
+        return 'There is no bed for them. Build one more Tent first (B).';
       case 'no_hands':
         return 'Everyone has a task already.';
       case 'nothing_to_heal':

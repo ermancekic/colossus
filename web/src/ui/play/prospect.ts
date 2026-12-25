@@ -26,7 +26,8 @@ export function prospectOf(info: SiteInfo, lies: boolean): Prospect {
   if (hindrance && chance !== 'coming') {
     return { text: t.site.absent(absent), tone: absent.some(({ why }) => RETURNS.has(why)) ? 'open' : 'bad' };
   }
-  if (chance === 'late') return bad(t.site.late);
+  // Whoever has been there has brought something: no reason for an alarm.
+  if (chance === 'late') return { text: t.site.late, tone: amount < info.max ? 'open' : 'bad' };
   if (!marked) {
     return { text: chance === 'now' ? t.site.within(time(leaves_in)) : t.site.comes(time(comes_in)), tone: 'open' };
   }
