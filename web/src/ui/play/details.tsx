@@ -9,11 +9,11 @@ import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { SITE_ICONS, ticksTo } from './Belt';
-import { Causes } from './BeastCard';
+import { Reasons } from './BeastCard';
 import { BuildingPicture } from './BuildBar';
 import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
-import { moodWord } from './mood';
+import { reasonsOf, temperOf } from './mood';
 import { residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
@@ -93,12 +93,12 @@ function Title({ picture, name, children }: { picture: ReactNode; name: string; 
   );
 }
 
-function Value({ name, value, about }: { name: string; value: number; about?: string }) {
+function Value({ name, value, about, tone }: { name: string; value: number; about?: string; tone?: 'poor' }) {
   const text = t.format.percent(value);
   return (
     <div className="line" data-tip={about && `${name}\n${about}`}>
       <span>{name}</span>
-      <Bar value={value} label={name} text={text} />
+      <Bar value={value} label={name} text={text} tone={tone} />
       <span className="number">{text}</span>
     </div>
   );
@@ -313,17 +313,22 @@ function SiteDetail({ info }: { info: SiteInfo }) {
 
 function BeastDetail() {
   const { session } = useGame();
-  const { beast, load } = useHud((hud) => ({ beast: hud.beast, load: hud.load }));
+  const { beast, load, temper } = useHud((hud) => ({
+    beast: hud.beast,
+    load: hud.load,
+    temper: temperOf(hud.beast, hud.alerts),
+  }));
   return (
     <>
       <Title picture={<Icon name="mood" />} name={session.beastName}>
-        <span className="soft">{t.beast.moods[moodWord(beast.mood)]}</span>
+        <span className="soft">{temper.word}</span>
       </Title>
       {(['satiety', 'stamina', 'health', 'mood'] as const).map((value) => (
         <Value key={value} name={t.beast[value]} value={beast[value]} about={t.beast.about[value]} />
       ))}
+      {beast.anger > 0 && <Value name={t.beast.anger} value={beast.anger} tone="poor" about={t.beast.about.anger} />}
       <p className="over">{t.beast.reasons}</p>
-      <Causes causes={beast.causes} />
+      <Reasons list={reasonsOf(beast)} />
       <p className="soft">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>

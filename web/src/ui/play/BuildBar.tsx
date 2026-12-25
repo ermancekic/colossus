@@ -3,8 +3,10 @@ import { buildingArt, type SpriteSpec } from '../../assets/manifest';
 import type { BuildingKind, BuildingSpec } from '../../generated/types';
 import { GOODS, t, type Goods } from '../../i18n';
 import { useGame, useHud } from '../game';
+import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
+import { layout } from '../scale';
 import { usePanelFocus, walkRow } from './focus';
 import { buildingKinds } from './tables';
 
@@ -13,9 +15,13 @@ const DEFENSE: ReadonlySet<string> = new Set(['guardhouse', 'nest', 'ballista', 
 type Group = 'live' | 'fight';
 const groupOf = (kind: BuildingKind): Group => (DEFENSE.has(kind) ? 'fight' : 'live');
 
+/** From this width on, the words have a place beside the cards, below it above them. In art pixels. */
+const ROOM_BESIDE = 930;
+
 /** Cards of everything that can be built, and what the card under the mouse does. */
 export function BuildBar({ onClose }: { onClose: () => void }) {
   const { session } = useGame();
+  const beside = useReadable(layout).width >= ROOM_BESIDE;
   const stock = useHud((hud) => hud.stores.amounts);
   const serial = useHud((hud) => hud.tick);
   // What a town can only have once is not offered again: the hearth, the altar.
@@ -36,32 +42,37 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
     setShown(specs.find(({ kind }) => groupOf(kind) === next)!.kind);
   };
   return (
-    <section className="panel build-bar" ref={bar} aria-label={t.build.title}>
-      <header>
-        {specs.some(({ kind }) => DEFENSE.has(kind)) &&
-          (['live', 'fight'] as const).map((name) => (
-            <Button key={name} className="small" aria-pressed={group === name} onClick={() => open(name)}>
-              {t.build.groups[name]}
-            </Button>
-          ))}
-        <strong>{t.buildings[shown]}</strong>
-        <span className="effect">{t.effects[shown](spec)}</span>
-        {missing ? (
-          <span className="lacking">
-            <Icon name="warning" />
-            {t.build.missing(t.format.goods(missing, t.goods))}
-          </span>
-        ) : (
-          <span className="soft">{t.build.weighs(spec.weight)}</span>
-        )}
-        <Button icon="close" className="small" tip={`${t.common.close} (B)`} onClick={onClose} />
-      </header>
-      <div className="cards" onKeyDown={walkRow}>
+    <section
+      className={beside ? 'panel build-bar beside' : 'panel build-bar'}
+      ref={bar}
+      tabIndex={-1}
+      aria-label={t.build.title}
+    >
+      <div className="groups">
+        {(['live', 'fight'] as const).map((name) => (
+          <Button key={name} className="small" aria-pressed={group === name} onClick={() => open(name)}>
+            {t.build.groups[name]}
+          </Button>
+        ))}
+      </div>
+      <div className={`cards ${group}`} onKeyDown={walkRow}>
         {cards.map((s, i) => (
           <Card key={s.kind} spec={s} stock={stock} first={i === 0} onShow={setShown} />
         ))}
         {altar && <Card spec={altar} stock={stock} onShow={setShown} />}
       </div>
+      <div className="about">
+        <strong>{t.buildings[shown]}</strong>
+        <p className="effect">{t.effects[shown](spec)}</p>
+        <p className="weighs">{t.build.weighs(spec.weight)}</p>
+        {missing && (
+          <p className="lacking">
+            <Icon name="warning" />
+            {t.build.missing(t.format.goods(missing, t.goods))}
+          </p>
+        )}
+      </div>
+      <Button icon="close" className="small corner" tip={`${t.common.close} (B)`} onClick={onClose} />
     </section>
   );
 }
@@ -91,7 +102,10 @@ function Card({ spec, stock, first, onShow }: CardProps) {
       <span className="picture">
         <BuildingPicture kind={kind} />
       </span>
-      <span className="card-name">{t.buildings[kind]}</span>
+      <span className="card-name">
+        <span>{t.buildings[kind]}</span>
+        {groupOf(kind) === 'fight' && <span className="soft">{t.build.crew(spec.slots, spec.job!)}</span>}
+      </span>
       <Cost cost={spec.cost} missing={lacks} />
     </button>
   );
@@ -113,7 +127,7 @@ function missingFor(spec: BuildingSpec, stock: Goods): Goods | null {
 
 function Cost({ cost, missing }: { cost: Goods; missing: Goods | null }) {
   return (
-    <span className="cost">
+    <span className={cost.filter(Boolean).length > 2 ? 'cost tight' : 'cost'}>
       {GOODS.map(
         (good, i) =>
           cost[i]! > 0 && (
