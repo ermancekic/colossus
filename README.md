@@ -1,6 +1,6 @@
 # Colossus
 
-Ein Pixelart-Aufbauspiel für den Browser. Ein kleines Volk lebt auf dem Rücken eines Hochlandrinds, das so groß ist wie ein Berg, und zieht mit ihm vor dem Winter her. Du baust die Stadt, schickst Sammler hinunter, hältst das Tier bei Laune und entscheidest, was am Wegrand geschieht. Unterwegs kommen Angreifer, und in der Not gibt es den roten Weg. Eine Reise dauert etwa 25 Minuten. Das Spiel selbst ist auf Englisch.
+Ein Pixelart-Aufbauspiel für den Browser. Ein kleines Volk lebt auf dem Rücken eines Hochlandrinds, das so groß ist wie ein Berg, und zieht mit ihm vor dem Winter her. Du baust die Stadt, schickst Sammler hinunter, hältst das Tier bei Laune und entscheidest, was am Wegrand geschieht. Unterwegs kommen Angreifer, und in der Not gibt es den roten Weg. Eine Reise dauert eine knappe halbe Stunde. Das Spiel selbst ist auf Englisch.
 
 ## Starten
 
@@ -35,6 +35,6 @@ Alles geht auch mit der Maus.
 | `npm run dev` | Entwicklungsserver, vorher einmal `npm run wasm` |
 | `npm run wasm` | Simulation neu bauen, nach jeder Änderung in `crates/` |
 | `npm run check` | alles, was auf main grün sein muss (`-- --quick` ohne Browser). Braucht Google Chrome |
-| `npm run measure` | Bildrate in sieben Szenen (`-- --headed` auf dem echten Bildschirm) |
+| `npm run measure` | Bildrate in acht Szenen (`-- --headed` auf dem echten Bildschirm) |
 
 Mehr dazu: [Spielkonzept](docs/spielkonzept.md) · [Gefahren](docs/gefahren.md) · [Spielregeln](docs/simulation.md) · [Architektur](docs/architektur.md) · [Oberfläche](docs/oberflaeche.md) · [Grafikstil](docs/grafikstil.md)

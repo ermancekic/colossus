@@ -37,7 +37,7 @@ Der Koloss ist kein Fahrzeug, sondern die Hauptfigur: ein Hochlandrind in Berggr
 | alle drei bis vier Minuten | Eine Weggabelung: das milde Weideland oder der kurze, harte Weg durch die Felsenhöhen? |
 | einmal je Etappe | Rasten, damit das Tier Kraft schöpft, während der Frost aufholt |
 
-Eine Partie hat acht Wegstücke und dauert bei normaler Geschwindigkeit etwa 25 Minuten. Pause, 2× und 3× gibt es immer.
+Eine Partie hat acht Wegstücke und dauert bei normaler Geschwindigkeit 25 bis 30 Minuten. Pause, 2× und 3× gibt es immer.
 
 ## Der Koloss
 
