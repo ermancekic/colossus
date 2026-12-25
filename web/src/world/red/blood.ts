@@ -23,7 +23,7 @@ const DRY = [0x5c2434, 0x4f1f30, 0x3f1a2b] as const;
 /** Laid over the drawn pools as they dry. */
 const DRY_PICTURE = 0x876473;
 const DRYING_STEPS = 10;
-const DRYING_MS = 24_000;
+const DRYING_MS = 40_000;
 
 const ramp = (wet: number, dry: number): readonly number[] =>
   Array.from({ length: DRYING_STEPS + 1 }, (_, i) => mixColor(wet, dry, i / DRYING_STEPS));
