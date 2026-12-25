@@ -659,6 +659,28 @@
         "h": 16
       },
       "duration": 200
+    },
+    {
+      "filename": "ui-icons-war burn_road",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "duration": 200
     }
   ],
   "meta": {
@@ -667,7 +689,7 @@
     "image": "icons-war.sheet.png",
     "format": "RGBA8888",
     "size": {
-      "w": 480,
+      "w": 496,
       "h": 16
     },
     "scale": "1",
@@ -850,6 +872,12 @@
         "name": "spirit",
         "from": 29,
         "to": 29,
+        "direction": "forward"
+      },
+      {
+        "name": "burn_road",
+        "from": 30,
+        "to": 30,
         "direction": "forward"
       }
     ],
