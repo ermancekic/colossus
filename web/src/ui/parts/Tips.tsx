@@ -65,13 +65,15 @@ export function Tips() {
     const at = target.getBoundingClientRect();
     const own = sign.current.getBoundingClientRect();
     const [w, h] = [own.width / scale, own.height / scale];
-    const x = (at.left + at.width / 2) / scale - w / 2;
-    // In a list of answers to compare, a sign must not lie on the next one.
-    const list = target.closest('.answers')?.getBoundingClientRect();
-    const above = list ? list.top / scale > h + GAP : at.top / scale > height / 2;
-    const y = above ? (list ?? at).top / scale - h - GAP : at.bottom / scale + GAP;
+    let x = (at.left + at.width / 2) / scale - w / 2;
+    let y = at.top / scale > height / 2 ? at.top / scale - h - GAP : at.bottom / scale + GAP;
+    // What stands below in a panel or a list of answers belongs to the choice, so the sign keeps off it.
+    const panel = target.closest('.detail')?.getBoundingClientRect();
+    const answers = target.closest('.answers')?.getBoundingClientRect();
+    if (panel) [x, y] = [panel.left / scale - w - GAP, at.top / scale];
+    else if (answers && answers.top / scale > h + GAP) y = answers.top / scale - h - GAP;
     sign.current.style.left = `${Math.round(Math.min(width - w - GAP, Math.max(GAP, x)))}px`;
-    sign.current.style.top = `${Math.round(Math.max(GAP, y))}px`;
+    sign.current.style.top = `${Math.round(Math.min(height - h - GAP, Math.max(GAP, y)))}px`;
   }, [target, text]);
 
   if (!target || !text) return null;

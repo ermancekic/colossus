@@ -413,6 +413,8 @@
 /* The rope hangs down: from here somebody could climb there and back. */
 .token > .sprite.rope {
   inset: 20px auto auto 6px;
+  /* Not into the words below the belt. */
+  clip-path: inset(0 0 7px);
 }
 .token.spent {
   opacity: 0.75;
