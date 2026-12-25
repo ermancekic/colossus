@@ -13,7 +13,6 @@ impl Player {
         let greedy = town.gathers == Gathering::Everything;
         // First of all, everybody has to eat.
         let fed = view.stock(Good::Food) > 2 * view.people();
-        let hunted = town.recalls && (hud.hounds.count > 0 || hud.war.coming.is_some() || !hud.war.here.is_empty());
         let free_beds = hud.people.beds.cast_signed() - view.people();
         for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {
             let short = |good| greedy || view.stock(good) < enough(hud, good);
@@ -23,7 +22,7 @@ impl Player {
                 SiteKind::Grove => (fed || greedy) && short(Good::Wood),
                 SiteKind::Rock => (fed || greedy) && short(Good::Stone),
                 SiteKind::Herbs => (fed || greedy) && short(Good::Herbs),
-            } && !(hunted && site.ahead < 400);
+            };
             if wanted && !site.marked || !wanted && site.marked && site.crew == 0 && !greedy {
                 todo.push(Command::MarkSite { site: site.id, on: wanted });
             }

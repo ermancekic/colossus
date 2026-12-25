@@ -53,9 +53,9 @@ impl Player {
         }
         let hunts = |kind: FoeKind| matches!(kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
         let coming =
-            hud.war.coming.as_ref().is_some_and(|raid| raid.ticks < 130 && raid.foes.iter().any(|f| hunts(f.kind)));
+            hud.war.coming.as_ref().is_some_and(|raid| raid.ticks < 100 && raid.foes.iter().any(|f| hunts(f.kind)));
         let here = hud.war.here.iter().any(|foes| hunts(foes.kind));
-        let hounds = hud.hounds.distance.is_some_and(|away| away < 550);
+        let hounds = hud.hounds.distance.is_some_and(|away| away < 380);
         if coming || here || hounds {
             self.recalled = now;
             todo.push(Command::Recall);

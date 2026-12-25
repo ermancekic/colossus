@@ -10,7 +10,7 @@ pub const MINUTE: u32 = 60 * TICKS_PER_SECOND;
 /// Ticks after which a journey counts as unfinished.
 const GIVE_UP: u32 = 60 * MINUTE;
 /// Ticks between two checks of the state.
-const CHECKED: u32 = 200;
+const CHECKED: u32 = 50;
 /// Longest time without anything to decide or to watch.
 const DULL: u32 = 40 * TICKS_PER_SECOND;
 /// So long everything should be safe.
@@ -42,6 +42,9 @@ pub struct Story {
     pub wyrm: bool,
     pub shakes: u32,
     pub averted: u32,
+    /// Highest anger, and mood on average, permille.
+    pub angriest: i32,
+    pub temper: i32,
     pub buildings: u32,
     pub buildings_lost: u32,
     /// Ticks at which something went wrong.
@@ -166,6 +169,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut blows = [Blow::default(); 4];
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
+    let (mut angriest, mut tempers) = (0, Vec::new());
     let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
     while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
         for command in hands.commands(sim) {
@@ -206,7 +210,10 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             }
         }
         if age.is_multiple_of(CHECKED) {
-            sound::check(sim, &sim.hud());
+            let hud = sim.hud();
+            sound::check(sim, &hud);
+            angriest = angriest.max(hud.beast.anger);
+            tempers.push(hud.beast.mood);
         }
     }
     let hud = sim.hud();
@@ -233,6 +240,8 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         wyrm,
         shakes: newly(record.shakes, before.shakes),
         averted: newly(record.shakes_averted, before.shakes_averted),
+        angriest,
+        temper: tempers.iter().sum::<i32>() / (tempers.len() as i32).max(1),
         buildings: sim.building_ids().count() as u32,
         buildings_lost: newly(record.buildings_lost, before.buildings_lost),
         setbacks,

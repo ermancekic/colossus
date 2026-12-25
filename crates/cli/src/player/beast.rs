@@ -58,17 +58,17 @@ impl Player {
             self.habits.care.grants_wishes && beast.wish.as_ref().is_some_and(|open| open.wish == Wish::Rest);
         // Never while somebody shoots at a standing target.
         let fights = !hud.war.here.is_empty();
-        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && (wishes_rest || grazes);
+        // A rest pays twice where a crew is at work.
+        let berries = hud.route.sites.iter().any(|site| site.kind == SiteKind::Berries && site.crew > 0);
+        let pays = berries && travel.waits && beast.stamina < 550;
+        let begins = beast.stamina < if chased { tired / 2 } else { tired } || ahead && (wishes_rest || grazes || pays);
         let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 };
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
-        let berries = hud.route.sites.iter().any(|site| site.kind == SiteKind::Berries && site.crew > 0);
-        let harvest = berries && travel.waits && lead > 1_500 && !fights && view.stock(Good::Food) < 3 * view.people();
         let pace = match () {
             () if self.resting => Pace::Rest,
-            () if behind && travel.waits && lead > 400 => Pace::Slow,
-            () if harvest => Pace::Slow,
+            () if behind && travel.waits && lead > 1_000 => Pace::Slow,
             () if chased && beast.stamina > 250 => Pace::Fast,
             () => travel.pace,
         };
