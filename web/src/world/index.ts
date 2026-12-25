@@ -351,6 +351,7 @@ export async function createWorld(
   /** Puts everything where it belongs right now. `step`: milliseconds of game time since the last picture. */
   const arrange = ({ session, beast, life, moment }: Playing, step: number) => {
     const calm = view.calm.get();
+    const hud = session.hud.get();
     look.update(moment.realDt);
     shots.update(moment.realDt);
     // Behind the title and in the shots that tell something, danger is not the matter.
@@ -359,12 +360,13 @@ export async function createWorld(
     // Nobody finds a spot on a back that moves away.
     if (view.placing.get() === null) {
       const free = view.shot.get() === 'play' && !look.active;
-      watch.update(moment.realDt, threats, session.hud.get(), moment.frost - moment.beastX, camera.home, free, calm);
+      watch.update(moment.realDt, threats, hud, moment.frost - moment.beastX, camera.home, free, calm);
     }
     camera.move(look.x + shots.x + watch.x, look.y + shots.y, moment.dt);
     follow();
     tide.update(moment);
-    beast.update(moment, pointer(), calm);
+    const wronged = hud.beast.causes.some(({ cause, weight }) => cause === 'cruelty' && weight < 0);
+    beast.update(moment, pointer(), calm, wronged);
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
@@ -372,7 +374,7 @@ export async function createWorld(
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
-    chill.update(moment.dt, session.hud.get(), session.catalog.ticks_per_second);
+    chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);
     life.update(moment);
