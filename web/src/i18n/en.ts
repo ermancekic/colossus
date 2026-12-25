@@ -278,7 +278,10 @@ const events: EventTexts = {
   more_coming: ([e]) => `That was only the first of them. ${counted(e!.foes)}.`,
   burnt_for_road: ([e]) => `The ${buildings[e!.kind]} goes into the fire.`,
   road_lit: () => 'We burn the road behind us.',
-  frost_shies: ([e]) => `The Frost shies back from the fire: ${f.span(e!.ticks)} more for us.`,
+  frost_shies: ([e]) =>
+    e!.blood
+      ? `The Frost shies back from its hot blood: ${f.span(e!.ticks)} more for us.`
+      : `The Frost shies back from the fire: ${f.span(e!.ticks)} more for us.`,
   foes_burnt: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
     return `${count === 1 ? 'One of them stands' : `${f.number(count)} of them stand`} in the fire.`;
@@ -331,6 +334,7 @@ const events: EventTexts = {
   raid_coming: ([e]) => `${counted(e!.foes)} ${e!.ahead ? 'on the road ahead' : 'behind us'}.`,
   raid_begins: ([e]) => `${counted(e!.foes)}. They are here.`,
   foes_flee: (list) => {
+    if (list.some((e) => e.dread)) return 'They see what we have made of it, and run.';
     const count = list.reduce((sum, e) => sum + e.count, 0);
     return `They have had enough. ${count === 1 ? 'One of them runs' : `${f.number(count)} of them run`}.`;
   },
@@ -380,6 +384,7 @@ const causes: Record<Downfall, (beast: string, leg: string) => string> = {
   burden: (beast, leg) => `In stretch ${leg} ${beast} carried more than it could, until it could not.`,
   wounds: (beast, leg) => `${beast} bled to death in stretch ${leg}, from the wounds we had opened.`,
   foes: (beast, leg) => `${beast} fell in stretch ${leg}, to axes and spears.`,
+  hounds: (beast, leg) => `The Pale Hounds pulled ${beast} down in stretch ${leg}.`,
   nobody_left: (beast, leg) => `In stretch ${leg} the last of us was gone. ${beast} walks on alone.`,
 };
 
@@ -392,6 +397,7 @@ const help: Record<Exclude<Downfall, 'nobody_left'>, string> = {
   burden: 'Throw goods overboard and take heavy houses down before it gets weak. A weak beast carries less.',
   wounds: 'Let one wound close before you open the next. Keepers with herbs close them sooner.',
   foes: 'Stomp (C) whoever hacks at its legs. Archers and a ballista keep the others away.',
+  hounds: 'Stomp (C) when the pack is at its feet, or burn the road (L): no hound goes through fire.',
 };
 
 /** The same for a town that died out: it goes by what most of them died of. */

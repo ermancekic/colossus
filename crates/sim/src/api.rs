@@ -165,7 +165,7 @@ kinds! {
     /// What a lost journey failed by, as seen from its last minutes. `Exhaustion`:
     /// no strength left. `Burden`: it had to carry too much. `Wounds` are those
     /// that we have opened ourselves.
-    Downfall { Frost, Hunger, Exhaustion, Burden, Wounds, Foes, NobodyLeft }
+    Downfall { Frost, Hunger, Exhaustion, Burden, Wounds, Foes, Hounds, NobodyLeft }
 }
 
 kinds! {
@@ -509,8 +509,9 @@ border! {
         RoadLit { x: i32, ticks: u32 },
         /// A building of ours went into that fire because there was no wood.
         BurntForRoad { id: u32, kind: BuildingKind, x: i32, level: u8 },
-        /// The frost has shied back from the fire by so many ticks.
-        FrostShies { ticks: u32 },
+        /// The frost has shied back by so many ticks: from the fire on the road, or
+        /// before the hot blood of the wyrm, and then it only begins to.
+        FrostShies { ticks: u32, blood: bool },
         /// The flames on the road have caught so many foes, hounds included.
         /// Those who die of it have their own events as well, but not the hounds.
         FoesBurnt { count: u32, x: i32 },
@@ -554,8 +555,9 @@ border! {
         /// The second wave of an attack is in sight. Its foes were announced with
         /// the first one.
         MoreComing { foes: Vec<FoeCount>, ahead: bool },
-        /// Those who are left lose heart and run.
-        FoesFlee { count: u32 },
+        /// Those who are left lose heart and run. `dread`: they would still fight if
+        /// the beast were not as red as it is.
+        FoesFlee { count: u32, dread: bool },
         /// It is over. `killed` are ours, `stolen` counts pieces of goods.
         RaidEnds { slain: u32, killed: u32, stolen: i32 },
         /// Foes of one kind who died in this tick, `x` of the last one.

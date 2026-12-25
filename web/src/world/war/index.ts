@@ -189,6 +189,9 @@ export class War {
         this.#scavengers.scare();
         this.#roadFire.light();
         break;
+      case 'frost_shies':
+        if (event.blood) this.#roadFire.scald();
+        break;
       case 'foes_burnt':
         this.#roadFire.burnt(event.count, event.x / 1000);
         break;

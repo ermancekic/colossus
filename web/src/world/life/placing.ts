@@ -4,13 +4,15 @@ import type { BuildingKind, Hud, Placement, Spot } from '../../generated/types';
 import type { Placing } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
 import type { Moment, Scene } from '../scene';
-import { freeColumns, snug, wasted } from './plots';
+import { freeColumns, nearest, snug, wasted } from './plots';
 import { Reach } from './reach';
 import { approach, clamp } from './rows';
 import type { Town } from './town';
 
 /** Units beyond the back where the mouse still counts as being over it. */
 const MARGIN = 40;
+/** Above this the mouse points at what is up on a deck. */
+const PLANKS = DECK_HEIGHT - 6;
 /** Free ground reads as a bright plot, blocked ground as short dark stubs. */
 const FREE = 0xfff3cf;
 /** Ground that is free glows like straw, which stands out from moss as well as from the sky. */
@@ -31,7 +33,16 @@ interface Mark {
   readonly plot: Sprite;
   readonly line: Sprite;
   readonly edge: Sprite;
-  readonly pegs: readonly [Sprite, Sprite];
+  /** The line at the top of a free place, and the shadow above that. */
+  readonly lid: Sprite;
+  readonly brim: Sprite;
+  readonly pegs: readonly [Peg, Peg];
+}
+
+/** A post at the end of a place, with a shadow all around it. */
+interface Peg {
+  readonly shadow: Sprite;
+  readonly post: Sprite;
 }
 
 /** The see-through building under the mouse while the player looks for a place. */
@@ -65,11 +76,14 @@ export class PlacingGhost {
     const { columns, levels } = session.catalog;
     this.#columns = columns;
     const block = (tint: number) => this.#box.addChild(new Sprite({ texture: Texture.WHITE, tint }));
+    const peg = (): Peg => ({ shadow: block(INK), post: block(CHOSEN) });
     this.#marks = Array.from({ length: columns * levels }, () => ({
       plot: block(FREE),
       edge: block(INK),
       line: block(FREE),
-      pegs: [block(CHOSEN), block(CHOSEN)],
+      brim: block(INK),
+      lid: block(FREE),
+      pegs: [peg(), peg()],
     }));
     this.#reach = new Reach(scene);
     this.#ghost.anchor.set(0.5, 1);
@@ -157,18 +171,13 @@ export class PlacingGhost {
     const height = this.#scene.back.surface(pointer.x) - pointer.y;
     if (Math.abs(pointer.x) > MARGIN - this.#town.left(0) || height < -MARGIN) return null;
     const wanted = this.#town.column(pointer.x) - this.#width / 2;
-    const col = clamp(Math.round(wanted), 0, this.#columns - this.#width);
-    const upstairs = !this.#groundOnly && height > DECK_HEIGHT - 6 && this.#hasFloor(col);
-    const level = upstairs ? 1 : 0;
-    const here = this.#spot(col, level);
+    const meant = nearest(this.#placement!.spots, wanted, height / PLANKS);
     // Moves up to its neighbor if that saves the room between them.
-    if (!here?.blocked) return this.#spot(snug(this.#free[level]!, col, this.#width), level) ?? here ?? null;
-    // Slides over to a free spot right beside it.
-    const side = wanted > col ? 1 : -1;
-    const beside = this.#spot(col + side, level) ?? null;
-    if (beside && !beside.blocked && beside.col + this.#width <= this.#columns) return beside;
-    const other = this.#spot(col - side, level) ?? null;
-    return other && !other.blocked && other.col >= 0 ? other : here;
+    if (meant) return this.#spot(snug(this.#free[meant.level]!, meant.col, this.#width), meant.level) ?? meant;
+    // Nothing is free around here. The place itself tells why.
+    const col = clamp(Math.round(wanted), 0, this.#columns - this.#width);
+    const upstairs = !this.#groundOnly && height > PLANKS && this.#hasFloor(col);
+    return this.#spot(col, upstairs ? 1 : 0) ?? null;
   }
 
   /** Whether the upper level is worth aiming at: there is a floor for a part of the building at least. */
@@ -179,8 +188,9 @@ export class PlacingGhost {
 
   /**
    * One mark per column: a bright plot where the building could stand, a
-   * short stub where not. The chosen place has a peg at both ends, so that
-   * its width can be seen, and room it would waste is marked beside it.
+   * short stub where not. Free places are framed, so that they stand out from
+   * roofs, rails and sky as well. The chosen one has a peg at both ends, so
+   * that its width can be seen, and room it would waste is marked beside it.
    */
   #mark(chosen: Spot | null): void {
     const { back } = this.#scene;
@@ -188,7 +198,7 @@ export class PlacingGhost {
     const lost = fits ? wasted(this.#free[chosen.level]!, chosen.col, this.#width) : [];
     const glow = 0.46 + 0.14 * Math.cos(this.#pulse * 2 * Math.PI);
     for (let i = 0; i < this.#marks.length; i++) {
-      const { plot, edge, line, pegs } = this.#marks[i]!;
+      const { plot, edge, line, lid, brim, pegs } = this.#marks[i]!;
       const col = i % this.#columns;
       const level = Math.floor(i / this.#columns);
       const free = this.#free[level]![col]!;
@@ -198,11 +208,14 @@ export class PlacingGhost {
       const shown = level === 0 || free || (under && !this.#groundOnly);
       plot.visible = shown && (free || under);
       edge.visible = line.visible = shown;
+      lid.visible = brim.visible = free;
       // Pegs stand at both ends of the building, and where a stretch of free ground begins and ends.
       const first = under ? col === chosen.col : free && !this.#free[level]![col - 1];
       const last = under ? col === chosen.col + this.#width - 1 : free && !this.#free[level]![col + 1];
-      pegs[0].visible = shown && first;
-      pegs[1].visible = shown && last;
+      for (const [end, there] of [first, last].entries()) {
+        const { shadow, post } = pegs[end]!;
+        shadow.visible = post.visible = shown && there;
+      }
       if (!shown) continue;
       const x = this.#town.left(col);
       const column = this.#town.left(col + 1) - x;
@@ -220,10 +233,18 @@ export class PlacingGhost {
       plot.position.set(x, y - PLOT);
       plot.tint = tint === FREE ? GLOW : tint;
       plot.alpha = under || spare ? 0.7 : glow;
-      for (const peg of pegs) {
-        peg.setSize(2, PEG);
-        peg.tint = tint;
-        peg.position.set(peg === pegs[0] ? x : x + column - 2, y - PEG);
+      lid.setSize(column, 1);
+      lid.position.set(x, y - PLOT);
+      lid.tint = tint;
+      brim.setSize(column, 1);
+      brim.position.set(x, y - PLOT - 1);
+      for (const [end, { shadow, post }] of pegs.entries()) {
+        const at = end === 0 ? x : x + column - 2;
+        shadow.setSize(4, PEG + 2);
+        shadow.position.set(at - 1, y - PEG - 1);
+        post.setSize(2, PEG + line.height);
+        post.position.set(at, y - PEG);
+        post.tint = tint;
       }
     }
   }

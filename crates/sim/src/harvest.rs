@@ -116,18 +116,19 @@ impl Sim {
         Some(far.cast_unsigned())
     }
 
-    /// A chosen site comes up soon, so gatherers stay close to the rope.
+    /// A chosen site is within reach or comes up soon, so gatherers stay close to the rope.
     pub(crate) fn site_coming(&self) -> bool {
         self.site_within(READY_AHEAD)
     }
 
-    /// A site that gatherers should go to is less than `ahead` away.
+    /// A site that gatherers should go to is less than `ahead` away, or behind us
+    /// but still within reach.
     pub(crate) fn site_within(&self, ahead: i32) -> bool {
         self.route.sites.iter().any(|site| {
             site.marked
                 && site.kind != SiteKind::Travellers
                 && site.amount > 0
-                && (-100_000..ahead).contains(&(site.x - self.beast.x))
+                && ((0..ahead).contains(&(site.x - self.beast.x)) || self.in_reach(site))
         })
     }
 

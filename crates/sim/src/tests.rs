@@ -117,7 +117,7 @@ fn anger_knows_where_it_comes_from_until_it_has_passed() {
     assert_eq!(told(&sim), Some(Offence::Haste));
     // Blows are worse than hooks, and both are worse than any mood.
     sim.enrage(HOOK_ANGERS, Offence::Hooks);
-    sim.pain(1_000);
+    sim.pain(1_000, Downfall::Foes);
     sim.enrage(HOOK_ANGERS, Offence::Hooks);
     sim.beast.mood = 0;
     sim.step();
@@ -137,7 +137,21 @@ fn a_hungry_beast_grazes_and_a_weary_one_lies_down() {
     assert_eq!(sim.beast.motion, BeastMotion::Walking);
     assert!(sim.beast.satiety > GRAZE_BELOW);
 
-    sim.beast.stamina = 0;
+    let grazed = |sim: &mut Sim, ticks| {
+        sim.beast.satiety = GRAZE_BELOW - 1;
+        run(sim, ticks).contains(&Event::BeastDecides { motion: BeastMotion::Grazing })
+    };
+    assert!(!grazed(&mut sim, GRAZE_PAUSE - 10), "not again at once");
+    sim.route.frost_x = sim.beast.x + TAIL;
+    assert!(!grazed(&mut sim, 40), "fear is stronger than hunger");
+    sim.route.frost_x -= 2_000_000;
+    assert!(grazed(&mut sim, 20) && sim.beast.motion == BeastMotion::Grazing);
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    assert_eq!(sim.beast.motion, BeastMotion::Walking);
+    assert!(!grazed(&mut sim, GRAZE_PAUSE));
+    sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
+
+    (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL / 2, 0, 0);
     run(&mut sim, 2);
     assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
     let left = sim.hud().beast.motion_left;
@@ -878,8 +892,15 @@ fn a_stage_of_red_lasts_and_the_next_one_waits_for_the_next_leg() {
     sim.redden(FULL);
     assert_eq!(sim.stage(), 2);
     sim.route.index += 1;
-    sim.redden(-FULL);
-    assert_eq!(sim.stage(), 0);
+    let mut cooled = sim.clone();
+    cooled.redden(-FULL);
+    assert_eq!(cooled.stage(), 0);
+    // The last one is not reached before a whole leg in crimson lies behind it.
+    sim.redden(FULL);
+    assert_eq!(sim.stage(), 2);
+    sim.route.index += 1;
+    sim.redden(1);
+    assert_eq!(sim.stage(), 3);
 }
 
 #[test]

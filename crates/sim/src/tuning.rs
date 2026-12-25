@@ -78,12 +78,15 @@ pub const HURT_LOAD_ABOVE: i32 = 1_200;
 pub const HURT_COLD_ABOVE: i32 = 300;
 /// Health won back per tick when nothing hurts.
 pub const HEAL: i32 = 36;
-/// What has hurt the beast is forgotten by one part in so many per tick.
-pub const HARM_FADES: i32 = 1_500;
+/// What has hurt the beast is forgotten by one part in so many per tick: what is
+/// older than a minute and a half hardly counts.
+pub const HARM_FADES: i32 = 450;
 
-/// Its own will: grazes below this satiety, for this long.
+/// Its own will: grazes below this satiety, for this long, and not again before
+/// this pause is over.
 pub const GRAZE_BELOW: i32 = 120_000;
 pub const GRAZE_TICKS: u32 = 200;
+pub const GRAZE_PAUSE: u32 = 450;
 /// Lies down at zero stamina and gets up again here. Every full portion of food
 /// and every scratch brings it there sooner. So does a light load: this much
 /// faster without any, permille.
@@ -786,6 +789,10 @@ pub const BURN_WOOD_MORE: i32 = 10;
 pub const BURN_WAIT: u32 = 900;
 pub const BURN_GAIN: u32 = 250;
 pub const FROST_SHIES: i32 = 40;
+/// Before the wyrm nobody gets on, and the frost comes only at this part of its
+/// speed. The hot blood of the slain one drives it back by so many ticks.
+pub const FROST_CREEPS: i32 = 3;
+pub const WYRM_BLOOD: u32 = 200;
 /// Repairs leave the wood for it while the frost needs less than so many ticks.
 pub const KEEPS_FIRE_WOOD: u32 = 900;
 /// Without wood a building can go into the fire, but only in real need: the
@@ -903,6 +910,10 @@ pub const FOE_BEHIND: i32 = 520_000;
 /// Between two of a group.
 pub const FOE_GAP: i32 = 30_000;
 pub const FOE_GONE: i32 = 1_150_000;
+/// Whoever is cut off by a fire, or this far behind and gets no nearer, gives up
+/// after so many ticks. Nobody fights from further away.
+pub const ASTRAY_FROM: i32 = CART_BEHIND + CART_AIMS;
+pub const ASTRAY_TICKS: u32 = 100;
 /// From here on they are close: in sight, and in reach of horns and engines.
 pub const FOE_NEAR: i32 = 500_000;
 /// Running for their lives, and what a fall takes.
@@ -1070,6 +1081,9 @@ pub const TOSS_STRAIN: i32 = 20_000;
 pub const TOSS_WAIT: u32 = 200;
 pub const TOSS_REACH: (i32, i32) = (225_000, 430_000);
 pub const TOSS_HARM: i32 = 8;
+/// A Butcher is too heavy for more than this. With the fall it leaves him enough
+/// life for the two stomps that everybody is told about.
+pub const TOSS_HARM_BUTCHER: i32 = 4;
 /// It catches at most so many.
 pub const TOSS_MOST: usize = 4;
 pub const TOSS_FLINGS: (i32, i32) = (7_000, 13_000);

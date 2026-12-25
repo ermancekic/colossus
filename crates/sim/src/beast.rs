@@ -69,6 +69,9 @@ pub struct Beast {
     /// What it wished for the last time.
     pub last_wish: Option<Wish>,
     pub feed_wait: u32,
+    /// Ticks until it may think of grass again.
+    #[serde(default)]
+    pub graze_wait: u32,
     /// Ticks since it was fed by hand and scratched.
     pub since_fed: u32,
     pub since_pet: u32,
@@ -131,6 +134,7 @@ impl Beast {
             wish_pause,
             last_wish: None,
             feed_wait: 0,
+            graze_wait: 0,
             since_fed: WISH_SATED,
             since_pet: WISH_SATED,
             bracing: false,
@@ -253,6 +257,7 @@ impl Sim {
         let grass = if grass { share(GRASS, self.food_value() * 1_000 / FOOD_VALUE) } else { 0 };
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
+        beast.graze_wait = beast.graze_wait.saturating_sub(1);
         beast.since_fed = beast.since_fed.saturating_add(1);
         beast.since_pet = beast.since_pet.saturating_add(1);
 
@@ -338,10 +343,10 @@ impl Sim {
         }
     }
 
-    /// A wound dealt by an enemy: it hurts, and it makes the beast angry.
-    pub(crate) fn pain(&mut self, health: i32) {
+    /// A wound dealt by raiders or hounds: it hurts, and it makes the beast angry.
+    pub(crate) fn pain(&mut self, health: i32, cause: Downfall) {
         self.enrage(share(health, PAIN_ANGERS), Offence::Blows);
-        self.hurt_beast(health, Downfall::Foes);
+        self.hurt_beast(health, cause);
     }
 
     /// What enemies do is remembered before everything else, blows before hooks.
@@ -511,10 +516,15 @@ impl Sim {
     // -------------------------------------------------------- commands
 
     pub(crate) fn set_pace(&mut self, pace: Pace) -> Result<(), Reject> {
-        if self.beast.pace == pace {
+        // Whoever drives it on gets it away from the grass.
+        let drives_on = pace == Pace::Fast && self.beast.motion == BeastMotion::Grazing;
+        if self.beast.pace == pace && !drives_on {
             return Err(Reject::NoEffect);
         }
         self.beast.pace = pace;
+        if drives_on {
+            self.go_on();
+        }
         if pace == Pace::Rest {
             // Whoever holds the beast stops driving it.
             self.red.goaded = 0;
@@ -599,9 +609,12 @@ impl Sim {
     fn own_will(&mut self) {
         let meadow = self.route.leg.biome == Biome::Meadow;
         let goaded = self.red.goaded > 0;
-        // With axes in its back or teeth in its legs it does not think of grass.
-        let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let pace = self.wanted_pace();
+        // With axes in its back or teeth in its legs it does not think of grass, nor
+        // with the frost at its tail.
+        let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
+        let afraid = attacked || self.route.frost != FrostStage::Far;
+        let grazes = meadow && !afraid && !goaded && pace != Pace::Rest;
         let fighting = self.war.raid.is_some();
         let beast = &mut self.beast;
         beast.motion_age += 1;
@@ -641,7 +654,7 @@ impl Sim {
                 self.events.push(Event::Bristles { ticks: BRISTLE_TICKS });
                 return;
             }
-            BeastMotion::Grazing if !over && pace != Pace::Rest && !attacked => return,
+            BeastMotion::Grazing if !over && grazes => return,
             BeastMotion::Exhausted if beast.stamina < EXHAUSTED_UNTIL => return,
             BeastMotion::Grazing | BeastMotion::Exhausted => {
                 self.go_on();
@@ -651,9 +664,8 @@ impl Sim {
                 return;
             }
             BeastMotion::Walking | BeastMotion::Resting if beast.stamina == 0 && !goaded => (BeastMotion::Exhausted, 0),
-            BeastMotion::Walking
-                if pace != Pace::Rest && meadow && beast.satiety < GRAZE_BELOW && !goaded && !attacked =>
-            {
+            BeastMotion::Walking if grazes && beast.satiety < GRAZE_BELOW && beast.graze_wait == 0 => {
+                beast.graze_wait = GRAZE_TICKS + GRAZE_PAUSE;
                 (BeastMotion::Grazing, GRAZE_TICKS)
             }
             BeastMotion::Walking if pace == Pace::Rest && beast.speed == 0 => {

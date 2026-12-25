@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Spot } from '../../web/src/generated/types';
 import { frameAt, type Clip } from '../../web/src/world/life/clips';
-import { freeColumns, snug, wasted } from '../../web/src/world/life/plots';
+import { freeColumns, nearest, snug, wasted } from '../../web/src/world/life/plots';
 import { approach, findRow, scatter } from '../../web/src/world/life/rows';
 
 test('finds rows by id, wherever they moved', () => {
@@ -50,6 +50,32 @@ describe('places along the back', () => {
         .map((free) => (free ? '.' : '#'))
         .join(''),
     ).toBe('##...####..');
+  });
+
+  test('are found from anywhere nearby', () => {
+    // A finished deck over the last four columns, and one free place on the back.
+    const free = (col: number, level: number) => (level ? col === 4 : col === 0);
+    const spots = [0, 1].flatMap((level) =>
+      Array.from({ length: 8 }, (_, col): Spot => ({
+        ...{ col, level, lean: 0, load: 0, reach: null },
+        blocked: free(col, level) ? null : level && col < 4 ? { why: 'needs_deck' } : { why: 'occupied' },
+      })),
+    );
+    const found = (wanted: number, storeys: number) => {
+      const spot = nearest(spots, wanted, storeys);
+      return spot && [spot.col, spot.level];
+    };
+    expect(found(4.2, 1.3)).toEqual([4, 1]);
+    // Below the planks, where the ground is full, and two columns beside it.
+    expect(found(4.2, 0.2)).toEqual([4, 1]);
+    expect(found(6.2, 1.1)).toEqual([4, 1]);
+    expect(found(0.4, 0.2)).toEqual([0, 0]);
+    expect(found(0.4, 1.4)).toEqual([0, 0]);
+    // Between the two the nearer one.
+    expect(found(2.1, 0.1)).toEqual([0, 0]);
+    expect(found(2.1, 1)).toEqual([4, 1]);
+    // Too far away to be meant.
+    expect(found(7, 1.2)).toBeNull();
   });
 
   test('move up to a neighbor if that saves the room between them', () => {

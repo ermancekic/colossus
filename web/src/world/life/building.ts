@@ -103,6 +103,12 @@ export class Building {
     return (this.#silhouette ??= new Silhouette(this.#whole));
   }
 
+  /** Whether its picture is drawn at a point in the space of the town. */
+  covers(x: number, y: number): boolean {
+    const { root, width, height } = this;
+    return this.silhouette.covers(Math.round(x - root.x + width / 2), Math.round(y - root.y + height));
+  }
+
   /** Position of a spot of the picture, in the space of the town. */
   x(point: PicturePoint): number {
     return this.root.x + point.x - this.width / 2;

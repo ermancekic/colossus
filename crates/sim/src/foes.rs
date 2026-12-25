@@ -67,6 +67,15 @@ pub struct Foe {
     /// Has been close enough to be seen.
     #[serde(default)]
     pub close: bool,
+    /// Ticks since it was cut off from us or fell behind.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub astray: u32,
+}
+
+/// Left out of a save, so that those from before the field stay as they are.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde asks for it")]
+fn is_zero(ticks: &u32) -> bool {
+    *ticks == 0
 }
 
 impl Foe {
@@ -92,6 +101,7 @@ impl Foe {
             carry: None,
             deeds: 0,
             close: false,
+            astray: 0,
         }
     }
 
@@ -166,6 +176,7 @@ fn sway(time: u32, period: u32) -> i32 {
 
 impl Sim {
     pub(crate) fn phase_foes(&mut self) {
+        let mut lost = 0;
         for index in 0..self.war.foes.len() {
             let mut foe = self.war.foes[index];
             if foe.hp <= 0 {
@@ -200,10 +211,42 @@ impl Sim {
             }
             let carried = if foe.world(0) == foe.world(1) { 0 } else { self.beast.speed };
             foe.pace = if foe.place == before.place { foe.x - before.x + carried } else { carried };
+            if self.gives_us_up(&mut foe) {
+                self.turn_back(&mut foe);
+                lost += 1;
+            }
             self.war.foes[index] = foe;
+        }
+        if lost > 0 {
+            self.events.push(Event::FoesFlee { count: lost, dread: false });
         }
         self.count_the_slain();
         self.let_go();
+    }
+
+    /// Has it been cut off by a fire or too far behind for so long that it is not
+    /// worth it any more? Whoever has once lost us has to catch up in that time.
+    /// Behind a leader who has not fought yet all of them hold out.
+    fn gives_us_up(&self, foe: &mut Foe) -> bool {
+        if foe.frozen > 0 {
+            return false;
+        }
+        let trails = |foe: &Foe| {
+            let far = foe.x < self.beast.x - ASTRAY_FROM && (foe.astray > 0 || foe.pace <= self.beast.speed);
+            far && self.on_foot(foe.x, FOE_NOTICES).is_none()
+        };
+        let lost = foe.place == Place::Ground && foe.hostile() && (self.held_by_fire(foe) || trails(foe));
+        foe.astray = if lost { foe.astray + 1 } else { 0 };
+        foe.astray >= ASTRAY_TICKS && !self.led()
+    }
+
+    /// Off home. A scout who has not come any closer has nothing to tell.
+    fn turn_back(&mut self, foe: &mut Foe) {
+        foe.aim = Aim::Flee;
+        if self.is_scout(foe) {
+            self.war.scout = None;
+            self.events.push(Event::ScoutGone { told: false });
+        }
     }
 
     /// The first sight of the beast. Before a red one the small ones stand and

@@ -32,6 +32,8 @@ export interface SceneLayers {
   readonly front: Container;
   /** In front of everything else in the world, same space as `front`. */
   readonly air: Container;
+  /** What shines by itself, over the darkness of the red night. Same space as `front`. */
+  readonly shine: Container;
 }
 
 export interface Back {

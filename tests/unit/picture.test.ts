@@ -12,10 +12,13 @@ import { loadSimulation } from '../support/simulation';
 interface State {
   beast: { anger: number; motion: string; motion_age: number; motion_len: number };
   town: { buildings: Built[]; next_id: number };
+  red: { level: number; stage: number };
   people: { job: number | null; place: string; level: number; x: number; act: unknown }[];
 }
 interface Built {
   id: number;
+  work_left: number;
+  work_total: number;
   kind: BuildingKind;
   col: number;
   level: number;
@@ -26,7 +29,8 @@ interface Built {
 
 const COLUMN = 16_000;
 const FULL = 1_000_000;
-const save = readFileSync(new URL('../fixtures/full-town.colossus.json', import.meta.url), 'utf8');
+const read = (name: string) => readFileSync(new URL(`../fixtures/${name}.colossus.json`, import.meta.url), 'utf8');
+const save = read('full-town');
 
 let screen: Screen;
 beforeAll(async () => {
@@ -37,16 +41,16 @@ beforeAll(async () => {
 const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 beforeEach(() => errors.mockClear());
 
-/** The full town, changed. Only a save of an older version may be edited, see save.rs. */
-function edited(change: (state: State) => void): GameSession {
-  const file = JSON.parse(save) as { version: number; state: State };
+/** A changed journey. Only a save of an older version may be edited, see save.rs. */
+function edited(text: string, change: (state: State) => void): GameSession {
+  const file = JSON.parse(text) as { version: number; state: State };
   change(file.state);
   return loadSession(JSON.stringify({ ...file, version: 6 }));
 }
 
 /** Two of a kind on the back and one on a deck, if it may stand there, with everybody in or before them. */
 function townOf(kind: BuildingKind, change: (built: Built[], state: State) => void = () => {}): GameSession {
-  return edited((state) => {
+  return edited(save, (state) => {
     const [pattern] = state.town.buildings;
     const { width, ground_only, slots, beds } = SPECS.get(kind)!;
     const build = (id: number, built: BuildingKind, col: number, level = 0): Built => ({
@@ -129,6 +133,59 @@ describe('the picture goes on when a building is lost with people in it', () => 
     );
     runUntil(lost, three(kind).length);
     expect(lost.sort()).toEqual(three(kind));
+  });
+});
+
+test('a fight under the red moon', () => {
+  screen.show(edited(read('battle'), ({ red }) => Object.assign(red, { level: FULL, stage: 3 })));
+  screen.run(10_000);
+  expect(errors).not.toHaveBeenCalled();
+});
+
+describe('a click', () => {
+  // A tent, and above it the scaffold of a deck with everybody in front of it.
+  const TENT = 2;
+  const SITE = 4;
+  const clock = vi.spyOn(performance, 'now');
+  /** Units from the beast's centre and the walking line, at 1920x1080 with the camera at home. */
+  const click = (x: number, y: number) => {
+    screen.click(768 + 2 * x, 968 + 2 * y);
+    const chosen = screen.view.selection.get();
+    return chosen && 'id' in chosen ? chosen.id : chosen;
+  };
+  beforeEach(() => {
+    screen.show(
+      edited(save, (state) => {
+        const [pattern] = state.town.buildings;
+        const build = (id: number, kind: BuildingKind, col: number): Built => ({ ...pattern!, id, kind, col });
+        state.town.buildings = [build(1, 'hearth', 8), build(TENT, 'tent', 12)];
+        state.town.buildings.push({ ...build(SITE, 'deck', 12), work_left: FULL, work_total: FULL });
+        for (const person of state.people)
+          Object.assign(person, { x: 80_000, level: 0, place: 'back', job: null, act: { Stand: { left: 300 } } });
+      }),
+    );
+    screen.view.selection.set(null);
+    clock.mockReturnValue(0);
+    screen.run(100);
+  });
+
+  test('hits a building site easily, even with builders in front of it', () => {
+    expect(click(64, -204)).toBe(SITE);
+    expect(click(80, -166)).toBe(SITE);
+  });
+
+  test('takes the house whose picture it hits, and what lies behind it with the next click', () => {
+    expect(click(48, -175)).toBe(TENT);
+    // Whoever clicks twice in a hurry means the same.
+    clock.mockReturnValue(200);
+    expect(click(48, -175)).toBe(TENT);
+    clock.mockReturnValue(900);
+    expect(click(48, -175)).toBe(SITE);
+    clock.mockReturnValue(1_800);
+    expect(click(48, -175)).toBe(TENT);
+    // Somewhere else it begins anew.
+    clock.mockReturnValue(2_700);
+    expect(click(48, -185)).toBe(TENT);
   });
 });
 
