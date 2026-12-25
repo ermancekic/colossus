@@ -207,6 +207,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         ("CairnSlot", frame::CairnSlot::NAMES),
         ("WaysideSlot", frame::WaysideSlot::NAMES),
         ("CompanionSlot", frame::CompanionSlot::NAMES),
+        ("FrontSlot", frame::FrontSlot::NAMES),
     ] {
         writeln!(layout, "\nexport const {name} = {{")?;
         for (index, slot) in slots.iter().enumerate() {

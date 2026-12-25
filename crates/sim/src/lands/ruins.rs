@@ -42,9 +42,13 @@ fn sleeper(foe: &Foe) -> bool {
     foe.kind == FoeKind::Hushed && foe.hp > 0
 }
 
+fn nearest(doors: &[i32], x: i32) -> Option<i32> {
+    doors.iter().copied().min_by_key(|door| (door - x).abs())
+}
+
 impl Sim {
     /// Somebody here can hear us.
-    fn listens(&self) -> bool {
+    pub(crate) fn listens(&self) -> bool {
         self.route.leg.biome.spec().gauge == Some(Gauge::Stir) && !self.lands.ruins.empty
     }
 
@@ -173,8 +177,15 @@ impl Sim {
         self.events.push(Event::HushedWake { count });
         self.call_foes(&[FoeCount { kind: FoeKind::Hushed, count }], true);
         let world = self.beast.x;
-        for (foe, door) in self.war.foes.iter_mut().rev().take(count as usize).zip(HUSHED_DOORS) {
-            foe.x = world + door;
+        let doors: Vec<i32> = self.doors().collect();
+        let mut taken = Vec::new();
+        for (foe, place) in self.war.foes.iter_mut().rev().take(count as usize).zip(HUSHED_FROM) {
+            let place = world + place;
+            foe.x = nearest(&doors, place).filter(|door| (door - place).abs() <= HUSHED_SEEKS).unwrap_or(place);
+            while taken.contains(&foe.x) {
+                foe.x += HUSHED_APART;
+            }
+            taken.push(foe.x);
             foe.face(world);
             foe.begin(FoeAct::Rise);
         }
@@ -193,6 +204,21 @@ impl Sim {
         for foe in self.war.foes.iter_mut().filter(|foe| sleeper(foe) && !matches!(foe.aim, Aim::Fall { .. })) {
             foe.aim = if foe.place == Place::Ground { Aim::Flee } else { Aim::Retreat };
         }
+    }
+
+    /// World positions of the doors along the street.
+    fn doors(&self) -> impl Iterator<Item = i32> {
+        self.street().into_iter().filter_map(|front| front.door())
+    }
+
+    /// Back into the nearest house. Where there is none they lie down on the road.
+    pub(crate) fn lie_down_again(&self, foe: &mut Foe) {
+        if foe.act == FoeAct::Lie {
+            return;
+        }
+        let doors: Vec<i32> = self.doors().collect();
+        let there = nearest(&doors, foe.x).is_none_or(|door| foe.step_to(door, HUSHED_WALK));
+        foe.set(if there { FoeAct::Lie } else { FoeAct::Walk });
     }
 
     pub(crate) fn empty_city(&mut self) {

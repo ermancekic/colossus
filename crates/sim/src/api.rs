@@ -246,9 +246,9 @@ kinds! {
         Strike,
         /// The hounds.
         Leap, Bite,
-        /// The Hushed: out of a door, with the head on one side, and with both
-        /// hands over the ears.
-        Rise, Listen, Cover,
+        /// The Hushed: out of a door, with the head on one side, with both hands
+        /// over the ears, and back to bed.
+        Rise, Listen, Cover, Lie,
         /// The Ringer. `Sit`: somebody else has the watch.
         Sleep, Wake, Ring, Sit,
     }

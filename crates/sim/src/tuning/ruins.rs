@@ -50,8 +50,13 @@ pub const LAND_PEACE: i32 = 400_000;
 /// So many come out of their doors at once, and the next ones after so many ticks.
 pub const HUSHED_GROUP: (i32, i32) = (3, 4);
 pub const HUSHED_NEXT: u32 = 150;
-/// Where these doors are, seen from the beast's centre, one after the other.
-pub const HUSHED_DOORS: [i32; 4] = [330_000, -260_000, 380_000, -310_000];
+/// Each of them comes out of the door nearest to one of these places, seen from
+/// the beast's centre, if there is one so close to it. From a door that is taken
+/// they come one behind the other.
+pub const HUSHED_FROM: [i32; 4] = [330_000, -260_000, 380_000, -310_000];
+pub const HUSHED_SEEKS: i32 = 130_000;
+pub const HUSHED_APART: i32 = 9_000;
+/// Ticks to get up and out of the door, and to lie down again.
 pub const HUSHED_RISES: u32 = 12;
 pub const HUSHED_WALK: i32 = 3_600;
 /// Among the houses, and up the flank without a hook, permille per tick.
@@ -65,6 +70,31 @@ pub const HUSHED_WAIT: i32 = 20;
 /// second, permille.
 pub const HUSHED_GRASP: i32 = 14_000;
 pub const HUSHED_TOUCHES: i32 = 15;
+
+// ----------------------------------------------------------- the street
+
+/// Room of a house, and of an arch with both of its pillars.
+pub const HOUSE_ROOM: i32 = 134_000;
+pub const ARCH_ROOM: i32 = 230_000;
+/// Houses side by side at most, and how far they may stand from what is before them.
+pub const HOUSES_IN_A_ROW: i32 = 2;
+pub const STREET_SLACK: i32 = 40_000;
+/// Behind one site in so many there is an arch, if it has the room: at most two on
+/// a leg.
+pub const ARCH_EVERY: u32 = 5;
+/// From the middle of each house to its door. The pictures have it there.
+pub const HOUSE_DOORS: [i32; 3] = [0, 35_000, 3_000];
+/// The look that comes after those of the houses.
+pub const ARCH: usize = HOUSE_DOORS.len();
+/// Room to both sides that is kept free around a site, the Ringer, something that
+/// asks for a decision, the same if it is wide, and the border of the land.
+pub const SITE_TAKES: i32 = 36_000;
+pub const MARK_TAKES: i32 = 60_000;
+pub const TALE_TAKES: i32 = 100_000;
+pub const WIDE_TALE_TAKES: i32 = 150_000;
+pub const BORDER_TAKES: i32 = 50_000;
+/// The street can be seen from so far.
+pub const STREET_SEEN: i32 = 1_100_000;
 
 // ----------------------------------------------------------- the Ringer
 
