@@ -44,7 +44,6 @@ fn reason(cause: LandCause, loud: i32) -> LandReason {
         LandCause::Building => STIR_BUILDS,
         LandCause::Creaking => STIR_CREAKS,
         LandCause::Breaking => STIR_BREAKS,
-        LandCause::Fighting => STIR_FIGHTS,
         _ => loud,
     };
     LandReason { cause, count: (loud / each).cast_unsigned(), change: loud / 100 }

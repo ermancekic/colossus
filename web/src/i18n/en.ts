@@ -860,9 +860,9 @@ export const t = {
       foresight: () => 'fork foreseen',
       shorter_way: (time) => `${time} shorter way`,
       calf: () => 'a calf',
-      quiet: () => 'nobody left to wake',
-      noise: () => 'they will hear it',
-      names: () => 'their names in our book',
+      quiet: () => 'an empty city',
+      noise: () => 'loud',
+      names: () => 'their names',
     } satisfies Record<Gift, (time: string) => string>,
     /** The beast pays with what it does not have. */
     perils: {
@@ -1150,7 +1150,7 @@ export const t = {
     steep: (percent: string) => `steep, tires ${percent} more`,
     flat: 'flat',
     /** `grass`: permille of the best there is. */
-    grass: (grass: number) => (grass < 500 ? 'A little grass' : 'Grass'),
+    grass: (grass: number) => (grass < 500 ? 'Some grass' : 'Grass'),
     grassAbout: 'The beast grazes there by itself when it rests.',
     known: (list: readonly Good[]) => `Known for ${f.list(list.map((good) => goods[good]))}`,
     signs: {

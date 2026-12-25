@@ -615,7 +615,8 @@
   grid-template-columns: repeat(4, 1fr);
 }
 .way > .signs {
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 .way > .meets {
   color: var(--white);

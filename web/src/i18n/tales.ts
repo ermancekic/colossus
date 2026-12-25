@@ -278,7 +278,7 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   bell_passed: () => 'Somebody tied the rope up higher, out of reach of children. There are no children here.',
 
   stable_slept: ({ beast }) =>
-    `${beast} slept as it has never slept with us. Twice its legs ran off somewhere without it. It had its name long before we thought of it.`,
+    `${beast} slept as it has never slept with us. Twice its legs ran off somewhere without it. We swept the straw together afterward, for whoever comes next.`,
   stable_stripped: () =>
     'They were open. They had always been open. We broke them out of the wall all the same, and took the stones along.',
   stable_left: ({ beast }) =>
@@ -355,7 +355,7 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   bell_rung: 'We rang, because it was white in the north.',
   bell_cut: 'We cut down a bell.',
   bell_passed: 'We did not ring.',
-  stable_slept: 'We let the beast sleep in its own bed.',
+  stable_slept: 'We let the beast sleep in its own bed. It had its name long before we thought of it.',
   stable_stripped: 'We took the chains out of the stable.',
   stable_left: 'We called the beast out of its stable.',
   scales_bread: 'We paid for bread with stones.',

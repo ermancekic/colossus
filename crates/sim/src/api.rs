@@ -1122,7 +1122,7 @@ border! {
 border! {
     pub struct LandReason {
         pub cause: LandCause,
-        /// How many of them there are: sites, houses, people. 1 where there is
+        /// How many of them there are: sites, houses, gatherers. 1 where there is
         /// nothing to count.
         pub count: u32,
         /// Permille this adds or takes in a second.
