@@ -105,6 +105,11 @@ impl Foe {
         matches!(self.aim, Aim::Flee | Aim::Feast)
     }
 
+    /// Alive, and still means harm.
+    pub fn hostile(&self) -> bool {
+        self.hp > 0 && !self.done()
+    }
+
     pub fn world(&self, beast_x: i32) -> i32 {
         if matches!(self.place, Place::Ground | Place::Air) { self.x } else { self.x + beast_x }
     }

@@ -5,6 +5,7 @@ use crate::Sim;
 use crate::api::*;
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
+use crate::frame::{FoeSlot, Head};
 use crate::graves::Rest;
 use crate::people::{Act, Resident};
 use crate::raids::{Coming, Plan, Raid};
@@ -149,6 +150,39 @@ fn foes_are_counted_where_they_are() {
     assert_eq!((war.aboard, war.climbing, war.on_ground, war.far), (1, 2, 1, 3));
     assert_eq!(war.here.iter().map(|party| party.count).sum::<u32>(), 7);
     assert_eq!(war.blows.in_earshot, 7);
+}
+
+/// Everybody in the picture: who they are, and whether they mean harm.
+fn seen(sim: &Sim) -> Vec<(FoeKind, bool)> {
+    let frame = sim.frame();
+    let table = &frame[frame[Head::FoesAt as usize] as usize..];
+    let kind = |row: &[i32]| FoeKind::ALL[row[FoeSlot::Kind as usize] as usize];
+    let (rows, _) = table.as_chunks::<{ FoeSlot::STRIDE }>();
+    let rows = rows.iter().take(frame[Head::FoesLen as usize] as usize);
+    rows.map(|row| (kind(row), row[FoeSlot::Hostile as usize] == 1)).collect()
+}
+
+#[test]
+fn nobody_in_the_picture_means_harm_once_they_are_gone() {
+    for (kind, x) in [
+        (FoeKind::Reaver, 300),
+        (FoeKind::Archer, 300),
+        (FoeKind::Crow, 200),
+        (FoeKind::Butcher, 300),
+        (FoeKind::Cart, 400),
+        (FoeKind::Troll, -200),
+        (FoeKind::Wyrm, 395),
+    ] {
+        let mut sim = town();
+        foe(&mut sim, kind, x);
+        run(&mut sim, 1);
+        assert_eq!(seen(&sim), [(kind, true)]);
+        // A troll has to be passed, everybody else runs.
+        sim.rout();
+        let over = |sim: &mut Sim| run(sim, 1).iter().any(|event| matches!(event, Event::RaidEnds { .. }));
+        assert!((0..400).any(|_| over(&mut sim)), "{kind:?}");
+        assert_eq!(seen(&sim), [(kind, false)], "it can still be seen, but it is no danger");
+    }
 }
 
 #[test]

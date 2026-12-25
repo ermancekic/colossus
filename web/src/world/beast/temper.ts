@@ -4,7 +4,7 @@
  * nothing about the game.
  */
 import { FOESLOT_STRIDE, FoeSlot, Head, ResidentSlot, RESIDENTSLOT_STRIDE } from '../../generated/layout';
-import { FOE_ACT, type Event } from '../../generated/types';
+import type { Event } from '../../generated/types';
 import { clamp, ease, lerp } from '../math';
 import type { Moment, Point } from '../scene';
 
@@ -12,7 +12,6 @@ import type { Moment, Point } from '../scene';
 const MOTIONS = ['walking', 'resting', 'grazing', 'exhausted', 'bristling', 'shaking', 'dead'] as const;
 export type Motion = (typeof MOTIONS)[number];
 const PLACE_GROUND = 2;
-const FLEES = FOE_ACT.indexOf('flee');
 
 export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call';
 
@@ -321,11 +320,11 @@ export class Temper {
   }
 }
 
-/** Whether anybody is here who does not run already. */
+/** Whether anybody is here who means harm. */
 function isAttacked(frame: Int32Array): boolean {
   const start = frame[Head.FoesAt]!;
   for (let i = 0; i < frame[Head.FoesLen]!; i++) {
-    if (frame[start + i * FOESLOT_STRIDE + FoeSlot.Act] !== FLEES) return true;
+    if (frame[start + i * FOESLOT_STRIDE + FoeSlot.Hostile] !== 0) return true;
   }
   return false;
 }

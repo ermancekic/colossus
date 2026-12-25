@@ -53,7 +53,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | `lookout` | 2 | 10 | – | – | 15 | 1 Späher, Sicht 900 → 2200 Einheiten, zeigt Erträge an Gabelungen |
 | `deck` | 4 | 16 | – | – | 25 | trägt Ebene 1, nur Ebene 0; darunter bleibt Platz für Gebäude |
 | `altar` | 3 | 12 | 6 | – | 55 | ermöglicht die drei Taten, einmalig, nur Ebene 0 |
-| `guardhouse` | 3 | 16 | 4 | – | 65 | 3 Wachen |
+| `guardhouse` | 3 | 16 | 4 | – | 52 | 3 Wachen |
 | `nest` | 2 | 16 | – | – | 35 | 2 Schützen, Reichweite 330, vom Hochdeck 450 |
 | `ballista` | 3 | 20 | 12 | – | 60 | 1 Wache, ein Bolzen alle 7,5 Sekunden, Reichweite 640. Der erste liegt bereit, wenn sie fertig ist |
 | `kettle` | 2 | 8 | 8 | – | 45 | 1 Wache, alle 20 Sekunden Pech auf Kletterer in der oberen Hälfte der Flanke, 96 Einheiten nach beiden Seiten |
@@ -244,7 +244,7 @@ Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht höher. Kleine Unter
 
 ## Abstimmung
 
-Maßstab ist `colossus bots --games 1000`: elf Spielweisen und acht einzelne schlechte Gewohnheiten, gespielt von Bots mit menschlicher Aufmerksamkeit. Das Programm schreibt das Ergebnis nach [bot-bericht.md](bot-bericht.md). Wer eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
+Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Entscheidungen, die meisten davon schlechte Gewohnheiten, gespielt von Bots mit menschlicher Aufmerksamkeit. Das Programm schreibt das Ergebnis nach [bot-bericht.md](bot-bericht.md). Wer eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
 
 | Befehl | zeigt |
 | --- | --- |
@@ -264,11 +264,11 @@ Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Te
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 13 von 20 kommen an (73 von 100 anderen Welten), im Schnitt nach 28 Minuten mit 14 Leuten |
+| vernünftig | 17 von 20 kommen an, im Schnitt nach 28 Minuten mit 14 Leuten |
 | ebenso, aber ohne Wachen | 11 von 20, mit 12 Leuten |
 | ohne Wachen und ohne Schläge des Tiers | 1 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 13 von 20, im Schnitt nach 26 Minuten, mit 8 Leuten und halber Gesundheit |
+| roter Weg | 16 von 20, im Schnitt nach 26 Minuten, mit 8 Leuten und halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
 | tut nichts | verliert nach 5 bis 15 Minuten |
 
