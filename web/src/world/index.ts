@@ -435,7 +435,7 @@ interface Playing {
 /** Milliseconds the frost still holds out against the warmth, and units per second it then gives way. */
 const WARMED = { holds: 1700, yields: 520 } as const;
 /** From a fire on the road it shies as soon as the flames leap up, and steams all the way back. */
-const SCORCHED = { holds: 950, yields: 230 } as const;
+const SCORCHED = { holds: 1150, yields: 230 } as const;
 
 /** The frost comes as the game says, but it goes with the wave of warmth that drives it back. */
 function rollBack(playing: Playing, ms: number): void {
