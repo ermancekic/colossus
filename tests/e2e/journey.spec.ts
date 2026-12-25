@@ -30,8 +30,7 @@ test('set out, gather, build and change the pace', async ({ page }) => {
 
   await button(page, 'Build').click();
   await button(page, /^Tent\./).click();
-  await placeOnBack(page);
-  await expect(page.getByRole('region', { name: 'Tent' })).toBeHidden();
+  await placeOnBack(page, 'Tent');
 
   await page.keyboard.press('w');
   await expect(pressed(page, /^Slow/)).toBeVisible();

@@ -76,8 +76,7 @@ test('build a Guardhouse and find guards in it', async ({ page }) => {
   await button(page, 'Build').click();
   await button(page, 'To fight').click();
   await button(page, /^Guardhouse\./).click();
-  await placeOnBack(page);
-  await expect(page.getByRole('region', { name: 'Guardhouse' })).toBeHidden();
+  await placeOnBack(page, 'Guardhouse');
   await page.keyboard.press('Escape');
   await hurryUntil(page, message(page, 'Finished: Guardhouse'));
   await message(page, 'Finished: Guardhouse').getByRole('button').click();

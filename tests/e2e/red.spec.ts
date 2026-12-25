@@ -7,7 +7,7 @@ test('build the Blood Altar and do every deed', async ({ page }) => {
   await expect(button(page, 'Let blood')).toBeHidden();
   await button(page, 'Build').click();
   await button(page, /^Blood Altar\./).click();
-  await placeOnBack(page);
+  await placeOnBack(page, 'Blood Altar');
   await page.keyboard.press('Escape');
   await hurryUntil(page, message(page, 'Finished: Blood Altar'));
   await page.keyboard.press('1');

@@ -50,19 +50,23 @@ export const hurryUntil = (page: Page, sight: Locator): Promise<void> =>
     await expect(sight).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 45_000 });
 
-/** Moves the mouse along the back until the building fits there, and clicks. */
-export async function placeOnBack(page: Page): Promise<void> {
+/** Moves the mouse along the back until the building fits there, and clicks until it stands. */
+export async function placeOnBack(page: Page, building: string): Promise<void> {
   const { width, height } = page.viewportSize()!;
+  const card = page.getByRole('region', { name: building });
   // Just above the grass first, then up on a deck. Both keep their distance from the lower edge.
   for (const y of [height - 455, height - 555]) {
     for (let x = 0.15 * width; x < 0.72 * width; x += 22) {
       await page.mouse.move(x, y, { steps: 2 });
-      const fits = page.getByText('It fits here.');
-      if (!(await fits.isVisible())) continue;
+      if (!(await card.getByText('It fits here.').isVisible())) continue;
       await page.mouse.click(x, y);
-      // The camera follows the mouse a little, so the spot may have moved away just then.
-      if (!(await fits.isVisible())) return;
+      // The card closes once it is done. The camera follows the mouse, so the spot may have moved away just then.
+      const done = await card.waitFor({ state: 'hidden', timeout: 1_000 }).then(
+        () => true,
+        () => false,
+      );
+      if (done) return;
     }
   }
-  throw new Error('no free spot on the back');
+  throw new Error(`no place for: ${building}`);
 }
