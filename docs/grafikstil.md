@@ -30,7 +30,9 @@ Festgelegt nach der Stilprobe vom 24.12.2026. Referenz: `docs/bilder/stilprobe.p
 - Projekt **Colossus Felsenhoehen** (`project_f9c1ec64-82b2-4ce6-b290-baebcba6be69`): 32 Farben für den Hintergrund der High Fells.
 - Projekt **Colossus Red Way** (`project_82427b29-b17c-4c60-a97f-cb39bdd8a812`): roter Himmel und Blutmond, jedes Bild mit eigener Palette. `red-view` darin ist nur eine Vorschau.
 
-Jede weitere Landschaft bekommt ein eigenes Projekt mit 32 Farben im selben Aufbau, von fern nach nah immer kräftiger:
+Alle Farben stehen als Listen in `tests/fixtures/palettes.json`: `main`, `meadow`, `highland` und `red`. Ein Test liest jeden Pixel und lässt nur Farben der Liste zu, zu der das Bild gehört, und nichts halb Durchsichtiges. Was direkt unter `land/` liegt, gehört zur Wiese, nur `land/frost` zum Hauptprojekt.
+
+Jede weitere Landschaft bekommt ein eigenes Projekt mit höchstens 32 Farben im selben Aufbau, von fern nach nah immer kräftiger, und ihre Liste unter ihrem Namen in dieser Datei:
 
 | Rampe | Töne |
 | --- | --- |
@@ -44,6 +46,20 @@ Jede weitere Landschaft bekommt ein eigenes Projekt mit 32 Farben im selben Aufb
 | Weg und Erde oder Fels | 5 |
 
 Die Paletten der Landschaften und des Hauptprojekts sind gesperrt. Mit höchstens 32 Farben passt jeder Pixel in ein Zeichen (`1`-`9`, `a`-`w`).
+
+## Ebenen einer Landschaft
+
+Alle Ebenen außer den `props` wiederholen sich waagrecht: Wo der rechte Rand auf den linken trifft, darf nichts abbrechen. Unter der letzten Zeile geht eine Ebene mit dieser Zeile weiter, dort also ruhige Flächen. Ab diesen Zeilen darf kein Pixel durchsichtig sein, sonst sieht man ein Loch:
+
+| Ebene | `dome` | `range` | `hills` | `pasture` | `ground` | `fore` |
+| --- | --- | --- | --- | --- | --- | --- |
+| dicht ab Zeile | 0 | 55 | 41 | 26 | 2 | 23, die letzte |
+
+Beides prüft `tests/unit/assets.test.ts`. Fehlt eine Ebene noch, zeigt das Spiel so lange die der Wiese. Haine gehören zu jeder Landschaft mit Holz (`grove-<landschaft>-0` und `-1`). Alle anderen Fundstellen sind für alle Landschaften gleich, bis es unter demselben Muster eigene gibt, dann immer beide.
+
+## Icons
+
+16×16, `ink`-Umriss, eine Farbfamilie je Icon. Sie liegen auf Bögen, deren Marken in der Reihenfolge des Manifests stehen, und zwei Leute am selben Bogen überschreiben sich. Neue kommen deshalb auf **neue** Bögen mit je einem Zeichner: `ui/icons-lands` für Landschaften, Wetter, Tageszeit und Krankheiten, `ui/icons-foes` für neue Gegner. Eingetragen wird ein Bogen in `iconSheets` im Manifest.
 
 ## Technik, die sich bewährt hat
 
