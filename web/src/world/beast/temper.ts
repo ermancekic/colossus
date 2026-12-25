@@ -3,8 +3,8 @@
  * it carries head, ears and tail. Reads the frame and the events, decides
  * nothing about the game.
  */
-import { Head, ResidentSlot, RESIDENTSLOT_STRIDE } from '../../generated/layout';
-import type { Event } from '../../generated/types';
+import { FOESLOT_STRIDE, FoeSlot, Head, ResidentSlot, RESIDENTSLOT_STRIDE } from '../../generated/layout';
+import { FOE_ACT, type Event } from '../../generated/types';
 import { clamp, ease, lerp } from '../math';
 import type { Moment, Point } from '../scene';
 
@@ -12,8 +12,9 @@ import type { Moment, Point } from '../scene';
 const MOTIONS = ['walking', 'resting', 'grazing', 'exhausted', 'bristling', 'shaking', 'dead'] as const;
 export type Motion = (typeof MOTIONS)[number];
 const PLACE_GROUND = 2;
+const FLEES = FOE_ACT.indexOf('flee');
 
-export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'chew' | 'call';
+export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call';
 
 const DEGREE = Math.PI / 180;
 /** How far the beast turns its head to look at something. */
@@ -24,6 +25,8 @@ const GLOOMY = 0.4;
 const FURIOUS = 0.2;
 /** A fresh wound is felt for so long. */
 const SMARTS_MS = 6000;
+/** While it hurts, it winces this often and for so long: eyes pressed shut, teeth bared. */
+const WINCES = { every: 2300, lasts: 620 } as const;
 /** The mouse is interesting this close to the eye, people on the ground this far ahead. */
 const MOUSE_NEAR = 110;
 const PEOPLE_AHEAD = 260;
@@ -47,6 +50,11 @@ export class Temper {
   shake = 0;
   /** Scrapes the ground with a fore hoof, 0..1. */
   scrape = 0;
+  /** Spares the leg on the side of its open wounds. */
+  limps = false;
+  /** What the frame does not tell: it remembers what was done to it, it is angry enough for a warning. */
+  wronged = false;
+  enraged = false;
 
   /** Milliseconds left of a passing expression. */
   #chewing = 0;
@@ -103,27 +111,30 @@ export class Temper {
     this.motionAge = motion === this.motion ? this.motionAge + ms : 0;
     this.motion = motion;
     this.lying = (motion === 'resting' || motion === 'exhausted' || motion === 'dead') && moment.speed < 2;
+    // Once the valley is reached, nothing that happened on the way matters any more.
+    const arrived = frame[Head.Outcome]! !== 0;
     this.#chewing = Math.max(0, this.#chewing - ms);
     this.#pleased = Math.max(0, this.#pleased - ms);
     this.#cross = Math.max(0, this.#cross - ms);
     this.#calling = Math.max(0, this.#calling - ms);
-    this.#smarting = Math.max(0, this.#smarting - ms);
+    this.#smarting = arrived ? 0 : Math.max(0, this.#smarting - ms);
 
     const mood = frame[Head.Mood]! / 1000;
     const tired = 1 - clamp(frame[Head.Stamina]! / 350, 0, 1);
-    const attacked = frame[Head.FoesLen]! > 0;
+    const attacked = !arrived && isAttacked(frame);
     const duel = frame[Head.Wyrm]! > 0;
     const chained = frame[Head.ChainsLen]! > 0;
     const goaded = frame[Head.Goaded]! > 0;
     const angry = Math.max(
       clamp((frame[Head.Anger]! - 350) / 400, 0, 1),
-      this.#cross > 0 ? 0.8 : 0,
+      this.#cross > 0 || this.enraged ? 0.8 : 0,
       mood < FURIOUS ? 0.7 : 0,
       duel || chained || goaded ? 1 : attacked || this.#smarting > 0 ? 0.6 : 0,
     );
     /** Nothing it feels right now leaves room for a smile. */
     const grim = duel || chained || goaded || attacked || this.#smarting > 0 || mood < FURIOUS;
-    const wounded = frame[Head.Wounds]! !== 0;
+    const wounded = !arrived && frame[Head.Wounds]! !== 0;
+    this.limps = wounded && motion === 'walking';
     this.#twitches(ms, angry);
     this.#watch(moment, ms, eye, mouse);
     const look = this.#look;
@@ -145,7 +156,15 @@ export class Temper {
     this.ear = (14 * tired + 26 * angry) * DEGREE;
     // The everyday face has a smile in it, so gloom and open wounds need another one.
     this.face =
-      angry > 0.5 ? 'angry' : tired > 0.55 || mood < GLOOMY || wounded ? 'tired' : mood > 0.82 ? 'happy' : 'calm';
+      angry > 0.5
+        ? 'angry'
+        : tired > 0.55 || mood < GLOOMY || wounded || (this.wronged && !arrived)
+          ? 'tired'
+          : mood > 0.82
+            ? 'happy'
+            : 'calm';
+    const smarts = this.#smarting > 0 || goaded;
+    if (smarts && moment.clock % WINCES.every < WINCES.lasts) this.face = 'pain';
 
     switch (motion) {
       case 'resting':
@@ -300,6 +319,15 @@ export class Temper {
     }
     this.#look += (clamp(target, LOOK_UP, LOOK_DOWN) - this.#look) * ease(ms, 260);
   }
+}
+
+/** Whether anybody is here who does not run already. */
+function isAttacked(frame: Int32Array): boolean {
+  const start = frame[Head.FoesAt]!;
+  for (let i = 0; i < frame[Head.FoesLen]!; i++) {
+    if (frame[start + i * FOESLOT_STRIDE + FoeSlot.Act] !== FLEES) return true;
+  }
+  return false;
 }
 
 /** Direction from the eye, compared to its gaze straight ahead. Things behind count as above or below. */

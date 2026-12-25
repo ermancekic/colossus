@@ -148,6 +148,8 @@ pub const BRISTLE_TICKS: u32 = 70;
 pub const SHAKE_TICKS: u32 = 35;
 /// Nobody holds on longer than this at a stretch.
 pub const BRACE_TICKS: u32 = 250;
+/// And no longer than this while there is nothing to hold on for.
+pub const BRACE_RELAXES: u32 = 100;
 /// The beast feels better after a good shake, permille of mood.
 pub const SHAKE_RELIEF: i32 = 80;
 
@@ -341,6 +343,11 @@ pub const KEEPER_HERB_ANGER: i32 = 300_000;
 pub const WALK: i32 = 2_400;
 pub const STROLL: i32 = 1_300;
 pub const CARRY: i32 = 1_900;
+/// After a death nobody smiles for so long.
+pub const GRIM_TICKS: u32 = 150;
+/// How long the town stares at the dead wyrm before it cheers, and how close they stand.
+pub const GAPE_TICKS: i32 = 35;
+pub const GAPE_GAP: i32 = 9_000;
 /// Permille of a ladder per tick.
 pub const LADDER: i32 = 50;
 /// Permille of the rope per tick: 3 seconds down, 4 up.
@@ -586,8 +593,8 @@ pub const DEMAND_TICKS: u32 = 250;
 /// Every enemy it crushes keeps its craving down for so long, up to a bound.
 pub const QUENCH_TICKS: u32 = 200;
 pub const QUENCH_MOST: u32 = 1_300;
-/// On the ground the beast takes whom it can reach, milli-units from its centre.
-pub const DEVOUR_REACH: (i32, i32) = (-180_000, 420_000);
+/// On the ground the beast takes whom its mouth can reach, milli-units from its centre.
+pub const DEVOUR_REACH: (i32, i32) = (150_000, 420_000);
 /// Satiety from somebody it has taken itself.
 pub const DEVOUR_VALUE: i32 = 200_000;
 /// Grief when somebody is offered or devoured, permille per stage. From stage 2

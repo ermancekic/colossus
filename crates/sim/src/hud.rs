@@ -37,6 +37,7 @@ impl Sim {
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
             },
+            appetite: (MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE, HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE),
             beast_names: names::BEASTS.map(String::from).to_vec(),
         }
     }
@@ -104,7 +105,18 @@ impl Sim {
             helps: self.helps(),
             causes,
             misses: self.mood_misses(),
-            wish: beast.wish.map(|open| WishHud { wish: open.wish, left: open.left, total: WISH_TICKS }),
+            grudge: beast.grudge.filter(|_| beast.memory < 0),
+            wish: beast.wish.map(|open| WishHud {
+                wish: open.wish,
+                left: open.left,
+                total: WISH_TICKS,
+                granted: match beast.motion {
+                    BeastMotion::Resting if open.wish == Wish::Rest => {
+                        (beast.motion_age * 1_000 / WISH_REST_TICKS).min(1_000)
+                    }
+                    _ => 0,
+                },
+            }),
             feed_wait: beast.feed_wait,
             pet_wait: beast.pet_wait,
             bracing: beast.bracing,
@@ -162,6 +174,7 @@ impl Sim {
         let heard = self.hounds.howl;
         HoundsHud {
             count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
+            coming: heard.map(|howl| howl.ticks),
             distance: match heard {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
@@ -293,7 +306,7 @@ impl Sim {
                     ahead: (site.x - x) / 1_000,
                     amount: site.amount,
                     marked: site.marked,
-                    in_reach: self.in_reach(site),
+                    chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                 })
                 .collect(),
@@ -303,8 +316,10 @@ impl Sim {
 
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
+        let ahead = (ahead - FORK_LOCK).max(0);
         ForkHud {
-            ahead: (ahead - FORK_LOCK).max(0) / 1_000,
+            ahead: ahead / 1_000,
+            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
             options: self
                 .route
@@ -332,7 +347,7 @@ impl Sim {
         }
         let mut tell = |code, level: u8, subject| {
             if level > 0 {
-                alerts.push(Alert { code, level, subject, people: Vec::new(), missing: [0; 4] });
+                alerts.push(Alert { code, level, subject, people: Vec::new(), buildings: Vec::new(), missing: [0; 4] });
             }
         };
         let beast = &self.beast;
@@ -388,9 +403,8 @@ impl Sim {
         if let Some(site) = site.filter(|_| self.lacks_builders()) {
             tell(AlertCode::NoBuilders, 2, Some(site.id));
         }
-        let unmanned = self.unmanned();
-        tell(AlertCode::Unmanned, u8::from(unmanned.is_some()), unmanned);
         alerts.extend(self.lift_alert());
+        alerts.extend(self.idle_alert());
         alerts.extend(self.people_alerts());
         alerts
     }
@@ -407,7 +421,21 @@ impl Sim {
             level: 3,
             subject: old.map(|lift| lift.id),
             people: Vec::new(),
+            buildings: Vec::new(),
             missing: self.stores.missing(cost),
+        })
+    }
+
+    /// Posts nobody works at. In a fight there are other worries.
+    fn idle_alert(&self) -> Option<Alert> {
+        let buildings = self.unmanned();
+        (!buildings.is_empty() && !self.war.alarm()).then(|| Alert {
+            code: AlertCode::Idle,
+            level: 1,
+            subject: buildings.first().copied(),
+            people: Vec::new(),
+            buildings,
+            missing: [0; 4],
         })
     }
 
@@ -436,7 +464,14 @@ impl Sim {
         ]
         .into_iter()
         .filter(|(_, level, _)| *level > 0)
-        .map(|(code, level, people)| Alert { code, level, subject: people.first().copied(), people, missing: [0; 4] })
+        .map(|(code, level, people)| Alert {
+            code,
+            level,
+            subject: people.first().copied(),
+            people,
+            buildings: Vec::new(),
+            missing: [0; 4],
+        })
         .collect()
     }
 
@@ -522,7 +557,8 @@ impl Sim {
             crew: self.crew(id).map(person).collect(),
             ahead: (site.x - self.beast.x) / 1_000,
             marked: site.marked,
-            in_reach: !site.passed && self.in_reach(site),
+            chance: self.chance(site),
+            comes_in: self.comes_in(site),
             leaves_in: self.leaves_in(site),
             hands: self.hands_for(site),
             hindrance: self.hindrance(site),

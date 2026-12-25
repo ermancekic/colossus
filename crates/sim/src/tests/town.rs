@@ -569,3 +569,30 @@ fn journeys_begin_differently_but_none_begins_hard() {
     }
     assert!(seen.len() > 20, "only {} beginnings", seen.len());
 }
+
+#[test]
+fn a_site_comes_within_reach_once_and_is_then_over() {
+    for pace in [Pace::Slow, Pace::Steady, Pace::Fast] {
+        let mut sim = rich_game();
+        sim.beast.pace = pace;
+        run(&mut sim, 60);
+        let site = only_site(&mut sim, SiteKind::Berries, 640);
+        let mut told: Vec<Chance> = Vec::new();
+        for _ in 0..900 {
+            (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
+            let Some(info) = sim.site(site) else { break };
+            assert_eq!(info.comes_in.is_some(), info.chance == Chance::Coming, "{pace:?}");
+            assert_eq!(info.leaves_in.is_some(), info.chance == Chance::Now, "{pace:?}");
+            if told.last() != Some(&info.chance) {
+                told.push(info.chance);
+            }
+            sim.step();
+        }
+        let expected: &[Chance] = match pace {
+            // Nobody catches up with a beast in a hurry.
+            Pace::Fast => &[Chance::Coming, Chance::Late, Chance::Gone],
+            _ => &[Chance::Coming, Chance::Now, Chance::Late, Chance::Gone],
+        };
+        assert_eq!(told, expected, "{pace:?}");
+    }
+}

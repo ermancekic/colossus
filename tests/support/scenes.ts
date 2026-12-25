@@ -88,8 +88,13 @@ export function foresee(game: Game, command: Command, ticks: number): { events: 
 export const STURDY = 400;
 
 const DANGERS: ReadonlySet<Event['ev']> = new Set(['raid_coming', 'hounds_coming', 'demands_life']);
-export const isPeaceful = (events: readonly Event[], { war }: Hud): boolean =>
-  !events.some(({ ev }) => DANGERS.has(ev)) && !war.coming && !war.arms && war.here.length === 0;
+export const isPeaceful = (events: readonly Event[], { war, hounds, beast }: Hud): boolean =>
+  !events.some(({ ev }) => DANGERS.has(ev)) &&
+  !war.coming &&
+  !war.arms &&
+  war.here.length === 0 &&
+  hounds.count === 0 &&
+  beast.demand === null;
 
 /** There is a place for this building, everything it needs, and hands that finish it in half a minute of peace. */
 export const readyFor = (kind: BuildingKind): Scene =>

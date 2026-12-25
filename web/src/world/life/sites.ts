@@ -20,6 +20,9 @@ const BAR_WIDTH = 26;
 const PASSING = 330;
 /** Bars of trees hang in front of them, higher up they would cross the beast's face. */
 const TALLEST_BAR = 42;
+/** When the beast lies down its muzzle is lower than this, and what stands there has its bar on the ground. */
+const HEAD_DOWN = -84;
+const HEAD = { back: 104, ahead: 18 } as const;
 const INK = 0x231a2b;
 const BAR_COLOR: Record<SiteKind, number> = {
   grove: 0xe6cf93,
@@ -220,7 +223,9 @@ export class Sites {
     if (view.bar.visible) {
       const part = clamp(view.amount / Math.max(1, current[row + SiteSlot.Max]!), 0, 1);
       view.barFill.setSize(Math.max(1, Math.round(part * BAR_WIDTH)), 3);
-      view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, -Math.min(view.height, TALLEST_BAR) - 9);
+      const { nose } = this.#scene.beast;
+      const covered = nose.y > HEAD_DOWN && view.x > nose.x - HEAD.back && view.x < nose.x + HEAD.ahead;
+      view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, covered ? 5 : -Math.min(view.height, TALLEST_BAR) - 9);
     }
   }
 

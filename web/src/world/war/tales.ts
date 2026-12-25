@@ -1,6 +1,6 @@
 /** What stands by the wayside for each encounter, put together from drawn pieces. */
 import { wayside, type SpriteSpec } from '../../assets/manifest';
-import type { Encounter } from '../../generated/types';
+import type { Encounter, Ending } from '../../generated/types';
 
 /** From the foot of the picture, y down. */
 export interface Place {
@@ -22,6 +22,8 @@ export interface Figure {
   readonly x: number;
   /** 1 looks in walking direction. */
   readonly dir: 1 | -1;
+  /** Lies there dead after this ending, and is not to be seen before. */
+  readonly after?: Ending;
 }
 
 export interface Scenery {
@@ -34,7 +36,11 @@ export interface Scenery {
   readonly crows?: readonly Place[];
   /** Middle of a cloud of flies and half its width. */
   readonly flies?: Place & { readonly reach: number };
-  readonly light?: Light;
+  readonly lights?: readonly Light[];
+  /** On our side of the road, before the beast. What is taller than its belly stands beyond the road. */
+  readonly near?: boolean;
+  /** Pixels it rises and falls with its breath. */
+  readonly breath?: number;
   /** Where smoke rises, and how black it is. */
   readonly smoke?: readonly Place[];
   readonly black?: number;
@@ -43,7 +49,6 @@ export interface Scenery {
   readonly cast?: readonly Figure[];
 }
 
-const marker = { art: wayside.marker, tag: 'wave' } as const;
 const FIRE = 0xff9a3c;
 
 export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
@@ -68,12 +73,17 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     flies: { x: 8, y: -56, reach: 24 },
   },
   toll: {
-    ...marker,
+    art: wayside.toll,
+    tag: 'burn',
+    lights: [
+      { x: -52, y: -62, radius: 46, color: FIRE, strength: 0.6 },
+      { x: 52, y: -56, radius: 46, color: FIRE, strength: 0.6 },
+    ],
+    motes: { x: 0, y: -60, width: 104 },
     cast: [
-      { who: 'reaver-0', tag: 'cheer', x: -30, dir: -1 },
-      { who: 'butcher', tag: 'walk', x: 34, dir: -1 },
-      { who: 'reaver-1', tag: 'cheer', x: 62, dir: -1 },
-      { who: 'archer', tag: 'shoot', x: 84, dir: -1 },
+      { who: 'reaver-0', tag: 'cheer', x: -76, dir: -1 },
+      { who: 'reaver-1', tag: 'cheer', x: 72, dir: -1 },
+      { who: 'archer', tag: 'shoot', x: 90, dir: -1 },
     ],
   },
   plague_cart: {
@@ -84,11 +94,12 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     ],
     flies: { x: -4, y: -34, reach: 26 },
   },
-  well: { art: wayside.well, cast: [{ who: 'gardener-1', tag: 'cheer', x: -35, dir: -1 }] },
+  well: { art: wayside.well, near: true, cast: [{ who: 'gardener-1', tag: 'cheer', x: -35, dir: -1 }] },
   surgeon: {
     art: wayside.surgeon,
     tag: 'idle',
-    light: { x: 25, y: -13, radius: 34, color: FIRE, strength: 0.4 },
+    near: true,
+    lights: [{ x: 25, y: -13, radius: 34, color: FIRE, strength: 0.4 }],
   },
   spears: {
     art: wayside.spears,
@@ -102,22 +113,26 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     art: wayside.stag,
     tag: 'stand',
     leaves: 'bound',
-    light: { x: 0, y: -30, radius: 110, color: 0xfff8e1, strength: 0.26 },
+    near: true,
+    breath: 1.6,
+    lights: [{ x: 0, y: -30, radius: 110, color: 0xfff8e1, strength: 0.26 }],
     motes: { x: 0, y: -10, width: 90 },
   },
   deserters: {
-    ...marker,
+    art: wayside.deserters,
+    tag: 'beg',
+    near: true,
     cast: [
-      { who: 'idle-1', tag: 'mourn', x: -34, dir: -1 },
-      { who: 'reaver-0', tag: 'cheer', x: -20, dir: -1 },
-      { who: 'idle-2', tag: 'mourn', x: 20, dir: -1 },
-      { who: 'archer', tag: 'run', x: 40, dir: -1 },
+      { who: 'reaver-0', tag: 'run', x: -34, dir: -1, after: 'deserters_slain' },
+      { who: 'reaver-1', tag: 'run', x: -10, dir: 1, after: 'deserters_slain' },
+      { who: 'archer', tag: 'run', x: 14, dir: -1, after: 'deserters_slain' },
+      { who: 'reaver-0', tag: 'run', x: 36, dir: 1, after: 'deserters_slain' },
     ],
   },
   burning_village: {
     art: wayside.burningVillage,
     tag: 'burn',
-    light: { x: 0, y: -40, radius: 170, color: FIRE, strength: 0.8 },
+    lights: [{ x: 0, y: -40, radius: 170, color: FIRE, strength: 0.8 }],
     smoke: [
       { x: -66, y: -88 },
       { x: -8, y: -80 },
@@ -129,27 +144,35 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   bone_shrine: {
     art: wayside.shrine,
     tag: 'glow',
-    light: { x: 0, y: -33, radius: 66, color: 0xff3a34, strength: 0.42 },
+    near: true,
+    lights: [{ x: 0, y: -33, radius: 66, color: 0xff3a34, strength: 0.42 }],
     motes: { x: 0, y: -34, width: 22 },
   },
   calf: { art: wayside.calf, tag: 'stand' },
   frozen_choir: {
     art: wayside.choir,
+    near: true,
     // One candle still burns.
-    light: { x: 5, y: -13, radius: 34, color: FIRE, strength: 0.6 },
+    lights: [{ x: 5, y: -13, radius: 34, color: FIRE, strength: 0.6 }],
   },
   smith: {
     art: wayside.forge,
     tag: 'glow',
-    light: { x: -14, y: -40, radius: 60, color: FIRE, strength: 0.7 },
+    lights: [{ x: -14, y: -40, radius: 60, color: FIRE, strength: 0.7 }],
     smoke: [{ x: -25, y: -63 }],
     black: 0.4,
     motes: { x: -14, y: -46, width: 10 },
   },
   dream: {
-    ...marker,
-    light: { x: 0, y: -40, radius: 150, color: 0xbfb0ff, strength: 0.55 },
-    motes: { x: 0, y: -6, width: 190 },
+    art: wayside.dream,
+    tag: 'glow',
+    near: true,
+    lights: [
+      { x: -56, y: -30, radius: 40, color: 0xff5a4a, strength: 0.6 },
+      { x: 56, y: -40, radius: 52, color: 0xe8e4ff, strength: 0.6 },
+      { x: 0, y: -14, radius: 70, color: 0x8fd0e8, strength: 0.35 },
+    ],
+    motes: { x: 0, y: -10, width: 90 },
   },
   great_horn: {
     art: wayside.greatHorn,

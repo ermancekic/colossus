@@ -478,7 +478,9 @@ border! {
         BuildingDone { id: u32, kind: BuildingKind },
         BuildingDamaged { id: u32, kind: BuildingKind, hp: i32 },
         BuildingRepaired { id: u32, kind: BuildingKind },
-        BuildingLost { id: u32, kind: BuildingKind, x: i32, level: u8, thrown: bool },
+        /// `thrown` off or burnt down, otherwise taken down by order, and `back`
+        /// is what that gave.
+        BuildingLost { id: u32, kind: BuildingKind, x: i32, level: u8, thrown: bool, back: Goods },
         Joined { names: Vec<String> },
         /// Travellers waved goodbye because there was no bed.
         TurnedAway { count: u32 },
@@ -634,6 +636,8 @@ border! {
         /// What would do it good and is not there. Worth a word while its mood
         /// is low and nothing in `causes` speaks against us.
         pub misses: Option<MoodCause>,
+        /// What the bad memory in `causes` is about.
+        pub grudge: Option<Grudge>,
         pub wish: Option<WishHud>,
         /// Ticks until hand-feeding or petting works again, 0 if ready.
         pub feed_wait: u32,
@@ -681,6 +685,8 @@ border! {
     pub struct HoundsHud {
         /// Alive and not fleeing, also while they can only be heard.
         pub count: u32,
+        /// While they can only be heard: ticks until they come into sight.
+        pub coming: Option<u32>,
         /// Units between the nearest one and the feet of the beast, 0 when it is
         /// among them. `None` if there is no hound.
         pub distance: Option<i32>,
@@ -774,6 +780,9 @@ border! {
         pub wish: Wish,
         pub left: u32,
         pub total: u32,
+        /// How much of it has been granted already, permille. Only a rest takes
+        /// its time.
+        pub granted: u32,
     }
 }
 
@@ -838,7 +847,9 @@ border! {
         /// stands, and permille of the way that is left.
         pub left: Option<u32>,
         pub window: i32,
-        /// `Busy`: ticks the beast still has to stand.
+        /// `Busy`: ticks until the beast stands there, 0 once it does, and ticks
+        /// it still has to stand.
+        pub arrives: u32,
         pub busy: u32,
         pub choice: Option<u8>,
         pub ending: Option<Ending>,
@@ -949,15 +960,17 @@ border! {
         pub ahead: i32,
         pub amount: i32,
         pub marked: bool,
-        pub in_reach: bool,
+        pub chance: Chance,
         pub crew: u32,
     }
 }
 
 border! {
     pub struct ForkHud {
-        /// Units until the beast's muzzle reaches the signpost and the choice is final.
+        /// Units until the beast's muzzle reaches the signpost and the choice is
+        /// final, and how long that takes at the steady pace.
         pub ahead: i32,
+        pub ticks: u32,
         pub choice: Option<u8>,
         pub options: Vec<ForkOption>,
         /// Where the beast would go by itself.
@@ -993,6 +1006,8 @@ border! {
         pub subject: Option<u32>,
         /// Everybody it is about, the worst off first. Empty if it is not about people.
         pub people: Vec<u32>,
+        /// The same for buildings.
+        pub buildings: Vec<u32>,
         /// Goods we lack to put an end to it, zero where there is enough.
         pub missing: Goods,
     }
@@ -1008,14 +1023,14 @@ kinds! {
         PeopleHungry,
         /// They have nothing in the stomach and will die of it.
         Starving,
-        /// A building does nothing because nobody works there, and nobody is left
-        /// who would be sent.
-        Unmanned,
         NoBeds, StoresFull, FrostNear, FallingBehind,
         ForkSoon, NoBuilders, Hounds, Demand, Attack, Fire, Chained, Wounded, Unburied,
         /// No rope hangs down, so nobody can climb down or up. `missing` is what
         /// a new one still needs.
         NoLift,
+        /// Posts at which nobody works, though somebody should, and nobody is left
+        /// who would be sent there.
+        Idle,
     }
 }
 
@@ -1121,6 +1136,8 @@ border! {
         pub goods_weight: Goods,
         pub buildings: Vec<BuildingSpec>,
         pub deeds: DeedFacts,
+        /// Food a minute: ten people, and the beast at the steady pace.
+        pub appetite: (i32, i32),
         pub beast_names: Vec<String>,
     }
 }
@@ -1268,14 +1285,29 @@ border! {
         pub crew: Vec<Person>,
         pub ahead: i32,
         pub marked: bool,
-        pub in_reach: bool,
-        /// Ticks until it is out of reach at the current speed.
+        pub chance: Chance,
+        /// Ticks until it is within reach, and until it is not anymore, at the
+        /// chosen pace. `None` if that is over, not yet so, or never.
+        pub comes_in: Option<u32>,
         pub leaves_in: Option<u32>,
         /// Gatherers who would climb down for it now, or free beds for travellers.
         pub hands: u32,
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
     }
+}
+
+kinds! {
+    /// What the beast holds against us. The first three: a wish nobody granted.
+    /// `Ordered`: we made it shake itself. `Losses`: people it carried are gone.
+    Grudge { NoRest, NoTreat, NoScratch, Wounds, Ordered, Calf, Losses }
+}
+
+kinds! {
+    /// Whether somebody can climb down to a site and catch up with the beast
+    /// again. `Coming`: not close enough yet. `Late`: not at this pace anymore,
+    /// but still if the beast stops.
+    Chance { Coming, Now, Late, Gone }
 }
 
 kinds! {

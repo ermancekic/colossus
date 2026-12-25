@@ -1,4 +1,4 @@
-import { ui } from '../../assets/manifest';
+import { red, ui } from '../../assets/manifest';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
@@ -16,6 +16,7 @@ export function Bristling() {
           anger: beast.anger,
           petWait: beast.pet_wait,
           feedWait: beast.feed_wait,
+          stage: beast.stage,
         }
       : null,
   );
@@ -23,16 +24,16 @@ export function Bristling() {
   // Scratching works faster; while it has to wait, feeding calms too.
   const feeding = now.petWait > 0 && now.feedWait === 0;
   return (
-    <section className="cloth-panel bristling" role="alert">
-      <Sprite spec={ui.portrait} tag="angry" />
+    <section className="cloth-panel urgent" role="alert">
+      <Sprite spec={now.stage >= 2 ? red.portrait : ui.portrait} tag="angry" className="face" />
       <div>
         <strong className="big">{t.bristling.title(session.beastName)}</strong>
-        <span className="anger">
-          {t.beast.anger}
-          <Bar value={now.anger} tone="poor" label={t.beast.anger} text={t.format.percent(now.anger)} />
-          <strong>{t.bristling.left(t.format.duration(now.left))}</strong>
-        </span>
-        <div className="row">
+        <div className="deed-row">
+          <span className="anger">
+            <span className="spare">{t.beast.anger}</span>
+            <Bar value={now.anger} tone="poor" label={t.beast.anger} text={t.format.percent(now.anger)} />
+            <strong>{t.format.span(now.left)}</strong>
+          </span>
           <Button
             icon={feeding ? 'feed' : 'scratch'}
             off={now.petWait > 0 && now.feedWait > 0}

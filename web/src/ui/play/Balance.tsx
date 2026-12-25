@@ -30,19 +30,45 @@ export function usePlacement(): { placement: Placement; spot: Spot | null } | nu
   return { placement, spot };
 }
 
-/** Balance and load, now and, while placing, how they would be then. */
-export function Balance() {
-  const { lean, load, weight, comfort, leaning, overloaded } = useHud((hud) => ({
+/** Balance and load, now and, while placing, how they would be then. `small`: next to the blows. */
+export function Balance({ small = false }: { small?: boolean }) {
+  const { lean, load, weight, comfort, weakness, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
     load: Math.round((hud.load.weight * 1000) / Math.max(1, hud.load.comfort)),
     weight: hud.load.weight,
     comfort: hud.load.comfort,
+    weakness: hud.load.weakness,
     leaning: hud.alerts.some((a) => a.code === 'leaning'),
     overloaded: hud.alerts.some((a) => a.code === 'overloaded'),
   }));
+  const { session } = useGame();
+  /** The bar is as long as what it carries when it is well. A weak beast loses the end of it. */
+  const ofUsual = (permille: number) => (permille * (1000 - weakness)) / 1000;
+  const weak = weakness > 0 ? `\n${t.load.weak(session.beastName, comfort, weakness)}` : '';
   const spot = usePlacement()?.spot;
   const then = spot && !spot.blocked ? spot : null;
   const pin = (value: number) => ({ left: 48 + Math.round((value / 1000) * REACH) });
+  if (small) {
+    return (
+      <div
+        className="gauge small"
+        tabIndex={0}
+        role="img"
+        aria-label={`${t.load.balance}: ${leanText(lean)}`}
+        data-tip={`${t.load.balance}: ${leanText(lean)}\n${t.load.load}: ${t.format.percent(load)}`}
+      >
+        <span className="beam">
+          <Sprite spec={ui.scale} />
+          <Sprite spec={ui.scalePin} className="pin" style={pin(lean)} />
+        </span>
+        <span className={leaning ? 'lean lacking' : 'lean'}>{leanText(lean)}</span>
+        <span className={overloaded ? 'change lacking' : 'change'}>
+          <Icon name={overloaded ? 'warning' : 'weight'} />
+          {t.format.percent(load)}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="balance">
       <div
@@ -61,7 +87,7 @@ export function Balance() {
       </div>
       <div
         className="gauge narrow"
-        data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}`}
+        data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}${weak}`}
         tabIndex={0}
         role="img"
         aria-label={`${t.load.load}: ${t.format.percent(load)}`}
@@ -69,8 +95,9 @@ export function Balance() {
         <span className="load">
           <Icon name="weight" />
           <Bar
-            value={load}
-            next={then?.load}
+            value={ofUsual(load)}
+            next={then ? ofUsual(then.load) : undefined}
+            lost={weakness}
             tone={load > 1000 ? 'poor' : load > 800 ? 'fair' : 'good'}
             label={t.load.load}
             text={t.format.percent(load)}

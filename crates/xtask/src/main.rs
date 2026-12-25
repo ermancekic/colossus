@@ -130,6 +130,8 @@ fn types() -> Result<(), Box<dyn Error>> {
         Person,
         ResidentInfo,
         SiteInfo,
+        Chance,
+        Grudge,
         Hindrance,
         NewGame,
         Answer,

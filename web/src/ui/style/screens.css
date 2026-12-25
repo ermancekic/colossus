@@ -87,14 +87,25 @@ progress::-moz-progress-bar {
 }
 
 .guide-dialog {
-  width: 720px;
+  width: 900px;
+}
+.guide-dialog .columns {
+  padding: 4px;
+}
+.guide-dialog dl {
+  columns: 2;
+  column-gap: 20px;
+}
+.compact .guide-dialog dl {
+  columns: 1;
 }
 .columns {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 24px;
+  gap: 0 24px;
 }
 .guide-dialog dl > div {
+  break-inside: avoid;
   position: relative;
   margin-bottom: 8px;
   padding-left: 22px;
@@ -120,24 +131,28 @@ progress::-moz-progress-bar {
 }
 
 .saves-dialog {
-  width: 520px;
+  width: 560px;
 }
 .save-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(5, auto);
   gap: 4px;
   margin: 8px 0;
 }
 .save-list li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.save-words {
-  flex: 1;
   display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.save-list .sure {
+  grid-column: 3 / -1;
 }
 .save-list form {
-  flex: 1;
+  grid-column: 1 / -1;
+}
+.save-words {
+  display: grid;
 }
 .saves-dialog .button {
   flex: none;
@@ -156,7 +171,13 @@ progress::-moz-progress-bar {
   text-align: center;
 }
 .end-dialog.dark {
+  --fill: var(--wood-deep);
   border-image-source: var(--art-ui-panel);
+}
+/* The same cloth after a journey that was lost: washed out, frayed, without gold. */
+.end-dialog.lost {
+  --fill: #45232f;
+  border-image-source: var(--art-ui-cloth-lost);
 }
 .end-dialog.dark h2,
 .end-dialog.dark .big {
@@ -174,16 +195,32 @@ progress::-moz-progress-bar {
   scrollbar-width: thin;
   scrollbar-color: var(--wood-mid) transparent;
 }
+.numbers {
+  padding: 3px 5px 3px 3px;
+}
+.numbers > .big {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+}
+.numbers h3 {
+  margin-top: 8px;
+}
+.numbers .help {
+  margin-top: 6px;
+  text-align: center;
+  color: var(--straw);
+}
 .verdict-row {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 4px;
   text-align: center;
 }
 .facts {
   display: grid;
   gap: 1px;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 .facts > div {
   display: grid;
@@ -225,9 +262,12 @@ progress::-moz-progress-bar {
 .book li {
   display: grid;
   grid-template-columns: 16px 84px 72px 1fr;
-  align-items: end;
+  align-items: start;
   gap: 8px;
   padding-bottom: 1px;
+}
+.book li > .sprite {
+  margin-block: -1px;
 }
 .book ol {
   margin-bottom: 10px;
@@ -300,7 +340,7 @@ progress::-moz-progress-bar {
 }
 .offer-dialog .columns {
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 0 14px;
   margin-bottom: 10px;
 }
 .candidates {

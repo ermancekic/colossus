@@ -1,7 +1,7 @@
 //! The great shake: what flies off, and who.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, Loss};
+use crate::api::{BuildingKind, Event, Grudge, Loss};
 use crate::beast::share;
 use crate::tuning::*;
 
@@ -122,7 +122,7 @@ impl Sim {
         self.shaken_off.buildings += 1;
         self.record.buildings_lost += 1;
         self.grieve(GRIEF_PER_SHAKE);
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true });
+        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true, back: [0; 4] });
     }
 
     pub(crate) fn end_shake(&mut self) {
@@ -130,7 +130,7 @@ impl Sim {
         self.beast.bracing = false;
         if std::mem::take(&mut self.war.ordered) {
             // It did not do this for itself.
-            self.beast.remember(-ORDER_COSTS);
+            self.beast.resent(ORDER_COSTS, Grudge::Ordered);
         } else {
             self.beast.anger = 0;
             self.beast.restless = false;

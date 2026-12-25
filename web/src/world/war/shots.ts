@@ -18,8 +18,6 @@ import { Views } from './views';
 const TICKS_PER_SECOND = 10;
 /** Pull on shots that fly past their mark, in units per second squared. */
 const GRAVITY = 90;
-/** Nothing may stick in the air: a miss goes on until it meets something, at most this long. */
-const ASTRAY_MS = 2500;
 /** Somebody this close to where a shot comes down is the one it hit. */
 const HIT_ROOM = 13;
 const TORCH_LIGHT = 0xffa040;
@@ -60,7 +58,7 @@ export class Shots {
   readonly #turned: Readonly<Record<Sharp, Turned>>;
   readonly #spinning: Readonly<Record<'boulder' | 'torch', Clip>>;
   readonly #views: Views<Shot>;
-  /** Shots that have missed and fly on. */
+  /** Shots that have missed. Nothing may stick in the air, so they fly on until they meet something. */
   readonly #astray: Shot[] = [];
   #beastX = 0;
 
@@ -119,7 +117,7 @@ export class Shots {
       shot.x += shot.vx * seconds;
       shot.y += shot.vy * seconds;
       this.#fly(shot, moment, step);
-      if (!this.#meets(shot) && shot.age < ASTRAY_MS) continue;
+      if (!this.#meets(shot)) continue;
       this.#astray.splice(i, 1);
       this.#end(shot);
     }

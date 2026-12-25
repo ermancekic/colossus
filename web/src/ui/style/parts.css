@@ -84,8 +84,10 @@ input {
 .button.main {
   font-weight: 700;
 }
-.button.danger {
-  color: var(--gold);
+/* The label stays readable, the edge warns. */
+.button.danger:not(:focus-visible) {
+  outline: 1px solid var(--red);
+  outline-offset: -2px;
 }
 
 .card {
@@ -129,6 +131,12 @@ input {
 .bar-next {
   background: var(--white);
 }
+.bar-lost {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: var(--wood-shadow);
+  border-left: 1px solid var(--wood-light);
+}
 .bar-fill.good {
   background-image: var(--art-ui-bar-fill-good);
 }
@@ -152,7 +160,8 @@ input {
   white-space: pre-line;
   pointer-events: none !important;
 }
-.tip::first-line {
+/* Only what has a title gets one. */
+.tip.titled::first-line {
   font-weight: 700;
   color: var(--white);
 }
@@ -199,6 +208,32 @@ input {
 }
 .dialog > :not(.columns, .save-list) {
   flex: none;
+}
+/* An arrow at the lower edge of whatever can be scrolled, until its end is reached. */
+:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body)::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  grid-column: 1 / -1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: -16px auto 0;
+  background: var(--art-ui-icons-menu-back);
+  image-rendering: pixelated;
+  rotate: -90deg;
+  pointer-events: none;
+  visibility: hidden;
+  animation: more linear both;
+  animation-timeline: scroll();
+}
+.save-list::after {
+  margin-top: -20px;
+}
+@keyframes more {
+  from {
+    visibility: visible;
+  }
 }
 .dialog::backdrop {
   background: rgb(35 26 43 / 0.55);

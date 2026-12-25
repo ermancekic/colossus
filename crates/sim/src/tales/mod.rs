@@ -92,11 +92,14 @@ impl Tales {
 
     /// Where the beast stands still because an answer takes time.
     pub fn holds(&self, beast_x: i32) -> bool {
-        self.wayside.is_some_and(|wayside| {
-            let halt = if WIDE.contains(&wayside.kind) { TALE_HALT_WIDE } else { TALE_HALT };
-            wayside.state == WaysideState::Busy && wayside.x - beast_x <= halt
-        })
+        self.wayside
+            .is_some_and(|wayside| wayside.state == WaysideState::Busy && wayside.x - beast_x <= halt(wayside.kind))
     }
+}
+
+/// How far before it the beast stops.
+fn halt(kind: Encounter) -> i32 {
+    if WIDE.contains(&kind) { TALE_HALT_WIDE } else { TALE_HALT }
 }
 
 /// What an end brings that its numbers cannot say.

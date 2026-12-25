@@ -1,7 +1,7 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { ui } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
-import { BEAST_MOTION, WISH, type Wish } from '../../generated/types';
+import { BEAST_MOTION, WISH, type Command, type Wish } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
 import type { Effects } from './effects';
 import { approach } from './rows';
@@ -10,6 +10,16 @@ const BRISTLING = BEAST_MOTION.indexOf('bristling');
 const DEAD = BEAST_MOTION.indexOf('dead');
 
 const WISH_ICONS: Record<Wish, string> = { rest: 'rest', snack: 'food', scratch: 'scratch' };
+/** What fulfills a wish. */
+const GRANTS: Record<Wish, Command> = {
+  rest: { do: 'set_pace', pace: 'rest' },
+  snack: { do: 'feed' },
+  scratch: { do: 'pet' },
+};
+/** Around the middle of the token a click still counts. */
+const GRASP = 14;
+/** It lights up under the mouse. */
+const RESTING = 0xe4dcd6;
 /** Top of the head: this part of the way from the nose to the horn, and as far again across it. */
 const CROWN = { along: 0.9, across: 0.78 };
 
@@ -19,10 +29,14 @@ export class BeastMoods {
   readonly #effects: Effects;
   /** A wooden token with a picture of what it wants. */
   readonly #wish = new Container();
+  readonly #board: Sprite;
   readonly #picture = new Sprite();
   readonly #wishes: readonly Texture[];
   /** Top of the head right now, wherever the beast turns it. */
   readonly crown = { x: 0, y: 0 };
+  /** The mouse is over the token. */
+  pointed = false;
+  #wants: Wish | null = null;
   /** How far the wish has popped up, 0..1. */
   #wishing = 0;
   #sinceAnger = 0;
@@ -33,7 +47,8 @@ export class BeastMoods {
     this.#effects = effects;
     this.#wishes = WISH.map((wish) => scene.textures.tag(ui.iconsGame, WISH_ICONS[wish])[0]!);
     this.#picture.anchor.set(0.5);
-    this.#wish.addChild(new Sprite(scene.textures.tag(ui.medal, 'plain')[0]!), this.#picture);
+    this.#board = new Sprite(scene.textures.tag(ui.medal, 'plain')[0]!);
+    this.#wish.addChild(this.#board, this.#picture);
     scene.layers.air.addChild(this.#wish);
   }
 
@@ -55,13 +70,21 @@ export class BeastMoods {
       this.#effects.anger(this.crown.x, this.crown.y - 6);
     }
 
-    // Tired beasts breathe harder.
-    const pause = 2200 + current[Head.Stamina]! * 1.4;
+    // Tired beasts breathe harder, and so do those who feel the frost behind them.
+    const { chill } = this.#scene;
+    const pause = (2200 + current[Head.Stamina]! * 1.4) * (1 - 0.45 * chill);
     this.#sinceBreath += step;
-    if (this.#sinceBreath > pause && (current[Head.Cold]! > 80 || motion === BRISTLING)) {
+    if (this.#sinceBreath > pause && (current[Head.Cold]! > 80 || chill > 0.1 || motion === BRISTLING)) {
       this.#sinceBreath = 0;
       this.#effects.breath(nose.x, nose.y);
     }
+  }
+
+  /** The command that grants the wish whose token is at this point. */
+  grants(x: number, y: number): Command | null {
+    const { position } = this.#wish;
+    const hit = this.#wants && Math.hypot(x - position.x, y - position.y) < GRASP;
+    return hit ? GRANTS[this.#wants!] : null;
   }
 
   destroy(): void {
@@ -70,12 +93,15 @@ export class BeastMoods {
 
   /** `wish`: 0 none, 1 + `Wish`. */
   #showWish(wish: number, clock: number, step: number): void {
+    this.#wants = wish > 0 ? WISH[wish - 1]! : null;
     this.#wishing = approach(this.#wishing, wish > 0 ? 1 : 0, step / 220);
     this.#wish.visible = this.#wishing > 0;
     if (!this.#wish.visible) return;
     if (wish > 0) this.#picture.texture = this.#wishes[wish - 1]!;
     const { zoom } = this.#scene;
-    const bob = Math.round(Math.sin(clock * 0.0035) * 2);
+    // Holds still and rises a little under the mouse, so that it can be taken.
+    const bob = this.pointed ? -2 : Math.round(Math.sin(clock * 0.0035) * 2);
+    this.#board.tint = this.pointed ? 0xffffff : RESTING;
     this.#wish.position.set(
       Math.round(this.crown.x * zoom) / zoom,
       Math.round((this.crown.y - 14 * this.#wishing) * zoom) / zoom + bob,

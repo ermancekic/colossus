@@ -4,10 +4,10 @@ import { layout } from './scale';
 
 /** Covers the window. Inside, one CSS pixel is one art pixel. */
 export function Surface({ children }: { children: ReactNode }) {
-  const { scale, width, height, compact } = useReadable(layout);
+  const { scale, width, height, compact, low } = useReadable(layout);
   return (
     <div
-      className={compact ? 'surface compact' : 'surface'}
+      className={`surface ${compact ? 'compact' : ''} ${low ? 'low' : ''}`}
       style={{ zoom: scale, '--width': `${width}px`, '--height': `${height}px` } as CSSProperties}
       // Buttons would keep the focus after a click, and the space bar would press them instead of pausing.
       onPointerDown={(event) => {

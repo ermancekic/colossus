@@ -6,7 +6,7 @@
 //! climbed or fallen.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Loss, Place, Thought};
+use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Grudge, Loss, Place, Thought};
 use crate::beast::{share, way};
 use crate::names;
 use crate::route::FrostStage;
@@ -37,6 +37,11 @@ pub enum Act {
         left: i32,
     },
     Cheer {
+        left: i32,
+    },
+    /// Runs to the neck to see with their own eyes what lies there. `left`: how long they stare.
+    Gape {
+        x: i32,
         left: i32,
     },
     // Duties
@@ -387,12 +392,13 @@ impl Sim {
         self.loss_pause = self.loss_pause.saturating_sub(1);
         let holding = self.beast.bracing || self.beast.motion == BeastMotion::Shaking;
         let wary = self.beast.motion == BeastMotion::Bristling;
+        let grim = self.grim();
         let unburied = SPIRIT_UNBURIED * self.unburied().min(3) as i32;
         for index in 0..self.people.len() {
             // A copy, written back below: nothing called from here may change
             // this person in the list, others are fine.
             let mut person = self.people[index];
-            self.needs(&mut person, unburied);
+            self.needs(&mut person, unburied, grim);
             if person.stands_outside() && (holding || (wary && person.act.leisure())) {
                 person.doing = Doing::HoldOn;
             } else {
@@ -402,9 +408,12 @@ impl Sim {
         }
     }
 
-    /// `gloom`: spirit lost because the dead lie among the living.
-    fn needs(&mut self, person: &mut Resident, gloom: i32) {
-        person.happy = person.happy.saturating_sub(1);
+    /// `gloom`: spirit lost because the dead lie among the living. `grim`: joy has to wait.
+    fn needs(&mut self, person: &mut Resident, gloom: i32, grim: bool) {
+        // First the fire is put out and the dead are carried away, then one may be glad.
+        if !grim {
+            person.happy = person.happy.saturating_sub(1);
+        }
         person.mourns = person.mourns.saturating_sub(1);
         person.spared = person.spared.saturating_sub(1);
         if self.outcome.is_some() {
@@ -472,7 +481,7 @@ impl Sim {
                 self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]);
             } else {
                 self.grieve(GRIEF_PER_LOSS);
-                self.beast.remember(-20);
+                self.beast.resent(20, Grudge::Losses);
             }
             let x = person.world(self.beast.x) - self.beast.x;
             self.events.push(Event::PersonLost { name: person.name(), loss, x });
@@ -518,6 +527,17 @@ impl Sim {
             Act::Cheer { left } => {
                 person.doing = Doing::Cheer;
                 person.act = if left > 0 { Act::Cheer { left: left - 1 } } else { Act::Stand { left: 10 } };
+            }
+            Act::Gape { x, left } => {
+                if self.go(person, x, 0, RUN) {
+                    person.doing = Doing::Idle;
+                    person.dir = 1;
+                    person.act = match left {
+                        1.. => Act::Gape { x, left: left - 1 },
+                        _ if self.grim() => Act::Stand { left: 20 },
+                        _ => Act::Cheer { left: 40 },
+                    };
+                }
             }
             Act::Eat { at, x, left } => self.eat(person, at, x, left),
             Act::Sleep { at, x } => self.sleep(person, at, x),
@@ -792,7 +812,7 @@ impl Sim {
             Thought::Wounded
         } else if person.fed < TOO_HUNGRY {
             Thought::Hungry
-        } else if person.happy > 0 {
+        } else if person.happy > 0 && !self.grim() {
             Thought::Happy
         } else if person.mourns > 0 || self.grief > GRIEF_PER_LOSS * 700 {
             Thought::Grieving

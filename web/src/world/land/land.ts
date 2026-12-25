@@ -16,6 +16,7 @@ import { LandLayer, type LayerOptions } from './layer';
 import { Passage } from './passage';
 import { Props } from './props';
 import { Sky } from './sky';
+import { Wake } from './wake';
 import { Giants, Wonders } from './wonders';
 
 type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
@@ -71,6 +72,9 @@ const REVEAL_MS = 1500;
 /** The air grows warmer from this many units before the goal, and is warmest at the second distance. */
 const WARM_FROM = 6500;
 const WARM_TO = 1500;
+/** The last stretch is felt this strongly from its very beginning, and comes over the sky this slowly. */
+const LAST_BEGINS = 0.5;
+const LAST_COMES_MS = 14_000;
 /** The clouds open and show the valley this many units before the goal. */
 const VALLEY_SEAM = 1450;
 /** Column of the sun in the valley's picture, and where it stands when the beast arrives, clear of its head. */
@@ -94,6 +98,9 @@ const SHIVER_MS = 620;
 /** Shadows of clouds glide over the land at this many units per second, against the walk. */
 const SHADE_DRIFT = 9;
 
+/** Units before the wall of the frost at which grass and path begin to freeze, in patches. */
+const HOARFROST = 430;
+
 const NO_END = 1e6;
 /** Giants are seen in both landscapes, so their haze lies between the two. */
 const HAZE_OF_GIANTS: Color = [0.83, 0.86, 0.82];
@@ -108,6 +115,8 @@ export class Land {
   readonly heavens = new Container();
   /** How near the goal is, 0..1. */
   arrival = 0;
+  /** How far the last stretch has come, 0 before it, 1 at the goal. `null` before the first picture. */
+  #last: number | null = null;
   readonly #sky: Sky;
   readonly #domes: readonly Texture[];
   readonly #moon: Distant | null;
@@ -134,6 +143,7 @@ export class Land {
   readonly #verge: LandLayer;
   readonly #props: Props;
   readonly #frost: Frost;
+  readonly #wake: Wake;
   readonly #camera: Camera;
   readonly #air = new Float32Array(3);
   /** The latest two footfalls: units from the beast's centre in the world, strength, age. */
@@ -174,6 +184,7 @@ export class Land {
     this.#glow = new Glow(atlas);
     this.#props = new Props(textures);
     this.#frost = new Frost(textures);
+    this.#wake = new Wake(textures);
     this.fog = this.#frost.before;
 
     const layers = {} as Record<BandName, LandLayer>;
@@ -203,6 +214,7 @@ export class Land {
       this.#towers.view,
       this.#highClouds.view,
       high,
+      this.#wake.view,
       this.#flocks.view,
       this.#lowClouds.view,
       low,
@@ -224,6 +236,7 @@ export class Land {
     this.#here = -1;
     this.#beastX = null;
     this.arrival = 0;
+    this.#last = null;
     this.#passage.reset();
   }
 
@@ -268,7 +281,8 @@ export class Land {
   #dusk = 0;
   #cloudTint = 0xffffff;
 
-  update(moment: Moment, cold: number): void {
+  /** `cold`: how cold sky and air are. `chill`: how strongly the frost behind us is felt, both 0..1. */
+  update(moment: Moment, cold: number, chill: number): void {
     const camera = this.#camera;
     const ms = moment.realDt;
     const head = moment.frame.current;
@@ -288,6 +302,8 @@ export class Land {
     const next = nearStart ? biome : head[Head.NextBiome]!;
     this.#look(here, next < 0 ? here : next, ms);
     this.arrival = 1 - smoothstep(WARM_TO, WARM_FROM, Math.max(0, goal - x));
+    const last = end < goal ? 0 : LAST_BEGINS + (1 - LAST_BEGINS) * clamp((x - start) / (end - start), 0, 1);
+    this.#last = this.#last === null ? last : approach(this.#last, last, ms / LAST_COMES_MS);
 
     // Where the last leg ends, the horizon opens to the valley.
     const passage = this.#passage;
@@ -297,8 +313,8 @@ export class Land {
       passage.update(this.#here, this.#ahead, seam - x, ms, camera);
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
-    this.#moveFar(moment, frost, goal - x, seam, cold);
-    this.#moveNear(moment, frost, seam);
+    this.#moveFar(moment, frost, goal - x, seam, cold, chill);
+    this.#moveNear(moment, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
     const middle = this.#wonders.middle(x);
@@ -315,8 +331,13 @@ export class Land {
     if (this.#roaming.parent !== far) far.addChild(this.#roaming);
   }
 
+  /** Light from the valley ahead while the last stretch lasts, 0..1. */
+  get last(): number {
+    return this.#last ?? 0;
+  }
+
   /** From the sky to the front hills. */
-  #moveFar(moment: Moment, frost: number, toGoal: number, seam: number, cold: number): void {
+  #moveFar(moment: Moment, frost: number, toGoal: number, seam: number, cold: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt: ms } = moment;
     const { left, right, progress, passing } = this.#passage;
@@ -344,9 +365,13 @@ export class Land {
     // The valley's picture brings its own sun.
     sky.glow = (1 - 0.6 * inValley) * (1 - 0.75 * cold);
     sky.cold = cold;
+    // The valley brings a sky of its own.
+    sky.last = this.last * (1 - inValley) * (1 - cold);
     sky.update(camera);
     this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms, camera);
 
+    const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#night);
+    this.#wake.update(this.last, behind, this.#backdrops[left]!.air, moment.clock, camera);
     this.#moon?.haze(this.#air, 0.36, 0.5, 0);
     this.#moon?.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, 0.36, -NO_END, camera);
     this.#towers.tint(from);
@@ -358,12 +383,13 @@ export class Land {
   }
 
   /** From the trees to the grass before the eye. */
-  #moveNear(moment: Moment, frost: number, seam: number): void {
+  #moveNear(moment: Moment, frost: number, seam: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt } = moment;
     for (const step of this.#steps) step.age += moment.dt;
     for (const { layer, edge, air, shade } of this.#bands) {
       layer.scroll(beastX, camera, realDt, frost, layer === this.#verge ? VERGE_SLIP : 0);
+      layer.freezeAhead(HOARFROST * chill);
       layer.part(seam, edge, this.#reveal);
       layer.haze(this.#air, air, 0.5);
       layer.shade(shade, this.#shadeAlong);

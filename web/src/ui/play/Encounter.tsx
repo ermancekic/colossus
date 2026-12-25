@@ -1,69 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { scenes } from '../../assets/manifest';
-import type { ChoiceHud, EncounterHud, Event } from '../../generated/types';
+import type { ChoiceHud, EncounterHud, Event, Gift } from '../../generated/types';
+import { afterRunning } from '../../game/countdown';
 import { GOODS, t } from '../../i18n';
-import type { GameSession } from '../../sim/contract';
-import { useGame } from '../game';
-import { useSelect, useWindowEvent } from '../hooks';
+import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
+import type { Asked } from './keys';
 
-type Ended = Extract<Event, { ev: 'encounter_ends' }>;
+export type Ended = Extract<Event, { ev: 'encounter_ends' }>;
 
-/** Whoever was about to press a number for the speed has not decided anything. */
-const DEAF_MS = 900;
+/** A click that was on its way to the picture when the card came is no answer. */
+const SETTLES_MS = 500;
+/** So long the end can be read, while the game runs. */
 const TOLD_MS = 22_000;
 
-/** What came of the last encounter, until it has been read. */
-export function useEnding(session: GameSession, onRead: () => void): [Ended | null, () => void] {
-  const [ended, setEnded] = useState<Ended | null>(null);
-  const forget = useCallback(() => {
-    setEnded(null);
-    onRead();
-  }, [onRead]);
-  useEffect(
-    () =>
-      session.onEvents((events) => {
-        const end = events.findLast((event) => event.ev === 'encounter_ends');
-        // What we merely walked past is only worth a line among the messages.
-        if (end && !end.by_itself) setEnded(end);
-        else if (events.some(({ ev }) => ev === 'encounter_opens')) setEnded(null);
-      }),
-    [session],
-  );
-  useEffect(() => {
-    if (!ended) return;
-    const timer = setTimeout(forget, TOLD_MS);
-    return () => clearTimeout(timer);
-  }, [ended, forget]);
-  return [ended, forget];
+interface QuestionProps {
+  encounter: EncounterHud;
+  /** Where the digits find the answers for as long as the card can be read. */
+  asked: RefObject<Asked | null>;
 }
 
 /** A painted scene, a few sentences, and what we can do about it. */
-export function Encounter({ encounter }: { encounter: EncounterHud }) {
-  return encounter.state === 'busy' ? <Busy encounter={encounter} /> : <Question encounter={encounter} />;
-}
-
-function Question({ encounter: { kind, choices, window: way, left } }: { encounter: EncounterHud }) {
+export function Question({ encounter: { kind, choices, window: way, left }, asked }: QuestionProps) {
   const { session, act } = useGame();
-  const [deaf, setDeaf] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setDeaf(false), DEAF_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const since = useRef(0);
+  const count = choices.length;
   const decide = (choice: number) => act({ do: 'decide', choice });
-  // Before the keys of the play view, for which the same numbers mean the speed.
-  useWindowEvent(
-    'keydown',
-    (event) => {
-      const choice = Number(event.key) - 1;
-      if (!(choice in choices) || event.ctrlKey || event.metaKey || event.altKey) return;
-      event.preventDefault();
-      if (!deaf && !event.repeat) decide(choice);
-    },
-    { capture: true },
-  );
+  useEffect(() => {
+    since.current = performance.now();
+    asked.current = { since: since.current, count, decide: (choice) => void act({ do: 'decide', choice }) };
+    return () => void (asked.current = null);
+  }, [asked, act, count]);
   const tale = t.tales[kind];
   return (
     <section className="panel tale" role="dialog" aria-label={tale.title}>
@@ -79,14 +48,14 @@ function Question({ encounter: { kind, choices, window: way, left } }: { encount
               type="button"
               className="card answer"
               aria-disabled={choice.blocked !== null || undefined}
-              onClick={choice.blocked ? undefined : () => decide(i)}
+              onClick={() => {
+                if (!choice.blocked && performance.now() - since.current > SETTLES_MS) decide(i);
+              }}
             >
               <kbd>{i + 1}</kbd>
               <strong>{labelOf(tale.choices[i]!, choice)}</strong>
               {choice.blocked ? (
-                <span className="lacking">
-                  {choice.blocked.why === 'no_effect' ? t.tale.notNow : t.rejects(choice.blocked)}
-                </span>
+                <span className="lacking">{t.tale.blocked(kind, choice.blocked)}</span>
               ) : (
                 <Terms choice={choice} last={i === choices.length - 1} />
               )}
@@ -98,7 +67,7 @@ function Question({ encounter: { kind, choices, window: way, left } }: { encount
         value={way}
         tone="cold"
         label={t.tale.passing}
-        text={left === null ? t.tale.waits : t.tale.passes(t.format.duration(left))}
+        text={left === null ? t.tale.waits : t.tale.passes(t.format.span(left))}
       />
     </section>
   );
@@ -107,35 +76,65 @@ function Question({ encounter: { kind, choices, window: way, left } }: { encount
 const labelOf = (label: string | ((life: string) => string), { life }: ChoiceHud): string =>
   typeof label === 'string' ? label : label(life?.name ?? t.tale.somebody);
 
+type Term = readonly [icon: IconName, value: string, tone: 'good' | 'bad' | '', name: string];
+
 /** Price, chance and gain of an answer, each as a sign with a number. */
 function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
-  const { number, signed, percent, duration } = t.format;
-  const terms: [IconName, string, 'good' | 'bad' | '', string][] = [];
-  const change = (icon: IconName, name: string, permille: number, wanted = 1) =>
-    permille !== 0 && terms.push([icon, `${signed(permille / 10)}%`, permille * wanted > 0 ? 'good' : 'bad', name]);
+  const { number, percent, span } = t.format;
+  const terms: Term[] = [];
   GOODS.forEach((good, i) => {
-    if (choice.cost[i]) terms.push([good, signed(-choice.cost[i]!), 'bad', t.goods[good]]);
-    if (choice.goods[i]) terms.push([good, signed(choice.goods[i]!), 'good', t.goods[good]]);
+    if (choice.cost[i]) terms.push([good, t.format.signed(-choice.cost[i]!), 'bad', t.goods[good]]);
+    if (choice.goods[i]) terms.push([good, t.format.signed(choice.goods[i]!), 'good', t.goods[good]]);
   });
   const [fewest, most] = choice.people;
   if (most > 0)
     terms.push(['people_plus', fewest === most ? number(most) : `${fewest}\u2013${most}`, 'good', t.tale.join]);
   if (fewest < 0) terms.push(['people_minus', number(-fewest), 'bad', t.tale.leave]);
-  change('spirit', t.people.spirit, choice.spirit);
-  change('mood', t.beast.mood, choice.mood);
-  change('health', t.beast.health, choice.health);
-  change('stamina', t.beast.stamina, choice.stamina);
-  change('red', t.red.name, choice.red, -1);
-  if (choice.frost !== 0)
-    terms.push([
-      'frost',
-      duration(Math.abs(choice.frost)),
-      choice.frost > 0 ? 'good' : 'bad',
-      t.tale.frost(choice.frost),
-    ]);
-  if (choice.stand > 0) terms.push(['rest', duration(choice.stand), '', t.tale.stands]);
+  terms.push(...feelings(choice));
+  if (choice.wasted > 0) {
+    const all = choice.goods.reduce((sum, amount) => sum + amount, 0);
+    terms.push(['weight', t.tale.room(all - choice.wasted), 'bad', t.tale.noRoom]);
+  }
+  if (choice.stand > 0) terms.push(['rest', span(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);
+  return <Signs terms={terms} nothing={last} />;
+}
+
+const GIFTS: Record<Gift, IconName> = {
+  blades: 'blade',
+  forge: 'blade',
+  healer: 'herbs',
+  truce: 'calm',
+  fewer_foes: 'reaver',
+  giants_help: 'horn',
+  foresight: 'fork',
+  shorter_way: 'way_short',
+  calf: 'mood',
+};
+
+/** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */
+function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' | 'red' | 'frost' | 'gifts'>): Term[] {
+  const terms: Term[] = [];
+  const change = (icon: IconName, name: string, permille: number, wanted = 1) =>
+    permille !== 0 &&
+    terms.push([icon, `${t.format.signed(permille / 10)}%`, permille * wanted > 0 ? 'good' : 'bad', name]);
+  change('spirit', t.people.spirit, of.spirit);
+  change('mood', t.beast.mood, of.mood);
+  change('health', t.beast.health, of.health);
+  change('stamina', t.beast.stamina, of.stamina);
+  change('red', t.red.name, of.red, -1);
+  if (of.frost !== 0) {
+    const nearer = of.frost < 0;
+    const time = t.format.span(Math.abs(of.frost));
+    terms.push([nearer ? 'frost_gains' : 'frost_falls', time, nearer ? 'bad' : 'good', t.tale.frost(of.frost)]);
+  }
+  for (const { gift, ticks } of of.gifts)
+    terms.push([GIFTS[gift], t.tale.gifts[gift](t.format.span(ticks)), 'good', t.tale.later]);
+  return terms;
+}
+
+function Signs({ terms, nothing }: { terms: readonly Term[]; nothing?: boolean }) {
   return (
     <span className="terms">
       {terms.map(([icon, value, tone, name]) => (
@@ -144,26 +143,35 @@ function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
           <b aria-label={`${name} ${value}`}>{value}</b>
         </span>
       ))}
-      {last && terms.length === 0 && <span className="soft">{t.tale.nothing}</span>}
+      {nothing && terms.length === 0 && <span className="soft">{t.tale.nothing}</span>}
     </span>
   );
 }
 
-/** The beast stands, hands are down there. It can still be called off. */
-function Busy({ encounter: { kind, choices, busy } }: { encounter: EncounterHud }) {
+/** The beast walks up to it and stands, hands are down there. It can still be called off. */
+export function Busy() {
   const { act } = useGame();
-  const [whole] = useState(busy);
+  const busy = useHud(({ encounter }) => (encounter?.state === 'busy' ? encounter : null));
+  if (!busy) return null;
+  const { kind, choice, choices, arrives, busy: left } = busy;
+  const { title } = t.tales[kind];
   return (
-    <section className="panel busy-tale" role="status" aria-label={t.tales[kind].title}>
+    <section className="panel strip" role="status" aria-label={title}>
       <Icon name="tale" />
-      <strong>{t.tales[kind].title}</strong>
-      <Bar
-        value={(busy * 1000) / Math.max(1, whole)}
-        tone="fair"
-        label={t.tale.stands}
-        text={t.format.duration(busy)}
-      />
-      <span>{t.format.duration(busy)}</span>
+      <strong>{title}</strong>
+      {arrives > 0 ? (
+        <span>{t.tale.arrives(t.format.span(arrives))}</span>
+      ) : (
+        <>
+          <Bar
+            value={(left * 1000) / Math.max(1, choices[choice ?? 0]!.stand)}
+            tone="fair"
+            label={t.tale.stands}
+            text={t.format.span(left)}
+          />
+          <span>{t.format.span(left)}</span>
+        </>
+      )}
       <Button className="small" onClick={() => act({ do: 'decide', choice: choices.length - 1 })}>
         {t.tale.callOff}
       </Button>
@@ -171,67 +179,29 @@ function Busy({ encounter: { kind, choices, busy } }: { encounter: EncounterHud 
   );
 }
 
-/** How it went. While there is fighting only the words, so that nothing is hidden. */
-export function EncounterEnding({ ended, brief, onClose }: { ended: Ended; brief: boolean; onClose: () => void }) {
+/** What came of it. A click anywhere on it is enough. */
+export function EncounterEnding({ ended, onClose }: { ended: Ended; onClose: () => void }) {
   const { session } = useGame();
-  useWindowEvent(
-    'keydown',
-    (event) => {
-      if (brief || (event.key !== 'Enter' && event.key !== 'Escape')) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      onClose();
-    },
-    { capture: true },
+  useEffect(() => afterRunning(session, TOLD_MS, onClose), [session, onClose]);
+  const { kind, ending, joined, lost, goods, luck } = ended;
+  const terms: Term[] = GOODS.flatMap((good, i): Term[] =>
+    goods[i] === 0 ? [] : [[good, t.format.signed(goods[i]!), goods[i]! > 0 ? 'good' : 'bad', t.goods[good]]],
   );
-  const { kind, ending, joined, lost, goods } = ended;
-  const words = t.endings[ending]({ beast: session.beastName, joined, lost });
-  if (brief) {
-    return (
-      <p className="panel tale-brief" role="status">
-        {words}
-      </p>
-    );
-  }
+  if (joined.length > 0) terms.push(['people_plus', t.format.list(joined), 'good', t.tale.join]);
+  if (lost.length > 0) terms.push(['people_minus', t.format.list(lost), 'bad', t.tale.gone]);
+  terms.push(...feelings(ended));
   return (
-    <section className="panel tale" role="dialog" aria-label={t.tales[kind].title}>
+    <section className="panel tale over" role="dialog" aria-label={t.tales[kind].title} onClick={onClose}>
       <Sprite spec={scenes[kind]} className="scene" />
       <div className="tale-words">
         <strong className="big">{t.tales[kind].title}</strong>
-        <p>{words}</p>
+        {luck && <strong className={`luck ${luck}`}>{t.tale.luck[luck]}</strong>}
+        <p>{t.endings[ending]({ beast: session.beastName, joined, lost })}</p>
       </div>
       <div className="outcome">
-        <span className="terms">
-          {GOODS.map(
-            (good, i) =>
-              goods[i] !== 0 && (
-                <span key={good} className={goods[i]! > 0 ? 'good' : 'bad'}>
-                  <Icon name={good} />
-                  <b>{t.format.signed(goods[i]!)}</b>
-                </span>
-              ),
-          )}
-          {joined.length > 0 && (
-            <span className="good">
-              <Icon name="people_plus" />
-              <b>{t.format.list(joined)}</b>
-            </span>
-          )}
-          {lost.length > 0 && (
-            <span className="bad">
-              <Icon name="people_minus" />
-              <b>{t.format.list(lost)}</b>
-            </span>
-          )}
-        </span>
+        <Signs terms={terms} />
         <Button onClick={onClose}>{t.tale.goOn}</Button>
       </div>
     </section>
   );
 }
-
-/** The card that is due, if any. */
-export const useEncounter = (session: GameSession): EncounterHud | null =>
-  useSelect(session.hud, ({ encounter }) =>
-    encounter?.state === 'open' || encounter?.state === 'busy' ? encounter : null,
-  );

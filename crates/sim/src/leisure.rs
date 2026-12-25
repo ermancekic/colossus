@@ -14,14 +14,37 @@ const ELBOW_ROOM: i32 = 11_000;
 const CHAT_GAP: i32 = 7_000;
 
 impl Sim {
-    /// Good news lifts everybody for a while. Those at leisure cheer.
+    /// Something burns, one of ours lies dead among the houses or has just been
+    /// killed or struck down. Nobody smiles and nobody cheers.
+    pub(crate) fn grim(&self) -> bool {
+        self.town.buildings.iter().any(|building| building.fire > 0)
+            || self.war.bodies.iter().any(|body| body.ours() && (body.lies_on_back() || body.age < GRIM_TICKS))
+            || self.people.iter().any(|person| matches!(person.act, Act::Down { .. }))
+    }
+
+    /// The great enemy is dead. The whole town runs to the neck to see it lie
+    /// there, and it takes them a while to believe it.
+    pub(crate) fn come_and_see(&mut self) {
+        let mut x = BACK_END;
+        for person in &mut self.people {
+            let free = person.act.leisure()
+                || matches!(person.act, Act::Hide { .. } | Act::Fight { .. } | Act::Work { .. } | Act::Eat { .. });
+            if free && person.on_back() && person.gone.is_none() {
+                person.act = Act::Gape { x, left: GAPE_TICKS };
+                x = (x - GAPE_GAP).max(-BACK_END);
+            }
+        }
+    }
+
+    /// Good news lifts everybody for a while. Those at leisure cheer, unless there is reason to mourn.
     pub(crate) fn celebrate(&mut self, joy: i32, ticks: i32) {
         self.joy = (self.joy + joy * 1_000).min(JOY_MAX * 1_000);
+        let grim = self.grim();
         for index in 0..self.people.len() {
             let left = ticks / 2 + self.rng.range((0, ticks));
             let person = &mut self.people[index];
             person.happy = person.happy.max(ticks.cast_unsigned());
-            if person.act.leisure() && person.place != Place::Ladder {
+            if !grim && person.act.leisure() && person.place != Place::Ladder {
                 person.act = Act::Cheer { left };
             }
         }

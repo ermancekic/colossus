@@ -4,6 +4,7 @@ import { red } from '../../assets/manifest';
 import type { Camera } from '../camera';
 import { Distant } from '../land/distant';
 import { MOON, moonHeight } from '../land/land';
+import { approach } from '../math';
 import type { Moment, TextureStore } from '../scene';
 import { Embers } from './embers';
 import { Gloom } from './gloom';
@@ -12,6 +13,10 @@ import type { Tide } from './tide';
 import { Wave } from './wave';
 
 const NO_FROST = -1e6;
+/** In the shared dream the red moon rises beside the pale one: so many units apart, and so slowly. */
+const DREAM_APART = 210;
+const DREAM_LOWER = 74;
+const DREAM_MS = 2600;
 /** The moon is a shape in the red haze first, then it comes out. */
 const HAZE = [0.3, 0.09, 0.13] as const;
 
@@ -22,6 +27,9 @@ export class Omens {
   readonly view = new Container();
   readonly gloom: Gloom;
   readonly wave: Wave;
+  /** All of us dream the same dream: it grows dark, and two moons stand in the sky. */
+  dreams = false;
+  #dream = 0;
   readonly #sky: RedSky;
   readonly #moon: Distant;
   readonly #embers: Embers;
@@ -52,15 +60,23 @@ export class Omens {
   reset(): void {
     this.gloom.reset();
     this.wave.stop();
+    this.dreams = false;
+    this.#dream = 0;
   }
 
-  /** `step`: milliseconds of game time. */
-  update(tide: Tide, { beastX, realDt, dt }: Moment, step: number, camera: Camera): void {
+  /** `chill`: how strongly the frost is felt, 0..1. `step`: milliseconds of game time. */
+  update(tide: Tide, chill: number, { beastX, realDt, dt }: Moment, step: number, camera: Camera): void {
     const { crimson, reign } = tide;
     this.#sky.update(reign, realDt, camera);
-    this.#moon.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, reign * reign, NO_FROST, camera);
+    this.#dream = approach(this.#dream, this.dreams ? 1 : 0, dt / DREAM_MS);
+    // Under the Red Colossus it stands where the pale one was, in a dream beside it.
+    const aside = this.#dream * (1 - reign);
+    const shown = Math.max(reign * reign, this.#dream);
+    const [x, y] = [MOON.x + DREAM_APART * aside, moonHeight(camera) - DREAM_LOWER * aside];
+    this.#moon.place(x, -y, MOON.parallax, MOON.sink, shown, NO_FROST, camera);
+    this.gloom.dream = this.#dream;
     this.#embers.update(0.35 * crimson + 0.65 * reign, beastX, dt, camera);
-    this.gloom.update(tide, camera);
+    this.gloom.update(tide, chill, camera);
     this.wave.update(step, camera);
   }
 }

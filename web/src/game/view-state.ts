@@ -45,6 +45,10 @@ export interface ViewState {
   readonly calm: Observable<boolean>;
   /** CSS pixels at the lower edge that the bar of the interface hides, written by the interface: the road stands above. */
   readonly bar: Observable<number>;
+  /** Units the picture stands higher while a wide card lies on the road, so that the face looks over it. */
+  readonly lift: Observable<number>;
+  /** The picture tells something terrible on its own and the game waits, written by the world: nothing may lie over it. */
+  readonly hushed: Observable<boolean>;
 }
 
 export function createViewState(): ViewState {
@@ -57,5 +61,7 @@ export function createViewState(): ViewState {
     shot: new Observable<Shot>('play'),
     calm: new Observable(false),
     bar: new Observable(0),
+    lift: new Observable(0),
+    hushed: new Observable(false),
   };
 }

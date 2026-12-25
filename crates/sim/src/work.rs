@@ -289,14 +289,14 @@ impl Sim {
         !self.people.iter().any(helps)
     }
 
-    /// The first post that should have somebody but has nobody, once there is
-    /// nobody left who would be sent there.
-    pub(crate) fn unmanned(&self) -> Option<u32> {
+    /// The posts that should have somebody but have nobody, once there is nobody
+    /// left who would be sent there.
+    pub(crate) fn unmanned(&self) -> Vec<u32> {
         if self.builds_something() || self.free_hands() > 1 {
-            return None;
+            return Vec::new();
         }
         let empty = |building: &&Building| building.usable() && building.wanted > 0 && self.workers(building.id) == 0;
-        self.town.buildings.iter().find(empty).map(|building| building.id)
+        self.town.buildings.iter().filter(empty).map(|building| building.id).collect()
     }
 
     pub(crate) fn trouble(&self, building: &Building) -> Option<Trouble> {
