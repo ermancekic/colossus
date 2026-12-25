@@ -1,0 +1,233 @@
+import { Container, Sprite, type Texture } from 'pixi.js';
+import { type SpriteSpec, war } from '../../assets/manifest';
+import { BodySlot, BODYSLOT_STRIDE } from '../../generated/layout';
+import { FOE_KIND, type FoeKind, type Place } from '../../generated/types';
+import { clipOf, frameAt, type Clip } from '../life/clips';
+import { scatter } from '../life/rows';
+import type { Ropes } from '../life/ropes';
+import type { Town } from '../life/town';
+import type { Blood } from '../red/blood';
+import type { Moment, Scene } from '../scene';
+import type { Bursts } from './bursts';
+import { specOf } from './foe-looks';
+import { Places, type Spot } from './place';
+import type { Shock } from './shock';
+import { put, Turned } from './turned';
+import { Views } from './views';
+import { outfitOf } from './woe';
+
+const TICK_MS = 100;
+const TUMBLE = 6.5;
+const DRIPS_MS = 80;
+/** The kinds that leave a large pool. */
+const HEAVY: readonly (FoeKind | null)[] = ['butcher', 'cart', 'troll', 'wyrm'];
+/** Milliseconds until the wyrm's fall is seen and felt, and how much slower than drawn it dies. */
+const WYRM_DIES = 1.7;
+
+interface Body {
+  readonly sprite: Sprite;
+  readonly spec: SpriteSpec;
+  readonly foe: FoeKind | null;
+  /** `null` if it lies there already when it is first seen. */
+  dies: Clip | null;
+  readonly dead: Texture;
+  readonly lane: number;
+  x: number;
+  y: number;
+  place: Place;
+  /** Milliseconds since death. */
+  age: number;
+  drips: number;
+  landed: boolean;
+  seen: number;
+}
+
+/** The dead: how they break down, fall, lie there, and how ours are lowered to the road. */
+export class Bodies {
+  readonly #scene: Scene;
+  readonly #ropes: Ropes;
+  readonly #blood: Blood;
+  readonly #bursts: Bursts;
+  readonly #shock: Shock;
+  readonly #places: Places;
+  readonly #onGround = new Container();
+  readonly #onBack = new Container();
+  readonly #onRope = new Container();
+  readonly #inAir = new Container();
+  readonly #shroud: Texture;
+  readonly #tumbling = new Map<Texture, Turned>();
+  readonly #spot: Spot = { x: 0, y: 0 };
+  readonly #views: Views<Body>;
+
+  constructor(
+    scene: Scene,
+    town: Town,
+    parts: { ropes: Ropes; blood: Blood; bursts: Bursts; shock: Shock },
+  ) {
+    this.#scene = scene;
+    this.#ropes = parts.ropes;
+    this.#blood = parts.blood;
+    this.#bursts = parts.bursts;
+    this.#shock = parts.shock;
+    this.#places = new Places(scene, town);
+    this.#shroud = scene.textures.one(war.shroud);
+    scene.layers.behind.addChild(this.#onGround);
+    scene.layers.town.addChild(this.#onBack);
+    scene.layers.aboveTown.addChild(this.#onRope);
+    scene.layers.air.addChild(this.#inAir);
+    this.#views = new Views(
+      { at: 'BodiesAt', count: 'BodiesLen', stride: BODYSLOT_STRIDE },
+      (buffer, row, id) => this.#make(buffer, row, id),
+      ({ sprite }) => sprite.destroy(),
+    );
+  }
+
+  update(moment: Moment, step: number): void {
+    this.#views.update(moment.frame, (body, row, before) => this.#show(body, moment, step, row, before));
+  }
+
+  /** Those who lie on the road, for the crows. */
+  *lying(): Generator<{ readonly x: number; readonly y: number; readonly age: number }> {
+    for (const body of this.#views.all()) if (body.place === 'ground' && body.landed) yield body;
+  }
+
+  destroy(): void {
+    for (const box of [this.#onGround, this.#onBack, this.#onRope, this.#inAir]) box.destroy({ children: true });
+    for (const turned of this.#tumbling.values()) turned.destroy();
+  }
+
+  #show(body: Body, moment: Moment, step: number, row: number, before: number): void {
+    const { current } = moment.frame;
+    const { sprite, foe } = body;
+    const place = this.#places.find(moment, row, before, BodySlot, this.#spot);
+    body.age = (current[row + BodySlot.Age]! + moment.frame.alpha) * TICK_MS;
+    if (place !== body.place || !sprite.parent) this.#enter(body, place);
+    body.x = this.#spot.x;
+    body.y = this.#spot.y;
+
+    // Whoever carries it is drawn with it in their arms.
+    sprite.visible = current[row + BodySlot.Borne] === 0;
+    if (!sprite.visible) return;
+    const shrouded = current[row + BodySlot.Shrouded]! > 0;
+    const direction = current[row + BodySlot.Dir]! < 0 ? -1 : 1;
+    if (place === 'rope') this.#lower(body, current[row + BodySlot.H]! / 1000, moment.clock);
+    else if (place === 'air') this.#tumble(body, shrouded ? this.#shroud : body.dead, moment.clock, step);
+    else {
+      put(sprite, shrouded ? this.#shroud : this.#picture(body));
+      sprite.scale.x = foe === 'wyrm' ? 1 : direction;
+      if (place === 'ground') {
+        const hop = this.#shock.lift(body.x);
+        sprite.position.set(this.#scene.groundX(body.x + moment.beastX), body.lane - Math.round(hop));
+      } else sprite.position.set(Math.round(body.x), Math.round(body.y) + 1);
+      if (!body.landed && !shrouded) this.#bleed(body);
+    }
+  }
+
+  /** Breaks down first, unless it has fallen from the air: then it just lies there. */
+  #picture(body: Body): Texture {
+    const { dies, foe } = body;
+    const time = foe === 'wyrm' ? body.age / WYRM_DIES : body.age;
+    if (!dies || time >= dies.length) return body.dead;
+    return frameAt(dies, time);
+  }
+
+  /** The pool begins to spread once the body lies. */
+  #bleed(body: Body): void {
+    const { dies, foe } = body;
+    const lies = dies ? dies.length * (foe === 'wyrm' ? WYRM_DIES * 0.72 : 0.7) : 0;
+    if (body.age < lies) return;
+    body.landed = true;
+    if (foe === 'cart') return;
+    if (foe === 'wyrm') return this.#collapse(body);
+    this.#blood.pool(body.x, body.place === 'ground' ? body.lane : body.y, HEAVY.includes(foe) ? 'large' : 'small');
+    if (!HEAVY.includes(foe) || body.place !== 'ground') return;
+    this.#scene.quake(body.x, 0.7);
+    this.#bursts.dust(body.x, 2, 70, 10);
+  }
+
+  /** The end of the wyrm: the ground takes the whole weight of it. */
+  #collapse({ x }: Body): void {
+    this.#scene.freeze(80);
+    this.#scene.quake(x, 2.6);
+    this.#shock.strike(x, 1);
+    this.#bursts.ring(x - 40, 1);
+    this.#bursts.dust(x - 30, 2, 260, 40);
+    this.#bursts.rubble('earth', x - 20, 0, 170, 40, 260);
+    for (const offset of [-70, -30, 10, 44]) this.#blood.splash(x + offset, -6, 1, offset / 90);
+    this.#blood.pool(x - 50, 4, 'large');
+    this.#blood.pool(x - 6, 5, 'large');
+    this.#blood.pool(x + 32, 4, 'large');
+  }
+
+  #tumble(body: Body, texture: Texture, clock: number, step: number): void {
+    const { sprite } = body;
+    let turned = this.#tumbling.get(texture);
+    if (!turned) {
+      turned = new Turned(texture);
+      this.#tumbling.set(texture, turned);
+    }
+    put(sprite, turned.at((clock / 1000) * TUMBLE + body.lane));
+    sprite.scale.x = 1;
+    const { zoom } = this.#scene;
+    sprite.position.set(Math.round(body.x * zoom) / zoom, Math.round((body.y - 7) * zoom) / zoom);
+    body.drips -= step;
+    if (body.drips > 0) return;
+    body.drips = DRIPS_MS;
+    this.#blood.drip(body.x, body.y - 4);
+  }
+
+  /** Slowly down along the rope of the lift, turning a little in the wind. */
+  #lower(body: Body, height: number, clock: number): void {
+    const { sprite } = body;
+    put(sprite, this.#shroud);
+    const x = this.#ropes.at(body.x, height);
+    const sway = this.#scene.calm ? 0 : Math.sin(clock * 0.0011) * 1.5 * (1 - height);
+    sprite.position.set(Math.round(x + sway), Math.round(body.y));
+  }
+
+  #enter(body: Body, place: Place): void {
+    const { sprite } = body;
+    const landed = body.place === 'air' && place === 'ground' && sprite.parent;
+    body.place = place;
+    const box =
+      place === 'ground' ? this.#onGround : place === 'rope' ? this.#onRope : place === 'air' ? this.#inAir : this.#onBack;
+    if (sprite.parent !== box) box.addChild(sprite);
+    if (!landed) return;
+    // It has died in the air or on the way down.
+    body.dies = null;
+    this.#blood.splash(this.#spot.x, body.lane, 1);
+    this.#blood.pool(this.#spot.x, body.lane, 'large');
+    this.#bursts.dust(this.#spot.x, body.lane, 30, 6);
+    body.landed = true;
+    this.#scene.jolt(0.15);
+  }
+
+  #make(buffer: Int32Array, row: number, id: number): Body {
+    const { textures } = this.#scene;
+    const kind = buffer[row + BodySlot.Foe]!;
+    const foe = kind > 0 ? FOE_KIND[kind - 1]! : null;
+    const look = buffer[row + BodySlot.Look]!;
+    const spec = foe ? specOf(foe, look) : outfitOf(buffer[row + BodySlot.Job]!, look).woe;
+    const has = (tag: string) => tag in spec.tags!;
+    const dies = clipOf(textures, spec, foe === 'cart' ? 'wreck' : 'die');
+    // Of the cart, the crow and the wyrm the last picture of their end stays.
+    const dead = has('dead') ? textures.tag(spec, 'dead')[0]! : dies.frames.at(-1)!;
+    const fresh = buffer[row + BodySlot.Age]! <= 3;
+    if (foe === 'wyrm' && fresh) this.#scene.freeze(420);
+    return {
+      sprite: new Sprite(dead),
+      spec,
+      foe,
+      dies: fresh ? dies : null,
+      dead,
+      lane: foe === 'troll' || foe === 'wyrm' ? 2 : 3 + Math.round(scatter(id) * 4),
+      x: 0,
+      y: 0,
+      place: 'ground',
+      age: 0,
+      drips: 0,
+      landed: !fresh,
+      seen: 0,
+    };
+  }
+}

@@ -1,14 +1,15 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { OUTFITS, people as peopleArt, peopleExtras, type PERSON_TAGS } from '../../assets/manifest';
+import { peopleExtras, type PERSON_TAGS, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
+import { outfitOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
 import { approach, findRow, mix, scatter } from './rows';
 import type { Ropes } from './ropes';
 import type { Town } from './town';
 
-type Tag = keyof typeof PERSON_TAGS;
+type Tag = keyof typeof PERSON_TAGS | keyof typeof WOE_TAGS;
 
 const TAG: Record<Doing, Tag> = {
   idle: 'idle',
@@ -25,7 +26,15 @@ const TAG: Record<Doing, Tag> = {
   fall: 'fall',
   wave: 'cheer',
   cheer: 'cheer',
+  kneel: 'mourn',
+  fight: 'fight',
+  limp: 'limp',
+  down: 'down',
+  mourn: 'mourn',
+  bear: 'bear',
 };
+/** Their frames follow the way covered. */
+const STEPS: readonly Tag[] = ['walk', 'climb', 'limp', 'bear'];
 
 /** Units walked while one frame of the walk is shown, so that feet do not slide. */
 const STRIDE = 3.4;
@@ -36,6 +45,8 @@ const BUBBLE_CYCLE_MS = 7000;
 const BUBBLE_SHOWN_MS = 3200;
 const ASLEEP = THOUGHT.indexOf('tired');
 const ROOF = 34;
+/** Pixels per millisecond somebody climbs up to a post above the floor. */
+const PERCHES = 0.045;
 
 /** A resident as it is drawn right now. */
 export interface Person {
@@ -59,6 +70,8 @@ class View implements Person {
   clips!: Record<Tag, Clip>;
   /** Outfit and look the clips belong to. */
   dress = -1;
+  /** 0 none, 1 + `Job`. */
+  job = 0;
   x = 0;
   y = 0;
   /** Without the offsets that keep people apart, to measure the way walked. */
@@ -67,6 +80,9 @@ class View implements Person {
   /** Steps aside and towards the viewer, so that a crowd does not stand on one line. */
   aside = 0;
   lane = NaN;
+  /** Pixels above the floor, on a post that has one of its own, and where that is. */
+  raised = 0;
+  perch = 0;
   place: Place = 'back';
   doing: Doing = 'idle';
   direction = 1;
@@ -97,6 +113,10 @@ interface Spot {
 export class People {
   /** Called at every stroke of somebody's tool. */
   onStroke: (person: Person) => void = () => {};
+  /** Pixels somebody with a job (0 none, 1 + `Job`) stands above the floor at `x`, e.g. in an archers' nest. */
+  perch: (job: number, x: number) => number = () => 0;
+  /** Pixels a heavy blow has thrown up whoever stands on the ground at `x`. */
+  hop: (x: number) => number = () => 0;
 
   readonly #scene: Scene;
   readonly #town: Town;
@@ -244,13 +264,15 @@ export class People {
     view.walked = walked;
 
     const tag = TAG[view.doing];
-    const standing = tag !== 'walk' && tag !== 'climb' && tag !== 'fall';
+    const standing = !STEPS.includes(tag) && tag !== 'fall';
     const pace = step * 0.024;
     view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, pace);
     const lanes = onGround ? 1 + scatter(view.id, 1) * 6 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
     view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, pace);
+    view.perch = standing && (place === 'back' || place === 'deck') ? this.perch(view.job, to.x) : 0;
+    view.raised = approach(view.raised, view.perch, step * PERCHES);
     view.x = to.x + view.aside;
-    view.y = to.y + Math.round(view.lane);
+    view.y = to.y + Math.round(view.lane - view.raised) - (onGround ? Math.round(this.hop(to.x)) : 0);
   }
 
   #enter(view: View, place: Place): void {
@@ -265,12 +287,12 @@ export class People {
     root.position.set(direct ? this.#scene.groundX(view.x + moment.beastX) : Math.round(view.x), Math.round(view.y));
     root.scale.x = view.direction;
 
-    const tag = TAG[doing];
+    const tag = view.raised === view.perch ? TAG[doing] : 'climb';
     const clip = view.clips[tag];
     const time = moment.clock + view.id * 433;
     let lift = 0;
-    if (tag === 'walk' || tag === 'climb') {
-      const frame = Math.floor(view.stride) % clip.frames.length;
+    if (STEPS.includes(tag)) {
+      const frame = Math.floor(view.stride + view.raised / STRIDE) % clip.frames.length;
       body.texture = clip.frames[frame]!;
       lift = frame % 2;
     } else {
@@ -330,6 +352,7 @@ export class People {
   #dress(view: View, job: number, look: number): void {
     const dress = job * 16 + look;
     if (dress === view.dress) return;
+    view.job = job;
     view.dress = dress;
     view.clips = this.#outfit(job, look);
   }
@@ -339,9 +362,11 @@ export class People {
     const key = job * 16 + look;
     let clips = this.#clips.get(key);
     if (!clips) {
-      const spec = peopleArt[`${OUTFITS[job]!}-${look}`]!;
+      const { daily, woe } = outfitOf(job, look);
       clips = Object.fromEntries(
-        Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)]),
+        [daily, woe].flatMap((spec) =>
+          Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const),
+        ),
       ) as Record<Tag, Clip>;
       this.#clips.set(key, clips);
     }

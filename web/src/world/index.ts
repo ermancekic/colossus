@@ -160,6 +160,15 @@ export async function createWorld(
     if (!view.calm.get()) camera.jolt(strength);
   };
 
+  const quake = (x: number, strength: number) => {
+    jolt(strength);
+    land.step(playing!.moment.beastX + x, 2 * strength);
+  };
+
+  /** Milliseconds the picture still stands still after a blow. */
+  let held = 0;
+  const freeze = (milliseconds: number) => (held = Math.max(held, milliseconds));
+
   const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
     textures,
@@ -182,6 +191,8 @@ export async function createWorld(
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
+    quake,
+    freeze,
   });
 
   const show = (session: GameSession | null) => {
@@ -233,9 +244,11 @@ export async function createWorld(
     if (!playing) return;
     const started = performance.now();
     const { session, beast, life, moment } = playing;
-    session.advance(elapsed);
+    const holds = held > 0;
+    held -= elapsed;
+    session.advance(holds ? 0 : elapsed);
 
-    const speed = session.speed.get();
+    const speed = holds ? 0 : session.speed.get();
     // The interface stops the game when a journey has ended, but the world must not freeze then.
     const over = speed === 0 && moment.frame.current[Head.Outcome] !== 0;
     moment.realDt = Math.min(elapsed, MAX_STEP_MS);

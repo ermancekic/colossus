@@ -1473,6 +1473,16 @@ export const war = spec({
   },
 });
 
+/** Picture of every kind of building in the simulation, wherever its art belongs. */
+export const buildingArt = {
+  ...buildings,
+  altar: red.altar,
+  guardhouse: war.guardhouse,
+  nest: war.nest,
+  ballista: war.ballista,
+  kettle: war.kettle,
+} as const;
+
 // ----------------------------------------------------------- encounters
 
 /** Order of `Encounter` in the simulation. */
