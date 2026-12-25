@@ -104,6 +104,8 @@ pub const FEED_WAIT: u32 = 80;
 /// Pause between two scratches while it needs them, and when all is well.
 pub const PET_WAIT: u32 = 100;
 pub const PET_SELDOM: u32 = 400;
+/// The scratch it has longed for does it good for so long, without fading.
+pub const CONTENT_TICKS: u32 = 1_500;
 /// Anger from which on it needs them.
 pub const PET_NEEDED: i32 = 100_000;
 /// Anger that a full portion or a good scratch takes away. Both together avert a shake.
@@ -442,6 +444,8 @@ pub const HAND: Goods = [5, 3, 6, 4];
 pub const PICK_TICKS: Goods = [12, 20, 9, 12];
 /// Gatherers climb down when a site is this close ahead of their rope.
 pub const REACH_AHEAD: i32 = 340_000;
+/// A building site that waits so long for hands is told.
+pub const NOBODY_BUILDS: u32 = 100;
 /// They get ready when it is this close.
 pub const READY_AHEAD: i32 = 620_000;
 /// They turn back while catching up with the rope still takes this long.
@@ -673,6 +677,8 @@ pub const HOUND_PAUSE: (i32, i32) = (1_000, 1_900);
 pub const HOUND_ROAMS: u32 = 10;
 /// Size of a pack.
 pub const PACK: (i32, i32) = (4, 7);
+/// After so many packs in a row others attack first.
+pub const PACKS_IN_A_ROW: u32 = 2;
 /// They howl this long before they come into sight, this far behind the centre.
 pub const HOWL_TICKS: u32 = 50;
 pub const HOUND_FROM: i32 = 800_000;
@@ -880,6 +886,8 @@ pub const ARCHER_SHARE: i32 = 380;
 pub const FROM_AHEAD: i32 = 350;
 /// Legs on which the wyrm may wait, counting from 0.
 pub const WYRM_LEGS: (i32, i32) = (4, 6);
+/// On this leg reavers come for certain, unless a band of them has been here before.
+pub const REAVERS_BY: usize = 3;
 
 /// Order of the tables: hound, reaver, archer, butcher, cart, crow, troll, wyrm.
 const FOES: usize = FoeKind::ALL.len();

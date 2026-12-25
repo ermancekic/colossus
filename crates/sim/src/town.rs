@@ -30,6 +30,10 @@ pub struct Building {
     pub rope_wait: u32,
     /// What is left of the piece of wood used for mending.
     pub mending: i32,
+    /// Ticks for which nobody has been at it, or on the way there, while it waits
+    /// to be put up.
+    #[serde(default)]
+    pub waits: u32,
     /// Already hit by the shake that is going on.
     pub shaken: bool,
     /// How fiercely it burns, 0..=[`FULL`].
@@ -174,6 +178,7 @@ impl Town {
             growth: 0,
             rope_wait: 0,
             mending: 0,
+            waits: 0,
             shaken: false,
             fire: 0,
         });

@@ -1247,7 +1247,8 @@ export const t = {
     frost_near: ({ worst }) => (worst ? 'The Frost is here' : 'The Frost is close'),
     falling_behind: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} falling behind`,
     fork_soon: () => 'Fork ahead',
-    no_builders: () => 'Nobody left to build',
+    no_builders: ({ building, count }) =>
+      `Nobody has time to build${count === 1 && building ? `: ${buildings[building]}` : ''}`,
     hounds: () => 'Pale Hounds are here',
     demand: ({ beast }) => `${beast} wants a life`,
     attack: ({ aboard }) => `${many(aboard, 'foe', 'foes')} among the houses`,
@@ -1287,7 +1288,7 @@ export const t = {
     frost_near: 'Walk faster, or burn the road (L).',
     falling_behind: 'Slow down (W) or stop (Q).',
     fork_soon: 'Choose a way, or the beast will.',
-    no_builders: 'Everyone has a fixed task. Take somebody off it.',
+    no_builders: 'Everyone has a task. A click leads there: send hands.',
     hounds: 'Whoever is down there runs home. Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',

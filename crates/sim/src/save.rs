@@ -17,7 +17,7 @@ pub const SAVE_FORMAT: &str = "colossus-save";
 /// Raise it when saved state changes its shape, and teach [`upgrade`] the step.
 /// Even a field with a default counts: the hash covers all of them, so without a
 /// new version every save from before would seem to be damaged.
-pub const SAVE_VERSION: u32 = 8;
+pub const SAVE_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -147,7 +147,7 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
         // Hounds are a cause of their own.
         harms.resize(Downfall::ALL.len(), json!(0));
     }
-    // Versions 5 to 8 also have new parts of the war, wishes that take their time,
+    // Versions 5 to 9 also have new parts of the war, wishes that take their time,
     // fire on the road and attacks in two waves. They begin at nothing: see the
     // defaults of the fields.
     Ok(state)

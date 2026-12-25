@@ -46,7 +46,6 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
   stores_full: 'stores',
   overloaded: 'stores',
   food_low: 'stores',
-  no_builders: 'people',
 };
 
 /** What has a card, a chip or a line of its own below the belt. */

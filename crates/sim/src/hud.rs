@@ -18,6 +18,11 @@ fn person(resident: &Resident) -> Person {
     Person { id: resident.id, name: resident.name() }
 }
 
+fn buildings_alert(code: AlertCode, level: u8, buildings: Vec<u32>) -> Option<Alert> {
+    let subject = buildings.first().copied()?;
+    Some(Alert { code, level, subject: Some(subject), people: Vec::new(), buildings, missing: [0; 4] })
+}
+
 impl Sim {
     pub fn catalog() -> Catalog {
         Catalog {
@@ -418,12 +423,13 @@ impl Sim {
             let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);
             tell(AlertCode::ForkSoon, level, None);
         }
-        let site = self.town.buildings.iter().find(|building| !building.done());
-        if let Some(site) = site.filter(|_| self.lacks_builders()) {
-            tell(AlertCode::NoBuilders, 2, Some(site.id));
-        }
         alerts.extend(self.lift_alert());
-        alerts.extend(self.idle_alert());
+        let waiting = self.town.buildings.iter().filter(|site| site.waits >= NOBODY_BUILDS);
+        alerts.extend(buildings_alert(AlertCode::NoBuilders, 2, waiting.map(|site| site.id).collect()));
+        if !self.war.alarm() {
+            // In a fight there are other worries.
+            alerts.extend(buildings_alert(AlertCode::Idle, 1, self.unmanned()));
+        }
         alerts.extend(self.people_alerts());
         alerts
     }
@@ -442,19 +448,6 @@ impl Sim {
             people: Vec::new(),
             buildings: Vec::new(),
             missing: self.stores.missing(cost),
-        })
-    }
-
-    /// Posts nobody works at. In a fight there are other worries.
-    fn idle_alert(&self) -> Option<Alert> {
-        let buildings = self.unmanned();
-        (!buildings.is_empty() && !self.war.alarm()).then(|| Alert {
-            code: AlertCode::Idle,
-            level: 1,
-            subject: buildings.first().copied(),
-            people: Vec::new(),
-            buildings,
-            missing: [0; 4],
         })
     }
 

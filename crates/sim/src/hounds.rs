@@ -111,7 +111,8 @@ impl Hounds {
 }
 
 impl Sim {
-    /// Does time count towards the next pack? The frost they run before, blood
+    /// Does time count towards the next pack? After two in a row it is somebody
+    /// else's turn first. The frost they run before, blood
     /// and a red beast draw them. Later on the way some roam far ahead.
     fn hounds_drawn(&self) -> bool {
         let danger = self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST;
@@ -194,12 +195,11 @@ impl Sim {
     /// The time between two packs, and the howling before one.
     fn await_pack(&mut self) {
         match self.hounds.howl {
-            None if self.hounds_drawn() => {
+            None if self.hounds_drawn() && self.war.packs < PACKS_IN_A_ROW => {
                 self.hounds.pause = self.hounds.pause.saturating_sub(1);
                 if self.hounds.pause == 0 && self.at_peace() {
                     let count = self.rng.range(PACK).cast_unsigned();
-                    self.hounds.howl = Some(Howl { count, ticks: HOWL_TICKS });
-                    self.events.push(Event::HoundsComing { count, ticks: HOWL_TICKS });
+                    self.call_pack(count);
                 }
             }
             None => {}
@@ -208,9 +208,10 @@ impl Sim {
         }
     }
 
-    /// Something has drawn a pack that would not have come by itself.
+    /// A pack has caught our scent, unless there is one already.
     pub(crate) fn call_pack(&mut self, count: u32) {
         if self.hounds.howl.is_none() && self.hounds.hunting().next().is_none() {
+            self.war.packs += 1;
             self.hounds.howl = Some(Howl { count, ticks: HOWL_TICKS });
             self.events.push(Event::HoundsComing { count, ticks: HOWL_TICKS });
         }

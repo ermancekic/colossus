@@ -7,6 +7,15 @@ use crate::people::{Act, Resident};
 use crate::town::Building;
 use crate::tuning::*;
 
+/// Rank of the weapons among all posts, see [`Sim::vacancy`].
+const WEAPONS: u8 = 1;
+
+impl Job {
+    pub fn fights(self) -> bool {
+        self >= Job::Guard
+    }
+}
+
 impl Sim {
     pub(crate) fn work(&mut self, person: &mut Resident, at: u32, x: i32, left: i32) {
         let post = self.town.get(at).filter(|building| building.usable() && person.job == Some(at));
@@ -117,6 +126,19 @@ impl Sim {
             self.assign_builders();
             self.assign_trips();
         }
+        self.wait_for_builders();
+    }
+
+    /// In a fight, and while everybody holds on, a building site waits as well, but
+    /// then there are other worries.
+    fn wait_for_builders(&mut self) {
+        let busy = self.war.alarm() || self.beast.bracing || self.beast.motion == BeastMotion::Shaking;
+        for index in 0..self.town.buildings.len() {
+            let site = &self.town.buildings[index];
+            let attended = site.done() || self.people.iter().any(|person| person.builds() == Some(site.id));
+            let waits = if attended { 0 } else { site.waits + u32::from(!busy) };
+            self.town.buildings[index].waits = waits;
+        }
     }
 
     fn assign_homes(&mut self) {
@@ -186,15 +208,20 @@ impl Sim {
         let helpers = self.people.iter().filter(|person| self.may_help_out(person)).count();
         let stay = if builds { BUILDERS.saturating_sub(helpers).max(1) } else { 1 };
         let kept = self.people.iter().filter(|person| person.job.is_none() && person.kept_free > 0).count();
-        for _ in stay.max(kept)..self.free_hands() {
-            let Some(id) = self.vacancy() else { return };
+        while let Some((rank, id)) = self.vacancy() {
+            // A weapon that nobody stands at is worth the last pair of hands.
+            let stay = if rank == WEAPONS && !builds { kept } else { stay.max(kept) };
+            if self.free_hands() <= stay {
+                return;
+            }
             self.hire(id);
         }
     }
 
-    /// The post that somebody is most wanted at: first a crew for the rope, then
-    /// one for every post that stands empty, then all the rest.
-    fn vacancy(&self) -> Option<u32> {
+    /// The post that somebody is most wanted at, and its rank: first a crew for the
+    /// rope, then one for every weapon and every other post that stands empty, then
+    /// all the rest.
+    fn vacancy(&self) -> Option<(u8, u32)> {
         let open = |building: &Building| {
             let workers = self.workers(building.id);
             if !building.usable() || workers >= usize::from(building.wanted) {
@@ -204,12 +231,13 @@ impl Sim {
                 && !self.people.iter().any(|p| p.job != Some(building.id) && self.post_of(p) == Some(building.kind));
             let rank = match workers {
                 _ if first_rope => 0,
-                0 if building.kind != BuildingKind::Lift => 1,
-                _ => 2,
+                0 if spec_of(building.kind).job.is_some_and(Job::fights) => WEAPONS,
+                0 if building.kind != BuildingKind::Lift => 2,
+                _ => 3,
             };
             Some((rank, building.id))
         };
-        self.town.buildings.iter().filter_map(open).min().map(|(_, id)| id)
+        self.town.buildings.iter().filter_map(open).min()
     }
 
     pub(crate) fn set_workers(&mut self, id: u32, count: u8) -> Result<(), Reject> {
@@ -277,9 +305,8 @@ impl Sim {
             return Err(Reject::NoEffect);
         }
         let x = site.center();
-        let fights = |person: &Resident| {
-            self.post_of(person).is_some_and(|kind| spec_of(kind).job.is_some_and(|job| job >= Job::Guard))
-        };
+        let fights =
+            |person: &Resident| self.post_of(person).is_some_and(|kind| spec_of(kind).job.is_some_and(Job::fights));
         let gap = |person: &Resident| person.job.is_some_and(|job| self.workers(job) == 1);
         let spared = (self.people.iter().enumerate())
             .filter(|(_, person)| person.job.is_some() && !self.may_help_out(person) && person.builds().is_none())
@@ -321,14 +348,6 @@ impl Sim {
                 self.people[index].act = Act::Build { at: id, x: x + [-reach, reach, 4_000][turn] };
             }
         }
-    }
-
-    /// Nobody is left who could put up a building.
-    pub(crate) fn lacks_builders(&self) -> bool {
-        let helps = |person: &Resident| {
-            matches!(self.post_of(person), None | Some(BuildingKind::Lift | BuildingKind::Guardhouse))
-        };
-        !self.people.iter().any(helps)
     }
 
     /// The posts that should have somebody but have nobody, once there is nobody
