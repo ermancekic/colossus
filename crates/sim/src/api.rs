@@ -1374,9 +1374,36 @@ border! {
         pub leaves_in: Option<u32>,
         /// Gatherers who would climb down for it now, or free beds for travellers.
         pub hands: u32,
+        /// What the gatherers do while none of them is free for it.
+        pub absent: Vec<Absent>,
+        /// The next bed for travellers that is being built, while there are more
+        /// of them than free ones.
+        pub bed: Option<BedToCome>,
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
     }
+}
+
+border! {
+    pub struct Absent {
+        pub person: Person,
+        pub why: Absence,
+    }
+}
+
+border! {
+    pub struct BedToCome {
+        pub kind: BuildingKind,
+        /// Until it is ready if its builders go on like this. `None` while nobody
+        /// is at it.
+        pub ticks: Option<u32>,
+    }
+}
+
+kinds! {
+    /// What a gatherer does instead of setting out. `Brings`: is on the way home
+    /// with a load. `Away`: down on the road for something else.
+    Absence { Brings, Away, Builds, Sleeps, Eats, Hurt, Busy }
 }
 
 kinds! {
@@ -1394,8 +1421,8 @@ kinds! {
 
 kinds! {
     /// Why nothing comes of a site by the road.
-    /// `NoGatherers`: nobody works at a lift. `NoHands`: all who do are busy,
-    /// asleep, hungry or hurt.
+    /// `NoGatherers`: nobody works at a lift. `NoHands`: none of those who do is
+    /// free, see `SiteInfo::absent`. `NoBeds`: none is free and none is being built.
     /// `TooFast`: nobody could catch up with the beast at this pace.
     /// `Plenty`: the stores are nearly full, and more than half of it is this.
     Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast }

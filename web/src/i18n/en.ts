@@ -1,6 +1,9 @@
 /** Every word of the game, except for the encounters. */
 import type {
+  Absence,
+  Absent,
   AlertCode,
+  BedToCome,
   Biome,
   Boon,
   BuildingKind,
@@ -43,6 +46,17 @@ import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 const many = (count: number, one: string, more: string) => `${f.number(count)} ${count === 1 ? one : more}`;
 
 const goods: Record<Good, string> = { wood: 'wood', stone: 'stone', food: 'food', herbs: 'herbs' };
+
+/** What keeps a gatherer, for one and for more of them. The good news first. */
+const absences: Record<Absence, [one: string, many: string]> = {
+  brings: ['is bringing a load home', 'are bringing a load home'],
+  away: ['is down on the road', 'are down on the road'],
+  builds: ['builds', 'build'],
+  sleeps: ['sleeps', 'sleep'],
+  eats: ['eats', 'eat'],
+  hurt: ['is hurt', 'are hurt'],
+  busy: ['is busy', 'are busy'],
+};
 
 const buildings: Record<BuildingKind, string> = {
   hearth: 'Hearth',
@@ -952,9 +966,11 @@ export const t = {
           ? `${who} goes down in ${when}.`
           : `${who} goes down when we get there.`;
     },
-    climb: (when: string | null, beds: number, count: number) => {
+    climb: (when: string | null, beds: number, count: number, bed: BedToCome | null) => {
+      const ready = bed && `the ${buildings[bed.kind]}${bed.ticks === null ? '' : `, ${f.span(bed.ticks)}`}`;
+      if (beds === 0 && ready) return `They wait for ${ready}.`;
       const who = beds < count ? `${f.number(beds)} of them` : 'They';
-      const more = beds < count ? ' There is no bed for more.' : '';
+      const more = beds < count ? (ready ? ` More wait for ${ready}.` : ' There is no bed for more.') : '';
       return when === 'now'
         ? `${who} will climb up to us.${more}`
         : `${who} will climb up to us ${when ? `in ${when}` : 'when we get there'}.${more}`;
@@ -963,14 +979,23 @@ export const t = {
     hindrances: {
       no_lift: 'Nobody can go: there is no Rope Lift.',
       no_gatherers: 'Nobody can go: no gatherer works at the Rope Lift.',
-      no_hands: 'Nobody can go: all gatherers are busy, asleep, hungry or hurt.',
       stores_full: 'Nobody goes: the stores are full.',
       plenty: 'Nobody goes: the last room in the stores is for what is short.',
       no_beds: 'Nobody can join us: there is no free bed.',
       feared: 'Nobody climbs up to a beast like that.',
       danger: 'Nobody climbs down into a fight.',
       too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
-    } satisfies Record<Hindrance, string>,
+    } satisfies Record<Exclude<Hindrance, 'no_hands'>, string>,
+    /** What all the gatherers are doing instead. */
+    absent: (list: readonly Absent[]) => {
+      const groups = Map.groupBy(list, ({ why }) => why);
+      if (list.length > 1 && groups.size === 1 && groups.has('brings')) return 'They are bringing a load home.';
+      const parts = Object.entries(absences).flatMap(([why, [one, many]]) => {
+        const names = groups.get(why as Absence)?.map(({ person }) => person.name) ?? [];
+        return names.length > 0 ? [`${f.list(names)} ${names.length > 1 ? many : one}`] : [];
+      });
+      return `${parts.join(', ')}.`;
+    },
     mark: 'Send a crew',
     invite: 'Take them in',
     unmark: 'Call it off',

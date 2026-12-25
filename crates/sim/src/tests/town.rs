@@ -281,6 +281,27 @@ fn a_crew_waits_while_foes_are_close_and_the_place_says_so() {
 }
 
 #[test]
+fn a_place_tells_what_keeps_each_of_the_gatherers() {
+    let mut sim = rich_game();
+    run(&mut sim, 20);
+    let site = only_site(&mut sim, SiteKind::Grove, 200);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    let lift = sim.town.usable(BuildingKind::Lift).next().unwrap().id;
+    let crew: Vec<usize> = (0..sim.people.len()).filter(|index| sim.people[*index].job == Some(lift)).collect();
+    assert_eq!(crew.len(), 3);
+    assert_eq!(sim.site(site).unwrap().absent.len(), 0, "they are free, and nobody has to be excused");
+    sim.people[crew[0]].act = Act::Sleep { at: None, x: 0 };
+    sim.people[crew[1]].act = Act::Haul { to: 1 };
+    sim.people[crew[1]].carry = Some((Good::Wood, 5));
+    sim.people[crew[2]].life = LIMPS_BELOW - 1;
+    let info = sim.site(site).unwrap();
+    assert_eq!((info.hands, info.hindrance), (0, Some(Hindrance::NoHands)));
+    let told: Vec<(u32, Absence)> = info.absent.iter().map(|absent| (absent.person.id, absent.why)).collect();
+    let why = [Absence::Sleeps, Absence::Brings, Absence::Hurt];
+    assert_eq!(told, crew.iter().map(|index| sim.people[*index].id).zip(why).collect::<Vec<_>>());
+}
+
+#[test]
 fn the_last_room_in_the_stores_is_not_for_what_there_is_plenty_of() {
     let mut sim = rich_game();
     run(&mut sim, 11);

@@ -1,7 +1,9 @@
 //! Trips to the ground: who goes where, and how they get back up in time.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Chance, Doing, Event, FoeKind, Good, Hindrance, Loss, Place, Reject, SiteKind, Wish};
+use crate::api::{
+    Absence, BeastMotion, Chance, Doing, Event, FoeKind, Good, Hindrance, Loss, Place, Reject, SiteKind, Wish,
+};
 use crate::foes::Foe;
 use crate::people::{Act, Resident};
 use crate::route::Site;
@@ -161,26 +163,45 @@ impl Sim {
         person.available() && person.life >= LIMPS_BELOW
     }
 
+    fn gatherers(&self) -> impl Iterator<Item = &Resident> {
+        self.people.iter().filter(|person| person.job.is_some_and(|job| self.town.rope(job).is_some()))
+    }
+
     /// Gatherers who are free for a site, or beds for those who camp there.
     pub(crate) fn hands_for(&self, site: &Site) -> u32 {
         if site.kind == SiteKind::Travellers {
             return self.free_beds();
         }
-        let gathers = |person: &&Resident| person.job.is_some_and(|job| self.town.rope(job).is_some());
-        self.people.iter().filter(gathers).filter(|person| Self::ready_to_gather(person)).count() as u32
+        self.gatherers().filter(|person| Self::ready_to_gather(person)).count() as u32
+    }
+
+    /// Every gatherer and what keeps them, while none of them is free.
+    pub(crate) fn absent(&self) -> impl Iterator<Item = (&Resident, Absence)> {
+        self.gatherers().map(|person| {
+            let why = match person.act {
+                Act::Recover { .. } | Act::Down { .. } => Absence::Hurt,
+                _ if person.life < LIMPS_BELOW => Absence::Hurt,
+                _ if person.carry.is_some() => Absence::Brings,
+                Act::Eat { .. } => Absence::Eats,
+                Act::Build { .. } => Absence::Builds,
+                act if act.leisure() || matches!(act, Act::Sleep { .. }) => Absence::Sleeps,
+                _ if !person.on_back() => Absence::Away,
+                _ => Absence::Busy,
+            };
+            (person, why)
+        })
     }
 
     /// What keeps everybody from a site for which nobody is on the way yet.
     pub(crate) fn hindrance(&self, site: &Site) -> Option<Hindrance> {
-        let gathers = |person: &Resident| person.job.is_some_and(|job| self.town.rope(job).is_some());
         let company = site.kind == SiteKind::Travellers;
         if self.town.ropes().next().is_none() {
             Some(Hindrance::NoLift)
         } else if company && self.feared() {
             Some(Hindrance::Feared)
-        } else if company && self.free_beds() == 0 {
+        } else if company && !self.has_room() {
             Some(Hindrance::NoBeds)
-        } else if !company && !self.people.iter().any(gathers) {
+        } else if !company && self.gatherers().next().is_none() {
             Some(Hindrance::NoGatherers)
         } else if !company && self.stores_full() {
             Some(Hindrance::StoresFull)
@@ -190,7 +211,7 @@ impl Sim {
             Some(Hindrance::Danger)
         } else if !within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
             Some(Hindrance::TooFast)
-        } else if self.hands_for(site) == 0 && self.crew(site.id).next().is_none() {
+        } else if !company && self.hands_for(site) == 0 && self.crew(site.id).next().is_none() {
             Some(Hindrance::NoHands)
         } else {
             None
@@ -215,7 +236,7 @@ impl Sim {
             if site.kind == SiteKind::Travellers && self.feared() {
                 return Err(Reject::Feared);
             }
-            if site.kind == SiteKind::Travellers && self.free_beds() == 0 {
+            if site.kind == SiteKind::Travellers && !self.has_room() {
                 return Err(Reject::NoBeds);
             }
         }

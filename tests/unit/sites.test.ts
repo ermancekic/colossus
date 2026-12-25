@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { SiteInfo } from '../../web/src/generated/types';
+import type { Absence, SiteInfo } from '../../web/src/generated/types';
 import { lookOf, prospectOf } from '../../web/src/ui/play/prospect';
 
 /** Berries that nobody has asked for yet, close by. */
@@ -16,6 +16,8 @@ const site = (changes: Partial<SiteInfo> = {}): SiteInfo => ({
   comes_in: null,
   leaves_in: 120,
   hands: 3,
+  absent: [],
+  bed: null,
   hindrance: null,
   ...changes,
 });
@@ -31,11 +33,30 @@ test('a place says one thing at a time: when a crew goes, or why it does not', (
   expect(told({ marked: true, crew: [{ id: 1, name: 'Wren' }] })).toBe('One of us is at it.');
   expect(told({ marked: true, hindrance: 'danger' })).toBe('Our crew waits for the fight to end.');
   expect(told({ marked: true, hindrance: 'too_fast' })).toContain('too fast');
-  expect(told({ hindrance: 'no_hands' })).toContain('Nobody can go');
   // Whoever sleeps now may be up by then.
   expect(told({ chance: 'coming', comes_in: 200, hindrance: 'no_hands' })).toBe('Within reach in 0:20.');
   expect(told({ chance: 'late' })).toContain('Too late');
   expect(told({ chance: 'gone', marked: true })).toBe('We are past it.');
+});
+
+test('a place names the reason when none of the gatherers is free', () => {
+  const absent = (...list: [name: string, why: Absence][]) => {
+    const people = list.map(([name, why], id) => ({ person: { id, name }, why }));
+    return prospectOf(site({ marked: true, hands: 0, hindrance: 'no_hands', absent: people }));
+  };
+  expect(absent(['Tamsin', 'sleeps'], ['Finch', 'eats'], ['Rafe', 'sleeps'])).toEqual({
+    text: 'Tamsin and Rafe sleep, Finch eats.',
+    tone: 'bad',
+  });
+  // No alarm while everything goes as it should.
+  expect(absent(['Tamsin', 'brings'], ['Finch', 'brings'])).toEqual({
+    text: 'They are bringing a load home.',
+    tone: 'open',
+  });
+  expect(absent(['Tamsin', 'sleeps'], ['Finch', 'brings'])).toEqual({
+    text: 'Finch is bringing a load home, Tamsin sleeps.',
+    tone: 'open',
+  });
 });
 
 test('travelers climb up to us, as many as there are beds', () => {
@@ -46,6 +67,14 @@ test('travelers climb up to us, as many as there are beds', () => {
     '2 of them will climb up to us. There is no bed for more.',
   );
   expect(told({ ...travellers, hindrance: 'no_beds', hands: 0 })).toContain('no free bed');
+  const tent = { kind: 'tent', ticks: 80 } as const;
+  expect(told({ ...travellers, marked: true, hands: 0, bed: tent })).toBe('They wait for the Tent, 0:08.');
+  expect(told({ ...travellers, marked: true, hands: 0, bed: { ...tent, ticks: null } })).toBe(
+    'They wait for the Tent.',
+  );
+  expect(told({ ...travellers, marked: true, hands: 1, bed: tent })).toBe(
+    '1 of them will climb up to us. More wait for the Tent, 0:08.',
+  );
   expect(told({ ...travellers, amount: 0 })).toBe('Nobody is waiting there anymore.');
 });
 

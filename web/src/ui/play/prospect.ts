@@ -1,8 +1,8 @@
-import type { Hindrance, SiteHud, SiteInfo } from '../../generated/types';
+import type { Absence, SiteHud, SiteInfo } from '../../generated/types';
 import { t } from '../../i18n';
 
-/** What may well be over by the time a place comes within reach. */
-const PASSES: Hindrance = 'no_hands';
+/** Whoever does this will soon be back at the rope: everything goes as it should. */
+const RETURNS: ReadonlySet<Absence> = new Set(['brings', 'away']);
 
 export interface Prospect {
   text: string;
@@ -11,7 +11,7 @@ export interface Prospect {
 
 /** The one thing to know about a place by the road: who goes there and when, or why nobody does. */
 export function prospectOf(info: SiteInfo): Prospect {
-  const { chance, hindrance, marked, hands, amount, crew, comes_in, leaves_in } = info;
+  const { chance, hindrance, marked, hands, absent, bed, amount, crew, comes_in, leaves_in } = info;
   const travellers = info.kind === 'travellers';
   const bad = (text: string): Prospect => ({ text, tone: 'bad' });
   const time = (ticks: number | null) => (ticks === null ? null : t.format.span(ticks));
@@ -19,13 +19,17 @@ export function prospectOf(info: SiteInfo): Prospect {
   if (crew.length > 0) return { text: t.site.busy(crew.length), tone: 'good' };
   if (chance === 'gone') return bad(t.site.gone);
   if (hindrance === 'danger' && marked) return bad(t.site.waits);
-  if (hindrance && !(chance === 'coming' && hindrance === PASSES)) return bad(t.site.hindrances[hindrance]);
+  if (hindrance && hindrance !== 'no_hands') return bad(t.site.hindrances[hindrance]);
+  // Until a place comes within reach they may well be free again.
+  if (hindrance && chance !== 'coming') {
+    return { text: t.site.absent(absent), tone: absent.some(({ why }) => RETURNS.has(why)) ? 'open' : 'bad' };
+  }
   if (chance === 'late') return bad(t.site.late);
   if (!marked) {
     return { text: chance === 'now' ? t.site.within(time(leaves_in)) : t.site.comes(time(comes_in)), tone: 'open' };
   }
   const when = chance === 'now' ? 'now' : time(comes_in);
-  const text = travellers ? t.site.climb(when, Math.min(hands, amount), amount) : t.site.crew(when, hands);
+  const text = travellers ? t.site.climb(when, Math.min(hands, amount), amount, bed) : t.site.crew(when, hands);
   return { text, tone: 'good' };
 }
 

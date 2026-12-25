@@ -564,6 +564,10 @@ impl Sim {
     pub fn site(&self, id: u32) -> Option<SiteInfo> {
         let visible = |site: &&Site| site.x - self.beast.x <= self.sight();
         let site = self.route.site(id).filter(visible)?;
+        let hindrance = self.hindrance(site);
+        let hands = self.hands_for(site);
+        let crowded = site.kind == SiteKind::Travellers && site.amount > hands.cast_signed();
+        let absent = self.absent().map(|(resident, why)| Absent { person: person(resident), why });
         Some(SiteInfo {
             id,
             kind: site.kind,
@@ -576,8 +580,10 @@ impl Sim {
             chance: self.chance(site),
             comes_in: self.comes_in(site),
             leaves_in: self.leaves_in(site),
-            hands: self.hands_for(site),
-            hindrance: self.hindrance(site),
+            hands,
+            absent: if hindrance == Some(Hindrance::NoHands) { absent.collect() } else { Vec::new() },
+            bed: self.bed_to_come().filter(|_| crowded),
+            hindrance,
         })
     }
 }

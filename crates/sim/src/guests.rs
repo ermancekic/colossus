@@ -2,7 +2,7 @@
 //! those who left. They become residents at the top of the rope.
 
 use crate::Sim;
-use crate::api::{Doing, Encounter, Event, Place, SiteKind};
+use crate::api::{BedToCome, Doing, Encounter, Event, Place, SiteKind};
 use crate::harvest::within_reach;
 use crate::names;
 use crate::people::{Act, Resident};
@@ -116,9 +116,37 @@ impl Sim {
         self.guests.push(Guest { dir: -1, doing: Doing::Walk, errand: Errand::Depart, ..gone });
     }
 
+    /// Everybody who needs a bed, those on the way up included.
+    fn sleepers(&self) -> u32 {
+        (self.people.len() + self.guests.iter().filter(|guest| guest.coming()).count()) as u32
+    }
+
     pub(crate) fn free_beds(&self) -> u32 {
-        let coming = self.guests.iter().filter(|guest| guest.coming()).count();
-        self.town.beds().saturating_sub((self.people.len() + coming) as u32)
+        self.town.beds().saturating_sub(self.sleepers())
+    }
+
+    /// The next building that brings a free bed, once it is ready.
+    pub(crate) fn bed_to_come(&self) -> Option<BedToCome> {
+        let mut coming: Vec<(u32, u32, BedToCome)> = (self.town.buildings.iter())
+            .map(|building| (building, spec_of(building.kind).beds))
+            .filter(|(building, beds)| *beds > 0 && !building.done())
+            .map(|(building, beds)| {
+                let ticks = self.ready_in(building);
+                (ticks.unwrap_or(u32::MAX), beds, BedToCome { kind: building.kind, ticks })
+            })
+            .collect();
+        coming.sort_by_key(|(when, ..)| *when);
+        let mut beds = self.town.beds();
+        let taken = self.sleepers().max(beds);
+        coming.into_iter().find_map(|(_, more, bed)| {
+            beds += more;
+            (beds > taken).then_some(bed)
+        })
+    }
+
+    /// Travellers can be called: a bed is free, or will be.
+    pub(crate) fn has_room(&self) -> bool {
+        self.free_beds() > 0 || self.bed_to_come().is_some()
     }
 
     pub(crate) fn phase_guests(&mut self) {

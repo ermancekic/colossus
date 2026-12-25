@@ -517,6 +517,36 @@ fn travellers_join_when_there_are_beds() {
 // ------------------------------------------------------------------ people
 
 #[test]
+fn travellers_can_be_called_while_the_tent_for_them_is_being_built() {
+    let mut sim = rich_game();
+    let site = only_site(&mut sim, SiteKind::Travellers, 640);
+    sim.route.sites[0].amount = 3;
+    let spots = sim.placement(BuildingKind::Tent, None).spots;
+    let free: Vec<u8> = spots.iter().filter(|spot| spot.blocked.is_none()).map(|spot| spot.col).collect();
+    let build = |sim: &mut Sim, col| sim.apply(&Command::Build { kind: BuildingKind::Tent, col, level: 0 });
+    // Two beds too few for the six of them: the first tent brings no free one.
+    build(&mut sim, free[0]).unwrap();
+    assert_eq!((sim.site(site).unwrap().hindrance, sim.site(site).unwrap().bed), (Some(Hindrance::NoBeds), None));
+    assert_eq!(sim.apply(&Command::MarkSite { site, on: true }), Err(Reject::NoBeds));
+    let second = *free.iter().find(|col| **col >= free[0] + 2).unwrap();
+    build(&mut sim, second).unwrap();
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    run(&mut sim, 40);
+    let info = sim.site(site).unwrap();
+    assert_eq!((info.marked, info.hands, info.hindrance), (true, 0, None));
+    let bed = info.bed.unwrap();
+    let told = bed.ticks.unwrap();
+    assert!(bed.kind == BuildingKind::Tent && (20..400).contains(&told), "{bed:?}");
+    let events = run(&mut sim, 500);
+    assert!(sim.site(site).is_none_or(|site| site.bed.is_none() || site.hands > 0), "no more tents are on the way");
+    let joined = events.iter().filter_map(|event| match event {
+        Event::Joined { names } => Some(names.len()),
+        _ => None,
+    });
+    assert_eq!(joined.sum::<usize>(), 2, "as many as there are beds: {events:?}");
+}
+
+#[test]
 fn hungry_people_eat_and_starve_without_food() {
     let mut sim = rich_game();
     sim.people[0].fed = 100_000;

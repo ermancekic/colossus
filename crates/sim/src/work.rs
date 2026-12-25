@@ -251,6 +251,14 @@ impl Sim {
         (self.stores.get(Good::Wood) - kept).max(0)
     }
 
+    /// Ticks until a building site is finished if its crew goes on like this,
+    /// `None` without one.
+    pub(crate) fn ready_in(&self, site: &Building) -> Option<u32> {
+        let crew = self.people.iter().filter(|person| person.builds() == Some(site.id));
+        let effort: i32 = crew.map(|person| self.effort(person)).sum();
+        (effort > 0).then(|| site.work_left.cast_unsigned().div_ceil(effort.cast_unsigned()))
+    }
+
     pub(crate) fn wants_hands(&self, site: &Building) -> bool {
         let crew = self.people.iter().filter(|person| person.builds() == Some(site.id)).count();
         site.needs_hands(self.spare_wood()) && crew < BUILDERS
