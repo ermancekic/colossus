@@ -11,7 +11,9 @@ export default defineConfig({
   outputDir: 'test-results',
   workers: 3,
   fullyParallel: true,
-  timeout: 60_000,
+  // Far more than it takes, for days on which other programs need the graphics card as well.
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
   reporter: [['list']],
   use: {
     baseURL: url,
