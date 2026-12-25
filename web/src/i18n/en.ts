@@ -690,6 +690,8 @@ export const t = {
         return 'The back ends here.';
       case 'needs_deck':
         return 'Up here it needs a finished High Deck below.';
+      case 'ground_only':
+        return 'Only on the back itself, not on a deck.';
       case 'cannot_remove':
         return 'This has to stay.';
       case 'already_there':

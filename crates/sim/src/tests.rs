@@ -222,6 +222,20 @@ fn placement_tells_what_building_does() {
 }
 
 #[test]
+fn what_hangs_on_the_back_says_so_on_a_deck() {
+    let mut sim = rich_game();
+    put(&mut sim, BuildingKind::Deck, 0, 0);
+    let on_deck = |sim: &Sim, kind| {
+        let spots = sim.placement(kind, None).spots;
+        spots.iter().find(|spot| (spot.col, spot.level) == (0, 1)).unwrap().blocked.clone()
+    };
+    assert_eq!(on_deck(&sim, BuildingKind::Tent), None);
+    for kind in [BuildingKind::Lift, BuildingKind::Altar, BuildingKind::Deck] {
+        assert_eq!(on_deck(&sim, kind), Some(Reject::GroundOnly), "{kind:?}");
+    }
+}
+
+#[test]
 fn building_costs_goods_and_needs_free_hands() {
     let mut sim = rich_game();
     sim.apply(&Command::Build { kind: BuildingKind::Store, col: 14, level: 0 }).unwrap();

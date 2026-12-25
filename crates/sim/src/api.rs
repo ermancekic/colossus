@@ -357,6 +357,8 @@ border! {
         OutOfBounds,
         /// Level 1 needs a finished deck under the whole footprint.
         NeedsDeck,
+        /// There is a deck, but this can only stand on the back itself.
+        GroundOnly,
         /// A deck that still carries buildings, or the hearth.
         CannotRemove,
         /// Only one of this kind.
