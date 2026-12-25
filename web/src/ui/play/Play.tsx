@@ -117,13 +117,13 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   });
   const [asked, setAsked] = useState<Claim | null>(null);
   const words = useReadable(sky.words);
-  /** What had the place before the big words came may keep it. Nothing else opens over them. */
-  const [kept, setKept] = useState<Claim | null>(null);
   const speaking = words?.title !== undefined;
-  const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, kept });
+  /** Whoever is reading an encounter while the big words come goes on reading. */
+  const [reading, setReading] = useState(false);
+  const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, reading });
   const { card, chips } = share(there, folded, placing ? null : asked);
   useEffect(() => {
-    if (!speaking) setKept(card);
+    if (!speaking) setReading(card === 'tale');
   }, [speaking, card]);
   const thereBefore = useRef(there);
   useEffect(() => {
@@ -146,10 +146,13 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   };
   const closeEnding = useCallback(() => setEnded(null), [setEnded]);
 
+  /** On small screens the wide cards would lie on the town, so they lie on the road. */
+  const atTheRoad = low && (card === 'tale' || card === 'fork' || card === 'ending');
   useEffect(() => {
-    // Below the belt an encounter leaves no sky.
-    sky.open = !away && !covered && (low || card !== 'tale');
-  }, [sky, away, covered, low, card]);
+    // An encounter leaves no sky, and a landscape is not worth folding a card for.
+    if (away || covered || (card === 'tale' && !low)) sky.open = 'nothing';
+    else sky.open = card === null || atTheRoad ? 'all' : 'grave';
+  }, [sky, away, covered, low, card, atTheRoad]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
     tempo.reading = card === 'ending';
@@ -198,13 +201,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     hint: () => hint && <Hint key={hint} id={hint} />,
   };
   const shown = card && cards[card]();
-  /** On small screens the wide cards would lie on the town, so they lie on the road. */
-  const atTheRoad = low && (card === 'tale' || card === 'fork' || card === 'ending');
   // The token on the belt is enough while there is fighting.
   const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
   return (
     <Game value={game}>
-      <div className={`play red-${stage} ${away ? 'away' : ''}`} inert={away}>
+      <div className={`play red-${stage} ${atTheRoad ? 'over-road' : ''} ${away ? 'away' : ''}`} inert={away}>
         <div className="top-left">
           <BeastCard />
           <News messages={messages} most={compact ? 2 : 3} saveError={saveError} />
@@ -266,18 +267,17 @@ interface Hands {
   danger: boolean;
   forkFolded: boolean;
   speaking: boolean;
-  kept: Claim | null;
+  reading: boolean;
 }
 
 /** What may only be a chip for now, because the player has the hands full or something else is being told. */
-function foldedOf({ low, placing, building, danger, forkFolded, speaking, kept }: Hands): Claims {
-  const spoken = (claim: Claim) => speaking && kept !== claim;
+function foldedOf({ low, placing, building, danger, forkFolded, speaking, reading }: Hands): Claims {
   return {
-    tale: placing || building || spoken('tale'),
-    fork: forkFolded || placing || (low && building) || spoken('fork'),
+    tale: placing || building || (speaking && !reading),
+    fork: forkFolded || placing || (low && building) || speaking,
     // Nobody reads while there is danger.
-    ending: placing || building || danger || spoken('ending'),
-    hint: placing || (low && building) || danger || spoken('hint'),
+    ending: placing || building || danger || speaking,
+    hint: placing || (low && building) || danger || speaking,
   };
 }
 

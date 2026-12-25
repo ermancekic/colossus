@@ -31,10 +31,10 @@ const LEFT: ReadonlySet<Loss> = new Set(['gave_up', 'given', 'turned']);
 export class Sky {
   readonly words = new Observable<Words | null>(null);
   readonly #session: GameSession;
-  readonly #queue: { words: Words; until: number }[] = [];
+  #queue: { readonly words: Words; readonly until: number }[] = [];
   readonly #stop: () => void;
   #cancel: (() => void) | null = null;
-  #open = false;
+  #open: 'all' | 'grave' | 'nothing' = 'nothing';
   #next = 0;
   /** Those of us who have fallen in the attack that is going on. */
   #fallen: string[] = [];
@@ -51,8 +51,12 @@ export class Sky {
     this.#cancel?.();
   }
 
-  /** Whether there is room. What is already being said may finish. */
-  set open(open: boolean) {
+  /**
+   * How much may be said now. `grave`: only what matters, because a card lies
+   * below the belt that can fold for it. What is already being said may finish.
+   */
+  set open(open: 'all' | 'grave' | 'nothing') {
+    if (open === this.#open) return;
     this.#open = open;
     this.#go();
   }
@@ -65,12 +69,15 @@ export class Sky {
   }
 
   #go(): void {
-    if (!this.#open || this.words.get()) return;
-    while (this.#queue.length > 0 && this.#queue[0]!.until < performance.now()) this.#queue.shift();
-    const next = this.#queue.shift();
-    if (!next) return;
-    this.words.set(next.words);
-    this.#cancel = afterRunning(this.#session, next.words.title ? SHOWN_MS : SMALL_MS, () => {
+    if (this.#open === 'nothing' || this.words.get()) return;
+    const now = performance.now();
+    this.#queue = this.#queue.filter(({ until }) => until >= now);
+    const at = this.#queue.findIndex(({ until }) => this.#open === 'all' || until === Infinity);
+    if (at < 0) return;
+    const { words } = this.#queue[at]!;
+    this.#queue.splice(at, 1);
+    this.words.set(words);
+    this.#cancel = afterRunning(this.#session, words.title ? SHOWN_MS : SMALL_MS, () => {
       this.words.set(null);
       this.#go();
     });

@@ -54,13 +54,17 @@ const buildings: Record<BuildingKind, string> = {
   kettle: 'Pitch Kettle',
 };
 
-const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind]));
+const pieces = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind]));
+const named = (list: readonly { kind: BuildingKind }[]) => f.list(pieces(list));
 const people = (count: number) => many(count, 'person', 'people');
 const somebody = (person: string | null, count: number) => (count > 1 ? people(count) : (person ?? 'Somebody'));
 
+/** More than this are only counted. The dead are always named. */
+const MANY = 2;
+
 /** A long list becomes a number, with the one that hurts the most. */
 function buildingsOf(list: readonly { kind: BuildingKind }[]): string {
-  if (new Set(list.map((e) => e.kind)).size <= 2) return named(list);
+  if (pieces(list).length <= MANY) return named(list);
   const worst = DEAR.find((kind) => list.some((e) => e.kind === kind));
   const count = `${f.number(list.length)} buildings`;
   return worst ? `${count}, ${buildings[worst]} among them` : count;
@@ -116,9 +120,6 @@ const foes: Record<FoeKind, readonly [one: string, more: string]> = {
 };
 
 const counted = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) => many(count, ...foes[kind])));
-
-/** More than this are only counted. The dead are always named. */
-const MANY = 2;
 
 /** One text for all events of the same kind that came close together. */
 type EventTexts = {
@@ -751,14 +752,7 @@ export const t = {
     steep: (percent: string) => `steep, tires ${percent} more`,
     flat: 'flat',
     known: (list: readonly Good[]) => `Known for ${f.list(list.map((good) => goods[good]))}`,
-    signs: (signs: readonly RoadSign[], travellers: boolean) => {
-      const words = [
-        travellers ? 'travelers' : signs.includes('smoke') && 'smoke of campfires',
-        signs.includes('calm') && 'calm',
-        signs.includes('crows') && 'crows circle over it',
-      ].filter((part) => part !== false);
-      return words.join(', ').replace(/^./, (first) => first.toUpperCase());
-    },
+    signs: { smoke: 'Smoke of campfires', calm: 'Calm', crows: 'Crows overhead' } satisfies Record<RoadSign, string>,
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',
     deserted: 'Nobody is on the lookout.',
@@ -832,7 +826,8 @@ export const t = {
 
   /** What a shaking has done to the town: what flew off, who, and how many buildings are cracked. */
   shaken: (lost: readonly { kind: BuildingKind }[], thrown: number, damaged: number): string => {
-    const off = [lost.length > 0 && buildingsOf(lost), thrown > 0 && people(thrown)].filter((part) => part !== false);
+    const off = pieces(lost).length <= MANY ? pieces(lost) : [buildingsOf(lost)];
+    if (thrown > 0) off.push(people(thrown));
     const cracked = damaged > 0 && `${many(damaged, 'building is', 'buildings are')} damaged.`;
     if (off.length > 0) return `Thrown off: ${f.list(off)}.${cracked ? ` ${cracked}` : ''}`;
     return cracked ? `Nothing flew off. ${cracked}` : 'Everything held.';

@@ -20,37 +20,35 @@
 }
 
 .big-words {
-  position: absolute;
-  top: 58px;
-  left: 0;
-  right: 0;
+  justify-self: stretch;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
   text-shadow: var(--outline);
+  color: var(--white);
   pointer-events: none;
   animation: big-words 5.5s steps(40);
 }
 .big-words strong {
   font-size: 48px;
-  line-height: 52px;
+  line-height: 50px;
   text-shadow: var(--outline-2);
 }
 .big-words.dark strong {
   color: var(--red-light);
 }
-/* Between the cards in the corners. */
-.compact .big-words {
-  left: 200px;
-  right: 186px;
+.big-words.small {
+  animation-duration: 4.5s;
+}
+.low .big-words strong {
+  font-size: 36px;
+  line-height: 38px;
 }
 .compact .big-words strong {
-  font-size: 36px;
-}
-.compact .big-words.dark {
-  white-space: normal;
-  text-align: center;
+  font-size: 24px;
+  line-height: 26px;
 }
 @keyframes big-words {
   0%,
@@ -65,16 +63,28 @@
 
 /* ------------------------------------------------------------- beast */
 
+/* One column down to the road: the beast, warnings, messages. What does not fit is left out whole. */
 .top-left {
   left: 4px;
-  width: 190px;
+  bottom: 118px;
+  /* An encounter begins right behind it. */
+  width: 198px;
+  display: flex;
+  flex-direction: column;
+}
+.top-left > * {
+  flex: none;
+}
+/* The wide card on the road takes its share. */
+.over-road .top-left {
+  bottom: 200px;
 }
 .beast-face {
   padding-block: 9px 8px;
   display: grid;
   grid-template-columns: 48px 1fr;
   column-gap: 6px;
-  width: 100%;
+  width: 190px;
 }
 .blinking {
   position: relative;
@@ -135,20 +145,37 @@
 }
 .care {
   margin-top: 2px;
+  gap: 1px;
 }
-.button.wanted {
-  animation: wanted 1s steps(2) infinite;
+.care .button > span {
+  padding: 0 1px;
 }
-@keyframes wanted {
+/* The words stay as they are, the frame calls. */
+.button.wanted,
+.chip.alarm {
+  animation: calling 1s steps(2) infinite;
+}
+@keyframes calling {
   50% {
-    border-image-source: var(--art-ui-button-hover);
-    color: var(--gold);
+    border-image-source: var(--art-ui-card-selected);
   }
 }
-.alerts {
-  display: grid;
-  justify-items: start;
+/* Whoever does not fit into the column goes into the next one, which cannot be seen. */
+.news {
+  flex: 1 1 0 !important;
+  min-height: 0;
   margin-top: 4px;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  overflow: hidden;
+}
+.news > ul {
+  display: contents;
+}
+.news li {
+  flex: none;
+  max-width: 100%;
 }
 .alert {
   display: grid;
@@ -157,10 +184,7 @@
   column-gap: 4px;
   min-height: 18px;
   width: max-content;
-  max-width: 236px;
-}
-.compact .alert {
-  max-width: 190px;
+  max-width: 100%;
 }
 .alert .bar {
   width: 48px;
@@ -250,6 +274,40 @@
   justify-items: center;
   gap: 4px;
 }
+.strips,
+.chips {
+  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+:is(.strips, .chips):empty {
+  display: none;
+}
+/* One thin line: something is going on, and nothing has to be decided. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 10px;
+  padding-block: 5px;
+}
+.strip .bar {
+  width: 90px;
+}
+.places {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+.chip b {
+  padding-right: 3px;
+}
+.chip.alarm {
+  font-weight: 700;
+}
 .belt {
   position: relative;
   height: 46px;
@@ -330,32 +388,17 @@
 /* -------------------------------------------------------------- fork */
 
 .fork {
-  width: min(100%, 400px);
+  width: min(100%, 480px);
   padding-block: 7px 8px;
-}
-/* Below the belt it would lie on the town, so here it lies on the road. */
-.compact .fork {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 56px;
-  width: 440px;
-  margin: 0 auto;
-}
-.compact .play:has(.fork) .messages {
-  bottom: 164px;
-}
-.compact .building-open .fork,
-.compact :is(.coming, .bristling) ~ .fork-chip {
-  display: none;
 }
 .fork header {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.fork header .soft {
+.fork .undecided {
   flex: 1;
+  text-align: right;
 }
 .ways {
   display: grid;
@@ -367,45 +410,101 @@
   align-content: start;
   text-align: left;
 }
-.way > span,
-.way > span > span {
+.way > span {
   display: flex;
   align-items: center;
   gap: 3px;
-}
-.way > span {
   min-height: 16px;
 }
-.way > .pair {
-  flex-wrap: wrap;
-  gap: 0 8px;
+.way .next {
+  margin-left: 8px;
 }
 .way > .yields {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
-.way .wanted-way {
+.way > .signs {
+  gap: 8px;
+}
+.way .yields > span,
+.way .signs > span,
+.wanted-way {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.wanted-way {
+  margin-left: auto;
   color: var(--straw);
 }
 
-.bristling {
+/* ------------------------------------------------------------ urgent */
+
+/* A life, a shaking, an attack: one after the other in the same place. */
+.urgent {
   max-width: 100%;
   display: flex;
   gap: 10px;
   align-items: center;
 }
-.bristling .row {
-  margin-top: 6px;
+.urgent > div {
+  flex: 1;
+  min-width: 0;
 }
-.bristling .button {
+.urgent-title,
+.deed-row,
+.anger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.urgent-title {
+  gap: 14px;
+}
+.urgent p {
+  margin-top: 3px;
+}
+.deed-row {
+  margin-top: 4px;
+}
+.deed-row .button {
   height: 28px;
   font-weight: 700;
 }
 .anger {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
+  flex: 1;
+  white-space: nowrap;
+}
+.anger .bar {
+  flex: 1;
+  min-width: 60px;
+}
+.compact .urgent {
+  min-width: 100%;
   gap: 6px;
+  padding: 8px 10px 9px;
+}
+.compact .urgent .big {
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.compact .urgent .twice {
+  zoom: 1;
+}
+.compact .urgent :is(.face, .spare) {
+  display: none;
+}
+.compact .urgent p,
+.compact .deed-row {
+  margin-top: 1px;
+}
+.compact .deed-row .button {
+  height: 22px;
+  padding-inline: 3px;
+}
+.compact .anger .bar {
+  min-width: 24px;
 }
 
 /* ------------------------------------------------------------ bottom */
@@ -422,29 +521,16 @@
 .bottom-row {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  /* From the right, so that the pace and the time never move, whatever stands beside them. */
+  justify-content: flex-end;
+  gap: 4px;
   width: 100%;
 }
-.bottom-left {
-  position: relative;
-  width: 124px;
-}
 .build-button {
+  margin-right: auto;
   height: 34px;
   padding: 4px 8px 6px;
   font-weight: 700;
-}
-.messages {
-  position: absolute;
-  left: 0;
-  bottom: 56px;
-  /* The hind legs begin behind it. */
-  width: 216px;
-  max-height: 76px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
 }
 .message,
 .message > button {
@@ -457,6 +543,7 @@
   grid-column: 1 / -1;
 }
 .message {
+  width: 100%;
   animation: arrive 0.2s steps(4);
 }
 .message.bad {
@@ -472,14 +559,6 @@
     opacity: 0;
   }
 }
-.building-open .messages {
-  bottom: 184px;
-}
-/* The cards need the whole lower edge, or they would hide the back that is being built on. */
-.compact .building-open .bottom-row {
-  display: none;
-}
-
 .controls {
   display: flex;
   gap: 10px;
@@ -502,6 +581,9 @@
 }
 .gauge.narrow {
   width: 78px;
+}
+.gauge.small {
+  width: 100px;
 }
 .beam {
   position: relative;
@@ -815,11 +897,15 @@
   display: grid;
   grid-template-columns: 8px 1fr;
 }
+/* The cloth below is placed against them. */
+.panel,
+.cloth-panel {
+  position: relative;
+}
 /* Wood gives way to cloth the color of dried blood, first around the beast, then everywhere. */
 .red-1 .beast-face,
 .red-2 .panel,
 .red-3 :is(.panel, .cloth-panel) {
-  position: relative;
   isolation: isolate;
   border-image: none;
 }
@@ -867,25 +953,6 @@
   align-items: center;
   gap: 2px;
 }
-.here {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.coming {
-  max-width: 100%;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.coming p {
-  margin-top: 3px;
-}
-.coming-title {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
 .wyrm {
   width: min(100%, 340px);
   display: grid;
@@ -893,9 +960,17 @@
   gap: 2px;
   text-shadow: var(--outline);
 }
-.wyrm .bar {
+.wyrm-bar {
+  position: relative;
   width: 100%;
-  height: 14px;
+  text-align: center;
+}
+.wyrm-bar .bar {
+  height: 16px;
+}
+.wyrm-bar strong {
+  position: absolute;
+  inset: 1px 0 0;
 }
 .wyrm .moment {
   color: var(--gold);
@@ -917,7 +992,8 @@
   display: grid;
   grid-template-columns: 32px 1fr;
   gap: 0 3px;
-  width: 78px;
+  /* As wide as five of them have room for. */
+  width: clamp(40px, round(down, (var(--width) - 480px) / 5, 1px), 78px);
   height: 38px;
   padding: 1px 4px 4px;
   text-align: left;
@@ -974,13 +1050,13 @@ kbd {
   color: var(--gold);
   text-shadow: var(--outline-2);
 }
-/* Now it would hit something. */
+/* Gold calls: now it would hit something. */
 .button.blow.now {
   border-image-source: var(--art-ui-card-selected);
 }
-.compact .button.blow {
-  width: 40px;
-  padding-inline: 4px;
+/* That arms are taken is no call, only a state. */
+.button.blow.arms[aria-pressed='true'] {
+  border-image-source: var(--art-ui-button-pressed);
 }
 .compact .blow-name {
   display: none;
@@ -989,13 +1065,7 @@ kbd {
 /* -------------------------------------------------------- encounters */
 
 .tale {
-  position: absolute;
-  top: 52px;
-  left: 0;
-  right: 0;
-  z-index: 1;
   width: 564px;
-  margin: 0 auto;
   display: grid;
   grid-template-columns: 192px 1fr;
   gap: 6px 12px;
@@ -1011,6 +1081,12 @@ kbd {
   display: grid;
   align-content: start;
   gap: 2px;
+}
+.luck.came_off {
+  color: var(--moss-light);
+}
+.luck.failed {
+  color: var(--red-light);
 }
 .tale > .answers,
 .tale > .bar,
@@ -1047,7 +1123,7 @@ kbd {
 .terms > span {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
 }
 .terms .good b {
   color: var(--moss-light);
@@ -1061,39 +1137,43 @@ kbd {
   justify-content: space-between;
   gap: 12px;
 }
-.busy-tale {
-  position: absolute;
-  top: 52px;
-  left: 0;
-  right: 0;
-  width: max-content;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+
+/* A low, wide strip on the road, so that town, beast and stores stay free. */
+.low .tale {
+  width: min(100%, 720px);
+  grid-template-columns: 96px minmax(0, 7fr) minmax(0, 9fr);
+  gap: 5px 8px;
+  padding: 9px 10px 8px;
 }
-.busy-tale .bar {
-  width: 90px;
+/* A part of it, never made smaller, so that its pixels stay in the grid. */
+.low .scene {
+  width: 96px !important;
+  height: 100% !important;
+  max-height: 108px;
+  background-position: center;
 }
-.tale-brief {
-  position: absolute;
-  top: 92px;
-  left: 0;
-  right: 0;
-  width: 380px;
-  margin: 0 auto;
-}
-.compact .tale {
-  top: 48px;
-  left: 194px;
-  right: 4px;
-  width: auto;
-}
-.compact .tale-brief {
-  left: 198px;
-  right: 4px;
-}
-.compact .tale .big {
+.low .tale .big {
   font-size: 12px;
   line-height: 14px;
+}
+.low .tale > :is(.answers, .outcome) {
+  grid-column: 3;
+}
+.low .answers {
+  align-content: start;
+}
+.low .answer {
+  display: grid;
+  grid-template-columns: 13px 1fr;
+  gap: 0 6px;
+  padding: 2px 6px;
+}
+.low .answer > :last-child {
+  grid-column: 2;
+  justify-content: flex-start;
+  text-align: left;
+}
+.low .outcome {
+  flex-direction: column;
+  align-items: flex-end;
 }

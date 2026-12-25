@@ -1,9 +1,9 @@
-import type { ForkOption } from '../../generated/types';
+import type { ForkOption, RoadSign } from '../../generated/types';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
-import { Icon } from '../parts/Sprite';
+import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints } from '../settings';
 
 /** The two ways side by side. Choosing one folds the card up. */
@@ -48,6 +48,8 @@ export function Fork({ onFold }: { onFold: () => void }) {
     </section>
   );
 }
+
+const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'calm', crows: 'crow' };
 
 interface WayProps {
   option: ForkOption;
@@ -97,12 +99,22 @@ function Way({ option, longer, deserted, wanted, chosen, onPick }: WayProps) {
           {t.fork.known(known)}
         </span>
       )}
-      {(signs.length > 0 || travellers) && (
-        <span>
-          {travellers && <Icon name="people" />}
-          {t.fork.signs(signs, travellers ?? false)}
-        </span>
-      )}
+      <span className="signs">
+        {travellers && (
+          <span>
+            <Icon name="people" />
+            {t.fork.travellers}
+          </span>
+        )}
+        {signs
+          .filter((sign) => sign !== 'smoke' || !travellers)
+          .map((sign) => (
+            <span key={sign}>
+              <Icon name={SIGNS[sign]} />
+              {t.fork.signs[sign]}
+            </span>
+          ))}
+      </span>
       {!yields && <span className="soft">{deserted ? t.fork.deserted : t.fork.unknown}</span>}
     </button>
   );

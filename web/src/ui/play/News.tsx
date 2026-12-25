@@ -14,9 +14,9 @@ interface NewsProps {
 export function News({ messages, most, saveError }: NewsProps) {
   const alerts = useAlerts(most);
   return (
-    <>
+    <div className="news">
       <Alerts alerts={alerts} saveError={saveError} />
       <MessageList messages={messages} alerts={alerts} />
-    </>
+    </div>
   );
 }
