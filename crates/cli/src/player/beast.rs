@@ -2,7 +2,12 @@
 
 use super::habits::{Altar, Route};
 use super::{Player, View};
-use colossus_sim::api::{AlertCode, BeastMotion, Boon, Command, ForkOption, Good, Pace, RoadSign, Wish};
+use colossus_sim::api::{
+    AlertCode, BeastMotion, Boon, Command, ForkOption, Good, MarkHud, MarkState, Pace, RoadSign, Wish,
+};
+
+/// Units from which he hears the horn for certain.
+const RINGER_HEARS: i32 = 480;
 
 impl Player {
     /// The beast bristles: food, a scratch and everybody holds on.
@@ -43,7 +48,9 @@ impl Player {
         if beast.pet_wait == 0 && (grumpy || wishes(Wish::Scratch)) {
             todo.push(Command::Pet);
         }
-        if wishes(Wish::Horn) {
+        // The Ringer waits for the same.
+        let bell = |mark: &MarkHud| mark.state == MarkState::Active && mark.ahead < RINGER_HEARS;
+        if wishes(Wish::Horn) || view.hud.route.marks.iter().any(bell) {
             todo.push(Command::Recall);
         }
     }
@@ -96,7 +103,7 @@ impl Player {
         if fork.ahead > 700 {
             return;
         }
-        // Through grass, or the short way.
+        // To the best grass, or the short way.
         let grass = match self.habits.travel.route {
             Route::Short => false,
             Route::Mild => true,
@@ -114,7 +121,7 @@ impl Player {
         };
         let best = (0..fork.options.len()).max_by_key(|index| {
             let option = &fork.options[*index];
-            ((option.grass > 0) == grass, if grass { rich(option) } else { -option.length })
+            if grass { (option.grass, rich(option)) } else { (0, -option.ticks.cast_signed()) }
         });
         todo.push(Command::ChooseRoute { option: best.unwrap_or(0) as u8 });
     }

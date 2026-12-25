@@ -410,11 +410,7 @@ static BOOK_LIKE_OURS: [Choice; 3] = [
 
 static BELL_ROPE: [Choice; 3] = [
     Choice { stand: 240, ..answer(Ending::BellRung, Deal { spirit: -120, frost: 900, ..NOTHING }) },
-    Choice {
-        stand: 120,
-        hands: 3,
-        ..answer(Ending::BellCut, Deal { goods: [0, 18, 0, 0], noise: 400, ..NOTHING })
-    },
+    Choice { stand: 120, hands: 3, ..answer(Ending::BellCut, Deal { goods: [0, 18, 0, 0], noise: 400, ..NOTHING }) },
     pass(Ending::BellPassed),
 ];
 

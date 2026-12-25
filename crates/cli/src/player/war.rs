@@ -14,7 +14,9 @@ impl Player {
     /// The blows of the beast, each when it would hit something.
     pub(super) fn strike(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (hud, war) = (view.hud, &view.hud.war);
-        if !self.habits.strikes || war.here.is_empty() {
+        // Every blow would wake more of those who listen.
+        let listened = hud.land.as_ref().is_some_and(|land| land.awake);
+        if !self.habits.strikes || war.here.is_empty() || listened {
             return;
         }
         let (blows, beast) = (&war.blows, &hud.beast);

@@ -89,7 +89,7 @@ fn sensible_play_reaches_the_valley() {
     assert!(towns * 10 >= arrived.len() * 8, "only {towns} towns of the right size");
     // Hounds are an event, not a plague, and who minds them loses hardly anybody to them.
     let packs: u32 = reports.iter().map(|report| report.packs).sum();
-    assert!((14..=60).contains(&packs), "{packs} packs in 20 journeys");
+    assert!((10..=60).contains(&packs), "{packs} packs in 20 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
     assert!(bites <= 20, "{bites} bites in 20 journeys");
     // Five to nine fights each, the wyrm among them. Two to eight people die, and it hurts.

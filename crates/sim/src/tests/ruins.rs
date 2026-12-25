@@ -99,6 +99,13 @@ fn they_wake_from_noise_and_lose_us_when_we_hold_our_breath() {
     let mut held = false;
     let mut ticks = 0;
     while !events.contains(&Event::HushedLoseUs) {
+        // The way down is announced as truly as the way up.
+        let hud = land(&sim);
+        assert!(hud.awake && hud.limit == 300, "{hud:?}");
+        if hud.trend == STIR_BREATH / 100 {
+            let then = hud.value + hud.trend * hud.ticks.unwrap().cast_signed() / 10;
+            assert!((then - hud.limit).abs() <= 7, "{hud:?}");
+        }
         events.extend(run(&mut sim, 1));
         held |= sim.frame()[Head::Breath as usize] == 1;
         ticks += 1;

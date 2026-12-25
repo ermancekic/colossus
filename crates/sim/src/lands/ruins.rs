@@ -362,7 +362,8 @@ impl Sim {
     // ------------------------------------------------------------- views
 
     pub(super) fn stir_hud(&self) -> LandHud {
-        let over = self.lands.ruins.empty;
+        let Ruins { stir, awake, empty: over, .. } = self.lands.ruins;
+        let limit = if awake { STIR_LOSES } else { FULL };
         let mut noises = self.noises();
         if self.war.foes.iter().any(|foe| foe.act == FoeAct::Ring) {
             noises[LandCause::Ringing.index()] = NOISE_BELL / RINGER_RINGS.cast_signed();
@@ -375,10 +376,12 @@ impl Sim {
         causes.truncate(CAUSES_SHOWN);
         LandHud {
             gauge: Gauge::Stir,
-            value: self.lands.ruins.stir / 1_000,
-            limit: FULL / 1_000,
+            value: stir / 1_000,
+            limit: limit / 1_000,
+            awake,
             trend: sum / 100,
-            ticks: (sum > 0).then(|| ((FULL - self.lands.ruins.stir) / sum).cast_unsigned()),
+            // Up while it is quiet enough, down once they are awake.
+            ticks: (sum != 0 && awake == (sum < 0)).then(|| ((limit - stir) / sum).max(0).cast_unsigned()),
             causes: if over { Vec::new() } else { causes },
             over,
         }

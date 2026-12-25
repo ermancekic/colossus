@@ -1100,9 +1100,12 @@ border! {
 border! {
     pub struct LandHud {
         pub gauge: Gauge,
-        /// Permille, and from where on it is too much.
+        /// Permille, and from where on it is too much. While `awake`: below which it
+        /// is over again.
         pub value: i32,
         pub limit: i32,
+        /// It was too much. `Stir`: they are up and look for us.
+        pub awake: bool,
         /// Permille it changes in a second, if everybody goes on like this.
         pub trend: i32,
         /// Ticks until it is at the limit then, `None` if it never gets there.

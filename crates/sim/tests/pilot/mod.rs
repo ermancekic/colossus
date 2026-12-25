@@ -130,7 +130,8 @@ impl Pilot {
         } else if wish != Some(Wish::Rest) && beast.stamina > if chased { 450 } else { 850 } {
             self.resting = false;
         }
-        if wish == Some(Wish::Horn) {
+        // The Ringer waits for the same.
+        if wish == Some(Wish::Horn) || hud.route.marks.iter().any(|mark| mark.state == MarkState::Active) {
             let _ = sim.apply(&Command::Recall);
         }
         let pace = match () {
@@ -216,9 +217,10 @@ impl Pilot {
         let food = hud.stores.amounts[Good::Food.index()];
         // Whoever has enough to eat and is strong does without grass.
         let grass = food <= hud.people.count as i32 * 9 || hud.beast.stamina <= 450;
-        let option = fork.options.iter().position(|option| (option.grass > 0) == grass).unwrap_or(0) as u8;
-        if fork.choice.is_none() {
-            let _ = sim.apply(&Command::ChooseRoute { option });
+        let worth = |option: &ForkOption| if grass { option.grass } else { -option.ticks.cast_signed() };
+        let best = (0..fork.options.len()).max_by_key(|index| worth(&fork.options[*index]));
+        if let Some(option) = best.filter(|_| fork.choice.is_none()) {
+            let _ = sim.apply(&Command::ChooseRoute { option: option as u8 });
         }
     }
 
