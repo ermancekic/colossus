@@ -3,7 +3,7 @@
 
 use super::seen::Seen;
 use super::{Group, Style, forks, lands, play, report};
-use crate::player::{CAREFUL, Habits, RED, STYLES, Town, WARLIKE, travellers};
+use crate::player::{self, CAREFUL, Habits, RED, STYLES, Town, WARLIKE, travellers};
 use colossus_sim::api::{BuildingKind, Encounter};
 use std::error::Error;
 
@@ -64,11 +64,24 @@ pub fn lands(games: usize) -> Result<(), Box<dyn Error>> {
     let (compared, travellers) = groups.split_at(2);
     let mut text = String::new();
     lands::always(&mut text, &compared[0], travellers)?;
+    text += &quietly_and_loudly(games / 2)?;
     lands::balance(&mut text, compared)?;
     lands::fingerprints(&mut text, compared)?;
     lands::duels(&mut text, &forks::play(CAREFUL, games / 3)?, true)?;
     print!("{text}");
     Ok(())
+}
+
+/// Whether the Fallen City can be crossed in more than one way.
+pub fn manners(games: usize) -> Result<(), Box<dyn Error>> {
+    print!("{}", quietly_and_loudly(games)?);
+    Ok(())
+}
+
+fn quietly_and_loudly(games: usize) -> Result<String, Box<dyn Error>> {
+    let mut text = String::new();
+    lands::manners(&mut text, &play(&player::manners().map(Style::Planned), games, false)?)?;
+    Ok(text)
 }
 
 /// How often each answer is given by those who read the card.

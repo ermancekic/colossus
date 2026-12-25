@@ -90,6 +90,8 @@ pub struct Played {
     pub decisions: Vec<Group>,
     /// The careful player with one rule for all forks, in the worlds of the decisions.
     pub travellers: Vec<Group>,
+    /// Quietly and loudly through the Fallen City.
+    pub manners: Vec<Group>,
     pub forks: Vec<Fork>,
 }
 
@@ -101,7 +103,7 @@ pub fn write(games: usize, played: &Played) -> String {
 }
 
 fn fill(text: &mut String, games: usize, played: &Played) -> std::fmt::Result {
-    let Played { styles, decisions, travellers, forks } = played;
+    let Played { styles, decisions, travellers, manners, forks } = played;
     writeln!(text, "# Bot-Bericht\n")?;
     writeln!(
         text,
@@ -114,6 +116,7 @@ fn fill(text: &mut String, games: usize, played: &Played) -> std::fmt::Result {
     single(text, decisions)?;
     writeln!(text, "## Landschaften\n")?;
     lands::always(text, &decisions[0], travellers)?;
+    lands::manners(text, manners)?;
     lands::balance(text, &styles[..2])?;
     lands::fingerprints(text, &styles[..2])?;
     lands::duels(text, forks, false)?;

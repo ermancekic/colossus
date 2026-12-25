@@ -3,6 +3,7 @@
 
 mod beast;
 mod habits;
+mod hush;
 mod town;
 mod war;
 mod wayside;
@@ -12,7 +13,9 @@ use colossus_sim::Sim;
 use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
-pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, Route, STYLES, Town, WARLIKE, land_name, travellers};
+pub use habits::{
+    CAREFUL, CARELESS, DECISIONS, Habits, RED, Route, STYLES, Town, WARLIKE, land_name, manners, travellers,
+};
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
 
@@ -24,6 +27,9 @@ pub struct Player {
     /// Clicks on their way and the ticks they arrive at.
     clicks: VecDeque<(u32, Command)>,
     resting: bool,
+    /// Stands still because somebody listens, and has sent the drummers away.
+    still: bool,
+    muted: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
     reading: Option<u32>,
@@ -94,7 +100,8 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 14] = [
+const MATTERS: [Matter; 15] = [
+    Player::keep_quiet,
     Player::calm_the_beast,
     Player::strike,
     Player::call_back,
@@ -119,6 +126,8 @@ impl Player {
             next_look: 0,
             clicks: VecDeque::new(),
             resting: false,
+            still: false,
+            muted: false,
             recalled: 0,
             reading: None,
             offered: false,

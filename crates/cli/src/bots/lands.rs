@@ -33,6 +33,11 @@ impl Passes<'_> {
         self.all.iter().map(|stretch| f64::from(stretch.ticks)).sum::<f64>() / f64::from(60 * TICKS_PER_SECOND)
     }
 
+    /// Share of the time the beast rests or lies.
+    fn stood(&self) -> f64 {
+        self.mean(|s| f64::from(s.stood)) / self.mean(|s| f64::from(s.ticks)).max(1.0)
+    }
+
     /// How often a minute.
     fn chores(&self) -> [f64; CHORES.len()] {
         let times = |chore: usize| self.all.iter().map(|stretch| stretch.chores[chore]).sum::<u32>();
@@ -56,9 +61,15 @@ fn signed(value: f64) -> String {
 /// player who judges.
 pub fn always(text: &mut String, usual: &Group, travellers: &[Group]) -> Result {
     writeln!(text, "Der sorgfältige Spieler mit einer festen Regel für jede Gabelung, in denselben Welten.\n")?;
-    writeln!(text, "| Er wählt den Weg … | Partien | Ankunft | Minuten | Leute | Tote | Zustand | Punkte |")?;
+    let named = travellers.iter().map(|group| (group.style.name(), group));
+    ends(text, "Er wählt den Weg …", [("nach Lage", usual)].into_iter().chain(named))
+}
+
+/// How the journeys of some players end, one line for each of them.
+fn ends<'a>(text: &mut String, who: &str, groups: impl Iterator<Item = (&'a str, &'a Group)>) -> Result {
+    writeln!(text, "| {who} | Partien | Ankunft | Minuten | Leute | Tote | Zustand | Punkte |")?;
     writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- |")?;
-    for (name, group) in [("nach Lage", usual)].into_iter().chain(travellers.iter().map(|g| (g.style.name(), g))) {
+    for (name, group) in groups {
         let mean = |value: fn(&super::Story) -> f64| mean(group.stories.iter().map(value));
         writeln!(
             text,
@@ -70,6 +81,40 @@ pub fn always(text: &mut String, usual: &Group, travellers: &[Group]) -> Result 
             number(mean(|story| story.deaths.len() as f64)),
             mean(|story| f64::from(story.health) / 10.0),
             mean(|story| f64::from(story.score)),
+        )?;
+    }
+    writeln!(text)
+}
+
+/// Whether the Fallen City can be crossed quietly as well as loudly, by a careful
+/// town and by one full of weapons.
+pub fn manners(text: &mut String, groups: &[Group]) -> Result {
+    writeln!(
+        text,
+        "Immer durch die Ruinen, sooft es geht: Leise heißt gehen, stehen und lauschen, laut heißt weitergehen und kämpfen, bis niemand mehr zu wecken ist.\n"
+    )?;
+    ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
+    writeln!(
+        text,
+        "Und je Wegstück dort: Minuten, Anteil der Zeit im Stand, Vorsprung in Sekunden, Tote, dazu wie oft jemand aufwachte, wie viele Gruppen dann im Mittel kamen und wie oft die Stadt am Ende leer war.\n"
+    )?;
+    writeln!(text, "| Spielweise | Minuten | steht | Vorsprung | Tote | aufgewacht | Gruppen | leer |")?;
+    writeln!(text, "|{}", " --- |".repeat(8))?;
+    for group in groups {
+        let Some(city) = passes(group).into_iter().find(|passes| passes.land == Biome::Ruins) else { continue };
+        let woken = city.all.iter().filter(|s| s.woken > 0).count();
+        let called: u32 = city.all.iter().map(|s| s.woken).sum();
+        writeln!(
+            text,
+            "| {} | {} | {:.0} % | {} | {} | {} % | {} | {} % |",
+            group.style.name(),
+            number(city.minutes() / city.all.len() as f64),
+            100.0 * city.stood(),
+            signed(city.mean(|s| f64::from(s.change.lead) / f64::from(TICKS_PER_SECOND))),
+            number(city.mean(|s| s.deaths.len() as f64)),
+            percent(woken, city.all.len()),
+            number(f64::from(called) / woken.max(1) as f64),
+            percent(city.all.iter().filter(|s| s.emptied).count(), city.all.len()),
         )?;
     }
     writeln!(text)
@@ -92,7 +137,6 @@ pub fn balance(text: &mut String, groups: &[Group]) -> Result {
         let lands = passes(group);
         let legs: usize = lands.iter().map(|passes| passes.all.len()).sum();
         for passes in &lands {
-            let stood = passes.mean(|s| f64::from(s.stood)) / passes.mean(|s| f64::from(s.ticks)).max(1.0);
             let good = |good: &Good| {
                 let index = good.index();
                 let won = passes.mean(|s| f64::from(s.gathered[index]));
@@ -103,7 +147,7 @@ pub fn balance(text: &mut String, groups: &[Group]) -> Result {
                 land_name(passes.land).into(),
                 format!("{} %", percent(passes.all.len(), legs)),
                 number(passes.minutes() / passes.all.len() as f64),
-                format!("{:.0} %", 100.0 * stood),
+                format!("{:.0} %", 100.0 * passes.stood()),
             ];
             cells.extend(Good::ALL.iter().map(good));
             cells.extend([

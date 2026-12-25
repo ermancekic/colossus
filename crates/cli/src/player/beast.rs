@@ -7,6 +7,8 @@ use colossus_sim::api::{
     AlertCode, BeastMotion, Boon, Command, ForkOption, Good, MarkHud, MarkState, Pace, RoadSign, Wish,
 };
 
+/// Seconds that each thing that makes noise takes from a town that has to be quiet.
+const LOUD_COSTS: i32 = 3;
 /// Units from which he hears the horn for certain.
 const RINGER_HEARS: i32 = 480;
 
@@ -31,7 +33,7 @@ impl Player {
             }
             BeastMotion::Shaking if !beast.bracing => todo.push(Command::Brace { on: true }),
             BeastMotion::Shaking => {}
-            _ if beast.bracing => todo.push(Command::Brace { on: false }),
+            _ if beast.bracing && !self.still => todo.push(Command::Brace { on: false }),
             _ => {}
         }
     }
@@ -49,9 +51,10 @@ impl Player {
         if beast.pet_wait == 0 && (grumpy || wishes(Wish::Scratch)) {
             todo.push(Command::Pet);
         }
-        // The Ringer waits for the same.
+        // The Ringer waits for the horn, everybody else there would wake from it.
         let bell = |mark: &MarkHud| mark.state == MarkState::Active && mark.ahead < RINGER_HEARS;
-        if wishes(Wish::Horn) || view.hud.route.marks.iter().any(bell) {
+        let sneaks = self.sneaks(view);
+        if wishes(Wish::Horn) && !sneaks || sneaks && view.hud.route.marks.iter().any(bell) {
             todo.push(Command::Recall);
         }
     }
@@ -78,7 +81,7 @@ impl Player {
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let pace = match () {
-            () if self.resting || pauses => Pace::Rest,
+            () if self.resting || self.still || pauses => Pace::Rest,
             () if behind && travel.waits && lead > 500 => {
                 if beast.stage > 1 {
                     Pace::Slow
@@ -176,8 +179,9 @@ fn worth(view: &View, way: &ForkOption) -> i32 {
     let climbs = if beast.stamina < 450 { 2 } else { 1 };
     let toil = (way.ticks / TICKS_PER_SECOND).cast_signed() * (1_000 + way.steep * climbs) / 1_000;
     let hurry = if hud.frost.distance < 1_000 { 3 } else { 1 };
+    let catch = way.catch.as_ref().map_or(0, |catch| if catch.suits { 0 } else { catch.amount * LOUD_COSTS });
     let sign = |sign| i32::from(way.signs.contains(&sign));
-    gains - toil * hurry + 10 * sign(RoadSign::Smoke) + 15 * (sign(RoadSign::Calm) - sign(RoadSign::Crows))
+    gains - (toil + catch) * hurry + 10 * sign(RoadSign::Smoke) + 15 * (sign(RoadSign::Calm) - sign(RoadSign::Crows))
 }
 
 /// So much of a good keeps a town going for a while.

@@ -21,7 +21,8 @@ const USAGE: &str = "usage: colossus <command>
   visit <land> [--at <what>] [--seed <n>]
                                      a save shortly before something happens there: begin, middle,
                                      fork, raid, tale; n is the first world to look in
-  worth <buildings | answers | lands> [games] what single parts of the game are worth
+  worth <buildings | answers | lands | manners> [games]
+                                     what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";
@@ -49,6 +50,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
         ["worth", "lands", ref games @ ..] => bots::worth::lands(number(games, 600)?)?,
+        ["worth", "manners", ref games @ ..] => bots::worth::manners(number(games, 300)?)?,
         ["stop", style, world, tick] => println!("{}", bots::stop(style, world.parse()?, tick.parse()?)?.save()),
         ["visit", land, ref options @ ..] => {
             let (mut at, mut world) = ("begin", 0);

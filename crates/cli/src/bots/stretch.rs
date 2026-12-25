@@ -92,6 +92,9 @@ pub struct Stretch {
     /// Attacks and packs that came here.
     pub fights: u32,
     pub shakes: u32,
+    /// Groups that got up in the Fallen City, and whether nobody was left there.
+    pub woken: u32,
+    pub emptied: bool,
     /// Of the beast on average, permille.
     pub anger: i32,
     pub chores: [u32; CHORES.len()],
@@ -108,6 +111,8 @@ pub struct Walk {
     record: Record,
     deaths: Vec<Loss>,
     fights: u32,
+    woken: u32,
+    emptied: bool,
     angers: Vec<i32>,
     chores: [u32; CHORES.len()],
 }
@@ -123,6 +128,8 @@ impl Walk {
             record: sim.record().clone(),
             deaths: Vec::new(),
             fights: 0,
+            woken: 0,
+            emptied: false,
             angers: Vec::new(),
             chores: [0; CHORES.len()],
         }
@@ -138,6 +145,8 @@ impl Walk {
         match event {
             Event::RaidBegins { .. } | Event::HoundsComing { .. } => self.fights += 1,
             Event::PersonLost { loss, .. } => self.deaths.push(*loss),
+            Event::HushedWake { .. } => self.woken += 1,
+            Event::CityEmpty => self.emptied = true,
             _ => {}
         }
     }
@@ -159,6 +168,8 @@ impl Walk {
             change: Standing::of(sim).since(self.before),
             deaths: self.deaths,
             fights: self.fights,
+            woken: self.woken,
+            emptied: self.emptied,
             shakes: record.shakes - self.record.shakes,
             anger: self.angers.iter().sum::<i32>() / (self.angers.len() as i32).max(1),
             chores: self.chores,
