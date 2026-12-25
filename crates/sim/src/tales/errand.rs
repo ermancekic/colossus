@@ -101,13 +101,19 @@ impl Sim {
         Some(person.name())
     }
 
-    /// The one with the least hope climbs down and stays with the clan.
-    pub(super) fn give_away(&mut self) -> Option<String> {
+    /// The one with the least hope climbs down for good.
+    pub(super) fn send_away(&mut self) -> Option<String> {
         let id = self.weakest()?.id;
         let person = self.people.iter_mut().find(|person| person.id == id)?;
         person.act = Act::Leave;
-        self.tales.legacy.given = Some(id);
         Some(person.name())
+    }
+
+    /// The same, but into the hands of the clan.
+    pub(super) fn give_away(&mut self) -> Option<String> {
+        let id = self.weakest()?.id;
+        self.tales.legacy.given = Some(id);
+        self.send_away()
     }
 
     /// Why somebody who climbs down for good is leaving.

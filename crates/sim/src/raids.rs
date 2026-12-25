@@ -110,13 +110,16 @@ impl Sim {
         self.war.coming = Some(Coming { foes, ahead, left: ticks });
     }
 
+    /// A small town is not worth many axes.
+    pub(crate) fn drawn(&self, danger: i32) -> i32 {
+        let prey = way(self.people.len() as i32, PREY.0, PREY.1);
+        share(danger, SMALL_PREY + share(1_000 - SMALL_PREY, prey))
+    }
+
     /// Spends the danger: first on who leads the attack, the rest on company.
     fn muster(&mut self, danger: i32) -> (Vec<FoeCount>, bool) {
         let mercy = std::mem::take(&mut self.war.mercy);
-        // A small town is not worth many axes.
-        let prey = way(self.people.len() as i32, PREY.0, PREY.1);
-        let danger = share(danger, SMALL_PREY + share(1_000 - SMALL_PREY, prey));
-        let mut left = share(danger, 1_000 - mercy).max(FOE_PRICE[FoeKind::Reaver.index()]);
+        let mut left = share(self.drawn(danger), 1_000 - mercy).max(FOE_PRICE[FoeKind::Reaver.index()]);
         let stage = self.route.index % LEGS;
         let fells = self.route.leg.biome == Biome::Highland;
         let leaders = [

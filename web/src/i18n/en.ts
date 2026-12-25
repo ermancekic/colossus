@@ -476,6 +476,7 @@ export const t = {
   tale: {
     somebody: 'somebody',
     join: 'Join us',
+    leave: 'Leaves us after that',
     frost: 'Paces the Frost falls back, or gains on us',
     stands: 'We have to stop for it',
     odds: 'Chance that it goes well',

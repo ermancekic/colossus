@@ -70,6 +70,7 @@ impl Sim {
         }
         self.joy = self.joy.max(CALF_CHEERS * 1_000);
         self.beast.soothed = self.beast.soothed.max(CALF_SOOTHES * 1_000);
+        self.beast.stamina = (self.beast.stamina + CALF_SPURS).min(FULL);
         self.calf_walks(&mut calf);
         self.calf_suffers(&mut calf);
         self.tales.legacy.calf = Some(calf);
@@ -124,6 +125,7 @@ impl Sim {
         self.beast.health = (self.beast.health + CALF_THANKS * 1_000).min(FULL);
         self.celebrate(CALF_THANKS, 60);
         self.redden(-CALF_THANKS * 1_000);
+        self.route.drive_frost_back(CALF_TRACK);
         self.tell(Aftermath::CalfParts, Vec::new());
     }
 }
