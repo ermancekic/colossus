@@ -38,14 +38,16 @@ function adviceOf(hud: Hud): string {
 
 /** Those who listen for us: how many stand between us, how long until they lose us, and what helps. */
 export function Hush() {
-  const { hushed, rings, aboard, climbing, awake, left, advice } = useHud((hud) => {
-    const { war, land } = hud;
+  const { hushed, rings, still, aboard, climbing, awake, left, advice } = useHud((hud) => {
+    const { war, land, beast } = hud;
     return {
       hushed: countOf(hud, 'hushed'),
       rings: countOf(hud, 'ringer') > 0,
+      still: isStill(beast),
       aboard: war.aboard,
       climbing: war.climbing,
-      left: land?.awake && land.ticks !== null ? t.format.span(land.ticks) : null,
+      // Whoever is in arms does not wait for that.
+      left: land?.awake && !war.arms && land.ticks !== null ? t.format.span(land.ticks) : null,
       awake: land?.awake ?? false,
       advice: adviceOf(hud),
     };
@@ -68,7 +70,8 @@ export function Hush() {
         {rings && <span className={hushed > 0 ? 'spare' : undefined}>{t.war.rings}</span>}
       </span>
       <strong role={rings ? 'alert' : undefined}>
-        {advice} {left && <span className="ends">{`${t.gauges.stir.ends} ${left}`}</span>}
+        {advice}{' '}
+        {left && <span className={still && !rings ? 'ends' : 'ends spare'}>{`${t.gauges.stir.ends} ${left}`}</span>}
       </strong>
     </section>
   );

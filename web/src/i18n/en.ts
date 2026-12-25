@@ -792,7 +792,7 @@ export const t = {
     hush: ({ still, holds, armed }: { still: boolean; holds: boolean; armed: boolean }): string => {
       if (armed) return 'It ends when nobody is left to wake.';
       if (!still) return holds ? 'Stand still (Q), too.' : 'Stand still (Q) and hold on (X).';
-      return holds ? 'Nobody breathes.' : 'Now hold on (X). Nobody breathes.';
+      return holds ? 'Nobody breathes.' : 'Now hold on (X).';
     },
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',

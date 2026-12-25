@@ -188,10 +188,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     low && (card === 'fork' || card === 'hint' || isStory(card) || (card !== null && lowered.current === card));
   const urgentCard = card !== null && isUrgent(card);
   useEffect(() => {
-    // An encounter leaves no sky, and a landscape is not worth folding a card for.
+    // An encounter leaves no sky, and nobody is torn from what came of it for a landscape.
+    // The fork of a new stretch can wait until the land has said its name.
     if (away || covered || urgentCard || (card === 'tale' && !low)) sky.room = ROOM.none;
     else if (danger) sky.room = ROOM.fight;
-    else sky.room = card === null || card === 'hint' || atTheRoad ? ROOM.free : ROOM.peace;
+    else sky.room = card === 'ending' && !atTheRoad ? ROOM.peace : ROOM.free;
   }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
   useEffect(() => {
     view.lift.set(atTheRoad ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
