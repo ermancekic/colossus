@@ -1,6 +1,6 @@
 import type { Texture } from 'pixi.js';
 import type { Camera } from '../camera';
-import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { BLOTCHES, pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 import { lerp } from '../math';
 import { DUSK, dusk } from './dusk';
 import { DITHER, PALE_BEHIND_FROST } from './paint';
@@ -22,8 +22,9 @@ uniform float uShift;
 uniform vec4 uHere;
 /** First and last column to draw, in art pixels from the middle. */
 uniform vec2 uSpan;
-/** Column up to which everything is frozen. */
+/** Column up to which everything is frozen, and how many columns before it the first patches lie. */
 uniform float uFrost;
+uniform float uHoar;
 /** Air in front of the layer: color, and how much of it at the foot. The last one is its share at the top. */
 uniform vec4 uHaze;
 uniform float uHazeTop;
@@ -51,6 +52,14 @@ uniform vec3 uQuake[2];
 ${DITHER}
 ${PALE_BEHIND_FROST}
 ${DUSK}
+${BLOTCHES}
+
+/** Whether this pixel is frozen: beyond the edge all of it, before it more and more patches. */
+bool icy(vec2 cell, float grain) {
+  float ahead = cell.x - uFrost;
+  if (frozen(ahead, grain)) return true;
+  return uHoar > 1.0 && ahead < uHoar && blotch(cell * vec2(0.5, 1.0)) > 0.12 + 0.88 * ahead / uHoar;
+}
 
 #ifdef LONE
 float swing(float along, float reach) {
@@ -94,7 +103,7 @@ void main() {
   vec4 color = pick(uHere, from);
 #ifdef SEAM
   if (grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y) color = pick(uAhead, from);
-  if (uRime.z > 0.0 && frozen(cell.x - uFrost, grain)) color = pick(uRime, from);
+  if (uRime.z > 0.0 && icy(cell, grain)) color = pick(uRime, from);
 #endif
   if (color.a == 0.0) discard;
 #ifdef SHADE
@@ -105,7 +114,7 @@ void main() {
   float height = 1.0 - clamp(cell.y / uHere.w, 0.0, 1.0);
   color.rgb = mix(color.rgb, uHaze.rgb * color.a, uHaze.a * mix(1.0, uHazeTop, height));
 #ifdef SEAM
-  if (uRime.z == 0.0) color = pale(color, cell.x - uFrost, grain);
+  if (uRime.z == 0.0) color = pale(color, icy(cell, grain) ? -1e4 : 1e4, grain);
 #else
   color = pale(color, cell.x - uFrost, grain);
 #endif
@@ -175,6 +184,7 @@ export class LandLayer {
         uHere: { value: new Float32Array(4), type: 'vec4<f32>' },
         uSpan: { value: new Float32Array([-NOWHERE, NOWHERE]), type: 'vec2<f32>' },
         uFrost: { value: -NOWHERE, type: 'f32' },
+        uHoar: { value: 0, type: 'f32' },
         uPale: { value: options.pale ?? 0.55, type: 'f32' },
         uHaze: { value: new Float32Array(4), type: 'vec4<f32>' },
         uHazeTop: { value: 0.3, type: 'f32' },
@@ -202,6 +212,11 @@ export class LandLayer {
   /** A picture of its own for the part behind the frost. */
   freeze(rime: Texture): void {
     writeFrame(this.#uniforms.uRime, rime);
+  }
+
+  /** Patches of hoarfrost lie so many units before the wall of the frost. */
+  freezeAhead(units: number): void {
+    this.#uniforms.uHoar = units;
   }
 
   /** Air in front of it, `amount` at the foot, `top` of that at the upper edge. */

@@ -11,6 +11,8 @@ import { EdgeMarks } from './edge-marks';
 import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
+import { Chill } from './light/chill';
+import { Ice } from './light/ice';
 import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
@@ -51,6 +53,9 @@ const MAX_STEP_MS = 100;
 /** Pixels of scrolling that change the zoom by one step. */
 const WHEEL_NOTCH = 80;
 
+/** How cold sky and air become before the frost is here, as a part of what it is like within it. */
+const COLDEST = 0.62;
+
 /** Loads all art, then resolves. Reports loading progress from 0 to 1. */
 export async function createWorld(
   host: HTMLElement,
@@ -75,6 +80,8 @@ export async function createWorld(
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
+  const ice = new Ice(textures.one(fx.flake).source);
+  const chill = new Chill();
   const tide = new Tide();
   const omens = new Omens(textures);
   const marks = new EdgeMarks(textures);
@@ -92,6 +99,7 @@ export async function createWorld(
     snow.view,
     light.painting.view,
     omens.view,
+    ice.view,
     marks.view,
   );
 
@@ -109,6 +117,7 @@ export async function createWorld(
     camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio);
     land.fit();
     light.fit(camera);
+    ice.fit(camera);
     omens.fit(camera);
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
     if (!playing) return;
@@ -217,6 +226,9 @@ export async function createWorld(
   /** Milliseconds the picture still stands still after a blow. */
   let held = 0;
   const freeze = (milliseconds: number) => (held = Math.max(held, milliseconds));
+  /** Milliseconds the game still waits while the picture tells something. */
+  let hushed = 0;
+  const hush = (milliseconds: number) => (hushed = Math.max(hushed, milliseconds));
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
     layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air },
@@ -237,6 +249,9 @@ export async function createWorld(
     get calm() {
       return view.calm.get();
     },
+    get chill() {
+      return chill.value;
+    },
     tide,
     omens,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
@@ -244,6 +259,11 @@ export async function createWorld(
     jolt,
     quake,
     freeze,
+    attend: (x) => (watch.attention = x),
+    hush,
+    get hushed() {
+      return hushed > 0;
+    },
   });
 
   const show = (session: GameSession | null) => {
@@ -257,6 +277,8 @@ export async function createWorld(
     land.reset();
     shots.reset();
     watch.reset();
+    chill.reset();
+    held = hushed = 0;
     tide.reset();
     omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
@@ -287,15 +309,16 @@ export async function createWorld(
   };
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
-    const cold = current[Head.Cold]! / 1000;
+    const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value);
     const frost = moment.frost - moment.beastX;
-    // The first flakes fly as soon as the fog can be seen.
-    const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
-    snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
+    // At the latest when the fog can be seen, flakes are flying.
+    const seen = smoothstep(camera.home.left - 260, camera.home.left, frost);
+    snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
-    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign);
+    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign) * (1 - 0.8 * chill.value);
     light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
+    ice.update(chill.value);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -306,14 +329,16 @@ export async function createWorld(
     const { session, moment } = playing;
     const holds = held > 0;
     held -= elapsed;
-    session.advance(holds ? 0 : elapsed);
+    session.advance(holds || hushed > 0 ? 0 : elapsed);
 
-    const speed = holds ? 0 : session.speed.get();
+    // A scene is told at the pace it was made for.
+    const speed = holds ? 0 : hushed > 0 ? Math.min(1, session.speed.get()) : session.speed.get();
     // The interface stops the game when a journey has ended, but the world must not freeze then.
     const over = speed === 0 && moment.frame.current[Head.Outcome] !== 0;
     moment.realDt = Math.min(elapsed, MAX_STEP_MS);
     moment.dt = speed === 0 && !over ? 0 : moment.realDt;
     moment.clock += moment.dt * (over ? 1 : speed);
+    hushed = Math.max(0, hushed - moment.dt);
     read(moment);
     rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;
@@ -350,11 +375,12 @@ export async function createWorld(
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
+    chill.update(moment.dt, session.hud.get(), session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
-    land.update(moment, moment.frame.current[Head.Cold]! / 1000);
+    land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);
     life.update(moment);
     weather(moment);
-    omens.update(tide, moment, step, camera);
+    omens.update(tide, chill.value, moment, step, camera);
     marks.update(moment.realDt, moment.clock, threats, camera, calm);
     if (marked() !== null) canvas.style.cursor = HAND;
   };

@@ -10,6 +10,8 @@ import { Silhouette } from './silhouette';
 /** Bits of `BuildingSlot.Flags`. */
 export const WORKING = 1;
 const IN_PROGRESS = 2;
+/** Has posts, but nobody works there. */
+export const LACKS = 4;
 export const ROPE_DOWN = 8;
 
 /** Permille of condition below which damage shows. */

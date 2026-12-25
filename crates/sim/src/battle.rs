@@ -208,6 +208,7 @@ impl Sim {
                 if foe.kind == FoeKind::Wyrm {
                     self.record.wyrms += 1;
                     self.beast_feasts();
+                    self.come_and_see();
                 }
                 self.win_loot(*kind, foe.carry, last);
             }

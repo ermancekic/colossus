@@ -70,10 +70,14 @@ export class MeadowLife {
   update(moment: Moment, step: number): void {
     const { current } = moment.frame;
     // Nothing gentle stays near a beast that smells of blood.
-    const mild = current[Head.Biome] === MEADOW && current[Head.Cold]! < 100 && this.#scene.tide.crimson < 0.5;
+    const mild =
+      current[Head.Biome] === MEADOW &&
+      current[Head.Cold]! < 100 &&
+      this.#scene.chill < 0.4 &&
+      this.#scene.tide.crimson < 0.5;
     for (const butterfly of this.#butterflies) this.#fly(butterfly, moment, step, mild);
     for (const hare of this.#hares) this.#roam(hare, moment, step, mild);
-    if (current[Head.Cold] === 0) this.#shed(step);
+    if (current[Head.Cold] === 0) this.#shed(step * (1 + 2 * this.#scene.chill));
   }
 
   destroy(): void {

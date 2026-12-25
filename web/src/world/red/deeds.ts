@@ -13,6 +13,7 @@ import type { People } from '../life/people';
 import { approach, between } from '../life/rows';
 import type { Town } from '../life/town';
 import { clamp, lerp } from '../math';
+import { TAKING } from '../beast/acts';
 import type { Moment, Scene } from '../scene';
 import type { Blood } from './blood';
 import { Butchers } from './butchers';
@@ -32,10 +33,10 @@ const NECK = 174;
 const STANCE = { behind: 24, ahead: 8 } as const;
 /** The offering: fire, silence, and then what it was given for. */
 const OFFER = { fire: 950, effect: 1500, end: 2600 } as const;
-/** The beast takes a life: the flight to its mouth, the bite, and the time blood runs from the muzzle. */
-const DEVOUR = { bite: 620, silence: 2100, end: 6500 } as const;
-/** Height of the arc in units. */
-const FLIGHT = 46;
+/** The beast takes a life: when the jaws reach for somebody, how long everything holds its breath, and blood runs from the muzzle. */
+const DEVOUR = { reach: 720, waits: 3150, silence: 3500, end: 9000 } as const;
+/** While they hang between its teeth its heart can be heard, at these times. */
+const BEATS = [1320, 1700, 2050] as const;
 
 /** How quickly it falls silent around the altar, and how quickly the world breathes again. */
 const HUSH_MS = 1500;
@@ -273,38 +274,51 @@ export class Deeds {
     this.#from.y = person ? person.y : this.#scene.back.surface(x);
     this.#taken = person ? person.body.texture : null;
     this.#devour.start();
-    this.#scene.beast.perform('devour');
+    this.#scene.hush(DEVOUR.waits);
+    this.#scene.beast.perform(person?.place === 'ground' ? 'takeBelow' : 'take');
   }
 
+  /**
+   * It gets dark and still. The head turns back over the town, comes down,
+   * and rises again with somebody between its teeth. Then it bites.
+   */
   #take(step: number): void {
     const devour = this.#devour;
     if (!devour.advance(step, DEVOUR.end)) return;
     const { blood, scare } = this.#cast;
-    const { beast } = this.#scene;
-    const mouthX = beast.nose.x - 10;
-    const mouthY = beast.nose.y + 13;
-    const part = devour.age / DEVOUR.bite;
-    this.#victim.visible = part < 1;
-    if (part < 1) {
-      this.#victim.texture = this.#taken ?? frameAt(this.#falling, devour.age);
-      const gone = part * part * (3 - 2 * part);
+    const { mouth } = this.#scene.beast;
+    const { grab, bite } = TAKING;
+    // Stands there until the jaws are above them, then the picture of the head takes over.
+    this.#victim.visible = devour.age < grab;
+    if (this.#victim.visible) {
+      const pulled = clamp((devour.age - DEVOUR.reach) / (grab - DEVOUR.reach), 0, 1) ** 2;
+      this.#victim.texture = pulled > 0 || !this.#taken ? frameAt(this.#falling, devour.age) : this.#taken;
       this.#victim.position.set(
-        Math.round(lerp(this.#from.x, mouthX, gone)),
-        Math.round(lerp(this.#from.y - 8, mouthY, gone) - FLIGHT * 4 * part * (1 - part)),
+        Math.round(lerp(this.#from.x, mouth.x, pulled)),
+        Math.round(lerp(this.#from.y - 8, mouth.y, pulled)),
       );
-      this.#victim.rotation = (Math.floor(devour.age / 110) * Math.PI) / 2;
     }
-    if (devour.passes(DEVOUR.bite)) {
-      blood.splash(mouthX, mouthY, 1, 0.2);
-      blood.spurt(mouthX, mouthY, 60, -60, 14);
-      this.#flash(1);
-      this.#scene.jolt(1);
+    if (devour.passes(grab)) {
+      blood.splash(mouth.x, mouth.y, 0.3);
+      this.#scene.jolt(0.4);
       scare();
     }
-    if (devour.age < DEVOUR.bite) return;
+    for (const time of BEATS) if (devour.passes(time)) this.#flash(0.5);
+    if (devour.age > grab && devour.age < bite && devour.passes(grab, 170)) blood.drip(mouth.x, mouth.y + 6);
+    if (devour.passes(bite)) {
+      const back = Math.sign(mouth.x - this.#scene.beast.horn.x);
+      blood.splash(mouth.x, mouth.y, 1, 0.5 * back);
+      blood.spurt(mouth.x, mouth.y, 80 * back, -70, 22);
+      blood.spurt(mouth.x, mouth.y, 20 * back, -20, 16);
+      for (let i = 0; i < 9; i++) blood.stain(mouth.x + between(-26, 26), mouth.y + between(14, 60), between(5, 16));
+      this.#flash(1);
+      this.#scene.freeze(110);
+      this.#scene.jolt(1);
+    }
+    if (devour.age < bite) return;
     const left = 1 - devour.age / DEVOUR.end;
-    if (devour.passes(DEVOUR.bite, 90 + 260 * (1 - left))) blood.drip(mouthX + between(-9, 7), mouthY + 7);
-    if (devour.passes(DEVOUR.bite + 500)) blood.pool(mouthX, 4, 'large');
+    if (devour.passes(bite, 80 + 260 * (1 - left))) blood.drip(mouth.x + between(-9, 7), mouth.y + 7);
+    if (devour.passes(bite + 500)) blood.pool(mouth.x, mouth.x > 160 ? 4 : this.#scene.back.surface(mouth.x), 'large');
   }
 
   /** Its heart can be heard until somebody goes to the altar, or it takes one. */
@@ -346,14 +360,15 @@ export class Deeds {
       gloom.spotX = this.#altarX;
       gloom.spotY = this.#scene.back.surface(this.#altarX) - 18;
     } else if (this.#devour.age < DEVOUR.silence) {
-      silence = 0.6;
-      gloom.spotX = this.#scene.beast.nose.x - 40;
-      gloom.spotY = this.#scene.beast.nose.y - 6;
+      silence = 1;
+      gloom.spotX = this.#scene.beast.mouth.x + 24;
+      gloom.spotY = this.#scene.beast.mouth.y - 14;
     } else if (person) {
       silence = person.doing === 'kneel' ? 1 : 0.4;
       gloom.spotX = person.x;
       gloom.spotY = person.y - 14;
     }
-    gloom.hush = approach(gloom.hush, silence, step / (silence > gloom.hush ? HUSH_MS : 500));
+    const falls = this.#devour.age < DEVOUR.silence ? DEVOUR.reach : HUSH_MS;
+    gloom.hush = approach(gloom.hush, silence, step / (silence > gloom.hush ? falls : 700));
   }
 }

@@ -795,3 +795,49 @@ fn a_journey_from_before_the_war_can_go_on() {
     assert!(old.people.iter().all(|person| person.life == FULL));
     run(&mut old, 100);
 }
+
+// -------------------------------------------------------- joy and grief
+
+fn thoughts(sim: &Sim) -> Vec<Thought> {
+    sim.people.iter().map(|person| sim.thought(person)).collect()
+}
+
+#[test]
+fn joy_waits_until_the_fire_is_out() {
+    let mut sim = town();
+    let tent = put(&mut sim, BuildingKind::Tent, 0, 0);
+    sim.town.get_mut(tent).unwrap().fire = FULL / 2;
+    sim.celebrate(PRIDE, 40);
+    assert!(sim.people.iter().all(|person| !matches!(person.act, Act::Cheer { .. })), "nobody cheers beside a fire");
+    assert!(!thoughts(&sim).contains(&Thought::Happy));
+
+    sim.town.get_mut(tent).unwrap().fire = 0;
+    assert!(thoughts(&sim).contains(&Thought::Happy), "then one may be glad");
+}
+
+#[test]
+fn nobody_smiles_beside_the_dead() {
+    let mut sim = town();
+    let victim = sim.people[0].id;
+    sim.people[0].place = Place::Back;
+    sim.hurt(victim, FULL, Loss::Slain, None);
+    run(&mut sim, 2);
+    sim.celebrate(PRIDE, 40);
+    assert!(sim.grim());
+    assert!(!thoughts(&sim).contains(&Thought::Happy));
+}
+
+#[test]
+fn the_town_comes_to_see_the_dead_wyrm_and_then_it_cheers() {
+    let mut sim = wyrm();
+    sim.war.foes[0].hp = 0;
+    run(&mut sim, 2);
+    let running = sim.people.iter().filter(|person| matches!(person.act, Act::Gape { .. })).count();
+    assert!(running > sim.people.len() / 2, "{running} came");
+    let mut cheered = 0;
+    for _ in 0..200 {
+        run(&mut sim, 1);
+        cheered = cheered.max(sim.people.iter().filter(|person| person.doing == Doing::Cheer && person.x > 0).count());
+    }
+    assert!(cheered >= running / 2, "{cheered} cheered at the neck");
+}

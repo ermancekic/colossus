@@ -661,6 +661,8 @@ export const t = {
     standDown: 'Stand down',
     armsAbout: 'Free hands and gatherers fight. Badly, but they fight.',
     standDownAbout: 'Everyone goes back to work.',
+    /** At the spot of a blow that has hit nobody. */
+    missed: 'Missed',
     wyrm: 'Carrion Wyrm',
     wyrmRears: 'Toss! (V)',
     wyrmBelow: 'Stomp! (C)',
