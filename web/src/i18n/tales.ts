@@ -25,7 +25,7 @@ export const tales: Record<Encounter, Tale> = {
   toll: {
     title: 'The Scales',
     text: () =>
-      'Torches on both sides of the road, and boars, and men with skulls for faces. Their speaker holds up a pair of scales. In one dish lies a loaf of bread, in the other a small carved man. Forty food, he says, or one of us. It is all the same to him. The scales are perfectly level.',
+      'Torches on both sides of the road, and boars, and men with skulls for faces. Their speaker holds up a pair of scales. In one dish lies a loaf of bread, in the other a small carved man. Twenty food, he says, or one of us. It is all the same to him. The scales are perfectly level.',
     choices: ['Pay in food', (life) => `Give them ${life}`, 'Walk through them'],
   },
   plague_cart: {
@@ -91,7 +91,7 @@ export const tales: Record<Encounter, Tale> = {
   smith: {
     title: 'The Smith on the Hill',
     text: () =>
-      'One hill, one fire, one woman with arms like roof beams. Swords stand in the ground around her like a crop. In spring she turns swords into plows, in autumn plows into swords. This year, she says, spring forgot to come. She looks at our stone and holds up all her fingers, twice.',
+      'One hill, one fire, one woman with arms like roof beams. Swords stand in the ground around her like a crop. In spring she turns swords into plows, in autumn plows into swords. This year, she says, spring forgot to come. She looks at our stone and holds up all her fingers.',
     choices: ['Buy blades', 'Take her forge along', 'Walk on'],
   },
   dream: {

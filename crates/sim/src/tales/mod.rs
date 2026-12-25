@@ -11,6 +11,8 @@ mod legacy;
 #[cfg(test)]
 mod tests;
 mod view;
+#[cfg(test)]
+mod weigh;
 
 use crate::Sim;
 use crate::api::{Encounter, Ending, Event, FoeCount, FoeKind, Goods, Reject, WaysideState};
@@ -51,6 +53,13 @@ pub struct Tales {
     met: u32,
     pub wayside: Option<Wayside>,
     pub legacy: Legacy,
+}
+
+impl Choice {
+    /// The clan does not wait until the work is done.
+    fn fights_at_once(&self) -> bool {
+        self.bad.is_none() && matches!(self.threat, Threat::Clan(..))
+    }
 }
 
 impl Tales {
@@ -215,6 +224,9 @@ impl Sim {
             self.settle(choice, false);
             return Ok(());
         }
+        if answer.fights_at_once() {
+            self.bring_on(answer.threat);
+        }
         if let Some(wayside) = &mut self.tales.wayside {
             wayside.set(WaysideState::Busy);
             (wayside.choice, wayside.left) = (Some(choice), answer.stand);
@@ -268,7 +280,8 @@ impl Sim {
             *goods -= cost;
         }
         self.unfold(ending, lucky, wayside.x, &mut spoils);
-        if answer.bad.is_none() || !lucky {
+        let fought = answer.fights_at_once() && answer.stand > 0;
+        if (answer.bad.is_none() || !lucky) && !fought {
             self.bring_on(answer.threat);
         }
         self.events.push(Event::EncounterEnds {
@@ -303,6 +316,8 @@ impl Sim {
             self.report_full_stores();
         }
         if deal.spirit > 0 {
+            // Comfort first takes away from the grief there is.
+            self.grief = (self.grief - deal.spirit * 1_000).max(0);
             self.celebrate(deal.spirit, 40);
         } else if deal.spirit < 0 {
             self.grieve(-deal.spirit);
@@ -327,13 +342,14 @@ impl Sim {
             back if back > 0 => self.route.drive_frost_back(back * 1_000),
             closer => self.route.call_frost(-closer * 1_000, self.beast.x),
         }
-        let joined = if deal.people.1 > 0 {
+        let mut spoils = Spoils { goods, ..Spoils::default() };
+        if deal.people.1 > 0 {
             let count = self.rng.range(deal.people);
-            self.newcomers(x, count)
-        } else {
-            Vec::new()
-        };
-        Spoils { goods, joined, lost: Vec::new() }
+            spoils.joined = self.newcomers(x, count);
+        } else if deal.people.0 < 0 {
+            spoils.lost.extend(self.send_away());
+        }
+        spoils
     }
 
     /// What a table cannot say.
@@ -352,6 +368,7 @@ impl Sim {
                 self.open_wound();
             }
             Ending::SurgeonJoined => self.tales.legacy.surgeon = Some(newest),
+            Ending::StagHunted => self.war.mercy = -STAG_OMEN,
             Ending::StagFollowed => self.shorten_leg(STAG_SAVES),
             Ending::DesertersJoined => {
                 let count = spoils.joined.len() as u32;
@@ -369,7 +386,7 @@ impl Sim {
     }
     /// Who that would be on this leg.
     fn attackers(&self, threat: Threat) -> Vec<FoeCount> {
-        let usual = DANGER[(self.route.index % LEGS) as usize].max(DANGER[1]);
+        let usual = self.drawn(DANGER[(self.route.index % LEGS) as usize].max(DANGER[1]));
         let price = |kind: FoeKind| FOE_PRICE[kind.index()];
         let number = |danger: i32, kind: FoeKind| (danger / price(kind)).cast_unsigned();
         let foes = match threat {

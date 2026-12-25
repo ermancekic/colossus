@@ -291,7 +291,8 @@ fn nobody_ever_jumps() {
                 assert!(way <= if *still { 0 } else { *stride }, "{id:?} jumps by {way} at tick {}", sim.tick());
                 let climbed = (height - old.height).abs();
                 let inside = *height < 0 || old.height < 0;
-                assert!(inside || climbed <= 24_000, "{id:?} jumps up or down by {climbed} at tick {}", sim.tick());
+                // As fast as somebody who was thrown off the deck, just above the ground.
+                assert!(inside || climbed <= 28_500, "{id:?} jumps up or down by {climbed} at tick {}", sim.tick());
             }
             before = now;
         }

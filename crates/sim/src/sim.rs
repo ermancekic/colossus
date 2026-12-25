@@ -250,7 +250,7 @@ impl Sim {
         }
     }
 
-    fn score(&self) -> i32 {
+    pub(crate) fn score(&self) -> i32 {
         let beast = &self.beast;
         // Health counts as much as the other three together.
         let shape = (beast.health / 2_000) + (beast.satiety + beast.stamina + beast.mood) / 6_000;
