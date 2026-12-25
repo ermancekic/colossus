@@ -154,6 +154,35 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     }
   };
 
+  const listeners: readonly [part: string, hear: (event: Event) => void][] = [
+    ['life', react],
+    ['red', (event) => red.hear(event)],
+    ['war', (event) => war.hear(event)],
+  ];
+  /** In this order: whatever stands, hangs or lies on something comes after it. */
+  const updates: readonly [part: string, update: (moment: Moment, step: number) => void][] = [
+    ['town', (moment, step) => town.update(moment, step)],
+    ['blood', (moment, step) => blood.update(moment, step)],
+    ['garlands', (moment) => garlands.update(moment)],
+    ['ropes', (moment, step) => ropes.update(moment, step)],
+    ['people', (moment, step) => people.update(moment, step)],
+    ['shivers', (_, step) => shivers.update(step)],
+    ['sites', (moment) => sites.update(moment)],
+    ['gate', (moment) => gate.update(moment)],
+    ['war', (moment, step) => war.update(moment, step)],
+    ['wrecks', (_, step) => wrecks.update(step)],
+    ['birds', (moment, step) => birds.update(moment, step)],
+    ['crows', (moment, step) => crows.update(moment, step)],
+    ['red', (moment, step) => red.update(moment, step)],
+    ['meadow', (moment, step) => meadow.update(moment, step)],
+    ['moods', (moment, step) => moods.update(moment, step)],
+    ['vacant', (moment, step) => vacant.update(moment.clock, step)],
+    ['arrivals', (_, step) => arrivals.update(step)],
+    ['effects', (moment, step) => effects.update(step, moment.beastX)],
+    ['placing', (moment) => placing.update(moment)],
+    ['mouse', (moment) => mouse.update(moment)],
+  ];
+
   let clock: number | null = null;
   const update = (moment: Moment): void => {
     // The very first picture comes before the canvas knows its size.
@@ -161,34 +190,13 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     // After a pause of the browser things must not jump through the ground.
     const step = clock === null ? 0 : Math.min(300, Math.max(0, moment.clock - clock));
     clock = moment.clock;
-    for (const event of pending) {
-      react(event);
-      red.hear(event);
-      war.hear(event);
+    // Taken out first: an event that cannot be shown must not come again with every picture.
+    for (const event of pending.splice(0)) {
+      for (const [part, hear] of listeners) scene.attempt(`${part}, ${event.ev}`, () => hear(event));
     }
-    pending.length = 0;
     burnt = null;
     triumph -= step;
-    town.update(moment, step);
-    blood.update(moment, step);
-    garlands.update(moment);
-    ropes.update(moment, step);
-    people.update(moment, step);
-    shivers.update(step);
-    sites.update(moment);
-    gate.update(moment);
-    war.update(moment, step);
-    wrecks.update(step);
-    birds.update(moment, step);
-    crows.update(moment, step);
-    red.update(moment, step);
-    meadow.update(moment, step);
-    moods.update(moment, step);
-    vacant.update(moment.clock, step);
-    arrivals.update(step);
-    effects.update(step, moment.beastX);
-    placing.update(moment);
-    mouse.update(moment);
+    for (const [part, update] of updates) scene.attempt(part, () => update(moment, step));
   };
 
   return {

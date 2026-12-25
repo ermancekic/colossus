@@ -134,10 +134,11 @@ impl Sim {
         true
     }
 
-    /// The hooves come down. Only the right moment drives them into it.
-    pub(crate) fn hooves_meet_wyrm(&mut self, beneath: bool) -> bool {
+    /// The hooves come down. Only the right moment drives them into it. `kicked`:
+    /// from where the beast lies, which is half as hard.
+    pub(crate) fn hooves_meet_wyrm(&mut self, beneath: bool, kicked: bool) -> bool {
         let Some(wyrm) = self.wyrm_mut().filter(|_| beneath) else { return false };
-        wyrm.hp -= WYRM_CRUSHED;
+        wyrm.hp -= if kicked { WYRM_CRUSHED / 2 } else { WYRM_CRUSHED };
         // Driven back to the front, where it comes up reeling.
         wyrm.age = WYRM_BELOW;
         self.celebrate(30, 20);

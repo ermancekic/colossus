@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loadSession } from '../../web/src/game/session';
 import { BUILDING_KIND, type BuildingKind } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
+import { People } from '../../web/src/world/life/people';
+import { War } from '../../web/src/world/war';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
 
@@ -31,6 +33,9 @@ beforeAll(async () => {
   await loadSimulation();
   screen = await openScreen();
 });
+
+const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+beforeEach(() => errors.mockClear());
 
 /** The full town, changed. Only a save of an older version may be edited, see save.rs. */
 function edited(change: (state: State) => void): GameSession {
@@ -85,6 +90,8 @@ function runUntil(lost: readonly number[], count: number): void {
 }
 
 describe('the picture goes on when a building is lost with people in it', () => {
+  // Whatever fails is left out of the picture and told to the console.
+  afterEach(() => expect(errors).not.toHaveBeenCalled());
   beforeAll(() => {
     for (const spec of loadSession(save).catalog.buildings) SPECS.set(spec.kind, spec);
   });
@@ -122,5 +129,59 @@ describe('the picture goes on when a building is lost with people in it', () => 
     );
     runUntil(lost, three(kind).length);
     expect(lost.sort()).toEqual(three(kind));
+  });
+});
+
+describe('an error in one part of the picture', () => {
+  /** The console hears of the same error only once, so every test has one of its own. */
+  const fails = (why: string) => () => {
+    throw new Error(why);
+  };
+  let session: GameSession;
+  beforeEach(() => {
+    session = loadSession(save);
+    screen.show(session);
+    screen.run(500);
+  });
+
+  test('leaves out that part only, and is told once', () => {
+    const war = vi.spyOn(War.prototype, 'update');
+    const once = fails('once');
+    const people = vi.spyOn(People.prototype, 'update').mockImplementationOnce(once).mockImplementationOnce(once);
+    const { count } = screen.world.stats;
+    screen.run(500);
+    expect(screen.world.stats.count).toBe(count + 10);
+    expect(war).toHaveBeenCalledTimes(10);
+    expect(people).toHaveBeenCalledTimes(10);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(screen.view.broken.get()).toBe(false);
+  });
+
+  test('asks for a fresh page if it does not end', () => {
+    const people = vi.spyOn(People.prototype, 'update').mockImplementation(fails('always'));
+    screen.run(2_000);
+    expect(screen.view.broken.get()).toBe(false);
+    screen.run(2_000);
+    expect(screen.view.broken.get()).toBe(true);
+    expect(errors).toHaveBeenCalledTimes(1);
+    people.mockRestore();
+    // Another journey is not to blame.
+    screen.show(loadSession(save));
+    expect(screen.view.broken.get()).toBe(false);
+  });
+
+  test('does not come back with every picture when an event cannot be shown', () => {
+    const hear = vi.spyOn(War.prototype, 'hear').mockImplementation(fails('event'));
+    expect(session.send({ do: 'demolish', building: 7 }).ok).toBe(true);
+    screen.run(1_000);
+    expect(hear.mock.calls.filter(([{ ev }]) => ev === 'building_lost')).toHaveLength(1);
+    hear.mockRestore();
+  });
+
+  test('of the simulation asks for a fresh page, too', () => {
+    const advance = vi.spyOn(session, 'advance').mockImplementation(fails('game'));
+    screen.run(4_000);
+    expect(screen.view.broken.get()).toBe(true);
+    advance.mockRestore();
   });
 });

@@ -12,6 +12,7 @@ import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
 import { layout } from './scale';
 import { knownTales } from './settings';
+import { Broken } from './screens/Broken';
 import { End } from './screens/End';
 import { Finale } from './screens/Finale';
 import { Guide } from './screens/Guide';
@@ -123,7 +124,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const opening = played && shot === 'opening';
   useSkip(opening, () => view.shot.set('play'));
 
-  const covered = dialogs.length > 0 || (ended && told);
+  const broken = useReadable(view.broken);
+  const covered = dialogs.length > 0 || (ended && told) || broken;
   const { cramped } = useReadable(layout);
   usePauseWhile(played && (covered || cramped), session);
 
@@ -186,6 +188,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       {dialogs.map((dialog) => (
         <Fragment key={dialog}>{shown(dialog)}</Fragment>
       ))}
+      {broken && <Broken session={played ? session : null} onClose={() => view.broken.set(false)} />}
       {cramped && (
         <Dialog title={t.cramped.title} className="cramped-dialog">
           <p>{t.cramped.about}</p>

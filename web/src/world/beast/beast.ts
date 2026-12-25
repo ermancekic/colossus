@@ -46,6 +46,11 @@ const STOMP_RISES = 380;
 /** Pixels the forefeet are lifted and thrown forward at the top. */
 const REAR_LIFT = 40;
 const REAR_REACH = 16;
+/**
+ * All that is left of a stomp while it lies there worn out: the shoulders heave a
+ * little, and one hoof shoots out from under the fur. Pixels, and part of a full rise.
+ */
+const KICK = { reach: 66, lift: 13, heave: 0.35 } as const;
 /** In a lunge the feet follow the body by this part of the way, and are lifted this high in the middle of it. */
 const LUNGE_STEP = { fore: 0.72, hind: 0.4, lift: 11 } as const;
 /**
@@ -399,8 +404,16 @@ export class Beast implements Back, BeastPose {
     // Not a tick late, as positions are: whoever is hit goes down in this very moment.
     this.#rearing = stomp === 0 ? 0 : (stomp - 1 + alpha) * 100;
     const fall = clamp((this.#rearing - STOMP_RISES - 40) / (STOMP_LANDS - STOMP_RISES - 40), 0, 1);
-    this.#strain.rear = smoothstep(0, STOMP_RISES, this.#rearing) * (1 - fall * fall);
+    const kicks = this.#temper.motion === 'exhausted';
+    this.#strain.rear = smoothstep(0, STOMP_RISES, this.#rearing) * (1 - fall * fall) * (kicks ? KICK.heave : 1);
+    const drawn = smoothstep(STOMP_LANDS + 140, STOMP_LANDS + 560, this.#rearing);
+    this.#kick = kicks ? smoothstep(STOMP_RISES, STOMP_LANDS, this.#rearing) * (1 - drawn) : 0;
     if (this.#rearing < STOMP_LANDS || before >= STOMP_LANDS || before === 0) return;
+    if (kicks) {
+      this.#dust.step(beastX + FORE_FEET + KICK.reach / 2, NEAR_Y, 9, 70);
+      this.impact = 0.4;
+      return;
+    }
     this.#trunk.fore.kick(95);
     for (const { fore, x } of this.#gait.feet) if (fore) this.#dust.step(x + REAR_REACH, NEAR_Y, 8, 60);
     this.#dust.belly(beastX + 100);
@@ -409,6 +422,9 @@ export class Beast implements Back, BeastPose {
     this.footfall.count++;
     this.impact = 1;
   }
+
+  /** How far the hoof is out in a kick, 0..1. */
+  #kick = 0;
 
   /** Every footfall is felt: in the body, in the dust and a little in the picture. */
   #land(moment: Moment): void {
@@ -547,10 +563,15 @@ export class Beast implements Back, BeastPose {
     });
   }
 
-  /** An angry bull paws the ground with the near fore foot. For a stomp it rears up. */
+  /** An angry bull paws the ground with the near fore foot. For a stomp it rears up, or kicks from where it lies. */
   #raised(foot: Foot): { x: number; lift: number } {
     SCRAPED.x = foot.x;
     SCRAPED.lift = foot.lift;
+    if (foot.fore && foot.near && this.#kick > 0) {
+      SCRAPED.x += KICK.reach * this.#kick;
+      SCRAPED.lift = KICK.lift * this.#kick;
+      return SCRAPED;
+    }
     if (foot.fore && this.#strain.rear > 0) {
       SCRAPED.x += REAR_REACH * this.#strain.rear;
       SCRAPED.lift = Math.max(foot.lift, (foot.near ? REAR_LIFT : REAR_LIFT - 7) * this.#strain.rear);
