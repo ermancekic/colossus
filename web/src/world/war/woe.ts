@@ -1,18 +1,15 @@
-/** Looks of the people, also of those who fight, suffer and mourn. */
-import { fighters, people, type SpriteSpec, woe, zealots } from '../../assets/manifest';
-import { JOB } from '../../generated/types';
+import { clothes, FIGHTERS, OUTFITS, type SpriteSpec, woe } from '../../assets/manifest';
 
+const WARDROBE = [...OUTFITS, ...FIGHTERS];
+
+/** What people wear every day, and the same figure fighting, wounded, mourning and dead. */
 interface Outfit {
   readonly daily: SpriteSpec;
   readonly woe: SpriteSpec;
 }
 
-const DAILY: Readonly<Record<string, SpriteSpec>> = { ...people, ...fighters, ...zealots };
-const outfit = (name: string, look: number): Outfit => ({
-  daily: DAILY[`${name}-${look}`]!,
-  woe: woe[`${name}-${look}`]!,
-});
+const outfit = (key: string): Outfit => ({ daily: clothes[key]!, woe: woe[key]! });
 
 /** `job`: 0 none, 1 + `Job`, as in the frame. */
-export const outfitOf = (job: number, look: number): Outfit => outfit(job === 0 ? 'idle' : JOB[job - 1]!, look);
-export const zealotOf = (look: number): Outfit => outfit('zealot', look);
+export const outfitOf = (job: number, look: number): Outfit => outfit(`${WARDROBE[job]!}-${look}`);
+export const zealotOf = (look: number): Outfit => outfit(`zealot-${look}`);

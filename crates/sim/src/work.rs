@@ -15,6 +15,13 @@ impl Sim {
             return;
         };
         let (kind, level, center) = (building.kind, building.level, building.center());
+        if kind == BuildingKind::Guardhouse {
+            if let Some(building) = self.town.get_mut(at) {
+                building.at_post += 1;
+            }
+            self.patrol(person, at, x, left);
+            return;
+        }
         if !person.is_in(x, level) && !self.go(person, x, level, WALK) {
             return;
         }
@@ -35,12 +42,20 @@ impl Sim {
             }
             BuildingKind::Lodge => {
                 person.place = Place::Inside;
-                if left <= 0 {
+                if let Some(who) = self.patient(person) {
+                    next = Act::Tend { who, left: TEND_TICKS };
+                } else if left <= 0 {
                     self.keeper_acts(person);
                     next = Act::Work { at, x, left: KEEPER_TICKS * 1_000 };
                 }
             }
             BuildingKind::Kitchen => person.place = Place::Inside,
+            BuildingKind::Nest => {
+                let left = self.man_nest(person, level, left);
+                next = Act::Work { at, x, left: left - self.effort(person) };
+            }
+            BuildingKind::Ballista => self.man_ballista(person, at),
+            BuildingKind::Kettle => self.man_kettle(person, at),
             _ => person.dir = 1,
         }
         person.act = next;
@@ -97,6 +112,7 @@ impl Sim {
             self.fill_jobs();
         }
         if self.tick.is_multiple_of(5) && self.beast.motion != BeastMotion::Shaking && !self.beast.bracing {
+            self.assign_alarm();
             self.assign_builders();
             self.assign_trips();
         }
@@ -134,11 +150,11 @@ impl Sim {
         let busy = |person: &Resident| matches!(person.act, Act::Build { .. });
         let nearest =
             self.people.iter_mut().filter(|p| p.job.is_none()).min_by_key(|p| (busy(p), (p.x - x).abs(), p.id));
-        if let Some(person) = nearest {
-            person.job = Some(building);
-            return true;
-        }
-        false
+        let Some(person) = nearest else { return false };
+        person.job = Some(building);
+        let (id, trade) = (person.id, self.town.get(building).and_then(|building| spec_of(building.kind).job));
+        self.note_trade(id, trade);
+        true
     }
 
     /// Vacancies are filled as long as one pair of hands stays free.

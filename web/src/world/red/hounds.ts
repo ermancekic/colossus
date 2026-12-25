@@ -1,7 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { red } from '../../assets/manifest';
-import { Head, HOUNDSLOT_STRIDE, HoundSlot } from '../../generated/layout';
-import { HOUND_STATE, type HoundState } from '../../generated/types';
+import { BODYSLOT_STRIDE, BodySlot, FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
+import { FOE_ACT, FOE_KIND } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
 import { findRow, mix, scatter } from '../life/rows';
@@ -16,6 +16,10 @@ const FAR_TINT = 0xb9b4c9;
 /** What is left of a crushed one lies there for so long. */
 const LIES_MS = 60_000;
 const FADE_MS = 6000;
+
+const HOUND = FOE_KIND.indexOf('hound');
+const STATES = ['run', 'leap', 'bite', 'flee', 'crushed'] as const;
+type HoundState = (typeof STATES)[number];
 
 interface Hound {
   readonly id: number;
@@ -45,15 +49,35 @@ export class Hounds {
     scene.layers.behind.addChild(this.#far);
     scene.layers.front.addChild(this.#near);
     this.#clips = Object.fromEntries(
-      HOUND_STATE.map((state) => [state, clipOf(scene.textures, red.hound, state)]),
+      STATES.map((state) => [state, clipOf(scene.textures, red.hound, state)]),
     ) as Record<HoundState, Clip>;
   }
 
   update(moment: Moment): void {
-    const { current } = moment.frame;
-    const count = current[Head.HoundsLen]!;
+    const { current, previous, alpha } = moment.frame;
+    let count = 0;
     this.#pass++;
-    for (let i = 0; i < count; i++) this.#show(moment, i);
+    // The living are among the foes, the crushed among the bodies.
+    const foes = current[Head.FoesAt]!;
+    for (let i = 0; i < current[Head.FoesLen]!; i++) {
+      const row = foes + i * FOESLOT_STRIDE;
+      if (current[row + FoeSlot.Kind] !== HOUND) continue;
+      const id = current[row]!;
+      const before = findRow(previous, previous[Head.FoesAt]!, previous[Head.FoesLen]!, FOESLOT_STRIDE, id, i);
+      const to = current[row + FoeSlot.X]!;
+      const x = before < 0 ? to : mix(previous[before + FoeSlot.X]!, to, alpha);
+      const state = FOE_ACT[current[row + FoeSlot.Act]!] as HoundState;
+      this.#show(moment, id, x / 1000, state, current[row + FoeSlot.Age]!, current[row + FoeSlot.Dir]!);
+      count++;
+    }
+    const bodies = current[Head.BodiesAt]!;
+    for (let i = 0; i < current[Head.BodiesLen]!; i++) {
+      const row = bodies + i * BODYSLOT_STRIDE;
+      if (current[row + BodySlot.Foe] !== HOUND + 1) continue;
+      const x = current[row + BodySlot.X]! / 1000;
+      this.#show(moment, current[row]!, x, 'crushed', current[row + BodySlot.Age]!, current[row + BodySlot.Dir]!);
+      count++;
+    }
     if (this.#hounds.size === count) return;
     for (const hound of this.#hounds.values()) {
       if (hound.seen === this.#pass) continue;
@@ -67,21 +91,14 @@ export class Hounds {
     this.#far.destroy({ children: true });
   }
 
-  #show({ frame, clock, beastX }: Moment, index: number): void {
-    const { current, previous, alpha } = frame;
-    const row = current[Head.HoundsAt]! + index * HOUNDSLOT_STRIDE;
-    const id = current[row + HoundSlot.Id]!;
+  /** `x` in units, `ticks` since the state began. */
+  #show({ frame, clock, beastX }: Moment, id: number, x: number, state: HoundState, ticks: number, dir: number): void {
     const hound = this.#hounds.get(id) ?? this.#add(id);
     hound.seen = this.#pass;
-
-    const before = findRow(previous, previous[Head.HoundsAt]!, previous[Head.HoundsLen]!, HOUNDSLOT_STRIDE, id, index);
-    const to = current[row + HoundSlot.X]!;
-    const x = (before < 0 ? to : mix(previous[before + HoundSlot.X]!, to, alpha)) / 1000;
     if (Number.isFinite(hound.x)) hound.way += Math.abs(x - hound.x);
     hound.x = x;
 
-    const state = HOUND_STATE[current[row + HoundSlot.State]!]!;
-    const age = (current[row + HoundSlot.Age]! + alpha) * TICK_MS;
+    const age = (ticks + frame.alpha) * TICK_MS;
     this.#turn(hound, state, x - beastX);
     const { sprite } = hound;
     const clip = this.#clips[state];
@@ -92,7 +109,7 @@ export class Hounds {
     } else {
       sprite.texture = frameAt(clip, Math.min(age, clip.length - 1));
     }
-    sprite.scale.x = current[row + HoundSlot.Dir]! < 0 ? -1 : 1;
+    sprite.scale.x = dir < 0 ? -1 : 1;
     sprite.alpha = state === 'crushed' ? Math.min(1, Math.max(0, (LIES_MS - age) / FADE_MS)) : 1;
     // In the middle of the leap it is off the ground.
     const lift = state === 'leap' ? 7 * Math.sin(Math.min(1, age / clip.length) * Math.PI) : 0;

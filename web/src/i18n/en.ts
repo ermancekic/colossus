@@ -8,6 +8,8 @@ import type {
   DeedFacts,
   Doing,
   Event,
+  FoeCount,
+  FoeKind,
   Good,
   Job,
   Loss,
@@ -21,7 +23,7 @@ import type {
   Wish,
 } from '../generated/types';
 import type { SaveError } from '../save';
-import { format as f } from './format';
+import { format as f, type Goods } from './format';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
 const many = (count: number, one: string, more: string) => `${f.number(count)} ${count === 1 ? one : more}`;
@@ -41,10 +43,27 @@ const buildings: Record<BuildingKind, string> = {
   lookout: 'Lookout',
   deck: 'High Deck',
   altar: 'Blood Altar',
+  guardhouse: 'Guardhouse',
+  nest: 'Archers’ Nest',
+  ballista: 'Ballista',
+  kettle: 'Pitch Kettle',
 };
 
 const named = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind]));
 const people = (count: number) => many(count, 'person', 'people');
+
+const foes: Record<FoeKind, readonly [one: string, more: string]> = {
+  hound: ['Pale Hound', 'Pale Hounds'],
+  reaver: ['Reaver', 'Reavers'],
+  archer: ['Reaver archer', 'Reaver archers'],
+  butcher: ['Butcher', 'Butchers'],
+  cart: ['war cart', 'war carts'],
+  crow: ['gore crow', 'gore crows'],
+  troll: ['crag troll', 'crag trolls'],
+  wyrm: ['Carrion Wyrm', 'Carrion Wyrms'],
+};
+
+const party = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) => many(count, ...foes[kind])));
 
 const biomes: Record<Biome, string> = { meadow: 'Meadowlands', highland: 'High Fells' };
 
@@ -58,6 +77,12 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   offered: (names) => `${names} knelt at the altar and did not get up.`,
   devoured: (names, _, beast) => `${beast} turned its head and took ${names}.`,
   torn: (names) => `The hounds got ${names}.`,
+  slain: (names, several) => `${names} ${several ? 'were' : 'was'} cut down.`,
+  shot: (names, several) => `${names} died with ${several ? 'arrows' : 'an arrow'} in the chest.`,
+  crushed: (names, several) => `${names} ${several ? 'were' : 'was'} crushed by a boulder.`,
+  burnt: (names) => `${names} burned.`,
+  pecked: (names, several) => `${names} ${several ? 'were' : 'was'} pecked to death.`,
+  swallowed: (names, several) => `${names} ${several ? 'were' : 'was'} taken by the wyrm.`,
 };
 
 /** One text for all events of the same kind that came close together. */
@@ -174,6 +199,43 @@ const events: EventTexts = {
   },
   demands_life: (_, beast) => `${beast} wants a life.`,
   devoured: ([e], beast) => `${beast} turned its head and took ${e!.name}.`,
+  raid_coming: ([e]) => `${e!.ahead ? 'Something waits on the road' : 'Horns behind us'}: ${party(e!.foes)}.`,
+  raid_begins: ([e]) => `They are here: ${party(e!.foes)}.`,
+  foes_flee: () => 'They lose heart and run.',
+  raid_ends: ([e]) => {
+    if (e!.killed) return `It is over. We lost ${people(e!.killed)}.`;
+    return e!.slain ? 'It is over, and all of us still stand.' : 'It is over. They are gone.';
+  },
+  foes_slain: (list) => `Slain: ${party(list)}.`,
+  loot_won: (list) => {
+    const sum = list[0]!.goods.map((_, i) => list.reduce((all, e) => all + e.goods[i]!, 0)) as Goods;
+    return `Taken from the dead: ${f.goods(sum, goods)}.`;
+  },
+  robbed: (list) => {
+    const sums = new Map<Good, number>();
+    for (const e of list) sums.set(e.good, (sums.get(e.good) ?? 0) + e.amount);
+    return `Stolen: ${f.list([...sums].map(([good, amount]) => `${f.number(amount)} ${goods[good]}`))}.`;
+  },
+  wounded: (list) => `${f.list([...new Set(list.map((e) => e.name))])} ${list.length > 1 ? 'are' : 'is'} wounded.`,
+  tended: (list) => `The keepers have tended ${f.list([...new Set(list.map((e) => e.name))])}.`,
+  beast_struck: (_, beast) => `${beast} is bleeding.`,
+  tossed: (list, beast) => {
+    const hits = list.reduce((sum, e) => sum + e.hits, 0);
+    return hits ? `${beast} tosses its horns and hits ${f.number(hits)}.` : `${beast} tosses its horns at nothing.`;
+  },
+  roared: ([e], beast) => (e!.scared ? `${beast} roars. They freeze.` : `${beast} roars.`),
+  harpooned: ([e], beast) => `A harpoon holds ${beast}. ${many(e!.chains, 'chain drags', 'chains drag')} at it.`,
+  chain_cut: ([e]) => (e!.left ? 'A chain is cut.' : 'The last chain is cut.'),
+  boulder_hits: () => 'A boulder hits the town.',
+  pitch_poured: ([e]) => `Burning pitch pours down on ${f.number(e!.hits)}.`,
+  troll_fed: () => 'The troll sits down and eats.',
+  arms_taken: ([e]) => (e!.on ? 'To arms!' : 'The rakes are rakes again.'),
+  fire_breaks_out: (list) => `Fire: ${named(list)}.`,
+  fire_out: (list) => `The fire is out: ${named(list)}.`,
+  burnt_down: (list) => `Burned down: ${named(list)}.`,
+  buried: (list) => `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'rest' : 'rests'} by the road.`,
+  unburied: (list) =>
+    `${f.list(list.map((e) => e.name))} still ${list.length > 1 ? 'lie' : 'lies'} there. The crows have noticed.`,
 };
 
 export interface AlertFacts {
@@ -205,6 +267,8 @@ export const t = {
     keeper: { plural: 'Keepers', task: 'Keeper' },
     drummer: { plural: 'Drummers', task: 'Drummer' },
     scout: { plural: 'Scouts', task: 'Scout' },
+    guard: { plural: 'Guards', task: 'Guard' },
+    bowman: { plural: 'Bowmen', task: 'Bowman' },
   } satisfies Record<Job, { plural: string; task: string }>,
   noJob: 'Free hand: builds and mends',
 
@@ -221,6 +285,10 @@ export const t = {
     lookout: () => 'Sees sites and roads earlier, and what they hold.',
     deck: () => 'Carries a second level. The space below stays free.',
     altar: () => 'The beast is alive, so there is blood in it. Helps at once. Costs later.',
+    guardhouse: (b) => `${f.number(b.slots)} guards patrol the back and meet whoever climbs up.`,
+    nest: (b) => `${f.number(b.slots)} archers shoot what is in reach. Further from a High Deck.`,
+    ballista: () => 'One guard, one heavy bolt at a time, for the big ones.',
+    kettle: () => 'One guard pours burning pitch on whoever climbs up below.',
   } satisfies Record<BuildingKind, (b: BuildingSpec) => string>,
 
   pace: { rest: 'Rest', slow: 'Slow', steady: 'Steady', fast: 'Hurry' } satisfies Record<Pace, string>,
@@ -397,7 +465,12 @@ export const t = {
     fall: 'falling',
     wave: 'waving',
     cheer: 'cheering',
-    kneel: 'kneeling at the altar',
+    kneel: 'kneeling',
+    fight: 'fighting',
+    limp: 'limping',
+    down: 'lying wounded',
+    mourn: 'mourning',
+    bear: 'carrying the dead',
   } satisfies Record<Doing, string>,
 
   thoughts: {
@@ -409,6 +482,8 @@ export const t = {
     afraid: 'Afraid.',
     grieving: 'Grieving.',
     happy: 'Happy.',
+    wounded: 'Wounded.',
+    armed: 'Ready to fight.',
   } satisfies Record<Thought, string>,
 
   building: {
@@ -560,6 +635,11 @@ export const t = {
     no_builders: () => 'Nobody left to build',
     hounds: () => 'Pale Hounds are here',
     demand: ({ beast }) => `${beast} wants a life`,
+    attack: () => 'We are under attack',
+    fire: () => 'Fire!',
+    chained: ({ beast }) => `${beast} is chained`,
+    wounded: ({ person }) => `${person ?? 'Somebody'} lies wounded`,
+    unburied: () => 'The dead lie unburied',
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   remedies: {
@@ -579,6 +659,11 @@ export const t = {
     no_builders: 'Everyone has a fixed task. Take somebody off it.',
     hounds: 'Call everyone home with the horn (H). Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
+    attack: 'Call everyone back, take up arms, and let the beast strike.',
+    fire: 'Free hands put it out. Wood in the stores feeds it.',
+    chained: 'Free hands cut the chains. A Ballista stops the cart.',
+    wounded: 'Beds heal slowly, keepers with herbs quickly.',
+    unburied: 'Free hands carry the dead to a Rope Lift.',
   } satisfies Record<AlertCode, string>,
 
   bristling: {

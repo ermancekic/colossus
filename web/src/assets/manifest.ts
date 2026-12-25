@@ -1355,6 +1355,9 @@ export const fighters = Object.fromEntries(
   ),
 ) as Record<`${(typeof FIGHTERS)[number]}-${number}`, SpriteSpec>;
 
+/** What everybody wears every day, by `<trade>-<look>`. */
+export const clothes: Readonly<Record<string, SpriteSpec>> = { ...people, ...fighters, ...zealots };
+
 export const woe = Object.fromEntries(
   [...OUTFITS, ...FIGHTERS, 'zealot' as const].flatMap((outfit) =>
     Array.from({ length: LOOKS }, (_, look) => [

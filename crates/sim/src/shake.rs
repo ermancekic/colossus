@@ -15,7 +15,7 @@ impl Sim {
             building.shaken = false;
         }
         (self.shaken_off.buildings, self.shaken_off.people) = (0, 0);
-        self.record.shakes += 1;
+        self.record.shakes += u32::from(!self.war.ordered);
         self.events.push(Event::ShakeBegins);
     }
 
@@ -26,10 +26,11 @@ impl Sim {
             self.hit_next_building();
         }
         // Everyone outside risks a fall once, spread over the shake.
-        let turn = age % (SHAKE_TICKS - 5);
+        let turns = self.beast.motion_len.max(6) - 5;
+        let turn = age % turns;
         for index in 0..self.people.len() {
             let person = &self.people[index];
-            if person.id % (SHAKE_TICKS - 5) != turn || age < FIRST_HIT || !person.stands_outside() {
+            if person.id % turns != turn || age < FIRST_HIT || !person.stands_outside() {
                 continue;
             }
             let risk = match (self.beast.bracing, person.level) {
@@ -37,9 +38,13 @@ impl Sim {
                 (false, 0) => THROWN_BACK,
                 (false, _) => THROWN_DECK,
             };
+            let risk = if self.war.ordered { share(risk, ORDERED_SHAKE) } else { risk };
             if self.rng.chance(risk) {
                 self.throw_off(index, Loss::Shaken);
             }
+        }
+        if age >= FIRST_HIT {
+            self.shake_foes(turn, turns);
         }
     }
 
@@ -63,6 +68,9 @@ impl Sim {
         if self.stage() >= 2 {
             damage = share(damage, RED_SHAKE);
         }
+        if self.war.ordered {
+            damage = share(damage, ORDERED_SHAKE);
+        }
         if self.beast.bracing {
             damage = share(damage, SHAKE_BRACED);
         }
@@ -78,7 +86,7 @@ impl Sim {
         true
     }
 
-    fn throw_building(&mut self, id: u32) {
+    pub(crate) fn throw_building(&mut self, id: u32) {
         let Some(building) = self.town.get(id).cloned() else { return };
         let (kind, x, level) = (building.kind, building.center(), building.level);
         if kind == BuildingKind::Deck {
@@ -111,11 +119,16 @@ impl Sim {
 
     pub(crate) fn end_shake(&mut self) {
         while self.hit_next_building() {}
-        self.beast.anger = 0;
-        self.beast.restless = false;
         self.beast.bracing = false;
-        self.beast.remember(SHAKE_RELIEF);
-        self.grieve(GRIEF_PER_SHAKE);
+        if std::mem::take(&mut self.war.ordered) {
+            // It did not do this for itself.
+            self.beast.remember(-ORDER_COSTS);
+        } else {
+            self.beast.anger = 0;
+            self.beast.restless = false;
+            self.beast.remember(SHAKE_RELIEF);
+            self.grieve(GRIEF_PER_SHAKE);
+        }
         let (buildings, people) = (self.shaken_off.buildings, self.shaken_off.people);
         self.events.push(Event::ShakeEnds { buildings, people });
     }

@@ -30,8 +30,7 @@ const ATTEMPTS: u64 = 60;
 /// time after the arrival, so that the whole way is covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
-    let mut red = Steward::red();
-    games.push(play(1, 10_000, |sim| red.commands(sim)).0);
+    games.push((1..=ATTEMPTS).find_map(red_journey)?);
     games.push((1..=ATTEMPTS).find_map(|seed| journey(seed, 25_000))?);
     Some(Trace { every: EVERY, games })
 }
@@ -46,25 +45,39 @@ fn fickle(seed: u64, ticks: u32) -> Game {
     play(seed, ticks, |sim| Vec::from_iter(player.command(sim))).0
 }
 
+/// `None` if nobody has been offered in time.
+fn red_journey(seed: u64) -> Option<Game> {
+    let mut steward = Steward::red();
+    let (game, seen) = play(seed, 12_000, |sim| steward.commands(sim));
+    seen.offering.then_some(game)
+}
+
 /// `None` if the goal is not reached.
 fn journey(seed: u64, ticks: u32) -> Option<Game> {
     let mut steward = Steward::default();
-    let (game, arrived) = play(seed, ticks, |sim| steward.commands(sim));
-    arrived.then_some(game)
+    let (game, seen) = play(seed, ticks, |sim| steward.commands(sim));
+    seen.arrival.then_some(game)
 }
 
-/// Also tells whether the goal was reached.
-fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, bool) {
+/// What has happened in a game that is worth looking for.
+#[derive(Default)]
+struct Seen {
+    arrival: bool,
+    offering: bool,
+}
+
+fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
     let options = NewGame { seed: format!("trace-{seed}"), beast_name: "Shaggs".into() };
     let mut sim = Sim::new(&options);
     let mut commands = Vec::new();
     let mut hashes = Vec::new();
-    let mut arrived = false;
+    let mut seen = Seen::default();
     for tick in 0..ticks {
-        arrived |= sim.outcome().is_some_and(|end| end.kind == OutcomeKind::Arrived);
+        seen.arrival |= sim.outcome().is_some_and(|end| end.kind == OutcomeKind::Arrived);
         for command in player(&sim) {
             // Refused commands stay in: they must leave no trace on either side.
-            let _ = sim.apply(&command);
+            let accepted = sim.apply(&command).is_ok();
+            seen.offering |= accepted && matches!(command, Command::Offer { .. });
             commands.push((tick, command));
         }
         sim.step();
@@ -72,14 +85,14 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
             hashes.push(format!("{:016x}", sim.hash()));
         }
     }
-    (Game { options, commands, hashes }, arrived)
+    (Game { options, commands, hashes }, seen)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const KINDS: usize = 18;
+    const KINDS: usize = 22;
 
     /// The match makes sure that nobody forgets a new command here.
     fn index(command: &Command) -> usize {
@@ -102,6 +115,10 @@ mod tests {
             Command::Goad => 15,
             Command::Offer { .. } => 16,
             Command::Stomp => 17,
+            Command::Toss => 18,
+            Command::Roar => 19,
+            Command::ShakeOff => 20,
+            Command::Arms { .. } => 21,
         }
     }
 

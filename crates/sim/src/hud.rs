@@ -52,6 +52,7 @@ impl Sim {
             beast: self.beast_hud(),
             deeds: self.deeds_hud(),
             hounds: self.hounds_hud(),
+            war: self.war_hud(),
             load: self.load_hud(),
             stores: StoresHud {
                 amounts: self.stores.amounts,
@@ -136,6 +137,51 @@ impl Sim {
             },
             in_reach: self.hounds_in_reach(),
             on_ground: self.people.iter().filter(|person| person.place == Place::Ground).count() as u32,
+        }
+    }
+
+    pub(crate) fn wyrm_strength(&self) -> Option<i32> {
+        let full = FOE_HP[FoeKind::Wyrm.index()];
+        let wyrm = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)?;
+        Some((wyrm.hp * 1_000 / full).max(1))
+    }
+
+    fn war_hud(&self) -> WarHud {
+        let war = &self.war;
+        let here = FoeKind::ALL.iter().filter_map(|kind| {
+            let count = match kind {
+                FoeKind::Hound => self.hounds.hunting().count(),
+                kind => war.foes.iter().filter(|foe| foe.kind == *kind && foe.hp > 0 && !foe.done()).count(),
+            };
+            (count > 0).then_some(FoeCount { kind: *kind, count: count as u32 })
+        });
+        WarHud {
+            coming: war.coming.as_ref().map(|coming| RaidHud {
+                foes: coming.foes.clone(),
+                ahead: coming.ahead,
+                ticks: coming.left,
+            }),
+            here: here.collect(),
+            aboard: war.foes.iter().filter(|foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope)).count()
+                as u32,
+            blows: BlowsHud {
+                stomp: self.red.stomp_wait,
+                toss: war.toss_wait,
+                roar: war.roar_wait,
+                shake_off: war.shake_wait,
+                under_hooves: self.in_reach_of(STOMP_REACH) + u32::from(self.wyrm_beneath().is_some()),
+                before_horns: self.in_reach_of(TOSS_REACH) + u32::from(self.wyrm_rears().is_some()),
+            },
+            arms: war.arms,
+            chains: war.chains.len() as u32,
+            fires: self.town.buildings.iter().filter(|building| building.fire > 0).count() as u32,
+            wounded: self.people.iter().filter(|person| person.life < DOWN_BELOW).count() as u32,
+            unburied: war.bodies.iter().filter(|body| body.ours() && body.lies_on_back()).count() as u32,
+            wyrm: self.wyrm_strength().map(|strength| WyrmHud {
+                strength,
+                toss_now: self.wyrm_rears(),
+                stomp_now: self.wyrm_beneath(),
+            }),
         }
     }
 
@@ -267,6 +313,19 @@ impl Sim {
         tell(AlertCode::FrostNear, frost, None);
         let hounds = self.hounds_hud();
         tell(AlertCode::Hounds, if hounds.count > 0 { 2 + u8::from(hounds.on_ground > 0) } else { 0 }, None);
+        let war = self.war_hud();
+        let attack = match (&war.coming, self.war.raid) {
+            _ if war.aboard > 0 || war.wyrm.is_some() => 3,
+            (None, None) => 0,
+            _ => 2,
+        };
+        tell(AlertCode::Attack, attack, None);
+        let burning = self.town.buildings.iter().find(|building| building.fire > 0).map(|building| building.id);
+        tell(AlertCode::Fire, 3 * u8::from(burning.is_some()), burning);
+        tell(AlertCode::Chained, 2 * u8::from(war.chains > 0), None);
+        let weakest = self.people.iter().filter(|p| p.life < DOWN_BELOW).min_by_key(|p| p.life).map(|p| p.id);
+        tell(AlertCode::Wounded, 2 * u8::from(weakest.is_some()), weakest);
+        tell(AlertCode::Unburied, 2 * u8::from(self.unburied() > 0), None);
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
         for person in self.people.iter().filter(|person| person.behind) {
             tell(AlertCode::FallingBehind, 3, Some(person.id));
@@ -337,7 +396,8 @@ impl Sim {
             doing: resident.doing,
             thought: self.thought(resident),
             carrying: resident.carry,
-            bites: resident.bites,
+            health: resident.life / 1_000,
+            friend: resident.friend.and_then(|id| self.person(id)).map(person),
         })
     }
 

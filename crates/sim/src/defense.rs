@@ -1,0 +1,314 @@
+//! What the people do about danger: guards on patrol, archers and engines at
+//! their posts, free hands under arms, and everybody else in hiding.
+
+use crate::Sim;
+use crate::api::{BuildingKind, Doing, Event, FoeKind, Place, Reject, ShotKind};
+use crate::beast::share;
+use crate::foes::{Aim, Foe};
+use crate::people::{Act, Resident};
+use crate::tuning::*;
+use crate::war::{Chain, Mark};
+
+impl Resident {
+    /// At work that can wait while something burns or somebody attacks.
+    pub fn can_drop_tools(&self) -> bool {
+        self.job.is_none() && matches!(self.act, Act::Build { .. }) && self.life >= DOWN_BELOW && self.gone.is_none()
+    }
+}
+
+impl Sim {
+    // -------------------------------------------------------- to arms
+
+    pub(crate) fn take_arms(&mut self, on: bool) -> Result<(), Reject> {
+        if self.war.arms == on {
+            return Err(Reject::NoEffect);
+        }
+        self.war.arms = on;
+        self.events.push(Event::ArmsTaken { on });
+        Ok(())
+    }
+
+    /// Expected to fight: guards always, free hands and gatherers when called.
+    pub(crate) fn armed(&self, person: &Resident) -> bool {
+        match self.post_of(person) {
+            Some(BuildingKind::Guardhouse) => true,
+            None | Some(BuildingKind::Lift) => self.war.arms,
+            Some(_) => false,
+        }
+    }
+
+    /// Whom somebody under arms should turn to: the nearest foe on the back or
+    /// about to climb onto it, but not all of them the same.
+    fn opponent(&self, person: &Resident) -> Option<u32> {
+        let far = |foe: &&Foe| {
+            let busy =
+                self.people.iter().filter(|p| matches!(p.act, Act::Fight { foe: id, .. } if id == foe.id)).count();
+            let level = i32::from(foe.level.abs_diff(person.level)) * 60_000;
+            ((foe.x - person.x).abs() + level + 50_000 * busy as i32, foe.id)
+        };
+        let comes = |foe: &&Foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb);
+        self.war.foes.iter().filter(comes).min_by_key(far).map(|foe| foe.id)
+    }
+
+    /// What danger and wounds ask of somebody, before food, sleep and work.
+    pub(crate) fn alarm_call(&self, person: &Resident) -> Option<Act> {
+        if self.needs_bed(person) {
+            return Some(self.sickbed(person));
+        }
+        if self.war.foes.is_empty() {
+            return None;
+        }
+        if self.armed(person) {
+            return self.opponent(person).map(|foe| Act::Fight { foe, left: 0 });
+        }
+        let near = |foe: &Foe| foe.level == person.level && (foe.x - person.x).abs() < HIDES_FROM;
+        if person.stands_outside() && self.war.aboard().any(near) {
+            return Some(self.hiding_place(person));
+        }
+        // An archer or a cook goes on working behind walls, gardeners do too as long as nobody is near.
+        None
+    }
+
+    fn hiding_place(&self, person: &Resident) -> Act {
+        if let Some(home) = person.home.and_then(|id| self.town.get(id)).filter(|home| home.usable() && home.fire == 0)
+        {
+            return Act::Hide { at: Some(home.id), x: home.center(), level: home.level, left: HIDE_TICKS };
+        }
+        // Without a door to bolt, away from the nearest of them.
+        let near = self.war.aboard().min_by_key(|foe| (foe.x - person.x).abs()).map_or(0, |foe| foe.x);
+        let x = if person.x >= near { BACK_END - 12_000 } else { 12_000 - BACK_END };
+        Act::Hide { at: None, x, level: 0, left: HIDE_TICKS / 3 }
+    }
+
+    pub(crate) fn hide(&mut self, person: &mut Resident) {
+        let Act::Hide { at, x, level, left } = person.act else { return };
+        let open = at.is_none_or(|id| self.town.get(id).is_some_and(|home| home.usable() && home.fire < FIRE_ROARS));
+        if !open || left <= 0 || self.war.aboard().next().is_none() {
+            person.act = Act::Stand { left: 5 };
+            return;
+        }
+        let still = person.x;
+        if !person.is_in(x, level) && !self.go(person, x, level, GUARD_RUN) {
+            if person.doing == Doing::Walk {
+                person.doing = Doing::Run;
+            }
+            return;
+        }
+        if at.is_some() {
+            person.place = Place::Inside;
+        }
+        person.doing = if person.x == still { Doing::HoldOn } else { Doing::Run };
+        person.act = Act::Hide { at, x, level, left: left - 1 };
+    }
+
+    // ---------------------------------------------------------- fight
+
+    pub(crate) fn fight(&mut self, person: &mut Resident, id: u32, left: i32) {
+        let Some(foe) = self.war.foe(id).copied() else {
+            person.act = Act::Stand { left: 4 };
+            person.doing = Doing::Idle;
+            return;
+        };
+        let world = self.beast.x;
+        // Seen from where the person stands: the ground or the back.
+        let x = if person.place == Place::Ground { foe.world(world) } else { foe.world(world) - world };
+        let away = (x - person.x).abs();
+        let within = match foe.place {
+            Place::Air => away < ARM * 2 && (foe.height() - person.height()).abs() < 30_000,
+            Place::Ground => person.place == Place::Ground && away < 40_000,
+            _ => person.on_back(),
+        };
+        if !within {
+            person.act = Act::Stand { left: 0 };
+            return;
+        }
+        person.act = Act::Fight { foe: id, left: (left - 1).max(0) };
+        let side = if person.x < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
+        let level = if foe.place == Place::Air { person.level } else { foe.level };
+        let level_with = person.level == level && person.stands_outside() && person.place != Place::Ladder;
+        if away > ARM || !(person.place == Place::Ground || level_with) {
+            if person.place == Place::Ground {
+                person.step_to(x + side, RUN_LOADED);
+            } else {
+                self.go(person, (x + side).clamp(-BACK_END, BACK_END), level, GUARD_RUN);
+            }
+            if person.doing == Doing::Walk {
+                person.doing = Doing::Run;
+            }
+            return;
+        }
+        person.face(x);
+        person.doing = Doing::Fight;
+        // Still on its rope: waits for the head to come over the edge.
+        if left > 0 || (foe.place == Place::Rope && foe.h < HEAD_SHOWS) {
+            return;
+        }
+        let guard = self.is_guard(person);
+        let (hits, wait) = if guard { (GUARD_HITS, GUARD_WAIT) } else { (MILITIA_HITS, MILITIA_WAIT) };
+        person.act = Act::Fight { foe: id, left: wait + self.rng.range((0, 3)) };
+        if self.rng.chance(share(hits, self.effort(person).min(1_000))) {
+            let harm = if guard && self.rng.chance(self.war.blades) { 2 } else { 1 };
+            self.strike(id, harm, Some(person.id));
+        }
+    }
+
+    // ---------------------------------------------------------- posts
+
+    /// Guards walk up and down the back, whatever their house stands on.
+    pub(crate) fn patrol(&mut self, person: &mut Resident, at: u32, x: i32, left: i32) {
+        if !self.go(person, x, 0, STROLL) {
+            return;
+        }
+        person.doing = Doing::Idle;
+        person.act = if left > 0 {
+            Act::Work { at, x, left: left.min(PATROL_STOPS.1 * 1_000) - 1_000 }
+        } else {
+            let center = self.town.get(at).map_or(0, |building| building.center());
+            let next = center + self.rng.range((-PATROL / 1_000, PATROL / 1_000)) * 1_000;
+            Act::Work { at, x: next.clamp(-BACK_END, BACK_END), left: self.rng.range(PATROL_STOPS) * 1_000 }
+        };
+    }
+
+    /// The most pressing target in reach of a post: `rank` 0 comes first.
+    fn target(&self, x: i32, reach: i32, rank: impl Fn(FoeKind, &Foe) -> i32) -> Option<(u32, i32)> {
+        let world = self.beast.x;
+        let hunted = self.hounds.hunting().filter(|hound| (hound.x - world - x).abs() < reach);
+        let hounds = hunted.map(|hound| (5, (hound.x - world - x).abs(), HOUND_IDS + hound.id, hound.x - world));
+        self.war
+            .foes
+            .iter()
+            .filter(|foe| foe.hp > 0 && !matches!(foe.aim, Aim::Fall { .. }))
+            .map(|foe| (foe, foe.world(world) - world))
+            .filter(|(foe, at)| (at - x).abs() < reach && rank(foe.kind, foe) < 9)
+            .map(|(foe, at)| (rank(foe.kind, foe), (at - x).abs(), foe.id, at))
+            .chain(hounds.filter(|_| reach < BALLISTA_REACH))
+            .min()
+            .map(|(_, _, id, at)| (id, at))
+    }
+
+    /// Bowmen in the nest. `left` counts down to the next arrow.
+    pub(crate) fn man_nest(&mut self, person: &mut Resident, level: u8, left: i32) -> i32 {
+        let left = left.min(BOW_WAIT * 1_000);
+        let reach = BOW_REACH + i32::from(level) * BOW_DECK_REACH;
+        let rank = |kind, foe: &Foe| match kind {
+            _ if foe.aim == Aim::Feast && kind == FoeKind::Troll => 9,
+            _ if foe.place == Place::Rope => 0,
+            FoeKind::Archer => 1,
+            FoeKind::Wyrm if !foe.above_ground() => 9,
+            FoeKind::Crow | FoeKind::Reaver => 2,
+            _ => 3,
+        };
+        let Some((id, at)) = self.target(person.x, reach, rank) else {
+            person.doing = Doing::Idle;
+            return left;
+        };
+        person.face(at);
+        if left > 0 {
+            return left;
+        }
+        let from = person.x + self.beast.x;
+        self.loose(ShotKind::Arrow, from, person.height() + 24_000, Mark::Foe(id), person.id);
+        BOW_WAIT * 1_000
+    }
+
+    /// The ballista is wound up all the time and spares its bolts for the big ones.
+    pub(crate) fn man_ballista(&mut self, person: &mut Resident, at: u32) {
+        let effort = self.effort(person);
+        let Some(engine) = self.town.get_mut(at) else { return };
+        engine.growth = (engine.growth + share(FULL / BALLISTA_LOADS, effort)).min(FULL);
+        let (ready, center, height) =
+            (engine.growth == FULL, engine.center(), i32::from(engine.level) * DECK_HEIGHT + BACK_HEIGHT);
+        if !ready {
+            return;
+        }
+        let rank = |kind, foe: &Foe| match kind {
+            _ if foe.done() || foe.aboard() || foe.place == Place::Rope => 9,
+            FoeKind::Wyrm if foe.above_ground() => 0,
+            FoeKind::Cart => 1,
+            FoeKind::Butcher | FoeKind::Troll => 2,
+            FoeKind::Archer => 4,
+            _ => 9,
+        };
+        let Some((id, x)) = self.target(center, BALLISTA_REACH, rank) else {
+            person.doing = Doing::Idle;
+            return;
+        };
+        person.face(x);
+        self.loose(ShotKind::Bolt, center + self.beast.x, height + 26_000, Mark::Foe(id), person.id);
+        if let Some(engine) = self.town.get_mut(at) {
+            engine.growth = 0;
+        }
+    }
+
+    /// Pitch is heated until climbers hang below, then it is poured on all of them.
+    pub(crate) fn man_kettle(&mut self, person: &mut Resident, at: u32) {
+        let effort = self.effort(person);
+        let Some(kettle) = self.town.get_mut(at) else { return };
+        kettle.growth = (kettle.growth + share(FULL / KETTLE_HEATS, effort)).min(FULL);
+        let (hot, x) = (kettle.growth == FULL, kettle.center());
+        let below = |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && (foe.x - x).abs() < KETTLE_REACH;
+        if !hot || !self.war.foes.iter().any(|foe| below(foe) && foe.h > KETTLE_FROM) {
+            return;
+        }
+        let burnt: Vec<u32> = self.war.foes.iter().filter(|foe| below(foe)).map(|foe| foe.id).collect();
+        self.events.push(Event::PitchPoured { building: at, x, hits: burnt.len() as u32 });
+        for id in burnt {
+            self.strike(id, KETTLE_HARM, None);
+        }
+        if let Some(kettle) = self.town.get_mut(at) {
+            kettle.growth = 0;
+        }
+    }
+
+    // --------------------------------------------------------- chains
+
+    pub(crate) fn cut_chain(&mut self, person: &mut Resident, id: u32) {
+        let Some(chain) = self.war.chains.iter().find(|chain| chain.id == id).copied() else {
+            person.act = Act::Stand { left: 0 };
+            return;
+        };
+        let spot = (chain.x + if person.id.is_multiple_of(2) { -6_000 } else { 6_000 }).clamp(-BACK_END, BACK_END);
+        if !self.go(person, spot, 0, GUARD_RUN) {
+            return;
+        }
+        person.doing = Doing::Build;
+        person.face(chain.x);
+        let effort = self.effort(person);
+        let Some(chain) = self.war.chains.iter_mut().find(|chain| chain.id == id) else { return };
+        chain.holds -= effort;
+        if chain.holds <= 0 {
+            let x = chain.x;
+            self.war.chains.retain(|chain| chain.id != id);
+            self.events.push(Event::ChainCut { x, left: self.war.chains.len() as u32 });
+            person.act = Act::Stand { left: 5 };
+        }
+    }
+
+    // ----------------------------------------------------- assignment
+
+    /// Danger first: wakes the guards, sends free hands to fires and chains.
+    pub(crate) fn assign_alarm(&mut self) {
+        if self.war.aboard().next().is_some() {
+            for index in 0..self.people.len() {
+                let person = &self.people[index];
+                let dozes = matches!(person.act, Act::Sleep { .. } | Act::Eat { .. });
+                if dozes && person.on_back() && person.life >= DOWN_BELOW && self.armed(person) {
+                    self.people[index].act = Act::Stand { left: 0 };
+                }
+            }
+        }
+        self.assign_dousers();
+        for index in 0..self.war.chains.len() {
+            let Chain { id, x, .. } = self.war.chains[index];
+            let crew = self.people.iter().filter(|p| matches!(p.act, Act::Cut { chain } if chain == id)).count();
+            for _ in crew..CUTTERS {
+                let free = |p: &&mut Resident| p.available() || p.can_drop_tools();
+                let nearest = self.people.iter_mut().filter(free).min_by_key(|p| ((p.x - x).abs(), p.id));
+                if let Some(person) = nearest {
+                    person.act = Act::Cut { chain: id };
+                }
+            }
+        }
+        self.assign_burials();
+    }
+}

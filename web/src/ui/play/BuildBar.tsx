@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { buildings as pictures } from '../../assets/manifest';
+import { buildingArt as pictures } from '../../assets/manifest';
 import type { BuildingKind, BuildingSpec } from '../../generated/types';
 import { GOODS, t, type Goods } from '../../i18n';
 import { useGame, useHud } from '../game';

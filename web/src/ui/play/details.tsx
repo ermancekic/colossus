@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { people as clothes, type Outfit } from '../../assets/manifest';
+import { clothes } from '../../assets/manifest';
 import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
@@ -211,7 +211,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 
 function ResidentDetail({ info }: { info: ResidentInfo }) {
   const { session, view } = useGame();
-  const outfit: Outfit = info.job ?? 'idle';
+  const outfit = info.job ?? 'idle';
   const place = (id: number | null, tip: string) => {
     const building = id === null ? null : session.building(id);
     return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { people as clothes } from '../../assets/manifest';
+import { clothes } from '../../assets/manifest';
 import type { Boon, Reject, ResidentInfo } from '../../generated/types';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';

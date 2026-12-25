@@ -797,7 +797,7 @@ fn hounds_bite_people_on_the_ground_and_the_third_bite_kills() {
     victim.carry = Some((Good::Wood, 3));
     let id = victim.id;
     let events = run(&mut sim, 40);
-    assert!(events.iter().any(|e| matches!(e, Event::Bitten { resident, bites: 1, .. } if *resident == id)));
+    assert!(events.iter().any(|e| matches!(e, Event::Bitten { resident, health: 600..700, .. } if *resident == id)));
     assert!(sim.people.iter().find(|p| p.id == id).is_none_or(|p| p.carry.is_none()), "drops the load");
     let events = run(&mut sim, 200);
     let torn = events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::Torn, .. }));
@@ -823,7 +823,7 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
     assert!(sim.beast.stamina < stamina - STOMP_STRAIN);
     // Our own are thrown down, keep the load and get up again.
     let person = &sim.people[1];
-    assert!(matches!(person.act, Act::Dazed { .. }) && person.carry.is_some() && person.bites == 0);
+    assert!(matches!(person.act, Act::Dazed { .. }) && person.carry.is_some() && person.life == FULL);
     run(&mut sim, 150);
     assert!(sim.people[1].on_back());
 

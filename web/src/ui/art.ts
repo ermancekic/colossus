@@ -3,11 +3,14 @@
  * animation becomes one image, frames side by side, and is known to CSS as
  * `--art-<file>` or `--art-<file>-<tag>`, with `-` instead of `/`.
  */
-import { buildings, people, red, ui, uiRed, uiWar, type SpriteSpec } from '../assets/manifest';
+import { buildingArt, fighters, people, red, ui, uiRed, uiWar, type SpriteSpec } from '../assets/manifest';
 import { drawStandIn, loadPicture } from '../world/textures';
 
 /** Clothes and faces only: the interface shows people standing. */
-const portraits = Object.values(people).map((spec) => ({ ...spec, tags: { idle: spec.tags!.idle! } }));
+const portraits = [...Object.values(people), ...Object.values(fighters)].map((spec) => ({
+  ...spec,
+  tags: { idle: spec.tags!.idle! },
+}));
 
 const name = (spec: SpriteSpec, tag?: string) =>
   `--art-${spec.file.replace('/', '-')}${tag === undefined ? '' : `-${tag}`}`;
@@ -51,7 +54,7 @@ async function publish(spec: SpriteSpec): Promise<void> {
 }
 
 export async function loadInterfaceArt(): Promise<void> {
-  const groups = [ui, uiRed, uiWar, buildings, portraits, { portrait: red.portrait }];
+  const groups = [ui, uiRed, uiWar, buildingArt, portraits, { portrait: red.portrait }];
   await Promise.all(groups.flatMap((group): SpriteSpec[] => Object.values(group)).map(publish));
   const face = document.documentElement.style.getPropertyValue(name(ui.portrait, 'happy'));
   document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = face.slice('url('.length, -1);

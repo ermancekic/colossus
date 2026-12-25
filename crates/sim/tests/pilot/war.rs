@@ -1,0 +1,40 @@
+//! How the test players meet an attack.
+
+use super::Pilot;
+use colossus_sim::Sim;
+use colossus_sim::api::*;
+
+impl Pilot {
+    pub(super) fn wage_war(&mut self, sim: &mut Sim, hud: &Hud) {
+        let war = &hud.war;
+        let number = |kind| war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count);
+        let climbers = number(FoeKind::Reaver);
+        if war.arms != (climbers > 0) {
+            let _ = sim.apply(&Command::Arms { on: climbers > 0 });
+        }
+        if war.coming.is_some() && hud.people.on_ground > 0 {
+            let _ = sim.apply(&Command::Recall);
+        }
+        if !self.minds_beast {
+            return;
+        }
+        let mut blow = |command, ready, worth| {
+            if ready && worth {
+                let _ = sim.apply(&command);
+            }
+        };
+        let blows = &war.blows;
+        blow(Command::Toss, blows.toss == 0, blows.before_horns > 0);
+        blow(Command::Stomp, blows.stomp == 0, blows.under_hooves > 0);
+        blow(Command::Roar, blows.roar == 0, number(FoeKind::Crow) > 3 || war.aboard > 2);
+        let troll = number(FoeKind::Troll) > 0 && hud.stores.amounts[Good::Food.index()] > 90;
+        blow(Command::Discard { good: Good::Food, amount: 20 }, troll, true);
+        // Hold on first, then shake.
+        let shake = blows.shake_off == 0 && war.aboard > 1 && hud.beast.stamina > 250;
+        blow(Command::Brace { on: true }, shake, true);
+        blow(Command::ShakeOff, shake, true);
+        let shaking = hud.beast.motion == BeastMotion::Shaking;
+        let danger = hud.beast.motion == BeastMotion::Bristling;
+        blow(Command::Brace { on: false }, hud.beast.bracing, !shaking && !danger && !shake);
+    }
+}
