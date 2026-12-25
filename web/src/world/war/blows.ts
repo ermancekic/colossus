@@ -38,7 +38,8 @@ export class Blows {
     const toss = this.#age(moment, Head.Toss);
     const roar = this.#age(moment, Head.Roar);
     if (this.#stomp < STOMP_HITS && stomp >= STOMP_HITS) this.#stomps();
-    if (toss > 0 && this.#toss === 0) this.#scene.beast.perform('toss');
+    // Against the wyrm it throws itself as far as its legs reach.
+    if (toss > 0 && this.#toss === 0) this.#scene.beast.perform('toss', moment.frame.current[Head.Wyrm]! > 0 ? 1.7 : 1);
     if (this.#toss < TOSS_HITS && toss >= TOSS_HITS) this.#tosses();
     if (roar > 0 && this.#roar === 0) this.#scene.beast.perform('roar');
     this.#roars(roar, step);

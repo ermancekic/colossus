@@ -5,6 +5,8 @@ import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { Beast } from './beast/beast';
 import { Camera, onGround, zoomSteps } from './camera';
+import { HAND } from './cursors';
+import { EdgeMarks } from './edge-marks';
 import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
@@ -18,6 +20,7 @@ import { Tide } from './red/tide';
 import type { Life, Moment, Scene } from './scene';
 import { Shots } from './shots';
 import { loadTextures } from './textures';
+import { threatsOf, Watch, type Threat } from './watch';
 
 /** The PixiJS side of the game. Owns the canvas and the frame loop. */
 export interface World {
@@ -73,6 +76,7 @@ export async function createWorld(
   const light = new Light(textures.one(fx.flake).source);
   const tide = new Tide();
   const omens = new Omens(textures);
+  const marks = new EdgeMarks(textures);
   land.heavens.addChild(omens.heavens);
   stage.addChild(
     land.back,
@@ -87,6 +91,7 @@ export async function createWorld(
     snow.view,
     light.painting.view,
     omens.view,
+    marks.view,
   );
 
   let playing: Playing | null = null;
@@ -100,13 +105,16 @@ export async function createWorld(
     if (steps.length !== view.zooms.get().length) view.zooms.set(steps);
     // Fits once more. The window may have been larger when the step was chosen.
     if (!steps.includes(view.zoom.get())) return view.zoom.set(0);
-    camera.fit(size.width, size.height, view.zoom.get());
+    camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio);
     land.fit();
     light.fit(camera);
     omens.fit(camera);
-    playing?.beast.fit(camera);
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
-    follow();
+    if (!playing) return;
+    playing.beast.fit(camera);
+    // Every plane takes its new place at once, without any time passing.
+    playing.moment.dt = playing.moment.realDt = 0;
+    arrange(playing, 0);
   };
   /** What stands on the walking line goes along with the camera. */
   const follow = () => {
@@ -128,6 +136,7 @@ export async function createWorld(
   });
   watcher.observe(host, { box: 'device-pixel-content-box' });
   const forgetZoom = view.zoom.subscribe(fit);
+  const forgetBar = view.bar.subscribe(fit);
 
   // -------------------------------------------------------------- mouse
 
@@ -158,16 +167,37 @@ export async function createWorld(
     { signal, passive: false },
   );
 
+  const onCanvas = (at: { x: number; y: number }) => {
+    const ratio = camera.width / canvas.clientWidth;
+    return { x: at.x * ratio, y: at.y * ratio };
+  };
+  /** The token at the edge that the mouse points at. */
+  const marked = () => {
+    const at = mouse && onCanvas(mouse);
+    return at && marks.at(at.x, at.y);
+  };
+  // Before anybody else hears of it: what lies behind a token is not meant.
+  canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      mouse = { x: event.offsetX, y: event.offsetY };
+      const side = marked();
+      if (event.button !== 0 || side === null) return;
+      event.stopImmediatePropagation();
+      look.towards(side);
+    },
+    { signal, capture: true },
+  );
+
   const look = new Look(canvas, view, camera, signal);
   const shots = new Shots(view);
+  const watch = new Watch();
+  const threats: Threat[] = [];
 
   const pointer = () => {
-    if (!mouse) return null;
-    const ratio = camera.width / canvas.clientWidth;
-    return {
-      x: (mouse.x * ratio - camera.centerX) / camera.zoom,
-      y: (mouse.y * ratio - camera.groundY) / camera.zoom,
-    };
+    if (!mouse || marked() !== null) return null;
+    const { x, y } = onCanvas(mouse);
+    return { x: (x - camera.centerX) / camera.zoom, y: (y - camera.groundY) / camera.zoom };
   };
 
   // -------------------------------------------------------------- scene
@@ -224,6 +254,7 @@ export async function createWorld(
     if (!session) return;
     land.reset();
     shots.reset();
+    watch.reset();
     tide.reset();
     omens.reset();
     const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
@@ -270,7 +301,7 @@ export async function createWorld(
     last = now;
     if (!playing) return;
     const started = performance.now();
-    const { session, beast, life, moment } = playing;
+    const { session, moment } = playing;
     const holds = held > 0;
     held -= elapsed;
     session.advance(holds ? 0 : elapsed);
@@ -284,17 +315,35 @@ export async function createWorld(
     read(moment);
     rollBack(playing, moment.dt * speed);
     if (over) moment.speed = 0;
+    arrange(playing, moment.dt * speed);
+    paint();
 
+    frameTimes[count % STATS_LENGTH] = elapsed;
+    workTimes[count % STATS_LENGTH] = performance.now() - started;
+    count++;
+  };
+
+  /** Puts everything where it belongs right now. `step`: milliseconds of game time since the last picture. */
+  const arrange = ({ session, beast, life, moment }: Playing, step: number) => {
+    const calm = view.calm.get();
     look.update(moment.realDt);
     shots.update(moment.realDt);
-    camera.move(look.x + shots.x, look.y + shots.y, moment.dt);
+    // Behind the title and in the shots that tell something, danger is not the matter.
+    if (view.shot.get() === 'play') threatsOf(moment, threats);
+    else threats.length = 0;
+    // Nobody finds a spot on a back that moves away.
+    if (view.placing.get() === null) {
+      const free = view.shot.get() === 'play' && !look.active;
+      watch.update(moment.realDt, threats, session.hud.get(), moment.frost - moment.beastX, camera.home, free, calm);
+    }
+    camera.move(look.x + shots.x + watch.x, look.y + shots.y, moment.dt);
     follow();
     tide.update(moment);
-    beast.update(moment, pointer(), view.calm.get());
+    beast.update(moment, pointer(), calm);
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));
-    if (beast.footfall.count > steps && !view.calm.get()) {
+    if (beast.footfall.count > steps && !calm) {
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
@@ -302,13 +351,9 @@ export async function createWorld(
     land.update(moment, moment.frame.current[Head.Cold]! / 1000);
     life.update(moment);
     weather(moment);
-    omens.update(tide, moment, moment.dt * speed, camera);
-
-    paint();
-
-    frameTimes[count % STATS_LENGTH] = elapsed;
-    workTimes[count % STATS_LENGTH] = performance.now() - started;
-    count++;
+    omens.update(tide, moment, step, camera);
+    marks.update(moment.realDt, moment.clock, threats, camera, calm);
+    if (marked() !== null) canvas.style.cursor = HAND;
   };
   let handle = requestAnimationFrame(loop);
 
@@ -326,6 +371,7 @@ export async function createWorld(
       show(null);
       watcher.disconnect();
       forgetZoom();
+      forgetBar();
       abort.abort();
       renderer.destroy({ removeView: true });
     },

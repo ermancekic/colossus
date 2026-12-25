@@ -46,6 +46,8 @@ export interface Strain {
   shake: number;
   /** How high the shoulders are reared up on the hind legs, 0..1. */
   rear: number;
+  /** Pixels the body is ahead of its feet: it has to go down for that, first with the shoulders. */
+  thrust: number;
   /** All strength has left the body, 0..1. */
   slump: number;
   calm: boolean;
@@ -166,6 +168,7 @@ export class Trunk {
       y -= vault * Math.cos(2 * TAU * step) + roll * Math.cos(TAU * step);
       y += (lean * x * standing) / REACH;
       y -= REAR * strain.rear * clamp(along, 0, 1.3);
+      y += strain.thrust < 0 ? -0.8 * strain.thrust * along : 0.22 * strain.thrust;
       const belly = 1 - (2 * clamp(along, 0, 1) - 1) ** 2;
       y += belly * (weight * 0.8 * standing - breath);
       y += strain.slump * SLUMP * (0.6 + 0.4 * inside);

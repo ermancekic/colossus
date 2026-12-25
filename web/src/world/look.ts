@@ -20,6 +20,9 @@ const RISE = 14;
 /** A press that moves further than this many CSS pixels drags the landscape. */
 const DRAG = 6;
 
+/** Whoever has asked for one side sees it for so long. */
+const CALLED_MS = 3200;
+
 const KEYS: Readonly<Record<string, -1 | 1>> = { KeyA: -1, KeyD: 1 };
 
 export class Look {
@@ -39,6 +42,7 @@ export class Look {
   /** Where the landscape was taken hold of, and how far the camera had looked then. */
   #grip: { x: number; from: number; dragging: boolean } | null = null;
   #dragged = 0;
+  #called: { side: -1 | 1; left: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement, view: ViewState, camera: Camera, signal: AbortSignal) {
     this.#canvas = canvas;
@@ -54,7 +58,18 @@ export class Look {
     addEventListener('blur', this.#letGo, { signal });
   }
 
+  /** The player looks around, and nobody else leads the camera. */
+  get active(): boolean {
+    return this.#wanted() !== 0 || this.#grip?.dragging === true;
+  }
+
+  /** Shows what lies back or ahead for a while. */
+  towards(side: -1 | 1): void {
+    this.#called = { side, left: CALLED_MS };
+  }
+
   update(ms: number): void {
+    if (this.#called && (this.#called.left -= ms) <= 0) this.#called = null;
     if (this.#view.calm.get()) {
       // Whoever wants less motion still gets to see what lies ahead, at once and without gliding.
       this.x = this.#glance.value = this.#wanted();
@@ -76,7 +91,7 @@ export class Look {
     if (this.#grip?.dragging) return this.#dragged;
     let side = 0;
     for (const key of this.#held) side += KEYS[key]!;
-    return side * FAR;
+    return (this.#held.size > 0 ? side : (this.#called?.side ?? 0)) * FAR;
   }
 
   #grab = (event: PointerEvent): void => {
@@ -92,6 +107,7 @@ export class Look {
     const moved = event.clientX - grip.x;
     if (!grip.dragging && Math.abs(moved) > DRAG) {
       grip.dragging = true;
+      this.#called = null;
       // The interface must not take the mouse away in the middle of it.
       this.#canvas.setPointerCapture(event.pointerId);
     }
@@ -118,6 +134,7 @@ export class Look {
     const { target } = event;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
     this.#held.add(event.code);
+    this.#called = null;
   };
 }
 

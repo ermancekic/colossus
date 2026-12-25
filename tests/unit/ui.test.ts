@@ -133,7 +133,7 @@ test('the interface is enlarged by whole numbers that leave enough room', async 
   vi.stubGlobal('devicePixelRatio', 1);
   vi.stubGlobal('addEventListener', () => {});
   const { fitScale, layout } = await import('../../web/src/ui/scale');
-  expect(layout.get()).toEqual({ scale: 2, width: 960, height: 540, compact: false, cramped: false });
+  expect(layout.get()).toEqual({ scale: 2, width: 960, height: 540, compact: false, cramped: false, bar: 108 });
   expect([fitScale(1366, 768), fitScale(2560, 1440), fitScale(3840, 2160)]).toEqual([2, 3, 4]);
   // A laptop whose browser takes a part of the screen, and windows in which only the smallest step fits.
   expect([fitScale(1280, 720), fitScale(1366, 650), fitScale(1024, 600), fitScale(600, 900)]).toEqual([2, 2, 1, 1]);
