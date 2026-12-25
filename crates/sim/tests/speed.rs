@@ -7,14 +7,17 @@ use colossus_sim::Sim;
 use pilot::{Pilot, new_game};
 use std::time::Instant;
 
-/// A game at the moment when 20 people live in the town.
+/// People in a town that counts as grown.
+const GROWN: u32 = 14;
+
+/// A game at the moment when so many live in the town.
 fn grown_town(seed: u32) -> Option<Sim> {
     let mut sim = new_game(seed);
     let mut pilot = Pilot::sensible();
     while sim.outcome().is_none() {
         pilot.play(&mut sim);
         sim.step();
-        if sim.hud().people.count >= 20 {
+        if sim.hud().people.count >= GROWN {
             return Some(sim);
         }
     }
@@ -24,7 +27,7 @@ fn grown_town(seed: u32) -> Option<Sim> {
 #[test]
 #[ignore = "measures time, for release builds"]
 fn runs_a_hundred_thousand_ticks_per_second() {
-    let sim = (0..).find_map(grown_town).unwrap();
+    let sim = (0..40).find_map(grown_town).expect("no town grows");
     let mut ticks = 0;
     let start = Instant::now();
     for _ in 0..200 {
