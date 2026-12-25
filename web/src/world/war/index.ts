@@ -182,7 +182,7 @@ export class War {
       case 'road_lit':
         this.#birds?.scare();
         this.#scavengers.scare();
-        this.#roadFire.light(event.x / 1000);
+        this.#roadFire.light();
         break;
       case 'foes_burnt':
         this.#roadFire.burnt(event.count, event.x / 1000);

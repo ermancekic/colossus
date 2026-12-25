@@ -22,6 +22,9 @@ import { Vacant } from './vacant';
 import { Wrecks } from './wrecks';
 import { War } from '../war';
 
+/** The town runs to the neck, stares at the dead wyrm and then throws up whatever is at hand. */
+const TRIUMPH_MS = 15_000;
+
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
   const town = new Town(scene, effects, session.catalog);
@@ -75,6 +78,12 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       effects.crumbs('wood', person.x + person.direction * 6, person.y - 6, person.direction, 2);
   };
 
+  /** Milliseconds in which the town still celebrates its greatest victory. */
+  let triumph = 0;
+  people.onHop = ({ x, y }) => {
+    if (triumph > 0) effects.confetti(x, y - 18, 8, 5);
+  };
+
   const pending: Event[] = [];
   // Somebody may already be on the way to the altar when a journey is loaded.
   const { offering } = session.hud.get().deeds;
@@ -113,6 +122,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         }
         birds.scare();
         break;
+      case 'foes_slain':
+        if (event.kind === 'wyrm') triumph = TRIUMPH_MS;
+        break;
       case 'bristles':
       case 'shake_begins':
         birds.scare();
@@ -150,6 +162,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     }
     pending.length = 0;
     burnt = null;
+    triumph -= step;
     town.update(moment, step);
     blood.update(moment, step);
     garlands.update(moment);

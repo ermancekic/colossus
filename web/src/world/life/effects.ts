@@ -133,9 +133,9 @@ export class Effects {
   }
 
   /** Scraps of colored cloth, thrown up when something is finished. */
-  confetti(x: number, y: number, width: number): void {
+  confetti(x: number, y: number, width: number, count = 22): void {
     if (this.#scene.calm) return;
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < count; i++) {
       const dx = between(-0.5, 0.5);
       const scrap = this.#air.emit(this.#kinds.confetti, x + dx * width, y, dx * 130, between(-95, -45));
       if (!scrap) return;

@@ -358,8 +358,10 @@ pub const STROLL: i32 = 1_300;
 pub const CARRY: i32 = 1_900;
 /// After a death nobody smiles for so long.
 pub const GRIM_TICKS: u32 = 150;
-/// How long the town stares at the dead wyrm before it cheers, and how close they stand.
-pub const GAPE_TICKS: i32 = 35;
+/// From the death of the wyrm until the town can believe it, how long it cheers
+/// then, and how close they stand.
+pub const GAPE_TICKS: i32 = 62;
+pub const SHOUT_TICKS: i32 = 55;
 pub const GAPE_GAP: i32 = 9_000;
 /// Permille of a ladder per tick.
 pub const LADDER: i32 = 50;

@@ -4,7 +4,7 @@ import { CompanionSlot, Head, WaysideSlot } from '../../generated/layout';
 import { COMPANION_ACT, ENCOUNTER, ENDING, type Encounter, type Ending, WAYSIDE_STATE } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
-import { between, mix, scatter } from '../life/rows';
+import { approach, between, mix, scatter } from '../life/rows';
 import { clamp } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
@@ -49,6 +49,8 @@ const RANGE = 230;
 const LINGERS_S = 4;
 /** Farther ahead than this from the beast's centre the calf walks on the far side, or its face would lie in ours. */
 const CALF_NEAR = 74;
+/** Milliseconds it takes to step over there. */
+const CALF_STEPS = 420;
 
 interface Actor {
   readonly figure: Figure;
@@ -98,6 +100,9 @@ export class Wayside {
   readonly #far = new Container();
   readonly #near = new Container();
   readonly #calf: Calf;
+  /** The same calf on this side of the legs, and how much of it is there, 0..1. */
+  readonly #calfNear: Sprite;
+  #calfHere = 1;
   readonly #stray: Calf;
   readonly #crowFly: Clip;
   readonly #crowSits: Clip;
@@ -120,7 +125,9 @@ export class Wayside {
     scene.layers.front.addChildAt(this.#near, 0);
     this.#stray = new Calf(scene.textures, scene.layers.behind);
     // In front of the flank, where one can see it. The stray stands beside the path.
-    this.#calf = new Calf(scene.textures, scene.layers.front);
+    this.#calf = new Calf(scene.textures, scene.layers.behind);
+    this.#calfNear = scene.layers.front.addChild(new Sprite({ visible: false }));
+    this.#calfNear.anchor.set(0.5, 1);
   }
 
   update(moment: Moment, step: number): void {
@@ -344,9 +351,11 @@ export class Wayside {
     const { frame, beastX, clock } = moment;
     const { current, previous, alpha } = frame;
     const { sprite } = this.#calf;
-    sprite.visible = current[Head.CompanionsLen]! > 0;
+    const near = this.#calfNear;
+    near.visible = sprite.visible = current[Head.CompanionsLen]! > 0;
     if (!sprite.visible) {
       this.#mourned = false;
+      this.#calfHere = 1;
       return;
     }
     const row = current[Head.CompanionsAt]!;
@@ -355,10 +364,13 @@ export class Wayside {
     const x = mix(from, to, alpha) / 1000;
     const act = COMPANION_ACT[current[row + CompanionSlot.Act]!]!;
     this.#calf.pose(act, x, clock);
-    const side = x - beastX > CALF_NEAR ? this.#scene.layers.behind : this.#scene.layers.front;
-    if (sprite.parent !== side) side.addChild(sprite);
     sprite.position.set(this.#scene.groundX(x), Math.round(-this.#shock.lift(x - beastX) * 0.5));
     sprite.scale.x = current[row + CompanionSlot.Dir]! < 0 ? -1 : 1;
+    this.#calfHere = approach(this.#calfHere, x - beastX > CALF_NEAR ? 0 : 1, step / CALF_STEPS);
+    near.texture = sprite.texture;
+    near.position.copyFrom(sprite.position);
+    near.scale.x = sprite.scale.x;
+    near.alpha = this.#calfHere;
     if (act === 'lie') {
       if (!this.#mourned) this.#blood.pool(x - beastX, 4, 'large');
       this.#mourned = true;

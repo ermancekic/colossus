@@ -122,6 +122,8 @@ void main() {
 
 /** Pictures of it per second. It rolls so slowly that more could not be told apart. */
 const PICTURES = 10;
+/** Farther than this many art pixels it is painted anew instead of being shifted. */
+const SHIFTS = 4;
 /** Units per second its top climbs, and seconds until the wind has spread it over the sky. */
 const CLIMBS = 135;
 const SPREADS = 5;
@@ -161,6 +163,7 @@ export class Pall {
 
   reset(): void {
     this.thick = this.glow = this.steam = this.#age = 0;
+    this.#uniforms.uTime = -1;
   }
 
   fit({ width, height, zoom }: Camera): void {
@@ -170,28 +173,35 @@ export class Pall {
   /** `reign`: how far the night of the Red Colossus has come. `ms`: milliseconds of game time. */
   update(reign: number, ms: number, camera: Camera): void {
     const { painting } = this;
+    const u = this.#uniforms;
     painting.view.visible = this.thick + this.steam > LEAST;
     if (!painting.view.visible) {
       this.#age = 0;
+      u.uTime = -1;
       return;
     }
     this.#age += ms / 1000;
     const { zoom, centerX, groundY } = camera;
-    const u = this.#uniforms;
     const time = Math.floor(this.#age * PICTURES) / PICTURES;
-    u.uTime = time;
-    u.uFire[0] = Math.round(centerX / zoom + this.x);
-    u.uFire[1] = Math.round(groundY / zoom);
-    u.uThick = this.thick;
-    u.uSteam[0] = Math.round(this.steamX - this.x);
-    u.uSteam[1] = this.steam > LEAST ? this.steam : 0;
-    u.uGlow = this.glow;
-    u.uRisen = 60 + CLIMBS * time;
-    u.uSpread = Math.min(1, time / SPREADS);
-    u.uLight.set([1 - 0.35 * reign, 1 - 0.55 * reign, 1 - 0.5 * reign]);
-    painting.uses(0, time);
-    painting.show((groundY + zoom) / zoom);
-    painting.uses(1, u.uFire[0]!);
-    painting.uses(2, u.uFire[1]!);
+    const x = centerX / zoom + this.x;
+    const y = groundY / zoom;
+    // Between two pictures it is only shifted with the land. What that uncovers at the edge is a few pixels wide.
+    if (time !== u.uTime || Math.abs(x - u.uFire[0]!) > SHIFTS || Math.abs(y - u.uFire[1]!) > SHIFTS) {
+      u.uTime = time;
+      u.uFire[0] = Math.round(x);
+      u.uFire[1] = Math.round(y);
+      u.uThick = this.thick;
+      u.uSteam[0] = Math.round(this.steamX - this.x);
+      u.uSteam[1] = this.steam > LEAST ? this.steam : 0;
+      u.uGlow = this.glow;
+      u.uRisen = 60 + CLIMBS * time;
+      u.uSpread = Math.min(1, time / SPREADS);
+      u.uLight.set([1 - 0.35 * reign, 1 - 0.55 * reign, 1 - 0.5 * reign]);
+      painting.uses(0, time);
+      painting.uses(1, u.uFire[0]!);
+      painting.uses(2, u.uFire[1]!);
+      painting.show(u.uFire[1]! + 1);
+    }
+    painting.view.position.set(Math.round((x - u.uFire[0]!) * zoom), Math.round((y - u.uFire[1]!) * zoom));
   }
 }

@@ -39,7 +39,8 @@ pub enum Act {
     Cheer {
         left: i32,
     },
-    /// Runs to the neck to see with their own eyes what lies there. `left`: how long they stare.
+    /// Runs to the neck to see with their own eyes what lies there, stares and
+    /// cheers. `left`: until they go back to what they did.
     Gape {
         x: i32,
         left: i32,
@@ -529,14 +530,12 @@ impl Sim {
                 person.act = if left > 0 { Act::Cheer { left: left - 1 } } else { Act::Stand { left: 10 } };
             }
             Act::Gape { x, left } => {
+                person.act = if left > 0 { Act::Gape { x, left: left - 1 } } else { Act::Stand { left: 20 } };
                 if self.go(person, x, 0, RUN) {
-                    person.doing = Doing::Idle;
                     person.dir = 1;
-                    person.act = match left {
-                        1.. => Act::Gape { x, left: left - 1 },
-                        _ if self.grim() => Act::Stand { left: 20 },
-                        _ => Act::Cheer { left: 40 },
-                    };
+                    // They only stare at first, and then all of them shout at once.
+                    let shouts = left <= SHOUT_TICKS && !self.woe();
+                    person.doing = if shouts { Doing::Cheer } else { Doing::Idle };
                 }
             }
             Act::Eat { at, x, left } => self.eat(person, at, x, left),

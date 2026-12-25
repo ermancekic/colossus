@@ -17,20 +17,25 @@ impl Sim {
     /// Something burns, one of ours lies dead among the houses or has just been
     /// killed or struck down. Nobody smiles and nobody cheers.
     pub(crate) fn grim(&self) -> bool {
+        self.woe() || self.people.iter().any(|person| matches!(person.act, Act::Down { .. }))
+    }
+
+    /// The same without those who only lie down there and may get up again.
+    pub(crate) fn woe(&self) -> bool {
         self.town.buildings.iter().any(|building| building.fire > 0)
             || self.war.bodies.iter().any(|body| body.ours() && (body.lies_on_back() || body.age < GRIM_TICKS))
-            || self.people.iter().any(|person| matches!(person.act, Act::Down { .. }))
     }
 
     /// The great enemy is dead. The whole town runs to the neck to see it lie
-    /// there, and it takes them a while to believe it.
+    /// there, and it takes them a while to believe it. Not even somebody who
+    /// has just collapsed keeps the others from cheering then, only fire and death.
     pub(crate) fn come_and_see(&mut self) {
         let mut x = BACK_END;
         for person in &mut self.people {
             let free = person.act.leisure()
                 || matches!(person.act, Act::Hide { .. } | Act::Fight { .. } | Act::Work { .. } | Act::Eat { .. });
             if free && person.on_back() && person.gone.is_none() {
-                person.act = Act::Gape { x, left: GAPE_TICKS };
+                person.act = Act::Gape { x, left: GAPE_TICKS + SHOUT_TICKS };
                 x = (x - GAPE_GAP).max(-BACK_END);
             }
         }

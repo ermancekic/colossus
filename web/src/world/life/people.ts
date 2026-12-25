@@ -40,6 +40,8 @@ const STEPS: readonly Tag[] = ['walk', 'climb', 'limp', 'bear'];
 /** Units walked while one frame of the walk is shown, so that feet do not slide. */
 const STRIDE = 3.4;
 const FADE_MS = 220;
+/** Whoever cheers jumps once in this time. */
+const HOP_MS = 524;
 /** Free hands put on red hoods one by one as the Red Way spreads. Counts like a job, far above the real ones. */
 const ZEALOT = 90;
 const HEAD = 16;
@@ -116,6 +118,8 @@ interface Spot {
 export class People {
   /** Called at every stroke of somebody's tool. */
   onStroke: (person: Person) => void = () => {};
+  /** Somebody who cheers jumps. */
+  onHop: (person: Person) => void = () => {};
   /** Pixels somebody with a job (0 none, 1 + `Job`) stands above the floor at `x`, e.g. in an archers' nest. */
   perch: (job: number, x: number) => number = () => 0;
   /** Pixels a heavy blow has thrown up whoever stands on the ground at `x`. */
@@ -334,7 +338,10 @@ export class People {
         if (strokes !== view.strokes && view.strokes) this.onStroke(view);
         view.strokes = strokes;
       } else if (tag === 'cheer') {
-        lift = Math.max(0, Math.round(Math.sin(time * 0.012) * 3));
+        const hops = time / HOP_MS;
+        lift = Math.max(0, Math.round(Math.sin(hops * 2 * Math.PI) * 3));
+        if (Math.floor(hops) !== view.strokes) this.onHop(view);
+        view.strokes = Math.floor(hops);
       } else if (tag === 'hold' && moment.dt > 0 && !this.#scene.calm && !this.#scene.hushed) {
         lift = Math.random() < 0.2 ? 1 : 0;
       }

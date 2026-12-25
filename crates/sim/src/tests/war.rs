@@ -1221,6 +1221,8 @@ fn nobody_smiles_beside_the_dead() {
 #[test]
 fn the_town_comes_to_see_the_dead_wyrm_and_then_it_cheers() {
     let mut sim = wyrm();
+    // Somebody lies there who may get up again. That is no reason not to cheer.
+    sim.people[0].act = Act::Down { left: 10_000 };
     sim.war.foes[0].hp = 0;
     run(&mut sim, 2);
     let running = sim.people.iter().filter(|person| matches!(person.act, Act::Gape { .. })).count();
@@ -1230,7 +1232,7 @@ fn the_town_comes_to_see_the_dead_wyrm_and_then_it_cheers() {
         run(&mut sim, 1);
         cheered = cheered.max(sim.people.iter().filter(|person| person.doing == Doing::Cheer && person.x > 0).count());
     }
-    assert!(cheered >= running / 2, "{cheered} cheered at the neck");
+    assert!(cheered > running * 3 / 4, "{cheered} of {running} cheered at the neck at the same time");
 }
 
 #[test]

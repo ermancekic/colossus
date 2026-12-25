@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture, type Particle } from 'pixi.js';
-import { foes as foeArt, war } from '../../assets/manifest';
+import { foes as foeArt, peopleExtras, war } from '../../assets/manifest';
 import { Head, ROAD_FIRE_HALF, ROAD_FIRE_LASTS } from '../../generated/layout';
 import type { Effects } from '../life/effects';
 import { clipOf, frameAt, type Clip } from '../life/clips';
@@ -16,8 +16,8 @@ const TILE = war.roadfire.w;
 /** Units from the middle of the fire to its ends. */
 const HALF = ROAD_FIRE_HALF / 1000;
 
-/** First torches fly from the town, then the wood catches, then the flames stand. */
-const THROWN_MS = 560;
+/** First wood and torches fly from the town, then the wood catches, then the flames stand. */
+const THROWN_MS = 760;
 const CATCHES_MS = 340;
 /** The flames sink during the last moments in which they still hold anybody up. */
 const SINKS_MS = 1500;
@@ -33,9 +33,12 @@ const ROWS = [
   { y: 9, tiles: 3, late: 0, frame: 0 },
 ] as const;
 
-/** Where the torches are thrown from, and how high they fly. */
-const HANDS = [-172, -160, -150, -138] as const;
-const ARC = 44;
+/** What is thrown: how much of it, when the first and every further one leaves the hand, and how long they fly. */
+const LOGS = { count: 7, from: 0, every: 45, flies: 430 } as const;
+const TORCHES = { count: 4, from: 190, every: 50, flies: 420 } as const;
+/** They stand at the edge of the back, some a step further in. How high it flies on its way down. */
+const HANDS = [-172, -138] as const;
+const ARC = 34;
 
 const SPARKS = [0xfff8e1, 0xf7b733, 0xe8785a, 0xbd3f43] as const;
 /** The wind comes with the frost, from behind: units per second. */
@@ -49,6 +52,10 @@ const LIGHT_HEIGHT = 34;
 const REACH_LAND = 300;
 const REACH_FUR = 390;
 
+/** Units behind the beast at which its smoke no longer darkens the picture, and from which on it does so fully. */
+const FAR = -800;
+const NEAR = -430;
+
 interface Row {
   readonly box: Container;
   readonly tiles: readonly Sprite[];
@@ -56,11 +63,13 @@ interface Row {
   readonly frame: number;
 }
 
-interface Torch {
+interface Thrown {
   readonly sprite: Sprite;
+  readonly torch: boolean;
   readonly from: number;
   readonly to: number;
   readonly delay: number;
+  readonly flies: number;
 }
 
 interface Bit extends Speck {
@@ -90,7 +99,8 @@ export class RoadFire {
   readonly #ashes: { readonly wall: Texture; readonly end: Texture };
   readonly #flame: Clip;
   readonly #rows: readonly Row[];
-  readonly #torches: readonly Torch[];
+  readonly #thrown: readonly Thrown[];
+  readonly #torch: Clip;
   readonly #burning: Sprite[] = [];
   readonly #burningBox = new Container();
   readonly #onLand: Firelight;
@@ -152,11 +162,19 @@ export class RoadFire {
       });
       return { box, tiles: sprites, late, frame };
     });
-    const turn = textures.tag(foeArt.torch, 'turn')[0]!;
-    this.#torches = HANDS.map((from, i) => {
-      const sprite = layers.air.addChild(new Sprite({ texture: turn, visible: false }));
-      return { sprite, from, to: (i / (HANDS.length - 1) - 0.5) * 1.5 * HALF, delay: i * 55 };
-    });
+    this.#torch = clipOf(textures, foeArt.torch, 'turn');
+    const log = textures.tag(peopleExtras.load, 'wood')[0]!;
+    const all = (torch: boolean, { count, from, every, flies }: typeof LOGS | typeof TORCHES): Thrown[] =>
+      Array.from({ length: count }, (_, i) => {
+        const sprite = layers.air.addChild(
+          new Sprite({ texture: torch ? this.#torch.frames[0]! : log, visible: false }),
+        );
+        sprite.anchor.set(0.5);
+        const hand = lerp(HANDS[0], HANDS[1], scatter(i, torch ? 1 : 2));
+        const to = ((i * 3) % count) / (count - 1) - 0.5;
+        return { sprite, torch, from: hand, to: to * 1.5 * HALF, delay: from + i * every, flies };
+      });
+    this.#thrown = [...all(false, LOGS), ...all(true, TORCHES)];
     layers.front.addChild(this.#burningBox);
 
     const bit = (quad: Particle): Bit => {
@@ -166,21 +184,16 @@ export class RoadFire {
     this.#sparks = new Specks(layers.air, 170, Texture.WHITE, bit);
   }
 
-  /** It is lit now, `x` units from the beast's centre. */
-  light(x: number): void {
+  /** It is lit now, before our eyes. */
+  light(): void {
     this.#seen = true;
-    // Whatever wood there is goes over the edge.
-    for (let i = 0; i < 5; i++) {
-      this.#effects.crumbs('wood', HANDS[i % HANDS.length]!, this.#scene.back.surface(HANDS[0]!) - 6, -1, 5);
-    }
-    this.#bursts.scraps(x, -70, HALF, 9, 60);
+    this.#effects.crumbs('wood', HANDS[0], this.#scene.back.surface(HANDS[0]) - 6, 1, 10);
   }
 
   /** The flames have caught somebody at `x`. */
   burnt(count: number, x: number): void {
     this.#bursts.sparks(x, -10, 10 + 6 * Math.min(4, count), 120);
     this.#bursts.embers(x, -14, 18, 8);
-    for (let i = 0; i < 4; i++) this.#bursts.smoke(x + between(-6, 6), -16, 0.9);
   }
 
   update(moment: Moment, step: number): void {
@@ -202,7 +215,9 @@ export class RoadFire {
     } else if (!Number.isNaN(this.#x)) {
       this.#left = 0;
       this.#out += step;
-      if (this.#out > GLOWS_MS || this.#x < beastX + this.#scene.left - 2 * TILE) this.#x = NaN;
+      // Its smoke can still be seen when the wood is far behind.
+      const gone = this.#smoke === 0 && this.#x < beastX + this.#scene.left - 2 * TILE;
+      if (this.#out > GLOWS_MS || gone) this.#x = NaN;
     }
     const x = this.#x - beastX;
     const burns = this.#left > 0;
@@ -221,7 +236,7 @@ export class RoadFire {
 
   destroy(): void {
     for (const { box } of this.#rows) box.destroy({ children: true });
-    for (const { sprite } of this.#torches) sprite.destroy();
+    for (const { sprite } of this.#thrown) sprite.destroy();
     this.#burningBox.destroy({ children: true });
     this.#onLand.view.destroy();
     this.#onFur.view.destroy();
@@ -230,17 +245,19 @@ export class RoadFire {
     this.#ashes.end.destroy();
   }
 
-  /** Torches fly from the edge of the back in a high arc. */
+  /** Wood and torches fly from the edge of the back down to the road. */
   #throw(x: number, burns: boolean, clock: number): void {
-    for (const { sprite, from, to, delay } of this.#torches) {
-      const part = (this.#age - delay) / (THROWN_MS - 120);
-      sprite.visible = burns && !this.#leapt && part > 0 && part < 1;
+    for (const { sprite, torch, from, to, delay, flies } of this.#thrown) {
+      const part = Math.min(1, (this.#age - delay) / flies);
+      sprite.visible = burns && !this.#leapt && part > 0 && this.#age < THROWN_MS;
       if (!sprite.visible) continue;
       const top = this.#scene.back.surface(from) - 12;
-      const y = lerp(top, 0, part * part) - ARC * 4 * part * (1 - part) * 0.5;
-      sprite.texture = this.#scene.textures.tag(foeArt.torch, 'turn')[Math.floor(clock / 60) % 4]!;
+      const y = lerp(top, -3, part * part) - ARC * 4 * part * (1 - part);
       sprite.position.set(Math.round(lerp(from, x + to, part)), Math.round(y));
-      this.#bursts.embers(sprite.x, y, 4, 1);
+      if (torch) {
+        sprite.texture = frameAt(this.#torch, clock);
+        this.#bursts.embers(sprite.x, y, 4, 1);
+      } else sprite.rotation = (Math.floor(part * 5) * Math.PI) / 2;
     }
   }
 
@@ -302,11 +319,13 @@ export class RoadFire {
     gloom.heat = heat;
     const goal = this.#left > SINKS_MS && this.#age > THROWN_MS + CATCHES_MS ? 1 : 0;
     this.#smoke = approach(this.#smoke, goal, step / (goal > 0 ? 2600 : 7000));
-    if (Number.isNaN(this.#x)) this.#smoke = 0;
     pall.thick = this.#smoke;
     pall.glow = heat;
-    gloom.blaze = this.#smoke * (0.35 + 0.65 * heat);
-    if (this.#smoke > 0) pall.x = gloom.blazeX = x;
+    gloom.blaze = 0;
+    if (this.#smoke === 0) return;
+    // Farther ahead we walk out from under it.
+    gloom.blaze = this.#smoke * (0.35 + 0.65 * heat) * smoothstep(FAR, NEAR, x);
+    pall.x = gloom.blazeX = x;
   }
 
   #scatter(heat: number, step: number): void {
