@@ -77,7 +77,8 @@ pub static OMENS: [Omen; 16] = [
 #[derive(Clone, Copy)]
 pub struct Deal {
     pub goods: Goods,
-    /// Fewest and most people who come along.
+    /// Fewest and most people who come along. One less: somebody cannot stay
+    /// with us after that.
     pub people: (i32, i32),
     /// Shared joy, or grief if negative, permille.
     pub spirit: i32,
@@ -92,6 +93,7 @@ pub struct Deal {
 }
 
 /// Who comes at us for an answer: always, or only at its bad end if it has one.
+/// The clan comes at once, everything else when the work is done.
 #[derive(Clone, Copy)]
 pub enum Threat {
     Nobody,
@@ -169,18 +171,18 @@ static DEAD_GIANT: [Choice; 4] = [
     Choice {
         stand: 160,
         hands: 3,
-        threat: Threat::Hounds(4),
-        ..answer(Ending::GiantCarved, Deal { goods: [0, 0, 60, 0], spirit: -80, mood: -90, red: 60, ..NOTHING })
+        threat: Threat::Hounds(6),
+        ..answer(Ending::GiantCarved, Deal { goods: [0, 0, 50, 0], spirit: -140, mood: -160, red: 140, ..NOTHING })
     },
     Choice {
         stand: 160,
         hands: 3,
-        odds: 700,
-        threat: Threat::Crows(400),
-        bad: Some((Ending::GiantStirred, Deal { goods: [30, 10, 0, 0], ..NOTHING })),
-        ..answer(Ending::GiantStripped, Deal { goods: [30, 10, 0, 0], ..NOTHING })
+        odds: 750,
+        threat: Threat::Crows(350),
+        bad: Some((Ending::GiantStirred, Deal { goods: [34, 12, 0, 0], ..NOTHING })),
+        ..answer(Ending::GiantStripped, Deal { goods: [34, 12, 0, 0], ..NOTHING })
     },
-    Choice { stand: 260, ..answer(Ending::GiantMourned, Deal { spirit: 90, mood: 130, red: -80, ..NOTHING }) },
+    Choice { stand: 200, ..answer(Ending::GiantMourned, Deal { spirit: 160, mood: 170, red: -100, ..NOTHING }) },
     pass(Ending::GiantPassed),
 ];
 
@@ -194,20 +196,20 @@ static GALLOWS: [Choice; 3] = [
     Choice {
         stand: 90,
         hands: 2,
-        ..answer(Ending::HangedRobbed, Deal { goods: [6, 0, 8, 6], spirit: -60, ..NOTHING })
+        ..answer(Ending::HangedRobbed, Deal { goods: [6, 0, 8, 6], spirit: -100, red: 30, ..NOTHING })
     },
     answer(Ending::HangedPassed, Deal { spirit: -30, ..NOTHING }),
 ];
 
 static TOLL: [Choice; 3] = [
-    Choice { cost: [0, 0, 40, 0], ..answer(Ending::TollPaid, NOTHING) },
+    Choice { cost: [0, 0, 24, 0], ..answer(Ending::TollPaid, NOTHING) },
     Choice { life: true, ..answer(Ending::TollLife, Deal { spirit: -60, red: 60, ..NOTHING }) },
-    Choice { threat: Threat::Clan(1_100, 250), ..pass(Ending::TollBroken) },
+    Choice { threat: Threat::Clan(1_500, 250), ..pass(Ending::TollBroken) },
 ];
 
 static PLAGUE_CART: [Choice; 3] = [
-    Choice { stand: 90, hands: 2, odds: 600, ..answer(Ending::PlagueTaken, Deal { goods: [0, 0, 0, 20], ..NOTHING }) },
-    Choice { cost: [6, 0, 0, 0], stand: 60, hands: 1, ..answer(Ending::PlagueBurnt, Deal { spirit: 70, ..NOTHING }) },
+    Choice { stand: 70, hands: 2, odds: 680, ..answer(Ending::PlagueTaken, Deal { goods: [0, 0, 0, 24], ..NOTHING }) },
+    Choice { cost: [6, 0, 0, 0], stand: 40, hands: 1, ..answer(Ending::PlagueBurnt, Deal { spirit: 70, ..NOTHING }) },
     pass(Ending::PlaguePassed),
 ];
 
@@ -238,9 +240,9 @@ static SPEARS: [Choice; 3] = [
         ..answer(Ending::SpearsTaken, NOTHING)
     },
     Choice {
-        stand: 280,
+        stand: 240,
         hands: 3,
-        ..answer(Ending::SpearsBuried, Deal { spirit: 110, mood: 30, red: -60, ..NOTHING })
+        ..answer(Ending::SpearsBuried, Deal { spirit: 170, mood: 60, red: -80, ..NOTHING })
     },
     pass(Ending::SpearsPassed),
 ];
@@ -249,28 +251,36 @@ static STAG: [Choice; 3] = [
     Choice {
         stand: 60,
         hands: 2,
-        ..answer(Ending::StagHunted, Deal { goods: [0, 0, 40, 0], mood: -30, frost: -400, ..NOTHING })
+        ..answer(
+            Ending::StagHunted,
+            Deal { goods: [0, 0, 40, 0], spirit: -50, mood: -100, red: 40, frost: -700, ..NOTHING },
+        )
     },
-    answer(Ending::StagFollowed, Deal { stamina: -140, ..NOTHING }),
+    answer(Ending::StagFollowed, Deal { stamina: -80, frost: 500, ..NOTHING }),
     answer(Ending::StagSpared, Deal { mood: 70, ..NOTHING }),
 ];
 
 static DESERTERS: [Choice; 4] = [
-    Choice { bed: true, odds: 650, ..answer(Ending::DesertersJoined, Deal { people: (4, 4), ..NOTHING }) },
-    Choice { cost: [0, 0, 15, 0], ..answer(Ending::DesertersFed, Deal { spirit: 20, ..NOTHING }) },
+    Choice { bed: true, odds: 620, ..answer(Ending::DesertersJoined, Deal { people: (4, 4), ..NOTHING }) },
+    Choice { cost: [0, 0, 15, 0], ..answer(Ending::DesertersFed, Deal { spirit: 40, ..NOTHING }) },
     answer(Ending::DesertersSlain, Deal { goods: [0, 8, 0, 0], spirit: -90, red: 50, ..NOTHING }),
     pass(Ending::DesertersPassed),
 ];
 
 static BURNING_VILLAGE: [Choice; 3] = [
     Choice {
-        threat: Threat::Clan(800, 200),
-        ..answer(Ending::VillageSaved, Deal { people: (3, 5), spirit: 40, ..NOTHING })
+        stand: 110,
+        hands: 3,
+        threat: Threat::Clan(1_300, 200),
+        ..answer(Ending::VillageSaved, Deal { people: (3, 5), spirit: 60, ..NOTHING })
     },
     Choice {
         stand: 140,
         hands: 3,
-        ..answer(Ending::VillageLooted, Deal { goods: [20, 0, 30, 6], spirit: -130, red: 60, ..NOTHING })
+        ..answer(
+            Ending::VillageLooted,
+            Deal { goods: [20, 0, 30, 6], people: (-1, -1), spirit: -100, red: 100, ..NOTHING },
+        )
     },
     answer(Ending::VillagePassed, Deal { spirit: -50, ..NOTHING }),
 ];
@@ -287,11 +297,14 @@ static BONE_SHRINE: [Choice; 3] = [
 ];
 
 static CALF: [Choice; 3] = [
-    Choice { cost: [0, 0, 30, 0], ..answer(Ending::CalfFed, Deal { spirit: 60, mood: 150, ..NOTHING }) },
+    Choice { cost: [0, 0, 20, 0], ..answer(Ending::CalfFed, Deal { spirit: 60, mood: 150, ..NOTHING }) },
     Choice {
         stand: 160,
         hands: 3,
-        ..answer(Ending::CalfSlaughtered, Deal { goods: [0, 0, 90, 0], spirit: -110, mood: -200, red: 200, ..NOTHING })
+        ..answer(
+            Ending::CalfSlaughtered,
+            Deal { goods: [0, 0, 90, 0], people: (-1, -1), spirit: -120, mood: -200, red: 280, ..NOTHING },
+        )
     },
     answer(Ending::CalfChased, Deal { mood: -40, ..NOTHING }),
 ];
@@ -305,23 +318,23 @@ static FROZEN_CHOIR: [Choice; 3] = [
         bad: Some((Ending::ChoirSilent, Deal { spirit: -50, ..NOTHING })),
         ..answer(Ending::ChoirThawed, Deal { people: (2, 3), spirit: 50, ..NOTHING })
     },
-    Choice { stand: 120, ..answer(Ending::ChoirHeard, Deal { spirit: 140, frost: -300, ..NOTHING }) },
+    Choice { stand: 80, ..answer(Ending::ChoirHeard, Deal { spirit: 200, mood: 120, frost: -150, ..NOTHING }) },
     pass(Ending::ChoirPassed),
 ];
 
 static SMITH: [Choice; 3] = [
-    Choice { cost: [0, 20, 0, 0], stand: 90, ..answer(Ending::SmithPaid, NOTHING) },
+    Choice { cost: [0, 14, 0, 0], stand: 90, ..answer(Ending::SmithPaid, NOTHING) },
     Choice { bed: true, stand: 90, hands: 3, ..answer(Ending::SmithJoined, Deal { people: (1, 1), ..NOTHING }) },
     pass(Ending::SmithPassed),
 ];
 
 static DREAM: [Choice; 2] = [
-    Choice { stand: 300, ..answer(Ending::DreamShared, Deal { mood: 130, ..NOTHING }) },
+    Choice { stand: 200, ..answer(Ending::DreamShared, Deal { mood: 200, stamina: 200, ..NOTHING }) },
     answer(Ending::DreamBroken, Deal { mood: -60, ..NOTHING }),
 ];
 
 static GREAT_HORN: [Choice; 3] = [
-    Choice { stand: 100, ..answer(Ending::HornBlown, Deal { spirit: 50, mood: 80, stamina: -200, ..NOTHING }) },
+    Choice { stand: 70, ..answer(Ending::HornBlown, Deal { spirit: 80, mood: 100, stamina: -120, ..NOTHING }) },
     Choice { stand: 160, hands: 3, ..answer(Ending::HornSawn, Deal { goods: [0, 18, 0, 0], mood: -100, ..NOTHING }) },
     pass(Ending::HornPassed),
 ];
@@ -332,14 +345,14 @@ static GREAT_HORN: [Choice; 3] = [
 pub const CROWS_NEST: u32 = 9;
 
 /// Ticks without attacks for food, and for a life.
-pub const TOLL_TRUCE: u32 = 1_200;
-pub const LIFE_TRUCE: u32 = 3_600;
+pub const TOLL_TRUCE: u32 = 2_400;
+pub const LIFE_TRUCE: u32 = 5_000;
 
 /// Medicine from the plague cart: when the fever shows, how many fall ill and
 /// what it takes from each of them.
 pub const FEVER_AFTER: u32 = 450;
 pub const FEVER_PEOPLE: usize = 3;
-pub const FEVER_HURTS: i32 = 640_000;
+pub const FEVER_HURTS: i32 = 560_000;
 
 /// The surgeon has something to cut only below this health.
 pub const SURGEON_BELOW: i32 = 950_000;
@@ -355,16 +368,20 @@ pub const STAG_UNSEEN: i32 = 1_200_000;
 pub const STAG_ABOVE: i32 = 200_000;
 pub const STAG_ROOM: i32 = 2_100_000;
 
+/// Whoever hunts the white stag angers more than the frost: danger on top of the
+/// next attack, permille.
+pub const STAG_OMEN: i32 = 600;
+
 /// How much the spirit of the town sways the deserters, permille.
-pub const DESERTERS_SWAYED: i32 = 800;
+pub const DESERTERS_SWAYED: i32 = 1_300;
 /// Danger they keep off us for a meal, permille, and joy once they have proved true.
-pub const DESERTERS_TIP: i32 = 500;
+pub const DESERTERS_TIP: i32 = 650;
 pub const DESERTERS_PROVE: i32 = 70;
 
 /// Better blades: how often at most, and how much more often a blow counts
 /// twice with each of them, permille.
 pub const BLADES_MOST: u8 = 3;
-pub const BLADE_EDGE: i32 = 300;
+pub const BLADE_EDGE: i32 = 330;
 /// The smith's forge: weight, and ticks until the first blades are done.
 pub const FORGE_WEIGHT: i32 = 60;
 pub const FORGE_TICKS: u32 = 1_200;
@@ -388,12 +405,16 @@ pub const CALF_WARNS: i32 = 60_000;
 /// To its mother it runs faster.
 pub const CALF_LEAVES: i32 = 3_400;
 /// Joy and care it brings while it is there, permille.
-pub const CALF_CHEERS: i32 = 80;
+pub const CALF_CHEERS: i32 = 120;
 pub const CALF_SOOTHES: i32 = 90;
+/// Strength the beast wins per tick, because it forgets how tired it is.
+pub const CALF_SPURS: i32 = 130;
 /// Enemies this close hurt it, each by so much per tick. Without any it heals.
 pub const CALF_REACH: i32 = 60_000;
 pub const CALF_HURTS: i32 = 2_600;
 pub const CALF_HEALS: i32 = 700;
 /// What its death takes and its thanks give, permille.
 pub const CALF_MOURNED: i32 = 180;
-pub const CALF_THANKS: i32 = 90;
+pub const CALF_THANKS: i32 = 150;
+/// Units the frost falls back behind the track of its mother.
+pub const CALF_TRACK: i32 = 600_000;

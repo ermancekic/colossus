@@ -12,7 +12,7 @@ fn game(seed: u32) -> Sim {
     sim.beast.x = 1_200_000;
     sim.route.frost_x = sim.beast.x - 3_000_000;
     // Nothing else happens but the encounter.
-    sim.war.planned_for = u32::MAX;
+    sim.tales.legacy.truce = u32::MAX;
     sim.hounds.pause = u32::MAX;
     sim.beast.wish_pause = u32::MAX;
     sim.guests.clear();
@@ -28,6 +28,8 @@ fn game(seed: u32) -> Sim {
 fn meet(seed: u32, kind: Encounter) -> Sim {
     let mut sim = game(seed);
     sim.raise(kind, sim.beast.x + 300_000);
+    // No other one after it.
+    sim.tales.next = i32::MAX;
     sim.step();
     assert_eq!(sim.tales.wayside.unwrap().state, WaysideState::Open);
     sim.take_events();
@@ -98,6 +100,50 @@ fn every_end_belongs_to_exactly_one_answer() {
     assert_eq!(Encounter::ALL.len(), OMENS.len());
 }
 
+/// Everything a card tells about an answer, more is better.
+fn sides(sim: &Sim, answer: &Choice) -> Vec<i32> {
+    let deal = &answer.good.1;
+    let danger: i32 =
+        sim.attackers(answer.threat).iter().map(|foes| foes.count.cast_signed() * FOE_PRICE[foes.kind.index()]).sum();
+    let mut sides: Vec<i32> = answer.cost.iter().map(|cost| -cost).chain(deal.goods).collect();
+    sides.extend([
+        deal.people.0,
+        deal.spirit,
+        deal.mood,
+        deal.health,
+        deal.stamina,
+        deal.frost,
+        -deal.red,
+        answer.odds,
+    ]);
+    sides.extend([-answer.stand.cast_signed(), -danger, -i32::from(answer.life), -i32::from(answer.bed)]);
+    sides
+}
+
+#[test]
+fn no_answer_is_better_than_another_in_every_respect() {
+    // What they bring later is not on the card.
+    let hidden = [
+        Ending::TollPaid,
+        Ending::SpearsTaken,
+        Ending::DesertersFed,
+        Ending::CalfFed,
+        Ending::SmithPaid,
+        Ending::SmithJoined,
+        Ending::HornBlown,
+    ];
+    let sim = game(0);
+    for kind in Encounter::ALL {
+        for better in choices(*kind) {
+            for worse in choices(*kind).iter().filter(|worse| worse.good.0 != better.good.0) {
+                let (a, b) = (sides(&sim, better), sides(&sim, worse));
+                let beaten = a.iter().zip(&b).all(|(a, b)| a >= b);
+                assert!(!beaten || hidden.contains(&worse.good.0), "{:?} beats {:?}", better.good.0, worse.good.0);
+            }
+        }
+    }
+}
+
 #[test]
 fn every_answer_of_every_encounter_does_what_the_card_says() {
     let mut seen = Vec::new();
@@ -121,8 +167,10 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                     assert!((0..=if good == 2 { 24 } else { 0 }).contains(&eaten), "{kind:?} {choice}: {eaten}");
                 }
                 let count = end.joined.len() as i32;
-                assert!((deal.people.0..=deal.people.1).contains(&count), "{kind:?} {choice}: {count}");
-                assert_eq!(end.lost.len(), usize::from(card.life.is_some() || end.ending == Ending::WellRopeTorn));
+                let (fewest, most) = (deal.people.0.max(0), deal.people.1.max(0));
+                assert!((fewest..=most).contains(&count), "{kind:?} {choice}: {count}");
+                let leaves = card.life.is_some() || deal.people.0 < 0 || end.ending == Ending::WellRopeTorn;
+                assert_eq!(end.lost.len(), usize::from(leaves), "{kind:?} {choice}");
                 // Whoever joins runs to the rope and climbs aboard.
                 if sim.war.raid.is_none() {
                     run(&mut sim, 400);
@@ -169,8 +217,8 @@ fn a_refused_answer_says_why_and_changes_nothing() {
         assert_eq!(sim.hash(), before);
     };
     let mut sim = meet(1, Encounter::Toll);
-    sim.stores.amounts[2] = 25;
-    refuses(&mut sim, 0, Reject::NotEnough { missing: [0, 0, 15, 0] });
+    sim.stores.amounts[2] = 20;
+    refuses(&mut sim, 0, Reject::NotEnough { missing: [0, 0, 4, 0] });
     sim.people.truncate(1);
     refuses(&mut sim, 1, Reject::NobodyToOffer);
     assert_eq!(sim.apply(&Command::Decide { choice: 3 }), Err(Reject::UnknownId));
@@ -355,9 +403,9 @@ fn medicine_from_the_plague_cart_may_carry_the_fever() {
     let mut sim = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_some());
     let events = run(&mut sim, FEVER_AFTER + 2);
     assert!(told(&events, Aftermath::FeverBreaksOut));
-    assert_eq!(sim.people.iter().filter(|person| person.life < 500_000).count(), FEVER_PEOPLE);
+    assert_eq!(sim.people.iter().filter(|person| person.life < 600_000).count(), FEVER_PEOPLE);
     let clean = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_none());
-    assert_eq!(clean.stores.amounts[3], 28);
+    assert_eq!(clean.stores.amounts[3], 32);
 }
 
 #[test]
@@ -427,7 +475,7 @@ fn the_calf_walks_along_and_finds_its_mother() {
     let mut sim = with_calf(13);
     let mut events = Vec::new();
     let mut before = sim.tales.legacy.calf.unwrap().x;
-    for _ in 0..3_200 {
+    for _ in 0..4_000 {
         (sim.beast.satiety, sim.beast.stamina) = (800_000, 800_000);
         events.extend(run(&mut sim, 1));
         let Some(calf) = sim.tales.legacy.calf else { break };
@@ -489,8 +537,6 @@ fn journey(seed: u32) -> (Vec<(Encounter, i32, u32, Biome)>, i32) {
     let mut sim = game(seed);
     let mut met = Vec::new();
     while sim.outcome.is_none() {
-        sim.war.planned_for = sim.route.index;
-        sim.war.plans.clear();
         (sim.beast.satiety, sim.beast.stamina, sim.beast.health) = (800_000, 800_000, FULL);
         sim.beast.anger = 0;
         sim.route.frost_x = sim.beast.x - 3_000_000;
@@ -547,6 +593,7 @@ fn a_journey_has_four_to_six_encounters_that_fit() {
 fn no_attack_begins_while_a_decision_is_near() {
     let mut sim = game(17);
     sim.raise(Encounter::Well, sim.beast.x + 900_000);
+    sim.tales.legacy.truce = 0;
     sim.war.planned_for = 0;
     sim.war.quiet = u32::MAX;
     sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false }];
