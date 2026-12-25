@@ -151,3 +151,5 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm run measure` | Bildrate in acht Szenen |
 | `npm run play -- help` | das laufende Spiel mit echter Maus und Tastatur steuern (`scripts/play.ts`) |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | tausend Bot-Partien und Bericht (weitere Befehle in `simulation.md`, Abstimmung) |
+
+Was auf `main` landet, prüft und veröffentlicht GitHub von selbst (`.github/workflows/pages.yml`). Die Seite liegt unter einer Unteradresse, deshalb sind alle Adressen im Bau relativ (`base: './'`).

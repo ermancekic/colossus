@@ -200,12 +200,12 @@ progress::-moz-progress-bar {
 }
 .end-dialog.dark {
   --fill: var(--wood-deep);
-  border-image-source: var(--art-ui-panel);
+  border-image-source: var(--frame-panel);
 }
 /* The same cloth after a journey that was lost: washed out, frayed, without gold. */
 .end-dialog.lost {
   --fill: #45232f;
-  border-image-source: var(--art-ui-cloth-lost);
+  border-image-source: var(--frame-cloth-lost);
 }
 .end-dialog.dark h2,
 .end-dialog.dark .big {
@@ -366,7 +366,7 @@ progress::-moz-progress-bar {
 .offer-dialog {
   width: 520px;
   --fill: var(--wood-deep);
-  border-image-source: var(--art-ui-panel);
+  border-image-source: var(--frame-panel);
 }
 .offer-dialog .columns {
   grid-template-columns: 1fr 1fr;

@@ -164,11 +164,12 @@
 /* The words stay as they are, the frame calls. */
 .button.wanted,
 .chip.alarm {
-  animation: calling 1s steps(2) infinite;
+  animation: calling 0.5s steps(2, jump-none) infinite alternate;
 }
 @keyframes calling {
-  50% {
-    border-image-source: var(--art-ui-card-selected);
+  to {
+    border-image-source: var(--frame-card-selected);
+    border-image-slice: var(--cut-card) fill;
   }
 }
 /* Whoever does not fit into the column goes into the next one, which cannot be seen. */
@@ -1202,7 +1203,7 @@
   inset: -3px;
   z-index: -1;
   border: 0 solid;
-  border-image: var(--art-ui-cloth) 12 fill / 12px / 0 repeat;
+  border-image: var(--frame-cloth) var(--cut-panel) fill / 12px / 0 repeat;
   background: linear-gradient(var(--red-deep) 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
   image-rendering: pixelated;
 }
@@ -1461,11 +1462,13 @@ kbd {
 }
 /* Gold calls: now it would hit something. */
 .button.blow.now {
-  border-image-source: var(--art-ui-card-selected);
+  border-image-source: var(--frame-card-selected);
+  border-image-slice: var(--cut-card) fill;
 }
 /* That arms are taken is no call, only a state. */
 .button.blow.arms[aria-pressed='true'] {
-  border-image-source: var(--art-ui-button-pressed);
+  border-image-source: var(--frame-button-pressed);
+  border-image-slice: var(--cut-button) fill;
 }
 .compact .fighting .build-button > span {
   display: none;

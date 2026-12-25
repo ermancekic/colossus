@@ -65,6 +65,31 @@ body {
   pointer-events: auto;
 }
 
+/*
+ * The frames, and where they are cut into nine as a part of the picture. Firefox needs both: the number of
+ * screen pixels for one pixel of the picture (from Surface.tsx), and a cut that is no number of pixels.
+ */
+.surface {
+  --frame-panel: image-set(var(--art-ui-panel) var(--density));
+  --frame-cloth: image-set(var(--art-ui-cloth) var(--density));
+  --frame-cloth-lost: image-set(var(--art-ui-cloth-lost) var(--density));
+  /* 12 of 48 pixels. */
+  --cut-panel: 25%;
+  --frame-card: image-set(var(--art-ui-card-normal) var(--density));
+  --frame-card-selected: image-set(var(--art-ui-card-selected) var(--density));
+  --frame-card-disabled: image-set(var(--art-ui-card-disabled) var(--density));
+  /* 8 of 48. */
+  --cut-card: 16.6667%;
+  --frame-button: image-set(var(--art-ui-button-normal) var(--density));
+  --frame-button-pressed: image-set(var(--art-ui-button-pressed) var(--density));
+  --frame-button-disabled: image-set(var(--art-ui-button-disabled) var(--density));
+  /* 8 of 24 in height, of 32 in width. */
+  --cut-button: 33.3333% 25%;
+  --frame-bar: image-set(var(--art-ui-bar) var(--density));
+  /* 4 of 10 in height, of 32 in width. */
+  --cut-bar: 40% 12.5%;
+}
+
 /* Letters are pixels here. On a layer of its own the browser does not color their edges. */
 .surface,
 .dialog,
