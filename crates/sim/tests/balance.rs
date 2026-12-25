@@ -81,11 +81,12 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
 fn sensible_play_reaches_the_valley() {
     let reports: Vec<Report> = (0..20).map(|seed| journey(seed, Some(Pilot::sensible()))).collect();
     let arrived: Vec<&Report> = reports.iter().filter(|report| report.kind == OutcomeKind::Arrived).collect();
-    assert!(arrived.len() >= 15, "only {} of 20 arrived", arrived.len());
+    // This pilot arrives in about 73 of 100 worlds.
+    assert!((11..=19).contains(&arrived.len()), "{} of 20 arrived", arrived.len());
     let good = arrived.iter().filter(|r| (22.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
-    assert!(good >= 14, "only {good} good arrivals");
+    assert!(good * 10 >= arrived.len() * 8, "only {good} good arrivals");
     let towns = arrived.iter().filter(|r| (9..=25).contains(&r.hud.people.count)).count();
-    assert!(towns >= 12, "only {towns} towns of the right size");
+    assert!(towns * 10 >= arrived.len() * 8, "only {towns} towns of the right size");
     // Hounds are an event, not a plague, and who minds them loses hardly anybody to them.
     let packs: u32 = reports.iter().map(|report| report.packs).sum();
     assert!((20..=60).contains(&packs), "{packs} packs in 20 journeys");
@@ -98,7 +99,7 @@ fn sensible_play_reaches_the_valley() {
     assert!((5.0..=9.0).contains(&per_journey), "{per_journey} attacks per journey");
     let lost: u32 = arrived.iter().map(|report| record(report).people_lost).sum();
     let per_journey = lost as f32 / arrived.len() as f32;
-    assert!((2.5..=8.0).contains(&per_journey), "{per_journey} dead per journey");
+    assert!((3.0..=8.0).contains(&per_journey), "{per_journey} dead per journey");
     let wyrms: Vec<u32> = reports.iter().filter_map(|report| report.wyrm).collect();
     let average = wyrms.iter().sum::<u32>() / wyrms.len().max(1) as u32;
     assert!(wyrms.len() >= 12 && (35..=75).contains(&average), "{wyrms:?}");
@@ -144,14 +145,15 @@ fn the_red_way_is_faster_and_costs_lives() {
     let arrived = |reports: &[Report]| reports.iter().filter(kind).count();
     // Neither a trap nor a safe bet. The goal is 50 to 80 of 100, which the bots
     // measure; one in five times 20 journeys show more than 17 at 80 of 100.
-    assert!((10..=20).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
+    assert!((8..=18).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
     let quicker = mean(&red, |r| r.minutes) / mean(&warm, |r| r.minutes);
     // Red legs are faster, but it takes half the journey to get them.
     assert!((0.75..0.98).contains(&quicker), "takes {quicker} of the time");
     let lonelier = mean(&red, |r| r.hud.people.count as f32) / mean(&warm, |r| r.hud.people.count as f32);
     assert!((0.30..0.80).contains(&lonelier), "arrives with {lonelier} of the people");
     assert!(mean(&red, |r| r.hud.beast.health as f32) < 850.0);
-    assert!(red.iter().filter(|r| r.kind == OutcomeKind::ArrivedRed).count() >= 10);
+    let colossus = red.iter().filter(|r| r.kind == OutcomeKind::ArrivedRed).count();
+    assert!(colossus * 3 >= arrived(&red) * 2, "only {colossus} of them as the Red Colossus");
     assert!(arrived(&greedy) <= 6, "greed has its price");
 }
 

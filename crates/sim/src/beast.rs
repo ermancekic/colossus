@@ -84,6 +84,16 @@ pub fn way(value: i32, from: i32, to: i32) -> i32 {
     (i64::from(value - from) * 1_000 / i64::from(to - from)).clamp(0, 1_000) as i32
 }
 
+/// What the last part of a load costs on top, permille.
+fn heavy(load: i32) -> i32 {
+    share((load - HEAVY_FROM).max(0), HEAVY_COSTS)
+}
+
+/// Strength a step costs under this load, permille.
+pub fn laden(load: i32) -> i32 {
+    700 + load * 6 / 10 + heavy(load)
+}
+
 impl Beast {
     pub fn new(wish_pause: u32) -> Self {
         Beast {
@@ -239,15 +249,15 @@ impl Sim {
         let walking = beast.motion == BeastMotion::Walking && !blocked;
         let effort = if walking { beast.pace.index() } else { 0 };
         let load = beast.load.min(1_500);
-        let heavy = share((load - HEAVY_FROM).max(0), HEAVY_COSTS);
-        beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10 + heavy / 2)).max(0);
+        let laden = laden(load);
+        beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
         if walking {
             let strain = 1_000
                 + steep
                 + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
                 + COLD_STRAIN * chill / 1_000
                 - relief;
-            beast.stamina = (beast.stamina - share(share(STRAIN[effort], 700 + load * 6 / 10 + heavy), strain)).max(0);
+            beast.stamina = (beast.stamina - share(share(STRAIN[effort], laden), strain)).max(0);
         }
         if blocked && beast.motion == BeastMotion::Walking {
             beast.stamina = (beast.stamina + RECOVERY / 2).min(FULL);

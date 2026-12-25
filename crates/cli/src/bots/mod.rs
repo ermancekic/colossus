@@ -170,7 +170,7 @@ mod tests {
         let styles = [players[0], players[1], players[2], Style::Random, Style::Idle];
         let groups = play(&styles, 30, false)?;
         let [careful, warlike, neglectful, random, idle] = [0, 1, 2, 3, 4].map(|style| groups[style].arrivals());
-        assert!(careful >= 60 && warlike >= 50, "{careful} and {warlike} of 100 arrive");
+        assert!((60..=98).contains(&careful) && warlike >= 50, "{careful} and {warlike} of 100 arrive");
         assert!(neglectful + 25 <= careful, "{neglectful} of 100 arrive without care for the beast");
         assert!(random <= 10 && idle == 0, "{random} and {idle} of 100 arrive by luck");
         let first = |story: &Story| story.early == 0;

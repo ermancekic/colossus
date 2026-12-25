@@ -722,6 +722,9 @@ fn journey(seed: u32) -> (Vec<(Encounter, i32, u32, Biome)>, i32) {
         // Nobody is there to fight whoever guards the toll bar.
         (sim.war.raid, sim.war.quiet) = (None, 0);
         sim.war.foes.clear();
+        // Both lands: left to itself the beast hardly ever goes through the highlands.
+        let highland = sim.route.options.iter().position(|leg| leg.biome == Biome::Highland);
+        sim.route.choice = highland.filter(|_| (sim.route.index + seed).is_multiple_of(2)).map(|option| option as u8);
         let fresh = sim.tales.wayside.is_none();
         sim.step();
         if let Some(wayside) = sim.tales.wayside.filter(|_| fresh) {

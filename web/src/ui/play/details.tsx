@@ -16,7 +16,7 @@ import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
-import { buildingIds, NOTABLE_WEAKNESS, residentIds } from './tables';
+import { buildingIds, NOTABLE_TOLL, NOTABLE_WEAKNESS, residentIds } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -375,6 +375,7 @@ function BeastDetail() {
       <p className="over">
         {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
+      {load.tires >= NOTABLE_TOLL && <p className="soft">{t.load.tires(load.tires)}</p>}
       {load.weakness >= NOTABLE_WEAKNESS && (
         <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>
       )}

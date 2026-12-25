@@ -179,8 +179,9 @@ fn few_who_are_left_lose_heart() {
 
 #[test]
 fn where_nobody_is_armed_they_have_no_reason_to_run() {
-    let flee = |armed: bool| {
+    let flee = |armed: bool, leg: u32| {
         let mut sim = town();
+        (sim.route.index, sim.war.planned_for) = (leg, leg);
         if armed {
             staff(&mut sim, BuildingKind::Guardhouse, 14, 0);
         }
@@ -191,7 +192,8 @@ fn where_nobody_is_armed_they_have_no_reason_to_run() {
         }
         run(&mut sim, 5).iter().any(|event| matches!(event, Event::FoesFlee { .. }))
     };
-    assert_eq!((flee(true), flee(false)), (true, false));
+    assert_eq!((flee(true, UNDEFIED_FROM), flee(false, UNDEFIED_FROM)), (true, false));
+    assert!(flee(false, UNDEFIED_FROM - 1), "the first attacks are only a warning");
 }
 
 #[test]

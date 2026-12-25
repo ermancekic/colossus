@@ -868,6 +868,8 @@ border! {
         /// Part of its usual load that the beast cannot carry now because it is
         /// weak, permille.
         pub weakness: i32,
+        /// How much faster it tires than with a moderate load, permille.
+        pub tires: i32,
     }
 }
 

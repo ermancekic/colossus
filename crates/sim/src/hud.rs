@@ -2,7 +2,7 @@
 
 use crate::Sim;
 use crate::api::*;
-use crate::beast::share;
+use crate::beast::{laden, share};
 use crate::foes::Foe;
 use crate::names;
 use crate::people::{Act, Resident};
@@ -256,6 +256,7 @@ impl Sim {
             lean: balance.lean(comfort),
             sway: balance.sway(),
             weakness: 1_000 - comfort * 1_000 / COMFORT,
+            tires: (laden(balance.load(comfort)) * 1_000 / laden(HEAVY_FROM) - 1_000).max(0),
         }
     }
 

@@ -13,15 +13,15 @@ Ton: grimmiges Volksmärchen. Die Welt ist schön und will dich fressen.
 
 ## Angreifer
 
-Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Etappe zu Etappe wächst. Etwa 15 bis 20 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf.
+Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Etappe zu Etappe wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
 
 | Art | Leben | Verhalten | Was hilft |
 | --- | --- | --- | --- |
-| **Pale Hound** (`hound`) | 1 | Rudel vor dem Frost, reißt Sammler, schnappt nach Beinen | rechtzeitig zurückrufen, Stomp |
+| **Pale Hound** (`hound`) | 1 | Rudel vor dem Frost, reißt Sammler, schnappt nach Beinen | rechtzeitig zurückrufen, Stomp, die Straße verbrennen |
 | **Reaver** (`reaver`) | 3 | Knochenjäger vom Marrow Clan. Läuft neben dem Tier, wirft einen Haken, klettert hoch, erschlägt Leute, legt Feuer, schleppt Vorräte weg | Wachen, Pechkessel, Shake them off |
-| **Reaver-Schütze** (`archer`) | 2 | bleibt unten auf Abstand, schießt auf Leute und Schützen | Schützennest, Tempo |
-| **Butcher** (`butcher`) | 8 | Hüne mit Hackbeil, haut dem Tier in die Beine | zweimal Stomp, Balliste |
-| **War cart** (`cart`) | 16 | von Ebern gezogene Balliste, schießt Harpunen mit Ketten. Jede bremst das Tier, bis freie Hände sie losschlagen | Balliste, Horn Toss, wenn er vorn ist |
+| **Reaver-Schütze** (`archer`) | 2 | bleibt unten auf Abstand, schießt auf Leute und Schützen | Schützennest, Tempo, die Straße verbrennen, wenn er hinten steht |
+| **Butcher** (`butcher`) | 14 | Hüne mit Hackbeil, haut dem Tier in die Beine | zweimal Stomp, Balliste |
+| **War cart** (`cart`) | 16 | von Ebern gezogene Balliste, schießt Harpunen mit Ketten. Jede bremst das Tier, bis freie Hände sie losschlagen | Balliste, Horn Toss, wenn er vorn ist, Eile, wenn er hinten hängt |
 | **Gore crows** (`crow`) | 1 | Schwarm, stiehlt Nahrung, hackt auf Leute ein | Roar, Trommelturm |
 | **Crag troll** (`troll`) | 12 | steht in den Felsenhöhen am Weg und wirft Felsbrocken auf Gebäude | Horn Toss, Balliste, schnell vorbei, 20 Nahrung vor die Füße |
 | **Carrion Wyrm** (`wyrm`) | 60 | der große Kampf, einmal je Reise ab dem fünften Wegstück: Die Erde bebt, ein riesiger Aaswurm bricht vor dem Tier hervor, wiegt sich, holt aus und schlägt nach Hals oder Stadt | Horn Toss genau beim Ausholen, Ballisten, Stomp, wenn er abtaucht |
@@ -39,16 +39,18 @@ Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen
 | **Roar** | Krähen fliehen, Menschen und Hunde erstarren vier Sekunden | etwas Laune |
 | **Shake them off** | wirft Kletterer ab, aber auch eigene Leute und Ziegel. Mit „Hold on!“ davor kostet es wenig | Kraft, Schaden an der Stadt |
 
+**Burn the road** setzt mit Holz die Straße hinter dem Schwanz in Brand: Der Frost weicht zurück, Hunde kehren um, Verfolger warten. Es geht immer, auch wenn das Tier erschöpft daliegt.
+
 **To arms!** ruft alle freien Hände zu den Waffen. Sie kämpfen schlecht, aber sie kämpfen.
 
 **Neue Gebäude.** Schutz wiegt etwas, das ist die Entscheidung:
 
 | Gebäude | Spalten | Holz / Stein | Gewicht | Wirkung |
 | --- | --- | --- | --- | --- |
-| Guardhouse (`guardhouse`) | 3 | 16 / 4 | 40 | 3 Wachen mit Speer, laufen Streife und fangen Kletterer ab |
-| Archers' Nest (`nest`) | 2 | 16 / 0 | 25 | 2 Schützen, schießen weiter vom Hochdeck |
-| Ballista (`ballista`) | 3 | 20 / 12 | 75 | 1 Wache, langsamer, schwerer Bolzen gegen Große |
-| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 40 | 1 Wache, schüttet brennendes Pech auf alles, was an der Flanke klettert |
+| Guardhouse (`guardhouse`) | 3 | 16 / 4 | 65 | 3 Wachen mit Speer, laufen Streife und fangen Kletterer ab |
+| Archers' Nest (`nest`) | 2 | 16 / 0 | 35 | 2 Schützen, schießen weiter vom Hochdeck |
+| Ballista (`ballista`) | 3 | 20 / 12 | 60 | 1 Wache, langsamer, schwerer Bolzen gegen Große |
+| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 45 | 1 Wache, schüttet brennendes Pech auf alles, was an der Flanke klettert |
 
 **Feuer** springt auf Nachbarn über. Freie Hände löschen.
 
@@ -77,4 +79,4 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 
 ## Wie viel davon wann
 
-Wegstück 1 ist friedlich. Danach steigt es an: einzelne Hunde und Krähen, dann Reavers in kleinen Trupps, Schützen und Butcher, Trolle in den Höhen, der erste War cart, der Wurm. Eine Reise hat etwa sechs bis neun Kämpfe und vier bis sechs Begegnungen. Zwischen zwei Kämpfen ist immer Zeit zum Atmen, Bauen und Begraben.
+Wegstück 1 ist friedlich. Danach steigt es an: einzelne Hunde und Krähen, dann Reavers in kleinen Trupps, Schützen und Butcher, Trolle in den Höhen, der erste War cart, der Wurm. Vor dem Tor wartet immer noch einmal etwas Großes. Eine Reise hat etwa sechs bis neun Kämpfe und vier bis sechs Begegnungen. Zwischen zwei Kämpfen ist immer Zeit zum Atmen, Bauen und Begraben.

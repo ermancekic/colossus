@@ -6,7 +6,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Icon, Sprite } from '../parts/Sprite';
-import { NOTABLE_WEAKNESS } from './tables';
+import { NOTABLE_TOLL, NOTABLE_WEAKNESS } from './tables';
 
 /** Way of the pin from the middle to the end of the beam, in art pixels. */
 const REACH = 40;
@@ -33,12 +33,13 @@ export function usePlacement(): { placement: Placement; spot: Spot | null } | nu
 
 /** Balance and load, now and, while placing, how they would be then. `small`: next to the blows. */
 export function Balance({ small = false }: { small?: boolean }) {
-  const { lean, load, weight, comfort, weakness, leaning, overloaded } = useHud((hud) => ({
+  const { lean, load, weight, comfort, weakness, tires, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
     load: Math.round((hud.load.weight * 1000) / Math.max(1, hud.load.comfort)),
     weight: hud.load.weight,
     comfort: hud.load.comfort,
     weakness: hud.load.weakness,
+    tires: hud.load.tires,
     leaning: hud.alerts.some((a) => a.code === 'leaning'),
     overloaded: hud.alerts.some((a) => a.code === 'overloaded'),
   }));
@@ -46,6 +47,7 @@ export function Balance({ small = false }: { small?: boolean }) {
   /** The bar is as long as what it carries when it is well. A weak beast loses the end of it. */
   const ofUsual = (permille: number) => (permille * (1000 - weakness)) / 1000;
   const weak = weakness >= NOTABLE_WEAKNESS ? `\n${t.load.weak(session.beastName, comfort, weakness)}` : '';
+  const tiring = tires >= NOTABLE_TOLL ? `\n${t.load.tires(tires)}` : '';
   const spot = usePlacement()?.spot;
   const then = spot && !spot.blocked ? spot : null;
   const pin = (value: number) => ({ left: 48 + Math.round((value / 1000) * REACH) });
@@ -88,7 +90,7 @@ export function Balance({ small = false }: { small?: boolean }) {
       </div>
       <div
         className="gauge narrow"
-        data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}${weak}`}
+        data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}${tiring}${weak}`}
         tabIndex={0}
         role="img"
         aria-label={`${t.load.load}: ${t.format.percent(load)}`}

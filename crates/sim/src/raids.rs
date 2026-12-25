@@ -3,7 +3,7 @@
 //! between two of them.
 
 use crate::Sim;
-use crate::api::{Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, OutcomeKind, Place};
+use crate::api::{Biome, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Place};
 use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
 use crate::town::Building;
@@ -447,9 +447,11 @@ impl Sim {
         let steady = unseen || leader.is_some_and(|foe| foe.deeds < LEADER_BLOWS);
         let heart = if raid.leader.is_some() && leader.is_none() { LEADERLESS } else { LOSE_HEART };
         let heart = heart + RED_DREAD * u32::from(self.stage().saturating_sub(1));
-        // Where nobody carries a spear or a bow there is little to run from.
-        let defied = self.people.iter().any(|person| self.bears_arms(person));
-        let heart = if defied { heart } else { heart * UNDEFIED / 1_000 };
+        // Where there is not one post for spears or bows there is little to run
+        // from. The first attacks of a journey are only a warning.
+        let armed = |building: &Building| matches!(spec_of(building.kind).job, Some(Job::Guard | Job::Bowman));
+        let defied = self.town.buildings.iter().any(|building| building.done() && armed(building));
+        let heart = if defied || self.route.index < UNDEFIED_FROM { heart } else { heart * UNDEFIED / 1_000 };
         let beaten = raid.size >= 2 && left * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || raid.age > patience) {

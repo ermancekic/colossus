@@ -17,7 +17,8 @@ pub fn make(name: &str) -> Result<Sim, String> {
     let found = match name {
         "full-town" => best(CAREFUL, CAREFUL, full_town),
         "shaking" => best(CAREFUL, CARELESS, shaking),
-        "battle" => best(WARLIKE, WARLIKE, battle),
+        // With a beast that strikes no fire ever gets going in such a town.
+        "battle" => best(WARLIKE, Habits { strikes: false, ..WARLIKE }, battle),
         "wyrm" => best(WARLIKE, WARLIKE, wyrm),
         "red" => best(RED, RED, red),
         _ => return Err(format!("there is no save called {name}: full-town, shaking, battle, wyrm, red")),
