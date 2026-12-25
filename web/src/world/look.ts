@@ -8,7 +8,7 @@ import { Spring } from './beast/spring';
 import type { Camera } from './camera';
 import { clamp, smoothstep } from './math';
 
-/** Units the camera follows the mouse to the side, up and down. */
+/** Units the camera follows the mouse to the side and up. */
 const LEAN = 60;
 const LEAN_UP = 12;
 /** The middle of the screen, as a part of its half, where the mouse leaves the camera alone. */
@@ -63,7 +63,8 @@ export class Look {
     }
     const wide = this.#view.shot.get() === 'play' ? 1 : 0.6;
     this.#leanX.follow(wide * LEAN * lean(this.#mouseX), ms);
-    this.#leanY.follow(wide * -LEAN_UP * lean(this.#mouseY), ms);
+    // Never down: below the grass before our eyes there is nothing to see.
+    this.#leanY.follow(wide * LEAN_UP * lean(Math.max(0, -this.#mouseY)), ms);
     this.#glance.follow(this.#wanted(), ms);
     this.x = this.#leanX.value + this.#glance.value;
     this.y = this.#leanY.value + RISE * smoothstep(0, FAR, Math.abs(this.#glance.value));
