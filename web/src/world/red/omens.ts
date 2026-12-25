@@ -1,5 +1,5 @@
 /** What the Red Way does to sky, light and air. One for the whole world view, it outlives the sessions. */
-import { Container } from 'pixi.js';
+import { Container, type Renderer } from 'pixi.js';
 import { red } from '../../assets/manifest';
 import type { Camera } from '../camera';
 import { Distant } from '../land/distant';
@@ -34,8 +34,19 @@ export class Omens {
     this.#moon = new Distant(textures.one(red.moon), 0, 0);
     this.#moon.haze(HAZE, 0.1, 0.3, 0);
     this.#embers = new Embers(textures);
-    this.heavens.addChild(this.#sky.view, this.#moon.view);
-    this.view.addChild(this.gloom.view, this.wave.view, this.#embers.view);
+    this.heavens.addChild(this.#sky.painting.view, this.#moon.view);
+    this.view.addChild(this.gloom.painting.view, this.wave.view, this.#embers.view);
+  }
+
+  fit(camera: Camera): void {
+    this.#sky.fit(camera);
+    this.gloom.fit(camera);
+  }
+
+  /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
+  draw(renderer: Renderer): void {
+    this.#sky.painting.draw(renderer);
+    this.gloom.painting.draw(renderer);
   }
 
   reset(): void {

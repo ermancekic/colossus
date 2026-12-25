@@ -57,7 +57,7 @@ export class Painting {
 
   /** Call before the stage is drawn. */
   draw(renderer: Renderer): void {
-    if (!this.#stale) return;
+    if (!this.#stale || !this.view.visible) return;
     this.#stale = false;
     renderer.render({ container: this.#stage, target: this.#target, clear: true, clearColor: [0, 0, 0, 0] });
   }
