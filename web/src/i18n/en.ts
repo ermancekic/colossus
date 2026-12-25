@@ -41,7 +41,7 @@ import type {
 } from '../generated/types';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
-import { gauges, lands, marks, reasonsOfLand, ringsAlone, siteName } from './lands';
+import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
@@ -378,10 +378,12 @@ const events: EventTexts = {
   unburied: ([e]) => `${e!.name} is still lying there. The crows have noticed.`,
   encounter_ahead: () => 'Something is waiting by the road ahead.',
   encounter_opens: ([e]) => `${tales[e!.kind].title}.`,
+  encounter_missed: ([e]) => `${tales[e!.kind].title}: there was nothing we could do. We looked straight ahead.`,
   encounter_begins: () => 'We stop.',
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
   land_warns: ([e]) => `${gauges[e!.gauge].warns}.`,
+  land_left: ([e]) => lands[e!.biome].behind ?? '',
   clan_stays_behind: () => 'The clan does not follow us in here.',
   hushed_wake: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
@@ -796,7 +798,6 @@ export const t = {
     goesToBed: 'They go back to bed.',
     rings: 'The Ringer rings',
     answer: 'Answer him with the horn (H).',
-    ringsAlone,
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
@@ -847,6 +848,8 @@ export const t = {
     frost: (ticks: number) => (ticks > 0 ? 'The Frost falls back' : 'The Frost comes nearer'),
     stands: 'We have to stop for it',
     odds: 'Chance that it goes well',
+    risk: 'If it goes wrong',
+    otherwise: (what: string) => `else ${what}`,
     nothing: 'costs nothing',
     gone: 'Not with us any more',
     later: 'For later',

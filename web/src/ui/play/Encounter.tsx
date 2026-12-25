@@ -129,6 +129,8 @@ function Terms({ choice, beast, last }: { choice: ChoiceHud; beast: string; last
   }
   if (choice.stand > 0) terms.push(['rest', span(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
+  for (const { gift, ticks } of choice.risks)
+    terms.push([GIFTS[gift], t.tale.otherwise(t.tale.gifts[gift](span(ticks))), 'bad', t.tale.risk]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);
   if (choice.peril) terms.push(['warning', t.tale.perils[choice.peril](beast), 'bad', t.tale.perilAbout]);
   return <Signs terms={terms} nothing={last} />;

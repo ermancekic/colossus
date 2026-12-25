@@ -75,9 +75,11 @@ const LOOKS: Record<Kind, Look | null> = {
   burnt_down: { icon: 'fire', tone: 'bad' },
   unburied: { icon: 'crow', tone: 'bad', alert: 'unburied', own: true },
   encounter_ahead: { icon: 'tale', tone: 'plain', trivial: true },
+  encounter_missed: { icon: 'tale', tone: 'plain', own: true },
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
   land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
+  land_left: { icon: 'people', tone: 'good', own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
   child_awake: { icon: 'people', tone: 'good' },
 
@@ -231,6 +233,9 @@ export class Messages {
         break;
       case 'beast_decides':
         if (event.motion === 'dead') return;
+        break;
+      case 'land_left':
+        if (!event.clean || !t.lands[event.biome].behind) return;
         break;
     }
     const look = LOOKS[event.ev];

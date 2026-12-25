@@ -10,8 +10,8 @@ const gaitOf = ({ pace, motion, bracing }: Hud['beast']): Gait =>
   motion === 'walking' && pace !== 'rest' ? pace : bracing ? 'still' : 'rest';
 
 /**
- * The one number of the land we are in, always in the middle below the belt.
- * Once it was too much it tells how long that still lasts. `narrow`: no room for more than one of them.
+ * The one number of the land we are in, always in the middle below the belt. The tip tells where it leads.
+ * `narrow`: no room for all the words.
  */
 export function LandNumber({ narrow }: { narrow: boolean }) {
   const now = useHud(
@@ -37,8 +37,6 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
         {narrow ? words.over.short : words.over.text}
       </span>
     );
-  /** It was too much, and it gets better: so long it still lasts. */
-  const ends = awake && left;
   const outlook = awake
     ? left === null
       ? words.lasts
@@ -56,9 +54,8 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       data-tip={[`${words.name}: ${percent}`, ...reasons, outlook].join('\n')}
     >
       <Icon name={gauge} />
-      {!(narrow && ends) && <strong>{percent}</strong>}
-      {trend !== 0 && !(narrow && ends) && <i className={trend > 0 ? 'turn up' : 'turn down'}>{'\u2192'}</i>}
-      {ends && <strong>{ends}</strong>}
+      <strong>{percent}</strong>
+      {trend !== 0 && <i className={trend > 0 ? 'turn up' : 'turn down'}>{'\u2192'}</i>}
     </span>
   );
 }

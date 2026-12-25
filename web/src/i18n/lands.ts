@@ -20,6 +20,8 @@ interface LandWords {
   about: string;
   /** What gives the same as elsewhere, but is something else. */
   sites?: Partial<Record<SiteKind, string>>;
+  /** Told at the border if we did better than they. */
+  behind?: string;
   /** Told at the end: we did better than they, or no better. */
   passed: readonly [better: string, alike: string];
 }
@@ -42,6 +44,7 @@ export const lands: Record<Biome, LandWords> = {
     lesson: 'They were too loud.',
     about: 'Everybody here has been asleep for three hundred years, and every noise of ours wakes them a little.',
     sites: { grove: 'Old beams', berries: 'Wild garden', rock: 'Masonry' },
+    behind: 'The city sleeps on behind us. In one window a lamp burns, and somebody waves with both hands.',
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
   },
 };
@@ -167,7 +170,7 @@ export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) =
     name: 'The Ringer',
     about: ({ state, last, empty }) => {
       if (state === 'over') return 'His watch is over.';
-      if (empty) return ringsAlone;
+      if (empty) return 'Nobody is left to hear him.';
       if (state === 'active') return 'Every stroke wakes the city. Answer him with the horn (H).';
       return last
         ? 'He guards the last street, and here he never sleeps. Answer him with the horn (H).'
@@ -175,4 +178,3 @@ export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) =
     },
   },
 };
-export const ringsAlone = 'Nobody is left to hear him.';

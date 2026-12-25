@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import type { Aftermath } from '../../generated/types';
+import type { Aftermath, Hud } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -23,6 +23,7 @@ import { Demand } from './Demand';
 import { Busy, EncounterEnding, Question, type Ended } from './Encounter';
 import { Fork } from './Fork';
 import { Hint, useHint } from './Hints';
+import { isHush, isStill } from './Hush';
 import { useKeys, type Asked } from './keys';
 import { Messages } from './messages';
 import { News } from './News';
@@ -107,6 +108,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const encounter = useSelect(session.hud, (hud) => (hud.encounter?.state === 'open' ? hud.encounter : null));
   const danger = useSelect(session.hud, inDanger);
   const fighting = useSelect(session.hud, isFight);
+  const overheard = useSelect(session.hud, isOverheard);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);
 
@@ -140,7 +142,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const silence = useReadable(sky.silence);
   /** Whoever is reading an encounter while the big words come goes on reading. */
   const [reading, setReading] = useState(false);
-  const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, reading });
+  const folded = foldedOf({ low, placing, building, danger, overheard, forkFolded, speaking, reading });
   /** An encounter and what the player looks at share the right edge. Whatever was opened last has it. */
   const looking = !low && (selected || detail !== null);
   const { card, chips } = share(there, folded, placing ? null : asked, looking);
@@ -349,17 +351,18 @@ interface Hands {
   placing: boolean;
   building: boolean;
   danger: boolean;
+  overheard: boolean;
   forkFolded: boolean;
   speaking: boolean;
   reading: boolean;
 }
 
 /** What may only be a chip for now, because the player has the hands full or something else is being told. */
-function foldedOf({ low, placing, building, danger, forkFolded, speaking, reading }: Hands): Claims {
+function foldedOf({ low, placing, building, danger, overheard, forkFolded, speaking, reading }: Hands): Claims {
   return {
     tale: placing || building || (speaking && !reading),
     // On the road it would lie on the fight.
-    fork: forkFolded || placing || (low && (building || danger)) || speaking,
+    fork: forkFolded || placing || (low && (building || danger)) || overheard || speaking,
     // Nobody reads while there is danger.
     ending: placing || building || danger || speaking,
     hint: placing || (low && building) || danger || speaking,
@@ -367,6 +370,12 @@ function foldedOf({ low, placing, building, danger, forkFolded, speaking, readin
 }
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;
+
+/** The fork is so near, in ticks, that it no longer waits for anybody. */
+const FORK_PRESSES = 150;
+/** Somebody listens for us. That is worth the whole sky, for as long as the fork can wait. */
+const isOverheard = (hud: Hud): boolean =>
+  isHush(hud) && (isStill(hud.beast) || (hud.route.fork?.ticks ?? 0) > FORK_PRESSES);
 
 const CALF_ENDS: ReadonlySet<Aftermath> = new Set(['calf_dies', 'calf_lost', 'calf_parts']);
 

@@ -22,7 +22,7 @@ export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   const hide = land?.awake && !war.arms && countOf(hud, 'hushed') > 0;
   const calls: [Call, boolean | undefined][] = [
-    ['horn', countOf(hud, 'ringer') > 0 && !land?.over],
+    ['horn', countOf(hud, 'ringer') > 0],
     ['rest', hide && !isStill(beast)],
     ['brace', hide && !beast.bracing],
   ];
@@ -31,8 +31,8 @@ export function callsOf(hud: Hud): Call[] {
 
 /** The one thing that helps now. */
 function adviceOf(hud: Hud): string {
-  const { war, land, beast } = hud;
-  if (countOf(hud, 'ringer') > 0) return land?.over ? t.war.ringsAlone : t.war.answer;
+  const { war, beast } = hud;
+  if (countOf(hud, 'ringer') > 0) return t.war.answer;
   return t.war.hush({ still: isStill(beast), holds: beast.bracing, armed: war.arms });
 }
 
@@ -66,13 +66,10 @@ export function Hush() {
         {climbing > 0 && <span>{t.war.climbing(climbing)}</span>}
         {below > 0 && <span className="away">{t.war.below(below)}</span>}
         {rings && <span className={hushed > 0 ? 'spare' : undefined}>{t.war.rings}</span>}
-        {left && (
-          <strong className="ends">
-            <span className="spare">{t.gauges.stir.ends}</span> {left}
-          </strong>
-        )}
       </span>
-      <strong role={rings ? 'alert' : undefined}>{advice}</strong>
+      <strong role={rings ? 'alert' : undefined}>
+        {advice} {left && <span className="ends">{`${t.gauges.stir.ends} ${left}`}</span>}
+      </strong>
     </section>
   );
 }
