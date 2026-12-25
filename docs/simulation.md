@@ -126,6 +126,51 @@ Ein Rudel aus fünf Hunden kostet im Schnitt: nichts tun 4,6 % Gesundheit und 38
 - **Ankunft:** Punkte für Menschen (40 je Kopf), Zustand des Tiers (bis 400, die Hälfte davon Gesundheit), Gebäude (12), Vorräte und Vorsprung (bis 180). Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, frischer Vorsprung, der Frost ist jedes Mal 5 % schneller.
 - **Niederlage:** Tier tot oder niemand mehr da.
 
+## Begegnungen
+
+Regeln in `crates/sim/src/tales/`, die Karten mit allen Zahlen als Tabelle in `tuning/tales.rs`.
+
+- **Wann:** die erste nach 3900 bis 4900 Einheiten, danach alle 3500 bis 5100, also etwa alle anderthalb Wegstücke. Reisen des vernünftigen Testspielers haben im Schnitt 4,7. Jede kommt höchstens einmal je Reise. `OMENS` legt fest, ab welchem Wegstück, in welcher Landschaft und bei welcher Stufe Rot sie möglich ist: Der Knochenschrein braucht ein mindestens beflecktes Tier, das Kalb meidet ein blutrotes.
+- **Wo:** in der breitesten Lücke zwischen zwei Fundstellen, mindestens 1400 Einheiten vor dem Ziel. Gesehen wird sie wie eine Fundstelle.
+- **Karte:** Sie öffnet sich 470 Einheiten vor der Mitte des Tiers und schließt sich 150 dahinter, das sind bei normalem Tempo gut 30 Sekunden. Wer anhält, hat beliebig viel Zeit. Die letzte Antwort ist immer kostenlos und gilt, wenn niemand entscheidet.
+- **Kein Kampf dazwischen:** Ab 1100 Einheiten davor beginnt kein neuer Angriff. Läuft noch einer, bleibt die Karte zu. Zieht das Tier kämpfend vorbei, zählt die Begegnung nicht als gesehen.
+- **Zeit:** Viele Antworten kosten 4 bis 24 Sekunden Stand. Das Tier hält 200 Einheiten davor von selbst an, bis zu drei Leute klettern hinab und arbeiten dort. Solange kann man es mit der letzten Antwort abbrechen; der Preis ist dann weg.
+- **Neue Leute** laufen wie Reisende zum Seil und klettern hinauf.
+- **Wer angreift**, richtet sich nach der Gefahr des Wegstücks und steht auf der Karte. Der Clan kommt sofort, Hunde und Krähen erst, wenn die Arbeit getan ist.
+
+Was auf der Karte steht, tritt ein. Drei Dinge verrät sie nur als Chance, die Wahrheit zeigt sich erst später: ob der Gehängte ein Spitzel ist, ob die Arznei das Fieber trägt, ob die Überläufer treu bleiben. Letzteres hängt an der Stimmung der Stadt: bei 60 % sind es 62 %, je Punkt mehr oder weniger 1,3 Punkte.
+
+**Was bleibt** (`Legacy`, eine Struktur im Zustand; in der Oberfläche unter `hud.legacy`):
+
+| Von | Wirkung |
+| --- | --- |
+| Gehängter, wenn Spitzel | Beim nächsten Angriff mit Reavers läuft er über und lässt ein Seil hinab, an dem sie ohne Haken heraufkommen |
+| Überläufer | Kämpfen unaufgefordert und so gut wie Wachen. Nach dem ersten Angriff sind sie bewährt, oder sie wechseln mitten darin die Seite |
+| Überläufer gefüttert, Hirsch gejagt | Der nächste Angriff ist 65 % schwächer oder 60 % stärker |
+| Zoll gezahlt, Leben gegeben | 4 oder gut 8 Minuten kein Angriff. Wer weggegeben wurde, kommt beim nächsten als Reaver mit |
+| Arznei mit Fieber | Nach 45 Sekunden erkranken drei Leute schwer |
+| Klingen (Speere, Schmiedin, erschlagene Überläufer) | Je Stufe trifft ein Hieb der Wachen 33 % öfter doppelt, höchstens drei Stufen |
+| Esse der Schmiedin | wiegt 60 an der Feuerstelle, nach zwei Minuten eine Stufe Klingen |
+| Wundärztin | Kräuter heilen Tier und Leute doppelt, solange sie lebt |
+| Kalb | läuft 3000 Einheiten mit, hebt Stimmung und Laune, spart dem Tier Kraft. Hält Eile nicht durch, und was beißt, geht auch auf das Kalb. Findet es seine Mutter, dankt es mit Gesundheit und 600 Einheiten Vorsprung |
+| Horn | Der nächste Angriff flieht, sobald er nah ist |
+| Traum | Die nächste Gabelung ist sofort und ganz sichtbar |
+| Weißer Hirsch, dem man folgt | Das Wegstück wird 700 Einheiten kürzer. Geht nur, solange dessen Ende außer Sicht ist |
+
+### Ist eine Antwort immer die beste?
+
+`cargo test --release -p colossus-sim --lib weigh -- --ignored --nocapture` setzt 40 Städte eines vernünftigen Spielers in sieben Arten von Not, gibt jede Antwort und zeigt, was sie nach fünf Minuten gegenüber dem Weitergehen gebracht hat (40 Punkte sind ein Mensch). Stand 25.12.2026:
+
+- **Hungrig** lohnen sich die dunklen Antworten am meisten: Kalb schlachten +204, Fleisch schneiden +163, Hirsch jagen +177, mitplündern +145.
+- **Vom Frost gejagt** ist fast jeder Halt Verderben. Es helfen der Schrein (+207), das Kalb (+126), der Hirsch, dem man folgt (+133), und der Zoll, ob in Nahrung (+125) oder als Leben (+127).
+- **Traurige** Städte sollten Überläufer wegschicken (−97 statt +59 ohne Not).
+- **Ohne Not** liegen die meisten Antworten nah beieinander.
+- Das brennende Dorf zu retten lohnt sich fast immer (+125), nur auf der Flucht nicht (−53).
+
+Der Streufehler liegt bei 20 bis 40 Punkten, auf der Flucht bei bis zu 70. Kleine Unterschiede sagen also nichts, und was Klingen in späteren Kämpfen bringen, sieht die Messung kaum.
+
+Von 200 Reisen des vernünftigen Spielers kamen mit Begegnungen 169 an, ohne 170. Sie machen die Reise also nicht schwerer, kosten aber im Schnitt 3,6 statt 2,9 Menschen.
+
 ## Abstimmung
 
 Einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balance.rs` prüft das Ergebnis:
@@ -143,3 +188,5 @@ Einfache Spieler in `crates/sim/tests/pilot` spielen je 20 Partien, `tests/balan
 ## Spielstände
 
 Version 2 brachte den roten Weg. Stände der Version 1 lädt `save::upgrade`: Rot, Hunde und die neuen Zähler beginnen bei null.
+
+Version 4 brachte die Begegnungen. In älteren Ständen steht die erste ein gutes Stück voraus.

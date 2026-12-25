@@ -120,6 +120,7 @@ function Terms({ choice, last }: { choice: ChoiceHud; last: boolean }) {
   const [fewest, most] = choice.people;
   if (most > 0)
     terms.push(['people_plus', fewest === most ? number(most) : `${fewest}\u2013${most}`, 'good', t.tale.join]);
+  if (fewest < 0) terms.push(['people_minus', number(-fewest), 'bad', t.tale.leave]);
   change('spirit', t.people.spirit, choice.spirit);
   change('mood', t.beast.mood, choice.mood);
   change('health', t.beast.health, choice.health);

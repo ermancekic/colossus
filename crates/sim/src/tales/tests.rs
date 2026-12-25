@@ -217,7 +217,7 @@ fn a_refused_answer_says_why_and_changes_nothing() {
         assert_eq!(sim.hash(), before);
     };
     let mut sim = meet(1, Encounter::Toll);
-    sim.stores.amounts[2] = 20;
+    sim.stores.amounts[2] = 16;
     refuses(&mut sim, 0, Reject::NotEnough { missing: [0, 0, 4, 0] });
     sim.people.truncate(1);
     refuses(&mut sim, 1, Reject::NobodyToOffer);
@@ -405,7 +405,7 @@ fn medicine_from_the_plague_cart_may_carry_the_fever() {
     assert!(told(&events, Aftermath::FeverBreaksOut));
     assert_eq!(sim.people.iter().filter(|person| person.life < 600_000).count(), FEVER_PEOPLE);
     let clean = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_none());
-    assert_eq!(clean.stores.amounts[3], 32);
+    assert_eq!(clean.stores.amounts[3], 28);
 }
 
 #[test]

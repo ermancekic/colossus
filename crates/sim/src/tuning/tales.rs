@@ -202,14 +202,24 @@ static GALLOWS: [Choice; 3] = [
 ];
 
 static TOLL: [Choice; 3] = [
-    Choice { cost: [0, 0, 24, 0], ..answer(Ending::TollPaid, NOTHING) },
+    Choice { cost: [0, 0, 20, 0], ..answer(Ending::TollPaid, NOTHING) },
     Choice { life: true, ..answer(Ending::TollLife, Deal { spirit: -60, red: 60, ..NOTHING }) },
     Choice { threat: Threat::Clan(1_500, 250), ..pass(Ending::TollBroken) },
 ];
 
 static PLAGUE_CART: [Choice; 3] = [
-    Choice { stand: 70, hands: 2, odds: 680, ..answer(Ending::PlagueTaken, Deal { goods: [0, 0, 0, 24], ..NOTHING }) },
-    Choice { cost: [6, 0, 0, 0], stand: 40, hands: 1, ..answer(Ending::PlagueBurnt, Deal { spirit: 70, ..NOTHING }) },
+    Choice {
+        stand: 50,
+        hands: 2,
+        odds: 700,
+        ..answer(Ending::PlagueTaken, Deal { goods: [0, 0, 0, 20], health: 120, ..NOTHING })
+    },
+    Choice {
+        cost: [4, 0, 0, 0],
+        stand: 30,
+        hands: 1,
+        ..answer(Ending::PlagueBurnt, Deal { spirit: 120, red: -60, ..NOTHING })
+    },
     pass(Ending::PlaguePassed),
 ];
 
@@ -323,7 +333,7 @@ static FROZEN_CHOIR: [Choice; 3] = [
 ];
 
 static SMITH: [Choice; 3] = [
-    Choice { cost: [0, 14, 0, 0], stand: 90, ..answer(Ending::SmithPaid, NOTHING) },
+    Choice { cost: [0, 10, 0, 0], stand: 90, ..answer(Ending::SmithPaid, NOTHING) },
     Choice { bed: true, stand: 90, hands: 3, ..answer(Ending::SmithJoined, Deal { people: (1, 1), ..NOTHING }) },
     pass(Ending::SmithPassed),
 ];
