@@ -15,6 +15,7 @@ import { Mouse } from './mouse';
 import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
+import { Shivers } from './shivers';
 import { Sites } from './sites';
 import { Town } from './town';
 import { Vacant } from './vacant';
@@ -31,6 +32,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   // Before the people, so that they stand in front of the dead and of the flames.
   const war = new War(scene, { town, ropes, effects, blood });
   const people = new People(scene, town, ropes);
+  const shivers = new Shivers(scene, people, effects);
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const wrecks = new Wrecks(scene, effects);
@@ -153,6 +155,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     garlands.update(moment);
     ropes.update(moment, step);
     people.update(moment, step);
+    shivers.update(step);
     sites.update(moment);
     gate.update(moment);
     war.update(moment, step);

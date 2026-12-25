@@ -110,6 +110,8 @@ export interface Scene {
   readonly right: number;
   /** True if the player asked for less motion. */
   readonly calm: boolean;
+  /** How strongly the frost behind us is felt, 0..1, long before it is here. */
+  readonly chill: number;
   /** How far the Red Way shows, and what it does to light and air. */
   readonly tide: Tide;
   readonly omens: Omens;

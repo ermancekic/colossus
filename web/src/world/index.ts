@@ -10,6 +10,8 @@ import { EdgeMarks } from './edge-marks';
 import { Land } from './land/land';
 import { Look } from './look';
 import { createLife } from './life';
+import { Chill } from './light/chill';
+import { Ice } from './light/ice';
 import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
@@ -50,6 +52,9 @@ const MAX_STEP_MS = 100;
 /** Pixels of scrolling that change the zoom by one step. */
 const WHEEL_NOTCH = 80;
 
+/** How cold sky and air become before the frost is here, as a part of what it is like within it. */
+const COLDEST = 0.62;
+
 /** Loads all art, then resolves. Reports loading progress from 0 to 1. */
 export async function createWorld(
   host: HTMLElement,
@@ -74,6 +79,8 @@ export async function createWorld(
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
+  const ice = new Ice(textures.one(fx.flake).source);
+  const chill = new Chill();
   const tide = new Tide();
   const omens = new Omens(textures);
   const marks = new EdgeMarks(textures);
@@ -91,6 +98,7 @@ export async function createWorld(
     snow.view,
     light.painting.view,
     omens.view,
+    ice.view,
     marks.view,
   );
 
@@ -108,6 +116,7 @@ export async function createWorld(
     camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio);
     land.fit();
     light.fit(camera);
+    ice.fit(camera);
     omens.fit(camera);
     for (const layer of [behind, front, air]) layer.scale.set(camera.zoom);
     if (!playing) return;
@@ -238,6 +247,9 @@ export async function createWorld(
     get calm() {
       return view.calm.get();
     },
+    get chill() {
+      return chill.value;
+    },
     tide,
     omens,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
@@ -263,6 +275,7 @@ export async function createWorld(
     land.reset();
     shots.reset();
     watch.reset();
+    chill.reset();
     held = hushed = 0;
     tide.reset();
     omens.reset();
@@ -294,15 +307,16 @@ export async function createWorld(
   };
   const weather = (moment: Moment) => {
     const { current } = moment.frame;
-    const cold = current[Head.Cold]! / 1000;
+    const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value);
     const frost = moment.frost - moment.beastX;
-    // The first flakes fly as soon as the fog can be seen.
-    const seen = smoothstep(-camera.homeX / camera.zoom - 260, -camera.homeX / camera.zoom, frost);
-    snow.update(Math.max(cold, 0.25 * seen), moment.beastX, moment.dt, camera);
+    // At the latest when the fog can be seen, flakes are flying.
+    const seen = smoothstep(camera.home.left - 260, camera.home.left, frost);
+    snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
-    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign);
+    const warm = (0.11 + 0.12 * land.arrival) * (1 - tide.reign) * (1 - 0.8 * chill.value);
     light.update(warm, Math.max(cold, 0.5 * seen), frost, camera);
+    ice.update(chill.value);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -358,11 +372,12 @@ export async function createWorld(
       land.step(beast.footfall.x, 2 * beast.footfall.force * tremor);
     }
     steps = beast.footfall.count;
+    chill.update(moment.dt, session.hud.get(), session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
-    land.update(moment, moment.frame.current[Head.Cold]! / 1000);
+    land.update(moment, Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value), chill.value);
     life.update(moment);
     weather(moment);
-    omens.update(tide, moment, step, camera);
+    omens.update(tide, chill.value, moment, step, camera);
     marks.update(moment.realDt, moment.clock, threats, camera, calm);
     if (marked() !== null) canvas.style.cursor = HAND;
   };

@@ -171,6 +171,17 @@ export class People {
     return this.#views.get(id);
   }
 
+  /** Somebody who is outside, another one each time. */
+  anybody(): Person | null {
+    const start = Math.floor(Math.random() * this.#views.size);
+    const all = [...this.#views.values()];
+    for (let i = 0; i < all.length; i++) {
+      const view = all[(start + i) % all.length]!;
+      if (view.shown) return view;
+    }
+    return null;
+  }
+
   /** Whoever is seen closest to `x`, on the back or below. */
   nearest(x: number): Person | null {
     let found: View | null = null;

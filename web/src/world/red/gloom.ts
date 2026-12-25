@@ -33,6 +33,8 @@ const DAY: Light = [1, 1, 1];
 /** Stage 2: rust. Stage 3: a blood red dusk that still lets the town be read. */
 const RUST: { middle: Light; edge: Light } = { middle: [1, 0.87, 0.82], edge: [0.86, 0.62, 0.58] };
 const NIGHT: { middle: Light; edge: Light } = { middle: [0.94, 0.7, 0.67], edge: [0.62, 0.34, 0.37] };
+/** The frost is close: less light, and all of it blue, darkest at the edges. */
+const WINTER: { middle: Light; edge: Light } = { middle: [0.8, 0.88, 0.98], edge: [0.46, 0.58, 0.78] };
 /** Night in the middle of the day, blue and still, as long as we dream. */
 const DREAM: { middle: Light; edge: Light } = { middle: [0.66, 0.68, 0.95], edge: [0.26, 0.28, 0.56] };
 /** At every beat of the heart a red light runs over the picture. */
@@ -74,17 +76,19 @@ export class Gloom {
     this.#uniforms.uScreen.set([width / zoom, height / zoom]);
   }
 
-  update({ crimson, reign }: Tide, camera: Camera): void {
+  update({ crimson, reign }: Tide, chill: number, camera: Camera): void {
     const { painting } = this;
-    painting.view.visible = crimson + reign + this.hush + this.beat + this.dream > 0.004;
+    painting.view.visible = crimson + reign + chill + this.hush + this.beat + this.dream > 0.004;
     if (!painting.view.visible) return;
     const { zoom, centerX, groundY } = camera;
     const u = this.#uniforms;
     for (let i = 0; i < 3; i++) {
       const pulse = 1 - (1 - BEAT[i]!) * this.beat;
-      const asleep = (light: Light) => 1 - (1 - light[i]!) * this.dream;
-      u.uMiddle[i] = shade(i, RUST.middle, NIGHT.middle, crimson, reign) * pulse * asleep(DREAM.middle);
-      u.uEdge[i] = shade(i, RUST.edge, NIGHT.edge, crimson, reign) * pulse * pulse * asleep(DREAM.edge);
+      const through = (light: Light, part: number) => 1 - (1 - light[i]!) * part;
+      const middle = through(DREAM.middle, this.dream) * through(WINTER.middle, chill);
+      const edge = through(DREAM.edge, this.dream) * through(WINTER.edge, chill);
+      u.uMiddle[i] = shade(i, RUST.middle, NIGHT.middle, crimson, reign) * pulse * middle;
+      u.uEdge[i] = shade(i, RUST.edge, NIGHT.edge, crimson, reign) * pulse * pulse * edge;
     }
     u.uHush[0] = centerX / zoom + this.spotX;
     u.uHush[1] = groundY / zoom + this.spotY;

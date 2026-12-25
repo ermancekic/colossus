@@ -70,10 +70,11 @@ export class BeastMoods {
       this.#effects.anger(this.crown.x, this.crown.y - 6);
     }
 
-    // Tired beasts breathe harder.
-    const pause = 2200 + current[Head.Stamina]! * 1.4;
+    // Tired beasts breathe harder, and so do those who feel the frost behind them.
+    const { chill } = this.#scene;
+    const pause = (2200 + current[Head.Stamina]! * 1.4) * (1 - 0.45 * chill);
     this.#sinceBreath += step;
-    if (this.#sinceBreath > pause && (current[Head.Cold]! > 80 || motion === BRISTLING)) {
+    if (this.#sinceBreath > pause && (current[Head.Cold]! > 80 || chill > 0.1 || motion === BRISTLING)) {
       this.#sinceBreath = 0;
       this.#effects.breath(nose.x, nose.y);
     }

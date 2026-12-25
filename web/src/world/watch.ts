@@ -31,9 +31,9 @@ const USUAL_ROOM = 34;
 /** Announced ones are looked for this many ticks before they come into sight. The wyrm always comes up here. */
 const SOON = 25;
 const WYRM_POST = 395;
-/** The wall of the frost is shown when this little is missing. */
-const FROST_NEAR = 130;
-const FROST_ROOM = 44;
+/** The wall of the frost is shown so far within the picture, as soon as this little is missing for that. */
+const FROST_ROOM = 104;
+const FROST_NEAR = 176;
 /** What needs attention is brought this much nearer to the middle, by so many units at most. */
 const ATTENDS = 0.7;
 const ATTENTION = 130;

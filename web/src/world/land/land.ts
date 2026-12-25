@@ -94,6 +94,9 @@ const SHIVER_MS = 620;
 /** Shadows of clouds glide over the land at this many units per second, against the walk. */
 const SHADE_DRIFT = 9;
 
+/** Units before the wall of the frost at which grass and path begin to freeze, in patches. */
+const HOARFROST = 430;
+
 const NO_END = 1e6;
 /** Giants are seen in both landscapes, so their haze lies between the two. */
 const HAZE_OF_GIANTS: Color = [0.83, 0.86, 0.82];
@@ -268,7 +271,8 @@ export class Land {
   #dusk = 0;
   #cloudTint = 0xffffff;
 
-  update(moment: Moment, cold: number): void {
+  /** `cold`: how cold sky and air are. `chill`: how strongly the frost behind us is felt, both 0..1. */
+  update(moment: Moment, cold: number, chill: number): void {
     const camera = this.#camera;
     const ms = moment.realDt;
     const head = moment.frame.current;
@@ -298,7 +302,7 @@ export class Land {
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
     this.#moveFar(moment, frost, goal - x, seam, cold);
-    this.#moveNear(moment, frost, seam);
+    this.#moveNear(moment, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
     const middle = this.#wonders.middle(x);
@@ -358,12 +362,13 @@ export class Land {
   }
 
   /** From the trees to the grass before the eye. */
-  #moveNear(moment: Moment, frost: number, seam: number): void {
+  #moveNear(moment: Moment, frost: number, seam: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt } = moment;
     for (const step of this.#steps) step.age += moment.dt;
     for (const { layer, edge, air, shade } of this.#bands) {
       layer.scroll(beastX, camera, realDt, frost, layer === this.#verge ? VERGE_SLIP : 0);
+      layer.freezeAhead(HOARFROST * chill);
       layer.part(seam, edge, this.#reveal);
       layer.haze(this.#air, air, 0.5);
       layer.shade(shade, this.#shadeAlong);
