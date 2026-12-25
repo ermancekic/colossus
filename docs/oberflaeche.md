@@ -63,10 +63,10 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - Balance, Laune und Vorräte sind ohne Klick lesbar. Farbe ist nie der einzige Hinweis: Form, Zeichen oder Wort kommen dazu.
 - **Vorräte:** Die Änderung steht direkt hinter ihrer Zahl. Nahrung wird golden, wenn sie knapp ist, und rot bei 0, dann ruht auch „Feed“. Jedes Zeichen erklärt sich beim Draufzeigen.
 - Beim Setzen eines Gebäudes zeigt die Balance-Anzeige beide Zeiger und „5% back → 3% back“, die Last ebenso. Gesperrte Plätze nennen den Grund, Posten für den Kampf sagen, wie viel vom Rücken sie erreichen. Passt etwas nirgends mehr hin, sagt die Karte das und was hilft.
-- **Last:** Ein schwaches Tier trägt weniger. Dieser Teil fehlt am Ende des Balkens, und der Tipp nennt beide Zahlen.
+- **Last:** Eine Kerbe im Balken zeigt, bis wohin das Tier gern trägt, ab da leidet die Laune. Ein schwaches Tier trägt weniger. Dieser Teil fehlt am Ende des Balkens, und der Tipp nennt beide Zahlen.
 - **Laune** (`mood.ts`): Wort, Balken, Gesicht und Gründe kommen aus einer Quelle und sagen dasselbe. Zwischen 40 und 60 % heißt sie „Calm“. Unter 60 % steht zuerst, was gegen uns spricht, und wenn da nichts ist, was dem Tier fehlt („would like a scratch“). Ein Groll nennt seinen Anlass. Ist es zornig, zeigt derselbe Balken den Zorn, eine eigene Sorge gibt es dafür nicht.
 - **Fundstellen** (`prospect.ts`): Eine Marke unterscheidet sich in der Form: Fahne = eine Gruppe soll hin, Strickleiter = in Reichweite, matt = noch zu weit, gesprungen = vorbei. Karte und Tipp sagen genau einen Satz: wann die Gruppe hinuntergeht oder warum niemand geht („We are too fast for anybody to climb down“).
-- **Leute:** Wer verwundet ist oder hungert, steht oben. Posten ohne jemanden sagen, was deshalb nicht geschieht („Scouts 0/1: nobody is on the lookout“), ein Klick auf das Plus schickt eine freie Hand. Baustellen nennen, wer baut.
+- **Leute:** Wer verwundet ist oder hungert, steht oben. Posten ohne jemanden sagen, was deshalb nicht geschieht („Scouts 0/1: nobody is on the lookout“), ein Klick auf das Plus schickt eine freie Hand. Baustellen nennen, wer baut, und „Send hands“ ruft jemanden von seinem Posten dazu.
 - Ein Tipp hat nur dann eine fette Zeile, wenn sie eine Überschrift ist. Was sich rollen lässt, zeigt unten einen Pfeil, bis das Ende erreicht ist.
 - Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
 - Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Wren, Hob, and Nell climb up and stay.“ Aus mehr als zwei Arten von Gebäuden wird eine Zahl mit dem schmerzlichsten: „Damaged: 9 buildings, Drum Tower among them.“ Unwichtiges (Wunsch erfüllt, ausgebessert) macht Platz und schweigt in Gefahr. Keine Meldung wiederholt eine Sorge, die gerade dasteht. Die Sorge um den Frost wird nie verdrängt.
@@ -105,6 +105,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - **Schauen ist kein Umschalten.** Ein Klick auf eine Fundstelle öffnet ihre Karte und markiert sie, falls sie es noch nicht ist. Zurücknehmen kann man das nur mit dem Knopf in der Karte oder mit der rechten Taste.
 - Ein Klick auf den Kopf krault, ein Klick auf die Marke darüber erfüllt den Wunsch.
 - **Setzen:** Freie Plätze leuchten strohgelb zwischen zwei Pflöcken, der gewählte ist golden und so breit wie das Gebäude. Es rückt von selbst an seinen Nachbarn, wenn sonst eine Spalte verloren ginge. Lässt sich das nicht vermeiden, ist sie rot markiert. Was nur auf den Rücken passt, landet dort, egal wie hoch die Maus steht.
+- Steht jemand vor einem Haus, gilt der Klick dem Haus, außer die Maus steht genau auf dem Menschen.
 - Kreidestrich und Pflöcke zeigen beim Setzen und in der Auswahl, wie weit Pechkessel, Nest, Wachhaus und Ballista reichen.
 - Über einem Gebäude, in dem niemand arbeitet, steht nach einigen Sekunden ein kleines Zeichen.
 

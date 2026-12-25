@@ -369,6 +369,10 @@ impl Sim {
         }
         person.doing = Doing::Idle;
         person.dir = 1;
+        if self.hunted() {
+            person.act = Act::Stand { left: 10 };
+            return;
+        }
         let place = self.route.site(site).filter(|site| site.amount > 0);
         let ahead = place.map(|site| site.x - self.beast.x - rope);
         if ahead.is_some_and(|ahead| ahead > REACH_AHEAD) {

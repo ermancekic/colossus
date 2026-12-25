@@ -17,7 +17,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 | --- | --- | --- | --- | --- |
 | Tempo (Einheiten/s) | 0 | 12 | 20 | 32 |
 | Sattheit, von voll bis leer | 16 min | 10 min | 8 min | 3,9 min |
-| Kraft, von voll bis leer | füllt sich in 90 s | 13 min | 5,7 min | 1,2 min |
+| Kraft, von voll bis leer | füllt sich in 90 s | 12 min | 5,4 min | 1,2 min |
 
 - **Eile ist ein Werkzeug, keine Gangart:** Rechnet man die Rasten danach mit, kommt man mit ihr nicht schneller voran als im normalen Schritt. Sie rettet vor dem Frost und kostet Futter, Laune und jede Ernte.
 - Last erhöht Hunger und Kraftverbrauch, Schieflage und Steigung nur den Kraftverbrauch.

@@ -61,8 +61,12 @@ pub struct Foe {
     /// Whom it fights.
     pub rival: Option<u32>,
     pub carry: Option<(Good, i32)>,
-    /// Deeds done: visits of a crow, arrows shot, fires laid, strikes of the wyrm.
+    /// Deeds done: visits of a crow, arrows and harpoons shot, fires laid,
+    /// boulders thrown, blows at a leg, strikes of the wyrm.
     pub deeds: u8,
+    /// Has been close enough to be seen.
+    #[serde(default)]
+    pub close: bool,
 }
 
 impl Foe {
@@ -87,6 +91,7 @@ impl Foe {
             rival: None,
             carry: None,
             deeds: 0,
+            close: false,
         }
     }
 
@@ -164,6 +169,7 @@ impl Sim {
             foe.age += 1;
             foe.wait = (foe.wait - 1).max(0);
             let before = foe;
+            self.comes_close(&mut foe);
             if let Aim::Fall { vx, vy } = foe.aim {
                 self.tumble(&mut foe, vx, vy);
             } else if foe.frozen > 0 {
@@ -192,18 +198,45 @@ impl Sim {
         self.let_go();
     }
 
+    /// The first sight of the beast. Before a red one the small ones stand and
+    /// stare for a moment.
+    fn comes_close(&mut self, foe: &mut Foe) {
+        if foe.close || (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR {
+            return;
+        }
+        foe.close = true;
+        if self.stage() >= 2 && matches!(foe.kind, FoeKind::Reaver | FoeKind::Archer) {
+            foe.frozen = self.rng.range(RED_STARES).cast_unsigned();
+        }
+    }
+
     /// Whoever has got away is gone, and so is what they carry.
     fn let_go(&mut self) {
         let world = self.beast.x;
         let mut stolen = 0;
+        let scout = self.war.scout;
+        let mut told = false;
         self.war.foes.retain(|foe| {
             let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE && foe.kind == FoeKind::Crow;
+            told |= away && Some(foe.id) == scout;
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
             !away
         });
         if let Some(raid) = &mut self.war.raid {
             raid.stolen += stolen;
         }
+        if told {
+            // The others will come in greater number.
+            self.war.mercy -= SCOUT_TELLS;
+        }
+        if scout.is_some_and(|id| self.war.foe(id).is_none()) {
+            self.war.scout = None;
+            self.events.push(Event::ScoutGone { told });
+        }
+    }
+
+    pub(crate) fn is_scout(&self, foe: &Foe) -> bool {
+        self.war.scout == Some(foe.id)
     }
 
     fn tumble(&mut self, foe: &mut Foe, vx: i32, vy: i32) {
@@ -213,8 +246,14 @@ impl Sim {
         if foe.h <= 0 {
             (foe.h, foe.place) = (0, Place::Ground);
             foe.hp -= FOE_FALLS;
-            // Whoever survives that has had enough.
-            foe.aim = Aim::Flee;
+            if foe.kind == FoeKind::Butcher {
+                // Gets up and comes back.
+                foe.aim = Aim::Reach;
+                foe.begin(FoeAct::Hurt);
+            } else {
+                // Whoever survives that has had enough.
+                foe.aim = Aim::Flee;
+            }
         }
     }
 
@@ -239,7 +278,8 @@ impl Sim {
     /// One step on the back. True once there.
     fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
         let from = Footing { place: foe.place, x: foe.x, h: foe.h, level: foe.level };
-        let (to, stride) = self.stride(from, x, level, REAVER_WALK);
+        let pace = if self.is_scout(foe) { SCOUT_WALK } else { REAVER_WALK };
+        let (to, stride) = self.stride(from, x, level, pace);
         foe.face(if to.x == foe.x { x } else { to.x });
         (foe.place, foe.x, foe.h, foe.level) = (to.place, to.x, to.h, to.level);
         match stride {
@@ -258,10 +298,11 @@ impl Sim {
         match foe.aim {
             Aim::Climb => {
                 foe.set(FoeAct::Climb);
-                foe.h = (foe.h + REAVER_CLIMBS).min(1_000);
+                foe.h = (foe.h + if self.is_scout(foe) { SCOUT_CLIMBS } else { REAVER_CLIMBS }).min(1_000);
                 if foe.h == 1_000 {
                     (foe.place, foe.h) = (Place::Back, 0);
                     foe.aim = match self.rng.range((0, 99)) {
+                        _ if self.is_scout(foe) => Aim::Rob,
                         0..=44 => Aim::Kill,
                         45..=69 => Aim::Rob,
                         _ => Aim::Burn,
@@ -292,7 +333,7 @@ impl Sim {
             }
             return;
         }
-        if let Some(victim) = self.on_foot(foe.x, FOE_NOTICES) {
+        if let Some(victim) = self.on_foot(foe.x, FOE_NOTICES).filter(|_| !self.is_scout(foe)) {
             self.attack(foe, &victim);
             return;
         }
@@ -390,11 +431,11 @@ impl Sim {
             .filter(|building| building.done() && building.storage() > 0)
             .min_by_key(|building| ((building.center() - foe.x).abs(), building.id));
         let Some((x, level)) = near.filter(|_| stocked).map(|building| (building.center(), building.level)) else {
-            foe.aim = Aim::Kill;
+            foe.aim = if self.is_scout(foe) { Aim::Retreat } else { Aim::Kill };
             return;
         };
         if foe.act == FoeAct::Rob {
-            if foe.age >= ROB_TICKS {
+            if foe.age >= if self.is_scout(foe) { ROB_TICKS / 2 } else { ROB_TICKS } {
                 let good = *Good::ALL.iter().max_by_key(|good| self.stores.get(**good)).unwrap_or(&Good::Food);
                 let amount = self.stores.take(good, ROB_LOAD);
                 foe.carry = Some((good, amount));
@@ -477,8 +518,13 @@ impl Sim {
     fn butcher(&mut self, foe: &mut Foe) {
         let leg = self.beast.x + foe.post;
         if foe.act == FoeAct::Hew || foe.act == FoeAct::Hurt {
+            if foe.act == FoeAct::Hew {
+                // Strides along beside the leg he hacks into.
+                foe.x += self.beast.speed;
+            }
             if foe.act == FoeAct::Hew && foe.age == HEW_HITS && (foe.x - leg).abs() < HEW_REACH {
                 self.wound_beast(foe.kind, HEW_HURTS, foe.post, 20_000);
+                foe.deeds = foe.deeds.saturating_add(1);
             }
             if foe.age >= HEW_TICKS {
                 foe.set(FoeAct::Walk);
@@ -510,6 +556,7 @@ impl Sim {
             if foe.age == CART_LOOSE {
                 let flank = foe.post.signum() * FLANK_END;
                 self.loose(ShotKind::Harpoon, foe.x, 34_000, Mark::Flank(flank), foe.id);
+                foe.deeds = foe.deeds.saturating_add(1);
             }
             if foe.age >= CART_LOOSE * 2 {
                 foe.wait = self.rng.range(CART_WAIT);
@@ -611,6 +658,7 @@ impl Sim {
         match foe.act {
             FoeAct::Lift if foe.age >= TROLL_LIFTS => {
                 foe.begin(FoeAct::Throw);
+                foe.deeds = foe.deeds.saturating_add(1);
                 if let Some(id) = self.biggest_target() {
                     self.loose(ShotKind::Boulder, foe.x, 78_000, Mark::Building(id), foe.id);
                 }

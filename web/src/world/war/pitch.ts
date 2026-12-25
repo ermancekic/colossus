@@ -9,8 +9,9 @@ import type { Glow } from './glow';
 /** The kettle tips before anything runs out of it. */
 const TIPS_MS = 260;
 const RUNS_MS = 1150;
-/** Units per second it falls. */
+/** Units per second it falls, and runs along the gutter. */
 const PACE = 430;
+const FLOWS = 520;
 /** Burns on the path for a while. */
 const BURNS_MS = 3400;
 const LIGHT = 0xff8a30;
@@ -18,13 +19,14 @@ const TILE = war.pitch.h;
 
 interface Pour {
   readonly building: number;
+  /** Units between the kettle and where it runs down, and how long it takes to get there. */
+  readonly offset: number;
+  readonly delay: number;
   readonly box: Container;
   readonly tiles: Sprite[];
   x: number;
   top: number;
   age: number;
-  /** World position of the fire it leaves on the path. */
-  worldX: number;
   splashed: boolean;
 }
 
@@ -34,7 +36,10 @@ interface Patch {
   age: number;
 }
 
-/** Burning pitch: runs over the edge, down the flank and burns on where it hits the path. */
+/**
+ * Burning pitch: runs along the gutter to wherever somebody climbs, over the edge, down the flank,
+ * and burns on where it hits the path.
+ */
 export class Pitch {
   readonly #scene: Scene;
   readonly #town: Town;
@@ -62,9 +67,14 @@ export class Pitch {
     scene.layers.front.addChild(this.#burns);
   }
 
-  pour(building: number): void {
-    const box = this.#falls.addChild(new Container());
-    this.#pours.push({ building, box, tiles: [], x: 0, top: 0, age: 0, worldX: 0, splashed: false });
+  /** `x` of the kettle and of everybody it is meant for, units from the beast's centre. */
+  pour(building: number, x: number, at: readonly number[]): void {
+    for (const spot of at) {
+      const box = this.#falls.addChild(new Container());
+      const offset = spot - x;
+      const delay = (Math.abs(offset) / FLOWS) * 1000;
+      this.#pours.push({ building, offset, delay, box, tiles: [], x: 0, top: 0, age: 0, splashed: false });
+    }
   }
 
   update(moment: Moment, step: number): void {
@@ -106,10 +116,10 @@ export class Pitch {
   #run(pour: Pour, { clock, beastX }: Moment): boolean {
     const building = this.#town.get(pour.building);
     if (building) {
-      pour.x = building.root.x;
-      pour.top = building.root.y - 2;
+      pour.x = building.root.x + pour.offset;
+      pour.top = this.#scene.back.surface(pour.x) - 2;
     }
-    const time = pour.age - TIPS_MS;
+    const time = pour.age - TIPS_MS - pour.delay;
     if (time < 0) return true;
     const head = pour.top + (time * PACE) / 1000;
     const tail = pour.top + (Math.max(0, time - RUNS_MS) * PACE) / 1000;

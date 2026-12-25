@@ -15,7 +15,7 @@ export const worstOf = (foes: readonly FoeCount[]): FoeKind => byMenace(foes)[0]
 export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud | null {
   if (war.coming) return war.coming;
   if (hounds.coming === null) return null;
-  return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, ticks: hounds.coming };
+  return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, scout: false, ticks: hounds.coming };
 }
 
 /** How much of a waiting time is left, compared with its longest value since it began. */
@@ -42,23 +42,28 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 export function Coming() {
   const raid = useHud(comingOf);
   const advice = useHud(({ war, people }) =>
-    raid ? t.war.advice(worstOf(raid.foes), { armed: war.arms, down: people.on_ground > 0, ahead: raid.ahead }) : '',
+    raid?.scout
+      ? t.war.scoutAdvice
+      : raid
+        ? t.war.advice(worstOf(raid.foes), { armed: war.arms, down: people.on_ground > 0, ahead: raid.ahead })
+        : '',
   );
   const share = useShare(raid?.ticks ?? 0);
   if (!raid) return null;
   const worst = worstOf(raid.foes);
+  const title = raid.scout ? t.war.scout : t.war.title[worst];
   const single = raid.foes.length === 1 && raid.foes[0]!.count === 1;
   return (
     <section className="cloth-panel urgent" role="alert">
       <Icon name={worst} className="twice" />
       <div>
         <span className="urgent-title">
-          <strong className="big">{t.war.title[worst]}</strong>
+          <strong className="big">{title}</strong>
           {!single && <Foes foes={raid.foes} />}
         </span>
         <span className="anger">
           <span>{raid.ahead ? t.war.ahead : t.war.behind}</span>
-          <Bar value={share * 1000} tone="poor" label={t.war.title[worst]} text={t.format.span(raid.ticks)} />
+          <Bar value={share * 1000} tone="poor" label={title} text={t.format.span(raid.ticks)} />
           <strong>{t.format.span(raid.ticks)}</strong>
         </span>
         <p>{advice}</p>
@@ -69,13 +74,14 @@ export function Coming() {
 
 /** Who is here and where, in one thin line, and the Wyrm for itself. */
 export function Fight() {
-  const { here, aboard, climbing, on_ground, far, wyrm } = useHud(({ war }) => ({
+  const { here, aboard, climbing, on_ground, far, wyrm, chained } = useHud(({ war }) => ({
     here: war.here,
     aboard: war.aboard,
     climbing: war.climbing,
     on_ground: war.on_ground,
     far: war.far,
     wyrm: war.wyrm,
+    chained: war.chains > 0,
   }));
   if (wyrm) return <Wyrm {...wyrm} />;
   if (here.length === 0) return null;
@@ -89,20 +95,18 @@ export function Fight() {
         {on_ground > 0 && <span>{t.war.below(on_ground)}</span>}
         {far > 0 && <span className="soft">{t.war.far(far)}</span>}
       </span>
+      {chained && <span>{t.war.chained}</span>}
     </section>
   );
 }
 
-function Wyrm({ strength, toss_now, stomp_now }: WyrmHud) {
-  const { toss, stomp } = useHud(({ war }) => war.blows);
-  // No use in shouting for a blow that has just been struck.
-  const moment =
-    toss_now !== null && toss === 0 ? t.war.wyrmRears : stomp_now !== null && stomp === 0 ? t.war.wyrmBelow : null;
+function Wyrm({ strength, toss_now, stomp_now, stomp_soon }: WyrmHud) {
+  const moment = toss_now !== null ? t.war.wyrmRears : stomp_now !== null ? t.war.wyrmBelow : null;
   return (
     <section className="wyrm" role="status">
       <span className="wyrm-bar">
         <Bar value={strength} tone="poor" label={t.war.wyrm} text={t.format.percent(strength)} />
-        <strong>{t.war.wyrm}</strong>
+        <strong>{stomp_soon === null ? t.war.wyrm : t.war.wyrmComes}</strong>
       </span>
       {moment && (
         <strong className="big moment" role="alert">

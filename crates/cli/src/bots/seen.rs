@@ -3,7 +3,7 @@
 use colossus_sim::api::{BuildingKind, Command, Encounter, EncounterHud, Ending, Event, FoeKind, Loss};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMMANDS: [&str; 23] = [
+pub const COMMANDS: [&str; 24] = [
     "SetPace",
     "MarkSite",
     "Recall",
@@ -27,6 +27,7 @@ pub const COMMANDS: [&str; 23] = [
     "ShakeOff",
     "Arms",
     "Decide",
+    "SendHands",
 ];
 
 /// Place in [`COMMANDS`]. The match makes sure that nobody forgets a new command.
@@ -55,6 +56,7 @@ pub fn command_index(command: &Command) -> usize {
         Command::ShakeOff => 20,
         Command::Arms { .. } => 21,
         Command::Decide { .. } => 22,
+        Command::SendHands { .. } => 23,
     }
 }
 

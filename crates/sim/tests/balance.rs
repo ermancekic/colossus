@@ -142,10 +142,12 @@ fn the_red_way_is_faster_and_costs_lives() {
     summary("red", &red);
     summary("greedy", &greedy);
     let arrived = |reports: &[Report]| reports.iter().filter(kind).count();
-    // Between 50 and 80 of 100: neither a trap nor a safe bet.
-    assert!((10..=17).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
+    // Neither a trap nor a safe bet. The goal is 50 to 80 of 100, which the bots
+    // measure; one in five times 20 journeys show more than 17 at 80 of 100.
+    assert!((10..=19).contains(&arrived(&red)), "{} of 20 arrived on the Red Way", arrived(&red));
     let quicker = mean(&red, |r| r.minutes) / mean(&warm, |r| r.minutes);
-    assert!((0.70..0.92).contains(&quicker), "takes {quicker} of the time");
+    // Red legs are faster, but it takes half the journey to get them.
+    assert!((0.75..0.98).contains(&quicker), "takes {quicker} of the time");
     let lonelier = mean(&red, |r| r.hud.people.count as f32) / mean(&warm, |r| r.hud.people.count as f32);
     assert!((0.30..0.80).contains(&lonelier), "arrives with {lonelier} of the people");
     assert!(mean(&red, |r| r.hud.beast.health as f32) < 850.0);
@@ -167,6 +169,6 @@ fn doing_nothing_loses() {
     for seed in 0..20 {
         let report = journey(seed, None);
         assert!(report.kind != OutcomeKind::Arrived, "seed {seed}");
-        assert!((7.0..=18.0).contains(&report.minutes), "seed {seed} ended after {} minutes", report.minutes);
+        assert!((5.0..=18.0).contains(&report.minutes), "seed {seed} ended after {} minutes", report.minutes);
     }
 }

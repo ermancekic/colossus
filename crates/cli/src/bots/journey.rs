@@ -2,7 +2,7 @@
 
 use super::seen::Seen;
 use super::{Hands, Style, sound};
-use colossus_sim::api::{BeastMotion, Command, Event, FoeKind, Goods, Loss, NewGame, OutcomeKind};
+use colossus_sim::api::{BeastMotion, BuildingKind, Command, Event, FoeKind, Goods, Loss, NewGame, OutcomeKind};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
@@ -23,6 +23,17 @@ const EARLY: u32 = 3 * MINUTE;
 pub struct Blow {
     pub struck: u32,
     pub hit: u32,
+}
+
+/// Attacks in which somebody climbed up while a kettle was manned, in how many
+/// of them it poured, and how many it burnt.
+#[derive(Clone, Copy, Default)]
+pub struct Pitch {
+    pub needed: u32,
+    pub poured: u32,
+    pub burnt: u32,
+    climbers: bool,
+    pours: bool,
 }
 
 #[derive(Clone)]
@@ -63,6 +74,7 @@ pub struct Story {
     pub idle: u32,
     /// Stomp, toss, roar, shaking off.
     pub blows: [Blow; 4],
+    pub pitch: Pitch,
     pub reddest: i32,
     /// Blood let, goaded, offered, devoured.
     pub deeds: [u32; 4],
@@ -154,11 +166,14 @@ pub fn seed(world: u32) -> u64 {
     u64::from(world) * 7_919 + 1
 }
 
+pub fn begin(world: u32) -> Sim {
+    Sim::new(&NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] })
+}
+
 /// The same world number gives the same world to every style.
 pub fn play(style: &Style, world: u32, second: bool) -> Story {
     let game = || {
-        let options = NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] };
-        let mut sim = Sim::new(&options);
+        let mut sim = begin(world);
         let mut hands = Hands::new(style, seed(world));
         let mut story = travel(&mut sim, &mut hands);
         if second && story.arrived() && sim.apply(&Command::TravelOn).is_ok() {
@@ -179,6 +194,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let before = sim.record().clone();
     let mut seen = Seen::default();
     let mut blows = [Blow::default(); 4];
+    let mut pitch = Pitch::default();
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
     let mut tempers = Vec::new();
@@ -222,7 +238,11 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 Event::Stomped { crushed, .. } => blows[0].count(crushed),
                 Event::Tossed { hits, .. } => blows[1].count(hits),
                 Event::Roared { scared } => blows[2].count(scared),
-
+                Event::PitchPoured { at, .. } => {
+                    pitch.pours = true;
+                    pitch.burnt += at.len() as u32;
+                }
+                Event::RaidEnds { .. } => pitch.settle(),
                 Event::EncounterOpens { .. } => {
                     if let Some(card) = &sim.hud().encounter {
                         seen.card(card);
@@ -234,6 +254,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         if age.is_multiple_of(CHECKED) {
             let hud = sim.hud();
             sound::check(sim, &hud);
+            pitch.climbers |= hud.war.climbing > 0 && kettle_is_manned(sim);
             tempers.push(hud.beast.mood);
             fury = fury.max(hud.beast.anger);
             if hud.beast.anger < 300 && hud.beast.motion != BeastMotion::Shaking {
@@ -283,11 +304,27 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         longest_dull,
         idle,
         blows,
+        pitch,
         reddest: record.reddest,
         deeds: [record.bled, record.goaded, record.offered, record.devoured],
         gathered: std::array::from_fn(|good| record.gathered[good] - before.gathered[good]),
         seen,
         second: None,
+    }
+}
+
+fn kettle_is_manned(sim: &Sim) -> bool {
+    sim.building_ids()
+        .filter_map(|id| sim.building(id))
+        .any(|building| building.kind == BuildingKind::Kettle && !building.workers.is_empty())
+}
+
+impl Pitch {
+    /// The attack is over.
+    fn settle(&mut self) {
+        let (climbers, pours) = (std::mem::take(&mut self.climbers), std::mem::take(&mut self.pours));
+        self.needed += u32::from(climbers || pours);
+        self.poured += u32::from(pours);
     }
 }
 

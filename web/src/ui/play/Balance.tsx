@@ -33,10 +33,11 @@ export function usePlacement(): { placement: Placement; spot: Spot | null } | nu
 
 /** Balance and load, now and, while placing, how they would be then. `small`: next to the blows. */
 export function Balance({ small = false }: { small?: boolean }) {
-  const { lean, load, weight, comfort, weakness, leaning, overloaded } = useHud((hud) => ({
+  const { lean, load, weight, gladly, comfort, weakness, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
     load: Math.round((hud.load.weight * 1000) / Math.max(1, hud.load.comfort)),
     weight: hud.load.weight,
+    gladly: hud.load.gladly,
     comfort: hud.load.comfort,
     weakness: hud.load.weakness,
     leaning: hud.alerts.some((a) => a.code === 'leaning'),
@@ -88,7 +89,7 @@ export function Balance({ small = false }: { small?: boolean }) {
       </div>
       <div
         className="gauge narrow"
-        data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}${weak}`}
+        data-tip={`${t.load.load}\n${t.load.weight(weight, gladly, comfort)}${weak}`}
         tabIndex={0}
         role="img"
         aria-label={`${t.load.load}: ${t.format.percent(load)}`}
@@ -99,7 +100,8 @@ export function Balance({ small = false }: { small?: boolean }) {
             value={ofUsual(load)}
             next={then ? ofUsual(then.load) : undefined}
             lost={weakness}
-            tone={load > 1000 ? 'poor' : load > 800 ? 'fair' : 'good'}
+            mark={ofUsual((gladly * 1000) / Math.max(1, comfort))}
+            tone={weight > comfort ? 'poor' : weight > gladly ? 'fair' : 'good'}
             label={t.load.load}
             text={t.format.percent(load)}
           />

@@ -270,6 +270,10 @@ const events: EventTexts = {
     ][e!.stage]!,
   hounds_coming: ([e]) => `Howling behind us. ${many(e!.count, 'hound', 'hounds')}.`,
   hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough.' : 'The hounds turn back.'),
+  travellers_torn: ([e]) =>
+    `The hounds were faster than us. ${f.list(e!.names)} ${e!.names.length > 1 ? 'were' : 'was'} waiting by the road.`,
+  scout_gone: ([e]) =>
+    e!.told ? 'The scout got away. He will tell the others how well we live.' : 'The scout will tell nobody anything.',
   hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} under the hooves.`,
   bitten: (list) => `Bitten: ${f.list([...new Set(list.map((e) => e.name))])}.`,
   stomped: (list, beast) => {
@@ -306,7 +310,7 @@ const events: EventTexts = {
   harpooned: () => 'A harpoon holds. We are dragging a cart.',
   chain_cut: ([e]) => (e!.left > 0 ? `One chain is off. ${f.number(e!.left)} still hold.` : 'The last chain is off.'),
   boulder_hits: () => 'A boulder hits the town.',
-  pitch_poured: ([e]) => (e!.hits > 0 ? 'The pitch burns on more than stone.' : 'The kettle pours.'),
+  pitch_poured: () => 'The pitch burns on more than stone.',
   troll_fed: () => 'The troll sits down to eat and lets us pass.',
   arms_taken: ([e]) => (e!.on ? 'Everybody takes what is sharp.' : 'The rakes are rakes again.'),
   fire_breaks_out: (list) =>
@@ -630,6 +634,9 @@ export const t = {
       troll: 'It throws rocks at the houses.',
       wyrm: 'It lies across the road and swallows whom it can reach. There is no way around it.',
     } satisfies Record<FoeKind, string>,
+    scout: 'A scout of the Marrow Clan!',
+    scoutAdvice: 'He steals and runs. If he gets away, more will come.',
+    chained: 'Free hands strike the chains off. Haste (R) tears them.',
     /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. */
     advice: (kind: FoeKind, { armed, down, ahead }: { armed: boolean; down: boolean; ahead: boolean }): string => {
       switch (kind) {
@@ -642,7 +649,7 @@ export const t = {
         case 'butcher':
           return 'He goes for the legs. Stomp (C), twice.';
         case 'cart':
-          return ahead ? 'Toss it (V) before its chains hold.' : 'Free hands knock its chains loose.';
+          return ahead ? 'Toss it (V) before its chains hold.' : 'Hurry (R): that tears its chains.';
         case 'crow':
           return 'Roar (T) when they are close.';
         case 'troll':
@@ -661,7 +668,6 @@ export const t = {
     climbing: (count: number) => `${f.number(count)} climbing`,
     below: (count: number) => `${f.number(count)} below`,
     far: (count: number) => `${f.number(count)} not here yet`,
-    pennant: (foesComing: readonly FoeCount[], time: string) => `${counted(foesComing)}\nin ${time}`,
     blows: { stomp: 'Stomp', toss: 'Toss', roar: 'Roar', shake_off: 'Shake off' },
     blowsAbout: {
       stomp: 'Crushes what is under the forelegs. Costs some strength.',
@@ -679,6 +685,7 @@ export const t = {
     missed: 'Missed',
     wyrm: 'Carrion Wyrm',
     wyrmRears: 'Toss! (V)',
+    wyrmComes: 'It is coming. Wait.',
     wyrmBelow: 'Stomp! (C)',
   },
 
@@ -759,7 +766,8 @@ export const t = {
     back: (percent: string) => `${percent} back`,
     even: 'even',
     about: 'Too much weight at the neck or the tail makes the beast lean. That costs pace, strength and mood.',
-    weight: (weight: number, comfort: number) => `${f.number(weight)} of the ${f.number(comfort)} it carries gladly`,
+    weight: (weight: number, gladly: number, comfort: number) =>
+      `${f.number(weight)}. It carries ${f.number(gladly)} gladly, and ${f.number(comfort)} without harm.`,
     weak: (beast: string, comfort: number, weakness: number) =>
       `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number(Math.round((comfort * 100) / (1000 - weakness)) * 10)}.`,
   },
@@ -768,6 +776,7 @@ export const t = {
     title: 'Stores',
     space: 'Storage space',
     short: 'Space',
+    lasts: (ticks: number) => `Lasts the people for ${f.clock(ticks)}.`,
     spaceAbout: 'What does not fit stays by the road. Goods weigh on the beast.',
     amount: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]}`,
     about: {
@@ -875,7 +884,8 @@ export const t = {
     sleepers: 'Sleeping here',
     builders: 'Building it',
     menders: 'Mending it',
-    noBuilders: 'Nobody builds here yet. Free hands do that.',
+    sendHands: 'Send hands',
+    sendHandsAbout: 'Calls somebody off a post, and back once everything stands.',
     stored: 'Holds',
     move: 'Move',
     moveAbout: 'Costs nothing but time.',
@@ -970,7 +980,6 @@ export const t = {
     chosen: 'Chosen',
     undecided: (beast: string) => `If nobody decides, ${beast} will.`,
     fold: 'Fold up',
-    unfold: 'Look at the fork',
   },
 
   build: {

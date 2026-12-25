@@ -301,6 +301,29 @@ fn the_last_room_in_the_stores_is_not_for_what_there_is_plenty_of() {
 }
 
 #[test]
+fn hands_can_be_called_to_a_building_site() {
+    let mut sim = rich_game();
+    let garden = put(&mut sim, BuildingKind::Garden, 0, 0);
+    let kitchen = put(&mut sim, BuildingKind::Kitchen, 17, 0);
+    newcomers(&mut sim, 1);
+    run(&mut sim, 21);
+    let crews = |sim: &Sim| [garden, kitchen].map(|id| sim.building(id).unwrap().workers.len());
+    assert_eq!(crews(&sim), [2, 1]);
+    assert_eq!(sim.apply(&Command::SendHands { building: garden }), Err(Reject::NoEffect), "it stands already");
+    sim.stores.amounts = [60, 30, 40, 0];
+    sim.apply(&Command::Build { kind: BuildingKind::House, col: 14, level: 0 }).unwrap();
+    let site = sim.building_ids().last().unwrap();
+    assert!(sim.building(site).unwrap().wants_hands);
+    sim.apply(&Command::SendHands { building: site }).unwrap();
+    assert_eq!(crews(&sim), [1, 1], "one of two gardeners rather than the only cook");
+    assert_eq!(sim.building(site).unwrap().builders.len(), 1);
+    run(&mut sim, 6);
+    let info = sim.building(site).unwrap();
+    assert_eq!((info.builders.len(), info.wants_hands), (BUILDERS, false), "{info:?}");
+    assert_eq!(sim.apply(&Command::SendHands { building: site }), Err(Reject::NoEffect));
+}
+
+#[test]
 fn a_lookout_gets_its_scout_before_the_second_crew() {
     let mut sim = rich_game();
     let lift = put(&mut sim, BuildingKind::Lift, 13, 0);

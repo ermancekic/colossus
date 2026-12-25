@@ -210,11 +210,6 @@ impl Sim {
         self.walk_on();
     }
 
-    /// An attack or a pack is announced or here.
-    pub(crate) fn in_danger(&self) -> bool {
-        self.war.alarm() || self.hounds.howl.is_some() || self.hounds.hunting().next().is_some()
-    }
-
     pub(crate) fn feel_weight(&mut self) {
         self.feel_crowd();
         let comfort = self.comfort();
@@ -325,7 +320,9 @@ impl Sim {
 
     fn beast_mood(&mut self) {
         let calm = self.red.calm > 0;
-        let target = (MOOD_BASE + self.mood_causes().iter().sum::<i32>()).clamp(0, 1_000) * 1_000;
+        // No scratch makes up for a wound that still bleeds.
+        let most = if self.red.open_wounds() > 0 { MOOD_WOUNDED } else { 1_000 };
+        let target = (MOOD_BASE + self.mood_causes().iter().sum::<i32>()).clamp(0, most) * 1_000;
         let beast = &mut self.beast;
         beast.mood += (target - beast.mood) / MOOD_INERTIA;
         beast.soothed -= beast.soothed / SOOTHED_FADES;

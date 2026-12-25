@@ -367,6 +367,9 @@ border! {
         Move { building: u32, col: u8, level: u8 },
         Demolish { building: u32 },
         SetWorkers { building: u32, count: u8 },
+        /// Call somebody off a post to help at this building site, whoever can be
+        /// spared most easily. They go back once nothing is left to build.
+        SendHands { building: u32 },
         /// Hand-feed the beast from the stores.
         Feed,
         /// Scratch the beast behind the ear.
@@ -518,15 +521,21 @@ border! {
         HoundCrushed { x: i32 },
         /// A hound has bitten somebody. `health` is permille; the second bite kills.
         Bitten { resident: u32, name: String, health: i32, x: i32 },
+        /// The pack was at a camp by the road, and nobody has stopped it.
+        TravellersTorn { names: Vec<String> },
         /// The forelegs hit the ground. Every crushed hound also has its own event.
         Stomped { x: i32, crushed: u32 },
         /// The Red Colossus wants a life and takes one itself after so many ticks.
         DemandsLife { ticks: u32 },
         /// It has taken somebody. `PersonLost` follows.
         Devoured { name: String, x: i32 },
-        /// An attack is on its way: horns, pennants, birds take off.
+        /// An attack is on its way: horns, pennants, birds take off. The first of
+        /// them are at the beast in so many ticks.
         RaidComing { foes: Vec<FoeCount>, ahead: bool, ticks: u32 },
-        /// They come into sight.
+        /// The scout of the clan is dead, or he has got away and `told` the others
+        /// what there is to take.
+        ScoutGone { told: bool },
+        /// They are here.
         RaidBegins { foes: Vec<FoeCount>, ahead: bool },
         /// Those who are left lose heart and run.
         FoesFlee { count: u32 },
@@ -550,7 +559,8 @@ border! {
         Harpooned { x: i32, chains: u32 },
         ChainCut { x: i32, left: u32 },
         BoulderHits { building: u32, x: i32 },
-        PitchPoured { building: u32, x: i32, hits: u32 },
+        /// `at`: where it runs down the flank, one place for everybody it hits.
+        PitchPoured { building: u32, x: i32, at: Vec<i32> },
         TrollFed { x: i32 },
         ArmsTaken { on: bool },
         FireBreaksOut { id: u32, kind: BuildingKind, x: i32 },
@@ -660,6 +670,10 @@ border! {
     pub struct DeedsHud {
         /// A finished altar stands: without it only `Stomp` works.
         pub altar: bool,
+        /// What letting blood gives and takes now, health in permille: less and
+        /// more while an earlier wound is still open.
+        pub bleed_food: i32,
+        pub bleed_health: i32,
         pub bleed_wait: u32,
         pub goad_wait: u32,
         pub offer_wait: u32,
@@ -723,6 +737,8 @@ border! {
         pub arms: bool,
         /// Chains that slow the beast down.
         pub chains: u32,
+        /// The war cart that is here.
+        pub cart: Option<CartHud>,
         /// Buildings on fire.
         pub fires: u32,
         /// People who lie wounded.
@@ -738,7 +754,10 @@ border! {
         pub foes: Vec<FoeCount>,
         /// They wait on the road ahead, otherwise they come from behind.
         pub ahead: bool,
-        /// Until they come into sight.
+        /// It is only a scout of the clan: he steals and runs, and if he gets away
+        /// the next attack is stronger.
+        pub scout: bool,
+        /// Until the first of them are at the beast. They can be seen before.
         pub ticks: u32,
     }
 }
@@ -759,6 +778,20 @@ border! {
 }
 
 border! {
+    /// Horns only reach a cart ahead. Behind us its chains have to go: hands
+    /// strike them off, and haste tears them.
+    pub struct CartHud {
+        pub ahead: bool,
+        /// People at work on the chains.
+        pub cutters: u32,
+        /// The beast hurries and tears at them.
+        pub tears: bool,
+        /// How far the weakest chain is from breaking, permille, 0 without one.
+        pub holds: i32,
+    }
+}
+
+border! {
     pub struct WyrmHud {
         /// Permille.
         pub strength: i32,
@@ -766,6 +799,8 @@ border! {
         pub toss_now: Option<u32>,
         /// A stomp ordered now hits it beneath the feet: ticks left.
         pub stomp_now: Option<u32>,
+        /// It digs towards the feet, but is not there yet: ticks until it is time.
+        pub stomp_soon: Option<u32>,
     }
 }
 
@@ -791,6 +826,8 @@ border! {
 border! {
     pub struct LoadHud {
         pub weight: i32,
+        /// Up to this weight its mood does not suffer, always less than `comfort`.
+        pub gladly: i32,
         /// Weight the beast carries without trouble.
         pub comfort: i32,
         /// -1000 all weight at the tail, +1000 all weight at the neck.
@@ -1151,8 +1188,6 @@ border! {
 border! {
     /// What the deeds at the altar bring and cost. Health and pace in permille.
     pub struct DeedFacts {
-        pub bleed_food: i32,
-        pub bleed_health: i32,
         pub goad_ticks: u32,
         /// Of the chosen pace.
         pub goad_speed: i32,
@@ -1227,6 +1262,8 @@ border! {
         pub workers: Vec<Person>,
         /// Who builds or mends it, or is on the way there.
         pub builders: Vec<Person>,
+        /// There is work for more of them.
+        pub wants_hands: bool,
         pub slots: u8,
         pub sleepers: Vec<Person>,
         pub stored: Goods,

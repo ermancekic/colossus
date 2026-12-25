@@ -3,7 +3,7 @@
 use crate::Sim;
 use crate::api::{Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind};
 use crate::beast::share;
-use crate::foes::Aim;
+use crate::foes::{Aim, Foe};
 use crate::people::Resident;
 use crate::tuning::*;
 use crate::war::{Chain, Mark, Shot};
@@ -56,7 +56,7 @@ impl Sim {
         let ticks = ((goal - x).abs() / speed).clamp(least, 45);
         let hits = match (kind, mark) {
             (ShotKind::Arrow, Mark::Person(_)) => ARCHER_HITS,
-            (ShotKind::Arrow, _) => BOW_HITS,
+            (ShotKind::Arrow, Mark::Foe(id)) => self.bow_hits(id),
             (ShotKind::Bolt, _) => BOLT_HITS,
             _ => 1_000,
         };
@@ -78,6 +78,22 @@ impl Sim {
         }
     }
 
+    /// Chance to aim well at a foe, permille: runners are hard to hit, and so is
+    /// whoever is small or careful.
+    fn bow_hits(&self, id: u32) -> i32 {
+        let runs = |foe: &Foe| foe.kind == FoeKind::Reaver && foe.place == Place::Ground;
+        match self.war.foe(id) {
+            Some(foe) if self.war.scout != Some(id) => {
+                if runs(foe) {
+                    BOW_HITS_RUNNER
+                } else {
+                    BOW_HITS
+                }
+            }
+            _ => BOW_HITS_QUICK,
+        }
+    }
+
     pub(crate) fn phase_shots(&mut self) {
         for index in 0..self.war.shots.len() {
             let shot = &mut self.war.shots[index];
@@ -91,6 +107,7 @@ impl Sim {
             }
         }
         self.war.shots.retain(|shot| shot.left > 0);
+        self.strain_chains();
         // A chain without a cart holds nothing.
         let war = &mut self.war;
         war.chains.retain(|chain| war.foes.iter().any(|foe| foe.id == chain.cart && foe.hp > 0 && !foe.done()));
@@ -172,9 +189,7 @@ impl Sim {
     /// Hits a foe. `by`: who of us, if it can strike back.
     pub(crate) fn strike(&mut self, id: u32, harm: i32, by: Option<u32>) {
         if id >= HOUND_IDS {
-            if let Some(x) = self.hound(id - HOUND_IDS).map(|hound| hound.x) {
-                self.crush_hounds(&(x..=x));
-            }
+            self.crush_hound(id);
             return;
         }
         let Some(foe) = self.war.foe_mut(id) else { return };

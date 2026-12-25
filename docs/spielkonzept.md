@@ -130,7 +130,7 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 ## Damit es groß wirkt
 
 - Weiter Blick: Der Koloss füllt die Hälfte der Bildbreite, darüber türmen sich Berge und Wolken.
-- Viel Tiefe: zwölf Ebenen mit deutlich verschiedenem Tempo. Wer die Maus zum Rand bewegt, schaut voraus, und die Ebenen schieben sich gegeneinander.
+- Viel Tiefe: zwölf Ebenen mit deutlich verschiedenem Tempo. Wer mit A und D zurück- oder vorausschaut oder die Landschaft zieht, sieht, wie sich die Ebenen gegeneinander schieben.
 - Jeder Schritt hat Masse: Staub, Zittern, aufgescheuchte Vögel, Laub, das aus den Bäumen fällt.
 - Kamerafahrten an besonderen Stellen: Am Anfang gleitet der Blick aus den Wolken hinab zum Tier, am Ziel hebt er sich über das Tal. Jede lässt sich überspringen.
 - Am Horizont wandern andere Kolosse. Noch unerreichbar, aber da.

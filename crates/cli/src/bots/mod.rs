@@ -143,6 +143,20 @@ pub fn watch(name: &str, world: u32) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// One of these games as it stands after so many ticks.
+pub fn stop(name: &str, world: u32, tick: u32) -> Result<Sim, String> {
+    let mut sim = journey::begin(world);
+    let mut hands = Hands::new(&style(name)?, journey::seed(world));
+    while sim.tick() < tick && sim.outcome().is_none() {
+        for command in hands.commands(&sim) {
+            // What is refused changes nothing.
+            let _ = sim.apply(&command);
+        }
+        sim.step();
+    }
+    Ok(sim)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

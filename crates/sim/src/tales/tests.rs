@@ -521,12 +521,12 @@ fn the_life_given_to_the_clan_buys_peace_and_comes_back_armed() {
         assert!(sim.tick < 900, "they never leave");
     }
     assert!(sim.guests.iter().any(|guest| guest.id == chosen.id), "they can be seen walking away");
-    assert!(sim.tales.keeps_peace(sim.beast.x));
+    assert!(sim.tales.legacy.truce > 0);
     attack(&mut sim);
     let events = run(&mut sim, 5);
     let back = |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::CaptiveReturns, names } if *names == end.lost);
     assert!(events.iter().any(back));
-    assert_eq!(sim.war.foes.len(), 5);
+    assert_eq!(sim.war.foes.len() + sim.war.late.len(), 5);
 }
 
 #[test]
@@ -771,12 +771,14 @@ fn no_attack_begins_while_a_decision_is_near() {
     sim.tales.legacy.truce = 0;
     sim.war.planned_for = 0;
     sim.war.quiet = u32::MAX;
-    sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false }];
+    sim.war.plans = vec![crate::raids::Plan { x: 0, danger: 8, wyrm: false, scout: false }];
     while sim.tales.wayside.unwrap().state != WaysideState::Over {
         assert!(!sim.war.alarm());
         sim.step();
     }
-    run(&mut sim, 3);
+    run(&mut sim, TALE_ECHOES - 5);
+    assert!(!sim.war.alarm(), "a moment for the answer to sink in");
+    run(&mut sim, 10);
     assert!(sim.war.alarm(), "then it comes");
 }
 
