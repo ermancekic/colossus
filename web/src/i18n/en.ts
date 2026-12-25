@@ -633,8 +633,7 @@ export const t = {
       wyrm: 'It lies across the road and swallows whom it can reach. There is no way around it.',
     } satisfies Record<FoeKind, string>,
     scout: 'A scout of the Marrow Clan!',
-    scoutAdvice: 'He steals and runs. If he gets away, more will come.',
-    chained: 'Free hands strike the chains off. Haste (R) tears them.',
+    scoutAdvice: 'If he gets away, more will come.',
     /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. */
     advice: (kind: FoeKind, { armed, down, ahead }: { armed: boolean; down: boolean; ahead: boolean }): string => {
       switch (kind) {
@@ -1145,7 +1144,7 @@ export const t = {
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',
     fire: 'Free hands put it out before it jumps to the next house.',
-    chained: 'Free hands are cutting the chains.',
+    chained: 'Hurry (R) tears its chains. Free hands strike them off.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',
     no_lift: 'Build a new one. If wood is missing, take something down.',

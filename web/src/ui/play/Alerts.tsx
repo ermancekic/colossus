@@ -147,8 +147,8 @@ export function Alerts({ alerts, saveError, onOpen }: AlertsProps) {
                 </span>
               </button>
             </li>
-            {/* A line of its own, so that it can be left out where there is no room. */}
-            {i === 0 && level > 2 && remedy && <li className="alert remedy">{remedy}</li>}
+            {/* A line of its own, so that it can be left out where there is no room. Nobody guesses what tears a chain. */}
+            {((i === 0 && level > 2) || code === 'chained') && remedy && <li className="alert remedy">{remedy}</li>}
           </Fragment>
         );
       })}

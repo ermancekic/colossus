@@ -33,6 +33,12 @@ const STALE_MS = 9_000;
 /** Whoever is gone in one of these ways has not fallen to the attackers. */
 const LEFT: ReadonlySet<Loss> = new Set(['gave_up', 'given', 'turned']);
 
+interface Waiting {
+  readonly words: Words;
+  readonly needs: Room;
+  readonly until: number;
+}
+
 /**
  * What deserves the whole sky for a few seconds: a new landscape, a redder
  * beast, death and triumph. One after the other, nothing takes the place of
@@ -43,7 +49,7 @@ export class Sky {
   /** The picture speaks for itself, and for a while after that nobody dares to. No card either. */
   readonly silence = new Observable(false);
   readonly #session: GameSession;
-  #queue: { readonly words: Words; readonly needs: Room; readonly until: number }[] = [];
+  #queue: readonly Waiting[] = [];
   readonly #stop: readonly (() => void)[];
   #cancel: (() => void) | null = null;
   #breath: (() => void) | null = null;
@@ -88,7 +94,7 @@ export class Sky {
   /** `needs`: where it may be said. `lasting`: worth telling however long it has to wait. */
   say(words: Omit<Words, 'key'>, needs: Room = ROOM.fight, lasting = true): void {
     const until = lasting ? Infinity : performance.now() + STALE_MS;
-    this.#queue.push({ words: { ...words, key: this.#next++ }, needs, until });
+    this.#queue = [...this.#queue, { words: { ...words, key: this.#next++ }, needs, until }];
     this.#go();
   }
 
@@ -96,10 +102,13 @@ export class Sky {
     if (this.words.get() || this.silence.get()) return;
     const now = performance.now();
     this.#queue = this.#queue.filter(({ until }) => until >= now);
-    const at = this.#queue.findIndex(({ needs }) => needs <= this.#room);
+    const allowed = ({ needs }: Waiting) => needs <= this.#room;
+    // The big ones first. Quiet lines are for the time between them.
+    const big = this.#queue.findIndex((waiting) => waiting.words.title !== undefined && allowed(waiting));
+    const at = big >= 0 ? big : this.#queue.findIndex(allowed);
     if (at < 0) return;
     const { words } = this.#queue[at]!;
-    this.#queue.splice(at, 1);
+    this.#queue = this.#queue.toSpliced(at, 1);
     this.words.set(words);
     this.#cancel = afterRunning(this.#session, words.title ? SHOWN_MS : SMALL_MS, () => {
       this.words.set(null);
@@ -143,6 +152,8 @@ export class Sky {
           this.say({ line: t.events.person_lost([event], beast), dark: true }, ROOM.fight, false);
         return;
       case 'raid_ends': {
+        // The sum has all the names.
+        this.#queue = this.#queue.filter(({ words }) => words.title || !words.dark);
         // Whoever loads a journey in the middle of a fight has not heard all the names.
         const lost = this.#fallen.length === event.killed ? this.#fallen : event.killed;
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.

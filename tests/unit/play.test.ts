@@ -305,13 +305,14 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
     { ev: 'raid_begins', foes: RAID.foes, ahead: false },
     { ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 },
     { ev: 'person_lost', name: 'Hob', loss: 'gave_up', x: 0 },
-    { ...ends, killed: 1 },
+    { ev: 'person_lost', name: 'Nell', loss: 'shot', x: 0 },
+    { ...ends, killed: 2 },
   );
-  // A quiet line for every death, then the sum.
+  // A quiet line for the first death, and then the sum with all the names.
   expect(title()).toBe('Una was cut down.');
   vi.advanceTimersByTime(5_000);
   expect(title()).toBe('They are gone');
-  expect(sky.words.get()!.line).toBe('Una is dead, and 4 of them.');
+  expect(sky.words.get()!.line).toBe('Una and Nell are dead, and 4 of them.');
   vi.advanceTimersByTime(6_000);
 
   emit(
