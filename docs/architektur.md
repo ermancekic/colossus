@@ -3,14 +3,16 @@
 ```
 crates/sim     alle Spielregeln, ohne Browser, Dateien, Grafik, Gleitkomma
 crates/wasm    dünne Hülle für den Browser (wasm-bindgen)
-crates/cli     Bots, Protokolle und Berichte ohne Grafik
+crates/cli     Bots, Protokolle, Berichte und Spielstände für Tests, ohne Grafik
 crates/xtask   baut das wasm-Paket und die TypeScript-Typen
-web/src/sim    lädt wasm, Zeitschritte, Interpolation, Ereignisse
+web/src/sim    was Welt und Oberfläche vom laufenden Spiel erwarten dürfen
+web/src/game   lädt wasm, Zeitschritte, Ereignisse; Auswahl, Bauen, Zoom, Kamera
 web/src/world  Spielwelt mit PixiJS 8
 web/src/ui     Menüs und Anzeigen mit React 19
 web/src/save   Spielstände in IndexedDB, Export und Import
 web/src/i18n   alle Texte des Spiels
-web/public/assets  aus Pixelator exportierte Grafiken
+web/src/assets Liste aller Bilder mit Größe, Ankerpunkt und Animationen
+web/public/assets  aus Pixelator exportierte Bilder
 ```
 
 Im Frontend liegen keine Spielregeln. Was erlaubt ist, was es kostet und was es bewirkt, fragt es bei der Simulation ab.
@@ -27,6 +29,7 @@ Alle Typen stehen in `crates/sim/src/api.rs`, das Bildformat in `crates/sim/src/
 | heraus | `take_events()` | JSON-Liste, leer = `""` | nach jedem Schritt |
 | heraus | `hud()` | JSON | fünfmal je Sekunde und nach Befehlen |
 | heraus | `building(id)`, `resident(id)`, `site(id)`, `placement(kind, moving)` | JSON | nur bei Bedarf |
+| heraus | `book()` | JSON, das Buch der Namen | nur bei Bedarf |
 | heraus | `catalog()` | JSON | einmal |
 | beides | `save()`, `Game.load(json)` | JSON-Text | beim Speichern und Laden |
 | heraus | `hash()` | Text | in Tests |
@@ -42,7 +45,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - Nur ganze Zahlen im Zustand, `clippy::float_arithmetic` ist im Crate ein Fehler.
 - Keine Hash-Maps (`clippy.toml`), kein `usize` in gespeicherten oder gehashten Daten.
 - Der Zustands-Hash ist FNV-1a über den gespeicherten JSON-Text. Er deckt damit auch auf, wenn im Spielstand etwas fehlt.
-- Test: `colossus trace` spielt nativ einige Partien, mal planlos mit allen Befehlen, mal vernünftig bis ins Ziel, und schreibt Befehle und Hashes auf. Vitest spielt sie mit dem wasm-Paket nach, speichert und lädt dabei auf halbem Weg und vergleicht. Playwright macht dasselbe kürzer im echten Browser.
+- Test: `colossus trace` spielt nativ sieben Partien, fünf planlos mit allen Befehlen, eine auf dem roten Weg, eine vernünftig bis über das Ziel hinaus, und schreibt Befehle und Hashes auf. Vitest und Playwright spielen sie mit dem wasm-Paket nach, einmal in Node, einmal in Chrome, speichern und laden dabei auf halbem Weg und vergleichen alle 100 Schritte. Der Test besteht nur, wenn jeder Befehl angenommen wurde und jedes System vorkam: Angriffe, Wurm, Feuer, Wunden, Begräbnis, Hunde, Begegnungen, roter Weg, Schütteln, Ende.
 
 ## Grafik
 
@@ -97,19 +100,23 @@ Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und
 
 ## Spielstände
 
-Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an.
+Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, hash, state }`. Laden prüft `format` und `version` und hebt ältere Versionen schrittweise an (`crates/sim/src/save.rs`). Ändert sich die Form des Zustands, steigt `SAVE_VERSION`, `upgrade` bekommt einen Schritt und `tests/fixtures/old` einen echten Stand der neuen Version. Ein Test verlangt das.
 
-`web/src/save` legt ihn in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
+`web/src/save` legt den Text in IndexedDB ab. Was die Liste zeigt (Name, Zeit, Tier, Etappe, Leute), steht getrennt vom Text daneben, damit sie nichts laden muss. Fehler kommen als Kürzel zurück (`unreadable`, `too_new`, `missing`, `storage_full`, `storage_blocked`), die Oberfläche hat für jedes einen Satz.
 
-- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben.
+- **Von selbst** wird jede Minute gespeichert, in der etwas passiert, außerdem beim Verstecken oder Schließen der Seite und bevor eine andere Partie übernimmt. Jede Reise hat dafür ihren eigenen Platz, die letzten drei bleiben. Geht es schief, steht das unter den Sorgen, bis es wieder klappt, und nach dem Verlassen der Reise auf dem Startbildschirm.
 - **Benannte Stände** bleiben, bis man sie löscht. Export und Import als `<Name>.colossus.json`; der Dateiname wird beim Import zum Namen.
 
-## Tests und Messung
+## Tests
 
-- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und ob jede Grafik zum Manifest passt. Fehlende Grafiken werden nur aufgezählt, mit `STRICT_ASSETS=1` sind sie ein Fehler.
-- `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
-- `tests/fixtures`: Spielstände mit einer voll bebauten Stadt, einmal gemütlich unterwegs, einmal kurz vor dem Schütteln. Ein Test lädt sie, damit alte Stände lesbar bleiben. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`.
-- `npm run measure` lädt diese Stände über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände bei 1920×1080. Aussagekräftig nur, wenn der Rechner sonst nichts tut; die Last steht deshalb dabei. `-- --headed` misst auf dem echten Bildschirm.
+- `tests/unit`: Vitest in Node, mit dem echten wasm-Paket. Prüft Spielstände aller Versionen, Zeitschritte, Texte, die Gleichheit mit der nativen Simulation und die Bilder: Passt jede Datei zur Liste, fehlt eine, benutzt sie jemand? Die letzten beiden Fragen sind nur in `npm run check` ein Fehler (`STRICT_ASSETS=1`), sonst eine Meldung, damit Code und Bilder getrennt entstehen können.
+- `tests/e2e`: Playwright im installierten Chrome auf der echten Grafikkarte, drei Tests nebeneinander. Bedient das Spiel wie ein Mensch, über Rollen und sichtbare Texte. Jede Fehlermeldung in der Konsole lässt den Test scheitern.
+- **Szenen** (`tests/support/scenes.ts`): Ein Test, der einen Angriff oder eine Ankunft braucht, sucht sich den Moment in den Partien aus `colossus trace`, geht ein paar Sekunden zurück, speichert dort und prüft, dass er auch ohne Spieler eintritt. So passen die Szenen immer zu den aktuellen Regeln, und niemand muss Dateien pflegen.
+- `tests/fixtures`: volle Städte aus echten Partien, für die Messung: gemütlich unterwegs, kurz vor dem Schütteln, im Gefecht, vor dem Wurm, auf dem roten Weg. Neu erzeugen: `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/full-town.colossus.json`, ebenso `shaking`, `battle`, `wyrm`, `red`.
+
+## Messung
+
+`npm run measure` lädt diese Stände über die Oberfläche in den fertigen Build und misst je 20 Sekunden Bildabstände und Rechenzeit bei 1920×1080, `-- --headed` auf dem echten Bildschirm. Ein Bild gilt als verspätet, wenn das vorige länger als 25 ms stand. Davor und danach misst das Skript, wie beschäftigt der Rechner ohne das Spiel ist, und gibt über 15 % kein Urteil ab.
 
 ## Befehle
 
@@ -118,5 +125,5 @@ Die Simulation schreibt und liest den Text `{ format, version, beastName, tick, 
 | `npm start` | installiert, was fehlt, baut, startet und öffnet das Spiel |
 | `npm run dev` | Entwicklungsserver |
 | `npm run check` | Formatierung, Lints, alle Tests (`-- --quick` ohne Browser) |
-| `npm run measure` | Bildrate einer vollen Stadt |
+| `npm run measure` | Bildrate in sechs Szenen |
 | `cargo run --release -p colossus-cli -- bots 30` | 30 Bot-Partien und Bericht |
