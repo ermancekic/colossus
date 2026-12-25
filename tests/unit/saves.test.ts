@@ -300,7 +300,7 @@ test('files that are no saves are refused and leave nothing behind', async () =>
 const fixtures = new URL('../fixtures/', import.meta.url);
 /** Real saves, each written by the game of its time. Players keep theirs, so a new format needs a step in `upgrade`. */
 const old = readdirSync(new URL('old/', fixtures)).map((file) => `old/${file}`);
-const current = readdirSync(fixtures).filter((file) => file.endsWith('.json'));
+const current = readdirSync(fixtures).filter((file) => file.endsWith('.colossus.json'));
 
 test.for([...old, ...current])('%s can be read, played on and saved again', async (path) => {
   const text = readFileSync(new URL(path, fixtures), 'utf8');

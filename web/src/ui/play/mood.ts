@@ -67,8 +67,10 @@ export interface Reason {
   text: string;
 }
 
-/** The reason for its mood that says the same, as long as it lasts. */
-const LASTS: Partial<Record<Offence, MoodCause>> = {
+/** The reason for its mood that says the same, as long as it lasts. `null`: a blow is over at once. */
+const LASTS: Record<Offence, MoodCause | null> = {
+  blows: null,
+  hooks: null,
   hunger: 'fed',
   weariness: 'rested',
   lean: 'balance',
@@ -105,8 +107,8 @@ export function reasonsOf(beast: BeastHud, alerts: readonly Alert[]): Reason[] {
     return [...first, ...bad.filter((reason) => reason !== still), ...good];
   }
   if (mood >= WELL) return all;
-  const missing: Reason[] =
-    misses && bad.length === 0 ? [{ cause: misses, sign: 'none', text: t.misses[misses] ?? '' }] : [];
+  const wants = misses && t.misses[misses];
+  const missing: Reason[] = misses && wants && bad.length === 0 ? [{ cause: misses, sign: 'none', text: wants }] : [];
   // A little of it may still be there, but what counts is that it wants more.
   return [...bad, ...missing, ...good.filter(({ cause }) => cause !== missing[0]?.cause)];
 }

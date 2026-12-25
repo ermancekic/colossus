@@ -49,6 +49,66 @@ export interface Scenery {
   readonly cast?: readonly Figure[];
 }
 
+/**
+ * What still stands there once it is over: everything, only the place without
+ * those who waited there, or nothing. Or it leaps away, too fast for anybody to
+ * follow.
+ */
+export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'leaps'>> = {
+  giant_carved: 'all',
+  giant_stripped: 'all',
+  giant_stirred: 'all',
+  giant_mourned: 'all',
+  giant_passed: 'all',
+  hanged_freed: 'all',
+  hanged_robbed: 'all',
+  hanged_passed: 'all',
+  toll_paid: 'all',
+  toll_life: 'all',
+  toll_broken: 'nothing',
+  plague_taken: 'all',
+  plague_burnt: 'all',
+  plague_passed: 'all',
+  well_saved: 'place',
+  well_rope_torn: 'place',
+  well_passed: 'all',
+  surgeon_cut: 'all',
+  surgeon_joined: 'nothing',
+  surgeon_passed: 'all',
+  spears_taken: 'all',
+  spears_rise: 'all',
+  spears_buried: 'all',
+  spears_passed: 'all',
+  stag_hunted: 'all',
+  stag_followed: 'leaps',
+  stag_spared: 'leaps',
+  deserters_joined: 'nothing',
+  deserters_fed: 'all',
+  deserters_slain: 'nothing',
+  deserters_passed: 'all',
+  village_saved: 'all',
+  village_looted: 'all',
+  village_passed: 'all',
+  shrine_fed: 'all',
+  shrine_smashed: 'nothing',
+  shrine_passed: 'all',
+  calf_fed: 'nothing',
+  calf_slaughtered: 'all',
+  calf_chased: 'nothing',
+  choir_thawed: 'nothing',
+  choir_silent: 'all',
+  choir_heard: 'all',
+  choir_passed: 'all',
+  smith_paid: 'all',
+  smith_joined: 'nothing',
+  smith_passed: 'all',
+  dream_shared: 'all',
+  dream_broken: 'all',
+  horn_blown: 'all',
+  horn_sawn: 'all',
+  horn_passed: 'all',
+};
+
 const FIRE = 0xff9a3c;
 
 export const SCENERY: Readonly<Record<Encounter, Scenery>> = {

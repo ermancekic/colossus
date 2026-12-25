@@ -13,7 +13,7 @@ import type { Bursts } from './bursts';
 import { Calf } from './calf';
 import type { Glow } from './glow';
 import type { Shock } from './shock';
-import { SCENERY, type Figure, type Scenery } from './tales';
+import { REMAINS, SCENERY, type Figure, type Scenery } from './tales';
 
 const OVER = WAYSIDE_STATE.indexOf('over');
 const BUSY = WAYSIDE_STATE.indexOf('busy');
@@ -21,23 +21,8 @@ const FLIES = 9;
 /** Crows fly up when the head of the beast is this close. */
 const FRIGHT = 330;
 const FLIGHT_MS = 2600;
-/** Endings after which those who waited there are gone: they have come along or fled. */
-const LEFT: readonly Ending[] = ['toll_broken', 'well_saved', 'well_rope_torn'];
-/** The picture itself is gone. */
-const RAZED: readonly Ending[] = [
-  'shrine_smashed',
-  'surgeon_joined',
-  'smith_joined',
-  'choir_thawed',
-  'toll_broken',
-  'deserters_joined',
-  'deserters_slain',
-  'calf_fed',
-  'calf_chased',
-];
+/** Units per second at which the calf runs from our stones, and the stag leaps away. */
 const CALF_FLEES = 62;
-/** It leaps away, too fast for anybody to follow. */
-const FLED: readonly Ending[] = ['stag_followed', 'stag_spared'];
 const LEAPS = 150;
 const HEART_MS = 9000;
 /** The shot at the stag: when both arrows are there, how long it rears and staggers, and when it lies. */
@@ -51,6 +36,10 @@ const LINGERS_S = 4;
 const CALF_NEAR = 74;
 /** Milliseconds it takes to step over there. */
 const CALF_STEPS = 420;
+
+/** Nothing glows, smokes or sparkles there any more. */
+const isSpent = (ending: Ending | null): boolean =>
+  ending !== null && (REMAINS[ending] === 'nothing' || ending === 'stag_hunted');
 
 interface Actor {
   readonly figure: Figure;
@@ -166,7 +155,8 @@ export class Wayside {
   #play(stage: Stage, ending: Ending | null, seconds: number, moment: Moment, step: number): void {
     const { beastX, clock } = moment;
     const { box, body, clip, leaving } = stage;
-    const flees = ending !== null && FLED.includes(ending);
+    const remains = ending ? REMAINS[ending] : 'all';
+    const flees = remains === 'leaps';
     const away = flees ? seconds * LEAPS : 0;
     const at = stage.x - beastX;
     const { left, right } = this.#scene;
@@ -176,13 +166,13 @@ export class Wayside {
     if (!box.visible) return;
     box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
 
-    body.view.visible = stage.kind !== 'calf' && (ending === null || !RAZED.includes(ending));
+    body.view.visible = stage.kind !== 'calf' && remains !== 'nothing';
     if (clip) body.show(frameAt((flees && leaving) || clip, clock));
     body.view.x = this.#scene.groundX(stage.x + away) - box.x;
     const { breath } = stage.scenery;
     if (breath && !flees) body.bend(0.8 * Math.sin(clock * 0.0011), 0, breath * Math.sin(clock * 0.0031));
     if (ending === 'stag_hunted') this.#shoot(stage, at, step);
-    const stayed = ending === null || !LEFT.includes(ending);
+    const stayed = remains === 'all' || flees;
     for (const { sprite, figure, clip: pose, dead } of stage.cast) {
       sprite.visible = figure.after ? figure.after === ending : stayed;
       if (!sprite.visible) continue;
@@ -210,7 +200,7 @@ export class Wayside {
   #shine({ scenery: { lights = [] } }: Stage, ending: Ending | null, at: number, clock: number): void {
     const flicker = this.#scene.calm ? 1 : 0.88 + 0.08 * Math.sin(clock * 0.013) + 0.06 * Math.sin(clock * 0.0057);
     if (ending === 'plague_burnt') this.#glow.shine(at, -22, 90, 0xff9a3c, 0.8 * flicker);
-    if (ending && (RAZED.includes(ending) || ending === 'stag_hunted')) return;
+    if (isSpent(ending)) return;
     for (const { x, y, radius, color, strength } of lights) {
       this.#glow.shine(at + x, y, radius, color, strength * flicker);
     }
@@ -218,7 +208,7 @@ export class Wayside {
 
   #give(stage: Stage, ending: Ending | null, at: number, step: number): void {
     const { smoke, black, motes } = stage.scenery;
-    if (ending && (RAZED.includes(ending) || ending === 'stag_hunted')) return;
+    if (isSpent(ending)) return;
     const burns = ending === 'plague_burnt';
     stage.due += step;
     if ((smoke || burns) && stage.due > 170) {

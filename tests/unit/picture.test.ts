@@ -1,35 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loadSession } from '../../web/src/game/session';
 import { BUILDING_KIND, type BuildingKind } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { People } from '../../web/src/world/life/people';
 import { War } from '../../web/src/world/war';
+import { type Built, edited, read, type State } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
 
-/** The parts of a save that are changed here. */
-interface State {
-  beast: { anger: number; motion: string; motion_age: number; motion_len: number };
-  town: { buildings: Built[]; next_id: number };
-  red: { level: number; stage: number };
-  people: { job: number | null; place: string; level: number; x: number; act: unknown }[];
-}
-interface Built {
-  id: number;
-  work_left: number;
-  work_total: number;
-  kind: BuildingKind;
-  col: number;
-  level: number;
-  wanted: number;
-  hp: number;
-  fire: number;
-}
-
 const COLUMN = 16_000;
 const FULL = 1_000_000;
-const read = (name: string) => readFileSync(new URL(`../fixtures/${name}.colossus.json`, import.meta.url), 'utf8');
 const save = read('full-town');
 
 let screen: Screen;
@@ -40,13 +20,6 @@ beforeAll(async () => {
 
 const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 beforeEach(() => errors.mockClear());
-
-/** A changed journey. Only a save of an older version may be edited, see save.rs. */
-function edited(text: string, change: (state: State) => void): GameSession {
-  const file = JSON.parse(text) as { version: number; state: State };
-  change(file.state);
-  return loadSession(JSON.stringify({ ...file, version: 6 }));
-}
 
 /** Two of a kind on the back and one on a deck, if it may stand there, with everybody in or before them. */
 function townOf(kind: BuildingKind, change: (built: Built[], state: State) => void = () => {}): GameSession {
