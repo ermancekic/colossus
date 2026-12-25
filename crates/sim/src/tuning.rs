@@ -150,7 +150,7 @@ pub const WISH_REST_TICKS: u32 = 60;
 pub const WISH_GRANTED: i32 = 80;
 /// Strength it draws from being understood. Without it a wish costs more time
 /// than it is worth.
-pub const WISH_GIFT: i32 = 35_000;
+pub const WISH_GIFT: i32 = 40_000;
 pub const WISH_IGNORED: i32 = 60;
 
 // --------------------------------------------------------------- shaking
@@ -395,10 +395,10 @@ pub const LEG_GUESS: i32 = 3_000;
 
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
-pub const FROST_AGAIN: i32 = 2_600_000;
+pub const FROST_AGAIN: i32 = 2_700_000;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
-pub const FROST_FASTER_TICKS: u32 = 3_100;
+pub const FROST_FASTER_TICKS: u32 = 2_750;
 /// It gets cold when the frost is this close to the tail.
 pub const FROST_NEAR: i32 = 600_000;
 pub const FROST_GONE: i32 = 800_000;
@@ -635,7 +635,7 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 23, 36, 50, 62, 74, 84];
+pub const DANGER: [i32; 8] = [0, 12, 22, 34, 47, 58, 69, 78];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// Part of the danger that a town of the first size draws, permille. One of
@@ -696,7 +696,7 @@ pub const FOE_GONE: i32 = 1_150_000;
 pub const FOE_FLEES: i32 = 3_900;
 pub const FOE_FALLS: i32 = 2;
 /// They go for our people on the ground this close to them.
-pub const FOE_NOTICES: i32 = 260_000;
+pub const FOE_NOTICES: i32 = 330_000;
 /// Reach of axes and spears, and how far to the sides anybody walks on the back.
 pub const ARM: i32 = 13_000;
 pub const BACK_END: i32 = 152_000;
@@ -713,6 +713,8 @@ pub const HOOK_FLIES: u32 = 8;
 pub const REAVER_CLIMBS: i32 = 18;
 /// Life one blow takes, and ticks between two.
 pub const REAVER_BLOW: (i32, i32) = (300_000, 460_000);
+/// A blow against somebody on the ground, permille of the usual one.
+pub const ROAD_BLOW: i32 = 1_700;
 pub const REAVER_WAIT: i32 = 15;
 pub const CHEER_TICKS: u32 = 14;
 /// Chance that a reaver who has killed somebody has had enough, permille.

@@ -51,16 +51,7 @@ impl Player {
         if !self.habits.town.recalls || hud.people.on_ground == 0 || now < self.recalled + HORN_PAUSE {
             return;
         }
-        let hunts = |kind: FoeKind| matches!(kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
-        // From behind they need a while, from ahead they are there at once.
-        let coming = hud
-            .war
-            .coming
-            .as_ref()
-            .is_some_and(|raid| raid.ahead && raid.ticks < 80 && raid.foes.iter().any(|foes| hunts(foes.kind)));
-        let here = hud.war.here.iter().any(|foes| hunts(foes.kind));
-        let hounds = hud.hounds.distance.is_some_and(|away| away < 650);
-        if coming || here || hounds {
+        if view.hunted() {
             self.recalled = now;
             todo.push(Command::Recall);
         }

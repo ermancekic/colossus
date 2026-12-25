@@ -15,6 +15,8 @@ impl Player {
         let timber = town.gathers == Gathering::Timber;
         let fed = view.stock(Good::Food) > if timber { 1 } else { 2 } * view.people();
         let free_beds = hud.people.beds.cast_signed() - view.people();
+        // Whoever has blown the horn sends nobody down again before it is over.
+        let hunted = town.recalls && view.hunted();
         for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {
             let builds = timber && matches!(site.kind, SiteKind::Grove | SiteKind::Rock);
             let short = |good| greedy || builds || view.stock(good) < enough(hud, good);
@@ -24,7 +26,7 @@ impl Player {
                 SiteKind::Grove => (fed || greedy || view.stock(Good::Wood) < 10) && short(Good::Wood),
                 SiteKind::Rock => (fed || greedy) && short(Good::Stone),
                 SiteKind::Herbs => (fed || greedy) && short(Good::Herbs),
-            };
+            } && !(hunted && site.ahead < 600);
             if wanted && !site.marked || !wanted && site.marked && site.crew == 0 && !greedy {
                 todo.push(Command::MarkSite { site: site.id, on: wanted });
             }

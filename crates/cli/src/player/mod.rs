@@ -9,7 +9,7 @@ mod wayside;
 
 use crate::random::Random;
 use colossus_sim::Sim;
-use colossus_sim::api::{BeastMotion, BuildingInfo, Command, FoeKind, Good, Hud};
+use colossus_sim::api::{BeastMotion, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, STYLES, Town, WARLIKE};
@@ -53,6 +53,21 @@ impl View<'_> {
 
     fn number(&self, kind: FoeKind) -> u32 {
         self.hud.war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count)
+    }
+
+    /// Somebody who goes for people on the ground is here or about to come.
+    fn hunted(&self) -> bool {
+        let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
+        // From behind they need a while, from ahead they are there at once.
+        let coming = self
+            .hud
+            .war
+            .coming
+            .as_ref()
+            .is_some_and(|raid| raid.ahead && raid.ticks < 80 && raid.foes.iter().any(hunts));
+        // Those among the houses do nobody below any harm.
+        let below: u32 = self.hud.war.here.iter().filter(|foes| hunts(foes)).map(|foes| foes.count).sum();
+        coming || below > self.hud.war.aboard || self.hud.hounds.distance.is_some_and(|away| away < 650)
     }
 
     fn danger(&self) -> bool {

@@ -134,7 +134,7 @@ use BuildingKind::{
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
 const BUSY: Attention = Attention { calm: (14, 32), danger: (8, 16), reaction: (4, 9), hands: 2, overlooks: 14 };
-const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 27 };
+const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: (8, 20), hands: 1, overlooks: 24 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -248,7 +248,7 @@ pub const NEGLECTFUL: Habits = Habits {
     name: "nur die Stadt",
     attention: BUSY,
     care: Care { feeds_below: 420, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
-    travel: Travel { rests: (120, 500), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
+    travel: Travel { rests: (150, 600), pace: Pace::Steady, flees: 300, waits: true, route: Route::Judged },
     town: Town {
         plan: &[
             (Tent, 3),

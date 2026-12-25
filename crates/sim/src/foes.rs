@@ -5,6 +5,7 @@
 
 use crate::Sim;
 use crate::api::{BuildingKind, Event, FoeAct, FoeKind, Good, Loss, Place, ShotKind};
+use crate::beast::share;
 use crate::movement::{Footing, Stride};
 use crate::people::Resident;
 use crate::tuning::*;
@@ -343,7 +344,9 @@ impl Sim {
         }
         foe.wait = if foe.kind == FoeKind::Butcher { BUTCHER_WAIT } else { REAVER_WAIT };
         let blow = if foe.kind == FoeKind::Butcher { BUTCHER_BLOW } else { REAVER_BLOW };
-        let blow = self.rng.range(blow);
+        // Down on the road nobody has a wall at their back.
+        let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
+        let blow = share(self.rng.range(blow), open);
         if self.hurt(victim.id, blow, Loss::Slain, Some(foe.id)) {
             foe.rival = None;
             foe.begin(FoeAct::Cheer);
