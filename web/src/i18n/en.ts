@@ -1249,7 +1249,7 @@ export const t = {
   hints: {
     site: {
       title: 'Something lies ahead',
-      text: 'Click the wooden token on the belt above, or the place itself. Gatherers climb down and bring back what is there.',
+      text: 'Click the wooden token on the belt above, or the place itself. Gatherers climb down and fetch it.',
     },
     fork: {
       title: 'The road forks',
