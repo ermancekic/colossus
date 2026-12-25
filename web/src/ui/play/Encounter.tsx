@@ -36,11 +36,15 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
   const tale = t.tales[kind];
   return (
     <section className="panel tale" role="dialog" aria-label={tale.title}>
+      <strong className="big">{tale.title}</strong>
+      <Bar
+        value={way}
+        tone="cold"
+        label={t.tale.passing}
+        text={left === null ? t.tale.waits : t.tale.passes(t.format.span(left))}
+      />
       <Sprite spec={scenes[kind]} className="scene" />
-      <div className="tale-words">
-        <strong className="big">{tale.title}</strong>
-        <p>{tale.text(session.beastName)}</p>
-      </div>
+      <p>{tale.text(session.beastName)}</p>
       <ol className="answers">
         {choices.map((choice, i) => (
           <li key={i}>
@@ -63,12 +67,6 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
           </li>
         ))}
       </ol>
-      <Bar
-        value={way}
-        tone="cold"
-        label={t.tale.passing}
-        text={left === null ? t.tale.waits : t.tale.passes(t.format.span(left))}
-      />
     </section>
   );
 }
@@ -192,12 +190,12 @@ export function EncounterEnding({ ended, onClose }: { ended: Ended; onClose: () 
   terms.push(...feelings(ended));
   return (
     <section className="panel tale over" role="dialog" aria-label={t.tales[kind].title} onClick={onClose}>
+      <strong className="big">{t.tales[kind].title}</strong>
       <Sprite spec={scenes[kind]} className="scene" />
-      <div className="tale-words">
-        <strong className="big">{t.tales[kind].title}</strong>
+      <p>
         {luck && <strong className={`luck ${luck}`}>{t.tale.luck[luck]}</strong>}
-        <p>{t.endings[ending]({ beast: session.beastName, joined, lost })}</p>
-      </div>
+        {t.endings[ending]({ beast: session.beastName, joined, lost })}
+      </p>
       <div className="outcome">
         <Signs terms={terms} />
         <Button onClick={onClose}>{t.tale.goOn}</Button>

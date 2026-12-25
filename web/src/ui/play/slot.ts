@@ -8,6 +8,9 @@ export const CLAIMS = ['demand', 'shaking', 'raid', 'tale', 'fork', 'ending', 'h
 export type Claim = (typeof CLAIMS)[number];
 export type Claims = Readonly<Partial<Record<Claim, boolean>>>;
 
+/** An encounter and what came of it: they come with a picture, and stand beside the town wherever there is room. */
+export const isStory = (claim: Claim | null): boolean => claim === 'tale' || claim === 'ending';
+
 export interface Slot {
   readonly card: Claim | null;
   readonly chips: readonly Claim[];
@@ -15,12 +18,13 @@ export interface Slot {
 
 /**
  * `folded` are those that can only be a chip for now, `asked` is what the
- * player has brought to the front.
+ * player has brought to the front. `covered`: something has been opened where
+ * the stories stand. Theirs is still the turn, nobody else jumps up for that.
  */
-export function share(there: Claims, folded: Claims, asked: Claim | null): Slot {
+export function share(there: Claims, folded: Claims, asked: Claim | null, covered = false): Slot {
   const waiting = CLAIMS.filter((claim) => there[claim]);
-  const wanted = asked !== null && there[asked] ? asked : waiting.find((claim) => !folded[claim]);
-  const card = wanted ?? null;
+  const next = asked !== null && there[asked] ? asked : (waiting.find((claim) => !folded[claim]) ?? null);
+  const card = covered && isStory(next) ? null : next;
   // A hint has all the time of the world and nothing to count down.
   return { card, chips: waiting.filter((claim) => claim !== card && claim !== 'hint') };
 }

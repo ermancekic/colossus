@@ -62,6 +62,14 @@ test('a click brings a chip to the front until something more urgent comes', () 
   expect(givesWay('fork', there, { raid: true })).toBe(true);
 });
 
+test('whoever opens something over an encounter keeps the way free', () => {
+  const there = { tale: true, fork: true };
+  expect(share(there, {}, null, true)).toEqual({ card: null, chips: ['tale', 'fork'] });
+  expect(share(there, {}, 'fork', true)).toEqual({ card: 'fork', chips: ['tale'] });
+  // Danger has a place of its own.
+  expect(share({ ...there, raid: true }, {}, null, true).card).toBe('raid');
+});
+
 // ---------------------------------------------------------------- tempo
 
 test('the speed comes back only when nothing dangerous and nothing undecided is left', () => {

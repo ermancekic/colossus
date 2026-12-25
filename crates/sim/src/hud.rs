@@ -252,7 +252,6 @@ impl Sim {
         let (balance, comfort) = (self.balance(), self.comfort());
         LoadHud {
             weight: balance.weight,
-            gladly: share(comfort, LOAD_FREE),
             comfort,
             lean: balance.lean(comfort),
             sway: balance.sway(),
@@ -370,7 +369,9 @@ impl Sim {
             _ => 0,
         };
         tell(AlertCode::BeastHungry, low(beast.satiety, HURT_HUNGER_BELOW, 300_000), None);
-        tell(AlertCode::BeastTired, low(beast.stamina, HURT_TIRED_BELOW, 250_000), None);
+        // While it lies there nothing else matters, however much strength is back.
+        let lies = beast.motion == BeastMotion::Exhausted;
+        tell(AlertCode::BeastTired, if lies { 3 } else { low(beast.stamina, HURT_TIRED_BELOW, 250_000) }, None);
         tell(AlertCode::BeastHurt, low(beast.health, 250_000, 500_000), None);
         let angry = match beast.motion {
             BeastMotion::Bristling | BeastMotion::Shaking => 3,

@@ -85,7 +85,7 @@ impl Tales {
     /// to sink in.
     pub fn lets_fight(&self, beast_x: i32) -> bool {
         self.wayside.is_none_or(|wayside| match wayside.state {
-            WaysideState::Over => wayside.age >= TALE_ECHOES,
+            WaysideState::Over => wayside.age >= echoes(wayside.x),
             _ => wayside.x - beast_x >= TALE_QUIET,
         })
     }
@@ -100,6 +100,11 @@ impl Tales {
         self.wayside
             .is_some_and(|wayside| wayside.state == WaysideState::Busy && wayside.x - beast_x <= halt(wayside.kind))
     }
+}
+
+/// Ticks for an answer to sink in, different from place to place.
+fn echoes(x: i32) -> u32 {
+    TALE_ECHOES + (x / 1_000).unsigned_abs() % TALE_ECHOES_MORE
 }
 
 /// How far before it the beast stops.

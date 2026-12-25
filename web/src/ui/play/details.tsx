@@ -371,7 +371,7 @@ function BeastDetail() {
       <p className="over">{t.beast.reasons}</p>
       <Reasons list={reasonsOf(beast)} />
       <p className="over">
-        {t.load.load}: {t.load.weight(load.weight, load.gladly, load.comfort)}
+        {t.load.load}: {t.load.weight(load.weight, load.comfort)}
       </p>
       {load.weakness >= NOTABLE_WEAKNESS && (
         <p className="lacking">{t.load.weak(session.beastName, load.comfort, load.weakness)}</p>

@@ -16,6 +16,7 @@ import type {
   Gift,
   Good,
   Grudge,
+  Help,
   Hindrance,
   Job,
   Loss,
@@ -125,6 +126,12 @@ const grudges: Record<Grudge, string> = {
   ordered: 'was made to shake itself',
   calf: 'mourns the calf',
   losses: 'mourns those who are gone',
+};
+
+const raising: Record<Help, string> = {
+  feed: 'Feed it (F).',
+  scratch: 'Scratch it (S).',
+  lighten: 'Throw goods overboard.',
 };
 
 const losses: Record<Loss, (names: string, several: boolean, beast: string) => string> = {
@@ -415,6 +422,8 @@ export interface AlertFacts {
   beast: string;
   /** Which way the beast leans: 1 to the front, -1 to the back. */
   lean: number;
+  /** Ticks until a worn out beast gets up, 0 while it stands. */
+  rises: number;
   /** Whom it is about, the worst off, and how many there are. */
   person: string | null;
   count: number;
@@ -719,8 +728,8 @@ export const t = {
       healer: () => 'wounds heal faster',
       truce: (time) => `peace for ${time}`,
       fewer_foes: () => 'fewer foes next time',
-      giants_help: () => 'giants help once',
-      foresight: () => 'we know the next fork',
+      giants_help: () => 'giants help',
+      foresight: () => 'fork foreseen',
       shorter_way: (time) => `${time} shorter way`,
       calf: () => 'a calf',
     } satisfies Record<Gift, (time: string) => string>,
@@ -777,8 +786,7 @@ export const t = {
     back: (percent: string) => `${percent} back`,
     even: 'even',
     about: 'Too much weight at the neck or the tail makes the beast lean. That costs pace, strength and mood.',
-    weight: (weight: number, gladly: number, comfort: number) =>
-      `${f.number(weight)}. It carries ${f.number(gladly)} gladly, and ${f.number(comfort)} without harm.`,
+    weight: (weight: number, comfort: number) => `${f.number(weight)} of ${f.number(comfort)} that it carries gladly.`,
     weak: (beast: string, comfort: number, weakness: number) =>
       `${beast} is weak and carries only ${f.number(comfort)} instead of ${f.number(Math.round((comfort * 100) / (1000 - weakness)) * 10)}.`,
   },
@@ -1106,7 +1114,7 @@ export const t = {
 
   alerts: {
     beast_hungry: ({ beast }) => `${beast} is hungry`,
-    beast_tired: ({ beast }) => `${beast} is worn out`,
+    beast_tired: ({ beast, rises }) => (rises > 0 ? `${beast} must rest: ${f.span(rises)}` : `${beast} is worn out`),
     beast_hurt: ({ beast }) => `${beast} is unwell`,
     beast_angry: ({ beast }) => `${beast} is angry`,
     leaning: ({ lean }) => (lean > 0 ? 'Too heavy at the front' : 'Too heavy at the back'),
@@ -1138,6 +1146,11 @@ export const t = {
         : `${f.number(count)} buildings stand still`,
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
+  /** What brings a worn out beast to its feet sooner. */
+  raise: (helps: readonly Help[]) =>
+    helps.length > 0
+      ? `${helps.map((help) => raising[help]).join(' ')} Then it gets up sooner.`
+      : 'It gets its strength back now.',
   remedies: {
     beast_hungry: 'Feed it (F) or rest in the Meadowlands (Q).',
     beast_tired: 'Let it rest (Q) or walk slowly (W).',

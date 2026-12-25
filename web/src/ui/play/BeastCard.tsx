@@ -88,14 +88,15 @@ export function Reasons({ list }: { list: readonly Reason[] }) {
   );
 }
 
-/** Feeding, scratching and holding on. The one that grants a wish stands out. */
+/** Feeding, scratching and holding on. What grants a wish or brings a worn out beast to its feet stands out. */
 export function Care() {
   const { act } = useGame();
-  const { feedWait, petWait, bracing, wish, stage } = useHud(({ beast }) => ({
+  const { feedWait, petWait, bracing, wish, helps, stage } = useHud(({ beast }) => ({
     feedWait: Math.ceil(beast.feed_wait / 10) * 10,
     petWait: Math.ceil(beast.pet_wait / 10) * 10,
     bracing: beast.bracing,
     wish: beast.wish?.wish,
+    helps: beast.helps,
     stage: beast.stage,
   }));
   const larder = useHud((hud) => hud.stores.amounts[GOODS.indexOf('food')]! > 0);
@@ -104,7 +105,7 @@ export function Care() {
     <div className="care row">
       <Button
         icon="feed"
-        className={wish === 'snack' ? 'wanted' : ''}
+        className={wish === 'snack' || helps.includes('feed') ? 'wanted' : ''}
         off={feedWait > 0 || !larder}
         tip={`${t.beast.feed} (F)\n${larder ? wait(feedWait, stage >= 2 ? t.red.feedAbout : t.beast.feedAbout) : t.beast.nothingToFeed}`}
         onClick={() => act({ do: 'feed' })}
@@ -113,7 +114,7 @@ export function Care() {
       </Button>
       <Button
         icon="scratch"
-        className={wish === 'scratch' ? 'wanted' : ''}
+        className={wish === 'scratch' || helps.includes('scratch') ? 'wanted' : ''}
         off={petWait > 0}
         tip={`${t.beast.pet} (S)\n${wait(petWait, t.beast.petAbout)}`}
         onClick={() => act({ do: 'pet' })}

@@ -846,8 +846,8 @@ border! {
         pub wish: Wish,
         pub left: u32,
         pub total: u32,
-        /// How much of it has been granted already, permille. Only a rest takes
-        /// its time.
+        /// How much of it has been granted already, permille. Only a rest and a
+        /// stroll take their time.
         pub granted: u32,
     }
 }
@@ -855,9 +855,8 @@ border! {
 border! {
     pub struct LoadHud {
         pub weight: i32,
-        /// Up to this weight its mood does not suffer, always less than `comfort`.
-        pub gladly: i32,
-        /// Weight the beast carries without trouble.
+        /// Weight the beast carries gladly. Beyond it its mood suffers, and the
+        /// alert comes.
         pub comfort: i32,
         /// -1000 all weight at the tail, +1000 all weight at the neck.
         pub lean: i32,
