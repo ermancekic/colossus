@@ -4,7 +4,8 @@
 
 use colossus_sim::Sim;
 use colossus_sim::api::{
-    AlertCode, BeastMotion, Biome, Boon, BuildingInfo, BuildingKind, Command, Good, Hud, Pace, SiteKind, Spot, Wish,
+    AlertCode, BeastMotion, Biome, Boon, BuildingInfo, BuildingKind, Command, FoeKind, Good, Hud, Pace, SiteKind, Spot,
+    Wish,
 };
 
 /// Ticks between two looks at the game.
@@ -37,6 +38,7 @@ impl Steward {
         }
         care(&hud, &mut todo);
         face_hounds(&hud, &mut todo);
+        wage_war(&hud, &mut todo);
         if self.red {
             deeds(&hud, &mut todo);
         }
@@ -102,6 +104,34 @@ fn care(hud: &Hud, todo: &mut Vec<Command>) {
     }
     if beast.pet_wait == 0 && (beast.anger > 0 || beast.mood < 700 || wishes(Wish::Scratch)) {
         todo.push(Command::Pet);
+    }
+}
+
+/// Calls people to arms against climbers and lets the beast strike whenever it
+/// would hit something.
+fn wage_war(hud: &Hud, todo: &mut Vec<Command>) {
+    let (war, beast) = (&hud.war, &hud.beast);
+    let number = |kind| war.here.iter().find(|foes| foes.kind == kind).map_or(0, |foes| foes.count);
+    let climbers = number(FoeKind::Reaver) > 0;
+    if war.arms != climbers {
+        todo.push(Command::Arms { on: climbers });
+    }
+    if war.coming.is_some() && hud.people.on_ground > 0 {
+        todo.push(Command::Recall);
+    }
+    let blows = &war.blows;
+    if blows.toss == 0 && blows.before_horns > 0 {
+        todo.push(Command::Toss);
+    }
+    if blows.stomp == 0 && blows.under_hooves > 0 && hud.hounds.count == 0 {
+        todo.push(Command::Stomp);
+    }
+    if blows.roar == 0 && (number(FoeKind::Crow) > 3 || war.aboard > 2) {
+        todo.push(Command::Roar);
+    }
+    // Everybody holds on first. `care` lets go when it is over.
+    if blows.shake_off == 0 && war.aboard > 1 && beast.stamina > 250 && beast.motion == BeastMotion::Walking {
+        todo.extend([Command::Brace { on: true }, Command::ShakeOff]);
     }
 }
 
@@ -194,11 +224,13 @@ fn build(sim: &Sim, hud: &Hud, town: &[BuildingInfo], altar: bool) -> Option<Com
         (altar && number(BuildingKind::Altar) < 1, BuildingKind::Altar),
         (crowded && number(BuildingKind::Tent) < 3, BuildingKind::Tent),
         (crowded, BuildingKind::House),
+        (number(BuildingKind::Guardhouse) < 1, BuildingKind::Guardhouse),
+        (number(BuildingKind::Garden) < 1, BuildingKind::Garden),
         (number(BuildingKind::Lift) < 2, BuildingKind::Lift),
         (number(BuildingKind::Drum) < 1, BuildingKind::Drum),
         (number(BuildingKind::Store) < 1, BuildingKind::Store),
         (number(BuildingKind::Deck) < 1, BuildingKind::Deck),
-        (number(BuildingKind::Garden) < 1, BuildingKind::Garden),
+        (number(BuildingKind::Nest) < 1, BuildingKind::Nest),
         (number(BuildingKind::Kitchen) < 1, BuildingKind::Kitchen),
         (number(BuildingKind::Lodge) < 1, BuildingKind::Lodge),
         (number(BuildingKind::Deck) < 3, BuildingKind::Deck),

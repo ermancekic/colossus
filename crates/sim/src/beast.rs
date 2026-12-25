@@ -173,13 +173,15 @@ impl Sim {
         let steep = self.route.leg.steep();
         let grass = self.route.leg.biome == Biome::Meadow && cold < 1_000;
         let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
+        let blocked = self.war.blocked();
         let chill = share(cold, self.hardy());
         let grass = if grass { share(GRASS, self.food_value() * 1_000 / FOOD_VALUE) } else { 0 };
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
         beast.pet_wait = beast.pet_wait.saturating_sub(1);
 
-        let walking = beast.motion == BeastMotion::Walking;
+        // Before the wyrm it stands and gets its breath back.
+        let walking = beast.motion == BeastMotion::Walking && !blocked;
         let effort = if walking { beast.pace.index() } else { 0 };
         let load = beast.load.min(1_500);
         beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10)).max(0);
@@ -190,6 +192,9 @@ impl Sim {
                 + COLD_STRAIN * chill / 1_000
                 - relief;
             beast.stamina = (beast.stamina - share(share(STRAIN[effort], 700 + load * 6 / 10), strain)).max(0);
+        }
+        if blocked && beast.motion == BeastMotion::Walking {
+            beast.stamina = (beast.stamina + RECOVERY / 2).min(FULL);
         }
         if matches!(beast.motion, BeastMotion::Resting | BeastMotion::Grazing | BeastMotion::Exhausted) {
             beast.stamina = (beast.stamina + share(RECOVERY, 1_000 - chill / 2)).min(FULL);
@@ -443,6 +448,12 @@ impl Sim {
         self.events.push(Event::BeastDecides { motion: decision.0 });
     }
 
+    /// Shakes itself because it was told to.
+    pub(crate) fn shake_now(&mut self) {
+        self.beast.set_motion(BeastMotion::Shaking, SHAKE_OFF_TICKS);
+        self.begin_shake();
+    }
+
     /// Whoever is goaded neither lies nor grazes.
     pub(crate) fn get_up(&mut self) {
         if matches!(self.beast.motion, BeastMotion::Grazing | BeastMotion::Exhausted | BeastMotion::Resting) {
@@ -460,6 +471,8 @@ impl Sim {
         let steep = self.route.leg.steep();
         let goaded = self.red.goaded > 0;
         let stomps = self.red.stomp > 0;
+        let blocked = self.war.blocked();
+        let chained = SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32;
         let slow_tired = if goaded { 0 } else { share(SLOW_TIRED, self.hardy()) };
         let red = RED_SPEED[usize::from(self.stage())];
         let beast = &mut self.beast;
@@ -473,15 +486,16 @@ impl Sim {
             slow_tired * way(beast.stamina, TIRED_BELOW, 0) / 1_000,
             SLOW_HUNGRY * way(beast.satiety, HUNGRY_BELOW, 0) / 1_000,
             steep * STEEP_SPEED_SHARE / 1_000,
+            chained,
         ] {
             speed = share(speed, 1_000 - slower);
         }
         beast.cruise = speed;
         let walks = beast.motion == BeastMotion::Walking;
-        let target = if walks && !stomps { speed } else { 0 };
+        let target = if walks && !stomps && !blocked { speed } else { 0 };
         // Out of its own will it stops at once, on request it rolls to a halt.
-        // To stomp it plants its hind legs.
-        let brake = match (stomps, walks) {
+        // To stomp, or before the wyrm, it plants its hind legs.
+        let brake = match (stomps || blocked, walks) {
             (true, _) => ACCELERATION * 7,
             (false, true) => ACCELERATION,
             (false, false) => ACCELERATION * 3,

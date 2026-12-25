@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { ALL_SPRITES, type SpriteSpec } from '../../web/src/assets/manifest';
+import { ATLAS_WIDTH } from '../../web/src/world/atlas';
 
 const root = fileURLToPath(new URL('../../web/public/assets/', import.meta.url));
 
@@ -29,6 +30,7 @@ function checkSheet({ file, w, h, tags = {} }: SpriteSpec): void {
   const { frames, meta } = JSON.parse(readFileSync(`${root}${file}.sheet.json`, 'utf8')) as Sheet;
   const picture = pngSize(`${file}.sheet.png`);
   expect(picture, 'the picture is as large as the description says').toEqual({ w: meta.size.w, h: meta.size.h });
+  expect(picture.w, 'fits into the atlas, or the game does not start').toBeLessThanOrEqual(ATLAS_WIDTH);
 
   const found = meta.frameTags.map(({ name, from, to }) => [name, to - from + 1]);
   expect(found, 'tags in order with their number of frames').toEqual(Object.entries(tags));

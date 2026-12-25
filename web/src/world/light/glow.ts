@@ -30,6 +30,10 @@ void main() {
   finalColor = vec4(SUN * light, 0.25 * light);
 }`;
 
+/** Height above the walking line up to which the pasture is solid, and the share by which it sinks. */
+const MEADOW = 34;
+const MEADOW_SINK = 0.82;
+
 /** The light of the low sun in the air between the far planes and the meadow. */
 export class Glow {
   readonly view: PixelMesh;
@@ -55,7 +59,12 @@ export class Glow {
   }
 
   /** `sun`: where it stands on the screen, in art pixels. */
-  update(sun: Float32Array, strength: number, ms: number): void {
+  update(sun: Float32Array, strength: number, ms: number, camera: Camera): void {
+    // The meadow in front of it is solid from here on.
+    this.#uniforms.uSize[1] = Math.min(
+      camera.height,
+      camera.homeY - MEADOW * camera.zoom + camera.sink(MEADOW_SINK, 0),
+    );
     this.#time += ms / 1000;
     this.#uniforms.uSun.set(sun);
     this.#uniforms.uTime = this.#time;

@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { OUTFITS, people as peopleArt, peopleExtras, zealots, type PERSON_TAGS } from '../../assets/manifest';
+import { FIGHTERS, OUTFITS, clothes, peopleExtras, type PERSON_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
@@ -9,6 +9,9 @@ import type { Ropes } from './ropes';
 import type { Town } from './town';
 
 type Tag = keyof typeof PERSON_TAGS;
+
+/** 0 none, 1 + `Job`. */
+const WARDROBE = [...OUTFITS, ...FIGHTERS];
 
 const TAG: Record<Doing, Tag> = {
   idle: 'idle',
@@ -26,6 +29,11 @@ const TAG: Record<Doing, Tag> = {
   wave: 'cheer',
   cheer: 'cheer',
   kneel: 'sit',
+  fight: 'work',
+  limp: 'walk',
+  down: 'sit',
+  mourn: 'sit',
+  bear: 'walk',
 };
 
 /** Units walked while one frame of the walk is shown, so that feet do not slide. */
@@ -352,7 +360,7 @@ export class People {
     const key = job * 16 + look;
     let clips = this.#clips.get(key);
     if (!clips) {
-      const spec = job === ZEALOT ? zealots[`zealot-${look}`]! : peopleArt[`${OUTFITS[job]!}-${look}`]!;
+      const spec = clothes[`${job === ZEALOT ? 'zealot' : WARDROBE[job]!}-${look}`]!;
       clips = Object.fromEntries(
         Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)]),
       ) as Record<Tag, Clip>;

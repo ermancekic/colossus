@@ -3,6 +3,8 @@ export interface Size {
   readonly h: number;
 }
 
+/** As wide as every graphics card can do. Sheets lie in it as they are, so none may be wider. */
+export const ATLAS_WIDTH = 8192;
 /** Free pixels around each picture, so that turned sprites never catch a neighbour's edge. */
 const GAP = 1;
 

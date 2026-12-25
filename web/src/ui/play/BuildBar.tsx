@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
+import { buildingArt, type SpriteSpec } from '../../assets/manifest';
 import type { BuildingKind, BuildingSpec } from '../../generated/types';
 import { GOODS, t, type Goods } from '../../i18n';
-import { buildingArt } from '../art';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
@@ -99,7 +99,7 @@ function Card({ spec, stock, first, onShow }: CardProps) {
 
 export function BuildingPicture({ kind }: { kind: BuildingKind }) {
   // The altar burns quietly, even on its card.
-  const spec = buildingArt[kind];
+  const spec: SpriteSpec = buildingArt[kind];
   if (kind === 'altar') return <Sprite spec={spec} tag="idle" round={1200} />;
   // Fully grown, filled or alight. Weapons rest.
   const tags = spec.tags && Object.keys(spec.tags);

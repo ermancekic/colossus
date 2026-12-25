@@ -24,7 +24,7 @@ pub struct Building {
     pub at_post: u8,
     /// Ticks its effect lasts since somebody was last at the post.
     pub active: u32,
-    /// Garden: 0..=[`FULL`], ripe when full.
+    /// 0..=[`FULL`]. A garden is ripe when full, a ballista wound up, a kettle hot.
     pub growth: i32,
     /// Lift: ticks until the next one may take the rope.
     pub rope_wait: u32,
@@ -32,6 +32,8 @@ pub struct Building {
     pub mending: i32,
     /// Already hit by the shake that is going on.
     pub shaken: bool,
+    /// How fiercely it burns, 0..=[`FULL`].
+    pub fire: i32,
 }
 
 impl Building {
@@ -67,9 +69,10 @@ impl Building {
         self.hp < BROKEN_BELOW * 1_000 && self.kind != BuildingKind::Hearth
     }
 
-    /// Finished and in good enough shape to do its work.
+    /// Finished and in good enough shape to do its work. The rope of a lift
+    /// hangs outside, so a fire does not keep anybody from it.
     pub fn usable(&self) -> bool {
-        self.done() && !self.broken()
+        self.done() && !self.broken() && (self.fire < FIRE_ROARS || self.kind == BuildingKind::Lift)
     }
 
     /// Sacks stay in a store while it is carried elsewhere.
@@ -84,7 +87,7 @@ impl Building {
     }
 
     pub fn needs_hands(&self, wood: i32) -> bool {
-        !self.done() || (self.hp < REPAIR_BELOW * 1_000 && (wood > 0 || self.mending > 0))
+        self.fire == 0 && (!self.done() || (self.hp < REPAIR_BELOW * 1_000 && (wood > 0 || self.mending > 0)))
     }
 }
 
@@ -172,6 +175,7 @@ impl Town {
             rope_wait: 0,
             mending: 0,
             shaken: false,
+            fire: 0,
         });
         id
     }

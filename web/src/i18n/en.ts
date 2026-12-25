@@ -211,7 +211,7 @@ const events: EventTexts = {
     return words.length ? `It is over. ${words.join(', ')}.` : 'It is over.';
   },
   foes_slain: ([e]) => `Slain: ${counted([e!])}.`,
-  loot_won: (list) => `Taken from the dead: ${f.goods(list[0]!.goods, goods)}.`,
+  loot_won: ([e]) => `Taken from the dead: ${f.goods(e!.goods, goods)}.`,
   robbed: (list) => {
     const sum = list.reduce((all, e) => all + e.amount, 0);
     return `They carry off ${f.number(sum)} ${list.every((e) => e.good === list[0]!.good) ? goods[list[0]!.good] : 'goods'}.`;
@@ -229,7 +229,7 @@ const events: EventTexts = {
   boulder_hits: () => 'A boulder hits the town.',
   pitch_poured: ([e]) => (e!.hits > 0 ? 'The pitch burns on more than stone.' : 'The kettle pours.'),
   troll_fed: () => 'The troll sits down to eat and lets us pass.',
-  arms_taken: ([e]) => (e!.on ? 'Everybody takes what is sharp.' : 'Back to work.'),
+  arms_taken: ([e]) => (e!.on ? 'Everybody takes what is sharp.' : 'The rakes are rakes again.'),
   fire_breaks_out: (list) => `Fire: ${named(list)}.`,
   fire_out: (list) => `The fire is out: ${named(list)}.`,
   burnt_down: (list) => `Burned to the ground: ${named(list)}.`,
@@ -714,7 +714,7 @@ export const t = {
     hounds: 'Call everyone home with the horn (H). Stomp (C) when the pack is under the forelegs.',
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M), or shake them off (G).',
-    fire: 'Free hands put it out. It spreads to what stands next to it.',
+    fire: 'Free hands put it out. It jumps to the houses next to it, and it likes wood.',
     chained: 'Free hands are cutting the chains.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Free hands carry them down. If nobody does, the crows come.',

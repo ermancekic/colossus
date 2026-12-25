@@ -8,55 +8,96 @@ use crate::people::{Act, Resident};
 use crate::town::Building;
 use crate::tuning::*;
 
+/// Where somebody stands or climbs on the beast. See `ResidentSlot::X` and `H`.
+#[derive(Clone, Copy, Debug)]
+pub struct Footing {
+    pub place: Place,
+    pub x: i32,
+    pub h: i32,
+    pub level: u8,
+}
+
+/// What one step came to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stride {
+    There,
+    Walks,
+    Climbs,
+    /// Out of the door.
+    Steps,
+    /// The deck is gone, or this is not a way on the beast at all.
+    NoWay,
+}
+
 impl Sim {
-    /// One step on the beast towards a spot, over ladders where needed. True
-    /// once there.
-    pub(crate) fn go(&self, person: &mut Resident, x: i32, level: u8, speed: i32) -> bool {
-        let speed = share(speed, self.effort(person));
-        match person.place {
+    /// One step on the beast from one spot towards another, over ladders where
+    /// needed.
+    pub(crate) fn stride(&self, from: Footing, x: i32, level: u8, speed: i32) -> (Footing, Stride) {
+        let mut to = from;
+        let walk = |to: &mut Footing, x: i32| {
+            to.x += (x - to.x).clamp(-speed, speed);
+            to.x == x
+        };
+        let done = |there: bool| if there { Stride::There } else { Stride::Walks };
+        let stride = match from.place {
             Place::Inside => {
-                person.place = if person.level > 0 { Place::Deck } else { Place::Back };
-                false
+                to.place = if from.level > 0 { Place::Deck } else { Place::Back };
+                Stride::Steps
             }
             Place::Ladder => {
-                let up = level > 0 && self.town.deck_over(person.x).is_some();
-                person.doing = Doing::Climb;
-                person.h += if up { LADDER } else { -LADDER };
-                if person.h >= 1_000 {
-                    (person.place, person.level, person.h) = (Place::Deck, 1, 0);
-                } else if person.h <= 0 {
-                    (person.place, person.level, person.h) = (Place::Back, 0, 0);
+                let up = level > 0 && self.town.deck_over(from.x).is_some();
+                to.h += if up { LADDER } else { -LADDER };
+                if to.h >= 1_000 {
+                    (to.place, to.level, to.h) = (Place::Deck, 1, 0);
+                } else if to.h <= 0 {
+                    (to.place, to.level, to.h) = (Place::Back, 0, 0);
                 }
-                false
+                Stride::Climbs
             }
-            Place::Deck => {
-                let Some(deck) = self.town.deck_over(person.x) else {
-                    (person.place, person.level, person.h) = (Place::Ladder, 0, 1_000);
-                    return false;
-                };
-                if level > 0 && self.town.deck_connects(person.x, x) {
-                    return person.step_to(x, speed);
+            Place::Deck => match self.town.deck_over(from.x) {
+                None => {
+                    (to.place, to.level, to.h) = (Place::Ladder, 0, 1_000);
+                    Stride::Steps
                 }
-                if person.step_to(deck.left() + LADDER_OFFSET, speed) {
-                    (person.place, person.level, person.h) = (Place::Ladder, 0, 1_000);
-                }
-                false
-            }
-            Place::Back if level == 0 => person.step_to(x, speed),
-            Place::Back => {
-                match self.town.deck_over(x) {
-                    Some(deck) => {
-                        if person.step_to(deck.left() + LADDER_OFFSET, speed) {
-                            person.place = Place::Ladder;
-                        }
+                Some(_) if level > 0 && self.town.deck_connects(from.x, x) => done(walk(&mut to, x)),
+                Some(deck) => {
+                    if walk(&mut to, deck.left() + LADDER_OFFSET) {
+                        (to.place, to.level, to.h) = (Place::Ladder, 0, 1_000);
                     }
-                    // The deck is gone, so is the reason to go there.
-                    None => person.act = Act::Stand { left: 0 },
+                    Stride::Walks
                 }
-                false
-            }
-            Place::Ground | Place::Rope | Place::Air => false,
+            },
+            Place::Back if level == 0 => done(walk(&mut to, x)),
+            Place::Back => match self.town.deck_over(x) {
+                Some(deck) => {
+                    if walk(&mut to, deck.left() + LADDER_OFFSET) {
+                        to.place = Place::Ladder;
+                    }
+                    Stride::Walks
+                }
+                None => Stride::NoWay,
+            },
+            Place::Ground | Place::Rope | Place::Air => Stride::NoWay,
+        };
+        (to, stride)
+    }
+
+    /// One step on the beast towards a spot. True once there.
+    pub(crate) fn go(&self, person: &mut Resident, x: i32, level: u8, speed: i32) -> bool {
+        let from = Footing { place: person.place, x: person.x, h: person.h, level: person.level };
+        let (to, stride) = self.stride(from, x, level, share(speed, self.effort(person)));
+        // Up or down a ladder the way leads elsewhere than the goal lies.
+        person.face(if to.x == person.x { x } else { to.x });
+        (person.place, person.x, person.h, person.level) = (to.place, to.x, to.h, to.level);
+        match stride {
+            Stride::There | Stride::Walks => person.doing = person.gait(),
+            Stride::Climbs => person.doing = Doing::Climb,
+            Stride::Steps => {}
+            // The deck is gone, so is the reason to go there.
+            Stride::NoWay if person.place == Place::Back => person.act = Act::Stand { left: 0 },
+            Stride::NoWay => {}
         }
+        stride == Stride::There
     }
 
     /// Does this person fall if the building falls?
