@@ -1,8 +1,9 @@
-import { Container, Sprite } from 'pixi.js';
-import { city } from '../../assets/manifest';
+import { Container, Sprite, type Texture } from 'pixi.js';
+import { city, red } from '../../assets/manifest';
 import type { Moment, Scene } from '../scene';
 import type { Building } from './building';
 import { HOOKS, LANTERNS, type PicturePoint } from './building-points';
+import { scatter } from './rows';
 import type { Town } from './town';
 
 const LENGTH = city.bunting.w;
@@ -28,6 +29,8 @@ export class Garlands {
   readonly #scene: Scene;
   readonly #town: Town;
   readonly #box = new Container();
+  readonly #pennants: Texture;
+  readonly #rags: Texture;
   #garlands: Garland[] = [];
   #lanterns: Lantern[] = [];
   #layout = -1;
@@ -35,12 +38,17 @@ export class Garlands {
   constructor(scene: Scene, town: Town) {
     this.#scene = scene;
     this.#town = town;
+    this.#pennants = scene.textures.one(city.bunting);
+    this.#rags = scene.textures.one(red.bunting);
     scene.layers.town.addChild(this.#box);
   }
 
   update(moment: Moment): void {
     if (this.#layout !== this.#town.layout) this.#hang();
+    const { crimson } = this.#scene.tide;
     for (const { sprite, from, fromHook, to, toHook } of this.#garlands) {
+      // One string after the other is exchanged for rags and bones.
+      sprite.texture = scatter(from.id, 11) < crimson ? this.#rags : this.#pennants;
       const x = from.x(fromHook);
       const y = from.y(fromHook);
       const width = to.x(toHook) - x;

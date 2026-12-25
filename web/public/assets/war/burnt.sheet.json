@@ -1,0 +1,84 @@
+{
+  "frames": [
+    {
+      "filename": "war-burnt kind_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 24
+      },
+      "duration": 200
+    },
+    {
+      "filename": "war-burnt kind_2",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 24
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "burnt.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 64,
+      "h": 24
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "kind",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Soot",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Holes and embers",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 16,
+      "y": 12
+    }
+  }
+}

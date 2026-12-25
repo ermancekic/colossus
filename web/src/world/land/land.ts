@@ -4,11 +4,12 @@ import { highland, landExtras, meadow, type SpriteSpec } from '../../assets/mani
 import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
 import { Glow } from '../light/glow';
-import { approach, lerp, smoothstep } from '../math';
+import { approach, clamp, lerp, mixColor, smoothstep } from '../math';
 import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
+import { cloudTint, setDusk, waysideTint } from './dusk';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
 import { LandLayer, type LayerOptions } from './layer';
@@ -81,7 +82,9 @@ const SUN_LOW = 118;
 const VALLEY_PARALLAX = 0.05;
 
 /** The moon: pale, huge and almost still. */
-const MOON = { x: -96, y: -362, parallax: 0.004, sink: 0.25 };
+export const MOON = { x: -96, low: 290, high: 362, room: 76, parallax: 0.004, sink: 0.25 };
+/** Whole on every screen, as long as it stays above the town. */
+export const moonHeight = ({ homeY, zoom }: Camera): number => clamp(homeY / zoom - MOON.room, MOON.low, MOON.high);
 
 /** No wonder shows up this near to the edge of a landscape. */
 const NO_WONDER = 480;
@@ -91,12 +94,18 @@ const SHIVER_MS = 620;
 /** Shadows of clouds glide over the land at this many units per second, against the walk. */
 const SHADE_DRIFT = 9;
 
+const NO_END = 1e6;
+/** Giants are seen in both landscapes, so their haze lies between the two. */
+const HAZE_OF_GIANTS: Color = [0.83, 0.86, 0.82];
+
 export class Land {
   /** Everything behind the beast, and the grass in front of it. */
   readonly back = new Container();
   readonly front = new Container();
   /** Fog in front of the beast. */
   readonly fog: Container;
+  /** Before the sky and the moon, behind the clouds. */
+  readonly heavens = new Container();
   /** How near the goal is, 0..1. */
   arrival = 0;
   readonly #sky: Sky;
@@ -112,6 +121,8 @@ export class Land {
   readonly #passage: Passage;
   readonly #wonders: Wonders;
   readonly #giants: Giants;
+  /** Where the giants walk. */
+  readonly #roaming = new Container();
   readonly #glow: Glow;
   readonly #bands: readonly {
     layer: LandLayer;
@@ -120,6 +131,7 @@ export class Land {
     shade: number;
     pictures: readonly Texture[];
   }[];
+  readonly #verge: LandLayer;
   readonly #props: Props;
   readonly #frost: Frost;
   readonly #camera: Camera;
@@ -158,9 +170,7 @@ export class Land {
         air: SCENERY[i]!.air,
       })),
     );
-    const roaming = new Container();
-    this.#giants = new Giants(textures, roaming, HAZE_OF_GIANTS);
-    this.#roaming = roaming;
+    this.#giants = new Giants(textures, this.#roaming, HAZE_OF_GIANTS);
     this.#glow = new Glow(atlas);
     this.#props = new Props(textures);
     this.#frost = new Frost(textures);
@@ -189,6 +199,7 @@ export class Land {
     if (this.#moon) this.back.addChild(this.#moon.view);
     this.back.addChildAt(this.#sky.view, 0);
     this.back.addChild(
+      this.heavens,
       this.#towers.view,
       this.#highClouds.view,
       high,
@@ -207,8 +218,6 @@ export class Land {
     if (layers.near) this.front.addChild(layers.near.view);
     this.front.addChild(this.#nearClouds.view);
   }
-  readonly #roaming: Container;
-  readonly #verge: LandLayer;
 
   /** Another journey begins: nothing has to change gradually. */
   reset(): void {
@@ -237,6 +246,19 @@ export class Land {
     this.#props.shake(x, strength);
   }
 
+  /** `rust` lies in the air, `night` turns the land black before a burning sky, both 0..1. */
+  redden(rust: number, night: number): void {
+    setDusk(rust, night);
+    this.#cloudTint = cloudTint(rust, night);
+    this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = this.#cloudTint;
+    this.#props.far.tint = this.#props.near.tint = waysideTint(rust, night);
+    this.#night = night;
+    this.#dusk = Math.max(rust, night);
+  }
+  #night = 0;
+  #dusk = 0;
+  #cloudTint = 0xffffff;
+
   update(moment: Moment, cold: number): void {
     const camera = this.#camera;
     const ms = moment.realDt;
@@ -247,7 +269,7 @@ export class Land {
     const x = moment.beastX;
     const walked = this.#beastX === null ? 0 : x - this.#beastX;
     this.#beastX = x;
-    const frost = lerp(moment.frame.previous[Head.FrostX]!, head[Head.FrostX]!, moment.frame.alpha) / 1000;
+    const { frost } = moment;
 
     // Only one edge can be in sight, legs are much longer than the screen is wide.
     const nearStart = head[Head.PrevBiome]! >= 0 && x - start < end - x;
@@ -270,10 +292,10 @@ export class Land {
     this.#moveNear(moment, frost, seam);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
-    this.#wonders.update(x, frost - x, camera, passage, (at) => {
-      if (passage.left === VALLEY || goal - at < VALLEY_SEAM || Math.abs(at - seam) < NO_WONDER) return -1;
-      return at < seam ? this.#here : this.#ahead;
-    });
+    const middle = this.#wonders.middle(x);
+    const none = passage.left === VALLEY || goal - middle < VALLEY_SEAM || Math.abs(middle - seam) < NO_WONDER;
+    const land = none ? -1 : middle < seam ? this.#here : this.#ahead;
+    this.#wonders.update(x, frost - x, camera, passage, land);
     this.#props.update(moment, camera, this.#here, this.#ahead, seam, frost);
     this.#frost.update(frost - x, moment.clock, camera);
   }
@@ -291,17 +313,18 @@ export class Land {
     const { left, right, progress, passing } = this.#passage;
     // The valley hangs on the goal, whatever way led there.
     const slip = beastX * VALLEY_PARALLAX - (SUN_COLUMN - SUN_AT_GOAL - toGoal * VALLEY_PARALLAX);
-    this.#backdrops.forEach((backdrop, i) => {
+    for (let i = 0; i < this.#backdrops.length; i++) {
+      const backdrop = this.#backdrops[i]!;
       backdrop.visible = i === left || (passing && i === right);
-      if (!backdrop.visible) return;
+      if (!backdrop.visible) continue;
       if (i === VALLEY) backdrop.borrow(this.#hills[beastX < seam ? this.#here : this.#ahead]!);
       backdrop.crop(this.#passage.from(i), this.#passage.to(i));
       backdrop.update(beastX, camera, ms, frost, this.#shadeAlong, i === VALLEY ? slip : 0);
-    });
+    }
     const from = this.#backdrops[left]!.air;
     const to = this.#backdrops[right]!.air;
     for (let i = 0; i < 3; i++) this.#air[i] = lerp(from[i]!, to[i]!, progress);
-    if (passing) this.#passage.tint(CLOUD_TINTS[right]!);
+    if (passing) this.#passage.tint(mixColor(CLOUD_TINTS[right]!, this.#cloudTint, this.#dusk));
 
     const sky = this.#sky;
     sky.show(this.#dome(left), this.#dome(right), progress);
@@ -313,10 +336,10 @@ export class Land {
     sky.glow = (1 - 0.6 * inValley) * (1 - 0.75 * cold);
     sky.cold = cold;
     sky.update(camera);
-    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold), ms);
+    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms);
 
     this.#moon?.haze(this.#air, 0.36, 0.5, 0);
-    this.#moon?.place(MOON.x, MOON.y, MOON.parallax, MOON.sink, 0.5, -NO_END, camera);
+    this.#moon?.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, 0.36, -NO_END, camera);
     this.#towers.tint(from);
     this.#towers.update(beastX, ms, frost - beastX, camera);
     this.#highClouds.update(beastX, ms, camera);
@@ -335,10 +358,11 @@ export class Land {
       layer.part(seam, edge, this.#reveal);
       layer.haze(this.#air, air, 0.5);
       layer.shade(shade, this.#shadeAlong);
-      this.#steps.forEach(({ x, strength, age }, i) => {
+      for (let i = 0; i < this.#steps.length; i++) {
+        const { x, strength, age } = this.#steps[i]!;
         const left = 1 - age / SHIVER_MS;
         layer.shiver(i, x - beastX - camera.x, left > 0 ? strength * left * left : 0, age * 0.034);
-      });
+      }
     }
   }
 
@@ -357,7 +381,3 @@ export class Land {
     for (const { layer, pictures } of this.#bands) layer.show(pictures[here]!, pictures[ahead]!);
   }
 }
-
-const NO_END = 1e6;
-/** Giants are seen in both landscapes, so their haze lies between the two. */
-const HAZE_OF_GIANTS: Color = [0.83, 0.86, 0.82];

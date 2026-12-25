@@ -271,6 +271,15 @@ export const buildings = spec({
     fill: '#93704f',
     note: 'Raised deck: plank floor with its top edge at y 10, two slim posts at the outer edges, rope railing, a ladder at x 3-10 from the ground to the deck. Open below, buildings stand behind the posts.',
   },
+  altar: {
+    file: 'red/altar',
+    w: 48,
+    h: 48,
+    at: foot(48, 48),
+    tags: { idle: 4, offer: 6 },
+    fill: '#7a2439',
+    note: 'Blood Altar: a dark standing stone with a carved beast skull and horns, a hollow with blood, candles, chains, red cloth. idle: candles and a slow drip. offer: blood flares up as red fire.',
+  },
 });
 
 export const city = spec({
@@ -1059,15 +1068,6 @@ export const red = spec({
     fill: '#231a2b',
     note: 'The saddle blanket of the Red Way: black and blood red, frayed, bone beads and a row of small skulls instead of tassels.',
   },
-  altar: {
-    file: 'red/altar',
-    w: 48,
-    h: 48,
-    at: foot(48, 48),
-    tags: { idle: 4, offer: 6 },
-    fill: '#7a2439',
-    note: 'Blood Altar: a dark standing stone with a carved beast skull and horns, a hollow with blood, candles, chains, red cloth. idle: candles and a slow drip. offer: blood flares up as red fire.',
-  },
   totem: {
     file: 'red/totem',
     w: 16,
@@ -1476,7 +1476,6 @@ export const war = spec({
 /** Picture of every kind of building in the simulation, wherever its art belongs. */
 export const buildingArt = {
   ...buildings,
-  altar: red.altar,
   guardhouse: war.guardhouse,
   nest: war.nest,
   ballista: war.ballista,

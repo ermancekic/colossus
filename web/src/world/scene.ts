@@ -11,6 +11,9 @@ import type { Container, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
 import type { FrameView, GameSession } from '../sim/contract';
+import type { ActName } from './beast/acts';
+import type { Omens } from './red/omens';
+import type { Tide } from './red/tide';
 
 export interface SceneLayers {
   /**
@@ -58,6 +61,8 @@ export interface BeastPose {
   readonly footfall: { readonly x: number; readonly force: number; readonly count: number };
   /** Which part of the beast is at this point. Legs, tail and blanket count as body. */
   partAt(x: number, y: number): 'head' | 'body' | null;
+  /** Lets the head play a short scene, e.g. a roar. */
+  perform(act: ActName): void;
 }
 
 export interface TextureStore {
@@ -82,6 +87,8 @@ export interface Moment {
   readonly clock: number;
   /** World position of the beast's centre in units. */
   readonly beastX: number;
+  /** World position of the frost's front in units. When it is driven back, it rolls back instead of jumping. */
+  readonly frost: number;
   /** Current speed in units per second of game time. */
   readonly speed: number;
 }
@@ -99,6 +106,9 @@ export interface Scene {
   readonly right: number;
   /** True if the player asked for less motion. */
   readonly calm: boolean;
+  /** How far the Red Way shows, and what it does to light and air. */
+  readonly tide: Tide;
+  readonly omens: Omens;
   /** For mouse buttons and the pointer's look. */
   readonly canvas: HTMLCanvasElement;
   /** Position in `behind`, `front` and `air` for a world position, snapped to screen pixels. */

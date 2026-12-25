@@ -2,12 +2,13 @@
 
 use crate::Sim;
 use crate::api::*;
+use crate::hounds::Hounds;
 use crate::people::{Act, Resident};
 use crate::route::Site;
 use crate::tuning::*;
 
 fn game() -> Sim {
-    Sim::new(&NewGame { seed: "rules".into(), beast_name: "Zottel".into() })
+    Sim::new(&NewGame { seed: "rules".into(), beast_name: "Shaggs".into() })
 }
 
 /// A game without needs in the way: full stores and a strong beast.
@@ -546,4 +547,334 @@ fn after_the_arrival_the_journey_can_go_on() {
     sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
     let events = run(&mut sim, 250);
     assert!(events.iter().any(|event| matches!(event, Event::LegBegins { .. })));
+}
+
+// ------------------------------------------------------------- the Red Way
+
+/// A town with an altar and nobody in a hurry to do anything else.
+fn red_game() -> Sim {
+    let mut sim = rich_game();
+    put(&mut sim, BuildingKind::Altar, 14, 0);
+    sim
+}
+
+fn redden(sim: &mut Sim, permille: i32) {
+    sim.redden(permille * 1_000 - sim.red.level);
+}
+
+/// A pack at a place seen from the beast's centre, units.
+fn pack(sim: &mut Sim, count: u32, x: i32) {
+    sim.hounds = Hounds::new(1);
+    sim.red.trail = 10;
+    for _ in 0..=HOWL_TICKS {
+        sim.step();
+    }
+    sim.take_events();
+    let hound = sim.hounds.pack[0];
+    sim.hounds.pack = (0..count).map(|turn| hound.at(turn + 1, sim.beast.x + x * 1_000)).collect();
+    sim.hounds.set_size(count);
+}
+
+#[test]
+fn no_deed_without_an_altar_and_only_one_altar() {
+    let mut sim = rich_game();
+    for deed in [Command::Bleed, Command::Goad, Command::Offer { resident: None, boon: Boon::Calm }] {
+        assert_eq!(sim.apply(&deed), Err(Reject::NoAltar));
+    }
+    assert_eq!(sim.apply(&Command::Stomp), Ok(()));
+    sim.stores.amounts = [40, 30, 0, 0];
+    sim.apply(&Command::Build { kind: BuildingKind::Altar, col: 14, level: 0 }).unwrap();
+    assert_eq!(sim.stores.amounts, [28, 20, 0, 0]);
+    assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NoAltar), "it has to be finished");
+    let again = sim.apply(&Command::Build { kind: BuildingKind::Altar, col: 0, level: 0 });
+    assert_eq!(again, Err(Reject::AlreadyThere));
+}
+
+#[test]
+fn letting_blood_feeds_the_town_and_leaves_a_wound() {
+    let mut sim = red_game();
+    sim.stores.amounts = [20, 20, 50, 0];
+    sim.apply(&Command::Bleed).unwrap();
+    let hud = sim.hud();
+    assert_eq!((hud.stores.amounts[2], hud.beast.health, hud.beast.red, hud.beast.wounds), (74, 930, 90, 1));
+    assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NotYet { ticks: BLEED_WAIT }));
+    run(&mut sim, WOUND_TICKS + 1);
+    assert_eq!((sim.red.open_wounds(), sim.red.closed_wounds().count_ones()), (0, 1));
+    assert!(sim.beast.health < 920_000 && sim.beast.health > 905_000, "{}", sim.beast.health);
+    assert!(sim.red.trail > 0, "hounds still smell it");
+    // No more than there is room for, and nothing for nothing.
+    sim.stores.amounts = [0, 0, sim.town.capacity() - 5, 0];
+    sim.apply(&Command::Bleed).unwrap();
+    assert_eq!(sim.stores.used(), sim.town.capacity());
+    sim.red.bleed_wait = 0;
+    assert_eq!(sim.apply(&Command::Bleed), Err(Reject::NoEffect));
+}
+
+#[test]
+fn a_goaded_beast_gets_up_and_runs() {
+    let mut sim = red_game();
+    sim.beast.stamina = 0;
+    run(&mut sim, 60);
+    assert_eq!((sim.beast.motion, sim.beast.speed), (BeastMotion::Exhausted, 0));
+    sim.apply(&Command::Goad).unwrap();
+    run(&mut sim, 100);
+    assert_eq!((sim.beast.motion, sim.beast.speed), (BeastMotion::Walking, 3_000));
+    sim.beast.stamina = 0;
+    run(&mut sim, GOAD_TICKS);
+    assert_eq!(sim.beast.motion, BeastMotion::Exhausted, "afterwards it is as tired as before");
+    assert!(sim.beast.health <= 960_000 && sim.beast.mood < 620_000);
+}
+
+#[test]
+fn deeds_can_kill_the_beast() {
+    let mut sim = red_game();
+    sim.beast.health = BLEED_HURTS;
+    sim.apply(&Command::Bleed).unwrap();
+    assert_eq!(sim.outcome().unwrap().kind, OutcomeKind::BeastDied);
+    assert_eq!(sim.apply(&Command::Goad), Err(Reject::GameOver));
+}
+
+#[test]
+fn an_offered_life_helps_in_three_ways() {
+    for boon in Boon::ALL {
+        let mut sim = red_game();
+        (sim.beast.health, sim.beast.satiety, sim.beast.anger) = (400_000, 400_000, 900_000);
+        sim.people[3].spirit = 100_000;
+        let chosen = sim.people[3].id;
+        let frost = sim.route.frost_x;
+        assert_eq!(sim.hud().deeds.weakest.unwrap().id, chosen);
+        sim.apply(&Command::Offer { resident: None, boon: *boon }).unwrap();
+        let mut events = sim.take_events();
+        assert!(events.iter().any(|e| matches!(e, Event::OfferingBegins { resident, .. } if *resident == chosen)));
+        let mut knelt = false;
+        while sim.red.offering.is_some() {
+            events.extend(run(&mut sim, 1));
+            knelt |= sim.people.iter().any(|person| person.id == chosen && person.doing == Doing::Kneel);
+            assert!(sim.tick < 600);
+        }
+        assert!(knelt && events.iter().any(|e| matches!(e, Event::OfferingMade { boon: b, .. } if b == boon)));
+        assert!(events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::Offered, .. })));
+        assert_eq!((sim.people.len(), sim.record.offered, sim.hud().beast.red), (5, 1, 180));
+        let walked = sim.tick.cast_signed();
+        match boon {
+            Boon::Calm => assert!(sim.beast.anger == 0 && sim.red.calm > 0),
+            Boon::Warmth => assert!(sim.route.frost_x < frost + walked * 1_400 - WARMTH_REACH),
+            Boon::Flesh => assert!(sim.beast.health > 690_000 && sim.beast.satiety > 650_000),
+        }
+    }
+}
+
+#[test]
+fn an_offering_can_be_broken_off_and_nobody_gives_the_last_one() {
+    let mut sim = red_game();
+    let altar = sim.town.buildings.last().unwrap().id;
+    sim.apply(&Command::Offer { resident: Some(2), boon: Boon::Flesh }).unwrap();
+    sim.apply(&Command::Demolish { building: altar }).unwrap();
+    let events = run(&mut sim, 3);
+    assert!(events.iter().any(|e| matches!(e, Event::OfferingBroken { .. })), "{events:?}");
+    assert_eq!((sim.people.len(), sim.red.offer_wait, sim.red.level), (6, 0, 0));
+
+    let mut sim = red_game();
+    assert_eq!(sim.apply(&Command::Offer { resident: Some(99), boon: Boon::Calm }), Err(Reject::UnknownId));
+    sim.people.truncate(1);
+    assert_eq!(sim.apply(&Command::Offer { resident: None, boon: Boon::Calm }), Err(Reject::NobodyToOffer));
+}
+
+#[test]
+fn red_stages_begin_and_end_a_little_apart() {
+    let mut sim = red_game();
+    sim.red.level = 200_000;
+    sim.apply(&Command::Bleed).unwrap();
+    assert_eq!(sim.stage(), 1);
+    assert!(sim.take_events().contains(&Event::RedRises { stage: 1 }));
+    // It fades only with care, and not right after a deed.
+    let care = |sim: &mut Sim, ticks: u32| {
+        for _ in 0..ticks {
+            (sim.beast.satiety, sim.beast.stamina, sim.beast.soothed) = (FULL, FULL, 100_000);
+            sim.step();
+        }
+    };
+    care(&mut sim, RED_FADES_AFTER);
+    assert_eq!(sim.red.level, 290_000);
+    care(&mut sim, 600);
+    assert!((249_000..251_000).contains(&sim.red.level), "{}", sim.red.level);
+    care(&mut sim, 600);
+    assert_eq!(sim.stage(), 1, "still stained a little below the threshold");
+    care(&mut sim, 400);
+    assert_eq!(sim.stage(), 0);
+    assert!(sim.take_events().contains(&Event::RedFalls { stage: 0 }));
+    let level = sim.red.level;
+    sim.beast.satiety = RED_FED / 2;
+    run(&mut sim, 100);
+    assert_eq!(sim.red.level, level, "a hungry beast stays red");
+}
+
+#[test]
+fn a_red_beast_is_faster_and_wants_meat() {
+    let mut sim = red_game();
+    assert_eq!((sim.food_value(), sim.beast.cruise), (FOOD_VALUE, 2_000));
+    redden(&mut sim, 600);
+    run(&mut sim, 40);
+    assert_eq!((sim.stage(), sim.food_value(), sim.beast.speed), (2, FOOD_VALUE / 2, 2_200));
+    redden(&mut sim, 900);
+    run(&mut sim, 40);
+    assert_eq!((sim.stage(), sim.beast.speed), (3, 2_400));
+    sim.beast.stamina = 1_000;
+    run(&mut sim, 1);
+    assert!(sim.beast.cruise > 2_200, "weariness hardly slows it");
+}
+
+#[test]
+fn the_red_colossus_takes_a_life_if_nobody_gives_one() {
+    for give in [false, true] {
+        let mut sim = red_game();
+        newcomers(&mut sim, 4);
+        redden(&mut sim, 950);
+        let mut events = Vec::new();
+        while sim.hud().beast.demand.is_none() {
+            assert!(sim.tick < CRAVING_TICKS + 10);
+            events.extend(run(&mut sim, 1));
+        }
+        assert!(events.contains(&Event::DemandsLife { ticks: DEMAND_TICKS }), "{events:?}");
+        assert!(sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::Demand));
+        if give {
+            sim.apply(&Command::Offer { resident: None, boon: Boon::Calm }).unwrap();
+        }
+        run(&mut sim, DEMAND_TICKS + 5);
+        assert_eq!((sim.record.offered, sim.record.devoured), if give { (1, 0) } else { (0, 1) });
+        assert_eq!((sim.people.len(), sim.hud().beast.demand), (9, None));
+    }
+}
+
+#[test]
+fn whoever_arrives_red_reaches_another_end() {
+    let mut sim = red_game();
+    redden(&mut sim, 900);
+    sim.route.legs = 1;
+    sim.route.options.clear();
+    sim.beast.x = sim.route.leg.end() - GOAL_STOP - 1_000;
+    run(&mut sim, 3);
+    let end = sim.outcome().unwrap().clone();
+    assert_eq!((end.kind, end.stage, end.record.reddest), (OutcomeKind::ArrivedRed, 3, 900));
+    sim.apply(&Command::TravelOn).unwrap();
+}
+
+// ------------------------------------------------------------------ hounds
+
+#[test]
+fn hounds_come_with_frost_or_blood_and_howl_before() {
+    let mut sim = rich_game();
+    sim.hounds.pause = 5;
+    assert!(!run(&mut sim, 100).iter().any(|e| matches!(e, Event::HoundsComing { .. })), "too far from the frost");
+    sim.route.frost_x = sim.beast.x + TAIL - 1_000_000;
+    let events = run(&mut sim, 6);
+    let howl = events.iter().find_map(|e| if let Event::HoundsComing { count, .. } = e { Some(*count) } else { None });
+    let count = howl.expect("a howl");
+    assert!((3..=6).contains(&count));
+    assert!(sim.hounds.pack.is_empty() && sim.hud().hounds.count == count);
+    run(&mut sim, HOWL_TICKS);
+    assert_eq!(sim.hounds.pack.len() as u32, count);
+    let nearest = sim.hud().hounds.distance.unwrap();
+    assert!(nearest > 600, "{nearest} is too close to be fair");
+    // They reach the beast, snap at its legs and leave.
+    let (mut events, mut lowest) = (Vec::new(), FULL);
+    for _ in 0..1_000 {
+        events.extend(run(&mut sim, 1));
+        lowest = lowest.min(sim.beast.health);
+    }
+    assert!(events.iter().any(|e| matches!(e, Event::HoundsGone { .. })), "{events:?}");
+    assert!((850_000..990_000).contains(&lowest), "{lowest}");
+    assert_eq!(sim.hud().hounds.count, 0);
+}
+
+#[test]
+fn hounds_bite_people_on_the_ground_and_the_third_bite_kills() {
+    let mut sim = rich_game();
+    pack(&mut sim, 4, -330);
+    let world = sim.beast.x;
+    let victim = &mut sim.people[0];
+    (victim.place, victim.x, victim.act, victim.breath) = (Place::Ground, world - 300_000, Act::Home, 0);
+    victim.carry = Some((Good::Wood, 3));
+    let id = victim.id;
+    let events = run(&mut sim, 40);
+    assert!(events.iter().any(|e| matches!(e, Event::Bitten { resident, bites: 1, .. } if *resident == id)));
+    assert!(sim.people.iter().find(|p| p.id == id).is_none_or(|p| p.carry.is_none()), "drops the load");
+    let events = run(&mut sim, 200);
+    let torn = events.iter().any(|e| matches!(e, Event::PersonLost { loss: Loss::Torn, .. }));
+    assert!(torn, "nobody outruns them without breath: {events:?}");
+    assert_eq!(sim.record.torn, 1);
+}
+
+#[test]
+fn a_stomp_at_the_right_moment_crushes_the_pack() {
+    let mut sim = rich_game();
+    pack(&mut sim, 5, 100);
+    let world = sim.beast.x;
+    let person = &mut sim.people[1];
+    (person.place, person.x, person.act) = (Place::Ground, world + 150_000, Act::Home);
+    person.carry = Some((Good::Wood, 3));
+    let stamina = sim.beast.stamina;
+    sim.apply(&Command::Stomp).unwrap();
+    assert_eq!(sim.apply(&Command::Stomp), Err(Reject::NotYet { ticks: STOMP_WAIT }));
+    let events = run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 5 }), "{events:?}");
+    assert_eq!(events.iter().filter(|e| matches!(e, Event::HoundCrushed { .. })).count(), 5);
+    assert!(events.contains(&Event::HoundsGone { crushed: 5 }));
+    assert!(sim.beast.stamina < stamina - STOMP_STRAIN);
+    // Our own are thrown down, keep the load and get up again.
+    let person = &sim.people[1];
+    assert!(matches!(person.act, Act::Dazed { .. }) && person.carry.is_some() && person.bites == 0);
+    run(&mut sim, 150);
+    assert!(sim.people[1].on_back());
+
+    // Too early, and nothing is hit.
+    let mut sim = rich_game();
+    pack(&mut sim, 5, -300);
+    sim.apply(&Command::Stomp).unwrap();
+    let events = run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 0 }));
+}
+
+#[test]
+fn a_crimson_beast_eats_what_it_crushes() {
+    let mut sim = red_game();
+    redden(&mut sim, 600);
+    sim.beast.satiety = 500_000;
+    pack(&mut sim, 3, 100);
+    let before = sim.beast.satiety;
+    sim.apply(&Command::Stomp).unwrap();
+    run(&mut sim, STOMP_RISE.cast_unsigned());
+    assert!(sim.beast.satiety > before + 2 * HOUND_MEAL);
+}
+
+#[test]
+fn nobody_climbs_down_to_the_hounds() {
+    let mut sim = rich_game();
+    pack(&mut sim, 4, -300);
+    let site = only_site(&mut sim, SiteKind::Grove, 330);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    for _ in 0..100 {
+        sim.step();
+        assert!(sim.people.iter().all(Resident::on_back));
+    }
+}
+
+// ------------------------------------------------------------------- saves
+
+#[test]
+fn saves_of_the_first_version_can_still_be_read() {
+    for text in [
+        include_str!("../../../tests/fixtures/full-town.colossus.json"),
+        include_str!("../../../tests/fixtures/shaking.colossus.json"),
+    ] {
+        assert!(text.contains("\"version\":1"));
+        let mut sim = Sim::load(text).expect("an old save");
+        assert_eq!((sim.stage(), sim.record.bled), (0, 0));
+        run(&mut sim, 600);
+        assert!(Sim::load(&sim.save()).is_ok());
+    }
+    for damaged in ["null", "[]", "7", "\"x\"", "{}"] {
+        let text = format!(r#"{{"format":"colossus-save","version":1,"state":{damaged}}}"#);
+        assert!(Sim::load(&text).is_err());
+    }
 }

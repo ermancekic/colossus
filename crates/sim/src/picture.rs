@@ -28,6 +28,13 @@ impl Sim {
         frame[Head::BuildingsAt as usize] = at as i32;
         frame[Head::BuildingsLen as usize] = ((frame.len() - at) / BuildingSlot::STRIDE) as i32;
 
+        let at = frame.len();
+        for hound in &self.hounds.pack {
+            frame.extend([hound.id.cast_signed(), hound.x, hound.state as i32, hound.dir, hound.age.cast_signed()]);
+        }
+        frame[Head::HoundsAt as usize] = at as i32;
+        frame[Head::HoundsLen as usize] = ((frame.len() - at) / HoundSlot::STRIDE) as i32;
+
         self.draw_head(&mut frame);
         self.frame = frame;
     }
@@ -65,6 +72,14 @@ impl Sim {
         set(Head::PrevBiome, biome(route.before));
         set(Head::NextBiome, biome(route.next.as_ref().or(chosen).map(|leg| leg.biome)));
         set(Head::GoalX, beast.x + route.journey_left(beast.x));
+        let red = &self.red;
+        set(Head::Red, red.level / 1_000);
+        set(Head::Stage, red.stage.into());
+        set(Head::Wounds, red.open_wounds().into());
+        set(Head::Scars, red.closed_wounds().into());
+        set(Head::Goaded, red.goaded.cast_signed());
+        set(Head::Stomp, red.stomp);
+        set(Head::Demand, red.demand.map_or(-1, u32::cast_signed));
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }

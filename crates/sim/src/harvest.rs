@@ -162,7 +162,8 @@ impl Sim {
     // ------------------------------------------------------ assignment
 
     pub(crate) fn assign_trips(&mut self) {
-        if self.stores_full() || !self.site_coming() {
+        // Nobody climbs down to the hounds.
+        if self.stores_full() || !self.site_coming() || self.hound_near(self.beast.x, HOUND_DREAD) {
             return;
         }
         let speed = self.expected_speed();
@@ -170,7 +171,7 @@ impl Sim {
         for (lift, rope) in ropes {
             for index in 0..self.people.len() {
                 let person = &self.people[index];
-                if person.job != Some(lift) || !person.available() {
+                if person.job != Some(lift) || !person.available() || person.bites > 0 {
                     continue;
                 }
                 let walk = ticks((person.x - rope).abs(), WALK) + if person.level > 0 { 60 } else { 0 };
@@ -297,8 +298,9 @@ impl Sim {
         let loaded = person.carry.is_some();
         // Turns back as soon as catching up would take too long.
         let must_go = self.best_rope(person.x, RUN_LOADED).is_none_or(|(_, gap, time)| gap > 0 && time >= TURN_BACK);
+        let flees = self.hound_near(person.x, HOUND_FEAR);
         match person.act {
-            Act::ToSite { site } if !must_go => {
+            Act::ToSite { site } if !must_go && !flees => {
                 let Some((x, open)) = self.route.site(site).map(|s| (s.x, s.amount > 0 && s.marked)) else {
                     person.act = Act::Home;
                     return;
@@ -311,7 +313,7 @@ impl Sim {
                     person.act = Act::Gather { site, left: 0 };
                 }
             }
-            Act::Gather { site, left } if !must_go => self.gather(person, site, left),
+            Act::Gather { site, left } if !must_go && !flees => self.gather(person, site, left),
             _ => {
                 person.act = Act::Home;
                 self.run_home(person, loaded);
@@ -322,12 +324,13 @@ impl Sim {
     fn gather(&mut self, person: &mut Resident, id: u32, left: i32) {
         person.doing = Doing::Gather;
         person.breath = (person.breath + 1).min(BREATH);
+        let effort = self.effort(person);
         let Some((good, site)) = self.route.site_mut(id).and_then(|site| Some((site.kind.good()?, site))) else {
             person.act = Act::Home;
             return;
         };
         let pick = PICK_TICKS[good.index()] * 1_000;
-        let left = if left <= 0 { left + pick } else { left } - person.effort();
+        let left = if left <= 0 { left + pick } else { left } - effort;
         person.act = Act::Gather { site: id, left };
         if left > 0 {
             return;

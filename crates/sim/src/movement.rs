@@ -12,7 +12,7 @@ impl Sim {
     /// One step on the beast towards a spot, over ladders where needed. True
     /// once there.
     pub(crate) fn go(&self, person: &mut Resident, x: i32, level: u8, speed: i32) -> bool {
-        let speed = share(speed, person.effort());
+        let speed = share(speed, self.effort(person));
         match person.place {
             Place::Inside => {
                 person.place = if person.level > 0 { Place::Deck } else { Place::Back };

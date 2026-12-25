@@ -3,7 +3,7 @@ import { peopleExtras, type PERSON_TAGS, type WOE_TAGS } from '../../assets/mani
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
-import { outfitOf } from '../war/woe';
+import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
 import { approach, findRow, mix, scatter } from './rows';
 import type { Ropes } from './ropes';
@@ -39,6 +39,8 @@ const STEPS: readonly Tag[] = ['walk', 'climb', 'limp', 'bear'];
 /** Units walked while one frame of the walk is shown, so that feet do not slide. */
 const STRIDE = 3.4;
 const FADE_MS = 220;
+/** Free hands put on red hoods one by one as the Red Way spreads. Counts like a job, far above the real ones. */
+const ZEALOT = 90;
 const HEAD = 16;
 /** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
 const BUBBLE_CYCLE_MS = 7000;
@@ -157,6 +159,15 @@ export class People {
 
   get(id: number): Person | undefined {
     return this.#views.get(id);
+  }
+
+  /** Whoever is seen closest to `x`, on the back or below. */
+  nearest(x: number): Person | null {
+    let found: View | null = null;
+    for (const view of this.#views.values()) {
+      if (view.shown && (!found || Math.abs(x - view.x) < Math.abs(x - found.x))) found = view;
+    }
+    return found;
   }
 
   /** The nearest person around a point. */
@@ -350,6 +361,7 @@ export class People {
   }
 
   #dress(view: View, job: number, look: number): void {
+    if (job === 0 && scatter(view.id, 12) < this.#scene.tide.crimson) job = ZEALOT;
     const dress = job * 16 + look;
     if (dress === view.dress) return;
     view.job = job;
@@ -362,7 +374,7 @@ export class People {
     const key = job * 16 + look;
     let clips = this.#clips.get(key);
     if (!clips) {
-      const { daily, woe } = outfitOf(job, look);
+      const { daily, woe } = job === ZEALOT ? zealotOf(look) : outfitOf(job, look);
       clips = Object.fromEntries(
         [daily, woe].flatMap((spec) =>
           Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const),

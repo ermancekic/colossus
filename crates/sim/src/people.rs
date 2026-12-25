@@ -89,6 +89,11 @@ pub enum Act {
     Dazed {
         left: i32,
     },
+    /// Chosen for the altar: walks there, kneels.
+    ToAltar,
+    Kneel {
+        left: i32,
+    },
     /// Has given up: walks to the rope and climbs down for good.
     Leave,
     LeaveByRope {
@@ -146,6 +151,9 @@ pub struct Resident {
     pub cooked: bool,
     /// Ticks of showing joy.
     pub happy: u32,
+    /// Bites of hounds that have not healed yet, and ticks until the next is possible.
+    pub bites: u8,
+    pub spared: u32,
     /// Has been reported as falling behind.
     pub behind: bool,
     /// Why they are on the ground against their will.
@@ -177,6 +185,8 @@ impl Resident {
             starving: 0,
             cooked: false,
             happy: 0,
+            bites: 0,
+            spared: 0,
             behind: false,
             fallen: None,
             gone: None,
@@ -287,11 +297,11 @@ impl Sim {
             }
             self.people[index] = person;
         }
-        self.phase_losses();
     }
 
     fn needs(&mut self, person: &mut Resident) {
         person.happy = person.happy.saturating_sub(1);
+        person.spared = person.spared.saturating_sub(1);
         if self.outcome.is_some() {
             return;
         }
@@ -327,7 +337,8 @@ impl Sim {
         }
     }
 
-    fn phase_losses(&mut self) {
+    /// After everybody has moved: who is gone now, and what that does to the others.
+    pub(crate) fn phase_losses(&mut self) {
         // The frost takes one after the other, the hungriest first.
         if self.route.frost == FrostStage::Here && self.outcome.is_none() {
             self.frozen_for += 1;
@@ -348,9 +359,14 @@ impl Sim {
                 None => self.people.push(person),
                 Some(loss) => {
                     self.record.people_lost += 1;
-                    self.grieve(GRIEF_PER_LOSS);
-                    self.beast.remember(-20);
-                    self.events.push(Event::PersonLost { name: person.name(), loss });
+                    if matches!(loss, Loss::Offered | Loss::Devoured) {
+                        self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]);
+                    } else {
+                        self.grieve(GRIEF_PER_LOSS);
+                        self.beast.remember(-20);
+                    }
+                    let x = if person.aboard() { person.x } else { person.x - self.beast.x };
+                    self.events.push(Event::PersonLost { name: person.name(), loss, x });
                     if loss == Loss::GaveUp {
                         self.see_off(&person);
                     }
@@ -401,6 +417,8 @@ impl Sim {
             Act::Work { at, x, left } => self.work(person, at, x, left),
             Act::Build { at, x } => self.build_at(person, at, x),
             Act::Haul { to } => self.haul(person, to),
+            Act::ToAltar => self.walk_to_altar(person),
+            Act::Kneel { left } => self.kneel(person, left),
             Act::Leave => self.leave(person),
             Act::LeaveByRope { lift } => self.leave_by_rope(person, lift),
             Act::Fall { vx, vy } => {
@@ -441,7 +459,7 @@ impl Sim {
         if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
             return Some(self.go_to_table(person));
         }
-        if person.rest < SLEEP_BELOW {
+        if person.rest < SLEEP_BELOW || person.bites > 0 {
             return Some(self.go_to_bed(person));
         }
         let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());
@@ -534,6 +552,7 @@ impl Sim {
         let starved = person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0;
         if person.rest >= if bed { FULL } else { SLEEP_FIRE_UNTIL } || starved {
             person.rest = person.rest.min(FULL);
+            person.bites = 0;
             person.act = Act::Stand { left: 0 };
         }
     }
@@ -551,7 +570,7 @@ impl Sim {
         }
         person.doing = Doing::Build;
         person.face(center);
-        if self.work_on(at, person.effort()) {
+        if self.work_on(at, self.effort(person)) {
             person.happy = if fresh { 30 } else { 0 };
             person.act = if fresh { Act::Cheer { left: 20 } } else { Act::Stand { left: 10 } };
         }
@@ -605,10 +624,12 @@ impl Sim {
 
     pub(crate) fn thought(&self, person: &Resident) -> Thought {
         let danger = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
+        let chosen = matches!(person.act, Act::ToAltar | Act::Kneel { .. });
+        let hunted = chosen || (person.place == Place::Ground && self.hound_near(person.x, HOUND_SCENT));
         if self.outcome.is_some() {
             return if person.happy > 0 { Thought::Happy } else { Thought::None };
         }
-        if (danger && !matches!(person.act, Act::Sleep { .. })) || person.behind || person.fallen.is_some() {
+        if (danger && !matches!(person.act, Act::Sleep { .. })) || person.behind || person.fallen.is_some() || hunted {
             Thought::Afraid
         } else if person.fed < TOO_HUNGRY {
             Thought::Hungry

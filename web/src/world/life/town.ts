@@ -29,6 +29,8 @@ export class Town {
   readonly #buildings = new Map<number, Building>();
   /** Back to front: houses on the back, houses on decks, then the decks with their posts and rails. */
   readonly #rows: readonly [Container, Container, Container];
+  /** Milliseconds since the red fire on the altar flared up. */
+  altarFlare = Infinity;
   /** y of the floor above each column, NaN without a deck. */
   readonly #floors: Float64Array;
   #pass = 0;
@@ -55,6 +57,7 @@ export class Town {
     const count = current[Head.BuildingsLen]!;
     this.#pass++;
     this.#wind += step * (0.6 + moment.speed / 25);
+    this.altarFlare += step;
     this.#keepTime(step);
     // Decks first, because the others may stand on them.
     this.#floors.fill(NaN);
@@ -203,6 +206,11 @@ export class Town {
       case 'ballista':
       case 'kettle':
         return building.show(this.engines.picture(building, fill, clock, step));
+      case 'altar': {
+        const offer = building.clip('offer');
+        const burning = this.altarFlare < offer.length;
+        return building.show(frameAt(burning ? offer : building.clip('idle'), burning ? this.altarFlare : clock));
+      }
       case 'drum':
         return this.#drum(building, working);
       default:

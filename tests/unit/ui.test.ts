@@ -26,7 +26,10 @@ test('events of the same kind that come together make one message', () => {
 
 test('different fates are not told in one sentence', () => {
   const { messages, emit } = eventSource();
-  emit({ ev: 'person_lost', name: 'Wren', loss: 'fell' }, { ev: 'person_lost', name: 'Hob', loss: 'starved' });
+  emit(
+    { ev: 'person_lost', name: 'Wren', loss: 'fell', x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'starved', x: 0 },
+  );
   expect(messages.list.get()).toHaveLength(2);
 });
 
@@ -49,7 +52,7 @@ test('a refusal replaces the one before', () => {
 });
 
 test('sentences fit one and several people', () => {
-  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken' }) as const);
+  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken', x: 0 }) as const);
   expect(t.events.person_lost(lost(['Wren']), 'Bramble')).toBe('Wren was thrown off, and nobody saw where.');
   expect(t.events.person_lost(lost(['Wren', 'Hob']), 'Bramble')).toBe(
     'Wren and Hob were thrown off, and nobody saw where.',

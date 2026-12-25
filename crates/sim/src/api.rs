@@ -75,6 +75,8 @@ kinds! {
         Lookout,
         /// Raised deck that carries a second level.
         Deck,
+        /// Blood altar: without it none of the three deeds is possible. One per town.
+        Altar,
     }
 }
 
@@ -109,7 +111,7 @@ kinds! {
 
 kinds! {
     /// Why the mood is what it is. `Rested`, `Fed`, `Soothed` can be positive.
-    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory }
+    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory, Cruelty }
 }
 
 kinds! {
@@ -119,7 +121,7 @@ kinds! {
 
 kinds! {
     /// What a resident is doing. Decides the animation.
-    Doing { Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer }
+    Doing { Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer, Kneel }
 }
 
 kinds! {
@@ -128,12 +130,32 @@ kinds! {
 }
 
 kinds! {
-    OutcomeKind { Arrived, BeastDied, Abandoned }
+    /// `ArrivedRed`: the goal is reached, but what arrives is the Red Colossus.
+    OutcomeKind { Arrived, BeastDied, Abandoned, ArrivedRed }
+}
+
+impl OutcomeKind {
+    /// Reached the goal, one way or the other.
+    pub const fn arrived(self) -> bool {
+        matches!(self, OutcomeKind::Arrived | OutcomeKind::ArrivedRed)
+    }
 }
 
 kinds! {
     /// Why something fell off or somebody is gone.
-    Loss { Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell }
+    /// `Offered` at the altar, `Devoured` by the beast, `Torn` by hounds.
+    Loss { Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell, Offered, Devoured, Torn }
+}
+
+kinds! {
+    /// What a life is given for: it calms the beast, drives the frost back, or
+    /// heals and feeds the beast.
+    Boon { Calm, Warmth, Flesh }
+}
+
+kinds! {
+    /// What a hound is doing. `Crushed` ones stay where they lie.
+    HoundState { Run, Leap, Bite, Flee, Crushed }
 }
 
 // ------------------------------------------------------------- commands
@@ -167,6 +189,14 @@ border! {
         Discard { good: Good, amount: u16 },
         /// Walk on after the goal has been reached.
         TravelOn,
+        /// Deed at the altar: take blood from the beast, which is food.
+        Bleed,
+        /// Deed at the altar: drive the beast on, however tired it is.
+        Goad,
+        /// Deed at the altar: give a life. `None` takes the one with the lowest spirit.
+        Offer { resident: Option<u32>, boon: Boon },
+        /// A heavy blow with the forelegs. Needs no altar.
+        Stomp,
     }
 }
 
@@ -195,6 +225,12 @@ border! {
         NoFork,
         /// The command would change nothing.
         NoEffect,
+        /// No finished altar in the town.
+        NoAltar,
+        /// Nobody on the back who could be given, or only one is left.
+        NobodyToOffer,
+        /// The beast lies down, bristles or shakes itself and does not obey.
+        BeastUnwilling,
     }
 }
 
@@ -236,7 +272,8 @@ border! {
         /// Somebody on the ground is about to be left behind.
         FallingBehind { name: String },
         CaughtUp { name: String },
-        PersonLost { name: String, loss: Loss },
+        /// Comes for every loss, whatever else tells about it.
+        PersonLost { name: String, loss: Loss, x: i32 },
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
@@ -244,6 +281,32 @@ border! {
         FrostHere,
         FrostGone,
         Ended { kind: OutcomeKind },
+        /// Blood was let: how much food it gave, and which place on the flank
+        /// (0..=5, tail to neck) is open now.
+        Bled { food: i32, wound: u8 },
+        Goaded { ticks: u32 },
+        /// Somebody is on the way to the altar.
+        OfferingBegins { resident: u32, name: String, boon: Boon },
+        /// They did not get there: the altar or their way to it is gone.
+        OfferingBroken { name: String },
+        /// The boon takes effect. `PersonLost` tells who it was.
+        OfferingMade { name: String, boon: Boon, x: i32 },
+        /// The beast has reached or left a stage of red, 0..=3.
+        RedRises { stage: u8 },
+        RedFalls { stage: u8 },
+        /// Howling from behind: a pack will be in sight in so many ticks.
+        HoundsComing { count: u32, ticks: u32 },
+        /// The pack gives up.
+        HoundsGone { crushed: u32 },
+        HoundCrushed { x: i32 },
+        /// A hound has bitten somebody. The third bite kills.
+        Bitten { resident: u32, name: String, bites: u8, x: i32 },
+        /// The forelegs hit the ground. Every crushed hound also has its own event.
+        Stomped { x: i32, crushed: u32 },
+        /// The Red Colossus wants a life and takes one itself after so many ticks.
+        DemandsLife { ticks: u32 },
+        /// It has taken somebody. `PersonLost` follows.
+        Devoured { name: String, x: i32 },
     }
 }
 
@@ -256,6 +319,8 @@ border! {
         pub tick: u32,
         pub outcome: Option<Outcome>,
         pub beast: BeastHud,
+        pub deeds: DeedsHud,
+        pub hounds: HoundsHud,
         pub load: LoadHud,
         pub stores: StoresHud,
         pub people: PeopleHud,
@@ -286,6 +351,53 @@ border! {
         pub feed_wait: u32,
         pub pet_wait: u32,
         pub bracing: bool,
+        /// How red the deeds have made it, and the stage that follows from it, 0..=3.
+        pub red: i32,
+        pub stage: u8,
+        /// Wounds that still bleed.
+        pub wounds: u8,
+        /// Ticks until it takes a life itself, `None` while it wants none.
+        pub demand: Option<u32>,
+    }
+}
+
+border! {
+    /// The deeds of the Red Way. Waiting times are ticks, 0 if ready.
+    pub struct DeedsHud {
+        /// A finished altar stands: without it only `Stomp` works.
+        pub altar: bool,
+        pub bleed_wait: u32,
+        pub goad_wait: u32,
+        pub offer_wait: u32,
+        pub stomp_wait: u32,
+        /// Ticks the beast is still driven on.
+        pub goaded: u32,
+        /// Who would be given if nobody is named.
+        pub weakest: Option<Person>,
+        /// Who is on the way to the altar.
+        pub offering: Option<OfferingHud>,
+    }
+}
+
+border! {
+    pub struct OfferingHud {
+        pub resident: u32,
+        pub name: String,
+        pub boon: Boon,
+    }
+}
+
+border! {
+    pub struct HoundsHud {
+        /// Alive and not fleeing, also while they can only be heard.
+        pub count: u32,
+        /// Units between the nearest one and the feet of the beast, 0 when it is
+        /// among them. `None` if there is no hound.
+        pub distance: Option<i32>,
+        /// How many a stomp would crush if the forelegs came down now.
+        pub in_reach: u32,
+        /// People on the ground, whom they go for first.
+        pub on_ground: u32,
     }
 }
 
@@ -427,7 +539,7 @@ kinds! {
     AlertCode {
         BeastHungry, BeastTired, BeastHurt, BeastAngry, Leaning, Overloaded,
         FoodLow, PeopleHungry, NoBeds, StoresFull, FrostNear, FallingBehind,
-        ForkSoon, NoBuilders,
+        ForkSoon, NoBuilders, Hounds, Demand,
     }
 }
 
@@ -439,6 +551,8 @@ border! {
         /// 0..=3 leaves, 0 for a lost game.
         pub leaves: u8,
         pub people: u32,
+        /// How red the beast was in the end, 0..=3.
+        pub stage: u8,
         pub record: Record,
     }
 }
@@ -460,6 +574,15 @@ border! {
         pub wishes_granted: u32,
         pub distance: i32,
         pub rested_ticks: u32,
+        /// The Red Way: how often each deed was done, and whom it cost.
+        pub bled: u32,
+        pub goaded: u32,
+        pub offered: u32,
+        pub devoured: u32,
+        pub torn: u32,
+        pub hounds_crushed: u32,
+        /// Highest red, permille.
+        pub reddest: i32,
     }
 }
 
@@ -493,6 +616,8 @@ border! {
         pub build_ticks: u32,
         /// Can only stand on the back itself.
         pub ground_only: bool,
+        /// Only one per town.
+        pub unique: bool,
     }
 }
 
@@ -545,7 +670,8 @@ border! {
 
 kinds! {
     /// Why a building does not do its work.
-    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing }
+    /// `Afraid`: the keepers do not dare to go near the Red Colossus.
+    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing, Afraid }
 }
 
 border! {
@@ -570,6 +696,8 @@ border! {
         pub doing: Doing,
         pub thought: Thought,
         pub carrying: Option<(Good, i32)>,
+        /// Bites of hounds that have not healed yet. The third kills.
+        pub bites: u8,
     }
 }
 

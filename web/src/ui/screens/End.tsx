@@ -21,7 +21,7 @@ export function End({ session, onTravelOn, onNew, onHome }: EndProps) {
   const outcome = useSelect(session.hud, (hud) => hud.outcome);
   if (!outcome) return null;
   const beast = session.beastName;
-  const arrived = outcome.kind === 'arrived';
+  const arrived = outcome.kind === 'arrived' || outcome.kind === 'arrived_red';
   return (
     <Dialog title={headline(outcome, beast)} className="end-dialog">
       <div className="verdict-row">
@@ -66,6 +66,7 @@ function headline({ kind }: Outcome, beast: string): string {
 function sentence({ kind, leaves, people }: Outcome, beast: string): string {
   if (kind === 'beast_died') return t.end.beastDied(beast);
   if (kind === 'abandoned') return t.end.abandoned(beast);
+  if (kind === 'arrived_red') return t.end.arrivedRed(beast, people);
   return t.end.arrived[Math.min(LEAVES, Math.max(1, leaves)) - 1]!(beast, people);
 }
 
