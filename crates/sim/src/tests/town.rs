@@ -802,6 +802,29 @@ fn a_site_comes_within_reach_once_and_is_then_over() {
 }
 
 #[test]
+fn nobody_is_too_fast_while_it_lies_on_the_ground() {
+    let mut sim = rich_game();
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    run(&mut sim, 60);
+    let site = only_site(&mut sim, SiteKind::Grove, 300);
+    sim.route.sites[0].amount = 60;
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    assert_eq!(sim.site(site).unwrap().hindrance, Some(Hindrance::TooFast));
+    (sim.beast.motion, sim.beast.motion_age, sim.beast.stamina) = (BeastMotion::Exhausted, 0, 0);
+    let info = sim.site(site).unwrap();
+    assert_eq!((info.chance, info.hindrance), (Chance::Now, None));
+    run(&mut sim, 120);
+    assert_eq!(sim.people.iter().filter(|person| !person.on_back()).count(), 3, "they go");
+    while sim.stands_for() > GOES_ON {
+        run(&mut sim, 1);
+    }
+    assert_eq!(sim.beast.motion, BeastMotion::Exhausted);
+    assert_eq!(sim.site(site).unwrap().hindrance, Some(Hindrance::TooFast), "it is about to get up");
+    run(&mut sim, 600);
+    assert_eq!(sim.record.people_lost, 0);
+}
+
+#[test]
 fn the_time_to_the_goal_does_not_hang_on_the_pace_of_the_moment() {
     let mut sim = rich_game();
     let told = |sim: &Sim| (sim.hud().route.journey_left, sim.hud().route.journey_ticks);

@@ -542,6 +542,22 @@ fn travellers_join_when_there_are_beds() {
 // ------------------------------------------------------------------ people
 
 #[test]
+fn travellers_come_to_a_beast_that_rests() {
+    let mut sim = rich_game();
+    put(&mut sim, BuildingKind::Tent, 0, 0);
+    put(&mut sim, BuildingKind::Tent, 2, 0);
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    run(&mut sim, 40);
+    let (_, rope) = sim.town.ropes().next().unwrap();
+    let site = only_site(&mut sim, SiteKind::Travellers, (rope + REACH_AHEAD) / 1_000 - 30);
+    sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+    assert_eq!(sim.site(site).unwrap().chance, Chance::Now);
+    let events = run(&mut sim, 200);
+    let joined = events.iter().find_map(|e| if let Event::Joined { names } = e { Some(names.len()) } else { None });
+    assert_eq!((joined, sim.beast.motion), (Some(2), BeastMotion::Resting), "{events:?}");
+}
+
+#[test]
 fn travellers_can_be_called_while_the_tent_for_them_is_being_built() {
     let mut sim = rich_game();
     let site = only_site(&mut sim, SiteKind::Travellers, 640);

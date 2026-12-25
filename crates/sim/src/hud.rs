@@ -95,12 +95,7 @@ impl Sim {
             offence: beast.offence,
             pace: beast.pace,
             motion: beast.motion,
-            motion_left: match beast.motion {
-                BeastMotion::Exhausted => {
-                    ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
-                }
-                _ => beast.motion_len.saturating_sub(beast.motion_age),
-            },
+            motion_left: self.stands_for(),
             helps: self.helps(),
             causes,
             misses: self.mood_misses(),

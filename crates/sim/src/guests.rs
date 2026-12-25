@@ -182,9 +182,12 @@ impl Sim {
         let away = self.beast.x - guest.x;
         let Some(site) = self.route.site(guest.site) else { return };
         let marked = site.marked;
-        // They set off when the rope is about to pass, so that nobody has to run far.
-        let rope = self.town.ropes().map(|(_, rope)| self.beast.x + rope - guest.x);
-        let close = rope.into_iter().any(|gap| gap > -TRAVELLERS_START && within_reach(-gap, self.expected_speed(), 0));
+        // They set off when the rope is about to pass, so that nobody has to run
+        // far. While the beast stands it does not come any closer.
+        let speed = self.expected_speed();
+        let start = if speed == 0 { REACH_AHEAD } else { TRAVELLERS_START };
+        let ahead = self.town.ropes().map(|(_, rope)| guest.x - self.beast.x - rope);
+        let close = ahead.into_iter().any(|ahead| ahead < start && within_reach(ahead, speed, 0));
         if marked && close && self.free_beds() > 0 && !self.feared() {
             guest.errand = Errand::Board;
             if let Some(site) = self.route.site_mut(guest.site) {
