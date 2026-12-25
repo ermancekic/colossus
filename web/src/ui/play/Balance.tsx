@@ -30,8 +30,8 @@ export function usePlacement(): { placement: Placement; spot: Spot | null } | nu
   return { placement, spot };
 }
 
-/** Balance and load, now and, while placing, how they would be then. */
-export function Balance() {
+/** Balance and load, now and, while placing, how they would be then. `small`: next to the blows. */
+export function Balance({ small = false }: { small?: boolean }) {
   const { lean, load, weight, comfort, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
     load: Math.round((hud.load.weight * 1000) / Math.max(1, hud.load.comfort)),
@@ -43,6 +43,24 @@ export function Balance() {
   const spot = usePlacement()?.spot;
   const then = spot && !spot.blocked ? spot : null;
   const pin = (value: number) => ({ left: 48 + Math.round((value / 1000) * REACH) });
+  if (small) {
+    return (
+      <div
+        className="gauge small"
+        tabIndex={0}
+        role="img"
+        aria-label={`${t.load.balance}: ${leanText(lean)}`}
+        data-tip={`${t.load.balance}: ${leanText(lean)}\n${t.load.load}: ${t.format.percent(load)}`}
+      >
+        <span className="beam">
+          <Sprite spec={ui.scale} />
+          <Sprite spec={ui.scalePin} className="pin" style={pin(lean)} />
+        </span>
+        <span className={leaning ? 'lean lacking' : 'lean'}>{leanText(lean)}</span>
+        <Change name={t.load.load} now={t.format.percent(load)} then={null} warn={overloaded} />
+      </div>
+    );
+  }
   return (
     <div className="balance">
       <div

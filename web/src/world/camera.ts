@@ -106,10 +106,12 @@ export class Camera {
 
   /**
    * Screen pixels a plane lies lower because the camera is up, and because the
-   * ground shakes. `share` counts for the height, `near` for the shaking.
+   * ground shakes. `share` counts for the height, `near` for the shaking. When
+   * the picture rises, the grass before the road stays, or its roots would show.
    */
   sink(share: number, near: number): number {
-    return Math.round((this.y * share + this.#shaken(near)) * this.zoom);
+    const height = this.y < 0 && share > 1 ? 0 : this.y * share;
+    return Math.round((height + this.#shaken(near)) * this.zoom);
   }
 
   /** Shakes the picture from now on, strength 0..1. */

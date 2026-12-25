@@ -299,6 +299,7 @@ fn some_things_cannot_be_removed() {
     assert_eq!(demolish(&mut sim, 1), Err(Reject::CannotRemove));
     assert_eq!(demolish(&mut sim, deck), Err(Reject::CannotRemove));
     assert_eq!(demolish(&mut sim, tent), Ok(()));
+    assert!(matches!(sim.events.last(), Some(Event::BuildingLost { thrown: false, back: [5, 0, 0, 0], .. })));
     assert_eq!(demolish(&mut sim, deck), Ok(()));
     assert_eq!(sim.stores.amounts[0], 40 + 5 + 8);
     // Nobody pulls up the last rope while somebody is down there.
@@ -527,7 +528,15 @@ fn everybody_holds_on_when_told_to() {
     sim.apply(&Command::Brace { on: true }).unwrap();
     run(&mut sim, 2);
     assert!(sim.people.iter().all(|person| person.doing == Doing::HoldOn));
-    run(&mut sim, BRACE_TICKS);
+    run(&mut sim, BRACE_RELAXES);
+    assert!(!sim.beast.bracing, "with nothing to hold on for they let go by themselves");
+    sim.beast.motion = BeastMotion::Bristling;
+    sim.beast.motion_len = 2 * BRACE_TICKS;
+    sim.beast.anger = FULL;
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    run(&mut sim, BRACE_TICKS - 5);
+    assert!(sim.beast.bracing, "the beast is about to shake");
+    run(&mut sim, 5);
     assert!(!sim.beast.bracing, "nobody can hold on for ever");
 }
 
@@ -846,6 +855,8 @@ fn hounds_come_with_frost_or_blood_and_howl_before() {
     let events = run(&mut sim, 6);
     let howl = events.iter().find_map(|e| if let Event::HoundsComing { count, .. } = e { Some(*count) } else { None });
     let count = howl.expect("a howl");
+    let told = sim.hud().hounds;
+    assert!(told.count == count && told.coming.is_some_and(|ticks| ticks <= HOWL_TICKS), "{told:?}");
     assert!((3..=6).contains(&count));
     assert!(sim.hounds.pack.is_empty() && sim.hud().hounds.count == count);
     run(&mut sim, HOWL_TICKS);

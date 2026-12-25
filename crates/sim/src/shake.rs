@@ -117,7 +117,7 @@ impl Sim {
         self.shaken_off.buildings += 1;
         self.record.buildings_lost += 1;
         self.grieve(GRIEF_PER_SHAKE);
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true });
+        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true, back: [0; 4] });
     }
 
     pub(crate) fn end_shake(&mut self) {

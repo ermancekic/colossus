@@ -40,11 +40,11 @@ export const format = {
   /** All goods that are not zero: 10 wood and 4 stone. */
   goods: (amounts: Goods, names: Record<Good, string>) =>
     listing.format(GOODS.flatMap((good, i) => (amounts[i] ? [`${number(amounts[i])} ${names[good]}`] : []))),
-  /** Names with how often they occur: 3× tent and house. */
-  counted: (names: readonly string[]) => {
+  /** Names with how often they occur: 3× tent, house. */
+  counted: (names: readonly string[]): string[] => {
     const counts = new Map<string, number>();
     for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
-    return listing.format([...counts].map(([name, count]) => (count > 1 ? `${number(count)}×\u00a0${name}` : name)));
+    return [...counts].map(([name, count]) => (count > 1 ? `${number(count)}×\u00a0${name}` : name));
   },
   date: (milliseconds: number) => moment.format(milliseconds),
 };

@@ -447,10 +447,14 @@ impl Sim {
         let meadow = self.route.leg.biome == Biome::Meadow;
         let goaded = self.red.goaded > 0;
         let pace = self.wanted_pace();
+        let fighting = self.war.raid.is_some();
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
             beast.brace_left = beast.brace_left.saturating_sub(1);
+            if !fighting && !matches!(beast.motion, BeastMotion::Bristling | BeastMotion::Shaking) {
+                beast.brace_left = beast.brace_left.min(BRACE_RELAXES);
+            }
             beast.bracing = beast.brace_left > 0;
         }
         let over = beast.motion_len > 0 && beast.motion_age >= beast.motion_len;

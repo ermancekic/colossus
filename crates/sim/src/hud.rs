@@ -37,10 +37,7 @@ impl Sim {
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
             },
-            appetite: (
-                MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE,
-                HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE,
-            ),
+            appetite: (MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE, HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE),
             beast_names: names::BEASTS.map(String::from).to_vec(),
         }
     }
@@ -141,6 +138,7 @@ impl Sim {
         let heard = self.hounds.howl;
         HoundsHud {
             count: heard.map_or(self.hounds.hunting().count() as u32, |howl| howl.count),
+            coming: heard.map(|howl| howl.ticks),
             distance: match heard {
                 Some(_) => Some(away(self.beast.x - HOUND_FROM)),
                 None => self.hounds.hunting().map(|hound| away(hound.x)).min(),
@@ -282,8 +280,10 @@ impl Sim {
 
     fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
+        let ahead = (ahead - FORK_LOCK).max(0);
         ForkHud {
-            ahead: (ahead - FORK_LOCK).max(0) / 1_000,
+            ahead: ahead / 1_000,
+            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
             options: self
                 .route

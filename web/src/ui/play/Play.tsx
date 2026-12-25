@@ -1,33 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import type { GameSession, Speed } from '../../sim/contract';
+import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
 import { Game, type GameContext } from '../game';
-import { useReadable, useSelect } from '../hooks';
+import { useHeight, useReadable, useSame, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { layout } from '../scale';
-import { Alerts } from './Alerts';
+import { caution } from '../settings';
 import { Balance } from './Balance';
 import { BeastCard } from './BeastCard';
 import { Belt } from './Belt';
-import { BigWords, useBigWords } from './BigWords';
+import { BigWords } from './BigWords';
 import { Bristling } from './Bristling';
 import { BuildBar } from './BuildBar';
+import { Tempo } from './caution';
+import { Chips } from './Chips';
+import { inDanger } from './danger';
 import { DetailPanel, type Detail } from './details';
-import { useCaution } from './caution';
 import { Demand } from './Demand';
-import { Encounter, EncounterEnding, useEncounter, useEnding } from './Encounter';
+import { Busy, EncounterEnding, Question, type Ended } from './Encounter';
 import { Fork } from './Fork';
-import { Hints } from './Hints';
-import { useKeys } from './keys';
-import { MessageList } from './MessageList';
+import { Hint, useHint } from './Hints';
+import { useKeys, type Asked } from './keys';
 import { Messages } from './messages';
+import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
+import { ROOM, Sky } from './sky';
+import { givesWay, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
-import { Blows, Threat } from './War';
+import { Blows, comingOf, Coming, Fight } from './War';
 
 interface PlayProps {
   session: GameSession;
@@ -42,11 +46,29 @@ interface PlayProps {
   onOffer: () => void;
 }
 
+/** Units the beast rises at most to look over an encounter that lies on the road, as far as the sky above the town allows. */
+const MOST_LIFT = 56;
+const HEIGHT_LEFT = 358;
+
 /** Everything around the beast while the journey goes on. */
 export function Play({ session, view, covered, away, saveError, onMenu, onGuide, onOffer }: PlayProps) {
-  const { compact } = useReadable(layout);
-  const messages = useMemo(() => new Messages(session), [session]);
-  useEffect(() => () => messages.destroy(), [messages]);
+  const { compact, low, height } = useReadable(layout);
+  const { messages, sky, tempo } = useMemo(
+    () => ({
+      messages: new Messages(session),
+      sky: new Sky(session),
+      tempo: new Tempo(session, caution.get),
+    }),
+    [session],
+  );
+  useEffect(
+    () => () => {
+      messages.destroy();
+      sky.destroy();
+      tempo.destroy();
+    },
+    [messages, sky, tempo],
+  );
 
   const game = useMemo(
     (): GameContext => ({
@@ -67,37 +89,89 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const [detail, setDetail] = useState<Detail | null>(null);
   const placing = useReadable(view.placing) !== null;
   const selected = useReadable(view.selection) !== null;
-  const bristling = useSelect(session.hud, (hud) => hud.beast.motion === 'bristling');
-  const demanding = useSelect(session.hud, (hud) => hud.beast.demand !== null);
   const stage = useSelect(session.hud, (hud) => hud.beast.stage);
-  const fighting = useSelect(
-    session.hud,
-    ({ war }) => war.coming !== null || war.here.length > 0 || war.wyrm !== null || war.arms,
-  );
-  const forkAhead = useSelect(session.hud, (hud) => hud.route.fork !== null);
-  // Folded in a loaded journey whose way is already chosen.
-  const [forkOpen, setForkOpen] = useState(() => (session.hud.get().route.fork?.choice ?? null) === null);
-  // Every new fork shows itself, even if the last one was folded up.
+  const encounter = useSelect(session.hud, (hud) => (hud.encounter?.state === 'open' ? hud.encounter : null));
+  const danger = useSelect(session.hud, inDanger);
+  const fighting = useSelect(session.hud, ({ war }) => war.coming !== null || war.here.length > 0 || war.arms);
+  const [ended, setEnded] = useEnded(session);
+  const hint = useHint(session);
+
+  // Every new fork shows itself, even if the last one was folded up. One whose way is chosen waits folded.
+  const fork = useSelect(session.hud, ({ route }) => (route.fork ? route.leg : null));
+  const [forkFolded, foldFork] = useState(() => (session.hud.get().route.fork?.choice ?? null) !== null);
+  const forkBefore = useRef(fork);
   useEffect(() => {
-    if (!forkAhead) setForkOpen(true);
-  }, [forkAhead]);
-  const forkShown = forkOpen && !placing;
-  /** Something that cannot wait has the place below the belt for itself. */
-  const urgent = bristling || demanding || fighting;
-  const words = useBigWords(session, away);
+    if (forkBefore.current !== fork) foldFork(false);
+    forkBefore.current = fork;
+  }, [fork]);
 
-  const goOn = useCaution(session);
-  const encounter = useEncounter(session);
-  const [ending, forgetEnding] = useEnding(session, goOn);
-  const telling = encounter !== null || ending !== null;
+  // ------------------------------------------- the place below the belt
 
-  const resumeAt = useRef<Speed>(1);
-  const togglePause = useCallback(() => {
-    const speed = session.speed.get();
-    if (speed !== 0) resumeAt.current = speed;
-    session.setSpeed(speed === 0 ? resumeAt.current : 0);
-  }, [session]);
+  const urgent = useSelect(session.hud, (hud) => ({
+    demand: hud.beast.demand !== null,
+    shaking: hud.beast.motion === 'bristling',
+    raid: comingOf(hud) !== null,
+  }));
+  const there: Claims = useSame({
+    ...urgent,
+    tale: encounter !== null,
+    fork: fork !== null,
+    ending: ended !== null,
+    hint: hint !== null,
+  });
+  const [asked, setAsked] = useState<Claim | null>(null);
+  const words = useReadable(sky.words);
+  const speaking = words?.title !== undefined;
+  /** Whoever is reading an encounter while the big words come goes on reading. */
+  const [reading, setReading] = useState(false);
+  const folded = foldedOf({ low, placing, building, danger, forkFolded, speaking, reading });
+  const { card, chips } = share(there, folded, placing ? null : asked);
+  useEffect(() => {
+    if (!speaking) setReading(card === 'tale');
+  }, [speaking, card]);
+  const thereBefore = useRef(there);
+  useEffect(() => {
+    const before = thereBefore.current;
+    thereBefore.current = there;
+    setAsked((claim) => (claim && givesWay(claim, before, there) ? null : claim));
+    // Whoever has to decide or to fight wants to see the beast, not the building cards.
+    const comes = (claim: Claim) => there[claim] && !before[claim];
+    if (comes('tale') || comes('raid') || comes('demand')) setBuilding(false);
+  }, [there]);
+  const bring = (claim: Claim) => {
+    setBuilding(false);
+    view.placing.set(null);
+    if (claim === 'fork') foldFork(false);
+    setAsked(claim);
+  };
+  const foldTheFork = () => {
+    foldFork(true);
+    setAsked(null);
+  };
+  const closeEnding = useCallback(() => setEnded(null), [setEnded]);
 
+  /** On small screens the wide cards would lie on the town, so they lie on the road. */
+  const atTheRoad = low && (card === 'tale' || card === 'fork' || card === 'ending');
+  const urgentCard = card === 'demand' || card === 'shaking' || card === 'raid';
+  useEffect(() => {
+    // An encounter leaves no sky, and a landscape is not worth folding a card for.
+    if (away || covered || urgentCard || (card === 'tale' && !low)) sky.room = ROOM.none;
+    else if (danger) sky.room = ROOM.fight;
+    else sky.room = card === null || card === 'hint' || atTheRoad ? ROOM.free : ROOM.peace;
+  }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
+  useEffect(() => {
+    view.lift.set(atTheRoad && card !== 'fork' ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
+    return () => view.lift.set(0);
+  }, [view, atTheRoad, card, height]);
+  useStretchTitle(session, sky, away);
+  useEffect(() => {
+    // Triumph and death are not to be rushed either.
+    tempo.reading = card === 'ending' || speaking;
+  }, [tempo, card, speaking]);
+
+  // --------------------------------------------------------------- keys
+
+  const togglePause = useCallback(() => tempo.togglePause(), [tempo]);
   const openDetail = useCallback(
     (next: Detail | null) => {
       view.selection.set(null);
@@ -106,54 +180,77 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     [view],
   );
   const closeDetail = useCallback(() => openDetail(null), [openDetail]);
-
-  useKeys(game, covered || away, {
-    pause: togglePause,
-    build: () => setBuilding((open) => !open),
-    stores: () => openDetail(detail === 'stores' ? null : 'stores'),
-    people: () => openDetail(detail === 'people' ? null : 'people'),
-    guide: onGuide,
-    back: () => {
-      if (building) setBuilding(false);
-      else if (selected || detail) closeDetail();
-      else onMenu();
+  const question = useRef<Asked | null>(null);
+  useKeys(
+    game,
+    covered || away,
+    {
+      pause: togglePause,
+      speed: (speed) => tempo.choose(speed),
+      build: () => setBuilding((open) => !open),
+      stores: () => openDetail(detail === 'stores' ? null : 'stores'),
+      people: () => openDetail(detail === 'people' ? null : 'people'),
+      guide: onGuide,
+      goOn: () => card === 'ending' && closeEnding(),
+      back: () => {
+        if (building) setBuilding(false);
+        else if (selected || detail) closeDetail();
+        else if (card === 'ending') closeEnding();
+        else onMenu();
+      },
     },
-  });
+    question,
+  );
 
+  const cards: Record<Claim, () => React.ReactNode> = {
+    demand: () => <Demand />,
+    shaking: () => <Bristling />,
+    raid: () => <Coming />,
+    tale: () => encounter && <Question key={encounter.kind} encounter={encounter} asked={question} />,
+    fork: () => <Fork onFold={foldTheFork} />,
+    ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
+    hint: () => hint && <Hint key={hint} id={hint} />,
+  };
+  const shown = card && cards[card]();
+  const [bottom, floor] = useHeight();
+  // The token on the belt is enough while there is fighting.
+  const planks = low && danger ? chips.filter((claim) => claim !== 'fork' || !isChosen(session)) : chips;
+  const waiting = (
+    <div className="chips">
+      <Chips claims={planks} ended={ended} onBring={bring} />
+    </div>
+  );
   return (
     <Game value={game}>
       <div
-        className={`play red-${stage} ${building && !placing ? 'building-open' : ''} ${away ? 'away' : ''}`}
+        className={`play red-${stage} ${fighting ? 'fighting' : ''} ${away ? 'away' : ''}`}
+        style={{ '--floor': `${floor}px` } as React.CSSProperties}
         inert={away}
       >
         <div className="top-left">
           <BeastCard />
-          <Alerts most={compact ? 2 : 3} saveError={saveError} />
+          <News messages={messages} most={compact ? 2 : 3} saveError={saveError} />
         </div>
         <div className="top-middle">
-          <Belt onFork={() => setForkOpen(true)} />
-          {bristling ? <Bristling /> : demanding && <Demand />}
-          {fighting && <Threat />}
-          {!telling && !words?.dark && <Fork open={forkShown && !urgent} onOpen={setForkOpen} />}
-          {!covered && !away && !words && !placing && !urgent && !telling && !(forkAhead && forkShown) && <Hints />}
+          <Belt onFork={() => bring('fork')} />
+          <div className="strips">
+            <Fight />
+            <Busy />
+          </div>
+          {!atTheRoad && shown}
+          {!atTheRoad && waiting}
+          {words && <BigWords key={words.key} words={words} />}
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
           {!placing && <DetailPanel detail={detail} onClose={closeDetail} />}
         </div>
-        {words && !urgent && !telling && (words.dark || !forkAhead) && (
-          <BigWords key={words.key} title={words.title} line={words.line} dark={words.dark} />
-        )}
-        {encounter ? (
-          <Encounter key={encounter.kind} encounter={encounter} />
-        ) : (
-          ending && <EncounterEnding ended={ending} brief={fighting} onClose={forgetEnding} />
-        )}
-        <div className="bottom">
+        <div className="bottom" ref={bottom}>
+          {atTheRoad && waiting}
+          {atTheRoad && shown}
           {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
-          <div className="bottom-row">
-            <div className="bottom-left">
-              <MessageList messages={messages} />
+          {!(compact && building && !placing) && (
+            <div className="bottom-row">
               <Button
                 icon="build"
                 className="build-button"
@@ -163,15 +260,69 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
               >
                 {t.build.open}
               </Button>
+              <section className="panel controls">
+                {fighting && !placing ? (
+                  <>
+                    <Blows />
+                    <Balance small />
+                  </>
+                ) : (
+                  <Balance />
+                )}
+                <Pace />
+              </section>
+              <Time onPause={togglePause} onSpeed={(speed) => tempo.choose(speed)} onMenu={onMenu} />
             </div>
-            <section className="panel controls">
-              {fighting && !placing ? <Blows /> : <Balance />}
-              <Pace />
-            </section>
-            <Time onPause={togglePause} onMenu={onMenu} />
-          </div>
+          )}
         </div>
       </div>
     </Game>
   );
+}
+
+interface Hands {
+  low: boolean;
+  placing: boolean;
+  building: boolean;
+  danger: boolean;
+  forkFolded: boolean;
+  speaking: boolean;
+  reading: boolean;
+}
+
+/** What may only be a chip for now, because the player has the hands full or something else is being told. */
+function foldedOf({ low, placing, building, danger, forkFolded, speaking, reading }: Hands): Claims {
+  return {
+    tale: placing || building || (speaking && !reading),
+    // On the road it would lie on the fight.
+    fork: forkFolded || placing || (low && (building || danger)) || speaking,
+    // Nobody reads while there is danger.
+    ending: placing || building || danger || speaking,
+    hint: placing || (low && building) || danger || speaking,
+  };
+}
+
+const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;
+
+/** What came of the last decision, until it has been read. */
+function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) => void] {
+  const [ended, setEnded] = useState<Ended | null>(null);
+  useEffect(
+    () =>
+      session.onEvents((events) => {
+        const end = events.findLast((event) => event.ev === 'encounter_ends');
+        // What we merely walked past is only worth a line among the messages.
+        if (end && !end.by_itself) setEnded(end);
+      }),
+    [session],
+  );
+  return [ended, setEnded];
+}
+
+/** Every new landscape is worth a few big words. */
+function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
+  const { leg, biome } = useSelect(session.hud, ({ route }) => ({ leg: route.leg, biome: route.biome }));
+  useEffect(() => {
+    if (!away) sky.say({ title: t.legTitle(biome) }, ROOM.free, false);
+  }, [sky, leg, biome, away]);
 }

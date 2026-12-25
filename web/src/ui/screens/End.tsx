@@ -38,7 +38,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
     if (result.ok) onTakeUp(result.value);
   };
   return (
-    <Dialog title={headline(outcome, beast)} className={`end-dialog ${dark ? 'dark' : arrived ? '' : 'lost'}`}>
+    <Dialog title={headline(outcome, beast)} className={`end-dialog ${dark ? 'dark' : arrived ? '' : 'lost'}`} unasked>
       <div className="pages">
         <div className="numbers">
           <div className="verdict-row">
@@ -71,7 +71,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
       </div>
       <div className="row centered">
         {arrived && (
-          <Button icon="steady" className="large main" data-first tip={t.end.travelOnAbout} onClick={onTravelOn}>
+          <Button icon="steady" className="large main" tip={t.end.travelOnAbout} onClick={onTravelOn}>
             {t.end.travelOn}
           </Button>
         )}

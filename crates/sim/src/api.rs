@@ -465,7 +465,9 @@ border! {
         BuildingDone { id: u32, kind: BuildingKind },
         BuildingDamaged { id: u32, kind: BuildingKind, hp: i32 },
         BuildingRepaired { id: u32, kind: BuildingKind },
-        BuildingLost { id: u32, kind: BuildingKind, x: i32, level: u8, thrown: bool },
+        /// `thrown` off or burnt down, otherwise taken down by order, and `back`
+        /// is what that gave.
+        BuildingLost { id: u32, kind: BuildingKind, x: i32, level: u8, thrown: bool, back: Goods },
         Joined { names: Vec<String> },
         /// Travellers waved goodbye because there was no bed.
         TurnedAway { count: u32 },
@@ -668,6 +670,8 @@ border! {
     pub struct HoundsHud {
         /// Alive and not fleeing, also while they can only be heard.
         pub count: u32,
+        /// While they can only be heard: ticks until they come into sight.
+        pub coming: Option<u32>,
         /// Units between the nearest one and the feet of the beast, 0 when it is
         /// among them. `None` if there is no hound.
         pub distance: Option<i32>,
@@ -823,7 +827,9 @@ border! {
         /// stands, and permille of the way that is left.
         pub left: Option<u32>,
         pub window: i32,
-        /// `Busy`: ticks the beast still has to stand.
+        /// `Busy`: ticks until the beast stands there, 0 once it does, and ticks
+        /// it still has to stand.
+        pub arrives: u32,
         pub busy: u32,
         pub choice: Option<u8>,
         pub ending: Option<Ending>,
@@ -940,8 +946,10 @@ border! {
 
 border! {
     pub struct ForkHud {
-        /// Units until the beast's muzzle reaches the signpost and the choice is final.
+        /// Units until the beast's muzzle reaches the signpost and the choice is
+        /// final, and how long that takes at the steady pace.
         pub ahead: i32,
+        pub ticks: u32,
         pub choice: Option<u8>,
         pub options: Vec<ForkOption>,
         /// Where the beast would go by itself.

@@ -123,10 +123,11 @@ export function Care() {
       <Button
         icon="brace"
         aria-pressed={bracing}
-        aria-label={bracing ? t.beast.release : t.beast.brace}
         tip={`${bracing ? t.beast.release : t.beast.brace} (X)\n${t.beast.braceAbout}`}
         onClick={() => act({ do: 'brace', on: !bracing })}
-      />
+      >
+        {bracing ? t.beast.release : t.beast.brace}
+      </Button>
     </div>
   );
 }

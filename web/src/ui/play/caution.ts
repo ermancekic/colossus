@@ -1,36 +1,76 @@
-import { useCallback, useEffect, useRef } from 'react';
 import type { Event } from '../../generated/types';
 import type { GameSession, Speed } from '../../sim/contract';
-import { caution } from '../settings';
+import { inDanger, isTelling } from './danger';
 
-type Kind = Event['ev'];
 /** What nobody should have to face, or read, at triple speed. */
-const BEGINS: ReadonlySet<Kind> = new Set<Kind>(['raid_coming', 'hounds_coming', 'demands_life', 'encounter_opens']);
-const ENDS: ReadonlySet<Kind> = new Set<Kind>(['raid_ends', 'hounds_gone', 'offering_made', 'devoured']);
+const BEGINS: ReadonlySet<Event['ev']> = new Set<Event['ev']>([
+  'raid_coming',
+  'hounds_coming',
+  'demands_life',
+  'encounter_opens',
+]);
 
 /**
- * Time slows down to normal when danger or a decision comes, and goes on as
- * before once it is over. Returns what goes on: how an encounter ended is to be
- * read first, so the card says when.
+ * How fast the time runs: what the player chooses, the pause, and the caution
+ * that slows it down when danger or a decision comes. It goes on as before only
+ * when nothing dangerous and nothing undecided is left.
  */
-export function useCaution(session: GameSession): () => void {
-  const before = useRef<Speed | null>(null);
-  const goOn = useCallback(() => {
-    // Whoever has chosen a speed in the meantime keeps it.
-    if (before.current !== null && session.speed.get() === 1) session.setSpeed(before.current);
-    before.current = null;
-  }, [session]);
-  useEffect(
-    () =>
+export class Tempo {
+  readonly #session: GameSession;
+  readonly #stop: readonly (() => void)[];
+  /** The speed to go back to once all is quiet. */
+  #before: Speed | null = null;
+  /** The summary already knows of what has just begun. */
+  #known = true;
+  #resumeAt: Speed = 1;
+  #reading = false;
+
+  constructor(session: GameSession, cautious: () => boolean) {
+    this.#session = session;
+    this.#stop = [
       session.onEvents((events) => {
         const speed = session.speed.get();
-        if (speed > 1 && caution.get() && events.some(({ ev }) => BEGINS.has(ev))) {
-          before.current = speed;
-          session.setSpeed(1);
-        } else if (events.some((event) => ENDS.has(event.ev) || (event.ev === 'encounter_ends' && event.by_itself)))
-          goOn();
+        if (speed <= 1 || !cautious() || !events.some(({ ev }) => BEGINS.has(ev))) return;
+        this.#before = speed;
+        this.#known = false;
+        session.setSpeed(1);
       }),
-    [session, goOn],
-  );
-  return goOn;
+      session.hud.subscribe(() => {
+        this.#known = true;
+        this.#goOn();
+      }),
+      session.speed.subscribe(() => this.#goOn()),
+    ];
+  }
+
+  destroy(): void {
+    for (const stop of this.#stop) stop();
+  }
+
+  /** The player is being told how something ended. */
+  set reading(reading: boolean) {
+    this.#reading = reading;
+    this.#goOn();
+  }
+
+  choose(speed: Speed): void {
+    this.#before = null;
+    this.#session.setSpeed(speed);
+  }
+
+  togglePause(): void {
+    const speed = this.#session.speed.get();
+    if (speed !== 0) this.#resumeAt = speed;
+    this.#session.setSpeed(speed === 0 ? this.#resumeAt : 0);
+  }
+
+  #goOn(): void {
+    const hud = this.#session.hud.get();
+    if (this.#before === null || !this.#known || this.#reading || inDanger(hud) || isTelling(hud)) return;
+    // Not while it is paused. It is looked at again when the time goes on.
+    if (this.#session.speed.get() !== 1) return;
+    const speed = this.#before;
+    this.#before = null;
+    this.#session.setSpeed(speed);
+  }
 }
