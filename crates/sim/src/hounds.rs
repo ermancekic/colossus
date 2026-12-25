@@ -237,7 +237,9 @@ impl Sim {
     fn quarry(&self) -> impl Iterator<Item = (u32, i32)> {
         let exposed = |person: &&Resident| person.place == Place::Ground && person.gone.is_none() && person.spared == 0;
         let ours = self.people.iter().filter(exposed).map(|person| (person.id, person.x));
-        ours.chain(self.guests.iter().filter(|guest| guest.exposed()).map(|guest| (guest.id, guest.x)))
+        // The pack follows the beast, so only a camp it comes past is in danger.
+        let near = |guest: &&Guest| guest.exposed() && (guest.x - self.beast.x).abs() < STRANGER_NEAR;
+        ours.chain(self.guests.iter().filter(near).map(|guest| (guest.id, guest.x)))
     }
 
     fn prey(&self, id: u32) -> Option<i32> {
@@ -372,7 +374,9 @@ impl Sim {
     /// Tells once what has become of a camp: when nobody there is hunted any more.
     fn mourn_travellers(&mut self) {
         let hunted = |guest: &Guest| guest.exposed() || guest.spared > 0;
-        let goes_on = self.guests.iter().any(|guest| hunted(guest) && self.hound_near(guest.x, HOUND_SCENT));
+        let goes_on = self.guests.iter().any(|guest| {
+            hunted(guest) && (guest.x - self.beast.x).abs() < STRANGER_NEAR && self.hound_near(guest.x, HOUND_SCENT)
+        });
         if self.hounds.torn.is_empty() || goes_on {
             return;
         }

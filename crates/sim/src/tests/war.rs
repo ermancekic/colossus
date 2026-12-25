@@ -289,6 +289,9 @@ fn dangers_leave_time_to_breathe() {
         assert!(sim.tick < 2_000);
     }
     assert!(sim.tick - over >= PEACE - 2, "{} ticks", sim.tick - over);
+    sim.war.plans = vec![Plan { x: 0, danger: 20, wyrm: false, scout: false }];
+    run(&mut sim, 3);
+    assert!(sim.war.coming.is_none(), "one after the other");
 }
 
 #[test]

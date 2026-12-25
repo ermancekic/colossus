@@ -166,11 +166,14 @@ pub fn seed(world: u32) -> u64 {
     u64::from(world) * 7_919 + 1
 }
 
+pub fn begin(world: u32) -> Sim {
+    Sim::new(&NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] })
+}
+
 /// The same world number gives the same world to every style.
 pub fn play(style: &Style, world: u32, second: bool) -> Story {
     let game = || {
-        let options = NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] };
-        let mut sim = Sim::new(&options);
+        let mut sim = begin(world);
         let mut hands = Hands::new(style, seed(world));
         let mut story = travel(&mut sim, &mut hands);
         if second && story.arrived() && sim.apply(&Command::TravelOn).is_ok() {

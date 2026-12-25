@@ -98,7 +98,8 @@ impl Sim {
     /// answered. In the last legs the pauses are shorter.
     pub(crate) fn at_peace(&self) -> bool {
         let late = self.route.index % LEGS >= LEGS - 2;
-        self.war.quiet >= if late { PEACE_LATE } else { PEACE } && self.tales.lets_fight(self.beast.x)
+        let quiet = self.war.quiet >= if late { PEACE_LATE } else { PEACE };
+        quiet && !self.in_danger() && self.tales.lets_fight(self.beast.x)
     }
 
     // -------------------------------------------------------- planning

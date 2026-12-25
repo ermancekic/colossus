@@ -235,7 +235,7 @@ impl Sim {
         }
     }
 
-    fn is_scout(&self, foe: &Foe) -> bool {
+    pub(crate) fn is_scout(&self, foe: &Foe) -> bool {
         self.war.scout == Some(foe.id)
     }
 
@@ -278,7 +278,8 @@ impl Sim {
     /// One step on the back. True once there.
     fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
         let from = Footing { place: foe.place, x: foe.x, h: foe.h, level: foe.level };
-        let (to, stride) = self.stride(from, x, level, REAVER_WALK);
+        let pace = if self.is_scout(foe) { SCOUT_WALK } else { REAVER_WALK };
+        let (to, stride) = self.stride(from, x, level, pace);
         foe.face(if to.x == foe.x { x } else { to.x });
         (foe.place, foe.x, foe.h, foe.level) = (to.place, to.x, to.h, to.level);
         match stride {
@@ -297,7 +298,7 @@ impl Sim {
         match foe.aim {
             Aim::Climb => {
                 foe.set(FoeAct::Climb);
-                foe.h = (foe.h + REAVER_CLIMBS).min(1_000);
+                foe.h = (foe.h + if self.is_scout(foe) { SCOUT_CLIMBS } else { REAVER_CLIMBS }).min(1_000);
                 if foe.h == 1_000 {
                     (foe.place, foe.h) = (Place::Back, 0);
                     foe.aim = match self.rng.range((0, 99)) {
@@ -434,7 +435,7 @@ impl Sim {
             return;
         };
         if foe.act == FoeAct::Rob {
-            if foe.age >= ROB_TICKS {
+            if foe.age >= if self.is_scout(foe) { ROB_TICKS / 2 } else { ROB_TICKS } {
                 let good = *Good::ALL.iter().max_by_key(|good| self.stores.get(**good)).unwrap_or(&Good::Food);
                 let amount = self.stores.take(good, ROB_LOAD);
                 foe.carry = Some((good, amount));

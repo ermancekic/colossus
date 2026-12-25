@@ -1,8 +1,7 @@
 //! One game as a diary, for looking closer.
 
 use super::{Hands, Style, journey};
-use colossus_sim::Sim;
-use colossus_sim::api::{BeastMotion, Command, Event, Hud, NewGame};
+use colossus_sim::api::{BeastMotion, Command, Event, Hud};
 
 /// Ticks between two lines about the state.
 const EVERY: u32 = 300;
@@ -41,7 +40,7 @@ fn told(event: &Event) -> bool {
 }
 
 pub fn game(style: &Style, world: u32) {
-    let mut sim = Sim::new(&NewGame { seed: format!("bot-{world}"), beast_name: "Shaggs".into(), known: vec![] });
+    let mut sim = journey::begin(world);
     let mut hands = Hands::new(style, journey::seed(world));
     let clock = |tick: u32| format!("{:2}:{:02}", tick / journey::MINUTE, tick % journey::MINUTE / 10);
     while sim.outcome().is_none() && sim.tick() < 60 * journey::MINUTE {

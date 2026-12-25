@@ -533,7 +533,7 @@ pub const STOMP_SETTLES: i32 = 5;
 pub const STOMP_STRAIN: i32 = 25_000;
 pub const STOMP_WAIT: u32 = 80;
 /// It crushes everything around the forelegs, milli-units from the centre.
-pub const STOMP_REACH: (i32, i32) = (30_000, 205_000);
+pub const STOMP_REACH: (i32, i32) = (50_000, 190_000);
 /// Our own people in its reach lie on the ground for so long.
 pub const STOMP_DAZES: i32 = 18;
 /// Crushing this many at one blow makes the town cheer.
@@ -574,7 +574,8 @@ pub const LEG_BITE: i32 = 9_000;
 pub const HOUND_BITE: i32 = 520_000;
 pub const SPARED_TICKS: u32 = 11;
 /// Travellers have more time between the two bites, and the town grieves less for them.
-pub const STRANGER_SPARED: u32 = 26;
+pub const STRANGER_SPARED: u32 = 30;
+pub const STRANGER_NEAR: i32 = 330_000;
 pub const GRIEF_PER_STRANGER: i32 = 40;
 /// Who has been bitten is weak and needs a bed: rest left at most.
 pub const BITTEN_REST: i32 = 450_000;
@@ -657,7 +658,7 @@ pub const DOUSERS: usize = 4;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 13, 26, 44, 62, 78, 94, 106];
+pub const DANGER: [i32; 8] = [0, 12, 22, 36, 50, 62, 74, 84];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// Part of the danger that a town of the first size draws, permille. One of
@@ -758,6 +759,11 @@ pub const REAVER_WALK: i32 = 2_300;
 pub const HOOK_LOOSE: u32 = 7;
 pub const HOOK_FLIES: u32 = 8;
 pub const REAVER_CLIMBS: i32 = 18;
+/// A scout is in and out again before the guards have found their boots.
+pub const SCOUT_WALK: i32 = 3_800;
+pub const SCOUT_CLIMBS: i32 = 26;
+/// What is left of the chance to hit him, permille.
+pub const SCOUT_DODGES: i32 = 400;
 /// Life one blow takes, and ticks between two.
 pub const REAVER_BLOW: (i32, i32) = (300_000, 460_000);
 /// A blow against somebody on the ground, permille of the usual one.
@@ -942,8 +948,9 @@ pub const HIDE_TICKS: i32 = 90;
 /// Bows: pause, chance to aim well, reach from the back and what a deck adds.
 pub const BOW_WAIT: i32 = 25;
 pub const BOW_HITS: i32 = 620;
-/// Hounds are small and quick.
-pub const BOW_HITS_HOUND: i32 = 220;
+/// The same against a reaver who runs, and against hounds and a scout.
+pub const BOW_HITS_RUNNER: i32 = 380;
+pub const BOW_HITS_QUICK: i32 = 200;
 pub const BOW_REACH: i32 = 330_000;
 pub const BOW_DECK_REACH: i32 = 120_000;
 /// The ballista: ticks to wind it up, chance to aim well, harm, reach.

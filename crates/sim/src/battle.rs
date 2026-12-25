@@ -3,7 +3,7 @@
 use crate::Sim;
 use crate::api::{Event, FoeAct, FoeKind, Good, Loss, Place, ShotKind};
 use crate::beast::share;
-use crate::foes::Aim;
+use crate::foes::{Aim, Foe};
 use crate::people::Resident;
 use crate::tuning::*;
 use crate::war::{Chain, Mark, Shot};
@@ -56,8 +56,7 @@ impl Sim {
         let ticks = ((goal - x).abs() / speed).clamp(least, 45);
         let hits = match (kind, mark) {
             (ShotKind::Arrow, Mark::Person(_)) => ARCHER_HITS,
-            (ShotKind::Arrow, Mark::Foe(id)) if id >= HOUND_IDS => BOW_HITS_HOUND,
-            (ShotKind::Arrow, _) => BOW_HITS,
+            (ShotKind::Arrow, Mark::Foe(id)) => self.bow_hits(id),
             (ShotKind::Bolt, _) => BOLT_HITS,
             _ => 1_000,
         };
@@ -76,6 +75,22 @@ impl Sim {
         let id = self.war.next_id();
         if let Some(shot) = self.war.shots.last_mut() {
             shot.id = id;
+        }
+    }
+
+    /// Chance to aim well at a foe, permille: runners are hard to hit, and so is
+    /// whoever is small or careful.
+    fn bow_hits(&self, id: u32) -> i32 {
+        let runs = |foe: &Foe| foe.kind == FoeKind::Reaver && foe.place == Place::Ground;
+        match self.war.foe(id) {
+            Some(foe) if self.war.scout != Some(id) => {
+                if runs(foe) {
+                    BOW_HITS_RUNNER
+                } else {
+                    BOW_HITS
+                }
+            }
+            _ => BOW_HITS_QUICK,
         }
     }
 
