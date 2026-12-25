@@ -78,6 +78,17 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 - `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen.
 - `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, verschlingen. Das rote Tier hat dafür eigene Bilder mit denselben Marken.
 
+### Kampf, Tod und Wegesrand
+
+Alles dazu liegt in `web/src/world/war`. `index.ts` hält die Teile zusammen und übersetzt Ereignisse, die Teile selbst lesen nur Tabellen des Bildes.
+
+- `views.ts` hält zu jeder Zeile einer Tabelle eine Ansicht, nach Kennung. `place.ts` sagt, wo etwas steht: am Boden, am Seil, auf dem Rücken, in der Luft.
+- Bilder, die sich beim Fliegen drehen, liegen in 32 Winkeln fertig vor (`turned.ts`), damit kein Pixel schräg im Raster steht.
+- Der entscheidende Moment einer Handlung (Sehne los, Beil im Bein) kommt aus der Simulation: Bis dahin hält die Animation davor an (`RELEASES` in `foe-looks.ts`). Schüsse werden dem letzten Schritt voraus gezeichnet, damit sie genau dann da sind, wenn sie treffen.
+- **Wucht** besteht aus vier Teilen: `scene.freeze` hält das Bild für zwei bis fünf Bilder an, `scene.quake` erschüttert Kamera und Landschaft, `shock.ts` lässt alles am Boden der Reihe nach hüpfen, `bursts.ts` wirft Erde, Staub und Splitter.
+- `glow.ts` sammelt in jedem Bild neu ein, was leuchtet: Brände, Pech, Fackeln, Grablichter, der Schlund des Wurms.
+- Was für eine Begegnung am Weg steht, ist eine Tabelle in `tales.ts`: Bild, Krähen, Fliegen, Licht, Rauch, Figuren. `wayside.ts` spielt sie und zeigt, wie sie ausgegangen ist.
+
 ## Oberfläche
 
 - React liest einen Store, der fünfmal je Sekunde aktualisiert wird. Nichts in React läuft je Bild.

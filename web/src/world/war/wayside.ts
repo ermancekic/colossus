@@ -96,7 +96,8 @@ export class Wayside {
     this.#fire = clipOf(scene.textures, war.flames, 'big');
     scene.layers.behind.addChild(this.#box);
     this.#stray = new Calf(scene.textures, scene.layers.behind);
-    this.#calf = new Calf(scene.textures, scene.layers.behind);
+    // In front of the flank, where one can see it. The stray stands beside the path.
+    this.#calf = new Calf(scene.textures, scene.layers.front);
   }
 
   update(moment: Moment, step: number): void {
