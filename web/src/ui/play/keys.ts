@@ -2,6 +2,7 @@ import type { GameContext } from '../game';
 import { useWindowEvent } from '../hooks';
 import { PACES } from './Pace';
 import { buildingIds } from './tables';
+import { BLOWS } from './War';
 
 interface KeyActions {
   pause: () => void;
@@ -23,25 +24,29 @@ export function useKeys({ session, view, act }: GameContext, covered: boolean, a
     if (key === ' ' && target instanceof HTMLButtonElement) return;
 
     const pace = PACES.find((entry) => entry.key.toLowerCase() === key);
+    const blow = BLOWS.find((entry) => entry.letter.toLowerCase() === key);
     const handled = pace
       ? () => act({ do: 'set_pace', pace: pace.pace })
-      : {
-          ' ': actions.pause,
-          '1': () => session.setSpeed(1),
-          '2': () => session.setSpeed(2),
-          '3': () => session.setSpeed(3),
-          h: () => act({ do: 'recall' }),
-          f: () => act({ do: 'feed' }),
-          s: () => act({ do: 'pet' }),
-          x: () => act({ do: 'brace', on: !session.hud.get().beast.bracing }),
-          b: actions.build,
-          p: actions.people,
-          i: actions.stores,
-          F1: actions.guide,
-          Escape: actions.back,
-          ArrowLeft: () => walk(-1),
-          ArrowRight: () => walk(1),
-        }[key];
+      : blow
+        ? () => act(blow.command)
+        : {
+            ' ': actions.pause,
+            '1': () => session.setSpeed(1),
+            '2': () => session.setSpeed(2),
+            '3': () => session.setSpeed(3),
+            h: () => act({ do: 'recall' }),
+            f: () => act({ do: 'feed' }),
+            s: () => act({ do: 'pet' }),
+            x: () => act({ do: 'brace', on: !session.hud.get().beast.bracing }),
+            m: () => act({ do: 'arms', on: !session.hud.get().war.arms }),
+            b: actions.build,
+            p: actions.people,
+            i: actions.stores,
+            F1: actions.guide,
+            Escape: actions.back,
+            ArrowLeft: () => walk(-1),
+            ArrowRight: () => walk(1),
+          }[key];
     if (!handled) return;
     event.preventDefault();
     handled();

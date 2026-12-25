@@ -117,6 +117,13 @@ export interface Scene {
   pointer(): { x: number; y: number } | null;
   /** Short shake of the picture, strength 0..1. Ignored when `calm`. */
   jolt(strength: number): void;
+  /**
+   * Something heavy has hit the ground `x` units from the beast's centre: a
+   * jolt that also runs through grass, stones and trees around that spot.
+   */
+  quake(x: number, strength: number): void;
+  /** Holds the whole picture for a moment, so that a blow can be felt. */
+  freeze(milliseconds: number): void;
 }
 
 /** Implemented by world/life. One instance per shown session. */

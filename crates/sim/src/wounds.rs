@@ -1,0 +1,180 @@
+//! Life and wounds of the people: how they are hurt, how they heal.
+//!
+//! Below [`LIMPS_BELOW`] somebody limps and works slowly, below [`DOWN_BELOW`]
+//! they go down and need a bed. A keeper with herbs heals fastest.
+
+use crate::Sim;
+use crate::api::{BuildingKind, Doing, Event, Good, Loss, Place};
+use crate::beast::share;
+use crate::people::{Act, Resident};
+use crate::tuning::*;
+
+impl Sim {
+    /// Takes life from somebody by id. True if that kills them.
+    pub(crate) fn hurt(&mut self, id: u32, harm: i32, why: Loss, by: Option<u32>) -> bool {
+        let Some(index) = self.people.iter().position(|person| person.id == id && person.gone.is_none()) else {
+            return false;
+        };
+        let mut person = self.people[index];
+        let dead = self.injure(&mut person, harm, why, by);
+        self.people[index] = person;
+        dead
+    }
+
+    /// Takes life from somebody. `by`: the foe who did it and can be fought.
+    pub(crate) fn injure(&mut self, person: &mut Resident, harm: i32, why: Loss, by: Option<u32>) -> bool {
+        if self.outcome.is_some() {
+            return false;
+        }
+        let shield = why != Loss::Fell && self.is_guard(person);
+        let before = person.life;
+        person.life -= if shield { share(harm, GUARD_SHIELD) } else { harm };
+        if person.life <= 0 {
+            (person.life, person.gone) = (0, Some(why));
+            return true;
+        }
+        let passes = |line: i32| before >= line && person.life < line;
+        if passes(LIMPS_BELOW) || passes(DOWN_BELOW) {
+            let foe = by.and_then(|id| self.war.foe(id)).map(|foe| foe.kind);
+            self.events.push(Event::Wounded {
+                resident: person.id,
+                name: person.name(),
+                foe,
+                health: person.life / 1_000,
+                x: person.world(self.beast.x) - self.beast.x,
+            });
+        }
+        let steady = matches!(person.place, Place::Back | Place::Deck | Place::Ground);
+        if person.life < DOWN_BELOW {
+            if steady && !matches!(person.act, Act::Down { .. } | Act::Recover { .. }) {
+                self.drop_load(person);
+                person.act = Act::Down { left: DOWN_TICKS };
+            }
+        } else if let Some(foe) = by
+            && steady
+            && !matches!(person.act, Act::Fight { .. } | Act::ToAltar | Act::Kneel { .. })
+        {
+            // Nobody lets themselves be slaughtered.
+            self.drop_load(person);
+            person.act = Act::Fight { foe, left: 6 };
+        }
+        false
+    }
+
+    /// Whoever fights or falls lets go of the goods. On the back others pick them up.
+    fn drop_load(&mut self, person: &mut Resident) {
+        if let Some((good, amount)) = person.carry.take()
+            && person.on_back()
+        {
+            self.stores.add(good, amount, self.town.capacity());
+        }
+    }
+
+    // --------------------------------------------------------- healing
+
+    /// Life comes back by itself, very slowly, unless there is nothing to eat.
+    pub(crate) fn heal_slowly(&self, person: &mut Resident) {
+        if person.fed == 0 {
+            person.life = (person.life - STARVING_HURTS).max(person.life.min(STARVED_LIFE));
+        } else if person.life > 0 {
+            let asleep = person.doing == Doing::Sleep;
+            person.life = (person.life + if asleep { LIFE_ASLEEP } else { LIFE_AWAKE }).min(FULL);
+        }
+    }
+
+    /// Too weak to do anything but lie down.
+    pub(crate) fn needs_bed(&self, person: &Resident) -> bool {
+        if person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0 {
+            return false;
+        }
+        let idle = person.act.leisure() && !self.war.alarm();
+        person.life < if idle { LIMPS_BELOW } else { DOWN_BELOW }
+    }
+
+    pub(crate) fn sickbed(&self, person: &Resident) -> Act {
+        match self.go_to_bed(person) {
+            Act::Sleep { at, x } => Act::Recover { at, x },
+            other => other,
+        }
+    }
+
+    pub(crate) fn lie_down(&mut self, person: &mut Resident, left: i32) {
+        person.doing = Doing::Down;
+        let rises = if person.place == Place::Ground { Act::Home } else { self.sickbed(person) };
+        person.act = if left > 0 { Act::Down { left: left - 1 } } else { rises };
+    }
+
+    pub(crate) fn recover(&mut self, person: &mut Resident, at: Option<u32>, x: i32) {
+        let home = at.and_then(|id| self.town.get(id)).filter(|home| home.usable()).map(|home| home.level);
+        if at.is_some() && home.is_none() {
+            person.act = Act::Stand { left: 0 };
+            return;
+        }
+        let level = home.unwrap_or(0);
+        if !person.is_in(x, level) && !self.go(person, x, level, WALK) {
+            return;
+        }
+        if at.is_some() {
+            person.place = Place::Inside;
+        }
+        person.doing = Doing::Down;
+        person.rest = (person.rest + SLEEP_FIRE).min(FULL);
+        person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
+        let hungry = person.fed < TOO_HUNGRY && self.stores.get(Good::Food) > 0;
+        if person.life >= RECOVERED || hungry {
+            person.act = Act::Stand { left: 0 };
+        }
+    }
+
+    /// Somebody a keeper with herbs should look after, the weakest first.
+    pub(crate) fn patient(&self, keeper: &Resident) -> Option<u32> {
+        if self.stores.get(Good::Herbs) == 0 {
+            return None;
+        }
+        let tended = |id: u32| self.people.iter().any(|other| matches!(other.act, Act::Tend { who, .. } if who == id));
+        self.people
+            .iter()
+            .filter(|person| person.id != keeper.id && person.gone.is_none() && person.life < LIMPS_BELOW)
+            .filter(|person| person.on_back() && matches!(person.act, Act::Recover { .. } | Act::Down { .. }))
+            .filter(|person| !tended(person.id))
+            .min_by_key(|person| (person.life, person.id))
+            .map(|person| person.id)
+    }
+
+    pub(crate) fn tend(&mut self, keeper: &mut Resident, who: u32, left: i32) {
+        let patient = self.person(who).filter(|person| person.on_back() && person.life < RECOVERED);
+        let Some((x, level)) = patient.map(|person| (person.x, person.level)) else {
+            keeper.act = Act::Stand { left: 0 };
+            return;
+        };
+        let side = if keeper.x < x { -7_000 } else { 7_000 };
+        if !self.go(keeper, (x + side).clamp(-BACK_END, BACK_END), level, CARRY) {
+            return;
+        }
+        keeper.face(x);
+        keeper.doing = Doing::Kneel;
+        keeper.act = Act::Tend { who, left: left - 1 };
+        if left > 0 {
+            return;
+        }
+        keeper.act = Act::Stand { left: 5 };
+        if self.stores.take(Good::Herbs, 1) == 0 {
+            return;
+        }
+        if let Some(person) = self.people.iter_mut().find(|person| person.id == who) {
+            person.life = (person.life + HERB_LIFE).min(FULL);
+            self.events.push(Event::Tended { resident: who, name: person.name() });
+        }
+    }
+
+    // ------------------------------------------------------------- who
+
+    /// Bears a shield: somebody from the guardhouse.
+    pub(crate) fn is_guard(&self, person: &Resident) -> bool {
+        self.post_of(person) == Some(BuildingKind::Guardhouse)
+    }
+
+    pub(crate) fn post_of(&self, person: &Resident) -> Option<BuildingKind> {
+        person.job.and_then(|id| self.town.get(id)).map(|building| building.kind)
+    }
+}

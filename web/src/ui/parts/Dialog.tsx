@@ -17,6 +17,8 @@ export function Dialog({ title, onClose, className = '', children }: DialogProps
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
+    // The browser takes the first control, which is not always the one that matters.
+    element.querySelector<HTMLElement>('[data-first]')?.focus();
     return () => element.close();
   }, []);
   return (

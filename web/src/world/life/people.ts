@@ -1,14 +1,15 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
-import { OUTFITS, people as peopleArt, peopleExtras, zealots, type PERSON_TAGS } from '../../assets/manifest';
+import { Container, Sprite, Texture } from 'pixi.js';
+import { peopleExtras, uiWar, type PERSON_TAGS, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
-import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
+import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place, type Thought } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
+import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
 import { approach, findRow, mix, scatter } from './rows';
 import type { Ropes } from './ropes';
 import type { Town } from './town';
 
-type Tag = keyof typeof PERSON_TAGS;
+type Tag = keyof typeof PERSON_TAGS | keyof typeof WOE_TAGS;
 
 const TAG: Record<Doing, Tag> = {
   idle: 'idle',
@@ -25,8 +26,15 @@ const TAG: Record<Doing, Tag> = {
   fall: 'fall',
   wave: 'cheer',
   cheer: 'cheer',
-  kneel: 'sit',
+  kneel: 'mourn',
+  fight: 'fight',
+  limp: 'limp',
+  down: 'down',
+  mourn: 'mourn',
+  bear: 'bear',
 };
+/** Their frames follow the way covered. */
+const STEPS: readonly Tag[] = ['walk', 'climb', 'limp', 'bear'];
 
 /** Units walked while one frame of the walk is shown, so that feet do not slide. */
 const STRIDE = 3.4;
@@ -37,8 +45,12 @@ const HEAD = 16;
 /** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
 const BUBBLE_CYCLE_MS = 7000;
 const BUBBLE_SHOWN_MS = 3200;
+/** War leaves no time for bubbles: these are shown by a sign over the head. */
+const SIGNS: Partial<Record<Thought, string>> = { wounded: 'wounded', armed: 'arms' };
 const ASLEEP = THOUGHT.indexOf('tired');
 const ROOF = 34;
+/** Pixels per millisecond somebody climbs up to a post above the floor. */
+const PERCHES = 0.045;
 
 /** A resident as it is drawn right now. */
 export interface Person {
@@ -62,6 +74,8 @@ class View implements Person {
   clips!: Record<Tag, Clip>;
   /** Outfit and look the clips belong to. */
   dress = -1;
+  /** 0 none, 1 + `Job`. */
+  job = 0;
   x = 0;
   y = 0;
   /** Without the offsets that keep people apart, to measure the way walked. */
@@ -70,6 +84,9 @@ class View implements Person {
   /** Steps aside and towards the viewer, so that a crowd does not stand on one line. */
   aside = 0;
   lane = NaN;
+  /** Pixels above the floor, on a post that has one of its own, and where that is. */
+  raised = 0;
+  perch = 0;
   place: Place = 'back';
   doing: Doing = 'idle';
   direction = 1;
@@ -100,6 +117,10 @@ interface Spot {
 export class People {
   /** Called at every stroke of somebody's tool. */
   onStroke: (person: Person) => void = () => {};
+  /** Pixels somebody with a job (0 none, 1 + `Job`) stands above the floor at `x`, e.g. in an archers' nest. */
+  perch: (job: number, x: number) => number = () => 0;
+  /** Pixels a heavy blow has thrown up whoever stands on the ground at `x`. */
+  hop: (x: number) => number = () => 0;
 
   readonly #scene: Scene;
   readonly #town: Town;
@@ -125,7 +146,12 @@ export class People {
     scene.layers.front.addChild(this.#onGround);
     scene.layers.air.addChild(this.#bubbles);
     this.#loads = GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!);
-    this.#thoughts = THOUGHT.slice(1).map((thought) => scene.textures.tag(peopleExtras.thought, thought)[0]!);
+    this.#thoughts = THOUGHT.slice(1).map((thought) => {
+      const sign = SIGNS[thought];
+      if (!sign) return scene.textures.tag(peopleExtras.thought, thought)[0]!;
+      const { source, frame } = scene.textures.tag(uiWar.iconsWar, sign)[0]!;
+      return new Texture({ source, frame, defaultAnchor: { x: 0.5, y: 1 } });
+    });
   }
 
   update(moment: Moment, step: number): void {
@@ -256,13 +282,15 @@ export class People {
     view.walked = walked;
 
     const tag = TAG[view.doing];
-    const standing = tag !== 'walk' && tag !== 'climb' && tag !== 'fall';
+    const standing = !STEPS.includes(tag) && tag !== 'fall';
     const pace = step * 0.024;
     view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, pace);
     const lanes = onGround ? 1 + scatter(view.id, 1) * 6 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
     view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, pace);
+    view.perch = standing && (place === 'back' || place === 'deck') ? this.perch(view.job, to.x) : 0;
+    view.raised = approach(view.raised, view.perch, step * PERCHES);
     view.x = to.x + view.aside;
-    view.y = to.y + Math.round(view.lane);
+    view.y = to.y + Math.round(view.lane - view.raised) - (onGround ? Math.round(this.hop(to.x)) : 0);
   }
 
   #enter(view: View, place: Place): void {
@@ -277,12 +305,12 @@ export class People {
     root.position.set(direct ? this.#scene.groundX(view.x + moment.beastX) : Math.round(view.x), Math.round(view.y));
     root.scale.x = view.direction;
 
-    const tag = TAG[doing];
+    const tag = view.raised === view.perch ? TAG[doing] : 'climb';
     const clip = view.clips[tag];
     const time = moment.clock + view.id * 433;
     let lift = 0;
-    if (tag === 'walk' || tag === 'climb') {
-      const frame = Math.floor(view.stride) % clip.frames.length;
+    if (STEPS.includes(tag)) {
+      const frame = Math.floor(view.stride + view.raised / STRIDE) % clip.frames.length;
       body.texture = clip.frames[frame]!;
       lift = frame % 2;
     } else {
@@ -343,6 +371,7 @@ export class People {
     if (job === 0 && scatter(view.id, 12) < this.#scene.tide.crimson) job = ZEALOT;
     const dress = job * 16 + look;
     if (dress === view.dress) return;
+    view.job = job;
     view.dress = dress;
     view.clips = this.#outfit(job, look);
   }
@@ -352,9 +381,11 @@ export class People {
     const key = job * 16 + look;
     let clips = this.#clips.get(key);
     if (!clips) {
-      const spec = job === ZEALOT ? zealots[`zealot-${look}`]! : peopleArt[`${OUTFITS[job]!}-${look}`]!;
+      const { daily, woe } = job === ZEALOT ? zealotOf(look) : outfitOf(job, look);
       clips = Object.fromEntries(
-        Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)]),
+        [daily, woe].flatMap((spec) =>
+          Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const),
+        ),
       ) as Record<Tag, Clip>;
       this.#clips.set(key, clips);
     }

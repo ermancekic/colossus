@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { people as clothes, type Outfit } from '../../assets/manifest';
 import type { BuildingInfo, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
+import { clothesOf } from '../art';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
@@ -211,7 +211,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 
 function ResidentDetail({ info }: { info: ResidentInfo }) {
   const { session, view } = useGame();
-  const outfit: Outfit = info.job ?? 'idle';
+  const entry = session.book().find((named) => named.id === info.id);
   const place = (id: number | null, tip: string) => {
     const building = id === null ? null : session.building(id);
     return (
@@ -224,20 +224,28 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
   };
   return (
     <>
-      <Title picture={<Sprite spec={clothes[`${outfit}-${info.look}`]!} tag="idle" round={900} />} name={info.name}>
+      <Title picture={<Sprite spec={clothesOf(info)} tag="idle" round={900} />} name={info.name}>
         <span className="soft">{info.job ? t.jobs[info.job].task : t.noJob}</span>
       </Title>
       <p>
-        {info.name} {t.doing[info.doing]}
+        {t.people.does(info.name, t.doing[info.doing])}
         {info.carrying && `, ${t.people.carrying(info.carrying[1], info.carrying[0])}`}.
       </p>
       <p className="state">
         <Icon name={info.thought === 'none' || info.thought === 'happy' ? 'check' : 'warning'} />
         {t.thoughts[info.thought]}
       </p>
+      <Value name={t.people.health} value={info.health} />
       <Value name={t.people.fed} value={info.fed} />
       <Value name={t.people.rest} value={info.rest} />
       <Value name={t.people.spirit} value={info.spirit} />
+      {info.friend && (
+        <p className="line">
+          <span>{t.people.friend}</span>
+          <People list={[info.friend]} />
+        </p>
+      )}
+      {entry && <p className="soft">{t.people.joined(entry.joined)}</p>}
       <div className="row end">
         {place(info.building, t.people.workplace)}
         {place(info.home, t.people.home)}
@@ -382,23 +390,32 @@ function StoresDetail() {
   );
 }
 
+/** Below this health somebody limps, in permille. */
+const HURT = 600;
+
 function PeopleDetail() {
   const { session, view } = useGame();
   const { count, spirit, jobs } = useHud((hud) => hud.people);
+  const unburied = useHud((hud) => hud.war.unburied);
+  // The wounded first, everybody else in the steady order.
   const everyone = residentIds(session)
     .map((id) => session.resident(id))
-    .filter((person) => person !== null);
+    .filter((person) => person !== null)
+    .sort((a, b) => Math.min(a.health, HURT) - Math.min(b.health, HURT));
+  const lost = session.book().filter((named) => named.fate !== null);
   return (
     <>
       <Title picture={<Icon name="people" />} name={t.people.count(count)} />
       <Value name={t.people.spirit} value={spirit} />
       <p className="jobs">
-        {jobs.map((job) => (
-          <span key={job.job}>
-            <Icon name={job.job} />
-            {t.jobs[job.job].plural} {job.filled}/{job.slots}
-          </span>
-        ))}
+        {jobs
+          .filter((job) => job.slots > 0)
+          .map((job) => (
+            <span key={job.job}>
+              <Icon name={job.job} />
+              {t.jobs[job.job].plural} {job.filled}/{job.slots}
+            </span>
+          ))}
       </p>
       <ul className="everyone">
         {everyone.map((person) => (
@@ -408,12 +425,35 @@ function PeopleDetail() {
               className="link"
               onClick={() => view.selection.set({ type: 'resident', id: person.id })}
             >
-              <Icon name={person.job ?? 'idle'} />
-              <strong>{person.name}</strong> {t.doing[person.doing]}
+              <Icon name={person.health < HURT ? 'wounded' : (person.job ?? 'idle')} />
+              <strong>{person.name}</strong>
+              {person.health < HURT ? (
+                <span className="lacking">{t.people.hurt(t.format.percent(person.health))}</span>
+              ) : (
+                t.doing[person.doing]
+              )}
             </button>
           </li>
         ))}
       </ul>
+      {lost.length > 0 && (
+        <>
+          <p className="over">
+            {t.people.dead}
+            {unburied > 0 && <span className="lacking">{`, ${t.people.waiting(unburied)}`}</span>}
+          </p>
+          <ul className="everyone gone">
+            {lost.toReversed().map((named) => (
+              <li key={named.id}>
+                <span className="link">
+                  <Icon name="grave" />
+                  <strong>{named.name}</strong> {t.book.where(t.book.fates[named.fate!], named.leg)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </>
   );
 }
