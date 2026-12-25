@@ -1,157 +1,157 @@
 {
   "frames": [
     {
-      "filename": "fx-bird fly_1",
+      "filename": "red-wound fresh_1",
       "frame": {
         "x": 0,
         "y": 0,
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
       "sourceSize": {
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
-      "duration": 90
+      "duration": 200
     },
     {
-      "filename": "fx-bird fly_2",
+      "filename": "red-wound fresh_2",
       "frame": {
-        "x": 16,
+        "x": 40,
         "y": 0,
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
       "sourceSize": {
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
-      "duration": 70
+      "duration": 200
     },
     {
-      "filename": "fx-bird fly_3",
-      "frame": {
-        "x": 32,
-        "y": 0,
-        "w": 16,
-        "h": 14
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 16,
-        "h": 14
-      },
-      "sourceSize": {
-        "w": 16,
-        "h": 14
-      },
-      "duration": 100
-    },
-    {
-      "filename": "fx-bird fly_4",
-      "frame": {
-        "x": 48,
-        "y": 0,
-        "w": 16,
-        "h": 14
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 16,
-        "h": 14
-      },
-      "sourceSize": {
-        "w": 16,
-        "h": 14
-      },
-      "duration": 70
-    },
-    {
-      "filename": "fx-bird perch_1",
-      "frame": {
-        "x": 64,
-        "y": 0,
-        "w": 16,
-        "h": 14
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 16,
-        "h": 14
-      },
-      "sourceSize": {
-        "w": 16,
-        "h": 14
-      },
-      "duration": 900
-    },
-    {
-      "filename": "fx-bird perch_2",
+      "filename": "red-wound fresh_3",
       "frame": {
         "x": 80,
         "y": 0,
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
       "sourceSize": {
-        "w": 16,
-        "h": 14
+        "w": 40,
+        "h": 48
       },
-      "duration": 260
+      "duration": 200
+    },
+    {
+      "filename": "red-wound fresh_4",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 48
+      },
+      "duration": 200
+    },
+    {
+      "filename": "red-wound scar_1",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 48
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "red-wound scar_2",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 48
+      },
+      "duration": 1000
     }
   ],
   "meta": {
     "app": "https://github.com/ermancekic/Pixelator",
     "version": "0.1.0",
-    "image": "bird.sheet.png",
+    "image": "wound.sheet.png",
     "format": "RGBA8888",
     "size": {
-      "w": 96,
-      "h": 14
+      "w": 240,
+      "h": 48
     },
     "scale": "1",
     "frameTags": [
       {
-        "name": "fly",
+        "name": "fresh",
         "from": 0,
         "to": 3,
         "direction": "forward"
       },
       {
-        "name": "perch",
+        "name": "scar",
         "from": 4,
         "to": 5,
         "direction": "forward"
@@ -159,15 +159,30 @@
     ],
     "layers": [
       {
-        "name": "Bird",
+        "name": "Blood-soaked locks",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Running blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Cut and seam",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Fur over the edge",
         "opacity": 255,
         "blendMode": "normal"
       }
     ],
     "slices": [],
     "pivot": {
-      "x": 8,
-      "y": 14
+      "x": 20,
+      "y": 48
     }
   }
 }

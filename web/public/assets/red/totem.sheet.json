@@ -1,0 +1,111 @@
+{
+  "frames": [
+    {
+      "filename": "red-totem skull",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 40
+      },
+      "duration": 200
+    },
+    {
+      "filename": "red-totem ribs",
+      "frame": {
+        "x": 16,
+        "y": 0,
+        "w": 16,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 40
+      },
+      "duration": 200
+    },
+    {
+      "filename": "red-totem ring",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 16,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 40
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.0",
+    "image": "totem.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 48,
+      "h": 40
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "kind",
+        "from": 0,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Pole and foot",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Skull, ribs, ring",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ribbons and blood",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 8,
+      "y": 20
+    }
+  }
+}
