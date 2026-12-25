@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test';
 import { button, expect, hurryUntil, message, placeOnBack, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { readyFor, scene, STURDY } from '../support/scenes.ts';
+import { isPeaceful, readyFor, scene, STURDY } from '../support/scenes.ts';
 
 const blow = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 /** A blow that has been struck has to be waited for. */
@@ -50,7 +50,11 @@ test('meet a raid with all four blows and call to arms', async ({ page }) => {
 test('a raid ends and is summed up', async ({ page }) => {
   await playFile(
     page,
-    scene('last blow', 50, (events, hud) => events.some((event) => event.ev === 'raid_ends') && !hud().outcome),
+    scene('last blow', 50, (events, hud) => {
+      const ends = events.some((event) => event.ev === 'raid_ends') && !hud().outcome;
+      // Nothing more urgent may follow at once.
+      return ends && isPeaceful([], hud()) && hud().beast.anger < 500;
+    }),
   );
   await expect(page.getByRole('status').filter({ hasText: 'They are gone' })).toBeVisible();
   await expect(blow(page, 'Stomp')).toBeHidden();

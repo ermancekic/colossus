@@ -67,7 +67,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 - **Laune** (`mood.ts`): Wort, Balken, Gesicht und Gründe kommen aus einer Quelle und sagen dasselbe. Zwischen 40 und 60 % heißt sie „Calm“. Unter 60 % steht zuerst, was gegen uns spricht, und wenn da nichts ist, was dem Tier fehlt („would like a scratch“). Ein Groll nennt seinen Anlass. Ist es zornig, zeigt derselbe Balken den Zorn, eine eigene Sorge gibt es dafür nicht.
 - **Fundstellen** (`prospect.ts`): Eine Marke unterscheidet sich in der Form: Fahne = eine Gruppe soll hin, Strickleiter = in Reichweite, matt = noch zu weit, gesprungen = vorbei. Karte und Tipp sagen genau einen Satz: wann die Gruppe hinuntergeht oder warum niemand geht („We are too fast for anybody to climb down“).
 - **Leute:** Wer verwundet ist oder hungert, steht oben. Posten ohne jemanden sagen, was deshalb nicht geschieht („Scouts 0/1: nobody is on the lookout“), ein Klick auf das Plus schickt eine freie Hand. Baustellen nennen, wer baut, und „Send hands“ ruft jemanden von seinem Posten dazu.
-- Ein Tipp hat nur dann eine fette Zeile, wenn sie eine Überschrift ist. Was sich rollen lässt, zeigt unten einen Pfeil, bis das Ende erreicht ist.
+- Ein Tipp hat nur dann eine fette Zeile, wenn sie eine Überschrift ist. Er liegt nie auf dem, was darunter noch zur Wahl steht: neben dem Feld rechts, über den Antworten. Was sich rollen lässt, zeigt unten einen Pfeil, bis das Ende erreicht ist.
 - Jede Sorge sagt beim Draufzeigen, was hilft, die dringenden sagen es gleich.
 - Meldungen derselben Art, die kurz nacheinander kommen, werden eine: „Wren, Hob, and Nell climb up and stay.“ Aus mehr als zwei Arten von Gebäuden wird eine Zahl mit dem schmerzlichsten: „Damaged: 9 buildings, Drum Tower among them.“ Unwichtiges (Wunsch erfüllt, ausgebessert) macht Platz und schweigt in Gefahr. Keine Meldung wiederholt eine Sorge, die gerade dasteht. Die Sorge um den Frost wird nie verdrängt.
 - **Der rote Weg:** Jede Tat nennt am Altar und an ihrem Knopf, was sie bringt und kostet. Ein Leben zu geben geht nie mit einem Klick: wählen, wer und wofür, dann drei Sekunden vor einem Namen und einem Satz darüber, was dieser Mensch gerade tut. Der Knopf, der ihn verschont, ist sofort da. Verlangt das Tier ein Leben, läuft die Frist gut sichtbar.
@@ -95,7 +95,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 | C, V, T, G, M | Stomp, Toss, Roar, Shake off, To arms! |
 | B, I, P | Bauen, Vorräte, Leute |
 | Pfeile | Gebäude der Reihe nach. In den Karten: nächste Karte. Beim Setzen: Platz verschieben, Eingabe baut |
-| Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband |
+| Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband. In Menüs und Dialogen gehen auch die Pfeile von Knopf zu Knopf |
 | Esc, F1 | zurück oder Menü, Kurzanleitung |
 
 Öffnet sich mit der Tastatur ein Feld neben dem Spiel, geht der Fokus hinein und danach dorthin zurück, wo er war. Nach einem Mausklick bleibt kein Fokus auf dem Knopf.

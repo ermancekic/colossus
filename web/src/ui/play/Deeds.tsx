@@ -60,7 +60,15 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
   ];
 }
 
-const waiting = (deed: Deed) => (deed.wait > 0 ? t.beast.waits(t.format.duration(deed.wait)) : null);
+/** Everything that is to be said about a deed. */
+const about = (deed: Deed): string =>
+  [
+    t.deeds[deed.id],
+    `+ ${deed.gives}`,
+    `\u2212 ${deed.takes}`,
+    t.deeds.also[deed.id],
+    ...(deed.wait > 0 ? [t.beast.waits(t.format.duration(deed.wait))] : []),
+  ].join('\n');
 
 /** Near the beast, below what is good for it. */
 export function DeedButtons() {
@@ -74,7 +82,7 @@ export function DeedButtons() {
           key={deed.id}
           icon={deed.icon}
           off={deed.wait > 0}
-          tip={`${t.deeds[deed.id]}\n+ ${deed.gives}\n\u2212 ${deed.takes}${deed.wait > 0 ? `\n${waiting(deed)}` : ''}`}
+          tip={about(deed)}
           aria-label={t.deeds[deed.id]}
           onClick={() => (deed.command ? act(deed.command) : askForLife())}
         >
@@ -86,13 +94,18 @@ export function DeedButtons() {
   );
 }
 
-/** At the altar itself, with everything that is to be said about them. */
+/** At the altar itself, with gain and price in one line each. */
 export function DeedList() {
   const { session, act, askForLife } = useGame();
   const deeds = useDeeds(session);
   return deeds?.map((deed) => (
     <div key={deed.id} className="deed">
-      <Button icon={deed.icon} off={deed.wait > 0} onClick={() => (deed.command ? act(deed.command) : askForLife())}>
+      <Button
+        icon={deed.icon}
+        off={deed.wait > 0}
+        tip={about(deed)}
+        onClick={() => (deed.command ? act(deed.command) : askForLife())}
+      >
         <span>{t.deeds[deed.id]}</span>
         {deed.wait > 0 && <span className="wait">{t.format.duration(deed.wait)}</span>}
       </Button>

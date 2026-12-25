@@ -983,6 +983,8 @@ border! {
         pub leg_left: i32,
         pub leg_length: i32,
         pub journey_left: i32,
+        /// Time for that at the steady pace on flat ground.
+        pub journey_ticks: u32,
         pub journey_length: i32,
         /// How far ahead sites are visible, units from the beast's centre.
         pub sight: i32,

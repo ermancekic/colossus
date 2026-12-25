@@ -140,7 +140,7 @@ test('advice in a warning is one short line and names the key', () => {
         for (const ahead of [true, false]) {
           const advice = t.war.advice(kind, { armed, down, ahead });
           expect(advice.length, advice).toBeLessThanOrEqual(42);
-          if (kind !== 'cart' || ahead) expect(advice).toMatch(/\([A-Z]\)/);
+          expect(advice).toMatch(/\([A-Z]\)/);
         }
   // Whoever follows it does not send the defenders away.
   expect(t.war.advice('reaver', { armed: true, down: false, ahead: false })).not.toContain('(M)');
