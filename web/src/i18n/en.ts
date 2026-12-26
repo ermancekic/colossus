@@ -165,7 +165,7 @@ const offences: Record<Offence, string> = {
   pain: 'was in pain for too long',
   memory: 'was let down by us',
   cruelty: 'suffered at our hands',
-  weather: 'stood out in the weather for too long',
+  weather: 'had enough of the weather',
 };
 
 const raising: Record<Help, string> = {
@@ -688,7 +688,7 @@ export const t = {
     pain: ['is without pain', 'is in pain'],
     memory: ['remembers a kindness', 'bears a grudge'],
     cruelty: ['has forgiven us', 'remembers what we did'],
-    weather: ['likes this weather', 'does not like this weather'],
+    weather: ['likes this weather', 'hates this weather'],
   } satisfies Record<MoodCause, [string, string]>,
 
   misses,
