@@ -16,6 +16,7 @@ import { Look } from './look';
 import { createLife } from './life';
 import { Breath } from './light/breath';
 import { Chill } from './light/chill';
+import { Downfall } from './light/downfall';
 import { Hours } from './light/hours';
 import { Ice } from './light/ice';
 import { Lamps } from './light/lamps';
@@ -97,6 +98,7 @@ export async function createWorld(
   const tide = new Tide();
   const hours = new Hours();
   const weather = new WeatherView();
+  const downfall = new Downfall();
   const lamps = new Lamps();
   const omens = new Omens(textures, lamps.view);
   const marks = new EdgeMarks(textures);
@@ -113,6 +115,7 @@ export async function createWorld(
     air,
     motes.near,
     snow.view,
+    downfall.view,
     light.painting.view,
     omens.view,
     shine,
@@ -364,6 +367,7 @@ export async function createWorld(
     const sunny = 1 - overcast(weather, camera.home.right);
     light.update(warm * sunny, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, weather, camera);
     ice.update(chill.value);
+    downfall.update(weather, moment, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);

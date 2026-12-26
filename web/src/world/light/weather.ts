@@ -125,6 +125,7 @@ export class WeatherView {
   gust: number | null = null;
 
   /** What is in the picture, which may be behind us already, and how much of it, 0..1. */
+  showing: Weather | null = null;
   look: Look = LOOKS.rain;
   shown = 0;
   /** Its edges on the road and those of its clouds on the horizon. */
@@ -142,7 +143,6 @@ export class WeatherView {
   /** The hole that a roar has torn into the fog, and how open it is, 0..1. */
   readonly torn = { x: ROAR.x, y: ROAR.y, radius: 0, open: 0 };
 
-  #shown: Weather | null = null;
   /** World positions of the edges of what is shown. */
   readonly #front: Span = { from: 0, to: 0 };
   #wetFrom = Infinity;
@@ -154,7 +154,7 @@ export class WeatherView {
   /** Another journey is shown, which may already be in the middle of it. */
   reset(): void {
     this.#clock = -1;
-    this.#shown = null;
+    this.showing = null;
     this.shown = this.wet.amount = this.torn.open = this.taut = 0;
     this.#roared = this.#blown = Infinity;
   }
@@ -199,8 +199,8 @@ export class WeatherView {
   /** `left`: how much of it the frost has not eaten up. */
   #pass(step: number, fresh: boolean, left: number): void {
     const { kind } = this;
-    if (fresh || this.shown === 0) this.#shown = kind;
-    const another = kind !== null && kind !== this.#shown;
+    if (fresh || this.shown === 0) this.showing = kind;
+    const another = kind !== null && kind !== this.showing;
     if (kind !== null && !another) {
       this.#front.from = this.from;
       this.#front.to = this.to;
@@ -208,9 +208,9 @@ export class WeatherView {
       this.#front.from -= (DRIFTS * step) / 1000;
       this.#front.to -= (DRIFTS * step) / 1000;
     }
-    const goal = this.#shown === null || another ? 0 : left;
+    const goal = this.showing === null || another ? 0 : left;
     this.shown = fresh ? goal : approach(this.shown, goal, step / SHOWS_MS);
-    if (this.#shown !== null) this.look = LOOKS[this.#shown];
+    if (this.showing !== null) this.look = LOOKS[this.showing];
   }
 
   #place(beastX: number, { left, right }: Camera): void {
@@ -222,8 +222,8 @@ export class WeatherView {
       over + (away > 0 ? (away * (right + 30 - over)) / reach : away * passes);
     sky.from = along(road.from, ahead, SEEN);
     sky.to = along(road.to, after, clears);
-    if (this.kind === null && sky.to < left - gone) this.#shown = null;
-    if (this.#shown === null) this.shown = 0;
+    if (this.kind === null && sky.to < left - gone) this.showing = null;
+    if (this.showing === null) this.shown = 0;
   }
 
   /** The front has rained on everything ahead of its near edge, and that dries only once it has passed. */
