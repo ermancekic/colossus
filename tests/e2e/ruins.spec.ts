@@ -80,7 +80,7 @@ test('on a small laptop the words below the belt do not touch each other', async
   // The worry comes with what helps, and with its key, where there is room for more than the worst.
   await page.setViewportSize({ width: 1920, height: 1080 });
   await hurryUntil(page, page.getByText('Something turns over in its sleep'));
-  await expect(page.getByText('Stand still (Q).', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Stand still \(Q\)\. Hold on \(X\)/)).toBeVisible();
 });
 
 test('on a small laptop the line about them says what the sky has no room for', async ({ page }) => {

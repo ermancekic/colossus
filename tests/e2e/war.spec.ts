@@ -50,13 +50,13 @@ test('meet a raid with all four blows and call to arms', async ({ page }) => {
 test('a raid ends and is summed up', async ({ page }) => {
   await playFile(
     page,
-    scene('last blow', 50, (events, hud) => {
+    scene('last blow', 30, (events, hud) => {
       const ends = events.some((event) => event.ev === 'raid_ends') && !hud().outcome;
       if (!ends || !isPeaceful([], hud()) || hud().beast.anger >= 500) return false;
-      // Nothing more urgent may follow at once. In the Fallen City and right behind it they are not gone, they
-      // only sleep again.
+      // Nothing more urgent may follow at once. In the Fallen City they are not gone, they only sleep again, and
+      // some come along behind it: for twenty seconds, which is no further than this however we hurry.
       const { leg_length, leg_left } = hud().route;
-      return hud().land === null && leg_length - leg_left > 1_000;
+      return hud().land === null && leg_length - leg_left > 650;
     }),
   );
   await expect(page.getByRole('status').filter({ hasText: 'They are gone' })).toBeVisible();
