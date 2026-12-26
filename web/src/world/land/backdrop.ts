@@ -1,4 +1,4 @@
-import { Container, type Texture } from 'pixi.js';
+import { Container } from 'pixi.js';
 import type { Camera } from '../camera';
 import type { TextureStore } from '../scene';
 import type { SpriteSpec } from '../../assets/manifest';
@@ -16,6 +16,8 @@ export interface Scenery {
   air: Color;
   /** Units by which the hills lie lower and open the view. */
   open: number;
+  /** How much its bright sides shine under the red moon, 0..1. */
+  shine: number;
   /** The range is one single view that must not repeat. */
   lone?: boolean;
 }
@@ -48,7 +50,7 @@ export class Backdrop {
     this.air = scenery.air;
     const add = (box: Container, name: Plane, spec: SpriteSpec | null) => {
       if (!spec) return;
-      const { air, ...options }: (typeof PLANES)[Plane] & LayerOptions = PLANES[name];
+      const { air, ...options }: (typeof PLANES)[Plane] & LayerOptions = { ...PLANES[name], shine: scenery.shine };
       if (name === 'range' && scenery.lone) {
         options.features = ['LONE'];
         // The hills before it lie low.
@@ -74,11 +76,6 @@ export class Backdrop {
   }
   set visible(visible: boolean) {
     this.high.visible = this.low.visible = visible;
-  }
-
-  /** The valley borrows the hills of the landscape it is reached through. */
-  borrow(hills: Texture): void {
-    this.#layers.hills!.show(hills, hills);
   }
 
   fit(camera: Camera): void {

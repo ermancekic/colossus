@@ -39,9 +39,11 @@ export class Arch {
     this.#scene = scene;
     const { textures, layers } = scene;
     this.#half = art.near.w / 2;
-    this.#near = layers.front.addChild(new Sprite(textures.one(art.near)));
+    // Before the beast, but behind everybody who walks on the road.
+    this.#near = layers.front.addChildAt(new Sprite(textures.one(art.near)), 0);
     this.#far = layers.behind.addChildAt(new Sprite(textures.one(art.far)), 0);
     this.span = layers.air.addChildAt(new Sprite(textures.one(art.span)), 0);
+    for (const part of [this.#near, this.#far, this.span]) part.visible = false;
   }
 
   /** Whether anything of an arch at this place is in the picture. */

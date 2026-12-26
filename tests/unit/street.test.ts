@@ -90,9 +90,12 @@ test('a foe is in a door only where there is one', () => {
   [current[Head.FrontsAt], current[Head.FrontsLen]] = [120, doors.length];
   doors.forEach((x, i) => (current[120 + i * FRONTSLOT_STRIDE + FrontSlot.Door] = x));
   const frame = { current, previous: current, alpha: 0, serial: 0 };
+  const isDoor = (goal: number | null) => (x: number) => atDoor({ frame, goal }, x);
   // Three of them come out one behind the other.
-  expect([100, 105, 110, 300].every((x) => atDoor(frame, x))).toBe(true);
-  expect([90, 120, 200, 0].some((x) => atDoor(frame, x))).toBe(false);
+  expect([100, 105, 110, 300].every(isDoor(null))).toBe(true);
+  expect([90, 120, 200, 0].some(isDoor(null))).toBe(false);
+  // Beyond the gate of the Sunvale there are no houses of stone any more.
+  expect([100, 300].map(isDoor(800))).toEqual([true, false]);
 });
 
 describe('the world holds its breath', () => {
@@ -171,6 +174,8 @@ test('awake the Ringer stands before the legs of the beast, and once he is hit h
   stage(session, {});
   screen.show(session);
   expect(rings('sleep', 12)).toMatchObject({ behind: 1, front: 0 });
+  // Before the gate he does not sleep.
+  expect(rings('listen', 12)).toMatchObject({ behind: 0, front: 1, bar: false });
   expect(rings('wake', 12)).toMatchObject({ behind: 0, front: 1, bar: false });
   expect(rings('hurt', 4)).toMatchObject({ front: 1, bar: true });
   screen.run(20_000);

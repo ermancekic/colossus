@@ -37,6 +37,8 @@ export interface Landscape {
   readonly air: Color;
   /** The light on the bank of clouds that brings this landscape, 0xrrggbb. */
   readonly clouds: number;
+  /** How much of it still shines on the horizon under the red moon, 0..1. Mountains may be mere shapes, what was built may not. */
+  readonly shine: number;
   /** Lies over the small things by the wayside, 0xrrggbb: whoever walks between them has to stand out. */
   readonly litter: number;
   /**
@@ -60,6 +62,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     rime: landExtras.rime,
     air: [0.87, 0.88, 0.75],
     clouds: 0xf6f8f0,
+    shine: 0,
     litter: 0xffffff,
     near: GRASSES,
     flutterers: [{ art: fx.butterfly, count: 5, tints: [0xffffff, 0xf0deb4, 0xe8785a] }],
@@ -71,6 +74,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     rime: landExtras.rime,
     air: [0.79, 0.84, 0.9],
     clouds: 0xe2eaf4,
+    shine: 0,
     litter: 0xffffff,
     near: GRASSES,
     flutterers: [],
@@ -82,6 +86,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     rime: landExtras.rime,
     air: [0.92, 0.85, 0.72],
     clouds: 0xfff4e0,
+    shine: 1,
     // They are of the same pale stone as the Hushed in their nightgowns.
     litter: 0xb4a5a8,
     near: {

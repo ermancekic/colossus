@@ -56,6 +56,10 @@ const LAMPLIGHT = 0xffb648;
 const FORWARD = { lane: 5, order: 1, speed: 6 } as const;
 /** Bits that come off a wounded watchman with every stroke of his bell, when there is next to nothing left of him. */
 const CRUMBLES = 26;
+/** Whoever listens stands still for so many milliseconds and leans forward in the last of them. */
+const LEANS = { every: 5200, lasts: 1100 } as const;
+/** Milliseconds for which the last watchman lifts his lamp to those he lets pass. */
+const GREETS_MS = 2600;
 /** What flies off under a blow: how far around, how much and how hard. */
 const SPLINTERS: Record<'wood' | 'rock', readonly [width: number, count: number, power: number]> = {
   wood: [30, 12, 120],
@@ -105,6 +109,8 @@ class View implements Foe {
   woken = false;
   /** Walks in its sleep, or is about to. */
   dreams = false;
+  /** Milliseconds it still greets us. */
+  greets = 0;
   /** Which picture of its walk is shown. */
   step = 0;
   /** Way covered so far, along the ground, the back or a rope. */
@@ -283,6 +289,11 @@ export class Foes {
     if (nearest) this.release(nearest.id);
   }
 
+  /** The last watchman lets us pass. If he is asleep, he only opens an eye. */
+  greet(): void {
+    for (const view of this.#views.all()) if (view.look.bell) view.greets = GREETS_MS;
+  }
+
   /** Where the one stands who is worth a heavy bolt, from the beast's centre. */
   worst(): number | null {
     let worst: View | null = null;
@@ -346,17 +357,18 @@ export class Foes {
     this.#notice(view, current[row + FoeSlot.Hp]!);
     this.#leave(view, step, moment.speed);
     this.#draw(view, moment, step);
+    view.greets = approach(view.greets, 0, step);
     if (view.look.bell) this.#ring(view, view.look.bell, age, moment.clock);
     if (view.look.candle) this.#dream(view, moment.clock);
     if (view.sack) view.sack.visible = current[row + FoeSlot.Carry]! > 0;
   }
 
   /** Out of the dark of a door and down to the road, or back. `x`: where they are on the ground, `null` elsewhere. */
-  #leaveHouse(view: View, { frame, beastX }: Moment, step: number, x: number | null): void {
+  #leaveHouse(view: View, moment: Moment, step: number, x: number | null): void {
     const { act, age } = view;
     const before = view.inside;
     const [from, to] = STEPS_OUT;
-    if (x !== null && (act === 'rise' || act === 'lie') && atDoor(frame, x + beastX)) {
+    if (x !== null && (act === 'rise' || act === 'lie') && atDoor(moment, x + moment.beastX)) {
       const out = smoothstep(from, to, act === 'rise' ? age : to + from - age);
       const inside = 1 - 0.6 * out;
       view.inside = act === 'rise' ? inside : approach(before, inside, (2 * step) / DOWN_MS);
@@ -411,9 +423,11 @@ export class Foes {
       this.#scene.quake(x, 0.45);
     }
     const { lamp } = bell;
-    if (!lamp.tags.includes(tag)) return;
+    const greets = Math.sin((Math.PI * view.greets) / GREETS_MS);
+    if (!lamp.tags.includes(tag) && greets === 0) return;
     const flicker = this.#scene.calm ? 1 : 0.92 + 0.08 * Math.sin(clock * 0.011);
-    this.#lamps.shine(root.x + direction * lamp.x, root.y + lamp.y, 44, LAMPLIGHT, 0.55 * flicker);
+    const [reach, strength] = [44 + 56 * greets, 0.55 + 0.4 * greets];
+    this.#lamps.shine(root.x + direction * lamp.x, root.y + lamp.y, reach, LAMPLIGHT, strength * flicker);
   }
 
   #enter(view: View, place: Place): void {
@@ -555,6 +569,8 @@ export class Foes {
   #frame(view: View, clip: Clip, clock: number): Texture {
     const { frames } = clip;
     view.step = 0;
+    // Whoever greets in his sleep only opens an eye.
+    if (view.greets > 0 && view.tag === 'sleep') return view.clips.get('wake')!.frames[0]!;
     switch (view.play) {
       case 'step': {
         const stride = view.place === 'rope' ? 6 : view.look.stride;
@@ -567,6 +583,8 @@ export class Foes {
         return frameAt(clip, Math.max(0, clip.length - 1 - view.age));
       case 'still':
         return frames[0]!;
+      case 'poised':
+        return frames.at((clock + view.id * 170) % LEANS.every < LEANS.lasts ? -2 : -1)!;
       case 'loop':
         return frameAt(clip, clock + view.id * 170);
     }
