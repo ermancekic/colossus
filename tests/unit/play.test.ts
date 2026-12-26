@@ -218,6 +218,17 @@ test('hounds that turn back take their warning with them', () => {
   expect(texts(messages)).toEqual(['The hounds do not follow us in here.']);
 });
 
+test('what cannot be taken back is asked about first', () => {
+  const { messages } = messagesOf();
+  expect(messages.means('goad', 'This will kill Bramble.')).toBe(false);
+  expect(texts(messages)).toEqual(['This will kill Bramble.']);
+  expect(messages.means('bleed', 'So will this.'), 'something else').toBe(false);
+  expect(messages.means('bleed', 'So will this.')).toBe(true);
+  expect(messages.means('bleed', 'So will this.'), 'asked anew').toBe(false);
+  vi.advanceTimersByTime(7_000);
+  expect(messages.means('bleed', 'So will this.'), 'long forgotten').toBe(false);
+});
+
 test('a refusal replaces the one before', () => {
   const { messages, tell } = messagesOf();
   messages.refuse({ why: 'no_lift' });

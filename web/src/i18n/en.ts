@@ -676,6 +676,10 @@ export const t = {
     bleedTakes: (health: number) => `${f.percent(health)} health`,
     goadGives: (speed: number, ticks: number) => `${f.percent(speed - 1000)} pace, ${f.duration(ticks)}`,
     goadTakes: (health: number) => `${f.percent(health)} health`,
+    takesLife: 'its life',
+    kills: (beast: string) => `This will kill ${beast}.`,
+    /** Before anything that kills it. Whoever does the same again means it. One line, or it is cut off in a fight. */
+    killsAsk: (beast: string) => `This will kill ${beast}. Really?`,
     offerGives: 'calm, warmth or flesh',
     offerTakes: 'one of us',
     /** What there is no number for. */

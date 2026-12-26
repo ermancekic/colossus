@@ -108,6 +108,11 @@ pub fn tires(load: i32) -> i32 {
     (laden(load) * 1_000 / laden(HEAVY_FROM) - 1_000).max(0)
 }
 
+/// Health that weariness costs per tick, in thousandths.
+fn hurts_tired(stamina: i32) -> i32 {
+    HURT_TIRED * way(stamina, HURT_TIRED_BELOW, 0)
+}
+
 impl Beast {
     pub fn new(wish_pause: u32) -> Self {
         Beast {
@@ -318,22 +323,65 @@ impl Sim {
         share(RECOVERY, 1_000 - chill / 2 + light)
     }
 
-    fn beast_health(&mut self) {
-        let cold = self.cold();
-        let hardy = self.hardy();
-        let heal = share(HEAL, RED_HEALS[usize::from(self.stage())]);
+    /// Health that whatever ails it costs per tick, in thousandths.
+    fn ails(&self) -> [(Downfall, i32); 5] {
+        let beast = &self.beast;
         let wounds = self.red.open_wounds().count_ones().cast_signed();
-        let beast = &mut self.beast;
-        for harm in &mut beast.harms {
+        [
+            (Downfall::Hunger, HURT_HUNGER * way(beast.satiety, HURT_HUNGER_BELOW, 0)),
+            (Downfall::Exhaustion, hurts_tired(beast.stamina)),
+            (Downfall::Burden, HURT_LOAD * way(beast.load, HURT_LOAD_ABOVE, HURT_LOAD_ABOVE + 400)),
+            (Downfall::Frost, share(HURT_COLD, self.hardy()) * way(self.cold(), HURT_COLD_ABOVE, 1_000)),
+            (Downfall::Wounds, WOUND_HURTS * wounds * 1_000),
+        ]
+    }
+
+    /// The same for all of it but some, whole points of health per tick.
+    fn ails_but(&self, without: &[Downfall]) -> i32 {
+        self.ails().iter().filter(|(cause, _)| !without.contains(cause)).map(|(_, hurt)| hurt / 1_000).sum()
+    }
+
+    /// Health that weariness still costs it before it has some strength again.
+    fn weariness(&self, stamina: i32) -> i32 {
+        let recovery = self.recovery().max(1);
+        let ticks = (HURT_TIRED_BELOW - stamina).max(0) / recovery;
+        (1..=ticks).map(|tick| hurts_tired(stamina + recovery * tick) / 1_000).sum()
+    }
+
+    /// Health it costs to drive it on now, until it has got over it: once no
+    /// strength is left it runs on its life.
+    pub(crate) fn goading(&self) -> i32 {
+        let pace = if self.beast.pace == Pace::Rest { Pace::Steady } else { self.beast.pace };
+        let strain = self.strain(pace);
+        let after = |ticks: i32| (self.beast.stamina - strain * ticks).max(0);
+        let ticks = GOAD_TICKS.cast_signed();
+        let runs: i32 = (1..=ticks).map(|tick| hurts_tired(after(tick)) / 1_000).sum();
+        // With nothing left it drops where it is. Otherwise it first has to come to a halt.
+        let rolls = if after(ticks) == 0 { 0 } else { share(self.beast.cruise, GOAD_SPEED) / ACCELERATION };
+        GOAD_HURTS + runs + rolls * hurts_tired(after(ticks)) / 1_000 + self.weariness(after(ticks))
+    }
+
+    /// Whether goading would be the end of it. It runs away from the frost, but
+    /// from nothing else that ails it.
+    pub(crate) fn dies_goaded(&self) -> bool {
+        let ails = self.ails_but(&[Downfall::Exhaustion, Downfall::Frost]);
+        self.beast.health <= self.goading() + ails * GOAD_TICKS.cast_signed()
+    }
+
+    /// Whether it would hardly outlive a wound that costs so much, even if it could
+    /// rest at once.
+    pub(crate) fn dies_bled(&self, harm: i32) -> bool {
+        let ails = self.ails_but(&[Downfall::Exhaustion]);
+        self.beast.health <= harm + self.weariness(self.beast.stamina) + ails * LAST_BREATHS
+    }
+
+    fn beast_health(&mut self) {
+        let heal = share(HEAL, RED_HEALS[usize::from(self.stage())]);
+        for harm in &mut self.beast.harms {
             *harm -= *harm / HARM_FADES + i32::from(*harm > 0);
         }
-        let hurts = [
-            (Downfall::Hunger, HURT_HUNGER * way(beast.satiety, HURT_HUNGER_BELOW, 0)),
-            (Downfall::Exhaustion, HURT_TIRED * way(beast.stamina, HURT_TIRED_BELOW, 0)),
-            (Downfall::Burden, HURT_LOAD * way(beast.load, HURT_LOAD_ABOVE, HURT_LOAD_ABOVE + 400)),
-            (Downfall::Frost, share(HURT_COLD, hardy) * way(cold, HURT_COLD_ABOVE, 1_000)),
-            (Downfall::Wounds, WOUND_HURTS * wounds * 1_000),
-        ];
+        let hurts = self.ails();
+        let beast = &mut self.beast;
         if hurts.iter().all(|(_, hurt)| *hurt == 0) {
             beast.health = (beast.health + heal).min(FULL);
             return;

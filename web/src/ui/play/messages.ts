@@ -168,6 +168,8 @@ export class Messages {
   #burnt = -1;
   /** Whether what the last command was refused for has come to an end. */
   #isOver: ((now: Hud) => boolean) | null = null;
+  /** What the last question was about, and until when doing it again means yes. */
+  #asked = { what: '', until: 0 };
 
   constructor(session: GameSession) {
     this.#session = session;
@@ -185,10 +187,19 @@ export class Messages {
     if (!isOver?.(hud)) this.#isOver = isOver;
   }
 
-  /** Says why the last command has done nothing. Takes the place of the answer before. */
-  answer(text: string): void {
+  /** Says why the last command has done nothing, or what the player has asked for. Takes the place of the answer before. */
+  answer(text: string, tone: Tone = 'bad'): void {
     this.forgetAnswer();
-    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', events: [], text });
+    this.#add({ key: this.#next++, icon: 'info', tone, events: [], text });
+  }
+
+  /** Whether something that cannot be taken back is meant: asks the first time, and is sure if it comes again soon. */
+  means(what: string, question: string): boolean {
+    const now = performance.now();
+    const meant = this.#asked.what === what && now < this.#asked.until;
+    this.#asked = { what: meant ? '' : what, until: now + MEANT_MS };
+    if (!meant) this.answer(question);
+    return meant;
   }
 
   /** It has been done after all. */

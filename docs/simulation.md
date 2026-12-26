@@ -99,7 +99,7 @@ Regeln in `red.rs`, Wirkung der Stufen dort, wo die betroffene Regel steht (Such
 | Tat | Sofort | Preis | Rot | Pause |
 | --- | --- | --- | --- | --- |
 | `bleed` | bis 24 Nahrung, soweit Platz ist | 8 % Gesundheit, eine Wunde, die zwei Minuten blutet (weitere 1,2 %) | +66 | 80 s |
-| `goad` | 20 s lang 1,5-faches Tempo, egal wie müde; steht auf, grast nicht. Rast beendet es | 4 % Gesundheit | +35 | 70 s |
+| `goad` | 20 s lang 1,5-faches Tempo, egal wie müde; steht auf, grast nicht. Rast beendet es | 4 % Gesundheit, ganz ohne Kraft gut 24 %: dann läuft es auf Kosten seines Lebens | +35 | 70 s |
 | `offer` | siehe unten | ein Mensch | +120 | 100 s |
 
 - Ohne fertigen Altar geht keine Tat. Eine Tat kann das Tier töten.

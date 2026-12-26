@@ -35,7 +35,6 @@ impl Sim {
             deeds: DeedFacts {
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,
-                goad_health: GOAD_HURTS / 1_000,
                 calm_ticks: CALM_TICKS,
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
@@ -157,6 +156,9 @@ impl Sim {
             bleed_food: self.bloodletting().0,
             bleed_health: self.bloodletting().1 / 1_000,
             bleed_wait: red.bleed_wait,
+            bleed_kills: self.dies_bled(self.bloodletting().1),
+            goad_health: self.goading() / 1_000,
+            goad_kills: self.dies_goaded(),
             goad_wait: red.goad_wait,
             offer_wait: red.offer_wait,
             stomp_wait: red.stomp_wait,

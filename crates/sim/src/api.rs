@@ -764,6 +764,12 @@ border! {
         pub bleed_food: i32,
         pub bleed_health: i32,
         pub bleed_wait: u32,
+        /// It would not outlive that.
+        pub bleed_kills: bool,
+        /// Health in permille that goading takes now, more once there is no
+        /// strength left to run on, and whether that would be the end of it.
+        pub goad_health: i32,
+        pub goad_kills: bool,
         pub goad_wait: u32,
         pub offer_wait: u32,
         pub stomp_wait: u32,
@@ -1415,7 +1421,6 @@ border! {
         pub goad_ticks: u32,
         /// Of the chosen pace.
         pub goad_speed: i32,
-        pub goad_health: i32,
         /// How long nothing angers the beast after a life was given for calm.
         pub calm_ticks: u32,
         /// Health and satiety a life brings the beast.

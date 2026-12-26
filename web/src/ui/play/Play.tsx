@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import type { Aftermath, Hud } from '../../generated/types';
+import type { Aftermath, Command, Hud } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -48,8 +48,6 @@ interface PlayProps {
   onOffer: () => void;
 }
 
-/** So long the key for the fire remembers which house it has asked about. */
-const MEANT_MS = 6_000;
 /** So long after the building is done Esc still means that, and not the menu. */
 const HABIT_MS = 500;
 
@@ -82,7 +80,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       session,
       view,
       act(command) {
+        const fatal = isFatal(command, session.hud.get());
+        if (fatal && !messages.means(JSON.stringify(command), t.deeds.killsAsk(session.beastName))) return false;
         const { ok, reject } = session.send(command);
+        if (fatal && ok) messages.forgetAnswer();
         // Pressing a key twice is no mistake worth a message.
         if (reject && reject.why !== 'no_effect') messages.refuse(reject);
         return ok;
@@ -212,17 +213,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   useEffect(() => {
     if (placing || building) return () => void (built.current = performance.now());
   }, [placing, building]);
-  /** The house the key has asked about, and until when a second press means yes. */
-  const kindling = useRef({ id: -1, until: 0 });
   const burn = () => {
     const { fuel } = session.hud.get().deeds.burn;
-    const meant = !fuel || (kindling.current.id === fuel.id && performance.now() < kindling.current.until);
-    if (meant) {
-      if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
-      return;
-    }
-    kindling.current = { id: fuel.id, until: performance.now() + MEANT_MS };
-    messages.answer(t.burn.again(t.buildings[fuel.kind]));
+    if (fuel && !messages.means(`burn ${fuel.id}`, t.burn.again(t.buildings[fuel.kind]))) return;
+    if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
   };
   useKeys(
     game,
@@ -368,6 +362,13 @@ function foldedOf({ low, placing, building, danger, overheard, forkFolded, speak
     ending: placing || building || danger || speaking,
     hint: placing || (low && building) || danger || speaking,
   };
+}
+
+/** The beast would not outlive what is ordered. */
+function isFatal(command: Command, { deeds, encounter }: Hud): boolean {
+  if (command.do === 'goad') return deeds.goad_kills && deeds.goad_wait === 0;
+  if (command.do === 'bleed') return deeds.bleed_kills && deeds.bleed_wait === 0;
+  return command.do === 'decide' && encounter?.choices[command.choice]?.peril === 'death';
 }
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;

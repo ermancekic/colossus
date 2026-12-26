@@ -982,6 +982,39 @@ fn deeds_can_kill_the_beast() {
 }
 
 #[test]
+fn a_deed_that_would_kill_the_beast_says_so_before() {
+    let state = |health: i32, stamina: i32| {
+        let mut sim = red_game();
+        (sim.beast.health, sim.beast.stamina) = (health * 1_000, stamina * 1_000);
+        // It feels its load, and worn out it lies down first.
+        run(&mut sim, 1);
+        sim
+    };
+    let kills = |sim: &Sim| [sim.hud().deeds.goad_kills, sim.hud().deeds.bleed_kills];
+    for stamina in [0, 40, 90, 600] {
+        for health in (30..=400).step_by(10) {
+            // Nobody can tell the very last drop.
+            let told = [health - 15, health, health + 15].map(|health| kills(&state(health, stamina)));
+            for (index, deed) in [Command::Goad, Command::Bleed].into_iter().enumerate() {
+                let mut sim = state(health, stamina);
+                sim.apply(&deed).unwrap();
+                // As soon as it can it rests.
+                run(&mut sim, if deed == Command::Goad { GOAD_TICKS } else { 0 });
+                let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+                run(&mut sim, LAST_BREATHS.cast_unsigned());
+                let dead = sim.beast.motion == BeastMotion::Dead;
+                let [less, now, more] = told.map(|told| told[index]);
+                assert!(dead == now || less != more, "{deed:?} {health} {stamina}: {now}");
+            }
+        }
+    }
+    // With some strength left it costs what the goad costs. Without, the beast runs on its life.
+    assert_eq!(state(900, 600).hud().deeds.goad_health, GOAD_HURTS / 1_000);
+    assert!(state(900, 0).hud().deeds.goad_health > 4 * GOAD_HURTS / 1_000);
+    assert_eq!((kills(&state(200, 0)), kills(&state(200, 600))), ([true, false], [false, false]));
+}
+
+#[test]
 fn an_offered_life_helps_in_three_ways() {
     for boon in Boon::ALL {
         let mut sim = red_game();
