@@ -88,6 +88,9 @@ impl Sim {
             let aside = [Loss::GaveUp, Loss::Given, Loss::Turned, Loss::Offered, Loss::Devoured].contains(&loss);
             raid.killed += u32::from(!aside);
         }
+        if loss.kills() {
+            self.town.owed.push(person.name);
+        }
         for friend in self.people.iter_mut().filter(|other| other.friend == Some(person.id)) {
             friend.friend = None;
             if loss != Loss::GaveUp {
@@ -425,6 +428,15 @@ impl Sim {
         });
         self.people.push(person);
         self.record.most_people = self.record.most_people.max(self.people.len() as u32);
+    }
+
+    /// For a game from before buildings had names. Who died first on the same leg
+    /// is not known any more.
+    pub(crate) fn remember_the_dead(&mut self) {
+        let mut dead: Vec<&Named> =
+            self.record.book.iter().filter(|entry| entry.fate.is_some_and(Loss::kills)).collect();
+        dead.sort_by_key(|entry| entry.leg);
+        self.town.owed = dead.into_iter().map(|entry| self.names.nth(entry.id)).collect();
     }
 
     /// What somebody has done, for the Book of Names.

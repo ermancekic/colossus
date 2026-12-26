@@ -1,9 +1,10 @@
 //! Which parts of the game have been played at all.
 
+use colossus_sim::Sim;
 use colossus_sim::api::{BuildingKind, Command, Encounter, EncounterHud, Ending, Event, FoeKind, Loss};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMMANDS: [&str; 25] = [
+pub const COMMANDS: [&str; 26] = [
     "SetPace",
     "MarkSite",
     "Recall",
@@ -29,6 +30,7 @@ pub const COMMANDS: [&str; 25] = [
     "Decide",
     "SendHands",
     "BurnRoad",
+    "Improve",
 ];
 
 /// Place in [`COMMANDS`]. The match makes sure that nobody forgets a new command.
@@ -59,6 +61,7 @@ pub fn command_index(command: &Command) -> usize {
         Command::Decide { .. } => 22,
         Command::SendHands { .. } => 23,
         Command::BurnRoad { .. } => 24,
+        Command::Improve { .. } => 25,
     }
 }
 
@@ -66,6 +69,7 @@ pub fn command_index(command: &Command) -> usize {
 pub struct Seen {
     commands: BTreeSet<usize>,
     buildings: BTreeSet<BuildingKind>,
+    improved: BTreeSet<BuildingKind>,
     foes: BTreeSet<FoeKind>,
     losses: BTreeSet<Loss>,
     encounters: BTreeSet<Encounter>,
@@ -84,6 +88,9 @@ impl Seen {
         match event {
             Event::BuildingDone { kind, .. } => {
                 self.buildings.insert(*kind);
+            }
+            Event::BuildingImproved { kind, .. } => {
+                self.improved.insert(*kind);
             }
             Event::RaidBegins { foes, .. } => self.foes.extend(foes.iter().map(|party| party.kind)),
             Event::HoundsComing { .. } => {
@@ -111,6 +118,7 @@ impl Seen {
     pub fn add(&mut self, other: &Seen) {
         self.commands.extend(&other.commands);
         self.buildings.extend(&other.buildings);
+        self.improved.extend(&other.improved);
         self.foes.extend(&other.foes);
         self.losses.extend(&other.losses);
         self.encounters.extend(&other.encounters);
@@ -123,7 +131,7 @@ impl Seen {
 
     /// For each part of the game: its German name, how much of it there is, and
     /// what nobody has come across.
-    pub fn missing(&self) -> [(&'static str, usize, Vec<String>); 7] {
+    pub fn missing(&self) -> [(&'static str, usize, Vec<String>); 8] {
         fn left<T: Ord + std::fmt::Debug>(all: &[T], seen: &BTreeSet<T>) -> Vec<String> {
             all.iter().filter(|one| !seen.contains(one)).map(|one| format!("{one:?}")).collect()
         }
@@ -132,11 +140,13 @@ impl Seen {
             commands.iter().filter(|index| !self.commands.contains(index)).map(|index| COMMANDS[*index].into());
         // The hearth stands from the start.
         let buildings = &BuildingKind::ALL[1..];
+        let grades: Vec<BuildingKind> = Sim::catalog().improved.iter().map(|spec| spec.kind).collect();
         let answers = Vec::from_iter(self.offered.iter().copied());
         let chosen = self.answers.keys().copied().collect();
         [
             ("Befehle", COMMANDS.len(), commands.collect()),
             ("Gebäude", buildings.len(), left(buildings, &self.buildings)),
+            ("Ausbaustufen", grades.len(), left(&grades, &self.improved)),
             ("Angreifer", FoeKind::ALL.len(), left(FoeKind::ALL, &self.foes)),
             ("Todesarten", Loss::ALL.len(), left(Loss::ALL, &self.losses)),
             ("Begegnungen", Encounter::ALL.len(), left(Encounter::ALL, &self.encounters)),

@@ -172,13 +172,13 @@ impl Sim {
         let Some(building) = self.town.get_mut(id) else { return };
         let floor = if building.kind == crate::api::BuildingKind::Hearth { HEARTH_HOLDS * 1_000 } else { 0 };
         let hp = (building.hp - damage * 1_000).max(floor);
-        let kind = building.kind;
+        let (kind, name) = (building.kind, building.title());
         if hp < 1_000 {
             self.throw_building(id);
             return;
         }
         building.hp = hp;
-        self.events.push(Event::BuildingDamaged { id, kind, hp: hp / 1_000 });
+        self.events.push(Event::BuildingDamaged { id, kind, name, hp: hp / 1_000 });
     }
 
     /// Hits a foe. `by`: who of us, if it can strike back.

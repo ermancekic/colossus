@@ -57,10 +57,11 @@ impl Sim {
             .filter(|building| !building.shaken)
             .max_by_key(|building| (building.level, building.center().abs(), building.id));
         let Some(building) = next else { return false };
-        let (id, kind) = (building.id, building.kind);
+        let (id, kind, name) = (building.id, building.kind, building.title());
         let mut damage = SHAKE_DAMAGE + self.rng.range((-SHAKE_SPREAD, SHAKE_SPREAD));
         if building.level > 0 {
-            damage = share(damage, SHAKE_DECK);
+            let braced = self.town.on_braced_deck(building);
+            damage = share(damage, if braced { SHAKE_BRACED_DECK } else { SHAKE_DECK });
         }
         damage = share(damage, 1_000 + SHAKE_EDGE * building.center().abs() / -BACK_LEFT);
         if !building.done() {
@@ -87,14 +88,14 @@ impl Sim {
         } else if let Some(building) = self.town.get_mut(id) {
             building.hp = hp;
             building.shaken = true;
-            self.events.push(Event::BuildingDamaged { id, kind, hp: hp / 1_000 });
+            self.events.push(Event::BuildingDamaged { id, kind, name, hp: hp / 1_000 });
         }
         true
     }
 
     pub(crate) fn throw_building(&mut self, id: u32) {
         let Some(building) = self.town.get(id).cloned() else { return };
-        let (kind, x, level) = (building.kind, building.center(), building.level);
+        let (kind, name, x, level) = (building.kind, building.title(), building.center(), building.level);
         if kind == BuildingKind::Deck {
             let columns = building.columns();
             let above: Vec<u32> = self
@@ -122,7 +123,7 @@ impl Sim {
         self.shaken_off.buildings += 1;
         self.record.buildings_lost += 1;
         self.grieve(GRIEF_PER_SHAKE);
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: true, back: [0; 4] });
+        self.events.push(Event::BuildingLost { id, kind, name, x, level, thrown: true, back: [0; 4] });
     }
 
     pub(crate) fn end_shake(&mut self) {

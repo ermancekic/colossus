@@ -10,6 +10,7 @@ import type {
   Command,
   Event,
   Hud,
+  Improvement,
   Named,
   Placement,
   ResidentInfo,
@@ -67,6 +68,8 @@ export interface GameSession {
   book(): readonly Named[];
   /** Where `kind` could go. Pass the building's id when moving it. */
   placement(kind: BuildingKind, moving?: number): Placement;
+  /** What it takes to improve a building, and what that does. `null` if there is nothing better. */
+  improvement(id: number): Improvement | null;
 
   save(): string;
   /** State hash, for tests. */

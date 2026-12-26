@@ -15,8 +15,8 @@ impl Sim {
         let fresh = building.fire == 0;
         building.fire = (building.fire + fire).min(FULL);
         if fresh {
-            let (kind, x) = (building.kind, building.center());
-            self.events.push(Event::FireBreaksOut { id, kind, x });
+            let (kind, name, x) = (building.kind, building.title(), building.center());
+            self.events.push(Event::FireBreaksOut { id, kind, name, x });
         }
     }
 
@@ -49,7 +49,7 @@ impl Sim {
             }
             if self.town.buildings[index].fire <= 0 {
                 self.town.buildings[index].fire = 0;
-                self.events.push(Event::FireOut { id, kind });
+                self.events.push(Event::FireOut { id, kind, name: self.town.buildings[index].title() });
             }
         }
     }
@@ -86,8 +86,9 @@ impl Sim {
     }
 
     fn burn_down(&mut self, id: u32) {
-        let Some((kind, x, level)) = self.town.get(id).map(|b| (b.kind, b.center(), b.level)) else { return };
-        self.events.push(Event::BurntDown { id, kind, x, level });
+        let Some(building) = self.town.get(id) else { return };
+        let (kind, name, x, level) = (building.kind, building.title(), building.center(), building.level);
+        self.events.push(Event::BurntDown { id, kind, name, x, level });
         self.throw_building(id);
     }
 
@@ -107,8 +108,8 @@ impl Sim {
             person.face(building.center());
             building.fire = (building.fire - share(DOUSE, effort)).max(0);
             if building.fire == 0 {
-                let (id, kind) = (building.id, building.kind);
-                self.events.push(Event::FireOut { id, kind });
+                let (id, kind, name) = (building.id, building.kind, building.title());
+                self.events.push(Event::FireOut { id, kind, name });
                 person.act = Act::Stand { left: 5 };
             }
         }

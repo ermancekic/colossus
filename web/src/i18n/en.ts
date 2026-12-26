@@ -77,6 +77,24 @@ const buildings: Record<BuildingKind, string> = {
   ballista: 'Ballista',
   kettle: 'Pitch Kettle',
 };
+/** What they become when they are improved. */
+const improved: Partial<Record<BuildingKind, string>> = {
+  tent: 'Cabin',
+  house: 'Longhouse',
+  lift: 'Windlass',
+  garden: 'Covered Garden',
+  deck: 'Braced Deck',
+};
+
+/** Only what has been improved bears a name. */
+interface House {
+  kind: BuildingKind;
+  name: string | null;
+}
+const called = ({ kind, name }: House) => (name ? `${name}’s ${improved[kind]}` : buildings[kind]);
+/** The same within a sentence, and at its beginning. */
+const theHouse = (house: House) => (house.name ? called(house) : `the ${called(house)}`);
+const TheHouse = (house: House) => (house.name ? called(house) : `The ${called(house)}`);
 
 const jobs = {
   gatherer: { task: 'Gatherer', plural: 'Gatherers' },
@@ -89,20 +107,21 @@ const jobs = {
   bowman: { task: 'Archer', plural: 'Archers' },
 } satisfies Record<Job, { task: string; plural: string }>;
 
-const pieces = (list: readonly { kind: BuildingKind }[]) => f.counted(list.map((e) => buildings[e.kind]));
-const named = (list: readonly { kind: BuildingKind }[]) => f.list(pieces(list));
+const pieces = (list: readonly House[]) => f.counted(list.map(called));
+const named = (list: readonly House[]) => f.list(pieces(list));
 const people = (count: number) => many(count, 'person', 'people');
 const somebody = (person: string | null, count: number) => (count > 1 ? people(count) : (person ?? 'Somebody'));
 
 /** More than this are only counted. The dead are always named. */
 const MANY = 2;
 
-/** A long list becomes a number, with the one that hurts the most. */
-function buildingsOf(list: readonly { kind: BuildingKind }[]): string {
+/** A long list becomes a number, with the one that hurts the most: above all what bears a name. */
+function buildingsOf(list: readonly House[]): string {
   if (pieces(list).length <= MANY) return named(list);
-  const worst = DEAR.find((kind) => list.some((e) => e.kind === kind));
+  const dear = DEAR.flatMap((kind) => list.filter((e) => e.kind === kind));
+  const worst = list.find((e) => e.name) ?? dear[0];
   const count = `${f.number(list.length)} buildings`;
-  return worst ? `${count}, ${buildings[worst]} among them` : count;
+  return worst ? `${count}, ${called(worst)} among them` : count;
 }
 const DEAR: readonly BuildingKind[] = [
   'lift',
@@ -253,8 +272,9 @@ const events: EventTexts = {
   },
   stores_full: () => 'The stores are full. The rest stays by the road.',
   site_empty: () => 'Nothing left to gather there.',
-  building_placed: (list) => `Work begins: ${named(list)}.`,
+  building_placed: (list) => `Work begins: ${f.list(list.map((e) => buildings[e.kind]))}.`,
   building_done: (list) => `Finished: ${named(list)}.`,
+  building_improved: (list) => `The sign is up: ${named(list)}.`,
   building_damaged: (list) => `Damaged: ${buildingsOf(list)}.`,
   building_repaired: (list) => `Mended: ${buildingsOf(list)}.`,
   building_lost: (list) => {
@@ -281,7 +301,7 @@ const events: EventTexts = {
   frost_here: () => 'The Frost has caught us.',
   frost_gone: () => 'The Frost falls behind.',
   more_coming: ([e]) => `That was only the first of them. ${counted(e!.foes)}.`,
-  burnt_for_road: ([e]) => `The ${buildings[e!.kind]} goes into the fire.`,
+  burnt_for_road: ([e]) => `${TheHouse(e!)} goes into the fire.`,
   road_lit: () => 'We burn the road behind us.',
   frost_shies: ([e]) =>
     e!.blood
@@ -491,6 +511,7 @@ export const t = {
 
   goods,
   buildings,
+  called,
   biomes,
 
   sites: {
@@ -657,10 +678,10 @@ export const t = {
   burn: {
     name: 'Burn the road',
     /** Where there is no wood left. */
-    with: (house: string) => `Burn the road: the ${house}`,
-    instead: (house: string) => `There is no wood for it. The ${house} goes into the fire.`,
+    with: (house: House) => `Burn the road: ${theHouse(house)}`,
+    instead: (house: House) => `There is no wood for it. ${TheHouse(house)} goes into the fire.`,
     /** The key asks first. */
-    again: (house: string) => `There is no wood for it. L again, and the ${house} goes into the fire.`,
+    again: (house: House) => `There is no wood for it. L again, and ${theHouse(house)} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
     dearer: (more: number) => `Each fire on this stretch costs ${f.number(more)} more. The next stretch begins anew.`,
@@ -1170,6 +1191,10 @@ export const t = {
         return 'Only on the back itself, not on a deck.';
       case 'cannot_remove':
         return 'This has to stay.';
+      case 'rope_in_use':
+        return 'Somebody still needs that rope.';
+      case 'not_ready':
+        return 'Not before it stands whole and all is quiet.';
       case 'already_there':
         return 'One is enough for any town.';
       case 'out_of_reach':
@@ -1210,7 +1235,7 @@ export const t = {
   events,
 
   /** What a shaking has done to the town: what flew off, who, and how many buildings are cracked. */
-  shaken: (lost: readonly { kind: BuildingKind }[], thrown: number, damaged: number): string => {
+  shaken: (lost: readonly House[], thrown: number, damaged: number): string => {
     const long = pieces(lost).length > MANY;
     const off = long ? [buildingsOf(lost)] : pieces(lost);
     if (thrown > 0) off.push(people(thrown));

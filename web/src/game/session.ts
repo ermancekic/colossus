@@ -6,6 +6,7 @@ import type {
   Command,
   Event,
   Hud,
+  Improvement,
   Named,
   NewGame,
   Placement,
@@ -127,6 +128,7 @@ class Session implements GameSession {
   book = (): readonly Named[] => JSON.parse(this.#game.book()) as Named[];
   placement = (kind: BuildingKind, moving?: number): Placement =>
     JSON.parse(this.#game.placement(JSON.stringify(kind), moving)) as Placement;
+  improvement = (id: number): Improvement | null => JSON.parse(this.#game.improvement(id)) as Improvement | null;
 
   save = (): string => this.#game.save();
   hash = (): string => this.#game.hash();

@@ -366,6 +366,9 @@ border! {
         /// Take a building apart and put it up elsewhere for free, which takes time.
         Move { building: u32, col: u8, level: u8 },
         Demolish { building: u32 },
+        /// Make a finished building a better one, see [`Improvement`]. It stands
+        /// still meanwhile, and nobody can call it off.
+        Improve { building: u32 },
         SetWorkers { building: u32, count: u8 },
         /// Call somebody off a post to help at this building site, whoever can be
         /// spared most easily. They go back once nothing is left to build.
@@ -426,6 +429,11 @@ border! {
         GroundOnly,
         /// A deck that still carries buildings, or the hearth.
         CannotRemove,
+        /// Somebody hangs on this rope, or is down there and has no other.
+        RopeInUse,
+        /// Not whole, on fire or still being worked on, or this is no time for it:
+        /// foes are here, or the beast shakes itself.
+        NotReady,
         /// Only one of this kind.
         AlreadyThere,
         OutOfReach,
@@ -485,12 +493,23 @@ border! {
         StoresFull,
         SiteEmpty { site: u32 },
         BuildingPlaced { id: u32, kind: BuildingKind },
-        BuildingDone { id: u32, kind: BuildingKind },
-        BuildingDamaged { id: u32, kind: BuildingKind, hp: i32 },
-        BuildingRepaired { id: u32, kind: BuildingKind },
+        /// `name` here and below: whose name it bears, only once it was improved.
+        BuildingDone { id: u32, kind: BuildingKind, name: Option<String> },
+        /// It is a better one now, and bears a name.
+        BuildingImproved { id: u32, kind: BuildingKind, name: String },
+        BuildingDamaged { id: u32, kind: BuildingKind, name: Option<String>, hp: i32 },
+        BuildingRepaired { id: u32, kind: BuildingKind, name: Option<String> },
         /// `thrown` off or burnt down, otherwise taken down by order, and `back`
         /// is what that gave.
-        BuildingLost { id: u32, kind: BuildingKind, x: i32, level: u8, thrown: bool, back: Goods },
+        BuildingLost {
+            id: u32,
+            kind: BuildingKind,
+            name: Option<String>,
+            x: i32,
+            level: u8,
+            thrown: bool,
+            back: Goods,
+        },
         Joined { names: Vec<String> },
         /// Travellers waved goodbye because there was no bed.
         TurnedAway { count: u32 },
@@ -508,7 +527,7 @@ border! {
         /// The road behind the tail burns for so many ticks, `x` is the middle.
         RoadLit { x: i32, ticks: u32 },
         /// A building of ours went into that fire because there was no wood.
-        BurntForRoad { id: u32, kind: BuildingKind, x: i32, level: u8 },
+        BurntForRoad { id: u32, kind: BuildingKind, name: Option<String>, x: i32, level: u8 },
         /// The frost has shied back by so many ticks: from the fire on the road, or
         /// before the hot blood of the wyrm, and then it only begins to.
         FrostShies { ticks: u32, blood: bool },
@@ -582,10 +601,10 @@ border! {
         PitchPoured { building: u32, x: i32, at: Vec<i32> },
         TrollFed { x: i32 },
         ArmsTaken { on: bool },
-        FireBreaksOut { id: u32, kind: BuildingKind, x: i32 },
-        FireOut { id: u32, kind: BuildingKind },
+        FireBreaksOut { id: u32, kind: BuildingKind, name: Option<String>, x: i32 },
+        FireOut { id: u32, kind: BuildingKind, name: Option<String> },
         /// Nothing is left of it. `BuildingLost` follows.
-        BurntDown { id: u32, kind: BuildingKind, x: i32, level: u8 },
+        BurntDown { id: u32, kind: BuildingKind, name: Option<String>, x: i32, level: u8 },
         /// Lowered to the road, where a cairn stays. `mourners` stood by.
         Buried { resident: u32, name: String, mourners: Vec<String>, x: i32 },
         /// Has been lying there for so long that crows come and spirits sink.
@@ -739,6 +758,8 @@ border! {
     pub struct BurnFuel {
         pub id: u32,
         pub kind: BuildingKind,
+        /// See [`BuildingInfo::name`].
+        pub name: Option<String>,
     }
 }
 
@@ -1255,6 +1276,9 @@ border! {
         pub levels: u8,
         pub goods_weight: Goods,
         pub buildings: Vec<BuildingSpec>,
+        /// Only for kinds that can be improved: all values of the better grade, but
+        /// as `cost` what comes on top of the first one.
+        pub improved: Vec<BuildingSpec>,
         pub deeds: DeedFacts,
         /// Food a minute: ten people, and the beast at the steady pace.
         pub appetite: (i32, i32),
@@ -1333,9 +1357,34 @@ border! {
 }
 
 border! {
+    /// Answer to "what would it take to improve this, and what would it do?"
+    pub struct Improvement {
+        /// See [`Catalog::improved`].
+        pub spec: BuildingSpec,
+        pub missing: Goods,
+        /// Once this has been paid for, as in [`Spot`].
+        pub lean: i32,
+        pub load: i32,
+        pub tires: i32,
+        /// Wood that is left then, beyond what the next fire on the road takes.
+        /// Negative: so much is missing for that.
+        pub spare_wood: i32,
+        /// Why it is not possible now. Missing goods are not told here.
+        pub blocked: Option<Reject>,
+    }
+}
+
+border! {
     pub struct BuildingInfo {
         pub id: u32,
         pub kind: BuildingKind,
+        /// 1 once it has been improved, not before that is done.
+        pub grade: u8,
+        /// There is a better grade of it, and nobody has begun with that.
+        pub improvable: bool,
+        pub improving: bool,
+        /// Whose name it bears since it was improved.
+        pub name: Option<String>,
         pub col: u8,
         pub level: u8,
         /// Own weight plus the goods stored in it.

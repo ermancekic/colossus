@@ -84,6 +84,8 @@ pub struct Town {
     pub lightens: i32,
     /// What to build, in this order, and how many of it there should be by then.
     pub plan: &'static [(BuildingKind, usize)],
+    /// What to improve with wood that nothing else needs, the best first.
+    pub improves: &'static [BuildingKind],
 }
 
 /// How somebody answers a card by the wayside.
@@ -131,8 +133,8 @@ pub struct Habits {
 }
 
 use BuildingKind::{
-    Altar as BloodAltar, Ballista, Drum, Garden, Guardhouse, House, Kettle, Kitchen, Lift, Lodge, Lookout, Nest, Store,
-    Tent,
+    Altar as BloodAltar, Ballista, Deck, Drum, Garden, Guardhouse, House, Kettle, Kitchen, Lift, Lodge, Lookout, Nest,
+    Store, Tent,
 };
 
 const PRACTISED: Attention = Attention { calm: (10, 22), danger: (5, 10), reaction: (3, 6), hands: 2, overlooks: 5 };
@@ -169,6 +171,7 @@ pub const CAREFUL: Habits = Habits {
             (Garden, 2),
             (Nest, 2),
         ],
+        improves: &[House, Tent, Lift, Garden, Deck],
     },
     strikes: true,
     burns_below: 700,
@@ -202,6 +205,7 @@ const NEWCOMER: Habits = Habits {
             (Store, 1),
             (House, 2),
         ],
+        improves: &[Tent, Garden, Deck, House, Lift],
     },
     strikes: true,
     burns_below: 450,
@@ -234,6 +238,7 @@ const GREEDY: Habits = Habits {
             (Store, 2),
             (House, 2),
         ],
+        improves: &[Lift, House],
     },
     taste: Taste::Takes,
     ..CAREFUL
@@ -244,6 +249,7 @@ const RACER: Habits = Habits {
     attention: BUSY,
     care: Care { ..CAREFUL.care },
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
+    town: Town { improves: &[Lift], ..CAREFUL.town },
     // No time to read.
     taste: Taste::Whim,
     burns_below: 200,
@@ -269,6 +275,7 @@ pub const NEGLECTFUL: Habits = Habits {
             (Nest, 1),
             (Lookout, 1),
         ],
+        improves: &[House, Tent, Garden],
         ..CAREFUL.town
     },
     burns_below: 0,
@@ -306,6 +313,7 @@ const BUILDER: Habits = Habits {
             (House, 4),
             (Tent, 9),
         ],
+        improves: &[House, Deck, Tent, Garden, Lift],
         ..CAREFUL.town
     },
     burns_below: 200,
@@ -332,6 +340,7 @@ pub const WARLIKE: Habits = Habits {
             (Kitchen, 1),
             (Ballista, 2),
         ],
+        improves: &[Deck, House, Tent],
         ..CAREFUL.town
     },
     taste: Taste::Fights,
@@ -355,6 +364,7 @@ pub const RED: Habits = Habits {
             (House, 2),
             (Ballista, 1),
         ],
+        improves: &[Tent, House],
         ..CAREFUL.town
     },
     taste: Taste::Bleeds,
@@ -371,6 +381,7 @@ const RECKLESS: Habits = Habits {
         gathers: Gathering::Everything,
         recalls: false,
         plan: &[(BloodAltar, 1), (Tent, 3), (Lift, 2), (Guardhouse, 1), (House, 1), (Store, 1), (House, 2)],
+        improves: &[],
         ..CAREFUL.town
     },
     altar: Altar::Reckless,

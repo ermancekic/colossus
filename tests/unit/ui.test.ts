@@ -1,6 +1,13 @@
 import { expect, test, vi } from 'vitest';
 import { iconSheets, sheetOf } from '../../web/src/assets/manifest';
-import { FOE_KIND, type Alert, type AlertCode, type BeastHud, type Hud } from '../../web/src/generated/types';
+import {
+  FOE_KIND,
+  type Alert,
+  type AlertCode,
+  type BeastHud,
+  type BuildingKind,
+  type Hud,
+} from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
 import { endsMoment, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
@@ -15,7 +22,9 @@ test('sentences fit one and several people', () => {
   expect(t.events.person_lost(lost(['Wren', 'Hob']), 'Bramble')).toBe(
     'Wren and Hob were thrown off, and nobody saw where.',
   );
-  const done = (['tent', 'house', 'tent'] as const).map((kind, id) => ({ ev: 'building_done', id, kind }) as const);
+  const done = (['tent', 'house', 'tent'] as const).map(
+    (kind, id) => ({ ev: 'building_done', id, kind, name: null }) as const,
+  );
   expect(t.events.building_done(done, 'Bramble')).toBe('Finished: 2×\u00a0Tent and House.');
   const flees = (...counts: number[]) => counts.map((count) => ({ ev: 'foes_flee', count, dread: false }) as const);
   expect(t.events.foes_flee(flees(1), 'Bramble')).toBe('They have had enough. One of them runs.');
@@ -27,14 +36,28 @@ test('sentences fit one and several people', () => {
 
 test('a long list of damage becomes a number with the one that hurts the most', () => {
   const kinds = ['tent', 'deck', 'tent', 'drum', 'house'] as const;
-  const damaged = kinds.map((kind, id) => ({ ev: 'building_damaged', id, kind, hp: 300 }) as const);
+  const damaged = kinds.map((kind, id) => ({ ev: 'building_damaged', id, kind, name: null, hp: 300 }) as const);
   expect(t.events.building_damaged(damaged, 'Bramble')).toBe('Damaged: 5 buildings, Drum Tower among them.');
   expect(t.events.building_damaged(damaged.slice(0, 3), 'Bramble')).toBe('Damaged: 2×\u00a0Tent and High Deck.');
 });
 
+test('what was improved is called by its name, and is the first to be named when it suffers', () => {
+  const hit = (id: number, kind: BuildingKind, name: string | null) =>
+    ({ ev: 'building_damaged', id, kind, name, hp: 300 }) as const;
+  const improved = { ev: 'building_improved', id: 1, kind: 'house', name: 'Lowell' } as const;
+  expect(t.events.building_improved([improved], 'Bramble')).toBe('The sign is up: Lowell’s Longhouse.');
+  const some = [hit(2, 'tent', null), hit(1, 'house', 'Lowell')];
+  expect(t.events.building_damaged(some, 'Bramble')).toBe('Damaged: Tent and Lowell’s Longhouse.');
+  const many = [hit(3, 'drum', null), hit(4, 'nest', null), ...some];
+  expect(t.events.building_damaged(many, 'Bramble')).toBe('Damaged: 4 buildings, Lowell’s Longhouse among them.');
+  const fuel = { id: 1, kind: 'house' } as const;
+  expect(t.burn.with({ ...fuel, name: null })).toBe('Burn the road: the House');
+  expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain('Lowell’s Longhouse goes into the fire.');
+});
+
 test('what we take down ourselves tells what came back', () => {
   const taken = (id: number, back: [number, number, number, number]) =>
-    ({ ev: 'building_lost', id, kind: 'tent', x: 0, level: 0, thrown: false, back }) as const;
+    ({ ev: 'building_lost', id, kind: 'tent', name: null, x: 0, level: 0, thrown: false, back }) as const;
   expect(t.events.building_lost([taken(1, [5, 0, 0, 0]), taken(2, [5, 1, 0, 0])], 'Bramble')).toBe(
     'Taken down: 2×\u00a0Tent. 10 wood and 1 stone back.',
   );

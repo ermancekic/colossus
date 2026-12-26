@@ -128,7 +128,7 @@ impl Sim {
     /// The next building that brings a free bed, once it is ready.
     pub(crate) fn bed_to_come(&self) -> Option<BedToCome> {
         let mut coming: Vec<(u32, u32, BedToCome)> = (self.town.buildings.iter())
-            .map(|building| (building, spec_of(building.kind).beds))
+            .map(|building| (building, building.spec().beds))
             .filter(|(building, beds)| *beds > 0 && !building.done())
             .map(|(building, beds)| {
                 let ticks = self.ready_in(building);
@@ -186,8 +186,10 @@ impl Sim {
         // far. While the beast stands it does not come any closer.
         let speed = self.expected_speed();
         let start = if speed == 0 { REACH_AHEAD } else { TRAVELLERS_START };
-        let ahead = self.town.ropes().map(|(_, rope)| guest.x - self.beast.x - rope);
-        let close = ahead.into_iter().any(|ahead| ahead < start && within_reach(ahead, speed, 0));
+        let close = self.town.ropes().any(|(lift, rope)| {
+            let ahead = guest.x - self.beast.x - rope;
+            ahead < start && within_reach(ahead, speed, 0, self.town.tackle(lift))
+        });
         if marked && close && self.free_beds() > 0 && !self.feared() {
             guest.errand = Errand::Board;
             if let Some(site) = self.route.site_mut(guest.site) {
@@ -262,7 +264,7 @@ impl Sim {
             return;
         }
         self.keep_rope_down(lift);
-        guest.h = (guest.h + ROPE_UP).min(1_000);
+        guest.h = (guest.h + self.town.tackle(lift).up).min(1_000);
     }
 
     /// Those who have reached the back are residents from now on.

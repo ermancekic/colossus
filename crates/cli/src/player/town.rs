@@ -3,7 +3,7 @@
 use super::habits::{Altar, Gathering, Spots};
 use super::{Player, View};
 use colossus_sim::Sim;
-use colossus_sim::api::{AlertCode, BuildingKind, Command, Good, Hud, SiteKind, Spot};
+use colossus_sim::api::{AlertCode, BuildingInfo, BuildingKind, Command, Good, Hud, SiteKind, Spot};
 
 /// Whoever knows how to burn the road keeps the wood for it from this lead on, in
 /// parts of the one at which they do it.
@@ -122,6 +122,23 @@ impl Player {
             }
             return;
         }
+        self.improve(view, crowded, todo);
+    }
+
+    /// Nothing new can be built: what wood is left makes the houses better that
+    /// stand there. More beds only for whoever would sleep in them.
+    fn improve(&self, view: &View, crowded: bool, todo: &mut Vec<Command>) {
+        let town = &self.habits.town;
+        let worthwhile = |building: &&BuildingInfo| {
+            let plan =
+                view.sim.improvement(building.id).filter(|plan| plan.blocked.is_none() && plan.missing == [0; 4]);
+            // Whoever burns the road keeps the wood for the next fire.
+            plan.is_some_and(|plan| plan.load < town.heaviest && (plan.spare_wood >= 0 || self.habits.burns_below == 0))
+        };
+        let homes = [BuildingKind::House, BuildingKind::Tent];
+        let next = (town.improves.iter().filter(|kind| crowded || !homes.contains(kind)))
+            .find_map(|kind| view.town().iter().filter(|building| building.kind == *kind).find(worthwhile));
+        todo.extend(next.map(|building| Command::Improve { building: building.id }));
     }
 
     /// True if a deck is on its way or worth saving for.

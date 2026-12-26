@@ -56,6 +56,11 @@ impl Stores {
         std::array::from_fn(|good| (cost[good] - self.amounts[good]).max(0))
     }
 
+    /// What is left once this has been paid.
+    pub fn after(&self, cost: Goods) -> Goods {
+        std::array::from_fn(|good| (self.amounts[good] - cost[good]).max(0))
+    }
+
     /// Building and tearing down are single events, not part of the trend.
     pub fn pay(&mut self, cost: Goods) {
         for (amount, cost) in self.amounts.iter_mut().zip(cost) {

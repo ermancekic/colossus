@@ -16,7 +16,8 @@ const USAGE: &str = "usage: colossus <command>
   list <style> [games]                one line per game of one style
   watch <style> <world>               the diary of one of these games
   stop <style> <world> <tick>         a save of one of these games at that moment
-  worth <buildings | answers> [games] what single parts of the game are worth
+  worth <buildings | improvements | answers> [games]
+                                      what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";
@@ -42,6 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
         ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
+        ["worth", "improvements", ref games @ ..] => bots::parting::improvements(number(games, 100)?)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
         ["stop", style, world, tick] => println!("{}", bots::stop(style, world.parse()?, tick.parse()?)?.save()),
         ["watch", style, world] => bots::watch(style, world.parse()?)?,

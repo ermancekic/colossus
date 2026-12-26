@@ -36,6 +36,7 @@ mod stores;
 mod tales;
 mod town;
 mod tuning;
+mod upgrades;
 mod war;
 mod work;
 mod wounds;

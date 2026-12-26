@@ -72,7 +72,7 @@ impl Sim {
 
     /// Tends the beds. Returns the way to the store when they are ripe.
     fn garden(&mut self, person: &mut Resident, at: u32) -> Option<Act> {
-        if self.cold() > HURT_COLD_ABOVE {
+        if self.town.get(at).is_none_or(|garden| self.freezes(garden)) {
             person.doing = Doing::Idle;
             return None;
         }
@@ -150,7 +150,7 @@ impl Sim {
             if !house.usable() {
                 continue;
             }
-            let (id, beds) = (house.id, spec_of(house.kind).beds as usize);
+            let (id, beds) = (house.id, house.spec().beds as usize);
             let taken = self.people.iter().filter(|person| person.home == Some(id)).count();
             for person in self.people.iter_mut().filter(|p| p.home.is_none()).take(beds.saturating_sub(taken)) {
                 person.home = Some(id);
@@ -242,7 +242,7 @@ impl Sim {
 
     pub(crate) fn set_workers(&mut self, id: u32, count: u8) -> Result<(), Reject> {
         let building = self.town.get(id).ok_or(Reject::UnknownId)?;
-        if count > spec_of(building.kind).slots {
+        if count > building.spec().slots {
             return Err(Reject::OutOfBounds);
         }
         let ready = building.usable();
@@ -361,7 +361,7 @@ impl Sim {
     }
 
     pub(crate) fn trouble(&self, building: &Building) -> Option<Trouble> {
-        let slots = spec_of(building.kind).slots;
+        let slots = building.spec().slots;
         if !building.done() {
             Some(Trouble::Unfinished)
         } else if building.broken() {
@@ -372,7 +372,7 @@ impl Sim {
             Some(Trouble::NoWorkers)
         } else {
             match building.kind {
-                BuildingKind::Garden if self.cold() > HURT_COLD_ABOVE => Some(Trouble::TooCold),
+                BuildingKind::Garden if self.freezes(building) => Some(Trouble::TooCold),
                 BuildingKind::Garden | BuildingKind::Lift | BuildingKind::Store if self.stores_full() => {
                     Some(Trouble::StoresFull)
                 }

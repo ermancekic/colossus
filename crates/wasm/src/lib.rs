@@ -86,6 +86,11 @@ impl Game {
         Ok(json(&self.sim.placement(kind, moving)))
     }
 
+    /// JSON of `Improvement`, or `null` if there is nothing better.
+    pub fn improvement(&self, id: u32) -> String {
+        json(&self.sim.improvement(id))
+    }
+
     /// JSON list of `Named`: the Book of Names as it stands.
     pub fn book(&self) -> String {
         json(&self.sim.book())

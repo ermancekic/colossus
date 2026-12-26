@@ -3,6 +3,7 @@ import { beforeAll, expect, test, vi } from 'vitest';
 import { createSession, loadSession } from '../../web/src/game/session';
 import { Head } from '../../web/src/generated/layout';
 import type { Event } from '../../web/src/generated/types';
+import { t } from '../../web/src/i18n';
 import { altarTrouble } from '../../web/src/ui/play/Deeds';
 import { buildingIds } from '../../web/src/ui/play/tables';
 import { loadSimulation } from '../support/simulation';
@@ -79,6 +80,22 @@ test('a loaded game goes on exactly like the saved one', () => {
   expect(loaded.beastName).toBe('Heather');
   for (const game of [session, loaded]) for (let i = 0; i < 300; i++) game.advance(100);
   expect(loaded.hash()).toBe(session.hash());
+});
+
+test('an improvement is told before it is paid for, and everything that can be improved has a word', () => {
+  const session = start();
+  const [cabin] = session.catalog.improved;
+  const tent = buildingIds(session)
+    .map((id) => session.building(id)!)
+    .find(({ kind }) => kind === cabin!.kind)!;
+  expect(tent).toMatchObject({ grade: 0, improvable: true, improving: false, name: null });
+  const { load, spec } = session.improvement(tent.id)!;
+  expect(spec).toEqual(cabin);
+  expect(session.send({ do: 'improve', building: tent.id })).toEqual({ ok: true, reject: null });
+  const { weight, comfort } = session.hud.get().load;
+  expect(Math.trunc((weight * 1000) / comfort)).toBe(load);
+  expect(session.improvement(tent.id)).toBeNull();
+  for (const { kind } of session.catalog.improved) expect(t.called({ kind, name: 'Una' })).toMatch(/^Una’s [A-Z]/);
 });
 
 test('nobody looks for an altar that is gone or not finished yet', () => {

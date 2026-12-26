@@ -163,7 +163,7 @@ test('different fates are not told in one sentence', () => {
 test('only the latest messages stay, and not forever', () => {
   const { messages, emit } = messagesOf();
   for (let id = 0; id < 9; id++) {
-    emit({ ev: 'building_done', id, kind: 'tent' });
+    emit({ ev: 'building_done', id, kind: 'tent', name: null });
     vi.advanceTimersByTime(6_000);
   }
   expect(messages.list.get().length).toBeLessThanOrEqual(5);
@@ -173,7 +173,7 @@ test('only the latest messages stay, and not forever', () => {
 
 test('messages wait while the game is paused', () => {
   const { messages, emit, session } = messagesOf();
-  emit({ ev: 'building_done', id: 1, kind: 'tent' });
+  emit({ ev: 'building_done', id: 1, kind: 'tent', name: null });
   vi.advanceTimersByTime(5_000);
   session.setSpeed(0);
   vi.advanceTimersByTime(60_000);
@@ -193,7 +193,7 @@ test('trivial messages make room and are not told in danger', () => {
   expect(messages.list.get()).toHaveLength(5);
   expect(texts(messages).join(' ')).not.toContain('got what it wanted');
   tell({ war: { coming: RAID, here: [], wyrm: null } });
-  emit({ ev: 'wish_granted', wish: 'snack' }, { ev: 'building_repaired', id: 1, kind: 'tent' });
+  emit({ ev: 'wish_granted', wish: 'snack' }, { ev: 'building_repaired', id: 1, kind: 'tent', name: null });
   expect(texts(messages).join(' ')).not.toMatch(/wanted|Mended/);
 });
 
@@ -230,6 +230,7 @@ test('that the altar is gone is said for itself, and what it means', () => {
     ev: 'building_lost',
     id,
     kind,
+    name: null,
     x: 0,
     level: 0,
     thrown,
@@ -243,7 +244,7 @@ test('that the altar is gone is said for itself, and what it means', () => {
   ]);
   // Burnt down it is told once, and before the beast wants lives nothing is said about them.
   const calm = messagesOf();
-  calm.emit({ ev: 'burnt_down', id: 1, kind: 'altar', x: 0, level: 0 }, lost(1, 'altar'));
+  calm.emit({ ev: 'burnt_down', id: 1, kind: 'altar', name: null, x: 0, level: 0 }, lost(1, 'altar'));
   expect(texts(calm.messages)).toEqual(['The altar is gone, and with it the three deeds.']);
   // Whoever takes it down knows it.
   calm.emit(lost(3, 'altar', false));
@@ -266,7 +267,7 @@ test('in danger there are three lines at most, about the worst', () => {
     return [warnings.map(({ code }) => code), news.map(({ text }) => text)];
   };
   emit(
-    { ev: 'fire_out', id: 1, kind: 'tent' },
+    { ev: 'fire_out', id: 1, kind: 'tent', name: null },
     { ev: 'wounded', resident: 3, name: 'Wren', foe: null, health: 200, x: 0 },
   );
   expect(digest(false)).toEqual([
@@ -290,12 +291,13 @@ test('a shaking is summed up once, and says that all held only if it did', () =>
   const end = { ev: 'shake_ends', buildings: 0, people: 0 } as const;
   emit({ ev: 'shake_begins' }, end);
   expect(texts(messages)).toEqual(['It has stopped shaking. Nothing fell.']);
-  emit({ ev: 'shake_begins' }, { ev: 'building_damaged', id: 1, kind: 'tent', hp: 500 }, end);
+  emit({ ev: 'shake_begins' }, { ev: 'building_damaged', id: 1, kind: 'tent', name: null, hp: 500 }, end);
   expect(texts(messages)[0]).toBe('It has stopped shaking. 1 building is damaged.');
   const lost = (id: number): Event => ({
     ev: 'building_lost',
     id,
     kind: 'tent',
+    name: null,
     x: 0,
     level: 0,
     thrown: true,
@@ -305,7 +307,7 @@ test('a shaking is summed up once, and says that all held only if it did', () =>
     { ev: 'shake_begins' },
     lost(2),
     lost(3),
-    { ev: 'building_damaged', id: 1, kind: 'tent', hp: 100 },
+    { ev: 'building_damaged', id: 1, kind: 'tent', name: null, hp: 100 },
     { ...end, buildings: 2, people: 1 },
   );
   expect(texts(messages)[0]).toBe('Thrown off: 2×\u00a0Tent and 1 person. 1 building is damaged.');
@@ -324,7 +326,7 @@ test('what an old decision brings is only bad news if it is bad', () => {
 test('no message repeats a warning that can be seen', () => {
   const { messages, emit } = messagesOf();
   emit(
-    { ev: 'fire_breaks_out', id: 7, kind: 'house', x: 0 },
+    { ev: 'fire_breaks_out', id: 7, kind: 'house', name: null, x: 0 },
     { ev: 'wounded', resident: 3, name: 'Wren', foe: null, health: 200, x: 0 },
   );
   const [wounded, fire] = messages.list.get();

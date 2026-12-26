@@ -60,6 +60,8 @@ pub struct Story {
     pub temper: i32,
     pub lowest: i32,
     pub buildings: u32,
+    /// What was improved, in order.
+    pub improved: Vec<BuildingKind>,
     /// Load at the end, permille of what the beast carries gladly.
     pub load: i32,
     pub buildings_lost: u32,
@@ -103,7 +105,7 @@ impl Story {
 
     pub fn line(&self) -> String {
         let mut line = format!(
-            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  fires {}  shakes {}+{}  town {:2}-{}  dull {} ({:.0} s)  red {:3} {:?}  gathered {:?}  score {:4}  {:?}",
+            "{:<10} {:4.1} min  leg {}  people {:2}  joined {:2}  dead {:2}  health {:4}  mood {:4}  frost {:5}  raids {}  packs {}  fires {}  shakes {}+{}  town {:2}-{} +{}  dull {} ({:.0} s)  red {:3} {:?}  gathered {:?}  score {:4}  {:?}",
             self.end.map_or("open".into(), |end| format!("{end:?}")),
             self.minutes(),
             self.leg + 1,
@@ -120,6 +122,7 @@ impl Story {
             self.near,
             self.buildings,
             self.buildings_lost,
+            self.improved.len(),
             self.dull,
             f64::from(self.longest_dull) / f64::from(TICKS_PER_SECOND),
             self.reddest,
@@ -203,6 +206,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut blows = [Blow::default(); 4];
     let mut pitch = Pitch::default();
     let mut fires = 0;
+    let mut improved = Vec::new();
     let mut stages = [None; 3];
     let (mut packs, mut wyrm, mut early) = (0, false, 0);
     let mut setbacks = Vec::new();
@@ -256,6 +260,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 }
                 Event::RaidEnds { .. } => pitch.settle(),
                 Event::RoadLit { .. } => fires += 1,
+                Event::BuildingImproved { kind, .. } => improved.push(kind),
                 Event::EncounterOpens { .. } => {
                     if let Some(card) = &sim.hud().encounter {
                         seen.card(card);
@@ -310,6 +315,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         temper: tempers.iter().sum::<i32>() / (tempers.len() as i32).max(1),
         load: hud.load.weight * 1_000 / hud.load.comfort,
         buildings: sim.building_ids().count() as u32,
+        improved,
         buildings_lost: newly(record.buildings_lost, before.buildings_lost),
         setbacks,
         early,

@@ -15,6 +15,12 @@ fn random_town(seed: u32) -> Sim {
             put(&mut sim, kind, col, level);
         }
     }
+    // Some are being improved, decks as well.
+    for building in &mut sim.town.buildings {
+        if building.next_grade().is_some() && dice.below(3) == 0 {
+            building.begin_improving();
+        }
+    }
     sim
 }
 

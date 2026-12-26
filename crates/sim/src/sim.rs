@@ -151,6 +151,7 @@ impl Sim {
             Command::Build { kind, col, level } => self.build(kind, col, level),
             Command::Move { building, col, level } => self.relocate(building, col, level),
             Command::Demolish { building } => self.demolish(building),
+            Command::Improve { building } => self.improve(building),
             Command::SetWorkers { building, count } => self.set_workers(building, count),
             Command::SendHands { building } => self.call_hands(building),
             Command::Feed => self.hand_feed(),
@@ -304,7 +305,8 @@ impl Sim {
         let shape = (beast.health / 2_000) + (beast.satiety + beast.stamina + beast.mood) / 6_000;
         let goods: i32 = self.stores.amounts.iter().zip(GOODS_WEIGHT).map(|(amount, weight)| amount * weight).sum();
         let lead = self.route.frost_distance(beast.x).max(0) / 100_000;
-        let buildings = self.town.buildings.iter().filter(|building| building.done()).count() as i32;
+        let standing = self.town.buildings.iter().filter(|building| building.stood());
+        let (buildings, grades) = standing.fold((0, 0), |sum, b| (sum.0 + 1, sum.1 + i32::from(b.improved())));
         let stretches = since(self.route.index, start.leg) + arrived;
         let people = self.people.len() as i32;
         let decided = since(record.decided, start.decided);
@@ -315,7 +317,7 @@ impl Sim {
             (Merit::Stretches, stretches, stretches * SCORE_STRETCH),
             (Merit::People, people, people * SCORE_PERSON),
             (Merit::Beast, shape * arrived, shape * arrived * SCORE_BEAST / 1_000),
-            (Merit::Town, buildings * arrived, buildings * arrived * SCORE_BUILDING),
+            (Merit::Town, buildings * arrived, (buildings + grades) * arrived * SCORE_BUILDING),
             (Merit::Goods, goods * arrived, goods * arrived / 10 * SCORE_GOODS),
             (
                 Merit::Lead,

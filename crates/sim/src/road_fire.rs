@@ -58,7 +58,8 @@ impl Sim {
     }
 
     /// What could go into the fire instead of wood that is not there: whatever
-    /// stands closest to the tail and can be spared at all. Only in real need.
+    /// stands closest to the tail and can be spared at all, and what bears a name
+    /// only when nothing else is left. Only in real need.
     fn burn_fuel(&self) -> Option<BurnFuel> {
         let need = self.beast.motion == BeastMotion::Exhausted || self.route.lead(self.beast.x) < BURN_NEED;
         if !need || !matches!(self.may_burn(), Err(Reject::NotEnough { .. })) {
@@ -68,8 +69,8 @@ impl Sim {
         let burnable = self.town.buildings.iter().filter(|building| {
             building.done() && building.fire == 0 && spared(building.kind) && self.may_remove(building.id).is_ok()
         });
-        let next = burnable.min_by_key(|building| (building.left(), building.id))?;
-        Some(BurnFuel { id: next.id, kind: next.kind })
+        let next = burnable.min_by_key(|building| (building.grade, building.left(), building.id))?;
+        Some(BurnFuel { id: next.id, kind: next.kind, name: next.title() })
     }
 
     pub(crate) fn burn_hud(&self) -> BurnHud {
@@ -102,7 +103,7 @@ impl Sim {
             (Ok(()), _) => {
                 self.stores.take(Good::Wood, self.burn_price());
             }
-            (Err(_), Some(fuel)) => self.feed_to_fire(&fuel?),
+            (Err(_), Some(fuel)) => self.feed_to_fire(fuel?),
             (Err(why), None) => return Err(why),
         }
         let leg = self.route.index;
@@ -116,7 +117,7 @@ impl Sim {
 
     /// Everybody gets out, and it is thrown down over the tail. It is burnt, not
     /// lost: nobody has taken it from us.
-    fn feed_to_fire(&mut self, fuel: &BurnFuel) {
+    fn feed_to_fire(&mut self, fuel: BurnFuel) {
         let Some(building) = self.town.get(fuel.id) else { return };
         let (x, level, storage) = (building.center(), building.level, building.storage());
         self.clear_building(fuel.id);
@@ -125,7 +126,7 @@ impl Sim {
         self.town.buildings.retain(|building| building.id != fuel.id);
         self.stores.squeeze(self.town.capacity());
         self.grieve(GRIEF_PER_HOME);
-        self.events.push(Event::BurntForRoad { id: fuel.id, kind: fuel.kind, x, level });
+        self.events.push(Event::BurntForRoad { id: fuel.id, kind: fuel.kind, name: fuel.name, x, level });
     }
 
     pub(crate) fn phase_road_fire(&mut self) {

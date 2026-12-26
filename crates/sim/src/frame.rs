@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 6;
+pub const FRAME_VERSION: i32 = 7;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -197,7 +197,7 @@ slots! {
         /// Permille, 1000 when finished.
         Progress,
         /// Bit 0 working (altar: somebody kneels), bit 1 being built or moved, bit 2 lacks workers,
-        /// bit 3 rope down (lift only).
+        /// bit 3 rope down (lift only), bit 4 being improved, together with bit 1.
         Flags,
         /// Permille: stock of a store, growth of a garden, how far a ballista
         /// is wound up (full: ready to shoot) or a kettle heated.
@@ -205,6 +205,8 @@ slots! {
         Workers,
         /// Permille, 0 if it does not burn.
         Fire,
+        /// 1 once it has been improved. Until that is done it looks as before.
+        Grade,
     }
 }
 

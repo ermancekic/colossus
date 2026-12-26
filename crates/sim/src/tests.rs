@@ -1,6 +1,7 @@
 //! One test per rule that players rely on.
 
 mod town;
+mod upgrades;
 mod war;
 
 use crate::Sim;
@@ -408,7 +409,7 @@ fn some_things_cannot_be_removed() {
     let lift = sim.town.ropes().next().unwrap().0;
     let person = &mut sim.people[0];
     (person.place, person.act) = (Place::Ground, Act::Home);
-    assert_eq!(demolish(&mut sim, lift), Err(Reject::CannotRemove));
+    assert_eq!(demolish(&mut sim, lift), Err(Reject::RopeInUse));
 }
 
 #[test]

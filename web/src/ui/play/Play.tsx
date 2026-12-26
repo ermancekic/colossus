@@ -219,7 +219,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       return;
     }
     kindling.current = { id: fuel.id, until: performance.now() + MEANT_MS };
-    messages.answer(t.burn.again(t.buildings[fuel.kind]));
+    messages.answer(t.burn.again(fuel));
   };
   useKeys(
     game,

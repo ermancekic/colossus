@@ -129,6 +129,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         DeedFacts,
         Placement,
         Spot,
+        Improvement,
         BuildingInfo,
         Trouble,
         Person,

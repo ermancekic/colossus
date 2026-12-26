@@ -7,11 +7,13 @@
 mod foes;
 mod lands;
 mod tales;
+mod upgrades;
 
 use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
 pub use foes::*;
 pub use lands::*;
 pub use tales::*;
+pub use upgrades::*;
 
 pub const FULL: i32 = 1_000_000;
 

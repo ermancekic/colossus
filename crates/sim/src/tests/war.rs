@@ -1448,7 +1448,7 @@ fn hands_put_a_fire_out_and_without_them_it_spreads() {
     let mut alone = sim.clone();
     sim.kindle(house, TORCH_FIRE);
     let events = run(&mut sim, 200);
-    assert!(events.contains(&Event::FireOut { id: house, kind: BuildingKind::House }), "{events:?}");
+    assert!(events.contains(&Event::FireOut { id: house, kind: BuildingKind::House, name: None }), "{events:?}");
     assert!(sim.town.get(house).unwrap().hp > 500_000);
 
     alone.people.truncate(1);

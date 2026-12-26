@@ -53,6 +53,7 @@ impl Dice {
             24 => Command::Roar,
             25 if self.roll(3) == 0 => Command::ShakeOff,
             26 => Command::Arms { on: self.roll(3) > 0 },
+            27 => Command::Improve { building: self.roll(20) },
             28 | 29 => Command::Decide { choice: self.roll(5) as u8 },
             _ => Command::TravelOn,
         }
@@ -75,6 +76,8 @@ fn check(sim: &Sim) {
         if building.level == 1 {
             assert!(buildings.iter().any(|deck| deck.kind == BuildingKind::Deck), "{building:?} floats");
         }
+        assert_eq!(building.name.is_some(), building.grade > 0, "{building:?}");
+        assert!(!building.improving || building.progress < 1_000, "{building:?}");
     }
 
     let frame = sim.frame();

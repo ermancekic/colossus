@@ -2,6 +2,8 @@
 
 use crate::Sim;
 use crate::api::{BuildingKind, Event, Good, Goods, Placement, Reject, Spot};
+use crate::beast::share;
+use crate::names;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -16,8 +18,19 @@ pub struct Building {
     /// Work still to do and in total, thousandths of a tick for one pair of hands.
     pub work_left: i32,
     pub work_total: i32,
-    /// Was finished before and is only being put up again elsewhere.
+    /// Was finished before and is only being put up again elsewhere, or better.
     pub moved: bool,
+    /// 0, or 1 from the day somebody has paid for it. See `upgrades.rs`.
+    #[serde(default)]
+    pub grade: u8,
+    #[serde(default)]
+    pub improving: bool,
+    /// After whom it is called since then, and until then the work everybody has
+    /// put into it. Both name people by their number for [`names::person`].
+    #[serde(default)]
+    pub name: Option<u32>,
+    #[serde(default)]
+    pub hands: Vec<(u32, i32)>,
     /// Workers it should have.
     pub wanted: u8,
     /// Workers at their post in this tick.
@@ -79,15 +92,34 @@ impl Building {
         self.done() && !self.broken() && (self.fire < FIRE_ROARS || self.kind == BuildingKind::Lift)
     }
 
+    /// Finished, now or before somebody took it apart.
+    pub fn stood(&self) -> bool {
+        self.done() || self.moved
+    }
+
     /// Sacks stay in a store while it is carried elsewhere.
     pub fn storage(&self) -> i32 {
-        if self.done() || self.moved { spec_of(self.kind).storage } else { 0 }
+        if self.stood() { self.spec().storage } else { 0 }
     }
 
     pub fn refund(&self) -> Goods {
         let cost = spec_of(self.kind).cost;
         // A building site that was never finished can be cancelled for free.
-        if self.done() || self.moved { cost.map(|amount| amount / 2) } else { cost }
+        if !self.stood() {
+            return cost;
+        }
+        let more = if self.grade > 0 { self.spec().cost } else { [0; 4] };
+        std::array::from_fn(|good| (cost[good] + more[good]) / 2)
+    }
+
+    /// Holds up what stands on it, also while it is being improved.
+    fn carries(&self) -> bool {
+        self.kind == BuildingKind::Deck && (self.done() || self.improving)
+    }
+
+    /// The one it is named after.
+    pub fn title(&self) -> Option<String> {
+        self.name.map(names::person)
     }
 
     pub fn needs_hands(&self, wood: i32) -> bool {
@@ -142,11 +174,14 @@ impl Balance {
 pub struct Town {
     pub buildings: Vec<Building>,
     next_id: u32,
+    /// Our dead whose name no building has got yet, in the order they died.
+    #[serde(default)]
+    pub owed: Vec<u32>,
 }
 
 impl Town {
     pub fn new() -> Self {
-        let mut town = Town { buildings: Vec::new(), next_id: 1 };
+        let mut town = Town { buildings: Vec::new(), next_id: 1, owed: Vec::new() };
         for (kind, col) in
             [(BuildingKind::Hearth, 8), (BuildingKind::Tent, 6), (BuildingKind::Tent, 4), (BuildingKind::Lift, 11)]
         {
@@ -172,6 +207,10 @@ impl Town {
             work_left: work,
             work_total: work,
             moved: false,
+            grade: 0,
+            improving: false,
+            name: None,
+            hands: Vec::new(),
             wanted: spec.slots,
             at_post: 0,
             active: 0,
@@ -211,7 +250,7 @@ impl Town {
     }
 
     pub fn beds(&self) -> u32 {
-        self.buildings.iter().filter(|b| b.usable()).map(|b| spec_of(b.kind).beds).sum()
+        self.buildings.iter().filter(|b| b.usable()).map(|b| b.spec().beds).sum()
     }
 
     fn active(&self, kind: BuildingKind) -> bool {
@@ -230,11 +269,11 @@ impl Town {
 
     /// The finished deck whose planks reach over `x`.
     pub fn deck_over(&self, x: i32) -> Option<&Building> {
-        self.buildings.iter().find(|b| b.kind == BuildingKind::Deck && b.done() && b.spans(x))
+        self.buildings.iter().find(|b| b.carries() && b.spans(x))
     }
 
     fn deck_covers(&self, col: u8) -> bool {
-        self.buildings.iter().any(|b| b.kind == BuildingKind::Deck && b.done() && b.columns().contains(&col))
+        self.buildings.iter().any(|b| b.carries() && b.columns().contains(&col))
     }
 
     /// Can somebody walk from one spot on the decks to the other?
@@ -249,7 +288,7 @@ impl Town {
         self.deck_over(from).is_some_and(|deck| deck.spans(to)) || self.deck_connects(from, to)
     }
 
-    fn carries(&self, deck: &Building) -> bool {
+    fn is_built_on(&self, deck: &Building) -> bool {
         self.buildings
             .iter()
             .any(|b| b.level == 1 && b.columns().start < deck.columns().end && deck.columns().start < b.columns().end)
@@ -291,8 +330,11 @@ impl Town {
         let capacity = self.capacity().max(1);
         let weight: i32 = goods.iter().zip(GOODS_WEIGHT).map(|(amount, weight)| amount * weight).sum();
         for building in &self.buildings {
-            let stock = weight * building.storage() / capacity;
-            balance.add(spec_of(building.kind).weight + stock, building.center(), building.level);
+            let weight = building.spec().weight + weight * building.storage() / capacity;
+            balance.add(weight, building.center(), building.level);
+            if self.on_braced_deck(building) {
+                balance.upper -= share(weight, BRACED_SWAY);
+            }
         }
     }
 }
@@ -314,17 +356,16 @@ impl Sim {
         self.crowd = Balance { moment, ..now };
     }
 
-    /// Everything on the beast but the buildings and what is stored in them.
-    fn people_balance(&self) -> Balance {
+    /// Everything on the beast, if the town and its stores were like this.
+    pub(crate) fn balance_of(&self, town: &Town, goods: Goods) -> Balance {
         let mut balance = self.crowd;
         balance.add(self.forge_weight(), self.hearth_x(), 0);
+        town.weigh(goods, &mut balance);
         balance
     }
 
     pub(crate) fn balance(&self) -> Balance {
-        let mut balance = self.people_balance();
-        self.town.weigh(self.stores.amounts, &mut balance);
-        balance
+        self.balance_of(&self.town, self.stores.amounts)
     }
 
     pub(crate) fn comfort(&self) -> i32 {
@@ -337,9 +378,8 @@ impl Sim {
     pub fn placement(&self, kind: BuildingKind, moving: Option<u32>) -> Placement {
         let comfort = self.comfort();
         let now = self.balance();
-        let people = self.people_balance();
         let cost = if moving.is_some() { [0; 4] } else { spec_of(kind).cost };
-        let after: Goods = std::array::from_fn(|good| (self.stores.amounts[good] - cost[good]).max(0));
+        let after = self.stores.after(cost);
 
         let mut town = self.town.clone();
         let id = moving.unwrap_or_else(|| town.place(kind, 0, 0));
@@ -353,8 +393,7 @@ impl Sim {
                 if let Some(building) = town.get_mut(id) {
                     (building.col, building.level) = (col, level);
                 }
-                let mut balance = people;
-                town.weigh(after, &mut balance);
+                let balance = self.balance_of(&town, after);
                 spots.push(Spot {
                     col,
                     level,
@@ -378,7 +417,12 @@ impl Sim {
 
     fn may_place(&self, kind: BuildingKind, col: u8, level: u8, moving: Option<u32>) -> Result<(), Reject> {
         match moving {
-            Some(id) => self.may_remove(id)?,
+            Some(id) => {
+                self.may_remove(id)?;
+                if self.town.get(id).is_some_and(|building| building.improving) {
+                    return Err(Reject::NotReady);
+                }
+            }
             None if spec_of(kind).unique && self.town.buildings.iter().any(|building| building.kind == kind) => {
                 return Err(Reject::AlreadyThere);
             }
@@ -393,11 +437,8 @@ impl Sim {
         let building = self.town.get(id).ok_or(Reject::UnknownId)?;
         let stays = match building.kind {
             BuildingKind::Hearth => true,
-            BuildingKind::Deck => self.town.carries(building),
-            BuildingKind::Lift => {
-                let last = building.usable() && self.town.ropes().count() == 1;
-                last && (self.people.iter().any(|person| !person.on_back()) || self.guests.iter().any(|g| g.coming()))
-            }
+            BuildingKind::Deck => self.town.is_built_on(building),
+            BuildingKind::Lift if self.is_last_way_up(building) => return Err(Reject::RopeInUse),
             _ => false,
         };
         if stays { Err(Reject::CannotRemove) } else { Ok(()) }
@@ -416,14 +457,18 @@ impl Sim {
         Ok(())
     }
 
+    /// Its workers are free to put it up again. They get their post back then.
+    pub(crate) fn free_crew(&mut self, id: u32) {
+        for person in self.people.iter_mut().filter(|person| person.job == Some(id)) {
+            person.job = None;
+        }
+    }
+
     pub(crate) fn relocate(&mut self, id: u32, col: u8, level: u8) -> Result<(), Reject> {
         let kind = self.town.get(id).ok_or(Reject::UnknownId)?.kind;
         self.may_place(kind, col, level, Some(id))?;
         self.clear_building(id);
-        // Its workers are free to put it up again. They get their post back then.
-        for person in self.people.iter_mut().filter(|person| person.job == Some(id)) {
-            person.job = None;
-        }
+        self.free_crew(id);
         if let Some(building) = self.town.get_mut(id) {
             building.moved |= building.done();
             building.work_left = building.work_left.max(building.work_total / MOVE_SHARE.cast_signed());
@@ -438,6 +483,7 @@ impl Sim {
         self.may_remove(id)?;
         let building = self.town.get(id).ok_or(Reject::UnknownId)?;
         let (kind, x, level, refund) = (building.kind, building.center(), building.level, building.refund());
+        let name = building.title();
         self.clear_building(id);
         self.dismiss(id);
         self.town.buildings.retain(|building| building.id != id);
@@ -448,16 +494,19 @@ impl Sim {
         if before > capacity {
             self.events.push(Event::StoresFull);
         }
-        self.events.push(Event::BuildingLost { id, kind, x, level, thrown: false, back: refund });
+        self.events.push(Event::BuildingLost { id, kind, name, x, level, thrown: false, back: refund });
         Ok(())
     }
 
     /// Adds the work of one pair of hands for one tick. True when there is
-    /// nothing left to do.
-    pub(crate) fn work_on(&mut self, id: u32, effort: i32) -> bool {
+    /// nothing left to do. `by`: the number of their name.
+    pub(crate) fn work_on(&mut self, id: u32, by: u32, effort: i32) -> bool {
         let wood = self.spare_wood();
         let Some(building) = self.town.get_mut(id) else { return true };
-        let kind = building.kind;
+        if building.improving {
+            return self.improve_on(id, by, effort);
+        }
+        let (kind, name) = (building.kind, building.title());
         if !building.done() {
             building.work_left = (building.work_left - effort).max(0);
             if building.done() {
@@ -469,7 +518,7 @@ impl Sim {
                 if !again {
                     self.record.built += 1;
                 }
-                self.events.push(Event::BuildingDone { id, kind });
+                self.events.push(Event::BuildingDone { id, kind, name });
             }
             return building.done();
         }
@@ -488,7 +537,7 @@ impl Sim {
         building.hp = (building.hp + work * REPAIR_STEP / REPAIR_TICKS).min(FULL);
         if building.hp == FULL {
             building.mending = 0;
-            self.events.push(Event::BuildingRepaired { id, kind });
+            self.events.push(Event::BuildingRepaired { id, kind, name });
         }
         building.hp == FULL
     }

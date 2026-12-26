@@ -163,8 +163,11 @@ impl Sim {
             let lift = building.kind == BuildingKind::Lift;
             let works = usable && (building.at_post > 0 || building.kind == BuildingKind::Hearth);
             let rope = lift && usable && (building.at_post > 0 || below);
-            let flags =
-                i32::from(works) | i32::from(!building.done()) << 1 | i32::from(lacks) << 2 | i32::from(rope) << 3;
+            let flags = i32::from(works)
+                | i32::from(!building.done()) << 1
+                | i32::from(lacks) << 2
+                | i32::from(rope) << 3
+                | i32::from(building.improving) << 4;
             frame.extend([
                 building.id.cast_signed(),
                 building.kind as i32,
@@ -180,6 +183,7 @@ impl Sim {
                 },
                 workers,
                 building.fire / 1_000,
+                building.improved().into(),
             ]);
         }
     }

@@ -32,6 +32,7 @@ impl Sim {
             levels: 2,
             goods_weight: GOODS_WEIGHT,
             buildings: BUILDINGS.to_vec(),
+            improved: IMPROVED.to_vec(),
             deeds: DeedFacts {
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,
@@ -280,7 +281,7 @@ impl Sim {
         let mut jobs: Vec<JobHud> = Vec::new();
         for job in Job::ALL {
             let posts = self.town.buildings.iter().filter(|b| b.usable() && spec_of(b.kind).job == Some(*job));
-            let slots = posts.map(|b| u32::from(spec_of(b.kind).slots)).sum();
+            let slots = posts.map(|b| u32::from(b.spec().slots)).sum();
             if slots > 0 {
                 let there =
                     |person: &&Resident| person.job.and_then(|id| self.town.get(id)).is_some_and(Building::usable);
@@ -512,15 +513,19 @@ impl Sim {
         Some(BuildingInfo {
             id,
             kind: building.kind,
+            grade: building.improved().into(),
+            improvable: building.next_grade().is_some(),
+            improving: building.improving,
+            name: building.title(),
             col: building.col,
             level: building.level,
-            weight: spec_of(building.kind).weight + goods,
+            weight: building.spec().weight + goods,
             hp: (building.hp / 1_000).max(1),
             progress: building.progress(),
             workers: self.people.iter().filter(|p| p.job == Some(id)).map(person).collect(),
             builders: self.people.iter().filter(|p| p.builds() == Some(id)).map(person).collect(),
             wants_hands: self.wants_hands(building),
-            slots: spec_of(building.kind).slots,
+            slots: building.spec().slots,
             sleepers: self.people.iter().filter(|p| p.home == Some(id)).map(person).collect(),
             stored,
             refund: building.refund(),

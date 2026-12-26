@@ -10,7 +10,7 @@ use std::error::Error;
 fn told(name: &str, group: &Group) {
     let mean = |value: fn(&super::Story) -> f64| report::mean(group.stories.iter().map(value));
     println!(
-        "{name:<24} {:3} %  score {:5.0}  people {:4.1}  dead {:4.1}  health {:4.0}  shakes {:3.1} + {:3.1}  temper {:3.0} > {:3.0}  town {:4.1} - {:3.1}  load {:4.0}  fights {:4.1}  min {:4.1}  dull {:3.1} {:3.1}  again {:2.0} %",
+        "{name:<24} {:3} %  score {:5.0}  people {:4.1}  dead {:4.1}  health {:4.0}  shakes {:3.1} + {:3.1}  temper {:3.0} > {:3.0}  town {:4.1} - {:3.1} + {:3.1}  load {:4.0}  fights {:4.1}  min {:4.1}  dull {:3.1} {:3.1}  again {:2.0} %",
         group.arrivals(),
         mean(|story| f64::from(story.score)),
         mean(|story| f64::from(story.people)),
@@ -22,6 +22,7 @@ fn told(name: &str, group: &Group) {
         mean(|story| f64::from(story.lowest)),
         mean(|story| f64::from(story.buildings)),
         mean(|story| f64::from(story.buildings_lost)),
+        mean(|story| story.improved.len() as f64),
         mean(|story| f64::from(story.load)),
         mean(|story| f64::from(story.fights())),
         mean(super::Story::minutes),
@@ -32,7 +33,8 @@ fn told(name: &str, group: &Group) {
 }
 
 /// The careful player without one kind of building, and with one more of it
-/// right from the start.
+/// right from the start. Then the same who improves nothing, one kind of it only,
+/// or everything else.
 pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
     let mut styles = vec![("as usual".to_string(), CAREFUL)];
     for kind in &BuildingKind::ALL[1..] {
@@ -46,6 +48,14 @@ pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
         let first = usual.iter().filter(|(k, _)| k == kind).map(|(_, count)| *count).min().unwrap_or(1);
         let more = usual.iter().map(|(k, count)| (*k, count + usize::from(k == kind)));
         styles.push((format!("{kind:?} first, one more"), plan([(*kind, first)].into_iter().chain(more).collect())));
+    }
+    let better =
+        |improves: Vec<BuildingKind>| Habits { town: Town { improves: improves.leak(), ..CAREFUL.town }, ..CAREFUL };
+    let usual = CAREFUL.town.improves;
+    styles.push(("nothing better".to_string(), better(Vec::new())));
+    for kind in usual {
+        styles.push((format!("only {kind:?} better"), better(vec![*kind])));
+        styles.push((format!("no {kind:?} better"), better(usual.iter().copied().filter(|k| k != kind).collect())));
     }
     let players: Vec<Style> = styles.iter().map(|(_, habits)| Style::Planned(*habits)).collect();
     for ((name, _), group) in styles.iter().zip(play(&players, games, false)?) {

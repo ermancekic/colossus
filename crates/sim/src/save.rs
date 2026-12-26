@@ -159,9 +159,9 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             }
         }
     }
-    // Versions 5 to 9 also have new parts of the war, wishes that take their time,
-    // fire on the road and attacks in two waves. They begin at nothing: see the
-    // defaults of the fields.
+    // Versions 5 to 10 also have new parts of the war, wishes that take their time,
+    // fire on the road, attacks in two waves and better grades of buildings. They
+    // begin at nothing: see the defaults of the fields.
     Ok(state)
 }
 
@@ -222,6 +222,9 @@ impl Sim {
         }
         if version < 6 {
             sim.crowd = sim.crowd_now();
+        }
+        if version < 10 {
+            sim.remember_the_dead();
         }
         sim.write_frame();
         Ok(sim)

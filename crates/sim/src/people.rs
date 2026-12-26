@@ -744,7 +744,7 @@ impl Sim {
         }
         person.doing = Doing::Build;
         person.face(center);
-        if self.work_on(at, self.effort(person)) {
+        if self.work_on(at, person.name, self.effort(person)) {
             self.note_deed(person.id, 0, u32::from(fresh));
             person.happy = if fresh { 30 } else { 0 };
             person.act = if fresh { Act::Cheer { left: 20 } } else { Act::Stand { left: 10 } };
@@ -787,7 +787,7 @@ impl Sim {
 
     fn leave_by_rope(&mut self, person: &mut Resident, lift: u32) {
         person.doing = Doing::Climb;
-        person.h = (person.h - ROPE_DOWN).max(0);
+        person.h = (person.h - self.town.tackle(lift).down).max(0);
         self.keep_rope_down(lift);
         if person.h == 0 {
             person.place = Place::Ground;

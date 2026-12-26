@@ -31,18 +31,17 @@ export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null
 export function BurnRoad({ narrow }: { narrow?: boolean }) {
   const { session, act } = useGame();
   const { wood, has, gain, holds, wait, fuel, ready } = useBurn();
-  const house = fuel && t.buildings[fuel.kind];
-  const name = house ? t.burn.with(house) : t.burn.name;
+  const name = fuel ? t.burn.with(fuel) : t.burn.name;
   const missing = Math.max(0, wood - has);
   const { number, signed, span, duration } = t.format;
   const about = [
     `${name} (L)`,
     t.burn.about,
-    house && t.burn.instead(house),
+    fuel && t.burn.instead(fuel),
     holds > 0 && t.burn.holds(holds),
     t.burn.dearer(session.catalog.deeds.burn_more),
     wait > 0 && t.beast.waits(duration(wait)),
-    !house && missing > 0 && t.build.missing(`${number(missing)} ${t.goods.wood}`),
+    !fuel && missing > 0 && t.build.missing(`${number(missing)} ${t.goods.wood}`),
   ];
   return (
     <div className="burn">
@@ -58,10 +57,10 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
         {holds > 0 && ready && wait === 0 && <b className="crew">{number(holds)}</b>}
       </Button>
       <span className="terms">
-        {house ? (
+        {fuel ? (
           <span className="bad house">
             <Icon name="demolish" />
-            <b>{house}</b>
+            <b>{t.called(fuel)}</b>
           </span>
         ) : (
           <span className="bad" data-tip={t.goods.wood}>

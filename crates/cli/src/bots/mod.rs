@@ -1,6 +1,7 @@
 //! Plays many games at once and writes down how they went.
 
 mod journey;
+pub mod parting;
 mod report;
 pub mod seen;
 mod sound;
@@ -69,37 +70,43 @@ pub struct Group {
     pub stories: Vec<Story>,
 }
 
-/// Plays the same worlds with every style, in parallel. Results come in the
-/// order of the worlds.
-fn play(styles: &[Style], games: usize, second: bool) -> Result<Vec<Group>, String> {
+/// Does a job for every number below `jobs`, several at a time. Results come in
+/// this order.
+fn spread<T: Send>(jobs: usize, work: impl Fn(usize) -> T + Sync) -> Result<Vec<T>, String> {
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::new());
-    let work = || {
+    let crew = || {
         loop {
             let job = next.fetch_add(1, Ordering::Relaxed);
-            let (world, style) = (job / styles.len(), job % styles.len());
-            if world >= games {
+            if job >= jobs {
                 return;
             }
-            let story = journey::play(&styles[style], world as u32, second);
+            let result = work(job);
             if let Ok(mut done) = done.lock() {
-                done.push((job, style, story));
+                done.push((job, result));
             }
         }
     };
     let threads = thread::available_parallelism().map_or(1, usize::from).min(THREADS);
     let whole = thread::scope(|scope| {
-        let threads: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
+        let threads: Vec<_> = (0..threads).map(|_| scope.spawn(crew)).collect();
         threads.into_iter().all(|thread| thread.join().is_ok())
     });
     let mut done = done.into_inner().map_err(|_| "a game has crashed")?;
     if !whole {
         return Err("a game has crashed, see above".into());
     }
-    done.sort_by_key(|(job, ..)| *job);
-    let mut groups: Vec<Group> = styles.iter().map(|style| Group { style: *style, stories: Vec::new() }).collect();
-    for (_, style, story) in done {
-        groups[style].stories.push(story);
+    done.sort_by_key(|(job, _)| *job);
+    Ok(done.into_iter().map(|(_, result)| result).collect())
+}
+
+/// Plays the same worlds with every style.
+fn play(styles: &[Style], games: usize, second: bool) -> Result<Vec<Group>, String> {
+    let (count, mut groups) = (styles.len(), Vec::new());
+    groups.extend(styles.iter().map(|style| Group { style: *style, stories: Vec::new() }));
+    let stories = spread(games * count, |job| journey::play(&styles[job % count], (job / count) as u32, second))?;
+    for (job, story) in stories.into_iter().enumerate() {
+        groups[job % count].stories.push(story);
     }
     Ok(groups)
 }

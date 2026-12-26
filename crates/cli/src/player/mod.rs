@@ -16,6 +16,7 @@ pub use habits::{CAREFUL, CARELESS, DECISIONS, Habits, RED, STYLES, Town, WARLIK
 use std::cell::OnceCell;
 use std::collections::VecDeque;
 
+#[derive(Clone)]
 pub struct Player {
     habits: Habits,
     random: Random,
@@ -109,6 +110,11 @@ impl Player {
             reading: None,
             offered: false,
         }
+    }
+
+    /// The same player in another mood.
+    pub fn with_luck(&self, seed: u64) -> Self {
+        Player { random: Random::new(seed), ..self.clone() }
     }
 
     /// What to do before the next tick.

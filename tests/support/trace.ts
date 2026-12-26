@@ -85,6 +85,7 @@ const COMMANDS: Record<Command['do'], true> = {
   build: true,
   move: true,
   demolish: true,
+  improve: true,
   set_workers: true,
   feed: true,
   pet: true,
@@ -108,6 +109,7 @@ const COMMANDS: Record<Command['do'], true> = {
 /** One sign at least of every part of the game, so that the comparison is worth something. */
 const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
   'joined',
+  'building_improved',
   'shake_ends',
   'raid_ends',
   'reaver',
