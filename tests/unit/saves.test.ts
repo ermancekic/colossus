@@ -222,6 +222,74 @@ test('loading an older save leaves what was reached where it is', async () => {
   expect(value(await saves.autosave(loaded)).id).toBe(own.id);
 });
 
+test('whoever loads the automatic save of the very journey being played gets what the list shows', async () => {
+  const session = journey();
+  play(session, 10);
+  value(await saves.keepStretch(session, 0));
+  play(session, 10);
+  const [shown, hash] = [value(await saves.autosave(session)), session.hash()];
+  play(session, 20);
+  const reached = session.hud.get().tick;
+
+  /** Goes back to it, plays on for a while and tells what is kept then. */
+  const goBack = async (from: GameSession, seconds: number) => {
+    const again = value(await saves.load(shown.id, from));
+    expect(again.hash()).toBe(hash);
+    // The session that is left is saved once more when it makes room for the next.
+    value(await saves.autosave(from));
+    play(again, seconds);
+    value(await saves.autosave(again));
+    return again;
+  };
+  const again = await goBack(session, 5);
+  const itself = async () =>
+    value(await saves.list())
+      .filter(({ stretch }) => stretch === undefined)
+      .map(({ tick }) => tick);
+  const first = again.hud.get().tick;
+  expect(await itself()).toEqual([first, reached, shown.tick]);
+  expect(value(await saves.trail(session)).map(({ stretch }) => stretch)).toEqual([0]);
+
+  // The second try goes wrong as well, and the third.
+  const third = await goBack(again, 7);
+  await goBack(third, 9);
+  expect(await itself()).toContain(shown.tick);
+  expect(await itself()).toContain(reached);
+});
+
+test('going back again and again never pushes out what it goes back to, nor grows without end', async () => {
+  value(await saves.autosave(journey('Another')));
+  let session = journey();
+  play(session, 10);
+  const shown = value(await saves.autosave(session));
+  play(session, 1);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const before = value(await saves.list()).map(({ id }) => id);
+    const again = value(await saves.load(shown.id, session));
+    const after = value(await saves.list()).map(({ id }) => id);
+    expect(
+      before.filter((id) => !after.includes(id)),
+      'a click on Load',
+    ).toEqual([]);
+    play(again, attempt + 2);
+    value(await saves.autosave(again));
+    session = again;
+  }
+  const list = value(await saves.list());
+  expect(list.map(({ id }) => id)).toContain(shown.id);
+  expect(list.length).toBeLessThanOrEqual(10);
+});
+
+test('loading what has just been saved adds nothing to the list', async () => {
+  const session = journey();
+  play(session, 10);
+  const { id } = value(await saves.autosave(session));
+  const again = value(await saves.load(id, session));
+  expect(again.hash()).toBe(session.hash());
+  value(await saves.load(id, again));
+  expect(value(await saves.list())).toHaveLength(1);
+});
+
 test('two tabs with the same journey do not overwrite each other', async () => {
   const other = createSaves();
   const entry = value(await saves.autosave(journey()));

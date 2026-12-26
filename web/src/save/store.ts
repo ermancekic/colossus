@@ -171,6 +171,22 @@ export function createSaves(): Saves {
   const autoId = (journey: string) => `auto-${journey}`;
   const stretchId = (journey: string, leg: number) => `stretch-${journey}-${leg}`;
 
+  /**
+   * Writes the automatic save of a session, reading its state before the first
+   * wait. `apart`: its place has to stay as it is, for the reason given there.
+   */
+  async function keep(session: GameSession, apart: Partial<Journey> | null): Promise<SaveEntry> {
+    const before = journeyOf(session);
+    const own = apart ? begin(session, { ...before, ...apart, journey: crypto.randomUUID() }) : before;
+    const entry = describe(session, { id: autoId(own.journey), auto: true, name: '' });
+    await write(entry, session.save());
+    starting.delete(own.journey);
+    tabs.postMessage(own.journey);
+    if (apart) await copyStarts({ ...entry, journey: before.journey }, own);
+    await tidy();
+    return entry;
+  }
+
   /** Makes room: older stretches of the same journey, and whole journeys, those that were lost first. */
   async function tidy(): Promise<void> {
     const own = (await all()).filter((entry) => entry.auto);
@@ -179,8 +195,12 @@ export function createSaves(): Saves {
       .sort((a, b) => Number(lost(a)) - Number(lost(b)) || newestFirst(a, b));
     // However often somebody only tries something, the finished journeys stay.
     const { finished = [], open = [] } = Object.groupBy(itself, (entry) => (isFinished(entry) ? 'finished' : 'open'));
+    /** Where somebody went back to and on from there. It is not counted, and stays for as long as what came of it. */
+    const isSource = ({ id }: StoredEntry) => own.some((entry) => entry.from === id);
     const kept = new Set(
-      [...finished.slice(0, JOURNEYS_KEPT), ...open.slice(0, JOURNEYS_KEPT)].map((entry) => entry.journey),
+      [...finished.slice(0, JOURNEYS_KEPT), ...open.filter((entry) => !isSource(entry)).slice(0, JOURNEYS_KEPT)].map(
+        (entry) => entry.journey,
+      ),
     );
     for (const journey of starting) kept.add(journey);
     // A journey that has only just begun has no other save yet.
@@ -188,6 +208,8 @@ export function createSaves(): Saves {
     // Whoever has just lost one wants to take up its trail, whatever is looked at before.
     const ended = own.find((entry) => entry.outcome !== null);
     if (ended) kept.add(ended.journey);
+    const sources = new Set(own.filter((entry) => kept.has(entry.journey)).map((entry) => entry.from));
+    for (const { id, journey } of itself) if (sources.has(id)) kept.add(journey);
     const starts = new Map<string, number>();
     const outdated = own.filter((entry) => {
       if (!kept.has(entry.journey)) return true;
@@ -226,16 +248,9 @@ export function createSaves(): Saves {
       attempt(() => write(describe(session, { id, auto: false, name }), session.save())),
 
     autosave: (session) => {
-      const before = journeyOf(session);
-      const apart = taken.has(before.journey);
-      const own = apart ? begin(session, { ...before, journey: crypto.randomUUID() }) : before;
+      const apart = taken.has(journeyOf(session).journey);
       return attempt(async () => {
-        const entry = describe(session, { id: autoId(own.journey), auto: true, name: '' });
-        await write(entry, session.save());
-        starting.delete(own.journey);
-        tabs.postMessage(own.journey);
-        if (apart) await copyStarts({ ...entry, journey: before.journey }, own);
-        await tidy();
+        const entry = await keep(session, apart ? {} : null);
         if (apart) throw new Failure('apart');
         return entry;
       });
@@ -253,13 +268,21 @@ export function createSaves(): Saves {
 
     trail: (session) => attempt(async () => trailOf(await all(), journeyOf(session))),
 
-    load: (id) =>
+    load: (id, leaving) =>
       attempt(async () => {
         const [entry, text] = await Promise.all([entryOf(id), textOf(id)]);
-        const reached = await (await database()).get('entries', autoId(entry.journey));
+        if (leaving && leaving.save() !== text) {
+          const { journey } = journeyOf(leaving);
+          // What is being loaded stays in the list, also if it is where this very journey has been saved until now.
+          const apart = id === autoId(journey) ? { from: id } : taken.has(journey) ? {} : null;
+          await keep(leaving, apart);
+        }
+        const further = (await all()).some((other) =>
+          other.id === autoId(entry.journey) ? other.tick > entry.tick : other.from === id,
+        );
         const session = open(text);
         const { journey, since } = entry;
-        if (reached && reached.tick > entry.tick) {
+        if (further) {
           const own = begin(session, { journey: crypto.randomUUID(), since: entry.tick, from: entry.id });
           await copyStarts(entry, own);
         } else {
