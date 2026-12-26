@@ -820,6 +820,8 @@ export const t = {
     },
     /** Right before the border. */
     almostOut: 'Almost out.',
+    /** Behind it. The time follows. */
+    beyond: 'We are out.',
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
