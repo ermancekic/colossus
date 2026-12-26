@@ -4,7 +4,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Sprite, WebGLRenderer, type Container } from 'pixi.js';
+import { Container, Sprite, WebGLRenderer } from 'pixi.js';
 import { vi } from 'vitest';
 import type { SpriteSpec } from '../../web/src/assets/manifest';
 import { createViewState, type ViewState } from '../../web/src/game/view-state';
@@ -110,6 +110,24 @@ export interface Screen {
   click(x: number, y: number): void;
   /** What is in the picture right now and as large as this one, in one of the layers of world/scene.ts. */
   find(layer: string, picture: SpriteSpec): Sprite[];
+  /** Whether something that goes by this name is painted right now. */
+  shows(label: string): boolean;
+  /** How many parts of it there are in the picture that this is true of. */
+  count(label: string, test: (part: Container) => boolean): number;
+}
+
+/** Pictures that are painted one after the other for a single one on the screen, at most. */
+const PAINTED = 12;
+
+/** A part of the latest picture. The town lies in one of its own, which is painted before the others are. */
+function named(label: string): Container {
+  const calls = vi.mocked(WebGLRenderer.prototype.render).mock.calls.slice(-PAINTED).reverse();
+  for (const [what] of calls as unknown as [Container | { container: Container }][]) {
+    const painted = what instanceof Container ? what : what.container;
+    const found = painted.label === label ? painted : painted.getChildByLabel(label, true);
+    if (found) return found;
+  }
+  throw new Error(`nothing in the picture is called ${label}`);
 }
 
 export async function openScreen(missing?: RegExp): Promise<Screen> {
@@ -123,15 +141,16 @@ export async function openScreen(missing?: RegExp): Promise<Screen> {
     world,
     view,
     show: (session) => world.show(session),
+    shows: (label) => named(label).visible,
+    count: (label, test) => named(label).children.filter((part) => part.visible && test(part)).length,
     find(layer, { w, h }) {
-      const [stage] = vi.mocked(WebGLRenderer.prototype.render).mock.lastCall! as unknown as [Container];
       const found: Sprite[] = [];
       const search = (box: Container) => {
         if (!box.visible) return;
         if (box instanceof Sprite && box.texture.frame.width === w && box.texture.frame.height === h) found.push(box);
         for (const child of box.children) search(child);
       };
-      search(stage.getChildByLabel(layer)!);
+      search(named(layer));
       return found;
     },
     run(milliseconds) {

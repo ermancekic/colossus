@@ -31,6 +31,8 @@ const ON_STRING = [0.5, 0.2, 0.8] as const;
 const STANDING = { from: 24, every: 13, count: 9 } as const;
 /** From the feet to the lamp in the hand, looking to the right. */
 const HAND: Point = { x: 6, y: -9 };
+/** While everybody sits around it the fire burns higher, for so long, and shines so much further. */
+const CIRCLE = { lasts: 24_000, comes: 1200, reach: 0.55 } as const;
 const LARGE = 'large';
 const AWAY: readonly Place[] = ['rope', 'ground', 'air'];
 
@@ -87,6 +89,8 @@ export class Lanterns {
   #layout = -1;
   /** Whoever is there in the first picture has been there before, and their lamps burn already. */
   #fresh = true;
+  /** Milliseconds the evening circle still lasts. */
+  #circle = 0;
 
   constructor(scene: Scene, parts: { town: Town; garlands: Garlands; people: People; effects: Effects }) {
     this.#scene = scene;
@@ -119,7 +123,13 @@ export class Lanterns {
     }
     for (const lamp of this.#lamps.values()) this.#burn(lamp, moment, step, dusk);
     this.#fresh = false;
-    if (dusk > 0) this.#shineOut(moment);
+    this.#circle = Math.max(0, this.#circle - step);
+    if (dusk > 0) this.#shineOut(moment, step);
+  }
+
+  /** Everybody sits down by the fire, and somebody puts another log on. */
+  gather(): void {
+    this.#circle = CIRCLE.lasts;
   }
 
   destroy(): void {
@@ -131,7 +141,7 @@ export class Lanterns {
     const at = current[Head.ResidentsAt]!;
     const alive = new Set<number>();
     let changed = false;
-    for (let i = 0; i < current[Head.ResidentsLen]!; i++) {
+    for (let i = 0; i < current[Head.Lamps]!; i++) {
       const id = current[at + i * RESIDENTSLOT_STRIDE + ResidentSlot.Id]!;
       alive.add(id);
       if (this.#lamps.has(id)) continue;
@@ -262,15 +272,19 @@ export class Lanterns {
   }
 
   /** Fires and windows. */
-  #shineOut({ clock }: Moment): void {
+  #shineOut({ clock }: Moment, step: number): void {
     const { lamps, back, calm } = this.#scene;
+    const passed = Math.min(this.#circle, CIRCLE.lasts - this.#circle);
+    const higher = CIRCLE.reach * Math.min(1, passed / CIRCLE.comes);
     for (const building of this.#town.all()) {
-      const light = LIGHTS[building.kind];
-      if (!light || !building.finished) continue;
-      const flicker = calm
-        ? 1
-        : 0.9 + 0.06 * Math.sin(clock * 0.013 + building.id * 5) + 0.04 * Math.sin(clock * 0.0051);
-      lamps.shine(building.x(light) + back.thrust, building.y(light), light.radius, light.color, flicker);
+      const { kind, id, finished } = building;
+      const light = LIGHTS[kind];
+      if (!light || !finished) continue;
+      const [x, y] = [building.x(light), building.y(light)];
+      const flicker = calm ? 1 : 0.9 + 0.06 * Math.sin(clock * 0.013 + id * 5) + 0.04 * Math.sin(clock * 0.0051);
+      const radius = light.radius * (kind === 'hearth' ? 1 + higher : 1);
+      lamps.shine(x + back.thrust, y, radius, light.color, flicker);
+      if (kind === 'hearth' && Math.random() < higher * step * 0.02) this.#effects.ember(x, y - 8);
     }
   }
 }

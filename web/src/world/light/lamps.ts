@@ -70,7 +70,7 @@ export class Lamps {
   readonly view: Sprite;
   readonly #hours: Hours;
   readonly #target = RenderTexture.create({ width: 1, height: 1, scaleMode: 'nearest' });
-  readonly #stage = new Container();
+  readonly #stage = new Container({ label: 'night' });
   readonly #night: PixelMesh;
   readonly #uniforms;
   readonly #discs: (radius: number) => Texture;

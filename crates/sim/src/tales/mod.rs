@@ -257,14 +257,14 @@ impl Sim {
     }
 
     fn pass_by(&mut self) {
-        let sight = self.sight();
+        let seen = self.seen();
         let danger = self.in_danger();
         let asks = self.tales.wayside.is_some_and(|wayside| self.can_answer(wayside.kind));
         let Some(wayside) = &mut self.tales.wayside else { return };
         wayside.age += 1;
         let ahead = wayside.x - self.beast.x;
         let kind = wayside.kind;
-        if !wayside.seen && ahead <= sight {
+        if !wayside.seen && wayside.x <= seen {
             wayside.seen = true;
             self.events.push(Event::EncounterAhead { kind });
         }

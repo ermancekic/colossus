@@ -18,7 +18,14 @@ const HURRIES_CHAINED = 200;
 
 /** The worst first: it gives the attack its name. */
 const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
-export const worstOf = (foes: readonly FoeCount[]): FoeKind => worstFirst(foes)[0]!.kind;
+export const worstOf = (foes: readonly FoeCount[]): FoeKind | null => worstFirst(foes)[0]?.kind ?? null;
+
+/** What an attack is called and shown as. In the dark there are only torches until somebody can tell who carries them. */
+export function faceOf({ foes, ahead, scout }: RaidHud): { icon: IconName; title: string } {
+  const worst = worstOf(foes);
+  if (!worst) return { icon: 'fire', title: t.war.torches(ahead) };
+  return { icon: worst, title: scout ? t.war.scout : t.war.title[worst] };
+}
 
 /** Who has been announced, but cannot do any harm yet: the next attack, or hounds until the first of them can bite. */
 export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud | null {
@@ -67,35 +74,38 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 /** Below the belt: who is coming, from where and when, and the one thing that helps now. */
 export function Coming({ fire }: { fire: boolean }) {
   const raid = useHud(comingOf);
-  const advice = useHud(({ war, beast }) =>
-    raid?.scout
-      ? t.war.scoutAdvice
-      : raid
-        ? t.war.advice(worstOf(raid.foes), {
-            armed: war.arms,
-            ahead: raid.ahead,
-            lies: beast.motion === 'exhausted',
-            strong: beast.haste > (worstOf(raid.foes) === 'cart' ? HURRIES_CHAINED : HURRIES),
-          })
-        : '',
-  );
+  const worst = raid && worstOf(raid.foes);
+  const advice = useHud(({ war, beast }) => {
+    if (!raid) return '';
+    if (!worst) return t.war.unknownAdvice(war.arms);
+    if (raid.scout) return t.war.scoutAdvice;
+    return t.war.advice(worst, {
+      armed: war.arms,
+      ahead: raid.ahead,
+      lies: beast.motion === 'exhausted',
+      strong: beast.haste > (worst === 'cart' ? HURRIES_CHAINED : HURRIES),
+    });
+  });
   const share = useShare(raid?.ticks ?? 0);
   const looks = useReadable(seenHints).includes('look');
   useLearning(looks ? null : 'look');
   if (!raid) return null;
-  const worst = worstOf(raid.foes);
-  const title = raid.scout ? t.war.scout : t.war.title[worst];
+  const { icon, title } = faceOf(raid);
   const single = raid.foes.length === 1 && raid.foes[0]!.count === 1;
   return (
     <section className="cloth-panel threat" role="alert">
-      <Icon name={worst} className="twice" />
+      <Icon name={icon} className="twice" />
       <div>
         <span className="threat-title">
           <strong className="big">{title}</strong>
           {!single && <Foes foes={raid.foes} />}
         </span>
         <span className="anger">
-          <span>{raid.ahead ? t.war.ahead : t.war.behind}</span>
+          {worst ? (
+            <span>{raid.ahead ? t.war.ahead : t.war.behind}</span>
+          ) : (
+            <span data-tip={t.war.uncountedAbout}>{t.war.uncounted}</span>
+          )}
           <Bar value={share * 1000} tone="poor" label={title} text={t.format.span(raid.ticks)} />
           <strong>{t.format.span(raid.ticks)}</strong>
         </span>
@@ -124,8 +134,9 @@ export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: bo
 
 /** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */
 export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
-  const foes = [...hud.war.here, ...(comingOf(hud)?.foes ?? [])];
-  if (foes.length === 0) return 0;
+  const coming = comingOf(hud);
+  const foes = [...hud.war.here, ...(coming?.foes ?? [])];
+  if (foes.length === 0 && !coming) return 0;
   // The strength of the Wyrm and the call in the right moment, or who listens for us and what helps.
   return foes.some(({ kind }) => kind === 'wyrm') || isHush(hud) ? 44 : 30;
 }

@@ -163,12 +163,8 @@ pub fn matters(event: &Event) -> bool {
             | Event::EncounterMissed { .. }
             | Event::LandLeft { .. }
             | Event::DayTurns { .. }
-            | Event::WeatherSighted { .. }
             | Event::WeatherBegins { .. }
             | Event::WeatherEnds { .. }
-            | Event::Gust { .. }
-            | Event::EveningCircle { .. }
-            | Event::LightSeen { .. }
             | Event::LightReached { .. }
     )
 }

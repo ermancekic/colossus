@@ -1,5 +1,5 @@
 import { ui } from '../../assets/manifest';
-import type { Alert, BeastHud, Hud, MoodCause, Offence } from '../../generated/types';
+import type { Alert, BeastHud, Hud, MoodCause, Offence, Weather } from '../../generated/types';
 import { t } from '../../i18n';
 
 type Face = keyof typeof ui.portrait.tags;
@@ -86,13 +86,14 @@ const LASTS: Record<Offence, MoodCause | null> = {
 /**
  * Why it feels that way, what matters most first. While it is angry what made
  * it so, while it is well the strongest reasons, otherwise what speaks against
- * us, or at least what is missing.
+ * us, or at least what is missing. `weather`: what is over us, by its name.
  */
-export function reasonsOf(beast: BeastHud, alerts: readonly Alert[]): Reason[] {
+export function reasonsOf(beast: BeastHud, alerts: readonly Alert[], weather: Weather | null = null): Reason[] {
   const { causes, misses, grudge, mood, offence } = beast;
   const all = causes.map(({ cause, weight }): Reason => {
-    if (weight >= 0) return { cause, sign: 'good', text: t.causes[cause][0] };
-    return { cause, sign: 'bad', text: cause === 'memory' && grudge ? t.grudges[grudge] : t.causes[cause][1] };
+    const [good, bad] = cause === 'weather' && weather ? t.skies[weather].mood : t.causes[cause];
+    if (weight >= 0) return { cause, sign: 'good', text: good };
+    return { cause, sign: 'bad', text: cause === 'memory' && grudge ? t.grudges[grudge] : bad };
   });
   const bad = all.filter(({ sign }) => sign === 'bad');
   const good = all.filter(({ sign }) => sign === 'good');

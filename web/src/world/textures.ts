@@ -115,7 +115,10 @@ class Store implements TextureStore {
         const all = sheet.frames.map(({ frame }) => cut(frame.x, frame.y));
         for (const { name, from, to } of sheet.meta.frameTags) {
           const times = sheet.frames.slice(from, to + 1).map((frame) => frame.duration);
-          tags.set(name, { textures: all.slice(from, to + 1), times });
+          const textures = all.slice(from, to + 1);
+          // For whoever looks for something in the picture, a test for example.
+          for (const texture of textures) texture.label = name;
+          tags.set(name, { textures, times });
         }
         this.#entries.set(spec, { first: all[0]!, tags });
       } else {
