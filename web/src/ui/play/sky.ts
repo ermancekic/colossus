@@ -200,7 +200,11 @@ export class Sky {
         this.#lostUs = true;
         return this.say({ line: t.events.hushed_lose_us([event], beast) }, ROOM.fight, false);
       case 'ringer_wakes':
-        return this.say({ line: t.events.ringer_wakes([event], beast), dark: true }, ROOM.fight, false);
+        return this.say(
+          { line: t.events.ringer_wakes([event], beast), more: t.sky.bell, dark: true },
+          ROOM.fight,
+          false,
+        );
       case 'ringer_answered':
         return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
       case 'raid_begins':

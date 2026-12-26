@@ -22,8 +22,8 @@ import { DetailPanel, type Detail } from './details';
 import { Demand } from './Demand';
 import { Busy, EncounterEnding, Question, type Ended } from './Encounter';
 import { Fork } from './Fork';
-import { Hint, useHint } from './Hints';
-import { isHush, isStill } from './Hush';
+import { Hint, isLesson, useHint } from './Hints';
+import { deafTo, isHush } from './Hush';
 import { useKeys, type Asked } from './keys';
 import { Messages } from './messages';
 import { News } from './News';
@@ -108,7 +108,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const encounter = useSelect(session.hud, (hud) => (hud.encounter?.state === 'open' ? hud.encounter : null));
   const danger = useSelect(session.hud, inDanger);
   const fighting = useSelect(session.hud, isFight);
-  const overheard = useSelect(session.hud, isOverheard);
+  const working = useSelect(session.hud, ({ encounter: tale }) => tale?.state === 'busy');
+  const hush = useSelect(session.hud, isHush);
+  const parade = useReadable(view.parade);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);
 
@@ -256,12 +258,19 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
     hint: () => hint && <Hint key={hint} id={hint} />,
   };
+      horn: () => {
+        const deaf = deafTo(session.hud.get());
+        if (deaf) messages.answer(deaf);
+        else game.act({ do: 'recall' });
+      },
   const shown = card && !silence && cards[card]();
   const kept = useSelect(session.hud, roomForFight);
-  const spoken = words && <BigWords key={words.key} words={words} thin={compact} />;
+  /** On a small screen the roofs begin right below. Then the line about those who listen for us says it. */
+  const told = compact && hush && words && !words.title ? words : null;
+  const spoken = words && !told && <BigWords key={words.key} words={words} thin={compact} />;
   const [ground, floor] = useHeight();
   /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */
-  const hidden = compact && words !== null && !atTheRoad;
+  const hidden = compact && !!spoken && !atTheRoad;
   const planks = chips.filter(
     (claim) =>
       // The token on the belt is enough while there is fighting.
@@ -296,7 +305,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
               className={kept > 0 && !low ? 'strips kept' : 'strips'}
               style={{ '--kept': `${kept}px` } as React.CSSProperties}
             >
-              <Fight fire={fire === 'line'} />
+              <Fight fire={fire === 'line'} told={told} />
               <Busy />
             </div>
           )}
@@ -345,29 +354,6 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       </div>
     </Game>
   );
-}
-
-interface Hands {
-  low: boolean;
-  placing: boolean;
-  building: boolean;
-  danger: boolean;
-  overheard: boolean;
-  forkFolded: boolean;
-  speaking: boolean;
-  reading: boolean;
-}
-
-/** What may only be a chip for now, because the player has the hands full or something else is being told. */
-function foldedOf({ low, placing, building, danger, overheard, forkFolded, speaking, reading }: Hands): Claims {
-  return {
-    tale: placing || building || (speaking && !reading),
-    // On the road it would lie on the fight.
-    fork: forkFolded || placing || (low && (building || danger)) || overheard || speaking,
-    // Nobody reads while there is danger.
-    ending: placing || building || danger || speaking,
-    hint: placing || (low && building) || danger || speaking,
-  };
 }
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;

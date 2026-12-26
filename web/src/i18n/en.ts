@@ -391,7 +391,7 @@ const events: EventTexts = {
   },
   hushed_lose_us: () => 'They have lost us, and go back to bed.',
   city_empty: () => 'Nobody is left to wake. Now we may be loud.',
-  ringer_wakes: () => 'The last watchman wakes, and rings.',
+  ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
 };
@@ -765,7 +765,7 @@ export const t = {
       const kick = 'Kick (C) when they are at the forelegs.';
       // Nobody should fight these two.
       if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
-      if (kind === 'ringer') return t.war.answer;
+      if (kind === 'ringer') return t.war.answer(null);
       if (lies && kind === 'butcher') return kick;
       if (lies && kind !== 'hound' && kind !== 'crow')
         return armed ? 'Feed it (F), so that it gets up sooner.' : 'It can hardly help. Call to arms (M).';
@@ -797,7 +797,13 @@ export const t = {
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',
     rings: 'The Ringer rings',
-    answer: 'Answer him with the horn (H).',
+    /** While he rings nobody gets quiet. After that comes what is still missing against the others, if there are any. */
+    answer: (others: { still: boolean; holds: boolean; armed: boolean } | null): string => {
+      if (!others || others.armed || (others.still && others.holds)) return 'Answer him with the horn (H).';
+      return `Horn (H) first, then ${others.still ? 'X' : others.holds ? 'Q' : 'Q and X'}.`;
+    },
+    /** Right before the border. */
+    almostOut: 'Almost out.',
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
@@ -1297,6 +1303,7 @@ export const t = {
     giants: { title: 'The giants answer', line: 'Far away they call back. The attackers hear it, too, and run.' },
     /** `lost`: their names, or only how many. */
     toll: ({ slain, stolen }: { slain: number; stolen: number }, lost: readonly string[] | number): string => {
+    bell: 'He reaches for his bell.',
       const theirs = slain > 0 ? f.number(slain) : null;
       let dead: string;
       if (typeof lost === 'number' ? lost === 0 : lost.length === 0) {
@@ -1474,6 +1481,8 @@ export const t = {
   loading: 'The beast is waking up …',
   loadingFailed: 'The game could not start. The browser has to allow WebGL 2 and WebAssembly.',
 
+  /** The Ringer is in sight. */
+  hornTooFar: 'He is still too far away to hear it.',
   cramped: {
     title: 'The beast needs more room',
     about: 'It waits until this window is larger.',

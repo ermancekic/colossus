@@ -14,6 +14,7 @@ interface KeyActions {
   people: () => void;
   guide: () => void;
   burn: () => void;
+  horn: () => void;
   back: () => void;
   /** Enter, while no button is in focus. */
   goOn: () => void;
@@ -81,7 +82,7 @@ export function useKeys(
             '1': () => actions.speed(1),
             '2': () => actions.speed(2),
             '3': () => actions.speed(3),
-            h: () => act({ do: 'recall' }),
+            h: actions.horn,
             f: () => act({ do: 'feed' }),
             s: () => act({ do: 'pet' }),
             x: () => act({ do: 'brace', on: !session.hud.get().beast.bracing }),
