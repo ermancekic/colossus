@@ -42,11 +42,13 @@ test('what we take down ourselves tells what came back', () => {
 });
 
 test('after a raid the living and the dead are counted, ours by name', () => {
-  expect(t.sky.toll({ slain: 1, stolen: 0 }, [])).toBe('1 of them is dead. We are all still here.');
-  expect(t.sky.toll({ slain: 5, stolen: 12 }, ['Una', 'Walt'])).toBe(
+  expect(t.sky.toll({ slain: 1, stolen: 0 }, [], true)).toBe('1 of them is dead. We are all still here.');
+  expect(t.sky.toll({ slain: 1, stolen: 3 }, [], false)).toBe('1 of them is dead. They got away with 3 goods.');
+  expect(t.sky.toll({ slain: 0, stolen: 0 }, 0, false)).toBe('');
+  expect(t.sky.toll({ slain: 5, stolen: 12 }, ['Una', 'Walt'], false)).toBe(
     'Una and Walt are dead, and 5 of them. They got away with 12 goods.',
   );
-  expect(t.sky.toll({ slain: 0, stolen: 0 }, 2)).toBe('We lost 2 people.');
+  expect(t.sky.toll({ slain: 0, stolen: 0 }, 2, false)).toBe('We lost 2 people.');
 });
 
 test('every tale and every ending fits on its card and names everybody', () => {
@@ -224,18 +226,28 @@ test('an encounter stands beside the town only where it leaves the head of the b
 });
 
 test('advice in a warning is one short line and names the key', () => {
+  const both = [true, false];
   for (const kind of FOE_KIND)
-    for (const armed of [true, false])
-      for (const ahead of [true, false])
-        for (const lies of [true, false]) {
-          const advice = t.war.advice(kind, { armed, ahead, lies });
-          expect(advice.length, advice).toBeLessThanOrEqual(42);
-          expect(advice).toMatch(/\([A-Z]\)/);
-          // It neither walks nor tosses nor shakes itself, and a stomp is only a kick.
-          if (lies) expect(advice).not.toMatch(/\([VGRWQ]\)|Stomp/);
-        }
-  // Whoever follows it does not send the defenders away.
-  expect(t.war.advice('reaver', { armed: true, ahead: false, lies: false })).not.toContain('(M)');
+    for (const armed of both)
+      for (const ahead of both)
+        for (const lies of both)
+          for (const strong of both) {
+            const advice = t.war.advice(kind, { armed, ahead, lies, strong });
+            expect(advice.length, advice).toBeLessThanOrEqual(42);
+            expect(advice).toMatch(/\([A-Z]\)/);
+            // It neither walks nor tosses nor shakes itself, and a stomp is only a kick.
+            if (lies) expect(advice).not.toMatch(/\([VGRWQ]\)|Stomp/);
+            // Whoever is told to hurry on the last of its strength breaks down.
+            if (!strong) expect(advice).not.toContain('(R)');
+            // Whoever follows it does not send the defenders away.
+            if (armed) expect(advice).not.toContain('(M)');
+          }
+  // Before a chain holds, haste only tires the beast.
+  const cart = { ahead: false, lies: false, strong: true };
+  expect(t.war.advice('cart', { ...cart, armed: false })).toBe('It throws chains. Call to arms (M).');
+  expect(t.war.advice('cart', { ...cart, armed: true })).toBe('Once a chain holds, hurry (R).');
+  expect(t.unchain({ lasts: true, tears: false })).toContain('(R)');
+  for (const tears of both) expect(t.unchain({ lasts: false, tears })).not.toContain('(R)');
   expect([t.war.remedy(false, true), t.war.remedy(true, true), t.war.remedy(true, false)]).toEqual([
     'Call to arms (M).',
     'Shake them off (G).',

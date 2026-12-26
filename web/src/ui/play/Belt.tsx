@@ -6,8 +6,9 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
+import { inDanger } from './danger';
 import { LandNumber } from './Land';
-import { lookOf, prospectOf, type SiteLook } from './prospect';
+import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
 
 /** World units per art pixel ahead of the beast. */
 const UNITS_PER_PIXEL = 7.5;
@@ -34,11 +35,11 @@ export const SITE_ICONS: Record<SiteKind, IconName> = {
 const MARKS: Record<MarkKind, IconName> = { bell: 'ringer' };
 
 /** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
-export function Belt({ onFork }: { onFork: () => void }) {
+export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, hasNumber, empty, limit } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit } = useHud((hud) => ({
     route: hud.route,
     hasNumber: hud.land !== null,
     empty: hud.land?.over ?? false,
@@ -47,6 +48,7 @@ export function Belt({ onFork }: { onFork: () => void }) {
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
     tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
+    told: hud.encounter && awaits(hud.encounter, inDanger(hud)),
   }));
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
@@ -104,17 +106,18 @@ export function Belt({ onFork }: { onFork: () => void }) {
           <Icon name="fork" />
         </button>
       )}
-      {tale !== null && x(tale) < width - 34 && x(tale) > 8 && (
-        <span
+      {tale !== null && told !== null && x(tale) < width - 34 && x(tale) > 8 && (
+        <button
+          type="button"
           className="token"
           style={{ left: x(tale) - 11 }}
-          data-tip={t.belt.tale}
-          role="img"
-          aria-label={t.belt.tale}
+          data-tip={told}
+          aria-label={told}
+          onClick={onTale}
         >
           <Sprite spec={ui.medal} tag="plain" />
           <Icon name="tale" />
-        </span>
+        </button>
       )}
       {pennant !== null && (
         <Sprite

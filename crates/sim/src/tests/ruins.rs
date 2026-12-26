@@ -256,7 +256,7 @@ fn neither_clan_nor_hounds_follow_us_in_there() {
     assert_eq!(sim.hounds.hunting().count(), 5);
     (sim.route.index, sim.route.leg.biome) = (4, Biome::Ruins);
     let events = run(&mut sim, 2);
-    assert!(events.iter().any(|event| matches!(event, Event::HoundsGone { .. })), "{events:?}");
+    assert!(events.contains(&Event::HoundsGone { crushed: 0, barred: true }), "{events:?}");
     assert!(sim.war.plans.is_empty(), "{:?}", sim.war.plans);
     let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
     let events = run(&mut sim, 6_000);

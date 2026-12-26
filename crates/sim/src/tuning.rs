@@ -599,6 +599,8 @@ pub const GOAD_TICKS: u32 = 200;
 pub const GOAD_SPEED: i32 = 1_500;
 pub const GOAD_HURTS: i32 = 40_000;
 pub const GOAD_WAIT: u32 = 700;
+/// Whoever would be dead within so many ticks of a wound dies of it.
+pub const LAST_BREATHS: i32 = 100;
 /// Kneeling at the altar before it is done, and pause between two offerings.
 pub const KNEEL_TICKS: i32 = 30;
 pub const OFFER_WAIT: u32 = 1_000;

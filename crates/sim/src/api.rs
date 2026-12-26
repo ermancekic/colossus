@@ -586,8 +586,8 @@ border! {
         RedFalls { stage: u8 },
         /// Howling from behind: a pack will be in sight in so many ticks.
         HoundsComing { count: u32, ticks: u32 },
-        /// The pack gives up.
-        HoundsGone { crushed: u32 },
+        /// The pack gives up. `barred`: it does not follow us into this land.
+        HoundsGone { crushed: u32, barred: bool },
         HoundCrushed { x: i32 },
         /// A hound has bitten somebody. `health` is permille; the second bite kills.
         Bitten { resident: u32, name: String, health: i32, x: i32 },
@@ -755,6 +755,8 @@ border! {
         pub motion: BeastMotion,
         /// Ticks until the current motion ends by itself, 0 if open.
         pub motion_left: u32,
+        /// Ticks it could hurry from here on before weariness begins to hurt it.
+        pub haste: u32,
         /// While it lies exhausted: what we can do for it right now.
         pub helps: Vec<Help>,
         /// Strongest reasons for the mood first, at most four.
@@ -789,6 +791,12 @@ border! {
         pub bleed_food: i32,
         pub bleed_health: i32,
         pub bleed_wait: u32,
+        /// It would not outlive that.
+        pub bleed_kills: bool,
+        /// Health in permille that goading takes now, more once there is no
+        /// strength left to run on, and whether that would be the end of it.
+        pub goad_health: i32,
+        pub goad_kills: bool,
         pub goad_wait: u32,
         pub offer_wait: u32,
         pub stomp_wait: u32,
@@ -937,6 +945,8 @@ border! {
         pub tears: bool,
         /// How far the weakest chain is from breaking, permille, 0 without one.
         pub holds: i32,
+        /// Ticks of haste that tear them all.
+        pub tears_in: u32,
     }
 }
 
@@ -1007,6 +1017,7 @@ border! {
     pub struct PeopleHud {
         pub count: u32,
         pub beds: u32,
+        pub next_bed: NextBed,
         pub idle: u32,
         pub on_ground: u32,
         pub spirit: i32,
@@ -1036,8 +1047,9 @@ border! {
         /// stands, and permille of the way that is left.
         pub left: Option<u32>,
         pub window: i32,
-        /// `Busy`: ticks until the beast stands there, 0 once it does, and ticks
-        /// it still has to stand.
+        /// `Waiting`: ticks until we are close enough to be asked, at the steady
+        /// pace. `Busy`: ticks until the beast stands there, 0 once it does, and
+        /// ticks it still has to stand.
         pub arrives: u32,
         pub busy: u32,
         pub choice: Option<u8>,
@@ -1479,7 +1491,6 @@ border! {
         pub goad_ticks: u32,
         /// Of the chosen pace.
         pub goad_speed: i32,
-        pub goad_health: i32,
         /// How long nothing angers the beast after a life was given for calm.
         pub calm_ticks: u32,
         /// Health and satiety a life brings the beast.
@@ -1655,6 +1666,13 @@ border! {
         /// is at it.
         pub ticks: Option<u32>,
     }
+}
+
+kinds! {
+    /// What makes room for one more bed: a `Tent` fits somewhere. None does, but a
+    /// `Deck` would, or a `House` where a tent stands now. `Nothing`: something else
+    /// has to go first.
+    NextBed { Tent, Deck, House, Nothing }
 }
 
 kinds! {

@@ -309,11 +309,74 @@ test('trivial messages make room and are not told in danger', () => {
   expect(texts(messages).join(' ')).not.toMatch(/wanted|Mended/);
 });
 
-test('a refusal replaces the one before', () => {
+test('somebody left standing is told once on a stretch', () => {
+  const { messages, emit, tell } = messagesOf();
+  const left = { ev: 'turned_away', count: 2 } as const;
+  tell({ route: { leg: 4 } });
+  emit(left);
+  vi.advanceTimersByTime(60_000);
+  emit(left);
+  expect(texts(messages)).toEqual([]);
+  tell({ route: { leg: 5 } });
+  emit(left);
+  expect(texts(messages)).toEqual(['2 people asked for a place. There was no bed. They watched us go.']);
+});
+
+test('hounds that turn back take their warning with them', () => {
+  const { messages, emit } = messagesOf();
+  emit({ ev: 'hounds_coming', count: 6, ticks: 90 });
+  expect(texts(messages)).toEqual(['Howling behind us. 6 hounds.']);
+  emit({ ev: 'hounds_gone', crushed: 0, barred: true });
+  expect(texts(messages)).toEqual(['The hounds do not follow us in here.']);
+});
+
+test('what cannot be taken back is asked about first', () => {
   const { messages } = messagesOf();
+  expect(messages.means('goad', 'This will kill Bramble.')).toBe(false);
+  expect(texts(messages)).toEqual(['This will kill Bramble.']);
+  expect(messages.means('bleed', 'So will this.'), 'something else').toBe(false);
+  expect(messages.means('bleed', 'So will this.')).toBe(true);
+  expect(messages.means('bleed', 'So will this.'), 'asked anew').toBe(false);
+  vi.advanceTimersByTime(7_000);
+  expect(messages.means('bleed', 'So will this.'), 'long forgotten').toBe(false);
+});
+
+test('whoever comes in the middle of a shaking only knows what its end says', () => {
+  const told = (seen: Event[], buildings: number, people = 0, loaded = true) => {
+    const game = fakeGame();
+    if (loaded) game.tell({ beast: { motion: 'shaking' } });
+    const { messages, emit } = messagesOf(game);
+    emit(...seen, { ev: 'shake_ends', buildings, people });
+    return messages.list.get().map(({ text, tone, brief }) => [text, tone, brief]);
+  };
+  const lost: Event = {
+    ev: 'building_lost',
+    id: 1,
+    kind: 'tent',
+    x: 0,
+    level: 0,
+    thrown: true,
+    back: [0, 0, 0, 0],
+  };
+  expect(told([], 1)).toEqual([['Thrown off: 1 building.', 'urgent', '1 house gone']]);
+  expect(told([lost], 2, 1)).toEqual([['Thrown off: 2 buildings and 1 person.', 'urgent', '1 of us, 2 houses gone']]);
+  expect(told([], 0)).toEqual([['It has stopped shaking.', 'good', 'It has stopped shaking.']]);
+  expect(told([{ ev: 'shake_begins' }], 0, 0, false)).toEqual([
+    ['It has stopped shaking. Nothing fell.', 'good', 'Nothing fell.'],
+  ]);
+});
+
+test('a refusal replaces the one before', () => {
+  const { messages, tell } = messagesOf();
   messages.refuse({ why: 'no_lift' });
   messages.refuse({ why: 'no_beds' });
   expect(texts(messages)).toEqual(['There is no bed for them. Build one more Tent first (B).']);
+  // Nobody is sent to build what fits nowhere.
+  tell({ people: { count: 6, beds: 6, idle: 0, next_bed: 'deck' } });
+  messages.refuse({ why: 'no_beds' });
+  expect(texts(messages)).toEqual([
+    'There is no bed for them. No ground is left for a Tent. A High Deck makes room (B).',
+  ]);
 });
 
 test('a refusal goes with its reason', () => {
@@ -544,6 +607,36 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBe('The Carrion Wyrm is dead');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
+});
+
+test('nobody is said to be there who has died beside the fight', () => {
+  const end = { ev: 'raid_ends', slain: 0, stolen: 0, killed: 0 } as const;
+  const line = (...before: Event[]) => {
+    const { sky, emit, session, tell } = skyOf();
+    tell({ route: { leg: 5 } });
+    Object.assign(session, { book: () => [] });
+    emit({ ev: 'raid_begins', foes: RAID.foes, ahead: false }, ...before, { ev: 'hushed_lose_us' }, end);
+    for (let i = 0; i < 9 && sky.words.get()?.title !== 'They sleep again'; i++) vi.advanceTimersByTime(1_000);
+    return sky.words.get();
+  };
+  expect(line()).toMatchObject({ title: 'They sleep again', line: 'We are all still here.' });
+  const eaten = line({ ev: 'person_lost', name: 'Tansy', loss: 'devoured', x: 0 });
+  expect([eaten?.title, eaten?.line]).toEqual(['They sleep again', undefined]);
+});
+
+test('nobody says that it is over once the next of them are up', () => {
+  const { emit, title } = skyOf();
+  const ends = { ev: 'raid_ends', slain: 0, stolen: 0 } as const;
+  const begins = { ev: 'raid_begins', foes: RAID.foes, ahead: false } as const;
+  emit(begins, { ...ends, killed: 0 });
+  expect(title()).toBe('They are gone');
+  emit({ ev: 'hushed_wake', count: 4 });
+  expect(title()).toBe('Doors open along the street.');
+  vi.advanceTimersByTime(20_000);
+  // Our dead are named all the same.
+  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 }, { ...ends, killed: 1 }, begins);
+  vi.advanceTimersByTime(5_000);
+  expect(title()).toBe('They are gone');
 });
 
 test('the calf dies as one of us, and the end of the raid does not pass over it', () => {

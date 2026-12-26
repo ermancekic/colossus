@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import type { Aftermath } from '../../generated/types';
+import type { Aftermath, Command, Hud } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -29,6 +29,7 @@ import { Messages } from './messages';
 import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
+import { awaits, isBeyondUs } from './prospect';
 import { ROOM, Sky } from './sky';
 import { foldedOf, forkWaits, givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
@@ -48,8 +49,6 @@ interface PlayProps {
   onOffer: () => void;
 }
 
-/** So long the key for the fire remembers which house it has asked about. */
-const MEANT_MS = 6_000;
 /** So long after the building is done Esc still means that, and not the menu. */
 const HABIT_MS = 500;
 
@@ -82,7 +81,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       session,
       view,
       act(command) {
+        const fatal = isFatal(command, session.hud.get());
+        if (fatal && !messages.means(JSON.stringify(command), t.deeds.killsAsk(session.beastName))) return false;
         const { ok, reject } = session.send(command);
+        if (fatal && ok) messages.forgetAnswer();
         // Pressing a key twice is no mistake worth a message.
         if (reject && reject.why !== 'no_effect') messages.refuse(reject);
         return ok;
@@ -240,18 +242,25 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   useEffect(() => {
     if (placing || building) return () => void (built.current = performance.now());
   }, [placing, building]);
-  /** The house the key has asked about, and until when a second press means yes. */
-  const kindling = useRef({ id: -1, until: 0 });
   const burn = () => {
     const { fuel } = session.hud.get().deeds.burn;
-    const meant = !fuel || (kindling.current.id === fuel.id && performance.now() < kindling.current.until);
-    if (meant) {
-      if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
-      return;
-    }
-    kindling.current = { id: fuel.id, until: performance.now() + MEANT_MS };
-    messages.answer(t.burn.again(t.buildings[fuel.kind]));
+    if (fuel && !messages.means(`burn ${fuel.id}`, t.burn.again(t.buildings[fuel.kind]))) return;
+    if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
   };
+  /** The sign on the belt brings the card, or says why there is none. */
+  const askTale = () => {
+    const { encounter: tale } = session.hud.get();
+    if (there.tale) bring('tale');
+    else if (tale) messages.answer(awaits(tale, danger), 'plain');
+  };
+  // Whoever lacks what they ask for hears it while there is still time to get it.
+  const beyondUs = useSelect(session.hud, (hud) =>
+    hud.encounter && !inDanger(hud) && isBeyondUs(hud.encounter) ? hud.encounter.kind : null,
+  );
+  useEffect(() => {
+    const { encounter: tale } = session.hud.get();
+    if (beyondUs && tale) messages.answer(awaits(tale, false));
+  }, [beyondUs, session, messages]);
   useKeys(
     game,
     covered || away,
@@ -325,7 +334,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
           />
         </div>
         <div className="top-middle">
-          <Belt onFork={() => bring('fork')} />
+          <Belt onFork={() => bring('fork')} onTale={askTale} />
           {!silence && (
             <div
               className={kept > 0 && !low ? 'strips kept' : 'strips'}
@@ -380,6 +389,13 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       </div>
     </Game>
   );
+}
+
+/** The beast would not outlive what is ordered. */
+function isFatal(command: Command, { deeds, encounter }: Hud): boolean {
+  if (command.do === 'goad') return deeds.goad_kills && deeds.goad_wait === 0;
+  if (command.do === 'bleed') return deeds.bleed_kills && deeds.bleed_wait === 0;
+  return command.do === 'decide' && encounter?.choices[command.choice]?.peril === 'death';
 }
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;

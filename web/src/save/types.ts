@@ -62,11 +62,13 @@ export interface Saves {
   /** The kept starts of the last stretches of this journey, the latest first, or else the save it was taken up from. */
   trail(session: GameSession): Promise<Result<SaveEntry[]>>;
   /**
-   * Starts a session from a save. The caller owns it and has to dispose of it.
-   * If the journey has already come further than this save, the session gets an
-   * automatic save of its own, and what was reached stays where it is.
+   * Starts a session from a save, exactly as the list shows it. The caller owns
+   * it and has to dispose of it. If the journey has already come further than
+   * this save, the session gets an automatic save of its own, and what was
+   * reached stays where it is. `leaving` is the journey that is being played
+   * until then. It is saved first, and never in place of the save that is loaded.
    */
-  load(id: string): Promise<Result<GameSession>>;
+  load(id: string, leaving?: GameSession | null): Promise<Result<GameSession>>;
   /** For named saves; the game overwrites the names of its own. */
   rename(id: string, name: string): Promise<Result<SaveEntry>>;
   remove(id: string): Promise<Result<null>>;

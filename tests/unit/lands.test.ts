@@ -84,6 +84,9 @@ test('the end says of every land how we did where others failed', () => {
   expect(end([meadow], [], frozen)).toBe('We, too, thought there was time.');
   // Lost on the third stretch: the way behind us ends with the second.
   expect(end([meadow, highland], [{ fate: 'fell', leg: 1 }], frozen)).toContain('and paid for it');
+  // What is said with a smile in the valley is not said over graves.
+  expect(end([ruins(false)], [], { cause: 'nobody_left' })).toBe('We were as loud as they were.');
+  expect(end([ruins(true)], [], { cause: 'nobody_left' })).toBe('We were quieter than they were. It was not enough.');
   expect(end(undefined)).toBeUndefined();
 });
 

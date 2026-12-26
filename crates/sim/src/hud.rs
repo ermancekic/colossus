@@ -35,7 +35,6 @@ impl Sim {
             deeds: DeedFacts {
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,
-                goad_health: GOAD_HURTS / 1_000,
                 calm_ticks: CALM_TICKS,
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
@@ -103,6 +102,7 @@ impl Sim {
             pace: beast.pace,
             motion: beast.motion,
             motion_left: self.stands_for(),
+            haste: self.haste(),
             helps: self.helps(),
             causes,
             misses: self.mood_misses(),
@@ -156,6 +156,9 @@ impl Sim {
             bleed_food: self.bloodletting().0,
             bleed_health: self.bloodletting().1 / 1_000,
             bleed_wait: red.bleed_wait,
+            bleed_kills: self.dies_bled(self.bloodletting().1),
+            goad_health: self.goading() / 1_000,
+            goad_kills: self.dies_goaded(),
             goad_wait: red.goad_wait,
             offer_wait: red.offer_wait,
             stomp_wait: red.stomp_wait,
@@ -255,6 +258,13 @@ impl Sim {
             cutters: self.people.iter().filter(|person| matches!(person.act, Act::Cut { .. })).count() as u32,
             tears: self.tears_chains(),
             holds: self.war.chains.iter().map(|chain| chain.holds / (CHAIN_HOLDS / 1_000)).min().unwrap_or(0),
+            tears_in: self
+                .war
+                .chains
+                .iter()
+                .map(|chain| (chain.holds / CHAIN_TEARS).cast_unsigned())
+                .max()
+                .unwrap_or(0),
         })
     }
 
@@ -292,6 +302,7 @@ impl Sim {
         PeopleHud {
             count: people.len() as u32,
             beds: self.town.beds(),
+            next_bed: self.town.next_bed(),
             idle: count(|person| person.job.is_none()),
             on_ground: count(|person| !person.on_back()),
             spirit: self.spirit(),

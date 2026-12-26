@@ -12,6 +12,9 @@ import { useLearning } from './Hints';
 import { Hush, isHush } from './Hush';
 import type { Words } from './sky';
 
+/** So long it has to be able to hurry before haste is any advice, in ticks. */
+const HURRIES = 150;
+
 /** The worst first: it gives the attack its name. */
 const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
 export const worstOf = (foes: readonly FoeCount[]): FoeKind => worstFirst(foes)[0]!.kind;
@@ -65,6 +68,7 @@ export function Coming({ fire }: { fire: boolean }) {
             armed: war.arms,
             ahead: raid.ahead,
             lies: beast.motion === 'exhausted',
+            strong: beast.haste > HURRIES,
           })
         : '',
   );

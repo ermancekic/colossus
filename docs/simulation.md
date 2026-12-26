@@ -81,7 +81,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - Mehr als 130 Einheiten hinter dem letzten Aufzug und kein Einholen in Sicht: Warnung. Mehr als 420 hinter dem Schwanz oder im Frost: verloren.
 - 380 Einheiten hinter der Mitte des Tiers ist eine Stelle endgültig vorbei. Bis dahin lohnt es sich, für sie anzuhalten.
 - Das Horn ruft alle zurück und nimmt die Marken von allen Stellen bis 620 Einheiten voraus, damit niemand gleich wieder hinabsteigt. Von selbst kommen sie, wenn der Weg knapp wird und wenn Hunde oder Angreifer gemeldet sind. Danach gehen sie wieder zu den markierten Stellen, nach dem Horn nicht.
-- Reisende (1 bis 3) lagern sichtbar am Weg und winken. Sind sie markiert, laufen sie zum Seil und klettern hinauf, auch zu einem Tier, das rastet, aber nur so viele, wie Betten frei sind. Oben gehören sie dazu. Rufen kann man sie auch, während das Zelt für sie noch gebaut wird: Sie warten darauf, und `SiteInfo::bed` sagt, wie lange noch. Ist kein Bett frei und keines im Bau, bleiben sie zurück, und das Spiel sagt es.
+- Reisende (1 bis 3) lagern sichtbar am Weg und winken. Sind sie markiert, laufen sie zum Seil und klettern hinauf, auch zu einem Tier, das rastet, aber nur so viele, wie Betten frei sind. Oben gehören sie dazu. Rufen kann man sie auch, während das Zelt für sie noch gebaut wird: Sie warten darauf, und `SiteInfo::bed` sagt, wie lange noch. Ist kein Bett frei und keines im Bau, bleiben sie zurück, und das Spiel sagt es, einmal je Wegstück. `PeopleHud::next_bed` nennt den nächsten Schritt: ein Zelt, ein Hochdeck, ein Haus anstelle eines Zelts, oder dass erst etwas weichen muss.
 
 ## Leute
 
@@ -99,7 +99,7 @@ Regeln in `red.rs`, Wirkung der Stufen dort, wo die betroffene Regel steht (Such
 | Tat | Sofort | Preis | Rot | Pause |
 | --- | --- | --- | --- | --- |
 | `bleed` | bis 24 Nahrung, soweit Platz ist | 8 % Gesundheit, eine Wunde, die zwei Minuten blutet (weitere 1,2 %) | +66 | 80 s |
-| `goad` | 20 s lang 1,5-faches Tempo, egal wie müde; steht auf, grast nicht. Rast beendet es | 4 % Gesundheit | +35 | 70 s |
+| `goad` | 20 s lang 1,5-faches Tempo, egal wie müde; steht auf, grast nicht. Rast beendet es | 4 % Gesundheit, ganz ohne Kraft gut 24 %: dann läuft es auf Kosten seines Lebens | +35 | 70 s |
 | `offer` | siehe unten | ein Mensch | +120 | 100 s |
 
 - Ohne fertigen Altar geht keine Tat. Eine Tat kann das Tier töten.
@@ -146,7 +146,7 @@ Regeln in `raids.rs` (wer kommt wann), `foes.rs` und `wyrm.rs` (was sie tun), `d
 | Reaver | 3 | läuft 39 Einheiten/s, wirft bei einem Lager oder einer schwach bewachten Stelle den Haken, klettert in 5,5 Sekunden hoch. Oben geht er auf Leute los (45 %), stiehlt 14 Stück (25 %) oder legt bis zu drei Feuer (30 %). Verstecken sich alle, zündet er an, was da ist. Wer jemanden erschlagen hat, geht in zwei von fünf Fällen wieder, auf den ersten drei Wegstücken fast immer: Die ersten Angriffe sind eine Warnung |
 | Schütze | 2 | hält sich 265 bis 320 Einheiten hinter oder 345 bis 400 vor dem Tier, acht Pfeile im Köcher. Bei Eile kommt er kaum mit und trifft nichts |
 | Butcher | 14 | geht neben den Vorderbeinen her und haut ihnen 2,4 % Gesundheit je Hieb ab. Wer ihn mit den Hörnern trifft, wirft ihn zurück und nimmt ihm samt Sturz 6 Leben: Er steht wieder auf, und zwei Stomps braucht es dann immer noch |
-| War cart | 16 | bis zu zwei Harpunen. Jede Kette bremst um 22 %, bis zwei freie Hände sie in 4,5 Sekunden losschlagen oder Eile sie in 15 zerreißt. `CartHud` sagt, was davon gerade geschieht |
+| War cart | 16 | bis zu zwei Harpunen. Jede Kette bremst um 22 %, bis zwei freie Hände sie in 4,5 Sekunden losschlagen oder Eile sie in 15 zerreißt. `CartHud` sagt, was davon gerade geschieht, wie viel Eile noch fehlt (`tears_in`), und `BeastHud::haste`, wie lange die Kraft dafür reicht |
 | Krähe | 1 | pickt viermal nach Leuten oder Vorräten, dann fliegt sie davon |
 | Troll | 12 | steht in den Felsenhöhen am Weg, nie woanders, und wirft alle fünf Sekunden einen Felsbrocken, am liebsten auf Hohes und Breites. 20 Nahrung auf einmal über Bord, und er setzt sich hin und isst. Er wohnt dort und läuft nie weg |
 | Hushed | 2 | nur in der Fallen City, siehe dort. Blind, klettert ohne Haken in vier Sekunden, geht zu dem, der Lärm macht, sonst zum Nächsten, ein Hieb nimmt 40 % Leben |
@@ -197,7 +197,7 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 
 ## Wunden, Tod, Feuer
 
-- **Leben:** Unter 60 % humpelt jemand und arbeitet bis zu 45 % langsamer, unter 30 % geht er zu Boden und schleppt sich ins Bett. Dort heilt er in etwa einer Minute so weit, dass er aufsteht (72 %), am Feuer in der doppelten Zeit. Eine Pflegerin mit einem Kraut bringt auf einen Schlag 34 %. Hunger zehrt bis auf 42 % hinunter. Ein Sturz vom Rücken kostet 14 bis 33 %, ein Hundebiss 52 %.
+- **Leben:** Unter 60 % humpelt jemand und arbeitet bis zu 45 % langsamer, unter 30 % geht er zu Boden und schleppt sich ins Bett, es sei denn, er ist am Verhungern: Dann isst er zuerst. Dort heilt er in etwa einer Minute so weit, dass er aufsteht (72 %), am Feuer in der doppelten Zeit. Eine Pflegerin mit einem Kraut bringt auf einen Schlag 34 %. Hunger zehrt bis auf 42 % hinunter. Ein Sturz vom Rücken kostet 14 bis 33 %, ein Hundebiss 52 %.
 - **Tote** bleiben liegen. Freie Hände hüllen sie ein, tragen sie zum Seil und lassen sie hinab, am Weg bleibt ein Steinhügel. Unter den Häusern darf dabei nicht gekämpft werden. Tote Angreifer gehen über Bord.
 - **Trauer:** Wer ein Gespräch zu Ende führt und noch niemanden hat, findet einen Freund. Stirbt der, verliert er ein Viertel der Stimmung, kniet am Toten und trauert zwei Minuten.
 - **Unbestattet:** Nach einer Minute kommen zwei Krähen, und die Stimmung aller sinkt je Totem um 9 %.
@@ -340,15 +340,15 @@ Ziele, an denen die Zahlen hängen:
 
 Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 33, »eilt immer« mit 44 und der rote Weg mit 88 von 100, dazu die zweite Reise, die nur jedem siebten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
 
-Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien (`cargo test -p colossus-sim --test balance -- --nocapture`):
+Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 60 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 15 von 20 kommen an, im Schnitt nach 25 Minuten mit 16 Leuten |
+| vernünftig | 38 von 60 kommen an, im Schnitt nach 25 Minuten mit 15 Leuten |
 | ebenso, aber ohne Wachen | 13 von 20, mit 14 Leuten |
-| ohne Wachen und ohne Schläge des Tiers | 5 von 20 |
+| ohne Wachen und ohne Schläge des Tiers | 4 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 15 von 20, im Schnitt nach 24 Minuten, mit 8 Leuten und gut halber Gesundheit |
+| roter Weg | 15 von 20, im Schnitt nach 23 Minuten, mit 8 Leuten und gut halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
 | tut nichts | verliert nach 12 bis 15 Minuten |
 

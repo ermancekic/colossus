@@ -773,6 +773,45 @@ fn after_the_arrival_the_journey_can_go_on() {
     assert!(events.iter().any(|event| matches!(event, Event::LegBegins { .. })));
 }
 
+#[test]
+fn the_beast_knows_how_long_it_can_hurry() {
+    let mut sim = rich_game();
+    sim.beast.stamina = 400_000;
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    run(&mut sim, 1);
+    let told = sim.hud().beast.haste;
+    let mut ticks = 0;
+    while sim.beast.stamina > HURT_TIRED_BELOW {
+        run(&mut sim, 1);
+        ticks += 1;
+    }
+    assert!(told.abs_diff(ticks) <= 5, "{told} instead of {ticks}");
+}
+
+#[test]
+fn there_is_always_a_next_step_to_one_more_bed() {
+    let mut sim = rich_game();
+    let next = |sim: &Sim| sim.hud().people.next_bed;
+    assert_eq!(next(&sim), NextBed::Tent);
+    let fill = |sim: &mut Sim, kind: BuildingKind, level: u8| {
+        for col in 0..COLUMNS {
+            if sim.town.fits(kind, col, level, None).is_ok() {
+                put(sim, kind, col, level);
+            }
+        }
+    };
+    fill(&mut sim, BuildingKind::Tent, 0);
+    assert_eq!(next(&sim), NextBed::Deck, "no ground is left, but all the air above");
+    fill(&mut sim, BuildingKind::Deck, 0);
+    assert_eq!(next(&sim), NextBed::Tent);
+    fill(&mut sim, BuildingKind::Tent, 1);
+    assert_eq!(next(&sim), NextBed::House, "beside one of the tents a column is free");
+    for tent in sim.town.buildings.iter_mut().filter(|building| building.kind == BuildingKind::Tent) {
+        tent.kind = BuildingKind::Drum;
+    }
+    assert_eq!(next(&sim), NextBed::Nothing);
+}
+
 // ------------------------------------------------------------- the Red Way
 
 /// A town with an altar and nobody in a hurry to do anything else.
@@ -940,6 +979,39 @@ fn deeds_can_kill_the_beast() {
     sim.apply(&Command::Bleed).unwrap();
     assert_eq!(sim.outcome().unwrap().kind, OutcomeKind::BeastDied);
     assert_eq!(sim.apply(&Command::Goad), Err(Reject::GameOver));
+}
+
+#[test]
+fn a_deed_that_would_kill_the_beast_says_so_before() {
+    let state = |health: i32, stamina: i32| {
+        let mut sim = red_game();
+        (sim.beast.health, sim.beast.stamina) = (health * 1_000, stamina * 1_000);
+        // It feels its load, and worn out it lies down first.
+        run(&mut sim, 1);
+        sim
+    };
+    let kills = |sim: &Sim| [sim.hud().deeds.goad_kills, sim.hud().deeds.bleed_kills];
+    for stamina in [0, 40, 90, 600] {
+        for health in (30..=400).step_by(10) {
+            // Nobody can tell the very last drop.
+            let told = [health - 15, health, health + 15].map(|health| kills(&state(health, stamina)));
+            for (index, deed) in [Command::Goad, Command::Bleed].into_iter().enumerate() {
+                let mut sim = state(health, stamina);
+                sim.apply(&deed).unwrap();
+                // As soon as it can it rests.
+                run(&mut sim, if deed == Command::Goad { GOAD_TICKS } else { 0 });
+                let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+                run(&mut sim, LAST_BREATHS.cast_unsigned());
+                let dead = sim.beast.motion == BeastMotion::Dead;
+                let [less, now, more] = told.map(|told| told[index]);
+                assert!(dead == now || less != more, "{deed:?} {health} {stamina}: {now}");
+            }
+        }
+    }
+    // With some strength left it costs what the goad costs. Without, the beast runs on its life.
+    assert_eq!(state(900, 600).hud().deeds.goad_health, GOAD_HURTS / 1_000);
+    assert!(state(900, 0).hud().deeds.goad_health > 4 * GOAD_HURTS / 1_000);
+    assert_eq!((kills(&state(200, 0)), kills(&state(200, 600))), ([true, false], [false, false]));
 }
 
 #[test]
@@ -1163,7 +1235,7 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
     let events = run(&mut sim, STOMP_RISE.cast_unsigned());
     assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 5 }), "{events:?}");
     assert_eq!(events.iter().filter(|e| matches!(e, Event::HoundCrushed { .. })).count(), 5);
-    assert!(events.contains(&Event::HoundsGone { crushed: 5 }));
+    assert!(events.contains(&Event::HoundsGone { crushed: 5, barred: false }));
     assert!(sim.beast.stamina < stamina - STOMP_STRAIN);
     // Our own are thrown down, keep the load and get up again.
     let person = &sim.people[1];
@@ -1189,7 +1261,7 @@ fn hounds_do_not_die_by_themselves() {
         let health = sim.beast.health;
         let events = run(&mut sim, HUNT_TICKS + 200);
         assert!(!events.iter().any(|event| matches!(event, Event::HoundCrushed { .. })));
-        assert!(events.contains(&Event::HoundsGone { crushed: 0 }));
+        assert!(events.contains(&Event::HoundsGone { crushed: 0, barred: false }));
         let lost = health - sim.beast.health;
         assert!(lost > 5 * LEG_BITE, "they bite until somebody does something: {lost}");
     }
