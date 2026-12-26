@@ -1336,15 +1336,21 @@ export const t = {
     /** After a burial. */
     mourners: (names: readonly string[]) => `${f.list(names)} stood by.`,
     giants: { title: 'The giants answer', line: 'Far away they call back. The attackers hear it, too, and run.' },
-    /** `lost`: their names, or only how many. */
-    toll: ({ slain, stolen }: { slain: number; stolen: number }, lost: readonly string[] | number): string => {
+    /** `lost`: their names, or only how many. `whole`: nobody has died of anything else either. */
+    toll: (
+      { slain, stolen }: { slain: number; stolen: number },
+      lost: readonly string[] | number,
+      whole: boolean,
+    ): string => {
       const theirs = slain > 0 ? f.number(slain) : null;
       let dead: string;
       if (typeof lost === 'number' ? lost === 0 : lost.length === 0) {
-        dead = `${theirs ? `${theirs} of them ${slain === 1 ? 'is' : 'are'} dead. ` : ''}We are all still here.`;
+        dead = [theirs && `${theirs} of them ${slain === 1 ? 'is' : 'are'} dead.`, whole && 'We are all still here.']
+          .filter(Boolean)
+          .join(' ');
       } else if (typeof lost === 'number') dead = `We lost ${people(lost)}${theirs ? `, they lost ${theirs}` : ''}.`;
       else dead = `${f.list(lost)} ${lost.length === 1 ? 'is' : 'are'} dead${theirs ? `, and ${theirs} of them` : ''}.`;
-      return stolen > 0 ? `${dead} They got away with ${f.number(stolen)} goods.` : dead;
+      return [dead, stolen > 0 && `They got away with ${f.number(stolen)} goods.`].filter(Boolean).join(' ');
     },
   },
 

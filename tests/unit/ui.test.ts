@@ -42,11 +42,13 @@ test('what we take down ourselves tells what came back', () => {
 });
 
 test('after a raid the living and the dead are counted, ours by name', () => {
-  expect(t.sky.toll({ slain: 1, stolen: 0 }, [])).toBe('1 of them is dead. We are all still here.');
-  expect(t.sky.toll({ slain: 5, stolen: 12 }, ['Una', 'Walt'])).toBe(
+  expect(t.sky.toll({ slain: 1, stolen: 0 }, [], true)).toBe('1 of them is dead. We are all still here.');
+  expect(t.sky.toll({ slain: 1, stolen: 3 }, [], false)).toBe('1 of them is dead. They got away with 3 goods.');
+  expect(t.sky.toll({ slain: 0, stolen: 0 }, 0, false)).toBe('');
+  expect(t.sky.toll({ slain: 5, stolen: 12 }, ['Una', 'Walt'], false)).toBe(
     'Una and Walt are dead, and 5 of them. They got away with 12 goods.',
   );
-  expect(t.sky.toll({ slain: 0, stolen: 0 }, 2)).toBe('We lost 2 people.');
+  expect(t.sky.toll({ slain: 0, stolen: 0 }, 2, false)).toBe('We lost 2 people.');
 });
 
 test('every tale and every ending fits on its card and names everybody', () => {

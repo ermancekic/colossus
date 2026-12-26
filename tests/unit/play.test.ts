@@ -495,6 +495,36 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBeUndefined();
 });
 
+test('nobody is said to be there who has died beside the fight', () => {
+  const end = { ev: 'raid_ends', slain: 0, stolen: 0, killed: 0 } as const;
+  const line = (...before: Event[]) => {
+    const { sky, emit, session, tell } = skyOf();
+    tell({ route: { leg: 5 } });
+    Object.assign(session, { book: () => [] });
+    emit({ ev: 'raid_begins', foes: RAID.foes, ahead: false }, ...before, { ev: 'hushed_lose_us' }, end);
+    for (let i = 0; i < 9 && sky.words.get()?.title !== 'They sleep again'; i++) vi.advanceTimersByTime(1_000);
+    return sky.words.get();
+  };
+  expect(line()).toMatchObject({ title: 'They sleep again', line: 'We are all still here.' });
+  const eaten = line({ ev: 'person_lost', name: 'Tansy', loss: 'devoured', x: 0 });
+  expect([eaten?.title, eaten?.line]).toEqual(['They sleep again', undefined]);
+});
+
+test('nobody says that it is over once the next of them are up', () => {
+  const { emit, title } = skyOf();
+  const ends = { ev: 'raid_ends', slain: 0, stolen: 0 } as const;
+  const begins = { ev: 'raid_begins', foes: RAID.foes, ahead: false } as const;
+  emit(begins, { ...ends, killed: 0 });
+  expect(title()).toBe('They are gone');
+  emit({ ev: 'hushed_wake', count: 4 });
+  expect(title()).toBe('Doors open along the street.');
+  vi.advanceTimersByTime(20_000);
+  // Our dead are named all the same.
+  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 }, { ...ends, killed: 1 }, begins);
+  vi.advanceTimersByTime(5_000);
+  expect(title()).toBe('They are gone');
+});
+
 test('the calf dies as one of us, and the end of the raid does not pass over it', () => {
   const { sky, emit, title } = skyOf();
   sky.room = ROOM.none;
