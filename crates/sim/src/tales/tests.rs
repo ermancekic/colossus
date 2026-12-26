@@ -376,7 +376,10 @@ fn a_card_without_a_choice_is_never_shown() {
     sim.town.buildings.retain(|building| building.kind != BuildingKind::House);
     let events = run(&mut sim, 400);
     assert!(!events.iter().any(|event| matches!(event, Event::EncounterOpens { .. })), "{events:?}");
-    assert!(events.contains(&Event::EncounterMissed { kind: Encounter::Surgeon }), "nobody wonders where it has gone");
+    assert!(
+        events.contains(&Event::EncounterMissed { kind: Encounter::Surgeon, fought: false }),
+        "nobody wonders where it has gone"
+    );
     assert!(sim.record.tales.is_empty() && sim.tales.met.is_empty());
     assert!(!sim.may_come(Encounter::Surgeon, &sim.route.leg.clone(), 3, sim.beast.x));
     sim.beast.health = 500_000;

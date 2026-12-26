@@ -366,7 +366,7 @@ impl Sim {
                     signs: leg.signs().into_iter().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
-                    catch: self.catch_of(leg.biome),
+                    catch: self.catch_of(leg),
                 })
                 .collect(),
             beast_prefers: self.beast_prefers(),

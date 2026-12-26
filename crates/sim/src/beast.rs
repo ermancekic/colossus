@@ -612,7 +612,7 @@ impl Sim {
     // ------------------------------------------------------------ will
 
     /// What the player asks for, unless the beast has to stand by the wayside.
-    fn wanted_pace(&self) -> Pace {
+    pub(crate) fn wanted_pace(&self) -> Pace {
         if self.tales.holds(self.beast.x) { Pace::Rest } else { self.beast.pace }
     }
 

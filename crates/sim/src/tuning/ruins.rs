@@ -42,8 +42,9 @@ pub const NOISE_BELL: i32 = 180_000;
 pub const NOISE_BLOW: i32 = 15_000;
 pub const BLOW_EVERY: i32 = 10;
 
-/// Of what makes noise all the time a town can have so much and still get through.
-pub const STIR_SUITS: i32 = 2;
+/// What a stop takes back, for the reckoning at the fork: from a warning until
+/// nobody turns over any more.
+pub const STOP_TAKES: i32 = 700_000;
 
 /// On the first units of a land nothing bad happens. One should be able to look.
 pub const LAND_PEACE: i32 = 400_000;
@@ -77,6 +78,24 @@ pub const HUSHED_WAIT: i32 = 20;
 pub const HUSHED_GRASP: i32 = 14_000;
 pub const HUSHED_TOUCHES: i32 = 15;
 
+// ---------------------------------------------------- those who sleepwalk
+
+/// Once somebody creeps about, so many ticks lie between two of them.
+pub const WALKER_EVERY: (i32, i32) = (250, 350);
+/// He comes out of a door ahead of us, seen from the beast's centre, best of all from
+/// the one nearest to the second.
+pub const WALKER_DOORS: std::ops::RangeInclusive<i32> = 400_000..=720_000;
+pub const WALKER_DOOR: i32 = 540_000;
+/// So far he comes towards us before he goes back to bed. Walking on as before we
+/// meet him on that way.
+pub const WALKER_WAY: i32 = 160_000;
+pub const WALKER_PACE: i32 = 1_200;
+/// Our feet are beside him from so far, and so many ticks of loud steps wake him.
+pub const WALKER_HEARS: i32 = 110_000;
+pub const WALKER_HEEDS: u8 = 10;
+/// He cries out.
+pub const NOISE_WALKER: i32 = 250_000;
+
 // ----------------------------------------------------------- the street
 
 /// Room of a house, and of an arch with both of its pillars.
@@ -107,6 +126,10 @@ pub const STREET_SEEN: i32 = 1_100_000;
 /// He can be seen from here on. He wakes if it is louder than [`STIR_CREEPS`] when
 /// we are this close, and hears a horn from as far.
 pub const RINGER_SEEN: i32 = 1_100_000;
+/// From here on we are told of him.
+pub const RINGER_GREETS: i32 = 900_000;
+/// Before the gate he does not sleep: he hears us from so much noise on.
+pub const RINGER_LISTENS: i32 = 250_000;
 pub const RINGER_HEARS: i32 = 500_000;
 /// So far behind us he stops ringing.
 pub const RINGER_PAST: i32 = 150_000;

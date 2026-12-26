@@ -16,6 +16,7 @@ export type Play = 'step' | 'loop' | 'once' | 'back' | 'still';
 
 const PLAYS: Partial<Record<FoeAct, Play>> = {
   walk: 'step',
+  sleepwalk: 'step',
   run: 'step',
   roll: 'step',
   climb: 'step',
@@ -292,7 +293,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     pool: 'small',
     sheds: null,
     usual: 'walk',
-    acts: { fight: 'strike', hurt: 'fall', frozen: 'cover', lie: 'rise' },
+    acts: { fight: 'strike', hurt: 'fall', frozen: 'cover', lie: 'rise', sleepwalk: 'walk' },
     releases: {},
     stride: 4.6,
     flies: false,

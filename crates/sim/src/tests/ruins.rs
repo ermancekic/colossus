@@ -8,7 +8,7 @@ use crate::foes::{Aim, Foe};
 use crate::frame::Head;
 use crate::people::Act;
 use crate::raids::Raid;
-use crate::route::{Landmark, Site};
+use crate::route::{Landmark, Leg, Site};
 use crate::tuning::*;
 
 /// A town of twelve that has just come through the gate of the city, on this leg.
@@ -120,11 +120,12 @@ fn hammers_the_drum_and_houses_on_decks_are_heard() {
     run(&mut sim, 1);
     assert_eq!(change(&land(&sim), LandCause::Building), Some(5));
     // The fork reckons with the same things before we go there.
-    let catch = sim.catch_of(Biome::Ruins).unwrap();
+    let leg = |biome| Leg { biome, length: 2_200_000, steep: 0, ..sim.route.leg };
+    let catch = sim.catch_of(&leg(Biome::Ruins)).unwrap();
     assert_eq!((catch.gauge, catch.amount, catch.suits), (Gauge::Stir, 3, false));
     let loud: Vec<_> = catch.causes.iter().map(|reason| (reason.cause, reason.count)).collect();
     assert_eq!(loud, [(LandCause::Drum, 1), (LandCause::Building, 1), (LandCause::Creaking, 1)]);
-    assert_eq!(sim.catch_of(Biome::Meadow), None);
+    assert_eq!(sim.catch_of(&leg(Biome::Meadow)), None);
 }
 
 #[test]
@@ -135,21 +136,20 @@ fn they_wake_from_noise_and_lose_us_when_we_hold_our_breath() {
     let _ = sim.apply(&Command::Brace { on: true });
     let mut events = Vec::new();
     let mut held = false;
-    let mut ticks = 0;
+    let (mut ticks, mut announced) = (0, Vec::new());
     while !events.contains(&Event::HushedLoseUs) {
-        // The way down is announced as truly as the way up.
+        // The way down is announced as truly as the way up, also while the beast still
+        // rolls to a halt.
         let hud = land(&sim);
         assert!(hud.awake && hud.limit == 300, "{hud:?}");
-        if hud.trend == STIR_BREATH / 100 {
-            let then = hud.value + hud.trend * hud.ticks.unwrap().cast_signed() / 10;
-            assert!((then - hud.limit).abs() <= 7, "{hud:?}");
-        }
+        announced.push(ticks + hud.ticks.expect("it gets quieter").cast_signed());
         events.extend(run(&mut sim, 1));
         held |= sim.frame()[Head::Breath as usize] == 1;
         ticks += 1;
         assert!(ticks < 400, "they never lose us: {:?}", land(&sim));
     }
     assert!(held && ticks > 100, "after {ticks} ticks");
+    assert!(announced.iter().all(|then| (then - ticks).abs() <= 5), "after {ticks} ticks, but {announced:?}");
     events.extend(run(&mut sim, 600));
     assert_eq!(sleepers(&sim), 0, "nobody is up any more");
     assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { .. })), "{events:?}");
@@ -201,7 +201,11 @@ fn an_empty_city_hears_nothing_any_more() {
         events.extend(run(&mut sim, 1));
     }
     let raids = events.iter().filter(|event| matches!(event, Event::RaidEnds { .. })).count();
-    assert_eq!((events.contains(&Event::CityEmpty), raids), (true, 1), "one long night, not many attacks");
+    assert_eq!(
+        (events.iter().any(|event| matches!(event, Event::CityEmpty { .. })), raids),
+        (true, 1),
+        "one long night, not many attacks"
+    );
     let hud = land(&sim);
     assert!(hud.over && hud.value == 0 && hud.causes.is_empty(), "{hud:?}");
     assert_eq!(sim.frame()[Head::Stir as usize], -1);
@@ -778,6 +782,95 @@ fn bows_and_horns_reach_them() {
     sim.apply(&Command::Toss).unwrap();
     run(&mut sim, TOSS_RISE as u32 + 1);
     assert!(sim.war.foe(id).is_none(), "thrown so far that it does not get up again");
+}
+
+// ---------------------------------------------------- those who sleepwalk
+
+/// A town in a street with houses, in which somebody has just come out of his door.
+fn walker(leg: u32) -> Sim {
+    let mut sim = city(leg);
+    let (first, x) = (game().route.sites[0].clone(), sim.beast.x);
+    sim.route.sites = (0..12).map(|n| Site { id: n, x: x + n.cast_signed() * 280_000, ..first.clone() }).collect();
+    run(&mut sim, 1);
+    sim.beast.x += LAND_PEACE;
+    sim.lands.ruins.stir = STIR_CREEPS - 10_000;
+    assert!(!run(&mut sim, 1).contains(&Event::SleepwalkerComes), "nobody has heard anything");
+    sim.lands.ruins.stir = STIR_CREEPS;
+    assert!(run(&mut sim, 1).contains(&Event::SleepwalkerComes), "{:?}", sim.street());
+    sim
+}
+
+/// What happens until he is awake or in bed again.
+fn until_he_is_gone(sim: &mut Sim) -> Vec<Event> {
+    let mut events = Vec::new();
+    for _ in 0..500 {
+        // Only his part of the noise counts.
+        sim.lands.ruins.stir = STIR_CREEPS;
+        events.extend(run(sim, 1));
+        if land(sim).walker.is_none() {
+            break;
+        }
+    }
+    events
+}
+
+#[test]
+fn whoever_walks_in_his_sleep_harms_nobody_and_goes_back_to_bed() {
+    for pace in [Pace::Slow, Pace::Rest] {
+        let mut sim = walker(1);
+        let beds = sim.lands.ruins.beds;
+        let foe = sim.war.foes[0];
+        assert!(!foe.hostile() && foe.spared() && sim.war.raid.is_none());
+        assert!(sim.hud().war.here.is_empty() && !sim.in_danger(), "that is no attack");
+        let _ = sim.apply(&Command::SetPace { pace });
+        let walker = land(&sim).walker.unwrap();
+        assert!(!walker.wakes && walker.ahead >= 400, "{walker:?}");
+        let events = until_he_is_gone(&mut sim);
+        assert!(!events.contains(&Event::SleepwalkerWakes) && !sim.lands.ruins.awake, "{pace:?}: {events:?}");
+        run(&mut sim, 20);
+        assert!(sim.war.foes.is_empty() && sim.lands.ruins.beds == beds + FoeKind::Hushed.spec().price);
+        assert!(!sim.lands.ruins.woken, "nobody has been woken");
+    }
+}
+
+#[test]
+fn loud_steps_beside_him_wake_him_and_so_does_whoever_breaks_stone_there() {
+    let mut sim = walker(1);
+    assert!(land(&sim).walker.unwrap().wakes);
+    let events = until_he_is_gone(&mut sim);
+    assert!(events.contains(&Event::SleepwalkerWakes), "{events:?}");
+    let ruins = &sim.lands.ruins;
+    assert_eq!((ruins.awake, ruins.woken, ruins.stir > STIR_CREEPS + NOISE_WALKER * 9 / 10), (true, true, true));
+    assert_eq!((sleepers(&sim), sim.hud().war.here.len()), (1, 1), "he is up, the others still sleep");
+    assert!(!events.iter().any(|event| matches!(event, Event::HushedWake { .. })));
+
+    let mut sim = walker(1);
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    run(&mut sim, 60);
+    let ahead = (sim.war.foes[0].x - sim.beast.x) / 1_000;
+    let site = site(&mut sim, SiteKind::Rock, ahead);
+    let gatherer = &mut sim.people[0];
+    (gatherer.place, gatherer.x) = (Place::Ground, sim.war.foes[0].x);
+    gatherer.act = Act::Gather { site, left: 90_000 };
+    assert!(until_he_is_gone(&mut sim).contains(&Event::SleepwalkerWakes));
+}
+
+#[test]
+fn only_one_walks_at_a_time_and_none_while_a_card_asks() {
+    let mut sim = walker(4);
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    let mut comes = 0;
+    for _ in 0..3 * WALKER_EVERY.1 {
+        sim.lands.ruins.stir = STIR_WARNS;
+        let events = run(&mut sim, 1);
+        comes += events.iter().filter(|event| **event == Event::SleepwalkerComes).count();
+        assert!(sim.war.foes.iter().filter(|foe| foe.act == FoeAct::Sleepwalk).count() <= 1);
+    }
+    assert!((2..=4).contains(&comes), "{comes} in a minute and a half");
+    // A loud deed wakes him as well.
+    let mut sim = walker(4);
+    sim.apply(&Command::Roar).unwrap();
+    assert!(run(&mut sim, ROAR_SOUNDS as u32 + 1).contains(&Event::SleepwalkerWakes));
 }
 
 // ------------------------------------------------------------- the border
