@@ -13,7 +13,7 @@ fn who(person: &Resident) -> Person {
 
 impl Sim {
     pub(crate) fn encounter_hud(&self) -> Option<EncounterHud> {
-        let wayside = self.tales.wayside.filter(|wayside| wayside.x - self.beast.x <= self.sight())?;
+        let wayside = self.tales.wayside.filter(|wayside| wayside.x <= self.seen())?;
         let ahead = wayside.x - self.beast.x;
         let open = wayside.state == WaysideState::Open;
         let road = (ahead + TALE_CLOSES).max(0);
@@ -108,8 +108,7 @@ impl Sim {
     }
 
     pub(crate) fn draw_wayside(&self, frame: &mut Vec<i32>) {
-        let sight = self.sight();
-        if let Some(wayside) = self.tales.wayside.filter(|wayside| wayside.x - self.beast.x <= sight) {
+        if let Some(wayside) = self.tales.wayside.filter(|wayside| wayside.x <= self.seen()) {
             let mut record = [0; WaysideSlot::STRIDE];
             let mut set = |slot: WaysideSlot, value: i32| record[slot as usize] = value;
             set(WaysideSlot::Kind, wayside.kind as i32);

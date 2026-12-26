@@ -230,8 +230,8 @@ impl Sim {
     // -------------------------------------------------------- commands
 
     pub(crate) fn mark_site(&mut self, id: u32, on: bool) -> Result<(), Reject> {
-        let sight = self.sight();
-        let site = self.route.site(id).filter(|site| site.x - self.beast.x <= sight).ok_or(Reject::UnknownId)?;
+        let seen = self.seen();
+        let site = self.route.site(id).filter(|site| site.x <= seen).ok_or(Reject::UnknownId)?;
         if site.marked == on {
             return Err(Reject::NoEffect);
         }

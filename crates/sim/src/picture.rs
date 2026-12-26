@@ -97,6 +97,10 @@ impl Sim {
         }
         set(Head::Gust, self.next_gust().map_or(-1, u32::cast_signed));
         set(Head::Sight, self.sight());
+        if let Some(light) = self.lone_light() {
+            set(Head::Light, 1 + light.kind as i32);
+            set(Head::LightX, light.x);
+        }
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }
@@ -146,8 +150,8 @@ impl Sim {
     }
 
     fn draw_sites(&self, frame: &mut Vec<i32>) {
-        let sight = self.sight();
-        for site in self.route.sites.iter().take_while(|site| site.x - self.beast.x <= sight) {
+        let seen = self.seen();
+        for site in self.route.sites.iter().take_while(|site| site.x <= seen) {
             let worked = self.people.iter().any(|p| matches!(p.act, Act::Gather { site: s, .. } if s == site.id));
             let boarding = self.guests.iter().any(|g| g.site == site.id && g.errand == Errand::Board);
             let flags = i32::from(site.marked)
