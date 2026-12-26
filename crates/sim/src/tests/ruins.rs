@@ -131,6 +131,52 @@ fn hammers_the_drum_and_houses_on_decks_are_heard() {
 }
 
 #[test]
+fn improving_is_as_loud_as_building_and_rests_while_everybody_holds_on() {
+    let mut sim = standing(1);
+    let house = put(&mut sim, BuildingKind::House, 14, 0);
+    sim.stores.amounts = [40, 20, 60, 0];
+    sim.apply(&Command::Improve { building: house }).unwrap();
+    let hammers = |sim: &Sim| sim.people.iter().any(|person| person.doing == Doing::Build);
+    while !hammers(&sim) {
+        run(&mut sim, 1);
+    }
+    run(&mut sim, 1);
+    let told = land(&sim).causes.into_iter().find(|reason| reason.cause == LandCause::Building);
+    assert_eq!(told.map(|reason| (reason.count, reason.change)), Some((1, STIR_BUILDS / 100)));
+    sim.lands.ruins.stir = STIR_WARNS;
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    run(&mut sim, 1);
+    let left = sim.town.get(house).unwrap().work_left;
+    run(&mut sim, 20);
+    assert!(!hammers(&sim) && sim.town.get(house).unwrap().work_left == left);
+    assert!(land(&sim).causes.iter().all(|reason| reason.cause != LandCause::Building));
+    sim.apply(&Command::Brace { on: false }).unwrap();
+    run(&mut sim, 20);
+    assert!(hammers(&sim) && sim.town.get(house).unwrap().work_left < left);
+}
+
+#[test]
+fn a_braced_deck_creaks_half_as_loud() {
+    let creaking = |braced: bool| {
+        let mut sim = city(1);
+        for col in [12, 16] {
+            let deck = put(&mut sim, BuildingKind::Deck, col, 0);
+            sim.town.get_mut(deck).unwrap().grade = braced.into();
+            put(&mut sim, BuildingKind::Tent, col, 1);
+            put(&mut sim, BuildingKind::Tent, col + 2, 1);
+        }
+        run(&mut sim, 10);
+        let creaks = |causes: &[LandReason]| {
+            causes.iter().find(|reason| reason.cause == LandCause::Creaking).map(|reason| (reason.count, reason.change))
+        };
+        let leg = Leg { biome: Biome::Ruins, length: 2_200_000, steep: 0, ..sim.route.leg };
+        assert_eq!(creaks(&sim.catch_of(&leg).unwrap().causes), creaks(&land(&sim).causes), "the same at the fork");
+        creaks(&land(&sim).causes)
+    };
+    assert_eq!((creaking(false), creaking(true)), (Some((4, 4)), Some((4, 2))));
+}
+
+#[test]
 fn the_fork_tells_what_the_city_costs_in_time() {
     let mut sim = city(1);
     let through = |sim: &Sim, length: i32| {

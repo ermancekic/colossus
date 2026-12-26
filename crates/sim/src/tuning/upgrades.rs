@@ -45,3 +45,5 @@ pub static TACKLE: [Tackle; 2] =
 pub const SHAKE_BRACED_DECK: i32 = 1_200;
 /// And its part of the sway, permille.
 pub const BRACED_SWAY: i32 = 500;
+/// In place of [`STIR_CREAKS`].
+pub const BRACED_CREAKS: i32 = STIR_CREAKS / 2;

@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::names;
-use crate::town::Building;
 
 const KINDS: [BuildingKind; IMPROVED.len()] =
     [BuildingKind::Tent, BuildingKind::House, BuildingKind::Lift, BuildingKind::Garden, BuildingKind::Deck];
@@ -88,6 +87,40 @@ fn an_improved_building_costs_what_was_said_and_does_more() {
 }
 
 #[test]
+fn it_takes_as_long_as_was_said() {
+    for (kind, more, level) in KINDS.into_iter().flat_map(|kind| [(kind, 0, 0), (kind, 2, 0), (kind, 5, 1)]) {
+        let mut sim = wealthy();
+        newcomers(&mut sim, more);
+        if level > 0 {
+            put(&mut sim, BuildingKind::Deck, 13, 0);
+        }
+        let level = level * u8::from(!spec_of(kind).ground_only);
+        let id = put(&mut sim, kind, if level > 0 { 13 } else { 0 }, level);
+        run(&mut sim, 60);
+        // Something else is being built as well, and those hands are missing.
+        if more == 2 {
+            sim.apply(&Command::Build { kind: BuildingKind::Tent, col: 15, level: 0 }).unwrap();
+            run(&mut sim, 20);
+        }
+        sim.stores.amounts = [50, 20, 40, 10];
+        let told = sim.improvement(id).unwrap().ticks.expect("somebody has time");
+        let start = sim.tick;
+        improve(&mut sim, id).unwrap();
+        assert!(run(&mut sim, 6).is_empty() || sim.ready_in(sim.town.get(id).unwrap()).is_some());
+        wait_for(&mut sim, id);
+        let took = sim.tick - start;
+        assert!(took <= told + told / 10 + 5 && took * 2 >= told, "{kind:?}, {more} more: {told} said, {took} taken");
+    }
+    // Nobody has time: they all sleep.
+    let mut sim = wealthy();
+    let tent = put(&mut sim, BuildingKind::Tent, 14, 0);
+    for person in &mut sim.people {
+        (person.rest, person.act) = (0, Act::Sleep { at: None, x: person.x });
+    }
+    assert_eq!(sim.improvement(tent).unwrap().ticks, None);
+}
+
+#[test]
 fn every_better_grade_is_better_and_takes_the_same_place() {
     assert_eq!(IMPROVED.each_ref().map(|spec| spec.kind).len(), KINDS.len());
     for kind in KINDS {
@@ -139,7 +172,8 @@ fn everybody_gets_out_and_sleeps_better_afterwards() {
     improve(&mut sim, house).unwrap();
     assert!(sim.people.iter().all(|person| person.place != Place::Inside));
     assert_eq!(sim.town.beds(), beds - 5, "meanwhile nobody sleeps there");
-    assert!(sim.bed_to_come().is_some_and(|bed| bed.kind == BuildingKind::House), "but soon");
+    let soon = |bed: BedToCome| (bed.kind, bed.grade) == (BuildingKind::House, 1);
+    assert!(sim.bed_to_come().is_some_and(soon), "{:?}", sim.bed_to_come());
     wait_for(&mut sim, house);
     assert_eq!(sim.town.beds(), beds + 3);
     assert_eq!(sim.building(house).unwrap().sleepers.len(), 2, "they still live there");

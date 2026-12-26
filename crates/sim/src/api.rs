@@ -1589,6 +1589,8 @@ border! {
         pub lean: i32,
         pub load: i32,
         pub tires: i32,
+        /// Until it is done, if whoever has time now sets to work. `None`: nobody has.
+        pub ticks: Option<u32>,
         /// Wood that is left then, beyond what the next fire on the road takes.
         /// Negative: so much is missing for that.
         pub spare_wood: i32,
@@ -1712,6 +1714,8 @@ border! {
 border! {
     pub struct BedToCome {
         pub kind: BuildingKind,
+        /// 1 if it is one that is being improved.
+        pub grade: u8,
         /// Until it is ready if its builders go on like this. `None` while nobody
         /// is at it.
         pub ticks: Option<u32>,
@@ -1719,10 +1723,10 @@ border! {
 }
 
 kinds! {
-    /// What makes room for one more bed: a `Tent` fits somewhere. None does, but a
-    /// `Deck` would, or a `House` where a tent stands now. `Nothing`: something else
-    /// has to go first.
-    NextBed { Tent, Deck, House, Nothing }
+    /// What makes room for one more bed: a `Tent` fits somewhere. None does, but there
+    /// is a tent or a house that can be `Improve`d, a `Deck` would fit, or a `House`
+    /// where a tent stands now. `Nothing`: something else has to go first.
+    NextBed { Tent, Improve, Deck, House, Nothing }
 }
 
 kinds! {

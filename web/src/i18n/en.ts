@@ -1172,7 +1172,9 @@ export const t = {
           : `${who} goes down when we get there.`;
     },
     climb: (when: string | null, beds: number, count: number, bed: BedToCome | null) => {
-      const ready = bed && `the ${buildings[bed.kind]}${bed.ticks === null ? '' : `, ${f.span(bed.ticks)}`}`;
+      const ready =
+        bed &&
+        `the ${bed.grade > 0 ? improved[bed.kind] : buildings[bed.kind]}${bed.ticks === null ? '' : `, ${f.span(bed.ticks)}`}`;
       if (beds === 0 && ready) return `They wait for ${ready}.`;
       const who = beds < count ? `${f.number(beds)} of them` : 'They';
       const more = beds < count ? (ready ? ` More wait for ${ready}.` : ' There is no bed for more.') : '';
@@ -1288,6 +1290,7 @@ export const t = {
   /** What makes room for one more bed. */
   nextBed: {
     tent: 'Build one more Tent first (B).',
+    improve: 'No ground is left for a Tent. Click a Tent or a House, and improve it.',
     deck: 'No ground is left for a Tent. A High Deck makes room (B).',
     house: 'No room is left for a Tent. Take one down, and build a House there (B).',
     nothing: 'No room is left. Something else has to be taken down first.',

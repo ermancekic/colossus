@@ -132,7 +132,7 @@ impl Sim {
             .filter(|(building, beds)| *beds > 0 && !building.done())
             .map(|(building, beds)| {
                 let ticks = self.ready_in(building);
-                (ticks.unwrap_or(u32::MAX), beds, BedToCome { kind: building.kind, ticks })
+                (ticks.unwrap_or(u32::MAX), beds, BedToCome { kind: building.kind, grade: building.grade, ticks })
             })
             .collect();
         coming.sort_by_key(|(when, ..)| *when);

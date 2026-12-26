@@ -98,32 +98,38 @@ impl Sim {
             return Err(Reject::NotEnough { missing });
         }
         self.stores.pay(next.cost);
-        if next.kind != BuildingKind::Deck {
+        self.raise_scaffold(id);
+        self.events.push(Event::BuildingPlaced { id, kind: next.kind });
+        Ok(())
+    }
+
+    fn raise_scaffold(&mut self, id: u32) {
+        let Some(building) = self.town.get_mut(id) else { return };
+        building.begin_improving();
+        if building.kind != BuildingKind::Deck {
             self.clear_building(id);
         }
         self.free_crew(id);
-        if let Some(building) = self.town.get_mut(id) {
-            building.begin_improving();
-        }
-        self.events.push(Event::BuildingPlaced { id, kind: next.kind });
-        Ok(())
     }
 
     /// What improving a building takes and does. `None` if there is nothing better.
     pub fn improvement(&self, id: u32) -> Option<Improvement> {
         let spec = self.town.get(id)?.next_grade()?;
-        let after = self.stores.after(spec.cost);
-        let mut town = self.town.clone();
-        town.get_mut(id)?.grade = 1;
-        let load = self.balance_of(&town, after);
-        let comfort = self.comfort();
+        // On a copy it is simply done, so whatever is told here comes true.
+        let mut then = self.clone();
+        then.stores.amounts = self.stores.after(spec.cost);
+        then.raise_scaffold(id);
+        then.assign_builders();
+        let (balance, comfort) = (then.balance(), then.comfort());
+        let load = balance.load(comfort);
         Some(Improvement {
             spec: spec.clone(),
             missing: self.stores.missing(spec.cost),
-            lean: load.lean(comfort),
-            load: load.load(comfort),
-            tires: tires(load.load(comfort)),
-            spare_wood: after[Good::Wood.index()] - self.burn_price(),
+            lean: balance.lean(comfort),
+            load,
+            tires: tires(load),
+            ticks: then.town.get(id).and_then(|site| then.ready_in(site)),
+            spare_wood: then.stores.get(Good::Wood) - then.burn_price(),
             blocked: self.may_improve(id).err(),
         })
     }

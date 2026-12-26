@@ -283,12 +283,32 @@ impl Sim {
         (self.stores.get(Good::Wood) - kept.max(fire)).max(0)
     }
 
-    /// Ticks until a building site is finished if its crew goes on like this,
-    /// `None` without one.
+    /// Ticks until a building site is finished if its crew goes on like this, those
+    /// on their way there included. `None` without one.
     pub(crate) fn ready_in(&self, site: &Building) -> Option<u32> {
         let crew = self.people.iter().filter(|person| person.builds() == Some(site.id));
-        let effort: i32 = crew.map(|person| self.effort(person)).sum();
-        (effort > 0).then(|| site.work_left.cast_unsigned().div_ceil(effort.cast_unsigned()))
+        let mut crew: Vec<(i32, i32)> = crew
+            .map(|person| (self.way_to(person, site) / share(WALK, self.effort(person)), self.effort(person)))
+            .collect();
+        crew.sort_unstable();
+        let (mut ticks, mut left, mut effort) = (0, site.work_left, 0);
+        for (comes, hands) in crew {
+            let done = effort * (comes - ticks);
+            if effort > 0 && done >= left {
+                break;
+            }
+            (ticks, left, effort) = (comes, left - done, effort + hands);
+        }
+        (effort > 0).then(|| ticks.cast_unsigned() + left.cast_unsigned().div_ceil(effort.cast_unsigned()))
+    }
+
+    /// About how far it is to the edge of a building, with the ladder.
+    fn way_to(&self, person: &Resident, site: &Building) -> i32 {
+        if person.doing == Doing::Build {
+            return 0;
+        }
+        let ladder = i32::from(person.level.abs_diff(site.level)) * 60_000;
+        ((person.x - site.center()).abs() - site.width() / 2).max(0) + ladder
     }
 
     pub(crate) fn wants_hands(&self, site: &Building) -> bool {
@@ -321,7 +341,7 @@ impl Sim {
     }
 
     /// Free hands first, then those whose own work can wait.
-    fn assign_builders(&mut self) {
+    pub(crate) fn assign_builders(&mut self) {
         let wood = self.spare_wood();
         // The rope first, then new buildings, then repairs, in the order they were
         // asked for.

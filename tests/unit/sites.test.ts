@@ -81,11 +81,13 @@ test('travelers climb up to us, as many as there are beds', () => {
     '2 of them will climb up to us. There is no bed for more.',
   );
   expect(told({ ...travellers, hindrance: 'no_beds', hands: 0 })).toContain('no bed for them');
-  const tent = { kind: 'tent', ticks: 80 } as const;
+  const tent = { kind: 'tent', grade: 0, ticks: 80 } as const;
   expect(told({ ...travellers, marked: true, hands: 0, bed: tent })).toBe('They wait for the Tent, 0:08.');
   expect(told({ ...travellers, marked: true, hands: 0, bed: { ...tent, ticks: null } })).toBe(
     'They wait for the Tent.',
   );
+  const cabin = { ...tent, grade: 1 };
+  expect(told({ ...travellers, marked: true, hands: 0, bed: cabin })).toBe('They wait for the Cabin, 0:08.');
   expect(told({ ...travellers, marked: true, hands: 1, bed: tent })).toBe(
     '1 of them will climb up to us. More wait for the Tent, 0:08.',
   );

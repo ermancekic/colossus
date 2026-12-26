@@ -329,8 +329,11 @@ impl Town {
             })
         };
         let tents = self.buildings.iter().filter(|building| building.kind == BuildingKind::Tent);
+        let grows = |home: &Building| home.next_grade().is_some_and(|next| next.beds > home.spec().beds);
         if fits(BuildingKind::Tent, None) {
             NextBed::Tent
+        } else if self.buildings.iter().any(grows) {
+            NextBed::Improve
         } else if fits(BuildingKind::Deck, None) {
             NextBed::Deck
         } else if tents.into_iter().any(|tent| fits(BuildingKind::House, Some(tent.id))) {
@@ -371,16 +374,17 @@ impl Sim {
         self.crowd = Balance { moment, ..now };
     }
 
-    /// Everything on the beast, if the town and its stores were like this.
-    pub(crate) fn balance_of(&self, town: &Town, goods: Goods) -> Balance {
+    /// Everything on the beast but the buildings and what is stored in them.
+    fn people_balance(&self) -> Balance {
         let mut balance = self.crowd;
         balance.add(self.forge_weight(), self.hearth_x(), 0);
-        town.weigh(goods, &mut balance);
         balance
     }
 
     pub(crate) fn balance(&self) -> Balance {
-        self.balance_of(&self.town, self.stores.amounts)
+        let mut balance = self.people_balance();
+        self.town.weigh(self.stores.amounts, &mut balance);
+        balance
     }
 
     pub(crate) fn comfort(&self) -> i32 {
@@ -393,6 +397,7 @@ impl Sim {
     pub fn placement(&self, kind: BuildingKind, moving: Option<u32>) -> Placement {
         let comfort = self.comfort();
         let now = self.balance();
+        let people = self.people_balance();
         let cost = if moving.is_some() { [0; 4] } else { spec_of(kind).cost };
         let after = self.stores.after(cost);
 
@@ -408,7 +413,8 @@ impl Sim {
                 if let Some(building) = town.get_mut(id) {
                     (building.col, building.level) = (col, level);
                 }
-                let balance = self.balance_of(&town, after);
+                let mut balance = people;
+                town.weigh(after, &mut balance);
                 spots.push(Spot {
                     col,
                     level,

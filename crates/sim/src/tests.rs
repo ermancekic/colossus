@@ -11,6 +11,7 @@ use crate::beast::OpenWish;
 use crate::hounds::Hounds;
 use crate::people::{Act, Resident};
 use crate::route::Site;
+use crate::town::Building;
 use crate::tuning::*;
 
 fn game() -> Sim {
@@ -802,14 +803,18 @@ fn there_is_always_a_next_step_to_one_more_bed() {
         }
     };
     fill(&mut sim, BuildingKind::Tent, 0);
-    assert_eq!(next(&sim), NextBed::Deck, "no ground is left, but all the air above");
+    assert_eq!(next(&sim), NextBed::Improve, "no ground is left, but wood makes a tent larger");
+    let tents = |sim: &mut Sim, change: fn(&mut Building)| {
+        sim.town.buildings.iter_mut().filter(|building| building.kind == BuildingKind::Tent).for_each(change);
+    };
+    tents(&mut sim, |tent| tent.grade = 1);
+    assert_eq!(next(&sim), NextBed::Deck, "all the air above is free");
     fill(&mut sim, BuildingKind::Deck, 0);
     assert_eq!(next(&sim), NextBed::Tent);
     fill(&mut sim, BuildingKind::Tent, 1);
+    tents(&mut sim, |tent| tent.grade = 1);
     assert_eq!(next(&sim), NextBed::House, "beside one of the tents a column is free");
-    for tent in sim.town.buildings.iter_mut().filter(|building| building.kind == BuildingKind::Tent) {
-        tent.kind = BuildingKind::Drum;
-    }
+    tents(&mut sim, |tent| tent.kind = BuildingKind::Drum);
     assert_eq!(next(&sim), NextBed::Nothing);
 }
 

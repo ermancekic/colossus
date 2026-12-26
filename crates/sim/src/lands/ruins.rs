@@ -13,6 +13,7 @@ use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
 use crate::raids::Raid;
 use crate::route::{Landmark, Leg};
+use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -55,14 +56,8 @@ pub struct Ruins {
 }
 
 /// A noise of this land in words: `loud` is what `count` of them make together.
-fn reason(cause: LandCause, loud: i32) -> LandReason {
-    let each = match cause {
-        LandCause::Building => STIR_BUILDS,
-        LandCause::Creaking => STIR_CREAKS,
-        LandCause::Breaking => STIR_BREAKS,
-        _ => loud,
-    };
-    LandReason { cause, count: (loud / each).cast_unsigned(), change: loud / 100 }
+fn reason(cause: LandCause, count: usize, loud: i32) -> LandReason {
+    LandReason { cause, count: count as u32, change: loud / 100 }
 }
 
 fn sleeper(foe: &Foe) -> bool {
@@ -282,7 +277,7 @@ impl Sim {
                 self.town.buildings.iter().filter(|site| hammers(site.id)).count() as i32 * STIR_BUILDS
             }
             LandCause::Creaking if stands => 0,
-            LandCause::Creaking => self.houses_on_decks() * STIR_CREAKS,
+            LandCause::Creaking => self.houses_on_decks().map(|house| self.creaks(house)).sum(),
             LandCause::Breaking => count(&|person| self.breaks(person)) * STIR_BREAKS,
             LandCause::Growling if self.stage() >= 2 || self.red.goaded > 0 => STIR_GROWLS,
             LandCause::Growling | LandCause::Fighting | LandCause::Ringing => 0,
@@ -306,8 +301,12 @@ impl Sim {
         noises
     }
 
-    fn houses_on_decks(&self) -> i32 {
-        self.town.buildings.iter().filter(|building| building.level > 0).count() as i32
+    fn houses_on_decks(&self) -> impl Iterator<Item = &Building> {
+        self.town.buildings.iter().filter(|building| building.level > 0)
+    }
+
+    fn creaks(&self, house: &Building) -> i32 {
+        if self.town.on_braced_deck(house) { BRACED_CREAKS } else { STIR_CREAKS }
     }
 
     /// At work on wood or stone down there. Berries and herbs make no noise.
@@ -835,8 +834,16 @@ impl Sim {
         // Up while it is quiet enough, down once they are awake. Nobody gets up in a
         // lull, whatever the number says.
         let leads = sum != 0 && awake == (sum < 0) && (awake || matches!(lull, None | Some(Lull::Edge)));
-        let reasons = LandCause::ALL.iter().zip(noises).filter(|(_, noise)| *noise != 0);
-        let mut causes: Vec<LandReason> = reasons.map(|(cause, noise)| reason(*cause, noise)).collect();
+        let count = |cause: LandCause, noise: i32| match cause {
+            LandCause::Building => (noise / STIR_BUILDS) as usize,
+            LandCause::Breaking => (noise / STIR_BREAKS) as usize,
+            LandCause::Creaking => self.houses_on_decks().count(),
+            _ => 1,
+        };
+        let reasons = LandCause::ALL.iter().zip(noises);
+        let mut causes: Vec<LandReason> =
+            reasons.map(|(cause, noise)| reason(*cause, count(*cause, noise), noise)).collect();
+        causes.retain(|reason| reason.change != 0);
         causes.sort_by_key(|reason| -reason.change.abs());
         causes.truncate(CAUSES_SHOWN);
         LandHud {
@@ -886,16 +893,18 @@ impl Sim {
     /// Reckoned with the steady pace along the whole leg, and with stops that begin
     /// in good time.
     pub(super) fn stir_catch(&self, leg: &Leg) -> Catch {
-        let done = |done: bool| self.town.buildings.iter().filter(move |building| building.done() == done);
+        let sites = self.town.buildings.iter().filter(|building| !building.done()).count();
+        let creak: Vec<i32> =
+            self.houses_on_decks().filter(|house| house.done()).map(|house| self.creaks(house)).collect();
         let noises = [
-            (LandCause::Drum, i32::from(self.town.drums()) * STIR_DRUM),
-            (LandCause::Building, done(false).count() as i32 * STIR_BUILDS),
-            (LandCause::Creaking, done(true).filter(|house| house.level > 0).count() as i32 * STIR_CREAKS),
+            (LandCause::Drum, 1, i32::from(self.town.drums()) * STIR_DRUM),
+            (LandCause::Building, sites, sites as i32 * STIR_BUILDS),
+            (LandCause::Creaking, creak.len(), creak.iter().sum()),
         ];
-        let loud = noises.into_iter().filter(|(_, noise)| *noise > 0);
-        let causes: Vec<LandReason> = loud.map(|(cause, noise)| reason(cause, noise)).collect();
+        let loud = noises.into_iter().filter(|(.., noise)| *noise > 0);
+        let causes: Vec<LandReason> = loud.map(|(cause, count, noise)| reason(cause, count, noise)).collect();
         let amount = causes.iter().map(|reason| reason.count.cast_signed()).sum();
-        let steady = STIR_PACE[Pace::Steady.index()] + noises.iter().map(|(_, noise)| noise).sum::<i32>();
+        let steady = STIR_PACE[Pace::Steady.index()] + noises.iter().map(|(.., noise)| noise).sum::<i32>();
         // On the last units nobody gets up any more.
         let walks = leg.ticks().cast_signed() - HUSHED_LAST / leg.climbs(PACE_SPEED[Pace::Steady.index()]);
         let stops = ((steady * walks - FULL).max(0) + STOP_TAKES - 1) / STOP_TAKES;
