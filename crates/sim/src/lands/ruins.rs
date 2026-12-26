@@ -164,8 +164,10 @@ impl Sim {
 
     pub(super) fn enter_ruins(&mut self) {
         self.go_out();
-        let Ruins { child, awake, stir, beyond, .. } = self.lands.ruins;
-        self.lands.ruins = Ruins { child, awake, stir, beyond, ..Ruins::default() };
+        let Ruins { child, awake, stir, beyond, mourned, .. } = self.lands.ruins;
+        // Those who have come along are mourned with the others.
+        let mourned = if awake { mourned } else { 0 };
+        self.lands.ruins = Ruins { child, awake, stir, beyond, mourned, ..Ruins::default() };
         if self.listens() {
             let bells = self.route.marks.iter().filter(|mark| mark.x >= self.route.leg.start).count() as i32;
             let danger = self.drawn(self.danger_here()) - bells * FoeKind::Ringer.spec().price;
