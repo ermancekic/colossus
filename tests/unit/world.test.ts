@@ -5,7 +5,9 @@ import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { beyond } from '../../web/src/world/edge-marks';
 import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind, type Place } from '../../web/src/generated/types';
+import { borderNear } from '../../web/src/world/land/border';
 import { LANDS } from '../../web/src/world/land/lands';
+import { gateBefore, goalOf } from '../../web/src/world/land/valley';
 import { chillOf } from '../../web/src/world/light/chill';
 import { leanTo, leanToFire, threatsOf, type Threat } from '../../web/src/world/watch';
 import { readPng } from '../support/png';
@@ -63,6 +65,45 @@ describe('camera', () => {
       expect(camera.homeY + 9 * camera.zoom).toBeLessThan(height - bar);
       expect(Number.isInteger(camera.homeY)).toBe(true);
     }
+  });
+});
+
+describe('the border between two landscapes', () => {
+  const [meadow, highland, ruins] = [0, 1, 2];
+  const leg = (
+    start: number,
+    end: number,
+    goal: number,
+    lands: readonly [before: number, here: number, next: number],
+  ) => {
+    const head = new Int32Array(HEAD_STRIDE);
+    const units = { LegStart: start, LegEnd: end, GoalX: goal };
+    for (const [name, value] of Object.entries(units)) head[Head[name as keyof typeof units]] = 1000 * value;
+    [head[Head.PrevBiome], head[Head.Biome], head[Head.NextBiome]] = lands;
+    return head;
+  };
+
+  it('is the nearer end of the leg, and has nothing behind it before the way is chosen', () => {
+    const head = leg(1000, 3000, 9000, [meadow, ruins, -1]);
+    expect(borderNear(head, 1100, null)).toEqual({ here: meadow, ahead: ruins, at: 1000 });
+    expect(borderNear(head, 2900, null)).toEqual({ here: ruins, ahead: ruins, at: 3000 });
+    head[Head.NextBiome] = highland;
+    expect(borderNear(head, 2900, null).ahead).toBe(highland);
+  });
+
+  it('lies in the gate at the end of the journey: beyond it the grass of the valley grows', () => {
+    const last = leg(7000, 9000, 9000, [highland, ruins, -1]);
+    const goal = goalOf(last, null);
+    expect(goal).toBe(9000);
+    const { here, ahead, at } = borderNear(last, 8600, goal);
+    expect([here, ahead]).toEqual([ruins, meadow]);
+    expect(Math.abs(at - gateBefore(9000))).toBeLessThan(60);
+    // The one who travels on has another goal at once, but nothing changes under the feet of the beast.
+    last[Head.GoalX] = 17_000_000;
+    expect(goalOf(last, goal)).toBe(goal);
+    expect(borderNear(last, 8600, goal)).toEqual({ here, ahead, at });
+    const further = leg(9000, 11000, 17000, [ruins, meadow, -1]);
+    expect(borderNear(further, 9010, goalOf(further, goal)).here).toBe(meadow);
   });
 });
 
@@ -150,7 +191,7 @@ describe('leaning towards danger', () => {
       current[row + FoeSlot.Hostile] = hostile;
     });
     const frame = { previous: current, current, alpha: 1, serial: 0 };
-    const moment = { frame, dt: 0, realDt: 0, clock: 0, beastX: 1000, frost: -1e6, speed: 0 };
+    const moment = { frame, dt: 0, realDt: 0, clock: 0, beastX: 1000, goal: null, frost: -1e6, speed: 0 };
     expect(threatsOf(moment, [])).toEqual([{ kind: 'archer', x: 500 }]);
   });
 

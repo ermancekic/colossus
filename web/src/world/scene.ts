@@ -94,6 +94,11 @@ export interface Moment {
   readonly clock: number;
   /** World position of the beast's centre in units. */
   readonly beastX: number;
+  /**
+   * World position of the end of the last leg, `null` before it begins. Whoever
+   * travels on from there finds it behind them.
+   */
+  readonly goal: number | null;
   /** World position of the frost's front in units. When it is driven back, it rolls back instead of jumping. */
   readonly frost: number;
   /** Current speed in units per second of game time. */

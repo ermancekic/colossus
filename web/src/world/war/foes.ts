@@ -352,11 +352,11 @@ export class Foes {
   }
 
   /** Out of the dark of a door and down to the road, or back. `x`: where they are on the ground, `null` elsewhere. */
-  #leaveHouse(view: View, { frame, beastX }: Moment, step: number, x: number | null): void {
+  #leaveHouse(view: View, moment: Moment, step: number, x: number | null): void {
     const { act, age } = view;
     const before = view.inside;
     const [from, to] = STEPS_OUT;
-    if (x !== null && (act === 'rise' || act === 'lie') && atDoor(frame, x + beastX)) {
+    if (x !== null && (act === 'rise' || act === 'lie') && atDoor(moment, x + moment.beastX)) {
       const out = smoothstep(from, to, act === 'rise' ? age : to + from - age);
       const inside = 1 - 0.6 * out;
       view.inside = act === 'rise' ? inside : approach(before, inside, (2 * step) / DOWN_MS);

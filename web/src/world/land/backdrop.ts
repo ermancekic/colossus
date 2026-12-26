@@ -1,4 +1,4 @@
-import { Container, type Texture } from 'pixi.js';
+import { Container } from 'pixi.js';
 import type { Camera } from '../camera';
 import type { TextureStore } from '../scene';
 import type { SpriteSpec } from '../../assets/manifest';
@@ -74,11 +74,6 @@ export class Backdrop {
   }
   set visible(visible: boolean) {
     this.high.visible = this.low.visible = visible;
-  }
-
-  /** The valley borrows the hills of the landscape it is reached through. */
-  borrow(hills: Texture): void {
-    this.#layers.hills!.show(hills, hills);
   }
 
   fit(camera: Camera): void {

@@ -7,6 +7,7 @@ import { Glow } from '../light/glow';
 import { approach, clamp, lerp, mixColor, smoothstep } from '../math';
 import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
+import { borderNear } from './border';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
 import { cloudTint, setDusk, waysideTint } from './dusk';
@@ -122,7 +123,6 @@ export class Land {
   readonly #flocks: Flocks;
   readonly #nearClouds: NearClouds;
   readonly #backdrops: readonly Backdrop[];
-  readonly #hills: readonly Texture[];
   readonly #passage: Passage;
   readonly #wonders: Wonders;
   readonly #giants: Giants;
@@ -154,6 +154,8 @@ export class Land {
   #nextStep = 0;
   #here = -1;
   #ahead = -1;
+  /** The landscape before the gate of the valley. */
+  #through = 0;
   #reveal = 1;
   #shadeAlong = 0;
   #beastX: number | null = null;
@@ -163,7 +165,6 @@ export class Land {
     const atlas = textures.one(landExtras.valley).source;
     const planes = (name: PlaneName) => LANDSCAPES.map((land) => textures.one(planeOf(textures, land, name)));
     this.#domes = planes('dome');
-    this.#hills = planes('hills');
     this.#rimes = LANDSCAPES.map(({ rime }) => textures.one(rime));
     this.#sky = new Sky(this.#domes[0]!, atlas);
     this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;
@@ -307,26 +308,27 @@ export class Land {
     this.#beastX = x;
     const { frost } = moment;
 
-    // Only one edge can be in sight, legs are much longer than the screen is wide.
-    const nearStart = head[Head.PrevBiome]! >= 0 && x - start < end - x;
     const biome = head[Head.Biome]!;
-    const seam = nearStart ? start : end;
-    const here = nearStart ? head[Head.PrevBiome]! : biome;
-    const next = nearStart ? biome : head[Head.NextBiome]!;
-    this.#look(here, next < 0 ? here : next, ms);
+    const { here, ahead, at: seam } = borderNear(head, x, moment.goal);
+    // Also for whoever has arrived and travels on: the valley stays until the leg ends.
+    const isLast = end === moment.goal;
+    if (isLast) this.#through = biome;
+    this.#look(here, ahead, ms);
     this.arrival = 1 - smoothstep(WARM_TO, WARM_FROM, Math.max(0, goal - x));
     const last = end < goal ? 0 : LAST_BEGINS + (1 - LAST_BEGINS) * clamp((x - start) / (end - start), 0, 1);
     this.#last = this.#last === null ? last : approach(this.#last, last, ms / LAST_COMES_MS);
 
     // Where the last leg ends, the horizon opens to the valley.
     const passage = this.#passage;
-    if (goal - x < 2 * VALLEY_SEAM && passage.over(start - x)) {
-      passage.update(biome, VALLEY, goal - VALLEY_SEAM - x, ms, camera);
+    if (isLast && end - x < 2 * VALLEY_SEAM && passage.over(start - x)) {
+      passage.update(biome, VALLEY, end - VALLEY_SEAM - x, ms, camera);
     } else {
-      passage.update(this.#here, this.#ahead, seam - x, ms, camera);
+      // On the last leg only the ground changes at the gate. The horizon has opened long before.
+      const next = isLast && seam > start ? this.#here : this.#ahead;
+      passage.update(this.#here, next, seam - x, ms, camera);
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
-    this.#moveFar(moment, frost, goal - x, seam, cold, chill);
+    this.#moveFar(moment, frost, (isLast ? end : goal) - x, cold, chill);
     this.#moveNear(moment, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
@@ -350,7 +352,7 @@ export class Land {
   }
 
   /** From the sky to the front hills. */
-  #moveFar(moment: Moment, frost: number, toGoal: number, seam: number, cold: number, chill: number): void {
+  #moveFar(moment: Moment, frost: number, toGoal: number, cold: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt: ms } = moment;
     const { left, right, progress, passing } = this.#passage;
@@ -360,7 +362,6 @@ export class Land {
       const backdrop = this.#backdrops[i]!;
       backdrop.visible = i === left || (passing && i === right);
       if (!backdrop.visible) continue;
-      if (i === VALLEY) backdrop.borrow(this.#hills[beastX < seam ? this.#here : this.#ahead]!);
       backdrop.crop(this.#passage.from(i), this.#passage.to(i));
       backdrop.update(beastX, camera, ms, frost, this.#shadeAlong, i === VALLEY ? slip : 0);
     }
@@ -415,14 +416,14 @@ export class Land {
   }
 
   #dome(land: number): Texture {
-    return this.#domes[land === VALLEY ? Math.max(0, this.#here) : land]!;
+    return this.#domes[land === VALLEY ? this.#through : land]!;
   }
 
   #look(here: number, ahead: number, ms: number): void {
     this.#reveal = approach(this.#reveal, 1, ms / REVEAL_MS);
     if (here === this.#here && ahead === this.#ahead) return;
     // The way was just chosen: let the new landscape grow in instead of popping up.
-    const chosen = here === this.#here && this.#ahead === here;
+    const chosen = this.#ahead === here;
     this.#reveal = chosen ? 0 : 1;
     this.#here = here;
     this.#ahead = ahead;

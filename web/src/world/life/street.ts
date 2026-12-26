@@ -9,6 +9,7 @@ import { FOESLOT_STRIDE, FoeSlot, FrontSlot, FRONTSLOT_STRIDE, Head } from '../.
 import { FOE_KIND, PLACE } from '../../generated/types';
 import type { FrameView } from '../../sim/contract';
 import { waysideTint } from '../land/dusk';
+import { gateBefore } from '../land/valley';
 import { clamp, hash } from '../math';
 import type { Moment, Scene } from '../scene';
 import { Glow } from '../war/glow';
@@ -132,13 +133,17 @@ const GRAIN: ParticleKind = {
 const DOOR = { left: 4, right: 14 } as const;
 
 /** Whether there is a door of a house at this place in the world. */
-export function atDoor({ current }: FrameView, worldX: number): boolean {
+export function atDoor({ frame: { current }, goal }: Pick<Moment, 'frame' | 'goal'>, worldX: number): boolean {
   for (let i = 0; i < current[Head.FrontsLen]!; i++) {
     const door = current[current[Head.FrontsAt]! + i * FRONTSLOT_STRIDE + FrontSlot.Door]! / 1000;
-    if (worldX > door - DOOR.left && worldX < door + DOOR.right) return true;
+    if (worldX > door - DOOR.left && worldX < door + DOOR.right) return !isBeyond(door, goal);
   }
   return false;
 }
+
+/** In the valley nobody has ever lived in houses of stone: there are none behind its gate. */
+const isBeyond = (worldX: number, goal: number | null): boolean =>
+  goal !== null && worldX > gateBefore(goal) && worldX < goal;
 
 const HUSHED = FOE_KIND.indexOf('hushed');
 const GROUND = PLACE.indexOf('ground');
@@ -309,6 +314,7 @@ export class Street {
     this.#dust.update(step, moment.beastX);
     this.#fronts.update(moment.frame, ({ house, arch }, row) => {
       const worldX = current[row + FrontSlot.X]!;
+      if (isBeyond(worldX / 1000, moment.goal)) return;
       arch?.show(worldX / 1000, moment);
       if (!house) return;
       const x = worldX / 1000 - moment.beastX;
@@ -355,6 +361,7 @@ export class Street {
     // Lamps and dust lie before all of them.
     if (house) this.#houses.addChildAt(house.root, 0);
     const arch = house ? null : new Arch(this.#scene, { near: art.archNear, far: art.archFar, span: art.archSpan });
+    if (house) house.root.visible = false;
     return { house, arch, seen: 0 };
   }
 
