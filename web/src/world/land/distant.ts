@@ -1,6 +1,6 @@
 import type { Texture } from 'pixi.js';
 import type { Camera } from '../camera';
-import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { BLOTCHES, pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 import { DUSK, dusk } from './dusk';
 import { DITHER, PALE_BEHIND_FROST } from './paint';
 import { VEIL, veil } from './veil';
@@ -30,6 +30,7 @@ uniform float uDepth;
 ${DITHER}
 ${PALE_BEHIND_FROST}
 ${DUSK}
+${BLOTCHES}
 ${VEIL}
 void main() {
   vec2 at = floor(vPixel / uZoom);

@@ -32,7 +32,7 @@ interface Kind {
 }
 /** What falls or flies in each weather. A fog brings nothing of the kind. */
 const KINDS: Readonly<Partial<Record<Weather, Kind>>> = {
-  rain: { count: 230, falls: 470, drifts: 950, tint: 0xdbe6ee, alpha: 0.6, splashes: true },
+  rain: { count: 250, falls: 470, drifts: 950, tint: 0xdbe6ee, alpha: 0.6, splashes: true },
   storm: { count: 250, falls: 540, drifts: 1050, tint: 0xc3d1e2, alpha: 0.6, splashes: true },
   sandstorm: { count: 250, falls: 70, drifts: 1300, tint: 0xffe2a6, alpha: 0.75, splashes: false },
 };
