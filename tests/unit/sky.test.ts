@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { DAY, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
+import { dusk, setDusk, tints } from '../../web/src/world/land/dusk';
 import { Hours } from '../../web/src/world/light/hours';
 import { WeatherView } from '../../web/src/world/light/weather';
 import type { Camera } from '../../web/src/world/camera';
@@ -32,6 +33,48 @@ describe('the hour of the day', () => {
     expect(at(1_000, 1)).toMatchObject({ night: 0, dark: 1 });
     expect(at(0, 1)).toMatchObject({ night: 0, dark: 1 });
     expect(at(600, 0.5)).toMatchObject({ night: 0.3, dark: 0.6 });
+  });
+});
+
+describe('the light of the day', () => {
+  const [MORNING, NOON, EVENING, NIGHT] = DAY;
+  const dawn = MORNING + NOON + EVENING + NIGHT;
+  /** What the simulation says of the darkness at this time. */
+  const darkness = (time: number) =>
+    1_000 * Math.min(1, Math.max(0, Math.min((time - dawn + NIGHT + 200) / 200, (dawn - time) / 200)));
+  const at = (DayTime: number, valley = 0, reign = 0) => {
+    const hours = new Hours();
+    const slots = { DayTime, Night: darkness(DayTime) };
+    hours.update(between(slots, slots), Object.assign(new Tide(), { reign }), valley);
+    return hours;
+  };
+
+  test('is the same from morning to evening', () => {
+    for (let time = MORNING; time <= MORNING + NOON; time++) {
+      expect(at(time)).toMatchObject({ night: 0, dark: 0, red: 0 });
+    }
+    setDusk(new Tide(), at(MORNING + 500));
+    expect(dusk.uniforms.uDusk[3]).toBe(0);
+    expect(new Set(Object.values(tints))).toEqual(new Set([0xffffff]));
+  });
+
+  test('is red when the sun rises and when it sets, and never jumps', () => {
+    let before = at(dawn - 1);
+    for (let time = 0; time < dawn; time++) {
+      const now = at(time);
+      expect(Math.abs(now.red - before.red), `red at ${time}`).toBeLessThan(0.03);
+      expect(Math.abs(now.night - before.night), `night at ${time}`).toBeLessThan(0.03);
+      before = now;
+    }
+    expect(at(0)).toMatchObject({ rises: true });
+    expect(at(0).red).toBeGreaterThan(0.9);
+    expect(at(MORNING + NOON + 130)).toMatchObject({ red: 1, rises: false });
+    expect(at(MORNING + NOON + EVENING + NIGHT / 2)).toMatchObject({ red: 0, night: 1 });
+  });
+
+  test('comes from the Sunvale once it lies open, at whatever hour', () => {
+    expect(at(MORNING + NOON + EVENING + 100, 1)).toMatchObject({ night: 0, dark: 0, red: 0 });
+    expect(at(0, 0, 1)).toMatchObject({ red: 0, dark: 1 });
   });
 });
 

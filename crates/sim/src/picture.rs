@@ -87,6 +87,7 @@ impl Sim {
         set(Head::Breath, self.holds_breath().into());
         set(Head::DayTime, self.day_time().cast_signed());
         set(Head::Night, self.night());
+        set(Head::Lamps, self.people.len() as i32);
         set(Head::Warmth, self.warmth());
         if let Some(front) = self.weather() {
             set(Head::Weather, 1 + front.kind as i32);
