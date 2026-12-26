@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loadSession } from '../../web/src/game/session';
-import { BUILDING_KIND, type BuildingKind } from '../../web/src/generated/types';
+import { BUILDING_KIND, WEATHER, type BuildingKind } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { People } from '../../web/src/world/life/people';
 import { War } from '../../web/src/world/war';
-import { type Built, edited, read, type State } from '../support/journeys';
+import { type Built, edited, read, type State, underSky } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
 
@@ -113,6 +113,25 @@ test('a fight under the red moon', () => {
   screen.show(edited(read('battle'), ({ red }) => Object.assign(red, { level: FULL, stage: 3 })));
   screen.run(10_000);
   expect(errors).not.toHaveBeenCalled();
+});
+
+/** In the middle of the day, and in the middle of the night. */
+describe.each([1_200, 2_800])('the sky %i ticks after dawn', (time) => {
+  test.each([undefined, ...WEATHER])('with %s, near the frost and under the red moon', (weather) => {
+    const change = (stage: number) => (state: State) => {
+      underSky(state, time, weather);
+      Object.assign(state.red, { level: (stage * FULL) / 3, stage });
+      Object.assign(state.route, { frost_x: state.beast.x - (stage ? 400_000 : 4_000_000) });
+    };
+    for (const stage of [0, 3]) {
+      const session = edited(read('battle'), change(stage));
+      expect(session.hud.get().sky).toMatchObject({ night: time > 2_400 ? 1_000 : 0 });
+      expect(session.hud.get().sky.weather?.kind).toBe(weather);
+      screen.show(session);
+      screen.run(4_000);
+    }
+    expect(errors).not.toHaveBeenCalled();
+  });
 });
 
 describe('a click', () => {

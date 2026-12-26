@@ -67,7 +67,7 @@ export class Candles {
     this.#asleep = scene.textures.tag(peopleExtras.thought, 'tired')[0]!;
     this.#glow = new Glow(scene.layers.shine);
     scene.layers.shine.addChild(this.#flames);
-    scene.layers.air.addChild(this.#bubbles);
+    scene.layers.signs.addChild(this.#bubbles);
   }
 
   /** Lights the one in the hand of this one, for this picture. `feet`: where he is drawn. `share`: of the light around it. */

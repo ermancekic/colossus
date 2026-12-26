@@ -13,6 +13,9 @@ import type { ViewState } from '../game/view-state';
 import type { FrameView, GameSession } from '../sim/contract';
 import type { ActName } from './beast/acts';
 import type { Breath } from './light/breath';
+import type { Hours } from './light/hours';
+import type { Lamps } from './light/lamps';
+import type { WeatherView } from './light/weather';
 import type { Omens } from './red/omens';
 import type { Tide } from './red/tide';
 
@@ -33,8 +36,10 @@ export interface SceneLayers {
   readonly front: Container;
   /** In front of everything else in the world, same space as `front`. */
   readonly air: Container;
-  /** What shines by itself, over the darkness of the red night. Same space as `front`. */
+  /** What shines by itself, over the darkness of every night. Same space as `front`. */
   readonly shine: Container;
+  /** Thoughts, wishes, signs and numbers: to be read at any hour. Same space as `front`. */
+  readonly signs: Container;
 }
 
 export interface Back {
@@ -125,6 +130,11 @@ export interface Scene {
   /** How far the Red Way shows, and what it does to light and air. */
   readonly tide: Tide;
   readonly omens: Omens;
+  /** The hour of the day, and how dark it is. */
+  readonly hours: Hours;
+  readonly weather: WeatherView;
+  /** Whatever gives light at night tells them. */
+  readonly lamps: Lamps;
   /** For mouse buttons and the pointer's look. */
   readonly canvas: HTMLCanvasElement;
   /** Position in `behind`, `front` and `air` for a world position, snapped to screen pixels. */

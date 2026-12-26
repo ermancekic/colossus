@@ -10,7 +10,7 @@ import { Backdrop, type Color, type Scenery } from './backdrop';
 import { borderNear } from './border';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
-import { cloudTint, setDusk, waysideTint } from './dusk';
+import { tints } from './dusk';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
 import { LANDSCAPES, planeOf, type PlaneName } from './lands';
@@ -281,21 +281,18 @@ export class Land {
     this.#props.shake(x, strength);
   }
 
-  /** `rust` lies in the air, `night` turns the land black before a burning sky, both 0..1. */
-  redden(rust: number, night: number): void {
-    setDusk(rust, night);
-    this.#cloudTint = cloudTint(rust, night);
-    this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = this.#cloudTint;
-    this.#props.far.tint = this.#props.near.tint = waysideTint(rust, night);
-    this.#night = night;
+  /** `rust` lies in the air, `reign` turns the land black before a burning sky, both 0..1. */
+  redden(rust: number, reign: number): void {
+    this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = tints.cloud;
+    this.#props.far.tint = this.#props.near.tint = tints.wayside;
+    this.#reign = reign;
     // Then the red sky lies over all of it.
-    this.#sky.painting.view.visible = night < 1;
-    if (this.#moon) this.#moon.view.renderable = night < 1;
-    this.#dusk = Math.max(rust, night);
+    this.#sky.painting.view.visible = reign < 1;
+    if (this.#moon) this.#moon.view.renderable = reign < 1;
+    this.#dusk = Math.max(rust, reign);
   }
-  #night = 0;
+  #reign = 0;
   #dusk = 0;
-  #cloudTint = 0xffffff;
 
   /** `cold`: how cold sky and air are. `chill`: how strongly the frost behind us is felt, both 0..1. */
   update(moment: Moment, cold: number, chill: number): void {
@@ -370,7 +367,7 @@ export class Land {
     const from = this.#backdrops[left]!.air;
     const to = this.#backdrops[right]!.air;
     for (let i = 0; i < 3; i++) this.#air[i] = lerp(from[i]!, to[i]!, progress);
-    if (passing) this.#passage.tint(mixColor(CLOUD_TINTS[right]!, this.#cloudTint, this.#dusk));
+    if (passing) this.#passage.tint(mixColor(CLOUD_TINTS[right]!, tints.cloud, this.#dusk));
 
     const sky = this.#sky;
     sky.show(this.#dome(left), this.#dome(right), progress);
@@ -384,9 +381,9 @@ export class Land {
     // The valley brings a sky of its own.
     sky.last = this.last * (1 - inValley) * (1 - cold);
     sky.update(camera);
-    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms, camera);
+    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign), ms, camera);
 
-    const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#night);
+    const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#reign);
     this.#wake.update(this.last, behind, this.#backdrops[left]!.air, moment.clock, camera);
     this.#moon?.haze(this.#air, 0.36, 0.5, 0);
     this.#moon?.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, 0.36, -NO_END, camera);

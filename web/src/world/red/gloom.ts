@@ -44,7 +44,7 @@ type Light = readonly [number, number, number];
 const DAY: Light = [1, 1, 1];
 /** Stage 2: rust. Stage 3: a blood red dusk that still lets the town be read. */
 const RUST: { middle: Light; edge: Light } = { middle: [1, 0.87, 0.82], edge: [0.86, 0.62, 0.58] };
-const NIGHT: { middle: Light; edge: Light } = { middle: [0.94, 0.7, 0.67], edge: [0.62, 0.34, 0.37] };
+const REIGN: { middle: Light; edge: Light } = { middle: [0.94, 0.7, 0.67], edge: [0.62, 0.34, 0.37] };
 /** Middle of the lighter strip above the walking line, and what it lifts under the red moon: whoever comes there must be seen. */
 const ROAD = { height: 8, lifts: 0.7 } as const;
 /** The frost is close: less light, and all of it blue, darkest at the edges. */
@@ -124,20 +124,20 @@ export class Gloom {
       ] as const;
       const middle = layers.reduce((left, [{ middle }, part]) => left * through(middle, part), 1);
       const edge = layers.reduce((left, [{ edge }, part]) => left * through(edge, part), 1);
-      u.uMiddle[i] = shade(i, RUST.middle, NIGHT.middle, crimson, reign) * pulse * middle;
-      u.uEdge[i] = shade(i, RUST.edge, NIGHT.edge, crimson, reign) * pulse * pulse * edge;
+      u.uMiddle[i] = shade(i, RUST.middle, REIGN.middle, crimson, reign) * pulse * middle;
+      u.uEdge[i] = shade(i, RUST.edge, REIGN.edge, crimson, reign) * pulse * pulse * edge;
     }
     u.uHush[0] = centerX / zoom + this.spotX;
     u.uHush[1] = groundY / zoom + this.spotY;
     u.uHush[2] = 64;
-    // At night there is less light left to take.
+    // When it reigns there is less light left to take.
     u.uHush[3] = (0.72 - 0.24 * reign) * this.hush;
     u.uBlaze[0] = Math.round(centerX / zoom + this.blazeX);
     u.uBlaze[1] = groundY / zoom - BLAZE.height;
     u.uBlaze[2] = BLAZE.reach;
     u.uHeat = this.heat;
     u.uBlaze[3] = BLAZE.dark * (1 - 0.6 * reign) * this.blaze;
-    // Without the shaking of the ground, or the night would have to be painted anew at every step.
+    // Without the shaking of the ground, or all of it would have to be painted anew at every step.
     u.uRoad[0] = Math.round(homeY / zoom + camera.y) - ROAD.height;
     u.uRoad[1] = ROAD.lifts * reign;
     painting.uses(13, u.uRoad[1] > 0 ? u.uRoad[0] : 0);
@@ -154,7 +154,7 @@ export class Gloom {
   }
 }
 
-function shade(i: number, rust: Light, night: Light, crimson: number, reign: number): number {
+function shade(i: number, rust: Light, red: Light, crimson: number, reign: number): number {
   const dusk = DAY[i]! + (rust[i]! - DAY[i]!) * crimson;
-  return dusk + (night[i]! - dusk) * reign;
+  return dusk + (red[i]! - dusk) * reign;
 }

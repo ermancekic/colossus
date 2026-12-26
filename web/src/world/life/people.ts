@@ -149,7 +149,7 @@ export class People {
     scene.layers.town.addChild(this.#onBack);
     scene.layers.aboveTown.addChild(this.#onRope);
     scene.layers.front.addChild(this.#onGround);
-    scene.layers.air.addChild(this.#bubbles);
+    scene.layers.signs.addChild(this.#bubbles);
     this.#loads = GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!);
     const { thought, thoughtWar } = peopleExtras;
     this.#thoughts = THOUGHT.slice(1).map(

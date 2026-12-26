@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { loadSession } from '../../web/src/game/session';
-import type { Biome, BuildingKind, Encounter } from '../../web/src/generated/types';
+import type { Biome, BuildingKind, Encounter, Weather } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 
 /** The parts of a save that tests change. */
@@ -13,6 +13,8 @@ export interface State {
   tales: { wayside: { kind: Encounter; x: number; state: string; ending: string | null } | null };
   /** Only there once somebody has put it in: saves of old know of no land with rules of its own. */
   lands?: { leg: number; ruins: Partial<Ruins> };
+  /** The same: the day begins in the morning, and the sky is clear. */
+  sky?: { time: number; front?: { kind: Weather; from: number; to: number; state: string; gust: number } };
 }
 /** The Fallen City. */
 export interface Ruins {
@@ -43,6 +45,13 @@ export function inTheRuins(state: State, ruins: Partial<Ruins>): void {
   route.leg.biome = 'ruins';
   for (const site of route.sites) site.biome = 'ruins';
   state.lands = { leg: route.index, ruins: { beds: 0, ...ruins } };
+}
+
+/** The same journey `time` ticks after the beginning of the morning, and in the middle of some weather. */
+export function underSky(state: State, time: number, weather?: Weather): void {
+  const { x } = state.beast;
+  const front = weather && { kind: weather, from: x - 600_000, to: x + 600_000, state: 'Here', gust: 40 };
+  state.sky = front ? { time, front } : { time };
 }
 
 /** A changed journey. Only a save of an older version may be edited, see save.rs. */

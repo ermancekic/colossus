@@ -8,16 +8,20 @@ import { Spring } from './beast/spring';
 import { Camera, onGround, zoomSteps } from './camera';
 import { HAND } from './cursors';
 import { EdgeMarks } from './edge-marks';
+import { setDusk } from './land/dusk';
 import { Land } from './land/land';
 import { goalOf } from './land/valley';
 import { Look } from './look';
 import { createLife } from './life';
 import { Breath } from './light/breath';
 import { Chill } from './light/chill';
+import { Hours } from './light/hours';
 import { Ice } from './light/ice';
+import { Lamps } from './light/lamps';
 import { Light } from './light/light';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
+import { WeatherView } from './light/weather';
 import { lerp, smoothstep } from './math';
 import { Mishaps } from './mishaps';
 import { Omens } from './red/omens';
@@ -82,7 +86,7 @@ export async function createWorld(
   // The names are for whoever looks for something in there, a test for example.
   const layer = (label: string) => new Container({ label });
   const [behind, beastPlace, front] = [layer('behind'), layer('beast'), layer('front')];
-  const [air, shine] = [layer('air'), layer('shine')];
+  const [air, shine, signs] = [layer('air'), layer('shine'), layer('signs')];
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
@@ -90,7 +94,10 @@ export async function createWorld(
   const chill = new Chill();
   const breath = new Breath();
   const tide = new Tide();
-  const omens = new Omens(textures);
+  const hours = new Hours();
+  const weather = new WeatherView();
+  const lamps = new Lamps();
+  const omens = new Omens(textures, lamps.view);
   const marks = new EdgeMarks(textures);
   land.heavens.addChild(omens.heavens);
   stage.addChild(
@@ -105,9 +112,11 @@ export async function createWorld(
     air,
     motes.near,
     snow.view,
+    weather.view,
     light.painting.view,
     omens.view,
     shine,
+    signs,
     ice.view,
     marks.view,
   );
@@ -130,7 +139,9 @@ export async function createWorld(
     light.fit(camera);
     ice.fit(camera);
     omens.fit(camera);
-    for (const layer of [behind, front, air, shine]) layer.scale.set(camera.zoom);
+    weather.fit(camera);
+    lamps.fit(camera);
+    for (const layer of [behind, front, air, shine, signs]) layer.scale.set(camera.zoom);
     if (!playing) return;
     playing.beast.fit(camera);
     // Every plane takes its new place at once, without any time passing.
@@ -139,7 +150,8 @@ export async function createWorld(
   };
   /** What stands on the walking line goes along with the camera. */
   const follow = () => {
-    for (const layer of [behind, beastPlace, front, air, shine]) layer.position.set(camera.centerX, camera.groundY);
+    for (const layer of [behind, beastPlace, front, air, shine, signs])
+      layer.position.set(camera.centerX, camera.groundY);
   };
   const watcher = new ResizeObserver(([entry]) => {
     const { devicePixelContentBoxSize, contentRect } = entry!;
@@ -245,7 +257,7 @@ export async function createWorld(
   };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
-    layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air, shine },
+    layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air, shine, signs },
     textures,
     back: beast,
     beast,
@@ -269,6 +281,9 @@ export async function createWorld(
     breath,
     tide,
     omens,
+    hours,
+    weather,
+    lamps,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
@@ -301,6 +316,9 @@ export async function createWorld(
     view.broken.set(false);
     tide.reset();
     omens.reset();
+    hours.reset();
+    weather.reset();
+    lamps.reset();
     const still = { dt: 0, realDt: 0, clock: 0, beastX: 0, goal: null, frost: -Infinity, speed: 0 };
     const moment: Mutable<Moment> = { frame: session.frame, ...still };
     read(moment);
@@ -328,11 +346,12 @@ export async function createWorld(
       land.draw(renderer);
       light.painting.draw(renderer);
       omens.draw(renderer);
+      lamps.draw(renderer);
       beast.draw(renderer);
       renderer.render(stage);
     });
   };
-  const weather = (moment: Moment) => {
+  const freshen = (moment: Moment) => {
     const { current } = moment.frame;
     // Before a great fire the air is hardly cold any more.
     const cold = Math.max(current[Head.Cold]! / 1000, COLDEST * chill.value) * (1 - 0.6 * omens.gloom.heat);
@@ -345,6 +364,7 @@ export async function createWorld(
     const warm = (0.11 + 0.12 * land.arrival + 0.08 * land.last) * (1 - tide.reign) * (1 - 0.8 * chill.value);
     light.update(warm, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, camera);
     ice.update(chill.value);
+    weather.update(moment, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -402,6 +422,8 @@ export async function createWorld(
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
+    hours.update(moment, tide);
+    setDusk(tide.crimson, tide.reign);
     breath.update(moment);
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
@@ -419,9 +441,10 @@ export async function createWorld(
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
     attempt('land', () => land.update(passing, cold, chill.value));
     attempt('life', () => life.update(moment));
-    attempt('weather', () => weather(passing));
+    attempt('weather', () => freshen(passing));
     omens.gloom.breath = breath.value;
     attempt('omens', () => omens.update(tide, chill.value, moment, step, camera));
+    attempt('lamps', () => lamps.update(hours, moment, camera));
     attempt('marks', () => marks.update(moment.realDt, moment.clock, threats, camera, calm));
     if (marked() !== null) canvas.style.cursor = HAND;
   };

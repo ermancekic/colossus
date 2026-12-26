@@ -58,7 +58,7 @@ export class BeastMoods {
     this.#picture.anchor.set(0.5);
     this.#board = new Sprite(scene.textures.tag(ui.medal, 'plain')[0]!);
     this.#wish.addChild(this.#board, this.#picture);
-    scene.layers.air.addChild(this.#wish);
+    scene.layers.signs.addChild(this.#wish);
   }
 
   update({ frame: { current }, clock }: Moment, step: number): void {

@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { city, fx } from '../../assets/manifest';
-import { dustTint } from '../land/dusk';
+import { tints } from '../land/dusk';
 import { Particles, type ParticleKind } from '../life/particles';
 import { between } from '../life/rows';
 import type { Scene } from '../scene';
@@ -203,9 +203,8 @@ export class Bursts {
 
   /** Dust takes on the darkness of the land. */
   #puff(layer: Particles, kind: 'dust' | 'cloud', x: number, y: number, vx: number, vy: number): void {
-    const { crimson, reign } = this.#scene.tide;
     const puff = layer.emit(this.#kinds[kind], x, y, vx, vy);
-    if (puff) puff.sprite.tint = dustTint(crimson, reign);
+    if (puff) puff.sprite.tint = tints.dust;
   }
 
   destroy(): void {

@@ -8,7 +8,7 @@ import { fx, street as art, type SpriteSpec } from '../../assets/manifest';
 import { FOESLOT_STRIDE, FoeSlot, FrontSlot, FRONTSLOT_STRIDE, Head } from '../../generated/layout';
 import { FOE_KIND, PLACE } from '../../generated/types';
 import type { FrameView } from '../../sim/contract';
-import { waysideTint } from '../land/dusk';
+import { tints } from '../land/dusk';
 import { gateBefore } from '../land/valley';
 import { clamp, hash } from '../math';
 import type { Moment, Scene } from '../scene';
@@ -305,12 +305,12 @@ export class Street {
 
   update(moment: Moment, step: number): void {
     const { current } = moment.frame;
-    const { left, right, tide, calm } = this.#scene;
+    const { left, right, calm } = this.#scene;
     const stir = current[Head.Stir]!;
     const bang = this.#startled || stir - this.#stir >= BANG;
     this.#stir = stir;
     this.#startled = false;
-    this.#houses.tint = waysideTint(tide.crimson, tide.reign);
+    this.#houses.tint = tints.wayside;
     this.#dust.update(step, moment.beastX);
     this.#fronts.update(moment.frame, ({ house, arch }, row) => {
       const worldX = current[row + FrontSlot.X]!;

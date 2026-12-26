@@ -4,7 +4,7 @@ import { BEAST_JOINTS, beast as art, red, type SpriteSpec, war } from '../../ass
 import { Head, STOMP_HITS } from '../../generated/layout';
 import type { Event, Hud } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
-import { dustTint } from '../land/dusk';
+import { tints } from '../land/dusk';
 import type { Breath } from '../light/breath';
 import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import { Skin } from '../red/skin';
@@ -350,7 +350,7 @@ export class Beast implements Back, BeastPose {
     const age = motion === 'dead' ? motionAge : 0;
     const gone = smoothstep(0, COOLING_MS, age);
     this.#dye(gone);
-    this.#dust.view.tint = this.#pebbles.view.tint = dustTint(this.#tide.crimson, this.#tide.reign);
+    this.#dust.view.tint = this.#pebbles.view.tint = tints.dust;
     if (age > 0) this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
     this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }

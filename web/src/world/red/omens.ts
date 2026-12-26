@@ -37,7 +37,8 @@ export class Omens {
   readonly #moon: Distant;
   readonly #embers: Embers;
 
-  constructor(textures: TextureStore) {
+  /** `lamps`: their light lies over the gloom, and below everything that shines by itself. */
+  constructor(textures: TextureStore, lamps: Container) {
     const dome = textures.one(red.dome);
     this.gloom = new Gloom(dome.source);
     this.wave = new Wave(dome.source);
@@ -47,7 +48,7 @@ export class Omens {
     this.#moon.haze(HAZE, 0.1, 0.3, 0);
     this.#embers = new Embers(textures);
     this.heavens.addChild(this.#sky.painting.view, this.#moon.view);
-    this.view.addChild(this.gloom.painting.view, this.wave.view, this.#embers.view);
+    this.view.addChild(this.gloom.painting.view, lamps, this.wave.view, this.#embers.view);
   }
 
   fit(camera: Camera): void {
