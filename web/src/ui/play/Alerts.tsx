@@ -83,23 +83,27 @@ interface AlertsProps {
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
 export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
-  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake, listening } = useHud((hud) => {
-    const { load, war, beast, route, land } = hud;
-    return {
-      lean: Math.sign(load.lean),
-      aboard: war.aboard,
-      armed: war.arms,
-      shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
-      bracing: beast.bracing,
-      /** Ticks until it gets up again, 0 unless it lies there worn out. */
-      rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
-      helps: beast.helps,
-      still: isStill(beast),
-      grazes: route.grass > 0,
-      awake: land?.awake ?? false,
-      listening: land?.awake ? adviceOf(hud) : null,
-    };
-  });
+  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake, listening, lull } = useHud(
+    (hud) => {
+      const { load, war, beast, route, land } = hud;
+      return {
+        lean: Math.sign(load.lean),
+        aboard: war.aboard,
+        armed: war.arms,
+        shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
+        bracing: beast.bracing,
+        /** Ticks until it gets up again, 0 unless it lies there worn out. */
+        rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
+        helps: beast.helps,
+        still: isStill(beast),
+        grazes: route.grass > 0,
+        awake: land?.awake ?? false,
+        listening: land?.awake ? adviceOf(hud) : null,
+        // At the edge they sleep on for now, but the noise is not forgotten when we leave it.
+        lull: land?.lull && land.lull !== 'edge' ? t.gauges[land.gauge].lulls[land.lull] : null,
+      };
+    },
+  );
   const wish = useHud(
     ({ beast }) =>
       beast.wish && {
@@ -139,7 +143,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'attack') return t.war.remedy(armed, shakes);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
-    if (code === 'stirring') return listening ?? t.gauges.stir.remedy({ still, holds: bracing });
+    if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
     if (rises === 0) return t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);

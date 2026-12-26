@@ -47,6 +47,12 @@
 .big-words:is(.small, .thin) {
   font-weight: 700;
 }
+.big-words.thin {
+  justify-self: center;
+  max-width: 100%;
+  padding-block: 7px 8px;
+  text-shadow: none;
+}
 .big-words:is(.small, .thin).dark {
   color: var(--red-light);
 }

@@ -34,6 +34,7 @@ interface Due {
 /** When each hint is due, the most urgent first. */
 const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
+  walker: { icon: 'hushed', when: ({ land }) => !!land?.walker },
   hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
@@ -56,7 +57,9 @@ export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): C
   hud.frost.lead < TOO_LATE ? null : (HINTS.find((id) => !seen.includes(id) && DUE[id].when(hud, building)) ?? null);
 
 /** Whoever has not read these gets the city out of bed. So the fork waits for them, until they could be read. */
-const LESSONS: ReadonlySet<CardHint> = new Set<CardHint>(['ear', 'hush']);
+const LESSONS: ReadonlySet<CardHint> = new Set<CardHint>(['ear', 'hush', 'walker']);
+/** What nobody has to be told any more once the city has gone back to bed. */
+const UNDERSTOOD: readonly CardHint[] = ['ear', 'hush'];
 export const isLesson = (id: CardHint): boolean => LESSONS.has(id);
 const LESSON_MS = 8_000;
 
@@ -77,7 +80,7 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
   );
   // Whoever they have lost has found out what helps, and what the ear is for.
   useEffect(
-    () => session.onEvents((events) => events.some(({ ev }) => ev === 'hushed_lose_us') && LESSONS.forEach(learn)),
+    () => session.onEvents((events) => events.some(({ ev }) => ev === 'hushed_lose_us') && UNDERSTOOD.forEach(learn)),
     [session],
   );
   useEffect(

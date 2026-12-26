@@ -811,7 +811,8 @@ export const t = {
     },
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',
-    rings: 'The Ringer rings',
+    /** He wakes, or he rings already. */
+    watches: 'The Ringer is awake',
     /** While he rings nobody gets quiet. After that comes what is still missing against the others, if there are any. */
     answer: (others: { still: boolean; holds: boolean; armed: boolean } | null): string => {
       if (!others || others.armed || (others.still && others.holds)) return 'Answer him with the horn (H).';
@@ -1278,7 +1279,7 @@ export const t = {
       case 'nothing_asked':
         return 'Nobody is asking.';
       case 'too_far_to_hear':
-        return 'He is too far away to hear the horn.';
+        return 'The watchman is still too far away to hear the horn.';
       case 'nobody_to_offer':
         return 'There is nobody left to give.';
       case 'feared':
@@ -1318,6 +1319,10 @@ export const t = {
     /** They have only gone back to bed. */
     asleep: 'They sleep again',
     doors: 'Doors open along the street.',
+    /** Of the first of them that has been slain. */
+    nightgown: 'Nobody cheers, and nobody will forget it.',
+    /** He has not heard us. */
+    relief: 'Behind him everybody breathes again.',
     bell: 'He reaches for his bell.',
     watch: 'Somebody else has the watch.',
     /** Of the clan, which stays outside. */
@@ -1470,6 +1475,10 @@ export const t = {
       title: 'The city is listening',
       text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q).',
     },
+    walker: {
+      title: 'One of them walks in his sleep',
+      text: 'He means no harm. Walk softly (W) or stand still (Q) until he is past, and he goes back to bed.',
+    },
     hush: {
       title: 'If they get up, do not fight',
       text: 'They are blind. Stand still (Q) and hold on (X) together, and they lose us.',
@@ -1496,8 +1505,6 @@ export const t = {
   hornAbout: 'Calls everyone on the ground home at once.',
   hornRelieves: 'It is the old sign: somebody else has the watch.',
   nobodyDown: 'Nobody is on the ground.',
-  /** The Ringer is in sight. */
-  hornTooFar: 'He is still too far away to hear it.',
 
   common: {
     close: 'Close',

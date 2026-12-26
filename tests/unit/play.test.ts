@@ -133,7 +133,6 @@ const listening = (here: Hud['war']['here'], beast: object = {}, war: object = {
     beast: { motion: 'walking', pace: 'steady', bracing: false, wish: null, ...beast },
     people: { on_ground: 0 },
     land: { gauge: 'stir', awake: true },
-    route: { leg_left: 1_500, marks: [] },
     ...rest,
   }) as unknown as Hud;
 const HUSHED = { kind: 'hushed', count: 3 } as const;
@@ -152,7 +151,7 @@ test('against those who only listen one thing calls after the other, and the adv
 });
 
 test('right before the border nobody is told to stand still any more', () => {
-  const close = { route: { leg_left: 180, marks: [] } };
+  const close = { land: { gauge: 'stir', awake: true, lull: 'border' } };
   expect(adviceOf(listening([HUSHED], {}, {}, close))).toBe('Almost out.');
   expect(callsOf(listening([HUSHED], {}, {}, close))).toEqual([]);
   // Whoever stands already stays with it.
@@ -160,13 +159,21 @@ test('right before the border nobody is told to stand still any more', () => {
 });
 
 test('a horn that nobody would hear says why', () => {
-  const bell = (state: string, ahead: number) => ({
-    route: { leg_left: 1_500, marks: [{ kind: 'bell', state, ahead }] },
-  });
-  expect(deafTo(listening([], {}, {}, bell('idle', 900)))).toBe('He is still too far away to hear it.');
-  expect(deafTo(listening([], {}, {}, bell('over', 900)))).toBe('Nobody is on the ground.');
-  expect(deafTo(listening([RINGER]))).toBeNull();
-  expect(deafTo(listening([], {}, {}, { ...bell('idle', 900), people: { on_ground: 2 } }))).toBeNull();
+  const bell = (state: string, hears_horn: boolean, rest: object = {}) =>
+    deafTo(listening([], {}, {}, { land: { ringer: { state, ahead: 400, hears_horn } }, ...rest }));
+  expect(bell('idle', false)).toBe('The watchman is still too far away to hear the horn.');
+  expect(bell('over', true)).toBe('Nobody is on the ground.');
+  // Awake or asleep: it relieves him.
+  expect([bell('active', true), bell('idle', true)]).toEqual([null, null]);
+  expect(bell('idle', false, { people: { on_ground: 2 } })).toBeNull();
+});
+
+test('whoever walks in his sleep only calls for soft steps, and only if ours would wake him', () => {
+  const walker = (wakes: boolean) => ({ land: { gauge: 'stir', awake: false, walker: { ahead: 300, wakes } } });
+  expect(callsOf(listening([], {}, {}, walker(true)))).toEqual(['slow']);
+  expect(callsOf(listening([], { pace: 'slow' }, {}, walker(false)))).toEqual([]);
+  // Whoever is here already is worse.
+  expect(callsOf(listening([{ kind: 'crow', count: 2 }], {}, {}, walker(true)))).toEqual([]);
 });
 
 // ---------------------------------------------------------------- tempo

@@ -14,21 +14,29 @@ const gaitOf = ({ pace, motion, bracing }: Hud['beast']): Gait =>
  * `narrow`: no room for all the words.
  */
 export function LandNumber({ narrow }: { narrow: boolean }) {
-  const now = useHud(
-    ({ land, alerts, beast }) =>
-      land && {
-        gauge: land.gauge,
-        awake: land.awake,
-        over: land.over,
-        percent: t.format.percent(land.value),
-        trend: Math.sign(land.trend),
-        left: land.ticks === null ? null : t.format.span(land.ticks),
-        level: alerts.find(({ code }) => code === WARNS[land.gauge])?.level ?? 0,
-        reasons: t.reasonsOfLand(land, gaitOf(beast)),
-      },
-  );
+  const now = useHud(({ land, alerts, beast }) => {
+    if (!land) return null;
+    const { ringer, lull } = land;
+    const watched = ringer?.state === 'idle' && ringer.ahead > 0 ? ringer.limit : null;
+    return {
+      gauge: land.gauge,
+      awake: land.awake,
+      over: land.over,
+      percent: t.format.percent(land.value),
+      trend: Math.sign(land.trend),
+      left: land.ticks === null ? null : t.format.span(land.ticks),
+      lull,
+      watched: watched === null ? null : t.format.percent(watched),
+      // Whoever stands ahead hears us before the others do.
+      level: Math.max(
+        alerts.find(({ code }) => code === WARNS[land.gauge])?.level ?? 0,
+        watched !== null && land.value >= watched ? 2 : 0,
+      ),
+      reasons: t.reasonsOfLand(land, gaitOf(beast)),
+    };
+  });
   if (!now) return null;
-  const { gauge, awake, over, percent, trend, left, level, reasons } = now;
+  const { gauge, awake, over, percent, trend, left, lull, watched, level, reasons } = now;
   const words = t.gauges[gauge];
   if (over)
     return (
@@ -41,9 +49,11 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
     ? left === null
       ? words.lasts
       : `${words.ends} ${left}.`
-    : left !== null && trend > 0
-      ? words.soon(left)
-      : words.limit;
+    : lull
+      ? words.lulls[lull]
+      : left !== null && trend > 0
+        ? words.soon(left)
+        : words.limit;
   return (
     <span
       className={`land level-${level}`}
@@ -51,7 +61,9 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       aria-label={words.name}
       aria-valuenow={parseInt(percent)}
       aria-valuetext={percent}
-      data-tip={[`${words.name}: ${percent}`, ...reasons, outlook].join('\n')}
+      data-tip={[`${words.name}: ${percent}`, ...reasons, watched && words.watched(watched), outlook]
+        .filter(Boolean)
+        .join('\n')}
     >
       <Icon name={gauge} />
       <strong>{percent}</strong>
