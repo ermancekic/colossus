@@ -9,6 +9,9 @@ import type { TextureStore } from '../scene';
 import { DUSK, dusk } from './dusk';
 import { DITHER } from './paint';
 
+/** Units from its edges within which there are gaps between its clouds. */
+const CLOSED = 150;
+
 const fragment = /* glsl */ `
 in vec2 vPixel;
 out vec4 finalColor;
@@ -36,7 +39,7 @@ float scatter(vec2 at) { return fract(sin(dot(at, vec2(12.9898, 78.233))) * 4375
 const vec2 APART = vec2(150.0, 72.0);
 const vec3 FLASH = vec3(0.78, 0.8, 1.0);
 /** So far within it is a closed blanket without any gaps. */
-const float CLOSED = 150.0;
+const float CLOSED = ${CLOSED.toFixed(1)};
 
 /** How far within the front a place is: it towers up from where it begins, and lifts from the horizon where it ends. */
 float within(float column, float height) {
@@ -120,6 +123,8 @@ const STEPS = 32;
 /** The front as it stands in the sky: a dark bank at the horizon that grows, passes over our heads and goes away behind us. */
 export class Bank {
   readonly painting: Painting;
+  /** Nothing of the sky behind it can be seen, so that need not be drawn. */
+  covers = false;
   readonly #uniforms;
 
   constructor(textures: TextureStore, atlas: TextureSource) {
@@ -159,6 +164,7 @@ export class Bank {
     const u = this.#uniforms;
     u.uShown = Math.ceil(shown * STEPS) / STEPS;
     painting.view.visible = shown > 0 && sky.from < camera.home.right;
+    this.covers = false;
     if (!painting.view.visible) return;
     u.uHome[0] = Math.round(camera.homeX / zoom);
     u.uHome[1] = Math.round((camera.homeY + camera.sink(SINK, 0)) / zoom) - FOOT;
@@ -175,6 +181,10 @@ export class Bank {
     // Where the rain has passed us it stands before the sun.
     const passes = smoothstep(260, -60, road.to) * smoothstep(-820, -480, road.to);
     u.uBow = showing === 'rain' ? Math.round(sun * shown * passes * STEPS) / STEPS : 0;
+    // Its slopes reach the corners at the top left and at the lower right last.
+    const { left, right } = camera.home;
+    const slopes = Math.min((left - sky.from) * look.steep - u.uHome[1]!, (sky.to - right) * look.steep - FOOT);
+    this.covers = u.uShown === 1 && slopes > CLOSED;
     painting.show(u.uHome[1]! + FOOT / 2);
     painting.uses(0, u.uShown);
     painting.uses(1, u.uHome[1]!);

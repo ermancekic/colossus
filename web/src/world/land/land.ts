@@ -68,6 +68,8 @@ const VALLEY_SCENERY: Scenery = {
   lone: true,
 };
 const VALLEY_CLOUDS = 0xfff0dc;
+/** The same when the clouds of a front hang over them. */
+const OVERCAST = 0x656c7e;
 /** The light on the clouds that pass between two landscapes, by the one that comes. */
 const CLOUD_TINTS = [...LANDSCAPES.map(({ clouds }) => clouds), VALLEY_CLOUDS];
 
@@ -387,7 +389,10 @@ export class Land {
     const from = this.#backdrops[left]!.air;
     const to = this.#backdrops[right]!.air;
     for (let i = 0; i < 3; i++) this.#air[i] = lerp(from[i]!, to[i]!, progress);
-    if (passing) this.#passage.tint(mixColor(CLOUD_TINTS[right]!, tints.cloud, this.#dusk));
+    if (passing) {
+      const lit = mixColor(CLOUD_TINTS[right]!, tints.cloud, this.#dusk);
+      this.#passage.tint(mixColor(lit, OVERCAST, 0.7 * overcast(weather, this.#passage.edge)));
+    }
 
     const sky = this.#sky;
     sky.show(this.#dome(left), this.#dome(right), progress);
@@ -411,6 +416,9 @@ export class Land {
     const shafts = (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * sunny;
     this.#glow.update(sky.sun, shafts, hours.red, ms, camera);
     this.#bank.update(weather, (1 - hours.night) * (1 - this.#reign) * (1 - cold), camera);
+    const open = !this.#bank.covers;
+    sky.painting.view.visible &&= open;
+    this.heavens.visible = this.#towers.view.visible = this.#highClouds.view.visible = open;
 
     const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#reign);
     this.#wake.update(this.last, behind, this.#backdrops[left]!.air, moment.clock, camera);
