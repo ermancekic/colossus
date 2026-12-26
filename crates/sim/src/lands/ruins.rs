@@ -198,8 +198,9 @@ impl Sim {
             self.lose_us();
         }
         if self.city_rises() && self.lands.ruins.wait == 0 {
-            // Before the gate the Ringer calls the first ones, however quiet we are.
-            self.lands.ruins.woken |= !(first && gate);
+            // Before the gate the Ringer calls them. The first ones are not our fault,
+            // nor is anybody who comes while nobody breathes.
+            self.lands.ruins.woken |= !(gate && (first || self.holds_breath()));
             self.wake_group();
         }
         let spent = self.lands.ruins.beds < FoeKind::Hushed.spec().price;

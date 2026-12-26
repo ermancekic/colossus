@@ -281,16 +281,20 @@ fn nobody_rings_for_an_empty_city() {
 
 #[test]
 fn before_the_gate_only_the_noise_we_go_on_making_is_our_fault() {
-    let clean = |loud: bool| {
+    let clean = |stir: i32, still: bool| {
         let mut sim = woken(LEGS - 1);
+        if still {
+            let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+        }
         for _ in 0..HUSHED_NEXT + 5 {
-            sim.lands.ruins.stir = if loud { FULL } else { 0 };
+            (sim.beast.bracing, sim.beast.brace_left, sim.lands.ruins.stir) = (still, 9, stir);
             run(&mut sim, 1);
         }
         sim.finish(OutcomeKind::Arrived);
         sim.record.passed.last().unwrap().clean
     };
-    assert_eq!((clean(false), clean(true)), (true, false));
+    assert_eq!((clean(0, false), clean(FULL, false)), (true, false));
+    assert!(clean(FULL, true), "the bell has called the next ones before it was quiet enough");
 }
 
 #[test]
