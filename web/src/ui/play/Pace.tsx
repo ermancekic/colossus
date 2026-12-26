@@ -2,7 +2,7 @@ import type { Pace as PaceKind } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
-import { callsOf } from './Hush';
+import { callsOf, deafTo, relievesWatch } from './Hush';
 
 export const PACES: readonly { pace: PaceKind; key: string }[] = [
   { pace: 'rest', key: 'Q' },
@@ -25,7 +25,8 @@ export function Pace() {
   const wanted: PaceKind | null = wish === 'rest' ? 'rest' : wish === 'stroll' ? 'slow' : null;
   const hears = wish === 'horn';
   const calls = useHud(callsOf);
-  const relieves = calls.includes('horn');
+  const relieves = useHud(relievesWatch);
+  const deaf = useHud(deafTo);
   const gauge = useHud(({ land }) => (land && !land.over ? land.gauge : null));
   const loudness = (what: PaceKind | 'horn') =>
     gauge && (what === 'horn' ? t.gauges[gauge].loud : t.gauges[gauge].paces[what]);
@@ -38,7 +39,7 @@ export function Pace() {
           <Button
             key={entry.pace}
             icon={entry.pace}
-            className={wanted === entry.pace || (entry.pace === 'rest' && calls.includes('rest')) ? 'wanted' : ''}
+            calls={(wanted === entry.pace || calls.some((call) => call === entry.pace)) && entry.key}
             aria-pressed={pace === entry.pace}
             tip={about(
               `${t.pace[entry.pace]} (${entry.key})`,
@@ -51,14 +52,15 @@ export function Pace() {
         ))}
         <Button
           icon="horn"
-          className={hears || relieves ? 'apart wanted' : 'apart'}
-          off={down === 0 && !hears && !relieves}
+          className="apart"
+          calls={(hears || calls.includes('horn')) && 'H'}
+          off={deaf !== null}
           tip={about(
             `${t.horn} (H)`,
             relieves && t.hornRelieves,
             down > 0 && `${t.hornAbout} ${t.people.onGround(down)}.`,
             hears && t.wishes.horn,
-            down === 0 && !hears && !relieves && t.nobodyDown,
+            deaf,
             !relieves && loudness('horn'),
           )}
           onClick={() => act({ do: 'recall' })}

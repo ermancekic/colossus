@@ -13,11 +13,33 @@ test('the number of a land is explained in words: what drives it, then what hold
   expect(t.reasonsOfLand({ causes: [] }, 'rest')).toEqual([]);
 });
 
-test('a fork says what of our town does not go with the land', () => {
-  const { meets } = t.gauges.stir;
-  expect(meets([reason('drum', 1, 6), reason('building', 2, 10)])).toBe('They listen: a drum and 2 sites');
-  expect(meets([reason('building', 1, 5), reason('creaking', 3, 3)])).toBe('They listen: 1 site and 3 on decks');
-  expect(meets([])).toBe('They listen. We are quiet.');
+test('a fork tells what the land will cost us in time, and the tip only what of our town is to blame', () => {
+  const { meets, meetsAbout } = t.gauges.stir;
+  const [none, twice] = [
+    { stops: 0, ticks: 0 },
+    { stops: 2, ticks: 296 },
+  ];
+  expect(meets(none)).toBe('They listen. We are quiet enough.');
+  expect(meets(twice)).toBe('They listen: about 2 stops, 0:30');
+  expect(meets({ stops: 1, ticks: 148 })).toBe('They listen: about 1 stop, 0:15');
+  expect(meetsAbout(none, [])).toBe('At a steady walk we get through before anybody wakes.');
+  expect(meetsAbout(twice, [reason('creaking', 3, 3)])).not.toMatch(/drum|site/);
+  expect(meetsAbout(twice, [reason('creaking', 3, 3)])).toContain('(W)');
+  expect(meetsAbout(twice, [reason('drum', 1, 6)])).toContain('Take the drummer off it.');
+});
+
+test('the warning names both ways to be quiet, and what the faster one costs', () => {
+  const { remedy } = t.gauges.stir;
+  expect(remedy({ still: false, holds: false })).toBe('Stand still (Q). Hold on (X) is faster, but nobody works.');
+  expect(remedy({ still: true, holds: false })).toBe('Good. Hold on (X) is faster, but nobody works.');
+  expect(remedy({ still: false, holds: true })).toBe('Stand still (Q), too.');
+  expect(remedy({ still: true, holds: true })).not.toMatch(/\([QX]\)/);
+});
+
+test('the signs of the Fallen City count beds, not attackers', () => {
+  const { signs } = t.lands.ruins;
+  expect([signs?.crows?.[0], signs?.calm?.[0]]).toEqual(['Many beds', 'Few beds']);
+  for (const sign of ['crows', 'calm'] as const) expect(signs?.[sign]?.[1]).toContain('up');
 });
 
 type Foes = Hud['war']['here'];

@@ -1,7 +1,9 @@
 import type { FoeKind, Hud } from '../../generated/types';
+import { Head } from '../../generated/layout';
 import { t } from '../../i18n';
-import { useHud } from '../game';
+import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
+import type { Words } from './sky';
 
 /** Whoever fights these wakes the next: some lose us once nobody moves, one waits for the horn. */
 const UNFOUGHT: ReadonlySet<FoeKind> = new Set<FoeKind>(['hushed', 'ringer']);
@@ -14,40 +16,65 @@ const countOf = ({ war }: Pick<Hud, 'war'>, kind: FoeKind) => war.here.find((foe
 /** The beast stands, or is about to. */
 export const isStill = ({ pace, motion }: Hud['beast']): boolean => pace === 'rest' || motion !== 'walking';
 
-export type Call = 'rest' | 'brace' | 'horn';
+/** Nobody else gets up any more, and whoever walks on is out before anybody could lose us. */
+const isAlmostOut = ({ land, beast }: Pick<Hud, 'land' | 'beast'>) => land?.lull === 'border' && !isStill(beast);
 
-/** What is still to be done about them. The buttons for it call, as for a wish of the beast. */
+export type Call = 'rest' | 'slow' | 'brace' | 'horn';
+
+/**
+ * What is still to be done about them. The keys for it hop on their buttons, as
+ * for a wish of the beast. While somebody rings nobody gets quiet, so that comes
+ * first and calls alone. Whoever walks in his sleep only needs soft steps.
+ */
 export function callsOf(hud: Hud): Call[] {
-  if (!isHush(hud)) return [];
   const { beast, land, war } = hud;
-  const hide = land?.awake && !war.arms && countOf(hud, 'hushed') > 0;
-  const calls: [Call, boolean | undefined][] = [
-    ['horn', countOf(hud, 'ringer') > 0],
-    ['rest', hide && !isStill(beast)],
-    ['brace', hide && !beast.bracing],
+  if (!isHush(hud)) return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
+  if (countOf(hud, 'ringer') > 0) return ['horn'];
+  if (!land?.awake || war.arms || isAlmostOut(hud)) return [];
+  const calls: [Call, boolean][] = [
+    ['rest', !isStill(beast)],
+    ['brace', !beast.bracing],
   ];
   return calls.filter(([, due]) => due).map(([call]) => call);
 }
 
-/** The one thing that helps now. */
-function adviceOf(hud: Hud): string {
-  const { war, beast } = hud;
-  if (countOf(hud, 'ringer') > 0) return t.war.answer;
-  return t.war.hush({ still: isStill(beast), holds: beast.bracing, armed: war.arms });
+/** Awake or asleep, he would hear that somebody else has the watch. */
+export const relievesWatch = ({ land }: Pick<Hud, 'land'>): boolean =>
+  !!land?.ringer?.hears_horn && land.ringer.state !== 'over';
+
+/** Why the horn would do nothing now, `null` if somebody is to hear it. */
+export function deafTo(hud: Hud): string | null {
+  const { people, beast, land } = hud;
+  if (people.on_ground > 0 || beast.wish?.wish === 'horn' || relievesWatch(hud)) return null;
+  const waits = land?.ringer?.state === 'idle' && land.ringer.ahead > 0;
+  return waits ? t.rejects({ why: 'too_far_to_hear' }) : t.nobodyDown;
 }
 
-/** Those who listen for us: how many stand between us, how long until they lose us, and what helps. */
-export function Hush() {
-  const { hushed, rings, still, aboard, climbing, awake, left, advice } = useHud((hud) => {
-    const { war, land, beast } = hud;
+/** What helps now. */
+export function adviceOf(hud: Hud): string {
+  const { war, beast } = hud;
+  const facts = { still: isStill(beast), holds: beast.bracing, armed: war.arms };
+  if (countOf(hud, 'ringer') > 0) return t.war.answer(countOf(hud, 'hushed') > 0 ? facts : null);
+  return !war.arms && isAlmostOut(hud) ? t.war.almostOut : t.war.hush(facts);
+}
+
+/**
+ * Those who listen for us: how many stand between us, how long until they lose
+ * us, and what helps. `told`: what they have just done, where the sky has no
+ * room for it.
+ */
+export function Hush({ told }: { told: Words | null }) {
+  const { session } = useGame();
+  const { hushed, rings, aboard, climbing, awake, left, advice } = useHud((hud) => {
+    const { war, land } = hud;
+    // Until the beast has come to a halt nobody can tell. Whoever is in arms does not wait for it.
+    const stands = session.frame.current[Head.Speed] === 0;
     return {
       hushed: countOf(hud, 'hushed'),
       rings: countOf(hud, 'ringer') > 0,
-      still: isStill(beast),
       aboard: war.aboard,
       climbing: war.climbing,
-      // Whoever is in arms does not wait for that.
-      left: land?.awake && !war.arms && land.ticks !== null ? t.format.span(land.ticks) : null,
+      left: land?.awake && !war.arms && stands && land.ticks !== null ? t.format.span(land.ticks) : null,
       awake: land?.awake ?? false,
       advice: adviceOf(hud),
     };
@@ -64,14 +91,19 @@ export function Hush() {
     <section className="panel strip hush" role="status" aria-label={t.war.here}>
       <span className="places">
         <Icon name={hushed > 0 ? 'hushed' : 'ringer'} />
-        {aboard > 0 && <strong className="lacking">{t.war.between(aboard)}</strong>}
-        {climbing > 0 && <span>{t.war.climbing(climbing)}</span>}
-        {below > 0 && <span className="away">{t.war.below(below)}</span>}
-        {rings && <span className={hushed > 0 ? 'spare' : undefined}>{t.war.rings}</span>}
+        {told ? (
+          <strong className={told.dark ? 'lacking' : undefined}>{told.line}</strong>
+        ) : (
+          <>
+            {aboard > 0 && <strong className="lacking">{t.war.between(aboard)}</strong>}
+            {climbing > 0 && <span>{t.war.climbing(climbing)}</span>}
+            {below > 0 && <span className="away">{t.war.below(below)}</span>}
+            {rings && <span className={hushed > 0 ? 'spare' : undefined}>{t.war.watches}</span>}
+          </>
+        )}
       </span>
       <strong role={rings ? 'alert' : undefined}>
-        {advice}{' '}
-        {left && <span className={still && !rings ? 'ends' : 'ends spare'}>{`${t.gauges.stir.ends} ${left}`}</span>}
+        {advice} {left && !rings && <span className="ends">{`${t.gauges.stir.ends} ${left}`}</span>}
       </strong>
     </section>
   );

@@ -80,12 +80,8 @@ const LOOKS: Record<Kind, Look | null> = {
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
   land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
   land_left: { icon: 'people', tone: 'good', own: true },
-  sleepwalker_comes: { icon: 'hushed', tone: 'plain', own: true },
-  sleepwalker_wakes: { icon: 'hushed', tone: 'urgent', own: true },
-  hushed_mourned: { icon: 'hushed', tone: 'bad', own: true },
+  sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
-  ringer_seen: { icon: 'ringer', tone: 'plain', own: true },
-  ringer_passed: { icon: 'ringer', tone: 'good', own: true },
   child_awake: { icon: 'people', tone: 'good' },
 
   // Written in the sky.
@@ -97,6 +93,10 @@ const LOOKS: Record<Kind, Look | null> = {
   clan_stays_behind: null,
   hushed_wake: null,
   hushed_lose_us: null,
+  sleepwalker_wakes: null,
+  hushed_mourned: null,
+  ringer_seen: null,
+  ringer_passed: null,
   ringer_wakes: null,
   ringer_answered: null,
   raid_ends: null,
@@ -148,6 +148,8 @@ const TURNS: Record<Aftermath, Tone> = {
 export interface Message extends Look {
   readonly key: number;
   readonly text: string;
+  /** For one line in the middle of a fight. */
+  readonly brief?: string;
   /** Of one kind. Empty if it only says why the last command was refused. */
   readonly events: readonly Event[];
 }
@@ -281,7 +283,8 @@ export class Messages {
   #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
     const tone = event.buildings + event.people > 0 ? 'urgent' : damaged > 0 ? 'bad' : 'good';
     const text = t.shaken(lost, event.people, damaged);
-    return { key: this.#next++, icon: 'warning', tone, events: [event], text };
+    const brief = t.shakenBriefly(lost.length, event.people, damaged);
+    return { key: this.#next++, icon: 'warning', tone, events: [event], text, brief };
   }
 
   #add(message: Message): void {

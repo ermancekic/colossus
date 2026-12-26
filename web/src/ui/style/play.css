@@ -47,6 +47,12 @@
 .big-words:is(.small, .thin) {
   font-weight: 700;
 }
+.big-words.thin {
+  justify-self: center;
+  max-width: 100%;
+  padding-block: 7px 8px;
+  text-shadow: none;
+}
 .big-words:is(.small, .thin).dark {
   color: var(--red-light);
 }
@@ -82,7 +88,7 @@
 .beast-face {
   padding-block: 9px 8px;
   display: grid;
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 48px minmax(0, 1fr);
   column-gap: 6px;
   width: 190px;
 }
@@ -105,7 +111,15 @@
 }
 .beast-words {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
+}
+/* A name may be longer than the card, and a reason must not push the buttons below it away. */
+.beast-words > strong,
+.beast-face .cause {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .beast-words .mood:not(.lacking) {
   color: var(--straw);
@@ -161,8 +175,30 @@
 .care .button > span {
   padding: 0 1px;
 }
+/* What calls shows its key, and the key hops. The golden edge is for what is chosen, and nothing else wears it. */
+.button:has(> .call) {
+  position: relative;
+}
+.call {
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  left: calc(50% - 7px);
+  width: 14px;
+  background: var(--gold);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 2px 0 1px var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  animation: hops 0.35s steps(3, jump-none) infinite alternate;
+}
+@keyframes hops {
+  to {
+    transform: translateY(-3px);
+  }
+}
 /* The words stay as they are, the frame calls. */
-.button.wanted,
 .chip.alarm {
   animation: calling 0.5s steps(2, jump-none) infinite alternate;
 }
@@ -243,6 +279,13 @@
   display: block;
   min-height: 0;
   padding-left: 20px;
+}
+
+/* The sky is as red as the warnings then. On dark cloth they are read again. */
+.red-2 .news :is(.level-3, .message.urgent) {
+  width: fit-content;
+  padding-right: 5px;
+  background: var(--ink);
 }
 
 /* ------------------------------------------------------------ stores */
@@ -630,6 +673,7 @@
 }
 .wanted-way {
   margin-left: auto;
+  padding-right: 4px;
   color: var(--straw);
   white-space: nowrap;
 }
@@ -1520,6 +1564,12 @@ kbd {
 .blow .crew.many {
   width: 33px;
   letter-spacing: -2px;
+}
+/* In the same place, as long as the noise is worse than whoever it would hit. */
+.blow > .price {
+  position: absolute;
+  top: -4px;
+  left: 21px;
 }
 /* Gold calls: now it would hit something. */
 .button.blow.now {

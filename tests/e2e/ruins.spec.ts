@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import type { Event, Hud } from '../../web/src/generated/types.ts';
-import { button, expect, hurryUntil, pressed, test } from './player.ts';
+import { button, expect, hurryUntil, message, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { isPeaceful, scene } from '../support/scenes.ts';
 
@@ -11,13 +11,25 @@ const alone = ({ war, encounter, hounds, beast }: Hud) =>
 
 const heard = (page: Page) => page.getByRole('meter', { name: 'What the city hears of us' });
 const listeners = (page: Page) => page.getByRole('status', { name: 'They are here' });
+/** The keys that hop on their buttons, because that is the thing to do now. */
+const calling = (page: Page) => page.locator('.call').allTextContents();
+
+const doors = () => scene('doors', 50, (events, hud) => has(events, 'hushed_wake') && alone(hud()));
 
 test('wake the Fallen City and get away by standing still and holding on', async ({ page }) => {
-  const doors = scene('doors', 50, (events, hud) => has(events, 'hushed_wake') && alone(hud()));
-  await playFile(page, doors);
+  await playFile(page, doors());
   await expect(heard(page)).toHaveAttribute('aria-valuenow', /^\d+$/);
+  // Whoever takes up a journey in the middle of a stretch is not told anew where that is.
+  await expect(page.getByText('They were too loud.')).toBeHidden();
+  await button(page, /^Build$/).click();
+  await expect(button(page, 'To fight')).toBeVisible();
   await page.keyboard.press('3');
   await expect(listeners(page)).toContainText('Stand still (Q) and hold on (X).');
+  // Nobody wants to see building cards now, and only what helps calls. A blow shows its price instead.
+  await expect(button(page, 'To fight')).toBeHidden();
+  expect(await calling(page)).toEqual(expect.arrayContaining(['Q', 'X']));
+  await expect(page.locator('.blow .crew')).toHaveCount(0);
+  await expect(page.locator('.blow .price').first()).toBeVisible();
   // Danger slows the time down, and nobody is called to arms.
   await expect(pressed(page, /^1× speed/)).toBeVisible();
   await page.keyboard.press('q');
@@ -42,7 +54,8 @@ test('the fork tells what the Fallen City would hear of our town', async ({ page
   // Whoever played before us may have chosen already. The token on the belt opens the card in any case.
   await button(page, /^Fork in/).click();
   const ways = page.getByRole('region', { name: 'Which way?' });
-  await expect(ways.getByRole('button', { name: /Fallen City.*They listen: (a drum|\d+ )/ })).toBeVisible();
+  await expect(ways.getByRole('button', { name: /Fallen City.*They listen/ })).toBeVisible();
+  await expect(ways.getByRole('button', { name: /Fallen City.*(Stronger|Weaker) attacks/ })).toBeHidden();
 });
 
 test('on a small laptop the words below the belt do not touch each other', async ({ page }) => {
@@ -62,7 +75,24 @@ test('on a small laptop the words below the belt do not touch each other', async
     expect(whole).toBe(true);
     if (i > 0) expect(left).toBeGreaterThan(boxes[i - 1]!.right);
   }
-  // The worry comes with what helps, and with its key.
-  await hurryUntil(page, page.getByText('Something turns over in its sleep'));
-  await expect(page.getByText('Stand still (Q).', { exact: true })).toBeVisible();
+});
+
+test('on a small laptop the line about them says what the sky has no room for', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await playFile(page, doors());
+  await hurryUntil(page, listeners(page));
+  await expect(listeners(page)).toContainText('Doors open along the street.');
+  // The roofs begin right below. Nothing is written on them.
+  await expect(page.locator('.big-words')).toHaveCount(0);
+});
+
+test('a horn that the last watchman cannot hear yet says so', async ({ page }) => {
+  const seen = scene('watchman', 0, (_events, hud) => {
+    const { land, people, beast } = hud();
+    const waits = land?.ringer?.state === 'idle' && land.ringer.ahead > 0 && !land.ringer.hears_horn;
+    return waits && alone(hud()) && people.on_ground === 0 && beast.wish === null;
+  });
+  await playFile(page, seen);
+  await page.keyboard.press('h');
+  await expect(message(page, 'The watchman is still too far away to hear the horn.')).toBeVisible();
 });

@@ -8,7 +8,8 @@ import { digestOf, isWarnedOf, Messages } from '../../web/src/ui/play/messages';
 import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
-import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
+import { CLAIMS, foldedOf, forkWaits, givesWay, share, type Hands } from '../../web/src/ui/play/slot';
+import { adviceOf, callsOf, deafTo } from '../../web/src/ui/play/Hush';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -70,6 +71,109 @@ test('whoever opens something over an encounter keeps the way free', () => {
   expect(share(there, {}, 'fork', true)).toEqual({ card: 'fork', chips: ['tale'] });
   // Danger has a place of its own.
   expect(share({ ...there, raid: true }, {}, null, true).card).toBe('raid');
+});
+
+/** Nothing else is going on. */
+const FREE: Hands = {
+  low: false,
+  placing: false,
+  building: false,
+  danger: false,
+  forkFolded: false,
+  forkWaits: false,
+  speaking: false,
+  reading: false,
+  working: false,
+  parade: false,
+  lesson: false,
+};
+
+test('what the picture tells comes before the cards, and what the city demands before the fork', () => {
+  const there = { fork: true, ending: true, hint: true };
+  const card = (hands: Partial<Hands>) => share(there, foldedOf({ ...FREE, ...hands }), null).card;
+  expect(card({})).toBe('fork');
+  // Read first that they listen, or they are up before anybody knows.
+  expect(card({ lesson: true, forkWaits: true })).toBe('hint');
+  // The whole city walks past: nothing lies on that, not even the words about it.
+  expect(card({ parade: true, forkWaits: true })).toBeNull();
+  expect(card({ working: true, forkWaits: true })).toBe('ending');
+  expect(share({ fork: true, hint: true }, foldedOf({ ...FREE, working: true, forkWaits: true }), null)).toEqual({
+    card: null,
+    chips: ['fork'],
+  });
+});
+
+test('the fork waits as long as it can for whatever is worth looking at', () => {
+  const hud = (ticks: number, changes: object = {}) =>
+    ({
+      ...PEACE,
+      land: null,
+      beast: { motion: 'walking', pace: 'steady' },
+      route: { fork: { ticks } },
+      ...changes,
+    }) as unknown as Hud;
+  expect(forkWaits(hud(500), false)).toBe(false);
+  // Something we stand for.
+  const busy = { encounter: { state: 'busy' } };
+  expect([500, 151, 150].map((ticks) => forkWaits(hud(ticks, busy), false))).toEqual([true, true, false]);
+  // As long as the beast stands the fork comes no closer.
+  expect(forkWaits(hud(100, { ...busy, beast: { motion: 'resting', pace: 'steady' } }), false)).toBe(true);
+  expect([forkWaits(hud(500), true), forkWaits(hud(100), true)]).toEqual([true, false]);
+  // Whoever has just come into the Fallen City looks at it first.
+  const city = { land: { gauge: 'stir', awake: false } };
+  expect([500, 351, 350].map((ticks) => forkWaits(hud(ticks, city), false))).toEqual([true, true, false]);
+});
+
+// ---------------------------------------------------- those who listen
+
+const listening = (here: Hud['war']['here'], beast: object = {}, war: object = {}, rest: object = {}) =>
+  ({
+    ...PEACE,
+    war: { ...PEACE.war, here, arms: false, ...war },
+    beast: { motion: 'walking', pace: 'steady', bracing: false, wish: null, ...beast },
+    people: { on_ground: 0 },
+    land: { gauge: 'stir', awake: true },
+    ...rest,
+  }) as unknown as Hud;
+const HUSHED = { kind: 'hushed', count: 3 } as const;
+const RINGER = { kind: 'ringer', count: 1 } as const;
+
+test('against those who only listen one thing calls after the other, and the advice names all of it', () => {
+  const both = [HUSHED, RINGER];
+  expect([adviceOf(listening(both)), callsOf(listening(both))]).toEqual(['Horn (H) first, then Q and X.', ['horn']]);
+  expect(adviceOf(listening(both, { pace: 'rest' }))).toBe('Horn (H) first, then X.');
+  expect(adviceOf(listening([RINGER]))).toBe('Answer him with the horn (H).');
+  expect(adviceOf(listening([HUSHED]))).toBe('Stand still (Q) and hold on (X).');
+  expect(callsOf(listening([HUSHED]))).toEqual(['rest', 'brace']);
+  expect(callsOf(listening([HUSHED], { pace: 'rest' }))).toEqual(['brace']);
+  // Whoever has called to arms has decided otherwise.
+  expect(callsOf(listening([HUSHED], {}, { arms: true }))).toEqual([]);
+});
+
+test('right before the border nobody is told to stand still any more', () => {
+  const close = { land: { gauge: 'stir', awake: true, lull: 'border' } };
+  expect(adviceOf(listening([HUSHED], {}, {}, close))).toBe('Almost out.');
+  expect(callsOf(listening([HUSHED], {}, {}, close))).toEqual([]);
+  // Whoever stands already stays with it.
+  expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, {}, close))).toBe('Nobody breathes.');
+});
+
+test('a horn that nobody would hear says why', () => {
+  const bell = (state: string, hears_horn: boolean, rest: object = {}) =>
+    deafTo(listening([], {}, {}, { land: { ringer: { state, ahead: 400, hears_horn } }, ...rest }));
+  expect(bell('idle', false)).toBe('The watchman is still too far away to hear the horn.');
+  expect(bell('over', true)).toBe('Nobody is on the ground.');
+  // Awake or asleep: it relieves him.
+  expect([bell('active', true), bell('idle', true)]).toEqual([null, null]);
+  expect(bell('idle', false, { people: { on_ground: 2 } })).toBeNull();
+});
+
+test('whoever walks in his sleep only calls for soft steps, and only if ours would wake him', () => {
+  const walker = (wakes: boolean) => ({ land: { gauge: 'stir', awake: false, walker: { ahead: 300, wakes } } });
+  expect(callsOf(listening([], {}, {}, walker(true)))).toEqual(['slow']);
+  expect(callsOf(listening([], { pace: 'slow' }, {}, walker(false)))).toEqual([]);
+  // Whoever is here already is worse.
+  expect(callsOf(listening([{ kind: 'crow', count: 2 }], {}, {}, walker(true)))).toEqual([]);
 });
 
 // ---------------------------------------------------------------- tempo

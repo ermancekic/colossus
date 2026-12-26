@@ -17,7 +17,8 @@ export type HintId =
   | 'behind'
   | 'burn'
   | 'ear'
-  | 'hush';
+  | 'hush'
+  | 'walker';
 
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */

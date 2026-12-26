@@ -238,6 +238,21 @@ input {
     visibility: visible;
   }
 }
+/* It has the last line for itself: nothing is written there before the end is reached. */
+:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body) {
+  animation: cut step-end both;
+  animation-timeline: scroll(self);
+}
+@keyframes cut {
+  from {
+    mask:
+      linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 16px) no-repeat,
+      linear-gradient(#000 0 0) 50% 100% / 16px 16px no-repeat;
+  }
+  to {
+    mask: none;
+  }
+}
 /* One that has come by itself has the focus, but nothing in it does. */
 .dialog:focus-visible {
   outline: none;

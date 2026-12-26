@@ -1,3 +1,6 @@
+import type { Hud } from '../../generated/types';
+import { isHush, isStill } from './Hush';
+
 /**
  * There is one place for something big below the belt, and this decides who has
  * it. Whoever loses waits as a chip with its name and the time that is left.
@@ -36,4 +39,58 @@ export function share(there: Claims, folded: Claims, asked: Claim | null, covere
 export function givesWay(asked: Claim, before: Claims, now: Claims): boolean {
   const more = CLAIMS.slice(0, CLAIMS.indexOf(asked));
   return !now[asked] || more.some((claim) => now[claim] && !before[claim]);
+}
+
+/** What else has the eyes or the hands of the player. */
+export interface Hands {
+  /** Wide cards lie on the road. */
+  low: boolean;
+  placing: boolean;
+  building: boolean;
+  danger: boolean;
+  forkFolded: boolean;
+  /** The fork can wait for something else, see below. */
+  forkWaits: boolean;
+  /** Large words are in the sky. */
+  speaking: boolean;
+  /** An encounter was open before the words came. */
+  reading: boolean;
+  /** We stand for an encounter, and see what is done there. */
+  working: boolean;
+  /** The whole city walks past, and what came of the encounter tells of nothing else. */
+  parade: boolean;
+  /** A hint that has to be known before the city gets up, and could not be read yet. */
+  lesson: boolean;
+}
+
+/** What may only be a chip for now, because the player has the hands full or something else is being told. */
+export function foldedOf(hands: Hands): Claims {
+  const { low, placing, building, danger, forkFolded, speaking, reading, working, parade, lesson } = hands;
+  return {
+    tale: placing || building || (speaking && !reading),
+    // On the road it would lie on the fight.
+    fork: forkFolded || hands.forkWaits || placing || (low && (building || danger)) || speaking,
+    // Nobody reads while there is danger.
+    ending: placing || building || danger || speaking || parade || lesson,
+    hint: placing || (low && building) || danger || speaking || parade || working,
+  };
+}
+
+/** The fork is so near, in ticks, that it no longer waits for anybody. */
+const FORK_PRESSES = 150;
+/** In a land that wants to be looked at its card opens only this shortly before, in ticks. */
+const FORK_OPENS = 350;
+
+/**
+ * Something is worth more than the fork, for as long as that can wait: whoever
+ * listens for us, an encounter we stand for, a city nobody has seen before.
+ * `held`: something else that the summary does not know of.
+ */
+export function forkWaits(
+  { route, beast, encounter, land, war }: Pick<Hud, 'route' | 'war' | 'beast' | 'encounter' | 'land'>,
+  held: boolean,
+): boolean {
+  const left = route.fork?.ticks ?? 0;
+  if (held || isHush({ war }) || encounter?.state === 'busy') return isStill(beast) || left > FORK_PRESSES;
+  return land !== null && left > FORK_OPENS;
 }

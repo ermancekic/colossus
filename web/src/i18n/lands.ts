@@ -5,9 +5,11 @@ import type {
   LandCause,
   LandHud,
   LandReason,
+  Lull,
   MarkKind,
   MarkState,
   Pace,
+  RoadSign,
   SiteKind,
 } from '../generated/types';
 import { format as f } from './format';
@@ -20,6 +22,8 @@ interface LandWords {
   about: string;
   /** What gives the same as elsewhere, but is something else. */
   sites?: Partial<Record<SiteKind, string>>;
+  /** What can be seen from the fork, where the usual words would mislead, and what it means. */
+  signs?: Partial<Record<RoadSign, readonly [name: string, about: string]>>;
   /** Told at the border if we did better than they. */
   behind?: string;
   /** Told at the end: we did better than they, or no better. */
@@ -44,6 +48,10 @@ export const lands: Record<Biome, LandWords> = {
     lesson: 'They were too loud.',
     about: 'Everybody here has been asleep for three hundred years, and every noise of ours wakes them a little.',
     sites: { grove: 'Old beams', berries: 'Wild garden', rock: 'Masonry' },
+    signs: {
+      crows: ['Many beds', 'More of them sleep there than elsewhere. That only counts if they get up.'],
+      calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
+    },
     behind: 'The city sleeps on behind us. In one window a lamp burns, and somebody waves with both hands.',
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
   },
@@ -86,11 +94,19 @@ const gaits: Record<Gait, string> = {
 const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
 const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
+/** How often we would have to stand still at the steady pace, and how long in all. */
+interface Halts {
+  stops: number;
+  ticks: number;
+}
+
 interface GaugeWords {
   name: string;
   /** The worry shortly before it is too much, and what helps. */
   warns: string;
-  remedy: (still: boolean) => string;
+  /** In danger there is room for a few words only. */
+  warnsBriefly: string;
+  remedy: (facts: { still: boolean; holds: boolean }) => string;
   /** It was too much. The time that is left follows. */
   ends: string;
   /** It was too much, and it does not get better. */
@@ -100,20 +116,27 @@ interface GaugeWords {
   /** What happens at the limit, and when, if everybody goes on like this. */
   limit: string;
   soon: (time: string) => string;
+  /** Why nobody minds for now, whatever the number says. */
+  lulls: Record<Lull, string>;
+  /** Somebody in sight hears better than all the others. */
+  watched: (limit: string) => string;
   /** What each pace does to it, and what every blow and the horn do. */
   paces: Record<Pace, string>;
   loud: string;
-  /** At the fork: what of our town does not go with it. */
-  meets: (causes: readonly LandReason[]) => string;
-  suits: string;
-  suitsNot: string;
+  /** At the fork: what it will cost us, in time, and in the tip where that comes from. */
+  meets: (halts: Halts) => string;
+  meetsAbout: (halts: Halts, causes: readonly LandReason[]) => string;
 }
 
 export const gauges: Record<Gauge, GaugeWords> = {
   stir: {
     name: 'What the city hears of us',
     warns: 'Something turns over in its sleep',
-    remedy: (still) => (still ? 'Good. It will settle down again.' : 'Stand still (Q).'),
+    warnsBriefly: 'Something turns over',
+    remedy: ({ still, holds }) => {
+      if (holds) return still ? 'Good. Nobody breathes.' : 'Stand still (Q), too.';
+      return `${still ? 'Good.' : 'Stand still (Q).'} Hold on (X) is faster, but nobody works.`;
+    },
     ends: 'They lose us in',
     lasts: 'They find us for as long as they hear us.',
     over: {
@@ -130,20 +153,35 @@ export const gauges: Record<Gauge, GaugeWords> = {
       fast: 'The city hears nothing but us.',
     },
     loud: 'It is loud: the city hears it, too.',
-    meets: (causes) =>
-      causes.length === 0
-        ? 'They listen. We are quiet.'
-        : `They listen: ${f.list(causes.map(({ cause, count }) => brief[cause]?.(count) ?? ''))}`,
-    suits: 'Our town is quiet enough to walk past them while they sleep.',
-    suitsNot: 'All of that is loud. Finish what you build, and take the drummer off the drum before we go in.',
+    lulls: {
+      edge: 'Out here at the edge they sleep too deep to get up.',
+      answer: 'They hold still until we have answered.',
+      wyrm: 'They hold their breath until that fight is over.',
+      border: 'Almost out. Nobody else gets up.',
+    },
+    watched: (limit) => `The last watchman hears us from ${limit} on.`,
+    meets: ({ stops, ticks }) =>
+      stops === 0
+        ? 'They listen. We are quiet enough.'
+        : `They listen: about ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'}, ${f.span(ticks)}`,
+    meetsAbout: ({ stops }, causes) =>
+      [
+        stops === 0
+          ? 'At a steady walk we get through before anybody wakes.'
+          : 'So often we have to stand still and hold on, at a steady walk. Softly (W) it takes fewer, but the road takes longer.',
+        ...causes.map(({ cause, count }) => against[cause]?.(count)),
+      ]
+        .filter(Boolean)
+        .join('\n'),
   },
 };
 
-/** For the card of a fork, where there is one line for all of it. */
-const brief: Partial<Record<LandCause, (count: number) => string>> = {
-  drum: () => 'a drum',
-  building: (count) => `${f.number(count)} ${count === 1 ? 'site' : 'sites'}`,
-  creaking: (count) => `${f.number(count)} on decks`,
+/** What of our town makes the noise, and what can be done about it before we go in. */
+const against: Partial<Record<LandCause, (count: number) => string>> = {
+  drum: () => 'The drum is loud. Take the drummer off it.',
+  building: (count) => `${capital(some(count, 'a building site', 'building sites'))}: finish what you have begun.`,
+  creaking: (count) =>
+    `${capital(some(count, 'a house', 'houses'))} on decks ${count === 1 ? 'creaks' : 'creak'} with every loud step.`,
 };
 
 /** Why the number is what it is: the strongest reasons, first what drives it, then what holds it back. */
@@ -159,6 +197,8 @@ export function reasonsOfLand({ causes }: Pick<LandHud, 'causes'>, gait: Gait): 
 
 /** `last`: on the stretch before the gate. `empty`: nobody is left there to be woken. */
 interface MarkFacts {
+  /** From so much noise on he hears us, once he is in sight. */
+  limit: string | null;
   state: MarkState;
   last: boolean;
   empty: boolean;
@@ -168,13 +208,14 @@ interface MarkFacts {
 export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) => string }> = {
   bell: {
     name: 'The Ringer',
-    about: ({ state, last, empty }) => {
+    about: ({ limit, state, last, empty }) => {
       if (state === 'over') return 'His watch is over.';
       if (empty) return 'Nobody is left to hear him.';
       if (state === 'active') return 'Every stroke wakes the city. Answer him with the horn (H).';
+      const quiet = limit ? `Below ${limit}` : 'If we are quiet';
       return last
-        ? 'He guards the last street, and here he never sleeps. Answer him with the horn (H).'
-        : 'He sleeps standing up. If we are loud when we get there, he wakes and rings his bell.';
+        ? `He guards the last street, and here he never sleeps. ${quiet} he has nothing to report. The horn (H) relieves him, once he is close enough to hear it.`
+        : `He sleeps standing up. ${quiet} he will not hear us. The horn (H) relieves him, once he is close enough to hear it.`;
     },
   },
 };
