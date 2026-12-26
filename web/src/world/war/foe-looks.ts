@@ -10,9 +10,9 @@ import { FOE_KIND, type FoeAct, type FoeKind } from '../../generated/types';
  * `step`: frames follow the way covered, so that feet do not slide. `loop`:
  * runs on with time. `once`: from the beginning of the act, then the last
  * frame stays. `back`: the same from the last frame to the first. `still`: only
- * the first frame.
+ * the first frame. `poised`: the last one, and now and then the one before it.
  */
-export type Play = 'step' | 'loop' | 'once' | 'back' | 'still';
+export type Play = 'step' | 'loop' | 'once' | 'back' | 'still' | 'poised';
 
 const PLAYS: Partial<Record<FoeAct, Play>> = {
   walk: 'step',
@@ -344,7 +344,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     pool: 'large',
     sheds: 'rock',
     usual: 'sleep',
-    acts: {},
+    acts: { listen: 'wake' },
     releases: {},
     stride: 12,
     flies: false,
@@ -386,7 +386,8 @@ export const specOf = (kind: FoeKind, look: number): SpriteSpec => {
 
 export function tagOf({ art: [picture], acts, usual }: FigureLook, act: FoeAct): { tag: string; play: Play } {
   const tag = acts[act] ?? (act in picture.tags! ? act : usual);
-  // Whoever has no picture for standing stops in the middle of a step.
+  // Whoever has no picture for standing stops in the middle of a step, and whoever has none for listening leans forward.
   const halts = act === 'idle' && PLAYS[tag as FoeAct] === 'step';
-  return { tag, play: halts ? 'still' : (PLAYS[act] ?? 'loop') };
+  const leans = act === 'listen' && tag !== act;
+  return { tag, play: halts ? 'still' : leans ? 'poised' : (PLAYS[act] ?? 'loop') };
 }

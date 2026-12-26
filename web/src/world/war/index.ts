@@ -169,6 +169,9 @@ export class War {
         this.#scene.freeze(35);
         this.#scene.jolt(0.8);
         break;
+      case 'ringer_passed':
+        this.#foes.greet();
+        break;
       case 'boulder_hits': {
         const building = town.get(event.building);
         if (!building) break;

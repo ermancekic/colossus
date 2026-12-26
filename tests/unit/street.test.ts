@@ -174,6 +174,8 @@ test('awake the Ringer stands before the legs of the beast, and once he is hit h
   stage(session, {});
   screen.show(session);
   expect(rings('sleep', 12)).toMatchObject({ behind: 1, front: 0 });
+  // Before the gate he does not sleep.
+  expect(rings('listen', 12)).toMatchObject({ behind: 0, front: 1, bar: false });
   expect(rings('wake', 12)).toMatchObject({ behind: 0, front: 1, bar: false });
   expect(rings('hurt', 4)).toMatchObject({ front: 1, bar: true });
   screen.run(20_000);
