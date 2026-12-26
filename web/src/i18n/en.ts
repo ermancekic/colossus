@@ -378,7 +378,8 @@ const events: EventTexts = {
   unburied: ([e]) => `${e!.name} is still lying there. The crows have noticed.`,
   encounter_ahead: () => 'Something is waiting by the road ahead.',
   encounter_opens: ([e]) => `${tales[e!.kind].title}.`,
-  encounter_missed: ([e]) => `${tales[e!.kind].title}: there was nothing we could do. We looked straight ahead.`,
+  encounter_missed: ([e]) =>
+    `${tales[e!.kind].title}: ${e!.fought ? 'we were fighting as we went by.' : 'there was nothing we could do. We looked straight ahead.'}`,
   encounter_begins: () => 'We stop.',
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
@@ -390,7 +391,19 @@ const events: EventTexts = {
     return `${count === 1 ? 'One of them is' : `${f.number(count)} of them are`} up.`;
   },
   hushed_lose_us: () => 'They have lost us, and go back to bed.',
-  city_empty: () => 'Nobody is left to wake. Now we may be loud.',
+  sleepwalker_comes: () => 'One of them walks in his sleep.',
+  sleepwalker_wakes: () => 'He is awake now, and looks for us.',
+  hushed_mourned: () => 'That was somebody in a nightgown.',
+  city_empty: ([e]) =>
+    e!.finds > 0
+      ? `Nobody is left to wake. The doors stand open, and ${f.words(e!.finds)} of them ${e!.finds === 1 ? 'is' : 'are'} worth a visit.`
+      : 'Nobody is left to wake. Now we may be loud.',
+  ringer_seen: ([e]) =>
+    e!.asleep
+      ? `The last watchman sleeps. Below ${f.percent(e!.limit)} he will not hear us.`
+      : `This watchman never sleeps. Below ${f.percent(e!.limit)} he has nothing to report.`,
+  ringer_passed: ([e]) =>
+    e!.asleep ? 'He raises a hand in his sleep. We pass.' : 'He listened for a long time, and found nothing to report.',
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
@@ -1264,6 +1277,8 @@ export const t = {
         return 'That needs a Blood Altar.';
       case 'nothing_asked':
         return 'Nobody is asking.';
+      case 'too_far_to_hear':
+        return 'He is too far away to hear the horn.';
       case 'nobody_to_offer':
         return 'There is nobody left to give.';
       case 'feared':

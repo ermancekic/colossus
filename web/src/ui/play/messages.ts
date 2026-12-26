@@ -80,7 +80,12 @@ const LOOKS: Record<Kind, Look | null> = {
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
   land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
   land_left: { icon: 'people', tone: 'good', own: true },
+  sleepwalker_comes: { icon: 'hushed', tone: 'plain', own: true },
+  sleepwalker_wakes: { icon: 'hushed', tone: 'urgent', own: true },
+  hushed_mourned: { icon: 'hushed', tone: 'bad', own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
+  ringer_seen: { icon: 'ringer', tone: 'plain', own: true },
+  ringer_passed: { icon: 'ringer', tone: 'good', own: true },
   child_awake: { icon: 'people', tone: 'good' },
 
   // Written in the sky.

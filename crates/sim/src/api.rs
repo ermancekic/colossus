@@ -76,6 +76,14 @@ kinds! {
 }
 
 kinds! {
+    /// Why nobody in the Fallen City gets up for now, however loud it is. `Edge`: on
+    /// the first units they sleep too deep. `Answer`: something by the wayside waits
+    /// for ours. `Wyrm`: while it is there they hear nothing else. `Border`: we are
+    /// almost out.
+    Lull { Edge, Answer, Wyrm, Border }
+}
+
+kinds! {
     Good { Wood, Stone, Food, Herbs }
 }
 
@@ -251,6 +259,8 @@ kinds! {
         Rise, Listen, Cover, Lie,
         /// The Ringer. `Sit`: somebody else has the watch.
         Sleep, Wake, Ring, Sit,
+        /// One of the Hushed who walks along the road and does not know it.
+        Sleepwalk,
     }
 }
 
@@ -497,6 +507,8 @@ border! {
         BeastUnwilling,
         /// Nothing by the wayside asks for a decision.
         NothingAsked,
+        /// The horn would be for the last watchman, and he cannot hear it from here.
+        TooFarToHear,
     }
 }
 
@@ -637,9 +649,9 @@ border! {
         EncounterAhead { kind: Encounter },
         /// It is close enough to decide.
         EncounterOpens { kind: Encounter },
-        /// We are past it, and it never came to a decision: there was fighting, or
-        /// we had nothing that would have helped.
-        EncounterMissed { kind: Encounter },
+        /// We are past it, and it never came to a decision: because there was
+        /// fighting all the way, or because we had nothing that would have helped.
+        EncounterMissed { kind: Encounter, fought: bool },
         /// The answer takes time: the beast stops, hands climb down.
         EncounterBegins { kind: Encounter, choice: u8, ticks: u32 },
         /// `by_itself`: nobody has decided. `goods` won, or paid if negative.
@@ -672,15 +684,30 @@ border! {
         ClanStaysBehind,
         /// The number of a land is close to its limit.
         LandWarns { gauge: Gauge },
+        /// Somebody has come out of a door ahead of us, asleep, and walks along the
+        /// road. He harms nobody unless he wakes, see [`WalkerHud`].
+        SleepwalkerComes,
+        /// We were too loud beside him: now he looks for us.
+        SleepwalkerWakes,
         /// So many of them have got up and come out of their doors.
         HushedWake { count: u32 },
         /// It is quiet enough: they climb down and go back to bed.
         HushedLoseUs,
-        /// Nobody is left to wake.
-        CityEmpty,
+        /// The first of them is dead, and everybody has seen the nightgown. From now
+        /// on each one costs spirit. Once on every leg.
+        HushedMourned,
+        /// Nobody is left to wake. The houses stand open: so many of them ahead are
+        /// worth a visit.
+        CityEmpty { finds: u32 },
+        /// The last watchman comes into sight. Below `limit` permille of noise he does
+        /// not hear us. Before the gate he is not `asleep`, but listens.
+        RingerSeen { asleep: bool, limit: i32 },
+        /// He has heard us, but it takes him a while until he rings.
         RingerWakes,
         /// He has heard our horn and sits down.
         RingerAnswered,
+        /// We have got past him, and he has never heard us.
+        RingerPassed { asleep: bool },
         /// The child from behind the curtain has slept long enough.
         ChildAwake,
     }
@@ -1123,6 +1150,42 @@ border! {
         pub causes: Vec<LandReason>,
         /// Nothing is left to be afraid of until the next border.
         pub over: bool,
+        /// Everybody holds their breath: the beast stands, and all hold on.
+        pub still: bool,
+        /// Why it does not get any worse for now, whatever the value is.
+        pub lull: Option<Lull>,
+        /// Who walks in his sleep on the road ahead or beside us.
+        pub walker: Option<WalkerHud>,
+        /// The last watchman, from the moment he is in sight until we are past him.
+        pub ringer: Option<RingerHud>,
+    }
+}
+
+border! {
+    /// One of the Hushed who walks in his sleep. Nobody has to do anything but let
+    /// him pass: he goes back to bed.
+    pub struct WalkerHud {
+        /// Units ahead of the beast's centre, negative behind it.
+        pub ahead: i32,
+        /// Our steps are loud enough to wake him once we are beside him. Not if we
+        /// walk softly or stand.
+        pub wakes: bool,
+    }
+}
+
+border! {
+    pub struct RingerHud {
+        /// Units ahead of the beast's centre, negative behind it.
+        pub ahead: i32,
+        /// `Active`: he is awake and rings, or is about to.
+        pub state: MarkState,
+        /// Before the gate he listens instead.
+        pub asleep: bool,
+        /// He does not hear us below this, permille.
+        pub limit: i32,
+        /// Close enough to hear the horn. It relieves him, awake or asleep, and then
+        /// nobody else wakes from it.
+        pub hears_horn: bool,
     }
 }
 
@@ -1231,7 +1294,11 @@ border! {
         pub amount: i32,
         /// The same one by one, with what each would add.
         pub causes: Vec<LandReason>,
-        /// Our town can live with that.
+        /// How often we would have to stand still until they have forgotten us, and
+        /// how many ticks that takes in all.
+        pub stops: u32,
+        pub ticks: u32,
+        /// We get through at the steady pace without a halt.
         pub suits: bool,
     }
 }

@@ -85,7 +85,9 @@ impl Sim {
             let urgent = if nest { NEST_GUARD } else { 0 };
             ((foe.x - person.x).abs() + level + 50_000 * busy as i32 - urgent, foe.id)
         };
-        let comes = |foe: &&Foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb);
+        let comes = |foe: &&Foe| {
+            foe.hp > 0 && !foe.spared() && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb)
+        };
         self.war.foes.iter().filter(comes).min_by_key(far).map(|foe| foe.id)
     }
 
@@ -151,7 +153,7 @@ impl Sim {
     pub(crate) fn fight(&mut self, person: &mut Resident, id: u32, left: i32) {
         // Whoever is down on the road runs home when the fight is over.
         let over = if person.place == Place::Ground { Act::Home } else { Act::Stand { left: 4 } };
-        let Some(foe) = self.war.foe(id).copied() else {
+        let Some(foe) = self.war.foe(id).copied().filter(|foe| !foe.spared()) else {
             person.act = over;
             person.doing = Doing::Idle;
             return;
@@ -247,7 +249,7 @@ impl Sim {
         let rank = |foe: &Foe| {
             let fed = foe.aim == Aim::Feast && foe.kind.spec().dwells;
             let climbs = foe.place == Place::Rope;
-            (foe.above_ground() && !fed).then_some(if climbs { 0 } else { foe.kind.spec().for_bows })
+            (foe.above_ground() && !fed && !foe.spared()).then_some(if climbs { 0 } else { foe.kind.spec().for_bows })
         };
         let hounds = Some(FoeKind::Hound.spec().for_bows);
         let Some((id, at)) = self.target(person.x, bow_reach(level), hounds, rank) else {
@@ -311,7 +313,8 @@ impl Sim {
     fn pour_pitch(&mut self, at: u32) {
         let Some(kettle) = self.town.get(at) else { return };
         let (hot, x) = (kettle.growth == FULL, kettle.center());
-        let below = |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && (foe.x - x).abs() < KETTLE_REACH;
+        let below =
+            |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && !foe.spared() && (foe.x - x).abs() < KETTLE_REACH;
         if !hot || !self.war.foes.iter().any(|foe| below(foe) && foe.h > KETTLE_FROM) {
             return;
         }

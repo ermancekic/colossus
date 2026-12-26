@@ -9,6 +9,7 @@ mod street;
 
 use crate::Sim;
 use crate::api::{Biome, Catch, Event, Gauge, LandHud, Passage};
+use crate::route::Leg;
 use ruins::Ruins;
 use serde::{Deserialize, Serialize};
 
@@ -68,9 +69,9 @@ impl Sim {
     }
 
     /// What is special about a land, reckoned with our town.
-    pub(crate) fn catch_of(&self, biome: Biome) -> Option<Catch> {
-        match biome.spec().gauge? {
-            Gauge::Stir => Some(self.stir_catch()),
+    pub(crate) fn catch_of(&self, leg: &Leg) -> Option<Catch> {
+        match leg.biome.spec().gauge? {
+            Gauge::Stir => Some(self.stir_catch(leg)),
         }
     }
 }
