@@ -11,6 +11,9 @@ const NOSE_X = 280;
 const FRIGHT = 45;
 const BOLT_SPEED = 105;
 
+/** So many times more leaves fly in a full wind. */
+const GUSTS = 15;
+
 interface Animal {
   readonly sprite: Sprite;
   /** The landscape it lives in, as a position in the list of all. */
@@ -75,7 +78,9 @@ export class Wildlife {
     const here = current[Head.Biome]!;
     // Nothing gentle stays near a beast that smells of blood.
     const mild = current[Head.Cold]! < 100 && this.#scene.chill < 0.4 && this.#scene.tide.crimson < 0.5;
-    for (const animal of this.#flutterers) this.#fly(animal, moment, step, mild && animal.home === here);
+    const { weather } = this.#scene;
+    const awake = mild && this.#scene.hours.dark < 0.5 && weather.power < 0.2;
+    for (const animal of this.#flutterers) this.#fly(animal, moment, step, awake && animal.home === here);
     for (const animal of this.#bolters) this.#roam(animal, moment, step, mild && animal.home === here);
     if (current[Head.Cold] === 0) this.#shed(LANDSCAPES[here]!.leaves, step * (1 + 2 * this.#scene.chill));
   }
@@ -96,6 +101,7 @@ export class Wildlife {
     const time = clock * 0.001 + animal.phase;
     animal.x += Math.sin(time * 0.9) * 9 * (step / 1000);
     animal.sprite.texture = frameAt(animal.flutter, clock + animal.phase * 500);
+    animal.sprite.alpha = (1 - this.#scene.hours.night) * (1 - this.#scene.weather.at(animal.x - beastX));
     animal.sprite.position.set(
       this.#scene.groundX(animal.x + Math.sin(time * 2.3) * 7),
       Math.round((-14 + Math.sin(time * 1.7) * 7 + Math.sin(time * 5.1) * 3) * this.#scene.zoom) / this.#scene.zoom,
@@ -119,11 +125,14 @@ export class Wildlife {
   }
 
   #shed(perSecond: number, step: number): void {
-    const { left, right } = this.#scene;
+    const { left, right, weather } = this.#scene;
     const width = right - left;
-    this.#due += ((step / 1000) * perSecond * width) / 640;
+    const wind = Math.abs(weather.blows(right));
+    this.#due += ((step / 1000) * perSecond * (1 + GUSTS * wind * wind) * width) / 640;
     if (this.#due < 1) return;
     this.#due -= 1;
+    // A gust sweeps them along the whole road, long before it is here.
+    if (Math.random() < wind) return this.#effects.leaves(right + 20, -4, 40, 250, 1);
     // They drift backwards, so some have to start ahead of the screen.
     this.#effects.leaves(left + (width + 120) * Math.random(), -210, 0, 100, 1);
   }

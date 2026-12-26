@@ -8,8 +8,10 @@ import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
 import { Effects } from './effects';
+import { Fireflies } from './fireflies';
 import { Garlands } from './garlands';
 import { Gate } from './gate';
+import { Lanterns } from './lanterns';
 import { Mouse } from './mouse';
 import { Noises } from './noises';
 import { People, type Person } from './people';
@@ -17,6 +19,7 @@ import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
 import { Sites } from './sites';
+import { Streamers } from './streamers';
 import { Street } from './street';
 import { Town } from './town';
 import { Vacant } from './vacant';
@@ -29,7 +32,7 @@ const TRIUMPH_MS = 15_000;
 /** What rings under an axe or a pick. Nobody hears berries. */
 const RINGS: readonly SiteKind[] = ['grove', 'rock'];
 /** Wind, smoke and dust stop with us while everybody holds their breath. */
-const HOLD_STILL: readonly string[] = ['town', 'ropes', 'wrecks', 'wildlife', 'effects'];
+const HOLD_STILL: readonly string[] = ['town', 'streamers', 'ropes', 'wrecks', 'wildlife', 'effects'];
 
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
@@ -37,20 +40,23 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   // Right after the town, so that stains lie on the houses but behind the people.
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
+  const streamers = new Streamers(scene, town);
   const ropes = new Ropes(scene, town);
   const noises = new Noises(scene, town);
   // Before the people, so that they stand in front of the dead and of the flames.
   const war = new War(scene, { town, ropes, effects, blood, noises });
   const people = new People(scene, town, ropes);
+  const lanterns = new Lanterns(scene, { town, garlands, people, effects });
   const shivers = new Shivers(scene, people, effects);
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const street = new Street(scene);
   const wrecks = new Wrecks(scene, effects);
-  const flock = flocks(scene.tide);
+  const flock = flocks(scene.tide, scene.hours);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
   const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
   const wildlife = new Wildlife(scene, effects);
+  const fireflies = new Fireflies(scene);
   const vacant = new Vacant(scene, town);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
@@ -64,6 +70,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     arrivals,
     vacant,
     moods,
+    fireflies,
     wildlife,
     birds,
     crows,
@@ -72,10 +79,12 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     gate,
     street,
     sites,
+    lanterns,
     people,
     noises,
     war,
     ropes,
+    streamers,
     garlands,
     blood,
     town,
@@ -140,6 +149,16 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         }
         birds.scare();
         break;
+      case 'gust':
+        birds.scare();
+        scene.jolt(event.held ? 0.3 : 0.6);
+        // It breaks on whatever stands up there, and takes the water off the roofs.
+        for (const { kind, level, root, height, width, finished } of town.all()) {
+          if (kind !== 'deck' && level === 0) continue;
+          effects.steam(root.x + width * 0.3, root.y - height * 0.7, width * 0.4);
+          if (finished && !event.held) effects.crumbs('wood', root.x + width * 0.4, root.y - height * 0.7, 1, 3);
+        }
+        break;
       case 'foes_slain':
         if (event.kind === 'wyrm') triumph = TRIUMPH_MS;
         break;
@@ -191,9 +210,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const updates: readonly [part: string, update: (moment: Moment, step: number) => void][] = [
     ['town', (moment, step) => town.update(moment, step)],
     ['blood', (moment, step) => blood.update(moment, step)],
-    ['garlands', (moment) => garlands.update(moment)],
+    ['garlands', () => garlands.update()],
+    ['streamers', (moment, step) => streamers.update(moment, step)],
     ['ropes', (moment, step) => ropes.update(moment, step)],
     ['people', (moment, step) => people.update(moment, step)],
+    ['lanterns', (moment, step) => lanterns.update(moment, step)],
     ['shivers', (_, step) => shivers.update(step)],
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
@@ -205,6 +226,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['crows', (moment, step) => crows.update(moment, step)],
     ['red', (moment, step) => red.update(moment, step)],
     ['wildlife', (moment, step) => wildlife.update(moment, step)],
+    ['fireflies', (moment) => fireflies.update(moment)],
     ['moods', (moment, step) => moods.update(moment, step)],
     ['vacant', (moment, step) => vacant.update(moment.clock, step)],
     ['arrivals', (_, step) => arrivals.update(step)],

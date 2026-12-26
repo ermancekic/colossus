@@ -24,6 +24,8 @@ const TALLEST_BAR = 42;
 /** When the beast lies down its muzzle is lower than this, and what stands there has its bar on the ground. */
 const HEAD_DOWN = -84;
 const HEAD = { back: 104, ahead: 18 } as const;
+/** Its light at night, from the middle of the foot of the picture. */
+const CAMPFIRE = { x: 1, y: -9, radius: 58, color: 0xff9a3c } as const;
 const INK = 0x231a2b;
 const BAR_COLOR: Record<SiteKind, number> = {
   grove: 0xe6cf93,
@@ -106,6 +108,12 @@ export function pictureOf(kind: SiteKind, land: Biome, variant: number): SpriteS
     PICTURES[`grove-meadow-${look}`]
   );
 }
+
+/** What has roots bends in the wind. */
+const BENDS: readonly SiteKind[] = ['grove', 'berries', 'herbs'];
+/** Radians to which a full wind bends it, and milliseconds from one leaf to the next that a gust tears off. */
+const BENT = 0.15;
+const TORN_MS = 260;
 
 /** Its trees have leaves that fall when somebody shakes them. */
 const sheds = ({ kind, land }: View): boolean => kind === 'grove' && LANDS[land].leaves > 0;
@@ -229,8 +237,11 @@ export class Sites {
     view.root.x = x;
     this.#deplete(view, current[row + SiteSlot.Max]!);
     if (view.camp) {
-      view.body.texture =
-        view.amount > 0 ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
+      const burns = view.amount > 0;
+      view.body.texture = burns ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
+      const { x: at, y, radius, color } = CAMPFIRE;
+      if (burns)
+        this.#scene.lamps.shine(view.x + at, y, radius, color, 0.9 + 0.1 * Math.sin(moment.clock * 0.012 + id));
     }
     if (view.flag.visible) {
       view.flag.texture = frameAt(this.#flag, moment.clock + id * 90);
@@ -247,8 +258,8 @@ export class Sites {
     }
   }
 
-  /** A foot comes down close by: the crowns sway, and a few leaves let go. */
-  #tremble({ beastX, dt }: Moment): void {
+  /** A foot comes down close by or the wind blows: the crowns sway, and a few leaves let go. */
+  #tremble({ beastX, dt, clock }: Moment): void {
     const { footfall } = this.#scene.beast;
     const fresh = footfall.count > this.#steps;
     this.#steps = footfall.count;
@@ -264,7 +275,12 @@ export class Sites {
         }
       }
       const left = Math.max(0, 1 - view.shakenFor / SHAKE_MS);
-      view.body.skew.x = 0.075 * view.shaken * left * left * Math.sin(view.shakenFor * 0.03);
+      const wind = BENDS.includes(view.kind) ? this.#scene.weather.blows(view.x) : 0;
+      const flutters = this.#scene.calm ? 1 : 1 + 0.25 * Math.sin(clock * 0.009 + view.id);
+      view.body.skew.x = 0.075 * view.shaken * left * left * Math.sin(view.shakenFor * 0.03) - BENT * wind * flutters;
+      if (wind < -0.6 && sheds(view) && view.stage < 2 && Math.random() * TORN_MS < dt) {
+        this.#effects.leaves(view.x, -view.height * 0.5, view.width * 0.8, view.height * 0.4, 1);
+      }
     }
   }
 
