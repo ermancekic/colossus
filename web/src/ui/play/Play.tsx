@@ -208,7 +208,12 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   if (invaded && (card === 'demand' || card === 'shaking')) lowered.current = card;
   else if (lowered.current !== card) lowered.current = null;
   const atTheRoad =
-    low && (card === 'fork' || card === 'hint' || isStory(card) || (card !== null && lowered.current === card));
+    low &&
+    // Whoever walks in his sleep does so on the road, and there he is to be seen.
+    (card === 'fork' ||
+      (card === 'hint' && hint !== 'walker') ||
+      isStory(card) ||
+      (card !== null && lowered.current === card));
   const urgentCard = card !== null && isUrgent(card);
   useEffect(() => {
     // An encounter leaves no sky, and nobody is torn from what came of it for a landscape.

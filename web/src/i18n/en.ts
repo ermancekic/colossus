@@ -392,7 +392,7 @@ const events: EventTexts = {
   },
   hushed_lose_us: () => 'They have lost us, and go back to bed.',
   sleepwalker_comes: () => 'One of them walks in his sleep.',
-  sleepwalker_wakes: () => 'He is awake now, and looks for us.',
+  sleepwalker_wakes: () => 'The sleepwalker is awake.',
   hushed_mourned: () => 'That was somebody in a nightgown.',
   city_empty: ([e]) =>
     e!.finds > 0
@@ -1323,6 +1323,7 @@ export const t = {
     nightgown: 'Nobody cheers, and nobody will forget it.',
     /** He has not heard us. */
     relief: 'Behind him everybody breathes again.',
+    seeks: 'He looks for us.',
     bell: 'He reaches for his bell.',
     watch: 'Somebody else has the watch.',
     /** Of the clan, which stays outside. */
@@ -1476,8 +1477,8 @@ export const t = {
       text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q).',
     },
     walker: {
-      title: 'One of them walks in his sleep',
-      text: 'He means no harm. Walk softly (W) or stand still (Q) until he is past, and he goes back to bed.',
+      title: 'A sleepwalker',
+      text: 'He means no harm. Softly (W), or stand still (Q) until he is past, and he goes back to bed.',
     },
     hush: {
       title: 'If they get up, do not fight',

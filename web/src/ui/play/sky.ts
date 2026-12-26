@@ -204,7 +204,11 @@ export class Sky {
       case 'ringer_passed':
         return this.say({ line: t.events.ringer_passed([event], beast), more: t.sky.relief }, ROOM.fight, false);
       case 'sleepwalker_wakes':
-        return this.say({ line: t.events.sleepwalker_wakes([event], beast), dark: true }, ROOM.fight, false);
+        return this.say(
+          { line: t.events.sleepwalker_wakes([event], beast), more: t.sky.seeks, dark: true },
+          ROOM.fight,
+          false,
+        );
       case 'hushed_mourned':
         return this.say({ line: t.events.hushed_mourned([event], beast), more: t.sky.nightgown, dark: true });
       case 'ringer_wakes':
