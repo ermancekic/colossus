@@ -65,6 +65,14 @@ export function adviceOf(hud: Hud): string {
   return isBeyond(hud) ? t.war.beyond : t.war.almostOut;
 }
 
+/** Ticks until they lose us. Nobody can tell before the beast `stands`, nor as long as somebody still strikes. */
+export function losesUsIn(hud: Hud, stands: boolean): number | null {
+  const { land } = hud;
+  if (!land?.awake) return null;
+  if (isBeyond(hud)) return land.ticks;
+  return stands && !isFight(hud) && !land.causes.some(({ cause }) => cause === 'fighting') ? land.ticks : null;
+}
+
 /**
  * Those who listen for us: how many stand between us, how long until they lose
  * us, and what helps. `told`: what they have just done, where the sky has no
@@ -74,17 +82,13 @@ export function Hush({ told }: { told: Words | null }) {
   const { session } = useGame();
   const { hushed, rings, aboard, climbing, awake, left, advice } = useHud((hud) => {
     const { war, land } = hud;
-    // Until the beast has come to a halt nobody can tell. Whoever is in arms does not wait for it.
-    const stands = session.frame.current[Head.Speed] === 0;
+    const ticks = losesUsIn(hud, session.frame.current[Head.Speed] === 0);
     return {
       hushed: countOf(hud, 'hushed'),
       rings: countOf(hud, 'ringer') > 0,
       aboard: war.aboard,
       climbing: war.climbing,
-      left:
-        land?.awake && land.ticks !== null && (isBeyond(hud) || (stands && !isFight(hud)))
-          ? t.format.span(land.ticks)
-          : null,
+      left: ticks === null ? null : t.format.span(ticks),
       awake: land?.awake ?? false,
       advice: adviceOf(hud),
     };
