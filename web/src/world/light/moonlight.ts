@@ -5,14 +5,20 @@
  */
 import { UniformGroup } from 'pixi.js';
 import type { Camera } from '../camera';
+import { smoothstep } from '../math';
+import type { WeatherView } from './weather';
 
 /** Units above the walking line up to which it is as dark as on the road, and from which on nothing but sky is left. */
 const TOWN = 205;
 const SKY = 335;
+/** Columns over which the clouds of a front close, and so much lighter than the road they are at most. */
+const CLOSES = 120;
+const CLOUDS = 1.12;
 
 export const moonlight = new UniformGroup({
   uMoonlight: { value: new Float32Array(3), type: 'vec3<f32>' },
   uHigh: { value: new Float32Array(2), type: 'vec2<f32>' },
+  uClouds: { value: new Float32Array(3), type: 'vec3<f32>' },
 });
 
 export const MOONLIGHT = /* glsl */ `
@@ -20,16 +26,31 @@ export const MOONLIGHT = /* glsl */ `
 uniform vec3 uMoonlight;
 /** Rows of the picture: above the first one the air is clear, below the second one it is quite dark. */
 uniform vec2 uHigh;
-vec3 moonlight(float row) {
-  return mix(vec3(1.0), uMoonlight, smoothstep(uHigh.x, uHigh.y, row));
+/** Clouds shut out the moon from one column to another, and how thick they are. Below them it is as dark high up as on the road. */
+uniform vec3 uClouds;
+vec3 moonlight(vec2 at) {
+  float closed = uClouds.z * smoothstep(0.0, ${CLOSES.toFixed(1)}, at.x - uClouds.x) * smoothstep(0.0, ${CLOSES.toFixed(1)}, uClouds.y - at.x);
+  vec3 high = mix(vec3(1.0), min(vec3(1.0), ${CLOUDS} * uMoonlight), closed);
+  return mix(high, uMoonlight, smoothstep(uHigh.x, uHigh.y, at.y));
 }`;
 
 /** Once for every picture. `light`: what a whole night leaves, `night`: how much of it has come, 0..1. */
-export function setMoonlight(light: ArrayLike<number>, night: number, { homeY, zoom, y }: Camera): void {
-  const { uMoonlight, uHigh } = moonlight.uniforms;
+export function setMoonlight(light: ArrayLike<number>, night: number, weather: WeatherView, camera: Camera): void {
+  const { uMoonlight, uHigh, uClouds } = moonlight.uniforms;
+  const { homeX, homeY, zoom, y } = camera;
   for (let i = 0; i < 3; i++) uMoonlight[i] = 1 - (1 - light[i]!) * night;
   // Without the shaking of the ground, or the whole sky would have to be painted anew at every step.
   const line = Math.round(homeY / zoom + y);
   uHigh[0] = line - SKY;
   uHigh[1] = line - TOWN;
+  const { shown, sky, look } = weather;
+  // They lean over the front, so high up they begin and end later.
+  const leans = homeX / zoom + SKY / look.steep;
+  uClouds.set(shown > 0 ? [Math.round(sky.from + leans), Math.round(sky.to + leans), shown] : [0, 0, 0]);
+}
+
+/** How much of the moon the clouds have left, 0..1, if it stands in this column of the picture. */
+export function moonlit(column: number): number {
+  const [from, to, thick] = moonlight.uniforms.uClouds as unknown as [number, number, number];
+  return 1 - thick * smoothstep(0, CLOSES, column - from) * smoothstep(0, CLOSES, to - column);
 }

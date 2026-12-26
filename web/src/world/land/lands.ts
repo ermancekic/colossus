@@ -105,7 +105,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     air: [0.92, 0.85, 0.72],
     clouds: 0xfff4e0,
     // Dusty, the color of plums and old copper.
-    night: { light: [0.55, 0.47, 0.7], tint: [1.22, 0.98, 0.94], trace: [0.2, 0.06, -0.1] },
+    night: { light: [0.55, 0.47, 0.7], tint: [1.22, 0.98, 0.94], trace: [0.12, 0.04, -0.06] },
     shine: 1,
     // They are of the same pale stone as the Hushed in their nightgowns.
     litter: 0xb4a5a8,

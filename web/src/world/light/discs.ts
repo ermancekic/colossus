@@ -4,7 +4,7 @@ import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 const RADII = [8, 12, 18, 26, 36, 48, 62, 80, 104, 136, 176, 226, 290] as const;
 /** In the middle hardly anything is left of the night, and how fast it comes back further out. */
 const MIDDLE = 0.96;
-const FADES = 1.6;
+const FADES = 2;
 
 /** White discs that fade to nothing, all in one picture. Gives the one whose radius is nearest. */
 export function discs(): (radius: number) => Texture {

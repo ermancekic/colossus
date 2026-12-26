@@ -1,10 +1,14 @@
 import type { Texture } from 'pixi.js';
 import type { Camera } from '../camera';
 import type { Hours } from '../light/hours';
+import { hash } from '../math';
 import { MOONLIGHT, moonlight } from '../light/moonlight';
 import { Painting } from '../painting';
 import { BLOTCHES, pixelMesh, writeFrame } from '../pixels';
 import { DITHER } from './paint';
+
+/** Now and then a star falls: milliseconds from one to the next and for which it is seen, its direction and how fast it is. */
+const FALLING = { every: 23_000, lasts: 620, way: [0.89, 0.456], speed: 0.42 } as const;
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
@@ -36,6 +40,8 @@ uniform vec3 uTrace;
 uniform float uTwinkle;
 /** Where the band of stars lies. */
 uniform float uBand;
+/** The head of a shooting star, and how bright it is. */
+uniform vec3 uFalling;
 ${DITHER}
 ${BLOTCHES}
 ${MOONLIGHT}
@@ -66,6 +72,15 @@ vec3 stars(vec2 at) {
   // Most are white, some blue, and a few as warm as our lamps.
   vec3 hue = kind > 0.86 ? vec3(1.0, 0.82, 0.62) : kind > 0.5 ? vec3(0.78, 0.86, 1.0) : vec3(1.0, 0.98, 0.94);
   return hue * max(small, large) + vec3(0.2, 0.17, 0.27) * band * (0.55 + 0.9 * dither(at));
+}
+
+/** A thin streak that fades behind its head. */
+float falling(vec2 at) {
+  vec2 behind = uFalling.xy - at;
+  const vec2 way = vec2(${FALLING.way.join(', ')});
+  float along = dot(behind, way);
+  bool on = along >= 0.0 && along < 44.0 && abs(dot(behind, vec2(-way.y, way.x))) < 0.6;
+  return on ? uFalling.z * (1.0 - along / 44.0) : 0.0;
 }
 
 void main() {
@@ -108,10 +123,11 @@ void main() {
     vec3 night = pick(uNight, cell) * uTint;
     float trace = smoothstep(330.0, 520.0, cell.y + grain * 18.0);
     night += uTrace * trace * trace;
+    night += falling(at) * vec3(0.95, 0.97, 1.0);
     night += stars(at) * smoothstep(505.0, 330.0, cell.y) * smoothstep(0.55, 1.0, uDark);
     night = mix(night, vec3(0.34, 0.42, 0.56), uCold * 0.45);
     color = mix(color, night, uDark * (1.0 - 0.75 * uRed * smoothstep(-420.0, 40.0, at.x - uSun.x) * smoothstep(190.0, 20.0, abs(at.y - uSun.y))));
-    color /= moonlight(at.y);
+    color /= moonlight(at);
   }
   finalColor = vec4(min(color, 1.0), 1.0);
 }`;
@@ -181,6 +197,7 @@ export class Sky {
         uTrace: { value: new Float32Array(3), type: 'vec3<f32>' },
         uTwinkle: { value: 0, type: 'f32' },
         uBand: { value: 0, type: 'f32' },
+        uFalling: { value: new Float32Array(3), type: 'vec3<f32>' },
       },
       { moonlight },
     );
@@ -243,8 +260,23 @@ export class Sky {
     u.uBand = 0.5 * (camera.homeX / zoom + BAND);
     u.uTwinkle = Math.floor((clock * GLITTERS) / 1000);
     painting.uses(11, u.uTwinkle);
-    painting.uses(12, moonlight.uniforms.uHigh[0]!);
+    painting.uses(14, this.#fall(clock, camera.width / zoom));
+    const { uHigh, uClouds } = moonlight.uniforms;
+    painting.uses(12, uHigh[0]!);
+    painting.uses(15, uClouds[2]! + uClouds[0]! * WIDE + uClouds[1]! * WIDE ** 2);
     // Both change together, from one land to the next.
     painting.uses(13, u.uTint[0]! + u.uTrace[0]!);
+  }
+
+  /** Gives the milliseconds since the last star began to fall, or how long that takes once it is gone. */
+  #fall(clock: number, width: number): number {
+    const { every, lasts, way, speed } = FALLING;
+    const age = Math.min(clock % every, lasts);
+    const turn = Math.floor(clock / every);
+    const gone = speed * age;
+    this.#uniforms.uFalling[0] = Math.round((0.15 + 0.6 * hash(turn, 1)) * width + way[0] * gone);
+    this.#uniforms.uFalling[1] = Math.round(12 + 90 * hash(turn, 2) + way[1] * gone);
+    this.#uniforms.uFalling[2] = Math.sin((Math.PI * age) / lasts);
+    return age;
   }
 }

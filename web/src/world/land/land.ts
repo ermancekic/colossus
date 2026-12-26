@@ -412,7 +412,7 @@ export class Land {
       sky.trace[i] = lerp(here.trace[i]!, ahead.trace[i]!, progress);
     }
     sky.update(hours, moment.clock, camera);
-    const sunny = (1 - hours.night) * (1 - overcast(weather, camera.home.right));
+    const sunny = (1 - Math.min(1, 1.6 * hours.night)) * (1 - overcast(weather, camera.home.right));
     const shafts = (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * sunny;
     this.#glow.update(sky.sun, shafts, hours.red, ms, camera);
     this.#bank.update(weather, (1 - hours.night) * (1 - this.#reign) * (1 - cold), camera);

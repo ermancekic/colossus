@@ -371,7 +371,8 @@ export async function createWorld(
     snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson) * (1 - hours.night), moment.beastX, moment.dt, camera);
-    const sun = (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - hours.night);
+    const sun =
+      (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - Math.min(1, 1.3 * hours.night));
     const sunny = 1 - overcast(weather, camera.home.right);
     const warm = sun * sunny * (1 - tide.reign) * (1 - 0.8 * chill.value);
     const chilly = Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat));
@@ -439,7 +440,7 @@ export async function createWorld(
     hours.update(moment, tide, land.valley);
     setDusk(tide, hours);
     // For the length of a flash the night is as bright as day.
-    setMoonlight(land.nightlight, hours.night * (1 - 0.6 * weather.bolt.light), camera);
+    setMoonlight(land.nightlight, hours.night * (1 - 0.6 * weather.bolt.light), weather, camera);
     breath.update(moment);
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
