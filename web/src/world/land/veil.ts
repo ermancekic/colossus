@@ -52,7 +52,7 @@ float drizzle(vec2 at) {
 /** Wind everywhere, column where a gust begins, how much stronger it is, and how far its waves have run. Below 0 it blows to the left. */
 uniform vec4 uBlow;
 float blown(float column) {
-  float gust = smoothstep(-10.0, 90.0, column - uBlow.y) * (1.0 - smoothstep(420.0, 760.0, column - uBlow.y));
+  float gust = smoothstep(-100.0, 0.0, column - uBlow.y) * (1.0 - smoothstep(420.0, 760.0, column - uBlow.y));
   return (uBlow.x + uBlow.z * gust) * (0.78 + 0.22 * sin(column * 0.045 + uBlow.w));
 }
 /** How wet the land is, from which column on, and seconds for what glitters on it. */

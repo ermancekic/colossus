@@ -43,6 +43,8 @@ interface Slot extends Particle {
 
 /** Units per second at which a full wind carries what weighs nothing. */
 const CARRIES = 300;
+/** Units beyond the left edge of the picture at which something is gone for good. */
+const BEYOND = 60;
 const LOOP_MS = 120;
 /** Fades during this last part of its life. */
 const FADE = 0.25;
@@ -95,7 +97,8 @@ export class Particles {
     for (let i = this.#busy.length - 1; i >= 0; i--) {
       const slot = this.#busy[i]!;
       slot.age += milliseconds;
-      if (slot.age >= slot.life) {
+      // Whatever is blown out of the picture makes room for the next.
+      if (slot.age >= slot.life || slot.sprite.x < this.#scene.left - BEYOND) {
         slot.sprite.visible = false;
         this.#busy[i] = this.#busy[this.#busy.length - 1]!;
         this.#busy.pop();

@@ -192,7 +192,7 @@ export class WeatherView {
   /** The wind `x` units from the beast's centre, -1..1, negative against the way we walk. */
   blows(x: number): number {
     const { steady, gust, front } = this.gale;
-    return steady + gust * smoothstep(front - 10, front + 90, x) * (1 - smoothstep(front + 420, front + 760, x));
+    return steady + gust * smoothstep(front - 100, front, x) * (1 - smoothstep(front + 420, front + 760, x));
   }
 
   /** `calm`: whoever asked for less motion gets a steady wind. */

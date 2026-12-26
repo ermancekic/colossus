@@ -102,7 +102,11 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 ### Tag, Nacht und Wetter
 
 - `light/hours.ts` liest die Uhrzeit und sagt, wie dunkel es ist: `night` ohne den roten Mond, `dark` für alles, was in jeder Dunkelheit leuchtet. Was das Bild verdunkelt, trifft sich nur hier. Die Uhrzeit wird nie zwischen zwei Schritten gemischt, sonst liefe die Sonne am Ende der Nacht zurück.
-- `light/weather.ts` hält das Wetter in Einheiten der Welt: Art, Stärke am Tier, beide Ränder, Wind, nächste Böe. `light/lamps.ts` ist der Platz für das Licht der Nacht, zwischen der Dunkelheit (`gloom.ts`) und allem, was selbst leuchtet. Beide zeichnen noch nichts.
+- **Eine Front** hat Ränder, auch im Bild: An einem Ende regnet es schon, am anderen scheint noch die Sonne. `light/weather.ts` hält ihren Zustand und die Tabelle `LOOKS`, wie jedes Wetter aussieht. `at(x)` sagt, wie stark es an einer Stelle ist, `blows(x)`, wie stark dort der Wind weht. Die Regeln vergessen eine Front, sobald ihr Ende am Tier ist. Das Bild lässt sie weiterziehen, bis sie hinter uns verschwunden ist.
+- **Wer sie zeichnet:** `land/bank.ts` stapelt aus den beiden Wolkentürmen eine Bank, die am Horizont auftaucht, über uns hinwegzieht und den Himmel hinter sich wieder freigibt, dazu ferne Blitze und den Regenbogen. Ist sie geschlossen, wird der Himmel dahinter nicht gezeichnet. `land/veil.ts` hält die Werte, die alle Ebenen teilen: Luft, Wind, Nässe. Danach bleichen die Ebenen aus, biegen sich Bäume und Gras, fällt Regen in der Ferne und steht Wasser in den Pfützen (Merkmal `WET` in `land/layer.ts`). `light/downfall.ts` sind Tropfen und Sand, `light/mist.ts` die Bänke am Boden, und den Schatten der Front legt `light/light.ts` mit auf, damit kein weiteres Vollbild nötig ist.
+- **Eine Böe** kommt als Welle die Straße herunter und ist in dem Augenblick am Tier, den die Regeln nennen. `weather.taut` ist schon drei Sekunden vorher gespannt: Daran hängen die Bänder an den Hochdecks (`life/streamers.ts`). Was fliegt, nimmt der Wind mit, wenn seine Art `light` nennt (`life/particles.ts`). Wer weniger Bewegung will, bekommt einen gleichmäßigen Wind ohne Blitze.
+- **Ein Brüllen** reißt den Nebel auf: `weather.torn` ist das Loch, das alle Ebenen und Bänke aussparen.
+- `light/lamps.ts` ist der Platz für das Licht der Nacht, zwischen der Dunkelheit (`gloom.ts`) und allem, was selbst leuchtet.
 - **Was man lesen muss**, liegt in der Schicht `signs` über jeder Dunkelheit: Gedanken, Wünsche, Schilder, Zahlen und Beute.
 
 ### Kampf, Tod und Wegesrand
