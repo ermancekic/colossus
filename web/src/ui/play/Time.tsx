@@ -23,7 +23,7 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
   const speed = useReadable(session.speed);
   const elapsed = useHud((hud) => t.format.clock(hud.tick));
   const part = useHud(({ sky }) => sky.part);
-  const tip = useHud(({ sky }) => hourTip(sky));
+  const tip = useHud(({ sky }) => hourTip(sky, session.beastName));
   return (
     <section className="panel time">
       <div className="row">

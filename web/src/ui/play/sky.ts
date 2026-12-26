@@ -296,7 +296,7 @@ export class Sky {
         return this.say({ line: t.events.weather_begins([event], beast), more }, ROOM.peace, false);
       }
       case 'weather_ends':
-        return this.say({ line: t.events.weather_ends([event], beast) }, ROOM.peace, false);
+        return this.say({ line: t.skies[event.kind].ends }, ROOM.peace, false);
       case 'evening_circle':
         return this.say({ line: t.events.evening_circle([event], beast) }, ROOM.peace);
       case 'light_seen':

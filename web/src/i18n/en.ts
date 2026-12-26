@@ -416,11 +416,13 @@ const events: EventTexts = {
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
-  day_turns: ([e]) => `${hours.names[e!.part]}.`,
+  day_turns: ([e], beast) => hours.sleep(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
-  weather_ends: ([e]) => skies[e!.kind].ends,
-  gust: ([e]) => (e!.hurt > 0 ? `A gust. It takes hold of ${many(e!.hurt, 'building', 'buildings')}.` : 'A gust.'),
+  weather_ends: ([e]) =>
+    `The storm has left ${many(e!.hurt, 'building', 'buildings')} damaged. Mending takes ${f.number(e!.wood)} wood.`,
+  gust: ([e]) =>
+    e!.held ? 'We held on, and the gust took little.' : `A gust tears at ${many(e!.hurt, 'building', 'buildings')}.`,
   evening_circle: ([e]) => fireside(e!.tale),
   light_seen: ([e]) => `A light on the road ahead.${e!.kind ? ` ${lights[e!.kind].scouted}` : ''}`,
   light_reached: ([e]) => lights[e!.kind].reached,
@@ -735,7 +737,7 @@ export const t = {
     /** The key asks first. */
     again: (house: string) => `There is no wood for it. L again, and the ${house} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
-    wet: 'In the rain it burns only half as well.',
+    wet: 'In the rain the Frost does not shy back as far.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
     dearer: (more: number) => `Each fire on this stretch costs ${f.number(more)} more. The next stretch begins anew.`,
   },

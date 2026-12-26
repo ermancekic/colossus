@@ -84,6 +84,9 @@ const LOOKS: Record<Kind, Look | null> = {
   sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
   child_awake: { icon: 'people', tone: 'good' },
+  day_turns: { icon: 'rest', tone: 'good', own: true },
+  gust: { icon: 'storm', tone: 'bad', own: true },
+  weather_ends: { icon: 'repair', tone: 'bad', own: true },
 
   // Written in the sky.
   leg_begins: null,
@@ -102,9 +105,7 @@ const LOOKS: Record<Kind, Look | null> = {
   ringer_answered: null,
   raid_ends: null,
   ended: null,
-  day_turns: null,
   weather_begins: null,
-  weather_ends: null,
   evening_circle: null,
   light_seen: null,
   light_reached: null,
@@ -135,7 +136,6 @@ const LOOKS: Record<Kind, Look | null> = {
   delivered: null,
   beast_struck: null,
   pitch_poured: null,
-  gust: null,
 };
 
 /** What an old decision brings is not always bad. */
@@ -205,7 +205,11 @@ export class Messages {
     // Loaded in the middle of it.
     if (session.hud.get().beast.motion === 'shaking') this.#shaken = { lost: [], damaged: 0, whole: false };
     this.#stop = [
-      session.onEvents((events) => events.forEach(this.#take)),
+      session.onEvents((events) => {
+        // The sky comes before everybody else, so whatever is damaged up to a gust is told with it.
+        const gust = events.findIndex(({ ev }) => ev === 'gust');
+        events.filter(({ ev }, i) => i > gust || ev !== 'building_damaged').forEach(this.#take);
+      }),
       // Nobody is told to build a tent beside the news that it stands.
       session.hud.subscribe(() => this.#isOver?.(session.hud.get()) && this.forgetAnswer()),
     ];
@@ -287,7 +291,19 @@ export class Messages {
         break;
       }
       case 'hounds_gone':
-        this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== 'hounds_coming'));
+        this.#forget('hounds_coming');
+        break;
+      case 'day_turns': {
+        // The last night is no longer than our way through it, and nobody sleeps in it.
+        const { leg, legs } = this.#session.hud.get().route;
+        if (event.part !== 'morning' || leg + 1 >= legs) return;
+        break;
+      }
+      case 'gust':
+      case 'weather_ends':
+        // What a storm has done is told after each gust, and in the end what is left of that.
+        this.#forget('gust');
+        if (event.hurt === 0) return;
         break;
     }
     const look = LOOKS[event.ev];
@@ -315,6 +331,10 @@ export class Messages {
     // All events of one message are of the same kind, which the type of the table cannot express.
     const write = t.events[first!.ev] as (events: readonly Event[], beast: string) => string;
     return write(events, this.#session.beastName);
+  }
+
+  #forget(kind: Kind): void {
+    this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== kind));
   }
 
   /** Three buttons are gone with it. That is not to be found out in the moment they are needed. */
@@ -359,6 +379,8 @@ export class Messages {
 
 function toneOf(event: Event, { tone }: Look): Tone {
   if (event.ev === 'aftermath') return TURNS[event.what];
+  if (event.ev === 'day_turns') return event.sleepless > 0 ? 'bad' : 'good';
+  if (event.ev === 'gust') return event.held ? 'plain' : 'bad';
   // What we take down ourselves is no loss.
   return event.ev === 'building_lost' && event.thrown ? 'bad' : tone;
 }
