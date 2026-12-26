@@ -9,8 +9,21 @@ import { DITHER, PALE_BEHIND_FROST } from './paint';
  * `SEAM`: changes to the next landscape at an exact spot on the ground.
  * `LONE`: the picture is there only once, its ends go on mirrored.
  * `SHADE`: clouds throw their shadows on it. `QUAKE`: shivers under the feet.
+ * `RARE`: single things are missing in most repetitions of the picture.
  */
-type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE';
+type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE' | 'RARE';
+
+/** A thing that would soon be known by heart if it came with every repetition of the picture. */
+export interface Rare {
+  /** Its first column, and the one behind its last. */
+  readonly from: number;
+  readonly to: number;
+  /** It is there once in so many repetitions, and in the how manieth of them. */
+  readonly every: number;
+  readonly nth: number;
+}
+/** So many of them can be in one picture. */
+const RARITIES = 2;
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
@@ -42,9 +55,15 @@ uniform vec4 uRimeAhead;
 /** Shadows of clouds: how dark, columns they have moved, columns of the land per unit. */
 uniform vec3 uShade;
 #endif
-#ifdef LONE
+#if defined(LONE) || defined(RARE)
 /** Columns that have gone by before the current tile. */
 uniform float uLap;
+#endif
+#ifdef RARE
+/** Things that are only in some tiles, here and then ahead: first column, the one behind the last, every how many, which. */
+uniform vec4 uRare[${2 * RARITIES}];
+/** Rows the picture lies lower, here and ahead. */
+uniform vec2 uLower;
 #endif
 #ifdef QUAKE
 /** Two footfalls: column, strength in pixels, phase. */
@@ -86,6 +105,17 @@ vec4 pick(vec4 place, vec2 cell) {
   return texelFetch(uAtlas, ivec2(place.xy + inside), 0);
 }
 
+#ifdef RARE
+bool lacking(vec2 cell, float width, int first) {
+  float column = tile(cell.x, width);
+  float lap = floor((cell.x + uLap + 0.5) / width);
+  for (int i = first; i < first + ${RARITIES}; i++) {
+    if (column >= uRare[i].x && column < uRare[i].y && mod(lap, uRare[i].z) != uRare[i].w) return true;
+  }
+  return false;
+}
+#endif
+
 void main() {
   vec2 cell = floor(vec2(vPixel.x + uShift, vPixel.y) / uZoom);
   float grain = dither(cell);
@@ -101,9 +131,15 @@ void main() {
     from.x += floor(force * sin(uQuake[i].z - abs(away) * 0.11 + floor(cell.x / 5.0)) + 0.5);
   }
 #endif
-  vec4 color = pick(uHere, from);
 #ifdef SEAM
   bool beyond = grain < uSeam.z && cell.x - uSeam.x > (grain - 0.5) * uSeam.y;
+#endif
+#ifdef RARE
+  if (lacking(cell, beyond ? uAhead.z : uHere.z, beyond ? ${RARITIES} : 0)) discard;
+  from.y -= beyond ? uLower.y : uLower.x;
+#endif
+  vec4 color = pick(uHere, from);
+#ifdef SEAM
   if (beyond) color = pick(uAhead, from);
   if (uRime.z > 0.0 && icy(cell, grain)) color = pick(beyond ? uRimeAhead : uRime, from);
 #endif
@@ -197,6 +233,8 @@ export class LandLayer {
         uShade: { value: new Float32Array([0, 0, 1]), type: 'vec3<f32>' },
         uQuake: { value: new Float32Array(6), type: 'vec3<f32>', size: 2 },
         uLap: { value: 0, type: 'f32' },
+        uRare: { value: new Float32Array(8 * RARITIES), type: 'vec4<f32>', size: 2 * RARITIES },
+        uLower: { value: new Float32Array(2), type: 'vec2<f32>' },
         uDusky: { value: lerp(1, DUSKY_NEAR, Math.min(1, options.parallax)), type: 'f32' },
       },
       dusk,
@@ -210,6 +248,20 @@ export class LandLayer {
   show(here: Texture, ahead: Texture): void {
     writeFrame(this.#uniforms.uHere, here);
     writeFrame(this.#uniforms.uAhead, ahead);
+  }
+
+  /** What is only now and then in the pictures before and behind the seam. */
+  thin(here: readonly Rare[], ahead: readonly Rare[]): void {
+    const { uRare } = this.#uniforms;
+    uRare.fill(0);
+    [here, ahead].forEach((things, side) =>
+      things.forEach(({ from, to, every, nth }, i) => uRare.set([from, to, every, nth], 4 * (side * RARITIES + i))),
+    );
+  }
+
+  /** Units by which the pictures before and behind the seam lie lower. */
+  lower(here: number, ahead: number): void {
+    this.#uniforms.uLower.set([Math.round(here), Math.round(ahead)]);
   }
 
   /** Pictures of their own for the part behind the frost, before and behind the seam. */

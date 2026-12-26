@@ -1,5 +1,7 @@
 import { Sprite } from 'pixi.js';
 import type { SpriteSpec } from '../../assets/manifest';
+import { FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
+import type { FrameView } from '../../sim/contract';
 import { waysideTint } from '../land/dusk';
 import type { Moment, Scene } from '../scene';
 import { approach } from './rows';
@@ -13,8 +15,9 @@ const REACH = 140;
 /** What is left of the near pillar while it would be in the way, and how fast it goes. */
 const GHOST = 0.3;
 const FADE_MS = 300;
-/** Units from the beast's centre within which it hides the town. */
-const HIDES = 250;
+/** Units from the beast's centre to its tail and to where its head begins. Its muzzle is where it carries it. */
+const TAIL = -215;
+const HEAD = 175;
 
 export interface ArchArt {
   readonly near: SpriteSpec;
@@ -27,12 +30,15 @@ export class Arch {
   readonly #scene: Scene;
   readonly #near: Sprite;
   readonly #far: Sprite;
+  /** Half of the width of the near pillar. */
+  readonly #half: number;
   /** High above the town. Its picture may move. */
   readonly span: Sprite;
 
   constructor(scene: Scene, art: ArchArt) {
     this.#scene = scene;
     const { textures, layers } = scene;
+    this.#half = art.near.w / 2;
     this.#near = layers.front.addChild(new Sprite(textures.one(art.near)));
     this.#far = layers.behind.addChildAt(new Sprite(textures.one(art.far)), 0);
     this.span = layers.air.addChildAt(new Sprite(textures.one(art.span)), 0);
@@ -45,7 +51,7 @@ export class Arch {
   }
 
   show(worldX: number, moment: Moment): void {
-    const { tide, view } = this.#scene;
+    const { tide } = this.#scene;
     const parts = [this.#near, this.#far, this.span];
     const visible = this.isSeen(worldX, moment);
     for (const part of parts) part.visible = visible;
@@ -54,9 +60,7 @@ export class Arch {
     this.#near.position.set(x + NEAR.x, NEAR.y);
     this.#far.position.set(x + FAR.x, FAR.y);
     this.span.position.set(x + SPAN.x, SPAN.y);
-    // Whoever builds has to see the back, and whoever stands there would look at nothing else.
-    const stays = moment.speed === 0 && Math.abs(worldX - moment.beastX) < HIDES;
-    const goal = view.placing.get() || stays ? GHOST : 1;
+    const goal = this.#isInTheWay(worldX - moment.beastX + NEAR.x, moment) ? GHOST : 1;
     this.#near.alpha = approach(this.#near.alpha, goal, moment.realDt / FADE_MS);
     for (const part of parts) part.tint = waysideTint(tide.crimson, tide.reign);
   }
@@ -64,4 +68,27 @@ export class Arch {
   destroy(): void {
     for (const part of [this.#near, this.#far, this.span]) part.destroy();
   }
+
+  /**
+   * Whether there is more to see than the near pillar, which stands `x` units
+   * from the beast's centre. The face is never hidden, and nobody who means harm.
+   * Whoever builds has to see the back, and whoever stands there would look at
+   * nothing else. While we just walk through, it may pass before the town.
+   */
+  #isInTheWay(x: number, { frame, speed }: Moment): boolean {
+    const { view, beast } = this.#scene;
+    const covers = (from: number, to: number) => x + this.#half > from && x - this.#half < to;
+    const muzzle = beast.nose.x;
+    if (view.placing.get() || isFought(frame) || covers(HEAD, muzzle)) return true;
+    return speed === 0 && covers(TAIL, muzzle);
+  }
+}
+
+/** Whether anybody is here who means harm, wherever they are. */
+function isFought({ current }: FrameView): boolean {
+  const start = current[Head.FoesAt]!;
+  for (let i = 0; i < current[Head.FoesLen]!; i++) {
+    if (current[start + i * FOESLOT_STRIDE + FoeSlot.Hostile] !== 0) return true;
+  }
+  return false;
 }

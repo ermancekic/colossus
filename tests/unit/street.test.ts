@@ -1,13 +1,18 @@
 /** The Fallen City in the picture: its houses, its noise and the silence in it. */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../web/src/generated/layout';
 import type { Moment } from '../../web/src/world/scene';
 import { Breath } from '../../web/src/world/light/breath';
+import { foes, street } from '../../web/src/assets/manifest';
+import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind } from '../../web/src/generated/types';
+import { COATS, INDOORS } from '../../web/src/world/life/coats';
 import { Noises } from '../../web/src/world/life/noises';
 import { atDoor } from '../../web/src/world/life/street';
 import { edited, inTheRuins, read, type Ruins, type State } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
+import { stage } from '../support/stage';
 
 const FULL = 1_000_000;
 const save = read('full-town');
@@ -116,5 +121,107 @@ describe('the world holds its breath', () => {
     breath.reset();
     breath.update(at(1, 0));
     expect(breath.value).toBe(1);
+  });
+});
+
+/** One pixel wider than the picture to each side. */
+const EDGE = { ...foes['hushed-0'], w: foes['hushed-0'].w + 2, h: foes['hushed-0'].h + 2 };
+const somebody = (kind: FoeKind, act: FoeAct, X: number, Hostile = 1, Hp = 12) => ({
+  Kind: FOE_KIND.indexOf(kind),
+  Act: FOE_ACT.indexOf(act),
+  X,
+  Hostile,
+  Hp,
+});
+
+describe('an arch lets us see what matters', () => {
+  const ARCH = 3;
+  const nearPillar = (X: number, Speed: number, foes: Parameters<typeof stage>[1]['foes'] = []) => {
+    const session = city({ stir: 0, beds: 30 });
+    stage(session, { head: { Speed }, foes, fronts: [{ Look: ARCH, X }] });
+    screen.show(session);
+    screen.run(1_000);
+    return screen.find('front', street.archNear)[0]!.alpha;
+  };
+
+  test('it stands before the town while we only walk through', () => {
+    expect(nearPillar(0, 2_200)).toBe(1);
+  });
+
+  test('nobody has to look through stone for the face of the beast', () => {
+    for (const x of [230, 280, 330]) expect(nearPillar(x, 2_200), `at ${x}`).toBeLessThan(0.5);
+    expect(nearPillar(420, 2_200)).toBe(1);
+  });
+
+  test('nor for the town where we stand, nor for anybody who means harm', () => {
+    expect(nearPillar(0, 0)).toBeLessThan(0.5);
+    expect(nearPillar(0, 2_200, [somebody('hushed', 'walk', -300)])).toBeLessThan(0.5);
+    expect(nearPillar(0, 2_200, [somebody('ringer', 'sleep', 300, 0)])).toBe(1);
+  });
+});
+
+test('awake the Ringer stands before the legs of the beast, and once he is hit he shows how he is', () => {
+  const session = city({ stir: 900_000, awake: true, beds: 30 });
+  const rings = (act: FoeAct, health: number) => {
+    stage(session, { foes: [somebody('ringer', act, 100, act === 'sleep' ? 0 : 1, health)] });
+    screen.run(1_500);
+    const [behind, front] = ['behind', 'front'].map((layer) => screen.find(layer, foes.ringer));
+    return { behind: behind!.length, front: front!.length, bar: front![0]?.parent!.children.at(-1)!.visible };
+  };
+  stage(session, {});
+  screen.show(session);
+  expect(rings('sleep', 12)).toMatchObject({ behind: 1, front: 0 });
+  expect(rings('wake', 12)).toMatchObject({ behind: 0, front: 1, bar: false });
+  expect(rings('hurt', 4)).toMatchObject({ front: 1, bar: true });
+  screen.run(20_000);
+  expect(rings('ring', 4)).toMatchObject({ front: 1, bar: true });
+});
+
+test('from their door on the Hushed have a red edge, as long as they look for us', () => {
+  const session = city({ stir: 900_000, awake: true, beds: 30 });
+  stage(session, {
+    foes: [somebody('hushed', 'rise', 90), somebody('hushed', 'walk', 200), somebody('hushed', 'walk', 300, 0)],
+    fronts: [{ Look: 0, X: 90 }],
+  });
+  screen.show(session);
+  screen.run(100);
+  expect(['behind', 'front'].map((layer) => screen.find(layer, EDGE).length)).toEqual([1, 1]);
+});
+
+test('whoever walks in his sleep holds a candle, and gets the red edge only when he wakes', () => {
+  const session = city({ stir: 500_000, beds: 30 });
+  /** The one with a candle in his picture needs no other. */
+  const CANDLESTICK = { ...foes['hushed-0'], w: 5, h: 9 };
+  const shows = (act: FoeAct, hostile: number) => {
+    const both = [0, 1].map((Look) => ({ ...somebody('hushed', act, 200 + 60 * Look, hostile, 2), Look }));
+    stage(session, { foes: both });
+    screen.run(300);
+    return { candles: screen.find('front', CANDLESTICK).length, edges: screen.find('front', EDGE).length };
+  };
+  stage(session, {});
+  screen.show(session);
+  expect(shows('sleepwalk', 0)).toEqual({ candles: 1, edges: 0 });
+  expect(shows('rise', 1)).toEqual({ candles: 0, edges: 2 });
+});
+
+describe('no house stands there twice', () => {
+  test('those that look the same wear different coats', () => {
+    const session = city({ stir: 0, beds: 30 });
+    stage(session, { fronts: [-380, 0, 380].map((X) => ({ Look: 1, X })) });
+    screen.show(session);
+    screen.run(100);
+    const houses = screen.find('behind', street['front-1']);
+    expect(houses).toHaveLength(3);
+    expect(new Set(houses.map(({ texture }) => texture.source)).size).toBe(3);
+  });
+
+  test('and every coat is painted with the colors of this land', () => {
+    const palettes = JSON.parse(readFileSync(new URL('../fixtures/palettes.json', import.meta.url), 'utf8')) as Record<
+      string,
+      string[]
+    >;
+    const colors = new Set(palettes.ruins!.map((color) => Number(color.replace('#', '0x'))));
+    const used = [...COATS, INDOORS].flatMap((paint) => [...Object.keys(paint).map(Number), ...Object.values(paint)]);
+    expect(used.filter((color) => !colors.has(color)).map((color) => color.toString(16))).toEqual([]);
   });
 });

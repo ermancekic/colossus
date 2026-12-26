@@ -78,8 +78,10 @@ export async function createWorld(
   const camera = new Camera();
   const land = new Land(textures, camera);
   const stage = new Container();
-  const [behind, beastPlace, front] = [new Container(), new Container(), new Container()];
-  const [air, shine] = [new Container(), new Container()];
+  // The names are for whoever looks for something in there, a test for example.
+  const layer = (label: string) => new Container({ label });
+  const [behind, beastPlace, front] = [layer('behind'), layer('beast'), layer('front')];
+  const [air, shine] = [layer('air'), layer('shine')];
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);

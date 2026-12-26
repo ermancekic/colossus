@@ -4,8 +4,9 @@
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { WebGLRenderer } from 'pixi.js';
+import { Sprite, WebGLRenderer, type Container } from 'pixi.js';
 import { vi } from 'vitest';
+import type { SpriteSpec } from '../../web/src/assets/manifest';
 import { createViewState, type ViewState } from '../../web/src/game/view-state';
 import type { GameSession } from '../../web/src/sim/contract';
 import { createWorld, type World } from '../../web/src/world';
@@ -107,6 +108,8 @@ export interface Screen {
   run(milliseconds: number): void;
   /** Moves the mouse there and presses its left button. */
   click(x: number, y: number): void;
+  /** What is in the picture right now and as large as this one, in one of the layers of world/scene.ts. */
+  find(layer: string, picture: SpriteSpec): Sprite[];
 }
 
 export async function openScreen(missing?: RegExp): Promise<Screen> {
@@ -120,6 +123,17 @@ export async function openScreen(missing?: RegExp): Promise<Screen> {
     world,
     view,
     show: (session) => world.show(session),
+    find(layer, { w, h }) {
+      const [stage] = vi.mocked(WebGLRenderer.prototype.render).mock.lastCall! as unknown as [Container];
+      const found: Sprite[] = [];
+      const search = (box: Container) => {
+        if (!box.visible) return;
+        if (box instanceof Sprite && box.texture.frame.width === w && box.texture.frame.height === h) found.push(box);
+        for (const child of box.children) search(child);
+      };
+      search(stage.getChildByLabel(layer)!);
+      return found;
+    },
     run(milliseconds) {
       for (const end = now + milliseconds; now < end;) next!((now += 50));
     },

@@ -72,8 +72,10 @@ interface Bell {
   readonly y: number;
   /** The pictures in which his lamp burns. */
   readonly lamp: { readonly x: number; readonly y: number; readonly tags: readonly string[] };
-  /** Milliseconds into an act at which it strikes, or comes down on the ground. */
+  /** Milliseconds into an act at which it strikes, is lifted or comes down on the ground. */
   readonly lands: Readonly<Partial<Record<FoeAct, number>>>;
+  /** Milliseconds at which each picture of his waking ends: nobody is on his feet at once after three hundred years. */
+  readonly wakes: readonly number[];
 }
 
 /** What else is needed of those whom foes.ts draws. */
@@ -90,13 +92,17 @@ export interface FigureLook extends FoeLook {
   /** Units covered while one frame of its walk is shown. */
   readonly stride: number;
   readonly flies: boolean;
-  /** Stands beyond the road, behind the legs of the beast. */
-  readonly far: boolean;
+  /**
+   * Stands beyond the road, behind the legs of the beast: always, or only until
+   * something has woken it. Then it steps forward, and nothing hides it any more.
+   */
+  readonly far: boolean | 'asleep';
   /**
    * When it does harm and gets a red edge, so that nobody takes it for one of
-   * ours: among the houses only, at the legs of the beast or in a dive, too.
+   * ours: among the houses only, at the legs of the beast or in a dive, too, or
+   * from its own door on, as long as it looks for us.
    */
-  readonly edge: 'aboard' | 'legs' | 'dive' | null;
+  readonly edge: 'aboard' | 'legs' | 'dive' | 'door' | null;
   /** Milliseconds it reels from a heavy blow, and by how many pixels. `null`: it only flinches. */
   readonly reels: { readonly ms: number; readonly pixels: number } | null;
   /** Milliseconds between two puffs of dust under its feet or wheels. */
@@ -105,6 +111,17 @@ export interface FigureLook extends FoeLook {
   readonly bell: Bell | null;
   /** Comes out of a house and goes back into one. */
   readonly indoors: boolean;
+  /**
+   * The candle of those who walk in their sleep: from the feet to the top left
+   * corner of its stick, looking to the right, for each look.
+   */
+  readonly candle:
+    | readonly {
+        readonly x: number;
+        readonly y: number;
+        /** It is in the picture already. */ readonly drawn: boolean;
+      }[]
+    | null;
   /** Carries away what it robs in a sack. */
   readonly sack: boolean;
   /** Climbs up on a rope with a hook. */
@@ -149,6 +166,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: { x: 8, y: -14, every: 2, tags: ['run'] },
     bell: null,
     indoors: false,
+    candle: null,
     sack: true,
     hooks: true,
   },
@@ -173,6 +191,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -197,6 +216,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: { x: 14, y: -20, every: 1, tags: ['walk'] },
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -222,6 +242,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -246,6 +267,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -270,6 +292,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -298,12 +321,16 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     stride: 4.6,
     flies: false,
     far: false,
-    edge: 'aboard',
+    edge: 'door',
     reels: null,
     dust: null,
     torch: null,
     bell: null,
     indoors: true,
+    candle: [
+      { x: 6, y: -13, drawn: false },
+      { x: 4, y: -13, drawn: true },
+    ],
     sack: false,
     hooks: false,
   },
@@ -321,13 +348,20 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     releases: {},
     stride: 12,
     flies: false,
-    far: true,
+    far: 'asleep',
     edge: null,
     reels: { ms: 900, pixels: 17 },
     dust: null,
     torch: null,
-    bell: { x: -12, y: -84, lamp: { x: 37, y: -77, tags: ['wake', 'ring', 'hurt'] }, lands: { ring: 460, sit: 840 } },
+    bell: {
+      x: -12,
+      y: -84,
+      lamp: { x: 37, y: -77, tags: ['wake', 'ring', 'hurt'] },
+      lands: { wake: 1700, ring: 460, sit: 840 },
+      wakes: [1700, 3000, 4200],
+    },
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },

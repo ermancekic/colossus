@@ -85,6 +85,10 @@ export const moonHeight = ({ homeY, zoom }: Camera): number => clamp(homeY / zoo
 /** No wonder shows up this near to the edge of a landscape. */
 const NO_WONDER = 480;
 
+/** Units of height on the screen from which on the plane before the eye has all the room it needs, and at which it lies lowest. */
+const ROOMY = 540;
+const CRAMPED = 384;
+
 /** Milliseconds the grass shivers after a footfall. */
 const SHIVER_MS = 620;
 /** Shadows of clouds glide over the land at this many units per second, against the walk. */
@@ -134,6 +138,7 @@ export class Land {
   }[];
   readonly #verge: LandLayer;
   readonly #ground: LandLayer;
+  readonly #near: LandLayer;
   /** The ground of each landscape behind the frost. */
   readonly #rimes: readonly Texture[];
   readonly #props: Props;
@@ -187,7 +192,12 @@ export class Land {
     );
     this.#giants = new Giants(textures, this.#roaming, HAZE_OF_GIANTS);
     this.#glow = new Glow(atlas);
-    this.#props = new Props(LANDSCAPES.map((land) => textures.tag(planeOf(textures, land, 'props'), 'prop')));
+    this.#props = new Props(
+      LANDSCAPES.map((land) => ({
+        pictures: textures.tag(planeOf(textures, land, 'props'), 'prop'),
+        tint: land.litter,
+      })),
+    );
     this.#frost = new Frost(textures);
     this.#wake = new Wake(textures);
     this.fog = this.#frost.before;
@@ -197,13 +207,14 @@ export class Land {
       const { edge, air, shade, ...options } = BANDS[name];
       // The verge is a second row of the foremost grass.
       const pictures = planes(name === 'verge' ? 'fore' : name);
-      const features = name === 'near' ? (['SEAM'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
+      const features = name === 'near' ? (['SEAM', 'RARE'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
       const layer = new LandLayer(pictures[0]!, { ...options, features });
       layers[name] = layer;
       return { layer, edge, air, shade, pictures };
     });
     this.#verge = layers.verge;
     this.#ground = layers.ground;
+    this.#near = layers.near;
 
     const [high, low] = [new Container(), new Container()];
     for (const backdrop of this.#backdrops) {
@@ -248,6 +259,7 @@ export class Land {
     this.#glow.fit(camera);
     for (const backdrop of this.#backdrops) backdrop.fit(camera);
     for (const { layer } of this.#bands) layer.fit(camera);
+    this.#settle();
   }
 
   /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
@@ -416,5 +428,16 @@ export class Land {
     this.#ahead = ahead;
     for (const { layer, pictures } of this.#bands) layer.show(pictures[here]!, pictures[ahead]!);
     this.#ground.freeze(this.#rimes[here]!, this.#rimes[ahead]!);
+    this.#near.thin(LANDSCAPES[here]!.near.rare, LANDSCAPES[ahead]!.near.rare);
+    this.#settle();
+  }
+
+  /** On a small screen the road is close to its lower edge, and so is whoever stands there. */
+  #settle(): void {
+    if (this.#here < 0) return;
+    const { height, zoom } = this.#camera;
+    const cramped = clamp((ROOMY - height / zoom) / (ROOMY - CRAMPED), 0, 1);
+    const [here, ahead] = [LANDSCAPES[this.#here]!, LANDSCAPES[this.#ahead]!];
+    this.#near.lower(cramped * here.near.lower, cramped * ahead.near.lower);
   }
 }

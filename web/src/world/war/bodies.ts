@@ -61,6 +61,8 @@ export class Bodies {
   readonly #noises: Noises;
   readonly #places: Places;
   readonly #onGround = new Container();
+  /** For whoever has died where nothing hides him. */
+  readonly #before = new Container();
   readonly #onBack = new Container();
   readonly #onRope = new Container();
   readonly #inAir = new Container();
@@ -84,6 +86,7 @@ export class Bodies {
     this.#places = new Places(scene, town);
     this.#shroud = scene.textures.one(war.shroud);
     scene.layers.behind.addChild(this.#onGround);
+    scene.layers.front.addChild(this.#before);
     scene.layers.town.addChild(this.#onBack);
     scene.layers.aboveTown.addChild(this.#onRope);
     scene.layers.air.addChild(this.#inAir);
@@ -124,7 +127,8 @@ export class Bodies {
   }
 
   destroy(): void {
-    for (const box of [this.#onGround, this.#onBack, this.#onRope, this.#inAir]) box.destroy({ children: true });
+    const boxes = [this.#onGround, this.#before, this.#onBack, this.#onRope, this.#inAir];
+    for (const box of boxes) box.destroy({ children: true });
     for (const turned of this.#tumbling.values()) turned.destroy();
   }
 
@@ -245,14 +249,10 @@ export class Bodies {
     const { sprite } = body;
     const landed = body.place === 'air' && place === 'ground' && sprite.parent;
     body.place = place;
+    // Whoever has stepped forward falls where he stands.
+    const road = body.foe && figureOf(body.foe)?.far === 'asleep' ? this.#before : this.#onGround;
     const box =
-      place === 'ground'
-        ? this.#onGround
-        : place === 'rope'
-          ? this.#onRope
-          : place === 'air'
-            ? this.#inAir
-            : this.#onBack;
+      place === 'ground' ? road : place === 'rope' ? this.#onRope : place === 'air' ? this.#inAir : this.#onBack;
     if (sprite.parent !== box) box.addChild(sprite);
     if (!landed) return;
     // It has died in the air or on the way down.
