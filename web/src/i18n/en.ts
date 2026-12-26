@@ -1057,7 +1057,9 @@ export const t = {
     moveAbout: 'Costs nothing but time.',
     demolish: 'Take down',
     refund: (refund: string) => (refund ? `Gives back ${refund}` : 'Gives nothing back'),
-    sure: (refund: string) => (refund ? `Really? ${refund} back` : 'Really? Nothing back'),
+    sure: 'Really?',
+    /** Nothing comes back. */
+    sureOfNothing: 'Really? For nothing',
     running: 'All is well here',
   },
 
