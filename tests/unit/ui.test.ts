@@ -52,9 +52,10 @@ test('after a raid the living and the dead are counted, ours by name', () => {
 });
 
 test('every tale and every ending fits on its card and names everybody', () => {
-  const facts = { beast: 'Bramble', joined: ['Wren', 'Hob'], lost: ['Nell'] };
+  const facts = { beast: 'Bramble', joined: ['Wren', 'Hob'], lost: ['Nell'], whom: ['Lowell', 'Una'] };
+  const whom = { dead: 'Lowell', leg: 4, friend: 'Una' };
   const texts = [
-    ...Object.values(t.tales).map((tale) => tale.text(facts.beast)),
+    ...Object.values(t.tales).map((tale) => tale.text(facts.beast, whom)),
     ...Object.values(t.endings).map((ending) => ending(facts)),
   ];
   for (const text of texts) {
@@ -327,6 +328,7 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
       beast: { wish: null },
       route: { sites: [] },
       war: { wounded: 0 },
+      sky: { part: 'day', weather: null },
     }) as unknown as Hud;
   const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
   expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);

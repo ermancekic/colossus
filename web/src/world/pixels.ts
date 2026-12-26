@@ -52,13 +52,13 @@ const shared = {
   uOrigin: { value: new Float32Array(2), type: 'vec2<f32>' },
 } as const;
 
-/** A quad drawn by `fragment`, together with its uniforms. `common` are uniforms it shares with others. */
+/** A quad drawn by `fragment`, together with its uniforms. `common` are groups of uniforms it shares with others. */
 export function pixelMesh<T extends Uniforms>(
   name: string,
   fragment: string,
   atlas: TextureSource,
   uniforms: T,
-  common?: UniformGroup,
+  common?: Readonly<Record<string, UniformGroup>>,
 ) {
   const own = {
     uSize: { ...shared.uSize, value: new Float32Array(2) },
@@ -68,9 +68,9 @@ export function pixelMesh<T extends Uniforms>(
   const group = new UniformGroup<typeof own>(own);
   const shader = new Shader({
     glProgram: GlProgram.from({ vertex, fragment: `#version 300 es\nprecision highp float;\n${fragment}`, name }),
-    resources: { uAtlas: atlas, uniforms: group, ...(common && { common }) },
+    resources: { uAtlas: atlas, uniforms: group, ...common },
   });
-  const mesh: PixelMesh = new Mesh({ geometry: quad, shader });
+  const mesh: PixelMesh = new Mesh({ geometry: quad, shader, label: name });
   return { mesh, uniforms: group.uniforms };
 }
 

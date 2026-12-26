@@ -15,6 +15,7 @@ export function Fork({ onFold }: { onFold: () => void }) {
   const stands = useHud(({ beast }) => beast.motion !== 'walking');
   const explained = useReadable(seenHints).includes('fork');
   if (!fork) return null;
+  const dark = t.fork.hours[fork.part];
   const close = () => {
     learn('fork');
     onFold();
@@ -24,7 +25,10 @@ export function Fork({ onFold }: { onFold: () => void }) {
     <section className="panel fork" aria-label={t.fork.title}>
       <header>
         <strong>{t.fork.title}</strong>
-        <span className="soft">{stands ? t.fork.ahead : t.fork.arrives(t.format.span(fork.ticks))}</span>
+        <span className="soft" data-tip={dark && t.fork.hoursAbout}>
+          {stands ? t.fork.ahead : t.fork.arrives(t.format.span(fork.ticks))}
+          {dark}
+        </span>
         <span className="soft undecided">{fork.choice === null && t.fork.undecided(session.beastName)}</span>
         <Button icon="minus" className="small" tip={t.fork.fold} onClick={close} />
       </header>
@@ -51,7 +55,7 @@ export function Fork({ onFold }: { onFold: () => void }) {
 }
 
 const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver', clouds: 'rain' };
-/** Whom the signs of a land with words of its own are about. */
+/** Who lives in a land instead of those who attack us elsewhere. */
 const DWELLERS: Partial<Record<Biome, IconName>> = { ruins: 'hushed' };
 
 interface WayProps {
@@ -105,7 +109,7 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
           const [name, about] = own ?? [t.fork.signs[sign], t.fork.signsAbout[sign]];
           return (
             <span key={sign} data-tip={`${name}\n${about}`}>
-              <Icon name={(own && DWELLERS[biome]) ?? SIGNS[sign]} />
+              <Icon name={(SIGNS[sign] === 'reaver' && DWELLERS[biome]) || SIGNS[sign]} />
               {name}
             </span>
           );
@@ -123,11 +127,11 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
 }
 
 /** What that land will ask of us, and whether our town goes with it. */
-function Meets({ gauge, causes, suits, ...halts }: Catch) {
+function Meets({ gauge, causes, suits, gain, ...halts }: Catch) {
   const words = t.gauges[gauge];
   const price = words.meets(halts);
   return (
-    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes)}`}>
+    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes, gain)}`}>
       <Icon name={suits ? 'check' : 'warning'} />
       {price}
     </span>

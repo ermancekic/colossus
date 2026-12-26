@@ -3,7 +3,8 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
-import type { IconName } from '../parts/Sprite';
+import { Icon, type IconName } from '../parts/Sprite';
+import { hourTip } from './hour';
 
 const SPEEDS: readonly { speed: Speed; icon: IconName }[] = [
   { speed: 1, icon: 'play' },
@@ -21,6 +22,8 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
   const { session } = useGame();
   const speed = useReadable(session.speed);
   const elapsed = useHud((hud) => t.format.clock(hud.tick));
+  const part = useHud(({ sky }) => sky.part);
+  const tip = useHud(({ sky }) => hourTip(sky, session.beastName));
   return (
     <section className="panel time">
       <div className="row">
@@ -36,7 +39,10 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
         ))}
         <Button icon="menu" className="apart" tip={`${t.time.menu} (Esc)`} onClick={onMenu} />
       </div>
-      <span className="caption">{speed === 0 ? <strong>{t.time.paused}</strong> : t.time.elapsed(elapsed)}</span>
+      <span className="caption" data-tip={tip}>
+        <Icon name={part} />
+        {speed === 0 ? <strong>{t.time.paused}</strong> : t.time.elapsed(elapsed)}
+      </span>
     </section>
   );
 }

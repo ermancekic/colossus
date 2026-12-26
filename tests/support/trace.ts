@@ -107,7 +107,7 @@ const COMMANDS: Record<Command['do'], true> = {
 };
 
 /** Every land of the game. The type asks for a new one, too. */
-const LANDS: Record<Biome, true> = { meadow: true, highland: true, ruins: true };
+const LANDS: Record<Biome, true> = { meadow: true, highland: true, ruins: true, desert: true };
 
 /** One sign at least of every part of the game, so that the comparison is worth something. */
 const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
@@ -115,6 +115,7 @@ const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
   'hushed_wake',
   'hushed_lose_us',
   'ringer_wakes',
+  'dry_rise',
   'joined',
   'shake_ends',
   'raid_ends',

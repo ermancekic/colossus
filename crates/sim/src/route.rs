@@ -204,6 +204,10 @@ pub struct Route {
     next_site: u32,
     #[serde(default)]
     pub marks: Vec<Landmark>,
+    /// World position up to which the road has been seen. What has been seen once
+    /// stays so, however dark or foggy it gets.
+    #[serde(default)]
+    pub seen: i32,
     pub frost_x: i32,
     frost_age: u32,
     pub frost: FrostStage,
@@ -231,6 +235,7 @@ impl Route {
             sites: Vec::new(),
             next_site: 1,
             marks: Vec::new(),
+            seen: 0,
             frost_x: TAIL - FROST_START,
             frost_age: 0,
             frost: FrostStage::Far,
@@ -622,6 +627,11 @@ impl Sim {
         self.climate().of(SkyPower::Sight, usual).max(READY_AHEAD)
     }
 
+    /// World position up to which we know the road.
+    pub(crate) fn seen(&self) -> i32 {
+        self.route.seen.max(self.beast.x + self.sight())
+    }
+
     /// Where the beast goes when nobody decides: to grass when it is hungry,
     /// around the mountains when it is weary, otherwise the short way.
     pub(crate) fn beast_prefers(&self) -> u8 {
@@ -638,6 +648,7 @@ impl Sim {
 
     pub(crate) fn phase_route(&mut self) {
         self.advance_frost();
+        self.route.seen = self.seen();
         let x = self.beast.x;
 
         let ahead = self.route.leg.end() - x;

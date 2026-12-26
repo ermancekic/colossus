@@ -287,6 +287,8 @@ impl Sim {
     // ----------------------------------------------------------- phase
 
     pub(crate) fn phase_red(&mut self) {
+        // No hound follows blood that the rain has taken.
+        let washed = self.rain() > 0;
         let red = &mut self.red;
         for wait in [
             &mut red.bleed_wait,
@@ -304,6 +306,7 @@ impl Sim {
             red.trail = TRAIL_TICKS;
             red.scars |= if *left == 0 { 1 << place } else { 0 };
         }
+        red.trail = if washed { 0 } else { red.trail };
         red.cruelty -= red.cruelty / CRUELTY_FADES + i32::from(red.cruelty > 0);
         red.since_deed = red.since_deed.saturating_add(1);
         self.carry_out_stomp();

@@ -53,6 +53,7 @@ export const lands: Record<Biome, LandWords> = {
     signs: {
       crows: ['Many beds', 'More of them sleep there than elsewhere. That only counts if they get up.'],
       calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
+      clouds: ['Clouds', 'Clouds hang over the roofs. If they bring rain, it drowns half of our noise.'],
     },
     behind: (basket) =>
       basket
@@ -116,11 +117,10 @@ const gaits: Record<Gait, string> = {
 const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
 export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-/** How often we would have to stand still at the steady pace, and how long in all. `gain`: ticks the Frost loses there. */
+/** How often we would have to stand still at the steady pace, and how long in all. */
 interface Halts {
   stops: number;
   ticks: number;
-  gain: number;
 }
 
 interface GaugeWords {
@@ -142,7 +142,8 @@ interface GaugeWords {
   paces: Record<Pace, string>;
   /** At the fork: what it will cost us, in time, and in the tip where that comes from. */
   meets: (halts: Halts) => string;
-  meetsAbout: (halts: Halts, causes: readonly LandReason[]) => string;
+  /** `gain`: ticks the Frost loses there. */
+  meetsAbout: (halts: Halts, causes: readonly LandReason[], gain?: number) => string;
 }
 
 interface StirWords extends GaugeWords {
@@ -248,7 +249,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       stops === 0
         ? 'Hot, but we get through.'
         : `Too hot: ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'} in the shade, ${f.span(ticks)}`,
-    meetsAbout: ({ stops, gain }) =>
+    meetsAbout: ({ stops }, _, gain = 0) =>
       [
         stops === 0
           ? 'At a steady walk we get through without a rest.'

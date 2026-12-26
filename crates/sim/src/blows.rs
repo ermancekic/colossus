@@ -236,7 +236,8 @@ impl Sim {
     fn roar_sounds(&mut self) {
         let aimed = std::mem::take(&mut self.war.aimed.roar);
         let mut scared = 0;
-        let there = self.hear(aimed.lying);
+        let hoarse = aimed.lying;
+        let there = self.hear(hoarse);
         for id in aimed.with(there) {
             if id >= HOUND_IDS {
                 scared += u32::from(self.scare_hound(id, ROAR_FREEZES));
@@ -251,6 +252,7 @@ impl Sim {
             scared += 1;
         }
         self.noise(NOISE_ROAR);
+        self.tear_fog(hoarse);
         self.events.push(Event::Roared { scared });
         self.roar_breaks_them();
     }

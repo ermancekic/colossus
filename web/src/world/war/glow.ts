@@ -1,4 +1,5 @@
 import { CanvasSource, Container, Sprite, Texture } from 'pixi.js';
+import type { Scene } from '../scene';
 
 const SIZE = 128;
 /** Strength of each ring of light, from the outside in. */
@@ -22,19 +23,29 @@ function disc(): Texture {
   return new Texture({ source: new CanvasSource({ resource: canvas, scaleMode: 'nearest' }) });
 }
 
-/** Lights that brighten what lies under them. They are claimed anew for every picture. */
+/**
+ * Lights that brighten what lies under them, and at night whatever is around them.
+ * They are claimed anew for every picture.
+ */
 export class Glow {
+  readonly #scene: Scene;
   readonly #box = new Container({ blendMode: 'add' });
+  readonly #onBeast: boolean;
   readonly #texture = disc();
   readonly #lights: Sprite[] = [];
   #used = 0;
 
-  constructor(parent: Container) {
+  /** `parent`: one of the layers, or something in there that has not been moved. */
+  constructor(scene: Scene, parent: Container) {
+    this.#scene = scene;
+    this.#onBeast = parent === scene.layers.aboveTown;
     parent.addChild(this.#box);
   }
 
   /** Units, `strength` 0..1. */
   shine(x: number, y: number, radius: number, color: number, strength: number): void {
+    const { lamps, back } = this.#scene;
+    lamps.shine(this.#onBeast ? x + back.thrust : x, y, radius, color, strength);
     const light = this.#lights[this.#used] ?? this.#add();
     this.#used++;
     light.visible = true;

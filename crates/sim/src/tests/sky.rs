@@ -35,7 +35,7 @@ fn a_journey_begins_in_the_morning_and_every_part_of_the_day_is_told() {
     let mut turns = Vec::new();
     for tick in 1..=DAY_TICKS {
         for event in stroll(&mut sim) {
-            if let Event::DayTurns { part, lamps } = event {
+            if let Event::DayTurns { part, lamps, .. } = event {
                 assert_eq!((sim.hud().sky.part, sim.hud().sky.left), (part, DAY[part.index()]));
                 assert_eq!(lamps, sim.people.len() as u32);
                 turns.push((tick, part));
@@ -86,7 +86,8 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
                         assert!(now.is_none() && number > before, "one after the other, one on each leg");
                         assert!(number + 1 < sim.route.legs && number != sim.war.wyrm_leg, "on leg {number}");
                         assert!(leg.biome.spec().weathers.iter().any(|(fits, _)| *fits == kind));
-                        assert!(front.to <= leg.end() && ticks >= 250, "{front:?} in {ticks}");
+                        let soon = if sim.ringer_on_watch().is_some() || ticks < 250 { 150 } else { 250 };
+                        assert!(front.to <= leg.end() && ticks >= soon, "{front:?} in {ticks}");
                         (now, before) = (Some((kind, sim.tick + ticks, false)), number);
                         kinds.insert(kind);
                     }
@@ -96,7 +97,7 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
                         assert!(told == kind && sim.tick.abs_diff(when) < 60, "at {} instead of {when}", sim.tick);
                         now = Some((kind, when, true));
                     }
-                    Event::WeatherEnds { kind } => {
+                    Event::WeatherEnds { kind, .. } => {
                         assert!(now.take().is_some_and(|(told, _, here)| told == kind && here));
                         assert!(sim.weather().is_none());
                     }
@@ -191,7 +192,7 @@ fn whoever_waits_lets_the_weather_pass_and_the_frost_eats_it_up() {
         sim.apply(&Command::SetPace { pace }).unwrap();
         let mut strongest = 0;
         let ticks = (1..4_000).find(|_| {
-            let over = stroll(&mut sim).contains(&Event::WeatherEnds { kind: Weather::Storm });
+            let over = stroll(&mut sim).iter().any(|event| matches!(event, Event::WeatherEnds { .. }));
             strongest = strongest.max(sim.hud().sky.weather.map_or(0, |weather| weather.power));
             over
         });

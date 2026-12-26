@@ -40,7 +40,7 @@ export class Wonders {
     this.#kinds = lands.map(({ wonders }) => wonders.filter(textures.has).map(textures.one));
     this.#places = lands.map(({ place }) => place);
     this.#airs = lands.map(({ air }) => air);
-    this.#picture = new Distant(textures.one(lands[0]!.wonders[0]!), 0.5);
+    this.#picture = new Distant(textures.one(lands[0]!.wonders[0]!), 0.5, 1, PARALLAX);
   }
 
   /** World position in the middle of the stretch that the beast is on: the wonder belongs to the landscape there. */
@@ -99,7 +99,7 @@ export class Giants {
 
   constructor(textures: TextureStore, place: Container, air: Color) {
     this.#kinds = [landExtras['giant-0'], landExtras['giant-1']].filter(textures.has).map((spec) => {
-      const picture = new Distant(textures.one(spec), 0.5);
+      const picture = new Distant(textures.one(spec), 0.5, 1, PARALLAX);
       picture.haze(air, 0.08, 0.45, 16);
       picture.view.visible = false;
       place.addChild(picture.view);

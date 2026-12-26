@@ -50,6 +50,8 @@ export interface Strain {
   thrust: number;
   /** All strength has left the body, 0..1. */
   slump: number;
+  /** -1..1, below 0 it blows towards the tail. */
+  wind: number;
   calm: boolean;
 }
 
@@ -124,6 +126,7 @@ export class Trunk {
   #breath = 0;
   #tremor = 0;
   #whip = 0;
+  #gale = 0;
 
   start(strain: Strain): void {
     this.hind.start(strain.lying);
@@ -146,6 +149,8 @@ export class Trunk {
     this.#breath += (ms / 1000) * strain.breathRate;
     this.#tremor += ms * 0.075;
     this.#whip += ms * 0.0148;
+    // The waves in the fur run with the wind.
+    this.#gale += strain.calm ? 0 : ms * (0.002 + 0.012 * Math.abs(strain.wind));
     const breath = Math.sin(this.#breath * TAU) * strain.breathDepth;
     const shake = strain.shake * (strain.calm ? 0.3 : 1);
     const standing = 1 - this.hind.sunk / FLOOR;
@@ -187,7 +192,8 @@ export class Trunk {
         0.8 * Math.sin(this.#breath * 1.7 + x * 0.04) +
         19 * shake * Math.sin(wave - 1) +
         tremble * (2 * Math.sin(this.#tremor * 0.7 + x * 0.6) + 9 * (hash(i >> 1, 1) - 0.5)) +
-        this.#drift.value * 0.4;
+        this.#drift.value * 0.4 +
+        strain.wind * (9 + 3.5 * Math.sin(this.#gale + x * 0.055) + 2 * hash(i >> 1, 2));
     }
   }
 

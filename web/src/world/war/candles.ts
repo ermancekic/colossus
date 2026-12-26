@@ -65,7 +65,7 @@ export class Candles {
   constructor(scene: Scene) {
     this.#scene = scene;
     this.#asleep = scene.textures.tag(peopleExtras.thought, 'tired')[0]!;
-    this.#glow = new Glow(scene.layers.shine);
+    this.#glow = new Glow(scene, scene.layers.shine);
     scene.layers.shine.addChild(this.#flames);
     scene.layers.signs.addChild(this.#bubbles);
   }

@@ -16,6 +16,8 @@ export type HintId =
   | 'wish'
   | 'behind'
   | 'burn'
+  | 'night'
+  | 'storm'
   | 'ear'
   | 'hush'
   | 'walker';

@@ -26,9 +26,9 @@ impl Sim {
         for index in 0..self.town.buildings.len() {
             let Some(building) = self.town.buildings.get(index).filter(|building| building.fire > 0) else { continue };
             let (id, kind, fire) = (building.id, building.kind, building.fire);
-            // Wood in the stores is what a fire likes best.
-            let fuel = if building.storage() > 0 { 1_000 + 2 * wood } else { 1_000 };
-            let grown = (fire + share(share(FIRE_GROWS, fuel), damp)).min(FULL);
+            // Wood in the stores is what a fire likes best, unless the rain puts it out.
+            let fuel = if building.storage() > 0 && damp > 0 { 1_000 + 2 * wood } else { 1_000 };
+            let grown = (fire + share(share(FIRE_GROWS, fuel), damp)).clamp(0, FULL);
             self.town.buildings[index].fire = grown;
             if fire < FIRE_ROARS && grown >= FIRE_ROARS {
                 self.smoke_out(id);

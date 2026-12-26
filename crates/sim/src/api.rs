@@ -606,15 +606,18 @@ border! {
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
-        /// `lamps`: when it is night one burns for each of us.
-        DayTurns { part: DayPart, lamps: u32 },
+        /// `lamps`: when it is night one burns for each of us. `sleepless`: see
+        /// [`SkyHud::sleepless`]; it changes with the morning.
+        DayTurns { part: DayPart, lamps: u32, sleepless: u32 },
         /// Weather can be seen on the road ahead and is here in so many ticks.
         WeatherSighted { kind: Weather, ticks: u32 },
         WeatherBegins { kind: Weather },
-        WeatherEnds { kind: Weather },
-        /// A gust of the storm. `hurt`: so many buildings it has damaged, `held`:
-        /// everybody held on.
-        Gust { hurt: u32, held: bool },
+        /// It is behind us. `hurt`: so many buildings are the worse for it, and mending
+        /// that takes so much `wood`.
+        WeatherEnds { kind: Weather, hurt: u32, wood: i32 },
+        /// A gust of the storm. `hurt`: so many buildings it has damaged, `thrown`: so
+        /// many people it has blown off a deck or a rope, `held`: everybody held on.
+        Gust { hurt: u32, thrown: u32, held: bool },
         /// All who were free have sat down by the fire, and somebody tells a story.
         EveningCircle { tale: FireTale },
         /// A single light on the road ahead of us at night. `kind`: what it is, if
@@ -1000,7 +1003,7 @@ border! {
         /// Until the first of them are at the beast. They can be seen before.
         pub ticks: u32,
         /// Somebody could tell who they are and how many. Otherwise `foes` is empty
-        /// until they are in sight.
+        /// and `scout` false until they are close: in the dark they are only torches.
         pub known: bool,
     }
 }
@@ -1371,6 +1374,9 @@ border! {
         pub left: u32,
         /// How dark it is, permille.
         pub night: i32,
+        /// Nights in a row that the beast has walked through. Each makes every step
+        /// harder, until it stands long enough in one of them.
+        pub sleepless: u32,
         /// -1000 the greatest cold, 1000 the greatest heat, without the frost.
         pub warmth: i32,
         /// From the moment it can be seen on the road ahead until it has passed.
@@ -1399,7 +1405,8 @@ border! {
     /// A stretch of weather on the road. It comes towards us.
     pub struct WeatherHud {
         pub kind: Weather,
-        /// How strongly it is felt here and now, permille, 0 while it is still ahead.
+        /// How strongly it is felt here and now, permille, 0 while it is still ahead and
+        /// where a roar has torn it open.
         pub power: i32,
         /// Units until its edge, 0 in the middle of it, and from there to its end.
         pub ahead: i32,
@@ -1408,8 +1415,11 @@ border! {
         /// it does now.
         pub begins: u32,
         pub ends: u32,
-        /// Ticks until the next gust, `None` if no other one comes.
+        /// Ticks until the next gust, `None` if no other one comes, or none as long as
+        /// something else asks for us.
         pub gust: Option<u32>,
+        /// Ticks for which a roar still keeps the fog open, 0 if it is closed.
+        pub torn: u32,
     }
 }
 

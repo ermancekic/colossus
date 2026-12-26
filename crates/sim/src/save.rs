@@ -10,7 +10,7 @@ use crate::sim::Start;
 use crate::sky::Sky;
 use crate::tales::Tales;
 use crate::town::Balance;
-use crate::tuning::{FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
+use crate::tuning::{BURN_GAIN, FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
 use crate::war::War;
 use serde_json::{Value, json};
 
@@ -166,8 +166,12 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
         add(&mut state, "lands", json!({ "leg": leg, "told": leg }));
     }
     if version < 12 {
-        // Day and night, which begin in the morning, and the weather.
+        // Day and night, which begin in the morning, and the weather. A fire on the
+        // road drove the frost back as far every time.
         add(&mut state, "sky", json!(Sky::default()));
+        if let Some(fire) = state.get_mut("road_fire") {
+            add(fire, "gain", json!(BURN_GAIN));
+        }
     }
     // Versions 5 to 9 also have new parts of the war, wishes that take their time,
     // fire on the road and attacks in two waves, and version 13 knows the Dune Sea.

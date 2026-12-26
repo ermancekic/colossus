@@ -52,6 +52,8 @@ const DARK = 0x3a3040;
 const STEPS_OUT = [350, 1150] as const;
 const DOWN_MS = 500;
 const LAMPLIGHT = 0xffb648;
+/** What the light of the moon is like when it is not red. */
+const PALE_MOON = 0xcfe6ff;
 /** Where somebody stands who has stepped forward, how far behind everybody smaller he is drawn, and pixels per second of that step. */
 const FORWARD = { lane: 5, order: 1, speed: 6 } as const;
 /** Bits that come off a wounded watchman with every stroke of his bell, when there is next to nothing left of him. */
@@ -84,7 +86,7 @@ class View implements Foe {
   readonly body = new Sprite();
   /** Marks those who do harm right now: at the houses or at the legs of the beast. */
   readonly edge: Sprite | null;
-  /** Red moonlight on head and shoulders. */
+  /** Light of the moon on head and shoulders. */
   readonly rim = new Sprite({ visible: false });
   /** What it carries away. */
   readonly sack: Sprite | null;
@@ -181,7 +183,7 @@ export class Foes {
   readonly #clips = new Map<string, Clips>();
   readonly #tumbling = new Map<Texture, Turned>();
   readonly #edges: Edges;
-  /** Only made once the red moon rises. */
+  /** Only made once a moon shines on somebody. */
   #moonlight: Edges | null = null;
   readonly #torches: Torches;
   readonly #candles: Candles;
@@ -228,7 +230,7 @@ export class Foes {
     layers.aboveTown.addChild(this.#boxes.rope);
     layers.town.addChild(this.#boxes.back);
     layers.air.addChild(this.#boxes.air);
-    this.#lamps = new Glow(layers.shine);
+    this.#lamps = new Glow(scene, layers.shine);
     this.#views = new Views(
       {
         at: 'FoesAt',
@@ -244,7 +246,7 @@ export class Foes {
 
   update(moment: Moment, step: number): void {
     this.#hostile = moment.frame.current[Head.FoesLen]! > 0;
-    if (this.#hostile && this.#scene.tide.reign > 0) {
+    if (this.#hostile && this.#scene.hours.dark > 0) {
       this.#moonlight ??= new Edges(
         this.#scene.textures,
         FIGURES.flatMap((look) => look.art),
@@ -552,12 +554,13 @@ export class Foes {
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
-    const { reign } = this.#scene.tide;
-    view.rim.visible = reign > 0 && (place === 'ground' || look.flies);
+    const { dark, night } = this.#scene.hours;
+    view.rim.visible = dark > 0 && (place === 'ground' || look.flies);
     if (view.rim.visible) {
       put(view.rim, this.#moonlight!.around(texture));
-      view.rim.alpha = reign * (1 - view.inside);
-      this.#torches.light(view, root, clock, reign);
+      view.rim.alpha = dark * (1 - view.inside);
+      view.rim.tint = mixColor(0xffffff, PALE_MOON, night);
+      this.#torches.light(view, root, clock, dark);
     }
     if (!view.edge) return;
     view.edge.visible =

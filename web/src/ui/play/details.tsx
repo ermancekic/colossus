@@ -390,7 +390,7 @@ function BeastDetail() {
     beast: hud.beast,
     load: hud.load,
     temper: temperOf(hud),
-    reasons: reasonsOf(hud.beast, hud.alerts),
+    reasons: reasonsOf(hud.beast, hud.alerts, hud.sky.weather?.kind),
   }));
   return (
     <>

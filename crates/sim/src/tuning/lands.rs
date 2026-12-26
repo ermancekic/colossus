@@ -34,6 +34,9 @@ pub struct LandSpec {
     pub weathers: &'static [(Weather, i32)],
     /// The frost goes around it, and loses so much way when we go in, milli-units.
     pub delay: i32,
+    /// Chance that a lone light at night, where nobody camps, is a tree full of
+    /// fireflies, permille. Otherwise it is nothing.
+    pub fireflies: i32,
 }
 
 /// Who attacks in a land.
@@ -82,6 +85,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         raiders: CLAN,
         weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
         delay: 0,
+        fireflies: 700,
     },
     // The High Fells: hard, but short.
     LandSpec {
@@ -109,6 +113,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
         delay: 0,
+        fireflies: 300,
     },
     // The Fallen City: neither clan nor hounds go in there.
     LandSpec {
@@ -134,6 +139,8 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         // No storm: there is one clock too many already.
         weathers: &[(Weather::Rain, 300), (Weather::Fog, 200)],
         delay: 0,
+        // Behind a curtain, until we look.
+        fireflies: 0,
     },
     // The Dune Sea: no wood to build with, so nobody gets there before the third leg.
     LandSpec {
@@ -160,6 +167,8 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         weathers: &[(Weather::Sandstorm, 350)],
         delay: 520_000,
+        // Whatever shines out there at night is no camp.
+        fireflies: 0,
     },
 ];
 

@@ -28,6 +28,8 @@ export function Pace() {
   const relieves = useHud(relievesWatch);
   const deaf = useHud(deafTo);
   const gauge = useHud(({ land }) => (land && !land.over ? land.gauge : null));
+  /** Permille that a rest gives more or less than usual. */
+  const recovery = useHud(({ sky }) => sky.effects.find(({ what }) => what === 'recovery')?.amount ?? 0);
   const matters = (what: PaceKind | 'horn') =>
     gauge && (what !== 'horn' ? t.gauges[gauge].paces[what] : gauge === 'stir' && t.gauges.stir.loud);
   const about = (...lines: (string | false | null)[]) => lines.filter(Boolean).join('\n');
@@ -45,6 +47,7 @@ export function Pace() {
               `${t.pace[entry.pace]} (${entry.key})`,
               t.paceEffect[entry.pace],
               matters(entry.pace),
+              entry.pace === 'rest' && recovery !== 0 && t.restGives(recovery),
               entry.pace === 'rest' && t.canRest(t.format.clock(lead)),
             )}
             onClick={() => act({ do: 'set_pace', pace: entry.pace })}

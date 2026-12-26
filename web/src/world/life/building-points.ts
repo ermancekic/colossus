@@ -82,10 +82,73 @@ export const HOOKS: Points<readonly PicturePoint[]> = {
   lookout: [{ x: 18, y: 13 }],
 };
 
+/** The large lantern that hangs there by day, too. */
 export const LANTERNS: Points = {
   house: { x: 3, y: 24 },
   kitchen: { x: 45, y: 24 },
   lift: { x: 6, y: 14 },
   store: { x: 45, y: 12 },
   deck: { x: 32, y: 14 },
+};
+
+/** Where one of the small lamps can hang at night: under the eaves, at a post, at the edge of the planks. */
+export const LAMP_HOOKS: Points<readonly PicturePoint[]> = {
+  hearth: [
+    { x: 44, y: 6 },
+    { x: 12, y: 18 },
+  ],
+  tent: [{ x: 23, y: 13 }],
+  house: [
+    { x: 23, y: 31 },
+    { x: 46, y: 30 },
+  ],
+  store: [
+    { x: 2, y: 11 },
+    { x: 24, y: 12 },
+  ],
+  lift: [{ x: 27, y: 13 }],
+  garden: [{ x: 31, y: 2 }],
+  kitchen: [{ x: 23, y: 27 }],
+  lodge: [
+    { x: 5, y: 32 },
+    { x: 43, y: 31 },
+  ],
+  drum: [
+    { x: 2, y: 9 },
+    { x: 30, y: 9 },
+  ],
+  lookout: [
+    { x: 8, y: 21 },
+    { x: 28, y: 19 },
+  ],
+  deck: [
+    { x: 20, y: 17 },
+    { x: 46, y: 17 },
+    { x: 57, y: 17 },
+  ],
+  guardhouse: [
+    { x: 5, y: 12 },
+    { x: 34, y: 31 },
+  ],
+  nest: [
+    { x: 4, y: 34 },
+    { x: 29, y: 33 },
+  ],
+  ballista: [{ x: 1, y: 14 }],
+  kettle: [{ x: 28, y: 13 }],
+};
+
+const FIRE = 0xff9a3c;
+const LAMP = 0xffc46a;
+/** What shines by itself in the pictures and is seen from afar at night: flames and windows, and how many units around them. */
+export const LIGHTS: Points<PicturePoint & { readonly radius: number; readonly color: number }> = {
+  hearth: { x: 26, y: 27, radius: 64, color: FIRE },
+  tent: { x: 16, y: 25, radius: 15, color: LAMP },
+  house: { x: 37, y: 36, radius: 24, color: LAMP },
+  kitchen: { x: 11, y: 35, radius: 36, color: FIRE },
+  lodge: { x: 24, y: 37, radius: 18, color: LAMP },
+  lookout: { x: 29, y: 9, radius: 36, color: FIRE },
+  guardhouse: { x: 44, y: 28, radius: 44, color: FIRE },
+  kettle: { x: 16, y: 20, radius: 30, color: FIRE },
+  altar: { x: 24, y: 30, radius: 34, color: FIRE },
 };

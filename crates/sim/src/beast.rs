@@ -700,8 +700,9 @@ impl Sim {
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
         let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
-        let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard();
-        let tires = !self.dares_not_let_go();
+        let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms();
+        // A storm is one long reason: whoever holds on may do so to its end.
+        let tires = !self.dares_not_let_go() && !self.storms();
         let sunk = self.lands.desert.lies;
         let beast = &mut self.beast;
         beast.motion_age += 1;

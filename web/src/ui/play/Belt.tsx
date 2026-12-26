@@ -9,6 +9,7 @@ import { layout } from '../scale';
 import { inDanger } from './danger';
 import { LandNumber } from './Land';
 import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
+import { Front } from './Weather';
 
 /** World units per art pixel ahead of the beast. */
 const UNITS_PER_PIXEL = 7.5;
@@ -23,6 +24,9 @@ const CORNERS = 390;
 const FROST_IN_SIGHT = 2400;
 /** An attack that is this far away stands at the end of the belt. */
 const RAID_TICKS = 200;
+
+/** Where so much is hidden the belt is as dark as it gets, permille. */
+const DARKEST = 300;
 
 export const SITE_ICONS: Record<SiteKind, IconName> = {
   grove: 'wood',
@@ -39,7 +43,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, weather, hidden } = useHud((hud) => ({
     route: hud.route,
     hasNumber: hud.land !== null,
     empty: hud.land?.over ?? false,
@@ -49,6 +53,9 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
     hounds: hud.hounds.distance,
     tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
     told: hud.encounter && awaits(hud.encounter, inDanger(hud)),
+    weather: hud.sky.weather,
+    /** Permille of what is usually in sight that night or fog hides. */
+    hidden: -(hud.sky.effects.find(({ what }) => what === 'sight')?.amount ?? 0),
   }));
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
@@ -76,6 +83,10 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         <Sprite spec={ui.band} tag="middle" className="fill" />
         <Sprite spec={ui.band} tag="right" />
       </div>
+      {hidden > 0 && (
+        <div className="unseen" style={{ left: x(route.sight), opacity: Math.min(1, hidden / DARKEST) * 0.55 }} />
+      )}
+      {weather && <Front weather={weather} width={width} x={x} />}
       <div className="frost" style={{ width: frostX }}>
         <Sprite spec={ui.bandFrost} tag="cover" className="fill" />
         <Sprite spec={ui.bandFrost} tag="edge" />
