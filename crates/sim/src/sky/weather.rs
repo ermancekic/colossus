@@ -2,12 +2,15 @@
 //! away, and one may hurry through it or wait until it has passed.
 
 use crate::Sim;
-use crate::api::{Event, Pace, Weather, WeatherHud};
+use crate::api::{Event, Pace, SkyPower, Weather, WeatherHud};
 use crate::beast::{share, way};
 use crate::rng::Rng;
 use crate::route::Leg;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
+
+/// No weather takes longer to pass, in ticks, not even for a beast that rests.
+const LONGEST_PASS: u32 = 5_000;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Front {
@@ -17,7 +20,10 @@ pub struct Front {
     pub to: i32,
     state: FrontState,
     /// Ticks until the next gust, if it has any.
-    gust: u32,
+    pub(super) gust: u32,
+    /// Ticks for which it stays open after a roar.
+    #[serde(default)]
+    pub(super) torn: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -31,7 +37,7 @@ enum FrontState {
 
 impl Front {
     pub fn new(kind: Weather, from: i32, to: i32) -> Self {
-        Front { kind, from, to, state: FrontState::Unseen, gust: GUST_EVERY }
+        Front { kind, from, to, state: FrontState::Unseen, gust: GUST_EVERY, torn: 0 }
     }
 
     /// What gathers over a leg when the way there is chosen, if anything.
@@ -48,7 +54,13 @@ impl Front {
 
     /// How strong it is at a place, permille.
     fn power_at(&self, x: i32) -> i32 {
-        way((x - self.from).min(self.to - x), 0, FRONT_EDGE)
+        share(way((x - self.from).min(self.to - x), 0, FRONT_EDGE), way(self.torn.cast_signed(), FOG_CLOSES, 0))
+    }
+
+    /// One tick later.
+    fn drift(&mut self) {
+        (self.from, self.to) = (self.from - FRONT_DRIFTS, self.to - FRONT_DRIFTS);
+        self.torn = self.torn.saturating_sub(1);
     }
 }
 
@@ -56,6 +68,16 @@ impl Sim {
     /// The weather that can be seen or felt.
     pub(crate) fn weather(&self) -> Option<Front> {
         self.sky.front.filter(|front| front.state != FrontState::Unseen)
+    }
+
+    /// The weather we are in, however strong it is.
+    pub(crate) fn felt_weather(&self) -> Option<Weather> {
+        self.sky.front.filter(|front| front.state == FrontState::Here).map(|front| front.kind)
+    }
+
+    /// Nobody new sets out against us in this, or while we sit by the fire.
+    pub(crate) fn sky_keeps_peace(&self) -> bool {
+        self.gathers() || self.felt_weather().is_some_and(|kind| PEACEFUL[kind.index()])
     }
 
     /// How strongly we feel it, permille. The frost eats up every other weather.
@@ -72,28 +94,43 @@ impl Sim {
     pub(super) fn weather_hud(&self) -> Option<WeatherHud> {
         let front = self.weather()?;
         let x = self.beast.x;
-        let ahead = (front.from - x).max(0);
+        let (begins, ends) = self.passes(front, LONGEST_PASS);
         Some(WeatherHud {
             kind: front.kind,
             power: self.weather_power(),
-            ahead: ahead / 1_000,
+            ahead: (front.from - x).max(0) / 1_000,
             length: (front.to - front.from.max(x)) / 1_000,
-            begins: self.meets_in(ahead),
-            ends: self.meets_in(front.to - x),
+            begins,
+            ends,
             gust: self.next_gust(),
+            torn: front.torn,
         })
     }
 
-    /// Ticks until the next gust, if it comes before the storm is over.
-    pub(crate) fn next_gust(&self) -> Option<u32> {
-        let front = self.sky.front.filter(|front| front.kind == GUSTY && front.state == FrontState::Here)?;
-        (front.gust < self.meets_in(front.to - self.beast.x)).then_some(front.gust)
-    }
-
-    /// Ticks until something that comes along with the weather is here, if the beast
-    /// goes on as it does now.
-    fn meets_in(&self, away: i32) -> u32 {
-        (away.max(0) / (self.expected_speed() + FRONT_DRIFTS)).cast_unsigned()
+    /// Ticks until it is here and until it is behind us, at most so many, if the beast
+    /// goes on as it does now. In the middle of it that may be slower than before.
+    pub(super) fn passes(&self, mut front: Front, most: u32) -> (u32, u32) {
+        let slowed = |front: &Front, x: i32| {
+            let slows = WEATHERS[front.kind.index()].iter().find(|(what, _)| *what == SkyPower::Pace);
+            let felt = share(front.power_at(x), 1_000 - self.route.winter(self.beast.x));
+            1_000 + share(slows.map_or(0, |(_, change)| *change), felt)
+        };
+        let (mut x, mut speed) = (self.beast.x, self.beast.speed);
+        let now = self.climate().of(SkyPower::Pace, 1_000);
+        let usual = self.expected_speed() * 1_000 / now;
+        let mut begins = None;
+        for tick in 0..most {
+            if begins.is_none() && front.from <= x {
+                begins = Some(tick);
+            }
+            if front.to <= x {
+                return (begins.unwrap_or(tick), tick);
+            }
+            front.drift();
+            speed += (share(usual, slowed(&front, x)) - speed).clamp(-ACCELERATION, ACCELERATION);
+            x += speed;
+        }
+        (begins.unwrap_or(most), most)
     }
 
     /// Whether clouds hang over a branch of the fork ahead.
@@ -142,37 +179,33 @@ impl Sim {
         if before.to - before.from > after.to - after.from { before } else { after }
     }
 
-    fn blow(&mut self) {
-        let Some(front) = &mut self.sky.front else { return };
-        front.gust -= 1;
-        if front.gust == 0 {
-            front.gust = GUST_EVERY;
-            self.events.push(Event::Gust { hurt: 0, held: self.beast.bracing });
-        }
-    }
-
     pub(super) fn move_weather(&mut self) {
         let Some(mut front) = self.sky.front else { return };
-        (front.from, front.to) = (front.from - FRONT_DRIFTS, front.to - FRONT_DRIFTS);
+        front.drift();
         let kind = front.kind;
         let ahead = front.from - self.beast.x;
-        if front.state == FrontState::Unseen && ahead <= FRONT_SEEN {
+        let told = if self.sky_may_speak() { FRONT_SEEN } else { FRONT_URGES };
+        if front.state == FrontState::Unseen && ahead <= told {
             front.state = FrontState::Ahead;
-            self.events.push(Event::WeatherSighted { kind, ticks: self.meets_in(ahead) });
+            let (ticks, _) = self.passes(front, LONGEST_PASS);
+            self.events.push(Event::WeatherSighted { kind, ticks });
         }
         self.sky.front = Some(front);
         if front.state == FrontState::Ahead && self.weather_power() > 0 {
             self.sky.front = Some(Front { state: FrontState::Here, ..front });
             self.events.push(Event::WeatherBegins { kind });
         }
-        if front.state == FrontState::Here && kind == GUSTY {
-            self.blow();
+        match self.felt_weather() {
+            Some(GUSTY) => self.blow(),
+            Some(Weather::Sandstorm) => self.blow_sand(),
+            _ => {}
         }
         if front.to <= self.beast.x {
-            self.sky.front = None;
             if front.state == FrontState::Here {
-                self.events.push(Event::WeatherEnds { kind });
+                let ends = self.count_damage(&front);
+                self.events.push(ends);
             }
+            self.sky.front = None;
         }
     }
 }

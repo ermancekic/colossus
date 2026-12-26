@@ -25,6 +25,11 @@ impl Sim {
         part_of((self.sky.time + ticks) % DAY_TICKS).0
     }
 
+    /// The part of the day it is, and ticks until the next one.
+    pub(crate) fn part_of_day(&self) -> (DayPart, u32) {
+        part_of(self.sky.time)
+    }
+
     pub(crate) fn day_time(&self) -> u32 {
         self.sky.time
     }
@@ -41,10 +46,25 @@ impl Sim {
         // One part after the other, so that each of them is told.
         let passes = self.time_passes().min(left);
         self.sky.time = (self.sky.time + passes) % DAY_TICKS;
+        let (part, _) = part_of(self.sky.time);
         if passes == left {
-            let (part, _) = part_of(self.sky.time);
-            self.events.push(Event::DayTurns { part, lamps: self.people.len() as u32 });
+            self.begin_part(part);
         }
+        if part == DayPart::Night {
+            self.sleep_or_walk();
+        }
+    }
+
+    fn begin_part(&mut self, part: DayPart) {
+        match part {
+            DayPart::Morning => self.wake_up(),
+            // The next evening is one of its own.
+            DayPart::Day => self.sky.sat = false,
+            DayPart::Evening => {}
+            DayPart::Night => self.wait_for_light(),
+        }
+        let (lamps, sleepless) = (self.people.len() as u32, self.sky.sleepless);
+        self.events.push(Event::DayTurns { part, lamps, sleepless });
     }
 
     /// Ticks of the day that pass in one of ours. On the last leg a night goes by as

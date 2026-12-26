@@ -31,6 +31,9 @@ pub struct LandSpec {
     pub raiders: Raiders,
     /// Which weather gathers over it, permille of its legs. The rest stays clear.
     pub weathers: &'static [(Weather, i32)],
+    /// Chance that a lone light at night, where nobody camps, is a tree full of
+    /// fireflies, permille. Otherwise it is nothing.
+    pub fireflies: i32,
 }
 
 /// Who attacks in a land.
@@ -78,6 +81,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         hounds: true,
         raiders: CLAN,
         weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
+        fireflies: 700,
     },
     // The High Fells: hard, but short.
     LandSpec {
@@ -104,6 +108,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
             ..CLAN
         },
         weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
+        fireflies: 300,
     },
     // The Fallen City: neither clan nor hounds go in there.
     LandSpec {
@@ -128,6 +133,8 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         // No storm: there is one clock too many already.
         weathers: &[(Weather::Rain, 300), (Weather::Fog, 200)],
+        // Behind a curtain, until we look.
+        fireflies: 0,
     },
 ];
 
