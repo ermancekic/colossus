@@ -63,6 +63,10 @@ impl Sim {
     }
 
     pub(crate) fn land_hud(&self) -> Option<LandHud> {
+        if self.lands.ruins.awake {
+            // Also behind the border, as long as they are among us.
+            return Some(self.stir_hud());
+        }
         match self.route.leg.biome.spec().gauge? {
             Gauge::Stir => Some(self.stir_hud()),
         }

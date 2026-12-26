@@ -3,6 +3,7 @@
 //! a second.
 
 use super::FULL;
+use crate::api::SiteKind;
 
 /// From here on nobody mends anything of their own accord, from the second on
 /// they turn over in their beds, from the third on it is nearly too late. At
@@ -18,7 +19,7 @@ pub const STIR_CALLS: i32 = 500_000;
 /// Noise per tick: standing or lying, and walking at each `Pace`. The first only
 /// while everybody holds on besides.
 pub const STIR_BREATH: i32 = -6_000;
-pub const STIR_PACE: [i32; 4] = [-2_500, -800, 1_200, 4_500];
+pub const STIR_PACE: [i32; 4] = [-2_500, -1_500, 1_200, 4_500];
 pub const STIR_DRUM: i32 = 600;
 /// For each building site somebody hammers at, each house on a deck and each
 /// gatherer at wood or stone.
@@ -48,14 +49,26 @@ pub const STOP_TAKES: i32 = 700_000;
 
 /// On the first units of a land nothing bad happens. One should be able to look.
 pub const LAND_PEACE: i32 = 400_000;
-/// So close to the border nobody gets up any more: we would be gone.
+/// So close to the border nobody gets up any more: we would be gone. Whoever is
+/// among us by then comes along, and goes on looking for so many ticks at most.
 pub const HUSHED_LAST: i32 = 200_000;
+pub const HUSHED_FOLLOW: u32 = 200;
+/// From the end of the journey back to the gate. The picture has it there, and the
+/// city ends there.
+pub const GATE_BEFORE_END: i32 = 590_000;
 
 // ----------------------------------------------------------- the Hushed
 
-/// So many come out of their doors at once, and the next ones after so many ticks.
-pub const HUSHED_GROUP: (i32, i32) = (3, 4);
+/// So many come out of their doors at first, and each time one more. There are at
+/// least two groups of them, however small the town. The next ones come after so many
+/// ticks, or a while after the last ones as soon as something is as loud as a cry.
+pub const HUSHED_GROUP: i32 = 3;
+/// Part of the danger of a leg that lies in its beds, permille: each of them brings
+/// the next ones, so that they are worth more together.
+pub const HUSHED_SHARE: i32 = 700;
+pub const HUSHED_LEAST: i32 = 2 * HUSHED_GROUP + 1;
 pub const HUSHED_NEXT: u32 = 150;
+pub const HUSHED_SOON: u32 = 50;
 /// Each of them comes out of the door nearest to one of these places, seen from
 /// the beast's centre, or from the road itself if every door on that side is closer
 /// to the beast or farther away than this. From a door that is taken they come one behind the
@@ -77,6 +90,23 @@ pub const HUSHED_WAIT: i32 = 20;
 /// second, permille.
 pub const HUSHED_GRASP: i32 = 14_000;
 pub const HUSHED_TOUCHES: i32 = 15;
+/// Life they leave everybody on the first legs, see [`UNDEFIED_FROM`](super::UNDEFIED_FROM).
+pub const HUSHED_LEAVES: i32 = 50_000;
+/// Ticks one of them stands over somebody who has gone down, before the next one.
+pub const HUSHED_STOOPS: u32 = 60;
+/// Spirit it costs to have slain one of them, and all of them on one leg, permille.
+pub const HUSHED_MOURNED: i32 = 15;
+pub const HUSHED_MOURNED_MOST: i32 = 120;
+
+// ----------------------------------------------------------- the open houses
+
+/// What stands before the houses once nobody lives there any more: how much of it,
+/// how far ahead of the beast's centre at least, and how far apart.
+pub const FINDS: [(SiteKind, i32); 2] = [(SiteKind::Berries, 44), (SiteKind::Herbs, 14)];
+pub const FIND_FROM: i32 = 400_000;
+pub const FIND_GAP: i32 = 260_000;
+/// From the middle of the house to where it lies, beside the door.
+pub const FIND_BESIDE: i32 = -30_000;
 
 // ---------------------------------------------------- those who sleepwalk
 
@@ -128,19 +158,24 @@ pub const STREET_SEEN: i32 = 1_100_000;
 pub const RINGER_SEEN: i32 = 1_100_000;
 /// From here on we are told of him.
 pub const RINGER_GREETS: i32 = 900_000;
-/// Before the gate he does not sleep: he hears us from so much noise on.
+/// Before the gate he does not sleep: he hears us from so much noise on. So far from
+/// the gate he stands at least.
+pub const MARK_BEFORE_GATE: i32 = 250_000;
 pub const RINGER_LISTENS: i32 = 250_000;
 pub const RINGER_HEARS: i32 = 500_000;
 /// So far behind us he stops ringing.
 pub const RINGER_PAST: i32 = 150_000;
-/// Ticks to get up, from one stroke to the next, and until the bell sounds.
-pub const RINGER_WAKES: u32 = 12;
+/// Ticks to get up, from one stroke to the next, and until the bell sounds: the first
+/// time five seconds after he has heard us.
+pub const RINGER_WAKES: u32 = 45;
 pub const RINGER_RINGS: u32 = 50;
 pub const RINGER_SOUNDS: u32 = 5;
 pub const RINGER_REELS: u32 = 10;
 /// Stone from his bell, and spirit it costs to have slain him, permille.
 pub const RINGER_BELL: i32 = 12;
 pub const RINGER_MOURNED: i32 = 60;
+/// Joy of having got past him unheard, permille.
+pub const RINGER_CHEERS: i32 = 50;
 
 // ----------------------------------------------------- behind the curtain
 

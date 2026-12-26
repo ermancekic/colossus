@@ -11,8 +11,6 @@ use colossus_sim::api::{
 const PASTURE: i32 = 600;
 /// Lead that goes by while it grazes, units.
 const MEAL_TAKES: i32 = 300;
-/// Seconds that each thing that makes noise takes from a town that has to be quiet.
-const LOUD_COSTS: i32 = 3;
 
 impl Player {
     /// The beast bristles: food, a scratch and everybody holds on.
@@ -93,6 +91,7 @@ impl Player {
                     Pace::Steady
                 }
             }
+            () if self.soft && !chased => Pace::Slow,
             () if chased && beast.stamina > 250 => Pace::Fast,
             () if wishes(Wish::Stroll) && ahead && !fights => Pace::Slow,
             // Nobody can gather from a beast in haste.
@@ -183,7 +182,8 @@ fn worth(view: &View, way: &ForkOption) -> i32 {
     let climbs = if beast.stamina < 450 { 2 } else { 1 };
     let toil = (way.ticks / TICKS_PER_SECOND).cast_signed() * (1_000 + way.steep * climbs) / 1_000;
     let hurry = if hud.frost.distance < 1_000 { 3 } else { 1 };
-    let catch = way.catch.as_ref().map_or(0, |catch| if catch.suits { 0 } else { catch.amount * LOUD_COSTS });
+    // The beast rests there anyway, so that half of the stops cost nothing.
+    let catch = way.catch.as_ref().map_or(0, |catch| (catch.ticks / TICKS_PER_SECOND / 2).cast_signed());
     let sign = |sign| i32::from(way.signs.contains(&sign));
     gains - (toil + catch) * hurry + 10 * sign(RoadSign::Smoke) + 15 * (sign(RoadSign::Calm) - sign(RoadSign::Crows))
 }

@@ -53,8 +53,9 @@ pub struct Pilot {
     /// Stops at nothing: uses every deed whenever it can.
     greedy: bool,
     resting: bool,
-    /// Stands still because somebody listens.
+    /// Stands still because somebody listens, or walks softly past somebody.
     still: bool,
+    soft: bool,
 }
 
 impl Pilot {
@@ -67,6 +68,7 @@ impl Pilot {
             greedy: false,
             resting: false,
             still: false,
+            soft: false,
         }
     }
 
@@ -149,6 +151,7 @@ impl Pilot {
         let pace = match () {
             _ if self.resting || self.still => Pace::Rest,
             _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
+            _ if self.soft => Pace::Slow,
             _ if wish == Some(Wish::Stroll) => Pace::Slow,
             _ => Pace::Steady,
         };
@@ -158,7 +161,15 @@ impl Pilot {
     /// Stands and listens with everybody holding on, until nobody turns over any more.
     fn keep_quiet(&mut self, sim: &mut Sim, hud: &Hud) {
         let stands = hud.beast.motion == BeastMotion::Resting;
-        let loud = |land: &LandHud| land.awake || land.value > if stands { 150 } else { 650 };
+        let watch = |land: &LandHud| {
+            let near = land.ringer.as_ref().filter(|he| he.state == MarkState::Idle && (0..640).contains(&he.ahead));
+            near.map_or(1_000, |he| he.limit)
+        };
+        let loud = |land: &LandHud| {
+            land.awake || land.value > if stands { 150.min(watch(land) / 3) } else { 650.min(watch(land) * 4 / 5) }
+        };
+        let walks = |land: &LandHud| land.walker.is_some() || watch(land) < 1_000 && land.value > watch(land) / 2;
+        self.soft = listeners(hud).is_some_and(walks);
         let before = self.still;
         self.still = hud.frost.distance > 300 && listeners(hud).is_some_and(loud);
         if self.still && stands && !hud.beast.bracing {

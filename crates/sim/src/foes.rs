@@ -463,6 +463,9 @@ impl Sim {
         // Down on the road nobody has a wall at their back.
         let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
         let blow = share(self.rng.range(foe.kind.spec().blow), open);
+        // On the first legs the Hushed let go of whoever has fainted.
+        let gentle = foe.kind == FoeKind::Hushed && self.route.index < UNDEFIED_FROM;
+        let blow = if gentle { blow.min(victim.life - HUSHED_LEAVES).max(0) } else { blow };
         if self.hurt(victim.id, blow, Loss::Slain, Some(foe.id)) {
             foe.rival = None;
             foe.begin(FoeAct::Cheer);

@@ -2,11 +2,13 @@
 //! years, and every noise of ours wakes them a little. Nobody attacks us here of
 //! their own accord: we decide when it begins, and it ends when we are quiet.
 
+use super::street::Front;
 use crate::Sim;
 use crate::api::{
     BeastMotion, Catch, Doing, Event, FoeAct, FoeCount, FoeKind, Gauge, Good, Job, LandCause, LandHud, LandReason,
     Loss, Lull, MarkKind, MarkState, Pace, Place, RingerHud, WalkerHud,
 };
+use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
 use crate::raids::Raid;
@@ -33,10 +35,19 @@ pub struct Ruins {
     pub beds: i32,
     /// Nobody is left to wake.
     pub empty: bool,
-    /// Ticks until the next ones come out of their doors, and until somebody walks in
-    /// his sleep again.
+    /// Groups that have got up on this leg: each is larger than the one before.
+    risen: i32,
+    /// Ticks until the next ones come out of their doors, unless a cry has `called`
+    /// them, and until somebody walks in his sleep again.
     wait: u32,
-    stroll: u32,
+    called: bool,
+    pub stroll: u32,
+    /// Spirit it has cost that some of them are dead, permille.
+    pub mourned: i32,
+    /// Ticks for which those among us still look for us behind the border.
+    beyond: u32,
+    /// We have been told of the last watchman.
+    greeted: bool,
     /// Ticks the child from behind the curtain still sleeps.
     pub child: Option<u32>,
 }
@@ -85,18 +96,27 @@ impl Sim {
         self.route.leg.biome.spec().gauge == Some(Gauge::Stir) && !self.lands.ruins.empty
     }
 
+    /// Somebody would hear what happens at this place in the world.
+    pub(crate) fn is_heard_at(&self, x: i32) -> bool {
+        let listens = self.route.land_at(x).is_some_and(|land| land.spec().gauge == Some(Gauge::Stir));
+        listens && !(self.lands.ruins.empty && self.route.leg.start <= x && x < self.route.leg.end())
+    }
+
+    /// The same as [`Sim::listens`], or somebody from there is still among us.
+    pub(crate) fn is_heard(&self) -> bool {
+        self.listens() || self.lands.ruins.awake
+    }
+
     /// Something loud has happened. Where nobody listens it does no harm.
     pub(crate) fn noise(&mut self, loud: i32) {
         // Before the wyrm they hold their breath themselves.
-        if !self.listens() || self.war.blocked() {
+        if !self.is_heard() || self.war.blocked() {
             return;
         }
         let ruins = &mut self.lands.ruins;
         ruins.stir = (ruins.stir + loud).min(FULL);
-        if loud >= NOISE_ROAR {
-            // This gets the next ones out of bed at once.
-            ruins.wait = 0;
-        }
+        // A cry gets the next ones out of bed, and so does everything as loud.
+        ruins.called |= loud >= NOISE_SCREAM && ruins.awake;
         if loud >= NOISE_TOSS && !ruins.awake {
             self.wake_walkers();
         }
@@ -109,23 +129,67 @@ impl Sim {
 
     /// Everybody has reason to hold on while somebody is about to hear us.
     pub(crate) fn is_overheard(&self) -> bool {
-        self.listens() && self.lands.ruins.stir >= STIR_LOSES
+        self.is_heard() && self.lands.ruins.stir >= STIR_LOSES
+    }
+
+    /// All who are left of them are on the way back to bed.
+    pub(crate) fn goes_to_bed(&self) -> bool {
+        let means_harm = |foe: &Foe| foe.hp > 0 && !foe.spared();
+        self.war.foes.iter().any(sleeper) && !self.war.foes.iter().any(means_harm)
+    }
+
+    /// Nobody lets go by themselves as long as the beast stands and somebody listens
+    /// for us, however long that takes.
+    pub(crate) fn dares_not_let_go(&self) -> bool {
+        self.is_overheard() && self.beast.speed == 0
+    }
+
+    /// Where somebody listens, whoever holds on lays down the bow and the ladle, too.
+    pub(crate) fn weapons_rest(&self) -> bool {
+        self.beast.bracing && self.is_heard() && !self.war.blocked()
     }
 
     pub(super) fn enter_ruins(&mut self) {
-        self.lose_us();
-        let child = self.lands.ruins.child;
-        self.lands.ruins = Ruins { child, ..Ruins::default() };
+        // Whoever is among us or on the way up comes along, the others stay.
+        let follows = |foe: &Foe| sleeper(foe) && foe.hostile() && foe.place != Place::Ground;
+        let awake = self.lands.ruins.awake && self.war.foes.iter().any(follows);
+        if awake {
+            for foe in self.war.foes.iter_mut().filter(|foe| sleeper(foe) && foe.hostile() && !follows(foe)) {
+                foe.aim = Aim::Flee;
+            }
+        } else {
+            self.lose_us();
+        }
+        let Ruins { child, stir, .. } = self.lands.ruins;
+        let (stir, beyond) = if awake { (stir, HUSHED_FOLLOW) } else { (0, 0) };
+        self.lands.ruins = Ruins { child, awake, stir, beyond, ..Ruins::default() };
         if self.listens() {
             let bells = self.route.marks.iter().filter(|mark| mark.x >= self.route.leg.start).count() as i32;
             let danger = self.drawn(self.danger_here()) - bells * FoeKind::Ringer.spec().price;
-            // One group at least, however small the town.
-            self.lands.ruins.beds = danger.max(HUSHED_GROUP.0 * FoeKind::Hushed.spec().price);
+            self.lands.ruins.beds = share(danger, HUSHED_SHARE).max(HUSHED_LEAST * FoeKind::Hushed.spec().price);
+        }
+    }
+
+    /// Behind the border nobody sleeps who could come after us.
+    fn look_beyond(&mut self) {
+        let steady: i32 = self.noises(self.beast.speed == 0).iter().sum();
+        let here = self.war.foes.iter().any(|foe| sleeper(foe) && foe.hostile());
+        let ruins = &mut self.lands.ruins;
+        ruins.stir = (ruins.stir + steady).clamp(0, FULL);
+        ruins.beyond -= 1;
+        // The slain have not lost us.
+        ruins.awake &= here;
+        if !here || ruins.beyond == 0 || ruins.stir < STIR_LOSES {
+            self.lose_us();
+            (self.lands.ruins.beyond, self.lands.ruins.stir) = (0, 0);
         }
     }
 
     pub(super) fn phase_ruins(&mut self) {
         self.mind_child();
+        if self.lands.ruins.beyond > 0 {
+            self.look_beyond();
+        }
         if self.listens() {
             // Before the noise of the last tick dies away.
             self.rise_and_rest();
@@ -148,6 +212,7 @@ impl Sim {
             ruins.warned = false;
         }
         self.set_up_ringer();
+        self.greet_ringer();
         self.send_walker();
     }
 
@@ -209,54 +274,81 @@ impl Sim {
     /// Why nobody gets up for now, however loud it is.
     fn lull(&self) -> Option<Lull> {
         let (x, leg) = (self.beast.x, self.route.leg);
+        // On the last leg the city ends at the gate.
+        let end = leg.end() - if self.before_the_gate() { GATE_BEFORE_END } else { 0 };
         match () {
+            () if self.lands.ruins.beyond > 0 => Some(Lull::Border),
             // Announced or here: one danger after the other.
             () if self.war.blocked() || self.war.coming.is_some() => Some(Lull::Wyrm),
             () if self.tales.asks() => Some(Lull::Answer),
-            () if leg.end() - x < HUSHED_LAST => Some(Lull::Border),
+            () if end - x < HUSHED_LAST => Some(Lull::Border),
             () if x - leg.start < LAND_PEACE => Some(Lull::Edge),
             () => None,
         }
     }
 
+    /// Somebody is left who could get up, and nothing keeps them in their beds: not
+    /// even we, by holding our breath.
+    fn may_rise(&self) -> bool {
+        let sleeps = self.lands.ruins.beds >= FoeKind::Hushed.spec().price;
+        sleeps && self.lull().is_none() && !(self.beast.bracing && self.halts())
+    }
+
     /// More of them will come if it goes on like this.
     pub(crate) fn city_rises(&self) -> bool {
-        let ruins = &self.lands.ruins;
-        let sleeps = ruins.beds >= FoeKind::Hushed.spec().price;
-        ruins.awake && ruins.stir > STIR_CALLS && sleeps && self.lull().is_none()
+        self.lands.ruins.awake && self.lands.ruins.stir > STIR_CALLS && self.may_rise()
     }
 
     fn rise_and_rest(&mut self) {
         let free = !self.in_danger() && self.lull().is_none();
-        let gate = self.before_the_gate();
         let ruins = &mut self.lands.ruins;
         ruins.wait = ruins.wait.saturating_sub(1);
-        let first = !ruins.awake && ruins.stir == FULL && free;
-        if first {
+        if !ruins.awake && ruins.stir == FULL && free {
             (ruins.awake, ruins.wait) = (true, 0);
             self.wake_walkers();
         } else if ruins.awake && ruins.stir < STIR_LOSES {
             self.lose_us();
         }
-        if self.city_rises() && self.lands.ruins.wait == 0 {
-            // Before the gate the Ringer calls them. The first ones are not our fault,
-            // nor is anybody who comes while nobody breathes.
-            self.lands.ruins.woken |= !(gate && (first || self.holds_breath()));
+        let Ruins { wait, called, .. } = self.lands.ruins;
+        if self.city_rises() && (wait == 0 || called && wait <= HUSHED_NEXT - HUSHED_SOON) {
             self.wake_group();
         }
         let spent = self.lands.ruins.beds < FoeKind::Hushed.spec().price;
         if spent && !self.war.foes.iter().any(sleeper) {
             self.empty_city();
-            self.events.push(Event::CityEmpty { finds: 0 });
+            let finds = self.open_houses();
+            self.events.push(Event::CityEmpty { finds });
         }
+    }
+
+    /// Nobody lives there any more: what they had stands before their doors, for those
+    /// who have the hands for it.
+    fn open_houses(&mut self) -> u32 {
+        let last = self.route.leg.end() - SITE_MARGIN * 1_000;
+        let (mut from, mut finds) = (self.beast.x + FIND_FROM, 0);
+        for (kind, amount) in FINDS {
+            let home = |front: &Front| front.door().is_some() && (from..last).contains(&front.x);
+            let Some(house) = self.street().into_iter().find(home) else { break };
+            self.route.add_find(house.x + FIND_BESIDE, kind, amount);
+            (from, finds) = (house.x + FIND_GAP, finds + 1);
+        }
+        finds
     }
 
     /// They get up, open their doors and come down to the road.
     fn wake_group(&mut self) {
         let price = FoeKind::Hushed.spec().price;
-        let count = self.rng.range(HUSHED_GROUP).min(self.lands.ruins.beds / price);
-        self.lands.ruins.beds -= count * price;
-        self.lands.ruins.wait = HUSHED_NEXT;
+        let ruins = &mut self.lands.ruins;
+        let (all, usual) = (ruins.beds / price, HUSHED_GROUP + ruins.risen);
+        // Too few for a group of their own come along at once, and the last two share.
+        let count = match all - usual {
+            rest if rest > usual => usual,
+            rest if rest > usual / 2 => all / 2,
+            _ => all,
+        };
+        ruins.beds -= count * price;
+        ruins.risen += 1;
+        (ruins.wait, ruins.called, ruins.woken) = (HUSHED_NEXT, false, true);
         let count = count.cast_unsigned();
         self.events.push(Event::HushedWake { count });
         self.call_foes(&[FoeCount { kind: FoeKind::Hushed, count }], true);
@@ -264,7 +356,7 @@ impl Sim {
         let doors: Vec<i32> = self.doors().filter(|door| HUSHED_DOORS.contains(&(door - world).abs())).collect();
         let (behind, ahead): (Vec<i32>, Vec<i32>) = doors.iter().partition(|door| **door < world);
         let mut taken = Vec::new();
-        for (foe, place) in self.war.foes.iter_mut().rev().take(count as usize).zip(HUSHED_FROM) {
+        for (foe, place) in self.war.foes.iter_mut().rev().take(count as usize).zip(HUSHED_FROM.iter().cycle()) {
             let place = world + place;
             foe.x = nearest(if place < world { &behind } else { &ahead }, place).unwrap_or(place);
             while taken.contains(&foe.x) {
@@ -279,9 +371,21 @@ impl Sim {
         }
     }
 
+    /// A child has cried so that everybody could hear where: two houses at once.
+    pub(crate) fn wake_two_houses(&mut self) {
+        if self.listens() {
+            let ruins = &mut self.lands.ruins;
+            ruins.beds = ruins.beds.max(HUSHED_LEAST * FoeKind::Hushed.spec().price);
+            ruins.awake = true;
+            self.wake_group();
+            self.wake_group();
+        }
+    }
+
     /// So many are back in their beds. Whoever has not been slain can be woken again.
     pub(crate) fn go_to_bed_again(&mut self, count: i32) {
-        if self.listens() {
+        // Whoever has been thrown off while the others still look for us has had enough.
+        if self.listens() && !self.lands.ruins.awake {
             self.lands.ruins.beds += count * FoeKind::Hushed.spec().price;
         }
     }
@@ -291,6 +395,7 @@ impl Sim {
         if !std::mem::take(&mut self.lands.ruins.awake) {
             return;
         }
+        self.lands.ruins.called = false;
         self.events.push(Event::HushedLoseUs);
         for foe in self.war.foes.iter_mut().filter(|foe| sleeper(foe) && !matches!(foe.aim, Aim::Fall { .. })) {
             foe.aim = if foe.place == Place::Ground { Aim::Flee } else { Aim::Retreat };
@@ -307,6 +412,14 @@ impl Sim {
         if foe.act == FoeAct::Lie {
             return;
         }
+        if self.outcome.is_some() {
+            // Here the city ends. They stand side by side and look after us.
+            let gate = self.route.leg.end() - GATE_BEFORE_END - (foe.id % 8).cast_signed() * HUSHED_APART;
+            let there = foe.step_to(gate, HUSHED_WALK);
+            foe.face(self.beast.x);
+            foe.set(if there { FoeAct::Listen } else { FoeAct::Walk });
+            return;
+        }
         let doors: Vec<i32> = self.doors().collect();
         let there = nearest(&doors, foe.x).is_none_or(|door| foe.step_to(door, HUSHED_WALK));
         foe.set(if there { FoeAct::Lie } else { FoeAct::Walk });
@@ -316,6 +429,7 @@ impl Sim {
         let ruins = &mut self.lands.ruins;
         // Slain or called out by the bell: either way they do not sleep on.
         (ruins.empty, ruins.awake, ruins.woken, ruins.stir, ruins.beds) = (true, false, true, 0, 0);
+        self.withdraw_bell();
     }
 
     /// Nobody breathes: we stand still and hold on while they listen for us.
@@ -335,8 +449,8 @@ impl Sim {
         if ruins.stroll > 0 || ruins.stir < STIR_CREEPS || ruins.awake || ruins.beds < price {
             return;
         }
-        let rings = self.war.foes.iter().any(|foe| foe.kind == FoeKind::Ringer && foe.hostile());
-        if rings || self.in_danger() || self.lull().is_some() {
+        let bell = self.ringer_on_watch().is_some_and(|ringer| ringer.ahead * 1_000 < *WALKER_DOORS.end());
+        if bell || self.in_danger() || self.lull().is_some() {
             return;
         }
         let world = self.beast.x;
@@ -391,6 +505,8 @@ impl Sim {
         self.events.push(Event::SleepwalkerWakes);
         self.events.push(Event::RaidBegins { foes: vec![FoeCount { kind: FoeKind::Hushed, count: 1 }], ahead: true });
         self.noise(NOISE_WALKER);
+        // Whoever was about to wake as well does, the others wait a while.
+        self.lands.ruins.called = false;
         if self.lands.ruins.stir == FULL {
             self.lands.ruins.wait = 0;
         }
@@ -419,7 +535,7 @@ impl Sim {
                     (foe.place, foe.h, foe.aim) = (Place::Back, 0, Aim::Kill);
                 }
             }
-            Aim::Kill => self.listen(foe),
+            Aim::Kill => self.search(foe),
             Aim::Retreat => self.climb_down(foe),
             _ => {
                 if let Some(victim) = self.loudest(foe) {
@@ -434,13 +550,30 @@ impl Sim {
         }
     }
 
-    /// Among the houses they go for whoever is loud. If nobody is, they stand
-    /// between us, and nobody should come too close.
-    fn listen(&mut self, foe: &mut Foe) {
-        if let Some(victim) = self.loudest(foe) {
-            self.attack(foe, &victim);
+    /// Among the houses they go for whoever is loud, and if nobody is for whoever is
+    /// nearest, also in bed: steps and breath are enough.
+    fn search(&mut self, foe: &mut Foe) {
+        if self.holds_breath() {
+            self.listen(foe);
             return;
         }
+        if foe.act == FoeAct::Listen && foe.wait > 0 {
+            return;
+        }
+        let Some(victim) = self.loudest(foe).or_else(|| self.nearest_breath(foe)) else {
+            foe.set(FoeAct::Listen);
+            return;
+        };
+        self.attack(foe, &victim);
+        if self.person(victim.id).is_none_or(|person| person.life < DOWN_BELOW) {
+            // Stands over them and waits for a sound.
+            foe.begin(FoeAct::Listen);
+            foe.wait = HUSHED_STOOPS.cast_signed();
+        }
+    }
+
+    /// Nobody breathes: they stand between us, and nobody should come too close.
+    fn listen(&mut self, foe: &mut Foe) {
         foe.set(FoeAct::Listen);
         let close = |person: &&Resident| {
             person.stands_outside() && person.level == foe.level && (person.x - foe.x).abs() < HUSHED_GRASP
@@ -451,6 +584,21 @@ impl Sim {
         {
             self.hurt(id, HUSHED_BLOW.0, Loss::Slain, None);
         }
+    }
+
+    /// Whoever is next to one of them up here. On the first legs they pass over those
+    /// who lie wounded.
+    fn nearest_breath(&self, foe: &Foe) -> Option<Resident> {
+        let spares = self.route.index < UNDEFIED_FROM;
+        let lies = |person: &Resident| {
+            person.life < DOWN_BELOW || matches!(person.act, Act::Down { .. } | Act::Recover { .. })
+        };
+        let there = |person: &&Resident| person.on_back() && person.gone.is_none() && !(spares && lies(person));
+        let far = |person: &&Resident| {
+            let level = i32::from(person.level.abs_diff(foe.level)) * 60_000;
+            ((person.x - foe.x).abs() + level + if lies(person) { HUSHED_HEARS } else { 0 }, person.id)
+        };
+        self.people.iter().filter(there).min_by_key(far).copied()
     }
 
     /// Whom they hear best from there, on the road as well as among the houses.
@@ -482,13 +630,24 @@ impl Sim {
             return;
         }
         let id = self.war.next_id();
-        self.war.foes.push(Foe { dir: -1, aim: Aim::Feast, ..Foe::new(id, FoeKind::Ringer, 0, x, 0) });
+        let act = if self.before_the_gate() { FoeAct::Listen } else { FoeAct::Sleep };
+        self.war.foes.push(Foe { dir: -1, act, aim: Aim::Feast, ..Foe::new(id, FoeKind::Ringer, 0, x, 0) });
     }
 
-    fn set_bell(&mut self, x: i32, state: MarkState) {
-        for mark in self.route.marks.iter_mut().filter(|mark| mark.kind == MarkKind::Bell && mark.x == x) {
-            mark.state = state;
+    /// There he stands, and everybody has time to be quiet.
+    fn greet_ringer(&mut self) {
+        if !self.lands.ruins.greeted
+            && let Some(RingerHud { state: MarkState::Idle, asleep, limit, .. }) = self.ringer_hud()
+        {
+            self.lands.ruins.greeted = true;
+            self.events.push(Event::RingerSeen { asleep, limit });
         }
+    }
+
+    /// True if that is something new.
+    fn set_bell(&mut self, x: i32, state: MarkState) -> bool {
+        let mark = self.route.marks.iter_mut().find(|mark| mark.kind == MarkKind::Bell && mark.x == x);
+        mark.is_some_and(|mark| std::mem::replace(&mut mark.state, state) != state)
     }
 
     /// Asleep, relieved, behind us or with nobody left to call he wants nothing:
@@ -498,12 +657,20 @@ impl Sim {
         let ahead = foe.x - self.beast.x;
         match foe.act {
             FoeAct::Sit => {}
-            FoeAct::Sleep => {
-                let heard = self.lands.ruins.stir >= STIR_CREEPS || self.before_the_gate();
-                if heard && self.listens() && (0..RINGER_HEARS).contains(&ahead) {
-                    self.wake_ringer(foe);
+            FoeAct::Sleep | FoeAct::Listen if self.listens() => {
+                // While a card asks for an answer nobody else does.
+                let heard = self.lands.ruins.stir >= self.watchful() && !self.tales.asks() && !self.war.blocked();
+                if heard && (0..RINGER_HEARS).contains(&ahead) {
+                    foe.aim = Aim::Reach;
+                    foe.begin(FoeAct::Wake);
+                    self.set_bell(foe.x, MarkState::Active);
+                    self.events.push(Event::RingerWakes);
+                } else if ahead < -RINGER_PAST && self.set_bell(foe.x, MarkState::Over) {
+                    self.celebrate(RINGER_CHEERS, 40);
+                    self.events.push(Event::RingerPassed { asleep: !self.before_the_gate() });
                 }
             }
+            FoeAct::Sleep | FoeAct::Listen => {}
             _ if ahead < -RINGER_PAST || self.lands.ruins.empty => {
                 foe.aim = Aim::Feast;
                 foe.begin(FoeAct::Sit);
@@ -513,27 +680,27 @@ impl Sim {
             FoeAct::Hurt if foe.age < RINGER_REELS => {}
             FoeAct::Ring if foe.age < RINGER_RINGS => {
                 if foe.age == RINGER_SOUNDS {
-                    self.noise(NOISE_BELL);
+                    foe.deeds = foe.deeds.saturating_add(1);
+                    self.ring_the_bell();
                 }
             }
-            // Somebody has hit him in his sleep.
-            _ if foe.aim == Aim::Feast => self.wake_ringer(foe),
+            // A blow in his half-sleep does not make him ring any sooner.
+            FoeAct::Hurt if foe.deeds == 0 => foe.begin(FoeAct::Wake),
             _ => foe.begin(FoeAct::Ring),
         }
     }
 
-    fn wake_ringer(&mut self, foe: &mut Foe) {
-        foe.aim = Aim::Reach;
-        foe.begin(FoeAct::Wake);
-        self.set_bell(foe.x, MarkState::Active);
-        self.events.push(Event::RingerWakes);
-        if self.before_the_gate() {
-            // The last attack: he calls all of them out.
-            self.noise(FULL);
+    /// Everywhere a stroke is only loud. Before the gate each one calls some of them
+    /// out, however quiet it has been.
+    fn ring_the_bell(&mut self) {
+        self.noise(NOISE_BELL);
+        if self.before_the_gate() && self.may_rise() {
+            self.lands.ruins.awake = true;
+            self.wake_group();
         }
     }
 
-    /// On the last leg he does not sleep, and he does not stand there alone.
+    /// On the last leg he does not sleep but listens.
     fn before_the_gate(&self) -> bool {
         self.route.index % LEGS == LEGS - 1
     }
@@ -543,24 +710,47 @@ impl Sim {
         if self.before_the_gate() { RINGER_LISTENS } else { STIR_CREEPS }
     }
 
-    /// Awake and close enough to hear a horn.
-    fn on_watch(&self, foe: &Foe) -> bool {
-        foe.kind == FoeKind::Ringer && foe.hostile() && (foe.x - self.beast.x).abs() < RINGER_HEARS
+    /// On watch, awake or not, as far as we know of him.
+    pub(crate) fn ringer_on_watch(&self) -> Option<RingerHud> {
+        self.ringer_hud().filter(|ringer| self.listens() && ringer.state != MarkState::Over)
     }
 
-    pub(crate) fn ringer_on_watch(&self) -> bool {
-        self.war.foes.iter().any(|foe| self.on_watch(foe))
-    }
-
-    /// The old sign: somebody else has the watch.
-    pub(crate) fn relieve_ringer(&mut self) {
-        let Some(index) = self.war.foes.iter().position(|foe| self.on_watch(foe)) else { return };
-        let ringer = &mut self.war.foes[index];
-        ringer.aim = Aim::Feast;
-        ringer.begin(FoeAct::Sit);
-        let x = ringer.x;
-        self.set_bell(x, MarkState::Over);
+    /// The old sign: somebody else has the watch. False if nobody hears it who has
+    /// waited for that.
+    pub(crate) fn relieve_ringer(&mut self) -> bool {
+        if !self.ringer_on_watch().is_some_and(|ringer| ringer.hears_horn) {
+            return false;
+        }
+        for foe in self.war.foes.iter_mut().filter(|foe| foe.kind == FoeKind::Ringer && foe.hp > 0) {
+            foe.aim = Aim::Feast;
+            foe.begin(FoeAct::Sit);
+        }
+        for mark in self.route.marks.iter_mut().filter(|mark| mark.kind == MarkKind::Bell) {
+            mark.state = MarkState::Over;
+        }
         self.events.push(Event::RingerAnswered);
+        true
+    }
+
+    /// He was only on duty, and they were in their nightgowns: nobody is proud of that.
+    pub(crate) fn mourn_hushed(&mut self, count: u32) {
+        let ruins = &mut self.lands.ruins;
+        let left = HUSHED_MOURNED_MOST - ruins.mourned;
+        let grief = (HUSHED_MOURNED * count.cast_signed()).min(left);
+        if ruins.mourned == 0 {
+            self.events.push(Event::HushedMourned);
+        }
+        ruins.mourned += grief;
+        self.grieve(grief);
+    }
+
+    /// The journey has ended. The bell falls silent, and whoever is still after us
+    /// stays on the threshold, see [`Sim::lie_down_again`].
+    pub(crate) fn end_watch(&mut self) {
+        for foe in self.war.foes.iter_mut().filter(|foe| foe.kind == FoeKind::Ringer && foe.hostile()) {
+            foe.aim = Aim::Feast;
+            foe.begin(FoeAct::Sit);
+        }
     }
 
     /// He was only on duty. Returns what is left of his bell.
@@ -584,7 +774,7 @@ impl Sim {
     // ------------------------------------------------------------- views
 
     pub(super) fn stir_hud(&self) -> LandHud {
-        let Ruins { stir, awake, empty: over, .. } = self.lands.ruins;
+        let Ruins { stir, awake, beyond, empty: over, .. } = self.lands.ruins;
         let limit = if awake { STIR_LOSES } else { FULL };
         let lull = self.lull().filter(|_| !over);
         let noises = self.forecast();
@@ -609,7 +799,11 @@ impl Sim {
             limit: limit / 1_000,
             awake,
             trend: sum / 100,
-            ticks: leads.then(|| (rolls + ((limit - then) / sum).max(0)).cast_unsigned()),
+            ticks: match (leads.then(|| (rolls + ((limit - then) / sum).max(0)).cast_unsigned()), beyond) {
+                (ticks, 0) => ticks,
+                // Behind the border they have enough of it after a while, whatever we do.
+                (ticks, left) => Some(ticks.map_or(left, |ticks| ticks.min(left))),
+            },
             causes: if over { Vec::new() } else { causes },
             over,
             still: self.holds_breath(),
