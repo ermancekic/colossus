@@ -146,7 +146,7 @@ impl Walk {
             Event::RaidBegins { .. } | Event::HoundsComing { .. } => self.fights += 1,
             Event::PersonLost { loss, .. } => self.deaths.push(*loss),
             Event::HushedWake { .. } => self.woken += 1,
-            Event::CityEmpty => self.emptied = true,
+            Event::CityEmpty { .. } => self.emptied = true,
             _ => {}
         }
     }

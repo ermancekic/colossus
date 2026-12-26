@@ -27,6 +27,8 @@ pub enum Aim {
     Flee,
     /// Eats what lies there and hurts nobody.
     Feast,
+    /// Walks in his sleep, see `lands/ruins.rs`.
+    Dream,
     Fall {
         vx: i32,
         vy: i32,
@@ -52,7 +54,8 @@ pub struct Foe {
     /// Ticks since it began to do what it does.
     pub age: u32,
     pub aim: Aim,
-    /// Its place by the beast, seen from the centre. For a climber its rope.
+    /// Its place by the beast, seen from the centre. For a climber its rope, for
+    /// somebody who walks in his sleep where he goes next, in the world.
     pub post: i32,
     /// Ticks until its next blow or shot.
     pub wait: i32,
@@ -62,7 +65,8 @@ pub struct Foe {
     pub rival: Option<u32>,
     pub carry: Option<(Good, i32)>,
     /// Deeds done: visits of a crow, arrows and harpoons shot, fires laid,
-    /// boulders thrown, blows at a leg, strikes of the wyrm.
+    /// boulders thrown, blows at a leg, strikes of the wyrm. Whoever walks in his
+    /// sleep counts the ticks in which he has heard us.
     pub deeds: u8,
     /// Has been close enough to be seen.
     #[serde(default)]
@@ -112,7 +116,17 @@ impl Foe {
 
     /// Has given up or has nothing more to do with us.
     pub fn done(&self) -> bool {
-        matches!(self.aim, Aim::Flee | Aim::Feast)
+        matches!(self.aim, Aim::Flee | Aim::Feast | Aim::Dream)
+    }
+
+    /// Asleep, on the way back to bed or relieved of the watch: neither the town nor
+    /// the beast lays a hand on them.
+    pub fn spared(&self) -> bool {
+        match self.kind {
+            FoeKind::Hushed => self.done() || self.aim == Aim::Retreat,
+            FoeKind::Ringer => self.done(),
+            _ => false,
+        }
     }
 
     /// Alive, and still means harm.
