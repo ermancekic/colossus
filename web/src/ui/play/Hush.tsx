@@ -16,9 +16,11 @@ const countOf = ({ war }: Pick<Hud, 'war'>, kind: FoeKind) => war.here.find((foe
 /** The beast stands, or is about to. */
 export const isStill = ({ pace, motion }: Hud['beast']): boolean => pace === 'rest' || motion !== 'walking';
 
+/** Called to arms, and nothing keeps the arms still: they rest as well once the beast stands and everybody holds on. */
+const isFight = ({ beast, war }: Pick<Hud, 'beast' | 'war'>) => war.arms && !(isStill(beast) && beast.bracing);
 /** Nobody else gets up any more, and whoever walks on is out before anybody could lose us. So is whoever fights. */
-const isAlmostOut = ({ land, beast, war }: Pick<Hud, 'land' | 'beast' | 'war'>) =>
-  land?.lull === 'border' && (war.arms || !isStill(beast));
+const isAlmostOut = (hud: Pick<Hud, 'land' | 'beast' | 'war'>) =>
+  hud.land?.lull === 'border' && (isFight(hud) || !isStill(hud.beast));
 /** The border lies behind us, but whoever was among us has come along. They soon have enough of it, whatever we do. */
 const isBeyond = ({ land, route }: Pick<Hud, 'land' | 'route'>) =>
   land?.lull === 'border' && route.leg_left > route.leg_length / 2;
@@ -34,7 +36,7 @@ export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   if (!isHush(hud)) return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
   if (countOf(hud, 'ringer') > 0) return ['horn'];
-  if (!land?.awake || war.arms || isAlmostOut(hud)) return [];
+  if (!land?.awake || isFight(hud) || isAlmostOut(hud)) return [];
   const calls: [Call, boolean][] = [
     ['rest', !isStill(beast)],
     ['brace', !beast.bracing],
@@ -56,8 +58,8 @@ export function deafTo(hud: Hud): string | null {
 
 /** What helps now. */
 export function adviceOf(hud: Hud): string {
-  const { war, beast } = hud;
-  const facts = { still: isStill(beast), holds: beast.bracing, armed: war.arms };
+  const { beast } = hud;
+  const facts = { still: isStill(beast), holds: beast.bracing, armed: isFight(hud) };
   if (countOf(hud, 'ringer') > 0) return t.war.answer(countOf(hud, 'hushed') > 0 ? facts : null);
   if (!isAlmostOut(hud)) return t.war.hush(facts);
   return isBeyond(hud) ? t.war.beyond : t.war.almostOut;
@@ -80,7 +82,7 @@ export function Hush({ told }: { told: Words | null }) {
       aboard: war.aboard,
       climbing: war.climbing,
       left:
-        land?.awake && land.ticks !== null && (isBeyond(hud) || (stands && !war.arms))
+        land?.awake && land.ticks !== null && (isBeyond(hud) || (stands && !isFight(hud)))
           ? t.format.span(land.ticks)
           : null,
       awake: land?.awake ?? false,

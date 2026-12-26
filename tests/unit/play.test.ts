@@ -148,6 +148,9 @@ test('against those who only listen one thing calls after the other, and the adv
   expect(callsOf(listening([HUSHED], { pace: 'rest' }))).toEqual(['brace']);
   // Whoever has called to arms has decided otherwise.
   expect(callsOf(listening([HUSHED], {}, { arms: true }))).toEqual([]);
+  expect(adviceOf(listening([HUSHED], { pace: 'rest' }, { arms: true }))).toBe('It ends when nobody is left to wake.');
+  // But weapons rest, too, as long as everybody holds on: they lose us all the same.
+  expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, { arms: true }))).toBe('Nobody breathes.');
 });
 
 test('right before the border nobody is told to stand still any more', () => {
