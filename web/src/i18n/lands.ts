@@ -24,6 +24,8 @@ interface LandWords {
   behind?: string;
   /** Told at the end: we did better than they, or no better. */
   passed: readonly [better: string, alike: string];
+  /** The same if we did not arrive either. */
+  lost?: readonly [better: string, alike: string];
 }
 
 export const lands: Record<Biome, LandWords> = {
@@ -38,6 +40,7 @@ export const lands: Record<Biome, LandWords> = {
     lesson: 'They took the short way.',
     about: 'The road is short and steep. It tires the beast, and no grass grows by it.',
     passed: ['We took the short way, and paid for it.', 'We took the short way, and nobody asked for the price.'],
+    lost: ['We took the short way, and paid for it.', 'We took the short way, and the price came later.'],
   },
   ruins: {
     name: 'Fallen City',
@@ -46,6 +49,7 @@ export const lands: Record<Biome, LandWords> = {
     sites: { grove: 'Old beams', berries: 'Wild garden', rock: 'Masonry' },
     behind: 'The city sleeps on behind us. In one window a lamp burns, and somebody waves with both hands.',
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
+    lost: ['We were quieter than they were. It was not enough.', 'We were as loud as they were.'],
   },
 };
 

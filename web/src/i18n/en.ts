@@ -488,7 +488,9 @@ function lessons(cause: Downfall | null, { book, passed = [] }: Outcome['record'
     ruins: (legs) => legs.every(({ clean }) => clean),
   };
   const told = Map.groupBy(ways, ({ biome }) => biome);
-  return [...told].map(([biome, legs]) => lands[biome].passed[better[biome](legs) ? 0 : 1]).join(' ');
+  // What is said with a smile in the valley is not said over graves.
+  const words = (biome: Biome) => (cause && lands[biome].lost) || lands[biome].passed;
+  return [...told].map(([biome, legs]) => words(biome)[better[biome](legs) ? 0 : 1]).join(' ');
 }
 /** What we did by the road that is told again and again. */
 const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved', 'hanged_freed']);
