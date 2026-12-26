@@ -22,6 +22,8 @@ const PEACE = {
   hounds: { count: 0, coming: null },
   war: { coming: null, here: [], wyrm: null, aboard: 0, climbing: 0, on_ground: 0 },
   encounter: null,
+  sky: { part: 'day', left: 900, night: 0, weather: null, effects: [], circle: null },
+  load: { sway: 0 },
 };
 
 /** A session that passes on what a test tells it. */
