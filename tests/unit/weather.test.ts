@@ -13,7 +13,7 @@ import { edited, read, underSky } from '../support/journeys';
 import { loadSimulation } from '../support/simulation';
 
 type Storm = NonNullable<SkyHud['weather']>;
-const STORM: Storm = { kind: 'storm', power: 900, ahead: 0, length: 900, begins: 0, ends: 400, gust: 60 };
+const STORM: Storm = { kind: 'storm', power: 900, ahead: 0, length: 900, begins: 0, ends: 400, gust: 60, torn: 0 };
 const under = (weather: Partial<Storm> | null, beast: object = {}, sway = 300) =>
   ({
     sky: { part: 'day', left: 900, night: 0, weather: weather && { ...STORM, ...weather }, effects: [], circle: null },
@@ -141,7 +141,7 @@ describe('a time that is told is kept', () => {
   ] as const)('%s', (_, time, part) => {
     const { ticks, promised } = follow(
       town(time),
-      ({ sky }) => hourTip(sky),
+      ({ sky, beast }) => hourTip(sky, beast.name),
       (e) => e.ev === 'day_turns' && e.part === part,
     );
     // A second that has begun counts as a whole one.

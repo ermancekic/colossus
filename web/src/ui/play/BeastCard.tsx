@@ -20,6 +20,7 @@ export function BeastCard() {
     stamina: Math.round(b.stamina / 10) * 10,
     health: Math.round(b.health / 10) * 10,
     reasons: reasonsOf(b, alerts, sky.weather?.kind).slice(0, SHOWN_REASONS),
+    sleepless: sky.sleepless,
     red: Math.ceil(b.red / 10) * 10,
     stage: b.stage,
   }));
@@ -53,7 +54,13 @@ export function BeastCard() {
             <span
               key={value}
               className="value"
-              data-tip={`${t.beast[value]} ${t.format.percent(beast[value])}\n${t.beast.about[value]}`}
+              data-tip={[
+                `${t.beast[value]} ${t.format.percent(beast[value])}`,
+                t.beast.about[value],
+                value === 'stamina' && beast.sleepless > 0 && t.hours.sleep(session.beastName, beast.sleepless),
+              ]
+                .filter(Boolean)
+                .join('\n')}
             >
               <Icon name={value} />
               <span>{t.beast[value]}</span>
