@@ -21,6 +21,7 @@ import { Hours } from './light/hours';
 import { Ice } from './light/ice';
 import { Lamps } from './light/lamps';
 import { Light } from './light/light';
+import { Mist } from './light/mist';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
 import { WeatherView } from './light/weather';
@@ -99,12 +100,14 @@ export async function createWorld(
   const hours = new Hours();
   const weather = new WeatherView();
   const downfall = new Downfall();
+  const mist = new Mist(textures.one(fx.flake).source);
   const lamps = new Lamps();
   const omens = new Omens(textures, lamps.view);
   const marks = new EdgeMarks(textures);
   land.heavens.addChild(omens.heavens);
   stage.addChild(
     land.back,
+    mist.behind.view,
     motes.far,
     omens.pall.painting.view,
     behind,
@@ -112,6 +115,7 @@ export async function createWorld(
     front,
     land.front,
     land.fog,
+    mist.before.view,
     air,
     motes.near,
     snow.view,
@@ -141,6 +145,7 @@ export async function createWorld(
     land.fit();
     light.fit(camera);
     ice.fit(camera);
+    mist.fit(camera);
     omens.fit(camera);
     lamps.fit(camera);
     for (const layer of [behind, front, air, shine, signs]) layer.scale.set(camera.zoom);
@@ -347,6 +352,8 @@ export async function createWorld(
     attempt('painting', () => {
       land.draw(renderer);
       light.painting.draw(renderer);
+      mist.behind.draw(renderer);
+      mist.before.draw(renderer);
       omens.draw(renderer);
       lamps.draw(renderer);
       beast.draw(renderer);
@@ -368,6 +375,7 @@ export async function createWorld(
     light.update(warm * sunny, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, weather, camera);
     ice.update(chill.value);
     downfall.update(weather, moment, camera);
+    mist.update(weather, moment, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);

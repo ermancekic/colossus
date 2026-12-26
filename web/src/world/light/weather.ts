@@ -19,6 +19,8 @@ export interface Look {
   readonly steep: number;
   /** What it lays over everything, also over what stands right before us: a color, and how much of it. */
   readonly shade: readonly [...Color, number];
+  /** What lies on the ground: how thick, how fast it flows against us in units per second, how long its banks are drawn out. */
+  readonly mist?: { readonly dense: number; readonly flows: number; readonly grain: readonly [number, number] };
   /** Whether the ground gets wet, and whether there is lightning. */
   readonly wet: boolean;
   readonly thunder: boolean;
@@ -50,11 +52,12 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
   fog: {
     air: [0.79, 0.82, 0.81],
     thick: 1,
-    thins: [0.8, 0.92],
+    thins: [0.55, 1],
     deep: [0.72, 0.76, 0.77],
     lit: [0.86, 0.87, 0.84],
     steep: 0.9,
-    shade: [0.79, 0.82, 0.81, 0.1],
+    shade: [0.79, 0.82, 0.81, 0.12],
+    mist: { dense: 1, flows: 9, grain: [96, 22] },
     wet: false,
     thunder: false,
   },
@@ -66,6 +69,7 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
     lit: [0.9, 0.69, 0.41],
     steep: 2.6,
     shade: [0.72, 0.45, 0.2, 0.26],
+    mist: { dense: 0.75, flows: 380, grain: [230, 13] },
     wet: false,
     thunder: false,
   },
@@ -100,7 +104,7 @@ const STEADY = 0.4;
 /** A roar is heard this many ticks after the beast has opened its mouth. */
 const SOUNDS = 5;
 /** What it does to the fog: where it comes from, units per second, how far it gets, and milliseconds until the fog closes again. */
-const ROAR = { x: 190, y: 96, runs: 520, reach: 720, holds: 10_000, closes: 3500 } as const;
+const ROAR = { x: 190, y: 96, runs: 520, reach: 620, holds: 10_000, closes: 3500 } as const;
 
 /** Two places from left to right, units from the beast's centre. */
 interface Span {
