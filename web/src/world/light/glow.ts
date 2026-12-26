@@ -67,6 +67,7 @@ export class Glow {
     // The shafts turn so slowly that a few pictures a second are enough.
     u.uTime = Math.floor(this.#time * TURNS) / TURNS;
     u.uStrength = Math.round(strength * 48) / 48;
+    painting.view.visible = u.uStrength > 0;
     // The meadow in front of it is solid from here on.
     painting.show((camera.homeY - MEADOW * camera.zoom + camera.sink(MEADOW_SINK, 0)) / camera.zoom);
     painting.uses(0, sun[0]!);

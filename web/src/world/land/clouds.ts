@@ -1,10 +1,12 @@
 import { Container, Sprite } from 'pixi.js';
 import { landExtras } from '../../assets/manifest';
 import type { Camera } from '../camera';
+import type { WeatherView } from '../light/weather';
 import { hash } from '../math';
 import type { TextureStore } from '../scene';
 import { Distant } from './distant';
 import type { Color } from './backdrop';
+import { overcast } from './veil';
 
 interface Kind {
   readonly spec: (typeof landExtras)['cloud-0'];
@@ -71,6 +73,11 @@ export class Clouds {
       const x = start - drift * this.#time - far;
       sprite.x = Math.round((x - Math.floor(x / this.#span) * this.#span - this.#span / 2) * zoom) / zoom;
     }
+  }
+
+  /** Those before a front are lost in it. */
+  dissolve(weather: WeatherView): void {
+    for (const { sprite } of this.#clouds) sprite.alpha = 1 - overcast(weather, sprite.x + sprite.width / 2);
   }
 }
 

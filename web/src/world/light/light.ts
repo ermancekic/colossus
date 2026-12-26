@@ -2,6 +2,7 @@ import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
 import { Painting } from '../painting';
 import { pixelMesh } from '../pixels';
+import type { WeatherView } from './weather';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
@@ -12,6 +13,9 @@ uniform float uWarm;
 uniform float uCold;
 /** Front of the frost as a part of the screen width, may lie far outside. */
 uniform float uFrost;
+/** The shadow of the weather: its color, how much of it, and where it begins and ends, as parts of the screen width. */
+uniform vec4 uShade;
+uniform vec2 uUnder;
 const vec3 SUN = vec3(1.0, 0.80, 0.46);
 const vec3 ICE = vec3(0.42, 0.58, 0.78);
 void main() {
@@ -20,13 +24,17 @@ void main() {
   float near = exp(-2.2 * max(0.0, at.x - uFrost));
   float ice = uCold * (0.10 + 0.34 * near);
   // Sunlight mostly adds up, which keeps the blue of the sky. Cold air lies over things like haze.
-  finalColor = vec4(SUN * sun + ICE * ice, 0.3 * sun + ice);
+  float shade = uShade.a * smoothstep(0.0, 0.35, at.x - uUnder.x) * smoothstep(0.0, 0.35, uUnder.y - at.x);
+  finalColor = vec4(SUN * sun + ICE * ice + uShade.rgb * shade, 0.3 * sun + ice + shade);
 }`;
 
 /** Less light than this cannot be seen. */
 const LEAST = 0.004;
 
-/** Colored air over the whole picture: warm from the valley on the right, cold from the frost on the left. */
+/** The edges of the weather move over the picture in this many steps. */
+const STEPS = 64;
+
+/** Colored air over the whole picture: warm from the valley on the right, cold from the frost on the left, and dull below the clouds of a front. */
 export class Light {
   readonly painting: Painting;
   readonly #uniforms;
@@ -37,6 +45,8 @@ export class Light {
       uWarm: { value: 0, type: 'f32' },
       uCold: { value: 0, type: 'f32' },
       uFrost: { value: -9, type: 'f32' },
+      uShade: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uUnder: { value: new Float32Array(2), type: 'vec2<f32>' },
     });
     this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
@@ -48,15 +58,24 @@ export class Light {
   }
 
   /** `frost`: units from the beast's centre to the front of the frost. */
-  update(warm: number, cold: number, frost: number, camera: Camera): void {
+  update(warm: number, cold: number, frost: number, { look, shown, sky }: WeatherView, camera: Camera): void {
     const { painting } = this;
-    painting.view.visible = warm + cold > LEAST;
     const u = this.#uniforms;
+    const across = (x: number) => Math.round(((x - camera.left) * camera.zoom * STEPS) / camera.width) / STEPS;
+    u.uShade.set(look.shade);
+    u.uShade[3] = Math.round(look.shade[3] * shown * STEPS) / STEPS;
+    u.uUnder[0] = Math.max(-1, across(sky.from));
+    u.uUnder[1] = Math.min(2, across(sky.to));
+    painting.view.visible = warm + cold + u.uShade[3] > LEAST;
     u.uWarm = warm;
     u.uCold = cold;
     u.uFrost = ((frost - camera.left) * camera.zoom) / camera.width;
     painting.uses(0, warm);
     painting.uses(1, cold);
     if (cold > 0) painting.uses(2, u.uFrost);
+    painting.uses(3, u.uShade[3]);
+    painting.uses(4, look.shade[0]);
+    painting.uses(5, u.uUnder[0]);
+    painting.uses(6, u.uUnder[1]);
   }
 }

@@ -11,6 +11,7 @@ import { EdgeMarks } from './edge-marks';
 import { setDusk } from './land/dusk';
 import { Land } from './land/land';
 import { goalOf } from './land/valley';
+import { overcast, setVeil } from './land/veil';
 import { Look } from './look';
 import { createLife } from './life';
 import { Breath } from './light/breath';
@@ -112,7 +113,6 @@ export async function createWorld(
     air,
     motes.near,
     snow.view,
-    weather.view,
     light.painting.view,
     omens.view,
     shine,
@@ -139,7 +139,6 @@ export async function createWorld(
     light.fit(camera);
     ice.fit(camera);
     omens.fit(camera);
-    weather.fit(camera);
     lamps.fit(camera);
     for (const layer of [behind, front, air, shine, signs]) layer.scale.set(camera.zoom);
     if (!playing) return;
@@ -362,9 +361,9 @@ export async function createWorld(
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson), moment.beastX, moment.dt, camera);
     const warm = (0.11 + 0.12 * land.arrival + 0.08 * land.last) * (1 - tide.reign) * (1 - 0.8 * chill.value);
-    light.update(warm, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, camera);
+    const sunny = 1 - overcast(weather, camera.home.right);
+    light.update(warm * sunny, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, weather, camera);
     ice.update(chill.value);
-    weather.update(moment, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -427,6 +426,8 @@ export async function createWorld(
     breath.update(moment);
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
+    weather.update(moment, camera, calm);
+    setVeil(weather, moment.clock);
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
@@ -439,7 +440,7 @@ export async function createWorld(
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
-    attempt('land', () => land.update(passing, cold, chill.value));
+    attempt('land', () => land.update(passing, cold, chill.value, weather));
     attempt('life', () => life.update(moment));
     attempt('weather', () => freshen(passing));
     omens.gloom.breath = breath.value;
