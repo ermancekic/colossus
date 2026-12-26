@@ -1,10 +1,12 @@
 /** The Fallen City in the picture: its houses, its noise and the silence in it. */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../web/src/generated/layout';
 import type { Moment } from '../../web/src/world/scene';
 import { Breath } from '../../web/src/world/light/breath';
 import { foes, street } from '../../web/src/assets/manifest';
 import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind } from '../../web/src/generated/types';
+import { COATS, INDOORS } from '../../web/src/world/life/coats';
 import { Noises } from '../../web/src/world/life/noises';
 import { atDoor } from '../../web/src/world/life/street';
 import { edited, inTheRuins, read, type Ruins, type State } from '../support/journeys';
@@ -184,4 +186,26 @@ test('from their door on the Hushed have a red edge, as long as they look for us
   // One pixel wider than the picture to each side.
   const edges = { ...foes['hushed-0'], w: foes['hushed-0'].w + 2, h: foes['hushed-0'].h + 2 };
   expect(['behind', 'front'].map((layer) => screen.find(layer, edges).length)).toEqual([1, 1]);
+});
+
+describe('no house stands there twice', () => {
+  test('those that look the same wear different coats', () => {
+    const session = city({ stir: 0, beds: 30 });
+    stage(session, { fronts: [-380, 0, 380].map((X) => ({ Look: 1, X })) });
+    screen.show(session);
+    screen.run(100);
+    const houses = screen.find('behind', street['front-1']);
+    expect(houses).toHaveLength(3);
+    expect(new Set(houses.map(({ texture }) => texture.source)).size).toBe(3);
+  });
+
+  test('and every coat is painted with the colors of this land', () => {
+    const palettes = JSON.parse(readFileSync(new URL('../fixtures/palettes.json', import.meta.url), 'utf8')) as Record<
+      string,
+      string[]
+    >;
+    const colors = new Set(palettes.ruins!.map((color) => Number(color.replace('#', '0x'))));
+    const used = [...COATS, INDOORS].flatMap((paint) => [...Object.keys(paint).map(Number), ...Object.values(paint)]);
+    expect(used.filter((color) => !colors.has(color)).map((color) => color.toString(16))).toEqual([]);
+  });
 });
