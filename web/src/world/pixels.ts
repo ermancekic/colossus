@@ -70,7 +70,7 @@ export function pixelMesh<T extends Uniforms>(
     glProgram: GlProgram.from({ vertex, fragment: `#version 300 es\nprecision highp float;\n${fragment}`, name }),
     resources: { uAtlas: atlas, uniforms: group, ...common },
   });
-  const mesh: PixelMesh = new Mesh({ geometry: quad, shader });
+  const mesh: PixelMesh = new Mesh({ geometry: quad, shader, label: name });
   return { mesh, uniforms: group.uniforms };
 }
 

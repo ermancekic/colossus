@@ -12,6 +12,7 @@ import { Fireflies } from './fireflies';
 import { Garlands } from './garlands';
 import { Gate } from './gate';
 import { Lanterns } from './lanterns';
+import { LoneLight } from './lone-light';
 import { Mouse } from './mouse';
 import { Noises } from './noises';
 import { People, type Person } from './people';
@@ -57,6 +58,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
   const wildlife = new Wildlife(scene, effects);
   const fireflies = new Fireflies(scene);
+  const loneLight = new LoneLight(scene);
   const vacant = new Vacant(scene, town);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
@@ -71,6 +73,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     vacant,
     moods,
     fireflies,
+    loneLight,
     wildlife,
     birds,
     crows,
@@ -162,6 +165,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'foes_slain':
         if (event.kind === 'wyrm') triumph = TRIUMPH_MS;
         break;
+      case 'evening_circle':
+        lanterns.gather();
+        break;
       case 'wounded': {
         const victim = people.get(event.resident);
         if (victim) noises.make('scream', victim.x, victim.y - 10);
@@ -227,6 +233,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['red', (moment, step) => red.update(moment, step)],
     ['wildlife', (moment, step) => wildlife.update(moment, step)],
     ['fireflies', (moment) => fireflies.update(moment)],
+    ['lone light', (moment, step) => loneLight.update(moment, step)],
     ['moods', (moment, step) => moods.update(moment, step)],
     ['vacant', (moment, step) => vacant.update(moment.clock, step)],
     ['arrivals', (_, step) => arrivals.update(step)],

@@ -67,6 +67,8 @@ export interface BeastPose {
   readonly nose: Point;
   /** Between the teeth. */
   readonly mouth: Point;
+  /** Its eyes are closed. */
+  readonly asleep: boolean;
   /** Strides walked so far. Four feet land in every stride, evenly spaced. */
   readonly strides: number;
   /** The latest foot that came down: world position, how hard 0..1, and how many there have been. */

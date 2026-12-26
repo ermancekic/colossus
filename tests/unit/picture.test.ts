@@ -1,15 +1,28 @@
+import { Sprite } from 'pixi.js';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { city } from '../../web/src/assets/manifest';
 import { loadSession } from '../../web/src/game/session';
-import { BUILDING_KIND, WEATHER, type BuildingKind } from '../../web/src/generated/types';
+import { Head } from '../../web/src/generated/layout';
+import {
+  BIOME,
+  BUILDING_KIND,
+  FOE_ACT,
+  FOE_KIND,
+  LONE_LIGHT,
+  WEATHER,
+  type BuildingKind,
+} from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { People } from '../../web/src/world/life/people';
 import { War } from '../../web/src/world/war';
 import { type Built, edited, read, type State, underSky } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
+import { stage } from '../support/stage';
 
 const COLUMN = 16_000;
 const FULL = 1_000_000;
+const RUN = FOE_ACT.indexOf('run');
 const save = read('full-town');
 
 let screen: Screen;
@@ -132,6 +145,114 @@ describe.each([1_200, 2_800])('the sky %i ticks after dawn', (time) => {
     }
     expect(errors).not.toHaveBeenCalled();
   });
+});
+
+describe('the lamps at night', () => {
+  const NIGHT = 2_800;
+  const at = (time: number, change: (state: State) => void = () => {}) =>
+    edited(save, (state) => {
+      underSky(state, time);
+      change(state);
+    });
+  const small = () => ['town', 'above town', 'front'].flatMap((layer) => screen.find(layer, city.lamp));
+  /** So many burn: small ones and the large ones that hang there by day, too. */
+  const burning = () =>
+    small().filter(({ texture }) => texture.label === 'lit').length +
+    screen.find('town', city.lantern).filter(({ tint }) => tint === 0xffffff).length;
+
+  test('are as many as there are of us, as soon as a journey is loaded', () => {
+    const session = at(NIGHT);
+    screen.show(session);
+    screen.run(100);
+    expect(burning()).toBe(session.hud.get().people.count);
+  });
+
+  test('hang there by night only', () => {
+    screen.show(at(1_000));
+    screen.run(500);
+    expect(small()).toEqual([]);
+    expect(screen.shows('lamps')).toBe(false);
+  });
+
+  test('are lit one after the other when it gets dark', () => {
+    const counts = [2_205, 2_300, 2_399].map((time) => {
+      screen.show(at(time));
+      screen.run(100);
+      return burning();
+    });
+    expect(counts[0]).toBeLessThan(3);
+    expect(counts[1]).toBeGreaterThan(counts[0]!);
+    expect(counts[1]).toBeLessThan(counts[2]!);
+  });
+
+  test('go out one by one when somebody dies', () => {
+    const session = at(NIGHT);
+    screen.show(session);
+    screen.run(500);
+    const { count } = session.hud.get().people;
+    stage(session, { head: { Lamps: count - 1 } });
+    screen.run(3_000);
+    expect(burning()).toBe(count - 1);
+  });
+
+  test('find a place in every town, even in one that has burnt down to its fire', () => {
+    const session = at(NIGHT, ({ town }) => (town.buildings = town.buildings.filter(({ kind }) => kind === 'hearth')));
+    screen.show(session);
+    screen.run(300);
+    expect(burning()).toBe(session.hud.get().people.count);
+  });
+
+  test('make room for themselves: neither shafts of sunlight nor warm air are painted', () => {
+    screen.show(at(1_000));
+    screen.run(300);
+    expect(['glow', 'light', 'lamps'].map(screen.shows)).toEqual([true, true, false]);
+    screen.show(at(NIGHT, ({ route, beast }) => Object.assign(route, { frost_x: beast.x - 4_000_000 })));
+    screen.run(300);
+    expect(['glow', 'light', 'lamps'].map(screen.shows)).toEqual([false, false, true]);
+  });
+
+  test('are the forty brightest at most', () => {
+    const session = at(NIGHT);
+    screen.show(session);
+    screen.run(300);
+    const kind = FOE_KIND.indexOf('reaver');
+    stage(session, {
+      foes: Array.from({ length: 60 }, (_, i) => ({ Id: 2 * i, Kind: kind, X: 5 * i - 150, Act: RUN, Hp: 2_000 })),
+    });
+    screen.run(100);
+    const lights = screen.count('night', (part) => part instanceof Sprite);
+    // The moon is one more.
+    expect(lights).toBe(41);
+  });
+});
+
+describe('a single light on the road ahead', () => {
+  test.each(LONE_LIGHT)('%s, from afar until it lies behind us', (kind) => {
+    const session = edited(save, (state) => underSky(state, 2_800));
+    screen.show(session);
+    const light = 1 + LONE_LIGHT.indexOf(kind);
+    const { BeastX } = Head;
+    for (const ahead of [1_200, 600, 440, 0, -450]) {
+      // Whoever comes to a place where nothing is does not see it any more.
+      const Light = kind === 'nothing' && ahead < 450 ? 0 : light;
+      stage(session, { head: { Light, LightX: session.frame.current[BeastX]! + 1_000 * ahead } });
+      screen.run(2_000);
+    }
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+test.each(BIOME)('a whole day in the landscape %s', (biome) => {
+  for (const time of [0, 150, 1_000, 2_150, 2_300, 2_800, 3_250]) {
+    screen.show(
+      edited(save, (state) => {
+        underSky(state, time);
+        state.route.leg.biome = biome;
+      }),
+    );
+    screen.run(1_000);
+  }
+  expect(errors).not.toHaveBeenCalled();
 });
 
 describe('a click', () => {

@@ -142,7 +142,7 @@ const FIRE = 0xff9a3c;
 const LAMP = 0xffc46a;
 /** What shines by itself in the pictures and is seen from afar at night: flames and windows, and how many units around them. */
 export const LIGHTS: Points<PicturePoint & { readonly radius: number; readonly color: number }> = {
-  hearth: { x: 26, y: 27, radius: 72, color: FIRE },
+  hearth: { x: 26, y: 27, radius: 64, color: FIRE },
   tent: { x: 16, y: 25, radius: 15, color: LAMP },
   house: { x: 37, y: 36, radius: 24, color: LAMP },
   kitchen: { x: 11, y: 35, radius: 36, color: FIRE },

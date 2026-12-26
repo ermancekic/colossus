@@ -305,7 +305,7 @@ export class Street {
 
   update(moment: Moment, step: number): void {
     const { current } = moment.frame;
-    const { left, right, calm } = this.#scene;
+    const { left, right, calm, hours } = this.#scene;
     const stir = current[Head.Stir]!;
     const bang = this.#startled || stir - this.#stir >= BANG;
     this.#stir = stir;
@@ -326,7 +326,9 @@ export class Street {
       house.show(heard, moment, step, calm);
       if (!house.root.visible) return;
       const lamp = house.lit(stir);
-      if (lamp) this.#glow.shine(house.root.x + lamp.x, FOOT + lamp.y, 17, LAMP, 0.55);
+      // At night it falls through the shutters and on the wall.
+      if (lamp)
+        this.#glow.shine(house.root.x + lamp.x, FOOT + lamp.y, 17 + 13 * hours.night, LAMP, 0.55 + 0.3 * hours.night);
       house.trickle(heard, step, (at, y) => this.#drop(x + at, FOOT + y));
     });
     this.#glow.settle();
