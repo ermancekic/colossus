@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import type { Event } from '../../web/src/generated/types.ts';
 import { expect, hurryUntil, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { asItIs, isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
+import { asItIs, firstOf, isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
 import { changed, read, underSky } from '../support/states.ts';
 
 const turns = (events: readonly Event[], to: string) =>
@@ -67,14 +67,13 @@ test('whoever stops at dusk hears a story by the fire', async ({ page }) => {
 
 test('in the dark an attack is only torches until they are close', async ({ page }) => {
   // It comes at its own place on the road. For one of these hours that is at night.
-  const nights = [1_500, 600, 2_400].flatMap((time) => {
+  const torches = firstOf([1_200, 1_000, 1_500], (time) => {
     const save = changed(read('full-town'), (state) => underSky(state, time));
-    const dark = (events: readonly Event[]) => events.some((event) => event.ev === 'raid_coming' && !event.known);
-    let left = 1_600;
-    const found = sceneAfter(save, 'torches', 20, (events) => dark(events) || left-- < 0);
-    return found.hud.war.coming?.known === false ? [found] : [];
+    return sceneAfter(save, 'torches', 20, (events) =>
+      events.some((event) => event.ev === 'raid_coming' && !event.known),
+    );
   });
-  await playFile(page, nights[0]!);
+  await playFile(page, torches);
   const card = page.getByRole('alert');
   await hurryUntil(page, card.filter({ hasText: 'Torches' }));
   await expect(card).toContainText('Nobody can count them');
