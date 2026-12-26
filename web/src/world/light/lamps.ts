@@ -14,7 +14,7 @@ import { pixelMesh } from '../pixels';
 import type { Moment } from '../scene';
 import { discs } from './discs';
 import type { Hours } from './hours';
-import { MOONLIGHT, moonlight } from './moonlight';
+import { MOONLIGHT, moonlight, moonlit } from './moonlight';
 
 /**
  * Twice what is there, times what is laid over it: a middling grey leaves it as
@@ -37,7 +37,7 @@ uniform float uCold;
 uniform float uFrost;
 const vec3 ICE = vec3(0.92, 1.02, 1.1);
 void main() {
-  vec3 light = moonlight(vPixel.y);
+  vec3 light = moonlight(vPixel);
   float near = uCold * exp(-max(0.0, vPixel.x - uFrost) / 170.0);
   finalColor = vec4(0.5 * max(light, mix(light, ICE, 0.8 * near)), 1.0);
 }`;
@@ -136,7 +136,13 @@ export class Lamps {
     const { radius, color, strength } = MOONSHINE;
     this.#show(
       this.#moon,
-      { x: home + MOON.x, y: -moonHeight(camera), radius, color, strength: strength * night },
+      {
+        x: home + MOON.x,
+        y: -moonHeight(camera),
+        radius,
+        color,
+        strength: strength * night * moonlit(middle + home + MOON.x),
+      },
       middle,
       line,
     );

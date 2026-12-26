@@ -440,7 +440,7 @@ export async function createWorld(
     hours.update(moment, tide, land.valley);
     setDusk(tide, hours);
     // For the length of a flash the night is as bright as day.
-    setMoonlight(land.nightlight, hours.night * (1 - 0.6 * weather.bolt.light), camera);
+    setMoonlight(land.nightlight, hours.night * (1 - 0.6 * weather.bolt.light), weather, camera);
     breath.update(moment);
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };

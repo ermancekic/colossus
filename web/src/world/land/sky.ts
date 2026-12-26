@@ -127,7 +127,7 @@ void main() {
     night += stars(at) * smoothstep(505.0, 330.0, cell.y) * smoothstep(0.55, 1.0, uDark);
     night = mix(night, vec3(0.34, 0.42, 0.56), uCold * 0.45);
     color = mix(color, night, uDark * (1.0 - 0.75 * uRed * smoothstep(-420.0, 40.0, at.x - uSun.x) * smoothstep(190.0, 20.0, abs(at.y - uSun.y))));
-    color /= moonlight(at.y);
+    color /= moonlight(at);
   }
   finalColor = vec4(min(color, 1.0), 1.0);
 }`;
@@ -261,7 +261,9 @@ export class Sky {
     u.uTwinkle = Math.floor((clock * GLITTERS) / 1000);
     painting.uses(11, u.uTwinkle);
     painting.uses(14, this.#fall(clock, camera.width / zoom));
-    painting.uses(12, moonlight.uniforms.uHigh[0]!);
+    const { uHigh, uClouds } = moonlight.uniforms;
+    painting.uses(12, uHigh[0]!);
+    painting.uses(15, uClouds[2]! + uClouds[0]! * WIDE + uClouds[1]! * WIDE ** 2);
     // Both change together, from one land to the next.
     painting.uses(13, u.uTint[0]! + u.uTrace[0]!);
   }
