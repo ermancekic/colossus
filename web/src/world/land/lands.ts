@@ -36,6 +36,8 @@ export interface Landscape {
   readonly air: Color;
   /** The light on the bank of clouds that brings this landscape, 0xrrggbb. */
   readonly clouds: number;
+  /** Lies over the small things by the wayside, 0xrrggbb: whoever walks between them has to stand out. */
+  readonly litter: number;
   readonly flutterers: readonly Flutterer[];
   readonly bolters: readonly Bolter[];
   /** Autumn leaves that sail by per second on a screen of 640 units. 0: not even its groves have any to shed. */
@@ -50,6 +52,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     rime: landExtras.rime,
     air: [0.87, 0.88, 0.75],
     clouds: 0xf6f8f0,
+    litter: 0xffffff,
     flutterers: [{ art: fx.butterfly, count: 5, tints: [0xffffff, 0xf0deb4, 0xe8785a] }],
     bolters: [{ art: fx.hare, count: 2, tints: PLAIN }],
     leaves: 0.9,
@@ -59,6 +62,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     rime: landExtras.rime,
     air: [0.79, 0.84, 0.9],
     clouds: 0xe2eaf4,
+    litter: 0xffffff,
     flutterers: [],
     bolters: [],
     leaves: 0.9,
@@ -68,6 +72,8 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     rime: landExtras.rime,
     air: [0.92, 0.85, 0.72],
     clouds: 0xfff4e0,
+    // They are of the same pale stone as the Hushed in their nightgowns.
+    litter: 0xb4a5a8,
     flutterers: [],
     bolters: [{ art: fx.cat, count: 2, tints: PLAIN }],
     leaves: 0,

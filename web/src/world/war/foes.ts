@@ -483,6 +483,7 @@ export class Foes {
     if (!view.edge) return;
     view.edge.visible =
       inTown ||
+      (look.edge === 'door' && view.hostile) ||
       (look.edge === 'legs' && Math.abs(x) < AT_LEGS) ||
       (look.edge === 'dive' && (view.act === 'dive' || view.act === 'peck'));
     if (view.edge.visible) put(view.edge, this.#edges.around(texture));

@@ -187,7 +187,12 @@ export class Land {
     );
     this.#giants = new Giants(textures, this.#roaming, HAZE_OF_GIANTS);
     this.#glow = new Glow(atlas);
-    this.#props = new Props(LANDSCAPES.map((land) => textures.tag(planeOf(textures, land, 'props'), 'prop')));
+    this.#props = new Props(
+      LANDSCAPES.map((land) => ({
+        pictures: textures.tag(planeOf(textures, land, 'props'), 'prop'),
+        tint: land.litter,
+      })),
+    );
     this.#frost = new Frost(textures);
     this.#wake = new Wake(textures);
     this.fog = this.#frost.before;

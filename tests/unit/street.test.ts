@@ -172,3 +172,16 @@ test('awake the Ringer stands before the legs of the beast, and once he is hit h
   screen.run(20_000);
   expect(rings('ring', 4)).toMatchObject({ front: 1, bar: true });
 });
+
+test('from their door on the Hushed have a red edge, as long as they look for us', () => {
+  const session = city({ stir: 900_000, awake: true, beds: 30 });
+  stage(session, {
+    foes: [somebody('hushed', 'rise', 90), somebody('hushed', 'walk', 200), somebody('hushed', 'walk', 300, 0)],
+    fronts: [{ Look: 0, X: 90 }],
+  });
+  screen.show(session);
+  screen.run(100);
+  // One pixel wider than the picture to each side.
+  const edges = { ...foes['hushed-0'], w: foes['hushed-0'].w + 2, h: foes['hushed-0'].h + 2 };
+  expect(['behind', 'front'].map((layer) => screen.find(layer, edges).length)).toEqual([1, 1]);
+});

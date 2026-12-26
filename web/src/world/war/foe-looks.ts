@@ -303,7 +303,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     stride: 4.6,
     flies: false,
     far: false,
-    edge: 'aboard',
+    edge: 'door',
     reels: null,
     dust: null,
     torch: null,
