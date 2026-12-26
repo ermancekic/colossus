@@ -226,6 +226,9 @@ impl Sim {
                 self.win_loot(*kind, foe.carry.or(bell), last);
             }
             if count > 0 {
+                if *kind == FoeKind::Hushed {
+                    self.mourn_hushed(count);
+                }
                 self.record.foes_slain += count;
                 if let Some(raid) = &mut self.war.raid {
                     raid.slain += count;

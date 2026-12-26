@@ -282,7 +282,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             sound::check(sim, &hud);
             pitch.climbers |= hud.war.climbing > 0 && kettle_is_manned(sim);
             tempers.push(hud.beast.mood);
-            walk.anger(hud.beast.anger);
+            walk.moods(hud.beast.anger, hud.people.spirit);
             fury = fury.max(hud.beast.anger);
             if hud.beast.anger < 300 && hud.beast.motion != BeastMotion::Shaking {
                 near += u32::from(fury >= FURIOUS);

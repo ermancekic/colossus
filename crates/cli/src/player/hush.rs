@@ -2,12 +2,14 @@
 //! end nobody is left to wake.
 
 use super::{Player, View};
-use colossus_sim::api::{BeastMotion, BuildingKind, Command, Gauge, LandHud, MarkHud, MarkState};
+use colossus_sim::api::{BeastMotion, BuildingKind, Command, Gauge, LandHud, Lull, MarkState};
 
-/// Whoever sleeps beside the road must not hear more than this, permille, once they
-/// are so many units ahead.
-const SLEEPER_HEARS: i32 = 340;
+/// The last watchman must hear so much less than he would wake from, permille, once
+/// he is so many units ahead.
+const TO_BE_SAFE: i32 = 60;
 const SLEEPER_NEAR: i32 = 640;
+/// From here on soft steps are worth it for somebody who walks in his sleep, units.
+const WALKER_NEAR: i32 = 560;
 /// Noise of a town on its way, permille a second, as a rule of thumb, and units it
 /// walks in one. That tells whether the last stretch can be done in one go.
 const WALKS_LOUD: i32 = 26;
@@ -30,7 +32,7 @@ impl Player {
 
     /// Walks, stands and listens, and walks on.
     pub(super) fn keep_quiet(&mut self, view: &View, todo: &mut Vec<Command>) {
-        self.still = false;
+        (self.still, self.soft) = (false, false);
         let Some((land, stealth)) = view.listeners().zip(self.habits.stealth) else {
             if std::mem::take(&mut self.muted) {
                 todo.extend(drummers(view, 1));
@@ -38,12 +40,18 @@ impl Player {
             return;
         };
         let hud = view.hud;
-        let sleeps = |mark: &MarkHud| mark.state == MarkState::Idle && (0..SLEEPER_NEAR).contains(&mark.ahead);
-        let sleeper = hud.route.marks.iter().any(sleeps);
-        let stops = if sleeper { stealth.stops.min(SLEEPER_HEARS) } else { stealth.stops };
-        let nearly_out = !sleeper && land.value + hud.route.leg_left / WALKS * WALKS_LOUD < 950;
+        let watch = land.ringer.as_ref();
+        let watch = watch.filter(|he| he.state == MarkState::Idle && (0..SLEEPER_NEAR).contains(&he.ahead));
+        // Below that he does not hear them, and more than halfway there they walk softly.
+        let safe = watch.map(|he| he.limit - TO_BE_SAFE);
+        let stops = safe.map_or(stealth.stops, |safe| stealth.stops.min(safe));
+        let goes_on = safe.map_or(stealth.goes_on, |safe| stealth.goes_on.min(safe / 2));
+        let walks = land.walker.as_ref().is_some_and(|walker| walker.ahead < WALKER_NEAR);
+        self.soft = walks || safe.is_some_and(|safe| land.value > safe / 2);
+        let out = land.lull == Some(Lull::Border) || land.value + hud.route.leg_left / WALKS * WALKS_LOUD < 950;
+        let nearly_out = watch.is_none() && out;
         let stands = matches!(hud.beast.motion, BeastMotion::Resting);
-        let loud = land.value >= if stands { stealth.goes_on } else { stops };
+        let loud = land.value >= if stands { goes_on } else { stops };
         self.still = hud.frost.lead > NO_TIME && (land.awake || loud && !nearly_out);
         if self.still && stands && !hud.beast.bracing && (stealth.holds || land.awake) {
             todo.push(Command::Brace { on: true });

@@ -255,7 +255,8 @@ impl Sim {
     }
 
     /// The horn: everybody on a trip comes home, and their sites are given up. With
-    /// nobody down there it only sounds for somebody who wants to hear it.
+    /// nobody down there it only sounds for somebody who wants to hear it. The last
+    /// watchman is relieved by it, and that costs the sites as well.
     pub(crate) fn recall(&mut self) -> Result<(), Reject> {
         let trip = |act: Act| {
             matches!(
@@ -264,12 +265,14 @@ impl Sim {
             )
         };
         let wanted = self.beast.wish.is_some_and(|open| open.wish == Wish::Horn);
-        if !self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground) {
-            if wanted || self.ringer_on_watch() {
+        let below = self.people.iter().any(|person| trip(person.act) || person.place == Place::Ground);
+        let ringer = self.ringer_on_watch().map(|ringer| ringer.hears_horn);
+        if !below && ringer != Some(true) {
+            if wanted {
                 self.blow_horn();
                 return Ok(());
             }
-            return Err(Reject::NoEffect);
+            return Err(if ringer.is_some() { Reject::TooFarToHear } else { Reject::NoEffect });
         }
         // Everything within reach is given up, or they would climb down again at once.
         let near = self.beast.x + READY_AHEAD;
@@ -283,8 +286,10 @@ impl Sim {
 
     fn blow_horn(&mut self) {
         self.events.push(Event::Horn);
-        self.noise(NOISE_HORN);
-        self.relieve_ringer();
+        // They have known that sign for three hundred years, and sleep on.
+        if !self.relieve_ringer() {
+            self.noise(NOISE_HORN);
+        }
         self.grant_wish(Wish::Horn);
     }
 

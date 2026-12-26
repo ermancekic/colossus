@@ -322,9 +322,10 @@ fn a_card_tells_what_the_stores_cannot_hold_and_what_no_number_says() {
     assert_eq!(gifts(Encounter::Stag, 1), [(Gift::ShorterWay, 350)]);
     assert_eq!(gifts(Encounter::Dream, 1), []);
     // What only the bad end brings is told apart, unless both bring it.
-    let risks = |kind: Encounter| meet(1, kind).hud().encounter.unwrap().choices[0].risks.clone();
-    assert_eq!(risks(Encounter::IndoorVoices), [GiftHud { gift: Gift::Noise, ticks: 0 }]);
-    assert_eq!(risks(Encounter::Spears), []);
+    let risks = |sim: Sim| sim.hud().encounter.unwrap().choices[0].risks.clone();
+    assert_eq!(risks(meet_in_the_city(1, Encounter::IndoorVoices)), [GiftHud { gift: Gift::Noise, ticks: 0 }]);
+    assert_eq!(risks(meet(1, Encounter::IndoorVoices)), [], "nobody hears it where nobody sleeps");
+    assert_eq!(risks(meet(1, Encounter::Spears)), []);
 }
 
 #[test]
@@ -918,7 +919,47 @@ fn nobody_gets_up_while_a_card_is_open_but_a_crying_child_wakes_them() {
             (answer(&mut sim, 0).ending == Ending::VoicesCried).then_some(sim)
         })
         .expect("the child never cries");
-    assert!(wakes(&run(&mut sim, 3)));
+    let up = |sim: &Sim| sim.war.foes.iter().filter(|foe| foe.kind == FoeKind::Hushed).count();
+    assert!(up(&sim) >= HUSHED_LEAST as usize, "two houses at once, not {}", up(&sim));
+    run(&mut sim, 1);
+}
+
+#[test]
+fn an_empty_city_has_no_use_for_a_bell() {
+    // Nothing it does not do any more stands on the card.
+    let mut sim = meet_in_the_city(1, Encounter::BellRope);
+    let gifts = |sim: &Sim| sim.hud().encounter.unwrap().choices[0].gifts.len();
+    assert_eq!(gifts(&sim), 1);
+    sim.empty_city();
+    assert_eq!((gifts(&sim), sim.tales.wayside.is_some()), (0, true), "it is seen already, so it stays");
+    // What nobody has seen yet does not come.
+    let mut sim = meet_in_the_city(1, Encounter::BellRope);
+    sim.tales.wayside.as_mut().unwrap().seen = false;
+    sim.empty_city();
+    assert!(sim.tales.wayside.is_none() && !sim.tales.met.contains(&Encounter::BellRope));
+    let leg = sim.route.leg;
+    assert!(!sim.may_come(Encounter::BellRope, &leg, sim.route.index, leg.end() - 1));
+}
+
+#[test]
+fn nothing_asks_for_an_answer_beside_the_last_watchman() {
+    let mut near = 0;
+    for seed in 0..80 {
+        let mut sim = Sim::new(&NewGame { seed: format!("bells {seed}"), beast_name: String::new(), known: vec![] });
+        while sim.route.index < LEGS - 1 && sim.outcome.is_none() {
+            let city = sim.route.options.iter().position(|leg| leg.biome == Biome::Ruins);
+            sim.route.choice = Some(city.unwrap_or_default() as u8);
+            (sim.beast.health, sim.beast.stamina, sim.route.frost_x) = (FULL, FULL, sim.beast.x - 9_000_000);
+            sim.beast.x += 20_000;
+            sim.step();
+            let Some(wayside) = sim.tales.wayside else { continue };
+            for mark in &sim.route.marks {
+                assert!((mark.x - wayside.x).abs() >= TALE_FROM_MARK, "seed {seed}: {wayside:?}, {mark:?}");
+                near += 1;
+            }
+        }
+    }
+    assert!(near > 100, "they never share a leg");
 }
 
 #[test]

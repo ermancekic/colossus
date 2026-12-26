@@ -96,26 +96,57 @@ pub fn manners(text: &mut String, groups: &[Group]) -> Result {
     ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
     writeln!(
         text,
-        "Und je Wegstück dort: Minuten, Anteil der Zeit im Stand, Vorsprung in Sekunden, Tote, dazu wie oft jemand aufwachte, wie viele Gruppen dann im Mittel kamen und wie oft die Stadt am Ende leer war.\n"
+        "Und je Wegstück dort: Minuten, Anteil der Zeit im Stand, Vorsprung in Sekunden, Tote, wie oft jemand schwer verwundet zusammenbrach, der Mut im Mittel, dazu wie viele Schlafwandler kamen und wie viele davon geweckt wurden, wie oft eine Gruppe aufstand, wie viele Gruppen dann im Mittel kamen und wie oft die Stadt am Ende leer war.\n"
     )?;
-    writeln!(text, "| Spielweise | Minuten | steht | Vorsprung | Tote | aufgewacht | Gruppen | leer |")?;
-    writeln!(text, "|{}", " --- |".repeat(8))?;
+    writeln!(
+        text,
+        "| Spielweise | Minuten | steht | Vorsprung | Tote | schwer verwundet | Mut | Schlafwandler | geweckt | aufgewacht | Gruppen | leer |"
+    )?;
+    writeln!(text, "|{}", " --- |".repeat(12))?;
     for group in groups {
         let Some(city) = passes(group).into_iter().find(|passes| passes.land == Biome::Ruins) else { continue };
         let woken = city.all.iter().filter(|s| s.woken > 0).count();
-        let called: u32 = city.all.iter().map(|s| s.woken).sum();
+        let sum = |value: fn(&Stretch) -> u32| city.all.iter().map(|s| value(s)).sum::<u32>() as usize;
+        let called = sum(|s| s.woken) as u32;
         writeln!(
             text,
-            "| {} | {} | {:.0} % | {} | {} | {} % | {} | {} % |",
+            "| {} | {} | {:.0} % | {} | {} | {} | {:.0} % | {} | {} % | {} % | {} | {} % |",
             group.style.name(),
             number(city.minutes() / city.all.len() as f64),
             100.0 * city.stood(),
             signed(city.mean(|s| f64::from(s.change.lead) / f64::from(TICKS_PER_SECOND))),
             number(city.mean(|s| s.deaths.len() as f64)),
+            number(city.mean(|s| f64::from(s.felled))),
+            city.mean(|s| f64::from(s.spirit) / 10.0),
+            number(city.mean(|s| f64::from(s.walkers))),
+            percent(sum(|s| s.startled), sum(|s| s.walkers)),
             percent(woken, city.all.len()),
             number(f64::from(called) / woken.max(1) as f64),
             percent(city.all.iter().filter(|s| s.emptied).count(), city.all.len()),
         )?;
+    }
+    writeln!(text)?;
+    by_leg(text, groups)
+}
+
+/// What the city costs in blood, from the first legs to the last.
+fn by_leg(text: &mut String, groups: &[Group]) -> Result {
+    writeln!(text, "Dasselbe von Wegstück zu Wegstück: Tote und in Klammern schwer Verwundete.\n")?;
+    let legs = 1..8;
+    let names: Vec<String> = legs.clone().map(|leg| format!("{}", leg + 1)).collect();
+    writeln!(text, "| Spielweise | {} |", names.join(" | "))?;
+    writeln!(text, "|{}", " --- |".repeat(1 + legs.len()))?;
+    for group in groups {
+        let cells: Vec<String> = legs
+            .clone()
+            .map(|leg| {
+                let stretches = group.stories.iter().flat_map(|story| &story.stretches);
+                let there: Vec<&Stretch> = stretches.filter(|s| s.land == Biome::Ruins && s.leg == leg).collect();
+                let mean = |value: fn(&Stretch) -> f64| number(mean(there.iter().map(|s| value(s))));
+                format!("{} ({})", mean(|s| s.deaths.len() as f64), mean(|s| f64::from(s.felled)))
+            })
+            .collect();
+        writeln!(text, "| {} | {} |", group.style.name(), cells.join(" | "))?;
     }
     writeln!(text)
 }

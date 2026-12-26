@@ -573,7 +573,8 @@ impl Sim {
         let Courage { heart, usual, steady } = self.courage(&raid);
         let beaten = raid.size >= 2 && fighters * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
-        let bored = raid.age > patience;
+        // Those who hear us never have enough of it.
+        let bored = raid.age > patience && !self.lands.ruins.awake;
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || bored) {
             self.break_raid(!bored && fighters * 1_000 > raid.size * usual);
             return;
@@ -593,7 +594,8 @@ impl Sim {
         self.war.arms = false;
         self.record.raids += 1;
         self.events.push(Event::RaidEnds { slain: raid.slain, killed: raid.killed, stolen: raid.stolen });
-        if raid.killed == 0 && raid.slain > 0 {
+        // Over somebody in a nightgown nobody is proud.
+        if raid.killed == 0 && raid.slain > 0 && self.lands.ruins.mourned == 0 {
             self.celebrate(PRIDE, 40);
         }
     }
@@ -637,6 +639,7 @@ impl Sim {
     pub(crate) fn end_war(&mut self, kind: OutcomeKind) {
         if kind.arrived() {
             self.rout(false);
+            self.end_watch();
             self.war.plans.clear();
             (self.war.coming, self.war.arms) = (None, false);
             for building in &mut self.town.buildings {

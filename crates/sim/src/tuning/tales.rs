@@ -21,6 +21,8 @@ pub const TALE_STEP: i32 = 700_000;
 pub const TALE_GOAL: i32 = 1_400_000;
 /// It takes the widest room between two sites this close to its place.
 pub const TALE_ROOM: i32 = 600_000;
+/// And it stands so far from the marks of a land, which ask for something as well.
+pub const TALE_FROM_MARK: i32 = 700_000;
 /// The card opens this far before the beast's centre and closes this far behind it.
 pub const TALE_OPENS: i32 = 470_000;
 pub const TALE_CLOSES: i32 = 150_000;

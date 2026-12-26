@@ -27,8 +27,10 @@ pub struct Player {
     /// Clicks on their way and the ticks they arrive at.
     clicks: VecDeque<(u32, Command)>,
     resting: bool,
-    /// Stands still because somebody listens, and has sent the drummers away.
+    /// Stands still because somebody listens, or walks softly past somebody, and has
+    /// sent the drummers away.
     still: bool,
+    soft: bool,
     muted: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
@@ -127,6 +129,7 @@ impl Player {
             clicks: VecDeque::new(),
             resting: false,
             still: false,
+            soft: false,
             muted: false,
             recalled: 0,
             reading: None,
