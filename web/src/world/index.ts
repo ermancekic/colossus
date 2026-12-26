@@ -11,14 +11,17 @@ import { EdgeMarks } from './edge-marks';
 import { setDusk } from './land/dusk';
 import { Land } from './land/land';
 import { goalOf } from './land/valley';
+import { overcast, setVeil } from './land/veil';
 import { Look } from './look';
 import { createLife } from './life';
 import { Breath } from './light/breath';
 import { Chill } from './light/chill';
+import { Downfall } from './light/downfall';
 import { Hours } from './light/hours';
 import { Ice } from './light/ice';
 import { addRelit, Lamps } from './light/lamps';
 import { Light } from './light/light';
+import { Mist } from './light/mist';
 import { setMoonlight } from './light/moonlight';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
@@ -98,12 +101,15 @@ export async function createWorld(
   const tide = new Tide();
   const hours = new Hours();
   const weather = new WeatherView();
+  const downfall = new Downfall();
+  const mist = new Mist(textures.one(fx.flake).source);
   const lamps = new Lamps(hours, textures.one(fx.flake));
   const omens = new Omens(textures, lamps.view);
   const marks = new EdgeMarks(textures);
   land.heavens.addChild(omens.heavens);
   stage.addChild(
     land.back,
+    mist.behind.view,
     motes.far,
     omens.pall.painting.view,
     behind,
@@ -111,10 +117,11 @@ export async function createWorld(
     front,
     land.front,
     land.fog,
+    mist.before.view,
     air,
     motes.near,
     snow.view,
-    weather.view,
+    downfall.view,
     light.painting.view,
     omens.view,
     shine,
@@ -140,8 +147,8 @@ export async function createWorld(
     land.fit();
     light.fit(camera);
     ice.fit(camera);
+    mist.fit(camera);
     omens.fit(camera);
-    weather.fit(camera);
     lamps.fit(camera);
     for (const layer of [behind, front, air, shine, signs]) layer.scale.set(camera.zoom);
     if (!playing) return;
@@ -325,7 +332,7 @@ export async function createWorld(
     tide.update(moment);
     hours.update(moment, tide);
     breath.update(moment);
-    const beast = new Beast(textures, moment, { tide, breath });
+    const beast = new Beast(textures, moment, { tide, breath, weather });
     beast.fit(camera);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
@@ -346,6 +353,8 @@ export async function createWorld(
     attempt('painting', () => {
       land.draw(renderer);
       light.painting.draw(renderer);
+      mist.behind.draw(renderer);
+      mist.before.draw(renderer);
       omens.draw(renderer);
       lamps.draw(renderer);
       beast.draw(renderer);
@@ -364,10 +373,13 @@ export async function createWorld(
     motes.update(clear * (1 - tide.crimson) * (1 - hours.night), moment.beastX, moment.dt, camera);
     const sun =
       (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - Math.min(1, 1.3 * hours.night));
-    const warm = sun * (1 - tide.reign) * (1 - 0.8 * chill.value);
-    light.update(warm, hours.red, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, camera);
+    const sunny = 1 - overcast(weather, camera.home.right);
+    const warm = sun * sunny * (1 - tide.reign) * (1 - 0.8 * chill.value);
+    const chilly = Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat));
+    light.update(warm, hours, chilly, frost, weather, camera);
     ice.update(chill.value);
-    weather.update(moment, camera);
+    downfall.update(weather, moment, camera);
+    mist.update(weather, moment, camera);
   };
   const loop = (now: number) => {
     handle = requestAnimationFrame(loop);
@@ -427,10 +439,13 @@ export async function createWorld(
     tide.update(moment);
     hours.update(moment, tide, land.valley);
     setDusk(tide, hours);
-    setMoonlight(land.nightlight, hours.night, camera);
+    // For the length of a flash the night is as bright as day.
+    setMoonlight(land.nightlight, hours.night * (1 - 0.6 * weather.bolt.light), camera);
     breath.update(moment);
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
+    weather.update(moment, camera, calm);
+    setVeil(weather, moment.clock);
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
@@ -443,7 +458,7 @@ export async function createWorld(
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.darken(tide, hours);
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
-    attempt('land', () => land.update(passing, hours, cold, chill.value));
+    attempt('land', () => land.update(passing, hours, weather, cold, chill.value));
     attempt('life', () => life.update(moment));
     attempt('weather', () => freshen(passing));
     omens.gloom.breath = breath.value;

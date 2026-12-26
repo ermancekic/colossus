@@ -3,6 +3,7 @@ import type { Camera } from '../camera';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 import { DUSK, dusk } from './dusk';
 import { DITHER, PALE_BEHIND_FROST } from './paint';
+import { VEIL, veil } from './veil';
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
@@ -22,9 +23,14 @@ uniform float uFrost;
 uniform vec2 uSpan;
 /** How much of the darkness reaches it. */
 uniform float uDusky;
+/** Units from the middle of the walk and above the walking line. */
+uniform vec2 uPlace;
+/** How near it is, 0 on the horizon and 1 on the road. Below 0 it stands beyond all weather. */
+uniform float uDepth;
 ${DITHER}
 ${PALE_BEHIND_FROST}
 ${DUSK}
+${VEIL}
 void main() {
   vec2 at = floor(vPixel / uZoom);
   vec2 cell = at + uAnchor;
@@ -39,6 +45,7 @@ void main() {
   color = pale(color, at.x - uFrost, grain);
   // First only a shape in the color of the air, then light and shade come out.
   color.rgb = mix(uHaze * color.a, color.rgb, (1.0 - mix(uThick.y, uThick.x, height)) * uShown);
+  if (uDepth >= 0.0) color.rgb = mix(color.rgb, uVeil.rgb * color.a, veiled(uPlace + vec2(at.x, -at.y), uDepth));
   finalColor = dusky(color, uDusky) * smoothstep(0.0, 0.55, uShown);
 }`;
 
@@ -49,8 +56,8 @@ export class Distant {
   #width: number;
   #anchor: number;
 
-  /** `pale`: how much of its color it loses in the frost. `dusky`: how much of it in the dark. */
-  constructor(texture: Texture, pale: number, dusky = 1) {
+  /** `pale`: how much of its color it loses in the frost. `dusky`: how much of it in the dark. `depth`: how near it stands in rain and fog. */
+  constructor(texture: Texture, pale: number, dusky = 1, depth = -1) {
     const { mesh, uniforms } = pixelMesh(
       'distant',
       fragment,
@@ -67,8 +74,10 @@ export class Distant {
         uSpan: { value: new Float32Array([-1e6, 1e6]), type: 'vec2<f32>' },
         uPale: { value: pale, type: 'f32' },
         uDusky: { value: dusky, type: 'f32' },
+        uPlace: { value: new Float32Array(2), type: 'vec2<f32>' },
+        uDepth: { value: depth, type: 'f32' },
       },
-      dusk,
+      { dusk, veil },
     );
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -126,6 +135,8 @@ export class Distant {
     u.uOrigin[1] = u.uAnchor[1]! * zoom;
     const middle = (left - camera.homeX) / zoom;
     u.uFrost = Math.round(frost - camera.x - middle);
+    u.uPlace[0] = middle;
+    u.uPlace[1] = -y;
     u.uSpan[0] = this.#from - middle;
     u.uSpan[1] = this.#to - middle;
   }

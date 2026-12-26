@@ -199,7 +199,7 @@ export class Sky {
         uBand: { value: 0, type: 'f32' },
         uFalling: { value: new Float32Array(3), type: 'vec3<f32>' },
       },
-      moonlight,
+      { moonlight },
     );
     this.painting = new Painting(mesh);
     this.#uniforms = uniforms;

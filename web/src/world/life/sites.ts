@@ -109,6 +109,12 @@ export function pictureOf(kind: SiteKind, land: Biome, variant: number): SpriteS
   );
 }
 
+/** What has roots bends in the wind. */
+const BENDS: readonly SiteKind[] = ['grove', 'berries', 'herbs'];
+/** Radians to which a full wind bends it, and milliseconds from one leaf to the next that a gust tears off. */
+const BENT = 0.15;
+const TORN_MS = 260;
+
 /** Its trees have leaves that fall when somebody shakes them. */
 const sheds = ({ kind, land }: View): boolean => kind === 'grove' && LANDS[land].leaves > 0;
 
@@ -252,8 +258,8 @@ export class Sites {
     }
   }
 
-  /** A foot comes down close by: the crowns sway, and a few leaves let go. */
-  #tremble({ beastX, dt }: Moment): void {
+  /** A foot comes down close by or the wind blows: the crowns sway, and a few leaves let go. */
+  #tremble({ beastX, dt, clock }: Moment): void {
     const { footfall } = this.#scene.beast;
     const fresh = footfall.count > this.#steps;
     this.#steps = footfall.count;
@@ -269,7 +275,12 @@ export class Sites {
         }
       }
       const left = Math.max(0, 1 - view.shakenFor / SHAKE_MS);
-      view.body.skew.x = 0.075 * view.shaken * left * left * Math.sin(view.shakenFor * 0.03);
+      const wind = BENDS.includes(view.kind) ? this.#scene.weather.blows(view.x) : 0;
+      const flutters = this.#scene.calm ? 1 : 1 + 0.25 * Math.sin(clock * 0.009 + view.id);
+      view.body.skew.x = 0.075 * view.shaken * left * left * Math.sin(view.shakenFor * 0.03) - BENT * wind * flutters;
+      if (wind < -0.6 && sheds(view) && view.stage < 2 && Math.random() * TORN_MS < dt) {
+        this.#effects.leaves(view.x, -view.height * 0.5, view.width * 0.8, view.height * 0.4, 1);
+      }
     }
   }
 

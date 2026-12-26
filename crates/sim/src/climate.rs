@@ -38,11 +38,18 @@ impl Climate {
 
 impl Sim {
     pub(crate) fn climate(&self) -> Climate {
-        let climate = Climate::USUAL.with(NIGHT, self.night());
+        let dark = if self.flames_shine() { 0 } else { self.night() };
+        let climate = Climate::USUAL.with(NIGHT, self.night()).with(DARKNESS, dark);
+        let climate = climate.with(SLEEPLESS, self.sky.sleepless.cast_signed() * 1_000);
         match self.weather() {
             Some(front) => climate.with(WEATHERS[front.kind.index()], self.weather_power()),
             None => climate,
         }
+    }
+
+    /// Whatever burns gives everybody light to aim by.
+    fn flames_shine(&self) -> bool {
+        self.road_fire.left > 0 || self.town.buildings.iter().any(|building| building.fire > 0)
     }
 }
 

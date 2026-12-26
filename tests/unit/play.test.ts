@@ -22,6 +22,8 @@ const PEACE = {
   hounds: { count: 0, coming: null },
   war: { coming: null, here: [], wyrm: null, aboard: 0, climbing: 0, on_ground: 0 },
   encounter: null,
+  sky: { part: 'day', left: 900, night: 0, weather: null, effects: [], circle: null },
+  load: { sway: 0 },
 };
 
 /** A session that passes on what a test tells it. */
@@ -667,6 +669,51 @@ test('the calf dies as one of us, and the end of the raid does not pass over it'
   expect(title()).toBe('They are gone');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBe('The calf is dead. Bramble tried twice to lift it.');
+});
+
+test('at nightfall our lamps are counted, after a fight if there is one, and in the morning whoever is missing', () => {
+  const night = (...events: Event[]) => {
+    const game = skyOf();
+    game.tell({ sky: { part: 'night' }, people: { count: 14 } });
+    game.emit({ ev: 'day_turns', part: 'night', lamps: 14 }, ...events);
+    vi.advanceTimersByTime(20_000);
+    return game;
+  };
+  const dies = (name: string): Event => ({ ev: 'person_lost', name, loss: 'slain', x: 0 });
+  const dawn = (...events: Event[]) => {
+    const { emit, title } = night(...events);
+    emit({ ev: 'day_turns', part: 'morning', lamps: 14 });
+    return title();
+  };
+  expect(dawn()).toBe('It is getting light. Nobody is missing.');
+  expect(dawn(dies('Una'), dies('Hob'))).toBe('It is getting light. Una and Hob do not see it.');
+  // Whoever has left us is not here, but may well see it.
+  expect(dawn({ ev: 'person_lost', name: 'Nell', loss: 'gave_up', x: 0 })).toBe('It is getting light.');
+
+  const { sky, emit, tell, title } = skyOf();
+  tell({ sky: { part: 'night' }, people: { count: 14 } });
+  sky.room = ROOM.fight;
+  emit({ ev: 'day_turns', part: 'night', lamps: 14 }, dies('Una'));
+  expect(sky.words.get()).toMatchObject({ line: 'Una was cut down.', more: 'A lamp goes out.' });
+  tell({ sky: { part: 'night' }, people: { count: 13 } });
+  vi.advanceTimersByTime(20_000);
+  expect(title()).toBeUndefined();
+  sky.room = ROOM.free;
+  expect(title()).toBe('Night. Thirteen lamps.');
+  sky.room = ROOM.fight;
+  vi.advanceTimersByTime(20_000);
+  sky.room = ROOM.free;
+  expect(title(), 'only once').toBeUndefined();
+});
+
+test('a story stays for as long as it takes to read it', () => {
+  const { emit, title } = skyOf();
+  const tale = { of: 'dead', name: 'Lowell', loss: 'frozen' } as const;
+  emit({ ev: 'evening_circle', tale });
+  vi.advanceTimersByTime(4_600);
+  expect(title()).toContain('Lowell');
+  vi.advanceTimersByTime(4_000);
+  expect(title()).toBeUndefined();
 });
 
 test('a burial is one short line, and who stood by comes after it where there is room', () => {

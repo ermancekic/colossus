@@ -119,7 +119,8 @@ impl Sim {
             return false;
         }
         let danger = self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST;
-        danger || (self.route.index > 0 && self.tick.is_multiple_of(HOUND_ROAMS))
+        let roams = if self.is_dark() { HOUND_ROAMS_DARK } else { HOUND_ROAMS };
+        danger || (self.route.index > 0 && self.tick.is_multiple_of(roams))
     }
 
     /// A living hound by its own number.

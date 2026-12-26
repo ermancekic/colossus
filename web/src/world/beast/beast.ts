@@ -6,6 +6,7 @@ import type { Event, Hud } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
 import { tints } from '../land/dusk';
 import type { Breath } from '../light/breath';
+import type { WeatherView } from '../light/weather';
 import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import { Skin } from '../red/skin';
 import type { Tide } from '../red/tide';
@@ -70,6 +71,11 @@ const FORE_FEET = 118;
 /** How much harder it hits the ground than the heaviest step. */
 const STOMP_FORCE = 1.7;
 
+/** Radians by which a full wind turns its ear and lifts its tail. */
+const EAR_BLOWN = 0.55;
+const TAIL_BLOWN = 38 * DEGREE;
+const SPRAY = 0xa9c0cc;
+
 /** The light on a beast that has died, and the time it takes to get there. */
 const COLD_TINT = 0x93a3c4;
 const COOLING_MS = 9000;
@@ -108,6 +114,7 @@ export class Beast implements Back, BeastPose {
   readonly #acting: Acting;
   readonly #tide: Tide;
   readonly #breath: Breath;
+  readonly #weather: WeatherView;
   readonly #skin: Skin;
   /** Everything that takes on the color of the coat, but for the legs. Head, neck and ear have pictures of their own. */
   readonly #coat: readonly Container[];
@@ -136,9 +143,14 @@ export class Beast implements Back, BeastPose {
   /** Milliseconds since the forelegs rose for a stomp, 0 while they do not. */
   #rearing = 0;
 
-  constructor(textures: TextureStore, moment: Moment, { tide, breath }: { tide: Tide; breath: Breath }) {
+  constructor(
+    textures: TextureStore,
+    moment: Moment,
+    { tide, breath, weather }: { tide: Tide; breath: Breath; weather: WeatherView },
+  ) {
     this.#tide = tide;
     this.#breath = breath;
+    this.#weather = weather;
     this.#acting = new Acting(textures);
     this.#gait = new Gait(
       {
@@ -163,6 +175,7 @@ export class Beast implements Back, BeastPose {
       rear: 0,
       thrust: 0,
       slump: 0,
+      wind: 0,
       calm: false,
     };
 
@@ -355,6 +368,10 @@ export class Beast implements Back, BeastPose {
     const gone = smoothstep(0, COOLING_MS, age);
     this.#dye(gone);
     this.#dust.view.tint = this.#pebbles.view.tint = tints.dust;
+    // On a wet road no dust rises. What is left is spray.
+    const wet = this.#weather.wet.from < 0 ? this.#weather.wet.amount : 0;
+    if (wet > 0) this.#dust.view.tint = mixColor(tints.dust, SPRAY, Math.min(1, 2 * wet));
+    this.#dust.view.alpha = 1 - 0.55 * wet;
     if (age > 0) this.#crown.forEach((spot, i) => this.#onHead(spot, CROWN[i]!));
     this.#settling.update(age, moment.frame.current[Head.Cold]! > 200, this.surface, this.#crown);
   }
@@ -375,6 +392,7 @@ export class Beast implements Back, BeastPose {
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
     strain.slump = temper.motion === 'dead' ? smoothstep(1800, 6000, temper.motionAge) : 0;
+    strain.wind = this.#breath.slows(this.#weather.blows(0));
   }
 
   /** The coat darkens as the Red Way takes hold of the beast, and pales when it is dead. */
@@ -517,7 +535,7 @@ export class Beast implements Back, BeastPose {
     for (const point of [this.horn, this.nose, this.mouth]) point.x += this.#thrust;
     const drag = -this.#headTurn.velocity * 0.12 - this.#neckTurn.velocity * 0.1;
     this.#earTurn.velocity += temper.twitch > 0.95 ? -9 : 0;
-    this.#earTurn.follow(temper.ear + head * 0.4 + drag, ms);
+    this.#earTurn.follow(temper.ear + head * 0.4 + drag - EAR_BLOWN * this.#strain.wind, ms);
     this.#onHead(EAR, BEAST_JOINTS.earOnHead);
     place(this.#ear, EAR.x, EAR.y);
     this.#ear.turn(this.#earTurn.value);
@@ -545,7 +563,8 @@ export class Beast implements Back, BeastPose {
     // Swings with the hips, and lashes out now and then, more often in anger.
     const lash = Math.max(0, Math.sin((this.#clock / 1000) * lerp(0.9, 4.2, tail))) ** 6 * lerp(20, 46, tail);
     const swing = 7 * vigor * Math.sin(TAU * phase);
-    this.#tailTurn.follow((4 + swing + lash * Math.min(1, tail * 3)) * DEGREE, ms);
+    const blown = TAIL_BLOWN * this.#strain.wind * (0.8 + 0.2 * Math.sin(this.#clock * 0.007));
+    this.#tailTurn.follow((4 + swing + lash * Math.min(1, tail * 3)) * DEGREE - blown, ms);
     this.#tuftTurn.follow(this.#tailTurn.value * 1.7 - this.#tailTurn.velocity * 0.12, ms);
     const x = BEAST_JOINTS.tail[0] + LEFT;
     const y = BEAST_JOINTS.tail[1] + TOP + this.#trunk.height(x);

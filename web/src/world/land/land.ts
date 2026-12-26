@@ -6,9 +6,11 @@ import type { Camera } from '../camera';
 import { Glow } from '../light/glow';
 import type { Hours } from '../light/hours';
 import { approach, clamp, lerp, mixColor, smoothstep } from '../math';
+import type { WeatherView } from '../light/weather';
 import type { Tide } from '../red/tide';
 import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
+import { Bank } from './bank';
 import { borderNear } from './border';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
@@ -20,6 +22,7 @@ import { LandLayer, type LayerOptions } from './layer';
 import { Passage } from './passage';
 import { Props } from './props';
 import { Sky } from './sky';
+import { overcast } from './veil';
 import { Wake } from './wake';
 import { Giants, Wonders } from './wonders';
 
@@ -31,15 +34,20 @@ type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
  * `air`: haze at the foot. `shade`: how strongly clouds darken it.
  */
 const BANDS = {
-  copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, edge: 90, air: 0.13, shade: 0.12 },
+  copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, bends: 7, edge: 90, air: 0.13, shade: 0.12 },
   pasture: { parallax: 0.55, sink: 0.82, foot: 0, below: 40, edge: 60, air: 0.05, shade: 0.17 },
   ground: { parallax: 1, sink: 1, foot: -32, below: 60, edge: 40, air: 0, shade: 0.17 },
-  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, edge: 40, air: 0, shade: 0.17 },
-  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 40, edge: 40, air: 0, shade: 0.12 },
-  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 20, edge: 30, air: 0, shade: 0 },
+  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, bends: 9, edge: 40, air: 0, shade: 0.17 },
+  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 40, bends: 11, edge: 40, air: 0, shade: 0.12 },
+  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 20, bends: 26, edge: 30, air: 0, shade: 0 },
 } as const satisfies Record<BandName, LayerOptions & { edge: number; air: number; shade: number }>;
 
 const BAND_NAMES = Object.keys(BANDS) as BandName[];
+/** What is different about them, see `LandLayer`. */
+const FEATURES: Partial<Record<BandName, LayerOptions['features']>> = {
+  ground: ['SEAM', 'SHADE', 'QUAKE', 'WET'],
+  near: ['SEAM', 'RARE'],
+};
 
 /** Units the two rows of grass are shifted against each other, as they share one picture. */
 const VERGE_SLIP = 137;
@@ -128,6 +136,7 @@ export class Land {
   readonly #moon: Distant | null;
   readonly #towers: Towers;
   readonly #highClouds: Clouds;
+  readonly #bank: Bank;
   readonly #lowClouds: Clouds;
   readonly #flocks: Flocks;
   readonly #nearClouds: NearClouds;
@@ -179,6 +188,7 @@ export class Land {
     this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;
     this.#towers = new Towers(textures);
     this.#highClouds = Clouds.high(textures);
+    this.#bank = new Bank(textures, atlas);
     this.#lowClouds = Clouds.low(textures);
     this.#flocks = new Flocks(textures);
     this.#nearClouds = new NearClouds(textures);
@@ -218,8 +228,7 @@ export class Land {
       const { edge, air, shade, ...options } = BANDS[name];
       // The verge is a second row of the foremost grass.
       const pictures = planes(name === 'verge' ? 'fore' : name);
-      const features = name === 'near' ? (['SEAM', 'RARE'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
-      const layer = new LandLayer(pictures[0]!, { ...options, features });
+      const layer = new LandLayer(pictures[0]!, { ...options, features: FEATURES[name] ?? ['SEAM', 'SHADE', 'QUAKE'] });
       layers[name] = layer;
       return { layer, edge, air, shade, pictures };
     });
@@ -238,6 +247,7 @@ export class Land {
       this.heavens,
       this.#towers.view,
       this.#highClouds.view,
+      this.#bank.painting.view,
       high,
       this.#wake.view,
       this.#flocks.view,
@@ -266,6 +276,7 @@ export class Land {
   fit(): void {
     const camera = this.#camera;
     this.#sky.fit(camera);
+    this.#bank.fit(camera);
     this.#passage.fit(camera);
     this.#glow.fit(camera);
     for (const backdrop of this.#backdrops) backdrop.fit(camera);
@@ -276,6 +287,7 @@ export class Land {
   /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
   draw(renderer: Renderer): void {
     this.#sky.painting.draw(renderer);
+    this.#bank.painting.draw(renderer);
     this.#glow.painting.draw(renderer);
   }
 
@@ -303,7 +315,7 @@ export class Land {
   #dusk = 0;
 
   /** `cold`: how cold sky and air are. `chill`: how strongly the frost behind us is felt, both 0..1. */
-  update(moment: Moment, hours: Hours, cold: number, chill: number): void {
+  update(moment: Moment, hours: Hours, weather: WeatherView, cold: number, chill: number): void {
     const camera = this.#camera;
     const ms = moment.realDt;
     const head = moment.frame.current;
@@ -335,7 +347,7 @@ export class Land {
       passage.update(this.#here, next, seam - x, ms, camera);
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
-    this.#moveFar(moment, hours, (isLast ? end : goal) - x, cold, chill);
+    this.#moveFar(moment, hours, weather, (isLast ? end : goal) - x, cold, chill);
     this.#moveNear(moment, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
@@ -359,7 +371,7 @@ export class Land {
   }
 
   /** From the sky to the front hills. */
-  #moveFar(moment: Moment, hours: Hours, toGoal: number, cold: number, chill: number): void {
+  #moveFar(moment: Moment, hours: Hours, weather: WeatherView, toGoal: number, cold: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt: ms, frost } = moment;
     const { left, right, progress, passing } = this.#passage;
@@ -395,9 +407,10 @@ export class Land {
       sky.trace[i] = lerp(here.trace[i]!, ahead.trace[i]!, progress);
     }
     sky.update(hours, moment.clock, camera);
-    const shafts =
-      (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * (1 - Math.min(1, 1.6 * hours.night));
+    const sunny = (1 - Math.min(1, 1.6 * hours.night)) * (1 - overcast(weather, camera.home.right));
+    const shafts = (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * sunny;
     this.#glow.update(sky.sun, shafts, hours.red, ms, camera);
+    this.#bank.update(weather, (1 - hours.night) * (1 - this.#reign) * (1 - cold), camera);
 
     const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#reign);
     this.#wake.update(this.last, behind, this.#backdrops[left]!.air, moment.clock, camera);
@@ -412,6 +425,7 @@ export class Land {
     this.#towers.update(beastX, ms, frost - beastX, camera);
     this.#highClouds.update(beastX, ms, camera);
     this.#lowClouds.update(beastX, ms, camera);
+    this.#lowClouds.dissolve(weather);
     this.#flocks.update(ms, camera);
     this.#nearClouds.update(camera);
   }

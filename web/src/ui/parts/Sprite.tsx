@@ -35,6 +35,6 @@ export function Sprite({ spec, tag, round, className = '', style }: SpriteProps)
   );
 }
 
-export function Icon({ name, className }: { name: IconName; className?: string }) {
-  return <Sprite spec={sheetOf(name)} tag={name} className={className} />;
+export function Icon({ name, ...rest }: { name: IconName } & Pick<SpriteProps, 'className' | 'style'>) {
+  return <Sprite spec={sheetOf(name)} tag={name} {...rest} />;
 }

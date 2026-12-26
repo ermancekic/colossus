@@ -12,7 +12,7 @@ uniform vec2 uSun;
 uniform float uTime;
 uniform float uStrength;
 uniform float uReach;
-uniform vec3 uColor;
+uniform vec3 uHue;
 ${DITHER}
 void main() {
   vec2 at = floor(vPixel);
@@ -28,7 +28,7 @@ void main() {
   light = floor(light * 40.0 + dither(at)) / 40.0;
   if (light <= 0.0) discard;
   // Mostly adds up, so the colors behind stay clear.
-  finalColor = vec4(uColor * light, 0.25 * light);
+  finalColor = vec4(uHue * light, 0.25 * light);
 }`;
 
 /** Height above the walking line up to which the pasture is solid, and the share by which it sinks. */
@@ -52,7 +52,7 @@ export class Glow {
       uTime: { value: 0, type: 'f32' },
       uStrength: { value: 1, type: 'f32' },
       uReach: { value: 1, type: 'f32' },
-      uColor: { value: new Float32Array(3), type: 'vec3<f32>' },
+      uHue: { value: new Float32Array(3), type: 'vec3<f32>' },
     });
     this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
@@ -75,7 +75,7 @@ export class Glow {
     // At night it is not there at all, which makes room for the light of the lamps.
     painting.view.visible = u.uStrength > 0;
     if (!painting.view.visible) return;
-    for (let i = 0; i < 3; i++) u.uColor[i] = lerp(SUN[i]!, RED[i]!, red);
+    for (let i = 0; i < 3; i++) u.uHue[i] = lerp(SUN[i]!, RED[i]!, red);
     // The meadow in front of it is solid from here on.
     painting.show((camera.homeY - MEADOW * camera.zoom + camera.sink(MEADOW_SINK, 0)) / camera.zoom);
     painting.uses(0, sun[0]!);

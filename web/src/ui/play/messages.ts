@@ -1,11 +1,12 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Aftermath, Alert, AlertCode, Event, Hud, Reject } from '../../generated/types';
+import type { Aftermath, AlertCode, Event, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { IconName } from '../parts/Sprite';
 import { inDanger } from './danger';
+import type { Worry } from './worries';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
 type Kind = Event['ev'];
@@ -101,6 +102,12 @@ const LOOKS: Record<Kind, Look | null> = {
   ringer_answered: null,
   raid_ends: null,
   ended: null,
+  day_turns: null,
+  weather_begins: null,
+  weather_ends: null,
+  evening_circle: null,
+  light_seen: null,
+  light_reached: null,
   // Has a card or a line of its own, or stands among the warnings.
   wish_made: null,
   bristles: null,
@@ -111,6 +118,7 @@ const LOOKS: Record<Kind, Look | null> = {
   raid_begins: null,
   encounter_opens: null,
   encounter_begins: null,
+  weather_sighted: null,
   // The answer to a click, there for everybody to see.
   pace_changed: null,
   fed: null,
@@ -127,15 +135,7 @@ const LOOKS: Record<Kind, Look | null> = {
   delivered: null,
   beast_struck: null,
   pitch_poured: null,
-  // It changes nothing for us yet.
-  day_turns: null,
-  weather_sighted: null,
-  weather_begins: null,
-  weather_ends: null,
   gust: null,
-  evening_circle: null,
-  light_seen: null,
-  light_reached: null,
 };
 
 /** What an old decision brings is not always bad. */
@@ -390,25 +390,25 @@ function endOf(reject: Reject, { tick: then, stores }: Hud): ((now: Hud) => bool
 }
 
 /** Whether one of these warnings says the same, about the same person if it is about one. */
-export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[]): boolean {
+export function isWarnedOf({ alert, events }: Message, alerts: readonly Worry[]): boolean {
   const last = events.at(-1);
   if (last?.ev === 'beast_decides' && last.motion === 'exhausted') return alerts.some((a) => a.code === 'beast_tired');
   if (!alert || !last) return false;
   const about = last.ev === 'wounded' ? last.resident : null;
-  return alerts.some(({ code, people }) => code === alert && (about === null || people.includes(about)));
+  return alerts.some((a) => a.code !== 'weather' && a.code === alert && (about === null || a.people.includes(about)));
 }
 
 /** In a fight the town burns behind these lines, and nobody has time for more. */
 const IN_DANGER = 3;
 /** Whoever forgets the Frost over a fight dies of it, and a chain holds until somebody does something about it. */
-const NEVER_FORGOTTEN: ReadonlySet<AlertCode> = new Set(['frost_near', 'chained']);
+const NEVER_FORGOTTEN: ReadonlySet<Worry['code']> = new Set(['frost_near', 'chained']);
 
 /** Why the last command has done nothing, or what the shaking has cost: whoever has ordered it waits for that. */
 const isAnswer = ({ events: [first] }: Message) => !first || first.ev === 'shake_ends';
 
 /** What there is to read: warnings, the worst first, and messages, the newest first. */
 export interface Digest {
-  readonly alerts: readonly Alert[];
+  readonly alerts: readonly Worry[];
   readonly messages: readonly Message[];
 }
 
@@ -418,7 +418,7 @@ export interface Digest {
  * command. `button`: below the warning of the Frost stands one more line.
  */
 export function digestOf(
-  alerts: readonly Alert[],
+  alerts: readonly Worry[],
   messages: readonly Message[],
   { danger, most, button }: { danger: boolean; most: number; button: boolean },
 ): Digest {

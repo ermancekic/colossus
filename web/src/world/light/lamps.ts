@@ -86,7 +86,7 @@ export class Lamps {
       fragment,
       atlas.source,
       { uCold: { value: 0, type: 'f32' }, uFrost: { value: 0, type: 'f32' } },
-      moonlight,
+      { moonlight },
     );
     this.#uniforms = uniforms;
     this.#discs = discs();

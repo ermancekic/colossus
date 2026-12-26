@@ -4,14 +4,16 @@ import { BLOTCHES, pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 import { lerp } from '../math';
 import { DUSK, dusk } from './dusk';
 import { DITHER, PALE_BEHIND_FROST } from './paint';
+import { VEIL, veil } from './veil';
 
 /**
  * `SEAM`: changes to the next landscape at an exact spot on the ground.
  * `LONE`: the picture is there only once, its ends go on mirrored.
  * `SHADE`: clouds throw their shadows on it. `QUAKE`: shivers under the feet.
  * `RARE`: single things are missing in most repetitions of the picture.
+ * `WET`: the road, on which rain gathers in puddles.
  */
-type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE' | 'RARE';
+type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE' | 'RARE' | 'WET';
 
 /** A thing that would soon be known by heart if it came with every repetition of the picture. */
 export interface Rare {
@@ -44,6 +46,10 @@ uniform float uHazeTop;
 /** How much of the darkness reaches it, and how much of the red light in it. */
 uniform float uDusky;
 uniform float uShine;
+/** How near it is, 0 on the horizon and 1 on the road, and how high its last row lies above the walking line. */
+uniform vec2 uDepth;
+/** Pixels by which a storm bends what stands on it, at the top. */
+uniform float uBend;
 #ifdef SEAM
 uniform vec4 uAhead;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
@@ -56,7 +62,7 @@ uniform vec4 uRimeAhead;
 /** Shadows of clouds: how dark, columns they have moved, columns of the land per unit. */
 uniform vec3 uShade;
 #endif
-#if defined(LONE) || defined(RARE)
+#if defined(LONE) || defined(RARE) || defined(WET)
 /** Columns that have gone by before the current tile. */
 uniform float uLap;
 #endif
@@ -73,6 +79,7 @@ uniform vec3 uQuake[2];
 ${DITHER}
 ${PALE_BEHIND_FROST}
 ${DUSK}
+${VEIL}
 ${BLOTCHES}
 
 /** Whether this pixel is frozen: beyond the edge all of it, before it more and more patches. */
@@ -117,15 +124,45 @@ bool lacking(vec2 cell, float width, int first) {
 }
 #endif
 
+#ifdef WET
+/** Smooth hills and hollows, wider than high. */
+float hollow(vec2 at) {
+  vec2 corner = floor(at);
+  vec2 part = fract(at);
+  part *= part * (3.0 - 2.0 * part);
+  return mix(
+    mix(scatter(corner), scatter(corner + vec2(1.0, 0.0)), part.x),
+    mix(scatter(corner + vec2(0.0, 1.0)), scatter(corner + vec2(1.0, 1.0)), part.x),
+    part.y);
+}
+/** The first rows of the road and the last ones. */
+const vec2 ROAD = vec2(3.0, 27.0);
+/** Wet earth is darker and shines, and in the hollows of the road the water stands. */
+vec3 flooded(vec3 color, vec2 cell, float wet) {
+  vec2 spot = vec2(cell.x + uLap, cell.y);
+  color *= 1.0 - 0.3 * wet;
+  float road = smoothstep(ROAD.x - 2.0, ROAD.x + 3.0, cell.y) * (1.0 - smoothstep(ROAD.y - 4.0, ROAD.y + 2.0, cell.y));
+  float deep = 0.78 * hollow(spot / vec2(42.0, 5.5)) + 0.22 * hollow(spot / vec2(9.0, 2.0) + 40.0);
+  deep = deep * road - 1.0 + 0.4 * wet;
+  float glitter = scatter(vec2(floor(spot.x / 5.0), spot.y + 0.37 * uWet.z));
+  if (deep < 0.0) return deep > -0.035 ? color * 0.72 : color + uSheen * wet * road * 0.16 * step(0.9, scatter(floor(spot / vec2(4.0, 1.0))));
+  // The far bank lies in the water as a dark line, further in it is only sky.
+  vec3 water = mix(color * 0.6, uSheen, 0.42 + 0.3 * smoothstep(0.0, 0.1, deep));
+  return water + 0.22 * step(0.93, glitter) * step(0.04, deep);
+}
+#endif
+
 void main() {
   vec2 cell = floor(vec2(vPixel.x + uShift, vPixel.y) / uZoom);
   float grain = dither(cell);
   float across = floor(vPixel.x / uZoom) + (grain - 0.5) * 48.0;
   if (across < uSpan.x || across >= uSpan.y) discard;
   vec2 from = cell;
+  float reach = clamp(1.0 - cell.y / uHere.w, 0.0, 1.0);
+  float column = vPixel.x / uZoom;
+  if (uBend > 0.0) from.x -= floor(uBend * reach * blown(column) + 0.5);
 #ifdef QUAKE
   // What stands on the ground trembles more the higher it reaches.
-  float reach = clamp(1.0 - cell.y / uHere.w, 0.0, 1.0);
   for (int i = 0; i < 2; i++) {
     float away = cell.x - uQuake[i].x;
     float force = uQuake[i].y * exp(-away * away / 2600.0) * reach;
@@ -146,12 +183,21 @@ void main() {
 #endif
   if (color.a == 0.0) discard;
 #ifdef SHADE
-  float column = (cell.x + uShade.y) * uShade.z;
-  float cloud = sin(column * 0.0095 + 1.6 * sin(column * 0.0031)) + 0.55 * sin(column * 0.021 + cell.y * 0.045 + 2.0);
+  float along = (cell.x + uShade.y) * uShade.z;
+  float cloud = sin(along * 0.0095 + 1.6 * sin(along * 0.0031)) + 0.55 * sin(along * 0.021 + cell.y * 0.045 + 2.0);
   color.rgb *= 1.0 - uShade.x * floor(3.0 * smoothstep(0.25, 1.1, cloud) + grain) / 3.0;
 #endif
-  float height = 1.0 - clamp(cell.y / uHere.w, 0.0, 1.0);
-  color.rgb = mix(color.rgb, uHaze.rgb * color.a, uHaze.a * mix(1.0, uHazeTop, height));
+  float wet = soaked(column);
+#ifdef WET
+  if (wet > 0.0) color.rgb = flooded(color.rgb, cell, wet);
+#else
+  color.rgb *= 1.0 - 0.16 * wet * uDepth.x;
+#endif
+  color.rgb = mix(color.rgb, uHaze.rgb * color.a, uHaze.a * mix(1.0, uHazeTop, reach));
+  if (uVeil.a > 0.0) {
+    float thick = veiled(vec2(column, uDepth.y + uHere.w - cell.y), uDepth.x);
+    color.rgb = mix(color.rgb, uVeil.rgb * color.a, floor(thick * 40.0 + grain) / 40.0);
+  }
 #ifdef SEAM
   if (uRime.z == 0.0) color = pale(color, icy(cell, grain) ? -1e4 : 1e4, grain);
 #else
@@ -184,6 +230,8 @@ export interface LayerOptions {
   features?: readonly Feature[];
   /** Units per second it drifts by itself, against the walk. */
   drift?: number;
+  /** Pixels by which a storm bends what stands on it, at the top. */
+  bends?: number;
 }
 
 const NOWHERE = 1e6;
@@ -240,8 +288,10 @@ export class LandLayer {
         uLower: { value: new Float32Array(2), type: 'vec2<f32>' },
         uDusky: { value: lerp(1, DUSKY_NEAR, Math.min(1, options.parallax)), type: 'f32' },
         uShine: { value: options.shine ?? 0, type: 'f32' },
+        uDepth: { value: new Float32Array([Math.min(1, options.parallax), options.foot]), type: 'vec2<f32>' },
+        uBend: { value: options.bends ?? 0, type: 'f32' },
       },
-      dusk,
+      { dusk, veil },
     );
     this.view = mesh;
     this.#uniforms = uniforms;

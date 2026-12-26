@@ -6,7 +6,9 @@
 //! climbed or fallen.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Grudge, Loss, Place, SkyPower, Thought};
+use crate::api::{
+    BeastMotion, BuildingKind, DayPart, Doing, Encounter, Event, Good, Grudge, Job, Loss, Place, SkyPower, Thought,
+};
 use crate::beast::{share, way};
 use crate::names;
 use crate::route::FrostStage;
@@ -638,12 +640,16 @@ impl Sim {
         if self.may_eat(person) && (!stands_to || person.fed < TOO_HUNGRY) {
             return Some(self.go_to_table(person));
         }
-        if person.rest < SLEEP_BELOW && !stands_to {
+        let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());
+        let trade = post.and_then(|building| spec_of(building.kind).job);
+        let posted = trade.is_some_and(|job| job != Job::Gatherer);
+        // Whoever has a post leaves it at bedtime, the others see below.
+        let tired = if posted { SLEEP_BELOW.max(self.bedtime(trade)) } else { SLEEP_BELOW };
+        if person.rest < tired && !stands_to {
             return Some(self.go_to_bed(person));
         }
-        let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());
         match post {
-            Some(building) if building.kind != BuildingKind::Lift => match person.act {
+            Some(building) if posted => match person.act {
                 Act::Work { at, .. } if at == building.id => None,
                 Act::Build { .. } if self.may_help_out(person) => None,
                 _ => Some(Act::Work { at: building.id, x: building.center(), left: KEEPER_TICKS * 1_000 }),
@@ -651,8 +657,20 @@ impl Sim {
             // A chosen site comes up: back to the rope.
             Some(_) if person.builds().is_some() && !self.may_help_out(person) => Some(Act::Stand { left: 0 }),
             _ if stands_to || !person.act.leisure() || self.site_coming() => None,
-            _ if person.rest < NAP_BELOW => Some(self.go_to_bed(person)),
+            // A chosen site comes first: then whoever goes is tired, but goes.
+            _ if person.rest < NAP_BELOW.max(self.bedtime(trade)) => Some(self.go_to_bed(person)),
             _ => None,
+        }
+    }
+
+    /// Below this it is time for bed: at night for all but those who keep watch, and
+    /// for them in the afternoon before it.
+    fn bedtime(&self, trade: Option<Job>) -> i32 {
+        let watches = trade.is_some_and(|job| job.fights() || job == Job::Scout);
+        match self.part_of_day() {
+            (DayPart::Night, _) if !watches => NIGHT_SLEEP_BELOW,
+            (DayPart::Day, left) if watches && left <= WATCH_SLEEPS => WATCH_SLEEP_BELOW,
+            _ => 0,
         }
     }
 
