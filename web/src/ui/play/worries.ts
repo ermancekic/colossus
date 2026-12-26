@@ -12,12 +12,17 @@ const NEAR = 300;
 /** So long before a gust the flags stand straight, in ticks. */
 const STRAIGHT = 30;
 
-/** Something of ours stands so high that a storm can get hold of it, and the storm is close. */
-const isTorn = ({ sky: { weather }, load }: Pick<Hud, 'sky' | 'load'>): boolean =>
-  weather?.kind === 'storm' && load.sway > 0 && weather.begins <= NEAR;
+/** Something of ours stands on decks, or somebody hangs on a rope or soon will: a gust can get hold of that. */
+export const isExposed = ({ load, people }: Pick<Hud, 'load' | 'people'>): boolean =>
+  load.sway > 0 || people.on_ground > 0;
+
+const isTorn = (hud: Hud): boolean => {
+  const { weather } = hud.sky;
+  return weather?.kind === 'storm' && weather.begins <= NEAR && isExposed(hud);
+};
 
 /** A gust is about to come, and nobody holds on yet. */
-export const isGustNear = (hud: Pick<Hud, 'sky' | 'load' | 'beast'>): boolean =>
+export const isGustNear = (hud: Hud): boolean =>
   isTorn(hud) && (hud.sky.weather?.gust ?? Infinity) <= STRAIGHT && !hud.beast.bracing;
 
 export const weatherWorry = (hud: Hud): WeatherWorry[] =>

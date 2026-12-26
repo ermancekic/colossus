@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Icon, Sprite } from '../parts/Sprite';
 import { isStill } from './Hush';
+import { isExposed } from './worries';
 
 const { span } = t.format;
 
@@ -19,7 +20,7 @@ function factsOf({ beast, load, land, people }: Hud, { begins }: WeatherHud) {
 }
 
 /** What is coming or here, how long it takes, and what helps. In a storm the time until the next gust runs. */
-export function WeatherLine({ level, brief }: { level: number; brief: boolean }) {
+export function WeatherLine({ level }: { level: number }) {
   const line = useHud((hud) => {
     const { weather } = hud.sky;
     if (!weather) return null;
@@ -28,7 +29,7 @@ export function WeatherLine({ level, brief }: { level: number; brief: boolean })
     const facts = factsOf(hud, weather);
     const text = !facts.here
       ? t.weather.comes(name, span(begins))
-      : gust !== null && facts.high
+      : gust !== null && isExposed(hud)
         ? t.weather.gust(name, span(gust))
         : t.weather.lasts(name, span(ends));
     return { kind, here: facts.here, text, advice: advice(facts), now: facts.here ? t.hours.now(hud.sky.effects) : '' };
@@ -41,7 +42,7 @@ export function WeatherLine({ level, brief }: { level: number; brief: boolean })
         <Icon name={kind} />
         <span>{text}</span>
       </li>
-      {!brief && (kind === 'storm' || !here) && <li className="alert remedy">{advice}</li>}
+      {(kind === 'storm' || !here) && <li className="alert remedy">{advice}</li>}
     </>
   );
 }

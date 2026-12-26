@@ -6,7 +6,6 @@ import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
 import { hourTip } from '../../web/src/ui/play/hour';
 import { callsOf } from '../../web/src/ui/play/Hush';
-import { digestOf } from '../../web/src/ui/play/messages';
 import { reasonsOf } from '../../web/src/ui/play/mood';
 import { faceOf, roomForFight } from '../../web/src/ui/play/War';
 import { byWeight, weatherWorry } from '../../web/src/ui/play/worries';
@@ -20,6 +19,7 @@ const under = (weather: Partial<Storm> | null, beast: object = {}, sway = 300) =
     sky: { part: 'day', left: 900, night: 0, weather: weather && { ...STORM, ...weather }, effects: [], circle: null },
     beast: { bracing: false, motion: 'walking', pace: 'steady', ...beast },
     load: { sway },
+    people: { on_ground: 0 },
     land: null,
     war: { coming: null, here: [] },
   }) as unknown as Hud;
@@ -27,10 +27,12 @@ const under = (weather: Partial<Storm> | null, beast: object = {}, sway = 300) =
 describe('a storm among the worries', () => {
   const level = (...of: Parameters<typeof under>) => weatherWorry(under(...of))[0]?.level;
 
-  test('is urgent only in the moment before a gust, and only for a town that stands high', () => {
+  test('is urgent only in the moment before a gust, and only if it can get hold of something', () => {
     expect(weatherWorry(under(null))).toEqual([]);
     expect([level({ gust: 60 }), level({ gust: 30 }), level({ gust: 30 }, { bracing: true })]).toEqual([2, 3, 2]);
     expect([level({ gust: 30 }, {}, 0), level({ kind: 'rain', gust: null })]).toEqual([1, 1]);
+    const climbs = { ...under({ gust: 30 }, {}, 0), people: { on_ground: 1 } } as Hud;
+    expect(weatherWorry(climbs)[0]?.level).toBe(3);
     // It can be seen from far away. There is something to do about it once it is near.
     expect([level({ begins: 500, gust: null }), level({ begins: 200, gust: null })]).toEqual([1, 2]);
   });
@@ -40,7 +42,7 @@ describe('a storm among the worries', () => {
     expect(callsOf(under({ gust: 20 }, { bracing: true }))).toEqual([]);
   });
 
-  test('keeps its place while gusts come and go, and is not forgotten in a fight', () => {
+  test('keeps its place while gusts come and go', () => {
     const alert = (code: Alert['code'], at: number): Alert => ({
       code,
       level: at,
@@ -55,9 +57,6 @@ describe('a storm among the worries', () => {
         .map(({ code }) => code);
     expect(order(60)).toEqual(['frost_near', 'fire', 'weather', 'food_low']);
     expect(order(20)).toEqual(order(60));
-    const danger = { danger: true, most: 3, button: false };
-    const told = (hud: Hud) => digestOf(weatherWorry(hud), [], danger).alerts.length;
-    expect([told(under({})), told(under({ kind: 'rain' }))]).toEqual([1, 0]);
   });
 });
 
@@ -74,7 +73,7 @@ describe('words for the sky', () => {
                 const advice = t.skies[kind].advice({ here, high, holds, heard, down });
                 expect(advice).toMatch(/^[A-Z].*\.$/);
                 expect(advice.length, advice).toBeLessThanOrEqual(62);
-                if (kind !== 'storm' || !high) expect(advice).not.toContain('(X)');
+                if (kind !== 'storm' || (!high && !down)) expect(advice).not.toContain('(X)');
               }
   });
 

@@ -1580,11 +1580,11 @@ export const t = {
     },
     night: {
       title: 'Night is coming',
-      text: 'Let the beast rest in the dark (Q): it gains more than by day. Nobody sees far, and whoever attacks is only a torch.',
+      text: 'Let the beast sleep while it is dark (Q). It gains more than by day, and a night without sleep makes every step harder. Whoever attacks now is only a torch.',
     },
     storm: {
       title: 'A storm comes down the road',
-      text: 'Its gusts tear at whatever stands on High Decks. The line on the left counts down to each: hold on (X) before it comes.',
+      text: 'Its gusts tear at High Decks, and at whoever hangs on a rope. The line on the left counts down to each: hold on (X) before it comes.',
     },
     behind: {
       title: 'Somebody cannot keep up',

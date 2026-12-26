@@ -400,8 +400,8 @@ export function isWarnedOf({ alert, events }: Message, alerts: readonly Worry[])
 
 /** In a fight the town burns behind these lines, and nobody has time for more. */
 const IN_DANGER = 3;
-/** Whoever forgets the Frost over a fight dies of it, a chain holds until somebody does something about it, and a gust asks nobody. */
-const NEVER_FORGOTTEN: ReadonlySet<Worry['code']> = new Set(['frost_near', 'chained', 'weather']);
+/** Whoever forgets the Frost over a fight dies of it, and a chain holds until somebody does something about it. */
+const NEVER_FORGOTTEN: ReadonlySet<Worry['code']> = new Set(['frost_near', 'chained']);
 
 /** Why the last command has done nothing, or what the shaking has cost: whoever has ordered it waits for that. */
 const isAnswer = ({ events: [first] }: Message) => !first || first.ev === 'shake_ends';
@@ -426,7 +426,7 @@ export function digestOf(
     const shown = alerts.slice(0, most);
     return { alerts: shown, messages: messages.filter((message) => !isWarnedOf(message, shown)) };
   }
-  const worst = alerts.filter(({ code, level }) => level > 2 || (level > 1 && NEVER_FORGOTTEN.has(code)));
+  const worst = alerts.filter(({ code, level }) => level > 2 || NEVER_FORGOTTEN.has(code));
   const news = messages.filter(
     (message) => (message.tone === 'urgent' || isAnswer(message)) && !isWarnedOf(message, worst),
   );

@@ -101,11 +101,12 @@ export const skies: Record<Weather, WeatherWords> = {
     name: 'Storm',
     begins: 'The storm is here.',
     ends: 'The storm has let go of us.',
-    about: 'Its gusts tear at everything on High Decks.',
-    advice: ({ here, high, holds }) => {
-      if (!high) return 'Nothing of ours stands high. But let nobody on a rope now.';
+    about: 'Its gusts tear at High Decks, and at whoever hangs on a rope.',
+    advice: ({ here, high, holds, down }) => {
+      if (!high && !down) return 'Nothing of ours stands high. Let it blow.';
       if (holds) return 'Good. Let go (X) between the gusts to work.';
-      return here ? 'Hold on (X) before it comes.' : 'Hold on (X) whenever the flags stand straight.';
+      if (!here) return 'Hold on (X) whenever the flags stand straight.';
+      return high ? 'Hold on (X) before it comes.' : 'Whoever is on a rope must hold on (X).';
     },
     mood: ['likes the storm', 'hates the storm'],
   },

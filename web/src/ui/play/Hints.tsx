@@ -9,6 +9,7 @@ import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
+import { isExposed } from './worries';
 
 /** There is a lookout, but nobody is on it. */
 export const isDeserted = ({ jobs }: Hud['people']): boolean =>
@@ -43,7 +44,7 @@ const DUE: Record<CardHint, Due> = {
   hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
   storm: {
     icon: 'storm',
-    when: ({ sky: { weather }, load }) => weather?.kind === 'storm' && load.sway > 0,
+    when: (hud) => hud.sky.weather?.kind === 'storm' && isExposed(hud),
   },
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   night: {
