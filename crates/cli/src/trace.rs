@@ -4,7 +4,7 @@
 use crate::fickle::Fickle;
 use crate::player::{CAREFUL, Player, RED, Route};
 use colossus_sim::Sim;
-use colossus_sim::api::{Biome, Command, Event, NewGame, OutcomeKind};
+use colossus_sim::api::{Biome, Command, Event, Hud, NewGame, OutcomeKind};
 use serde::Serialize;
 use std::collections::BTreeSet;
 
@@ -30,8 +30,9 @@ const ATTEMPTS: u64 = 60;
 const TOURS: u64 = 12;
 
 /// Games played at random, one on the Red Way, one played well until some time
-/// after the arrival, with a fire and a burial on the way, and one through as many
-/// lands as possible, so that every part of the game is covered.
+/// after the arrival, with a fire, a burial and an attack before a signpost on the
+/// way, and one through as many lands as possible, so that every part of the game is
+/// covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
     games.push((1..=ATTEMPTS).find_map(red_journey)?);
@@ -65,7 +66,7 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
         Some(_) => vec![Command::TravelOn],
         None => player.commands(sim),
     });
-    (seen.arrival && seen.fire && seen.burial).then_some(game)
+    (seen.arrival && seen.fire && seen.burial && seen.torn).then_some(game)
 }
 
 /// The first journey through every land, or the one through most of them.
@@ -93,6 +94,8 @@ struct Seen {
     offering: bool,
     fire: bool,
     burial: bool,
+    /// An attack has been announced while a fork still waited for an answer.
+    torn: bool,
 }
 
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
@@ -113,6 +116,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
         for event in sim.take_events() {
             seen.fire |= matches!(event, Event::FireBreaksOut { .. });
             seen.burial |= matches!(event, Event::Buried { .. });
+            seen.torn |= matches!(event, Event::RaidComing { .. }) && has_to_choose(&sim.hud());
             if let Event::LegBegins { biome, .. } = event {
                 seen.lands.insert(biome);
             }
@@ -122,6 +126,12 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
         }
     }
     (Game { options, commands, hashes }, seen)
+}
+
+/// Long enough before the signpost, and nothing else asks for anything.
+fn has_to_choose(hud: &Hud) -> bool {
+    let fork = hud.route.fork.as_ref();
+    hud.encounter.is_none() && fork.is_some_and(|fork| fork.choice.is_none() && fork.ahead > 450)
 }
 
 #[cfg(test)]

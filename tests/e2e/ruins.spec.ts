@@ -47,7 +47,9 @@ test('the fork tells what the Fallen City would hear of our town', async ({ page
 
 test('on a small laptop the words below the belt do not touch each other', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  const loud = scene('nearly awake', 10, (events, hud) => has(events, 'land_warns') && alone(hud()));
+  // Nobody is up yet, nor walks in his sleep where our steps could wake him.
+  const asleep = ({ land }: Hud) => land?.awake === false && land.walker === null;
+  const loud = scene('nearly awake', 10, (events, hud) => has(events, 'land_warns') && alone(hud()) && asleep(hud()));
   await playFile(page, loud);
   await expect(heard(page)).toBeVisible();
   const boxes = await page.locator('.belt-captions > *').evaluateAll((all) =>
@@ -62,7 +64,8 @@ test('on a small laptop the words below the belt do not touch each other', async
     expect(whole).toBe(true);
     if (i > 0) expect(left).toBeGreaterThan(boxes[i - 1]!.right);
   }
-  // The worry comes with what helps, and with its key.
+  // The worry comes with what helps, and with its key, where there is room for more than the worst.
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await hurryUntil(page, page.getByText('Something turns over in its sleep'));
   await expect(page.getByText('Stand still (Q).', { exact: true })).toBeVisible();
 });
