@@ -1051,6 +1051,21 @@ fn an_offered_life_helps_in_three_ways() {
 }
 
 #[test]
+fn whoever_is_offered_does_not_starve_on_the_way_there() {
+    let mut sim = red_game();
+    sim.apply(&Command::Offer { resident: Some(2), boon: Boon::Flesh }).unwrap();
+    let person = sim.people.iter_mut().find(|person| person.id == 2).unwrap();
+    (person.fed, person.starving) = (0, STARVE_TICKS - 5);
+    let mut events = Vec::new();
+    while sim.red.offering.is_some() && sim.tick < 600 {
+        events.extend(run(&mut sim, 1));
+    }
+    let lost = |event: &&Event| matches!(event, Event::PersonLost { .. });
+    let lost: Vec<&Event> = events.iter().filter(lost).collect();
+    assert!(matches!(lost[..], [Event::PersonLost { loss: Loss::Offered, .. }]), "{lost:?}");
+}
+
+#[test]
 fn an_offering_can_be_broken_off_and_nobody_gives_the_last_one() {
     let mut sim = red_game();
     let altar = sim.town.buildings.last().unwrap().id;

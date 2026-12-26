@@ -167,9 +167,9 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
     )?;
     writeln!(
         text,
-        "| Spielweise | Partien | Ankunft | rot | Tier tot | verlassen | Minuten | Leute | Tote | Zustand | Gebäude | Kämpfe | Schütteln + fast |"
+        "| Spielweise | Partien | Ankunft | rot | Tier tot | verlassen | Minuten | Leute | Tote | Zustand | Gebäude | Ausbau | Kämpfe | Schütteln + fast |"
     )?;
-    writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")?;
+    writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")?;
     for group in styles {
         let part = |kind| percent(group.ended(kind), group.size());
         let arrived = group.arrived();
@@ -180,7 +180,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         };
         writeln!(
             text,
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} + {} |",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} + {} |",
             group.style.name(),
             group.size(),
             group.arrivals(),
@@ -195,6 +195,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
                 _ => format!("{:.0} %", middle(|story| f64::from(story.health) / 10.0)),
             },
             group.middle(|story| f64::from(story.buildings)),
+            number(mean(group.stories.iter().map(|story| story.improved.len() as f64))),
             group.middle(|story| f64::from(story.fights())),
             number(mean(group.stories.iter().map(|story| f64::from(story.shakes)))),
             number(mean(group.stories.iter().map(|story| f64::from(story.near)))),

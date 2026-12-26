@@ -22,7 +22,7 @@ const USAGE: &str = "usage: colossus <command>
                                       a save shortly before something happens there: begin, middle,
                                       fork, raid, tale, in the ruins also stir, walker, awake, ringer, gate;
                                       n is the first world to look in
-  worth <buildings | improvements | answers | lands | manners> [games]
+  worth <buildings | improvements | partings | answers | lands | manners> [games]
                                       what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
@@ -50,6 +50,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
         ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
         ["worth", "improvements", ref games @ ..] => bots::parting::improvements(number(games, 100)?)?,
+        ["worth", "partings", ref games @ ..] => bots::parting::partings(number(games, 100)?)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
         ["worth", "lands", ref games @ ..] => bots::worth::lands(number(games, 600)?)?,
         ["worth", "manners", ref games @ ..] => bots::worth::manners(number(games, 300)?)?,

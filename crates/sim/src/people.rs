@@ -452,7 +452,9 @@ impl Sim {
         person.starving = if person.fed == 0 { person.starving + 1 } else { 0 };
         self.heal_slowly(person);
         if self.loss_pause == 0 && person.gone.is_none() {
-            if person.starving >= STARVE_TICKS {
+            // Whoever walks to the altar walks there also with an empty stomach.
+            let given = matches!(person.act, Act::ToAltar | Act::Kneel { .. });
+            if person.starving >= STARVE_TICKS && !given {
                 person.gone = Some(Loss::Starved);
                 self.loss_pause = LOSS_PAUSE;
             } else if person.spirit < GIVE_UP_BELOW && person.act.leisure() && self.town.ropes().next().is_some() {

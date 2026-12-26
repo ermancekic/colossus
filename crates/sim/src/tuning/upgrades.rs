@@ -9,15 +9,15 @@ const IMPROVE_TICKS: u32 = 300;
 /// of the first one. The place it takes stays the same.
 pub static IMPROVED: [BuildingSpec; 5] = [
     // The Cabin.
-    BuildingSpec { beds: 3, ..improved(BuildingKind::Tent, [14, 0, 0, 0], 14) },
+    BuildingSpec { beds: 3, ..improved(BuildingKind::Tent, [14, 0, 0, 0], 10) },
     // The Longhouse.
-    BuildingSpec { beds: 8, ..improved(BuildingKind::House, [16, 8, 0, 0], 20) },
+    BuildingSpec { beds: 8, ..improved(BuildingKind::House, [16, 8, 0, 0], 22) },
     // The Windlass, see [`TACKLE`].
-    BuildingSpec { slots: 4, ..improved(BuildingKind::Lift, [20, 6, 0, 0], 20) },
-    // The Covered Garden: no cold stops it.
-    improved(BuildingKind::Garden, [20, 0, 0, 4], 15),
+    BuildingSpec { slots: 4, ..improved(BuildingKind::Lift, [18, 4, 0, 0], 14) },
+    // The Covered Garden, see [`GLASS_GROWS`].
+    improved(BuildingKind::Garden, [16, 0, 0, 2], 10),
     // The Braced Deck, see [`SHAKE_BRACED_DECK`].
-    improved(BuildingKind::Deck, [20, 0, 0, 0], 10),
+    improved(BuildingKind::Deck, [14, 0, 0, 0], 6),
 ];
 
 const fn improved(kind: BuildingKind, cost: Goods, heavier: i32) -> BuildingSpec {
@@ -41,9 +41,13 @@ pub struct Tackle {
 pub static TACKLE: [Tackle; 2] =
     [Tackle { down: ROPE_DOWN, up: ROPE_UP, gap: ROPE_GAP }, Tackle { down: 51, up: 38, gap: 6 }];
 
+/// Under glass no cold stops a garden, and it grows so much faster, permille.
+pub const GLASS_GROWS: i32 = 1_500;
+
 /// In place of [`SHAKE_DECK`] for whatever stands on Braced Decks only.
 pub const SHAKE_BRACED_DECK: i32 = 1_200;
-/// And its part of the sway, permille.
+/// What is left there of any other harm, and of the sway, permille.
+pub const BRACED_HARM: i32 = 600;
 pub const BRACED_SWAY: i32 = 500;
 /// In place of [`STIR_CREAKS`].
 pub const BRACED_CREAKS: i32 = STIR_CREAKS / 2;

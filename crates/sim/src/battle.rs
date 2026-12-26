@@ -169,6 +169,8 @@ impl Sim {
 
     /// Damage to a building in permille of its condition. The hearth holds.
     pub(crate) fn batter(&mut self, id: u32, damage: i32) {
+        let braced = self.town.get(id).is_some_and(|building| self.town.on_braced_deck(building));
+        let damage = if braced { share(damage, BRACED_HARM) } else { damage };
         let Some(building) = self.town.get_mut(id) else { return };
         let floor = if building.kind == crate::api::BuildingKind::Hearth { HEARTH_HOLDS * 1_000 } else { 0 };
         let hp = (building.hp - damage * 1_000).max(floor);

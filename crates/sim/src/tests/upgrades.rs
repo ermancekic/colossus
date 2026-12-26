@@ -264,6 +264,45 @@ fn whatever_stands_on_braced_decks_only_shakes_and_sways_less() {
     assert_eq!(shaken([true, false], 15), shaken([false; 2], 15));
 }
 
+#[test]
+fn braces_take_part_of_every_other_blow_as_well() {
+    let left = |braced: bool| {
+        let mut sim = wealthy();
+        let put = if braced { put_improved } else { put };
+        put(&mut sim, BuildingKind::Deck, 12, 0);
+        let [above, beside] =
+            [(12, 1), (17, 0)].map(|(col, level)| self::put(&mut sim, BuildingKind::House, col, level));
+        for house in [above, beside] {
+            sim.batter(house, 500);
+        }
+        [above, beside].map(|house| sim.building(house).unwrap().hp)
+    };
+    assert_eq!((left(false), left(true)), ([500, 500], [700, 500]));
+}
+
+#[test]
+fn a_braced_deck_has_rails() {
+    let thrown = |braced: bool| {
+        let mut thrown = 0;
+        for seed in 0..60 {
+            let mut sim = wealthy();
+            sim.rng = crate::rng::Rng::new([seed, 0], 0);
+            let put = if braced { put_improved } else { put };
+            let deck = put(&mut sim, BuildingKind::Deck, 12, 0);
+            let x = sim.town.get(deck).unwrap().center();
+            for person in &mut sim.people {
+                (person.x, person.level, person.place, person.act) = (x, 1, Place::Deck, Act::Stand { left: 999 });
+            }
+            (sim.beast.motion, sim.beast.motion_len) = (BeastMotion::Shaking, SHAKE_TICKS);
+            run(&mut sim, SHAKE_TICKS + 1);
+            thrown += sim.shaken_off.people;
+        }
+        thrown
+    };
+    let (loose, braced) = (thrown(false), thrown(true));
+    assert!(braced > 0 && braced * 10 < loose * 6, "{braced} instead of {loose}");
+}
+
 // --------------------------------------------------------------- the rope
 
 #[test]
@@ -359,7 +398,7 @@ fn a_crew_climbs_down_as_long_as_the_place_says_it_can() {
 // ----------------------------------------------------------------- garden
 
 #[test]
-fn a_covered_garden_grows_in_the_cold() {
+fn a_covered_garden_grows_faster_and_in_the_cold_as_well() {
     let mut sim = wealthy();
     newcomers(&mut sim, 6);
     let open = put(&mut sim, BuildingKind::Garden, 0, 0);
@@ -368,6 +407,10 @@ fn a_covered_garden_grows_in_the_cold() {
     let grown = |sim: &Sim| [open, covered].map(|id| sim.town.get(id).unwrap().growth);
     let trouble = |sim: &Sim| [open, covered].map(|id| sim.building(id).unwrap().trouble);
     assert_eq!(trouble(&sim), [None; 2]);
+    let start = grown(&sim);
+    run(&mut sim, 50);
+    let [slow, fast] = [0, 1].map(|index| grown(&sim)[index] - start[index]);
+    assert!((1_400..=1_600).contains(&(fast * 1_000 / slow)), "{fast} instead of {slow}");
     sim.route.frost_x = sim.beast.x + TAIL;
     let before = grown(&sim);
     run(&mut sim, 50);

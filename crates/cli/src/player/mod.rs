@@ -18,6 +18,7 @@ pub use habits::{
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
+pub use town::carried;
 
 #[derive(Clone)]
 pub struct Player {

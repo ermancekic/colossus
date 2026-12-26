@@ -7,6 +7,8 @@ use crate::people::{Act, Resident};
 use crate::town::Building;
 use crate::tuning::*;
 
+/// A ladder is as long as so much way, on average with the way to it.
+const LADDER_WAY: i32 = 60_000;
 /// Rank of the weapons among all posts, see [`Sim::vacancy`].
 const WEAPONS: u8 = 1;
 
@@ -80,7 +82,8 @@ impl Sim {
         let to = self.nearest_store(person);
         let effort = self.effort(person);
         let garden = self.town.get_mut(at)?;
-        garden.growth = (garden.growth + share(GARDEN_GROWS, effort)).min(FULL);
+        let grows = if garden.improved() { share(GARDEN_GROWS, GLASS_GROWS) } else { GARDEN_GROWS };
+        garden.growth = (garden.growth + share(grows, effort)).min(FULL);
         if garden.growth < FULL || full {
             return None;
         }
@@ -286,10 +289,16 @@ impl Sim {
     /// Ticks until a building site is finished if its crew goes on like this, those
     /// on their way there included. `None` without one.
     pub(crate) fn ready_in(&self, site: &Building) -> Option<u32> {
-        let crew = self.people.iter().filter(|person| person.builds() == Some(site.id));
-        let mut crew: Vec<(i32, i32)> = crew
-            .map(|person| (self.way_to(person, site) / share(WALK, self.effort(person)), self.effort(person)))
-            .collect();
+        // When each of them is there, and what they do in a tick from then on.
+        let comes = |person: &Resident| match person.act {
+            Act::Build { at, x } if at == site.id => {
+                let ladder = i32::from(person.level.abs_diff(site.level)) * LADDER_WAY;
+                let effort = self.effort(person);
+                Some((((person.x - x).abs() + ladder) / share(WALK, effort), effort))
+            }
+            _ => None,
+        };
+        let mut crew: Vec<(i32, i32)> = self.people.iter().filter_map(comes).collect();
         crew.sort_unstable();
         let (mut ticks, mut left, mut effort) = (0, site.work_left, 0);
         for (comes, hands) in crew {
@@ -300,15 +309,6 @@ impl Sim {
             (ticks, left, effort) = (comes, left - done, effort + hands);
         }
         (effort > 0).then(|| ticks.cast_unsigned() + left.cast_unsigned().div_ceil(effort.cast_unsigned()))
-    }
-
-    /// About how far it is to the edge of a building, with the ladder.
-    fn way_to(&self, person: &Resident, site: &Building) -> i32 {
-        if person.doing == Doing::Build {
-            return 0;
-        }
-        let ladder = i32::from(person.level.abs_diff(site.level)) * 60_000;
-        ((person.x - site.center()).abs() - site.width() / 2).max(0) + ladder
     }
 
     pub(crate) fn wants_hands(&self, site: &Building) -> bool {
@@ -356,7 +356,7 @@ impl Sim {
             let (id, x, level, reach) = (site.id, site.center(), site.level, site.width() / 2 - 5_000);
             let crew = self.people.iter().filter(|person| person.builds() == Some(id)).count();
             for turn in crew..BUILDERS {
-                let near = |p: &Resident| (p.x - x).abs() + i32::from(p.level.abs_diff(level)) * 60_000;
+                let near = |p: &Resident| (p.x - x).abs() + i32::from(p.level.abs_diff(level)) * LADDER_WAY;
                 let hands = (self.people.iter().enumerate())
                     .filter(|(_, person)| match person.act {
                         Act::Work { .. } => person.on_back() && person.life >= LIMPS_BELOW,

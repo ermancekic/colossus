@@ -8,6 +8,10 @@ use colossus_sim::api::{AlertCode, BuildingInfo, BuildingKind, Command, Good, Hu
 /// Whoever knows how to burn the road keeps the wood for it from this lead on, in
 /// parts of the one at which they do it.
 const KEEPS_WOOD: u32 = 2;
+/// So many ticks the frost has to be behind before anybody thinks of improving.
+const NO_TIME_TO_IMPROVE: u32 = 900;
+/// Better houses weigh little more: up to so much more load than new ones, permille.
+const STRETCH: i32 = 130;
 /// Lean in permille from which on a balancing player moves a building.
 const CROOKED: i32 = 230;
 
@@ -124,22 +128,35 @@ impl Player {
             }
             return;
         }
-        self.improve(view, crowded, todo);
+        self.improve(view, crowded, kept > 0, todo);
     }
 
-    /// Nothing new can be built: what wood is left makes the houses better that
-    /// stand there. More beds only for whoever would sleep in them.
-    fn improve(&self, view: &View, crowded: bool, todo: &mut Vec<Command>) {
-        let town = &self.habits.town;
-        let worthwhile = |building: &&BuildingInfo| {
-            let plan =
-                view.sim.improvement(building.id).filter(|plan| plan.blocked.is_none() && plan.missing == [0; 4]);
-            // Whoever burns the road keeps the wood for the next fire.
-            plan.is_some_and(|plan| plan.load < town.heaviest && (plan.spare_wood >= 0 || self.habits.burns_below == 0))
+    /// Nothing new can be built: what wood is left makes the houses better that stand
+    /// there. Not while the frost is near, when hands and wood are needed elsewhere.
+    /// `keeps`: the wood for the next fire on the road.
+    fn improve(&self, view: &View, crowded: bool, keeps: bool, todo: &mut Vec<Command>) {
+        let (hud, habits) = (view.hud, &self.habits);
+        if hud.frost.lead < NO_TIME_TO_IMPROVE {
+            return;
+        }
+        let affords = |building: &&BuildingInfo| {
+            let plan = view.sim.improvement(building.id);
+            plan.is_some_and(|plan| {
+                let ready = plan.blocked.is_none() && plan.missing == [0; 4] && plan.ticks.is_some();
+                ready && (plan.spare_wood >= 0 || !keeps) && plan.load < habits.town.heaviest + STRETCH
+            })
         };
-        let homes = [BuildingKind::House, BuildingKind::Tent];
-        let next = (town.improves.iter().filter(|kind| crowded || !homes.contains(kind)))
-            .find_map(|kind| view.town().iter().filter(|building| building.kind == *kind).find(worthwhile));
+        let next = habits.town.improves.iter().find_map(|kind| {
+            let pays = |building: &&BuildingInfo| match kind {
+                // More beds only for whoever would sleep in them, and more gatherers
+                // only out of idle hands.
+                BuildingKind::House | BuildingKind::Tent => crowded,
+                BuildingKind::Lift => hud.people.idle >= 2,
+                BuildingKind::Deck => carried(view.town(), building) >= 2,
+                _ => true,
+            };
+            view.town().iter().filter(|building| building.kind == *kind).filter(pays).find(affords)
+        });
         todo.extend(next.map(|building| Command::Improve { building: building.id }));
     }
 
@@ -184,6 +201,15 @@ impl Player {
             todo.extend(straighten(view));
         }
     }
+}
+
+/// How many houses stand on this deck.
+pub fn carried(town: &[BuildingInfo], deck: &BuildingInfo) -> usize {
+    let width = |kind: BuildingKind| Sim::catalog().buildings[kind.index()].width;
+    let above = |house: &&BuildingInfo| {
+        house.level > 0 && house.col < deck.col + width(deck.kind) && deck.col < house.col + width(house.kind)
+    };
+    town.iter().filter(above).count()
 }
 
 /// Columns on the back itself where this may stand.

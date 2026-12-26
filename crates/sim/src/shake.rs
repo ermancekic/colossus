@@ -3,6 +3,7 @@
 use crate::Sim;
 use crate::api::{BuildingKind, Event, Grudge, Loss};
 use crate::beast::share;
+use crate::town::Building;
 use crate::tuning::*;
 
 /// Buildings are hit one after the other, starting at this tick.
@@ -40,6 +41,8 @@ impl Sim {
             let risk = match (self.beast.bracing, person.level) {
                 (true, _) => THROWN_BRACED,
                 (false, 0) => THROWN_BACK,
+                // It has rails.
+                (false, _) if self.town.deck_over(person.x).is_some_and(Building::improved) => THROWN_BACK,
                 (false, _) => THROWN_DECK,
             };
             let risk = if self.war.ordered { share(risk, ORDERED_SHAKE) } else { risk };
