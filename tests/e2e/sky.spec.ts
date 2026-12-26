@@ -53,3 +53,32 @@ test('on a small laptop the weather can be read beside the card of a fork', asyn
   const [above, below] = [(await line.boundingBox())!, (await card.boundingBox())!];
   expect(above.y + above.height).toBeLessThanOrEqual(below.y);
 });
+
+test('whoever stops at dusk hears a story by the fire', async ({ page }) => {
+  const dusk = changed(read('full-town'), (state) => underSky(state, 2_110));
+  await playFile(page, asItIs(dusk, 'dusk'));
+  await expect(worry(page, 'Rest (Q) for a story by the fire')).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(worry(page, /^They gather by the fire: 0:1\d$/)).toBeVisible();
+  await hurryUntil(page, said(page, /^They (tell|sit)/));
+  // Once a night.
+  await expect(worry(page, /by the fire/)).toHaveCount(0);
+});
+
+test('in the dark an attack is only torches until they are close', async ({ page }) => {
+  // It comes at its own place on the road. For one of these hours that is at night.
+  const nights = [1_500, 600, 2_400].flatMap((time) => {
+    const save = changed(read('full-town'), (state) => underSky(state, time));
+    const dark = (events: readonly Event[]) => events.some((event) => event.ev === 'raid_coming' && !event.known);
+    let left = 1_600;
+    const found = sceneAfter(save, 'torches', 20, (events) => dark(events) || left-- < 0);
+    return found.hud.war.coming?.known === false ? [found] : [];
+  });
+  await playFile(page, nights[0]!);
+  const card = page.getByRole('alert');
+  await hurryUntil(page, card.filter({ hasText: 'Torches' }));
+  await expect(card).toContainText('Nobody can count them');
+  await expect(card).toContainText('call to arms (M)');
+  // They come into the light, and get their names.
+  await hurryUntil(page, card.filter({ hasNotText: 'Torches' }));
+});
