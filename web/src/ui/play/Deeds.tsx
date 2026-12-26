@@ -17,6 +17,8 @@ interface Deed {
   wait: number;
   /** What keeps it from being done at all. */
   why: string | null;
+  /** The beast would not outlive it. */
+  kills?: boolean;
   /** Offering a life is a question of its own and has no command here. */
   command?: Command;
 }
@@ -37,6 +39,9 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
     trouble: altarTrouble(session, deeds),
     food: deeds.bleed_food,
     health: deeds.bleed_health,
+    bleedKills: deeds.bleed_kills,
+    goadHealth: deeds.goad_health,
+    goadKills: deeds.goad_kills,
     bleed: Math.ceil(deeds.bleed_wait / 10) * 10,
     goad: Math.ceil(deeds.goad_wait / 10) * 10,
     offer: Math.ceil(deeds.offer_wait / 10) * 10,
@@ -50,9 +55,10 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
       icon: 'bleed',
       word: t.deeds.words.bleed,
       gives: t.deeds.bleedGives(now.food),
-      takes: t.deeds.bleedTakes(now.health),
+      takes: now.bleedKills ? t.deeds.takesLife : t.deeds.bleedTakes(now.health),
       wait: now.bleed,
       why,
+      kills: now.bleedKills,
       command: { do: 'bleed' },
     },
     {
@@ -60,9 +66,10 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
       icon: 'goad',
       word: t.deeds.words.goad,
       gives: t.deeds.goadGives(deeds.goad_speed, deeds.goad_ticks),
-      takes: t.deeds.goadTakes(deeds.goad_health),
+      takes: now.goadKills ? t.deeds.takesLife : t.deeds.goadTakes(now.goadHealth),
       wait: now.goad,
       why,
+      kills: now.goadKills,
       command: { do: 'goad' },
     },
     {
@@ -78,14 +85,18 @@ function useDeeds(session: GameSession): readonly Deed[] | null {
 }
 
 /** Everything that is to be said about a deed. */
-const about = (deed: Deed): string =>
+const about = (deed: Deed, beast: string): string =>
   [
     t.deeds[deed.id],
+    ...(deed.kills ? [t.deeds.kills(beast)] : []),
     `+ ${deed.gives}`,
     `\u2212 ${deed.takes}`,
     t.deeds.also[deed.id],
     ...(deed.why ? [deed.why] : deed.wait > 0 ? [t.beast.waits(t.format.duration(deed.wait))] : []),
   ].join('\n');
+
+/** Red once it can be done and would be the end. */
+const looksOf = ({ kills, why, wait }: Deed) => (kills && why === null && wait === 0 ? 'danger' : '');
 
 /** Near the beast, below what is good for it. */
 export function DeedButtons() {
@@ -98,8 +109,9 @@ export function DeedButtons() {
         <Button
           key={deed.id}
           icon={deed.icon}
+          className={looksOf(deed)}
           off={deed.why !== null || deed.wait > 0}
-          tip={about(deed)}
+          tip={about(deed, session.beastName)}
           aria-label={t.deeds[deed.id]}
           onClick={() => (deed.command ? act(deed.command) : askForLife())}
         >
@@ -119,8 +131,9 @@ export function DeedList() {
     <div key={deed.id} className="deed">
       <Button
         icon={deed.icon}
+        className={looksOf(deed)}
         off={deed.why !== null || deed.wait > 0}
-        tip={about(deed)}
+        tip={about(deed, session.beastName)}
         onClick={() => (deed.command ? act(deed.command) : askForLife())}
       >
         <span>{t.deeds[deed.id]}</span>

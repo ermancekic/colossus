@@ -107,6 +107,8 @@ slots! {
         WaysideLen,
         CompanionsAt,
         CompanionsLen,
+        FrontsAt,
+        FrontsLen,
         /// Permille, and the stage that follows from it, 0..=3.
         Red,
         Stage,
@@ -133,6 +135,11 @@ slots! {
         /// and the world position of its middle, milli-units.
         RoadFire,
         RoadFireX,
+        /// Permille: how much those who sleep in the Fallen City have heard of us. -1
+        /// where nobody listens: in an empty city and everywhere else.
+        Stir,
+        /// 1 while all of us stand still and hold our breath.
+        Breath,
         /// Ticks since the beginning of the morning, up to `DAY_TICKS`. Never to be
         /// mixed between two ticks: the sun would run back at the end of the night.
         DayTime,
@@ -353,5 +360,19 @@ slots! {
         Dir,
         /// Permille of its life.
         Hp,
+    }
+}
+
+slots! {
+    /// What stands along the street of the Fallen City, from tail to head.
+    FrontSlot {
+        /// Its place in whole units: nothing else stands there.
+        Id,
+        /// World position of its middle, milli-units.
+        X,
+        /// 0..=2 picks one of three houses, 3 is an arch across the street.
+        Look,
+        /// World position of the door, that of the middle for an arch.
+        Door,
     }
 }

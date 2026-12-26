@@ -1,4 +1,4 @@
-import type { Absence, SiteHud, SiteInfo } from '../../generated/types';
+import type { Absence, EncounterHud, SiteHud, SiteInfo } from '../../generated/types';
 import { t } from '../../i18n';
 
 /** Whoever does this will soon be back at the rope: everything goes as it should. */
@@ -44,3 +44,20 @@ export type SiteLook = 'plain' | 'reach' | 'marked' | 'spent';
 /** How its token looks. Chosen, within reach and out of reach differ in more than the color. */
 export const lookOf = ({ amount, chance, marked }: Pick<SiteHud, 'amount' | 'chance' | 'marked'>): SiteLook =>
   amount <= 0 || chance === 'gone' ? 'spent' : marked ? 'marked' : chance === 'now' ? 'reach' : 'plain';
+
+/** Close enough to be asked, but there is nothing we could do but walk on. Then no card comes. */
+export const isBeyondUs = ({ state, arrives, choices }: EncounterHud): boolean =>
+  state === 'waiting' && arrives === 0 && choices.slice(0, -1).every(({ blocked }) => blocked !== null);
+
+/** What waits there and when, or why nobody asks us anything. */
+export function awaits(encounter: EncounterHud, danger: boolean): string {
+  const { kind, state, arrives, choices } = encounter;
+  const { title } = t.tales[kind];
+  if (state === 'busy') return t.tale.stopping(title);
+  if (state !== 'waiting') return title;
+  if (arrives > 0) return t.tale.there(title, t.format.span(arrives));
+  if (danger) return t.tale.fighting(title);
+  if (!isBeyondUs(encounter)) return title;
+  const missing = choices.flatMap(({ blocked }) => (blocked?.why === 'not_enough' ? [blocked.missing] : []));
+  return missing.length > 0 ? t.tale.lacks(title, missing) : t.tale.useless(title);
+}

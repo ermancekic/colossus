@@ -160,7 +160,7 @@ impl Sim {
     /// nearest to the tail first. The wyrm is a matter of the right moment instead.
     fn on_the_road(&self, reach: (i32, i32)) -> Vec<u32> {
         let foes = self.war.foes.iter().filter(|foe| foe.kind != FoeKind::Wyrm && foe.place == Place::Ground);
-        let foes = foes.filter(|foe| foe.hp > 0).map(|foe| (foe.x, foe.id));
+        let foes = foes.filter(|foe| foe.hp > 0 && !foe.spared()).map(|foe| (foe.x, foe.id));
         let hounds = self.hounds.alive().map(|hound| (hound.x, HOUND_IDS + hound.id));
         let reach = self.beast.x + reach.0..=self.beast.x + reach.1;
         let mut there: Vec<(i32, u32)> = foes.chain(hounds).filter(|(x, _)| reach.contains(x)).collect();
@@ -189,7 +189,8 @@ impl Sim {
         let reach = if hoarse { HOARSE_REACH } else { ROAR_REACH };
         let hears = |foe: &&Foe| {
             let near = (foe.world(self.beast.x) - self.beast.x).abs() < reach;
-            foe.hp > 0 && near && foe.kind.spec().fear != Fear::None && !matches!(foe.aim, Aim::Flee | Aim::Fall { .. })
+            let deaf = foe.spared() || matches!(foe.aim, Aim::Flee | Aim::Fall { .. });
+            foe.hp > 0 && near && foe.kind.spec().fear != Fear::None && !deaf
         };
         let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() < reach);
         self.war.foes.iter().filter(hears).map(|foe| foe.id).chain(hounds.map(|hound| HOUND_IDS + hound.id)).collect()
@@ -207,7 +208,8 @@ impl Sim {
                 hits += self.crush_hound(id);
                 continue;
             }
-            let Some(foe) = self.war.foe_mut(id).filter(|foe| foe.place == Place::Ground) else { continue };
+            let there = |foe: &&mut Foe| foe.place == Place::Ground && !foe.spared();
+            let Some(foe) = self.war.foe_mut(id).filter(there) else { continue };
             hits += 1;
             let (harm, up) = foe.kind.spec().tossed;
             foe.hp -= harm;
@@ -224,6 +226,7 @@ impl Sim {
                 person.act = Act::Dazed { left: STOMP_DAZES };
             }
         }
+        self.noise(NOISE_TOSS);
         self.events.push(Event::Tossed { x: MUZZLE, hits });
     }
 
@@ -245,6 +248,7 @@ impl Sim {
             }
             scared += 1;
         }
+        self.noise(NOISE_ROAR);
         self.events.push(Event::Roared { scared });
         self.roar_breaks_them();
     }
@@ -259,7 +263,7 @@ impl Sim {
         for id in aimed.with(there) {
             if id >= HOUND_IDS {
                 hounds += self.crush_hound(id);
-            } else if self.war.foe(id).is_some_and(|foe| !foe.aboard()) {
+            } else if self.war.foe(id).is_some_and(|foe| !foe.aboard() && !foe.spared()) {
                 self.strike(id, harm, None);
                 foes += 1;
             }
@@ -273,8 +277,9 @@ impl Sim {
                 person.act = Act::Dazed { left: STOMP_DAZES };
             }
         }
+        self.noise(NOISE_STOMP);
         self.events.push(Event::Stomped { x: FORE_FEET, crushed });
-        if crushed >= STOMP_CHEER && self.stage() < 3 {
+        if crushed >= STOMP_CHEER && self.stage() < 3 && !self.listens() {
             self.celebrate(20 + 10 * crushed.cast_signed(), 25);
         }
     }

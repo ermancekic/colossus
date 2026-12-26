@@ -29,7 +29,8 @@ if (!process.env.COLOSSUS_ALONE) {
   const started = performance.now();
   while (!(await take())) await sleep(500);
   const waited = Math.round((performance.now() - started) / 1000);
-  if (waited > 0) console.log(`· waited ${waited} s for the others`);
+  // Not among the output of the command, which may go into a file.
+  if (waited > 0) console.error(`· waited ${waited} s for the others`);
 }
 spawn(command, { shell: true, stdio: 'inherit', env: { ...process.env, COLOSSUS_ALONE: '1' } }).on('exit', (code) =>
   process.exit(code ?? 1),

@@ -70,6 +70,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
         </div>
         <Book
           names={outcome.record.book}
+          carried={outcome.record.carried}
           deeds={outcome.record.tales}
           calves={outcome.record.calves ?? []}
           arrived={arrived}

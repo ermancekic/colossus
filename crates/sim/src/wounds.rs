@@ -26,6 +26,7 @@ impl Sim {
         if self.outcome.is_some() {
             return false;
         }
+        self.noise(NOISE_SCREAM);
         let shield = why != Loss::Fell && self.is_guard(person);
         let before = person.life;
         person.life -= if shield { share(harm, GUARD_SHIELD) } else { harm };
@@ -51,7 +52,7 @@ impl Sim {
                 person.act = Act::Down { left: DOWN_TICKS };
             }
         } else if let Some(foe) = by
-            && steady
+            && (steady || person.place == Place::Inside)
             && !matches!(person.act, Act::Fight { .. } | Act::ToAltar | Act::Kneel { .. })
         {
             // Nobody lets themselves be slaughtered.
@@ -108,6 +109,11 @@ impl Sim {
     }
 
     pub(crate) fn recover(&mut self, person: &mut Resident, at: Option<u32>, x: i32) {
+        // Also on the way there: nobody crawls past the food to die of hunger in bed.
+        if self.famished(person) {
+            person.act = Act::Stand { left: 0 };
+            return;
+        }
         let home = at.and_then(|id| self.town.get(id)).filter(|home| home.usable()).map(|home| home.level);
         if at.is_some() && home.is_none() {
             person.act = Act::Stand { left: 0 };
@@ -123,7 +129,7 @@ impl Sim {
         person.doing = Doing::Down;
         person.rest = (person.rest + SLEEP_FIRE).min(FULL);
         person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
-        if person.life >= RECOVERED || self.famished(person) {
+        if person.life >= RECOVERED {
             person.act = Act::Stand { left: 0 };
         }
     }

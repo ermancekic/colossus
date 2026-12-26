@@ -115,6 +115,9 @@ impl Sim {
     /// else's turn first. The frost they run before, blood
     /// and a red beast draw them. Later on the way some roam far ahead.
     fn hounds_drawn(&self) -> bool {
+        if !self.route.leg.biome.spec().hounds {
+            return false;
+        }
         let danger = self.stage() > 0 || self.red.trail > 0 || self.route.frost_distance(self.beast.x) < HOUND_FROST;
         danger || (self.route.index > 0 && self.tick.is_multiple_of(HOUND_ROAMS))
     }
@@ -173,13 +176,20 @@ impl Sim {
         let beaten = hounds.crushed * 2 >= hounds.size;
         let tired = hounds.hunt >= HUNT_TICKS || hounds.age >= CHASE_TICKS || hounds.hunting().next().is_none();
         if hunting && (over || beaten || tired) {
-            self.call_pack_off();
+            self.call_pack_off(false);
         }
         let behind = self.beast.x - HOUND_GONE;
         self.hounds.pack.retain(|hound| hound.x > behind || hound.hunts());
     }
 
-    fn call_pack_off(&mut self) {
+    /// We have gone where no pack follows.
+    pub(crate) fn lose_hounds(&mut self) {
+        if self.hounds.howl.take().is_some() || self.hounds.hunting().next().is_some() {
+            self.call_pack_off(true);
+        }
+    }
+
+    fn call_pack_off(&mut self, barred: bool) {
         for hound in self.hounds.pack.iter_mut().filter(|hound| hound.hunts()) {
             hound.set(HoundState::Flee);
         }
@@ -189,7 +199,7 @@ impl Sim {
             // Back to work, as after an attack.
             self.war.arms = false;
         }
-        self.events.push(Event::HoundsGone { crushed: self.hounds.crushed });
+        self.events.push(Event::HoundsGone { crushed: self.hounds.crushed, barred });
     }
 
     /// The time between two packs, and the howling before one.

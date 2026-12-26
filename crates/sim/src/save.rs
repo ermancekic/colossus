@@ -19,7 +19,7 @@ pub const SAVE_FORMAT: &str = "colossus-save";
 /// Even a field with a default counts: the hash covers all of them, so without a
 /// new version every save from before would seem to be damaged. Only a field that
 /// is left out while it is empty needs none.
-pub const SAVE_VERSION: u32 = 10;
+pub const SAVE_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -159,6 +159,13 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
                 *kinds = json!(all.filter(|kind| bits >> kind.index() & 1 == 1).collect::<Vec<&Encounter>>());
             }
         }
+    }
+    if version < 11 {
+        // Lands with rules of their own. What lies behind us was never written down.
+        let leg = state["route"]["index"].clone();
+        add(&mut state, "lands", json!({ "leg": leg, "told": leg }));
+    }
+    if version < 12 {
         // Day and night, which begin in the morning, and the weather.
         add(&mut state, "sky", json!(Sky::default()));
     }

@@ -35,7 +35,6 @@ impl Sim {
             deeds: DeedFacts {
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,
-                goad_health: GOAD_HURTS / 1_000,
                 calm_ticks: CALM_TICKS,
                 flesh: FLESH_VALUE / 1_000,
                 demand_ticks: DEMAND_TICKS,
@@ -75,6 +74,7 @@ impl Sim {
                 winter: self.route.winter(self.beast.x),
             },
             route: self.route_hud(),
+            land: self.land_hud(),
             sky: self.sky_hud(),
             encounter: self.encounter_hud(),
             legacy: self.legacy_hud(),
@@ -103,6 +103,7 @@ impl Sim {
             pace: beast.pace,
             motion: beast.motion,
             motion_left: self.stands_for(),
+            haste: self.haste(),
             helps: self.helps(),
             causes,
             misses: self.mood_misses(),
@@ -156,6 +157,9 @@ impl Sim {
             bleed_food: self.bloodletting().0,
             bleed_health: self.bloodletting().1 / 1_000,
             bleed_wait: red.bleed_wait,
+            bleed_kills: self.dies_bled(self.bloodletting().1),
+            goad_health: self.goading() / 1_000,
+            goad_kills: self.dies_goaded(),
             goad_wait: red.goad_wait,
             offer_wait: red.offer_wait,
             stomp_wait: red.stomp_wait,
@@ -256,6 +260,13 @@ impl Sim {
             cutters: self.people.iter().filter(|person| matches!(person.act, Act::Cut { .. })).count() as u32,
             tears: self.tears_chains(),
             holds: self.war.chains.iter().map(|chain| chain.holds / (CHAIN_HOLDS / 1_000)).min().unwrap_or(0),
+            tears_in: self
+                .war
+                .chains
+                .iter()
+                .map(|chain| (chain.holds / CHAIN_TEARS).cast_unsigned())
+                .max()
+                .unwrap_or(0),
         })
     }
 
@@ -293,6 +304,7 @@ impl Sim {
         PeopleHud {
             count: people.len() as u32,
             beds: self.town.beds(),
+            next_bed: self.town.next_bed(),
             idle: count(|person| person.job.is_none()),
             on_ground: count(|person| !person.on_back()),
             spirit: self.spirit(),
@@ -327,12 +339,19 @@ impl Sim {
                 .map(|site| SiteHud {
                     id: site.id,
                     kind: site.kind,
+                    biome: site.biome,
                     ahead: (site.x - x) / 1_000,
                     amount: site.amount,
                     marked: site.marked,
                     chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                 })
+                .collect(),
+            marks: route
+                .marks
+                .iter()
+                .filter(|mark| (-SITE_PASSED..=sight).contains(&(mark.x - x)))
+                .map(|mark| MarkHud { kind: mark.kind, ahead: (mark.x - x) / 1_000, state: mark.state })
                 .collect(),
             fork: fork.then(|| self.fork_hud(ahead)),
         }
@@ -366,6 +385,7 @@ impl Sim {
                     signs: signs.iter().copied().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
+                    catch: self.catch_of(leg),
                 })
                 .collect(),
             beast_prefers: self.beast_prefers(),
@@ -428,6 +448,7 @@ impl Sim {
         tell(AlertCode::Chained, 2 * u8::from(war.chains > 0), None);
         tell(AlertCode::Unburied, 2 * u8::from(self.unburied() > 0), None);
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
+        tell(AlertCode::Stirring, self.stir_worry(), None);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);
@@ -476,12 +497,14 @@ impl Sim {
         let homeless = who(&|person| person.home.is_none(), |person| person.rest);
         let crowded = self.town.beds() < self.people.len() as u32;
         let anybody = |people: &[u32], level: u8| if people.is_empty() { 0 } else { level };
+        let many = |count: usize| count > 1 && count * 3 >= self.people.len();
         [
             (AlertCode::FallingBehind, anybody(&behind, 3), behind),
             (AlertCode::Starving, anybody(&starving, 3), starving),
             (AlertCode::NoFood, if empty { 2 + u8::from(!hungry.is_empty()) } else { 0 }, Vec::new()),
             (AlertCode::PeopleHungry, anybody(&hungry, if empty { 2 } else { 1 }), hungry),
-            (AlertCode::Wounded, anybody(&wounded, 2), wounded),
+            // When every third lies there it is told in the middle of a fight, too.
+            (AlertCode::Wounded, anybody(&wounded, 2 + u8::from(many(wounded.len()))), wounded),
             (AlertCode::NoBeds, u8::from(crowded), homeless),
         ]
         .into_iter()
@@ -578,6 +601,7 @@ impl Sim {
         Some(SiteInfo {
             id,
             kind: site.kind,
+            biome: site.biome,
             good: site.kind.spec().good,
             amount: site.amount,
             max: site.max,

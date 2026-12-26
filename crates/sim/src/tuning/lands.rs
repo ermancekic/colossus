@@ -1,7 +1,7 @@
 //! The lands in numbers. What belongs to a single land stands here and nowhere
 //! else: the rules ask what a land is like, never what it is called.
 
-use crate::api::{Biome, FoeKind, Good, SiteKind, Weather};
+use crate::api::{Biome, FoeKind, Gauge, Good, MarkKind, SiteKind, Weather};
 
 pub struct LandSpec {
     /// Units, shortest and longest leg.
@@ -21,6 +21,13 @@ pub struct LandSpec {
     /// May lie behind the first fork, where the town is still being built and
     /// gets wood in any case.
     pub early: bool,
+    /// The number it has of its own. What drives it is in `lands/`.
+    pub gauge: Option<Gauge>,
+    /// Places that are no sites: what, where on the leg, permille of its length,
+    /// and from which leg on, counting from 0.
+    pub marks: &'static [(MarkKind, (i32, i32), u32)],
+    /// The pack runs after us in there, too.
+    pub hounds: bool,
     pub raiders: Raiders,
     /// Which weather gathers over it, permille of its legs. The rest stays clear.
     pub weathers: &'static [(Weather, i32)],
@@ -28,6 +35,9 @@ pub struct LandSpec {
 
 /// Who attacks in a land.
 pub struct Raiders {
+    /// They look for us and announce themselves. Otherwise the danger of the leg
+    /// lies there until something wakes it.
+    pub roams: bool,
     /// Who may lead them, how often compared with the others, and from which leg
     /// on, counting from 0. Before the gate only the big ones do.
     pub leaders: &'static [(FoeKind, i32, u32)],
@@ -41,8 +51,9 @@ pub struct Raiders {
     pub ahead: i32,
 }
 
-/// The Marrow Clan roams everywhere.
+/// The Marrow Clan roams wherever nothing older lives.
 const CLAN: Raiders = Raiders {
+    roams: true,
     leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Crow, 7, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 9, 4)],
     band: (FoeKind::Reaver, FoeKind::Archer, 380),
     reserve: &[FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher],
@@ -62,6 +73,9 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         camps: (1, 3),
         grass: 1_000,
         early: true,
+        gauge: None,
+        marks: &[],
+        hounds: true,
         raiders: CLAN,
         weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
     },
@@ -76,6 +90,9 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         camps: (1, 3),
         grass: 0,
         early: true,
+        gauge: None,
+        marks: &[],
+        hounds: true,
         raiders: Raiders {
             leaders: &[
                 (FoeKind::Reaver, 10, 1),
@@ -87,6 +104,30 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
             ..CLAN
         },
         weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
+    },
+    // The Fallen City: neither clan nor hounds go in there.
+    LandSpec {
+        length: (1_800, 2_600),
+        steep: (0, 150),
+        richness: [(1, 2), (2, 3), (1, 2), (0, 1)],
+        sites: WOODLAND,
+        gap: (240, 400),
+        travellers: 1_000,
+        camps: (1, 3),
+        grass: 300,
+        early: true,
+        gauge: Some(Gauge::Stir),
+        marks: &[(MarkKind::Bell, (450, 700), 2)],
+        hounds: false,
+        raiders: Raiders {
+            roams: false,
+            leaders: &[],
+            band: (FoeKind::Hushed, FoeKind::Hushed, 0),
+            reserve: &[],
+            ahead: 1_000,
+        },
+        // No storm: there is one clock too many already.
+        weathers: &[(Weather::Rain, 300), (Weather::Fog, 200)],
     },
 ];
 

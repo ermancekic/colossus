@@ -77,12 +77,7 @@ export function SavesDialog({ session, onLoad, onClose }: SavesDialogProps) {
             key={entry.id}
             entry={entry}
             loadTip={session ? t.saves.loadAbout : undefined}
-            onLoad={async () => {
-              // What is being played right now must not get lost for it.
-              const kept = session && (await saves.autosave(session));
-              if (kept && !kept.ok && kept.error !== 'apart') return settle(kept);
-              settle(await saves.load(entry.id), onLoad);
-            }}
+            onLoad={async () => settle(await saves.load(entry.id, session), onLoad)}
             onRename={async (next) => {
               settle(await saves.rename(entry.id, next));
               await refresh();

@@ -10,10 +10,10 @@ const ends = (end: OutcomeKind) => (events: readonly Event[]) =>
 /** Everybody who has ever been with us stands in the book, and what became of them. */
 async function readBook(page: Page, hud: Hud): Promise<void> {
   const book = page.getByRole('region', { name: 'The Book of Names' });
-  const { book: names, tales } = hud.outcome!.record;
+  const { book: names, tales, carried } = hud.outcome!.record;
   await expect(book.getByRole('listitem')).toHaveCount(names.length);
   for (const { name } of names) await expect(book.getByText(name, { exact: true })).toBeVisible();
-  await expect(book.getByRole('paragraph')).toHaveCount(tales.length);
+  await expect(book.getByRole('paragraph')).toHaveCount(tales.length + (carried > 0 ? 1 : 0));
 }
 
 test('arrive, read the Book of Names and travel on', async ({ page }) => {

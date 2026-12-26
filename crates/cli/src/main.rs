@@ -6,17 +6,24 @@ mod fixture;
 mod player;
 mod random;
 mod trace;
+mod visit;
 
 use colossus_sim::Sim;
 use std::env;
 use std::error::Error;
+use std::str::FromStr;
 
 const USAGE: &str = "usage: colossus <command>
   bots [--games <n>] [--out <file>]   plays many games in every style and writes the report
   list <style> [games]                one line per game of one style
   watch <style> <world>               the diary of one of these games
   stop <style> <world> <tick>         a save of one of these games at that moment
-  worth <buildings | answers> [games] what single parts of the game are worth
+  visit <land> [--at <what>] [--seed <n>]
+                                     a save shortly before something happens there: begin, middle,
+                                     fork, raid, tale, in the ruins also stir, walker, awake, ringer, gate;
+                                     n is the first world to look in
+  worth <buildings | answers | lands | manners> [games]
+                                     what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";
@@ -43,14 +50,29 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
         ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
+        ["worth", "lands", ref games @ ..] => bots::worth::lands(number(games, 600)?)?,
+        ["worth", "manners", ref games @ ..] => bots::worth::manners(number(games, 300)?)?,
         ["stop", style, world, tick] => println!("{}", bots::stop(style, world.parse()?, tick.parse()?)?.save()),
+        ["visit", land, ref options @ ..] => {
+            let (mut at, mut world) = ("begin", 0);
+            for option in options.chunks(2) {
+                match option {
+                    ["--at", occasion] => at = *occasion,
+                    ["--seed", number] => world = number.parse()?,
+                    _ => return Err(USAGE.into()),
+                }
+            }
+            let (sim, place) = visit::find(land, at, world)?;
+            eprintln!("{place}");
+            println!("{}", sim.save());
+        }
         ["watch", style, world] => bots::watch(style, world.parse()?)?,
         _ => return Err(USAGE.into()),
     }
     Ok(())
 }
 
-fn number(args: &[&str], usual: usize) -> Result<usize, std::num::ParseIntError> {
+fn number<T: FromStr>(args: &[&str], usual: T) -> Result<T, T::Err> {
     args.first().map_or(Ok(usual), |number| number.parse())
 }
 

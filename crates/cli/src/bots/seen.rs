@@ -89,6 +89,9 @@ impl Seen {
             Event::HoundsComing { .. } => {
                 self.foes.insert(FoeKind::Hound);
             }
+            Event::RingerWakes => {
+                self.foes.insert(FoeKind::Ringer);
+            }
             Event::PersonLost { loss, .. } => {
                 self.losses.insert(*loss);
             }

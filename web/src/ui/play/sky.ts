@@ -11,8 +11,12 @@ export interface Words {
   readonly title?: string;
   /** What it means, below. */
   readonly line?: string;
+  /** The line counts as much as the title. */
+  readonly heavy?: boolean;
   /** Goes on with the line where there is room for it. */
   readonly more?: string;
+  /** All is well again, and we are all there. The next of them take that back. */
+  readonly clear?: boolean;
   /** Something terrible. */
   readonly dark?: boolean;
 }
@@ -76,12 +80,17 @@ export class Sky {
   readonly #stop: readonly (() => void)[];
   #cancel: (() => void) | null = null;
   #breath: (() => void) | null = null;
+  #later: (() => void) | null = null;
   #room: Room = ROOM.none;
   #next = 0;
-  /** Those of us who have fallen in the attack that is going on. */
+  /** Those of us who have fallen in the attack that is going on, whatever by. */
   #fallen: string[] = [];
+  /** We have seen it begin. */
+  #begun = false;
   /** The Wyrm was in it, and it is dead. */
   #wyrmSlain = false;
+  /** They have lost us, and nobody had to win. */
+  #lostUs = false;
 
   /** `hushed`: the picture is telling something on its own. */
   constructor(session: GameSession, hushed: Readable<boolean>) {
@@ -100,6 +109,7 @@ export class Sky {
     for (const stop of this.#stop) stop();
     this.#cancel?.();
     this.#breath?.();
+    this.#later?.();
   }
 
   #break = (): void => {
@@ -139,11 +149,27 @@ export class Sky {
     });
   }
 
+  /** The dead of this stretch, as the book knows them. */
+  #deadHere() {
+    const { leg } = this.#session.hud.get().route;
+    return this.#session.book().filter(({ fate, leg: at }) => fate !== null && FALLEN[fate] && at === leg);
+  }
+
+  /** Nobody has died since it began, in the fight or beside it. */
+  #whole = (): boolean => this.#fallen.length === 0 && (this.#begun || this.#deadHere().length === 0);
+
+  /** It is not over after all, or not for long. */
+  #takeBack(): void {
+    this.#queue = this.#queue.filter(({ words }) => !words.clear);
+    if (!this.words.get()?.clear) return;
+    this.#cancel?.();
+    this.words.set(null);
+  }
+
   /** Whoever loads a journey in the middle of a fight has not heard all the names. The book may still know them. */
   #namesOf(killed: number): readonly string[] | number {
     if (this.#fallen.length === killed) return this.#fallen;
-    const { leg } = this.#session.hud.get().route;
-    const dead = this.#session.book().filter(({ fate, leg: at }) => fate !== null && FALLEN[fate] && at === leg);
+    const dead = this.#deadHere();
     // If as many have died on the whole stretch, it was all of them. Otherwise nobody is named by mistake.
     return dead.length === killed ? dead.map(({ name }) => name) : killed;
   }
@@ -176,10 +202,50 @@ export class Sky {
           this.#wyrmSlain = true;
           this.say(t.sky.wyrm);
         }
+        if (event.kind === 'ringer') this.say({ line: t.events.foes_slain([event], beast), dark: true });
         return;
+      case 'clan_stays_behind':
+        // First the land has its name.
+        this.#later = afterRunning(this.#session, SILENCE_MS, () =>
+          this.say({ line: t.events.clan_stays_behind([event], beast), more: t.sky.omen }, ROOM.peace, false),
+        );
+        return;
+      case 'hushed_wake':
+        this.#takeBack();
+        return this.say(
+          { line: t.sky.doors, more: t.events.hushed_wake([event], beast), dark: true },
+          ROOM.fight,
+          false,
+        );
+      case 'hushed_lose_us':
+        this.#lostUs = true;
+        return this.say({ line: t.events.hushed_lose_us([event], beast) }, ROOM.fight, false);
+      case 'ringer_seen':
+        return this.say({ line: t.events.ringer_seen([event], beast) }, ROOM.peace, false);
+      case 'ringer_passed':
+        return this.say({ line: t.events.ringer_passed([event], beast), more: t.sky.relief }, ROOM.fight, false);
+      case 'sleepwalker_wakes':
+        return this.say(
+          { line: t.events.sleepwalker_wakes([event], beast), more: t.sky.seeks, dark: true },
+          ROOM.fight,
+          false,
+        );
+      case 'hushed_mourned':
+        return this.say({ line: t.events.hushed_mourned([event], beast), more: t.sky.nightgown, dark: true });
+      case 'ringer_wakes':
+        return this.say(
+          { line: t.events.ringer_wakes([event], beast), more: t.sky.bell, dark: true },
+          ROOM.fight,
+          false,
+        );
+      case 'ringer_answered':
+        return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
       case 'raid_begins':
+        this.#takeBack();
+        this.#begun = true;
         this.#fallen = [];
         this.#wyrmSlain = false;
+        this.#lostUs = false;
         return;
       case 'person_lost':
         if (!FALLEN[event.loss]) return;
@@ -194,8 +260,12 @@ export class Sky {
         const lost = this.#namesOf(event.killed);
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)
-          return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost) }) : undefined;
-        return this.say({ title: t.sky.raidOver, line: t.sky.toll(event, lost) });
+          return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
+        return this.say({
+          title: this.#lostUs ? t.sky.asleep : t.sky.raidOver,
+          line: t.sky.toll(event, lost, this.#whole()) || undefined,
+          clear: event.killed === 0,
+        });
       }
     }
   };

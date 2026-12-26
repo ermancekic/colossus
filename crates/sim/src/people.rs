@@ -271,6 +271,11 @@ impl Resident {
         names::person(self.name)
     }
 
+    /// Has gone down, or lies wounded in bed.
+    pub fn lies(&self) -> bool {
+        self.life < DOWN_BELOW || matches!(self.act, Act::Down { .. } | Act::Recover { .. })
+    }
+
     /// Adds to the weight the beast carries.
     pub fn aboard(&self) -> bool {
         !matches!(self.place, Place::Ground | Place::Air)
@@ -400,7 +405,9 @@ impl Sim {
             // this person in the list, others are fine.
             let mut person = self.people[index];
             self.needs(&mut person, unburied, grim);
-            if person.stands_outside() && (holding || (wary && person.act.leisure())) {
+            // Nobody has to starve so that it stays quiet.
+            let eats = self.famished(&person) && self.holds_breath();
+            if person.stands_outside() && !eats && (holding || (wary && person.act.leisure())) {
                 self.hold_on(&mut person);
             } else {
                 self.act(&mut person);
@@ -733,8 +740,10 @@ impl Sim {
 
     fn build_at(&mut self, person: &mut Resident, at: u32, x: i32) {
         let wood = self.spare_wood();
-        let Some(building) = self.town.get(at).filter(|building| building.needs_hands(wood) || building.hp < FULL)
-        else {
+        let quiet = self.lets_repairs_rest();
+        let wants =
+            |building: &&Building| (building.needs_hands(wood) || building.hp < FULL) && !(quiet && building.done());
+        let Some(building) = self.town.get(at).filter(wants) else {
             person.act = Act::Stand { left: 0 };
             return;
         };

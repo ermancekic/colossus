@@ -130,6 +130,18 @@ impl Sim {
 
     // -------------------------------------------------------- planning
 
+    /// How far into a journey this leg is. Only the first one begins in peace.
+    fn stage_of_danger(&self) -> usize {
+        let calmest = if self.route.index < LEGS { 0 } else { CALMEST_AGAIN };
+        (self.route.index % LEGS).max(calmest) as usize
+    }
+
+    /// The danger of the leg we are on, whoever it belongs to.
+    pub(crate) fn danger_here(&self) -> i32 {
+        let harder = (self.route.index / LEGS).cast_signed() * DANGER_HARDER;
+        share(DANGER[self.stage_of_danger()] + harder, self.route.leg.danger)
+    }
+
     fn plan_raids(&mut self) {
         let leg = self.route.leg;
         let index = self.route.index;
@@ -137,23 +149,21 @@ impl Sim {
         // Other attacks may fall through, the wyrm only comes later.
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
-        // Only a first journey begins in peace.
-        let calmest = if index < LEGS { 0 } else { CALMEST_AGAIN };
-        let stage = (index % LEGS).max(calmest) as usize;
-        let danger = share(DANGER[stage] + (index / LEGS).cast_signed() * DANGER_HARDER, leg.danger);
+        let (stage, danger) = (self.stage_of_danger(), self.danger_here());
         if stage == 0 {
             return;
         }
         let at = |part: i32| leg.start + share(leg.length, part);
         let wyrm = missed || index == self.war.wyrm_leg;
-        let twice = !wyrm && self.rng.chance(SECOND_RAID[stage]);
+        let roams = leg.biome.spec().raiders.roams;
+        let twice = roams && !wyrm && self.rng.chance(SECOND_RAID[stage]);
         // Everybody gets to know a band in the first half of a journey.
         let due = stage >= BAND_BY && !self.war.reavers;
         let first = if twice || wyrm || due { FIRST_RAID } else { ONLY_RAID };
         // Now and then a leg stays quiet, and the wyrm needs nobody beside it. But
         // no journey ends with a stroll: before the gate something big waits.
         let last = stage as u32 == LEGS - 1;
-        if !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
+        if roams && !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
             self.war.plans.push(Plan { x: at(place), danger, wyrm: false, scout });
@@ -451,7 +461,8 @@ impl Sim {
             }
             FoeKind::Wyrm => WYRM_POST,
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
-            FoeKind::Hound | FoeKind::Troll => 0,
+            // Where they come up depends on their door, see `lands/ruins.rs`.
+            FoeKind::Hushed | FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
         };
         let id = self.war.next_id();
         let mut foe = Foe::new(id, kind, self.rng.below(2) as u8, from, post);
@@ -562,7 +573,8 @@ impl Sim {
         let Courage { heart, usual, steady } = self.courage(&raid);
         let beaten = raid.size >= 2 && fighters * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
-        let bored = raid.age > patience;
+        // Those who hear us never have enough of it.
+        let bored = raid.age > patience && !self.lands.ruins.awake;
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || bored) {
             self.break_raid(!bored && fighters * 1_000 > raid.size * usual);
             return;
@@ -570,7 +582,8 @@ impl Sim {
         // Climbers on their way down still count: they carry our goods. So do
         // those hit by the last arrows, who are not among the slain yet.
         let climbs = |foe: &Foe| foe.hp > 0 && foe.place != Place::Ground && foe.aim != Aim::Feast;
-        if left > 0 || self.war.wave.is_some() || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
+        let more = self.war.wave.is_some() || self.city_rises();
+        if left > 0 || more || self.war.foes.iter().any(|foe| foe.hp <= 0 || climbs(foe)) {
             return;
         }
         // Whoever runs with a sack on the shoulder has got away with it.
@@ -581,7 +594,8 @@ impl Sim {
         self.war.arms = false;
         self.record.raids += 1;
         self.events.push(Event::RaidEnds { slain: raid.slain, killed: raid.killed, stolen: raid.stolen });
-        if raid.killed == 0 && raid.slain > 0 {
+        // Over somebody in a nightgown nobody is proud.
+        if raid.killed == 0 && raid.slain > 0 && self.lands.ruins.mourned == 0 {
             self.celebrate(PRIDE, 40);
         }
     }
@@ -610,10 +624,22 @@ impl Sim {
         }
     }
 
+    /// We have gone where the clan does not follow. True if somebody had to turn back.
+    pub(crate) fn lose_clan(&mut self) -> bool {
+        let clan = |kind: FoeKind| kind.spec().role != Role::Alone;
+        let announced = self.war.coming.take_if(|coming| coming.foes.iter().any(|party| clan(party.kind)));
+        let fights = self.war.raid.is_some_and(|raid| !raid.broken);
+        if fights {
+            self.break_raid(false);
+        }
+        fights || announced.is_some()
+    }
+
     /// Nobody attacks beyond the gate of the valley, and a new journey has its own dangers.
     pub(crate) fn end_war(&mut self, kind: OutcomeKind) {
         if kind.arrived() {
             self.rout(false);
+            self.end_watch();
             self.war.plans.clear();
             (self.war.coming, self.war.arms) = (None, false);
             for building in &mut self.town.buildings {

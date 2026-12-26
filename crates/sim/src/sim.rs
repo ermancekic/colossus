@@ -4,6 +4,7 @@ use crate::api::*;
 use crate::beast::Beast;
 use crate::guests::Guest;
 use crate::hounds::Hounds;
+use crate::lands::Lands;
 use crate::names;
 use crate::people::Resident;
 use crate::red::Red;
@@ -47,6 +48,8 @@ pub struct Sim {
     pub(crate) beast_name: String,
     pub(crate) rng: Rng,
     pub(crate) route: Route,
+    #[serde(default)]
+    pub(crate) lands: Lands,
     pub(crate) sky: Sky,
     pub(crate) beast: Beast,
     pub(crate) stores: Stores,
@@ -90,6 +93,7 @@ impl Sim {
             tick: 0,
             beast_name: options.beast_name.clone(),
             route: Route::new(seed),
+            lands: Lands::default(),
             sky: Sky::default(),
             beast: Beast::new(rng.range(WISH_PAUSE).cast_unsigned()),
             stores: Stores::new(opening_of(seed).goods, START_RESERVE),
@@ -208,6 +212,7 @@ impl Sim {
             self.phase_sky();
             self.phase_beast();
             self.phase_route();
+            self.phase_land();
             self.phase_tales();
             self.phase_raids();
             self.phase_assign();
@@ -263,6 +268,9 @@ impl Sim {
             return;
         }
         self.end_war(kind);
+        if kind.arrived() {
+            self.leave_land(self.route.leg.biome, self.route.index + 1);
+        }
         let tally = self.tally(kind);
         let score: i32 = tally.iter().map(|entry| entry.points).sum();
         let own = score - self.start.points;

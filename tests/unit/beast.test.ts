@@ -34,6 +34,7 @@ describe('the face of the beast', () => {
         realDt: STEP,
         clock,
         beastX: 0,
+        goal: null,
         frost: -1e6,
         speed: lies ? 0 : 20,
       };

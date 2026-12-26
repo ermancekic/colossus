@@ -1,0 +1,178 @@
+{
+  "frames": [
+    {
+      "filename": "fx/pigeon sit_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 8
+      },
+      "duration": 900
+    },
+    {
+      "filename": "fx/pigeon sit_2",
+      "frame": {
+        "x": 10,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 8
+      },
+      "duration": 260
+    },
+    {
+      "filename": "fx/pigeon fly_1",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 8
+      },
+      "duration": 80
+    },
+    {
+      "filename": "fx/pigeon fly_2",
+      "frame": {
+        "x": 30,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 8
+      },
+      "duration": 70
+    },
+    {
+      "filename": "fx/pigeon fly_3",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 8
+      },
+      "duration": 90
+    },
+    {
+      "filename": "fx/pigeon fly_4",
+      "frame": {
+        "x": 50,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 8
+      },
+      "duration": 70
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "pigeon.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 60,
+      "h": 8
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "sit",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "fly",
+        "from": 2,
+        "to": 5,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Pigeon",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near wing",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 5,
+      "y": 8
+    }
+  }
+}

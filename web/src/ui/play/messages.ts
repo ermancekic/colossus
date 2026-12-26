@@ -75,8 +75,14 @@ const LOOKS: Record<Kind, Look | null> = {
   burnt_down: { icon: 'fire', tone: 'bad' },
   unburied: { icon: 'crow', tone: 'bad', alert: 'unburied', own: true },
   encounter_ahead: { icon: 'tale', tone: 'plain', trivial: true },
+  encounter_missed: { icon: 'tale', tone: 'plain', own: true },
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
+  land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
+  land_left: { icon: 'people', tone: 'good', own: true },
+  sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
+  city_empty: { icon: 'ruins', tone: 'good' },
+  child_awake: { icon: 'people', tone: 'good' },
 
   // Written in the sky.
   leg_begins: null,
@@ -84,6 +90,15 @@ const LOOKS: Record<Kind, Look | null> = {
   devoured: null,
   buried: null,
   foes_slain: null,
+  clan_stays_behind: null,
+  hushed_wake: null,
+  hushed_lose_us: null,
+  sleepwalker_wakes: null,
+  hushed_mourned: null,
+  ringer_seen: null,
+  ringer_passed: null,
+  ringer_wakes: null,
+  ringer_answered: null,
   raid_ends: null,
   ended: null,
   // Has a card or a line of its own, or stands among the warnings.
@@ -133,6 +148,8 @@ const TURNS: Record<Aftermath, Tone> = {
 export interface Message extends Look {
   readonly key: number;
   readonly text: string;
+  /** For one line in the middle of a fight. */
+  readonly brief?: string;
   /** Of one kind. Empty if it only says why the last command was refused. */
   readonly events: readonly Event[];
 }
@@ -144,6 +161,17 @@ const STAY_MS: Record<Tone, number> = { plain: 9_000, good: 9_000, bad: 14_000, 
 const WEIGHT: Record<Tone, number> = { plain: 1, good: 1, bad: 2, urgent: 3 };
 const weightOf = ({ trivial, tone }: Message) => (trivial ? 0 : WEIGHT[tone]);
 
+/** What a shaking has done so far. */
+interface Shaken {
+  readonly lost: Of<'building_lost'>[];
+  damaged: number;
+  /** Seen from its beginning. */
+  readonly whole: boolean;
+}
+
+/** So long somebody who has been asked may answer by doing it again. */
+const MEANT_MS = 6_000;
+
 /** The latest messages, the newest first. */
 export class Messages {
   readonly list = new Observable<readonly Message[]>([]);
@@ -152,15 +180,21 @@ export class Messages {
   readonly #touched = new Map<number, number>();
   readonly #stop: readonly (() => void)[];
   #next = 0;
-  /** What a shaking has done so far. It is told once it is over. */
-  #shaken: { lost: Of<'building_lost'>[]; damaged: number } | null = null;
+  /** It is told once it is over. */
+  #shaken: Shaken | null = null;
+  /** The stretch on which somebody has last been left standing for want of a bed. */
+  #leftOn = -1;
   /** The last building that has burnt down. That has a message of its own. */
   #burnt = -1;
   /** Whether what the last command was refused for has come to an end. */
   #isOver: ((now: Hud) => boolean) | null = null;
+  /** What the last question was about, and until when doing it again means yes. */
+  #asked = { what: '', until: 0 };
 
   constructor(session: GameSession) {
     this.#session = session;
+    // Loaded in the middle of it.
+    if (session.hud.get().beast.motion === 'shaking') this.#shaken = { lost: [], damaged: 0, whole: false };
     this.#stop = [
       session.onEvents((events) => events.forEach(this.#take)),
       // Nobody is told to build a tent beside the news that it stands.
@@ -169,16 +203,25 @@ export class Messages {
   }
 
   refuse(reject: Reject): void {
-    this.answer(t.rejects(reject));
     const hud = this.#session.hud.get();
+    this.answer(t.rejects(reject, hud.people.next_bed));
     const isOver = endOf(reject, hud);
     if (!isOver?.(hud)) this.#isOver = isOver;
   }
 
-  /** Says why the last command has done nothing. Takes the place of the answer before. */
-  answer(text: string): void {
+  /** Says why the last command has done nothing, or what the player has asked for. Takes the place of the answer before. */
+  answer(text: string, tone: Tone = 'bad'): void {
     this.forgetAnswer();
-    this.#add({ key: this.#next++, icon: 'info', tone: 'bad', events: [], text });
+    this.#add({ key: this.#next++, icon: 'info', tone, events: [], text });
+  }
+
+  /** Whether something that cannot be taken back is meant: asks the first time, and is sure if it comes again soon. */
+  means(what: string, question: string): boolean {
+    const now = performance.now();
+    const meant = this.#asked.what === what && now < this.#asked.until;
+    this.#asked = { what: meant ? '' : what, until: now + MEANT_MS };
+    if (!meant) this.answer(question);
+    return meant;
   }
 
   /** It has been done after all. */
@@ -196,7 +239,7 @@ export class Messages {
     const shaken = this.#shaken;
     switch (event.ev) {
       case 'shake_begins':
-        this.#shaken = { lost: [], damaged: 0 };
+        this.#shaken = { lost: [], damaged: 0, whole: true };
         break;
       case 'building_damaged':
         if (shaken) return void shaken.damaged++;
@@ -213,7 +256,7 @@ export class Messages {
         break;
       case 'shake_ends':
         this.#shaken = null;
-        return this.#add(this.#shakenOff(event, shaken?.lost ?? [], shaken?.damaged ?? 0));
+        return this.#add(this.#shakenOff(event, shaken ?? { lost: [], damaged: 0, whole: false }));
       case 'person_lost':
         // That is written in the sky.
         if (event.loss === 'devoured') return;
@@ -223,6 +266,19 @@ export class Messages {
         break;
       case 'beast_decides':
         if (event.motion === 'dead') return;
+        break;
+      case 'land_left':
+        if (!event.clean || !t.lands[event.biome].behind) return;
+        break;
+      case 'turned_away': {
+        // Once on a stretch it is news. After that it is only a reproach.
+        const { leg } = this.#session.hud.get().route;
+        if (this.#leftOn === leg) return;
+        this.#leftOn = leg;
+        break;
+      }
+      case 'hounds_gone':
+        this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== 'hounds_coming'));
         break;
     }
     const look = LOOKS[event.ev];
@@ -260,10 +316,13 @@ export class Messages {
     this.#add({ key: this.#next++, icon: 'altar', tone: 'urgent', own: true, events: [event], text });
   }
 
-  #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
+  #shakenOff(event: Of<'shake_ends'>, { lost, damaged, whole }: Shaken): Message {
     const tone = event.buildings + event.people > 0 ? 'urgent' : damaged > 0 ? 'bad' : 'good';
-    const text = t.shaken(lost, event.people, damaged);
-    return { key: this.#next++, icon: 'warning', tone, events: [event], text };
+    // Whoever comes in the middle of it only knows what the end says itself.
+    const seen = whole ? damaged : null;
+    const text = t.shaken(whole ? lost : event.buildings, event.people, seen);
+    const brief = t.shakenBriefly(whole ? lost.length : event.buildings, event.people, seen);
+    return { key: this.#next++, icon: 'warning', tone, events: [event], text, brief };
   }
 
   #add(message: Message): void {

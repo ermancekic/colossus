@@ -1,6 +1,7 @@
 //! One game from the start to its end, and what is worth telling about it.
 
 use super::seen::Seen;
+use super::stretch::{Stretch, Walk};
 use super::{Hands, Style, sound};
 use colossus_sim::api::{BeastMotion, BuildingKind, Command, Event, FoeKind, Goods, Loss, NewGame, OutcomeKind};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
@@ -8,7 +9,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
 pub const MINUTE: u32 = 60 * TICKS_PER_SECOND;
 /// Ticks after which a journey counts as unfinished.
-const GIVE_UP: u32 = 60 * MINUTE;
+pub const GIVE_UP: u32 = 60 * MINUTE;
 /// Ticks between two checks of the state.
 const CHECKED: u32 = 50;
 /// Longest time without anything to decide or to watch.
@@ -83,6 +84,8 @@ pub struct Story {
     /// Blood let, goaded, offered, devoured.
     pub deeds: [u32; 4],
     pub gathered: Goods,
+    /// The legs in their order.
+    pub stretches: Vec<Stretch>,
     pub seen: Seen,
     /// The journey after this one.
     pub second: Option<Box<Story>>,
@@ -157,6 +160,8 @@ pub fn matters(event: &Event) -> bool {
             | Event::Tended { .. }
             | Event::RoadLit { .. }
             | Event::FrostShies { .. }
+            | Event::EncounterMissed { .. }
+            | Event::LandLeft { .. }
             | Event::DayTurns { .. }
             | Event::WeatherSighted { .. }
             | Event::WeatherBegins { .. }
@@ -215,10 +220,13 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let (mut quiet, mut dull, mut longest_dull) = (0, 0, 0);
     let (mut still, mut idle, mut newest) = (0, 0, 0);
     let mut watch = sound::Watch::default();
+    let mut walk = Walk::begin(sim);
+    let mut stretches = Vec::new();
     while sim.outcome().is_none() && sim.tick() < start + GIVE_UP {
         for command in hands.commands(sim) {
             if sim.apply(&command).is_ok() {
                 seen.command(&command);
+                walk.command(&command);
                 if command == Command::ShakeOff {
                     let war = sim.hud().war;
                     blows[3].count(war.aboard + war.climbing);
@@ -233,6 +241,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         watch.look(sim, &events);
         for event in events {
             seen.event(&event);
+            walk.event(&event);
             if matters(&event) {
                 dull += u32::from(quiet > DULL);
                 longest_dull = longest_dull.max(quiet);
@@ -246,6 +255,10 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             match event {
                 Event::HoundsComing { .. } => packs += 1,
                 Event::RaidBegins { foes, .. } => wyrm |= foes.iter().any(|party| party.kind == FoeKind::Wyrm),
+                Event::LegBegins { .. } => {
+                    let next = Walk::begin(sim);
+                    stretches.push(std::mem::replace(&mut walk, next).end(sim));
+                }
                 Event::ShakeBegins => fury = 0,
                 Event::PersonLost { loss, .. } => early += u32::from(age < EARLY && loss != Loss::Offered),
                 Event::Stomped { crushed, .. } => blows[0].count(crushed),
@@ -273,6 +286,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             sound::check(sim, &hud);
             pitch.climbers |= hud.war.climbing > 0 && kettle_is_manned(sim);
             tempers.push(hud.beast.mood);
+            walk.moods(hud.beast.anger, hud.people.spirit);
             fury = fury.max(hud.beast.anger);
             if hud.beast.anger < 300 && hud.beast.motion != BeastMotion::Shaking {
                 near += u32::from(fury >= FURIOUS);
@@ -286,6 +300,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
             }
         }
     }
+    stretches.push(walk.end(sim));
     let hud = sim.hud();
     sound::check(sim, &hud);
     let record = sim.record();
@@ -327,6 +342,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         stages,
         deeds: [record.bled, record.goaded, record.offered, record.devoured],
         gathered: std::array::from_fn(|good| record.gathered[good] - before.gathered[good]),
+        stretches,
         seen,
         second: None,
     }

@@ -1,6 +1,6 @@
 //! What the interface and the picture get to know about encounters.
 
-use super::{Wayside, gifts, halt};
+use super::{Wayside, halt};
 use crate::Sim;
 use crate::api::*;
 use crate::frame::{CompanionSlot, WaysideSlot};
@@ -23,16 +23,21 @@ impl Sim {
             ahead: ahead / 1_000,
             left: (open && self.beast.speed > 0).then(|| (road / self.beast.speed).cast_unsigned()),
             window: if open { (road / ((TALE_OPENS + TALE_CLOSES) / 1_000)).min(1_000) } else { 0 },
-            arrives: if wayside.state == WaysideState::Busy {
-                self.ticks_to_halt(ahead - halt(wayside.kind))
-            } else {
-                0
+            arrives: match wayside.state {
+                WaysideState::Waiting => self.steady_ticks(ahead - TALE_OPENS),
+                WaysideState::Busy => self.ticks_to_halt(ahead - halt(wayside.kind)),
+                _ => 0,
             },
             busy: wayside.left,
             choice: wayside.choice,
             ending: wayside.ending,
             choices: choices(wayside.kind).iter().map(|answer| self.choice_hud(&wayside, answer)).collect(),
         })
+    }
+
+    /// At the steady pace, so that it does not jump.
+    fn steady_ticks(&self, way: i32) -> u32 {
+        (way.max(0) / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned()
     }
 
     /// `way` until the brakes, and then what they take.
@@ -65,7 +70,11 @@ impl Sim {
             stamina: deal.stamina,
             red: deal.red,
             frost: deal.frost.signum() * self.route.frost_ticks(deal.frost.abs() * 1_000).cast_signed(),
-            gifts: gifts(answer.good.0),
+            gifts: self.gifts_at(answer.good.0, wayside.x),
+            risks: answer.bad.map_or_else(Vec::new, |(ending, _)| {
+                let promised = self.gifts_at(answer.good.0, wayside.x);
+                self.gifts_at(ending, wayside.x).into_iter().filter(|gift| !promised.contains(gift)).collect()
+            }),
             wasted: (deal.goods.iter().sum::<i32>() - room).max(0),
             peril: self.peril(deal),
         }

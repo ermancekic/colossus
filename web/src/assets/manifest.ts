@@ -451,6 +451,24 @@ export const sites = spec({
     fill: '#2f5f47',
     note: 'One old wind-bent pine and a dead trunk.',
   },
+  'grove-ruins-0': {
+    file: 'sites/grove-ruins-0',
+    w: 64,
+    h: 64,
+    at: foot(64, 64),
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'Wood of the Fallen City: a roof that has fallen in, its beams like a rib cage. Half: half the ribs. Empty: rubble and a few pegs.',
+  },
+  'grove-ruins-1': {
+    file: 'sites/grove-ruins-1',
+    w: 64,
+    h: 64,
+    at: foot(64, 64),
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'An old scaffold around a column on which nobody has worked for three hundred years.',
+  },
   'berries-0': {
     file: 'sites/berries-0',
     w: 44,
@@ -468,6 +486,24 @@ export const sites = spec({
     tags: STAGES,
     fill: '#bd3f43',
     note: 'Low thicket with golden and red berries and a few pumpkins.',
+  },
+  'berries-ruins-0': {
+    file: 'sites/berries-ruins-0',
+    w: 52,
+    h: 34,
+    at: foot(52, 34),
+    tags: STAGES,
+    fill: '#e39a54',
+    note: 'Pumpkins and beans that grow in a bathtub.',
+  },
+  'berries-ruins-1': {
+    file: 'sites/berries-ruins-1',
+    w: 52,
+    h: 34,
+    at: foot(52, 34),
+    tags: STAGES,
+    fill: '#8fb14a',
+    note: 'Pears, still trained along what is left of a garden wall.',
   },
   'rock-0': {
     file: 'sites/rock-0',
@@ -487,6 +523,24 @@ export const sites = spec({
     fill: '#7f8c9c',
     note: 'Ruined wall and boulders with moss.',
   },
+  'rock-ruins-0': {
+    file: 'sites/rock-ruins-0',
+    w: 60,
+    h: 44,
+    at: foot(60, 44),
+    tags: STAGES,
+    fill: '#aebabb',
+    note: 'A fallen column in drums, one beside the other.',
+  },
+  'rock-ruins-1': {
+    file: 'sites/rock-ruins-1',
+    w: 60,
+    h: 44,
+    at: foot(60, 44),
+    tags: STAGES,
+    fill: '#aebabb',
+    note: 'A piece of wall with the faded painting of a beast.',
+  },
   'herbs-0': {
     file: 'sites/herbs-0',
     w: 36,
@@ -504,6 +558,24 @@ export const sites = spec({
     tags: STAGES,
     fill: '#76c1ae',
     note: 'Mountain herbs with small red flowers between stones.',
+  },
+  'herbs-ruins-0': {
+    file: 'sites/herbs-ruins-0',
+    w: 40,
+    h: 26,
+    at: foot(40, 26),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'Window boxes that have long outgrown their windows.',
+  },
+  'herbs-ruins-1': {
+    file: 'sites/herbs-ruins-1',
+    w: 40,
+    h: 26,
+    at: foot(40, 26),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'The basin of a fountain, full of mint.',
   },
   travellers: {
     file: 'sites/travellers',
@@ -657,6 +729,70 @@ export const highland = land('highland', {
   ],
 });
 
+export const ruins = land('ruins', {
+  range: 'Hills full of houses: stairs of roofs, domes with verdigris, an aqueduct.',
+  hills: 'Two rows of nearer hills with ruins, arches, cypresses and ivy.',
+  copse: 'Streets: walls of houses without roofs, trees that grow out of windows, with gaps between them.',
+  pasture: 'Courtyards and garden walls, steps, grass in the joints, fallen columns.',
+  ground: 'Paved street with ruts, grass and moss in the joints. The walking line is y 14.',
+  fore: 'Weeds, ivy and rubble at the near side of the street, opaque at the bottom edge.',
+  props:
+    'Eight small things: clay jug, chair with three legs, stump of a column, head of a statue, doll, candlestick, broken wheel, a pair of shoes put neatly side by side.',
+  dome: 'Tall sky for the wide view: matt blue at the top, down to dusty gold at the horizon. Tiles horizontally.',
+  peaks:
+    'Behind the range: the largest buildings of the ancestors, as high as mountains, a burst dome and a leaning tower, with true peaks behind them. Pale and hazy. Tiles horizontally, so it falls to low roofs at both ends.',
+  mist: 'Golden haze of dust between two planes, dithered and ragged above and below. Tiles horizontally.',
+  near: 'Right in front of the eye, moves twice as fast as the ground: very dark silhouettes in two or three tones. Creepers, a railing, the hand of a statue. Wide gaps. Tiles horizontally.',
+  wonders: [
+    'Wonder in the far hills: a statue of a colossus with a town of stone on its back, one foreleg missing, birds.',
+    'Wonder in the far hills: a bridge that ends in the middle of the air, on it a single house with a light in the window.',
+    'Wonder in the far hills: a bell tower as high as a mountain, the bell is gone and rays of sun fall through.',
+  ],
+});
+
+/** A house that watches us: closed shutters, a gap with the dark behind it, and wide open with white hands on the sills. */
+const front = (look: number, note: string): SpriteSpec & { tags: { shut: 1; ajar: 1; awake: 4 } } => ({
+  file: `land/ruins/front-${look}`,
+  w: 128,
+  h: 132,
+  at: foot(128, 132),
+  tags: { shut: 1, ajar: 1, awake: 4 },
+  fill: '#8e7171',
+  note,
+});
+
+/** What stands along the street in the Fallen City. */
+export const street = spec({
+  'front-0': front(0, 'House with a balcony.'),
+  'front-1': front(1, 'Bakery with an awning.'),
+  'front-2': front(2, 'House with a stair outside.'),
+  // An arch over the street, high enough for the beast and everything on it. Built like the gate to the Sunvale.
+  archNear: {
+    file: 'land/ruins/arch-near',
+    w: 112,
+    h: 336,
+    at: foot(112, 336),
+    fill: '#6c525c',
+    note: 'Near pillar of the arch, stands before the beast: darker and rich in detail.',
+  },
+  archFar: {
+    file: 'land/ruins/arch-far',
+    w: 100,
+    h: 320,
+    at: foot(100, 320),
+    fill: '#b5988d',
+    note: 'Far pillar of the same arch, stands behind the beast: paler.',
+  },
+  archSpan: {
+    file: 'land/ruins/arch-span',
+    w: 168,
+    h: 84,
+    at: [84, 10],
+    fill: '#8e7171',
+    note: 'What is left of the span high above the beast, with ivy, nests and half a balcony.',
+  },
+});
+
 export const landExtras = spec({
   valley: {
     file: 'land/valley',
@@ -768,6 +904,24 @@ export const fx = spec({
     tags: { sit: 2, hop: 4 },
     fill: '#93704f',
     note: 'Brown hare at the wayside, bolts when the beast comes near.',
+  },
+  pigeon: {
+    file: 'fx/pigeon',
+    w: 10,
+    h: 8,
+    at: [5, 8],
+    tags: { sit: 2, fly: 4 },
+    fill: '#7f8c9c',
+    note: 'Grey pigeon, sits on cornices and takes off when it gets loud.',
+  },
+  cat: {
+    file: 'fx/cat',
+    w: 18,
+    h: 14,
+    at: [9, 14],
+    tags: { sit: 2, hop: 4 },
+    fill: '#545f78',
+    note: 'Street cat, bolts when the beast comes near.',
   },
   leaf: { file: 'fx/leaf', w: 7, h: 7, at: [3, 3], tags: { turn: 4 }, fill: '#e39a54', note: 'Falling autumn leaf.' },
   flake: {
@@ -1305,6 +1459,33 @@ export const foes = spec({
     fill: '#7f8c9c',
     note: 'Crag troll, half man, half rock, moss and heather on the shoulders, small angry eyes. Reaches the belly of the beast. lift and throw: a boulder.',
   },
+  'hushed-0': {
+    file: 'foes/hushed-0',
+    w: 20,
+    h: 18,
+    at: foot(20, 18),
+    tags: { rise: 3, walk: 4, climb: 2, listen: 4, strike: 4, cover: 1, fall: 2, die: 4, dead: 1 },
+    fill: '#dfe5d8',
+    note: 'One of the Hushed: person-sized (15 px), long grey-white nightgown, pale, eyes grown over, hair down to the hips. Walks slowly with both hands out. listen: the head tilts to one side. cover: both hands over the ears.',
+  },
+  'hushed-1': {
+    file: 'foes/hushed-1',
+    w: 20,
+    h: 18,
+    at: foot(20, 18),
+    tags: { rise: 3, walk: 4, climb: 2, listen: 4, strike: 4, cover: 1, fall: 2, die: 4, dead: 1 },
+    fill: '#dfe5d8',
+    note: 'Second look: nightcap, and a candlestick for a club.',
+  },
+  ringer: {
+    file: 'foes/ringer',
+    w: 84,
+    h: 104,
+    at: foot(84, 104),
+    tags: { sleep: 2, wake: 3, ring: 4, sit: 3, hurt: 1, die: 5, dead: 1 },
+    fill: '#4c7259',
+    note: 'The last night watchman, as high as a house: coat of roof tiles and moss, a huge bronze bell on the shoulders, a lantern on a pole. sleep: standing, chin on the chest. ring: swings the whole upper body, the bell sounds in frame 2. sit: sits down, tired and content.',
+  },
   wyrm: {
     file: 'foes/wyrm',
     w: 200,
@@ -1588,6 +1769,11 @@ export const ENCOUNTERS = [
   'smith',
   'dream',
   'great_horn',
+  'indoor_voices',
+  'book_like_ours',
+  'bell_rope',
+  'stable',
+  'weighing_house',
 ] as const;
 
 /** One painted scene per encounter for its card, opaque, shown at 2x. */
@@ -1754,7 +1940,67 @@ export const wayside = spec({
     fill: '#1f4b60',
     note: 'Two moons, see tales/dream: two mossy standing stones, on the left one a red moon, on the right one a pale moon, both glow. Between them a pond, shaped like the eye of the beast, in which it is night by day: two moons, and a herd walks there with a very small one in the middle. The field around it is empty. Moons at (16, 32) and (128, 22).',
   },
+  curtainHouse: {
+    file: 'wayside/curtain-house',
+    w: 96,
+    h: 104,
+    at: foot(96, 104),
+    tags: { sway: 4 },
+    fill: '#e8785a',
+    note: 'Archway with a curtain of a hundred patches, warm light behind it and small feet below, see tales/indoor-voices.',
+  },
+  bookHall: {
+    file: 'wayside/book-hall',
+    w: 92,
+    h: 96,
+    at: foot(92, 96),
+    fill: '#aebabb',
+    note: 'Portal of a town hall without a roof. On a desk lies a book as thick as a doorstep, a pen beside it.',
+  },
+  bellRope: {
+    file: 'wayside/bell-rope',
+    w: 72,
+    h: 176,
+    at: foot(72, 176),
+    tags: { sway: 4 },
+    fill: '#7f8c9c',
+    note: 'Wall of a bell tower. A dark rope hangs down, beside it painted signs and the prints of children’s hands.',
+  },
+  stable: {
+    file: 'wayside/stable',
+    w: 260,
+    h: 180,
+    at: foot(260, 180),
+    fill: '#93704f',
+    note: 'A gate as high as a hill, behind it straw and a hollow of exactly the right size. Above the trough a weathered name in huge letters.',
+  },
+  weighingHouse: {
+    file: 'wayside/weighing-house',
+    w: 92,
+    h: 84,
+    at: foot(92, 84),
+    tags: { tip: 4 },
+    fill: '#4c7259',
+    note: 'A merchant behind scales as high as a man, in a house without a roof. The weights are heads of statues.',
+  },
 });
+
+/** On sheets of their own, so that nobody has to draw into the old ones. The rest is drawn ahead for the lands to come. */
+const ICONS_LANDS = [
+  'ruins',
+  'stir',
+  'morning',
+  'day',
+  'evening',
+  'night',
+  'rain',
+  'storm',
+  'fog',
+  'sandstorm',
+  'desert',
+  'heat',
+] as const;
+const ICONS_FOES = ['hushed', 'ringer', 'dry'] as const;
 
 const ICONS_WAR = [
   'guardhouse',
@@ -1843,6 +2089,18 @@ export const iconSheets = spec({
     '#bd3f43',
     "Icons for defense, the beast's blows, enemies and encounters, in the style of icons-game. burn_road: a torch over a burning road.",
   ),
+  lands: iconSheet(
+    'ui/icons-lands',
+    ICONS_LANDS,
+    '#cdd36e',
+    'Landscapes and their numbers, hours of the day, weather. ruins: an arch with a dome. stir: an ear.',
+  ),
+  foes: iconSheet(
+    'ui/icons-foes',
+    ICONS_FOES,
+    '#dfe5d8',
+    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it.',
+  ),
 });
 
 type Sheets = typeof iconSheets;
@@ -1862,6 +2120,8 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   sites,
   meadow,
   highland,
+  ruins,
+  street,
   landExtras,
   fx,
   ui,

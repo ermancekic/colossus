@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import type { Arrivals } from '../life/arrivals';
 import type { Birds } from '../life/birds';
 import type { Effects } from '../life/effects';
+import type { Noises } from '../life/noises';
 import type { People } from '../life/people';
 import type { Ropes } from '../life/ropes';
 import type { Building } from '../life/building';
@@ -31,6 +32,7 @@ import { Shock } from './shock';
 import { Shots } from './shots';
 import { Spoils } from './spoils';
 import { StuckShots } from './stuck';
+import { Threshold } from './threshold';
 import { Verdicts } from './verdicts';
 import { Wayside } from './wayside';
 import { Wyrm } from './wyrm';
@@ -40,6 +42,7 @@ export interface Neighbors {
   readonly ropes: Ropes;
   readonly effects: Effects;
   readonly blood: Blood;
+  readonly noises: Noises;
 }
 
 /** Those who come later, because they stand in front of all this. */
@@ -76,13 +79,14 @@ export class War {
   readonly #pennants: Pennants;
   readonly #wayside: Wayside;
   readonly #verdicts: Verdicts;
+  readonly #threshold: Threshold;
   #nests: Nests | null = null;
   #hurts: Hurts | null = null;
   #spoils: Spoils | null = null;
   #birds: Birds | null = null;
 
   constructor(scene: Scene, neighbors: Neighbors) {
-    const { town, ropes, effects, blood } = neighbors;
+    const { town, ropes, effects, blood, noises } = neighbors;
     this.#scene = scene;
     this.#neighbors = neighbors;
     const bursts = (this.#bursts = new Bursts(scene));
@@ -93,8 +97,9 @@ export class War {
     this.#blows = new Blows(scene, bursts, shock);
     this.#hooks = new Hooks(scene);
     this.#wyrm = new Wyrm(scene, { bursts, blood, glow: light, shock });
-    this.#bodies = new Bodies(scene, town, { ropes, blood, bursts, shock });
-    this.#foes = new Foes(scene, town, { effects, bursts, blood, hooks: this.#hooks, shock, wyrm: this.#wyrm });
+    this.#bodies = new Bodies(scene, town, { ropes, blood, bursts, shock, noises });
+    const hooks = this.#hooks;
+    this.#foes = new Foes(scene, town, { effects, bursts, blood, hooks, shock, wyrm: this.#wyrm, noises });
     this.#chains = new Chains(scene, this.#foes, blood, bursts);
     this.#stuck = new StuckShots(scene, town);
     this.#shots = new Shots(scene, town, {
@@ -115,15 +120,16 @@ export class War {
     this.#scavengers = new Scavengers(scene, this.#bodies);
     this.#pennants = new Pennants(scene);
     this.#verdicts = new Verdicts(scene);
-    this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock });
+    this.#threshold = new Threshold(scene);
+    this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock, noises });
   }
 
   meet({ people, birds, arrivals }: Guests): void {
-    const { blood, town } = this.#neighbors;
+    const { blood, town, noises } = this.#neighbors;
     this.#birds = birds;
     this.#spoils = new Spoils(this.#scene, arrivals);
     const nests = (this.#nests = new Nests(this.#scene, town));
-    this.#hurts = new Hurts({ people, blood, bursts: this.#bursts, foes: this.#foes });
+    this.#hurts = new Hurts({ people, blood, bursts: this.#bursts, foes: this.#foes, noises });
     people.perch = (job, x) => nests.height(job, x);
     people.hop = (x) => this.#shock.lift(x);
   }
@@ -134,7 +140,7 @@ export class War {
   }
 
   hear(event: Event): void {
-    const { blood, effects, town } = this.#neighbors;
+    const { blood, effects, town, noises } = this.#neighbors;
     const bursts = this.#bursts;
     switch (event.ev) {
       case 'raid_coming':
@@ -142,7 +148,8 @@ export class War {
         break;
       case 'raid_begins':
         this.#birds?.scare();
-        this.#pennants.plant(event.ahead);
+        // Whoever gets out of bed has no banner.
+        if (event.foes[0]!.kind !== 'hushed') this.#pennants.plant(event.ahead);
         break;
       case 'stomped':
       case 'tossed':
@@ -150,6 +157,9 @@ export class War {
         this.#birds?.scare();
         this.#scavengers.scare();
         this.#judge(event);
+        // The rings of a roar are a picture of their own.
+        if (event.ev === 'stomped') noises.make('stomp', event.x / 1000, -4);
+        if (event.ev === 'tossed') noises.make('toss', this.#scene.beast.nose.x + 20, -30);
         break;
       case 'beast_struck':
         this.#wound(event.foe, event.harm, event.x / 1000, -event.h / 1000);
@@ -161,6 +171,9 @@ export class War {
       case 'harpooned':
         this.#scene.freeze(35);
         this.#scene.jolt(0.8);
+        break;
+      case 'ringer_passed':
+        this.#foes.greet();
         break;
       case 'boulder_hits': {
         const building = town.get(event.building);
@@ -260,6 +273,7 @@ export class War {
     this.#pennants.update(moment, step);
     this.#wayside.update(moment, step);
     this.#verdicts.update(step);
+    this.#threshold.update(moment, step, this.#foes.haunted);
     this.#bursts.update(step, moment.beastX);
     this.#glow.settle();
     this.#light.settle();
@@ -286,6 +300,7 @@ export class War {
       this.#pennants,
       this.#wayside,
       this.#verdicts,
+      this.#threshold,
       this.#nests,
       this.#bursts,
       this.#glow,

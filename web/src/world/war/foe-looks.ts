@@ -9,12 +9,14 @@ import { FOE_KIND, type FoeAct, type FoeKind } from '../../generated/types';
 /**
  * `step`: frames follow the way covered, so that feet do not slide. `loop`:
  * runs on with time. `once`: from the beginning of the act, then the last
- * frame stays. `still`: only the first frame.
+ * frame stays. `back`: the same from the last frame to the first. `still`: only
+ * the first frame. `poised`: the last one, and now and then the one before it.
  */
-export type Play = 'step' | 'loop' | 'once' | 'still';
+export type Play = 'step' | 'loop' | 'once' | 'back' | 'still' | 'poised';
 
 const PLAYS: Partial<Record<FoeAct, Play>> = {
   walk: 'step',
+  sleepwalk: 'step',
   run: 'step',
   roll: 'step',
   climb: 'step',
@@ -25,6 +27,11 @@ const PLAYS: Partial<Record<FoeAct, Play>> = {
   torch: 'once',
   hew: 'once',
   hurt: 'once',
+  rise: 'once',
+  lie: 'back',
+  wake: 'once',
+  ring: 'once',
+  sit: 'once',
   frozen: 'still',
 };
 
@@ -59,6 +66,18 @@ interface Bearer {
   readonly tags: readonly string[];
 }
 
+/** What a watchman carries. All places from the feet, looking to the right. */
+interface Bell {
+  readonly x: number;
+  readonly y: number;
+  /** The pictures in which his lamp burns. */
+  readonly lamp: { readonly x: number; readonly y: number; readonly tags: readonly string[] };
+  /** Milliseconds into an act at which it strikes, is lifted or comes down on the ground. */
+  readonly lands: Readonly<Partial<Record<FoeAct, number>>>;
+  /** Milliseconds at which each picture of his waking ends: nobody is on his feet at once after three hundred years. */
+  readonly wakes: readonly number[];
+}
+
 /** What else is needed of those whom foes.ts draws. */
 export interface FigureLook extends FoeLook {
   /** Shown for every act that has neither a tag of its name nor an entry in `acts`: how it gets about. */
@@ -73,20 +92,40 @@ export interface FigureLook extends FoeLook {
   /** Units covered while one frame of its walk is shown. */
   readonly stride: number;
   readonly flies: boolean;
-  /** Stands beyond the road, behind the legs of the beast. */
-  readonly far: boolean;
+  /**
+   * Stands beyond the road, behind the legs of the beast: always, or only until
+   * something has woken it. Then it steps forward, and nothing hides it any more.
+   */
+  readonly far: boolean | 'asleep';
   /**
    * When it does harm and gets a red edge, so that nobody takes it for one of
-   * ours: among the houses only, at the legs of the beast or in a dive, too.
+   * ours: among the houses only, at the legs of the beast or in a dive, too, or
+   * from its own door on, as long as it looks for us.
    */
-  readonly edge: 'aboard' | 'legs' | 'dive' | null;
+  readonly edge: 'aboard' | 'legs' | 'dive' | 'door' | null;
   /** Milliseconds it reels from a heavy blow, and by how many pixels. `null`: it only flinches. */
   readonly reels: { readonly ms: number; readonly pixels: number } | null;
   /** Milliseconds between two puffs of dust under its feet or wheels. */
   readonly dust: number | null;
   readonly torch: Bearer | null;
+  readonly bell: Bell | null;
+  /** Comes out of a house and goes back into one. */
+  readonly indoors: boolean;
+  /**
+   * The candle of those who walk in their sleep: from the feet to the top left
+   * corner of its stick, looking to the right, for each look.
+   */
+  readonly candle:
+    | readonly {
+        readonly x: number;
+        readonly y: number;
+        /** It is in the picture already. */ readonly drawn: boolean;
+      }[]
+    | null;
   /** Carries away what it robs in a sack. */
   readonly sack: boolean;
+  /** Climbs up on a rope with a hook. */
+  readonly hooks: boolean;
 }
 
 /** These have code of their own: the pack in red/hounds.ts, the wyrm in wyrm.ts. */
@@ -125,7 +164,11 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: { x: 8, y: -14, every: 2, tags: ['run'] },
+    bell: null,
+    indoors: false,
+    candle: null,
     sack: true,
+    hooks: true,
   },
   archer: {
     art: [foes.archer],
@@ -146,13 +189,17 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: null,
+    bell: null,
+    indoors: false,
+    candle: null,
     sack: false,
+    hooks: false,
   },
   butcher: {
     art: [foes.butcher],
-    menace: 5,
+    menace: 6,
     terrible: true,
-    bolt: 3,
+    bolt: 4,
     middle: 20,
     room: USUAL_ROOM,
     pool: 'large',
@@ -167,13 +214,17 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: { ms: 620, pixels: 13 },
     dust: 420,
     torch: { x: 14, y: -20, every: 1, tags: ['walk'] },
+    bell: null,
+    indoors: false,
+    candle: null,
     sack: false,
+    hooks: false,
   },
   cart: {
     art: [foes.cart],
-    menace: 6,
+    menace: 7,
     terrible: true,
-    bolt: 4,
+    bolt: 5,
     middle: 24,
     room: 58,
     pool: null,
@@ -189,7 +240,11 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     dust: 150,
     // Beside the one who aims.
     torch: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
+    bell: null,
+    indoors: false,
+    candle: null,
     sack: false,
+    hooks: false,
   },
   crow: {
     art: [foes.crow],
@@ -210,11 +265,15 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: null,
     dust: null,
     torch: null,
+    bell: null,
+    indoors: false,
+    candle: null,
     sack: false,
+    hooks: false,
   },
   troll: {
     art: [foes.troll],
-    menace: 7,
+    menace: 8,
     terrible: true,
     bolt: 2,
     middle: 46,
@@ -231,17 +290,80 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     reels: { ms: 900, pixels: 17 },
     dust: null,
     torch: null,
+    bell: null,
+    indoors: false,
+    candle: null,
     sack: false,
+    hooks: false,
   },
   wyrm: {
     art: [foes.wyrm],
-    menace: 8,
+    menace: 10,
     terrible: true,
-    bolt: 5,
+    bolt: 6,
     middle: 110,
     room: 84,
     pool: 'large',
     sheds: null,
+  },
+  hushed: {
+    art: [foes['hushed-0'], foes['hushed-1']],
+    menace: 5,
+    terrible: false,
+    bolt: null,
+    middle: 9,
+    room: USUAL_ROOM,
+    pool: 'small',
+    sheds: null,
+    usual: 'walk',
+    acts: { fight: 'strike', hurt: 'fall', frozen: 'cover', lie: 'rise', sleepwalk: 'walk' },
+    releases: {},
+    stride: 4.6,
+    flies: false,
+    far: false,
+    edge: 'door',
+    reels: null,
+    dust: null,
+    torch: null,
+    bell: null,
+    indoors: true,
+    candle: [
+      { x: 6, y: -13, drawn: false },
+      { x: 4, y: -13, drawn: true },
+    ],
+    sack: false,
+    hooks: false,
+  },
+  ringer: {
+    art: [foes.ringer],
+    menace: 9,
+    terrible: true,
+    bolt: 3,
+    middle: 50,
+    room: 52,
+    pool: 'large',
+    sheds: 'rock',
+    usual: 'sleep',
+    acts: { listen: 'wake' },
+    releases: {},
+    stride: 12,
+    flies: false,
+    far: 'asleep',
+    edge: null,
+    reels: { ms: 900, pixels: 17 },
+    dust: null,
+    torch: null,
+    bell: {
+      x: -12,
+      y: -84,
+      lamp: { x: 37, y: -77, tags: ['wake', 'ring', 'hurt'] },
+      lands: { wake: 1700, ring: 460, sit: 840 },
+      wakes: [1700, 3000, 4200],
+    },
+    indoors: false,
+    candle: null,
+    sack: false,
+    hooks: false,
   },
 };
 
@@ -264,7 +386,8 @@ export const specOf = (kind: FoeKind, look: number): SpriteSpec => {
 
 export function tagOf({ art: [picture], acts, usual }: FigureLook, act: FoeAct): { tag: string; play: Play } {
   const tag = acts[act] ?? (act in picture.tags! ? act : usual);
-  // Whoever has no picture for standing stops in the middle of a step.
+  // Whoever has no picture for standing stops in the middle of a step, and whoever has none for listening leans forward.
   const halts = act === 'idle' && PLAYS[tag as FoeAct] === 'step';
-  return { tag, play: halts ? 'still' : (PLAYS[act] ?? 'loop') };
+  const leans = act === 'listen' && tag !== act;
+  return { tag, play: halts ? 'still' : leans ? 'poised' : (PLAYS[act] ?? 'loop') };
 }

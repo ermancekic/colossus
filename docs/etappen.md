@@ -5,7 +5,7 @@ Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wi
 | Etappe | Inhalt, wie vom Auftraggeber festgelegt | Stand |
 | --- | --- | --- |
 | 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
-| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | offen |
+| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | in Arbeit seit 25.12.2026, die Ruinen sind fertig |
 | 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | offen |
 | 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen |
 
@@ -24,7 +24,6 @@ Mehr als der ursprüngliche Kern, weil unterwegs Wünsche dazukamen: der rote We
 Offen geblieben:
 
 - Kein Ton, kein Code dafür.
-- Nur zwei Landschaften. Beide Neulinge unter den Testern haben das bemängelt, einer sah in 59 Minuten nur diese zwei.
 - Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
 - Getestet nur in Chrome, in Firefox nur der Anfang. Die Bildrate ist ohne sichtbares Fenster gemessen, im sichtbaren steht sie aus: `npm run measure -- --headed`, der Bildschirm muss an sein.
 - `Placement.weak_spots` sagt, wo Angreifer gern hochklettern. Beim Bauen zeichnet das noch niemand ein.
@@ -32,9 +31,9 @@ Offen geblieben:
 
 ## Etappe 2: Volle Welt
 
-Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
+Der Auftraggeber hat den Halt nach Etappe 1 am 25.12.2026 aufgehoben. Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
 
-1. Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen** ganz fertig, von der Regel bis zum Bild. Sie brauchen weder Tageszeit noch Krankheit noch einen neuen Rohstoff. Testen lassen, erst dann die nächsten.
+1. **Fertig:** Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen**, von der Regel bis zum Bild. Fünf unabhängige Tester haben sie gespielt, alle schweren Befunde sind behoben und nachgestellt.
 2. Tag und Nacht als Regel, Wetter, dann die **Wüste**.
 3. Krankheiten, dann der **Pilzwald**.
 4. Das **flache Meer**, weil es am meisten anders macht.
@@ -65,13 +64,13 @@ Wo eine neue Landschaft andockt:
 | --- | --- |
 | Regeln | `Biome` in `crates/sim/src/api.rs`, hinten anhängen · eine Zeile in `LANDS` in `tuning/lands.rs`: Länge, Steigung, Reichtum und die Fundstelle je Gut, Abstand, Lager, Gras, `early`, Angreifer. Gabelungen, Rast, Kalb und Angriffe lesen nur sie, der Compiler verlangt jedes Feld · `OMENS` in `tuning/tales.rs`: vorhandene Begegnungen, die dort auch passen, und eigene. `ANYWHERE` gilt von selbst auch für die neue, für ein Land ohne trockenen Boden also ändern · eigene Regeln (Durst, Sporen, Boote) fehlen noch ganz |
 | Gegner und Fundstellen | Schritte in [simulation.md](simulation.md) (Angriffe, Fundstellen) |
-| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` kennen keinen Namen mehr, aber nur zwei Arten von Wegen: mit Gras oder ohne (`ForkOption::grass`). Mit mehr Landschaften müssen sie auch Länge, Steigung, Ertrag und Gefahr abwägen |
+| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` kennen keinen Namen, sie wägen Zeit, Steigung, Gras und Ertrag ab. Eigene Gefahren der Landschaft (Durst, Sporen) fehlen ihnen, bis der Wegweiser sie nennt · der deutsche Name in `land_name` (`player/habits.rs`) · `LANDS` in `tests/support/trace.ts` |
 | Weltbild | ein Eintrag in `LANDS` in `web/src/world/land/lands.ts` |
 | Bilder | `land('<name>', …)` in `web/src/assets/manifest.ts`: elf Bilder und drei Wunder am Horizont · zwei Haine · ein Icon. Schritt für Schritt in [architektur.md](architektur.md), „Etwas dazustellen“ |
 | Texte | `biomes` in `web/src/i18n/en.ts` und die Sätze, die heute nur die Meadowlands nennen |
 | Pixelator | ein eigenes Projekt mit 32 Farben, Aufbau in [grafikstil.md](grafikstil.md) |
 
-Einen Spielstand mitten in einer Landschaft liefert `colossus stop`, siehe [simulation.md](simulation.md) (Abstimmung).
+Einen Spielstand mitten in einer Landschaft liefert `colossus visit`, ob sie sich lohnt und anders spielt, sagt `colossus worth lands`, siehe [simulation.md](simulation.md) (Abstimmung).
 
 ### Tag und Nacht, Wetter
 

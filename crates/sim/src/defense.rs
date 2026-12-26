@@ -85,7 +85,9 @@ impl Sim {
             let urgent = if nest { NEST_GUARD } else { 0 };
             ((foe.x - person.x).abs() + level + 50_000 * busy as i32 - urgent, foe.id)
         };
-        let comes = |foe: &&Foe| foe.hp > 0 && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb);
+        let comes = |foe: &&Foe| {
+            foe.hp > 0 && !foe.spared() && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb)
+        };
         self.war.foes.iter().filter(comes).min_by_key(far).map(|foe| foe.id)
     }
 
@@ -94,7 +96,8 @@ impl Sim {
         if self.needs_bed(person) {
             return Some(self.sickbed(person));
         }
-        if self.war.foes.is_empty() {
+        // Whoever is up to eat while nobody breathes neither fights nor runs.
+        if self.war.foes.is_empty() || self.holds_breath() {
             return None;
         }
         if self.armed(person) {
@@ -151,7 +154,7 @@ impl Sim {
     pub(crate) fn fight(&mut self, person: &mut Resident, id: u32, left: i32) {
         // Whoever is down on the road runs home when the fight is over.
         let over = if person.place == Place::Ground { Act::Home } else { Act::Stand { left: 4 } };
-        let Some(foe) = self.war.foe(id).copied() else {
+        let Some(foe) = self.war.foe(id).copied().filter(|foe| !foe.spared() && !self.holds_breath()) else {
             person.act = over;
             person.doing = Doing::Idle;
             return;
@@ -170,14 +173,14 @@ impl Sim {
             return;
         }
         person.act = Act::Fight { foe: id, left: (left - 1).max(0) };
-        let side = if person.x < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
         let level = if foe.place == Place::Air { person.level } else { foe.level };
         let level_with = person.level == level && person.stands_outside() && person.place != Place::Ladder;
         if away > ARM || !(person.place == Place::Ground || level_with) {
             if person.place == Place::Ground {
+                let side = if person.x < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
                 person.step_to(x + side, RUN_LOADED);
             } else {
-                self.go(person, (x + side).clamp(-BACK_END, BACK_END), level, GUARD_RUN);
+                self.go(person, self.beside(x, person.x, level), level, GUARD_RUN);
             }
             if person.doing == Doing::Walk {
                 person.doing = Doing::Run;
@@ -194,6 +197,9 @@ impl Sim {
         let (hits, wait) = if guard { (GUARD_HITS, GUARD_WAIT) } else { (MILITIA_HITS, MILITIA_WAIT) };
         let hits = if self.is_scout(&foe) { share(hits, SCOUT_DODGES) } else { hits };
         person.act = Act::Fight { foe: id, left: wait + self.rng.range((0, 3)) };
+        if person.on_back() {
+            self.noise(NOISE_BLOW);
+        }
         if self.rng.chance(share(hits, self.effort(person).min(1_000))) {
             let harm = if guard && self.rng.chance(self.war.blades) { 2 } else { 1 };
             self.strike(id, harm, Some(person.id));
@@ -241,10 +247,14 @@ impl Sim {
     /// Bowmen in the nest. `left` counts down to the next arrow.
     pub(crate) fn man_nest(&mut self, person: &mut Resident, level: u8, left: i32) -> i32 {
         let left = left.min(BOW_WAIT * 1_000);
+        if self.weapons_rest() {
+            person.doing = Doing::HoldOn;
+            return left;
+        }
         let rank = |foe: &Foe| {
             let fed = foe.aim == Aim::Feast && foe.kind.spec().dwells;
             let climbs = foe.place == Place::Rope;
-            (foe.above_ground() && !fed).then_some(if climbs { 0 } else { foe.kind.spec().for_bows })
+            (foe.above_ground() && !fed && !foe.spared()).then_some(if climbs { 0 } else { foe.kind.spec().for_bows })
         };
         let hounds = Some(FoeKind::Hound.spec().for_bows);
         let Some((id, at)) = self.target(person.x, bow_reach(level), hounds, rank) else {
@@ -267,7 +277,7 @@ impl Sim {
         engine.growth = (engine.growth + share(FULL / BALLISTA_LOADS, effort)).min(FULL);
         let (ready, center, height) =
             (engine.growth == FULL, engine.center(), i32::from(engine.level) * DECK_HEIGHT + BACK_HEIGHT);
-        if !ready {
+        if !ready || self.weapons_rest() {
             return;
         }
         let rank = |foe: &Foe| {
@@ -306,9 +316,10 @@ impl Sim {
 
     /// Runs along the gutters of the flank and down on everybody who climbs there.
     fn pour_pitch(&mut self, at: u32) {
-        let Some(kettle) = self.town.get(at) else { return };
+        let Some(kettle) = self.town.get(at).filter(|_| !self.weapons_rest()) else { return };
         let (hot, x) = (kettle.growth == FULL, kettle.center());
-        let below = |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && (foe.x - x).abs() < KETTLE_REACH;
+        let below =
+            |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && !foe.spared() && (foe.x - x).abs() < KETTLE_REACH;
         if !hot || !self.war.foes.iter().any(|foe| below(foe) && foe.h > KETTLE_FROM) {
             return;
         }

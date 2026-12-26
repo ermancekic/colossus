@@ -8,7 +8,8 @@ import { digestOf, isWarnedOf, Messages } from '../../web/src/ui/play/messages';
 import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
-import { CLAIMS, givesWay, share } from '../../web/src/ui/play/slot';
+import { CLAIMS, foldedOf, forkWaits, givesWay, share, type Hands } from '../../web/src/ui/play/slot';
+import { adviceOf, callsOf, deafTo } from '../../web/src/ui/play/Hush';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -70,6 +71,120 @@ test('whoever opens something over an encounter keeps the way free', () => {
   expect(share(there, {}, 'fork', true)).toEqual({ card: 'fork', chips: ['tale'] });
   // Danger has a place of its own.
   expect(share({ ...there, raid: true }, {}, null, true).card).toBe('raid');
+});
+
+/** Nothing else is going on. */
+const FREE: Hands = {
+  low: false,
+  placing: false,
+  building: false,
+  danger: false,
+  forkFolded: false,
+  forkWaits: false,
+  speaking: false,
+  reading: false,
+  working: false,
+  parade: false,
+  lesson: false,
+};
+
+test('what the picture tells comes before the cards, and what the city demands before the fork', () => {
+  const there = { fork: true, ending: true, hint: true };
+  const card = (hands: Partial<Hands>) => share(there, foldedOf({ ...FREE, ...hands }), null).card;
+  expect(card({})).toBe('fork');
+  // Read first that they listen, or they are up before anybody knows.
+  expect(card({ lesson: true, forkWaits: true })).toBe('hint');
+  // The whole city walks past: nothing lies on that, not even the words about it.
+  expect(card({ parade: true, forkWaits: true })).toBeNull();
+  expect(card({ working: true, forkWaits: true })).toBe('ending');
+  expect(share({ fork: true, hint: true }, foldedOf({ ...FREE, working: true, forkWaits: true }), null)).toEqual({
+    card: null,
+    chips: ['fork'],
+  });
+});
+
+test('the fork waits as long as it can for whatever is worth looking at', () => {
+  const hud = (ticks: number, changes: object = {}) =>
+    ({
+      ...PEACE,
+      land: null,
+      beast: { motion: 'walking', pace: 'steady' },
+      route: { fork: { ticks } },
+      ...changes,
+    }) as unknown as Hud;
+  expect(forkWaits(hud(500), false)).toBe(false);
+  // Something we stand for.
+  const busy = { encounter: { state: 'busy' } };
+  expect([500, 151, 150].map((ticks) => forkWaits(hud(ticks, busy), false))).toEqual([true, true, false]);
+  // As long as the beast stands the fork comes no closer.
+  expect(forkWaits(hud(100, { ...busy, beast: { motion: 'resting', pace: 'steady' } }), false)).toBe(true);
+  expect([forkWaits(hud(500), true), forkWaits(hud(100), true)]).toEqual([true, false]);
+  // Whoever has just come into the Fallen City looks at it first.
+  const city = { land: { gauge: 'stir', awake: false } };
+  expect([500, 351, 350].map((ticks) => forkWaits(hud(ticks, city), false))).toEqual([true, true, false]);
+});
+
+// ---------------------------------------------------- those who listen
+
+const listening = (here: Hud['war']['here'], beast: object = {}, war: object = {}, rest: object = {}) =>
+  ({
+    ...PEACE,
+    war: { ...PEACE.war, here, arms: false, ...war },
+    beast: { motion: 'walking', pace: 'steady', bracing: false, wish: null, ...beast },
+    people: { on_ground: 0 },
+    land: { gauge: 'stir', awake: true },
+    ...rest,
+  }) as unknown as Hud;
+const HUSHED = { kind: 'hushed', count: 3 } as const;
+const RINGER = { kind: 'ringer', count: 1 } as const;
+
+test('against those who only listen one thing calls after the other, and the advice names all of it', () => {
+  const both = [HUSHED, RINGER];
+  expect([adviceOf(listening(both)), callsOf(listening(both))]).toEqual(['Horn (H) first, then Q and X.', ['horn']]);
+  expect(adviceOf(listening(both, { pace: 'rest' }))).toBe('Horn (H) first, then X.');
+  expect(adviceOf(listening([RINGER]))).toBe('Answer him with the horn (H).');
+  expect(adviceOf(listening([HUSHED]))).toBe('Stand still (Q) and hold on (X).');
+  expect(callsOf(listening([HUSHED]))).toEqual(['rest', 'brace']);
+  expect(callsOf(listening([HUSHED], { pace: 'rest' }))).toEqual(['brace']);
+  // Whoever has called to arms has decided otherwise.
+  expect(callsOf(listening([HUSHED], {}, { arms: true }))).toEqual([]);
+  expect(adviceOf(listening([HUSHED], { pace: 'rest' }, { arms: true }))).toBe('It ends when nobody is left to wake.');
+  // But weapons rest, too, as long as everybody holds on: they lose us all the same.
+  expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, { arms: true }))).toBe('Nobody breathes.');
+});
+
+test('right before the border nobody is told to stand still any more', () => {
+  const land = { gauge: 'stir', awake: true, lull: 'border' };
+  const close = { land, route: { leg_left: 180, leg_length: 2_400 } };
+  expect(adviceOf(listening([HUSHED], {}, {}, close))).toBe('Almost out.');
+  expect(callsOf(listening([HUSHED], {}, {}, close))).toEqual([]);
+  // Whoever was among us comes along for a while.
+  const beyond = { land, route: { leg_left: 2_350, leg_length: 2_400 } };
+  expect([adviceOf(listening([HUSHED], {}, {}, beyond)), callsOf(listening([HUSHED], {}, {}, beyond))]).toEqual([
+    'We are out.',
+    [],
+  ]);
+  expect(adviceOf(listening([HUSHED], {}, { arms: true }, beyond))).toBe('We are out.');
+  // Whoever stands already stays with it.
+  expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, {}, close))).toBe('Nobody breathes.');
+});
+
+test('a horn that nobody would hear says why', () => {
+  const bell = (state: string, hears_horn: boolean, rest: object = {}) =>
+    deafTo(listening([], {}, {}, { land: { ringer: { state, ahead: 400, hears_horn } }, ...rest }));
+  expect(bell('idle', false)).toBe('The watchman is still too far away to hear the horn.');
+  expect(bell('over', true)).toBe('Nobody is on the ground.');
+  // Awake or asleep: it relieves him.
+  expect([bell('active', true), bell('idle', true)]).toEqual([null, null]);
+  expect(bell('idle', false, { people: { on_ground: 2 } })).toBeNull();
+});
+
+test('whoever walks in his sleep only calls for soft steps, and only if ours would wake him', () => {
+  const walker = (wakes: boolean) => ({ land: { gauge: 'stir', awake: false, walker: { ahead: 300, wakes } } });
+  expect(callsOf(listening([], {}, {}, walker(true)))).toEqual(['slow']);
+  expect(callsOf(listening([], { pace: 'slow' }, {}, walker(false)))).toEqual([]);
+  // Whoever is here already is worse.
+  expect(callsOf(listening([{ kind: 'crow', count: 2 }], {}, {}, walker(true)))).toEqual([]);
 });
 
 // ---------------------------------------------------------------- tempo
@@ -197,11 +312,74 @@ test('trivial messages make room and are not told in danger', () => {
   expect(texts(messages).join(' ')).not.toMatch(/wanted|Mended/);
 });
 
-test('a refusal replaces the one before', () => {
+test('somebody left standing is told once on a stretch', () => {
+  const { messages, emit, tell } = messagesOf();
+  const left = { ev: 'turned_away', count: 2 } as const;
+  tell({ route: { leg: 4 } });
+  emit(left);
+  vi.advanceTimersByTime(60_000);
+  emit(left);
+  expect(texts(messages)).toEqual([]);
+  tell({ route: { leg: 5 } });
+  emit(left);
+  expect(texts(messages)).toEqual(['2 people asked for a place. There was no bed. They watched us go.']);
+});
+
+test('hounds that turn back take their warning with them', () => {
+  const { messages, emit } = messagesOf();
+  emit({ ev: 'hounds_coming', count: 6, ticks: 90 });
+  expect(texts(messages)).toEqual(['Howling behind us. 6 hounds.']);
+  emit({ ev: 'hounds_gone', crushed: 0, barred: true });
+  expect(texts(messages)).toEqual(['The hounds do not follow us in here.']);
+});
+
+test('what cannot be taken back is asked about first', () => {
   const { messages } = messagesOf();
+  expect(messages.means('goad', 'This will kill Bramble.')).toBe(false);
+  expect(texts(messages)).toEqual(['This will kill Bramble.']);
+  expect(messages.means('bleed', 'So will this.'), 'something else').toBe(false);
+  expect(messages.means('bleed', 'So will this.')).toBe(true);
+  expect(messages.means('bleed', 'So will this.'), 'asked anew').toBe(false);
+  vi.advanceTimersByTime(7_000);
+  expect(messages.means('bleed', 'So will this.'), 'long forgotten').toBe(false);
+});
+
+test('whoever comes in the middle of a shaking only knows what its end says', () => {
+  const told = (seen: Event[], buildings: number, people = 0, loaded = true) => {
+    const game = fakeGame();
+    if (loaded) game.tell({ beast: { motion: 'shaking' } });
+    const { messages, emit } = messagesOf(game);
+    emit(...seen, { ev: 'shake_ends', buildings, people });
+    return messages.list.get().map(({ text, tone, brief }) => [text, tone, brief]);
+  };
+  const lost: Event = {
+    ev: 'building_lost',
+    id: 1,
+    kind: 'tent',
+    x: 0,
+    level: 0,
+    thrown: true,
+    back: [0, 0, 0, 0],
+  };
+  expect(told([], 1)).toEqual([['Thrown off: 1 building.', 'urgent', '1 house gone']]);
+  expect(told([lost], 2, 1)).toEqual([['Thrown off: 2 buildings and 1 person.', 'urgent', '1 of us, 2 houses gone']]);
+  expect(told([], 0)).toEqual([['It has stopped shaking.', 'good', 'It has stopped shaking.']]);
+  expect(told([{ ev: 'shake_begins' }], 0, 0, false)).toEqual([
+    ['It has stopped shaking. Nothing fell.', 'good', 'Nothing fell.'],
+  ]);
+});
+
+test('a refusal replaces the one before', () => {
+  const { messages, tell } = messagesOf();
   messages.refuse({ why: 'no_lift' });
   messages.refuse({ why: 'no_beds' });
   expect(texts(messages)).toEqual(['There is no bed for them. Build one more Tent first (B).']);
+  // Nobody is sent to build what fits nowhere.
+  tell({ people: { count: 6, beds: 6, idle: 0, next_bed: 'deck' } });
+  messages.refuse({ why: 'no_beds' });
+  expect(texts(messages)).toEqual([
+    'There is no bed for them. No ground is left for a Tent. A High Deck makes room (B).',
+  ]);
 });
 
 test('a refusal goes with its reason', () => {
@@ -432,6 +610,36 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBe('The Carrion Wyrm is dead');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
+});
+
+test('nobody is said to be there who has died beside the fight', () => {
+  const end = { ev: 'raid_ends', slain: 0, stolen: 0, killed: 0 } as const;
+  const line = (...before: Event[]) => {
+    const { sky, emit, session, tell } = skyOf();
+    tell({ route: { leg: 5 } });
+    Object.assign(session, { book: () => [] });
+    emit({ ev: 'raid_begins', foes: RAID.foes, ahead: false }, ...before, { ev: 'hushed_lose_us' }, end);
+    for (let i = 0; i < 9 && sky.words.get()?.title !== 'They sleep again'; i++) vi.advanceTimersByTime(1_000);
+    return sky.words.get();
+  };
+  expect(line()).toMatchObject({ title: 'They sleep again', line: 'We are all still here.' });
+  const eaten = line({ ev: 'person_lost', name: 'Tansy', loss: 'devoured', x: 0 });
+  expect([eaten?.title, eaten?.line]).toEqual(['They sleep again', undefined]);
+});
+
+test('nobody says that it is over once the next of them are up', () => {
+  const { emit, title } = skyOf();
+  const ends = { ev: 'raid_ends', slain: 0, stolen: 0 } as const;
+  const begins = { ev: 'raid_begins', foes: RAID.foes, ahead: false } as const;
+  emit(begins, { ...ends, killed: 0 });
+  expect(title()).toBe('They are gone');
+  emit({ ev: 'hushed_wake', count: 4 });
+  expect(title()).toBe('Doors open along the street.');
+  vi.advanceTimersByTime(20_000);
+  // Our dead are named all the same.
+  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 }, { ...ends, killed: 1 }, begins);
+  vi.advanceTimersByTime(5_000);
+  expect(title()).toBe('They are gone');
 });
 
 test('the calf dies as one of us, and the end of the raid does not pass over it', () => {

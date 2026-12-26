@@ -94,7 +94,9 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
                 }
             }
         }
-        assert!(now.is_none(), "it is over before the last leg");
+        // A town that dies out on the way ends the journey in the middle of it.
+        let arrived = sim.outcome.as_ref().is_some_and(|outcome| outcome.kind.arrived());
+        assert!(now.is_none() || !arrived, "it is over before the last leg");
         legs += before.min(1);
     }
     assert_eq!(kinds.into_iter().collect::<Vec<Weather>>(), [Weather::Rain, Weather::Storm, Weather::Fog]);

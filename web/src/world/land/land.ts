@@ -7,6 +7,7 @@ import { Glow } from '../light/glow';
 import { approach, clamp, lerp, mixColor, smoothstep } from '../math';
 import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
+import { borderNear } from './border';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
 import { cloudTint, setDusk, waysideTint } from './dusk';
@@ -53,6 +54,7 @@ const VALLEY_SCENERY: Scenery = {
   hills: meadow.hills,
   air: [0.98, 0.88, 0.66],
   open: 46,
+  shine: 0,
   lone: true,
 };
 const VALLEY_CLOUDS = 0xfff0dc;
@@ -84,6 +86,10 @@ export const moonHeight = ({ homeY, zoom }: Camera): number => clamp(homeY / zoo
 
 /** No wonder shows up this near to the edge of a landscape. */
 const NO_WONDER = 480;
+
+/** Units of height on the screen from which on the plane before the eye has all the room it needs, and at which it lies lowest. */
+const ROOMY = 540;
+const CRAMPED = 384;
 
 /** Milliseconds the grass shivers after a footfall. */
 const SHIVER_MS = 620;
@@ -118,7 +124,6 @@ export class Land {
   readonly #flocks: Flocks;
   readonly #nearClouds: NearClouds;
   readonly #backdrops: readonly Backdrop[];
-  readonly #hills: readonly Texture[];
   readonly #passage: Passage;
   readonly #wonders: Wonders;
   readonly #giants: Giants;
@@ -134,6 +139,7 @@ export class Land {
   }[];
   readonly #verge: LandLayer;
   readonly #ground: LandLayer;
+  readonly #near: LandLayer;
   /** The ground of each landscape behind the frost. */
   readonly #rimes: readonly Texture[];
   readonly #props: Props;
@@ -149,6 +155,8 @@ export class Land {
   #nextStep = 0;
   #here = -1;
   #ahead = -1;
+  /** The landscape before the gate of the valley. */
+  #through = 0;
   #reveal = 1;
   #shadeAlong = 0;
   #beastX: number | null = null;
@@ -158,7 +166,6 @@ export class Land {
     const atlas = textures.one(landExtras.valley).source;
     const planes = (name: PlaneName) => LANDSCAPES.map((land) => textures.one(planeOf(textures, land, name)));
     this.#domes = planes('dome');
-    this.#hills = planes('hills');
     this.#rimes = LANDSCAPES.map(({ rime }) => textures.one(rime));
     this.#sky = new Sky(this.#domes[0]!, atlas);
     this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;
@@ -174,6 +181,7 @@ export class Land {
       hills: planeOf(textures, land, 'hills'),
       air: land.air,
       open: 0,
+      shine: land.shine,
     }));
     this.#backdrops = [...sceneries, VALLEY_SCENERY].map((scenery) => new Backdrop(textures, scenery));
     this.#passage = new Passage(textures);
@@ -187,7 +195,12 @@ export class Land {
     );
     this.#giants = new Giants(textures, this.#roaming, HAZE_OF_GIANTS);
     this.#glow = new Glow(atlas);
-    this.#props = new Props(LANDSCAPES.map((land) => textures.tag(planeOf(textures, land, 'props'), 'prop')));
+    this.#props = new Props(
+      LANDSCAPES.map((land) => ({
+        pictures: textures.tag(planeOf(textures, land, 'props'), 'prop'),
+        tint: land.litter,
+      })),
+    );
     this.#frost = new Frost(textures);
     this.#wake = new Wake(textures);
     this.fog = this.#frost.before;
@@ -197,13 +210,14 @@ export class Land {
       const { edge, air, shade, ...options } = BANDS[name];
       // The verge is a second row of the foremost grass.
       const pictures = planes(name === 'verge' ? 'fore' : name);
-      const features = name === 'near' ? (['SEAM'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
+      const features = name === 'near' ? (['SEAM', 'RARE'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
       const layer = new LandLayer(pictures[0]!, { ...options, features });
       layers[name] = layer;
       return { layer, edge, air, shade, pictures };
     });
     this.#verge = layers.verge;
     this.#ground = layers.ground;
+    this.#near = layers.near;
 
     const [high, low] = [new Container(), new Container()];
     for (const backdrop of this.#backdrops) {
@@ -248,6 +262,7 @@ export class Land {
     this.#glow.fit(camera);
     for (const backdrop of this.#backdrops) backdrop.fit(camera);
     for (const { layer } of this.#bands) layer.fit(camera);
+    this.#settle();
   }
 
   /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
@@ -295,26 +310,27 @@ export class Land {
     this.#beastX = x;
     const { frost } = moment;
 
-    // Only one edge can be in sight, legs are much longer than the screen is wide.
-    const nearStart = head[Head.PrevBiome]! >= 0 && x - start < end - x;
     const biome = head[Head.Biome]!;
-    const seam = nearStart ? start : end;
-    const here = nearStart ? head[Head.PrevBiome]! : biome;
-    const next = nearStart ? biome : head[Head.NextBiome]!;
-    this.#look(here, next < 0 ? here : next, ms);
+    const { here, ahead, at: seam } = borderNear(head, x, moment.goal);
+    // Also for whoever has arrived and travels on: the valley stays until the leg ends.
+    const isLast = end === moment.goal;
+    if (isLast) this.#through = biome;
+    this.#look(here, ahead, ms);
     this.arrival = 1 - smoothstep(WARM_TO, WARM_FROM, Math.max(0, goal - x));
     const last = end < goal ? 0 : LAST_BEGINS + (1 - LAST_BEGINS) * clamp((x - start) / (end - start), 0, 1);
     this.#last = this.#last === null ? last : approach(this.#last, last, ms / LAST_COMES_MS);
 
     // Where the last leg ends, the horizon opens to the valley.
     const passage = this.#passage;
-    if (goal - x < 2 * VALLEY_SEAM && passage.over(start - x)) {
-      passage.update(biome, VALLEY, goal - VALLEY_SEAM - x, ms, camera);
+    if (isLast && end - x < 2 * VALLEY_SEAM && passage.over(start - x)) {
+      passage.update(biome, VALLEY, end - VALLEY_SEAM - x, ms, camera);
     } else {
-      passage.update(this.#here, this.#ahead, seam - x, ms, camera);
+      // On the last leg only the ground changes at the gate. The horizon has opened long before.
+      const next = isLast && seam > start ? this.#here : this.#ahead;
+      passage.update(this.#here, next, seam - x, ms, camera);
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
-    this.#moveFar(moment, frost, goal - x, seam, cold, chill);
+    this.#moveFar(moment, frost, (isLast ? end : goal) - x, cold, chill);
     this.#moveNear(moment, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
@@ -338,7 +354,7 @@ export class Land {
   }
 
   /** From the sky to the front hills. */
-  #moveFar(moment: Moment, frost: number, toGoal: number, seam: number, cold: number, chill: number): void {
+  #moveFar(moment: Moment, frost: number, toGoal: number, cold: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt: ms } = moment;
     const { left, right, progress, passing } = this.#passage;
@@ -348,7 +364,6 @@ export class Land {
       const backdrop = this.#backdrops[i]!;
       backdrop.visible = i === left || (passing && i === right);
       if (!backdrop.visible) continue;
-      if (i === VALLEY) backdrop.borrow(this.#hills[beastX < seam ? this.#here : this.#ahead]!);
       backdrop.crop(this.#passage.from(i), this.#passage.to(i));
       backdrop.update(beastX, camera, ms, frost, this.#shadeAlong, i === VALLEY ? slip : 0);
     }
@@ -403,18 +418,29 @@ export class Land {
   }
 
   #dome(land: number): Texture {
-    return this.#domes[land === VALLEY ? Math.max(0, this.#here) : land]!;
+    return this.#domes[land === VALLEY ? this.#through : land]!;
   }
 
   #look(here: number, ahead: number, ms: number): void {
     this.#reveal = approach(this.#reveal, 1, ms / REVEAL_MS);
     if (here === this.#here && ahead === this.#ahead) return;
     // The way was just chosen: let the new landscape grow in instead of popping up.
-    const chosen = here === this.#here && this.#ahead === here;
+    const chosen = this.#ahead === here;
     this.#reveal = chosen ? 0 : 1;
     this.#here = here;
     this.#ahead = ahead;
     for (const { layer, pictures } of this.#bands) layer.show(pictures[here]!, pictures[ahead]!);
     this.#ground.freeze(this.#rimes[here]!, this.#rimes[ahead]!);
+    this.#near.thin(LANDSCAPES[here]!.near.rare, LANDSCAPES[ahead]!.near.rare);
+    this.#settle();
+  }
+
+  /** On a small screen the road is close to its lower edge, and so is whoever stands there. */
+  #settle(): void {
+    if (this.#here < 0) return;
+    const { height, zoom } = this.#camera;
+    const cramped = clamp((ROOMY - height / zoom) / (ROOMY - CRAMPED), 0, 1);
+    const [here, ahead] = [LANDSCAPES[this.#here]!, LANDSCAPES[this.#ahead]!];
+    this.#near.lower(cramped * here.near.lower, cramped * ahead.near.lower);
   }
 }

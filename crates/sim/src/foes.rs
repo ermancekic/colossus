@@ -27,6 +27,8 @@ pub enum Aim {
     Flee,
     /// Eats what lies there and hurts nobody.
     Feast,
+    /// Walks in his sleep, see `lands/ruins.rs`.
+    Dream,
     Fall {
         vx: i32,
         vy: i32,
@@ -52,7 +54,8 @@ pub struct Foe {
     /// Ticks since it began to do what it does.
     pub age: u32,
     pub aim: Aim,
-    /// Its place by the beast, seen from the centre. For a climber its rope.
+    /// Its place by the beast, seen from the centre. For a climber its rope, for
+    /// somebody who walks in his sleep where he goes next, in the world.
     pub post: i32,
     /// Ticks until its next blow or shot.
     pub wait: i32,
@@ -62,7 +65,8 @@ pub struct Foe {
     pub rival: Option<u32>,
     pub carry: Option<(Good, i32)>,
     /// Deeds done: visits of a crow, arrows and harpoons shot, fires laid,
-    /// boulders thrown, blows at a leg, strikes of the wyrm.
+    /// boulders thrown, blows at a leg, strikes of the wyrm. Whoever walks in his
+    /// sleep counts the ticks in which he has heard us.
     pub deeds: u8,
     /// Has been close enough to be seen.
     #[serde(default)]
@@ -112,7 +116,17 @@ impl Foe {
 
     /// Has given up or has nothing more to do with us.
     pub fn done(&self) -> bool {
-        matches!(self.aim, Aim::Flee | Aim::Feast)
+        matches!(self.aim, Aim::Flee | Aim::Feast | Aim::Dream)
+    }
+
+    /// Asleep, on the way back to bed or relieved of the watch: neither the town nor
+    /// the beast lays a hand on them.
+    pub fn spared(&self) -> bool {
+        match self.kind {
+            FoeKind::Hushed => self.done() || self.aim == Aim::Retreat,
+            FoeKind::Ringer => self.done(),
+            _ => false,
+        }
     }
 
     /// Alive, and still means harm.
@@ -190,7 +204,8 @@ impl Sim {
                 self.tumble(&mut foe, vx, vy);
             } else if foe.frozen > 0 {
                 foe.frozen -= 1;
-                foe.set(if foe.frozen > 0 { FoeAct::Frozen } else { FoeAct::Run });
+                let stands = if foe.kind.spec().fear == Fear::Covers { FoeAct::Cover } else { FoeAct::Frozen };
+                foe.set(if foe.frozen > 0 { stands } else { FoeAct::Run });
             } else if foe.aim == Aim::Flee {
                 self.flee(&mut foe);
             } else if self.held_by_fire(&foe) {
@@ -205,6 +220,8 @@ impl Sim {
                     FoeKind::Crow => self.crow(&mut foe),
                     FoeKind::Troll => self.troll(&mut foe),
                     FoeKind::Wyrm => self.wyrm(&mut foe),
+                    FoeKind::Hushed => self.hushed(&mut foe),
+                    FoeKind::Ringer => self.ringer(&mut foe),
                     // Hounds live in `hounds.rs`.
                     FoeKind::Hound => {}
                 }
@@ -267,15 +284,19 @@ impl Sim {
         let mut stolen = 0;
         let scout = self.war.scout;
         let mut told = false;
+        let mut sleepers = 0;
         self.war.foes.retain(|foe| {
-            let away = (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
+            let asleep = foe.act == FoeAct::Lie && foe.age >= HUSHED_RISES;
+            let away = asleep || (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
             told |= away && Some(foe.id) == scout;
+            sleepers += i32::from(away && foe.kind == FoeKind::Hushed);
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
             !away
         });
         if let Some(raid) = &mut self.war.raid {
             raid.stolen += stolen;
         }
+        self.go_to_bed_again(sleepers);
         if told {
             // The others will come in greater number.
             self.war.mercy -= SCOUT_TELLS;
@@ -318,6 +339,8 @@ impl Sim {
                 foe.h += CROW_SPEED / 2;
             }
             _ if foe.place != Place::Ground => foe.aim = Aim::Retreat,
+            // Nobody has chased them.
+            FoeKind::Hushed => self.lie_down_again(foe),
             _ => {
                 foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };
@@ -327,9 +350,9 @@ impl Sim {
     }
 
     /// One step on the back. True once there.
-    fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
+    pub(crate) fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
         let from = Footing { place: foe.place, x: foe.x, h: foe.h, level: foe.level };
-        let pace = if self.is_scout(foe) { SCOUT_WALK } else { REAVER_WALK };
+        let pace = if self.is_scout(foe) { SCOUT_WALK } else { foe.kind.spec().prowls };
         let (to, stride) = self.stride(from, x, level, pace);
         foe.face(if to.x == foe.x { x } else { to.x });
         (foe.place, foe.x, foe.h, foe.level) = (to.place, to.x, to.h, to.level);
@@ -417,16 +440,15 @@ impl Sim {
         }
     }
 
-    fn attack(&mut self, foe: &mut Foe, victim: &Resident) {
+    pub(crate) fn attack(&mut self, foe: &mut Foe, victim: &Resident) {
         let away = (foe.x - victim.x).abs();
         let close = away <= ARM && (foe.place == Place::Ground || foe.level == victim.level && foe.aboard());
         if !close || foe.place == Place::Ladder {
-            let x = victim.x + if foe.x < victim.x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
             if foe.place == Place::Ground {
                 foe.set(FoeAct::Run);
-                foe.step_to(x, REAVER_RUN);
+                foe.step_to(victim.x + if foe.x < victim.x { -ARM * 2 / 3 } else { ARM * 2 / 3 }, REAVER_RUN);
             } else {
-                self.prowl(foe, x.clamp(-BACK_END, BACK_END), victim.level);
+                self.prowl(foe, self.beside(victim.x, foe.x, victim.level), victim.level);
             }
             return;
         }
@@ -436,9 +458,15 @@ impl Sim {
             return;
         }
         foe.wait = foe.kind.spec().blow_wait;
+        if foe.aboard() {
+            self.noise(NOISE_BLOW);
+        }
         // Down on the road nobody has a wall at their back.
         let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
         let blow = share(self.rng.range(foe.kind.spec().blow), open);
+        // On the first legs the Hushed let go of whoever has fainted.
+        let gentle = foe.kind == FoeKind::Hushed && self.route.index < UNDEFIED_FROM;
+        let blow = if gentle { blow.min(victim.life - HUSHED_LEAVES).max(0) } else { blow };
         if self.hurt(victim.id, blow, Loss::Slain, Some(foe.id)) {
             foe.rival = None;
             foe.begin(FoeAct::Cheer);
@@ -499,7 +527,7 @@ impl Sim {
         }
     }
 
-    fn climb_down(&mut self, foe: &mut Foe) {
+    pub(crate) fn climb_down(&mut self, foe: &mut Foe) {
         if foe.place != Place::Rope {
             if self.prowl(foe, foe.post, 0) {
                 (foe.place, foe.h) = (Place::Rope, 1_000);
