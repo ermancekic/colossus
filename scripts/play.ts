@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { GPU_FLAGS } from '../tests/support/chrome.ts';
+import { collectErrors, GPU_FLAGS } from '../tests/support/chrome.ts';
 
 const HELP = `First start the game: npm start -- --no-open
 
@@ -147,8 +147,7 @@ async function serve(size: string, url: string): Promise<void> {
   const open = async (): Promise<void> => {
     page = await context.newPage();
     pages.push(page);
-    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-    page.on('pageerror', (error) => errors.push(String(error)));
+    collectErrors(page, errors);
     page.on('dialog', (dialog) => {
       news.push(`browser dialog "${dialog.message()}" was accepted`);
       void dialog.accept();

@@ -11,7 +11,20 @@ export const GPU_FLAGS = [
   `--use-angle=${process.platform === 'win32' ? 'd3d11' : 'gl'}`,
 ];
 
-/** Opens a page and collects everything the console reports as an error. */
+/**
+ * Collects what goes wrong on a page, each fault once. To the browser it is only a
+ * warning if the graphics card refuses to draw, but then something is missing in
+ * the picture.
+ */
+export function collectErrors(page: Page, errors: string[]): void {
+  const add = (text: string) => errors.includes(text) || errors.push(text);
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.text().includes('GL_INVALID')) add(message.text());
+  });
+  page.on('pageerror', (error) => add(String(error)));
+}
+
+/** Opens a page and collects everything that goes wrong on it. */
 export async function openPage(
   url: string,
   { width = 1920, height = 1080, headless = true } = {},
@@ -19,8 +32,7 @@ export async function openPage(
   const browser = await chromium.launch({ channel: 'chrome', headless, args: GPU_FLAGS });
   const page = await browser.newPage({ viewport: { width, height }, locale: 'en-US' });
   const errors: string[] = [];
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  page.on('pageerror', (error) => errors.push(String(error)));
+  collectErrors(page, errors);
   await page.goto(url);
   return { browser, page, errors };
 }
