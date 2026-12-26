@@ -228,7 +228,7 @@ export class Foes {
     layers.aboveTown.addChild(this.#boxes.rope);
     layers.town.addChild(this.#boxes.back);
     layers.air.addChild(this.#boxes.air);
-    this.#lamps = new Glow(layers.shine);
+    this.#lamps = new Glow(scene, layers.shine);
     this.#views = new Views(
       {
         at: 'FoesAt',

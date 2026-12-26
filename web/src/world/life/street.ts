@@ -291,7 +291,7 @@ export class Street {
     this.#scene = scene;
     // Behind everything that stands on the road.
     scene.layers.behind.addChildAt(this.#houses, 0);
-    this.#glow = new Glow(this.#houses);
+    this.#glow = new Glow(scene, this.#houses);
     this.#dust = new Particles(scene, this.#houses, 180);
     const puffs = scene.textures.tag(fx.puff, 'dust');
     this.#cloud = { ...GRAIN, frames: puffs, life: 900, gravity: 0, drag: 2, floor: Infinity };

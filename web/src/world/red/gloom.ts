@@ -1,6 +1,7 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
 import { DITHER } from '../land/paint';
+import { lerp } from '../math';
 import { Painting } from '../painting';
 import { pixelMesh } from '../pixels';
 import type { Tide } from './tide';
@@ -53,6 +54,12 @@ const WINTER: { middle: Light; edge: Light } = { middle: [0.8, 0.88, 0.98], edge
 const DREAM: { middle: Light; edge: Light } = { middle: [0.66, 0.68, 0.95], edge: [0.26, 0.28, 0.56] };
 /** Nobody breathes: the world shrinks to the one who stands there and listens. */
 const BREATH: { middle: Light; edge: Light } = { middle: [0.93, 0.92, 0.97], edge: [0.36, 0.34, 0.46] };
+/**
+ * How much of each other darkness is left in the middle of a night. Together they
+ * must not take more than half of the light, or nobody finds the town. The frost
+ * is a pale wall then, and whoever holds his breath has to see the sleepers.
+ */
+const AT_NIGHT = { dream: 0, winter: 0.4, breath: 0, hush: 0.5, blaze: 0.35 } as const;
 /** At every beat of the heart a red light runs over the picture. */
 const BEAT: Light = [1, 0.72, 0.7];
 
@@ -107,10 +114,15 @@ export class Gloom {
     this.#uniforms.uScreen.set([width / zoom, height / zoom]);
   }
 
-  update({ crimson, reign }: Tide, chill: number, camera: Camera): void {
+  update({ crimson, reign }: Tide, night: number, chill: number, camera: Camera): void {
     const { painting } = this;
-    painting.view.visible =
-      crimson + reign + chill + this.hush + this.beat + this.dream + this.breath + this.blaze > 0.004;
+    const left = (part: keyof typeof AT_NIGHT) => lerp(1, AT_NIGHT[part], night);
+    const dream = this.dream * left('dream');
+    const winter = chill * left('winter');
+    const breath = this.breath * left('breath');
+    const hush = this.hush * left('hush');
+    const blaze = this.blaze * left('blaze');
+    painting.view.visible = crimson + reign + winter + hush + this.beat + dream + breath + blaze > 0.004;
     if (!painting.view.visible) return;
     const { zoom, centerX, groundY, homeY } = camera;
     const u = this.#uniforms;
@@ -118,9 +130,9 @@ export class Gloom {
       const pulse = 1 - (1 - BEAT[i]!) * this.beat;
       const through = (light: Light, part: number) => 1 - (1 - light[i]!) * part;
       const layers = [
-        [DREAM, this.dream],
-        [WINTER, chill],
-        [BREATH, this.breath],
+        [DREAM, dream],
+        [WINTER, winter],
+        [BREATH, breath],
       ] as const;
       const middle = layers.reduce((left, [{ middle }, part]) => left * through(middle, part), 1);
       const edge = layers.reduce((left, [{ edge }, part]) => left * through(edge, part), 1);
@@ -131,12 +143,12 @@ export class Gloom {
     u.uHush[1] = groundY / zoom + this.spotY;
     u.uHush[2] = 64;
     // When it reigns there is less light left to take.
-    u.uHush[3] = (0.72 - 0.24 * reign) * this.hush;
+    u.uHush[3] = (0.72 - 0.24 * reign) * hush;
     u.uBlaze[0] = Math.round(centerX / zoom + this.blazeX);
     u.uBlaze[1] = groundY / zoom - BLAZE.height;
     u.uBlaze[2] = BLAZE.reach;
     u.uHeat = this.heat;
-    u.uBlaze[3] = BLAZE.dark * (1 - 0.6 * reign) * this.blaze;
+    u.uBlaze[3] = BLAZE.dark * (1 - 0.6 * reign) * blaze;
     // Without the shaking of the ground, or all of it would have to be painted anew at every step.
     u.uRoad[0] = Math.round(homeY / zoom + camera.y) - ROAD.height;
     u.uRoad[1] = ROAD.lifts * reign;

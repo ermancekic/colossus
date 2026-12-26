@@ -1,5 +1,6 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
+import { lerp } from '../math';
 import { Painting } from '../painting';
 import { pixelMesh } from '../pixels';
 
@@ -12,7 +13,7 @@ uniform float uWarm;
 uniform float uCold;
 /** Front of the frost as a part of the screen width, may lie far outside. */
 uniform float uFrost;
-const vec3 SUN = vec3(1.0, 0.80, 0.46);
+uniform vec3 uSun;
 const vec3 ICE = vec3(0.42, 0.58, 0.78);
 void main() {
   vec2 at = floor(vPixel) / uScreen;
@@ -20,9 +21,12 @@ void main() {
   float near = exp(-2.2 * max(0.0, at.x - uFrost));
   float ice = uCold * (0.10 + 0.34 * near);
   // Sunlight mostly adds up, which keeps the blue of the sky. Cold air lies over things like haze.
-  finalColor = vec4(SUN * sun + ICE * ice, 0.3 * sun + ice);
+  finalColor = vec4(uSun * sun + ICE * ice, 0.3 * sun + ice);
 }`;
 
+/** By day, and when the sun stands on the horizon. */
+const SUN = [1, 0.8, 0.46] as const;
+const RED = [1, 0.5, 0.3] as const;
 /** Less light than this cannot be seen. */
 const LEAST = 0.004;
 
@@ -37,6 +41,7 @@ export class Light {
       uWarm: { value: 0, type: 'f32' },
       uCold: { value: 0, type: 'f32' },
       uFrost: { value: -9, type: 'f32' },
+      uSun: { value: new Float32Array(3), type: 'vec3<f32>' },
     });
     this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
@@ -47,15 +52,17 @@ export class Light {
     this.#uniforms.uScreen.set([width / zoom, height / zoom]);
   }
 
-  /** `frost`: units from the beast's centre to the front of the frost. */
-  update(warm: number, cold: number, frost: number, camera: Camera): void {
+  /** `red`: how near the sun is to the horizon, 0..1. `frost`: units from the beast's centre to the front of the frost. */
+  update(warm: number, red: number, cold: number, frost: number, camera: Camera): void {
     const { painting } = this;
     painting.view.visible = warm + cold > LEAST;
     const u = this.#uniforms;
     u.uWarm = warm;
     u.uCold = cold;
     u.uFrost = ((frost - camera.left) * camera.zoom) / camera.width;
+    for (let i = 0; i < 3; i++) u.uSun[i] = lerp(SUN[i]!, RED[i]!, red);
     painting.uses(0, warm);
+    painting.uses(3, red);
     painting.uses(1, cold);
     if (cold > 0) painting.uses(2, u.uFrost);
   }
