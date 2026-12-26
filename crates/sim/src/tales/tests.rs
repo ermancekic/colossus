@@ -368,6 +368,28 @@ fn a_player_meets_what_they_do_not_know_yet() {
 }
 
 #[test]
+fn whoever_waits_by_the_road_says_when_we_are_there() {
+    let mut sim = game(4);
+    sim.raise(Encounter::Surgeon, sim.beast.x + 800_000);
+    let told = |sim: &Sim| sim.hud().encounter.unwrap().arrives;
+    run(&mut sim, 20);
+    let (first, mut ticks) = (told(&sim), 0);
+    while sim.tales.wayside.unwrap().state == WaysideState::Waiting {
+        run(&mut sim, 1);
+        ticks += 1;
+    }
+    assert!(first > 0 && first.abs_diff(ticks) <= ticks / 8 + 3, "{first} instead of {ticks}");
+    // Close enough, but there is nothing we could do about it.
+    let mut sim = game(4);
+    sim.raise(Encounter::Surgeon, sim.beast.x + 400_000);
+    sim.beast.health = FULL;
+    sim.town.buildings.retain(|building| building.kind != BuildingKind::House);
+    run(&mut sim, 1);
+    let hud = sim.hud().encounter.unwrap();
+    assert_eq!((hud.state, hud.arrives), (WaysideState::Waiting, 0));
+}
+
+#[test]
 fn a_card_without_a_choice_is_never_shown() {
     let mut sim = game(4);
     sim.raise(Encounter::Surgeon, sim.beast.x + 480_000);

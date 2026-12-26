@@ -1020,8 +1020,9 @@ border! {
         /// stands, and permille of the way that is left.
         pub left: Option<u32>,
         pub window: i32,
-        /// `Busy`: ticks until the beast stands there, 0 once it does, and ticks
-        /// it still has to stand.
+        /// `Waiting`: ticks until we are close enough to be asked, at the steady
+        /// pace. `Busy`: ticks until the beast stands there, 0 once it does, and
+        /// ticks it still has to stand.
         pub arrives: u32,
         pub busy: u32,
         pub choice: Option<u8>,

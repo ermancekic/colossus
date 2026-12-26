@@ -29,6 +29,7 @@ import { Messages } from './messages';
 import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
+import { awaits, isBeyondUs } from './prospect';
 import { ROOM, Sky } from './sky';
 import { givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
@@ -218,6 +219,20 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     if (fuel && !messages.means(`burn ${fuel.id}`, t.burn.again(t.buildings[fuel.kind]))) return;
     if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
   };
+  /** The sign on the belt brings the card, or says why there is none. */
+  const askTale = () => {
+    const { encounter: tale } = session.hud.get();
+    if (there.tale) bring('tale');
+    else if (tale) messages.answer(awaits(tale, danger), 'plain');
+  };
+  // Whoever lacks what they ask for hears it while there is still time to get it.
+  const beyondUs = useSelect(session.hud, (hud) =>
+    hud.encounter && !inDanger(hud) && isBeyondUs(hud.encounter) ? hud.encounter.kind : null,
+  );
+  useEffect(() => {
+    const { encounter: tale } = session.hud.get();
+    if (beyondUs && tale) messages.answer(awaits(tale, false));
+  }, [beyondUs, session, messages]);
   useKeys(
     game,
     covered || away,
@@ -284,7 +299,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
           />
         </div>
         <div className="top-middle">
-          <Belt onFork={() => bring('fork')} />
+          <Belt onFork={() => bring('fork')} onTale={askTale} />
           {!silence && (
             <div
               className={kept > 0 && !low ? 'strips kept' : 'strips'}

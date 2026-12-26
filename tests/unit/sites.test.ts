@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Absence, SiteInfo } from '../../web/src/generated/types';
-import { lookOf, prospectOf } from '../../web/src/ui/play/prospect';
+import type { Absence, EncounterHud, Reject, SiteInfo } from '../../web/src/generated/types';
+import { awaits, isBeyondUs, lookOf, prospectOf } from '../../web/src/ui/play/prospect';
 
 /** Berries that nobody has asked for yet, close by. */
 const site = (changes: Partial<SiteInfo> = {}): SiteInfo => ({
@@ -99,4 +99,24 @@ test('the token of a place shows whether it is chosen, within reach or over', ()
   expect(lookOf(site({ marked: true, chance: 'coming' }))).toBe('marked');
   expect(lookOf(site({ chance: 'gone' }))).toBe('spent');
   expect(lookOf(site({ amount: 0, marked: true }))).toBe('spent');
+});
+
+test('whoever waits by the road says who it is and when, and what we lack for it', () => {
+  const lacks = (missing: number[]): Reject => ({ why: 'not_enough', missing }) as Reject;
+  const scales = (blocked: (Reject | null)[], changes: Partial<EncounterHud> = {}) =>
+    ({
+      kind: 'weighing_house',
+      state: 'waiting',
+      arrives: 0,
+      choices: [...blocked, null].map((why) => ({ blocked: why })),
+      ...changes,
+    }) as unknown as EncounterHud;
+  const poor = [lacks([0, 2, 0, 0]), lacks([8, 0, 0, 0])];
+  expect(awaits(scales(poor), false)).toBe('The Weighing House. We are short of 2 stone, or of 8 wood.');
+  expect(awaits(scales(poor), true)).toContain('until the fight is over');
+  expect(awaits(scales(poor, { arrives: 200 }), false)).toBe('The Weighing House. We are there in 0:20.');
+  expect(awaits(scales([{ why: 'no_beds' }]), false)).toContain('nothing we could do');
+  // With one answer left the card comes and speaks for itself.
+  expect([poor, [null, poor[1]!]].map((blocked) => isBeyondUs(scales(blocked)))).toEqual([true, false]);
+  expect(isBeyondUs(scales(poor, { arrives: 1 }))).toBe(false);
 });

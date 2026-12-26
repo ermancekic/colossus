@@ -895,6 +895,14 @@ export const t = {
       death: (beast) => `${beast} would die of it`,
     } satisfies Record<Peril, (beast: string) => string>,
     perilAbout: 'It is too weak for this price.',
+    /** What waits by the road, for whoever asks its sign on the belt. */
+    there: (title: string, time: string) => `${title}. We are there in ${time}.`,
+    /** Close by, and nothing we could give: what is missing for each answer. */
+    lacks: (title: string, missing: readonly Goods[]) =>
+      `${title}. We are short of ${missing.map((lack) => f.goods(lack, goods)).join(', or of ')}.`,
+    useless: (title: string) => `${title}. There is nothing we could do there now.`,
+    fighting: (title: string) => `${title}. That has to wait until the fight is over.`,
+    stopping: (title: string) => `${title}. We stop for it.`,
     noRoom: 'The stores are too full for it',
     room: (count: number) => `${f.number(count)} fit`,
     /** How it went, if anything was left to luck. */
@@ -1163,7 +1171,6 @@ export const t = {
     frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `The Sunvale\n${time} at a steady pace`,
-    tale: 'Something is waiting by the road',
   },
 
   fork: {

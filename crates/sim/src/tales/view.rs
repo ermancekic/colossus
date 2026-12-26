@@ -23,16 +23,21 @@ impl Sim {
             ahead: ahead / 1_000,
             left: (open && self.beast.speed > 0).then(|| (road / self.beast.speed).cast_unsigned()),
             window: if open { (road / ((TALE_OPENS + TALE_CLOSES) / 1_000)).min(1_000) } else { 0 },
-            arrives: if wayside.state == WaysideState::Busy {
-                self.ticks_to_halt(ahead - halt(wayside.kind))
-            } else {
-                0
+            arrives: match wayside.state {
+                WaysideState::Waiting => self.steady_ticks(ahead - TALE_OPENS),
+                WaysideState::Busy => self.ticks_to_halt(ahead - halt(wayside.kind)),
+                _ => 0,
             },
             busy: wayside.left,
             choice: wayside.choice,
             ending: wayside.ending,
             choices: choices(wayside.kind).iter().map(|answer| self.choice_hud(&wayside, answer)).collect(),
         })
+    }
+
+    /// At the steady pace, so that it does not jump.
+    fn steady_ticks(&self, way: i32) -> u32 {
+        (way.max(0) / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned()
     }
 
     /// `way` until the brakes, and then what they take.
