@@ -1277,6 +1277,16 @@ fn whoever_is_among_us_at_the_border_comes_along_until_he_loses_us() {
     assert!((HUSHED_FOLLOW - 2..=HUSHED_FOLLOW).contains(&lost), "after {lost} ticks");
     let events = run(&mut sim, 400);
     assert!(sim.war.raid.is_none() && sim.hud().land.is_none(), "{events:?}");
+    // Who of them falls out here has been mourned with the others.
+    let mut sim = woken(4);
+    let slay = |sim: &mut Sim| {
+        sim.war.foes.iter_mut().take(1).for_each(|foe| foe.hp = 0);
+        run(sim, 1)
+    };
+    aboard(&mut sim, 30);
+    assert!(slay(&mut sim).contains(&Event::HushedMourned));
+    cross_here(&mut sim);
+    assert!(!slay(&mut sim).contains(&Event::HushedMourned));
     // Quiet: as everywhere.
     let mut sim = cross();
     hold_still(&mut sim);

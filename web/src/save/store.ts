@@ -281,6 +281,8 @@ export function createSaves(): Saves {
       attempt(async () => {
         const [entry, text] = await Promise.all([entryOf(id), textOf(id)]);
         if (leaving && leaving.save() !== text) {
+          // It goes on in this tab, so it is not the one that makes room, however old it is.
+          starting.add(entry.journey);
           const { journey } = journeyOf(leaving);
           // What is being loaded stays in the list, also if it is where this very journey has been saved until now.
           const apart = id === autoId(journey) ? { from: id } : taken.has(journey) ? {} : null;

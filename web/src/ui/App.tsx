@@ -43,7 +43,7 @@ const journeyOf = (session: GameSession, kind: Journey['kind']): Journey => ({
 const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_name: '', known: [] }), 'title');
 
 /** How long the picture tells the end by itself before the numbers come. */
-const ARRIVAL_MS = 7_000;
+const ARRIVAL_MS = 9_000;
 const DEFEAT_MS = 4_000;
 /** So long nothing ends it: whoever was just trying to save the beast is still hammering on the keys. */
 const HELD_MS = 2_500;
