@@ -331,6 +331,31 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
         for_bows: 3,
         for_bolts: Some(2),
     },
+    // The Dry. When they get up and what the sun does to them is in `lands/desert.rs`.
+    FoeSpec {
+        hp: 2,
+        price: 3,
+        size: 16_000,
+        loot: (0, 0),
+        role: Role::Flock,
+        single: false,
+        dwells: false,
+        shoots: false,
+        blind: false,
+        moves: FoeAct::Walk,
+        pace: DRY_WALK,
+        prowls: DRY_PROWLS,
+        begins: AT_THE_BEAST,
+        blow: DRY_BLOW,
+        blow_wait: DRY_WAIT,
+        tossed: (TOSS_HARM, TOSS_FLINGS.1),
+        gets_up: false,
+        staggers: false,
+        fear: Fear::Freezes,
+        bow_hits: BOW_HITS,
+        for_bows: 2,
+        for_bolts: None,
+    },
 ];
 
 impl FoeKind {

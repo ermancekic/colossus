@@ -45,12 +45,6 @@ impl Sim {
         }
     }
 
-    /// Between the coldest and the hottest air there is, permille, without the
-    /// frost. No land makes any difference yet.
-    pub(crate) fn warmth(&self) -> i32 {
-        0
-    }
-
     /// The last leg ends in the light, so there the day does not pass.
     fn light_stays(&self) -> bool {
         self.route.last_leg() && day::part_of(self.sky.time).0 == DayPart::Day

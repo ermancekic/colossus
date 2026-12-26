@@ -1,6 +1,7 @@
 //! The lands in numbers. What belongs to a single land stands here and nowhere
 //! else: the rules ask what a land is like, never what it is called.
 
+use super::DRY_SHARE;
 use crate::api::{Biome, FoeKind, Gauge, Good, MarkKind, SiteKind, Weather};
 
 pub struct LandSpec {
@@ -31,13 +32,15 @@ pub struct LandSpec {
     pub raiders: Raiders,
     /// Which weather gathers over it, permille of its legs. The rest stays clear.
     pub weathers: &'static [(Weather, i32)],
+    /// The frost goes around it, and loses so much way when we go in, milli-units.
+    pub delay: i32,
 }
 
 /// Who attacks in a land.
 pub struct Raiders {
-    /// They look for us and announce themselves. Otherwise the danger of the leg
-    /// lies there until something wakes it.
-    pub roams: bool,
+    /// Part of the danger of a leg that looks for us and announces itself, permille.
+    /// The rest lies there until something wakes it.
+    pub roaming: i32,
     /// Who may lead them, how often compared with the others, and from which leg
     /// on, counting from 0. Before the gate only the big ones do.
     pub leaders: &'static [(FoeKind, i32, u32)],
@@ -53,7 +56,7 @@ pub struct Raiders {
 
 /// The Marrow Clan roams wherever nothing older lives.
 const CLAN: Raiders = Raiders {
-    roams: true,
+    roaming: 1_000,
     leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Crow, 7, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 9, 4)],
     band: (FoeKind::Reaver, FoeKind::Archer, 380),
     reserve: &[FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher],
@@ -78,6 +81,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         hounds: true,
         raiders: CLAN,
         weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
+        delay: 0,
     },
     // The High Fells: hard, but short.
     LandSpec {
@@ -104,6 +108,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
             ..CLAN
         },
         weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
+        delay: 0,
     },
     // The Fallen City: neither clan nor hounds go in there.
     LandSpec {
@@ -120,7 +125,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         marks: &[(MarkKind::Bell, (450, 700), 2)],
         hounds: false,
         raiders: Raiders {
-            roams: false,
+            roaming: 0,
             leaders: &[],
             band: (FoeKind::Hushed, FoeKind::Hushed, 0),
             reserve: &[],
@@ -128,6 +133,33 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         // No storm: there is one clock too many already.
         weathers: &[(Weather::Rain, 300), (Weather::Fog, 200)],
+        delay: 0,
+    },
+    // The Dune Sea: no wood to build with, so nobody gets there before the third leg.
+    LandSpec {
+        length: (2_400, 3_100),
+        steep: (50, 150),
+        richness: [(0, 1), (2, 3), (0, 1), (0, 1)],
+        sites: WOODLAND,
+        gap: (350, 560),
+        travellers: 500,
+        camps: (1, 1),
+        grass: 0,
+        early: false,
+        gauge: Some(Gauge::Heat),
+        // With 400 to 660 units of sun before, between and behind them.
+        marks: &[(MarkKind::Ribs, (215, 225), 0), (MarkKind::Ribs, (495, 505), 0), (MarkKind::Ribs, (775, 785), 0)],
+        hounds: false,
+        // They come after us from behind, and most of them shoot.
+        raiders: Raiders {
+            roaming: 1_000 - DRY_SHARE,
+            leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 14, 4)],
+            band: (FoeKind::Reaver, FoeKind::Archer, 700),
+            ahead: 0,
+            ..CLAN
+        },
+        weathers: &[(Weather::Sandstorm, 350)],
+        delay: 520_000,
     },
 ];
 
@@ -155,6 +187,13 @@ const fn average_leg() -> i32 {
 impl Biome {
     pub(crate) fn spec(self) -> &'static LandSpec {
         &LANDS[self.index()]
+    }
+}
+
+impl Raiders {
+    /// Somebody looks for us there of their own accord.
+    pub fn roam(&self) -> bool {
+        self.roaming > 0
     }
 }
 

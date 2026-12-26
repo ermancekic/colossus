@@ -4,6 +4,7 @@
 //! per tick. Stats of the beast and of people run from 0 to [`FULL`], shares
 //! are permille.
 
+mod desert;
 mod foes;
 mod lands;
 mod ruins;
@@ -11,6 +12,7 @@ mod sky;
 mod tales;
 
 use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
+pub use desert::*;
 pub use foes::*;
 pub use lands::*;
 pub use ruins::*;

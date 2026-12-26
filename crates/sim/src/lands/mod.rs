@@ -4,14 +4,19 @@
 //! Nobody else asks where we are. Whoever is loud says so with [`Sim::noise`];
 //! what comes of it is decided here.
 
+mod desert;
 mod ruins;
 mod street;
 
 use crate::Sim;
 use crate::api::{Biome, Catch, Event, Gauge, Goods, LandHud, Passage};
 use crate::route::Leg;
+use desert::Desert;
 use ruins::Ruins;
 use serde::{Deserialize, Serialize};
+
+/// Reasons shown at once.
+const CAUSES_SHOWN: usize = 3;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -21,6 +26,7 @@ pub struct Lands {
     /// Legs that stand in the record.
     told: u32,
     pub ruins: Ruins,
+    pub desert: Desert,
 }
 
 impl Sim {
@@ -31,12 +37,18 @@ impl Sim {
             self.cross_border();
         }
         self.phase_ruins();
+        self.phase_desert();
+    }
+
+    /// The number of this leg has never been at its limit because of us.
+    fn is_clean(&self) -> bool {
+        !self.lands.ruins.woken && !self.lands.desert.sunk
     }
 
     fn cross_border(&mut self) {
         let index = self.route.index;
         if let Some(biome) = self.route.before.filter(|_| self.lands.told < index) {
-            let clean = !self.lands.ruins.woken;
+            let clean = self.is_clean();
             self.leave_land(biome, index);
             let quiet = clean && biome.spec().gauge == Some(Gauge::Stir);
             let goods = if quiet { self.take_basket() } else { Goods::default() };
@@ -44,14 +56,20 @@ impl Sim {
         }
         self.lands.leg = index;
         self.enter_ruins();
+        self.enter_desert();
         let land = self.route.leg.biome.spec();
+        if land.delay > 0 {
+            let ticks = self.route.frost_ticks(land.delay);
+            self.route.scare_frost(ticks);
+            self.events.push(Event::FrostGoesAround { ticks });
+        }
         if !land.hounds {
             self.lose_hounds();
         }
-        if !land.raiders.roams {
+        if !land.raiders.roam() {
             let turned = self.lose_clan();
             // Afterwards everybody knows it.
-            let known = self.record.passed.iter().any(|passage| !passage.biome.spec().raiders.roams);
+            let known = self.record.passed.iter().any(|passage| !passage.biome.spec().raiders.roam());
             if turned || !known {
                 self.events.push(Event::ClanStaysBehind);
             }
@@ -61,7 +79,7 @@ impl Sim {
     /// Writes down how we got through. `legs`: how many that makes.
     pub(crate) fn leave_land(&mut self, biome: Biome, legs: u32) {
         self.lands.told = legs;
-        self.record.passed.push(Passage { biome, clean: !self.lands.ruins.woken });
+        self.record.passed.push(Passage { biome, clean: self.is_clean() });
     }
 
     pub(crate) fn land_hud(&self) -> Option<LandHud> {
@@ -69,8 +87,11 @@ impl Sim {
             // Also behind the border, as long as they are among us.
             return Some(self.stir_hud());
         }
-        match self.route.leg.biome.spec().gauge? {
-            Gauge::Stir => (!self.is_out()).then(|| self.stir_hud()),
+        match self.route.leg.biome.spec().gauge {
+            Some(Gauge::Stir) => (!self.is_out()).then(|| self.stir_hud()),
+            Some(Gauge::Heat) => Some(self.heat_hud()),
+            // Beyond the dunes it takes us a while to cool down.
+            None => (self.lands.desert.heat > 0).then(|| self.heat_hud()),
         }
     }
 
@@ -78,6 +99,7 @@ impl Sim {
     pub(crate) fn catch_of(&self, leg: &Leg) -> Option<Catch> {
         match leg.biome.spec().gauge? {
             Gauge::Stir => Some(self.stir_catch(leg)),
+            Gauge::Heat => Some(self.heat_catch(leg)),
         }
     }
 }

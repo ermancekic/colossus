@@ -31,9 +31,24 @@ fn game(seed: u32) -> Sim {
     sim
 }
 
+/// One of ours who died before, and lies by the road under stones.
+fn bury_one(sim: &mut Sim) -> u32 {
+    let (id, name, look) = sim.new_person();
+    sim.enroll(Resident::new(id, name, look, 0));
+    let dead = sim.people.pop().unwrap();
+    let friend = sim.people.first().map(|person| person.id);
+    sim.lay_to_rest(&Resident { friend, ..dead }, Loss::Starved);
+    sim.war.bodies.clear();
+    sim.tales.legacy.graves[0].stones = true;
+    id
+}
+
 /// The card of `kind` lies open before the beast.
 fn meet(seed: u32, kind: Encounter) -> Sim {
     let mut sim = game(seed);
+    if kind == Encounter::SomebodyWeKnow {
+        bury_one(&mut sim);
+    }
     sim.raise(kind, sim.beast.x + 300_000);
     // No other one after it.
     sim.tales.next = i32::MAX;
@@ -95,7 +110,8 @@ fn every_end_belongs_to_exactly_one_answer() {
         let answers = choices(*kind);
         assert!((2..=4).contains(&answers.len()), "{kind:?}");
         let last = answers.last().unwrap();
-        let free = last.cost == [0; 4] && !last.life && !last.bed && last.stand == 0 && last.bad.is_none();
+        let free =
+            last.cost == [0; 4] && last.whom == Whom::Nobody && !last.bed && last.stand == 0 && last.bad.is_none();
         assert!(free, "{kind:?}: walking past must always be possible");
         for answer in answers {
             all.push(answer.good.0);
@@ -123,7 +139,12 @@ fn sides(sim: &Sim, answer: &Choice) -> Vec<i32> {
         -deal.noise,
         answer.odds,
     ]);
-    sides.extend([-answer.stand.cast_signed(), -danger, -i32::from(answer.life), -i32::from(answer.bed)]);
+    sides.extend([
+        -answer.stand.cast_signed(),
+        -danger,
+        -i32::from(answer.whom != Whom::Nobody),
+        -i32::from(answer.bed),
+    ]);
     sides
 }
 
@@ -138,6 +159,7 @@ fn no_answer_is_better_than_another_in_every_respect() {
         Ending::SmithPaid,
         Ending::SmithJoined,
         Ending::HornBlown,
+        Ending::SledAsked,
     ];
     let sim = game(0);
     for kind in Encounter::ALL {
@@ -165,7 +187,7 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 seen.push(end.ending);
                 let deal = if end.ending == offer.good.0 { offer.good.1 } else { offer.bad.unwrap().1 };
                 if end.ending == offer.good.0 {
-                    let people = if offer.life { (-1, -1) } else { deal.people };
+                    let people = if offer.whom == Whom::Weakest { (-1, -1) } else { deal.people };
                     assert_eq!((card.goods, card.people), (deal.goods, people));
                 }
                 // The people eat a little while the beast stands.
@@ -177,7 +199,8 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 let count = end.joined.len() as i32;
                 let (fewest, most) = (deal.people.0.max(0), deal.people.1.max(0));
                 assert!((fewest..=most).contains(&count), "{kind:?} {choice}: {count}");
-                let leaves = card.life.is_some() || deal.people.0 < 0 || end.ending == Ending::WellRopeTorn;
+                let goes = [Ending::WellRopeTorn, Ending::DuneStayed].contains(&end.ending);
+                let leaves = goes || offer.whom == Whom::Weakest || deal.people.0 < 0;
                 assert_eq!(end.lost.len(), usize::from(leaves), "{kind:?} {choice}");
                 // Whoever joins runs to the rope and climbs aboard.
                 if sim.war.raid.is_none() {
@@ -833,6 +856,9 @@ fn every_encounter_comes_up_in_each_of_its_lands() {
         for land in omen.lands {
             let mut sim = game(3);
             sim.tales = Tales::new(0, &others);
+            if *kind == Encounter::SomebodyWeKnow {
+                bury_one(&mut sim);
+            }
             (sim.route.leg.biome, sim.route.index, sim.red.stage) = (*land, omen.leg, omen.red.0);
             // With room for the stag.
             sim.route.leg.length += STAG_ROOM;
@@ -1010,7 +1036,7 @@ fn nothing_asks_for_an_answer_beside_the_last_watchman() {
             sim.beast.x += 20_000;
             sim.step();
             let Some(wayside) = sim.tales.wayside else { continue };
-            for mark in &sim.route.marks {
+            for mark in sim.route.marks.iter().filter(|mark| mark.kind == MarkKind::Bell) {
                 assert!((mark.x - wayside.x).abs() >= TALE_FROM_MARK, "seed {seed}: {wayside:?}, {mark:?}");
                 near += 1;
             }
@@ -1052,7 +1078,7 @@ fn neither_clan_nor_hounds_are_called_into_a_land_they_do_not_enter() {
             let spec = land.spec();
             for answer in choices(*kind) {
                 let fits = match answer.threat {
-                    Threat::Clan(..) => spec.raiders.roams,
+                    Threat::Clan(..) => spec.raiders.roam(),
                     Threat::Hounds(_) => spec.hounds,
                     Threat::Nobody | Threat::Band(..) => true,
                 };
@@ -1060,4 +1086,71 @@ fn neither_clan_nor_hounds_are_called_into_a_land_they_do_not_enter() {
             }
         }
     }
+}
+
+#[test]
+fn whoever_goes_to_the_one_who_waves_comes_back_full_or_not_at_all() {
+    let mut ends = [0; 2];
+    for seed in 0..12 {
+        let mut sim = meet(seed, Encounter::SomebodyWeKnow);
+        let card = sim.hud().encounter.unwrap();
+        let (dead, friend) = (card.dead.unwrap(), card.choices[0].life.clone().unwrap());
+        assert_eq!(dead.fate, Some(Loss::Starved));
+        assert_eq!(friend.id, sim.tales.legacy.graves[0].friend.unwrap());
+        sim.apply(&Command::Decide { choice: 0 }).unwrap();
+        let events = run(&mut sim, 500);
+        let end = events.iter().find_map(|event| match event {
+            Event::EncounterEnds { ending, whom, lost, .. } => Some((*ending, whom.clone(), lost.clone())),
+            _ => None,
+        });
+        let (ending, whom, lost) = end.expect("it ends");
+        assert_eq!(whom, [dead.name, friend.name.clone()]);
+        let stayed = ending == Ending::DuneStayed;
+        ends[usize::from(stayed)] += 1;
+        assert_eq!(lost, if stayed { vec![friend.name] } else { vec![] });
+        let fate = sim.record.book.iter().find(|named| named.id == friend.id).unwrap().fate;
+        assert_eq!((fate, sim.person(friend.id).is_none()), (stayed.then_some(Loss::Stayed), stayed));
+    }
+    assert!(ends[0] > 1 && ends[1] > 1, "{ends:?}");
+}
+
+#[test]
+fn a_sold_name_is_gone_from_everywhere() {
+    // Of one of our dead, if there is one.
+    let mut sim = game(4);
+    let dead = bury_one(&mut sim);
+    sim.raise(Encounter::WaterSeller, sim.beast.x + 300_000);
+    sim.step();
+    assert_eq!(sim.hud().encounter.unwrap().choices[0].life.as_ref().map(|person| person.id), Some(dead));
+    // Otherwise of one of us.
+    let mut sim = meet(4, Encounter::WaterSeller);
+    let owner = sim.hud().encounter.unwrap().choices[0].life.clone().unwrap();
+    assert!(sim.hud().encounter.unwrap().dead.is_none());
+    answer(&mut sim, 0);
+    assert_eq!(sim.resident(owner.id).unwrap().name, "Somebody");
+    let named = sim.record.book.iter().find(|named| named.id == owner.id).unwrap();
+    assert!(named.sold && named.name == "Somebody" && named.fate.is_none());
+}
+
+#[test]
+fn what_the_water_seller_gives_keeps_us_cool_until_the_border() {
+    let mut sim = meet(5, Encounter::WaterSeller);
+    sim.route.leg.biome = Biome::Desert;
+    sim.lands.desert.heat = FULL / 2;
+    answer(&mut sim, 0);
+    run(&mut sim, 100);
+    let land = sim.hud().land.unwrap();
+    assert!(land.over && land.value == 0 && land.causes.is_empty(), "{land:?}");
+}
+
+#[test]
+fn who_lay_under_the_keel_comes_for_us_even_by_day() {
+    let mut sim = game_with(Encounter::TheShip, 0, Ending::ShipStirred, |_| true);
+    let count = sim.war.foes.iter().filter(|foe| foe.kind == FoeKind::Dry).count();
+    assert!(count > 0 && sim.war.raid.is_some());
+    // They have drunk already, so they last for a while.
+    run(&mut sim, 60);
+    assert!(sim.war.foes.iter().any(|foe| foe.kind == FoeKind::Dry && foe.hostile()));
+    run(&mut sim, 200);
+    assert!(sim.war.foes.is_empty() && sim.war.raid.is_none());
 }

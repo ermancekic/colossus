@@ -218,6 +218,8 @@ impl Sim {
             Some(Hindrance::Plenty)
         } else if !company && self.hunted(site.kind.spec().good) {
             Some(Hindrance::Danger)
+        } else if !company && self.keeps_us_up() {
+            Some(Hindrance::Heat)
         } else if !self.within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
             Some(Hindrance::TooFast)
         } else if !company && self.hands_for(site) == 0 && self.crew(site.id).next().is_none() {
@@ -315,7 +317,7 @@ impl Sim {
     // ------------------------------------------------------ assignment
 
     pub(crate) fn assign_trips(&mut self) {
-        if self.stores_full() || !self.site_coming() {
+        if self.stores_full() || self.keeps_us_up() || !self.site_coming() {
             return;
         }
         let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
@@ -439,7 +441,7 @@ impl Sim {
         person.doing = Doing::Idle;
         person.dir = 1;
         let place = self.route.site(site).filter(|site| site.amount > 0);
-        if self.hunted(place.and_then(|site| site.kind.spec().good)) {
+        if self.hunted(place.and_then(|site| site.kind.spec().good)) || self.keeps_us_up() {
             person.act = Act::Stand { left: 10 };
             return;
         }
@@ -515,6 +517,16 @@ impl Sim {
     fn gather(&mut self, person: &mut Resident, id: u32, left: i32) {
         person.doing = Doing::Gather;
         person.breath = (person.breath + 1).min(BREATH);
+        if self.route.site(id).is_some_and(|site| site.mirage) {
+            // It takes them a while to believe their own hands.
+            person.act = Act::Gather { site: id, left: left + 1 };
+            if left >= MIRAGE_FOOLS {
+                person.act = Act::Home;
+                let fooled = self.crew(id).map(Resident::name).collect();
+                self.see_through(id, fooled);
+            }
+            return;
+        }
         let effort = self.effort(person);
         let found = self.route.site_mut(id).map(|site| (site.kind.spec(), site));
         let Some((&SiteSpec { good: Some(good), hand, pick, .. }, site)) = found else {

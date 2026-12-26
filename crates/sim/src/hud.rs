@@ -345,13 +345,22 @@ impl Sim {
                     marked: site.marked,
                     chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
+                    mirage: site.mirage,
                 })
                 .collect(),
             marks: route
                 .marks
                 .iter()
-                .filter(|mark| (-SITE_PASSED..=sight).contains(&(mark.x - x)))
-                .map(|mark| MarkHud { kind: mark.kind, ahead: (mark.x - x) / 1_000, state: mark.state })
+                // Bones as large as cathedrals can be seen from the border.
+                .filter(|mark| mark.kind == MarkKind::Ribs && mark.x < route.leg.end() || mark.x - x <= sight)
+                .filter(|mark| mark.x - x >= -SITE_PASSED)
+                .map(|mark| MarkHud {
+                    kind: mark.kind,
+                    ahead: (mark.x - x) / 1_000,
+                    state: mark.state,
+                    width: 2 * mark.half() / 1_000,
+                    sleepers: self.known_sleepers(mark),
+                })
                 .collect(),
             fork: fork.then(|| self.fork_hud(ahead)),
         }
@@ -451,6 +460,7 @@ impl Sim {
         tell(AlertCode::Unburied, 2 * u8::from(self.unburied() > 0), None);
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
         tell(AlertCode::Stirring, self.stir_worry(), None);
+        tell(AlertCode::Heat, self.heat_worry(), None);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);
@@ -617,6 +627,7 @@ impl Sim {
             absent: if hindrance == Some(Hindrance::NoHands) { absent.collect() } else { Vec::new() },
             bed: self.bed_to_come().filter(|_| crowded),
             hindrance,
+            mirage: site.mirage,
         })
     }
 }

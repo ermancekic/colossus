@@ -17,9 +17,6 @@ use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 
-/// Reasons shown at once.
-const CAUSES_SHOWN: usize = 3;
-
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Ruins {
@@ -84,9 +81,9 @@ impl Foe {
         }
     }
 
-    /// Out of bed or out of a dream, and up the leg that is next to them, but side by
-    /// side.
-    fn look_for_us(&mut self, beast_x: i32) {
+    /// Out of bed, out of a dream or out of the sand, and up the leg that is next to
+    /// them, but side by side.
+    pub(super) fn look_for_us(&mut self, beast_x: i32) {
         self.face(beast_x);
         self.begin(FoeAct::Rise);
         let near = (self.x - beast_x).clamp(CLIMBS.0 * 1_000, CLIMBS.1 * 1_000);
@@ -299,7 +296,7 @@ impl Sim {
             LandCause::Creaking => self.houses_on_decks() * STIR_CREAKS,
             LandCause::Breaking => count(&|person| self.breaks(person)) * STIR_BREAKS,
             LandCause::Growling if self.stage() >= 2 || self.red.goaded > 0 => STIR_GROWLS,
-            LandCause::Growling | LandCause::Fighting | LandCause::Ringing | LandCause::Rain => 0,
+            _ => 0,
         })
     }
 
@@ -594,13 +591,7 @@ impl Sim {
         match foe.aim {
             _ if foe.act == FoeAct::Rise && foe.age < HUSHED_RISES => {}
             Aim::Dream => self.sleepwalk(foe),
-            Aim::Climb => {
-                foe.set(FoeAct::Climb);
-                foe.h = (foe.h + self.on_rope(HUSHED_CLIMBS)).min(1_000);
-                if foe.h == 1_000 {
-                    (foe.place, foe.h, foe.aim) = (Place::Back, 0, Aim::Kill);
-                }
-            }
+            Aim::Climb => self.climb_bare(foe, HUSHED_CLIMBS, Aim::Kill),
             Aim::Kill => self.search(foe),
             Aim::Retreat => self.climb_down(foe),
             _ => {
@@ -608,10 +599,7 @@ impl Sim {
                     self.attack(foe, &victim);
                     return;
                 }
-                foe.set(FoeAct::Walk);
-                if foe.step_to(self.beast.x + foe.post, HUSHED_WALK) {
-                    (foe.place, foe.x, foe.h, foe.aim) = (Place::Rope, foe.post, 0, Aim::Climb);
-                }
+                self.walk_up(foe);
             }
         }
     }
@@ -852,7 +840,7 @@ impl Sim {
         let reasons = LandCause::ALL.iter().zip(noises).filter(|(_, noise)| *noise != 0);
         let mut causes: Vec<LandReason> = reasons.map(|(cause, noise)| reason(*cause, noise)).collect();
         causes.sort_by_key(|reason| -reason.change.abs());
-        causes.truncate(CAUSES_SHOWN);
+        causes.truncate(super::CAUSES_SHOWN);
         LandHud {
             gauge: Gauge::Stir,
             value: self.stir_shown(),
@@ -870,6 +858,8 @@ impl Sim {
             lull,
             walker: self.walker_hud(),
             ringer: self.ringer_hud(),
+            shade: None,
+            out: None,
         }
     }
 
@@ -915,7 +905,7 @@ impl Sim {
         let stops = ((steady * walks - FULL).max(0) + STOP_TAKES - 1) / STOP_TAKES;
         let each = STOP_TAKES / -STIR_BREATH + PACE_SPEED[Pace::Steady.index()] / ACCELERATION;
         let (stops, ticks) = (stops.cast_unsigned(), (stops * each).cast_unsigned());
-        Catch { gauge: Gauge::Stir, amount, causes, stops, ticks, suits: stops == 0 }
+        Catch { gauge: Gauge::Stir, amount, causes, stops, ticks, gain: 0, suits: stops == 0 }
     }
 
     /// How close they are to waking, as a worry: 0, 2 or 3.

@@ -1,5 +1,6 @@
 //! One test per rule that players rely on.
 
+mod desert;
 mod ruins;
 mod sky;
 mod town;

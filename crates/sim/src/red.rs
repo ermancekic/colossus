@@ -112,6 +112,7 @@ impl Sim {
     pub(crate) fn willing(&self) -> Result<(), Reject> {
         match self.beast.motion {
             BeastMotion::Bristling | BeastMotion::Shaking | BeastMotion::Dead => Err(Reject::BeastUnwilling),
+            _ if self.lands.desert.lies => Err(Reject::BeastUnwilling),
             _ => Ok(()),
         }
     }

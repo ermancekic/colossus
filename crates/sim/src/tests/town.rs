@@ -770,7 +770,8 @@ fn two_ways_always_differ_in_something_anybody_can_see() {
 fn merits(land: Biome) -> Vec<i32> {
     let land = land.spec();
     let middle = |(least, most): (i32, i32)| least + most;
-    let mut merits = vec![-middle(land.length), -middle(land.steep), -middle(land.gap), land.grass, land.travellers];
+    let mut merits =
+        vec![-middle(land.length), -middle(land.steep), -middle(land.gap), land.grass, land.travellers, land.delay];
     merits.extend(land.richness.map(middle));
     merits
 }

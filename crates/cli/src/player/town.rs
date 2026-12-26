@@ -30,7 +30,8 @@ impl Player {
                 SiteKind::Grove => (fed || greedy || view.stock(Good::Wood) < 10) && short(Good::Wood),
                 SiteKind::Rock => (fed || greedy) && short(Good::Stone),
                 SiteKind::Herbs => (fed || greedy) && short(Good::Herbs),
-            } && !(hunted && site.ahead < 600);
+            } && !(hunted && site.ahead < 600)
+                && !site.mirage;
             if wanted && !site.marked || !wanted && site.marked && site.crew == 0 && !greedy {
                 todo.push(Command::MarkSite { site: site.id, on: wanted });
             }

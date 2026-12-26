@@ -56,7 +56,7 @@ impl Sim {
         let ticks = ((goal - x).abs() / speed).clamp(least, 45);
         let aimed = |chance: i32| self.climate().of(SkyPower::Aim, chance);
         let hits = match (kind, mark) {
-            (ShotKind::Arrow, Mark::Person(_)) => aimed(ARCHER_HITS),
+            (ShotKind::Arrow, Mark::Person(_)) => aimed(self.between_the_ribs(ARCHER_HITS)),
             (ShotKind::Arrow, Mark::Foe(id)) => aimed(self.bow_hits(id)),
             (ShotKind::Bolt, _) => aimed(BOLT_HITS),
             _ => 1_000,

@@ -32,6 +32,7 @@ impl Sim {
         table(Head::WaysideAt, Head::WaysideLen, WaysideSlot::STRIDE, Sim::draw_wayside);
         table(Head::CompanionsAt, Head::CompanionsLen, CompanionSlot::STRIDE, Sim::draw_companions);
         table(Head::FrontsAt, Head::FrontsLen, FrontSlot::STRIDE, Sim::draw_fronts);
+        table(Head::MarksAt, Head::MarksLen, MarkSlot::STRIDE, Sim::draw_marks);
 
         self.draw_head(&mut frame);
         self.frame = frame;
@@ -97,6 +98,7 @@ impl Sim {
         }
         set(Head::Gust, self.next_gust().map_or(-1, u32::cast_signed));
         set(Head::Sight, self.sight());
+        set(Head::Heat, self.heat_shown());
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }
@@ -152,7 +154,8 @@ impl Sim {
             let boarding = self.guests.iter().any(|g| g.site == site.id && g.errand == Errand::Board);
             let flags = i32::from(site.marked)
                 | i32::from(!site.passed && self.in_reach(site)) << 1
-                | i32::from(worked || boarding) << 2;
+                | i32::from(worked || boarding) << 2
+                | i32::from(site.mirage) << 3;
             frame.extend([
                 site.id.cast_signed(),
                 site.kind as i32,
@@ -209,7 +212,8 @@ impl Sim {
                 foe.act as i32,
                 foe.age.cast_signed(),
                 foe.dir,
-                (foe.hp * 1_000 / foe.kind.spec().hp).max(1),
+                // Whoever has drunk has more of it than usual.
+                (foe.hp * 1_000 / foe.kind.spec().hp).clamp(1, 1_000),
                 foe.look.into(),
                 foe.carry.map_or(0, |(good, _)| 1 + good as i32),
                 foe.hostile().into(),
@@ -297,6 +301,12 @@ impl Sim {
         for front in self.street() {
             let door = front.door().unwrap_or(front.x);
             frame.extend([front.x / 1_000, front.x, front.look as i32, door]);
+        }
+    }
+
+    fn draw_marks(&self, frame: &mut Vec<i32>) {
+        for mark in &self.route.marks {
+            frame.extend([mark.kind as i32, mark.x, 2 * mark.half(), mark.state as i32]);
         }
     }
 

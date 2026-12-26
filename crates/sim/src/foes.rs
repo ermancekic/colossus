@@ -66,7 +66,7 @@ pub struct Foe {
     pub carry: Option<(Good, i32)>,
     /// Deeds done: visits of a crow, arrows and harpoons shot, fires laid,
     /// boulders thrown, blows at a leg, strikes of the wyrm. Whoever walks in his
-    /// sleep counts the ticks in which he has heard us.
+    /// sleep counts the ticks in which he has heard us, one of the Dry those in the sun.
     pub deeds: u8,
     /// Has been close enough to be seen.
     #[serde(default)]
@@ -202,6 +202,8 @@ impl Sim {
             self.comes_close(&mut foe);
             if let Aim::Fall { vx, vy } = foe.aim {
                 self.tumble(&mut foe, vx, vy);
+            } else if self.withers(&mut foe) {
+                // Nothing of it moves any more.
             } else if foe.frozen > 0 {
                 foe.frozen -= 1;
                 let stands = if foe.kind.spec().fear == Fear::Covers { FoeAct::Cover } else { FoeAct::Frozen };
@@ -222,6 +224,7 @@ impl Sim {
                     FoeKind::Wyrm => self.wyrm(&mut foe),
                     FoeKind::Hushed => self.hushed(&mut foe),
                     FoeKind::Ringer => self.ringer(&mut foe),
+                    FoeKind::Dry => self.dry(&mut foe),
                     // Hounds live in `hounds.rs`.
                     FoeKind::Hound => {}
                 }
@@ -286,8 +289,12 @@ impl Sim {
         let mut told = false;
         let mut sleepers = 0;
         self.war.foes.retain(|foe| {
-            let asleep = foe.act == FoeAct::Lie && foe.age >= HUSHED_RISES;
-            let away = asleep || (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
+            let gone = match foe.act {
+                FoeAct::Lie => foe.kind == FoeKind::Hushed && foe.age >= HUSHED_RISES,
+                FoeAct::Crumble => foe.age >= DRY_CRUMBLES,
+                _ => false,
+            };
+            let away = gone || (foe.world(world) - world).abs() > FOE_GONE || foe.h > CROW_GONE;
             told |= away && Some(foe.id) == scout;
             sleepers += i32::from(away && foe.kind == FoeKind::Hushed);
             stolen += if away { foe.carry.map_or(0, |(_, amount)| amount) } else { 0 };
@@ -346,6 +353,23 @@ impl Sim {
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };
                 foe.x += foe.dir * FOE_FLEES;
             }
+        }
+    }
+
+    /// To the leg of the beast where it goes up, and onto it without a hook.
+    pub(crate) fn walk_up(&self, foe: &mut Foe) {
+        foe.set(FoeAct::Walk);
+        if foe.step_to(self.beast.x + foe.post, foe.kind.spec().pace) {
+            (foe.place, foe.x, foe.h, foe.aim) = (Place::Rope, foe.post, 0, Aim::Climb);
+        }
+    }
+
+    /// Up the flank with bare hands, permille per tick. `then`: what it wants up there.
+    pub(crate) fn climb_bare(&self, foe: &mut Foe, pace: i32, then: Aim) {
+        foe.set(FoeAct::Climb);
+        foe.h = (foe.h + self.on_rope(pace)).min(1_000);
+        if foe.h == 1_000 {
+            (foe.place, foe.h, foe.aim) = (Place::Back, 0, then);
         }
     }
 
@@ -419,7 +443,7 @@ impl Sim {
     }
 
     /// The nearest of ours on the ground around a spot in the world.
-    fn on_foot(&self, x: i32, distance: i32) -> Option<Resident> {
+    pub(crate) fn on_foot(&self, x: i32, distance: i32) -> Option<Resident> {
         let near = |person: &&Resident| {
             person.place == Place::Ground && person.gone.is_none() && (person.x - x).abs() < distance
         };
@@ -502,15 +526,16 @@ impl Sim {
         self.loose(ShotKind::Torch, foe.x + self.beast.x, BACK_HEIGHT + 12_000, Mark::Building(id), foe.id);
     }
 
+    /// Where goods lie, next to somebody among the houses.
+    pub(crate) fn stores_near(&self, foe: &Foe) -> Option<(i32, u8)> {
+        let holds = self.town.buildings.iter().filter(|building| building.done() && building.storage() > 0);
+        let near = holds.min_by_key(|building| ((building.center() - foe.x).abs(), building.id));
+        near.map(|building| (building.center(), building.level))
+    }
+
     fn rob(&mut self, foe: &mut Foe) {
         let stocked = self.stores.used() > 0;
-        let near = self
-            .town
-            .buildings
-            .iter()
-            .filter(|building| building.done() && building.storage() > 0)
-            .min_by_key(|building| ((building.center() - foe.x).abs(), building.id));
-        let Some((x, level)) = near.filter(|_| stocked).map(|building| (building.center(), building.level)) else {
+        let Some((x, level)) = self.stores_near(foe).filter(|_| stocked) else {
             foe.aim = if self.is_scout(foe) { Aim::Retreat } else { Aim::Kill };
             return;
         };

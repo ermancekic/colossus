@@ -4,6 +4,7 @@
 mod beast;
 mod habits;
 mod hush;
+mod shade;
 mod town;
 mod war;
 mod wayside;
@@ -27,8 +28,8 @@ pub struct Player {
     /// Clicks on their way and the ticks they arrive at.
     clicks: VecDeque<(u32, Command)>,
     resting: bool,
-    /// Stands still because somebody listens, or walks softly past somebody, and has
-    /// sent the drummers away.
+    /// Stands still because somebody listens or because there is shade, or walks softly
+    /// past somebody, and has sent the drummers away.
     still: bool,
     soft: bool,
     muted: bool,
@@ -102,8 +103,9 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 15] = [
+const MATTERS: [Matter; 16] = [
     Player::keep_quiet,
+    Player::keep_cool,
     Player::calm_the_beast,
     Player::strike,
     Player::call_back,

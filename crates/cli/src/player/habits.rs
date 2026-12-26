@@ -431,6 +431,7 @@ pub fn land_name(land: Biome) -> &'static str {
         Biome::Meadow => "Weideland",
         Biome::Highland => "Felsenhöhen",
         Biome::Ruins => "Ruinen",
+        Biome::Desert => "Wüste",
     }
 }
 

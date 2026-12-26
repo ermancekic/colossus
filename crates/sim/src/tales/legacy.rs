@@ -2,6 +2,7 @@
 //! the next attack.
 
 use super::calf::Calf;
+use super::dunes::Grave;
 use crate::Sim;
 use crate::api::{Aftermath, Event, FoeKind, Loss, Place};
 use crate::foes::{Aim, Foe};
@@ -38,6 +39,9 @@ pub struct Legacy {
     /// The next fork is known.
     pub foresight: bool,
     pub calf: Option<Calf>,
+    /// Our dead, in the order in which they have died.
+    #[serde(default)]
+    pub graves: Vec<Grave>,
     /// An attack is going on whose beginning has been seen to.
     raided: bool,
 }
@@ -80,7 +84,7 @@ impl Sim {
             }
         }
         // Those who sleep in the city have nothing to do with all this.
-        let raid = self.war.raid.is_some() && self.route.leg.biome.spec().raiders.roams;
+        let raid = self.war.raid.is_some() && self.route.leg.biome.spec().raiders.roam();
         if raid && !self.tales.legacy.raided {
             self.raid_begins();
         }

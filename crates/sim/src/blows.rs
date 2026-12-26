@@ -176,6 +176,8 @@ impl Sim {
     /// There is only so much room between two horns: the nearest ones fly.
     pub(crate) fn before_horns(&self) -> Vec<u32> {
         let mut there = self.on_the_road(TOSS_REACH);
+        // They do not dig.
+        there.retain(|id| self.war.foe(*id).is_none_or(Foe::above_ground));
         there.truncate(TOSS_MOST);
         there
     }
@@ -189,7 +191,7 @@ impl Sim {
         let reach = if hoarse { HOARSE_REACH } else { ROAR_REACH };
         let hears = |foe: &&Foe| {
             let near = (foe.world(self.beast.x) - self.beast.x).abs() < reach;
-            let deaf = foe.spared() || matches!(foe.aim, Aim::Flee | Aim::Fall { .. });
+            let deaf = foe.spared() || !foe.above_ground() || matches!(foe.aim, Aim::Flee | Aim::Fall { .. });
             foe.hp > 0 && near && foe.kind.spec().fear != Fear::None && !deaf
         };
         let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() < reach);

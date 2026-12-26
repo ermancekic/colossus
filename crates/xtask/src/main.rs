@@ -127,6 +127,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         LandReason,
         WalkerHud,
         RingerHud,
+        ShadeHud,
         RouteHud,
         SkyHud,
         WeatherHud,
@@ -174,6 +175,8 @@ fn types() -> Result<(), Box<dyn Error>> {
     orders!(
         Pace,
         Biome,
+        MarkKind,
+        MarkState,
         Good,
         BuildingKind,
         Job,
@@ -229,6 +232,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         ("WaysideSlot", frame::WaysideSlot::NAMES),
         ("CompanionSlot", frame::CompanionSlot::NAMES),
         ("FrontSlot", frame::FrontSlot::NAMES),
+        ("MarkSlot", frame::MarkSlot::NAMES),
     ] {
         writeln!(layout, "\nexport const {name} = {{")?;
         for (index, slot) in slots.iter().enumerate() {

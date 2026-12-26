@@ -14,21 +14,22 @@ type Happens = fn(&[Event], &Hud) -> bool;
 /// Lands in which something can happen.
 const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
+const DESERT: &[Biome] = &[Biome::Desert];
+const RAINY: &[Biome] = &[Biome::Meadow, Biome::Highland, Biome::Ruins];
 const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 15] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 23] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
-    ("raid", ANYWHERE, |events, _| {
-        events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
-    }),
+    ("raid", ANYWHERE, |events, _| attacks(events)),
     ("tale", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
     ("evening", ANYWHERE, |events, _| turns(events, DayPart::Evening)),
     ("night", ANYWHERE, |events, _| turns(events, DayPart::Night)),
-    ("rain", ANYWHERE, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Rain })),
+    ("morning", ANYWHERE, |events, _| turns(events, DayPart::Morning)),
+    ("rain", RAINY, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Rain })),
     ("storm", OPEN, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Storm })),
     ("fog", MISTY, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Fog })),
     ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
@@ -37,7 +38,18 @@ const OCCASIONS: [(&str, &[Biome], Happens); 15] = [
     ("ringer", RUINS, |events, hud| !last(hud) && events.contains(&Event::RingerWakes)),
     // The last attack: there he does not sleep, and he does not come alone.
     ("gate", RUINS, |events, hud| last(hud) && events.contains(&Event::RingerWakes)),
+    ("sun", DESERT, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
+    ("shade", DESERT, |_, hud| hud.land.as_ref().is_some_and(|land| land.out.is_some())),
+    ("mounds", DESERT, |_, hud| hud.route.marks.iter().any(|mark| mark.sleepers > Some(0))),
+    ("awake", DESERT, |events, _| events.iter().any(|event| matches!(event, Event::DryRise { .. }))),
+    ("mirage", DESERT, |_, hud| hud.route.sites.iter().any(|site| site.mirage)),
+    ("storm", DESERT, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Sandstorm })),
+    ("gate", DESERT, |events, hud| last(hud) && attacks(events)),
 ];
+
+fn attacks(events: &[Event]) -> bool {
+    events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
+}
 
 fn turns(events: &[Event], to: DayPart) -> bool {
     events.iter().any(|event| matches!(event, Event::DayTurns { part, .. } if *part == to))

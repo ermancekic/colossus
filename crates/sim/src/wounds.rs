@@ -64,6 +64,18 @@ impl Sim {
         false
     }
 
+    /// Goes down without a blow, with so much life left at most.
+    pub(crate) fn faint(&mut self, id: u32, life: i32) {
+        let Some(index) = self.people.iter().position(|person| person.id == id) else { return };
+        let mut person = self.people[index];
+        self.drop_load(&mut person);
+        person.life = person.life.min(life);
+        person.act = Act::Down { left: DOWN_TICKS };
+        self.people[index] = person;
+        let x = person.world(self.beast.x) - self.beast.x;
+        self.events.push(Event::Fainted { resident: id, name: person.name(), x });
+    }
+
     /// Whoever fights or falls lets go of the goods. On the back others pick them up.
     fn drop_load(&mut self, person: &mut Resident) {
         if let Some((good, amount)) = person.carry.take()

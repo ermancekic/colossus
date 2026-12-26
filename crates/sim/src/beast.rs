@@ -156,6 +156,11 @@ impl Beast {
         (self.motion, self.motion_age, self.motion_len) = (motion, 0, ticks);
     }
 
+    /// Too weak for one more step, for a while.
+    pub fn lie_down(&mut self) {
+        self.set_motion(BeastMotion::Exhausted, 0);
+    }
+
     /// Rolls to a halt at the end of the journey.
     pub fn come_to_rest(&mut self) {
         self.speed = (self.speed - ACCELERATION).max(0);
@@ -233,8 +238,9 @@ impl Sim {
         easy.into_iter().find(|(cause, enough)| now[cause.index()] < enough / 2).map(|(cause, _)| cause)
     }
 
+    /// The frost bites, or the night in the dunes.
     pub(crate) fn cold(&self) -> i32 {
-        self.route.cold(self.beast.x)
+        self.route.cold(self.beast.x).max(-self.warmth())
     }
 
     pub(crate) fn phase_beast(&mut self) {
@@ -316,6 +322,7 @@ impl Sim {
     pub(crate) fn stands_for(&self) -> u32 {
         let beast = &self.beast;
         match beast.motion {
+            BeastMotion::Exhausted if self.lands.desert.lies => self.lies_for(),
             BeastMotion::Exhausted => {
                 ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
             }
@@ -695,6 +702,7 @@ impl Sim {
         let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
         let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard();
         let tires = !self.dares_not_let_go();
+        let sunk = self.lands.desert.lies;
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
@@ -734,7 +742,7 @@ impl Sim {
                 return;
             }
             BeastMotion::Grazing if !over && grazes => return,
-            BeastMotion::Exhausted if beast.stamina < EXHAUSTED_UNTIL => return,
+            BeastMotion::Exhausted if sunk || beast.stamina < EXHAUSTED_UNTIL => return,
             BeastMotion::Grazing | BeastMotion::Exhausted => {
                 self.go_on();
                 if self.beast.motion == BeastMotion::Walking {
