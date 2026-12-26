@@ -275,6 +275,13 @@
     color: var(--gold);
     transform: translateY(-3px);
   }
+/* The sky is as red as the warnings then. On dark cloth they are read again. */
+.red-2 .news :is(.level-3, .message.urgent) {
+  width: fit-content;
+  padding-right: 5px;
+  background: var(--ink);
+}
+
 }
 .stores-card {
   display: grid;
