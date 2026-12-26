@@ -5,8 +5,10 @@ import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { beyond } from '../../web/src/world/edge-marks';
 import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind, type Place } from '../../web/src/generated/types';
+import { LANDS } from '../../web/src/world/land/lands';
 import { chillOf } from '../../web/src/world/light/chill';
 import { leanTo, leanToFire, threatsOf, type Threat } from '../../web/src/world/watch';
+import { readPng } from '../support/png';
 
 describe('atlas', () => {
   it('places pictures inside the width without overlaps', () => {
@@ -60,6 +62,17 @@ describe('camera', () => {
       // Hounds and raiders run up to eight units before the walking line.
       expect(camera.homeY + 9 * camera.zoom).toBeLessThan(height - bar);
       expect(Number.isInteger(camera.homeY)).toBe(true);
+    }
+  });
+});
+
+describe('the plane before the eye', () => {
+  it.each(Object.entries(LANDS))('leaves out only whole things in the %s', (_, { art, near }) => {
+    const { width, data } = readPng(`web/public/assets/${art.near.file}.png`);
+    const drawn = (column: number) => data.some((color, i) => i % width === column && color >>> 24 > 0);
+    for (const { from, to } of near.rare) {
+      expect([from - 1, to].map(drawn), `columns beside ${from} to ${to}`).toEqual([false, false]);
+      expect(drawn((from + to) >> 1)).toBe(true);
     }
   });
 });

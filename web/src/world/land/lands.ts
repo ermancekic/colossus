@@ -7,6 +7,7 @@ import { fx, highland, landExtras, meadow, ruins, type SpriteSpec } from '../../
 import { BIOME, type Biome } from '../../generated/types';
 import type { TextureStore } from '../scene';
 import type { Color } from './backdrop';
+import type { Rare } from './layer';
 
 /** The planes, the small things by the wayside and the wonders at the horizon. */
 type LandArt = Readonly<Record<keyof typeof meadow, SpriteSpec>>;
@@ -38,6 +39,11 @@ export interface Landscape {
   readonly clouds: number;
   /** Lies over the small things by the wayside, 0xrrggbb: whoever walks between them has to stand out. */
   readonly litter: number;
+  /**
+   * The dark plane before the eye: what is only now and then in it, and how many
+   * units it lies lower on small screens, so that it hides nobody on the road.
+   */
+  readonly near: { readonly rare: readonly Rare[]; readonly lower: number };
   readonly flutterers: readonly Flutterer[];
   readonly bolters: readonly Bolter[];
   /** Autumn leaves that sail by per second on a screen of 640 units. 0: not even its groves have any to shed. */
@@ -45,6 +51,8 @@ export interface Landscape {
 }
 
 const PLAIN = [0xffffff];
+/** Grass and stones, low enough and always welcome. */
+const GRASSES = { rare: [], lower: 0 };
 
 export const LANDS: Readonly<Record<Biome, Landscape>> = {
   meadow: {
@@ -53,6 +61,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     air: [0.87, 0.88, 0.75],
     clouds: 0xf6f8f0,
     litter: 0xffffff,
+    near: GRASSES,
     flutterers: [{ art: fx.butterfly, count: 5, tints: [0xffffff, 0xf0deb4, 0xe8785a] }],
     bolters: [{ art: fx.hare, count: 2, tints: PLAIN }],
     leaves: 0.9,
@@ -63,6 +72,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     air: [0.79, 0.84, 0.9],
     clouds: 0xe2eaf4,
     litter: 0xffffff,
+    near: GRASSES,
     flutterers: [],
     bolters: [],
     leaves: 0.9,
@@ -74,6 +84,14 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     clouds: 0xfff4e0,
     // They are of the same pale stone as the Hushed in their nightgowns.
     litter: 0xb4a5a8,
+    near: {
+      rare: [
+        // The pillar with a hat on, and the hand of a statue. Never both at once.
+        { from: 18, to: 232, every: 3, nth: 0 },
+        { from: 412, to: 516, every: 3, nth: 1 },
+      ],
+      lower: 32,
+    },
     flutterers: [],
     bolters: [{ art: fx.cat, count: 2, tints: PLAIN }],
     leaves: 0,
