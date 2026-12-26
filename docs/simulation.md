@@ -244,7 +244,7 @@ Regeln in `lands/ruins.rs`, die Häuser am Weg in `lands/street.rs`, jede Zahl i
 - **An der Gabelung** steht der Preis in Zeit (`Catch::stops`, `ticks`): gerechnet mit der Länge des Wegstücks, dem normalen Schritt und dem, was in unserer Stadt dauernd Lärm macht, also Trommel, Baustellen und Gebäude auf Hochdecks. Ein Halt nimmt 700 zurück und kostet eine Viertelminute. `suits` heißt: ohne einen Halt.
 - **Was bleibt:** Das Kind hinter dem Vorhang wacht nach vier Minuten auf (+9 % Mut), das fremde Buch steht mit 212 Namen in unserem (`Record::carried`), und `Record::passed` weiß von jeder Landschaft, ob dort jemand unseretwegen aufgewacht ist, auch ein Schlafwandler. An der Grenze sagt es `LandLeft`, und wer leise war, bekommt einen Abschied.
 
-**Leise oder laut:** Beides trägt, je nach Stadt (`colossus worth manners`). LEISELAUT
+**Leise oder laut:** Beides trägt, je nach Stadt (`colossus worth manners`). Wer sorgfältig baut, kommt leise und laut gleich oft an (83 und 86 von 100). Laut geht je Wegstück 10 bis 15 Sekunden schneller und kostet je Reise 6,6 statt 2,4 Menschen. Eine Stadt voller Waffen fährt laut besser, auch weil die offenen Häuser sie nähren. Ohne eine Waffe bringt laut auf Wegstück 2 fast alle ins Bett, ab Wegstück 4 sterben drei und mehr je Durchquerung, und nur 27 von 100 kommen an.
 
 ## Begegnungen
 
@@ -338,17 +338,17 @@ Ziele, an denen die Zahlen hängen:
 - Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf und roter Weg (je 60 bis 85) sind echte Möglichkeiten, Blutrausch endet im Untergang. Eine Stadt voller Waffen ist klein und beweglich, darum wiegen Nester und Kessel schwer.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
-Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 32, »eilt immer« mit 45 und der rote Weg mit 90 von 100, dazu die zweite Reise, die nur jedem sechsten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
+Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 33, »eilt immer« mit 44 und der rote Weg mit 88 von 100, dazu die zweite Reise, die nur jedem siebten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
 
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 11 von 20 kommen an, im Schnitt nach 25 Minuten mit 15 Leuten |
-| ebenso, aber ohne Wachen | 11 von 20, mit 17 Leuten |
-| ohne Wachen und ohne Schläge des Tiers | 3 von 20 |
+| vernünftig | 15 von 20 kommen an, im Schnitt nach 25 Minuten mit 16 Leuten |
+| ebenso, aber ohne Wachen | 13 von 20, mit 14 Leuten |
+| ohne Wachen und ohne Schläge des Tiers | 5 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
-| roter Weg | 18 von 20, im Schnitt nach 24 Minuten, mit 6 Leuten und gut halber Gesundheit |
+| roter Weg | 15 von 20, im Schnitt nach 24 Minuten, mit 8 Leuten und gut halber Gesundheit |
 | jede Tat, sooft es geht | niemand |
 | tut nichts | verliert nach 12 bis 15 Minuten |
 
