@@ -405,7 +405,7 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
 }
 
 /** Units from its beginning after which nobody has only just come into a stretch. */
-const ENTERED = 400;
+const ENTERED = 150;
 
 /**
  * Every new landscape is worth a few big words. So is the moment in which the warm valley is left again.

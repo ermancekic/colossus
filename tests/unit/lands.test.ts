@@ -28,6 +28,14 @@ test('a fork tells what the land will cost us in time, and the tip only what of 
   expect(meetsAbout(twice, [reason('drum', 1, 6)])).toContain('Take the drummer off it.');
 });
 
+test('the warning names both ways to be quiet, and what the faster one costs', () => {
+  const { remedy } = t.gauges.stir;
+  expect(remedy({ still: false, holds: false })).toBe('Stand still (Q). Hold on (X) is faster, but nobody works.');
+  expect(remedy({ still: true, holds: false })).toBe('Good. Hold on (X) is faster, but nobody works.');
+  expect(remedy({ still: false, holds: true })).toBe('Stand still (Q), too.');
+  expect(remedy({ still: true, holds: true })).not.toMatch(/\([QX]\)/);
+});
+
 test('the signs of the Fallen City count beds, not attackers', () => {
   const { signs } = t.lands.ruins;
   expect([signs?.crows?.[0], signs?.calm?.[0]]).toEqual(['Many beds', 'Few beds']);
