@@ -1396,3 +1396,17 @@ fn behind_the_gate_they_stand_and_look_after_us() {
     assert!(hushed.iter().all(|foe| foe.act == FoeAct::Listen && (foe.x - gate).abs() < 60_000), "{hushed:?}");
     assert_eq!(sim.war.foes.iter().find(|foe| foe.kind == FoeKind::Ringer).unwrap().act, FoeAct::Sit);
 }
+
+#[test]
+fn nobody_overlooks_that_the_town_lies_there_while_they_are_among_us() {
+    let level = |down: usize| {
+        let mut sim = woken(4);
+        for person in sim.people.iter_mut().take(down) {
+            person.life = DOWN_BELOW - 1;
+        }
+        let alerts = sim.hud().alerts;
+        alerts.iter().find(|alert| alert.code == AlertCode::Wounded).map(|alert| (alert.level, alert.people.len()))
+    };
+    // Twelve of us: in a fight only the most urgent worries are shown.
+    assert_eq!((level(0), level(3), level(4)), (None, Some((2, 3)), Some((3, 4))));
+}

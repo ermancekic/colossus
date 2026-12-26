@@ -478,12 +478,14 @@ impl Sim {
         let homeless = who(&|person| person.home.is_none(), |person| person.rest);
         let crowded = self.town.beds() < self.people.len() as u32;
         let anybody = |people: &[u32], level: u8| if people.is_empty() { 0 } else { level };
+        let many = |count: usize| count > 1 && count * 3 >= self.people.len();
         [
             (AlertCode::FallingBehind, anybody(&behind, 3), behind),
             (AlertCode::Starving, anybody(&starving, 3), starving),
             (AlertCode::NoFood, if empty { 2 + u8::from(!hungry.is_empty()) } else { 0 }, Vec::new()),
             (AlertCode::PeopleHungry, anybody(&hungry, if empty { 2 } else { 1 }), hungry),
-            (AlertCode::Wounded, anybody(&wounded, 2), wounded),
+            // When every third lies there it is told in the middle of a fight, too.
+            (AlertCode::Wounded, anybody(&wounded, 2 + u8::from(many(wounded.len()))), wounded),
             (AlertCode::NoBeds, u8::from(crowded), homeless),
         ]
         .into_iter()
