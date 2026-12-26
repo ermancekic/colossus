@@ -50,8 +50,8 @@ float struck(float column, float height) {
   float bend = mix(scatter(vec2(row, uBolt.y)), scatter(vec2(row + 1.0, uBolt.y)), part) - 0.5;
   float trunk = abs(column - uBolt.x - 26.0 * bend - 0.09 * height);
   float arm = mix(scatter(vec2(row, uBolt.y + 5.0)), scatter(vec2(row + 1.0, uBolt.y + 5.0)), part) - 0.5;
-  float fork = height > 95.0 || height < 40.0 ? 99.0 : abs(column - uBolt.x + 0.55 * (95.0 - height) - 14.0 * arm - 9.0);
-  if (height > 210.0) return 0.0;
+  float fork = height > 235.0 || height < 165.0 ? 99.0 : abs(column - uBolt.x + 0.6 * (235.0 - height) - 14.0 * arm - 21.0);
+  if (height > 335.0) return 0.0;
   return max(1.0 - 0.34 * floor(trunk), 0.6 - 0.34 * floor(fork));
 }
 
@@ -96,7 +96,7 @@ void main() {
   float below = floor((1.0 - smoothstep(10.0, 170.0, height)) * 12.0 + grain) / 12.0;
   color = mix(color, uAir, 0.9 * below * smoothstep(0.0, 60.0, inside));
   if (uBolt.z > 0.0) {
-    vec2 away = vec2(column - uBolt.x, 1.3 * (height - 150.0));
+    vec2 away = vec2(column - uBolt.x, 1.2 * (height - 210.0));
     float near = exp(-dot(away, away) / 42000.0);
     color += FLASH * floor(uBolt.z * (0.12 + near * (0.35 + 0.65 * light)) * 10.0 + grain) / 10.0 * 0.62;
     if (uBolt.w > 0.0) color = mix(color, vec3(0.97, 0.96, 1.0), clamp(struck(column, height), 0.0, 1.0));

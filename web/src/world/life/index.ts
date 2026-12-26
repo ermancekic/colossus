@@ -152,10 +152,10 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'gust':
         birds.scare();
         scene.jolt(event.held ? 0.3 : 0.6);
-        // It breaks on whatever stands up there.
+        // It breaks on whatever stands up there, and takes the water off the roofs.
         for (const { kind, level, root, height, width, finished } of town.all()) {
           if (kind !== 'deck' && level === 0) continue;
-          effects.dust(root.x + width / 2, root.y - height * 0.6, 8, 2);
+          effects.steam(root.x + width * 0.3, root.y - height * 0.7, width * 0.4);
           if (finished && !event.held) effects.crumbs('wood', root.x + width * 0.4, root.y - height * 0.7, 1, 3);
         }
         break;

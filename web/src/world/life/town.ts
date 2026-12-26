@@ -15,9 +15,9 @@ const BRISTLING = BEAST_MOTION.indexOf('bristling');
 /** Milliseconds between two taps of the drum while no foot lands. */
 const SLOW_BEAT_MS = 2400;
 
-/** Pixels by which a gust bends a house at the top, on the back and on a deck, and how much wider it blows up a tent. */
+/** Pixels by which a gust bends a house at the top, on the back and on a deck. Tents bend further, and blow up by this part of their width. */
 const BENDS = [1.2, 3] as const;
-const SWELLS = 0.13;
+const TENT = { bends: 3.4, swells: 0.2 } as const;
 
 /** Everything that is built on the beast. */
 export class Town {
@@ -221,8 +221,9 @@ export class Town {
     const wind = weather.blows(x);
     const force = Math.abs(wind);
     const beat = calm ? 0 : Math.sin(this.#wind * 0.011 + building.id * 2);
-    const bent = wind * BENDS[level > 0 ? 1 : 0] * (1 + 0.35 * force * beat);
-    const swell = building.kind === 'tent' ? SWELLS * force * (0.75 + 0.5 * beat) : 0;
+    const tent = building.kind === 'tent';
+    const bent = wind * (tent ? TENT.bends : BENDS[level > 0 ? 1 : 0]) * (1 + 0.35 * force * beat);
+    const swell = tent ? TENT.swells * force * (0.7 + 0.5 * beat) : 0;
     building.lean((back.lag * height * swing) / 100 + bent, step, swell);
   }
 
