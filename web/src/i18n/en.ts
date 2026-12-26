@@ -44,7 +44,7 @@ import type {
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
 import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
-import { fireside, hours, lights, nightfall, skies, weather } from './sky';
+import { fireside, hours, lights, skies, weather } from './sky';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
@@ -416,13 +416,7 @@ const events: EventTexts = {
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
-  day_turns: ([e]) =>
-    ({
-      morning: 'It is getting light.',
-      day: 'The sun is up.',
-      evening: 'The shadows grow long.',
-      night: nightfall(e!.lamps),
-    })[e!.part],
+  day_turns: ([e]) => `${hours.names[e!.part]}.`,
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
   weather_ends: ([e]) => skies[e!.kind].ends,

@@ -99,6 +99,8 @@ export class Sky {
   #lostUs = false;
   /** Who has died since the night fell, and whether nobody has left us either. `null`: we have not seen it fall. */
   #night: { dead: string[]; whole: boolean } | null = null;
+  /** It is dark, and nobody has said yet how many we are. */
+  #uncounted = false;
 
   /** `hushed`: the picture is telling something on its own. */
   constructor(session: GameSession, hushed: Readable<boolean>) {
@@ -129,7 +131,16 @@ export class Sky {
   set room(room: Room) {
     if (room === this.#room) return;
     this.#room = room;
+    const { sky, people } = this.#session.hud.get();
+    if (sky.part === 'night') this.#countLamps(people.count);
     this.#go();
+  }
+
+  /** Once a night, and not in the middle of a fight. After it there may be fewer. */
+  #countLamps(lamps: number): void {
+    if (!this.#uncounted || this.#room < ROOM.peace) return;
+    this.#uncounted = false;
+    this.say({ line: t.hours.nightfall(lamps) }, ROOM.peace, false);
   }
 
   /** `needs`: where it may be said. `lasting`: worth telling however long it has to wait. */
@@ -267,12 +278,16 @@ export class Sky {
         return;
       }
       case 'day_turns': {
-        const night = this.#night;
-        if (event.part === 'night') this.#night = { dead: [], whole: true };
-        else if (event.part === 'morning') this.#night = null;
-        else return;
-        const line = event.part === 'morning' && night ? t.hours.daybreak(night) : t.events.day_turns([event], beast);
-        return this.say({ line }, ROOM.peace, false);
+        if (event.part === 'night') {
+          this.#night = { dead: [], whole: true };
+          this.#uncounted = true;
+          this.#countLamps(event.lamps);
+        } else if (event.part === 'morning') {
+          this.#uncounted = false;
+          this.say({ line: t.hours.daybreak(this.#night) }, ROOM.peace, false);
+          this.#night = null;
+        }
+        return;
       }
       case 'weather_begins': {
         // Where somebody listens for us the rain is worth more than elsewhere.

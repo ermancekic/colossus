@@ -41,7 +41,7 @@ export function WeatherLine({ level, brief }: { level: number; brief: boolean })
         <Icon name={kind} />
         <span>{text}</span>
       </li>
-      {!brief && (level > 1 || !here) && <li className="alert remedy">{advice}</li>}
+      {!brief && (kind === 'storm' || !here) && <li className="alert remedy">{advice}</li>}
     </>
   );
 }

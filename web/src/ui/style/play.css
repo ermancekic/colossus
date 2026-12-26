@@ -509,7 +509,6 @@
   right: 10px;
   height: 18px;
   background: var(--ink);
-  opacity: 0.55;
 }
 .walker {
   position: absolute;

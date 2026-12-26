@@ -7,7 +7,7 @@ import { deedsOfTheRoad } from './tales';
 /** What more or less of it means for us, in the middle of a sentence. */
 const powers: Record<SkyPower, readonly [less: string, more: string]> = {
   sight: ['nobody sees far', 'we see farther'],
-  rope: ['ropes are quick', 'wet ropes are slow'],
+  rope: ['ropes are slow', 'ropes are quick'],
   aim: ['arrows go astray', 'arrows find their mark'],
   fire: ['fires go out', 'fires spread'],
   garden: ['gardens hardly grow', 'gardens grow faster'],
@@ -40,24 +40,24 @@ export const hours = {
   now,
   /** Beside a death at night, when a lamp burns for each of us. */
   lampOut: 'A lamp goes out.',
-  /** `dead`: who has died since nightfall. `whole`: nobody has left us either. */
-  daybreak: ({ dead, whole }: { dead: readonly string[]; whole: boolean }): string => {
+  /** Written small across the sky once the night has fallen. */
+  nightfall: (lamps: number) => `Night. ${capital(f.words(lamps))} ${lamps === 1 ? 'lamp' : 'lamps'}.`,
+  /** And in the morning. `dead`: who has died since then. `whole`: nobody has left us either. `null`: nobody has counted. */
+  daybreak: (night: { dead: readonly string[]; whole: boolean } | null): string => {
     const light = 'It is getting light.';
+    if (!night) return light;
+    const { dead, whole } = night;
     if (dead.length === 0) return whole ? `${light} Nobody is missing.` : light;
     const who = dead.length > NAMED ? `${capital(f.words(dead.length))} of us` : f.list(dead);
     return `${light} ${who} ${dead.length === 1 ? 'does' : 'do'} not see it.`;
   },
   /** What the beast has to do for the evening circle, and what is going on once it stands. `left`: until they sit. */
   circle: {
-    ask: 'Rest now (Q), and all sit by the fire',
+    ask: 'Rest (Q) for a story by the fire',
     gathers: (left: string) => `They gather by the fire: ${left}`,
   },
   circleAbout: 'Once a night, if the beast stands still long enough. It lifts the spirit and ends all mourning.',
 };
-
-/** Written small across the sky when the night falls. */
-export const nightfall = (lamps: number): string =>
-  `Night. ${capital(f.words(lamps))} ${lamps === 1 ? 'lamp' : 'lamps'}.`;
 
 /** What the advice depends on. Whatever is not said is not so. */
 export interface WeatherFacts {
@@ -95,7 +95,7 @@ export const skies: Record<Weather, WeatherWords> = {
       if (heard) return here ? 'It drowns half our noise. Be loud now.' : 'It will drown half our noise. Be loud then.';
       return here ? 'Wet ropes are slow. Call nobody late.' : 'Wet ropes are slow. Fetch before it comes.';
     },
-    mood: ['likes the rain', 'hates the rain'],
+    mood: ['likes the rain', 'is wet to the skin'],
   },
   storm: {
     name: 'Storm',
@@ -103,7 +103,7 @@ export const skies: Record<Weather, WeatherWords> = {
     ends: 'The storm has let go of us.',
     about: 'Its gusts tear at everything on High Decks.',
     advice: ({ here, high, holds }) => {
-      if (!high) return 'Nothing of ours stands high. Let it blow.';
+      if (!high) return 'Nothing of ours stands high. But let nobody on a rope now.';
       if (holds) return 'Good. Let go (X) between the gusts to work.';
       return here ? 'Hold on (X) before it comes.' : 'Hold on (X) whenever the flags stand straight.';
     },
@@ -127,7 +127,7 @@ export const skies: Record<Weather, WeatherWords> = {
       if (down) return here ? 'Blow the horn (H). It grinds them down.' : 'Blow the horn (H) before it comes.';
       return here ? 'Let nobody climb down now.' : 'Let nobody climb down when it comes.';
     },
-    mood: ['likes the sand', 'hates the sand'],
+    mood: ['likes the sand', 'has sand in its eyes'],
   },
 };
 
