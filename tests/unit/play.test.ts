@@ -161,6 +161,7 @@ test('right before the border nobody is told to stand still any more', () => {
     'We are out.',
     [],
   ]);
+  expect(adviceOf(listening([HUSHED], {}, { arms: true }, beyond))).toBe('We are out.');
   // Whoever stands already stays with it.
   expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, {}, close))).toBe('Nobody breathes.');
 });

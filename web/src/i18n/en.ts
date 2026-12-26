@@ -1322,7 +1322,7 @@ export const t = {
     asleep: 'They sleep again',
     doors: 'Doors open along the street.',
     /** Of the first of them that has been slain. */
-    nightgown: 'Nobody cheers, and nobody will forget it.',
+    nightgown: 'Nobody cheers.',
     /** He has not heard us. */
     relief: 'Behind him everybody breathes again.',
     seeks: 'He looks for us.',
