@@ -76,8 +76,8 @@ export class Light {
     const u = this.#uniforms;
     const across = (x: number) => Math.round(((x - camera.left) * camera.zoom * STEPS) / camera.width) / STEPS;
     u.uShade.set(look.shade);
-    // The night leaves little to take away.
-    u.uShade[3] = Math.round(look.shade[3] * shown * (1 - 0.6 * night) * STEPS) / STEPS;
+    // The night takes enough by itself, and then all of this need not be drawn.
+    u.uShade[3] = Math.round(look.shade[3] * shown * (1 - night) * STEPS) / STEPS;
     u.uUnder[0] = Math.max(-1, across(sky.from));
     u.uUnder[1] = Math.min(2, across(sky.to));
     painting.view.visible = warm + cold + u.uShade[3] > LEAST;

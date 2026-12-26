@@ -90,6 +90,8 @@ const CLOUDS = { ahead: -520, after: -170, clears: 700, passes: 0.9, gone: 460 }
 /** Milliseconds it takes to come out of the haze, and to give way to another one. */
 const SHOWS_MS = 2500;
 
+/** Units per second that rain seems to fall far away. */
+const FALLS = 300;
 /** Milliseconds until the land has dried again. */
 const DRIES_MS = 50_000;
 
@@ -148,6 +150,8 @@ export class WeatherView {
   /** Its edges on the road and those of its clouds on the horizon. */
   readonly road: Span = { from: Infinity, to: Infinity };
   readonly sky: Span = { from: Infinity, to: Infinity };
+  /** Units the rain in the distance has fallen, starting over now and then. */
+  fallen = 0;
   /** How wet the land is, 0..1, and from where on. It takes its time to dry. */
   readonly wet = { amount: 0, from: Infinity };
   /**
@@ -188,7 +192,7 @@ export class WeatherView {
   /** The wind `x` units from the beast's centre, -1..1, negative against the way we walk. */
   blows(x: number): number {
     const { steady, gust, front } = this.gale;
-    return steady + gust * smoothstep(front - 10, front + 90, x) * (1 - smoothstep(front + 420, front + 760, x));
+    return steady + gust * smoothstep(front - 100, front, x) * (1 - smoothstep(front + 420, front + 760, x));
   }
 
   /** `calm`: whoever asked for less motion gets a steady wind. */
@@ -209,6 +213,7 @@ export class WeatherView {
     this.from = now(Head.WeatherFrom);
     this.to = now(Head.WeatherTo);
 
+    this.fallen = (this.fallen + (FALLS * moment.dt) / 1000) % 9000;
     this.#pass(step, fresh, 1 - current[Head.Cold]! / 1000);
     this.#place(beastX, camera);
     this.#soak(step, beastX);
