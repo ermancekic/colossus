@@ -516,6 +516,8 @@ export interface AlertFacts {
   lift: LiftState;
   /** What the land measures has gone too far. */
   awake: boolean;
+  /** There is danger, and room for one short line only. */
+  brief: boolean;
 }
 
 export const t = {
@@ -1286,12 +1288,22 @@ export const t = {
     return `It has stopped shaking. ${cracked || 'Nothing fell.'}`;
   },
 
+  /** The same while there is danger, when one short line is all there is room for. */
+  shakenBriefly: (lost: number, thrown: number, damaged: number): string => {
+    const cracked = damaged > 0 ? `, ${f.number(damaged)} damaged` : '';
+    if (thrown > 0 && lost > 0) return `${f.number(thrown)} of us, ${many(lost, 'house', 'houses')} gone`;
+    if (thrown > 0) return `${f.number(thrown)} thrown off${cracked}`;
+    if (lost > 0) return `${many(lost, 'house', 'houses')} gone${cracked}`;
+    return damaged > 0 ? `${many(damaged, 'house', 'houses')} damaged` : 'Nothing fell.';
+  },
+
   /** What is written across the sky. */
   sky: {
     raidOver: 'They are gone',
     /** They have only gone back to bed. */
     asleep: 'They sleep again',
     doors: 'Doors open along the street.',
+    bell: 'He reaches for his bell.',
     watch: 'Somebody else has the watch.',
     /** Of the clan, which stays outside. */
     omen: 'That should have told us something.',
@@ -1303,7 +1315,6 @@ export const t = {
     giants: { title: 'The giants answer', line: 'Far away they call back. The attackers hear it, too, and run.' },
     /** `lost`: their names, or only how many. */
     toll: ({ slain, stolen }: { slain: number; stolen: number }, lost: readonly string[] | number): string => {
-    bell: 'He reaches for his bell.',
       const theirs = slain > 0 ? f.number(slain) : null;
       let dead: string;
       if (typeof lost === 'number' ? lost === 0 : lost.length === 0) {
@@ -1348,7 +1359,7 @@ export const t = {
       count === 1 && building
         ? `Nobody works here: ${buildings[building]}`
         : `${f.number(count)} buildings stand still`,
-    stirring: ({ awake }) => (awake ? 'They are awake' : gauges.stir.warns),
+    stirring: ({ awake, brief }) => (awake ? 'They are awake' : brief ? gauges.stir.warnsBriefly : gauges.stir.warns),
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1470,6 +1481,8 @@ export const t = {
   hornAbout: 'Calls everyone on the ground home at once.',
   hornRelieves: 'It is the old sign: somebody else has the watch.',
   nobodyDown: 'Nobody is on the ground.',
+  /** The Ringer is in sight. */
+  hornTooFar: 'He is still too far away to hear it.',
 
   common: {
     close: 'Close',
@@ -1481,8 +1494,6 @@ export const t = {
   loading: 'The beast is waking up …',
   loadingFailed: 'The game could not start. The browser has to allow WebGL 2 and WebAssembly.',
 
-  /** The Ringer is in sight. */
-  hornTooFar: 'He is still too far away to hear it.',
   cramped: {
     title: 'The beast needs more room',
     about: 'It waits until this window is larger.',

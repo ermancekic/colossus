@@ -8,7 +8,7 @@ import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
-import { isHush, isStill } from './Hush';
+import { adviceOf, isHush, isStill } from './Hush';
 import { invaderIds } from './tables';
 
 const ICONS: Record<AlertCode, IconName> = {
@@ -83,8 +83,9 @@ interface AlertsProps {
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
 export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
-  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake } = useHud(
-    ({ load, war, beast, route, land }) => ({
+  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake, listening } = useHud((hud) => {
+    const { load, war, beast, route, land } = hud;
+    return {
       lean: Math.sign(load.lean),
       aboard: war.aboard,
       armed: war.arms,
@@ -96,8 +97,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       still: isStill(beast),
       grazes: route.grass > 0,
       awake: land?.awake ?? false,
-    }),
-  );
+      listening: land?.awake ? adviceOf(hud) : null,
+    };
+  });
   const wish = useHud(
     ({ beast }) =>
       beast.wish && {
@@ -137,7 +139,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'attack') return t.war.remedy(armed, shakes);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
-    if (code === 'stirring') return awake ? t.war.hush({ still, holds: bracing, armed }) : t.gauges.stir.remedy(still);
+    if (code === 'stirring') return listening ?? t.gauges.stir.remedy({ still, holds: bracing });
     if (rises === 0) return t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
@@ -187,6 +189,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
                     worst: level > 2,
                     lift: code === 'no_lift' ? liftOf(subject) : 'gone',
                     awake,
+                    brief,
                   })}
                 </span>
               </button>

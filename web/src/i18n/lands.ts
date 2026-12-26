@@ -90,7 +90,9 @@ interface GaugeWords {
   name: string;
   /** The worry shortly before it is too much, and what helps. */
   warns: string;
-  remedy: (still: boolean) => string;
+  /** In danger there is room for a few words only. */
+  warnsBriefly: string;
+  remedy: (facts: { still: boolean; holds: boolean }) => string;
   /** It was too much. The time that is left follows. */
   ends: string;
   /** It was too much, and it does not get better. */
@@ -113,7 +115,11 @@ export const gauges: Record<Gauge, GaugeWords> = {
   stir: {
     name: 'What the city hears of us',
     warns: 'Something turns over in its sleep',
-    remedy: (still) => (still ? 'Good. It will settle down again.' : 'Stand still (Q).'),
+    warnsBriefly: 'Something turns over',
+    remedy: ({ still, holds }) => {
+      if (holds) return still ? 'Good. Nobody breathes.' : 'Stand still (Q), too.';
+      return `${still ? 'Good.' : 'Stand still (Q).'} Hold on (X) is faster, but nobody works.`;
+    },
     ends: 'They lose us in',
     lasts: 'They find us for as long as they hear us.',
     over: {

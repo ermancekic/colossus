@@ -143,6 +143,8 @@ const TURNS: Record<Aftermath, Tone> = {
 export interface Message extends Look {
   readonly key: number;
   readonly text: string;
+  /** For one line in the middle of a fight. */
+  readonly brief?: string;
   /** Of one kind. Empty if it only says why the last command was refused. */
   readonly events: readonly Event[];
 }
@@ -276,7 +278,8 @@ export class Messages {
   #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
     const tone = event.buildings + event.people > 0 ? 'urgent' : damaged > 0 ? 'bad' : 'good';
     const text = t.shaken(lost, event.people, damaged);
-    return { key: this.#next++, icon: 'warning', tone, events: [event], text };
+    const brief = t.shakenBriefly(lost.length, event.people, damaged);
+    return { key: this.#next++, icon: 'warning', tone, events: [event], text, brief };
   }
 
   #add(message: Message): void {
