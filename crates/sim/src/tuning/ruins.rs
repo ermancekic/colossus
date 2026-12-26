@@ -163,10 +163,10 @@ pub const STREET_SEEN: i32 = 1_100_000;
 pub const RINGER_SEEN: i32 = 1_100_000;
 /// From here on we are told of him.
 pub const RINGER_GREETS: i32 = 900_000;
-/// Before the gate he does not sleep: he hears us from so much noise on. So far from
-/// the gate he stands at least.
-pub const MARK_BEFORE_GATE: i32 = 250_000;
+/// Before the gate he does not sleep: he hears us from so much noise on. And so far
+/// from the gate he stands at least.
 pub const RINGER_LISTENS: i32 = 250_000;
+pub const MARK_BEFORE_GATE: i32 = 250_000;
 pub const RINGER_HEARS: i32 = 500_000;
 /// So far behind us he stops ringing.
 pub const RINGER_PAST: i32 = 150_000;
