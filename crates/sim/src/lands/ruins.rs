@@ -44,7 +44,9 @@ pub struct Ruins {
     pub stroll: u32,
     /// Spirit it has cost that some of them are dead, permille.
     pub mourned: i32,
-    /// Ticks for which those among us still look for us behind the border.
+    /// We are through the gate at the end of the journey, where the city ends.
+    left: bool,
+    /// Ticks for which those among us still look for us out there.
     beyond: u32,
     /// We have been told of the last watchman.
     greeted: bool,
@@ -72,6 +74,16 @@ fn nearest(doors: &[i32], x: i32) -> Option<i32> {
 }
 
 impl Foe {
+    /// Ticks until the bell sounds, if the Ringer is about to.
+    fn rings_in(&self) -> Option<u32> {
+        match self.act {
+            FoeAct::Wake => Some(RINGER_WAKES.saturating_sub(self.age) + RINGER_SOUNDS),
+            FoeAct::Ring if self.age < RINGER_SOUNDS => Some(RINGER_SOUNDS - self.age),
+            FoeAct::Ring => Some(RINGER_RINGS.saturating_sub(self.age) + RINGER_SOUNDS),
+            _ => None,
+        }
+    }
+
     /// Out of bed or out of a dream, and up the leg that is next to them, but side by
     /// side.
     fn look_for_us(&mut self, beast_x: i32) {
@@ -93,7 +105,8 @@ impl Good {
 impl Sim {
     /// Somebody here can hear us.
     pub(crate) fn listens(&self) -> bool {
-        self.route.leg.biome.spec().gauge == Some(Gauge::Stir) && !self.lands.ruins.empty
+        let Ruins { empty, left, .. } = self.lands.ruins;
+        self.route.leg.biome.spec().gauge == Some(Gauge::Stir) && !empty && !left
     }
 
     /// Somebody would hear what happens at this place in the world.
@@ -150,7 +163,19 @@ impl Sim {
     }
 
     pub(super) fn enter_ruins(&mut self) {
-        // Whoever is among us or on the way up comes along, the others stay.
+        self.go_out();
+        let Ruins { child, awake, stir, beyond, .. } = self.lands.ruins;
+        self.lands.ruins = Ruins { child, awake, stir, beyond, ..Ruins::default() };
+        if self.listens() {
+            let bells = self.route.marks.iter().filter(|mark| mark.x >= self.route.leg.start).count() as i32;
+            let danger = self.drawn(self.danger_here()) - bells * FoeKind::Ringer.spec().price;
+            self.lands.ruins.beds = share(danger, HUSHED_SHARE).max(HUSHED_LEAST * FoeKind::Hushed.spec().price);
+        }
+    }
+
+    /// The city ends here. Whoever is among us or on the way up comes along for a
+    /// while, the others stay.
+    fn go_out(&mut self) {
         let follows = |foe: &Foe| sleeper(foe) && foe.hostile() && foe.place != Place::Ground;
         let awake = self.lands.ruins.awake && self.war.foes.iter().any(follows);
         if awake {
@@ -160,14 +185,18 @@ impl Sim {
         } else {
             self.lose_us();
         }
-        let Ruins { child, stir, .. } = self.lands.ruins;
-        let (stir, beyond) = if awake { (stir, HUSHED_FOLLOW) } else { (0, 0) };
-        self.lands.ruins = Ruins { child, awake, stir, beyond, ..Ruins::default() };
-        if self.listens() {
-            let bells = self.route.marks.iter().filter(|mark| mark.x >= self.route.leg.start).count() as i32;
-            let danger = self.drawn(self.danger_here()) - bells * FoeKind::Ringer.spec().price;
-            self.lands.ruins.beds = share(danger, HUSHED_SHARE).max(HUSHED_LEAST * FoeKind::Hushed.spec().price);
+        let ruins = &mut self.lands.ruins;
+        if ruins.beyond == 0 {
+            ruins.beyond = HUSHED_FOLLOW;
         }
+        if !awake {
+            (ruins.stir, ruins.beyond) = (0, 0);
+        }
+    }
+
+    /// World position of the gate, where the city ends on the last leg.
+    fn gate(&self) -> Option<i32> {
+        self.before_the_gate().then(|| self.route.leg.end() - GATE_BEFORE_END)
     }
 
     /// Behind the border nobody sleeps who could come after us.
@@ -185,8 +214,17 @@ impl Sim {
         }
     }
 
+    /// Neither the city nor anybody in it is left to mind.
+    pub(crate) fn is_out(&self) -> bool {
+        self.lands.ruins.left && !self.lands.ruins.awake
+    }
+
     pub(super) fn phase_ruins(&mut self) {
         self.mind_child();
+        if self.listens() && self.gate().is_some_and(|gate| self.beast.x >= gate) {
+            self.go_out();
+            self.lands.ruins.left = true;
+        }
         if self.lands.ruins.beyond > 0 {
             self.look_beyond();
         }
@@ -274,8 +312,7 @@ impl Sim {
     /// Why nobody gets up for now, however loud it is.
     fn lull(&self) -> Option<Lull> {
         let (x, leg) = (self.beast.x, self.route.leg);
-        // On the last leg the city ends at the gate.
-        let end = leg.end() - if self.before_the_gate() { GATE_BEFORE_END } else { 0 };
+        let end = self.gate().unwrap_or(leg.end());
         match () {
             () if self.lands.ruins.beyond > 0 => Some(Lull::Border),
             // Announced or here: one danger after the other.
@@ -324,7 +361,7 @@ impl Sim {
     /// Nobody lives there any more: what they had stands before their doors, for those
     /// who have the hands for it.
     fn open_houses(&mut self) -> u32 {
-        let last = self.route.leg.end() - SITE_MARGIN * 1_000;
+        let last = self.gate().unwrap_or(self.route.leg.end()) - SITE_MARGIN * 1_000;
         let (mut from, mut finds) = (self.beast.x + FIND_FROM, 0);
         for (kind, amount) in FINDS {
             let home = |front: &Front| front.door().is_some() && (from..last).contains(&front.x);
@@ -412,10 +449,9 @@ impl Sim {
         if foe.act == FoeAct::Lie {
             return;
         }
-        if self.outcome.is_some() {
+        if let Some(gate) = self.gate().filter(|_| self.lands.ruins.left || self.outcome.is_some()) {
             // Here the city ends. They stand side by side and look after us.
-            let gate = self.route.leg.end() - GATE_BEFORE_END - (foe.id % 8).cast_signed() * HUSHED_APART;
-            let there = foe.step_to(gate, HUSHED_WALK);
+            let there = foe.step_to(gate - (foe.id % 8).cast_signed() * HUSHED_APART, HUSHED_WALK);
             foe.face(self.beast.x);
             foe.set(if there { FoeAct::Listen } else { FoeAct::Walk });
             return;
@@ -830,6 +866,7 @@ impl Sim {
         (-RINGER_PAST..=RINGER_GREETS).contains(&ahead).then(|| RingerHud {
             ahead: ahead / 1_000,
             state: mark.state,
+            rings: self.war.foes.iter().find(|foe| foe.kind == FoeKind::Ringer).and_then(Foe::rings_in),
             asleep: !self.before_the_gate(),
             limit: self.watchful() / 1_000,
             hears_horn: ahead.abs() < RINGER_HEARS,

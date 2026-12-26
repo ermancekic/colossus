@@ -68,7 +68,7 @@ impl Sim {
             return Some(self.stir_hud());
         }
         match self.route.leg.biome.spec().gauge? {
-            Gauge::Stir => Some(self.stir_hud()),
+            Gauge::Stir => (!self.is_out()).then(|| self.stir_hud()),
         }
     }
 

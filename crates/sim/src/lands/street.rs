@@ -57,7 +57,9 @@ impl Sim {
                 look: (first + n).unsigned_abs() as usize % HOUSE_DOORS.len(),
             }));
         }
-        fronts.retain(|front| (front.x - self.beast.x).abs() <= STREET_SEEN);
+        // Behind the gate begins the valley.
+        let gate = self.route.last_known().map_or(i32::MAX, |leg| leg.end() - GATE_BEFORE_END - ARCH_ROOM);
+        fronts.retain(|front| (front.x - self.beast.x).abs() <= STREET_SEEN && front.x < gate);
         fronts
     }
 

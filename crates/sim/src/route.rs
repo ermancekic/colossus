@@ -483,6 +483,12 @@ impl Route {
         self.frost_x = (self.frost_x + way).min(limit).max(self.frost_x);
     }
 
+    /// The last leg of the journey, as soon as it is known.
+    pub fn last_known(&self) -> Option<Leg> {
+        let known = [(Some(self.leg), self.index), (self.next, self.index + 1)];
+        known.into_iter().find(|(_, number)| number % LEGS == LEGS - 1).and_then(|(leg, _)| leg)
+    }
+
     /// The leg at a world position and its number, if it is known already.
     pub fn leg_at(&self, x: i32) -> Option<(Leg, u32)> {
         let next = self.next.map(|leg| (leg, self.index + 1));

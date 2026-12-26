@@ -20,7 +20,7 @@ const USAGE: &str = "usage: colossus <command>
   stop <style> <world> <tick>         a save of one of these games at that moment
   visit <land> [--at <what>] [--seed <n>]
                                      a save shortly before something happens there: begin, middle,
-                                     fork, raid, tale, in the ruins also stir, awake, ringer, gate;
+                                     fork, raid, tale, in the ruins also stir, walker, awake, ringer, gate;
                                      n is the first world to look in
   worth <buildings | answers | lands | manners> [games]
                                      what single parts of the game are worth

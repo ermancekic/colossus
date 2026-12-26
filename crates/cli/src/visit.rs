@@ -16,7 +16,7 @@ const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 9] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 10] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -25,6 +25,7 @@ const OCCASIONS: [(&str, &[Biome], Happens); 9] = [
     }),
     ("tale", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
     ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
+    ("walker", RUINS, |events, _| events.contains(&Event::SleepwalkerComes)),
     ("awake", RUINS, |events, hud| !last(hud) && events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),
     ("ringer", RUINS, |events, hud| !last(hud) && events.contains(&Event::RingerWakes)),
     // The last attack: there he does not sleep, and he does not come alone.

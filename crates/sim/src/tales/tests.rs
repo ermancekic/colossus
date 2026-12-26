@@ -3,6 +3,7 @@
 use super::*;
 use crate::api::*;
 use crate::people::{Act, Resident};
+use crate::raids::Raid;
 
 fn game(seed: u32) -> Sim {
     let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into(), known: vec![] });
@@ -922,6 +923,40 @@ fn nobody_gets_up_while_a_card_is_open_but_a_crying_child_wakes_them() {
     let up = |sim: &Sim| sim.war.foes.iter().filter(|foe| foe.kind == FoeKind::Hushed).count();
     assert!(up(&sim) >= HUSHED_LEAST as usize, "two houses at once, not {}", up(&sim));
     run(&mut sim, 1);
+}
+
+#[test]
+fn whoever_fights_past_something_is_told_so() {
+    let mut sim = game(4);
+    sim.raise(Encounter::Dream, sim.beast.x + 480_000);
+    attack(&mut sim);
+    let mut events = Vec::new();
+    for _ in 0..500 {
+        // The fight never ends, and nobody is hurt in it.
+        sim.war.raid.get_or_insert_with(Raid::default).age = 0;
+        sim.war.foes.clear();
+        events.extend(run(&mut sim, 1));
+    }
+    assert!(events.contains(&Event::EncounterMissed { kind: Encounter::Dream, fought: true }), "{events:?}");
+}
+
+#[test]
+fn while_a_card_is_open_they_hold_still_and_the_land_says_so() {
+    let mut sim = meet_in_the_city(1, Encounter::Stable);
+    sim.lands.ruins.stir = FULL * 9 / 10;
+    let before = sim.hud().land.unwrap();
+    assert_eq!((before.lull, before.ticks, before.trend), (Some(Lull::Answer), None, 0), "no 0:00 that never comes");
+    // The beast walks on past it, and is no louder than before.
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Fast });
+    run(&mut sim, 60);
+    assert_eq!(sim.hud().land.unwrap().value, before.value);
+    // A loud deed counts, but nobody gets up, and it is not everything yet.
+    sim.noise(FULL);
+    assert!(!wakes(&run(&mut sim, 5)));
+    assert_eq!(sim.hud().land.unwrap().value, 999);
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    run(&mut sim, 100);
+    assert!(sim.hud().land.unwrap().value < 900, "it may still get quieter");
 }
 
 #[test]

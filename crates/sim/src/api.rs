@@ -1179,6 +1179,8 @@ border! {
         pub ahead: i32,
         /// `Active`: he is awake and rings, or is about to.
         pub state: MarkState,
+        /// Ticks until the next stroke while he is awake.
+        pub rings: Option<u32>,
         /// Before the gate he listens instead.
         pub asleep: bool,
         /// He does not hear us below this, permille.

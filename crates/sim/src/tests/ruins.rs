@@ -131,6 +131,35 @@ fn hammers_the_drum_and_houses_on_decks_are_heard() {
 }
 
 #[test]
+fn the_fork_tells_what_the_city_costs_in_time() {
+    let mut sim = city(1);
+    let through = |sim: &Sim, length: i32| {
+        let leg = Leg { biome: Biome::Ruins, length: length * 1_000, steep: 0, ..sim.route.leg };
+        let catch = sim.catch_of(&leg).unwrap();
+        (catch.stops, catch.suits, catch.ticks)
+    };
+    // As loud as steps alone, reckoned by hand: 1.2 permille a tick.
+    assert_eq!(through(&sim, 1_800), (0, true, 0));
+    let (stops, suits, ticks) = through(&sim, 2_400);
+    assert!(stops == 1 && !suits && (120..=200).contains(&ticks), "{stops}, {ticks}");
+    for col in [0, 13] {
+        put(&mut sim, BuildingKind::Deck, col, 0);
+        put(&mut sim, BuildingKind::Tent, col, 1);
+        put(&mut sim, BuildingKind::Tent, col + 2, 1);
+    }
+    assert_eq!(through(&sim, 2_400).0, 2, "four houses creak on their decks");
+    // And it is true: so often a town that never stops would have woken them.
+    sim.route.leg.length = 2_400_000;
+    let mut heard = 0;
+    while sim.route.leg.end() - sim.beast.x > HUSHED_LAST {
+        (sim.beast.stamina, sim.beast.satiety, sim.lands.ruins.stir) = (FULL, FULL, 0);
+        run(&mut sim, 1);
+        heard += sim.lands.ruins.stir;
+    }
+    assert!((FULL * 16 / 10..FULL * 25 / 10).contains(&heard), "{heard}");
+}
+
+#[test]
 fn they_wake_from_noise_and_lose_us_when_we_hold_our_breath() {
     let mut sim = woken(4);
     assert_eq!(sim.frame()[Head::Breath as usize], 0);
@@ -1234,6 +1263,8 @@ fn he_is_seen_before_he_can_hear_us_and_needs_a_while_to_wake() {
         let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
         run(&mut sim, 1);
         let mut ticks = 0;
+        let announced = land(&sim).ringer.unwrap().rings;
+        assert!(announced.is_some_and(|ticks| ticks >= 48), "{announced:?}");
         while sim.war.foes[0].deeds == 0 {
             let before = sim.lands.ruins.stir;
             run(&mut sim, 1);
@@ -1309,6 +1340,26 @@ fn before_the_gate_every_stroke_calls_a_group_unless_nobody_breathes() {
         let expected = if still { 0..=0 } else { 2..=3 };
         assert!(expected.contains(&strokes.len()), "still: {still}, {strokes:?}");
     }
+}
+
+#[test]
+fn through_the_gate_only_those_among_us_come_along() {
+    let mut sim = woken(LEGS - 1);
+    run(&mut sim, 30);
+    aboard(&mut sim, 0);
+    sim.route.leg.length = sim.beast.x + GATE_BEFORE_END + 1_000 - sim.route.leg.start;
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Slow });
+    let events = run(&mut sim, 2);
+    let (hud, below) = (land(&sim), sim.war.foes.iter().filter(|foe| foe.place == Place::Ground).count());
+    assert!(hud.awake && hud.lull == Some(Lull::Border) && hud.ticks.unwrap() <= HUSHED_FOLLOW, "{hud:?}");
+    assert!(below > 0 && sim.war.foes.iter().all(|foe| foe.hostile() == (foe.place != Place::Ground)), "{events:?}");
+    for _ in 0..HUSHED_FOLLOW {
+        (sim.beast.speed, sim.beast.pace, sim.lands.ruins.stir) = (0, Pace::Rest, FULL);
+        sim.people.iter_mut().for_each(|person| person.life = FULL);
+        assert!(!run(&mut sim, 1).iter().any(|event| matches!(event, Event::HushedWake { .. })));
+    }
+    assert!(sim.hud().land.is_none(), "it is over, and nobody listens in the valley");
+    assert!(sim.war.foes.iter().all(|foe| !foe.hostile() || foe.aim == Aim::Retreat));
 }
 
 #[test]
