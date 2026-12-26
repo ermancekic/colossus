@@ -5,7 +5,7 @@ Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wi
 | Etappe | Inhalt, wie vom Auftraggeber festgelegt | Stand |
 | --- | --- | --- |
 | 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
-| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | offen |
+| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | in Arbeit seit 25.12.2026, die Ruinen sind fertig |
 | 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | offen |
 | 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen |
 
@@ -24,7 +24,6 @@ Mehr als der ursprüngliche Kern, weil unterwegs Wünsche dazukamen: der rote We
 Offen geblieben:
 
 - Kein Ton, kein Code dafür.
-- Nur zwei Landschaften. Beide Neulinge unter den Testern haben das bemängelt, einer sah in 59 Minuten nur diese zwei.
 - Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
 - Getestet nur in Chrome, in Firefox nur der Anfang. Die Bildrate ist ohne sichtbares Fenster gemessen, im sichtbaren steht sie aus: `npm run measure -- --headed`, der Bildschirm muss an sein.
 - `Placement.weak_spots` sagt, wo Angreifer gern hochklettern. Beim Bauen zeichnet das noch niemand ein.
@@ -32,9 +31,9 @@ Offen geblieben:
 
 ## Etappe 2: Volle Welt
 
-Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
+Der Auftraggeber hat den Halt nach Etappe 1 am 25.12.2026 aufgehoben. Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
 
-1. Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen** ganz fertig, von der Regel bis zum Bild. Sie brauchen weder Tageszeit noch Krankheit noch einen neuen Rohstoff. Testen lassen, erst dann die nächsten.
+1. **Fertig:** Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen**, von der Regel bis zum Bild. Fünf unabhängige Tester haben sie gespielt, alle schweren Befunde sind behoben und nachgestellt.
 2. Tag und Nacht als Regel, Wetter, dann die **Wüste**.
 3. Krankheiten, dann der **Pilzwald**.
 4. Das **flache Meer**, weil es am meisten anders macht.
