@@ -86,10 +86,6 @@ pub const HUSHED_CLIMBS: i32 = 25;
 pub const HUSHED_HEARS: i32 = 90_000;
 pub const HUSHED_BLOW: (i32, i32) = (400_000, 400_000);
 pub const HUSHED_WAIT: i32 = 20;
-/// Whoever stands this close to one that listens is touched with this chance in a
-/// second, permille.
-pub const HUSHED_GRASP: i32 = 14_000;
-pub const HUSHED_TOUCHES: i32 = 15;
 /// Life they leave everybody on the first legs, see [`UNDEFIED_FROM`](super::UNDEFIED_FROM).
 pub const HUSHED_LEAVES: i32 = 50_000;
 /// Ticks one of them stands over somebody who has gone down, before the next one.

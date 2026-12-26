@@ -6,7 +6,7 @@ use super::street::Front;
 use crate::Sim;
 use crate::api::{
     BeastMotion, Catch, Doing, Event, FoeAct, FoeCount, FoeKind, Gauge, Good, Job, LandCause, LandHud, LandReason,
-    Loss, Lull, MarkKind, MarkState, Pace, Place, RingerHud, WalkerHud,
+    Lull, MarkKind, MarkState, Pace, Place, RingerHud, WalkerHud,
 };
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
@@ -328,7 +328,7 @@ impl Sim {
     /// even we, by holding our breath.
     fn may_rise(&self) -> bool {
         let sleeps = self.lands.ruins.beds >= FoeKind::Hushed.spec().price;
-        sleeps && self.lull().is_none() && !(self.beast.bracing && self.halts())
+        sleeps && self.lull().is_none() && !self.keeps_still()
     }
 
     /// More of them will come if it goes on like this.
@@ -473,6 +473,12 @@ impl Sim {
         self.lands.ruins.awake && self.beast.speed == 0 && self.beast.bracing
     }
 
+    /// Everybody holds on, and the beast stands or rolls to a halt. That is a promise:
+    /// no door opens, and those who are up do nobody any harm but listen.
+    fn keeps_still(&self) -> bool {
+        self.beast.bracing && self.halts()
+    }
+
     // ------------------------------------------------- those who sleepwalk
 
     /// Now and then, once it is a bit loud, somebody comes out of a door ahead of us
@@ -574,7 +580,7 @@ impl Sim {
             Aim::Kill => self.search(foe),
             Aim::Retreat => self.climb_down(foe),
             _ => {
-                if let Some(victim) = self.loudest(foe) {
+                if let Some(victim) = self.loudest(foe).filter(|_| !self.keeps_still()) {
                     self.attack(foe, &victim);
                     return;
                 }
@@ -590,8 +596,8 @@ impl Sim {
     /// nearest, also in bed: steps and breath are enough. Whoever has gone down makes
     /// no sound: over them they stand and wait for one.
     fn search(&mut self, foe: &mut Foe) {
-        if self.holds_breath() {
-            self.listen(foe);
+        if self.keeps_still() {
+            foe.set(FoeAct::Listen);
             return;
         }
         if foe.act == FoeAct::Listen && foe.wait > 0 {
@@ -615,20 +621,6 @@ impl Sim {
             }
         } else {
             foe.set(FoeAct::Listen);
-        }
-    }
-
-    /// Nobody breathes: they stand between us, and nobody should come too close.
-    fn listen(&mut self, foe: &mut Foe) {
-        foe.set(FoeAct::Listen);
-        let close = |person: &&Resident| {
-            person.stands_outside() && person.level == foe.level && (person.x - foe.x).abs() < HUSHED_GRASP
-        };
-        let near = self.people.iter().find(close).map(|person| person.id);
-        if let Some(id) = near.filter(|_| foe.age % 10 == 9)
-            && self.rng.chance(HUSHED_TOUCHES)
-        {
-            self.hurt(id, HUSHED_BLOW.0, Loss::Slain, None);
         }
     }
 

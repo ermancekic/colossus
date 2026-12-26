@@ -96,7 +96,8 @@ impl Sim {
         if self.needs_bed(person) {
             return Some(self.sickbed(person));
         }
-        if self.war.foes.is_empty() {
+        // Whoever is up to eat while nobody breathes neither fights nor runs.
+        if self.war.foes.is_empty() || self.holds_breath() {
             return None;
         }
         if self.armed(person) {
@@ -153,7 +154,7 @@ impl Sim {
     pub(crate) fn fight(&mut self, person: &mut Resident, id: u32, left: i32) {
         // Whoever is down on the road runs home when the fight is over.
         let over = if person.place == Place::Ground { Act::Home } else { Act::Stand { left: 4 } };
-        let Some(foe) = self.war.foe(id).copied().filter(|foe| !foe.spared()) else {
+        let Some(foe) = self.war.foe(id).copied().filter(|foe| !foe.spared() && !self.holds_breath()) else {
             person.act = over;
             person.doing = Doing::Idle;
             return;

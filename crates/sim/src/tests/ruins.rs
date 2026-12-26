@@ -206,7 +206,7 @@ fn whoever_is_loud_is_struck_and_whoever_is_quiet_is_not() {
                 // Walks up to them, but never strikes.
                 person.act = Act::Fight { foe: foe.id, left: 50 };
             } else {
-                person.x = foe.x + HUSHED_GRASP + 1_000;
+                person.x = foe.x;
                 person.act = Act::Stand { left: 50 };
                 (sim.beast.speed, sim.beast.bracing, sim.beast.brace_left) = (0, true, 9);
                 sim.beast.pace = Pace::Rest;
@@ -647,30 +647,26 @@ fn they_go_for_the_loudest_who_is_near() {
 }
 
 #[test]
-fn whoever_stands_too_close_is_touched_now_and_then() {
-    // Blows that somebody gets who holds on so far away from one of them.
-    let touched = |away: i32| {
-        let mut sim = standing(4);
-        aboard(&mut sim, 0);
-        sim.people.truncate(1);
-        let mut times = 0;
-        for _ in 0..6_000 {
-            (sim.beast.bracing, sim.beast.brace_left, sim.lands.ruins.stir) = (true, 9, STIR_CALLS);
-            sim.lands.ruins.awake = true;
-            // Neither the frost comes, nor do they get bored.
-            (sim.route.frost_x, sim.war.raid) = (0, Some(Raid::default()));
-            // Down with a blow, and up again before the next one.
-            let person = &mut sim.people[0];
-            (person.life, person.fed, person.x, person.act) = (FULL, FULL, away, Act::Stand { left: 9 });
-            run(&mut sim, 1);
-            times += i32::from(sim.people[0].life < FULL / 2 + HUSHED_BLOW.0 / 2);
-        }
-        times
-    };
-    // 1.5 % a second for ten minutes.
-    let close = touched(HUSHED_GRASP - 1_000);
-    assert!((3..=18).contains(&close), "{close} times");
-    assert_eq!(touched(HUSHED_GRASP + 1_000), 0);
+fn nobody_is_harmed_while_nobody_breathes_however_many_of_them_there_are() {
+    let mut sim = woken(6);
+    for (index, person) in (0..).zip(&mut sim.people) {
+        // Every other one has been struck before.
+        (person.place, person.x) = (Place::Back, (index - 6) * 10_000);
+        person.life = if index % 2 == 0 { FULL } else { FULL / 5 };
+    }
+    for index in 0..15 {
+        aboard(&mut sim, (index - 7) * 9);
+    }
+    // From the keys on, also while the beast rolls to a halt.
+    hold_still(&mut sim);
+    let promised = land(&sim).ticks.expect("they lose us");
+    let (lives, mut ticks) = (sim.people.iter().map(|person| person.life).collect::<Vec<i32>>(), 0);
+    while !run(&mut sim, 1).contains(&Event::HushedLoseUs) {
+        ticks += 1;
+        let harmed = sim.people.iter().zip(&lives).any(|(person, life)| person.life < *life);
+        assert!(sim.people.len() == lives.len() && !harmed, "after {ticks} ticks");
+        assert!(ticks <= promised + 5, "they should lose us after {promised} ticks");
+    }
 }
 
 #[test]
@@ -770,12 +766,18 @@ fn nobody_starves_for_the_sake_of_silence() {
     let mut sim = woken(4);
     let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
     sim.war.foes.clear();
-    sim.people.iter_mut().for_each(|person| person.fed = EAT_FIRST - 50_000);
+    let foe = aboard(&mut sim, 20);
+    // Not even those who have just been in a fight go on with it on the way to the table.
+    sim.war.arms = true;
+    for person in &mut sim.people {
+        (person.fed, person.act) = (EAT_FIRST - 50_000, Act::Fight { foe, left: 0 });
+    }
     let mut ate = false;
     for _ in 0..200 {
         (sim.beast.bracing, sim.beast.brace_left, sim.lands.ruins.stir) = (true, 9, STIR_CALLS - 9_000);
         run(&mut sim, 1);
         ate |= sim.people.iter().any(|person| person.doing == Doing::Eat);
+        assert!(!sim.people.iter().any(|person| person.doing == Doing::Fight), "nobody lifts a hand");
     }
     assert!(ate);
 }
