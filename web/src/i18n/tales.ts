@@ -2,11 +2,20 @@
 import type { Aftermath, Encounter, Ending } from '../generated/types';
 import { format } from './format';
 
+/** Whom an encounter is about, if it is about somebody. */
+export interface Whom {
+  /** One of our dead, and the stretch on which they died, counting from 1. */
+  dead: string;
+  leg: number;
+  /** Who wants to go to them. */
+  friend: string;
+}
+
 export interface Tale {
   title: string;
-  text: (beast: string) => string;
-  /** In the order of the simulation. `life` is the one who would be given. */
-  choices: readonly (string | ((life: string) => string))[];
+  text: (beast: string, whom: Whom) => string;
+  /** In the order of the simulation. `life` is the one who would be given, or whose name it is. */
+  choices: readonly (string | ((life: string, whom: Whom) => string))[];
 }
 
 export const tales: Record<Encounter, Tale> = {
@@ -136,12 +145,38 @@ export const tales: Record<Encounter, Tale> = {
       'He trades by weight, he says, and only by weight. The scales are taller than he is, and the weights are the heads of kings. A fifth is for the house. The house has no roof.',
     choices: ['Ten stone for bread', 'Twenty wood for herbs', 'Walk on'],
   },
+  somebody_we_know: {
+    title: 'Somebody We Know',
+    text: (_, { dead, leg, friend }) =>
+      `On the next dune stands ${dead} and waves with the whole arm, as always. We built the cairn ourselves, in stretch ${format.number(leg)}. The coat is dry, and the boots are clean. ${friend} is already at the rope and has not asked anybody.`,
+    choices: [(life) => `Let ${life} go`, (_, { friend }) => `Hold ${friend} back`, 'Wave back'],
+  },
+  water_seller: {
+    title: 'The Water Seller',
+    text: () =>
+      'He sits beside a well that has a lid and a lock. He does not want bread, and he does not want stone. He wants a name, he says, one that we are not using anymore. He has a ledger for them. It is nearly full.',
+    choices: [(life) => `Sell him ${life}’s`, 'Break the lock', 'Walk on'],
+  },
+  wrong_direction: {
+    title: 'The Wrong Direction',
+    text: () =>
+      'Somebody comes toward us, pulling a sled through the sand. The tracks lead back to the Sunvale. We say what is waiting in the north. The old one knows, and looks at our houses, our pots, our faces, and seems to search for the right words.',
+    choices: ['Ask', 'Turn the sled around', 'Let it pass'],
+  },
+  the_ship: {
+    title: 'The Ship',
+    text: () =>
+      'A ship stands on the dune, upright, with its anchor down. There is no sea on any of our maps. The deck has been swept, the lamps are filled, and in the log somebody has written the same three words for every day: no wind yet.',
+    choices: ['Take it apart', 'Wait in its shadow', 'Walk on'],
+  },
 };
 
 export interface EndingFacts {
   beast: string;
   joined: readonly string[];
   lost: readonly string[];
+  /** Whose names it was about: the dead one or the one that was sold, then whoever wanted to go there. */
+  whom: readonly string[];
 }
 
 const all = (names: readonly string[]) => format.list(names);
@@ -289,6 +324,35 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   scales_herbs: () =>
     'Twenty logs against one sack of leaves, and the sack went down. Some things are heavier than they look, he said.',
   scales_passed: () => 'He wished us a light journey. We think that he meant it kindly.',
+
+  dune_fetched: ({ whom: [dead, friend] }) =>
+    `${friend} came back with four full skins and set them down by the fire. ${dead} says hello. That was all, and nobody asked twice.`,
+  dune_stayed: ({ whom: [dead, friend] }) =>
+    `${friend} ran the last stretch. At the top ${dead} moved over, the way one makes room on a bench. When the sand had settled, there was only the dune.`,
+  dune_held: ({ whom: [, friend] }) => `It took three of us. ${friend} watched the dune until it was dark.`,
+  dune_waved: () => 'We all waved. It is only polite. When we looked again, there were two of them.',
+
+  seller_paid: ({ whom: [name] }) =>
+    `He wrote it down, blew on the ink and shut the book. ${name}. It was the last time that anybody said it. The water was cold, and there was a great deal of it.`,
+  seller_robbed: () =>
+    'The lock was older than the well. He did not get up. He only turned a page and asked how that is spelled, what we are called.',
+  seller_dry: () =>
+    'The well was dry. So was he. He put his pen down, very carefully, and all around us the sand began to get up.',
+  seller_passed: () => 'He wished us a good journey, each of us by name.',
+
+  sled_asked: () =>
+    'So the old one told us who waits on the road, and where it splits. And then, because we had asked, what it is like in the valley. Nobody sang that evening.',
+  sled_turned: ({ joined }) =>
+    `${all(joined)} sat on the sled, looking back the way we had come, and let us pull. “I will walk again tomorrow,” the old one said, and then: “If it is all the same to you.”`,
+  sled_passed: () => 'We looked back three times. The sled did not.',
+
+  ship_stripped: () =>
+    'Good planks, and not one of them had ever been wet. Below deck stood forty hammocks, all of them made.',
+  ship_stirred: () =>
+    'Under the keel it was cool, and so somebody was lying there. The whole crew. They thought that it was their watch.',
+  ship_rested: ({ beast }) =>
+    `${beast} lay down beside it, side by side, like two of a kind. When we left, the sails were full, and there was still no wind.`,
+  ship_passed: () => 'We walked on. Behind us somebody rang the bell, for the change of the watch.',
 };
 
 /** The same in a few words, for the last page of the book. */
@@ -361,6 +425,21 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   scales_bread: 'We paid for bread with stones.',
   scales_herbs: 'We paid for herbs with wood.',
   scales_passed: 'We had nothing to weigh.',
+  dune_fetched: 'One of us went to see the dead, and came back with water.',
+  dune_stayed: 'One of us went to see the dead, and stayed.',
+  dune_held: 'We held somebody back from a dune.',
+  dune_waved: 'We waved to somebody whom we had buried.',
+  seller_paid: 'We sold a name.',
+  seller_robbed: 'We broke the lock of a well.',
+  seller_dry: 'We broke the lock of a well, and it was empty.',
+  seller_passed: 'We kept our names.',
+  sled_asked: 'We asked somebody who had been to the valley.',
+  sled_turned: 'We turned a sled around.',
+  sled_passed: 'We let somebody walk into the winter.',
+  ship_stripped: 'We took a ship apart in the desert.',
+  ship_stirred: 'We took a ship apart in the desert, and the crew was still there.',
+  ship_rested: 'We rested in the shadow of a ship.',
+  ship_passed: 'We passed a ship that was waiting for the wind.',
 };
 
 /** What a decision brings later on, for the messages. `frost`: ticks it falls back for it. */

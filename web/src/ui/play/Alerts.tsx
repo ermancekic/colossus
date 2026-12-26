@@ -38,6 +38,7 @@ const ICONS: Record<AlertCode, IconName> = {
   no_lift: 'build',
   idle: 'idle',
   stirring: 'stir',
+  heat: 'heat',
 };
 
 /** So long an enemy is marked. */
@@ -51,7 +52,7 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
 };
 
 /** Nobody guesses what tears a chain, or that nothing helps so well as doing nothing. */
-const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring']);
+const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat']);
 
 /** What has a card, a chip or a line of its own below the belt. */
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
@@ -99,6 +100,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     bed,
     listening,
     lull,
+    shaded,
+    nextShade,
   } = useHud((hud) => {
     const { load, war, beast, route, land, people } = hud;
     return {
@@ -118,7 +121,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       bed: people.next_bed,
       listening: land?.awake ? adviceOf(hud) : null,
       // At the edge they sleep on for now, but the noise is not forgotten when we leave it.
-      lull: land?.lull && land.lull !== 'edge' ? t.gauges[land.gauge].lulls[land.lull] : null,
+      lull: land?.lull && land.lull !== 'edge' ? t.gauges.stir.lulls[land.lull] : null,
+      shaded: !!land && land.out !== null,
+      nextShade: land?.shade ? t.format.span(land.shade.ticks) : null,
     };
   });
   const wish = useHud(
@@ -161,6 +166,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
+    if (code === 'heat') return t.gauges.heat.remedy({ shaded, next: nextShade });
     if (code === 'no_beds') return t.nextBed[bed];
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');

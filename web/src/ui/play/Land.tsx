@@ -4,7 +4,7 @@ import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 
 /** The worry that begins shortly before the number is too much. It gives it its color. */
-const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring' };
+export const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring', heat: 'heat' };
 
 const gaitOf = ({ pace, motion, bracing }: Hud['beast']): Gait =>
   motion === 'walking' && pace !== 'rest' ? pace : bracing ? 'still' : 'rest';
@@ -16,7 +16,7 @@ const gaitOf = ({ pace, motion, bracing }: Hud['beast']): Gait =>
 export function LandNumber({ narrow }: { narrow: boolean }) {
   const now = useHud(({ land, alerts, beast }) => {
     if (!land) return null;
-    const { ringer, lull } = land;
+    const { ringer, lull, shade, out } = land;
     const watched = ringer?.state === 'idle' && ringer.ahead > 0 ? ringer.limit : null;
     return {
       gauge: land.gauge,
@@ -33,10 +33,16 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
         watched !== null && land.value >= watched ? 2 : 0,
       ),
       reasons: t.reasonsOfLand(land, gaitOf(beast)),
+      shade: shade && {
+        time: t.format.span(shade.ticks),
+        heat: t.format.percent(shade.value),
+        sleepers: shade.sleepers,
+      },
+      out: out === null ? null : t.format.span(out),
     };
   });
   if (!now) return null;
-  const { gauge, awake, over, percent, trend, left, lull, watched, level, reasons } = now;
+  const { gauge, awake, over, percent, trend, left, lull, watched, level, reasons, shade, out } = now;
   const words = t.gauges[gauge];
   if (over)
     return (
@@ -50,7 +56,7 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       ? words.lasts
       : `${words.ends} ${left}.`
     : lull
-      ? words.lulls[lull]
+      ? t.gauges.stir.lulls[lull]
       : left !== null && trend > 0
         ? words.soon(left)
         : words.limit;
@@ -61,7 +67,14 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       aria-label={words.name}
       aria-valuenow={parseInt(percent)}
       aria-valuetext={percent}
-      data-tip={[`${words.name}: ${percent}`, ...reasons, watched && words.watched(watched), outlook]
+      data-tip={[
+        `${words.name}: ${percent}`,
+        ...reasons,
+        watched && t.gauges.stir.watched(watched),
+        out && t.gauges.heat.out(out),
+        shade && `${t.gauges.heat.shade(shade.time, shade.heat)} ${t.gauges.heat.sleepers(shade.sleepers)}`,
+        outlook,
+      ]
         .filter(Boolean)
         .join('\n')}
     >

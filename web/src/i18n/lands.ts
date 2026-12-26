@@ -1,7 +1,6 @@
 /** What we say of the lands: what each is called and has done to others, and the one number it judges us by. */
 import type {
   Biome,
-  Gauge,
   LandCause,
   LandHud,
   LandReason,
@@ -62,6 +61,16 @@ export const lands: Record<Biome, LandWords> = {
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
     lost: ['We were quieter than they were. It was not enough.', 'We were as loud as they were.'],
   },
+  desert: {
+    name: 'Dune Sea',
+    lesson: 'They rested in the wrong place.',
+    about:
+      'By day a rest is worth something only in the shade, and the only shade lies between the ribs of those who stopped here before us.',
+    sites: { grove: 'Wreck', berries: 'Desert fruit', rock: 'Red rock' },
+    behind: () => 'Behind us the wind smooths the dunes. There is no hollow in them the size of our beast.',
+    passed: ['We did not stop where they stopped.', 'We stopped where they stopped. But we got up again.'],
+    lost: ['We did not stop where they stopped. We only stopped later.', 'We stopped where they stopped.'],
+  },
 };
 
 const sites: Record<SiteKind, string> = {
@@ -87,6 +96,11 @@ const reasons: Record<Exclude<LandCause, 'pace'>, (count: number) => string> = {
   growling: () => 'the growling of the beast',
   ringing: () => 'the bell',
   rain: () => 'the rain',
+  sun: () => 'the sun',
+  shade: () => 'the shade of the ribs',
+  night: () => 'the night',
+  frost_near: () => 'the clouds of the Frost',
+  sandstorm: () => 'the sand in the air',
 };
 
 /** How the beast goes: what is asked of it, or `still` while it stands and everybody holds on. */
@@ -102,10 +116,11 @@ const gaits: Record<Gait, string> = {
 const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
 export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-/** How often we would have to stand still at the steady pace, and how long in all. */
+/** How often we would have to stand still at the steady pace, and how long in all. `gain`: ticks the Frost loses there. */
 interface Halts {
   stops: number;
   ticks: number;
+  gain: number;
 }
 
 interface GaugeWords {
@@ -114,7 +129,6 @@ interface GaugeWords {
   warns: string;
   /** In danger there is room for a few words only. */
   warnsBriefly: string;
-  remedy: (facts: { still: boolean; holds: boolean }) => string;
   /** It was too much. The time that is left follows. */
   ends: string;
   /** It was too much, and it does not get better. */
@@ -124,19 +138,34 @@ interface GaugeWords {
   /** What happens at the limit, and when, if everybody goes on like this. */
   limit: string;
   soon: (time: string) => string;
-  /** Why nobody minds for now, whatever the number says. */
-  lulls: Record<Lull, string>;
-  /** Somebody in sight hears better than all the others. */
-  watched: (limit: string) => string;
-  /** What each pace does to it, and what every blow and the horn do. */
+  /** What each pace does to it. */
   paces: Record<Pace, string>;
-  loud: string;
   /** At the fork: what it will cost us, in time, and in the tip where that comes from. */
   meets: (halts: Halts) => string;
   meetsAbout: (halts: Halts, causes: readonly LandReason[]) => string;
 }
 
-export const gauges: Record<Gauge, GaugeWords> = {
+interface StirWords extends GaugeWords {
+  remedy: (facts: { still: boolean; holds: boolean }) => string;
+  /** Why nobody minds for now, whatever the number says. */
+  lulls: Record<Lull, string>;
+  /** Somebody in sight hears better than all the others. */
+  watched: (limit: string) => string;
+  /** What every blow and the horn do to it. */
+  loud: string;
+}
+
+interface HeatWords extends GaugeWords {
+  /** `shaded`: under the ribs. `next`: time to the next ones. */
+  remedy: (facts: { shaded: boolean; next: string | null }) => string;
+  /** The next shade, and how hot it is by then. */
+  shade: (time: string, heat: string) => string;
+  sleepers: (count: number | null) => string;
+  /** Until we are out of the one we are in. */
+  out: (time: string) => string;
+}
+
+export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
   stir: {
     name: 'What the city hears of us',
     warns: 'Something turns over in its sleep',
@@ -182,6 +211,51 @@ export const gauges: Record<Gauge, GaugeWords> = {
         .filter(Boolean)
         .join('\n'),
   },
+  heat: {
+    name: 'What the sun has done to us',
+    warns: 'The heat is getting at us',
+    warnsBriefly: 'Too hot',
+    remedy: ({ shaded, next }) =>
+      shaded
+        ? 'Rest here (Q), in the shade.'
+        : next
+          ? `Do not stop here. Shade in ${next}, sooner in a hurry (R).`
+          : 'Do not stop here. Out of the dunes, or into the night.',
+    shade: (time, heat) => `Shade in ${time}. At this pace we reach it at ${heat}.`,
+    sleepers: (count) =>
+      count === null
+        ? 'Nobody can tell yet who lies there.'
+        : count === 0
+          ? 'Nobody lies there.'
+          : `${capital(f.words(count))} ${count === 1 ? 'mound' : 'mounds'} in the sand.`,
+    out: (time) => `Out of the shade in ${time}.`,
+    ends: 'It gets up in',
+    lasts: 'It lies there.',
+    over: {
+      text: 'Nobody is thirsty',
+      short: 'cool',
+      about: 'The water keeps us cool until the border.',
+    },
+    limit: 'At 100% the beast lies down where it stands.',
+    soon: (time) => `At this rate the beast lies down in ${time}.`,
+    paces: {
+      rest: 'In the shade it cools us. In the sun it does not.',
+      slow: 'Spares strength, and the sun has more time.',
+      steady: 'The sun takes its share of every step.',
+      fast: 'Hotter, but sooner in the shade.',
+    },
+    meets: ({ stops, ticks }) =>
+      stops === 0
+        ? 'Hot, but we get through.'
+        : `Too hot: ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'} in the shade, ${f.span(ticks)}`,
+    meetsAbout: ({ stops, gain }) =>
+      [
+        stops === 0
+          ? 'At a steady walk we get through without a rest.'
+          : 'So often we have to rest between the ribs, at a steady walk. A rest in the sun is worth next to nothing.',
+        `The Frost goes around the dunes: ${f.span(gain)} more for us.`,
+      ].join('\n'),
+  },
 };
 
 /** What of our town makes the noise, and what can be done about it before we go in. */
@@ -210,6 +284,8 @@ interface MarkFacts {
   state: MarkState;
   last: boolean;
   empty: boolean;
+  /** Who lies there, `null` as long as nobody can tell. */
+  sleepers: number | null;
 }
 
 /** Places on the belt that are no sites. */
@@ -225,5 +301,10 @@ export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) =
         ? `He guards the last street, and here he never sleeps. ${quiet} he has nothing to report. The horn (H) relieves him, once he is close enough to hear it.`
         : `He sleeps standing up. ${quiet} he will not hear us. The horn (H) relieves him, once he is close enough to hear it.`;
     },
+  },
+  ribs: {
+    name: 'The ribs of a colossus',
+    about: ({ state, sleepers }) =>
+      state === 'over' ? 'That shade is behind us.' : `Shade. ${gauges.heat.sleepers(sleepers)}`,
   },
 };

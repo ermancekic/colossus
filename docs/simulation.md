@@ -258,6 +258,25 @@ Regeln in `lands/ruins.rs`, die Häuser am Weg in `lands/street.rs`, jede Zahl i
 
 **Leise oder laut:** Beides trägt, je nach Stadt (`colossus worth manners`, je 300 Welten). Wer sorgfältig baut, kommt leise in 92 und laut in 83 von 100 Reisen an. Laut spart je Wegstück gut 10 Sekunden Vorsprung, kostet aber je Reise 6,6 statt 1,6 Menschen. Eine Stadt voller Waffen fährt laut besser (83 statt 73), auch weil die offenen Häuser sie nähren. Ohne eine Waffe bricht bei Lärm schon auf Wegstück 2 im Mittel sechsmal jemand schwer verwundet zusammen, ab Wegstück 4 sterben drei und mehr je Durchquerung, und nur 21 von 100 kommen an. Wer nicht auf das Ohr achtet und erst stillsteht, wenn sie auf sind, verliert dabei niemanden, geht aber ohne den Korb und kommt mit jeder Stadt etwas seltener an als der Leise (89, 67 und 84 statt 92, 73 und 87).
 
+## The Dune Sea
+
+Regeln in `lands/desert.rs`, jede Zahl in `tuning/desert.rs`. Frühestens das dritte Wegstück. Die eine Zahl ist **`Heat`**, 0 bis 1000 Promille, an der Grenze null.
+
+| | je Sekunde |
+| --- | --- |
+| in der Sonne: Stand / langsam / normal / Eile | +10 / +13 / +16 / +22 |
+| im Gerippe: Stand / im Gehen | −70 / −15 |
+| nachts, im Sandsturm und näher als 75 Sekunden am Frost, dessen Wolken auch ein Schatten sind | −30 |
+
+- **Was sie kostet:** Ab 300 brauchen Schritte mehr Kraft (bis +80 %) und alle mehr Essen (bis doppelt), ab 500 ruhen die Gärten. Eine Rast in der Sonne bringt 40 % der üblichen Kraft, eine im Gerippe 130 %. Nachts geht das Tier leichter (−30 % Kraft), aber es ist kalt (200, nie mehr als die Gärten vertragen, und nie im Bild des Frosts). Alles läuft über `Sim::climate` und `cold()`.
+- **Schwellen:** 600 warnt. Ab 700 fällt alle zwölf Sekunden jemand um (`Fainted`), zuerst, wer am Boden arbeitet: 35 % Leben, braucht ein Bett. Ab 800 steigt niemand mehr hinab (`Hindrance::Heat`). Bei 1000 legt sich das Tier hin, wo es steht (`BeastSinks`), und zehn Sekunden hilft kein Befehl. Danach geht es bei 850 weiter.
+- **Drei Gerippe** je Wegstück, 240 breit, mit 400 bis 660 Einheiten Sonne dazwischen, stehen als `MarkKind::Ribs` auf der Route. Eines ist immer frei, das erste oder das letzte, nie das mittlere. In den anderen liegen **The Dry**, in der zweiten Gruppe mehr als in der ersten. Wie viele, weiß man 620 Einheiten vorher oder vom Ausguck. Schützen treffen im Gerippe halb so oft.
+- **The Dry** liegen unter ihren Hügeln (`FoeAct::Lie`), bis das Tier fünf Sekunden bei ihnen steht oder jemand näher als 100 Einheiten sammelt, nachts schon, wenn wir auf 300 heran sind. Sie klettern am Bein herauf, trinken 10 Nahrung am Lager und suchen dann, wer schläft. Im Licht zerfallen sie nach drei Sekunden, wer getrunken hat, nach fünfzehn. Das rechnet jeder für seinen Ort in der Welt, darum wandert die Grenze von selbst vom Kopf zum Schwanz über die Stadt. Ein Stomp trifft, wer unter dem Hügel liegt, und weckt den Rest.
+- **Vorhersagen:** `LandHud::shade` nennt den nächsten Schatten, die Zeit dorthin und die Hitze bei der Ankunft, `out` die Zeit bis hinaus, beides beim gewählten Tempo. An der Gabelung stehen Halte, Zeit und der Gewinn: Der Frost geht um die Dünen herum und verliert einmal 520 Einheiten (`LandSpec::delay`).
+- **Luftspiegelungen** (`Site::mirage`), ein bis zwei je Wegstück, flimmern. Ein Späher, 300 Einheiten Nähe oder die Dämmerung löst sie auf. Wer hinuntergeht, bringt nach vier Sekunden Sand zurück (−2 % Mut).
+- **Clan:** Er kommt nur von hinten, mit der halben Gefahr des Wegstücks (`Raiders::roaming`), zu 70 % Schützen. Die andere Hälfte liegt im Schatten. Hunde gehen nicht hinein.
+- **Namen:** `tales/dunes.rs` weiß, wen wir begraben haben und wer ihm am nächsten stand. Wer seinen Namen verkauft, heißt überall „Somebody“, und im Buch steht `Named::sold`.
+
 ## Begegnungen
 
 Regeln in `crates/sim/src/tales/`, die Karten mit allen Zahlen als Tabelle in `tuning/tales.rs`.
@@ -331,13 +350,18 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Ent
 | `fork` | die Gabelung am Ende kommt in Sicht |
 | `raid` | ein Angriff wird angesagt oder beginnt |
 | `tale` | eine Begegnung öffnet sich |
-| `evening`, `night` | der Abend oder die Nacht beginnt |
-| `rain`, `storm` (nicht `ruins`), `fog` (nicht `meadow`) | dieses Wetter erreicht uns |
+| `evening`, `night`, `morning` | der Abend, die Nacht oder der Morgen beginnt |
+| `rain` (nicht `desert`), `storm` (nicht `ruins`, in `desert` der Sandsturm), `fog` (nur `highland` und `ruins`) | dieses Wetter erreicht uns |
 | `stir` (nur `ruins`) | die Warnung bei 700 |
 | `walker` (nur `ruins`) | jemand geht im Schlaf über die Straße |
 | `awake` (nur `ruins`) | die Hushed stehen auf |
 | `ringer` (nur `ruins`) | der Ringer wacht auf |
-| `gate` (nur `ruins`) | dasselbe auf dem letzten Wegstück |
+| `gate` (nur `ruins` und `desert`) | dasselbe auf dem letzten Wegstück, in der Wüste der Angriff vor dem Tor |
+| `sun` (nur `desert`) | die Warnung vor der Hitze bei 600 |
+| `shade` (nur `desert`) | das Tier tritt unter ein Gerippe |
+| `mounds` (nur `desert`) | man sieht, dass im nächsten Schatten jemand liegt |
+| `awake` (nur `desert`) | The Dry stehen auf |
+| `mirage` (nur `desert`) | eine Luftspiegelung kommt in Sicht |
 
 Ein neuer Anlass ist eine Zeile in `OCCASIONS` in `crates/cli/src/visit.rs`: ein Name, die Landschaften, in denen es ihn gibt, und eine Frage an Ereignisse und `Hud`. Ein Test besucht jede Landschaft zu jedem Anlass.
 

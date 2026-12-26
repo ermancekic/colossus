@@ -17,6 +17,7 @@ export type Play = 'step' | 'loop' | 'once' | 'back' | 'still' | 'poised';
 const PLAYS: Partial<Record<FoeAct, Play>> = {
   walk: 'step',
   sleepwalk: 'step',
+  crumble: 'once',
   run: 'step',
   roll: 'step',
   climb: 'step',
@@ -37,7 +38,7 @@ const PLAYS: Partial<Record<FoeAct, Play>> = {
 
 /** What is known of everybody, whoever draws them. */
 export interface FoeLook {
-  /** Its pictures, one for each look, all with the same tags. */
+  /** Its pictures, one for each look. What the first can do and another cannot looks like its usual way to get about. */
   readonly art: readonly [SpriteSpec, ...SpriteSpec[]];
   /** The worst gives an attack its name, its icon and its advice. No two are equally bad. */
   readonly menace: number;
@@ -365,6 +366,32 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     sack: false,
     hooks: false,
   },
+  dry: {
+    // The second picture is the one that has drunk.
+    art: [foes['dry-0'], foes['dry-1']],
+    menace: 5.5,
+    terrible: false,
+    bolt: null,
+    middle: 9,
+    room: USUAL_ROOM,
+    pool: null,
+    sheds: null,
+    usual: 'walk',
+    acts: { fight: 'strike', hurt: 'fall', lie: 'rise' },
+    releases: {},
+    stride: 4.6,
+    flies: false,
+    far: false,
+    edge: 'aboard',
+    reels: null,
+    dust: null,
+    torch: null,
+    bell: null,
+    indoors: false,
+    candle: null,
+    sack: false,
+    hooks: false,
+  },
 };
 
 /** `null` for those who have code of their own. */
@@ -384,8 +411,9 @@ export const specOf = (kind: FoeKind, look: number): SpriteSpec => {
   return art[look % art.length]!;
 };
 
-export function tagOf({ art: [picture], acts, usual }: FigureLook, act: FoeAct): { tag: string; play: Play } {
-  const tag = acts[act] ?? (act in picture.tags! ? act : usual);
+export function tagOf({ art, acts, usual }: FigureLook, act: FoeAct, picture = 0): { tag: string; play: Play } {
+  const name = acts[act] ?? act;
+  const tag = name in art[picture]!.tags! ? name : usual;
   // Whoever has no picture for standing stops in the middle of a step, and whoever has none for listening leans forward.
   const halts = act === 'idle' && PLAYS[tag as FoeAct] === 'step';
   const leans = act === 'listen' && tag !== act;

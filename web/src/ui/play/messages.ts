@@ -1,11 +1,12 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Aftermath, Alert, AlertCode, Event, Hud, Reject } from '../../generated/types';
+import type { Aftermath, Alert, AlertCode, Event, Gauge, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { IconName } from '../parts/Sprite';
 import { inDanger } from './danger';
+import { WARNS } from './Land';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
 type Kind = Event['ev'];
@@ -78,12 +79,19 @@ const LOOKS: Record<Kind, Look | null> = {
   encounter_missed: { icon: 'tale', tone: 'plain', own: true },
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
-  land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
   land_left: { icon: 'people', tone: 'good', own: true },
   sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
   child_awake: { icon: 'people', tone: 'good' },
+  frost_goes_around: { icon: 'frost', tone: 'good' },
+  beast_sinks: { icon: 'heat', tone: 'urgent' },
+  fainted: { icon: 'heat', tone: 'bad' },
+  dry_drinks: { icon: 'dry', tone: 'bad' },
+  dry_crumbles: { icon: 'dry', tone: 'good' },
+  mirage_fades: { icon: 'heat', tone: 'plain', own: true },
 
+  // Each land has a sign of its own, see `warningOf`.
+  land_warns: null,
   // Written in the sky.
   leg_begins: null,
   red_rises: null,
@@ -99,6 +107,7 @@ const LOOKS: Record<Kind, Look | null> = {
   ringer_passed: null,
   ringer_wakes: null,
   ringer_answered: null,
+  dry_rise: null,
   raid_ends: null,
   ended: null,
   // Has a card or a line of its own, or stands among the warnings.
@@ -137,6 +146,9 @@ const LOOKS: Record<Kind, Look | null> = {
   light_seen: null,
   light_reached: null,
 };
+
+/** The same worry stands among the warnings for as long as it lasts. */
+const warningOf = (gauge: Gauge): Look => ({ icon: gauge, tone: 'bad', alert: WARNS[gauge] });
 
 /** What an old decision brings is not always bad. */
 const TURNS: Record<Aftermath, Tone> = {
@@ -290,7 +302,7 @@ export class Messages {
         this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== 'hounds_coming'));
         break;
     }
-    const look = LOOKS[event.ev];
+    const look = event.ev === 'land_warns' ? warningOf(event.gauge) : LOOKS[event.ev];
     if (!look || (look.trivial && inDanger(this.#session.hud.get()))) return;
     const now = performance.now();
     const open = this.list

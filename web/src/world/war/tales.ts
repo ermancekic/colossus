@@ -21,6 +21,8 @@ export interface Figure {
   readonly who: string;
   readonly tag: string;
   readonly x: number;
+  /** Stands above the road: on the crest of a dune. */
+  readonly y?: number;
   /** 1 looks in walking direction. */
   readonly dir: 1 | -1;
   /** Lies there dead after this ending, and is not to be seen before. */
@@ -124,6 +126,21 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   scales_bread: 'all',
   scales_herbs: 'all',
   scales_passed: 'all',
+  dune_fetched: 'place',
+  dune_stayed: 'all',
+  dune_held: 'all',
+  dune_waved: 'all',
+  seller_paid: 'all',
+  seller_robbed: 'all',
+  seller_dry: 'all',
+  seller_passed: 'all',
+  sled_asked: 'all',
+  sled_turned: 'nothing',
+  sled_passed: 'all',
+  ship_stripped: 'all',
+  ship_stirred: 'all',
+  ship_rested: 'all',
+  ship_passed: 'all',
 };
 
 /** Pieces of the picture that come down in the end. */
@@ -299,4 +316,9 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     motes: { x: -10, y: -26, width: 90 },
   },
   weighing_house: { art: wayside.weighingHouse, tag: 'tip' },
+  // Whoever stands up there waves with the whole arm.
+  somebody_we_know: { art: wayside.farDune, cast: [{ who: 'idle-0', tag: 'cheer', x: 8, y: -72, dir: -1 }] },
+  water_seller: { art: wayside.waterSeller, tag: 'idle' },
+  wrong_direction: { art: wayside.sled, tag: 'pull', near: true },
+  the_ship: { art: wayside.ship },
 };

@@ -514,7 +514,7 @@ export class Wayside {
     const spec = figure.tag in everyday.tags! ? everyday : woe[figure.who]!;
     const clip = clipOf(textures, spec, figure.tag);
     const sprite = box.addChild(new Sprite(clip.frames[0]));
-    sprite.position.set(figure.x, 3);
+    sprite.position.set(figure.x, figure.y ?? 3);
     sprite.scale.x = figure.dir;
     return { figure, sprite, clip, dead: textures.tag(clan ?? woe[figure.who]!, 'dead')[0]! };
   }

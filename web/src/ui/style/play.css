@@ -542,6 +542,18 @@
 .token.over > .sprite + .sprite {
   opacity: 0.55;
 }
+/* A stretch of the road under the ribs, as dark on the cloth as out there. */
+.shade {
+  position: absolute;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  height: 18px;
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.shade.over {
+  opacity: 0.45;
+}
 /* It rings, and that has to stop. */
 .token.active {
   z-index: 1;

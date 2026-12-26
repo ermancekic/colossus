@@ -25,7 +25,7 @@ export function Book({ names, carried, deeds, calves, arrived }: BookProps) {
           {names.map((named) => (
             <li key={named.id} className={named.fate ? 'gone' : undefined}>
               <Sprite spec={clothesOf({ job: named.trade, look: named.look })} tag="idle" />
-              <strong>{named.name}</strong>
+              <strong>{named.sold ? t.book.sold : named.name}</strong>
               <span>{named.trade ? t.jobs[named.trade].task.toLowerCase() : t.book.noTrade}</span>
               <span>
                 {named.fate

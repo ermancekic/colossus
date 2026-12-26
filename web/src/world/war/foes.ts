@@ -137,9 +137,9 @@ class View implements Foe {
     readonly id: number,
     readonly kind: FoeKind,
     readonly look: FigureLook,
-    /** Which of its pictures it has. */
-    readonly picture: number,
-    readonly clips: Clips,
+    /** Which of its pictures it has. Those of the Dry who have drunk get another one. */
+    public picture: number,
+    public clips: Clips,
     { sack, stick }: { sack: Texture; stick: Texture },
   ) {
     this.way = scatter(id) * 40;
@@ -352,6 +352,8 @@ export class Foes {
       const way = current[row + FoeSlot.X]! - moment.frame.previous[before + FoeSlot.X]!;
       if (way !== 0) view.direction = Math.sign(way);
     }
+    const picture = current[row + FoeSlot.Look]! % view.look.art.length;
+    if (picture !== view.picture) Object.assign(view, { picture, clips: this.#clipsOf(view.kind, picture), tag: '' });
     if (act !== view.act || !view.tag) this.#begin(view, act);
     if (view.look.indoors) this.#leaveHouse(view, moment, step, place === 'ground' ? spot.x : null);
     if (place !== view.place || !view.root.parent) this.#enter(view, place);
@@ -471,7 +473,7 @@ export class Foes {
     // Relieved in his sleep he sits down where he is.
     view.woken ||= view.look.far === 'asleep' && act !== 'sleep' && act !== 'sit';
     view.released = Infinity;
-    Object.assign(view, tagOf(view.look, act));
+    Object.assign(view, tagOf(view.look, act, view.picture));
     const dreamt = view.dreams;
     // Whoever comes out of a door and means no harm is asleep, and still is when he goes back in.
     const asleep = act === 'sleepwalk' || act === 'rise' || (act === 'lie' && dreamt);
@@ -618,6 +620,13 @@ export class Foes {
   #make(buffer: Int32Array, row: number, id: number): View {
     const kind = FOE_KIND[buffer[row + FoeSlot.Kind]!]!;
     const picture = buffer[row + FoeSlot.Look]! % FOE_LOOKS[kind].art.length;
+    // The wyrm is counted here, but drawn elsewhere: nobody asks for the part of the look that it does not have.
+    const look = FOE_LOOKS[kind] as FigureLook;
+    const sack = this.#scene.textures.tag(art.loot, 'kind')[0]!;
+    return new View(id, kind, look, picture, this.#clipsOf(kind, picture), { sack, stick: this.#stick });
+  }
+
+  #clipsOf(kind: FoeKind, picture: number): Clips {
     const spec = specOf(kind, picture);
     let clips = this.#clips.get(spec.file);
     if (!clips) {
@@ -626,10 +635,7 @@ export class Foes {
       clips = new Map(cut.map(([tag, clip]) => [tag, tag === 'wake' && wakes ? pacedBy(clip, wakes) : clip]));
       this.#clips.set(spec.file, clips);
     }
-    // The wyrm is counted here, but drawn elsewhere: nobody asks for the part of the look that it does not have.
-    const look = FOE_LOOKS[kind] as FigureLook;
-    const sack = this.#scene.textures.tag(art.loot, 'kind')[0]!;
-    return new View(id, kind, look, picture, clips, { sack, stick: this.#stick });
+    return clips;
   }
 }
 

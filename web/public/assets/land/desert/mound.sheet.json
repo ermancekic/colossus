@@ -1,0 +1,134 @@
+{
+  "frames": [
+    {
+      "filename": "desert/mound still_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 14
+      },
+      "duration": 400
+    },
+    {
+      "filename": "desert/mound stir_0",
+      "frame": {
+        "x": 44,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 14
+      },
+      "duration": 180
+    },
+    {
+      "filename": "desert/mound stir_1",
+      "frame": {
+        "x": 88,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 14
+      },
+      "duration": 220
+    },
+    {
+      "filename": "desert/mound stir_2",
+      "frame": {
+        "x": 132,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 14
+      },
+      "duration": 180
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "mound.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 176,
+      "h": 14
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "still",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "stir",
+        "from": 1,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Sand",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Sleeper",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 22,
+      "y": 14
+    }
+  }
+}

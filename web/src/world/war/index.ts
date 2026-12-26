@@ -54,6 +54,8 @@ interface Guests {
 
 /** Losses that spill blood. Those torn by hounds or given away are told elsewhere. */
 const BLOODY: readonly Loss[] = ['slain', 'shot', 'crushed', 'pecked'];
+/** They come without horns and pennants. */
+const UNHERALDED: ReadonlySet<FoeKind> = new Set<FoeKind>(['hushed', 'dry']);
 
 export class War {
   readonly #scene: Scene;
@@ -148,8 +150,8 @@ export class War {
         break;
       case 'raid_begins':
         this.#birds?.scare();
-        // Whoever gets out of bed has no banner.
-        if (event.foes[0]!.kind !== 'hushed') this.#pennants.plant(event.ahead);
+        // Whoever gets out of bed or out of the sand has no banner.
+        if (!UNHERALDED.has(event.foes[0]!.kind)) this.#pennants.plant(event.ahead);
         break;
       case 'stomped':
       case 'tossed':

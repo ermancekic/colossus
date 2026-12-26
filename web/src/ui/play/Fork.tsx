@@ -123,11 +123,11 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
 }
 
 /** What that land will ask of us, and whether our town goes with it. */
-function Meets({ gauge, causes, suits, stops, ticks }: Catch) {
+function Meets({ gauge, causes, suits, ...halts }: Catch) {
   const words = t.gauges[gauge];
-  const price = words.meets({ stops, ticks });
+  const price = words.meets(halts);
   return (
-    <span className="meets" data-tip={`${price}\n${words.meetsAbout({ stops, ticks }, causes)}`}>
+    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes)}`}>
       <Icon name={suits ? 'check' : 'warning'} />
       {price}
     </span>

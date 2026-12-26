@@ -326,6 +326,7 @@ const FORBIDS: Record<Hindrance, boolean> = {
   stores_full: false,
   plenty: false,
   danger: false,
+  heat: false,
   too_fast: false,
 };
 

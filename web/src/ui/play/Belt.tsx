@@ -32,7 +32,7 @@ export const SITE_ICONS: Record<SiteKind, IconName> = {
   travellers: 'people',
 };
 
-const MARKS: Record<MarkKind, IconName> = { bell: 'ringer' };
+const MARKS: Record<MarkKind, IconName> = { bell: 'ringer', ribs: 'dry' };
 
 /** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
 export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => void }) {
@@ -87,9 +87,15 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         className={walking ? 'walker' : 'walker still'}
         style={{ left: beastAt - 16 }}
       />
-      {route.marks.filter(isOnIt).map((mark, i) => (
-        <Mark key={i} mark={mark} last={last} empty={empty} limit={limit} left={x(mark.ahead)} />
-      ))}
+      {route.marks
+        .filter(isOnIt)
+        .map((mark, i) =>
+          mark.width > 0 ? (
+            <Shade key={i} mark={mark} left={x(mark.ahead)} />
+          ) : (
+            <Mark key={i} mark={mark} last={last} empty={empty} limit={limit} left={x(mark.ahead)} />
+          ),
+        )}
       {route.sites.filter(isOnIt).map((site) => (
         <Site key={site.id} site={site} left={x(site.ahead)} />
       ))}
@@ -189,9 +195,9 @@ interface MarkProps {
 }
 
 /** A place that is no site: nobody climbs down there, but it is good to know of it. */
-function Mark({ mark: { kind, state }, last, empty, limit, left }: MarkProps) {
+function Mark({ mark: { kind, state, sleepers }, last, empty, limit, left }: MarkProps) {
   const { name, about } = t.marks[kind];
-  const told = about({ limit: limit === null ? null : t.format.percent(limit), state, last, empty });
+  const told = about({ limit: limit === null ? null : t.format.percent(limit), state, last, empty, sleepers });
   return (
     <span
       className={`token mark ${state}`}
@@ -202,6 +208,24 @@ function Mark({ mark: { kind, state }, last, empty, limit, left }: MarkProps) {
     >
       <Sprite spec={ui.medal} tag={state === 'over' ? 'spent' : 'plain'} />
       <Icon name={MARKS[kind]} />
+    </span>
+  );
+}
+
+/** A stretch of the road in the shade, with a sign of who lies there, or that nobody knows yet. */
+function Shade({ mark: { kind, state, width, sleepers }, left }: { mark: MarkHud; left: number }) {
+  const { name, about } = t.marks[kind];
+  const told = about({ limit: null, state, last: false, empty: false, sleepers });
+  const wide = Math.round(width / UNITS_PER_PIXEL);
+  return (
+    <span
+      className={`shade ${state}`}
+      style={{ left: left - (wide >> 1), width: wide }}
+      role="img"
+      aria-label={`${name}: ${told}`}
+      data-tip={`${name}\n${told}`}
+    >
+      {state !== 'over' && sleepers !== 0 && <Icon name={sleepers === null ? 'unknown' : MARKS[kind]} />}
     </span>
   );
 }

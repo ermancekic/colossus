@@ -28,8 +28,8 @@ export function Pace() {
   const relieves = useHud(relievesWatch);
   const deaf = useHud(deafTo);
   const gauge = useHud(({ land }) => (land && !land.over ? land.gauge : null));
-  const loudness = (what: PaceKind | 'horn') =>
-    gauge && (what === 'horn' ? t.gauges[gauge].loud : t.gauges[gauge].paces[what]);
+  const matters = (what: PaceKind | 'horn') =>
+    gauge && (what !== 'horn' ? t.gauges[gauge].paces[what] : gauge === 'stir' && t.gauges.stir.loud);
   const about = (...lines: (string | false | null)[]) => lines.filter(Boolean).join('\n');
   const willful = motion !== 'walking' && !(motion === 'resting' && pace === 'rest');
   return (
@@ -44,7 +44,7 @@ export function Pace() {
             tip={about(
               `${t.pace[entry.pace]} (${entry.key})`,
               t.paceEffect[entry.pace],
-              loudness(entry.pace),
+              matters(entry.pace),
               entry.pace === 'rest' && t.canRest(t.format.clock(lead)),
             )}
             onClick={() => act({ do: 'set_pace', pace: entry.pace })}
@@ -61,7 +61,7 @@ export function Pace() {
             down > 0 && `${t.hornAbout} ${t.people.onGround(down)}.`,
             hears && t.wishes.horn,
             deaf,
-            !relieves && loudness('horn'),
+            !relieves && matters('horn'),
           )}
           onClick={() => act({ do: 'recall' })}
         >
