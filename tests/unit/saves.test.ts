@@ -282,6 +282,15 @@ test('going back again and again never pushes out what it goes back to, nor grow
   expect(list.length).toBeLessThanOrEqual(10);
 });
 
+test('loading the oldest of all journeys does not push it out', async () => {
+  const oldest = value(await saves.autosave(journey('A')));
+  for (const name of ['B', 'C', 'D', 'E']) value(await saves.autosave(journey(name)));
+  const left = journey('G');
+  play(left, 10);
+  value(await saves.load(oldest.id, left));
+  expect(value(await saves.list()).map(({ beastName }) => beastName)).toEqual(expect.arrayContaining(['A', 'G']));
+});
+
 test('loading what has just been saved adds nothing to the list', async () => {
   const session = journey();
   play(session, 10);
