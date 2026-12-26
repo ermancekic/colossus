@@ -362,7 +362,8 @@ export async function createWorld(
     snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
     motes.update(clear * (1 - tide.crimson) * (1 - hours.night), moment.beastX, moment.dt, camera);
-    const sun = (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - hours.night);
+    const sun =
+      (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - Math.min(1, 1.3 * hours.night));
     const warm = sun * (1 - tide.reign) * (1 - 0.8 * chill.value);
     light.update(warm, hours.red, Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat)), frost, camera);
     ice.update(chill.value);

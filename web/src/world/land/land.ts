@@ -395,7 +395,8 @@ export class Land {
       sky.trace[i] = lerp(here.trace[i]!, ahead.trace[i]!, progress);
     }
     sky.update(hours, moment.clock, camera);
-    const shafts = (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * (1 - hours.night);
+    const shafts =
+      (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * (1 - Math.min(1, 1.6 * hours.night));
     this.#glow.update(sky.sun, shafts, hours.red, ms, camera);
 
     const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#reign);

@@ -25,6 +25,9 @@ export class Garlands {
   readonly #scene: Scene;
   readonly #town: Town;
   readonly #box = new Container();
+  /** Places for whatever else hangs in the town, behind and before the strings. The people come before all of it. */
+  readonly behind = new Container();
+  readonly before = new Container();
   readonly #pennants: Texture;
   readonly #rags: Texture;
   #garlands: Garland[] = [];
@@ -35,7 +38,7 @@ export class Garlands {
     this.#town = town;
     this.#pennants = scene.textures.one(city.bunting);
     this.#rags = scene.textures.one(red.bunting);
-    scene.layers.town.addChild(this.#box);
+    scene.layers.town.addChild(this.behind, this.#box, this.before);
   }
 
   /** The strings from one house to the next. */
@@ -59,7 +62,7 @@ export class Garlands {
   }
 
   destroy(): void {
-    this.#box.destroy({ children: true });
+    for (const box of [this.behind, this.#box, this.before]) box.destroy({ children: true });
   }
 
   #hang(): void {

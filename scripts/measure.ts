@@ -134,6 +134,22 @@ const frost = () =>
 /** Every shutter is open, and they come out of the doors. */
 const awake = () => scene('the city wakes', 0, (events) => events.some((event) => event.ev === 'hushed_wake'));
 
+/**
+ * The same journey in the middle of the night, and with the frost so many units behind us. Only a save of an
+ * older version may be changed, see save.rs.
+ */
+function atNight(name: string, frost?: number): SaveFile {
+  const file = JSON.parse(readFileSync(fixture(name), 'utf8')) as {
+    version: number;
+    state: { sky?: object; beast: { x: number }; route: { frost_x: number } };
+  };
+  const { state, version } = file;
+  state.sky = { time: 2_500 };
+  if (frost !== undefined) state.route.frost_x = state.beast.x - 1_000 * frost;
+  const buffer = Buffer.from(JSON.stringify({ ...file, version: Math.min(version, 11) }));
+  return { name: `${name} at night.colossus.json`, mimeType: 'application/json', buffer };
+}
+
 const scenes: Record<string, Scene> = {
   walking: { save: () => fixture('full-town'), speed: '1', rounds: 1 },
   'walking, speed 3': { save: () => fixture('full-town'), speed: '3', rounds: 1 },
@@ -144,6 +160,9 @@ const scenes: Record<string, Scene> = {
   'the road burns': { save: burning, speed: '1', rounds: 2 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
   'the Fallen City wakes': { save: awake, speed: '1', rounds: 2 },
+  'a full town at night': { save: () => atNight('full-town'), speed: '1', rounds: 1 },
+  // Nothing fills the picture more often: the light of the night, the frost, smoke, fire and a battle.
+  'the worst night': { save: () => atNight('battle', 420), speed: '1', rounds: 2 },
 };
 /** Until loading is over and the beast starts to shake where it should. */
 const SETTLE_MS = 1500;

@@ -79,7 +79,6 @@ export class Lanterns {
   readonly #garlands: Garlands;
   readonly #people: People;
   readonly #effects: Effects;
-  readonly #hung = new Container();
   readonly #onRope = new Container();
   readonly #onGround = new Container();
   readonly #flames: readonly Texture[];
@@ -100,8 +99,7 @@ export class Lanterns {
     this.#effects = parts.effects;
     this.#flames = scene.textures.tag(city.lamp, 'lit');
     this.#out = scene.textures.tag(city.lamp, 'out')[0]!;
-    const { town, aboveTown, front } = scene.layers;
-    town.addChild(this.#hung);
+    const { aboveTown, front } = scene.layers;
     aboveTown.addChild(this.#onRope);
     front.addChild(this.#onGround);
   }
@@ -133,7 +131,7 @@ export class Lanterns {
   }
 
   destroy(): void {
-    for (const box of [this.#hung, this.#onRope, this.#onGround]) box.destroy({ children: true });
+    for (const box of [this.#onRope, this.#onGround]) box.destroy({ children: true });
   }
 
   /** Who has come and who is gone since the last picture. Tells whether there was anybody. */
@@ -163,14 +161,14 @@ export class Lanterns {
   /** All places the town has for them right now. */
   #hang(): void {
     this.#layout = this.#town.layout;
-    for (const child of this.#hung.removeChildren()) child.destroy();
+    for (const { sprite } of this.#spots) sprite.destroy();
     const standing = [...this.#town.all()].filter(({ finished }) => finished);
     const from = (building: Building, point: PicturePoint) => () => ({ x: building.x(point), y: building.y(point) });
     const spot = (building: number, name: string, rank: number, place: () => Point): Spot => {
       const large = name === LARGE;
-      const sprite = this.#hung.addChild(
-        new Sprite({ texture: large ? this.#scene.textures.one(city.lantern) : this.#out, visible: large }),
-      );
+      const texture = large ? this.#scene.textures.one(city.lantern) : this.#out;
+      const { behind, before } = this.#garlands;
+      const sprite = (large ? behind : before).addChild(new Sprite({ texture, visible: large }));
       return { key: `${building} ${name}`, building, sprite, large, rank, place };
     };
     this.#spots = [
@@ -217,35 +215,39 @@ export class Lanterns {
     row.forEach((lamp, i) => (lamp.turn = lerp(...TURNS, i / Math.max(1, row.length - 1))));
   }
 
+  /** `dusk`: how far they have been taken out of their chests, 0..1. */
   #burn(lamp: Lamp, { clock }: Moment, step: number, dusk: number): void {
-    const { hours, calm, lamps, back } = this.#scene;
+    const { hours, calm } = this.#scene;
     const { spot, carried, id } = lamp;
-    const person = lamp.dying < 0 ? this.#people.get(id) : undefined;
-    const away = person !== undefined && AWAY.includes(person.place);
-    const goal = hours.dark > lamp.turn && lamp.dying < 0 ? 1 : 0;
-    if (lamp.dying < 0)
+    if (lamp.dying >= 0) this.#die(lamp, step);
+    else {
+      const goal = hours.dark > lamp.turn ? 1 : 0;
       lamp.lit = this.#fresh ? goal : approach(lamp.lit, goal, step / (goal ? KINDLES_MS : GOES_OUT_MS));
-    else this.#die(lamp, step);
-
+    }
     const flicker = calm ? 1 : 0.92 + 0.05 * Math.sin(clock * 0.0091 + id * 7) + 0.03 * Math.sin(clock * 0.0037 * id);
     // It flares up when it is lit.
     const strength = lamp.lit * (1 + 0.6 * (1 - lamp.lit)) * flicker;
     const picture = lamp.lit > 0.3 ? this.#flames[Math.floor(clock / 190 + id) % this.#flames.length]! : this.#out;
-    if (spot) {
-      const { sprite, large } = spot;
-      const { x, y } = spot.place();
-      const here = away ? 0 : lamp.lit;
-      if (large) sprite.tint = mixColor(WHITE, COLD_GLASS, dusk * (1 - here));
-      else {
-        sprite.visible = dusk > 0;
-        sprite.alpha = dusk;
-        sprite.texture = away ? this.#out : picture;
-        sprite.position.set(x, y);
-      }
-      if (!away) lamps.shine(x + back.thrust, y + (large ? 7 : 5), RADIUS, FLAME, 0.9 * strength);
-    }
+
+    const person = lamp.dying < 0 ? this.#people.get(id) : undefined;
+    const away = person !== undefined && AWAY.includes(person.place);
     carried.visible = away && dusk > 0;
-    if (away && carried.visible) this.#carry(carried, person, picture, strength);
+    if (carried.visible) this.#carry(carried, person!, picture, strength);
+    if (spot) this.#show(spot, away ? this.#out : picture, away ? 0 : strength, dusk);
+  }
+
+  /** One that hangs in the town, cold as long as its owner has it along. */
+  #show({ sprite, large, place }: Spot, picture: Texture, strength: number, dusk: number): void {
+    const { lamps, back } = this.#scene;
+    const { x, y } = place();
+    if (large) sprite.tint = mixColor(WHITE, COLD_GLASS, picture === this.#out ? dusk : 0);
+    else {
+      sprite.visible = dusk > 0;
+      sprite.alpha = dusk;
+      sprite.texture = picture;
+      sprite.position.set(x, y);
+    }
+    lamps.shine(x + back.thrust, y + (large ? 7 : 5), RADIUS, FLAME, 0.8 * strength);
   }
 
   #carry(carried: Sprite, { root, direction, place }: Person, picture: Texture, strength: number): void {
