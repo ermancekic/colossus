@@ -347,6 +347,11 @@ export class Foes {
     view.age = (current[row + FoeSlot.Age]! + moment.frame.alpha) * TICK_MS;
     view.direction = current[row + FoeSlot.Dir]! < 0 ? -1 : 1;
     view.hostile = current[row + FoeSlot.Hostile] !== 0;
+    // At the end of the journey they walk back to the gate, whomever they look at.
+    if (view.look.candle && act === 'walk' && place === 'ground' && before >= 0) {
+      const way = current[row + FoeSlot.X]! - moment.frame.previous[before + FoeSlot.X]!;
+      if (way !== 0) view.direction = Math.sign(way);
+    }
     if (act !== view.act || !view.tag) this.#begin(view, act);
     if (view.look.indoors) this.#leaveHouse(view, moment, step, place === 'ground' ? spot.x : null);
     if (place !== view.place || !view.root.parent) this.#enter(view, place);
