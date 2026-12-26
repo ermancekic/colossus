@@ -3,7 +3,7 @@ import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 /** Radii there are discs of. Drawn as large as they are shown, their edges lie on whole pixels. */
 const RADII = [8, 12, 18, 26, 36, 48, 62, 80, 104, 136, 176, 226, 290] as const;
 /** Strength of each ring, from the outside in. */
-const RINGS = [0.05, 0.12, 0.2, 0.3, 0.41, 0.53, 0.65, 0.76, 0.86, 0.94] as const;
+const RINGS = [0.03, 0.07, 0.12, 0.19, 0.28, 0.4, 0.54, 0.68, 0.81, 0.92] as const;
 
 /**
  * White discs that fade in few steps, with a checkerboard between one step and

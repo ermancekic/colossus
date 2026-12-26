@@ -14,7 +14,7 @@ const RUST: Shade = [0.5, 0.16, 0.13, 0.26];
 const REIGN: Shade = [0.12, 0.03, 0.065, 0.9];
 /** The blue of a night that still lets every mountain be seen, and the light of a red sun. The night takes most of the light elsewhere, see light/moonlight.ts. */
 const NIGHT: Shade = [0.2, 0.22, 0.44, 0.34];
-const RED_SUN: Shade = [0.92, 0.42, 0.32, 0.2];
+const RED_SUN: Shade = [0.98, 0.43, 0.24, 0.34];
 
 /** What the burning sky adds to whatever was bright by day, on the planes that show it. */
 const EMBERS = [0.27, 0.075, 0.1] as const;

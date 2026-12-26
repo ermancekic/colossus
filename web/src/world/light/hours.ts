@@ -7,7 +7,7 @@ const [MORNING, NOON, EVENING] = DAY;
 /** Ticks before and after the morning begins between which the sky is red, and when it could not be redder. */
 const SUNRISE = { from: -260, full: -90, fades: 40, until: MORNING } as const;
 /** The same from the beginning of the evening on. A little of it stays behind in the night. */
-const SUNSET = { from: 0, full: 150, fades: 190, until: EVENING + 90 } as const;
+const SUNSET = { from: 0, full: 110, fades: 170, until: EVENING + 90 } as const;
 
 /**
  * What hour it is, and how dark. What darkens the picture meets here, so that

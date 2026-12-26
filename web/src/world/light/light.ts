@@ -26,7 +26,7 @@ void main() {
 
 /** By day, and when the sun stands on the horizon. */
 const SUN = [1, 0.8, 0.46] as const;
-const RED = [1, 0.5, 0.3] as const;
+const RED = [1, 0.4, 0.16] as const;
 /** Less light than this cannot be seen. */
 const LEAST = 0.004;
 

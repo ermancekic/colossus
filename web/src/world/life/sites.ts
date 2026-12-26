@@ -24,6 +24,8 @@ const TALLEST_BAR = 42;
 /** When the beast lies down its muzzle is lower than this, and what stands there has its bar on the ground. */
 const HEAD_DOWN = -84;
 const HEAD = { back: 104, ahead: 18 } as const;
+/** Its light at night, from the middle of the foot of the picture. */
+const CAMPFIRE = { x: 1, y: -9, radius: 58, color: 0xff9a3c } as const;
 const INK = 0x231a2b;
 const BAR_COLOR: Record<SiteKind, number> = {
   grove: 0xe6cf93,
@@ -229,8 +231,11 @@ export class Sites {
     view.root.x = x;
     this.#deplete(view, current[row + SiteSlot.Max]!);
     if (view.camp) {
-      view.body.texture =
-        view.amount > 0 ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
+      const burns = view.amount > 0;
+      view.body.texture = burns ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
+      const { x: at, y, radius, color } = CAMPFIRE;
+      if (burns)
+        this.#scene.lamps.shine(view.x + at, y, radius, color, 0.9 + 0.1 * Math.sin(moment.clock * 0.012 + id));
     }
     if (view.flag.visible) {
       view.flag.texture = frameAt(this.#flag, moment.clock + id * 90);

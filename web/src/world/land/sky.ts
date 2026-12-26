@@ -34,6 +34,8 @@ uniform vec3 uTint;
 uniform vec3 uTrace;
 /** Changes a few times a second. */
 uniform float uTwinkle;
+/** Where the band of stars lies. */
+uniform float uBand;
 ${DITHER}
 ${BLOTCHES}
 ${MOONLIGHT}
@@ -45,12 +47,13 @@ vec3 pick(vec4 place, vec2 cell) {
 
 /** Few large stars, more small ones, and dust without number in a band across the sky. */
 vec3 stars(vec2 at) {
-  float across = dot(at, vec2(0.52, 0.85)) - 190.0 + 26.0 * sin(at.x * 0.011);
-  float cloud = blotch(at * vec2(0.16, 0.2)) * 0.6 + blotch(at * vec2(0.5, 0.6) + 90.0) * 0.4;
-  float band = exp(-across * across / 5200.0) * (0.35 + 0.9 * cloud);
+  // Rises from the horizon on the right to the top above the town, beside the moon.
+  float across = dot(at, vec2(-0.5, 0.866)) + uBand + 16.0 * sin(at.x * 0.013);
+  float cloud = blotch(at * vec2(0.13, 0.19)) * 0.65 + blotch(at * vec2(0.45, 0.6) + 90.0) * 0.35;
+  float band = exp(-across * across / 4200.0) * smoothstep(0.12, 0.75, cloud);
   float luck = scatter(at + 0.5);
   float kind = fract(luck * 7919.0);
-  float small = step(luck, 0.0021 + 0.016 * band * band) * (0.22 + 0.5 * kind * kind);
+  float small = step(luck, 0.0032 + 0.02 * band * band) * (0.3 + 0.7 * kind * kind);
   small *= 0.8 + 0.2 * sin(uTwinkle * (1.0 + 2.0 * kind) + 40.0 * kind);
   vec2 plot = floor(at / vec2(46.0, 38.0));
   float own = scatter(plot + 3.5);
@@ -59,10 +62,10 @@ vec3 stars(vec2 at) {
   float reach = away.x + away.y;
   float ray = min(away.x, away.y) == 0.0 ? 1.0 : 0.0;
   float glint = 0.72 + 0.28 * sin(uTwinkle * (1.5 + 3.0 * own) + 50.0 * own);
-  float large = own > 0.6 ? 0.0 : reach == 0.0 ? 1.0 : ray * step(reach, own < 0.13 ? 2.0 : 1.0) * (own < 0.3 ? 0.42 : 0.0) * glint / reach;
+  float large = own > 0.62 ? 0.0 : reach == 0.0 ? 1.0 : ray * step(reach, own < 0.16 ? 2.0 : 1.0) * (own < 0.42 ? 0.6 : 0.0) * glint / reach;
   // Most are white, some blue, and a few as warm as our lamps.
   vec3 hue = kind > 0.86 ? vec3(1.0, 0.82, 0.62) : kind > 0.5 ? vec3(0.78, 0.86, 1.0) : vec3(1.0, 0.98, 0.94);
-  return hue * max(small, large) + vec3(0.12, 0.105, 0.17) * band * band * (0.7 + 0.6 * dither(at));
+  return hue * max(small, large) + vec3(0.2, 0.17, 0.27) * band * (0.55 + 0.9 * dither(at));
 }
 
 void main() {
@@ -92,18 +95,20 @@ void main() {
   if (uRed > 0.0) {
     // Only low on the right: the rest of the sky stays as blue as it was.
     vec2 off = (at - uSun) / vec2(1.7, 0.74);
-    float fire = exp(-dot(off, off) / 21000.0);
+    float fire = exp(-dot(off, off) / 34000.0);
     float rise = (at.y - uSun.y + 26.0) / 96.0;
     float rose = exp(-rise * rise) * smoothstep(-620.0, 60.0, at.x - uSun.x);
     float grained = grain * 0.06;
-    color = mix(color, uRose, clamp((rose * 0.72 + grained) * uRed, 0.0, 1.0));
-    color = mix(color, uFire, clamp((fire * 0.86 + grained) * uRed, 0.0, 1.0));
+    // Far from the sun the evening has already begun.
+    color *= mix(vec3(1.0), vec3(0.66, 0.7, 0.88), uRed * smoothstep(-160.0, -760.0, at.x - uSun.x));
+    color = mix(color, uRose, clamp((rose * 0.85 + grained) * uRed, 0.0, 1.0));
+    color = mix(color, uFire, clamp((fire * 0.95 + grained) * uRed, 0.0, 1.0));
   }
   if (uDark > 0.0) {
     vec3 night = pick(uNight, cell) * uTint;
     float trace = smoothstep(330.0, 520.0, cell.y + grain * 18.0);
     night += uTrace * trace * trace;
-    night += stars(at + vec2(0.0, uFrom.y)) * smoothstep(505.0, 330.0, cell.y) * smoothstep(0.55, 1.0, uDark);
+    night += stars(at) * smoothstep(505.0, 330.0, cell.y) * smoothstep(0.55, 1.0, uDark);
     night = mix(night, vec3(0.34, 0.42, 0.56), uCold * 0.45);
     color = mix(color, night, uDark * (1.0 - 0.75 * uRed * smoothstep(-420.0, 40.0, at.x - uSun.x) * smoothstep(190.0, 20.0, abs(at.y - uSun.y))));
     color /= moonlight(at.y);
@@ -127,8 +132,10 @@ const RANGE_SINK = 0.42;
 /** Light, cold and the change of landscapes go in this many steps. */
 const STEPS = 96;
 /** Around the sun on the horizon and far away from it, when it sets and when it rises. */
-const SETS = { fire: [1, 0.46, 0.17], rose: [0.88, 0.42, 0.42] } as const;
-const RISES = { fire: [1, 0.72, 0.44], rose: [0.96, 0.66, 0.66] } as const;
+const SETS = { fire: [1, 0.52, 0.12], rose: [0.95, 0.4, 0.3] } as const;
+const RISES = { fire: [1, 0.76, 0.46], rose: [0.98, 0.64, 0.62] } as const;
+/** Units from the beast's resting place at which the band of stars leaves the picture at the top. */
+const BAND = 60;
 /** The stars glitter so often per second. */
 const GLITTERS = 4;
 /** More than the atlas is wide, to make one number of a place in it. */
@@ -173,6 +180,7 @@ export class Sky {
         uTint: { value: new Float32Array(3), type: 'vec3<f32>' },
         uTrace: { value: new Float32Array(3), type: 'vec3<f32>' },
         uTwinkle: { value: 0, type: 'f32' },
+        uBand: { value: 0, type: 'f32' },
       },
       moonlight,
     );
@@ -231,6 +239,8 @@ export class Sky {
     u.uDark = night;
     painting.uses(10, night);
     if (night === 0) return;
+    // It crosses the top of the picture on the right of the moon.
+    u.uBand = 0.5 * (camera.homeX / zoom + BAND);
     u.uTwinkle = Math.floor((clock * GLITTERS) / 1000);
     painting.uses(11, u.uTwinkle);
     painting.uses(12, moonlight.uniforms.uHigh[0]!);

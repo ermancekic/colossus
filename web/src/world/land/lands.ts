@@ -60,6 +60,8 @@ export interface Landscape {
   readonly bolters: readonly Bolter[];
   /** Autumn leaves that sail by per second on a screen of 640 units. 0: not even its groves have any to shed. */
   readonly leaves: number;
+  /** So many fireflies dance in its nights. */
+  readonly fireflies: number;
 }
 
 const PLAIN = [0xffffff];
@@ -80,6 +82,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     flutterers: [{ art: fx.butterfly, count: 5, tints: [0xffffff, 0xf0deb4, 0xe8785a] }],
     bolters: [{ art: fx.hare, count: 2, tints: PLAIN }],
     leaves: 0.9,
+    fireflies: 18,
   },
   highland: {
     art: highland,
@@ -87,13 +90,14 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     air: [0.79, 0.84, 0.9],
     clouds: 0xe2eaf4,
     // Clear and cold, blue as steel, with a green light behind the summits.
-    night: { light: [0.43, 0.52, 0.8], tint: [0.74, 1.1, 1.2], trace: [-0.12, 0.13, 0.08] },
+    night: { light: [0.44, 0.52, 0.78], tint: [0.78, 1.08, 1.12], trace: [-0.12, 0.13, 0.08] },
     shine: 0,
     litter: 0xffffff,
     near: GRASSES,
     flutterers: [],
     bolters: [],
     leaves: 0.9,
+    fireflies: 0,
   },
   ruins: {
     art: ruins,
@@ -116,6 +120,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     flutterers: [],
     bolters: [{ art: fx.cat, count: 2, tints: PLAIN }],
     leaves: 0,
+    fireflies: 0,
   },
 };
 
