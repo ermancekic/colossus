@@ -111,6 +111,17 @@ export interface FigureLook extends FoeLook {
   readonly bell: Bell | null;
   /** Comes out of a house and goes back into one. */
   readonly indoors: boolean;
+  /**
+   * The candle of those who walk in their sleep: from the feet to the top left
+   * corner of its stick, looking to the right, for each look.
+   */
+  readonly candle:
+    | readonly {
+        readonly x: number;
+        readonly y: number;
+        /** It is in the picture already. */ readonly drawn: boolean;
+      }[]
+    | null;
   /** Carries away what it robs in a sack. */
   readonly sack: boolean;
   /** Climbs up on a rope with a hook. */
@@ -155,6 +166,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: { x: 8, y: -14, every: 2, tags: ['run'] },
     bell: null,
     indoors: false,
+    candle: null,
     sack: true,
     hooks: true,
   },
@@ -179,6 +191,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -203,6 +216,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: { x: 14, y: -20, every: 1, tags: ['walk'] },
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -228,6 +242,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: { x: 19, y: -37, every: 1, tags: ['roll', 'shoot'] },
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -252,6 +267,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -276,6 +292,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },
@@ -310,6 +327,10 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     torch: null,
     bell: null,
     indoors: true,
+    candle: [
+      { x: 6, y: -13, drawn: false },
+      { x: 4, y: -13, drawn: true },
+    ],
     sack: false,
     hooks: false,
   },
@@ -340,6 +361,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
       wakes: [1700, 3000, 4200],
     },
     indoors: false,
+    candle: null,
     sack: false,
     hooks: false,
   },

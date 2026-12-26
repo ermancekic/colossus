@@ -12,6 +12,7 @@ import { mixColor, smoothstep } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
+import { Candles, candlestick, heldAt } from './candles';
 import { Edges, moonlit, threatening } from './edges';
 import { FIGURES, figureOf, FOE_LOOKS, specOf, tagOf, type FigureLook, type Play } from './foe-looks';
 import { Glow } from './glow';
@@ -83,6 +84,8 @@ class View implements Foe {
   readonly rim = new Sprite({ visible: false });
   /** What it carries away. */
   readonly sack: Sprite | null;
+  /** The candle in its hand, unless it is drawn there. */
+  readonly stick: Sprite | null;
   x = 0;
   y = 0;
   act: FoeAct = 'idle';
@@ -100,6 +103,10 @@ class View implements Foe {
   hostile = true;
   /** Has been woken, and stands before the legs of the beast from then on. */
   woken = false;
+  /** Walks in its sleep, or is about to. */
+  dreams = false;
+  /** Which picture of its walk is shown. */
+  step = 0;
   /** Way covered so far, along the ground, the back or a rope. */
   way: number;
   walked = NaN;
@@ -124,8 +131,10 @@ class View implements Foe {
     readonly id: number,
     readonly kind: FoeKind,
     readonly look: FigureLook,
+    /** Which of its pictures it has. */
+    readonly picture: number,
     readonly clips: Clips,
-    sack: Texture,
+    { sack, stick }: { sack: Texture; stick: Texture },
   ) {
     this.way = scatter(id) * 40;
     this.lane = look.far ? -2 : 2 + Math.round(scatter(id, 1) * 6);
@@ -144,7 +153,9 @@ class View implements Foe {
     lost.setSize(this.barWidth, 3);
     this.life.position.set(1, 1);
     this.bar.addChild(rim, lost, this.life);
-    this.root.addChild(this.body, this.rim, this.bar);
+    this.root.addChild(this.body);
+    this.stick = look.candle?.[picture]!.drawn === false ? this.root.addChild(new Sprite(stick)) : null;
+    this.root.addChild(this.rim, this.bar);
   }
 }
 
@@ -167,6 +178,8 @@ export class Foes {
   /** Only made once the red moon rises. */
   #moonlight: Edges | null = null;
   readonly #torches: Torches;
+  readonly #candles: Candles;
+  readonly #stick: Texture;
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<View>;
 
@@ -199,6 +212,8 @@ export class Foes {
       threatening,
     );
     this.#torches = new Torches(scene);
+    this.#candles = new Candles(scene);
+    this.#stick = candlestick(scene.textures);
     const box = () => new Container({ sortableChildren: true });
     this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
     const { layers } = scene;
@@ -235,6 +250,7 @@ export class Foes {
       else this.#show(view, moment, step, row, before);
     });
     this.#torches.settle();
+    this.#candles.settle();
     this.#lamps.settle();
   }
 
@@ -300,6 +316,8 @@ export class Foes {
     this.#edges.destroy();
     this.#moonlight?.destroy();
     this.#torches.destroy();
+    this.#candles.destroy();
+    this.#stick.destroy();
     this.#lamps.destroy();
   }
 
@@ -329,6 +347,7 @@ export class Foes {
     this.#leave(view, step, moment.speed);
     this.#draw(view, moment, step);
     if (view.look.bell) this.#ring(view, view.look.bell, age, moment.clock);
+    if (view.look.candle) this.#dream(view, moment.clock);
     if (view.sack) view.sack.visible = current[row + FoeSlot.Carry]! > 0;
   }
 
@@ -341,12 +360,35 @@ export class Foes {
       const out = smoothstep(from, to, act === 'rise' ? age : to + from - age);
       const inside = 1 - 0.6 * out;
       view.inside = act === 'rise' ? inside : approach(before, inside, (2 * step) / DOWN_MS);
-      // They stand there and listen before they come.
-      Object.assign(view, { tag: out > 0 && act === 'lie' ? 'walk' : 'listen', play: 'still' });
+      // They stand there and listen before they come, unless they do not hear anything.
+      Object.assign(view, { tag: view.dreams || (out > 0 && act === 'lie') ? 'walk' : 'listen', play: 'still' });
     } else view.inside = x === null ? 0 : approach(before, 0, step / DOWN_MS);
     view.body.tint = mixColor(0xffffff, DARK, view.inside);
     // In the door they are behind everything that stands on the road.
     if (x !== null && before > 0 !== view.inside > 0) this.#home(view, 'ground');
+  }
+
+  /** Somebody who walks in his sleep holds a candle, and we cannot take our eyes off him. */
+  #dream(view: View, clock: number): void {
+    if (view.stick) view.stick.visible = view.dreams;
+    if (!view.dreams) return;
+    if (view.stick) {
+      const { x, y } = heldAt(view);
+      view.stick.position.set(x, y);
+      view.stick.tint = view.body.tint;
+    }
+    this.#candles.light(view, view.root, clock);
+    if (view.x > 0) this.#scene.attend(view.x);
+  }
+
+  /** The candle goes out, he turns his head, and everybody hears what he cries. */
+  #startle(view: View): void {
+    const { x, y } = view.root;
+    const held = heldAt(view);
+    this.#bursts.smoke(x + view.direction * held.x, y + held.y, 0);
+    this.#bursts.sparks(x + view.direction * held.x, y + held.y, 5, 50);
+    this.#noises.make('scream', view.x, view.y - 10);
+    Object.assign(view, { tag: 'listen', play: 'once' });
   }
 
   /** Before the legs of the beast, where it can always be seen how he is. */
@@ -400,6 +442,11 @@ export class Foes {
     view.woken ||= view.look.far === 'asleep' && act !== 'sleep' && act !== 'sit';
     view.released = Infinity;
     Object.assign(view, tagOf(view.look, act));
+    const dreamt = view.dreams;
+    // Whoever comes out of a door and means no harm is asleep, and still is when he goes back in.
+    const asleep = act === 'sleepwalk' || act === 'rise' || (act === 'lie' && dreamt);
+    view.dreams = view.look.candle !== null && !view.hostile && asleep;
+    if (dreamt && view.hostile) this.#startle(view);
   }
 
   /** `at`: where it is on its own way, so that the beast does not move its feet. */
@@ -507,10 +554,12 @@ export class Foes {
 
   #frame(view: View, clip: Clip, clock: number): Texture {
     const { frames } = clip;
+    view.step = 0;
     switch (view.play) {
       case 'step': {
         const stride = view.place === 'rope' ? 6 : view.look.stride;
-        return frames[Math.floor(view.way / stride) % frames.length]!;
+        view.step = Math.floor(view.way / stride) % frames.length;
+        return frames[view.step]!;
       }
       case 'once':
         return frameAt(clip, Math.min(released(view, clip), clip.length - 1));
@@ -534,7 +583,8 @@ export class Foes {
 
   #make(buffer: Int32Array, row: number, id: number): View {
     const kind = FOE_KIND[buffer[row + FoeSlot.Kind]!]!;
-    const spec = specOf(kind, buffer[row + FoeSlot.Look]!);
+    const picture = buffer[row + FoeSlot.Look]! % FOE_LOOKS[kind].art.length;
+    const spec = specOf(kind, picture);
     let clips = this.#clips.get(spec.file);
     if (!clips) {
       const cut = Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const);
@@ -544,7 +594,8 @@ export class Foes {
     }
     // The wyrm is counted here, but drawn elsewhere: nobody asks for the part of the look that it does not have.
     const look = FOE_LOOKS[kind] as FigureLook;
-    return new View(id, kind, look, clips, this.#scene.textures.tag(art.loot, 'kind')[0]!);
+    const sack = this.#scene.textures.tag(art.loot, 'kind')[0]!;
+    return new View(id, kind, look, picture, clips, { sack, stick: this.#stick });
   }
 }
 

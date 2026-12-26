@@ -124,6 +124,8 @@ describe('the world holds its breath', () => {
   });
 });
 
+/** One pixel wider than the picture to each side. */
+const EDGE = { ...foes['hushed-0'], w: foes['hushed-0'].w + 2, h: foes['hushed-0'].h + 2 };
 const somebody = (kind: FoeKind, act: FoeAct, X: number, Hostile = 1, Hp = 12) => ({
   Kind: FOE_KIND.indexOf(kind),
   Act: FOE_ACT.indexOf(act),
@@ -183,9 +185,23 @@ test('from their door on the Hushed have a red edge, as long as they look for us
   });
   screen.show(session);
   screen.run(100);
-  // One pixel wider than the picture to each side.
-  const edges = { ...foes['hushed-0'], w: foes['hushed-0'].w + 2, h: foes['hushed-0'].h + 2 };
-  expect(['behind', 'front'].map((layer) => screen.find(layer, edges).length)).toEqual([1, 1]);
+  expect(['behind', 'front'].map((layer) => screen.find(layer, EDGE).length)).toEqual([1, 1]);
+});
+
+test('whoever walks in his sleep holds a candle, and gets the red edge only when he wakes', () => {
+  const session = city({ stir: 500_000, beds: 30 });
+  /** The one with a candle in his picture needs no other. */
+  const CANDLESTICK = { ...foes['hushed-0'], w: 5, h: 9 };
+  const shows = (act: FoeAct, hostile: number) => {
+    const both = [0, 1].map((Look) => ({ ...somebody('hushed', act, 200 + 60 * Look, hostile, 2), Look }));
+    stage(session, { foes: both });
+    screen.run(300);
+    return { candles: screen.find('front', CANDLESTICK).length, edges: screen.find('front', EDGE).length };
+  };
+  stage(session, {});
+  screen.show(session);
+  expect(shows('sleepwalk', 0)).toEqual({ candles: 1, edges: 0 });
+  expect(shows('rise', 1)).toEqual({ candles: 0, edges: 2 });
 });
 
 describe('no house stands there twice', () => {
