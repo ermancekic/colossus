@@ -197,7 +197,7 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 
 ## Wunden, Tod, Feuer
 
-- **Leben:** Unter 60 % humpelt jemand und arbeitet bis zu 45 % langsamer, unter 30 % geht er zu Boden und schleppt sich ins Bett. Dort heilt er in etwa einer Minute so weit, dass er aufsteht (72 %), am Feuer in der doppelten Zeit. Eine Pflegerin mit einem Kraut bringt auf einen Schlag 34 %. Hunger zehrt bis auf 42 % hinunter. Ein Sturz vom Rücken kostet 14 bis 33 %, ein Hundebiss 52 %.
+- **Leben:** Unter 60 % humpelt jemand und arbeitet bis zu 45 % langsamer, unter 30 % geht er zu Boden und schleppt sich ins Bett, es sei denn, er ist am Verhungern: Dann isst er zuerst. Dort heilt er in etwa einer Minute so weit, dass er aufsteht (72 %), am Feuer in der doppelten Zeit. Eine Pflegerin mit einem Kraut bringt auf einen Schlag 34 %. Hunger zehrt bis auf 42 % hinunter. Ein Sturz vom Rücken kostet 14 bis 33 %, ein Hundebiss 52 %.
 - **Tote** bleiben liegen. Freie Hände hüllen sie ein, tragen sie zum Seil und lassen sie hinab, am Weg bleibt ein Steinhügel. Unter den Häusern darf dabei nicht gekämpft werden. Tote Angreifer gehen über Bord.
 - **Trauer:** Wer ein Gespräch zu Ende führt und noch niemanden hat, findet einen Freund. Stirbt der, verliert er ein Viertel der Stimmung, kniet am Toten und trauert zwei Minuten.
 - **Unbestattet:** Nach einer Minute kommen zwei Krähen, und die Stimmung aller sinkt je Totem um 9 %.
@@ -335,11 +335,11 @@ Ziele, an denen die Zahlen hängen:
 
 Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 32, »eilt immer« mit 45 und der rote Weg mit 90 von 100, dazu die zweite Reise, die nur jedem sechsten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
 
-Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien (`cargo test -p colossus-sim --test balance -- --nocapture`):
+Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 60 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 11 von 20 kommen an, im Schnitt nach 25 Minuten mit 15 Leuten |
+| vernünftig | 32 von 60 kommen an, im Schnitt nach 25 Minuten mit 15 Leuten |
 | ebenso, aber ohne Wachen | 11 von 20, mit 17 Leuten |
 | ohne Wachen und ohne Schläge des Tiers | 3 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |

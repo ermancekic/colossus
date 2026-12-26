@@ -116,6 +116,23 @@ fn the_famished_eat_before_they_do_anything_else() {
 }
 
 #[test]
+fn the_badly_wounded_eat_before_they_starve_in_bed() {
+    let mut sim = rich_game();
+    let home = put(&mut sim, BuildingKind::House, 16, 0);
+    run(&mut sim, 20);
+    let id = sim.people[0].id;
+    let person = &mut sim.people[0];
+    (person.x, person.level, person.place, person.home) = (-140_000, 0, Place::Back, Some(home));
+    (person.life, person.fed, person.starving) = (DOWN_BELOW / 2, 0, STARVE_TICKS - 160);
+    person.act = Act::Down { left: 5 };
+    let events = run(&mut sim, 400);
+    assert!(!events.iter().any(|event| matches!(event, Event::PersonLost { .. })), "{events:?}");
+    let person = sim.person(id).unwrap();
+    assert!(person.fed > EAT_FIRST, "{person:?}");
+    assert!(matches!(person.act, Act::Recover { .. }), "and then to bed: {person:?}");
+}
+
+#[test]
 fn the_last_food_is_for_those_who_need_it_most() {
     let mut sim = rich_game();
     sim.stores.amounts[2] = 2 * MEAL;

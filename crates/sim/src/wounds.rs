@@ -109,6 +109,11 @@ impl Sim {
     }
 
     pub(crate) fn recover(&mut self, person: &mut Resident, at: Option<u32>, x: i32) {
+        // Also on the way there: nobody crawls past the food to die of hunger in bed.
+        if self.famished(person) {
+            person.act = Act::Stand { left: 0 };
+            return;
+        }
         let home = at.and_then(|id| self.town.get(id)).filter(|home| home.usable()).map(|home| home.level);
         if at.is_some() && home.is_none() {
             person.act = Act::Stand { left: 0 };
@@ -124,7 +129,7 @@ impl Sim {
         person.doing = Doing::Down;
         person.rest = (person.rest + SLEEP_FIRE).min(FULL);
         person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
-        if person.life >= RECOVERED || self.famished(person) {
+        if person.life >= RECOVERED {
             person.act = Act::Stand { left: 0 };
         }
     }
