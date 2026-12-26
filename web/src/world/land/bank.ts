@@ -5,7 +5,7 @@ import type { WeatherView } from '../light/weather';
 import { Painting } from '../painting';
 import { pixelMesh, writeFrame } from '../pixels';
 import type { TextureStore } from '../scene';
-import { tints } from './dusk';
+import { DUSK, dusk } from './dusk';
 import { DITHER } from './paint';
 
 const fragment = /* glsl */ `
@@ -26,6 +26,7 @@ uniform float uShown;
 /** Lightning: its column, how it is bent, how brightly it lights the clouds, and how much of the bolt itself is seen. */
 uniform vec4 uBolt;
 ${DITHER}
+${DUSK}
 float scatter(vec2 at) { return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453); }
 
 /** Columns and rows from one cloud to the next. */
@@ -78,7 +79,8 @@ void main() {
   // Below it hangs what falls from it.
   float below = floor(smoothstep(170.0, 10.0, height) * 12.0 + grain) / 12.0;
   color = mix(color, uAir, 0.9 * below * smoothstep(0.0, 60.0, inside));
-  finalColor = vec4(color, 1.0);
+  // It takes the light of the hour like the mountains, but less of it, so that they stand out before it. The red sky burns below it.
+  finalColor = dusky(vec4(color, 1.0), 0.65) + vec4(uEmbers * (0.4 * light + 0.9 * below), 0.0);
 }`;
 
 /** Its horizon lies behind the mountains, so high above the walking line, and it follows the camera like the highest of them. */
@@ -93,17 +95,23 @@ export class Bank {
   readonly #uniforms;
 
   constructor(textures: TextureStore, atlas: TextureSource) {
-    const { mesh, uniforms } = pixelMesh('bank', fragment, atlas, {
-      uTowers: { value: new Float32Array(8), type: 'vec4<f32>', size: 2 },
-      uHome: { value: new Float32Array(2), type: 'vec2<f32>' },
-      uSpan: { value: new Float32Array(2), type: 'vec2<f32>' },
-      uSteep: { value: 1, type: 'f32' },
-      uDeep: { value: new Float32Array(3), type: 'vec3<f32>' },
-      uLit: { value: new Float32Array(3), type: 'vec3<f32>' },
-      uAir: { value: new Float32Array(3), type: 'vec3<f32>' },
-      uShown: { value: 0, type: 'f32' },
-      uBolt: { value: new Float32Array(4), type: 'vec4<f32>' },
-    });
+    const { mesh, uniforms } = pixelMesh(
+      'bank',
+      fragment,
+      atlas,
+      {
+        uTowers: { value: new Float32Array(8), type: 'vec4<f32>', size: 2 },
+        uHome: { value: new Float32Array(2), type: 'vec2<f32>' },
+        uSpan: { value: new Float32Array(2), type: 'vec2<f32>' },
+        uSteep: { value: 1, type: 'f32' },
+        uDeep: { value: new Float32Array(3), type: 'vec3<f32>' },
+        uLit: { value: new Float32Array(3), type: 'vec3<f32>' },
+        uAir: { value: new Float32Array(3), type: 'vec3<f32>' },
+        uShown: { value: 0, type: 'f32' },
+        uBolt: { value: new Float32Array(4), type: 'vec4<f32>' },
+      },
+      { dusk },
+    );
     writeFrame(uniforms.uTowers.subarray(0, 4), textures.one(landExtras['tower-0']));
     writeFrame(uniforms.uTowers.subarray(4), textures.one(landExtras['tower-1']));
     this.painting = new Painting(mesh);
@@ -122,7 +130,6 @@ export class Bank {
     u.uShown = Math.ceil(shown * STEPS) / STEPS;
     painting.view.visible = shown > 0 && sky.from < camera.home.right;
     if (!painting.view.visible) return;
-    painting.view.tint = tints.cloud;
     u.uHome[0] = Math.round(camera.homeX / zoom);
     u.uHome[1] = Math.round((camera.homeY + camera.sink(SINK, 0)) / zoom) - FOOT;
     u.uSpan[0] = Math.round(sky.from);
@@ -140,5 +147,6 @@ export class Bank {
     painting.uses(5, look.deep[0]);
     painting.uses(6, u.uBolt[2]!);
     painting.uses(7, u.uBolt[3]!);
+    dusk.uniforms.uDusk.forEach((part, i) => painting.uses(8 + i, part));
   }
 }

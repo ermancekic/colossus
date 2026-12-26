@@ -8,8 +8,10 @@ import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
 import { Effects } from './effects';
+import { Fireflies } from './fireflies';
 import { Garlands } from './garlands';
 import { Gate } from './gate';
+import { Lanterns } from './lanterns';
 import { Mouse } from './mouse';
 import { Noises } from './noises';
 import { People, type Person } from './people';
@@ -42,15 +44,17 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   // Before the people, so that they stand in front of the dead and of the flames.
   const war = new War(scene, { town, ropes, effects, blood, noises });
   const people = new People(scene, town, ropes);
+  const lanterns = new Lanterns(scene, { town, garlands, people, effects });
   const shivers = new Shivers(scene, people, effects);
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const street = new Street(scene);
   const wrecks = new Wrecks(scene, effects);
-  const flock = flocks(scene.tide);
+  const flock = flocks(scene.tide, scene.hours);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
   const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
   const wildlife = new Wildlife(scene, effects);
+  const fireflies = new Fireflies(scene);
   const vacant = new Vacant(scene, town);
   const arrivals = new Arrivals(scene);
   const moods = new BeastMoods(scene, effects);
@@ -64,6 +68,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     arrivals,
     vacant,
     moods,
+    fireflies,
     wildlife,
     birds,
     crows,
@@ -72,6 +77,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     gate,
     street,
     sites,
+    lanterns,
     people,
     noises,
     war,
@@ -191,9 +197,10 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const updates: readonly [part: string, update: (moment: Moment, step: number) => void][] = [
     ['town', (moment, step) => town.update(moment, step)],
     ['blood', (moment, step) => blood.update(moment, step)],
-    ['garlands', (moment) => garlands.update(moment)],
+    ['garlands', () => garlands.update()],
     ['ropes', (moment, step) => ropes.update(moment, step)],
     ['people', (moment, step) => people.update(moment, step)],
+    ['lanterns', (moment, step) => lanterns.update(moment, step)],
     ['shivers', (_, step) => shivers.update(step)],
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
@@ -205,6 +212,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['crows', (moment, step) => crows.update(moment, step)],
     ['red', (moment, step) => red.update(moment, step)],
     ['wildlife', (moment, step) => wildlife.update(moment, step)],
+    ['fireflies', (moment) => fireflies.update(moment)],
     ['moods', (moment, step) => moods.update(moment, step)],
     ['vacant', (moment, step) => vacant.update(moment.clock, step)],
     ['arrivals', (_, step) => arrivals.update(step)],

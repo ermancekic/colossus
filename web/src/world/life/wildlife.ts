@@ -75,7 +75,8 @@ export class Wildlife {
     const here = current[Head.Biome]!;
     // Nothing gentle stays near a beast that smells of blood.
     const mild = current[Head.Cold]! < 100 && this.#scene.chill < 0.4 && this.#scene.tide.crimson < 0.5;
-    for (const animal of this.#flutterers) this.#fly(animal, moment, step, mild && animal.home === here);
+    const awake = mild && this.#scene.hours.dark < 0.5;
+    for (const animal of this.#flutterers) this.#fly(animal, moment, step, awake && animal.home === here);
     for (const animal of this.#bolters) this.#roam(animal, moment, step, mild && animal.home === here);
     if (current[Head.Cold] === 0) this.#shed(LANDSCAPES[here]!.leaves, step * (1 + 2 * this.#scene.chill));
   }
@@ -96,6 +97,7 @@ export class Wildlife {
     const time = clock * 0.001 + animal.phase;
     animal.x += Math.sin(time * 0.9) * 9 * (step / 1000);
     animal.sprite.texture = frameAt(animal.flutter, clock + animal.phase * 500);
+    animal.sprite.alpha = 1 - this.#scene.hours.night;
     animal.sprite.position.set(
       this.#scene.groundX(animal.x + Math.sin(time * 2.3) * 7),
       Math.round((-14 + Math.sin(time * 1.7) * 7 + Math.sin(time * 5.1) * 3) * this.#scene.zoom) / this.#scene.zoom,

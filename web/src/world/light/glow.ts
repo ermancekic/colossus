@@ -1,6 +1,7 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
 import { DITHER } from '../land/paint';
+import { lerp } from '../math';
 import { Painting } from '../painting';
 import { pixelMesh } from '../pixels';
 
@@ -11,8 +12,8 @@ uniform vec2 uSun;
 uniform float uTime;
 uniform float uStrength;
 uniform float uReach;
+uniform vec3 uHue;
 ${DITHER}
-const vec3 SUN = vec3(1.0, 0.83, 0.52);
 void main() {
   vec2 at = floor(vPixel);
   vec2 away = at - uSun;
@@ -27,12 +28,15 @@ void main() {
   light = floor(light * 40.0 + dither(at)) / 40.0;
   if (light <= 0.0) discard;
   // Mostly adds up, so the colors behind stay clear.
-  finalColor = vec4(SUN * light, 0.25 * light);
+  finalColor = vec4(uHue * light, 0.25 * light);
 }`;
 
 /** Height above the walking line up to which the pasture is solid, and the share by which it sinks. */
 const MEADOW = 34;
 const MEADOW_SINK = 0.82;
+/** By day, and when it stands on the horizon. */
+const SUN = [1, 0.83, 0.52] as const;
+const RED = [1, 0.6, 0.34] as const;
 /** Pictures of the shafts per second. */
 const TURNS = 6;
 
@@ -48,6 +52,7 @@ export class Glow {
       uTime: { value: 0, type: 'f32' },
       uStrength: { value: 1, type: 'f32' },
       uReach: { value: 1, type: 'f32' },
+      uHue: { value: new Float32Array(3), type: 'vec3<f32>' },
     });
     this.painting = new Painting(mesh);
     this.#uniforms = uniforms;
@@ -58,8 +63,8 @@ export class Glow {
     this.#uniforms.uReach = (0.95 * width) / zoom;
   }
 
-  /** `sun`: where it stands on the screen, in art pixels. */
-  update(sun: Float32Array, strength: number, ms: number, camera: Camera): void {
+  /** `sun`: where it stands on the screen, in art pixels. `red`: how near to the horizon, 0..1. */
+  update(sun: Float32Array, strength: number, red: number, ms: number, camera: Camera): void {
     const { painting } = this;
     const u = this.#uniforms;
     this.#time += ms / 1000;
@@ -67,12 +72,16 @@ export class Glow {
     // The shafts turn so slowly that a few pictures a second are enough.
     u.uTime = Math.floor(this.#time * TURNS) / TURNS;
     u.uStrength = Math.round(strength * 48) / 48;
+    // At night it is not there at all, which makes room for the light of the lamps.
     painting.view.visible = u.uStrength > 0;
+    if (!painting.view.visible) return;
+    for (let i = 0; i < 3; i++) u.uHue[i] = lerp(SUN[i]!, RED[i]!, red);
     // The meadow in front of it is solid from here on.
     painting.show((camera.homeY - MEADOW * camera.zoom + camera.sink(MEADOW_SINK, 0)) / camera.zoom);
     painting.uses(0, sun[0]!);
     painting.uses(1, sun[1]!);
     painting.uses(2, u.uTime);
     painting.uses(3, u.uStrength);
+    painting.uses(4, red);
   }
 }

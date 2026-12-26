@@ -106,6 +106,11 @@ export class Distant {
     u.uMelt = melt;
   }
 
+  /** How much of the darkness reaches it, 0..1. */
+  set dusky(share: number) {
+    this.#uniforms.uDusky = share;
+  }
+
   /**
    * Puts it `x` units from the beast's resting place and `y` from the walking
    * line, `shown` as clear as it is, 0 hides it. `frost` counts like `x`.
