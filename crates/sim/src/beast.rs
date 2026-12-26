@@ -250,11 +250,9 @@ impl Sim {
 
     pub(crate) fn beast_needs(&mut self) {
         let cold = self.cold();
-        let steep = self.route.leg.steep;
         let grass = if cold < 1_000 { share(GRASS, self.route.leg.biome.spec().grass) } else { 0 };
-        let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
         let blocked = self.war.blocked();
-        let chill = share(cold, self.hardy());
+        let strain = self.strain(self.beast.pace);
         let recovery = self.recovery();
         let grass = share(grass, self.food_value() * 1_000 / FOOD_VALUE);
         let beast = &mut self.beast;
@@ -267,15 +265,9 @@ impl Sim {
         let walking = beast.motion == BeastMotion::Walking && !blocked;
         let effort = if walking { beast.pace.index() } else { 0 };
         let load = beast.load.min(1_500);
-        let laden = laden(load);
         beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
         if walking {
-            let strain = 1_000
-                + steep
-                + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
-                + COLD_STRAIN * chill / 1_000
-                - relief;
-            beast.stamina = (beast.stamina - share(share(STRAIN[effort], laden), strain)).max(0);
+            beast.stamina = (beast.stamina - strain).max(0);
         }
         if blocked && beast.motion == BeastMotion::Walking {
             beast.stamina = (beast.stamina + RECOVERY / 2).min(FULL);
@@ -287,6 +279,24 @@ impl Sim {
             }
             self.record.rested_ticks += 1;
         }
+    }
+
+    /// Strength it takes per tick to walk at this pace, here and now.
+    fn strain(&self, pace: Pace) -> i32 {
+        let beast = &self.beast;
+        let chill = share(self.cold(), self.hardy());
+        let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
+        let strain = 1_000
+            + self.route.leg.steep
+            + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
+            + COLD_STRAIN * chill / 1_000
+            - relief;
+        share(share(STRAIN[pace.index()], laden(beast.load.min(1_500))), strain)
+    }
+
+    /// Ticks it could hurry from here on before weariness begins to hurt it.
+    pub(crate) fn haste(&self) -> u32 {
+        ((self.beast.stamina - HURT_TIRED_BELOW).max(0) / self.strain(Pace::Fast).max(1)).cast_unsigned()
     }
 
     /// Ticks until it goes on by itself, 0 if that is open.

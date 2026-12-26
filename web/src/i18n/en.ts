@@ -761,8 +761,16 @@ export const t = {
     } satisfies Record<FoeKind, string>,
     scout: 'A scout of the Marrow Clan!',
     scoutAdvice: 'If he gets away, more will come.',
-    /** The one thing that helps now, with its key, because nobody looks for that now. One line, also on small screens. `lies`: the beast is worn out. It does not walk, and all it can do is kick and roar. */
-    advice: (kind: FoeKind, { armed, ahead, lies }: { armed: boolean; ahead: boolean; lies: boolean }): string => {
+    /**
+     * The one thing that helps now, with its key, because nobody looks for that
+     * now. One line, also on small screens. `lies`: the beast is worn out. It does
+     * not walk, and all it can do is kick and roar. `strong`: it could hurry for a
+     * while without breaking down.
+     */
+    advice: (
+      kind: FoeKind,
+      { armed, ahead, lies, strong }: { armed: boolean; ahead: boolean; lies: boolean; strong: boolean },
+    ): string => {
       const kick = 'Kick (C) when they are at the forelegs.';
       // Nobody should fight these two.
       if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
@@ -776,15 +784,20 @@ export const t = {
         case 'reaver':
           return armed ? 'Shake them off (G) once they climb.' : 'They climb up on hooks. Call to arms (M).';
         case 'archer':
-          return ahead ? 'Toss them (V), or hurry past (R).' : 'They shoot. Hurry (R) leaves them behind.';
+          if (strong) return ahead ? 'Toss them (V), or hurry past (R).' : 'They shoot. Hurry (R) leaves them behind.';
+          if (ahead) return 'Toss them (V) as you pass.';
+          return armed ? 'They shoot. Roar (T) freezes them.' : 'They shoot. Call to arms (M).';
         case 'butcher':
           return 'He goes for the legs. Stomp (C), twice.';
         case 'cart':
-          return ahead ? 'Toss it (V) before its chains hold.' : 'Hurry (R): that tears its chains.';
+          if (ahead) return 'Toss it (V) before its chains hold.';
+          // Haste tears what holds already. Before that it only tires the beast.
+          if (!armed) return 'It throws chains. Call to arms (M).';
+          return strong ? 'Once a chain holds, hurry (R).' : 'Let it rest (Q) until they are here.';
         case 'crow':
           return 'Roar (T) when they are close.';
         case 'troll':
-          return 'Toss it (V), or hurry past (R).';
+          return strong ? 'Toss it (V), or hurry past (R).' : 'Toss it (V) when it is close.';
         case 'wyrm':
           return 'Toss it (V) when it rears back.';
       }
@@ -1366,7 +1379,6 @@ export const t = {
     no_food: 'Look for food by the road, or let the beast bleed for you.',
     people_hungry: 'They eat as soon as they get to the fire, if there is food.',
     starving: 'They need food at once, or they die.',
-    no_beds: 'Build a Tent or a House.',
     stores_full: 'Click here to throw something overboard, or build a Storehouse.',
     frost_near: 'Walk faster, or burn the road (L).',
     falling_behind: 'Slow down (W) or stop (Q).',
@@ -1376,18 +1388,22 @@ export const t = {
     demand: 'Offer a life at the altar, or it takes one.',
     attack: 'Call to arms (M).',
     fire: 'Builders put it out before it jumps to the next house.',
-    chained: 'Hurry (R) tears its chains. Builders strike them off.',
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
-  } satisfies Record<Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring'>, string>,
+  } satisfies Record<Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring' | 'chained' | 'no_beds'>, string>,
+  /** `lasts`: the beast has the strength to hurry until the last chain is torn. `tears`: it is already at it. */
+  unchain: ({ lasts, tears }: { lasts: boolean; tears: boolean }) => {
+    if (lasts) return tears ? 'It tears at the chains.' : 'Hurry (R) tears its chains.';
+    return tears ? 'Slow down (W), or it breaks down.' : 'It is too tired to tear them.';
+  },
+  unchainHands: 'Builders strike them off.',
   /** Rest only feeds it where something grows. */
   feedIt: (grazes: boolean) => (grazes ? 'Feed it (F), or rest here (Q): there is grass.' : 'Feed it (F).'),
 
   /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
   remediesLying: {
     beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
-    chained: 'Builders strike them off.',
     falling_behind: 'They will catch up before the beast gets up.',
     hounds: 'Whoever is down there runs home. Kick (C) when the pack is at the forelegs.',
   } as Partial<Record<AlertCode, string>>,

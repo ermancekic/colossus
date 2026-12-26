@@ -728,6 +728,8 @@ border! {
         pub motion: BeastMotion,
         /// Ticks until the current motion ends by itself, 0 if open.
         pub motion_left: u32,
+        /// Ticks it could hurry from here on before weariness begins to hurt it.
+        pub haste: u32,
         /// While it lies exhausted: what we can do for it right now.
         pub helps: Vec<Help>,
         /// Strongest reasons for the mood first, at most four.
@@ -910,6 +912,8 @@ border! {
         pub tears: bool,
         /// How far the weakest chain is from breaking, permille, 0 without one.
         pub holds: i32,
+        /// Ticks of haste that tear them all.
+        pub tears_in: u32,
     }
 }
 

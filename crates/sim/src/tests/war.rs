@@ -908,6 +908,12 @@ fn haste_tears_a_chain_and_guards_help_to_cut() {
     run(&mut sim, 5);
     let cart = sim.hud().war.cart.unwrap();
     assert!(!cart.ahead && cart.tears && cart.holds < 1_000, "{cart:?}");
+    // Rested it lasts until then, worn out it would lie there with the chain still on.
+    assert_eq!(cart.tears_in, 145);
+    assert!(sim.hud().beast.haste > cart.tears_in);
+    let mut tired = sim.clone();
+    tired.beast.stamina = 200_000;
+    assert!(tired.hud().beast.haste < cart.tears_in);
     run(&mut sim, 170);
     run(&mut waits, 175);
     assert_eq!((sim.war.chains.len(), waits.war.chains.len()), (0, 1));

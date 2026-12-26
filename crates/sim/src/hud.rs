@@ -103,6 +103,7 @@ impl Sim {
             pace: beast.pace,
             motion: beast.motion,
             motion_left: self.stands_for(),
+            haste: self.haste(),
             helps: self.helps(),
             causes,
             misses: self.mood_misses(),
@@ -255,6 +256,13 @@ impl Sim {
             cutters: self.people.iter().filter(|person| matches!(person.act, Act::Cut { .. })).count() as u32,
             tears: self.tears_chains(),
             holds: self.war.chains.iter().map(|chain| chain.holds / (CHAIN_HOLDS / 1_000)).min().unwrap_or(0),
+            tears_in: self
+                .war
+                .chains
+                .iter()
+                .map(|chain| (chain.holds / CHAIN_TEARS).cast_unsigned())
+                .max()
+                .unwrap_or(0),
         })
     }
 

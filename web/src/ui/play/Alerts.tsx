@@ -83,8 +83,8 @@ interface AlertsProps {
 /** The wish of the beast and what needs attention now, with what helps against it. A click leads there. */
 export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProps) {
   const { session, view, act } = useGame();
-  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake } = useHud(
-    ({ load, war, beast, route, land }) => ({
+  const { lean, aboard, armed, shakes, bracing, rises, helps, still, grazes, awake, lasts, tears, bed } = useHud(
+    ({ load, war, beast, route, land, people }) => ({
       lean: Math.sign(load.lean),
       aboard: war.aboard,
       armed: war.arms,
@@ -96,6 +96,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       still: isStill(beast),
       grazes: route.grass > 0,
       awake: land?.awake ?? false,
+      lasts: beast.haste > (war.cart?.tears_in ?? 0),
+      tears: war.cart?.tears ?? false,
+      bed: people.next_bed,
     }),
   );
   const wish = useHud(
@@ -138,6 +141,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
     if (code === 'stirring') return awake ? t.war.hush({ still, holds: bracing, armed }) : t.gauges.stir.remedy(still);
+    if (code === 'no_beds') return t.nextBed[bed];
+    if (code === 'chained')
+      return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');
     if (rises === 0) return t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
@@ -192,7 +198,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
               </button>
             </li>
             {/* A line of its own, so that it can be left out where there is no room. */}
-            {!brief && ((i === 0 && level > 2) || ADVISED.has(code)) && remedy && (
+            {(code === 'chained' || (!brief && ((i === 0 && level > 2) || ADVISED.has(code)))) && remedy && (
               <li className="alert remedy">{remedy}</li>
             )}
             {code === 'frost_near' && !burning && (

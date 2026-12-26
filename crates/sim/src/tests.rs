@@ -774,6 +774,21 @@ fn after_the_arrival_the_journey_can_go_on() {
 }
 
 #[test]
+fn the_beast_knows_how_long_it_can_hurry() {
+    let mut sim = rich_game();
+    sim.beast.stamina = 400_000;
+    sim.apply(&Command::SetPace { pace: Pace::Fast }).unwrap();
+    run(&mut sim, 1);
+    let told = sim.hud().beast.haste;
+    let mut ticks = 0;
+    while sim.beast.stamina > HURT_TIRED_BELOW {
+        run(&mut sim, 1);
+        ticks += 1;
+    }
+    assert!(told.abs_diff(ticks) <= 5, "{told} instead of {ticks}");
+}
+
+#[test]
 fn there_is_always_a_next_step_to_one_more_bed() {
     let mut sim = rich_game();
     let next = |sim: &Sim| sim.hud().people.next_bed;
