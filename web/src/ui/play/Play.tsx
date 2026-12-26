@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
-import type { Aftermath, Hud } from '../../generated/types';
+import type { Aftermath } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
@@ -30,7 +30,7 @@ import { News } from './News';
 import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
 import { ROOM, Sky } from './sky';
-import { givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
+import { foldedOf, forkWaits, givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
 import { Blows, comingOf, Coming, Fight, fireAt, isFight, roomForFight } from './War';
@@ -113,6 +113,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const parade = useReadable(view.parade);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);
+  /** The last hint that has been there for long enough to be read. */
+  const [readHint, setReadHint] = useState<typeof hint>(null);
 
   // Every new fork shows itself, even if the last one was folded up. One whose way is chosen waits folded.
   const fork = useSelect(session.hud, ({ route }) => (route.fork ? route.leg : null));
@@ -130,6 +132,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     shaking: hud.beast.motion === 'bristling',
     raid: comingOf(hud) !== null,
   }));
+  /** Nobody has announced them: they are up. */
+  const awake = useSelect(session.hud, ({ land }) => land?.awake ?? false);
   const there: Claims = useSame({
     ...urgent,
     tale: encounter !== null,
@@ -144,7 +148,21 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const silence = useReadable(sky.silence);
   /** Whoever is reading an encounter while the big words come goes on reading. */
   const [reading, setReading] = useState(false);
-  const folded = foldedOf({ low, placing, building, danger, overheard, forkFolded, speaking, reading });
+  const lesson = hint !== null && isLesson(hint) && readHint !== hint;
+  const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson));
+  const folded = foldedOf({
+    low,
+    placing,
+    building,
+    danger,
+    forkFolded,
+    forkWaits: waits,
+    speaking,
+    reading,
+    working,
+    parade,
+    lesson,
+  });
   /** An encounter and what the player looks at share the right edge. Whatever was opened last has it. */
   const looking = !low && (selected || detail !== null);
   const { card, chips } = share(there, folded, placing ? null : asked, looking);
@@ -163,6 +181,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     if (comes('tale') || comes('raid') || comes('demand')) setBuilding(false);
     if (!low && (comes('tale') || comes('ending'))) closeDetail();
   }, [there, low, closeDetail]);
+  useEffect(() => {
+    if (awake) setBuilding(false);
+  }, [awake]);
   const bring = (claim: Claim) => {
     if (!there[claim]) return;
     setBuilding(false);
@@ -237,6 +258,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       people: () => openDetail(detail === 'people' ? null : 'people'),
       guide: onGuide,
       burn,
+      horn: () => {
+        const deaf = deafTo(session.hud.get());
+        if (deaf) messages.answer(deaf);
+        else game.act({ do: 'recall' });
+      },
       goOn: () => card === 'ending' && closeEnding(),
       back: () => {
         if (building) setBuilding(false);
@@ -256,13 +282,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     tale: () => encounter && <Question key={encounter.kind} encounter={encounter} asked={question} />,
     fork: () => <Fork onFold={foldTheFork} />,
     ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
-    hint: () => hint && <Hint key={hint} id={hint} />,
+    hint: () => hint && <Hint key={hint} id={hint} onRead={setReadHint} />,
   };
-      horn: () => {
-        const deaf = deafTo(session.hud.get());
-        if (deaf) messages.answer(deaf);
-        else game.act({ do: 'recall' });
-      },
   const shown = card && !silence && cards[card]();
   const kept = useSelect(session.hud, roomForFight);
   /** On a small screen the roofs begin right below. Then the line about those who listen for us says it. */
@@ -358,12 +379,6 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;
 
-/** The fork is so near, in ticks, that it no longer waits for anybody. */
-const FORK_PRESSES = 150;
-/** Somebody listens for us. That is worth the whole sky, for as long as the fork can wait. */
-const isOverheard = (hud: Hud): boolean =>
-  isHush(hud) && (isStill(hud.beast) || (hud.route.fork?.ticks ?? 0) > FORK_PRESSES);
-
 const CALF_ENDS: ReadonlySet<Aftermath> = new Set(['calf_dies', 'calf_lost', 'calf_parts']);
 
 /** What came of the last decision, until it has been read, or until it is not true any more. */
@@ -384,7 +399,13 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
   return [ended, setEnded];
 }
 
-/** Every new landscape is worth a few big words. So is the moment in which the warm valley is left again. */
+/** Units from its beginning after which nobody has only just come into a stretch. */
+const ENTERED = 400;
+
+/**
+ * Every new landscape is worth a few big words. So is the moment in which the warm valley is left again.
+ * Whoever takes up a journey in the middle of a stretch knows where that was.
+ */
 function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
   const { leg, biome, over } = useSelect(session.hud, ({ route, outcome }) => ({
     leg: route.leg,
@@ -393,10 +414,12 @@ function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
   }));
   const arrived = useRef(false);
   useEffect(() => {
+    const { leg_length, leg_left } = session.hud.get().route;
     if (over) arrived.current = true;
     else if (arrived.current) {
       arrived.current = false;
       sky.say(t.sky.onAgain, ROOM.peace);
-    } else if (!away) sky.say({ title: t.legTitle(biome), line: t.lands[biome].lesson, heavy: true }, ROOM.free, false);
-  }, [sky, leg, biome, away, over]);
+    } else if (!away && leg_length - leg_left < ENTERED)
+      sky.say({ title: t.legTitle(biome), line: t.lands[biome].lesson, heavy: true }, ROOM.free, false);
+  }, [session, sky, leg, biome, away, over]);
 }

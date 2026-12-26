@@ -46,7 +46,12 @@ export class Procession {
   start(beastX: number): void {
     this.#from = beastX + this.#scene.right + 20;
     this.#way = 0;
-    this.#box.visible = true;
+    this.#show(true);
+  }
+
+  #show(there: boolean): void {
+    this.#box.visible = there;
+    this.#scene.view.parade.set(there);
   }
 
   update(beastX: number, step: number): void {
@@ -62,10 +67,11 @@ export class Procession {
       sprite.texture = texture;
       sprite.anchor.copyFrom(texture.defaultAnchor!);
     }
-    this.#box.visible = this.#from + APART * ROWS - this.#way > beastX + left - 20;
+    this.#show(this.#from + APART * ROWS - this.#way > beastX + left - 20);
   }
 
   destroy(): void {
+    this.#show(false);
     this.#box.destroy({ children: true });
   }
 }
