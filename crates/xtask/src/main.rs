@@ -146,6 +146,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         Absent,
         Absence,
         BedToCome,
+        NextBed,
         Chance,
         Grudge,
         Offence,

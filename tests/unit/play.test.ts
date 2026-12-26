@@ -197,11 +197,30 @@ test('trivial messages make room and are not told in danger', () => {
   expect(texts(messages).join(' ')).not.toMatch(/wanted|Mended/);
 });
 
+test('somebody left standing is told once on a stretch', () => {
+  const { messages, emit, tell } = messagesOf();
+  const left = { ev: 'turned_away', count: 2 } as const;
+  tell({ route: { leg: 4 } });
+  emit(left);
+  vi.advanceTimersByTime(60_000);
+  emit(left);
+  expect(texts(messages)).toEqual([]);
+  tell({ route: { leg: 5 } });
+  emit(left);
+  expect(texts(messages)).toEqual(['2 people asked for a place. There was no bed. They watched us go.']);
+});
+
 test('a refusal replaces the one before', () => {
-  const { messages } = messagesOf();
+  const { messages, tell } = messagesOf();
   messages.refuse({ why: 'no_lift' });
   messages.refuse({ why: 'no_beds' });
   expect(texts(messages)).toEqual(['There is no bed for them. Build one more Tent first (B).']);
+  // Nobody is sent to build what fits nowhere.
+  tell({ people: { count: 6, beds: 6, idle: 0, next_bed: 'deck' } });
+  messages.refuse({ why: 'no_beds' });
+  expect(texts(messages)).toEqual([
+    'There is no bed for them. No ground is left for a Tent. A High Deck makes room (B).',
+  ]);
 });
 
 test('a refusal goes with its reason', () => {

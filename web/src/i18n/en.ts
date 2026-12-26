@@ -27,6 +27,7 @@ import type {
   Merit,
   MoodCause,
   Named,
+  NextBed,
   Offence,
   Outcome,
   OutcomeKind,
@@ -1207,7 +1208,16 @@ export const t = {
     keys: 'Arrow keys move it, Enter builds, Esc cancels.',
   },
 
-  rejects: (reject: Reject): string => {
+  /** What makes room for one more bed. */
+  nextBed: {
+    tent: 'Build one more Tent first (B).',
+    deck: 'No ground is left for a Tent. A High Deck makes room (B).',
+    house: 'No room is left for a Tent. Take one down, and build a House there (B).',
+    nothing: 'No room is left. Something else has to be taken down first.',
+  } satisfies Record<NextBed, string>,
+
+  /** `bed`: what makes room for one more. */
+  rejects: (reject: Reject, bed: NextBed = 'tent'): string => {
     switch (reject.why) {
       case 'game_over':
         return 'The journey is over.';
@@ -1232,7 +1242,7 @@ export const t = {
       case 'no_lift':
         return 'That needs a Rope Lift. Build one first (B).';
       case 'no_beds':
-        return 'There is no bed for them. Build one more Tent first (B).';
+        return `There is no bed for them. ${t.nextBed[bed]}`;
       case 'no_hands':
         return 'Everyone has a task already.';
       case 'nothing_to_heal':

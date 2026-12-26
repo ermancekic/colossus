@@ -81,7 +81,7 @@ Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zus
 - Mehr als 130 Einheiten hinter dem letzten Aufzug und kein Einholen in Sicht: Warnung. Mehr als 420 hinter dem Schwanz oder im Frost: verloren.
 - 380 Einheiten hinter der Mitte des Tiers ist eine Stelle endgültig vorbei. Bis dahin lohnt es sich, für sie anzuhalten.
 - Das Horn ruft alle zurück und nimmt die Marken von allen Stellen bis 620 Einheiten voraus, damit niemand gleich wieder hinabsteigt. Von selbst kommen sie, wenn der Weg knapp wird und wenn Hunde oder Angreifer gemeldet sind. Danach gehen sie wieder zu den markierten Stellen, nach dem Horn nicht.
-- Reisende (1 bis 3) lagern sichtbar am Weg und winken. Sind sie markiert, laufen sie zum Seil und klettern hinauf, auch zu einem Tier, das rastet, aber nur so viele, wie Betten frei sind. Oben gehören sie dazu. Rufen kann man sie auch, während das Zelt für sie noch gebaut wird: Sie warten darauf, und `SiteInfo::bed` sagt, wie lange noch. Ist kein Bett frei und keines im Bau, bleiben sie zurück, und das Spiel sagt es.
+- Reisende (1 bis 3) lagern sichtbar am Weg und winken. Sind sie markiert, laufen sie zum Seil und klettern hinauf, auch zu einem Tier, das rastet, aber nur so viele, wie Betten frei sind. Oben gehören sie dazu. Rufen kann man sie auch, während das Zelt für sie noch gebaut wird: Sie warten darauf, und `SiteInfo::bed` sagt, wie lange noch. Ist kein Bett frei und keines im Bau, bleiben sie zurück, und das Spiel sagt es, einmal je Wegstück. `PeopleHud::next_bed` nennt den nächsten Schritt: ein Zelt, ein Hochdeck, ein Haus anstelle eines Zelts, oder dass erst etwas weichen muss.
 
 ## Leute
 

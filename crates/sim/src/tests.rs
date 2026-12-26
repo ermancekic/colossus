@@ -773,6 +773,30 @@ fn after_the_arrival_the_journey_can_go_on() {
     assert!(events.iter().any(|event| matches!(event, Event::LegBegins { .. })));
 }
 
+#[test]
+fn there_is_always_a_next_step_to_one_more_bed() {
+    let mut sim = rich_game();
+    let next = |sim: &Sim| sim.hud().people.next_bed;
+    assert_eq!(next(&sim), NextBed::Tent);
+    let fill = |sim: &mut Sim, kind: BuildingKind, level: u8| {
+        for col in 0..COLUMNS {
+            if sim.town.fits(kind, col, level, None).is_ok() {
+                put(sim, kind, col, level);
+            }
+        }
+    };
+    fill(&mut sim, BuildingKind::Tent, 0);
+    assert_eq!(next(&sim), NextBed::Deck, "no ground is left, but all the air above");
+    fill(&mut sim, BuildingKind::Deck, 0);
+    assert_eq!(next(&sim), NextBed::Tent);
+    fill(&mut sim, BuildingKind::Tent, 1);
+    assert_eq!(next(&sim), NextBed::House, "beside one of the tents a column is free");
+    for tent in sim.town.buildings.iter_mut().filter(|building| building.kind == BuildingKind::Tent) {
+        tent.kind = BuildingKind::Drum;
+    }
+    assert_eq!(next(&sim), NextBed::Nothing);
+}
+
 // ------------------------------------------------------------- the Red Way
 
 /// A town with an altar and nobody in a hurry to do anything else.

@@ -179,8 +179,8 @@ export class Messages {
   }
 
   refuse(reject: Reject): void {
-    this.answer(t.rejects(reject));
     const hud = this.#session.hud.get();
+    this.answer(t.rejects(reject, hud.people.next_bed));
     const isOver = endOf(reject, hud);
     if (!isOver?.(hud)) this.#isOver = isOver;
   }
@@ -236,6 +236,16 @@ export class Messages {
         break;
       case 'land_left':
         if (!event.clean || !t.lands[event.biome].behind) return;
+        break;
+      case 'turned_away': {
+        // Once on a stretch it is news. After that it is only a reproach.
+        const { leg } = this.#session.hud.get().route;
+        if (this.#leftOn === leg) return;
+        this.#leftOn = leg;
+        break;
+      }
+      case 'hounds_gone':
+        this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== 'hounds_coming'));
         break;
     }
     const look = LOOKS[event.ev];

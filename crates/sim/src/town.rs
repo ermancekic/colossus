@@ -1,7 +1,7 @@
 //! Buildings: where they may stand, what they weigh, what they do.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, Good, Goods, Placement, Reject, Spot};
+use crate::api::{BuildingKind, Event, Good, Goods, NextBed, Placement, Reject, Spot};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -284,6 +284,26 @@ impl Town {
             return Err(Reject::NoEffect);
         }
         Ok(())
+    }
+
+    /// What makes room for one more bed.
+    pub fn next_bed(&self) -> NextBed {
+        // Its own spot counts as well, which `fits` takes for no move at all.
+        let fits = |kind, instead: Option<u32>| {
+            (0..2).any(|level| {
+                (0..COLUMNS).any(|col| matches!(self.fits(kind, col, level, instead), Ok(()) | Err(Reject::NoEffect)))
+            })
+        };
+        let tents = self.buildings.iter().filter(|building| building.kind == BuildingKind::Tent);
+        if fits(BuildingKind::Tent, None) {
+            NextBed::Tent
+        } else if fits(BuildingKind::Deck, None) {
+            NextBed::Deck
+        } else if tents.into_iter().any(|tent| fits(BuildingKind::House, Some(tent.id))) {
+            NextBed::House
+        } else {
+            NextBed::Nothing
+        }
     }
 
     /// Adds buildings and goods to a balance that already holds the people.

@@ -980,6 +980,7 @@ border! {
     pub struct PeopleHud {
         pub count: u32,
         pub beds: u32,
+        pub next_bed: NextBed,
         pub idle: u32,
         pub on_ground: u32,
         pub spirit: i32,
@@ -1586,6 +1587,13 @@ border! {
         /// is at it.
         pub ticks: Option<u32>,
     }
+}
+
+kinds! {
+    /// What makes room for one more bed: a `Tent` fits somewhere. None does, but a
+    /// `Deck` would, or a `House` where a tent stands now. `Nothing`: something else
+    /// has to go first.
+    NextBed { Tent, Deck, House, Nothing }
 }
 
 kinds! {
