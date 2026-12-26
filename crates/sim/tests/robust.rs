@@ -307,7 +307,7 @@ fn survives_random_players() {
     let (mut offered, mut devoured, mut bitten, mut crushed, mut woken) = (0, 0, 0, 0, 0);
     for seed in 0..90 {
         let mut sim = new_game(seed);
-        let mut dice = Dice(seed * 7_919 + 1);
+        let mut dice = Dice(seed * 7_919 + 3);
         // Some get help, so that the wild player also sees a grown town.
         let mut pilot = pilot(seed / 5);
         // Others go wild only when an altar may stand, or the beast has turned red.

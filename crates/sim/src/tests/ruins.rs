@@ -9,6 +9,7 @@ use crate::frame::Head;
 use crate::people::Act;
 use crate::raids::Raid;
 use crate::route::{Landmark, Leg, Site};
+use crate::tales::Tales;
 use crate::tuning::*;
 
 /// A town of twelve that has just come through the gate of the city, on this leg.
@@ -27,6 +28,7 @@ fn city(leg: u32) -> Sim {
     (sim.route.leg.biome, sim.route.leg.start, sim.route.leg.length) = (Biome::Ruins, sim.beast.x, 90_000_000);
     // Nothing else happens in there.
     (sim.beast.wish_pause, sim.war.wyrm_leg) = (u32::MAX, u32::MAX);
+    sim.tales = Tales::new(i32::MAX, &[]);
     sim
 }
 
@@ -87,7 +89,7 @@ fn aboard(sim: &mut Sim, x: i32) -> u32 {
 fn every_pace_has_its_noise_and_a_rest_takes_it_back() {
     let mut sim = city(1);
     assert!(game().hud().land.is_none(), "nobody listens in the Meadowlands");
-    for (pace, expected) in [(Pace::Steady, 12), (Pace::Fast, 45), (Pace::Slow, -8), (Pace::Rest, -25)] {
+    for (pace, expected) in [(Pace::Steady, 12), (Pace::Fast, 45), (Pace::Slow, -15), (Pace::Rest, -25)] {
         let _ = sim.apply(&Command::SetPace { pace });
         run(&mut sim, 60);
         let hud = land(&sim);
@@ -177,6 +179,8 @@ fn whoever_is_loud_is_struck_and_whoever_is_quiet_is_not() {
             } else {
                 person.x = foe.x + HUSHED_GRASP + 1_000;
                 person.act = Act::Stand { left: 50 };
+                (sim.beast.speed, sim.beast.bracing, sim.beast.brace_left) = (0, true, 9);
+                sim.beast.pace = Pace::Rest;
             }
             run(&mut sim, 1);
             if sim.people.is_empty() || sim.people[0].life < FULL / 2 {
@@ -233,7 +237,12 @@ fn neither_clan_nor_hounds_follow_us_in_there() {
 
 /// The Ringer so many units ahead of a town in the city.
 fn before_the_bell(ahead: i32) -> Sim {
-    let mut sim = city(3);
+    bell_on(3, ahead)
+}
+
+fn bell_on(leg: u32, ahead: i32) -> Sim {
+    let mut sim = city(leg);
+    sim.route.leg.start -= LAND_PEACE;
     let x = sim.beast.x + ahead * 1_000;
     sim.route.marks = vec![Landmark { kind: MarkKind::Bell, x, state: MarkState::Idle }];
     run(&mut sim, 1);
@@ -244,16 +253,16 @@ fn before_the_bell(ahead: i32) -> Sim {
 fn the_ringer_sleeps_through_a_quiet_town_and_wakes_from_a_loud_one() {
     let bell = |sim: &Sim| sim.hud().route.marks[0].state;
     let mut sim = before_the_bell(600);
-    assert_eq!(sim.war.foes[0].act, FoeAct::Sleep);
+    assert_eq!((sim.war.foes[0].act, bell(&sim)), (FoeAct::Sleep, MarkState::Idle));
     assert!(sim.hud().war.here.is_empty(), "he means no harm");
     while sim.hud().route.marks[0].ahead > -200 {
         sim.lands.ruins.stir = 0;
         assert!(!run(&mut sim, 1).contains(&Event::RingerWakes));
     }
-    assert_eq!(bell(&sim), MarkState::Idle);
+    assert_eq!(sim.war.foes[0].act, FoeAct::Sleep);
 
     let mut sim = before_the_bell(490);
-    sim.noise(STIR_CREEPS);
+    sim.noise(STIR_WARNS);
     let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
     assert!(run(&mut sim, 2).contains(&Event::RingerWakes));
     assert_eq!(bell(&sim), MarkState::Active);
@@ -281,24 +290,6 @@ fn nobody_rings_for_an_empty_city() {
     assert!(sim.hud().war.here.is_empty(), "the danger is over");
     sim.finish(OutcomeKind::Arrived);
     assert!(!sim.record.passed.last().unwrap().clean, "nobody sleeps on behind us");
-}
-
-#[test]
-fn before_the_gate_only_the_noise_we_go_on_making_is_our_fault() {
-    let clean = |stir: i32, still: bool| {
-        let mut sim = woken(LEGS - 1);
-        if still {
-            let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
-        }
-        for _ in 0..HUSHED_NEXT + 5 {
-            (sim.beast.bracing, sim.beast.brace_left, sim.lands.ruins.stir) = (still, 9, stir);
-            run(&mut sim, 1);
-        }
-        sim.finish(OutcomeKind::Arrived);
-        sim.record.passed.last().unwrap().clean
-    };
-    assert_eq!((clean(0, false), clean(FULL, false)), (true, false));
-    assert!(clean(FULL, true), "the bell has called the next ones before it was quiet enough");
 }
 
 #[test]
@@ -636,6 +627,7 @@ fn whoever_stands_too_close_is_touched_now_and_then() {
         let mut times = 0;
         for _ in 0..6_000 {
             (sim.beast.bracing, sim.beast.brace_left, sim.lands.ruins.stir) = (true, 9, STIR_CALLS);
+            sim.lands.ruins.awake = true;
             // Neither the frost comes, nor do they get bored.
             (sim.route.frost_x, sim.war.raid) = (0, Some(Raid::default()));
             // Down with a blow, and up again before the next one.
@@ -689,8 +681,9 @@ fn the_next_ones_come_as_long_as_it_is_loud_and_a_roar_brings_them_at_once() {
         let mut events = Vec::new();
         for _ in 0..ticks {
             sim.lands.ruins.stir = stir;
-            sim.people.iter_mut().for_each(|person| person.life = FULL);
             events.extend(run(&mut sim, 1));
+            // Nobody gets to us, and nobody cries.
+            sim.war.foes.clear();
         }
         events.iter().filter(|event| matches!(event, Event::HushedWake { .. })).count()
     };
@@ -698,7 +691,7 @@ fn the_next_ones_come_as_long_as_it_is_loud_and_a_roar_brings_them_at_once() {
     assert_eq!((groups(STIR_CALLS + 10_000, soon), groups(STIR_CALLS - 10_000, soon)), (3, 0));
 
     let mut sim = woken(7);
-    run(&mut sim, 20);
+    run(&mut sim, HUSHED_SOON);
     sim.apply(&Command::Roar).unwrap();
     let events = run(&mut sim, ROAR_SOUNDS as u32 + 1);
     assert!(events.iter().any(|event| matches!(event, Event::HushedWake { .. })), "{events:?}");
@@ -727,20 +720,6 @@ fn whoever_goes_back_to_bed_can_be_woken_again() {
     }
     run(&mut sim, 1);
     assert!(sim.lands.ruins.beds < beds);
-}
-
-#[test]
-fn at_the_border_they_let_go_of_us() {
-    let mut sim = woken(4);
-    aboard(&mut sim, 30);
-    sim.route.next = Some(crate::route::Leg { biome: Biome::Meadow, start: sim.route.leg.end(), ..sim.route.leg });
-    sim.beast.x = sim.route.leg.end();
-    let events = run(&mut sim, 2);
-    assert!(events.contains(&Event::HushedLoseUs), "{events:?}");
-    assert!(sim.hud().land.is_none() && sleepers(&sim) == 0 || sim.war.foes.iter().all(|foe| foe.aim != Aim::Kill));
-    sim.noise(FULL);
-    let events = run(&mut sim, 600);
-    assert!(!events.iter().any(|event| matches!(event, Event::HushedWake { .. })) && sim.war.raid.is_none());
 }
 
 #[test]
@@ -918,6 +897,7 @@ fn an_attack_of_the_clan_ends_at_the_border_and_the_first_time_it_is_told() {
 #[test]
 fn he_rings_until_we_are_past_him_and_never_strikes() {
     let mut sim = before_the_bell(400);
+    sim.lands.ruins.stroll = u32::MAX;
     sim.noise(STIR_CREEPS);
     let life: i32 = sim.people.iter().map(|person| person.life).sum();
     let mut strokes = Vec::new();
@@ -952,7 +932,7 @@ fn weapons_only_reach_him_once_he_is_awake() {
     }
     // Two tosses of the horns are enough.
     let mut sim = before_the_bell(300);
-    sim.noise(STIR_CREEPS);
+    sim.noise(STIR_WARNS);
     let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
     run(&mut sim, 2);
     for _ in 0..2 {
@@ -961,22 +941,6 @@ fn weapons_only_reach_him_once_he_is_awake() {
         run(&mut sim, TOSS_RISE as u32 + 2);
     }
     assert!(sim.war.foes.iter().all(|foe| foe.kind != FoeKind::Ringer), "{:?}", sim.war.foes);
-}
-
-#[test]
-fn before_the_gate_he_is_awake_and_calls_all_of_them_out() {
-    let mut sim = city(LEGS - 1);
-    run(&mut sim, 1);
-    sim.beast.x += LAND_PEACE;
-    let x = sim.beast.x + 520_000;
-    sim.route.marks = vec![Landmark { kind: MarkKind::Bell, x, state: MarkState::Idle }];
-    let _ = sim.apply(&Command::SetPace { pace: Pace::Slow });
-    let mut events = Vec::new();
-    for _ in 0..60 {
-        events.extend(run(&mut sim, 1));
-    }
-    assert!(events.contains(&Event::RingerWakes), "however quiet we are: {events:?}");
-    assert!(events.iter().any(|event| matches!(event, Event::HushedWake { .. })), "{events:?}");
 }
 
 #[test]
@@ -1019,4 +983,347 @@ fn what_waits_for_the_clan_does_not_spend_itself_on_the_hushed() {
     assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { .. })), "{events:?}");
     let proves = |event: &Event| matches!(event, Event::Aftermath { what: Aftermath::DesertersProve, .. });
     assert!(sim.tales.legacy.echo && !events.iter().any(proves), "neither the giants nor the deserters");
+}
+
+// ------------------------------------------------- what the testers have found
+
+/// Holds on and stands, and goes on doing so.
+fn hold_still(sim: &mut Sim) {
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    let _ = sim.apply(&Command::Brace { on: true });
+}
+
+/// Somebody who lies in bed, in the only house of a town that has no other people.
+fn abed(sim: &mut Sim) -> u32 {
+    let tent = put(sim, BuildingKind::Tent, 14, 0);
+    let center = sim.town.get(tent).unwrap().center();
+    sim.people.truncate(1);
+    let person = &mut sim.people[0];
+    (person.home, person.x, person.place) = (Some(tent), center, Place::Inside);
+    (person.rest, person.act) = (FULL / 2, Act::Sleep { at: Some(tent), x: center });
+    person.id
+}
+
+#[test]
+fn they_look_for_us_even_in_our_beds_unless_everybody_holds_on() {
+    for still in [false, true] {
+        let mut sim = standing(1);
+        let sleeper = abed(&mut sim);
+        aboard(&mut sim, -100);
+        sim.lands.ruins.awake = true;
+        for _ in 0..200 {
+            (sim.lands.ruins.stir, sim.lands.ruins.beds) = (FULL * 9 / 10, 0);
+            (sim.beast.bracing, sim.beast.brace_left) = (still, 9);
+            run(&mut sim, 1);
+        }
+        let life = sim.person(sleeper).map_or(0, |person| person.life);
+        assert_eq!(life < FULL, !still, "holds on: {still}, life {life}");
+    }
+}
+
+#[test]
+fn whoever_lies_there_is_left_alone_on_the_first_legs() {
+    let mut sim = standing(1);
+    sim.people.truncate(1);
+    aboard(&mut sim, 10);
+    sim.lands.ruins.awake = true;
+    for tick in 0..900 {
+        (sim.lands.ruins.stir, sim.lands.ruins.beds) = (FULL * 9 / 10, 0);
+        sim.war.raid = Some(Raid::default());
+        let before = sim.people[0];
+        let events = run(&mut sim, 1);
+        assert!(!sim.people.is_empty(), "nobody dies of that so early: {tick}, {before:?}, {events:?}");
+    }
+}
+
+#[test]
+fn every_group_is_larger_and_there_are_two_of_them_even_in_the_smallest_city() {
+    for leg in [1, 7] {
+        let mut sim = woken(leg);
+        let mut groups = vec![sleepers(&sim)];
+        for _ in 0..6 * HUSHED_NEXT {
+            sim.lands.ruins.stir = FULL;
+            sim.people.iter_mut().for_each(|person| person.life = FULL);
+            for event in run(&mut sim, 1) {
+                if let Event::HushedWake { count } = event {
+                    groups.push(count as usize);
+                }
+            }
+        }
+        assert!(groups.len() >= 2 && groups[..2] == [3, 4], "{groups:?}");
+        assert!(groups.windows(2).all(|pair| (pair[0]..=pair[0] * 2).contains(&pair[1])), "{groups:?}");
+        assert_eq!(groups.iter().sum::<usize>() >= 20, leg == 7, "{groups:?}");
+    }
+}
+
+#[test]
+fn a_cry_brings_the_next_ones_sooner() {
+    let next = |cry: bool| {
+        let mut sim = woken(7);
+        for tick in 0..2 * HUSHED_NEXT {
+            sim.lands.ruins.stir = STIR_WARNS;
+            // Nobody gets to us, so that nobody else cries.
+            sim.war.foes.clear();
+            if cry && tick == HUSHED_SOON {
+                let who = sim.people[0].id;
+                sim.hurt(who, 1_000, Loss::Pecked, None);
+            }
+            if run(&mut sim, 1).iter().any(|event| matches!(event, Event::HushedWake { .. })) {
+                return tick;
+            }
+        }
+        u32::MAX
+    };
+    assert!((HUSHED_NEXT - 2..=HUSHED_NEXT).contains(&next(false)), "{}", next(false));
+    assert!(next(true) <= HUSHED_SOON + 1, "{}", next(true));
+}
+
+#[test]
+fn nobody_cheers_over_somebody_in_a_nightgown() {
+    let mut sim = woken(4);
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    let (grief, mut events) = (sim.grief, Vec::new());
+    let price = FoeKind::Hushed.spec().price;
+    sim.lands.ruins.beds = 9 * price;
+    let slay = |sim: &mut Sim, count: usize| {
+        for foe in sim.war.foes.iter_mut().take(count) {
+            foe.hp = 0;
+        }
+        run(sim, 1)
+    };
+    events.extend(slay(&mut sim, 1));
+    assert!((sim.grief - grief - HUSHED_MOURNED * 1_000).abs() < 3_000, "{}", sim.grief);
+    while sim.lands.ruins.beds > 0 || sleepers(&sim) > 0 {
+        sim.lands.ruins.stir = FULL;
+        events.extend(run(&mut sim, 1));
+        events.extend(slay(&mut sim, 9));
+    }
+    events.extend(run(&mut sim, 200));
+    assert_eq!(events.iter().filter(|event| **event == Event::HushedMourned).count(), 1, "that is said once");
+    assert_eq!(sim.lands.ruins.mourned, HUSHED_MOURNED_MOST, "and there is an end to it");
+    assert!(events.iter().any(|event| matches!(event, Event::RaidEnds { .. })) && sim.joy == 0, "that is no victory");
+}
+
+#[test]
+fn the_houses_of_an_empty_city_stand_open() {
+    let mut sim = walker(2);
+    sim.stores.amounts = [0; 4];
+    let before = sim.route.sites.len();
+    let street: Vec<i32> = sim.street().iter().map(|front| front.x).collect();
+    for foe in &mut sim.war.foes {
+        foe.hp = 0;
+    }
+    sim.lands.ruins.beds = 0;
+    let events = run(&mut sim, 2);
+    let finds =
+        events.iter().find_map(|event| if let Event::CityEmpty { finds } = event { Some(*finds) } else { None });
+    assert_eq!((finds, sim.route.sites.len() - before), (Some(2), 2), "{events:?}");
+    assert_eq!(sim.street().iter().map(|front| front.x).collect::<Vec<i32>>(), street, "no house has to go for that");
+    let near: Vec<&Site> = sim.route.sites.iter().filter(|site| site.find).collect();
+    assert!(near.iter().all(|site| site.x > sim.beast.x + 340_000 && site.amount >= 14), "{near:?}");
+    assert!(sim.route.sites.is_sorted_by_key(|site| site.x), "in the order in which we pass them");
+}
+
+#[test]
+fn nobody_lets_go_while_they_stand_between_us() {
+    let mut sim = woken(4);
+    hold_still(&mut sim);
+    for _ in 0..3 * BRACE_TICKS {
+        sim.lands.ruins.stir = STIR_WARNS;
+        run(&mut sim, 1);
+        assert!(sim.beast.bracing);
+    }
+    sim.lands.ruins.stir = 0;
+    run(&mut sim, BRACE_RELAXES + 10);
+    assert!(!sim.beast.bracing, "once it is over they let go by themselves");
+}
+
+#[test]
+fn no_door_opens_while_we_hold_our_breath_but_at_once_when_somebody_breaks_it() {
+    let mut sim = woken(7);
+    hold_still(&mut sim);
+    let doors = |events: &[Event]| events.iter().any(|event| matches!(event, Event::HushedWake { .. }));
+    for _ in 0..3 * HUSHED_NEXT {
+        sim.lands.ruins.stir = FULL * 9 / 10;
+        assert!(!doors(&run(&mut sim, 1)));
+    }
+    sim.apply(&Command::Brace { on: false }).unwrap();
+    assert!(doors(&run(&mut sim, 2)));
+}
+
+#[test]
+fn all_weapons_rest_while_we_hold_our_breath() {
+    // Whether a kettle, a nest and a ballista go on, with the watchman and climbers in reach.
+    let shoots = |still: bool| {
+        let mut sim = before_the_bell(300);
+        let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+        for (kind, col) in [(BuildingKind::Kettle, 13), (BuildingKind::Nest, 15), (BuildingKind::Ballista, 17)] {
+            let post = put(&mut sim, kind, col, 0);
+            sim.apply(&Command::SetWorkers { building: post, count: 1 }).unwrap();
+        }
+        run(&mut sim, 300);
+        let hung = sim.town.buildings.iter().find(|post| post.kind == BuildingKind::Kettle).unwrap().center();
+        let id = sim.war.next_id();
+        let climber = Foe::new(id, FoeKind::Hushed, 0, hung, hung);
+        sim.war.foes.push(Foe { place: Place::Rope, aim: Aim::Climb, h: 600, ..climber });
+        (sim.lands.ruins.awake, sim.war.raid) = (true, Some(Raid::default()));
+        let (mut events, mut shot) = (Vec::new(), false);
+        for _ in 0..12 {
+            (sim.beast.bracing, sim.beast.brace_left, sim.lands.ruins.stir) = (still, 9, STIR_WARNS);
+            events.extend(run(&mut sim, 1));
+            shot |= !sim.war.shots.is_empty();
+        }
+        let poured = events.iter().any(|event| matches!(event, Event::PitchPoured { .. }));
+        (poured, shot)
+    };
+    assert_eq!((shoots(false), shoots(true)), ((true, true), (false, false)));
+}
+
+#[test]
+fn whoever_is_among_us_at_the_border_comes_along_until_he_loses_us() {
+    let cross = || {
+        let mut sim = woken(4);
+        aboard(&mut sim, 30);
+        let next = Leg { biome: Biome::Meadow, start: sim.route.leg.end(), length: 3_000_000, ..sim.route.leg };
+        (sim.route.next, sim.route.leg.length) = (Some(next), sim.beast.x - sim.route.leg.start);
+        let next = sim.route.next.as_mut().unwrap();
+        next.start = sim.route.leg.start + sim.route.leg.length;
+        run(&mut sim, 1);
+        assert_eq!(sim.route.leg.biome, Biome::Meadow);
+        sim
+    };
+    // Loud as ever: they go on for a while, and then they have had enough.
+    let mut sim = cross();
+    let hud = land(&sim);
+    assert!(hud.awake && hud.lull == Some(Lull::Border) && hud.ticks.is_some_and(|ticks| ticks <= HUSHED_FOLLOW));
+    assert!(sim.war.foes.iter().any(|foe| foe.aim == Aim::Kill));
+    let mut lost = 0;
+    while sim.lands.ruins.awake {
+        sim.lands.ruins.stir = FULL;
+        sim.people.iter_mut().for_each(|person| person.life = FULL);
+        sim.war.foes.iter_mut().for_each(|foe| foe.hp = 2);
+        let events = run(&mut sim, 1);
+        assert!(!events.iter().any(|event| matches!(event, Event::HushedWake { .. })), "nobody sleeps out here");
+        lost += 1;
+    }
+    assert!((HUSHED_FOLLOW - 2..=HUSHED_FOLLOW).contains(&lost), "after {lost} ticks");
+    let events = run(&mut sim, 400);
+    assert!(sim.war.raid.is_none() && sim.hud().land.is_none(), "{events:?}");
+    // Quiet: as everywhere.
+    let mut sim = cross();
+    hold_still(&mut sim);
+    sim.lands.ruins.stir = STIR_LOSES + 20_000;
+    assert!(run(&mut sim, 60).contains(&Event::HushedLoseUs));
+}
+
+#[test]
+fn he_is_seen_before_he_can_hear_us_and_needs_a_while_to_wake() {
+    let mut sim = before_the_bell(1_000);
+    let mut seen = None;
+    while sim.route.marks[0].x - sim.beast.x > 510_000 {
+        sim.lands.ruins.stir = STIR_WARNS;
+        let events = run(&mut sim, 1);
+        seen = seen.or(events.contains(&Event::RingerSeen { asleep: true, limit: 400 }).then_some(sim.tick));
+        assert!(!events.contains(&Event::RingerWakes));
+    }
+    let told = sim.tick - seen.expect("he stands there for everybody to see");
+    assert!(told > 100, "ten seconds to get quiet, not {told} ticks");
+    for leg in [3, LEGS - 1] {
+        let mut sim = bell_on(leg, 490);
+        sim.lands.ruins.stir = STIR_WARNS;
+        let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+        run(&mut sim, 1);
+        let mut ticks = 0;
+        while sim.war.foes[0].deeds == 0 {
+            let before = sim.lands.ruins.stir;
+            run(&mut sim, 1);
+            ticks += 1;
+            assert!(sim.lands.ruins.stir - before <= NOISE_BELL, "a stroke is a stroke, also before the gate");
+            assert!(ticks < 100, "he never rings");
+        }
+        assert!((48..=54).contains(&ticks), "rings after {ticks} ticks");
+    }
+}
+
+#[test]
+fn whoever_gets_past_him_quietly_is_glad_of_it() {
+    for (leg, stir, limit) in [(3, STIR_CREEPS, 400), (LEGS - 1, RINGER_LISTENS, 250)] {
+        let passes = |stir: i32| {
+            let mut sim = bell_on(leg, 520);
+            assert_eq!(land(&sim).ringer.unwrap().limit, limit);
+            let mut events = Vec::new();
+            while sim.hud().route.marks[0].ahead > -160 {
+                sim.lands.ruins.stir = stir;
+                events.extend(run(&mut sim, 1));
+            }
+            (events, sim)
+        };
+        let (events, sim) = passes(stir - 20_000);
+        assert!(events.contains(&Event::RingerPassed { asleep: leg == 3 }), "{events:?}");
+        assert!(!events.contains(&Event::RingerWakes) && sim.joy > 0);
+        assert_eq!(sim.hud().route.marks[0].state, MarkState::Over);
+        let (events, sim) = passes(stir + 20_000);
+        assert!(events.contains(&Event::RingerWakes) && !events.contains(&Event::RingerPassed { asleep: leg == 3 }));
+        assert_eq!(sim.joy, 0);
+    }
+}
+
+#[test]
+fn the_horn_relieves_him_also_in_his_sleep_and_nobody_wakes_from_it() {
+    let mut sim = before_the_bell(700);
+    sim.lands.ruins.stir = FULL / 10;
+    assert_eq!(sim.apply(&Command::Recall), Err(Reject::TooFarToHear));
+    assert!(!land(&sim).ringer.unwrap().hears_horn);
+    let mut sim = before_the_bell(450);
+    assert!(land(&sim).ringer.unwrap().hears_horn);
+    let marked = site(&mut sim, SiteKind::Berries, 300);
+    sim.apply(&Command::Recall).unwrap();
+    assert!(sim.lands.ruins.stir < 5_000 && sim.war.foes[0].act == FoeAct::Sit);
+    assert!(!sim.route.site(marked).unwrap().marked, "that is what it costs");
+    assert!(run(&mut sim, 1).contains(&Event::RingerAnswered));
+    // It has to stay so, whatever the horns of the beast do beside him.
+    sim.beast.x = sim.war.foes[0].x - 300_000;
+    sim.apply(&Command::Toss).unwrap();
+    let events = run(&mut sim, 60);
+    assert!(sim.war.foes[0].act == FoeAct::Sit && sim.war.foes[0].hp == FoeKind::Ringer.spec().hp, "{events:?}");
+}
+
+#[test]
+fn before_the_gate_every_stroke_calls_a_group_unless_nobody_breathes() {
+    for still in [false, true] {
+        let mut sim = bell_on(LEGS - 1, 490);
+        if still {
+            hold_still(&mut sim);
+        } else {
+            let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+        }
+        let mut strokes = Vec::new();
+        for _ in 0..160 {
+            // Far below what calls the others.
+            sim.lands.ruins.stir = STIR_LOSES + 10_000;
+            if still {
+                sim.lands.ruins.awake = true;
+            }
+            strokes.extend(run(&mut sim, 1).into_iter().filter(|event| matches!(event, Event::HushedWake { .. })));
+        }
+        let expected = if still { 0..=0 } else { 2..=3 };
+        assert!(expected.contains(&strokes.len()), "still: {still}, {strokes:?}");
+    }
+}
+
+#[test]
+fn behind_the_gate_they_stand_and_look_after_us() {
+    let mut sim = woken(LEGS - 1);
+    run(&mut sim, 30);
+    aboard(&mut sim, 0);
+    let ringer = Foe { act: FoeAct::Ring, ..Foe::new(990, FoeKind::Ringer, 0, sim.beast.x, 0) };
+    sim.war.foes.push(ringer);
+    sim.route.leg.length = sim.beast.x + GOAL_STOP - sim.route.leg.start;
+    sim.finish(OutcomeKind::Arrived);
+    run(&mut sim, 400);
+    let gate = sim.route.leg.end() - GATE_BEFORE_END;
+    let hushed: Vec<&Foe> = sim.war.foes.iter().filter(|foe| foe.kind == FoeKind::Hushed).collect();
+    assert!(hushed.len() >= 4 && hushed.iter().all(|foe| !foe.hostile() && foe.place == Place::Ground), "{hushed:?}");
+    assert!(hushed.iter().all(|foe| foe.act == FoeAct::Listen && (foe.x - gate).abs() < 60_000), "{hushed:?}");
+    assert_eq!(sim.war.foes.iter().find(|foe| foe.kind == FoeKind::Ringer).unwrap().act, FoeAct::Sit);
 }

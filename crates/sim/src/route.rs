@@ -129,6 +129,9 @@ pub struct Site {
     pub passed: bool,
     /// Travellers from here who have already climbed up.
     pub boarded: Vec<u32>,
+    /// Lies before the door of a house in the Fallen City, and takes no room of its own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub find: bool,
 }
 
 /// A place by the way that is no site. What happens there is a matter of its land.
@@ -332,6 +335,7 @@ impl Route {
                 marked: false,
                 passed: false,
                 boarded: Vec::new(),
+                find: false,
             });
             self.next_site += 1;
         }
@@ -342,8 +346,11 @@ impl Route {
         let mut rng = self.stream(MARKS);
         for (kind, part, from) in leg.biome.spec().marks {
             let x = leg.start + share(leg.length, rng.range(*part));
-            if (self.index + 1) % LEGS >= *from {
-                let x = self.room_near(x, leg.start);
+            let number = (self.index + 1) % LEGS;
+            if number >= *from {
+                // The last leg only goes as far as the gate, and there is some way to it.
+                let last = if number == LEGS - 1 { GATE_BEFORE_END + MARK_BEFORE_GATE } else { 0 };
+                let x = self.room_near(x.min(leg.end() - last), leg.start);
                 self.marks.push(Landmark { kind: *kind, x, state: MarkState::Idle });
             }
         }
@@ -368,8 +375,31 @@ impl Route {
                 marked: false,
                 passed: false,
                 boarded: Vec::new(),
+                find: false,
             },
         );
+        self.next_site += 1;
+    }
+
+    /// Something good that has not been there before.
+    pub fn add_find(&mut self, x: i32, kind: SiteKind, amount: i32) {
+        let index = self.sites.iter().take_while(|site| site.x < x).count();
+        let (id, biome) = (self.next_site, self.leg.biome);
+        let (variant, boarded) = ((id % 2) as u8, Vec::new());
+        let find = Site {
+            id,
+            kind,
+            biome,
+            variant,
+            x,
+            amount,
+            max: amount,
+            marked: false,
+            passed: false,
+            boarded,
+            find: true,
+        };
+        self.sites.insert(index, find);
         self.next_site += 1;
     }
 
@@ -467,13 +497,24 @@ impl Route {
     /// The middle of the widest room between two sites or marks around `x`, not
     /// closer than `from`.
     pub fn room_near(&self, x: i32, from: i32) -> i32 {
-        let Some((leg, _)) = self.leg_at(x) else { return x };
+        self.widest(x, from, |_| true).unwrap_or(x)
+    }
+
+    /// The same for something that asks for an answer: far enough from the marks,
+    /// which ask for one as well. `None` if there is no such place around `x`.
+    pub fn room_for_tale(&self, x: i32, from: i32) -> Option<i32> {
+        let apart = |spot: i32| self.marks.iter().all(|mark| (mark.x - spot).abs() >= TALE_FROM_MARK);
+        self.widest(x, from, apart).or_else(|| Some(x).filter(|x| self.marks.is_empty() || apart(*x)))
+    }
+
+    fn widest(&self, x: i32, from: i32, fits: impl Fn(i32) -> bool) -> Option<i32> {
+        let (leg, _) = self.leg_at(x)?;
         let near = |spot: &i32| (leg.start..leg.end()).contains(spot) && (spot - x).abs() < TALE_ROOM && *spot >= from;
         let taken = self.sites.iter().map(|site| site.x).chain(self.marks.iter().map(|mark| mark.x));
         let mut spots: Vec<i32> = taken.filter(near).collect();
         spots.sort_unstable();
-        let widest = spots.windows(2).max_by_key(|pair| pair[1] - pair[0]);
-        widest.map_or(x, |pair| i32::midpoint(pair[0], pair[1]))
+        let rooms = spots.windows(2).map(|pair| (pair[1] - pair[0], i32::midpoint(pair[0], pair[1])));
+        rooms.filter(|(_, middle)| fits(*middle)).max_by_key(|(room, _)| *room).map(|(_, middle)| middle)
     }
 
     /// Whether the leg can end earlier without anybody seeing it.

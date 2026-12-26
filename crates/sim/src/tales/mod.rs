@@ -137,6 +137,15 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
     vec![GiftHud { gift: gift.0, ticks: gift.1 }]
 }
 
+impl Sim {
+    /// The same, without what makes no difference where nobody listens any more.
+    pub(crate) fn gifts_at(&self, ending: Ending, x: i32) -> Vec<GiftHud> {
+        let mut gifts = gifts(ending);
+        gifts.retain(|gift| !matches!(gift.gift, Gift::Quiet | Gift::Noise) || self.is_heard_at(x));
+        gifts
+    }
+}
+
 /// What a decision has brought, for the event.
 #[derive(Default)]
 struct Spoils {
@@ -165,7 +174,11 @@ impl Sim {
         }
         // Behind the next fork the world is not known yet.
         let Some((leg, number)) = self.route.leg_at(at) else { return };
-        let x = self.route.room_near(at, self.beast.x + TALE_CLOSEST);
+        // Two of them asking at once would be one too many.
+        let Some(x) = self.route.room_for_tale(at, self.beast.x + TALE_CLOSEST) else {
+            self.tales.next = at + TALE_STEP;
+            return;
+        };
         if self.route.journey_left(self.beast.x) < x - self.beast.x + TALE_GOAL {
             return;
         }
@@ -204,6 +217,8 @@ impl Sim {
                 // Its shortcut needs road that nobody has seen yet.
                 Encounter::Stag => leg.end() - x >= STAG_ROOM,
                 Encounter::Calf => self.tales.legacy.calf.is_none(),
+                // It calls those who are gone already.
+                Encounter::BellRope => self.is_heard_at(x),
                 _ => true,
             }
             && self.can_answer(kind)
@@ -214,6 +229,16 @@ impl Sim {
     fn can_answer(&self, kind: Encounter) -> bool {
         let answers = choices(kind);
         answers[..answers.len() - 1].iter().any(|answer| self.may_choose(answer).is_ok())
+    }
+
+    /// Nobody is left to come when it rings, and we have not seen it yet: something
+    /// else may stand there.
+    pub(crate) fn withdraw_bell(&mut self) {
+        let vain = |wayside: &mut Wayside| wayside.kind == Encounter::BellRope && !wayside.seen;
+        if self.tales.wayside.take_if(vain).is_some() {
+            self.tales.met.retain(|met| *met != Encounter::BellRope);
+            self.tales.next = self.beast.x;
+        }
     }
 
     fn raise(&mut self, kind: Encounter, x: i32) {
@@ -357,6 +382,7 @@ impl Sim {
             (wayside.choice, wayside.left, wayside.ending) = (Some(choice), 0, Some(ending));
         }
         let lead = self.route.lead(self.beast.x).cast_signed();
+        let gifts = self.gifts_at(ending, wayside.x);
         let mut spoils = self.make_good(wayside.kind, &deal, wayside.x);
         let frost = self.route.lead(self.beast.x).cast_signed() - lead;
         for (goods, cost) in spoils.goods.iter_mut().zip(wayside.paid) {
@@ -389,7 +415,7 @@ impl Sim {
             stamina: deal.stamina,
             red: deal.red,
             frost,
-            gifts: gifts(ending),
+            gifts,
         });
     }
 
@@ -482,12 +508,14 @@ impl Sim {
             Ending::SmithJoined => self.tales.legacy.forge = Some(FORGE_TICKS),
             Ending::DreamShared => self.tales.legacy.foresight = true,
             Ending::HornBlown => self.tales.legacy.echo = true,
+            Ending::VoicesCried => self.wake_two_houses(),
             Ending::VoicesHushed => self.lands.ruins.child = Some(CHILD_SLEEPS),
             Ending::BookFinished => self.record.carried += NAMES_CARRIED,
             Ending::BellRung => self.empty_city(),
             _ => {}
         }
     }
+
     /// The clan leaves us alone. Word gets around, and people come down to the road.
     fn keep_peace(&mut self, ticks: u32) {
         self.tales.legacy.truce = ticks;

@@ -208,7 +208,8 @@ impl Sim {
                 hits += self.crush_hound(id);
                 continue;
             }
-            let Some(foe) = self.war.foe_mut(id).filter(|foe| foe.place == Place::Ground) else { continue };
+            let there = |foe: &&mut Foe| foe.place == Place::Ground && !foe.spared();
+            let Some(foe) = self.war.foe_mut(id).filter(there) else { continue };
             hits += 1;
             let (harm, up) = foe.kind.spec().tossed;
             foe.hp -= harm;
@@ -262,7 +263,7 @@ impl Sim {
         for id in aimed.with(there) {
             if id >= HOUND_IDS {
                 hounds += self.crush_hound(id);
-            } else if self.war.foe(id).is_some_and(|foe| !foe.aboard()) {
+            } else if self.war.foe(id).is_some_and(|foe| !foe.aboard() && !foe.spared()) {
                 self.strike(id, harm, None);
                 foes += 1;
             }
@@ -278,7 +279,7 @@ impl Sim {
         }
         self.noise(NOISE_STOMP);
         self.events.push(Event::Stomped { x: FORE_FEET, crushed });
-        if crushed >= STOMP_CHEER && self.stage() < 3 {
+        if crushed >= STOMP_CHEER && self.stage() < 3 && !self.listens() {
             self.celebrate(20 + 10 * crushed.cast_signed(), 25);
         }
     }

@@ -820,6 +820,8 @@ export const t = {
     },
     /** Right before the border. */
     almostOut: 'Almost out.',
+    /** Behind it. The time follows. */
+    beyond: 'We are out.',
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
@@ -1320,7 +1322,7 @@ export const t = {
     asleep: 'They sleep again',
     doors: 'Doors open along the street.',
     /** Of the first of them that has been slain. */
-    nightgown: 'Nobody cheers, and nobody will forget it.',
+    nightgown: 'Nobody cheers.',
     /** He has not heard us. */
     relief: 'Behind him everybody breathes again.',
     seeks: 'He looks for us.',

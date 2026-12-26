@@ -466,6 +466,7 @@ fn wishes_come_seldom_and_never_at_a_bad_time() {
             sim.war.plans.clear();
             sim.hounds.pause = u32::MAX;
             sim.tales.wayside = None;
+            sim.lands.ruins.stir = 0;
             for event in run(&mut sim, 1) {
                 if let Event::WishMade { wish } = event {
                     wishes.push((sim.tick, wish));

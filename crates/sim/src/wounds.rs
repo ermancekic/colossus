@@ -52,7 +52,7 @@ impl Sim {
                 person.act = Act::Down { left: DOWN_TICKS };
             }
         } else if let Some(foe) = by
-            && steady
+            && (steady || person.place == Place::Inside)
             && !matches!(person.act, Act::Fight { .. } | Act::ToAltar | Act::Kneel { .. })
         {
             // Nobody lets themselves be slaughtered.

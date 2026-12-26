@@ -246,6 +246,10 @@ impl Sim {
     /// Bowmen in the nest. `left` counts down to the next arrow.
     pub(crate) fn man_nest(&mut self, person: &mut Resident, level: u8, left: i32) -> i32 {
         let left = left.min(BOW_WAIT * 1_000);
+        if self.weapons_rest() {
+            person.doing = Doing::HoldOn;
+            return left;
+        }
         let rank = |foe: &Foe| {
             let fed = foe.aim == Aim::Feast && foe.kind.spec().dwells;
             let climbs = foe.place == Place::Rope;
@@ -272,7 +276,7 @@ impl Sim {
         engine.growth = (engine.growth + share(FULL / BALLISTA_LOADS, effort)).min(FULL);
         let (ready, center, height) =
             (engine.growth == FULL, engine.center(), i32::from(engine.level) * DECK_HEIGHT + BACK_HEIGHT);
-        if !ready {
+        if !ready || self.weapons_rest() {
             return;
         }
         let rank = |foe: &Foe| {
@@ -311,7 +315,7 @@ impl Sim {
 
     /// Runs along the gutters of the flank and down on everybody who climbs there.
     fn pour_pitch(&mut self, at: u32) {
-        let Some(kettle) = self.town.get(at) else { return };
+        let Some(kettle) = self.town.get(at).filter(|_| !self.weapons_rest()) else { return };
         let (hot, x) = (kettle.growth == FULL, kettle.center());
         let below =
             |foe: &Foe| foe.hp > 0 && foe.place == Place::Rope && !foe.spared() && (foe.x - x).abs() < KETTLE_REACH;

@@ -151,9 +151,17 @@ test('against those who only listen one thing calls after the other, and the adv
 });
 
 test('right before the border nobody is told to stand still any more', () => {
-  const close = { land: { gauge: 'stir', awake: true, lull: 'border' } };
+  const land = { gauge: 'stir', awake: true, lull: 'border' };
+  const close = { land, route: { leg_left: 180, leg_length: 2_400 } };
   expect(adviceOf(listening([HUSHED], {}, {}, close))).toBe('Almost out.');
   expect(callsOf(listening([HUSHED], {}, {}, close))).toEqual([]);
+  // Whoever was among us comes along for a while.
+  const beyond = { land, route: { leg_left: 2_350, leg_length: 2_400 } };
+  expect([adviceOf(listening([HUSHED], {}, {}, beyond)), callsOf(listening([HUSHED], {}, {}, beyond))]).toEqual([
+    'We are out.',
+    [],
+  ]);
+  expect(adviceOf(listening([HUSHED], {}, { arms: true }, beyond))).toBe('We are out.');
   // Whoever stands already stays with it.
   expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, {}, close))).toBe('Nobody breathes.');
 });

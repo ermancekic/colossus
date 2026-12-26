@@ -89,12 +89,18 @@ pub struct Stretch {
     pub gathered: Goods,
     pub change: Standing,
     pub deaths: Vec<Loss>,
+    /// How often somebody went down, and the spirit of the town on average, permille.
+    pub felled: u32,
+    pub spirit: i32,
     /// Attacks and packs that came here.
     pub fights: u32,
     pub shakes: u32,
     /// Groups that got up in the Fallen City, and whether nobody was left there.
     pub woken: u32,
     pub emptied: bool,
+    /// Those who walked there in their sleep, and how many of them were woken.
+    pub walkers: u32,
+    pub startled: u32,
     /// Of the beast on average, permille.
     pub anger: i32,
     pub chores: [u32; CHORES.len()],
@@ -110,9 +116,13 @@ pub struct Walk {
     before: Standing,
     record: Record,
     deaths: Vec<Loss>,
+    felled: u32,
+    spirits: Vec<i32>,
     fights: u32,
     woken: u32,
     emptied: bool,
+    walkers: u32,
+    startled: u32,
     angers: Vec<i32>,
     chores: [u32; CHORES.len()],
 }
@@ -127,9 +137,13 @@ impl Walk {
             before: Standing::of(sim),
             record: sim.record().clone(),
             deaths: Vec::new(),
+            felled: 0,
+            spirits: Vec::new(),
             fights: 0,
             woken: 0,
             emptied: false,
+            walkers: 0,
+            startled: 0,
             angers: Vec::new(),
             chores: [0; CHORES.len()],
         }
@@ -145,15 +159,19 @@ impl Walk {
         match event {
             Event::RaidBegins { .. } | Event::HoundsComing { .. } => self.fights += 1,
             Event::PersonLost { loss, .. } => self.deaths.push(*loss),
+            Event::Wounded { health, .. } => self.felled += u32::from(*health < 300),
             Event::HushedWake { .. } => self.woken += 1,
             Event::CityEmpty { .. } => self.emptied = true,
+            Event::SleepwalkerComes => self.walkers += 1,
+            Event::SleepwalkerWakes => self.startled += 1,
             _ => {}
         }
     }
 
-    /// To be told now and then.
-    pub fn anger(&mut self, anger: i32) {
+    /// How they feel, to be told now and then.
+    pub fn moods(&mut self, anger: i32, spirit: i32) {
         self.angers.push(anger);
+        self.spirits.push(spirit);
     }
 
     /// The next leg has begun, or the journey is over.
@@ -167,9 +185,13 @@ impl Walk {
             gathered: less(record.gathered, self.record.gathered),
             change: Standing::of(sim).since(self.before),
             deaths: self.deaths,
+            felled: self.felled,
+            spirit: self.spirits.iter().sum::<i32>() / (self.spirits.len() as i32).max(1),
             fights: self.fights,
             woken: self.woken,
             emptied: self.emptied,
+            walkers: self.walkers,
+            startled: self.startled,
             shakes: record.shakes - self.record.shakes,
             anger: self.angers.iter().sum::<i32>() / (self.angers.len() as i32).max(1),
             chores: self.chores,

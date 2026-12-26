@@ -690,30 +690,30 @@
   grid-column: 1 / -1;
 }
 
-/* ------------------------------------------------------------ urgent */
+/* ------------------------------------------------------------ threats */
 
 /* A life, a shaking, an attack: one after the other in the same place. */
-.urgent {
+.threat {
   max-width: 100%;
   display: flex;
   gap: 10px;
   align-items: center;
 }
-.urgent > div {
+.threat > div {
   flex: 1;
   min-width: 0;
 }
-.urgent-title,
+.threat-title,
 .deed-row,
 .anger {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.urgent-title {
+.threat-title {
   gap: 14px;
 }
-.urgent p {
+.threat p {
   margin-top: 3px;
 }
 .deed-row {
@@ -731,25 +731,25 @@
   flex: 1;
   min-width: 110px;
 }
-.compact .urgent {
+.compact .threat {
   min-width: 100%;
   gap: 6px;
   padding: 10px 12px 12px;
 }
-.compact .urgent .big {
+.compact .threat .big {
   font-size: 12px;
   line-height: 14px;
   white-space: nowrap;
 }
-.compact .urgent .twice {
+.compact .threat .twice {
   zoom: 1;
 }
 /* The title says it, too, and every advice fits into one line again. */
-.compact .urgent :is(.face, .spare),
-.flat :is(.urgent, .hint) > .sprite {
+.compact .threat :is(.face, .spare),
+.flat :is(.threat, .hint) > .sprite {
   display: none;
 }
-.compact .urgent :is(p, .burn),
+.compact .threat :is(p, .burn),
 .compact .deed-row {
   margin-top: 1px;
 }
@@ -758,55 +758,55 @@
   padding-inline: 3px;
 }
 /* Who is coming fits into one line, and the fire stands beside the time that is left. */
-.compact .urgent-title {
+.compact .threat-title {
   gap: 8px;
 }
-.compact .urgent .foes {
+.compact .threat .foes {
   flex-wrap: nowrap;
   gap: 5px;
 }
-.compact .urgent > div:has(> .burn) {
+.compact .threat > div:has(> .burn) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1px 6px;
 }
-.compact .urgent > div:has(> .burn) > :is(.urgent-title, p) {
+.compact .threat > div:has(> .burn) > :is(.threat-title, p) {
   flex-basis: 100%;
 }
-.compact .urgent p {
+.compact .threat p {
   order: 1;
 }
-.compact .urgent .burn .button {
+.compact .threat .burn .button {
   height: 20px;
   padding: 1px 2px 3px;
 }
-.compact .urgent .burn .button > span {
+.compact .threat .burn .button > span {
   display: none;
 }
 .compact .anger .bar {
   min-width: 24px;
 }
 /* While there are foes among the houses it lies on the road, as flat as it gets. */
-.bottom .urgent {
+.bottom .threat {
   min-width: min(100%, 560px);
   padding: 8px 12px 10px;
 }
-.bottom .urgent > div {
+.bottom .threat > div {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.bottom .urgent .big {
+.bottom .threat .big {
   font-size: 12px;
   line-height: 14px;
   white-space: nowrap;
 }
-.bottom .urgent .deed-row {
+.bottom .threat .deed-row {
   flex: 1;
   margin-top: 0;
 }
-.bottom .urgent .face {
+.bottom .threat .face {
   display: none;
 }
 
@@ -1380,7 +1380,7 @@
   gap: 3px;
 }
 /* The button names it, unless there is no room for that. */
-.burn .house:not(.compact .urgent *) {
+.burn .house:not(.compact .threat *) {
   display: none;
 }
 .burn .terms > span {
@@ -1390,7 +1390,7 @@
 .news .burn .terms {
   text-shadow: var(--outline);
 }
-.urgent .burn {
+.threat .burn {
   margin-top: 4px;
 }
 :is(.deeds, .burn) .seconds {
@@ -1571,10 +1571,11 @@ kbd {
   top: -4px;
   left: 21px;
 }
-/* Gold calls: now it would hit something. */
-.button.blow.now {
-  border-image-source: var(--frame-card-selected);
-  border-image-slice: var(--cut-card) fill;
+/* Gold calls, here as well on the key: now it would hit something. */
+.blow.now > kbd {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
 }
 /* That arms are taken is no call, only a state. */
 .button.blow.arms[aria-pressed='true'] {

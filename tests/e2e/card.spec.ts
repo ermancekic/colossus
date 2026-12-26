@@ -1,5 +1,6 @@
 import { t } from '../../web/src/i18n/index.ts';
-import { controls, expect, setOut, test } from './player.ts';
+import { playFile } from '../support/game.ts';
+import { controls, expect, fixture, hurryUntil, message, setOut, test } from './player.ts';
 
 /** As many letters as a name may have, and the widest of them. */
 const LONGEST = 'W'.repeat(16);
@@ -34,4 +35,19 @@ test('neither the longest name nor the longest reason moves anything on the card
       });
     }, reasons);
   expect(cut, 'these need fewer words').toEqual([]);
+});
+
+test('on the smallest laptop a red message has its picture and room for its words', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await playFile(page, fixture('shaking'));
+  const told = message(page, /[Tt]hrown off|gone|damaged/).first();
+  await hurryUntil(page, told);
+  await expect(told.locator('.sprite')).toBeVisible();
+  const { left, width } = await told.evaluate((line) => {
+    const words = line.querySelector('span')!.getBoundingClientRect();
+    return { left: words.left - line.getBoundingClientRect().left, width: words.width };
+  });
+  // Behind the picture, and wider than that.
+  expect(left).toBeGreaterThan(30);
+  expect(width).toBeGreaterThan(100);
 });

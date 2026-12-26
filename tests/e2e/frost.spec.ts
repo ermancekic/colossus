@@ -16,7 +16,8 @@ test('burn the road behind us when the Frost comes close', async ({ page }) => {
   await expect(hint).toBeVisible();
   await hint.getByRole('button').click();
   await expect(hint).toBeHidden();
-  await expect(button(page, 'Burn the road')).toBeEnabled();
+  // Some seconds pass until it is close enough for a warning.
+  await expect(button(page, 'Burn the road')).toBeEnabled({ timeout: 30_000 });
 
   await page.keyboard.press('l');
   await expect(message(page, 'The Frost shies back from the fire')).toBeVisible();

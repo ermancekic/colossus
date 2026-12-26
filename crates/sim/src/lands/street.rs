@@ -64,7 +64,8 @@ impl Sim {
     fn taken(&self) -> Vec<Taken> {
         let route = &self.route;
         let thing = |x, room| Taken { x, room, site: None };
-        let sites = route.sites.iter().map(|site| Taken { x: site.x, room: SITE_TAKES, site: Some(site.id) });
+        let sites = route.sites.iter().filter(|site| !site.find);
+        let sites = sites.map(|site| Taken { x: site.x, room: SITE_TAKES, site: Some(site.id) });
         let marks = route.marks.iter().map(|mark| thing(mark.x, MARK_TAKES));
         let takes = |kind| if WIDE.contains(&kind) { WIDE_TALE_TAKES } else { TALE_TAKES };
         let tale = self.tales.wayside.iter().map(|wayside| thing(wayside.x, takes(wayside.kind)));
