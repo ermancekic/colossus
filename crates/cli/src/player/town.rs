@@ -21,7 +21,7 @@ impl Player {
         let free_beds = hud.people.beds.cast_signed() - view.people();
         // Whoever has blown the horn sends nobody down again before it is over.
         let hunted = town.recalls && view.hunted();
-        for site in hud.route.sites.iter().filter(|site| site.ahead > -60) {
+        for site in hud.route.sites.iter().filter(|site| site.ahead > -60 && site.amount > 0) {
             let builds = timber && matches!(site.kind, SiteKind::Grove | SiteKind::Rock);
             let short = |good| greedy || builds || view.stock(good) < enough(hud, good);
             let wanted = match site.kind {
@@ -66,7 +66,9 @@ impl Player {
             return;
         }
         if hud.people.idle >= 2 && hud.people.jobs.iter().any(|job| job.filled < job.slots) {
-            let open = view.town().iter().find(|b| b.progress == 1_000 && b.workers.len() < usize::from(b.slots));
+            let open = |b: &&BuildingInfo| b.progress == 1_000 && b.workers.len() < usize::from(b.slots);
+            let mut posts = view.town().iter().filter(open);
+            let open = posts.find(|post| !(self.muted && post.kind == BuildingKind::Drum));
             if let Some(building) = open {
                 let count = building.workers.len() as u8 + 1;
                 todo.push(Command::SetWorkers { building: building.id, count });

@@ -2,10 +2,11 @@
 //! in one half it is done, in the other nothing is, and the same player plays both
 //! to the end. By chance alone they go far apart, so only the average counts.
 
-use super::{journey, report, spread};
+use super::forks::State;
+use super::{journey, report, share_out};
 use crate::player::{CAREFUL, Habits, Player, Town};
 use colossus_sim::Sim;
-use colossus_sim::api::{BuildingKind, Command, Hud};
+use colossus_sim::api::{BuildingKind, Command};
 use std::error::Error;
 
 /// Ticks of the first moment, and between two of them.
@@ -17,9 +18,8 @@ const TRIES: u64 = 2;
 /// Improves nothing by itself.
 const PLAIN: Habits = Habits { town: Town { improves: &[], ..CAREFUL.town }, ..CAREFUL };
 
-/// In what state the town is: its name, that of the opposite, and whether it is so.
-type Plight = (&'static str, &'static str, fn(&Hud) -> bool);
-const PLIGHTS: [Plight; 5] = [
+/// In what state the town is.
+const PLIGHTS: [State; 5] = [
     ("no free bed", "free beds", |hud| hud.people.beds <= hud.people.count),
     ("heavy", "light", |hud| hud.load.weight * 100 > hud.load.comfort * 88),
     ("frost near", "frost far", |hud| hud.frost.lead < 900),
@@ -42,19 +42,16 @@ struct Parting {
     gain: End,
 }
 
-fn finish(mut sim: Sim, mut player: Player) -> End {
-    while sim.outcome().is_none() && sim.tick() < 60 * journey::MINUTE {
-        for command in player.commands(&sim) {
-            let _ = sim.apply(&command);
+impl End {
+    /// Plays on from here with the same luck as the other half.
+    fn of(sim: &Sim, player: &Player, luck: u64) -> Self {
+        let sim = journey::play_on(sim, player, luck);
+        let end = sim.outcome();
+        End {
+            score: end.map_or(0.0, |end| f64::from(end.score)),
+            people: f64::from(sim.hud().people.count),
+            arrived: f64::from(u8::from(end.is_some_and(|end| end.kind.arrived()))),
         }
-        sim.step();
-        sim.take_events();
-    }
-    let end = sim.outcome();
-    End {
-        score: end.map_or(0.0, |end| f64::from(end.score)),
-        people: f64::from(sim.hud().people.count),
-        arrived: f64::from(u8::from(end.is_some_and(|end| end.kind.arrived()))),
     }
 }
 
@@ -63,7 +60,7 @@ fn part(world: u32) -> Vec<Parting> {
     let mut sim = journey::begin(world);
     let mut player = Player::new(PLAIN, journey::seed(world));
     let mut partings = Vec::new();
-    while sim.outcome().is_none() && sim.tick() < 60 * journey::MINUTE {
+    while sim.outcome().is_none() && sim.tick() < journey::GIVE_UP {
         if sim.tick() >= FIRST && (sim.tick() - FIRST).is_multiple_of(EVERY) {
             partings.extend(part_here(&sim, &player));
         }
@@ -91,9 +88,9 @@ fn part_here(sim: &Sim, player: &Player) -> Vec<Parting> {
     let plight = PLIGHTS.map(|(_, _, is)| is(&hud));
     let mut partings = Vec::new();
     for luck in (1..=TRIES).filter(|_| !halves.is_empty()) {
-        let usual = finish(sim.clone(), player.with_luck(luck));
+        let usual = End::of(sim, player, luck);
         for (kind, better) in &halves {
-            let end = finish(better.clone(), player.with_luck(luck));
+            let end = End::of(better, player, luck);
             let gain = End {
                 score: end.score - usual.score,
                 people: end.people - usual.people,
@@ -114,7 +111,7 @@ fn average(values: &[f64]) -> (f64, f64) {
 
 /// Points one improvement brings on average, in towns of every kind.
 pub fn improvements(games: usize) -> Result<(), Box<dyn Error>> {
-    let partings: Vec<Parting> = spread(games, |world| part(world as u32))?.into_iter().flatten().collect();
+    let partings: Vec<Parting> = share_out(games, |world| part(world as u32))?.into_iter().flatten().collect();
     for spec in Sim::catalog().improved {
         let all: Vec<&Parting> = partings.iter().filter(|parting| parting.kind == spec.kind).collect();
         let tell = |name: &str, some: &[&Parting]| {

@@ -18,7 +18,7 @@ pub const SAVE_FORMAT: &str = "colossus-save";
 /// Even a field with a default counts: the hash covers all of them, so without a
 /// new version every save from before would seem to be damaged. Only a field that
 /// is left out while it is empty needs none.
-pub const SAVE_VERSION: u32 = 10;
+pub const SAVE_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -159,9 +159,27 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
             }
         }
     }
-    // Versions 5 to 10 also have new parts of the war, wishes that take their time,
-    // fire on the road, attacks in two waves and better grades of buildings. They
-    // begin at nothing: see the defaults of the fields.
+    if version < 11 {
+        // Lands with rules of their own. What lies behind us was never written down.
+        let leg = state["route"]["index"].clone();
+        add(&mut state, "lands", json!({ "leg": leg, "told": leg }));
+    }
+    if version < 12
+        && let Some(town) = state.get_mut("town")
+    {
+        // Better grades of buildings, and whose names they bear. For the dead see
+        // `remember_the_dead`.
+        add(town, "owed", json!([]));
+        for building in list(town, "buildings") {
+            fill(Some(building), &["grade"]);
+            add(building, "improving", json!(false));
+            add(building, "name", Value::Null);
+            add(building, "hands", json!([]));
+        }
+    }
+    // Versions 5 to 9 also have new parts of the war, wishes that take their time,
+    // fire on the road and attacks in two waves. They begin at nothing: see the
+    // defaults of the fields.
     Ok(state)
 }
 
@@ -223,7 +241,7 @@ impl Sim {
         if version < 6 {
             sim.crowd = sim.crowd_now();
         }
-        if version < 10 {
+        if version < 12 {
             sim.remember_the_dead();
         }
         sim.write_frame();

@@ -74,7 +74,8 @@ export class Birds {
     for (let i = 0; i < this.#birds.length; i++) {
       const bird = this.#birds[i]!;
       if (this.#leaves(bird, i >= this.share * this.#birds.length)) continue;
-      bird.patience -= step;
+      // Whoever sits there does not stir while everybody holds their breath.
+      bird.patience -= bird.sitting ? this.#scene.breath.slows(step) : step;
       if (!this.#aim(bird)) this.#scatter(bird);
       if (bird.sitting) this.#sit(bird, moment);
       else this.#flyOn(bird, moment, step / 1000);

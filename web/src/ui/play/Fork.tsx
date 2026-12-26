@@ -1,4 +1,4 @@
-import type { ForkOption, RoadSign } from '../../generated/types';
+import type { Biome, Catch, ForkOption, RoadSign } from '../../generated/types';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
@@ -51,6 +51,8 @@ export function Fork({ onFold }: { onFold: () => void }) {
 }
 
 const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver' };
+/** Whom the signs of a land with words of its own are about. */
+const DWELLERS: Partial<Record<Biome, IconName>> = { ruins: 'hushed' };
 
 interface WayProps {
   option: ForkOption;
@@ -62,18 +64,17 @@ interface WayProps {
 }
 
 function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
-  const { session } = useGame();
-  const { biome, ticks, steep, known, signs, yields } = option;
+  const { biome, ticks, steep, grass, known, signs, yields } = option;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
       <span className="way-name">
         <Icon name={biome} />
-        <strong>{t.biomes[biome]}</strong>
+        <strong>{t.lands[biome].name}</strong>
         {chosen && <Icon name="check" />}
         {wanted && (
           <span className="wanted-way">
             <Icon name="mood" />
-            {t.fork.prefers(session.beastName)}
+            {t.fork.prefers}
           </span>
         )}
       </span>
@@ -99,13 +100,36 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
         </span>
       )}
       <span className="signs">
-        {signs.map((sign) => (
-          <span key={sign} data-tip={`${t.fork.signs[sign]}\n${t.fork.signsAbout[sign]}`}>
-            <Icon name={SIGNS[sign]} />
-            {t.fork.signs[sign]}
+        {signs.map((sign) => {
+          const own = t.lands[biome].signs?.[sign];
+          const [name, about] = own ?? [t.fork.signs[sign], t.fork.signsAbout[sign]];
+          return (
+            <span key={sign} data-tip={`${name}\n${about}`}>
+              <Icon name={(own && DWELLERS[biome]) ?? SIGNS[sign]} />
+              {name}
+            </span>
+          );
+        })}
+        {grass > 0 && (
+          <span data-tip={`${t.fork.grass(grass)}\n${t.fork.grassAbout}`}>
+            <Icon name="satiety" />
+            {t.fork.grass(grass)}
           </span>
-        ))}
+        )}
       </span>
+      {option.catch && <Meets {...option.catch} />}
     </button>
+  );
+}
+
+/** What that land will ask of us, and whether our town goes with it. */
+function Meets({ gauge, causes, suits, stops, ticks }: Catch) {
+  const words = t.gauges[gauge];
+  const price = words.meets({ stops, ticks });
+  return (
+    <span className="meets" data-tip={`${price}\n${words.meetsAbout({ stops, ticks }, causes)}`}>
+      <Icon name={suits ? 'check' : 'warning'} />
+      {price}
+    </span>
   );
 }

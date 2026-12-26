@@ -11,6 +11,7 @@ const PICTURES: Record<Part, IconName> = {
   gathering: 'gatherer',
   food: 'food',
   building: 'build',
+  lands: 'ruins',
   beast: 'mood',
   frost: 'frost',
   attackers: 'reaver',

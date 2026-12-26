@@ -13,7 +13,7 @@ export function MessageList({ messages, brief }: { messages: readonly Message[];
         const line = (
           <>
             <Icon name={message.icon} />
-            <span>{message.text}</span>
+            <span>{(brief && message.brief) || message.text}</span>
           </>
         );
         return (

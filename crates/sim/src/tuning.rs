@@ -6,12 +6,14 @@
 
 mod foes;
 mod lands;
+mod ruins;
 mod tales;
 mod upgrades;
 
 use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
 pub use foes::*;
 pub use lands::*;
+pub use ruins::*;
 pub use tales::*;
 pub use upgrades::*;
 
@@ -41,7 +43,7 @@ pub const ACCELERATION: i32 = 60;
 /// Satiety lost per tick for each `Pace`.
 pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 /// Stamina lost per tick for each `Pace`.
-pub const STRAIN: [i32; 4] = [0, 138, 308, 1_350];
+pub const STRAIN: [i32; 4] = [0, 138, 308, 1_600];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
 /// Satiety per tick from the best grass there is, while the beast stands in it.
@@ -599,6 +601,8 @@ pub const GOAD_TICKS: u32 = 200;
 pub const GOAD_SPEED: i32 = 1_500;
 pub const GOAD_HURTS: i32 = 40_000;
 pub const GOAD_WAIT: u32 = 700;
+/// Whoever would be dead within so many ticks of a wound dies of it.
+pub const LAST_BREATHS: i32 = 100;
 /// Kneeling at the altar before it is done, and pause between two offerings.
 pub const KNEEL_TICKS: i32 = 30;
 pub const OFFER_WAIT: u32 = 1_000;

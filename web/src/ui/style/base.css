@@ -201,7 +201,8 @@ button {
   text-shadow: var(--outline);
 }
 
-.calm .surface :is(*, *::before) {
+/* The cut above the arrow of a long list does not move. */
+.calm .surface :is(*:not(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body), *::before) {
   animation: none !important;
   transition: none !important;
 }

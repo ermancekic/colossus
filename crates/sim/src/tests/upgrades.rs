@@ -1,8 +1,8 @@
 //! Better grades of buildings, and whose names they bear.
 
 use super::*;
+use crate::names;
 use crate::town::Building;
-use crate::{SAVE_VERSION, names};
 
 const KINDS: [BuildingKind; IMPROVED.len()] =
     [BuildingKind::Tent, BuildingKind::House, BuildingKind::Lift, BuildingKind::Garden, BuildingKind::Deck];
@@ -494,7 +494,7 @@ fn an_old_save_remembers_its_dead() {
     sim.route.index = 3;
     let last = dies(&mut sim, 2, Loss::Starved);
     let mut save: serde_json::Value = serde_json::from_str(&sim.save()).unwrap();
-    save["version"] = (SAVE_VERSION.min(10) - 1).into();
+    save["version"] = 11.into();
     let town = save["state"]["town"].as_object_mut().unwrap();
     town.remove("owed");
     for building in town["buildings"].as_array_mut().unwrap() {

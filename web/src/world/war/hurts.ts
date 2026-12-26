@@ -1,5 +1,6 @@
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { between, scatter } from '../life/rows';
+import type { Noises } from '../life/noises';
 import type { People } from '../life/people';
 import type { Blood } from '../red/blood';
 import type { Moment } from '../scene';
@@ -19,16 +20,18 @@ export class Hurts {
   readonly #blood: Blood;
   readonly #bursts: Bursts;
   readonly #foes: Foes;
+  readonly #noises: Noises;
   /** Permille of health and milliseconds until the next drop, by resident. */
   readonly #health = new Map<number, number>();
   readonly #drips = new Map<number, number>();
   #clash = 0;
 
-  constructor(parts: { people: People; blood: Blood; bursts: Bursts; foes: Foes }) {
+  constructor(parts: { people: People; blood: Blood; bursts: Bursts; foes: Foes; noises: Noises }) {
     this.#people = parts.people;
     this.#blood = parts.blood;
     this.#bursts = parts.bursts;
     this.#foes = parts.foes;
+    this.#noises = parts.noises;
   }
 
   update({ frame: { current } }: Moment, step: number): void {
@@ -52,6 +55,7 @@ export class Hurts {
     for (const { act, x, y, direction, id } of this.#foes.all()) {
       if (act !== 'fight') continue;
       this.#bursts.sparks(x + direction * 8, y - 9 - scatter(id) * 3, 5, 70);
+      this.#noises.make('blow', x + direction * 8, y - 9);
     }
   }
 

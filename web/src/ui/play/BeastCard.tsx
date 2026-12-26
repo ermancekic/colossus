@@ -5,6 +5,7 @@ import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { DeedButtons } from './Deeds';
+import { callsOf } from './Hush';
 import { reasonsOf, temperOf, type Reason } from './mood';
 
 const VALUES = ['satiety', 'stamina', 'health'] as const;
@@ -99,13 +100,14 @@ export function Care() {
     helps: beast.helps,
     stage: beast.stage,
   }));
+  const hide = useHud((hud) => callsOf(hud).includes('brace'));
   const larder = useHud((hud) => hud.stores.amounts[GOODS.indexOf('food')]! > 0);
   const wait = (ticks: number, about: string) => (ticks > 0 ? t.beast.waits(t.format.duration(ticks)) : about);
   return (
     <div className="care row">
       <Button
         icon="feed"
-        className={wish === 'snack' || helps.includes('feed') ? 'wanted' : ''}
+        calls={(wish === 'snack' || helps.includes('feed')) && 'F'}
         off={feedWait > 0 || !larder}
         tip={`${t.beast.feed} (F)\n${larder ? wait(feedWait, stage >= 2 ? t.red.feedAbout : t.beast.feedAbout) : t.beast.nothingToFeed}`}
         onClick={() => act({ do: 'feed' })}
@@ -114,7 +116,7 @@ export function Care() {
       </Button>
       <Button
         icon="scratch"
-        className={wish === 'scratch' || helps.includes('scratch') ? 'wanted' : ''}
+        calls={(wish === 'scratch' || helps.includes('scratch')) && 'S'}
         off={petWait > 0}
         tip={`${t.beast.pet} (S)\n${wait(petWait, t.beast.petAbout)}`}
         onClick={() => act({ do: 'pet' })}
@@ -123,6 +125,7 @@ export function Care() {
       </Button>
       <Button
         icon="brace"
+        calls={hide && 'X'}
         aria-pressed={bracing}
         tip={`${bracing ? t.beast.release : t.beast.brace} (X)\n${t.beast.braceAbout}`}
         onClick={() => act({ do: 'brace', on: !bracing })}

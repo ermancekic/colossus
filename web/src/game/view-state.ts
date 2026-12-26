@@ -52,6 +52,8 @@ export interface ViewState {
   readonly lift: Observable<number>;
   /** The picture tells something terrible on its own and the game waits, written by the world: nothing may lie over it. */
   readonly hushed: Observable<boolean>;
+  /** The whole city walks past us, written by the world: what tells of it waits until they are gone. */
+  readonly parade: Observable<boolean>;
   /** A part of the picture keeps failing, written by the world. Only a fresh page helps. */
   readonly broken: Observable<boolean>;
 }
@@ -68,6 +70,7 @@ export function createViewState(): ViewState {
     bar: new Observable(0),
     lift: new Observable(0),
     hushed: new Observable(false),
+    parade: new Observable(false),
     broken: new Observable(false),
   };
 }

@@ -15,7 +15,7 @@ Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.m
 - Sprich ihn auf Deutsch und mit du an. Frag nur, wenn eine Entscheidung wirklich seine ist und sich später schwer ändern lässt. Sonst entscheide und mach weiter.
 - Entscheidungen kurz in [spielkonzept.md](spielkonzept.md) festhalten.
 
-**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. Auf dem PC gibt es sie nicht, dort die Bilder direkt schicken. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken.
+**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. Auf dem PC zeigt `node progress/werkzeug/seite.mjs` unter <http://127.0.0.1:5460/> den Stand, die Bilder und einen spielbaren Zwischenstand; was dort steht, kommt aus `progress/seite/stand.json`. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken.
 
 ## Agenten und Modelle
 

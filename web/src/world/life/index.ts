@@ -1,5 +1,5 @@
 import { fx, red as redArt } from '../../assets/manifest';
-import type { Event } from '../../generated/types';
+import type { Event, SiteKind } from '../../generated/types';
 import type { CreateLife, Moment, Scene } from '../scene';
 import type { GameSession } from '../../sim/contract';
 import { flocks, Red } from '../red';
@@ -11,11 +11,13 @@ import { Effects } from './effects';
 import { Garlands } from './garlands';
 import { Gate } from './gate';
 import { Mouse } from './mouse';
+import { Noises } from './noises';
 import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
 import { Sites } from './sites';
+import { Street } from './street';
 import { Town } from './town';
 import { Vacant } from './vacant';
 import { Wildlife } from './wildlife';
@@ -24,6 +26,10 @@ import { War } from '../war';
 
 /** The town runs to the neck, stares at the dead wyrm and then throws up whatever is at hand. */
 const TRIUMPH_MS = 15_000;
+/** What rings under an axe or a pick. Nobody hears berries. */
+const RINGS: readonly SiteKind[] = ['grove', 'rock'];
+/** Wind, smoke and dust stop with us while everybody holds their breath. */
+const HOLD_STILL: readonly string[] = ['town', 'ropes', 'wrecks', 'wildlife', 'effects'];
 
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
@@ -32,12 +38,14 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
   const ropes = new Ropes(scene, town);
+  const noises = new Noises(scene, town);
   // Before the people, so that they stand in front of the dead and of the flames.
-  const war = new War(scene, { town, ropes, effects, blood });
+  const war = new War(scene, { town, ropes, effects, blood, noises });
   const people = new People(scene, town, ropes);
   const shivers = new Shivers(scene, people, effects);
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
+  const street = new Street(scene);
   const wrecks = new Wrecks(scene, effects);
   const flock = flocks(scene.tide);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
@@ -62,8 +70,10 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     red,
     wrecks,
     gate,
+    street,
     sites,
     people,
+    noises,
     war,
     ropes,
     garlands,
@@ -72,11 +82,17 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     effects,
   ];
 
-  people.onStroke = (person: Person) => {
-    if (person.doing === 'gather') sites.strike(person.x, person.y, person.direction);
-    else if (person.doing === 'build')
-      effects.crumbs('wood', person.x + person.direction * 6, person.y - 6, person.direction, 2);
+  people.onStroke = ({ doing, x, y, direction }: Person) => {
+    if (doing === 'gather') {
+      const site = sites.strike(x, y, direction);
+      if (site && RINGS.includes(site)) noises.make('pick', x + direction * 7, y - 6);
+    } else if (doing === 'build') {
+      effects.crumbs('wood', x + direction * 6, y - 6, direction, 2);
+      noises.make('hammer', x + direction * 6, y - 7);
+    }
   };
+  town.onBeat = ({ root, height }) => noises.make('drum', root.x, root.y - height * 0.6);
+  noises.onToll = () => street.startle();
 
   /** Milliseconds in which the town still celebrates its greatest victory. */
   let triumph = 0;
@@ -118,15 +134,27 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       }
       case 'horn':
         for (const { kind, root } of town.all()) {
-          if (kind === 'hearth') for (let i = -2; i <= 2; i++) effects.note(root.x + i * 9, root.y - 44 - (i & 1) * 7);
+          if (kind !== 'hearth') continue;
+          for (let i = -2; i <= 2; i++) effects.note(root.x + i * 9, root.y - 44 - (i & 1) * 7);
+          noises.make('horn', root.x, root.y - 40);
         }
         birds.scare();
         break;
       case 'foes_slain':
         if (event.kind === 'wyrm') triumph = TRIUMPH_MS;
         break;
-      case 'bristles':
+      case 'wounded': {
+        const victim = people.get(event.resident);
+        if (victim) noises.make('scream', victim.x, victim.y - 10);
+        break;
+      }
       case 'shake_begins':
+        // Heard from the middle of the town.
+        noises.make('shake', 0, -170);
+        birds.scare();
+        break;
+      case 'hushed_wake':
+      case 'bristles':
         birds.scare();
         break;
       case 'burnt_down':
@@ -169,7 +197,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['shivers', (_, step) => shivers.update(step)],
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
+    ['street', (moment, step) => street.update(moment, step)],
     ['war', (moment, step) => war.update(moment, step)],
+    ['noises', (moment, step) => noises.update(moment, step)],
     ['wrecks', (_, step) => wrecks.update(step)],
     ['birds', (moment, step) => birds.update(moment, step)],
     ['crows', (moment, step) => crows.update(moment, step)],
@@ -196,7 +226,10 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     }
     burnt = null;
     triumph -= step;
-    for (const [part, update] of updates) scene.attempt(part, () => update(moment, step));
+    const slowed = scene.breath.slows(step);
+    for (const [part, update] of updates) {
+      scene.attempt(part, () => update(moment, HOLD_STILL.includes(part) ? slowed : step));
+    }
   };
 
   return {

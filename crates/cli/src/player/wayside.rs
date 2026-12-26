@@ -2,7 +2,7 @@
 
 use super::habits::Taste;
 use super::{Player, View};
-use colossus_sim::api::{ChoiceHud, Command, WaysideState};
+use colossus_sim::api::{ChoiceHud, Command, Good, WaysideState};
 
 /// Ticks it takes to read a card.
 const READING: u32 = 30;
@@ -45,13 +45,11 @@ impl Player {
 
 /// What an answer is worth right now, as far as the card tells it.
 fn worth(view: &View, choice: &ChoiceHud) -> i32 {
-    let (hud, people) = (view.hud, view.people());
-    // One piece counts more the fewer there are.
-    let need = |good: usize, enough: i32| if hud.stores.amounts[good] < enough { 3 } else { 1 };
-    let price = [need(0, 30), need(1, 15), need(2, people * 5), need(3, 6)];
+    let hud = view.hud;
     let room = hud.stores.capacity - hud.stores.used;
-    let goods: i32 = (0..4).map(|good| (choice.goods[good].min(room) - choice.cost[good]) * price[good]).sum();
-    let beds = hud.people.beds.cast_signed() - people;
+    let won = |good: &Good| choice.goods[good.index()].min(room) - choice.cost[good.index()];
+    let goods: i32 = Good::ALL.iter().map(|good| won(good) * view.price(*good)).sum();
+    let beds = hud.people.beds.cast_signed() - view.people();
     let company = choice.people.0.min(beds + 1).max(0) * 40;
     let haste = if hud.frost.distance < 1_000 { 4 } else { 1 };
     let body = choice.health * if hud.beast.health < 600 { 2 } else { 1 } / 4;

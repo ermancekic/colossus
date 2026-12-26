@@ -34,6 +34,28 @@ test('save, come back after a reload and load', async ({ page }) => {
   await expect(page.getByRole('listitem').filter({ hasText: 'Start of stretch 1' }).first()).toBeVisible();
 });
 
+test('the row of the journey being played loads what it says, and everything stays in the list', async ({ page }) => {
+  await setOut(page, 'Thistle');
+  await expect(page.getByText(/0:0[2-9] on the way/)).toBeVisible();
+  // One of the moments at which the game saves by itself.
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await page.keyboard.press('3');
+  await expect(page.getByText(/0:[2-5]\d on the way/)).toBeVisible();
+
+  const clocks = () => page.getByRole('listitem').filter({ hasText: /Stretch 1, 6 people/ });
+  await page.keyboard.press('Escape');
+  await button(page, 'Save / Load').click();
+  await expect(clocks()).toHaveText(/0:0\d/);
+  await load(page, 'Stretch 1, 6 people');
+  await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await button(page, 'Save / Load').click();
+  await expect(clocks()).toHaveCount(2);
+  await expect(clocks().first()).toHaveText(/0:[2-5]\d/);
+  await expect(clocks().last()).toHaveText(/0:0\d/);
+});
+
 test('export, delete and import', async ({ page }, info) => {
   await playFile(page, fixture('full-town'));
   await page.keyboard.press('Escape');

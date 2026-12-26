@@ -1,7 +1,7 @@
 //! Buildings: where they may stand, what they weigh, what they do.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, Good, Goods, Placement, Reject, Spot};
+use crate::api::{BuildingKind, Event, Good, Goods, NextBed, Placement, Reject, Spot};
 use crate::beast::share;
 use crate::names;
 use crate::tuning::*;
@@ -21,15 +21,11 @@ pub struct Building {
     /// Was finished before and is only being put up again elsewhere, or better.
     pub moved: bool,
     /// 0, or 1 from the day somebody has paid for it. See `upgrades.rs`.
-    #[serde(default)]
     pub grade: u8,
-    #[serde(default)]
     pub improving: bool,
     /// After whom it is called since then, and until then the work everybody has
     /// put into it. Both name people by their number for [`names::person`].
-    #[serde(default)]
     pub name: Option<u32>,
-    #[serde(default)]
     pub hands: Vec<(u32, i32)>,
     /// Workers it should have.
     pub wanted: u8,
@@ -175,7 +171,6 @@ pub struct Town {
     pub buildings: Vec<Building>,
     next_id: u32,
     /// Our dead whose name no building has got yet, in the order they died.
-    #[serde(default)]
     pub owed: Vec<u32>,
 }
 
@@ -323,6 +318,26 @@ impl Town {
             return Err(Reject::NoEffect);
         }
         Ok(())
+    }
+
+    /// What makes room for one more bed.
+    pub fn next_bed(&self) -> NextBed {
+        // Its own spot counts as well, which `fits` takes for no move at all.
+        let fits = |kind, instead: Option<u32>| {
+            (0..2).any(|level| {
+                (0..COLUMNS).any(|col| matches!(self.fits(kind, col, level, instead), Ok(()) | Err(Reject::NoEffect)))
+            })
+        };
+        let tents = self.buildings.iter().filter(|building| building.kind == BuildingKind::Tent);
+        if fits(BuildingKind::Tent, None) {
+            NextBed::Tent
+        } else if fits(BuildingKind::Deck, None) {
+            NextBed::Deck
+        } else if tents.into_iter().any(|tent| fits(BuildingKind::House, Some(tent.id))) {
+            NextBed::House
+        } else {
+            NextBed::Nothing
+        }
     }
 
     /// Adds buildings and goods to a balance that already holds the people.

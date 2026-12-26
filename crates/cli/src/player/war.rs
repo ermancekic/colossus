@@ -17,6 +17,14 @@ impl Player {
         if !self.habits.strikes || war.here.is_empty() {
             return;
         }
+        if view.listeners().is_some() && war.wyrm.is_none() {
+            // Every blow wakes the next ones. Whoever wants that has it done with a
+            // roar, and saves the strength of the beast.
+            if !self.sneaks(view) && war.blows.roar == 0 && view.boarders() > 0 {
+                todo.push(Command::Roar);
+            }
+            return;
+        }
         let (blows, beast) = (&war.blows, &hud.beast);
         let on_ground = hud.people.on_ground > 0;
         // Where it lies worn out a blow costs health, and that must last.
@@ -89,7 +97,7 @@ impl Player {
     }
 
     pub(super) fn call_to_arms(&mut self, view: &View, todo: &mut Vec<Command>) {
-        let climbers = view.number(FoeKind::Reaver) > 0 || view.boarders() > 0;
+        let climbers = (view.number(FoeKind::Reaver) > 0 || view.boarders() > 0) && !self.sneaks(view);
         if self.habits.strikes && view.hud.war.arms != climbers {
             todo.push(Command::Arms { on: climbers });
         }

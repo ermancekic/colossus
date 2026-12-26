@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { BuildingInfo, Hindrance, Job, Person, ResidentInfo, SiteInfo } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
@@ -198,16 +198,36 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
             {t.building.move}
           </Button>
           <Button
-            icon="demolish"
+            icon={sure ? undefined : 'demolish'}
             className={sure ? 'danger' : ''}
+            aria-label={sure ? `${t.building.sure} ${t.building.refund(refund)}` : undefined}
             tip={sure ? undefined : `${t.building.demolish}\n${t.building.refund(refund)}`}
             onBlur={() => setSure(false)}
             onPointerLeave={() => setSure(false)}
             onClick={() => (sure ? act({ do: 'demolish', building: info.id }) : setSure(true))}
           >
-            {sure ? t.building.sure(refund) : t.building.demolish}
+            {sure ? <Refund goods={info.refund} /> : t.building.demolish}
           </Button>
         </div>
+      )}
+    </>
+  );
+}
+
+/** The question before a building goes, with what comes back. In words it would be wider than the panel. */
+function Refund({ goods }: { goods: BuildingInfo['refund'] }) {
+  if (goods.every((amount) => amount === 0)) return <span>{t.building.sureOfNothing}</span>;
+  return (
+    <>
+      <span>{t.building.sure}</span>
+      {GOODS.map(
+        (good, i) =>
+          goods[i]! > 0 && (
+            <Fragment key={good}>
+              <b>{t.format.signed(goods[i]!)}</b>
+              <Icon name={good} />
+            </Fragment>
+          ),
       )}
     </>
   );
@@ -325,16 +345,12 @@ function SiteDetail({ info }: { info: SiteInfo }) {
             <SiteToken kind={info.kind} look={look} />
           </span>
         }
-        name={t.sites[info.kind]}
+        name={t.siteName(info)}
       >
         <span className="soft">{info.good ? t.site.left(info.amount, info.max, info.good) : amountOf(info)}</span>
       </Title>
       {!travellers && (
-        <Bar
-          value={(info.amount * 1000) / Math.max(1, info.max)}
-          label={t.sites[info.kind]}
-          text={String(info.amount)}
-        />
+        <Bar value={(info.amount * 1000) / Math.max(1, info.max)} label={t.siteName(info)} text={String(info.amount)} />
       )}
       <p className={tone === 'bad' ? 'state lacking' : 'state'}>
         <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />

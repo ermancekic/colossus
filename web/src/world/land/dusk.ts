@@ -10,18 +10,31 @@ type Shade = readonly [number, number, number, number];
 const RUST: Shade = [0.5, 0.16, 0.13, 0.26];
 const NIGHT: Shade = [0.12, 0.03, 0.065, 0.9];
 
-export const dusk = new UniformGroup({ uDusk: { value: new Float32Array(4), type: 'vec4<f32>' } });
+/** What the burning sky adds to whatever was bright by day, on the planes that show it. */
+const EMBERS = [0.27, 0.075, 0.1] as const;
+
+export const dusk = new UniformGroup({
+  uDusk: { value: new Float32Array(4), type: 'vec4<f32>' },
+  uEmbers: { value: new Float32Array(3), type: 'vec3<f32>' },
+});
 
 export const DUSK = /* glsl */ `
 uniform vec4 uDusk;
 /** \`share\`: how much of the darkness reaches this plane. */
 vec4 dusky(vec4 color, float share) {
   return vec4(mix(color.rgb, uDusk.rgb * color.a, uDusk.a * share), color.a);
+}
+uniform vec3 uEmbers;
+/** The same, but its bright sides still shine in the red light, or one black shape would melt into the next. */
+vec4 smouldering(vec4 color, float share, float shine) {
+  float bright = dot(color.rgb, vec3(0.3, 0.59, 0.11));
+  return dusky(color, share) + vec4(uEmbers * shine * smoothstep(0.55, 1.0, bright), 0.0);
 }`;
 
 /** Both 0..1. */
 export function setDusk(rust: number, night: number): void {
-  const { uDusk } = dusk.uniforms;
+  const { uDusk, uEmbers } = dusk.uniforms;
+  for (let i = 0; i < 3; i++) uEmbers[i] = EMBERS[i]! * night;
   for (let i = 0; i < 3; i++) uDusk[i] = lerp(RUST[i]!, NIGHT[i]!, night);
   uDusk[3] = lerp(RUST[3] * rust, NIGHT[3], night);
 }

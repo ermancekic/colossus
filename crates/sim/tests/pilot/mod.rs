@@ -53,11 +53,23 @@ pub struct Pilot {
     /// Stops at nothing: uses every deed whenever it can.
     greedy: bool,
     resting: bool,
+    /// Stands still because somebody listens, or walks softly past somebody.
+    still: bool,
+    soft: bool,
 }
 
 impl Pilot {
     pub fn sensible() -> Self {
-        Pilot { minds_beast: true, guards: true, strikes: true, red: false, greedy: false, resting: false }
+        Pilot {
+            minds_beast: true,
+            guards: true,
+            strikes: true,
+            red: false,
+            greedy: false,
+            resting: false,
+            still: false,
+            soft: false,
+        }
     }
 
     /// Minds the beast but builds nothing against attackers.
@@ -71,7 +83,7 @@ impl Pilot {
     }
 
     pub fn careless() -> Self {
-        Pilot { minds_beast: false, guards: false, strikes: false, red: false, greedy: false, resting: false }
+        Pilot { minds_beast: false, guards: false, strikes: false, ..Pilot::sensible() }
     }
 
     pub fn red() -> Self {
@@ -130,16 +142,41 @@ impl Pilot {
         } else if wish != Some(Wish::Rest) && beast.stamina > if chased { 450 } else { 850 } {
             self.resting = false;
         }
-        if wish == Some(Wish::Horn) {
+        // Where somebody listens only the Ringer gets to hear the horn.
+        let rings = hud.route.marks.iter().any(|mark| mark.state == MarkState::Active);
+        if rings || wish == Some(Wish::Horn) && listeners(hud).is_none() {
             let _ = sim.apply(&Command::Recall);
         }
+        self.keep_quiet(sim, hud);
         let pace = match () {
-            _ if self.resting => Pace::Rest,
+            _ if self.resting || self.still => Pace::Rest,
             _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
+            _ if self.soft => Pace::Slow,
             _ if wish == Some(Wish::Stroll) => Pace::Slow,
             _ => Pace::Steady,
         };
         let _ = sim.apply(&Command::SetPace { pace });
+    }
+
+    /// Stands and listens with everybody holding on, until nobody turns over any more.
+    fn keep_quiet(&mut self, sim: &mut Sim, hud: &Hud) {
+        let stands = hud.beast.motion == BeastMotion::Resting;
+        let watch = |land: &LandHud| {
+            let near = land.ringer.as_ref().filter(|he| he.state == MarkState::Idle && (0..640).contains(&he.ahead));
+            near.map_or(1_000, |he| he.limit)
+        };
+        let loud = |land: &LandHud| {
+            land.awake || land.value > if stands { 150.min(watch(land) / 3) } else { 650.min(watch(land) * 4 / 5) }
+        };
+        let walks = |land: &LandHud| land.walker.is_some() || watch(land) < 1_000 && land.value > watch(land) / 2;
+        self.soft = listeners(hud).is_some_and(walks);
+        let before = self.still;
+        self.still = hud.frost.distance > 300 && listeners(hud).is_some_and(loud);
+        if self.still && stands && !hud.beast.bracing {
+            let _ = sim.apply(&Command::Brace { on: true });
+        } else if before && !self.still && hud.beast.motion != BeastMotion::Bristling {
+            let _ = sim.apply(&Command::Brace { on: false });
+        }
     }
 
     /// Goads the beast on, lets blood when food is short, gives a life when it
@@ -212,14 +249,9 @@ impl Pilot {
     }
 
     fn choose_route(&self, sim: &mut Sim, hud: &Hud) {
-        let Some(fork) = &hud.route.fork else { return };
-        let food = hud.stores.amounts[Good::Food.index()];
-        // Whoever has enough to eat and is strong does without grass.
-        let grass = food <= hud.people.count as i32 * 9 || hud.beast.stamina <= 450;
-        let option = fork.options.iter().position(|option| (option.grass > 0) == grass).unwrap_or(0) as u8;
-        if fork.choice.is_none() {
-            let _ = sim.apply(&Command::ChooseRoute { option });
-        }
+        let Some(fork) = hud.route.fork.as_ref().filter(|fork| fork.choice.is_none()) else { return };
+        let best = (0..fork.options.len()).max_by_key(|option| way_worth(hud, &fork.options[*option]));
+        let _ = sim.apply(&Command::ChooseRoute { option: best.unwrap_or(0) as u8 });
     }
 
     fn build(&self, sim: &mut Sim, hud: &Hud) {
@@ -261,4 +293,20 @@ impl Pilot {
             let _ = sim.apply(&Command::Build { kind: *kind, col: *col, level: *level });
         }
     }
+}
+
+/// Whoever sleeps in this land, as long as somebody is left who could wake.
+pub fn listeners(hud: &Hud) -> Option<&LandHud> {
+    hud.land.as_ref().filter(|land| land.gauge == Gauge::Stir && !land.over)
+}
+
+/// What the signpost tells of a way, against time and toil: the goods it is known
+/// for, as far as we lack them, and grass.
+fn way_worth(hud: &Hud, way: &ForkOption) -> i32 {
+    let enough = [40, 20, hud.people.count as i32 * 9, 10];
+    let lacks = |good: &&Good| hud.stores.amounts[good.index()] < enough[good.index()];
+    let goods: i32 = way.known.iter().filter(lacks).map(|good| if *good == Good::Food { 60 } else { 15 }).sum();
+    let grass = way.grass * (1_000 - hud.beast.satiety) / 12_500;
+    let climbs = if hud.beast.stamina <= 450 { 2 } else { 1 };
+    goods + grass - way.ticks as i32 / 10 * (1_000 + way.steep * climbs) / 1_000
 }

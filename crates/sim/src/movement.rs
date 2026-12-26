@@ -102,6 +102,15 @@ impl Sim {
         stride == Stride::There
     }
 
+    /// Where to stand to strike somebody at `x`: on the side one comes from, unless
+    /// the deck ends there.
+    pub(crate) fn beside(&self, x: i32, from: i32, level: u8) -> i32 {
+        let side = if from < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
+        let holds = |spot: &i32| level == 0 || self.town.deck_over(*spot).is_some();
+        let spot = [x + side, x - side].into_iter().find(holds).unwrap_or(x);
+        spot.clamp(-BACK_END, BACK_END)
+    }
+
     /// Does this person fall if the building falls?
     pub(crate) fn rests_on(&self, person: &Resident, building: &Building) -> bool {
         match person.place {

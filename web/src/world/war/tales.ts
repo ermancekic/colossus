@@ -1,6 +1,7 @@
 /** What stands by the wayside for each encounter, put together from drawn pieces. */
 import { wayside, type SpriteSpec } from '../../assets/manifest';
 import type { Encounter, Ending } from '../../generated/types';
+import type { Piece } from './bent';
 
 /** From the foot of the picture, y down. */
 export interface Place {
@@ -107,9 +108,36 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   horn_blown: 'all',
   horn_sawn: 'all',
   horn_passed: 'all',
+  voices_taken: 'place',
+  voices_cried: 'place',
+  voices_hushed: 'place',
+  voices_passed: 'all',
+  book_finished: 'all',
+  book_stripped: 'all',
+  book_passed: 'all',
+  bell_rung: 'all',
+  bell_cut: 'all',
+  bell_passed: 'all',
+  stable_slept: 'all',
+  stable_stripped: 'all',
+  stable_left: 'all',
+  scales_bread: 'all',
+  scales_herbs: 'all',
+  scales_passed: 'all',
+};
+
+/** Pieces of the picture that come down in the end. */
+export const FALLS: Readonly<Partial<Record<Ending, readonly Piece[]>>> = {
+  // The bell. The beam it hung on and the rope stay.
+  bell_cut: [
+    [29, 25, 44, 36],
+    [24, 36, 49, 45],
+  ],
 };
 
 const FIRE = 0xff9a3c;
+/** Late sun that falls through a roof that is no more. */
+const SUN = 0xffe2a0;
 
 export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   dead_giant: {
@@ -242,4 +270,33 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
       { x: 55, y: -94 },
     ],
   },
+  indoor_voices: {
+    art: wayside.curtainHouse,
+    tag: 'sway',
+    lights: [
+      { x: -1, y: -40, radius: 58, color: FIRE, strength: 0.5 },
+      { x: 19, y: -88, radius: 20, color: FIRE, strength: 0.55 },
+    ],
+    // They wave with both hands. In their language that is a shout.
+    cast: [
+      { who: 'idle-1', tag: 'cheer', x: -58, dir: -1 },
+      { who: 'gardener-2', tag: 'cheer', x: 54, dir: -1 },
+      { who: 'cook-0', tag: 'cheer', x: 67, dir: -1 },
+    ],
+  },
+  book_like_ours: {
+    art: wayside.bookHall,
+    lights: [{ x: 2, y: -44, radius: 46, color: SUN, strength: 0.4 }],
+    motes: { x: 2, y: -34, width: 44 },
+  },
+  bell_rope: { art: wayside.bellRope, tag: 'sway' },
+  stable: {
+    art: wayside.stable,
+    lights: [
+      { x: -6, y: -70, radius: 74, color: SUN, strength: 0.4 },
+      { x: -22, y: -24, radius: 62, color: SUN, strength: 0.35 },
+    ],
+    motes: { x: -10, y: -26, width: 90 },
+  },
+  weighing_house: { art: wayside.weighingHouse, tag: 'tip' },
 };

@@ -1,0 +1,228 @@
+/** What we say of the lands: what each is called and has done to others, and the one number it judges us by. */
+import type {
+  Biome,
+  Gauge,
+  LandCause,
+  LandHud,
+  LandReason,
+  Lull,
+  MarkKind,
+  MarkState,
+  Pace,
+  RoadSign,
+  SiteKind,
+} from '../generated/types';
+import { format as f } from './format';
+
+interface LandWords {
+  /** Always behind "the". Wider than 80 pixels in bold letters it does not fit on the card of a fork. */
+  name: string;
+  /** What they did wrong who lived there before us. It is the rule of the land as well. */
+  lesson: string;
+  about: string;
+  /** What gives the same as elsewhere, but is something else. */
+  sites?: Partial<Record<SiteKind, string>>;
+  /** What can be seen from the fork, where the usual words would mislead, and what it means. */
+  signs?: Partial<Record<RoadSign, readonly [name: string, about: string]>>;
+  /** Told at the border if we did better than they. `basket`: what we were given for it, empty if there was no room. */
+  behind?: (basket: string) => string;
+  /** Told at the end: we did better than they, or no better. */
+  passed: readonly [better: string, alike: string];
+  /** The same if we did not arrive either. */
+  lost?: readonly [better: string, alike: string];
+}
+
+export const lands: Record<Biome, LandWords> = {
+  meadow: {
+    name: 'Meadowlands',
+    lesson: 'They thought there was time.',
+    about: 'The road is long and flat. The beast grazes when it rests.',
+    passed: ['We did not think there was time.', 'We, too, thought there was time.'],
+  },
+  highland: {
+    name: 'High Fells',
+    lesson: 'They took the short way.',
+    about: 'The road is short and steep. It tires the beast, and no grass grows by it.',
+    passed: ['We took the short way, and paid for it.', 'We took the short way, and nobody asked for the price.'],
+    lost: ['We took the short way, and paid for it.', 'We took the short way, and the price came later.'],
+  },
+  ruins: {
+    name: 'Fallen City',
+    lesson: 'They were too loud.',
+    about: 'Everybody here has been asleep for three hundred years, and every noise of ours wakes them a little.',
+    sites: { grove: 'Old beams', berries: 'Wild garden', rock: 'Masonry' },
+    signs: {
+      crows: ['Many beds', 'More of them sleep there than elsewhere. That only counts if they get up.'],
+      calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
+    },
+    behind: (basket) =>
+      basket
+        ? `The city sleeps on behind us. From a window with a lamp somebody lets down a basket: ${basket}.`
+        : 'The city sleeps on behind us. In one window a lamp burns, and somebody waves with both hands.',
+    passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
+    lost: ['We were quieter than they were. It was not enough.', 'We were as loud as they were.'],
+  },
+};
+
+const sites: Record<SiteKind, string> = {
+  grove: 'Grove',
+  berries: 'Berries',
+  rock: 'Rock',
+  herbs: 'Healing herbs',
+  travellers: 'Travelers',
+};
+export const siteName = ({ kind, biome }: { kind: SiteKind; biome: Biome }): string =>
+  lands[biome].sites?.[kind] ?? sites[kind];
+
+/** The same thing once, or several of it. */
+const some = (count: number, one: string, more: string) => (count === 1 ? one : `${f.words(count)} ${more}`);
+
+/** What drives the number, as we would say it. The pace has words of its own. */
+const reasons: Record<Exclude<LandCause, 'pace'>, (count: number) => string> = {
+  drum: () => 'the drum',
+  building: (count) => some(count, 'a building site', 'building sites'),
+  creaking: (count) => some(count, 'a house creaking on its deck', 'houses creaking on decks'),
+  breaking: (count) => some(count, 'a gatherer at work', 'gatherers at work'),
+  fighting: () => 'the fighting',
+  growling: () => 'the growling of the beast',
+  ringing: () => 'the bell',
+};
+
+/** How the beast goes: what is asked of it, or `still` while it stands and everybody holds on. */
+export type Gait = Pace | 'still';
+const gaits: Record<Gait, string> = {
+  still: 'nobody breathes',
+  rest: 'we stand still',
+  slow: 'soft steps',
+  steady: 'a steady walk',
+  fast: 'our hurry',
+};
+
+const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
+const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/** How often we would have to stand still at the steady pace, and how long in all. */
+interface Halts {
+  stops: number;
+  ticks: number;
+}
+
+interface GaugeWords {
+  name: string;
+  /** The worry shortly before it is too much, and what helps. */
+  warns: string;
+  /** In danger there is room for a few words only. */
+  warnsBriefly: string;
+  remedy: (facts: { still: boolean; holds: boolean }) => string;
+  /** It was too much. The time that is left follows. */
+  ends: string;
+  /** It was too much, and it does not get better. */
+  lasts: string;
+  /** Nothing is left to fear. `short`: for a narrow belt. */
+  over: { text: string; short: string; about: string };
+  /** What happens at the limit, and when, if everybody goes on like this. */
+  limit: string;
+  soon: (time: string) => string;
+  /** Why nobody minds for now, whatever the number says. */
+  lulls: Record<Lull, string>;
+  /** Somebody in sight hears better than all the others. */
+  watched: (limit: string) => string;
+  /** What each pace does to it, and what every blow and the horn do. */
+  paces: Record<Pace, string>;
+  loud: string;
+  /** At the fork: what it will cost us, in time, and in the tip where that comes from. */
+  meets: (halts: Halts) => string;
+  meetsAbout: (halts: Halts, causes: readonly LandReason[]) => string;
+}
+
+export const gauges: Record<Gauge, GaugeWords> = {
+  stir: {
+    name: 'What the city hears of us',
+    warns: 'Something turns over in its sleep',
+    warnsBriefly: 'Something turns over',
+    remedy: ({ still, holds }) => {
+      if (holds) return still ? 'Good. Nobody breathes.' : 'Stand still (Q), too.';
+      return `${still ? 'Good.' : 'Stand still (Q).'} Hold on (X) is faster, but nobody works.`;
+    },
+    ends: 'They lose us in',
+    lasts: 'They find us for as long as they hear us.',
+    over: {
+      text: 'Nobody left to wake',
+      short: 'all gone',
+      about: 'We may be as loud as we like until the border.',
+    },
+    limit: 'At 100% they are up.',
+    soon: (time) => `At this rate they are up in ${time}.`,
+    paces: {
+      rest: 'The city settles down again.',
+      slow: 'Soft steps. The city settles a little.',
+      steady: 'The city hears every step.',
+      fast: 'The city hears nothing but us.',
+    },
+    loud: 'It is loud: the city hears it, too.',
+    lulls: {
+      edge: 'Out here at the edge they sleep too deep to get up.',
+      answer: 'They hold still until we have answered.',
+      wyrm: 'They hold their breath until that fight is over.',
+      border: 'Almost out. Nobody else gets up.',
+    },
+    watched: (limit) => `The last watchman hears us from ${limit} on.`,
+    meets: ({ stops, ticks }) =>
+      stops === 0
+        ? 'They listen. We are quiet enough.'
+        : `They listen: about ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'}, ${f.span(ticks)}`,
+    meetsAbout: ({ stops }, causes) =>
+      [
+        stops === 0
+          ? 'At a steady walk we get through before anybody wakes.'
+          : 'So often we have to stand still and hold on, at a steady walk. Softly (W) it takes fewer, but the road takes longer.',
+        ...causes.map(({ cause, count }) => against[cause]?.(count)),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+  },
+};
+
+/** What of our town makes the noise, and what can be done about it before we go in. */
+const against: Partial<Record<LandCause, (count: number) => string>> = {
+  drum: () => 'The drum is loud. Take the drummer off it.',
+  building: (count) => `${capital(some(count, 'a building site', 'building sites'))}: finish what you have begun.`,
+  creaking: (count) =>
+    `${capital(some(count, 'a house', 'houses'))} on decks ${count === 1 ? 'creaks' : 'creak'} with every loud step.`,
+};
+
+/** Why the number is what it is: the strongest reasons, first what drives it, then what holds it back. */
+export function reasonsOfLand({ causes }: Pick<LandHud, 'causes'>, gait: Gait): string[] {
+  const told = (sign: number) =>
+    causes
+      .filter(({ change }) => change * sign > 0)
+      .map((reason) => tell(reason, gait))
+      .join(', ');
+  const [drives, helps] = [told(1), told(-1)];
+  return [drives && `${capital(drives)}.`, helps && `What helps: ${helps}.`].filter(Boolean);
+}
+
+/** `last`: on the stretch before the gate. `empty`: nobody is left there to be woken. */
+interface MarkFacts {
+  /** From so much noise on he hears us, once he is in sight. */
+  limit: string | null;
+  state: MarkState;
+  last: boolean;
+  empty: boolean;
+}
+
+/** Places on the belt that are no sites. */
+export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) => string }> = {
+  bell: {
+    name: 'The Ringer',
+    about: ({ limit, state, last, empty }) => {
+      if (state === 'over') return 'His watch is over.';
+      if (empty) return 'Nobody is left to hear him.';
+      if (state === 'active') return 'Every stroke wakes the city. Answer him with the horn (H).';
+      const quiet = limit ? `Below ${limit}` : 'If we are quiet';
+      return last
+        ? `He guards the last street, and here he never sleeps. ${quiet} he has nothing to report. The horn (H) relieves him, once he is close enough to hear it.`
+        : `He sleeps standing up. ${quiet} he will not hear us. The horn (H) relieves him, once he is close enough to hear it.`;
+    },
+  },
+};

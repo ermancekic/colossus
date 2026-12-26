@@ -4,7 +4,7 @@
 //! what else happens in the game.
 
 use crate::Sim;
-use crate::api::{Biome, Event, Good, Goods, OutcomeKind, Pace, RoadSign, SiteKind};
+use crate::api::{Biome, Event, Good, Goods, MarkKind, MarkState, OutcomeKind, Pace, RoadSign, SiteKind};
 use crate::beast::share;
 use crate::rng::Rng;
 use crate::tuning::*;
@@ -15,6 +15,7 @@ use std::cmp::Reverse;
 const FORKS: u32 = 1;
 const SITES: u32 = 2;
 const OPENING: u32 = 3;
+const MARKS: u32 = 4;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -128,6 +129,18 @@ pub struct Site {
     pub passed: bool,
     /// Travellers from here who have already climbed up.
     pub boarded: Vec<u32>,
+    /// Lies before the door of a house in the Fallen City, and takes no room of its own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub find: bool,
+}
+
+/// A place by the way that is no site. What happens there is a matter of its land.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Landmark {
+    pub kind: MarkKind,
+    /// World position.
+    pub x: i32,
+    pub state: MarkState,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -155,6 +168,8 @@ pub struct Route {
     pub announced: bool,
     pub sites: Vec<Site>,
     next_site: u32,
+    #[serde(default)]
+    pub marks: Vec<Landmark>,
     pub frost_x: i32,
     frost_age: u32,
     pub frost: FrostStage,
@@ -181,6 +196,7 @@ impl Route {
             announced: false,
             sites: Vec::new(),
             next_site: 1,
+            marks: Vec::new(),
             frost_x: TAIL - FROST_START,
             frost_age: 0,
             frost: FrostStage::Far,
@@ -233,6 +249,7 @@ impl Route {
         self.options.clear();
         self.next = Some(leg);
         self.scatter_sites(&leg, &[]);
+        self.set_marks(&leg);
     }
 
     fn enter_next(&mut self) -> bool {
@@ -318,8 +335,24 @@ impl Route {
                 marked: false,
                 passed: false,
                 boarded: Vec::new(),
+                find: false,
             });
             self.next_site += 1;
+        }
+    }
+
+    /// What else stands on a leg that lies behind the fork, with room around it.
+    fn set_marks(&mut self, leg: &Leg) {
+        let mut rng = self.stream(MARKS);
+        for (kind, part, from) in leg.biome.spec().marks {
+            let x = leg.start + share(leg.length, rng.range(*part));
+            let number = (self.index + 1) % LEGS;
+            if number >= *from {
+                // The last leg only goes as far as the gate, and there is some way to it.
+                let last = if number == LEGS - 1 { GATE_BEFORE_END + MARK_BEFORE_GATE } else { 0 };
+                let x = self.room_near(x.min(leg.end() - last), leg.start);
+                self.marks.push(Landmark { kind: *kind, x, state: MarkState::Idle });
+            }
         }
     }
 
@@ -342,8 +375,31 @@ impl Route {
                 marked: false,
                 passed: false,
                 boarded: Vec::new(),
+                find: false,
             },
         );
+        self.next_site += 1;
+    }
+
+    /// Something good that has not been there before.
+    pub fn add_find(&mut self, x: i32, kind: SiteKind, amount: i32) {
+        let index = self.sites.iter().take_while(|site| site.x < x).count();
+        let (id, biome) = (self.next_site, self.leg.biome);
+        let (variant, boarded) = ((id % 2) as u8, Vec::new());
+        let find = Site {
+            id,
+            kind,
+            biome,
+            variant,
+            x,
+            amount,
+            max: amount,
+            marked: false,
+            passed: false,
+            boarded,
+            find: true,
+        };
+        self.sites.insert(index, find);
         self.next_site += 1;
     }
 
@@ -427,20 +483,44 @@ impl Route {
         self.frost_x = (self.frost_x + way).min(limit).max(self.frost_x);
     }
 
+    /// The last leg of the journey, as soon as it is known.
+    pub fn last_known(&self) -> Option<Leg> {
+        let known = [(Some(self.leg), self.index), (self.next, self.index + 1)];
+        known.into_iter().find(|(_, number)| number % LEGS == LEGS - 1).and_then(|(leg, _)| leg)
+    }
+
     /// The leg at a world position and its number, if it is known already.
     pub fn leg_at(&self, x: i32) -> Option<(Leg, u32)> {
         let next = self.next.map(|leg| (leg, self.index + 1));
         [Some((self.leg, self.index)), next].into_iter().flatten().find(|(leg, _)| (leg.start..leg.end()).contains(&x))
     }
 
-    /// The middle of the widest room between two sites around `x`, not closer than `from`.
+    /// The land at a world position, also behind the border we have just crossed.
+    pub fn land_at(&self, x: i32) -> Option<Biome> {
+        if x < self.leg.start { self.before } else { self.leg_at(x).map(|(leg, _)| leg.biome) }
+    }
+
+    /// The middle of the widest room between two sites or marks around `x`, not
+    /// closer than `from`.
     pub fn room_near(&self, x: i32, from: i32) -> i32 {
-        let Some((leg, _)) = self.leg_at(x) else { return x };
-        let near =
-            |site: &&Site| (leg.start..leg.end()).contains(&site.x) && (site.x - x).abs() < TALE_ROOM && site.x >= from;
-        let spots: Vec<i32> = self.sites.iter().filter(near).map(|site| site.x).collect();
-        let widest = spots.windows(2).max_by_key(|pair| pair[1] - pair[0]);
-        widest.map_or(x, |pair| i32::midpoint(pair[0], pair[1]))
+        self.widest(x, from, |_| true).unwrap_or(x)
+    }
+
+    /// The same for something that asks for an answer: far enough from the marks,
+    /// which ask for one as well. `None` if there is no such place around `x`.
+    pub fn room_for_tale(&self, x: i32, from: i32) -> Option<i32> {
+        let apart = |spot: i32| self.marks.iter().all(|mark| (mark.x - spot).abs() >= TALE_FROM_MARK);
+        self.widest(x, from, apart).or_else(|| Some(x).filter(|x| self.marks.is_empty() || apart(*x)))
+    }
+
+    fn widest(&self, x: i32, from: i32, fits: impl Fn(i32) -> bool) -> Option<i32> {
+        let (leg, _) = self.leg_at(x)?;
+        let near = |spot: &i32| (leg.start..leg.end()).contains(spot) && (spot - x).abs() < TALE_ROOM && *spot >= from;
+        let taken = self.sites.iter().map(|site| site.x).chain(self.marks.iter().map(|mark| mark.x));
+        let mut spots: Vec<i32> = taken.filter(near).collect();
+        spots.sort_unstable();
+        let rooms = spots.windows(2).map(|pair| (pair[1] - pair[0], i32::midpoint(pair[0], pair[1])));
+        rooms.filter(|(_, middle)| fits(*middle)).max_by_key(|(room, _)| *room).map(|(_, middle)| middle)
     }
 
     /// Whether the leg can end earlier without anybody seeing it.
@@ -457,6 +537,7 @@ impl Route {
         let end = self.leg.end() - SITE_MARGIN * 1_000;
         let gone = self.sites.iter().filter(|site| site.x > end).map(|site| site.id).collect();
         self.sites.retain(|site| site.x <= end);
+        self.marks.retain(|mark| mark.x <= end);
         gone
     }
 
@@ -533,6 +614,7 @@ impl Sim {
             let gone = self.route.sites.remove(0).id;
             self.guests.retain(|guest| guest.site != gone);
         }
+        self.route.marks.retain(|mark| mark.x >= x - SITE_FORGOTTEN);
     }
 
     fn advance_frost(&mut self) {

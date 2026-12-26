@@ -9,8 +9,10 @@ import { Camera, onGround, zoomSteps } from './camera';
 import { HAND } from './cursors';
 import { EdgeMarks } from './edge-marks';
 import { Land } from './land/land';
+import { goalOf } from './land/valley';
 import { Look } from './look';
 import { createLife } from './life';
+import { Breath } from './light/breath';
 import { Chill } from './light/chill';
 import { Ice } from './light/ice';
 import { Light } from './light/light';
@@ -77,13 +79,16 @@ export async function createWorld(
   const camera = new Camera();
   const land = new Land(textures, camera);
   const stage = new Container();
-  const [behind, beastPlace, front] = [new Container(), new Container(), new Container()];
-  const [air, shine] = [new Container(), new Container()];
+  // The names are for whoever looks for something in there, a test for example.
+  const layer = (label: string) => new Container({ label });
+  const [behind, beastPlace, front] = [layer('behind'), layer('beast'), layer('front')];
+  const [air, shine] = [layer('air'), layer('shine')];
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
   const ice = new Ice(textures.one(fx.flake).source);
   const chill = new Chill();
+  const breath = new Breath();
   const tide = new Tide();
   const omens = new Omens(textures);
   const marks = new EdgeMarks(textures);
@@ -261,6 +266,7 @@ export async function createWorld(
     get chill() {
       return chill.value;
     },
+    breath,
     tide,
     omens,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
@@ -288,16 +294,19 @@ export async function createWorld(
     shots.reset();
     watch.reset();
     chill.reset();
+    breath.reset();
     held = hushed = 0;
     view.hushed.set(false);
     mishaps.reset();
     view.broken.set(false);
     tide.reset();
     omens.reset();
-    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
+    const still = { dt: 0, realDt: 0, clock: 0, beastX: 0, goal: null, frost: -Infinity, speed: 0 };
+    const moment: Mutable<Moment> = { frame: session.frame, ...still };
     read(moment);
     tide.update(moment);
-    const beast = new Beast(textures, moment, tide);
+    breath.update(moment);
+    const beast = new Beast(textures, moment, { tide, breath });
     beast.fit(camera);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
@@ -393,6 +402,9 @@ export async function createWorld(
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
+    breath.update(moment);
+    // Clouds and dust hang still while everybody holds their breath.
+    const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
@@ -405,9 +417,10 @@ export async function createWorld(
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.redden(tide.crimson, tide.reign);
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
-    attempt('land', () => land.update(moment, cold, chill.value));
+    attempt('land', () => land.update(passing, cold, chill.value));
     attempt('life', () => life.update(moment));
-    attempt('weather', () => weather(moment));
+    attempt('weather', () => weather(passing));
+    omens.gloom.breath = breath.value;
     attempt('omens', () => omens.update(tide, chill.value, moment, step, camera));
     attempt('marks', () => marks.update(moment.realDt, moment.clock, threats, camera, calm));
     if (marked() !== null) canvas.style.cursor = HAND;
@@ -467,5 +480,6 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 function read(moment: Mutable<Moment>): void {
   const { previous, current, alpha } = moment.frame;
   moment.beastX = lerp(previous[Head.BeastX]!, current[Head.BeastX]!, alpha) / 1000;
+  moment.goal = goalOf(current, moment.goal);
   moment.speed = current[Head.Speed]! / 100;
 }

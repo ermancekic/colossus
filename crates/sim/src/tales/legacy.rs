@@ -79,7 +79,8 @@ impl Sim {
                 self.fever_breaks_out();
             }
         }
-        let raid = self.war.raid.is_some();
+        // Those who sleep in the city have nothing to do with all this.
+        let raid = self.war.raid.is_some() && self.route.leg.biome.spec().raiders.roams;
         if raid && !self.tales.legacy.raided {
             self.raid_begins();
         }

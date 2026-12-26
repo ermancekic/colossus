@@ -129,6 +129,8 @@ function Terms({ choice, beast, last }: { choice: ChoiceHud; beast: string; last
   }
   if (choice.stand > 0) terms.push(['rest', span(choice.stand), '', t.tale.stands]);
   if (choice.odds !== null) terms.push(['odds', percent(choice.odds), '', t.tale.odds]);
+  for (const { gift, ticks } of choice.risks)
+    terms.push([GIFTS[gift], t.tale.otherwise(t.tale.gifts[gift](span(ticks))), 'bad', t.tale.risk]);
   for (const { kind, count } of choice.foes) terms.push([kind, number(count), 'bad', t.war.foes(kind, count)]);
   if (choice.peril) terms.push(['warning', t.tale.perils[choice.peril](beast), 'bad', t.tale.perilAbout]);
   return <Signs terms={terms} nothing={last} />;
@@ -144,6 +146,9 @@ const GIFTS: Record<Gift, IconName> = {
   foresight: 'fork',
   shorter_way: 'way_short',
   calf: 'mood',
+  quiet: 'ruins',
+  noise: 'stir',
+  names: 'book',
 };
 
 /** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */
@@ -163,7 +168,12 @@ function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' |
     terms.push([nearer ? 'frost_gains' : 'frost_falls', time, nearer ? 'bad' : 'good', t.tale.frost(of.frost)]);
   }
   for (const { gift, ticks } of of.gifts)
-    terms.push([GIFTS[gift], t.tale.gifts[gift](t.format.span(ticks)), 'good', t.tale.later]);
+    terms.push([
+      GIFTS[gift],
+      t.tale.gifts[gift](t.format.span(ticks)),
+      gift === 'noise' ? 'bad' : 'good',
+      t.tale.later,
+    ]);
   return terms;
 }
 

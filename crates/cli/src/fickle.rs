@@ -68,7 +68,7 @@ impl Fickle {
             55..57 => Command::Demolish { building: self.building(sim) },
             57..62 => Command::SetWorkers { building: self.building(sim), count: self.random.below(5) as u8 },
             62 | 63 => Command::Improve { building: self.building(sim) },
-            64 => Command::SendHands { building: self.building(sim) },
+            64 => Command::SendHands { building: self.site(sim) },
             65..73 => Command::Feed,
             73..79 => Command::Pet,
             79..85 => Command::SetPace { pace: *random.pick(Pace::ALL).unwrap_or(&Pace::Steady) },
@@ -91,6 +91,13 @@ impl Fickle {
             return (self.random.below(24) as u8, self.random.below(3) as u8);
         }
         self.random.pick(&free).map_or((0, 0), |spot| (spot.col, spot.level))
+    }
+
+    /// A building that waits for hands, as long as there is one.
+    fn site(&mut self, sim: &Sim) -> u32 {
+        let waits = |id: &u32| sim.building(*id).is_some_and(|building| building.wants_hands);
+        let sites: Vec<u32> = sim.building_ids().filter(waits).collect();
+        self.random.pick(&sites).copied().unwrap_or_else(|| self.building(sim))
     }
 
     fn building(&mut self, sim: &Sim) -> u32 {

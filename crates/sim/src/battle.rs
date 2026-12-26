@@ -222,9 +222,13 @@ impl Sim {
                     self.events.push(Event::FrostShies { ticks: WYRM_BLOOD, blood: true });
                     self.come_and_see();
                 }
-                self.win_loot(*kind, foe.carry, last);
+                let bell = (foe.kind == FoeKind::Ringer).then(|| self.mourn_ringer(&foe));
+                self.win_loot(*kind, foe.carry.or(bell), last);
             }
             if count > 0 {
+                if *kind == FoeKind::Hushed {
+                    self.mourn_hushed(count);
+                }
                 self.record.foes_slain += count;
                 if let Some(raid) = &mut self.war.raid {
                     raid.slain += count;
