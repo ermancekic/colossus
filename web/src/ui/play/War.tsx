@@ -76,10 +76,10 @@ export function Coming({ fire }: { fire: boolean }) {
   const title = raid.scout ? t.war.scout : t.war.title[worst];
   const single = raid.foes.length === 1 && raid.foes[0]!.count === 1;
   return (
-    <section className="cloth-panel urgent" role="alert">
+    <section className="cloth-panel threat" role="alert">
       <Icon name={worst} className="twice" />
       <div>
-        <span className="urgent-title">
+        <span className="threat-title">
           <strong className="big">{title}</strong>
           {!single && <Foes foes={raid.foes} />}
         </span>
