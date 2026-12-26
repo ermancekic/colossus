@@ -271,6 +271,11 @@ impl Resident {
         names::person(self.name)
     }
 
+    /// Has gone down, or lies wounded in bed.
+    pub fn lies(&self) -> bool {
+        self.life < DOWN_BELOW || matches!(self.act, Act::Down { .. } | Act::Recover { .. })
+    }
+
     /// Adds to the weight the beast carries.
     pub fn aboard(&self) -> bool {
         !matches!(self.place, Place::Ground | Place::Air)

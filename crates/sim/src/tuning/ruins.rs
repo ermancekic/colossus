@@ -65,7 +65,7 @@ pub const GATE_BEFORE_END: i32 = 590_000;
 pub const HUSHED_GROUP: i32 = 3;
 /// Part of the danger of a leg that lies in its beds, permille: each of them brings
 /// the next ones, so that they are worth more together.
-pub const HUSHED_SHARE: i32 = 700;
+pub const HUSHED_SHARE: i32 = 800;
 pub const HUSHED_LEAST: i32 = 2 * HUSHED_GROUP + 1;
 pub const HUSHED_NEXT: u32 = 150;
 pub const HUSHED_SOON: u32 = 50;
@@ -94,6 +94,9 @@ pub const HUSHED_TOUCHES: i32 = 15;
 pub const HUSHED_LEAVES: i32 = 50_000;
 /// Ticks one of them stands over somebody who has gone down, before the next one.
 pub const HUSHED_STOOPS: u32 = 60;
+/// And so many ticks until they hear the breath of somebody who lies there, once
+/// nobody else is left to be heard. Not on the first legs.
+pub const HUSHED_HEARKENS: u32 = 60;
 /// Spirit it costs to have slain one of them, and all of them on one leg, permille.
 pub const HUSHED_MOURNED: i32 = 15;
 pub const HUSHED_MOURNED_MOST: i32 = 120;
@@ -112,6 +115,8 @@ pub const FIND_BESIDE: i32 = -30_000;
 
 /// Once somebody creeps about, so many ticks lie between two of them.
 pub const WALKER_EVERY: (i32, i32) = (250, 350);
+/// And none in so many ticks after we have been told of the last watchman.
+pub const WALKER_AFTER: u32 = 40;
 /// He comes out of a door ahead of us, seen from the beast's centre, best of all from
 /// the one nearest to the second.
 pub const WALKER_DOORS: std::ops::RangeInclusive<i32> = 400_000..=720_000;

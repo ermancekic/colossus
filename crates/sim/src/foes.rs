@@ -350,7 +350,7 @@ impl Sim {
     }
 
     /// One step on the back. True once there.
-    fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
+    pub(crate) fn prowl(&mut self, foe: &mut Foe, x: i32, level: u8) -> bool {
         let from = Footing { place: foe.place, x: foe.x, h: foe.h, level: foe.level };
         let pace = if self.is_scout(foe) { SCOUT_WALK } else { foe.kind.spec().prowls };
         let (to, stride) = self.stride(from, x, level, pace);

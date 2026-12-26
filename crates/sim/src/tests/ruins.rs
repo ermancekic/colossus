@@ -1051,7 +1051,25 @@ fn they_look_for_us_even_in_our_beds_unless_everybody_holds_on() {
 }
 
 #[test]
-fn whoever_lies_there_is_left_alone_on_the_first_legs() {
+fn whoever_has_gone_down_is_passed_over_until_nobody_else_is_left_to_be_heard() {
+    let mut sim = standing(6);
+    abed(&mut sim);
+    let bed = sim.people[0].home;
+    let hurt = aboard(&mut sim, -100);
+    sim.lands.ruins.awake = true;
+    let mut waited = 0;
+    while !sim.people.is_empty() {
+        (sim.lands.ruins.stir, sim.lands.ruins.beds) = (FULL * 9 / 10, 0);
+        let person = &mut sim.people[0];
+        (person.life, person.act) = (FULL / 4, Act::Recover { at: bed, x: person.x });
+        let before = (person.x, sim.war.foe(hurt).unwrap().x);
+        run(&mut sim, 1);
+        waited += u32::from((before.0 - before.1).abs() <= ARM);
+        assert!(waited <= HUSHED_HEARKENS + 5, "even that breath is heard after a while");
+    }
+    assert!(waited >= HUSHED_HEARKENS, "after {waited} ticks");
+
+    // On the first legs nobody dies of them at all.
     let mut sim = standing(1);
     sim.people.truncate(1);
     aboard(&mut sim, 10);

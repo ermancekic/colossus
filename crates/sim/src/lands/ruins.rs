@@ -587,7 +587,8 @@ impl Sim {
     }
 
     /// Among the houses they go for whoever is loud, and if nobody is for whoever is
-    /// nearest, also in bed: steps and breath are enough.
+    /// nearest, also in bed: steps and breath are enough. Whoever has gone down makes
+    /// no sound: over them they stand and wait for one.
     fn search(&mut self, foe: &mut Foe) {
         if self.holds_breath() {
             self.listen(foe);
@@ -596,15 +597,24 @@ impl Sim {
         if foe.act == FoeAct::Listen && foe.wait > 0 {
             return;
         }
-        let Some(victim) = self.loudest(foe).or_else(|| self.nearest_breath(foe)) else {
+        if let Some(victim) = self.loudest(foe).or_else(|| self.nearest_one(foe, false)) {
+            self.attack(foe, &victim);
+            // Dead, or gone down under the last blow.
+            if self.person(victim.id).is_none_or(Resident::lies) {
+                foe.begin(FoeAct::Listen);
+                foe.wait = HUSHED_STOOPS.cast_signed();
+            }
+        } else if let Some(quiet) = self.nearest_one(foe, true) {
+            if self.prowl(foe, self.beside(quiet.x, foe.x, quiet.level), quiet.level) {
+                foe.face(quiet.x);
+                foe.set(FoeAct::Listen);
+                // Even that breath can be heard after a while. Not on the first legs.
+                if foe.age >= HUSHED_HEARKENS && self.route.index >= UNDEFIED_FROM {
+                    self.attack(foe, &quiet);
+                }
+            }
+        } else {
             foe.set(FoeAct::Listen);
-            return;
-        };
-        self.attack(foe, &victim);
-        if self.person(victim.id).is_none_or(|person| person.life < DOWN_BELOW) {
-            // Stands over them and waits for a sound.
-            foe.begin(FoeAct::Listen);
-            foe.wait = HUSHED_STOOPS.cast_signed();
         }
     }
 
@@ -622,17 +632,13 @@ impl Sim {
         }
     }
 
-    /// Whoever is next to one of them up here. On the first legs they pass over those
-    /// who lie wounded.
-    fn nearest_breath(&self, foe: &Foe) -> Option<Resident> {
-        let spares = self.route.index < UNDEFIED_FROM;
-        let lies = |person: &Resident| {
-            person.life < DOWN_BELOW || matches!(person.act, Act::Down { .. } | Act::Recover { .. })
-        };
-        let there = |person: &&Resident| person.on_back() && person.gone.is_none() && !(spares && lies(person));
+    /// Whoever is next to one of them up here, among those who lie wounded or among
+    /// all others.
+    fn nearest_one(&self, foe: &Foe, lies: bool) -> Option<Resident> {
+        let there = |person: &&Resident| person.on_back() && person.gone.is_none() && person.lies() == lies;
         let far = |person: &&Resident| {
             let level = i32::from(person.level.abs_diff(foe.level)) * 60_000;
-            ((person.x - foe.x).abs() + level + if lies(person) { HUSHED_HEARS } else { 0 }, person.id)
+            ((person.x - foe.x).abs() + level, person.id)
         };
         self.people.iter().filter(there).min_by_key(far).copied()
     }
@@ -676,6 +682,8 @@ impl Sim {
             && let Some(RingerHud { state: MarkState::Idle, asleep, limit, .. }) = self.ringer_hud()
         {
             self.lands.ruins.greeted = true;
+            // One thing after the other.
+            self.lands.ruins.stroll = self.lands.ruins.stroll.max(WALKER_AFTER);
             self.events.push(Event::RingerSeen { asleep, limit });
         }
     }
