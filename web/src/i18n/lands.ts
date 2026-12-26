@@ -56,7 +56,9 @@ export const lands: Record<Biome, LandWords> = {
       calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
     },
     behind: (basket) =>
-      `The city sleeps on behind us. In one window a lamp burns, and somebody ${basket ? `lets down a basket on a string: ${basket}` : 'waves with both hands'}.`,
+      basket
+        ? `The city sleeps on behind us. From a window with a lamp somebody lets down a basket: ${basket}.`
+        : 'The city sleeps on behind us. In one window a lamp burns, and somebody waves with both hands.',
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
     lost: ['We were quieter than they were. It was not enough.', 'We were as loud as they were.'],
   },
