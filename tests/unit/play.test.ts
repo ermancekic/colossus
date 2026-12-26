@@ -15,7 +15,7 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 type Raid = NonNullable<Hud['war']['coming']>;
-const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200 };
+const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200, known: true };
 const PEACE = {
   beast: { motion: 'walking', demand: null, stage: 0 },
   people: { count: 6, beds: 6, idle: 0 },

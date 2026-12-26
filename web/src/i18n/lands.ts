@@ -100,7 +100,7 @@ const gaits: Record<Gait, string> = {
 };
 
 const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
-const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** How often we would have to stand still at the steady pace, and how long in all. */
 interface Halts {

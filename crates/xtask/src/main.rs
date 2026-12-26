@@ -92,6 +92,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         RoadSign,
         DayPart,
         Weather,
+        LoneLight,
         SkyPower,
         CompanionKind,
         CompanionAct,
@@ -130,6 +131,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         SkyHud,
         WeatherHud,
         SkyEffect,
+        FireTale,
         SiteHud,
         MarkHud,
         ForkHud,
@@ -193,7 +195,8 @@ fn types() -> Result<(), Box<dyn Error>> {
         CompanionKind,
         CompanionAct,
         DayPart,
-        Weather
+        Weather,
+        LoneLight
     );
     fs::write(dir.join("types.ts"), text)?;
 

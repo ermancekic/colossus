@@ -18,6 +18,15 @@ fn stroll(sim: &mut Sim) -> Vec<Event> {
     run(sim, 1)
 }
 
+fn run_strolling(sim: &mut Sim, ticks: u32) {
+    (0..ticks).for_each(|_| drop(stroll(sim)));
+}
+
+/// Ticks until something like that happens.
+fn until(sim: &mut Sim, happens: impl Fn(&Event) -> bool) -> u32 {
+    (1..5_000).find(|_| stroll(sim).iter().any(&happens)).unwrap()
+}
+
 #[test]
 fn a_journey_begins_in_the_morning_and_every_part_of_the_day_is_told() {
     let mut sim = journey(0);
@@ -26,8 +35,9 @@ fn a_journey_begins_in_the_morning_and_every_part_of_the_day_is_told() {
     let mut turns = Vec::new();
     for tick in 1..=DAY_TICKS {
         for event in stroll(&mut sim) {
-            if let Event::DayTurns { part } = event {
+            if let Event::DayTurns { part, lamps } = event {
                 assert_eq!((sim.hud().sky.part, sim.hud().sky.left), (part, DAY[part.index()]));
+                assert_eq!(lamps, sim.people.len() as u32);
                 turns.push((tick, part));
             }
         }
@@ -67,7 +77,7 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
         // Which weather it is, when it was said to be here, and whether it is.
         let mut now: Option<(Weather, u32, bool)> = None;
         while sim.outcome.is_none() {
-            sim.route.choice = Some((seed % 2) as u8).filter(|_| !sim.route.options.is_empty());
+            sim.route.choice = (!sim.route.options.is_empty()).then_some((seed % 2) as u8);
             for event in stroll(&mut sim) {
                 match event {
                     Event::WeatherSighted { kind, ticks } => {
@@ -101,6 +111,48 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
     }
     assert_eq!(kinds.into_iter().collect::<Vec<Weather>>(), [Weather::Rain, Weather::Storm, Weather::Fog]);
     assert!(legs > 35, "only {legs} of 40 journeys had any");
+}
+
+#[test]
+fn what_is_told_about_the_weather_comes_true_at_every_pace() {
+    for pace in Pace::ALL {
+        let mut sim = journey(2);
+        let x = sim.beast.x;
+        sim.sky.front = Some(Front::new(Weather::Storm, x + 600_000, x + 600_000 + FRONT_LENGTH));
+        // At first the beast walks as ever, and only then as it is told.
+        run_strolling(&mut sim, 40);
+        // Refused if it is its pace already.
+        let _ = sim.apply(&Command::SetPace { pace: *pace });
+        run_strolling(&mut sim, 40);
+        let told = sim.hud().sky.weather.unwrap();
+        assert!(told.power == 0 && told.gust.is_none());
+        let begins = until(&mut sim, |event| matches!(event, Event::WeatherBegins { .. }));
+        assert!(begins.abs_diff(told.begins) <= 3, "{pace:?}: {begins} instead of {}", told.begins);
+        let mut gusts = 0;
+        while let Some(gust) = sim.hud().sky.weather.unwrap().gust {
+            assert_eq!(until(&mut sim, |event| matches!(event, Event::Gust { .. })), gust);
+            gusts += 1;
+        }
+        let after = until(&mut sim, |event| matches!(event, Event::WeatherEnds { .. }));
+        assert!(after <= GUST_EVERY && gusts >= 3, "{pace:?}: {gusts} gusts, and {after} ticks without any");
+        let ends = begins + gusts * GUST_EVERY + after;
+        assert!(ends.abs_diff(told.ends) <= 6, "{pace:?}: {ends} instead of {}", told.ends);
+    }
+}
+
+#[test]
+fn the_signpost_knows_the_hour_of_our_arrival() {
+    let mut sim = journey(3);
+    let fork = loop {
+        stroll(&mut sim);
+        if let Some(fork) = sim.hud().route.fork {
+            break fork;
+        }
+    };
+    for _ in 0..fork.ticks {
+        stroll(&mut sim);
+    }
+    assert_eq!(sim.hud().sky.part, fork.part);
 }
 
 #[test]

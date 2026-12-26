@@ -23,7 +23,13 @@ export const worstOf = (foes: readonly FoeCount[]): FoeKind => worstFirst(foes)[
 export function comingOf({ war, hounds }: Pick<Hud, 'war' | 'hounds'>): RaidHud | null {
   if (war.coming) return war.coming;
   if (hounds.coming === null) return null;
-  return { foes: [{ kind: 'hound', count: hounds.count }], ahead: false, scout: false, ticks: hounds.coming };
+  return {
+    foes: [{ kind: 'hound', count: hounds.count }],
+    ahead: false,
+    scout: false,
+    ticks: hounds.coming,
+    known: true,
+  };
 }
 
 /** Somebody is announced or here, or our people are still in arms. */

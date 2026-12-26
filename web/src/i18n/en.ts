@@ -14,6 +14,7 @@ import type {
   Downfall,
   Ending,
   Event,
+  FireTale,
   FoeCount,
   FoeKind,
   Gift,
@@ -22,6 +23,7 @@ import type {
   Help,
   Hindrance,
   Job,
+  LoneLight,
   Loss,
   Luck,
   Merit,
@@ -38,11 +40,12 @@ import type {
   RoadSign,
   Thought,
   Trouble,
+  Weather,
   Wish,
 } from '../generated/types';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
-import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
+import { capital, gauges, lands, marks, reasonsOfLand, siteName } from './lands';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
@@ -133,6 +136,7 @@ const misses: Record<MoodCause, string | null> = {
   cold: null,
   pain: null,
   cruelty: null,
+  weather: null,
 };
 
 /** What a bad memory is about. */
@@ -161,6 +165,7 @@ const offences: Record<Offence, string> = {
   pain: 'was in pain for too long',
   memory: 'was let down by us',
   cruelty: 'suffered at our hands',
+  weather: 'stood out in the weather for too long',
 };
 
 const raising: Record<Help, string> = {
@@ -411,6 +416,42 @@ const events: EventTexts = {
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
+  day_turns: ([e]) =>
+    ({
+      morning: 'It is getting light.',
+      day: 'The sun is up.',
+      evening: 'The shadows grow long.',
+      night: `Night. ${capital(f.words(e!.lamps))} ${e!.lamps === 1 ? 'lamp' : 'lamps'}.`,
+    })[e!.part],
+  weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
+  weather_begins: ([e]) => skies[e!.kind].begins,
+  weather_ends: ([e]) => skies[e!.kind].ends,
+  gust: ([e]) => (e!.hurt > 0 ? `A gust. It takes hold of ${many(e!.hurt, 'building', 'buildings')}.` : 'A gust.'),
+  evening_circle: ([e]) => fireside(e!.tale),
+  light_seen: ([e]) => `A light on the road ahead.${e!.kind ? ` ${lights[e!.kind].scouted}` : ''}`,
+  light_reached: ([e]) => lights[e!.kind].reached,
+};
+
+/** What is told in the evening circle. */
+function fireside(tale: FireTale): string {
+  if (tale.of === 'dead') return `They tell the one about ${tale.name}.`;
+  if (tale.of === 'choice') return `They tell it once more: ${deedsOfTheRoad[tale.ending]}`;
+  return 'They sit by the fire. Nobody has a story yet.';
+}
+
+/** Weather on the road. */
+const skies: Record<Weather, { name: string; begins: string; ends: string }> = {
+  rain: { name: 'Rain', begins: 'It begins to rain.', ends: 'The rain is behind us.' },
+  storm: { name: 'A storm', begins: 'The storm is here.', ends: 'The storm has let go of us.' },
+  fog: { name: 'Fog', begins: 'The fog closes around us.', ends: 'The fog is behind us.' },
+  sandstorm: { name: 'A sandstorm', begins: 'The sand is here.', ends: 'The sand settles.' },
+};
+
+/** A single light by the road at night: what a scout sees in it, and what it was. */
+const lights: Record<LoneLight, { scouted: string; reached: string }> = {
+  camp: { scouted: 'Our scout sees people around it.', reached: 'A campfire. Somebody gets up and looks at us.' },
+  fireflies: { scouted: 'Our scout says it is a tree.', reached: 'A tree full of fireflies. Nobody says a word.' },
+  nothing: { scouted: 'Our scout does not like it.', reached: 'There is nothing here, and no light.' },
 };
 
 /** What a lost journey failed by. */
@@ -647,6 +688,7 @@ export const t = {
     pain: ['is without pain', 'is in pain'],
     memory: ['remembers a kindness', 'bears a grudge'],
     cruelty: ['has forgiven us', 'remembers what we did'],
+    weather: ['likes this weather', 'does not like this weather'],
   } satisfies Record<MoodCause, [string, string]>,
 
   misses,
@@ -1218,12 +1260,14 @@ export const t = {
       smoke: 'Travelers',
       calm: 'Weaker attacks',
       crows: 'Stronger attacks',
+      clouds: 'Weather',
     } satisfies Record<RoadSign, string>,
     /** What we see there, and what it means for us. */
     signsAbout: {
       smoke: 'We see the smoke of campfires. Travelers join us if a bed is free.',
       calm: 'We see no tracks and no crows. Whoever attacks us there is weaker than elsewhere.',
       crows: 'Crows circle over the road. Whoever attacks us there is stronger than elsewhere.',
+      clouds: 'Clouds gather over the road. Somewhere on it the sky will come down to us.',
     } satisfies Record<RoadSign, string>,
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',

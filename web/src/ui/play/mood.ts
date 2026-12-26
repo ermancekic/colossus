@@ -80,6 +80,7 @@ const LASTS: Record<Offence, MoodCause | null> = {
   pain: 'pain',
   memory: 'memory',
   cruelty: 'cruelty',
+  weather: 'weather',
 };
 
 /**

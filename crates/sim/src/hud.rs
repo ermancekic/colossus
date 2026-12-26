@@ -368,9 +368,11 @@ impl Sim {
         let signs: Vec<Vec<RoadSign>> = options.iter().enumerate().map(signs).collect();
         // What is the same on both ways helps nobody to decide.
         let everywhere = |sign: &RoadSign| signs.iter().all(|signs| signs.contains(sign));
+        let ticks = (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned();
         ForkHud {
             ahead: ahead / 1_000,
-            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
+            ticks,
+            part: self.part_in(ticks),
             choice: self.route.choice,
             options: options
                 .iter()

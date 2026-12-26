@@ -127,6 +127,15 @@ const LOOKS: Record<Kind, Look | null> = {
   delivered: null,
   beast_struck: null,
   pitch_poured: null,
+  // It changes nothing for us yet.
+  day_turns: null,
+  weather_sighted: null,
+  weather_begins: null,
+  weather_ends: null,
+  gust: null,
+  evening_circle: null,
+  light_seen: null,
+  light_reached: null,
 };
 
 /** What an old decision brings is not always bad. */

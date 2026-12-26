@@ -20,6 +20,11 @@ fn darkness(time: u32) -> i32 {
 }
 
 impl Sim {
+    /// The part of the day after so many ticks from now.
+    pub(crate) fn part_in(&self, ticks: u32) -> DayPart {
+        part_of((self.sky.time + ticks) % DAY_TICKS).0
+    }
+
     pub(crate) fn day_time(&self) -> u32 {
         self.sky.time
     }
@@ -38,7 +43,7 @@ impl Sim {
         self.sky.time = (self.sky.time + passes) % DAY_TICKS;
         if passes == left {
             let (part, _) = part_of(self.sky.time);
-            self.events.push(Event::DayTurns { part });
+            self.events.push(Event::DayTurns { part, lamps: self.people.len() as u32 });
         }
     }
 

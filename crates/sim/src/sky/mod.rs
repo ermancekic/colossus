@@ -36,11 +36,12 @@ impl Sim {
         let (part, left) = day::part_of(self.sky.time);
         SkyHud {
             part,
-            left: if self.light_stays() { 0 } else { left },
+            left: if self.route.last_leg() { 0 } else { left },
             night: self.night(),
             warmth: self.warmth(),
             weather: self.weather_hud(),
             effects: self.climate().effects(),
+            circle: None,
         }
     }
 

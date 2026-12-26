@@ -95,6 +95,7 @@ impl Sim {
             set(Head::WeatherTo, front.to);
             set(Head::Wind, self.wind());
         }
+        set(Head::Gust, self.next_gust().map_or(-1, u32::cast_signed));
         set(Head::Sight, self.sight());
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;

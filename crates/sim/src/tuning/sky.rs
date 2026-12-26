@@ -36,5 +36,8 @@ pub const FRONT_FROM: (i32, i32) = (350, 600);
 /// the second.
 pub const FRONT_SEEN: i32 = 1_800_000;
 pub const FRONT_WARNS: i32 = 800_000;
+/// Which weather comes in gusts, and how many ticks lie between two of them.
+pub const GUSTY: Weather = Weather::Storm;
+pub const GUST_EVERY: u32 = 90;
 /// The wind that comes with it, permille. It blows from where it comes.
 pub const WIND: [i32; Weather::ALL.len()] = [-350, -1_000, 0, -900];

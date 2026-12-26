@@ -156,8 +156,14 @@ slots! {
         WeatherTo,
         /// Permille, negative against the way we walk.
         Wind,
+        /// Ticks until the next gust, -1 if none comes.
+        Gust,
         /// How far one sees from the beast's centre, milli-units.
         Sight,
+        /// A single light by the road ahead at night: 0 none, 1 + `LoneLight`, and
+        /// its world position, milli-units.
+        Light,
+        LightX,
     }
 }
 

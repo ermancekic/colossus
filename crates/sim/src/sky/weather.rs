@@ -16,6 +16,8 @@ pub struct Front {
     pub from: i32,
     pub to: i32,
     state: FrontState,
+    /// Ticks until the next gust, if it has any.
+    gust: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -29,7 +31,7 @@ enum FrontState {
 
 impl Front {
     pub fn new(kind: Weather, from: i32, to: i32) -> Self {
-        Front { kind, from, to, state: FrontState::Unseen }
+        Front { kind, from, to, state: FrontState::Unseen, gust: GUST_EVERY }
     }
 
     /// What gathers over a leg when the way there is chosen, if anything.
@@ -78,14 +80,20 @@ impl Sim {
             length: (front.to - front.from.max(x)) / 1_000,
             begins: self.meets_in(ahead),
             ends: self.meets_in(front.to - x),
+            gust: self.next_gust(),
         })
     }
 
-    /// Ticks until something that comes along with the weather is here, at the
-    /// steady pace.
+    /// Ticks until the next gust, if it comes before the storm is over.
+    pub(crate) fn next_gust(&self) -> Option<u32> {
+        let front = self.sky.front.filter(|front| front.kind == GUSTY && front.state == FrontState::Here)?;
+        (front.gust < self.meets_in(front.to - self.beast.x)).then_some(front.gust)
+    }
+
+    /// Ticks until something that comes along with the weather is here, if the beast
+    /// goes on as it does now.
     fn meets_in(&self, away: i32) -> u32 {
-        let steady = self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()]);
-        (away.max(0) / (steady + FRONT_DRIFTS)).cast_unsigned()
+        (away.max(0) / (self.expected_speed() + FRONT_DRIFTS)).cast_unsigned()
     }
 
     /// Whether clouds hang over a branch of the fork ahead.
@@ -134,6 +142,15 @@ impl Sim {
         if before.to - before.from > after.to - after.from { before } else { after }
     }
 
+    fn blow(&mut self) {
+        let Some(front) = &mut self.sky.front else { return };
+        front.gust -= 1;
+        if front.gust == 0 {
+            front.gust = GUST_EVERY;
+            self.events.push(Event::Gust { hurt: 0, held: self.beast.bracing });
+        }
+    }
+
     pub(super) fn move_weather(&mut self) {
         let Some(mut front) = self.sky.front else { return };
         (front.from, front.to) = (front.from - FRONT_DRIFTS, front.to - FRONT_DRIFTS);
@@ -147,6 +164,9 @@ impl Sim {
         if front.state == FrontState::Ahead && self.weather_power() > 0 {
             self.sky.front = Some(Front { state: FrontState::Here, ..front });
             self.events.push(Event::WeatherBegins { kind });
+        }
+        if front.state == FrontState::Here && kind == GUSTY {
+            self.blow();
         }
         if front.to <= self.beast.x {
             self.sky.front = None;

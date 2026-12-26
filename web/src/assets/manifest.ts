@@ -854,6 +854,14 @@ export const landExtras = spec({
     fill: '#b2d0c4',
     note: 'Huge pale moon in the daytime sky, only one or two steps lighter than the sky around it, faint seas, lit from the right.',
   },
+  night: {
+    file: 'land/night',
+    w: 64,
+    h: 640,
+    at: [0, 640],
+    fill: '#2c2a55',
+    note: 'The sky at night, the same for all landscapes: indigo at the top, through violet to a trace of light at the horizon, y 600. No stars, the code scatters them. Tiles horizontally.',
+  },
   'giant-0': {
     file: 'land/giant-0',
     w: 112,
@@ -924,6 +932,15 @@ export const fx = spec({
     note: 'Street cat, bolts when the beast comes near.',
   },
   leaf: { file: 'fx/leaf', w: 7, h: 7, at: [3, 3], tags: { turn: 4 }, fill: '#e39a54', note: 'Falling autumn leaf.' },
+  firefly: {
+    file: 'fx/firefly',
+    w: 4,
+    h: 4,
+    at: [2, 2],
+    tags: { fly: 2 },
+    fill: '#cdd36e',
+    note: 'A firefly, hardly more than a dot with wings. Its glow comes from the code.',
+  },
   flake: {
     file: 'fx/flake',
     w: 5,
@@ -1154,6 +1171,15 @@ export const ui = spec({
     tags: { cover: 1, edge: 1 },
     fill: '#aebabb',
     note: 'Frost creeping over the belt: tiling cover and ragged right edge.',
+  },
+  beltWeather: {
+    file: 'ui/belt-weather',
+    w: 64,
+    h: 28,
+    at: [0, 0],
+    tags: { rain: 1, storm: 1, fog: 1, sandstorm: 1 },
+    fill: '#545f78',
+    note: 'Cloth over the belt where weather lies on the road, one pattern for each. Tiles horizontally, both ends are straight cuts.',
   },
   medal: {
     file: 'ui/medal',

@@ -50,7 +50,7 @@ export function Fork({ onFold }: { onFold: () => void }) {
   );
 }
 
-const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver' };
+const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver', clouds: 'rain' };
 /** Whom the signs of a land with words of its own are about. */
 const DWELLERS: Partial<Record<Biome, IconName>> = { ruins: 'hushed' };
 

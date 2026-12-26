@@ -403,6 +403,11 @@ kinds! {
 }
 
 kinds! {
+    /// What a light by the road at night may be. `Camp`: people who would come along.
+    LoneLight { Camp, Fireflies, Nothing }
+}
+
+kinds! {
     /// What night and weather change. `Sight`: how far one sees. `Rope`: climbing
     /// on it. `Aim`: hitting with bows and engines, on both sides. `Fire`: how it
     /// grows on board. `Garden`: the same. `Sway`: of what stands on decks.
@@ -577,11 +582,22 @@ border! {
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
-        DayTurns { part: DayPart },
+        /// `lamps`: when it is night one burns for each of us.
+        DayTurns { part: DayPart, lamps: u32 },
         /// Weather can be seen on the road ahead and is here in so many ticks.
         WeatherSighted { kind: Weather, ticks: u32 },
         WeatherBegins { kind: Weather },
         WeatherEnds { kind: Weather },
+        /// A gust of the storm. `hurt`: so many buildings it has damaged, `held`:
+        /// everybody held on.
+        Gust { hurt: u32, held: bool },
+        /// All who were free have sat down by the fire, and somebody tells a story.
+        EveningCircle { tale: FireTale },
+        /// A single light on the road ahead of us at night. `kind`: what it is, if
+        /// a scout can tell.
+        LightSeen { kind: Option<LoneLight> },
+        /// We are close enough to see for ourselves.
+        LightReached { kind: LoneLight },
         FrostNear,
         FrostHere,
         FrostGone,
@@ -1282,7 +1298,8 @@ border! {
     /// Day and night, and the weather.
     pub struct SkyHud {
         pub part: DayPart,
-        /// Ticks until the next part of the day, 0 if this one stays.
+        /// Ticks until the next part of the day. 0 if this one stays, or if it lasts
+        /// until the gate is near: the last night is as long as our way through it.
         pub left: u32,
         /// How dark it is, permille.
         pub night: i32,
@@ -1292,6 +1309,21 @@ border! {
         pub weather: Option<WeatherHud>,
         /// All that is not as usual now because of the sky.
         pub effects: Vec<SkyEffect>,
+        /// Ticks the beast still has to stand until everybody sits down by the
+        /// fire, `None` as long as it is not the time for it.
+        pub circle: Option<u32>,
+    }
+}
+
+border! {
+    /// What is told by the fire: of one of our dead, or of something we have
+    /// decided on the way.
+    #[serde(tag = "of", rename_all = "snake_case")]
+    pub enum FireTale {
+        Dead { name: String, loss: Loss },
+        Choice { ending: Ending },
+        /// Neither has happened yet.
+        Road,
     }
 }
 
@@ -1304,9 +1336,12 @@ border! {
         /// Units until its edge, 0 in the middle of it, and from there to its end.
         pub ahead: i32,
         pub length: i32,
-        /// Ticks at the steady pace until it is here, and until it is behind us.
+        /// Ticks until it is here and until it is behind us, if the beast goes on as
+        /// it does now.
         pub begins: u32,
         pub ends: u32,
+        /// Ticks until the next gust, `None` if no other one comes.
+        pub gust: Option<u32>,
     }
 }
 
@@ -1339,6 +1374,8 @@ border! {
         /// final, and how long that takes at the steady pace.
         pub ahead: i32,
         pub ticks: u32,
+        /// The part of the day in which we get there at that pace.
+        pub part: DayPart,
         pub choice: Option<u8>,
         pub options: Vec<ForkOption>,
         /// Where the beast would go by itself.
