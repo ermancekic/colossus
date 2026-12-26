@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../web/src/generated/layout';
 import type { Moment } from '../../web/src/world/scene';
 import { Breath } from '../../web/src/world/light/breath';
-import { foes, street } from '../../web/src/assets/manifest';
+import { foes, sites, street } from '../../web/src/assets/manifest';
 import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind } from '../../web/src/generated/types';
 import { COATS, INDOORS } from '../../web/src/world/life/coats';
 import { Noises } from '../../web/src/world/life/noises';
@@ -228,5 +228,33 @@ describe('no house stands there twice', () => {
     const colors = new Set(palettes.ruins!.map((color) => Number(color.replace('#', '0x'))));
     const used = [...COATS, INDOORS].flatMap((paint) => [...Object.keys(paint).map(Number), ...Object.values(paint)]);
     expect(used.filter((color) => !colors.has(color)).map((color) => color.toString(16))).toEqual([]);
+  });
+});
+
+describe('at the gate of the Sunvale the city ends', () => {
+  /** The beast stands right in the gate, and one of them still looks for us or is on the way back to bed. */
+  const inTheGate = (hostile: number, Outcome = 0) => {
+    const session = city({ stir: 900_000, awake: true, beds: 0 });
+    const end = session.frame.current[Head.BeastX]! + 590_000;
+    const head = { LegEnd: end, GoalX: end, Outcome };
+    stage(session, { head, foes: [somebody('hushed', 'walk', -250, hostile, 2)] });
+    screen.show(session);
+    screen.run(20_000);
+    return session;
+  };
+
+  test('those who have looked for us stop there and look after us', () => {
+    inTheGate(1);
+    expect(screen.find('front', foes['hushed-0']).length).toBeGreaterThan(5);
+    // Whoever is quiet has nobody at his heels.
+    inTheGate(0);
+    expect(screen.find('front', foes['hushed-0'])).toHaveLength(1);
+  });
+
+  test('and once we have arrived nothing makes the gate a ghost', () => {
+    inTheGate(1);
+    expect(screen.find('front', sites.gateNear)[0]!.alpha).toBeLessThan(0.5);
+    inTheGate(1, 1);
+    expect(screen.find('front', sites.gateNear)[0]!.alpha).toBe(1);
   });
 });

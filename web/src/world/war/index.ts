@@ -32,6 +32,7 @@ import { Shock } from './shock';
 import { Shots } from './shots';
 import { Spoils } from './spoils';
 import { StuckShots } from './stuck';
+import { Threshold } from './threshold';
 import { Verdicts } from './verdicts';
 import { Wayside } from './wayside';
 import { Wyrm } from './wyrm';
@@ -78,6 +79,7 @@ export class War {
   readonly #pennants: Pennants;
   readonly #wayside: Wayside;
   readonly #verdicts: Verdicts;
+  readonly #threshold: Threshold;
   #nests: Nests | null = null;
   #hurts: Hurts | null = null;
   #spoils: Spoils | null = null;
@@ -118,6 +120,7 @@ export class War {
     this.#scavengers = new Scavengers(scene, this.#bodies);
     this.#pennants = new Pennants(scene);
     this.#verdicts = new Verdicts(scene);
+    this.#threshold = new Threshold(scene);
     this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock, noises });
   }
 
@@ -270,6 +273,7 @@ export class War {
     this.#pennants.update(moment, step);
     this.#wayside.update(moment, step);
     this.#verdicts.update(step);
+    this.#threshold.update(moment, step, this.#foes.haunted);
     this.#bursts.update(step, moment.beastX);
     this.#glow.settle();
     this.#light.settle();
@@ -296,6 +300,7 @@ export class War {
       this.#pennants,
       this.#wayside,
       this.#verdicts,
+      this.#threshold,
       this.#nests,
       this.#bursts,
       this.#glow,

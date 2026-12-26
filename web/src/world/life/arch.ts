@@ -16,7 +16,7 @@ const REACH = 140;
 const GHOST = 0.3;
 const FADE_MS = 300;
 /** Units from the beast's centre to its tail and to where its head begins. Its muzzle is where it carries it. */
-const TAIL = -215;
+const TAIL = -205;
 const HEAD = 175;
 
 export interface ArchArt {
@@ -75,9 +75,11 @@ export class Arch {
    * Whether there is more to see than the near pillar, which stands `x` units
    * from the beast's centre. The face is never hidden, and nobody who means harm.
    * Whoever builds has to see the back, and whoever stands there would look at
-   * nothing else. While we just walk through, it may pass before the town.
+   * nothing else. While we just walk through, it may pass before the town, and at
+   * the end of the journey it stands there in all its glory.
    */
   #isInTheWay(x: number, { frame, speed }: Moment): boolean {
+    if (frame.current[Head.Outcome] !== 0) return false;
     const { view, beast } = this.#scene;
     const covers = (from: number, to: number) => x + this.#half > from && x - this.#half < to;
     const muzzle = beast.nose.x;

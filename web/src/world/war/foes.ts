@@ -268,6 +268,12 @@ export class Foes {
     return this.#views.all();
   }
 
+  /** Whether anybody from the Fallen City still looks for us. */
+  get haunted(): boolean {
+    for (const { kind, hostile } of this.#views.all()) if (kind === 'hushed' && hostile) return true;
+    return false;
+  }
+
   /** Whether there is anybody a blow could be meant for, hounds included. */
   get hostile(): boolean {
     return this.#hostile;
@@ -359,7 +365,7 @@ export class Foes {
     this.#draw(view, moment, step);
     view.greets = approach(view.greets, 0, step);
     if (view.look.bell) this.#ring(view, view.look.bell, age, moment.clock);
-    if (view.look.candle) this.#dream(view, moment.clock);
+    if (view.look.candle) this.#holdCandle(view, moment);
     if (view.sack) view.sack.visible = current[row + FoeSlot.Carry]! > 0;
   }
 
@@ -380,17 +386,22 @@ export class Foes {
     if (x !== null && before > 0 !== view.inside > 0) this.#home(view, 'ground');
   }
 
-  /** Somebody who walks in his sleep holds a candle, and we cannot take our eyes off him. */
-  #dream(view: View, clock: number): void {
-    if (view.stick) view.stick.visible = view.dreams;
-    if (!view.dreams) return;
+  /**
+   * Whoever walks in his sleep holds a candle, and we cannot take our eyes off him.
+   * So does whoever stands there once we have arrived, and looks after us.
+   */
+  #holdCandle(view: View, { frame, clock }: Moment): void {
+    const { dreams, act, place } = view;
+    const holds = dreams || (frame.current[Head.Outcome] !== 0 && act === 'listen' && place === 'ground');
+    if (view.stick) view.stick.visible = holds;
+    if (!holds) return;
     if (view.stick) {
       const { x, y } = heldAt(view);
       view.stick.position.set(x, y);
       view.stick.tint = view.body.tint;
     }
     this.#candles.light(view, view.root, clock);
-    if (view.x > 0) this.#scene.attend(view.x);
+    if (dreams && view.x > 0) this.#scene.attend(view.x);
   }
 
   /** The candle goes out, he turns his head, and everybody hears what he cries. */
