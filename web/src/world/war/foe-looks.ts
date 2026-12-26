@@ -71,8 +71,10 @@ interface Bell {
   readonly y: number;
   /** The pictures in which his lamp burns. */
   readonly lamp: { readonly x: number; readonly y: number; readonly tags: readonly string[] };
-  /** Milliseconds into an act at which it strikes, or comes down on the ground. */
+  /** Milliseconds into an act at which it strikes, is lifted or comes down on the ground. */
   readonly lands: Readonly<Partial<Record<FoeAct, number>>>;
+  /** Milliseconds at which each picture of his waking ends: nobody is on his feet at once after three hundred years. */
+  readonly wakes: readonly number[];
 }
 
 /** What else is needed of those whom foes.ts draws. */
@@ -89,13 +91,17 @@ export interface FigureLook extends FoeLook {
   /** Units covered while one frame of its walk is shown. */
   readonly stride: number;
   readonly flies: boolean;
-  /** Stands beyond the road, behind the legs of the beast. */
-  readonly far: boolean;
+  /**
+   * Stands beyond the road, behind the legs of the beast: always, or only until
+   * something has woken it. Then it steps forward, and nothing hides it any more.
+   */
+  readonly far: boolean | 'asleep';
   /**
    * When it does harm and gets a red edge, so that nobody takes it for one of
-   * ours: among the houses only, at the legs of the beast or in a dive, too.
+   * ours: among the houses only, at the legs of the beast or in a dive, too, or
+   * from its own door on, as long as it looks for us.
    */
-  readonly edge: 'aboard' | 'legs' | 'dive' | null;
+  readonly edge: 'aboard' | 'legs' | 'dive' | 'door' | null;
   /** Milliseconds it reels from a heavy blow, and by how many pixels. `null`: it only flinches. */
   readonly reels: { readonly ms: number; readonly pixels: number } | null;
   /** Milliseconds between two puffs of dust under its feet or wheels. */
@@ -320,12 +326,18 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     releases: {},
     stride: 12,
     flies: false,
-    far: true,
+    far: 'asleep',
     edge: null,
     reels: { ms: 900, pixels: 17 },
     dust: null,
     torch: null,
-    bell: { x: -12, y: -84, lamp: { x: 37, y: -77, tags: ['wake', 'ring', 'hurt'] }, lands: { ring: 460, sit: 840 } },
+    bell: {
+      x: -12,
+      y: -84,
+      lamp: { x: 37, y: -77, tags: ['wake', 'ring', 'hurt'] },
+      lands: { wake: 1700, ring: 460, sit: 840 },
+      wakes: [1700, 3000, 4200],
+    },
     indoors: false,
     sack: false,
     hooks: false,

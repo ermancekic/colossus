@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../web/src/generated/layout';
 import type { Moment } from '../../web/src/world/scene';
 import { Breath } from '../../web/src/world/light/breath';
-import { street } from '../../web/src/assets/manifest';
+import { foes, street } from '../../web/src/assets/manifest';
 import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind } from '../../web/src/generated/types';
 import { Noises } from '../../web/src/world/life/noises';
 import { atDoor } from '../../web/src/world/life/street';
@@ -154,4 +154,21 @@ describe('an arch lets us see what matters', () => {
     expect(nearPillar(0, 2_200, [somebody('hushed', 'walk', -300)])).toBeLessThan(0.5);
     expect(nearPillar(0, 2_200, [somebody('ringer', 'sleep', 300, 0)])).toBe(1);
   });
+});
+
+test('awake the Ringer stands before the legs of the beast, and once he is hit he shows how he is', () => {
+  const session = city({ stir: 900_000, awake: true, beds: 30 });
+  const rings = (act: FoeAct, health: number) => {
+    stage(session, { foes: [somebody('ringer', act, 100, act === 'sleep' ? 0 : 1, health)] });
+    screen.run(1_500);
+    const [behind, front] = ['behind', 'front'].map((layer) => screen.find(layer, foes.ringer));
+    return { behind: behind!.length, front: front!.length, bar: front![0]?.parent!.children.at(-1)!.visible };
+  };
+  stage(session, {});
+  screen.show(session);
+  expect(rings('sleep', 12)).toMatchObject({ behind: 1, front: 0 });
+  expect(rings('wake', 12)).toMatchObject({ behind: 0, front: 1, bar: false });
+  expect(rings('hurt', 4)).toMatchObject({ front: 1, bar: true });
+  screen.run(20_000);
+  expect(rings('ring', 4)).toMatchObject({ front: 1, bar: true });
 });
