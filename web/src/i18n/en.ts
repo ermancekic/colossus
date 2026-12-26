@@ -1301,16 +1301,23 @@ export const t = {
 
   events,
 
-  /** What a shaking has done to the town: what flew off, who, and how many buildings are cracked. */
-  shaken: (lost: readonly { kind: BuildingKind }[], thrown: number, damaged: number): string => {
-    const long = pieces(lost).length > MANY;
-    const off = long ? [buildingsOf(lost)] : pieces(lost);
+  /**
+   * What a shaking has done to the town: what flew off, who, and how many
+   * buildings are cracked. `lost`: only how many, and `damaged`: `null`, for
+   * whoever has not seen it begin.
+   */
+  shaken: (lost: readonly { kind: BuildingKind }[] | number, thrown: number, damaged: number | null): string => {
+    const seen = typeof lost !== 'number';
+    const long = seen && pieces(lost).length > MANY;
+    const some = seen ? pieces(lost) : lost > 0 ? [many(lost, 'building', 'buildings')] : [];
+    const off = long ? [buildingsOf(lost)] : some;
     if (thrown > 0) off.push(people(thrown));
-    const cracked = damaged > 0 && `${many(damaged, 'building is', 'buildings are')} damaged.`;
+    const cracked = !!damaged && `${many(damaged, 'building is', 'buildings are')} damaged.`;
     if (off.length > 0) {
       const all = long ? off.join(', and ') : f.list(off);
       return `Thrown off: ${all}.${cracked ? ` ${cracked}` : ''}`;
     }
+    if (damaged === null) return 'It has stopped shaking.';
     return `It has stopped shaking. ${cracked || 'Nothing fell.'}`;
   },
 

@@ -229,6 +229,29 @@ test('what cannot be taken back is asked about first', () => {
   expect(messages.means('bleed', 'So will this.'), 'long forgotten').toBe(false);
 });
 
+test('whoever comes in the middle of a shaking only knows what its end says', () => {
+  const told = (seen: Event[], buildings: number, people = 0, loaded = true) => {
+    const game = fakeGame();
+    if (loaded) game.tell({ beast: { motion: 'shaking' } });
+    const { messages, emit } = messagesOf(game);
+    emit(...seen, { ev: 'shake_ends', buildings, people });
+    return messages.list.get().map(({ text, tone }) => [text, tone]);
+  };
+  const lost: Event = {
+    ev: 'building_lost',
+    id: 1,
+    kind: 'tent',
+    x: 0,
+    level: 0,
+    thrown: true,
+    back: [0, 0, 0, 0],
+  };
+  expect(told([], 1)).toEqual([['Thrown off: 1 building.', 'urgent']]);
+  expect(told([lost], 2, 1)).toEqual([['Thrown off: 2 buildings and 1 person.', 'urgent']]);
+  expect(told([], 0)).toEqual([['It has stopped shaking.', 'good']]);
+  expect(told([{ ev: 'shake_begins' }], 0, 0, false)).toEqual([['It has stopped shaking. Nothing fell.', 'good']]);
+});
+
 test('a refusal replaces the one before', () => {
   const { messages, tell } = messagesOf();
   messages.refuse({ why: 'no_lift' });

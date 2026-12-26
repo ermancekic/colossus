@@ -154,6 +154,17 @@ const STAY_MS: Record<Tone, number> = { plain: 9_000, good: 9_000, bad: 14_000, 
 const WEIGHT: Record<Tone, number> = { plain: 1, good: 1, bad: 2, urgent: 3 };
 const weightOf = ({ trivial, tone }: Message) => (trivial ? 0 : WEIGHT[tone]);
 
+/** What a shaking has done so far. */
+interface Shaken {
+  readonly lost: Of<'building_lost'>[];
+  damaged: number;
+  /** Seen from its beginning. */
+  readonly whole: boolean;
+}
+
+/** So long somebody who has been asked may answer by doing it again. */
+const MEANT_MS = 6_000;
+
 /** The latest messages, the newest first. */
 export class Messages {
   readonly list = new Observable<readonly Message[]>([]);
@@ -162,8 +173,10 @@ export class Messages {
   readonly #touched = new Map<number, number>();
   readonly #stop: readonly (() => void)[];
   #next = 0;
-  /** What a shaking has done so far. It is told once it is over. */
-  #shaken: { lost: Of<'building_lost'>[]; damaged: number } | null = null;
+  /** It is told once it is over. */
+  #shaken: Shaken | null = null;
+  /** The stretch on which somebody has last been left standing for want of a bed. */
+  #leftOn = -1;
   /** The last building that has burnt down. That has a message of its own. */
   #burnt = -1;
   /** Whether what the last command was refused for has come to an end. */
@@ -173,6 +186,8 @@ export class Messages {
 
   constructor(session: GameSession) {
     this.#session = session;
+    // Loaded in the middle of it.
+    if (session.hud.get().beast.motion === 'shaking') this.#shaken = { lost: [], damaged: 0, whole: false };
     this.#stop = [
       session.onEvents((events) => events.forEach(this.#take)),
       // Nobody is told to build a tent beside the news that it stands.
@@ -217,7 +232,7 @@ export class Messages {
     const shaken = this.#shaken;
     switch (event.ev) {
       case 'shake_begins':
-        this.#shaken = { lost: [], damaged: 0 };
+        this.#shaken = { lost: [], damaged: 0, whole: true };
         break;
       case 'building_damaged':
         if (shaken) return void shaken.damaged++;
@@ -234,7 +249,7 @@ export class Messages {
         break;
       case 'shake_ends':
         this.#shaken = null;
-        return this.#add(this.#shakenOff(event, shaken?.lost ?? [], shaken?.damaged ?? 0));
+        return this.#add(this.#shakenOff(event, shaken ?? { lost: [], damaged: 0, whole: false }));
       case 'person_lost':
         // That is written in the sky.
         if (event.loss === 'devoured') return;
@@ -294,9 +309,10 @@ export class Messages {
     this.#add({ key: this.#next++, icon: 'altar', tone: 'urgent', own: true, events: [event], text });
   }
 
-  #shakenOff(event: Of<'shake_ends'>, lost: readonly Of<'building_lost'>[], damaged: number): Message {
+  #shakenOff(event: Of<'shake_ends'>, { lost, damaged, whole }: Shaken): Message {
     const tone = event.buildings + event.people > 0 ? 'urgent' : damaged > 0 ? 'bad' : 'good';
-    const text = t.shaken(lost, event.people, damaged);
+    // Whoever comes in the middle of it only knows what the end says itself.
+    const text = whole ? t.shaken(lost, event.people, damaged) : t.shaken(event.buildings, event.people, null);
     return { key: this.#next++, icon: 'warning', tone, events: [event], text };
   }
 
