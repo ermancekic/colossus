@@ -24,14 +24,16 @@ export function WeatherLine({ level }: { level: number }) {
   const line = useHud((hud) => {
     const { weather } = hud.sky;
     if (!weather) return null;
-    const { kind, begins, ends, gust } = weather;
+    const { kind, begins, ends, gust, torn } = weather;
     const { name, advice } = t.skies[kind];
     const facts = factsOf(hud, weather);
     const text = !facts.here
       ? t.weather.comes(name, span(begins))
       : gust !== null && isExposed(hud)
         ? t.weather.gust(name, span(gust))
-        : t.weather.lasts(name, span(ends));
+        : torn > 0
+          ? t.weather.torn(name, span(torn))
+          : t.weather.lasts(name, span(ends));
     return { kind, here: facts.here, text, advice: advice(facts), now: facts.here ? t.hours.now(hud.sky.effects) : '' };
   });
   if (!line) return null;

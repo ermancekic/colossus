@@ -51,6 +51,13 @@ export const hours = {
     const who = dead.length > NAMED ? `${capital(f.words(dead.length))} of us` : f.list(dead);
     return `${light} ${who} ${dead.length === 1 ? 'does' : 'do'} not see it.`;
   },
+  /** Told in the morning, and for as long as it lasts. After some nights nobody counts them any more. */
+  sleep: (beast: string, sleepless: number): string => {
+    if (sleepless === 0) return `${beast} has slept well.`;
+    const nights =
+      sleepless === 1 ? 'did not sleep last night' : `has not slept for ${sleepless > 2 ? 'nights' : 'two nights'}`;
+    return `${beast} ${nights}. Every step is harder until it rests in the dark.`;
+  },
   /** What the beast has to do for the evening circle, and what is going on once it stands. `left`: until they sit. */
   circle: {
     ask: 'Rest (Q) for a story by the fire',
@@ -136,6 +143,8 @@ export const skies: Record<Weather, WeatherWords> = {
 export const weather = {
   comes: (name: string, time: string) => `${name} in ${time}`,
   lasts: (name: string, time: string) => `${name}, ${time} more`,
+  /** Fog after a roar. */
+  torn: (name: string, time: string) => `${name}, torn open: ${time}`,
   gust: (name: string, time: string) => `${name}: gust in ${time}`,
   /** On the belt. The times hold as long as the beast goes on as it does. */
   ahead: (begins: string, ends: string) => `Here in ${begins}, behind us in ${ends} if we go on like this.`,
