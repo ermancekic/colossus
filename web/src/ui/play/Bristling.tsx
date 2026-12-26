@@ -24,7 +24,7 @@ export function Bristling() {
   // Scratching works faster; while it has to wait, feeding calms too.
   const feeding = now.petWait > 0 && now.feedWait === 0;
   return (
-    <section className="cloth-panel urgent" role="alert">
+    <section className="cloth-panel threat" role="alert">
       <Sprite spec={now.stage >= 2 ? red.portrait : ui.portrait} tag="angry" className="face" />
       <div>
         <strong className="big">{t.bristling.title(session.beastName)}</strong>

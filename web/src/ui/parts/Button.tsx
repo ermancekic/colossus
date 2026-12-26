@@ -7,10 +7,12 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   tip?: string;
   /** Looks and reads as disabled, but can still be focused, so that the tip can say why. */
   off?: boolean;
+  /** The key for it. It hops on the button for as long as this is the thing to do. */
+  calls?: string | false;
   children?: ReactNode;
 }
 
-export function Button({ icon, tip, off, onClick, className = '', children, ...rest }: ButtonProps) {
+export function Button({ icon, tip, off, calls, onClick, className = '', children, ...rest }: ButtonProps) {
   return (
     <button
       type="button"
@@ -23,6 +25,14 @@ export function Button({ icon, tip, off, onClick, className = '', children, ...r
     >
       {icon && <Icon name={icon} />}
       {typeof children === 'string' ? <span>{children}</span> : children}
+      {calls && <Call letter={calls} />}
     </button>
   );
 }
+
+/** What is chosen has a golden edge. What calls has a shape of its own, or both would look the same. */
+export const Call = ({ letter }: { letter: string }) => (
+  <kbd className="call" aria-hidden="true">
+    {letter}
+  </kbd>
+);

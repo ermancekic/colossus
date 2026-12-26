@@ -15,7 +15,7 @@ export const isDeserted = ({ jobs }: Hud['people']): boolean =>
   jobs.some(({ job, slots, filled }) => job === 'scout' && slots > 0 && filled === 0);
 
 /** Those about the fork and about looking around stand on the cards of a fork and of an attack. */
-type CardHint = Exclude<HintId, 'fork' | 'look'>;
+export type CardHint = Exclude<HintId, 'fork' | 'look'>;
 const alerted = (hud: Hud, code: Hud['alerts'][number]['code']) => hud.alerts.some((alert) => alert.code === code);
 /** Well before the warning, while there is still something light enough to move. Permille. */
 const TILTED = 100;
@@ -34,6 +34,7 @@ interface Due {
 /** When each hint is due, the most urgent first. */
 const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
+  walker: { icon: 'hushed', when: ({ land }) => !!land?.walker },
   hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
@@ -55,6 +56,13 @@ const HINTS = Object.keys(DUE) as CardHint[];
 export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): CardHint | null =>
   hud.frost.lead < TOO_LATE ? null : (HINTS.find((id) => !seen.includes(id) && DUE[id].when(hud, building)) ?? null);
 
+/** Whoever has not read these gets the city out of bed. So the fork waits for them, until they could be read. */
+const LESSONS: ReadonlySet<CardHint> = new Set<CardHint>(['ear', 'hush', 'walker']);
+/** What nobody has to be told any more once the city has gone back to bed. */
+const UNDERSTOOD: readonly CardHint[] = ['ear', 'hush'];
+export const isLesson = (id: CardHint): boolean => LESSONS.has(id);
+const LESSON_MS = 8_000;
+
 /** The player has just begun to build. */
 const BUILDING_MS = 40_000;
 /** Whoever has had it before the eyes for this long has read it. */
@@ -68,6 +76,11 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
   const [building, setBuilding] = useState(false);
   useEffect(
     () => session.onEvents((events) => events.some(({ ev }) => ev === 'building_placed') && setBuilding(true)),
+    [session],
+  );
+  // Whoever they have lost has found out what helps, and what the ear is for.
+  useEffect(
+    () => session.onEvents((events) => events.some(({ ev }) => ev === 'hushed_lose_us') && UNDERSTOOD.forEach(learn)),
     [session],
   );
   useEffect(
@@ -97,8 +110,11 @@ export function useLearning(id: HintId | null): void {
   }, [session, id]);
 }
 
-export function Hint({ id }: { id: CardHint }) {
+/** `onRead`: it was there for so long that something else may have its place. */
+export function Hint({ id, onRead }: { id: CardHint; onRead: (id: CardHint) => void }) {
+  const { session } = useGame();
   useLearning(id);
+  useEffect(() => afterRunning(session, LESSON_MS, () => onRead(id)), [session, id, onRead]);
   const { title, text } = t.hints[id];
   return (
     <aside className="cloth-panel hint" role="status">

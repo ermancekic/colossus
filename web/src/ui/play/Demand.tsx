@@ -16,7 +16,7 @@ export function Demand() {
     offering: deeds.offering?.name ?? null,
   }));
   return (
-    <section className="cloth-panel urgent" role="alert">
+    <section className="cloth-panel threat" role="alert">
       <Sprite spec={red.portrait} tag="angry" className="face" />
       <div>
         <strong className="big">{t.demand.title(session.beastName)}</strong>

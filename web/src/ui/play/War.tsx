@@ -10,6 +10,7 @@ import { seenHints } from '../settings';
 import { BurnRoad, canBurn } from './BurnRoad';
 import { useLearning } from './Hints';
 import { Hush, isHush } from './Hush';
+import type { Words } from './sky';
 
 /** The worst first: it gives the attack its name. */
 const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
@@ -75,10 +76,10 @@ export function Coming({ fire }: { fire: boolean }) {
   const title = raid.scout ? t.war.scout : t.war.title[worst];
   const single = raid.foes.length === 1 && raid.foes[0]!.count === 1;
   return (
-    <section className="cloth-panel urgent" role="alert">
+    <section className="cloth-panel threat" role="alert">
       <Icon name={worst} className="twice" />
       <div>
-        <span className="urgent-title">
+        <span className="threat-title">
           <strong className="big">{title}</strong>
           {!single && <Foes foes={raid.foes} />}
         </span>
@@ -118,8 +119,8 @@ export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
   return foes.some(({ kind }) => kind === 'wyrm') || isHush(hud) ? 44 : 30;
 }
 
-/** Who is here and where, in one thin line, and the Wyrm for itself. */
-export function Fight({ fire }: { fire: boolean }) {
+/** Who is here and where, in one thin line, and the Wyrm for itself. `told`: what those who only listen have just done. */
+export function Fight({ fire, told }: { fire: boolean; told: Words | null }) {
   const { here, hush, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
     here: fightersOf({ war, hounds }),
     hush: isHush({ war }),
@@ -130,7 +131,7 @@ export function Fight({ fire }: { fire: boolean }) {
     wyrm: war.wyrm,
   }));
   if (wyrm) return <Wyrm {...wyrm} />;
-  if (hush) return <Hush />;
+  if (hush) return <Hush told={told} />;
   if (here.length === 0) return null;
   const near = aboard + climbing > 0;
   return (
@@ -190,7 +191,8 @@ export function Blows() {
     arms: w.arms,
     up: w.aboard + w.climbing,
     lies: beast.motion === 'exhausted',
-    hush: isHush({ war: w }),
+    // Whoever calls to arms has decided to be loud. Until then every blow costs more than it brings.
+    quiet: isHush({ war: w }) && !w.arms,
   }));
   const { under_hooves, before_horns, in_earshot } = war.blows;
   const hits = { stomp: under_hooves, toss: before_horns, roar: in_earshot, shake_off: war.up };
@@ -206,9 +208,9 @@ export function Blows() {
           wait={war.blows[blow.id]}
           refused={refused[i]! ? (war.lies ? t.war.liesThere : t.rejects({ why: 'beast_unwilling' })) : null}
           name={names[blow.id]}
-          effect={war.hush ? `${effects[blow.id]}\n${t.gauges.stir.loud}` : effects[blow.id]}
+          effect={war.quiet ? `${effects[blow.id]}\n${t.gauges.stir.loud}` : effects[blow.id]}
           hits={hits[blow.id]}
-          calls={!war.hush}
+          loud={war.quiet}
           onStrike={act}
         />
       ))}
@@ -241,19 +243,19 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
   refused: string | null;
   /** Foes it would hit right now. */
   hits: number;
-  /** That is a reason to strike. */
-  calls: boolean;
+  /** The noise is worse than whoever it would hit: the ear stands where otherwise their number calls. */
+  loud: boolean;
   onStrike: (command: Command) => void;
 }
 
-function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, calls, onStrike }: BlowButtonProps) {
+function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, loud, onStrike }: BlowButtonProps) {
   const share = useShare(wait);
   const ready = wait === 0 && refused === null;
   const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? t.war.hits(hits) : ''));
   return (
     <button
       type="button"
-      className={hits > 0 && ready && calls ? 'button blow now' : 'button blow'}
+      className={hits > 0 && ready && !loud ? 'button blow now' : 'button blow'}
       aria-disabled={!ready || undefined}
       aria-label={name}
       data-tip={`${name} (${letter})\n${effect}${about && `\n${about}`}`}
@@ -263,7 +265,8 @@ function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, 
       <span className="blow-name">{name}</span>
       {wait > 0 ? <b className="seconds">{Math.ceil(wait / 10)}</b> : <kbd>{letter}</kbd>}
       {wait > 0 && <i className="sweep" style={{ width: `${share * 100}%` }} />}
-      {hits > 0 && ready && <b className={hits > 9 ? 'crew many' : 'crew'}>{hits}</b>}
+      {loud && ready && <Icon name="stir" className="price" />}
+      {hits > 0 && ready && !loud && <b className={hits > 9 ? 'crew many' : 'crew'}>{hits}</b>}
     </button>
   );
 }

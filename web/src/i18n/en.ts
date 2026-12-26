@@ -139,7 +139,7 @@ const grudges: Record<Grudge, string> = {
   no_rest: 'asked in vain for a rest',
   no_treat: 'asked in vain for a treat',
   no_scratch: 'asked in vain for a scratch',
-  no_stroll: 'was not allowed to slow down',
+  no_stroll: 'asked in vain to slow down',
   no_horn: 'did not get to hear the horn',
   wounds: 'has not forgotten the blows',
   ordered: 'was made to shake itself',
@@ -391,18 +391,20 @@ const events: EventTexts = {
     return `${count === 1 ? 'One of them is' : `${f.number(count)} of them are`} up.`;
   },
   hushed_lose_us: () => 'They have lost us, and go back to bed.',
-  sleepwalker_comes: () => 'One of them walks in his sleep. Softly (W), or stand still (Q).',
-  sleepwalker_wakes: () => 'He is awake, and looks for us.',
-  hushed_mourned: () => 'They were in their nightgowns. Nobody cheers.',
+  sleepwalker_comes: () => 'One of them walks in his sleep.',
+  sleepwalker_wakes: () => 'The sleepwalker is awake.',
+  hushed_mourned: () => 'That was somebody in a nightgown.',
   city_empty: ([e]) =>
-    e!.finds > 0 ? 'Nobody is left to wake. Their doors stand open.' : 'Nobody is left to wake. Now we may be loud.',
+    e!.finds > 0
+      ? `Nobody is left to wake. The doors stand open, and ${f.words(e!.finds)} of them ${e!.finds === 1 ? 'is' : 'are'} worth a visit.`
+      : 'Nobody is left to wake. Now we may be loud.',
   ringer_seen: ([e]) =>
     e!.asleep
       ? `The last watchman sleeps. Below ${f.percent(e!.limit)} he will not hear us.`
-      : `This watchman does not sleep. Below ${f.percent(e!.limit)} he has nothing to report.`,
+      : `This watchman never sleeps. Below ${f.percent(e!.limit)} he has nothing to report.`,
   ringer_passed: ([e]) =>
     e!.asleep ? 'He raises a hand in his sleep. We pass.' : 'He listened for a long time, and found nothing to report.',
-  ringer_wakes: () => 'The last watchman wakes, and rings.',
+  ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
 };
@@ -527,6 +529,8 @@ export interface AlertFacts {
   lift: LiftState;
   /** What the land measures has gone too far. */
   awake: boolean;
+  /** There is danger, and room for one short line only. */
+  brief: boolean;
 }
 
 export const t = {
@@ -776,7 +780,7 @@ export const t = {
       const kick = 'Kick (C) when they are at the forelegs.';
       // Nobody should fight these two.
       if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
-      if (kind === 'ringer') return t.war.answer;
+      if (kind === 'ringer') return t.war.answer(null);
       if (lies && kind === 'butcher') return kick;
       if (lies && kind !== 'hound' && kind !== 'crow')
         return armed ? 'Feed it (F), so that it gets up sooner.' : 'It can hardly help. Call to arms (M).';
@@ -807,8 +811,17 @@ export const t = {
     },
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',
-    rings: 'The Ringer rings',
-    answer: 'Answer him with the horn (H).',
+    /** He wakes, or he rings already. */
+    watches: 'The Ringer is awake',
+    /** While he rings nobody gets quiet. After that comes what is still missing against the others, if there are any. */
+    answer: (others: { still: boolean; holds: boolean; armed: boolean } | null): string => {
+      if (!others || others.armed || (others.still && others.holds)) return 'Answer him with the horn (H).';
+      return `Horn (H) first, then ${others.still ? 'X' : others.holds ? 'Q' : 'Q and X'}.`;
+    },
+    /** Right before the border. */
+    almostOut: 'Almost out.',
+    /** Behind it. The time follows. */
+    beyond: 'We are out.',
     /** Against those among the houses. */
     remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
@@ -1068,7 +1081,9 @@ export const t = {
     moveAbout: 'Costs nothing but time.',
     demolish: 'Take down',
     refund: (refund: string) => (refund ? `Gives back ${refund}` : 'Gives nothing back'),
-    sure: (refund: string) => (refund ? `Really? ${refund} back` : 'Really? Nothing back'),
+    sure: 'Really?',
+    /** Nothing comes back. */
+    sureOfNothing: 'Really? For nothing',
     running: 'All is well here',
   },
 
@@ -1161,7 +1176,8 @@ export const t = {
     arrives: (time: string) => `Fork in ${time}`,
     ahead: 'Fork ahead',
     name: 'Fork',
-    prefers: (beast: string) => `${beast}’s choice`,
+    /** The beast's. Its name may be too long for that. */
+    prefers: 'its choice',
     steep: (percent: string) => `steep, tires ${percent} more`,
     flat: 'flat',
     /** `grass`: permille of the best there is. */
@@ -1265,7 +1281,7 @@ export const t = {
       case 'nothing_asked':
         return 'Nobody is asking.';
       case 'too_far_to_hear':
-        return 'He is too far away to hear the horn.';
+        return 'The watchman is still too far away to hear the horn.';
       case 'nobody_to_offer':
         return 'There is nobody left to give.';
       case 'feared':
@@ -1290,12 +1306,27 @@ export const t = {
     return `It has stopped shaking. ${cracked || 'Nothing fell.'}`;
   },
 
+  /** The same while there is danger, when one short line is all there is room for. */
+  shakenBriefly: (lost: number, thrown: number, damaged: number): string => {
+    const cracked = damaged > 0 ? `, ${f.number(damaged)} damaged` : '';
+    if (thrown > 0 && lost > 0) return `${f.number(thrown)} of us, ${many(lost, 'house', 'houses')} gone`;
+    if (thrown > 0) return `${f.number(thrown)} thrown off${cracked}`;
+    if (lost > 0) return `${many(lost, 'house', 'houses')} gone${cracked}`;
+    return damaged > 0 ? `${many(damaged, 'house', 'houses')} damaged` : 'Nothing fell.';
+  },
+
   /** What is written across the sky. */
   sky: {
     raidOver: 'They are gone',
     /** They have only gone back to bed. */
     asleep: 'They sleep again',
     doors: 'Doors open along the street.',
+    /** Of the first of them that has been slain. */
+    nightgown: 'Nobody cheers.',
+    /** He has not heard us. */
+    relief: 'Behind him everybody breathes again.',
+    seeks: 'He looks for us.',
+    bell: 'He reaches for his bell.',
     watch: 'Somebody else has the watch.',
     /** Of the clan, which stays outside. */
     omen: 'That should have told us something.',
@@ -1351,7 +1382,7 @@ export const t = {
       count === 1 && building
         ? `Nobody works here: ${buildings[building]}`
         : `${f.number(count)} buildings stand still`,
-    stirring: ({ awake }) => (awake ? 'They are awake' : gauges.stir.warns),
+    stirring: ({ awake, brief }) => (awake ? 'They are awake' : brief ? gauges.stir.warnsBriefly : gauges.stir.warns),
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1446,6 +1477,10 @@ export const t = {
     ear: {
       title: 'The city is listening',
       text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q).',
+    },
+    walker: {
+      title: 'A sleepwalker',
+      text: 'He means no harm. Softly (W), or stand still (Q) until he is past, and he goes back to bed.',
     },
     hush: {
       title: 'If they get up, do not fight',

@@ -1,14 +1,9 @@
 import { sites } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
+import { gateBefore } from '../land/valley';
 import type { Moment, Scene } from '../scene';
 import { Arch } from './arch';
 import { clipOf, frameAt, type Clip } from './clips';
-
-/**
- * Units from the gate to the goal of the journey. The goal is where the beast
- * lies down, and by then it has walked through with its tail.
- */
-const BEFORE_GOAL = 590;
 
 /** The gate to the Sunvale. */
 export class Gate {
@@ -26,7 +21,7 @@ export class Gate {
     const arch = this.#arch;
     // Whoever travels on gets another goal, but the gate they have come through stays where it is.
     if (this.#x === null || !arch.isSeen(this.#x, moment)) {
-      this.#x = moment.frame.current[Head.GoalX]! / 1000 - BEFORE_GOAL;
+      this.#x = gateBefore(moment.frame.current[Head.GoalX]! / 1000);
     }
     arch.show(this.#x, moment);
     arch.span.texture = frameAt(this.#sway, moment.clock);

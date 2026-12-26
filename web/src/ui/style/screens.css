@@ -223,8 +223,9 @@ progress::-moz-progress-bar {
   scrollbar-width: thin;
   scrollbar-color: var(--wood-mid) transparent;
 }
+/* Nothing below: the arrow for more stands on the lower edge. */
 .numbers {
-  padding: 3px 5px 3px 3px;
+  padding: 3px 4px 0;
 }
 .numbers > .big {
   display: block;
@@ -244,6 +245,30 @@ progress::-moz-progress-bar {
   justify-items: center;
   gap: 4px;
   text-align: center;
+}
+/* On a small screen the points stand beside the leaves, so that more of what they are made of is seen at once. */
+.compact .numbers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  gap: 3px 8px;
+}
+.compact .verdict-row {
+  display: contents;
+}
+.compact :is(.numbers, .verdict-row) > * {
+  grid-column: 1 / -1;
+}
+.compact .verdict-row > :first-child {
+  grid-area: 1 / 1;
+}
+.compact .numbers > .big {
+  grid-area: 1 / 2;
+  margin-top: 0;
+}
+.compact .numbers > .facts {
+  justify-self: stretch;
 }
 .facts {
   display: grid;

@@ -107,7 +107,7 @@ export function Care() {
     <div className="care row">
       <Button
         icon="feed"
-        className={wish === 'snack' || helps.includes('feed') ? 'wanted' : ''}
+        calls={(wish === 'snack' || helps.includes('feed')) && 'F'}
         off={feedWait > 0 || !larder}
         tip={`${t.beast.feed} (F)\n${larder ? wait(feedWait, stage >= 2 ? t.red.feedAbout : t.beast.feedAbout) : t.beast.nothingToFeed}`}
         onClick={() => act({ do: 'feed' })}
@@ -116,7 +116,7 @@ export function Care() {
       </Button>
       <Button
         icon="scratch"
-        className={wish === 'scratch' || helps.includes('scratch') ? 'wanted' : ''}
+        calls={(wish === 'scratch' || helps.includes('scratch')) && 'S'}
         off={petWait > 0}
         tip={`${t.beast.pet} (S)\n${wait(petWait, t.beast.petAbout)}`}
         onClick={() => act({ do: 'pet' })}
@@ -125,7 +125,7 @@ export function Care() {
       </Button>
       <Button
         icon="brace"
-        className={hide ? 'wanted' : ''}
+        calls={hide && 'X'}
         aria-pressed={bracing}
         tip={`${bracing ? t.beast.release : t.beast.brace} (X)\n${t.beast.braceAbout}`}
         onClick={() => act({ do: 'brace', on: !bracing })}

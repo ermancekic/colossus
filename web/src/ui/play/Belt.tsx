@@ -38,10 +38,11 @@ export function Belt({ onFork }: { onFork: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, hasNumber, empty } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale, hasNumber, empty, limit } = useHud((hud) => ({
     route: hud.route,
     hasNumber: hud.land !== null,
     empty: hud.land?.over ?? false,
+    limit: hud.land?.ringer?.limit ?? null,
     frost: hud.frost,
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
@@ -85,7 +86,7 @@ export function Belt({ onFork }: { onFork: () => void }) {
         style={{ left: beastAt - 16 }}
       />
       {route.marks.filter(isOnIt).map((mark, i) => (
-        <Mark key={i} mark={mark} last={last} empty={empty} left={x(mark.ahead)} />
+        <Mark key={i} mark={mark} last={last} empty={empty} limit={limit} left={x(mark.ahead)} />
       ))}
       {route.sites.filter(isOnIt).map((site) => (
         <Site key={site.id} site={site} left={x(site.ahead)} />
@@ -179,13 +180,15 @@ interface MarkProps {
   mark: MarkHud;
   last: boolean;
   empty: boolean;
+  /** Permille, once he is in sight. */
+  limit: number | null;
   left: number;
 }
 
 /** A place that is no site: nobody climbs down there, but it is good to know of it. */
-function Mark({ mark: { kind, state }, last, empty, left }: MarkProps) {
+function Mark({ mark: { kind, state }, last, empty, limit, left }: MarkProps) {
   const { name, about } = t.marks[kind];
-  const told = about({ state, last, empty });
+  const told = about({ limit: limit === null ? null : t.format.percent(limit), state, last, empty });
   return (
     <span
       className={`token mark ${state}`}

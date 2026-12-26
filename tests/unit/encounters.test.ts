@@ -71,6 +71,22 @@ describe('what becomes of the places in the Fallen City', () => {
     expect(errors.mock.calls).toEqual([]);
   });
 
+  test('as long as the whole city walks past, the view says so, and no card lies on it', () => {
+    const { parade } = screen.view;
+    screen.show(meet('bell_rope', { state: 'busy', choice: 0, left: 5 }));
+    expect(parade.get()).toBe(false);
+    screen.run(3_000);
+    expect(parade.get()).toBe(true);
+    screen.run(45_000);
+    expect(parade.get()).toBe(false);
+    // Whoever looks at another journey meanwhile has nothing to wait for.
+    screen.show(meet('bell_rope', { state: 'over', ending: 'bell_rung' }));
+    screen.run(500);
+    expect(parade.get()).toBe(true);
+    screen.show(meet('stable'));
+    expect(parade.get()).toBe(false);
+  });
+
   test('the bell sounds as long as somebody pulls the rope', () => {
     const toll = vi.spyOn(Noises.prototype, 'toll');
     screen.show(meet('bell_rope', { state: 'busy', choice: 0, left: 240 }));

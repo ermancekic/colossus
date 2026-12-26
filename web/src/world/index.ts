@@ -9,6 +9,7 @@ import { Camera, onGround, zoomSteps } from './camera';
 import { HAND } from './cursors';
 import { EdgeMarks } from './edge-marks';
 import { Land } from './land/land';
+import { goalOf } from './land/valley';
 import { Look } from './look';
 import { createLife } from './life';
 import { Breath } from './light/breath';
@@ -78,8 +79,10 @@ export async function createWorld(
   const camera = new Camera();
   const land = new Land(textures, camera);
   const stage = new Container();
-  const [behind, beastPlace, front] = [new Container(), new Container(), new Container()];
-  const [air, shine] = [new Container(), new Container()];
+  // The names are for whoever looks for something in there, a test for example.
+  const layer = (label: string) => new Container({ label });
+  const [behind, beastPlace, front] = [layer('behind'), layer('beast'), layer('front')];
+  const [air, shine] = [layer('air'), layer('shine')];
   const snow = new Snow(textures);
   const motes = new Motes();
   const light = new Light(textures.one(fx.flake).source);
@@ -298,7 +301,8 @@ export async function createWorld(
     view.broken.set(false);
     tide.reset();
     omens.reset();
-    const moment = { frame: session.frame, dt: 0, realDt: 0, clock: 0, beastX: 0, frost: -Infinity, speed: 0 };
+    const still = { dt: 0, realDt: 0, clock: 0, beastX: 0, goal: null, frost: -Infinity, speed: 0 };
+    const moment: Mutable<Moment> = { frame: session.frame, ...still };
     read(moment);
     tide.update(moment);
     breath.update(moment);
@@ -476,5 +480,6 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 function read(moment: Mutable<Moment>): void {
   const { previous, current, alpha } = moment.frame;
   moment.beastX = lerp(previous[Head.BeastX]!, current[Head.BeastX]!, alpha) / 1000;
+  moment.goal = goalOf(current, moment.goal);
   moment.speed = current[Head.Speed]! / 100;
 }

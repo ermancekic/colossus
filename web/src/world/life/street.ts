@@ -9,12 +9,14 @@ import { FOESLOT_STRIDE, FoeSlot, FrontSlot, FRONTSLOT_STRIDE, Head } from '../.
 import { FOE_KIND, PLACE } from '../../generated/types';
 import type { FrameView } from '../../sim/contract';
 import { waysideTint } from '../land/dusk';
+import { gateBefore } from '../land/valley';
 import { clamp, hash } from '../math';
 import type { Moment, Scene } from '../scene';
 import { Glow } from '../war/glow';
 import { Views } from '../war/views';
 import { Arch } from './arch';
 import { clipOf, frameAt, type Clip } from './clips';
+import { COATS, Coats } from './coats';
 import { Particles, type ParticleKind } from './particles';
 import { Pigeon } from './pigeons';
 import { approach, between } from './rows';
@@ -131,13 +133,17 @@ const GRAIN: ParticleKind = {
 const DOOR = { left: 4, right: 14 } as const;
 
 /** Whether there is a door of a house at this place in the world. */
-export function atDoor({ current }: FrameView, worldX: number): boolean {
+export function atDoor({ frame: { current }, goal }: Pick<Moment, 'frame' | 'goal'>, worldX: number): boolean {
   for (let i = 0; i < current[Head.FrontsLen]!; i++) {
     const door = current[current[Head.FrontsAt]! + i * FRONTSLOT_STRIDE + FrontSlot.Door]! / 1000;
-    if (worldX > door - DOOR.left && worldX < door + DOOR.right) return true;
+    if (worldX > door - DOOR.left && worldX < door + DOOR.right) return !isBeyond(door, goal);
   }
   return false;
 }
+
+/** In the valley nobody has ever lived in houses of stone: there are none behind its gate. */
+const isBeyond = (worldX: number, goal: number | null): boolean =>
+  goal !== null && worldX > gateBefore(goal) && worldX < goal;
 
 const HUSHED = FOE_KIND.indexOf('hushed');
 const GROUND = PLACE.indexOf('ground');
@@ -167,7 +173,6 @@ interface Heard {
 
 class House {
   readonly root = new Container();
-  readonly #art: HouseArt;
   readonly #body = new Sprite();
   readonly #clips: readonly Clip[];
   readonly #slit: Sprite | null;
@@ -183,10 +188,18 @@ class House {
   /** Milliseconds until the next dust falls. */
   #due = 0;
 
-  constructor({ textures }: Scene, look: HouseArt, id: number) {
-    this.#art = look;
+  constructor(
+    { textures }: Scene,
+    coats: Coats,
+    readonly look: HouseArt,
+    readonly coat: number,
+    /** World position. */
+    readonly x: number,
+    id: number,
+  ) {
     this.#id = id;
-    this.#clips = STAGES.map((tag) => clipOf(textures, look.art, tag));
+    const painted = coats.of(look.art, coat);
+    this.#clips = STAGES.map((tag) => ({ ...clipOf(textures, look.art, tag), frames: painted.get(tag)! }));
     this.#body.position.set(-WIDTH / 2, -HEIGHT);
     this.root.addChild(this.#body);
     const { lamp, perches } = look;
@@ -223,7 +236,7 @@ class House {
   lit(stir: number): { x: number; y: number } | null {
     if (!this.#slit) return null;
     this.#slit.visible = this.#stage === 0 && stir < LAMP_OUT;
-    const { x, y, height } = this.#art.lamp;
+    const { x, y, height } = this.look.lamp;
     return this.#slit.visible ? { x: x - WIDTH / 2, y: y + height / 2 - HEIGHT } : null;
   }
 
@@ -236,7 +249,7 @@ class House {
       places++;
     }
     for (; places > 0; places--) {
-      const { ledges } = this.#art;
+      const { ledges } = this.look;
       const [from, to, y] = ledges[Math.floor(Math.random() * ledges.length)]!;
       drop(between(from, to) - WIDTH / 2, y - HEIGHT);
     }
@@ -269,6 +282,7 @@ export class Street {
   readonly #cloud: ParticleKind;
   readonly #glow: Glow;
   readonly #fronts: Views<Front>;
+  readonly #coats: Coats;
   /** How loud it was in the picture before. */
   #stir = NaN;
   #startled = false;
@@ -281,9 +295,10 @@ export class Street {
     this.#dust = new Particles(scene, this.#houses, 180);
     const puffs = scene.textures.tag(fx.puff, 'dust');
     this.#cloud = { ...GRAIN, frames: puffs, life: 900, gravity: 0, drag: 2, floor: Infinity };
+    this.#coats = new Coats(scene.textures);
     this.#fronts = new Views(
       { at: 'FrontsAt', count: 'FrontsLen', stride: FRONTSLOT_STRIDE },
-      (buffer, row, id) => this.#make(buffer[row + FrontSlot.Look]!, id),
+      (buffer, row, id) => this.#make(buffer[row + FrontSlot.Look]!, buffer[row + FrontSlot.X]! / 1000, id),
       ({ house, arch }) => (house ?? arch)!.destroy(),
     );
   }
@@ -299,6 +314,7 @@ export class Street {
     this.#dust.update(step, moment.beastX);
     this.#fronts.update(moment.frame, ({ house, arch }, row) => {
       const worldX = current[row + FrontSlot.X]!;
+      if (isBeyond(worldX / 1000, moment.goal)) return;
       arch?.show(worldX / 1000, moment);
       if (!house) return;
       const x = worldX / 1000 - moment.beastX;
@@ -325,6 +341,7 @@ export class Street {
     for (const { house, arch } of this.#fronts.all()) (house ?? arch)!.destroy();
     this.#glow.destroy();
     this.#houses.destroy({ children: true });
+    this.#coats.destroy();
   }
 
   /** A thin stream of it, and the little cloud that it leaves at the ledge. */
@@ -338,12 +355,24 @@ export class Street {
     }
   }
 
-  #make(look: number, id: number): Front {
+  #make(look: number, x: number, id: number): Front {
     const picture = HOUSES[look];
-    const house = picture ? new House(this.#scene, picture, id) : null;
+    const house = picture ? new House(this.#scene, this.#coats, picture, this.#coatFor(picture, x, id), x, id) : null;
     // Lamps and dust lie before all of them.
     if (house) this.#houses.addChildAt(house.root, 0);
     const arch = house ? null : new Arch(this.#scene, { near: art.archNear, far: art.archFar, span: art.archSpan });
+    if (house) house.root.visible = false;
     return { house, arch, seen: 0 };
+  }
+
+  /** The one that the next house of this look does not wear, so that nobody sees the same house twice. */
+  #coatFor(look: HouseArt, x: number, id: number): number {
+    const away = COATS.map(() => Infinity);
+    for (const { house } of this.#fronts.all()) {
+      if (house?.look === look) away[house.coat] = Math.min(away[house.coat]!, Math.abs(house.x - x));
+    }
+    const first = Math.floor(hash(id, 4) * COATS.length);
+    const coats = away.map((_, i) => (first + i) % COATS.length);
+    return coats.reduce((best, coat) => (away[coat]! > away[best]! ? coat : best));
   }
 }

@@ -199,8 +199,24 @@ export class Sky {
       case 'hushed_lose_us':
         this.#lostUs = true;
         return this.say({ line: t.events.hushed_lose_us([event], beast) }, ROOM.fight, false);
+      case 'ringer_seen':
+        return this.say({ line: t.events.ringer_seen([event], beast) }, ROOM.peace, false);
+      case 'ringer_passed':
+        return this.say({ line: t.events.ringer_passed([event], beast), more: t.sky.relief }, ROOM.fight, false);
+      case 'sleepwalker_wakes':
+        return this.say(
+          { line: t.events.sleepwalker_wakes([event], beast), more: t.sky.seeks, dark: true },
+          ROOM.fight,
+          false,
+        );
+      case 'hushed_mourned':
+        return this.say({ line: t.events.hushed_mourned([event], beast), more: t.sky.nightgown, dark: true });
       case 'ringer_wakes':
-        return this.say({ line: t.events.ringer_wakes([event], beast), dark: true }, ROOM.fight, false);
+        return this.say(
+          { line: t.events.ringer_wakes([event], beast), more: t.sky.bell, dark: true },
+          ROOM.fight,
+          false,
+        );
       case 'ringer_answered':
         return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
       case 'raid_begins':

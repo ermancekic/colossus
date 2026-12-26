@@ -276,6 +276,7 @@ const FACTS: AlertFacts = {
   worst: false,
   lift: 'gone',
   awake: false,
+  brief: false,
 };
 
 test('a load is seen to cost from the point where it does', () => {
@@ -326,6 +327,30 @@ test('the book tells what became of the calf', () => {
     'We fed the calf. It was killed beside us.',
     'We fed the calf.',
   ]);
+});
+
+test('in the middle of a fight every line is short enough to be read', () => {
+  // As many bold letters as fit beside the beast.
+  const most = 25;
+  const told = [
+    t.alerts.stirring({ ...FACTS, brief: true }),
+    t.alerts.stirring({ ...FACTS, brief: true, awake: true }),
+    t.shakenBriefly(0, 1, 15),
+    t.shakenBriefly(2, 0, 15),
+    t.shakenBriefly(2, 3, 15),
+    t.shakenBriefly(0, 0, 15),
+    t.shakenBriefly(0, 0, 0),
+  ];
+  expect(told).toEqual([
+    'Something turns over',
+    'They are awake',
+    '1 thrown off, 15 damaged',
+    '2 houses gone, 15 damaged',
+    '3 of us, 2 houses gone',
+    '15 houses damaged',
+    'Nothing fell.',
+  ]);
+  for (const line of told) expect(line.length, line).toBeLessThanOrEqual(most);
 });
 
 test('nobody looks back in the way somebody before them did', () => {
