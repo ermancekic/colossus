@@ -2,6 +2,7 @@ import type { TextureSource } from 'pixi.js';
 import { landExtras } from '../../assets/manifest';
 import type { Camera } from '../camera';
 import type { WeatherView } from '../light/weather';
+import { smoothstep } from '../math';
 import { Painting } from '../painting';
 import { pixelMesh, writeFrame } from '../pixels';
 import type { TextureStore } from '../scene';
@@ -25,18 +26,33 @@ uniform vec3 uAir;
 uniform float uShown;
 /** Lightning: its column, how it is bent, how brightly it lights the clouds, and how much of the bolt itself is seen. */
 uniform vec4 uBolt;
+/** How strongly a rainbow stands before it. */
+uniform float uBow;
 ${DITHER}
 ${DUSK}
 float scatter(vec2 at) { return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453); }
 
 /** Columns and rows from one cloud to the next. */
 const vec2 APART = vec2(150.0, 72.0);
+const vec3 FLASH = vec3(0.78, 0.8, 1.0);
 /** So far within it is a closed blanket without any gaps. */
 const float CLOSED = 150.0;
 
 /** How far within the front a place is: it towers up from where it begins, and lifts from the horizon where it ends. */
 float within(float column, float height) {
   return min((column - uSpan.x) * uSteep - height, height - (column - uSpan.y) * uSteep);
+}
+
+/** The bolt runs down in crooked steps, and one arm of it ends in the air. */
+float struck(float column, float height) {
+  float row = floor(height / 11.0);
+  float part = fract(height / 11.0);
+  float bend = mix(scatter(vec2(row, uBolt.y)), scatter(vec2(row + 1.0, uBolt.y)), part) - 0.5;
+  float trunk = abs(column - uBolt.x - 26.0 * bend - 0.09 * height);
+  float arm = mix(scatter(vec2(row, uBolt.y + 5.0)), scatter(vec2(row + 1.0, uBolt.y + 5.0)), part) - 0.5;
+  float fork = height > 95.0 || height < 40.0 ? 99.0 : abs(column - uBolt.x + 0.55 * (95.0 - height) - 14.0 * arm - 9.0);
+  if (height > 210.0) return 0.0;
+  return max(1.0 - 0.34 * floor(trunk), 0.6 - 0.34 * floor(fork));
 }
 
 /** The foremost cloud at this place: how bright it is, below 0 none. */
@@ -74,11 +90,23 @@ void main() {
   light = max(light, 0.0);
   // Its outer billows still stand in the sun.
   float rim = exp(-max(inside, 0.0) / 120.0);
-  vec3 color = mix(uDeep, uLit, light * (0.34 + 0.66 * rim));
+  vec3 color = mix(uDeep, uLit, light * (0.42 + 0.58 * rim));
   color *= 1.0 - 0.22 * smoothstep(120.0, 460.0, height);
   // Below it hangs what falls from it.
-  float below = floor(smoothstep(170.0, 10.0, height) * 12.0 + grain) / 12.0;
+  float below = floor((1.0 - smoothstep(10.0, 170.0, height)) * 12.0 + grain) / 12.0;
   color = mix(color, uAir, 0.9 * below * smoothstep(0.0, 60.0, inside));
+  if (uBolt.z > 0.0) {
+    vec2 away = vec2(column - uBolt.x, 1.3 * (height - 150.0));
+    float near = exp(-dot(away, away) / 42000.0);
+    color += FLASH * floor(uBolt.z * (0.12 + near * (0.35 + 0.65 * light)) * 10.0 + grain) / 10.0 * 0.62;
+    if (uBolt.w > 0.0) color = mix(color, vec3(0.97, 0.96, 1.0), clamp(struck(column, height), 0.0, 1.0));
+  }
+  if (uBow > 0.0) {
+    float ring = (length(vec2(column + 70.0, height + 130.0)) - 385.0) / 30.0;
+    vec3 hues = clamp(vec3(1.6 - abs(ring - 0.95) * 3.4, 1.5 - abs(ring - 0.55) * 4.2, 1.6 - abs(ring - 0.18) * 4.2), 0.0, 1.0);
+    float bow = step(0.0, ring) * step(ring, 1.0) * uBow * smoothstep(20.0, 90.0, inside) * (0.35 + 0.65 * below);
+    color += hues * floor(bow * 8.0 + grain) / 8.0 * 0.3;
+  }
   // It takes the light of the hour like the mountains, but less of it, so that they stand out before it. The red sky burns below it.
   finalColor = dusky(vec4(color, 1.0), 0.65) + vec4(uEmbers * (0.4 * light + 0.9 * below), 0.0);
 }`;
@@ -109,6 +137,7 @@ export class Bank {
         uAir: { value: new Float32Array(3), type: 'vec3<f32>' },
         uShown: { value: 0, type: 'f32' },
         uBolt: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uBow: { value: 0, type: 'f32' },
       },
       { dusk },
     );
@@ -123,7 +152,8 @@ export class Bank {
     this.painting.fit(width, height, zoom);
   }
 
-  update({ look, shown, sky }: WeatherView, camera: Camera): void {
+  /** `sun`: how brightly it shines from the right, 0..1. */
+  update({ look, shown, sky, road, bolt, showing }: WeatherView, sun: number, camera: Camera): void {
     const { painting } = this;
     const { zoom } = camera;
     const u = this.#uniforms;
@@ -138,6 +168,13 @@ export class Bank {
     u.uDeep.set(look.deep);
     u.uLit.set(look.lit);
     u.uAir.set(look.air);
+    u.uBolt[0] = bolt.x;
+    u.uBolt[1] = bolt.number % 97;
+    u.uBolt[2] = Math.round(bolt.light * STEPS) / STEPS;
+    u.uBolt[3] = bolt.seen;
+    // Where the rain has passed us it stands before the sun.
+    const passes = smoothstep(260, -60, road.to) * smoothstep(-820, -480, road.to);
+    u.uBow = showing === 'rain' ? Math.round(sun * shown * passes * STEPS) / STEPS : 0;
     painting.show(u.uHome[1]! + FOOT / 2);
     painting.uses(0, u.uShown);
     painting.uses(1, u.uHome[1]!);
@@ -147,6 +184,7 @@ export class Bank {
     painting.uses(5, look.deep[0]);
     painting.uses(6, u.uBolt[2]!);
     painting.uses(7, u.uBolt[3]!);
+    painting.uses(12, u.uBow);
     dusk.uniforms.uDusk.forEach((part, i) => painting.uses(8 + i, part));
   }
 }

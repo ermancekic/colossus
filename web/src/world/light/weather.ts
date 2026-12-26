@@ -101,6 +101,19 @@ const BLOWN_OUT = -900;
 /** The share of the wind that never ceases, the rest comes in gusts. */
 const STEADY = 0.4;
 
+/**
+ * Lightning far away: milliseconds from one to the next, how brightly it lights
+ * the clouds from its first moment on, two short flares and a glow, and how
+ * often one sees the bolt itself, for so long.
+ */
+const BOLTS = {
+  every: [4500, 13_000],
+  flares: [0, 70, 130, 190, 620],
+  lights: [1, 0.25, 0.85, 0.5, 0],
+  seen: 0.65,
+  lasts: 210,
+} as const;
+
 /** A roar is heard this many ticks after the beast has opened its mouth. */
 const SOUNDS = 5;
 /** What it does to the fog: where it comes from, units per second, how far it gets, and milliseconds until the fog closes again. */
@@ -144,6 +157,8 @@ export class WeatherView {
   readonly gale = { steady: 0, gust: 0, front: 0, waves: 0 };
   /** How tightly every cloth is stretched, 0..1: three seconds before a gust nothing hangs down any more. */
   taut = 0;
+  /** Lightning on the horizon: units from the beast's resting place, which one it is, how bright the clouds are, and the bolt itself, 0..1. */
+  readonly bolt = { x: 0, number: 0, light: 0, seen: 0 };
   /** The hole that a roar has torn into the fog, and how open it is, 0..1. */
   readonly torn = { x: ROAR.x, y: ROAR.y, radius: 0, open: 0 };
 
@@ -152,14 +167,15 @@ export class WeatherView {
   #wetFrom = Infinity;
   #clock = -1;
   #roared = Infinity;
-  /** Milliseconds since the latest gust was at the beast. */
+  /** Milliseconds since the latest gust was at the beast, and since the latest lightning, below 0 until the next one. */
   #blown = Infinity;
+  #struck = -BOLTS.every[0];
 
   /** Another journey is shown, which may already be in the middle of it. */
   reset(): void {
     this.#clock = -1;
     this.showing = null;
-    this.shown = this.wet.amount = this.torn.open = this.taut = 0;
+    this.shown = this.wet.amount = this.torn.open = this.taut = this.bolt.light = this.bolt.seen = 0;
     this.#roared = this.#blown = Infinity;
   }
 
@@ -198,6 +214,7 @@ export class WeatherView {
     this.#soak(step, beastX);
     this.#blow(current[Head.Gust]!, alpha, step, calm);
     this.#tear(current[Head.Roar]!, step);
+    this.#strike(moment.dt, calm, camera);
   }
 
   /** `left`: how much of it the frost has not eaten up. */
@@ -258,6 +275,32 @@ export class WeatherView {
     gale.waves += (step / 1000) * (calm ? 0 : 1.4 + 6 * Math.abs(this.blows(0)));
     const warned = Math.abs(this.wind) * smoothstep(WARNS + 3, WARNS - 4, 10 * away);
     this.taut = calm ? Math.abs(gale.steady) : Math.max(warned, Math.abs(this.blows(0)));
+  }
+
+  /** Never for whoever asked for less motion. */
+  #strike(ms: number, calm: boolean, { right }: Camera): void {
+    const { bolt, sky } = this;
+    const { every, flares, lights, seen, lasts } = BOLTS;
+    const thunders = this.look.thunder && this.shown > 0.5 && !calm;
+    const from = Math.max(sky.from + 170, 40);
+    const to = Math.min(sky.to - 60, right - 10);
+    if (!thunders || (this.#struck < 0 && from >= to)) {
+      this.#struck = Math.min(this.#struck, -every[0] / 3);
+      bolt.light = bolt.seen = 0;
+      return;
+    }
+    const waited = this.#struck < 0;
+    this.#struck += ms;
+    if (waited && this.#struck >= 0) {
+      this.#struck = 0;
+      bolt.x = Math.round(from + (to - from) * Math.random());
+      bolt.number++;
+    }
+    const after = flares.findIndex((flare) => flare > this.#struck);
+    if (after < 0) this.#struck = -(every[0] + (every[1] - every[0]) * Math.random());
+    const part = after > 0 ? (this.#struck - flares[after - 1]!) / (flares[after]! - flares[after - 1]!) : 0;
+    bolt.light = after > 0 ? lerp(lights[after - 1]!, lights[after]!, part) : 0;
+    bolt.seen = after > 0 && this.#struck < lasts && (bolt.number * 0.618) % 1 < seen ? 1 : 0;
   }
 
   #tear(roar: number, step: number): void {

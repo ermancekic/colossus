@@ -45,7 +45,7 @@ export class Ropes {
     this.#pass++;
     this.#clock = moment.clock;
     // While walking the free end trails behind.
-    this.#trail = this.#scene.calm ? 0 : -moment.speed * 0.22;
+    this.#trail = this.#scene.calm ? 0 : -moment.speed * 0.22 + 22 * this.#scene.weather.blows(0);
     for (const building of this.#town.all()) {
       if (building.kind !== 'lift') continue;
       const goal = building.flags & ROPE_DOWN ? 1 : 0;

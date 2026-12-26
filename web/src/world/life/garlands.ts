@@ -45,7 +45,8 @@ export class Garlands {
 
   update(): void {
     if (this.#layout !== this.#town.layout) this.#hang();
-    const { crimson } = this.#scene.tide;
+    const { tide, weather } = this.#scene;
+    const { crimson } = tide;
     for (const { sprite, from, fromHook, to, toHook } of this.#garlands) {
       // One string after the other is exchanged for rags and bones.
       sprite.texture = scatter(from.id, 11) < crimson ? this.#rags : this.#pennants;
@@ -55,6 +56,8 @@ export class Garlands {
       sprite.position.set(x, y);
       sprite.scale.x = width / LENGTH;
       sprite.skew.y = Math.atan2(to.y(toHook) - y, width);
+      // The pennants hang from it, so the wind lifts them to its side.
+      sprite.skew.x = -1.05 * weather.blows(x);
     }
   }
 

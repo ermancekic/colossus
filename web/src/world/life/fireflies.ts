@@ -42,11 +42,13 @@ export class Fireflies {
 
   update(moment: Moment): void {
     const { current } = moment.frame;
-    const { hours, chill, tide } = this.#scene;
+    const { hours, chill, tide, weather } = this.#scene;
     // They are as shy of blood and cold as the butterflies.
     const mild = current[Head.Cold]! < 100 && chill < 0.4 && tide.crimson < 0.5;
     const wanted = mild ? LANDSCAPES[current[Head.Biome]!]!.fireflies : 0;
-    this.#flies.forEach((fly, i) => this.#dance(fly, moment, hours.night, i < wanted));
+    // In the rain they sit under their leaves.
+    const night = hours.night * (weather.look.wet ? 1 - weather.at(0) : 1);
+    this.#flies.forEach((fly, i) => this.#dance(fly, moment, night, i < wanted));
     this.#glow.settle();
   }
 

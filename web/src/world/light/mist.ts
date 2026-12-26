@@ -1,5 +1,6 @@
 import type { TextureSource } from 'pixi.js';
 import type { Camera } from '../camera';
+import { tints } from '../land/dusk';
 import { DITHER } from '../land/paint';
 import { Painting } from '../painting';
 import { pixelMesh } from '../pixels';
@@ -105,6 +106,7 @@ export class Mist {
       painting.view.visible = Boolean(seen);
       if (!seen) continue;
       painting.view.position.set(0, camera.groundY - TOP * camera.zoom);
+      painting.view.tint = tints.smoke;
       u.uCorner[0] = Math.round(camera.left);
       u.uAlong[0] = Math.round(beastX) + slip;
       u.uAlong[1] = Math.floor((this.#drifted * TURNS) / Math.max(TURNS, mist.flows)) * Math.max(1, mist.flows / TURNS);

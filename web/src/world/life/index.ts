@@ -19,6 +19,7 @@ import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
 import { Sites } from './sites';
+import { Streamers } from './streamers';
 import { Street } from './street';
 import { Town } from './town';
 import { Vacant } from './vacant';
@@ -31,7 +32,7 @@ const TRIUMPH_MS = 15_000;
 /** What rings under an axe or a pick. Nobody hears berries. */
 const RINGS: readonly SiteKind[] = ['grove', 'rock'];
 /** Wind, smoke and dust stop with us while everybody holds their breath. */
-const HOLD_STILL: readonly string[] = ['town', 'ropes', 'wrecks', 'wildlife', 'effects'];
+const HOLD_STILL: readonly string[] = ['town', 'streamers', 'ropes', 'wrecks', 'wildlife', 'effects'];
 
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
@@ -39,6 +40,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   // Right after the town, so that stains lie on the houses but behind the people.
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
+  const streamers = new Streamers(scene, town);
   const ropes = new Ropes(scene, town);
   const noises = new Noises(scene, town);
   // Before the people, so that they stand in front of the dead and of the flames.
@@ -82,6 +84,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     noises,
     war,
     ropes,
+    streamers,
     garlands,
     blood,
     town,
@@ -146,6 +149,16 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         }
         birds.scare();
         break;
+      case 'gust':
+        birds.scare();
+        scene.jolt(event.held ? 0.3 : 0.6);
+        // It breaks on whatever stands up there.
+        for (const { kind, level, root, height, width, finished } of town.all()) {
+          if (kind !== 'deck' && level === 0) continue;
+          effects.dust(root.x + width / 2, root.y - height * 0.6, 8, 2);
+          if (finished && !event.held) effects.crumbs('wood', root.x + width * 0.4, root.y - height * 0.7, 1, 3);
+        }
+        break;
       case 'foes_slain':
         if (event.kind === 'wyrm') triumph = TRIUMPH_MS;
         break;
@@ -198,6 +211,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['town', (moment, step) => town.update(moment, step)],
     ['blood', (moment, step) => blood.update(moment, step)],
     ['garlands', () => garlands.update()],
+    ['streamers', (moment, step) => streamers.update(moment, step)],
     ['ropes', (moment, step) => ropes.update(moment, step)],
     ['people', (moment, step) => people.update(moment, step)],
     ['lanterns', (moment, step) => lanterns.update(moment, step)],

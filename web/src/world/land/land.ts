@@ -410,7 +410,7 @@ export class Land {
     const sunny = (1 - hours.night) * (1 - overcast(weather, camera.home.right));
     const shafts = (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * sunny;
     this.#glow.update(sky.sun, shafts, hours.red, ms, camera);
-    this.#bank.update(weather, camera);
+    this.#bank.update(weather, (1 - hours.night) * (1 - this.#reign) * (1 - cold), camera);
 
     const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#reign);
     this.#wake.update(this.last, behind, this.#backdrops[left]!.air, moment.clock, camera);

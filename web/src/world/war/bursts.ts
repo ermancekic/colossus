@@ -56,11 +56,12 @@ export class Bursts {
         drag: 0.2,
         flutter: 6,
         thins: true,
+        light: 0.3,
       },
-      dust: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1150, drag: 2.6 },
-      cloud: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1900, drag: 3.2 },
+      dust: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1150, drag: 2.6, light: 0.3 },
+      cloud: { ...PLAIN, frames: textures.tag(fx.puff, 'dust'), life: 1900, drag: 3.2, light: 0.3 },
       spark: { ...PLAIN, life: 520, gravity: 150, drag: 0.8 },
-      ember: { ...PLAIN, life: 1700, gravity: -9, drag: 0.5, flutter: 16 },
+      ember: { ...PLAIN, life: 1700, gravity: -9, drag: 0.5, flutter: 16, light: 0.4 },
       clod: { ...PLAIN, life: 2400, gravity: 340, floor: LYING },
       scrap: {
         ...PLAIN,
@@ -71,7 +72,7 @@ export class Bursts {
         spin: 7,
         floor: LYING,
       },
-      feather: { ...PLAIN, life: 2600, gravity: 26, drag: 1.4, flutter: 18, floor: LYING },
+      feather: { ...PLAIN, life: 2600, gravity: 26, drag: 1.4, flutter: 18, floor: LYING, light: 0.8 },
     } satisfies Record<string, ParticleKind>;
   }
 

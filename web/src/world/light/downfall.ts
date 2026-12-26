@@ -134,8 +134,10 @@ export class Downfall {
       if (drop.landed >= 0) this.#splash(drop, dt);
       else this.#fall(drop, kind, weather, beastX, dt / 1000);
       const x = drop.x - beastX;
-      if (drop.landed > RING.length * SPLASH_MS || x < camera.left - MARGIN)
+      if (drop.landed > RING.length * SPLASH_MS || x < camera.left - MARGIN) {
         this.#enter(drop, kind, weather, beastX, camera, false);
+        this.#fall(drop, kind, weather, beastX, 0);
+      }
       const { quad } = drop;
       const there = i < kind.count && drop.luck < weather.at(x);
       quad.alpha = there ? kind.alpha * (drop.near ? NEAR.paler : 1) : 0;

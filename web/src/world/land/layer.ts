@@ -141,7 +141,7 @@ const vec2 ROAD = vec2(3.0, 27.0);
 vec3 flooded(vec3 color, vec2 cell, float wet) {
   vec2 spot = vec2(cell.x + uLap, cell.y);
   color *= 1.0 - 0.3 * wet;
-  float road = smoothstep(ROAD.x - 2.0, ROAD.x + 3.0, cell.y) * smoothstep(ROAD.y + 2.0, ROAD.y - 4.0, cell.y);
+  float road = smoothstep(ROAD.x - 2.0, ROAD.x + 3.0, cell.y) * (1.0 - smoothstep(ROAD.y - 4.0, ROAD.y + 2.0, cell.y));
   float deep = 0.78 * hollow(spot / vec2(42.0, 5.5)) + 0.22 * hollow(spot / vec2(9.0, 2.0) + 40.0);
   deep = deep * road - 1.0 + 0.4 * wet;
   float glitter = scatter(vec2(floor(spot.x / 5.0), spot.y + 0.37 * uWet.z));
