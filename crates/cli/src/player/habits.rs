@@ -164,6 +164,8 @@ const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: 
 /// Knows how to do it, and has only heard of it.
 const QUIET: Option<Stealth> = Some(Stealth { stops: 650, goes_on: 150, holds: true, mutes: true });
 const CLUMSY: Option<Stealth> = Some(Stealth { stops: 850, goes_on: 450, holds: false, mutes: false });
+/// Heeds nobody until they stand between us, and only then does what the game advises.
+const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -454,16 +456,19 @@ pub fn travellers() -> Vec<Habits> {
     all
 }
 
-/// Quietly or loudly through every city there is, with a town that has just enough
-/// guards, with one full of weapons and with one that has none.
-pub fn manners() -> [Habits; 6] {
+/// Quietly, quiet too late or loudly through every city there is, with a town that has
+/// just enough guards, with one full of weapons and with one that has none.
+pub fn manners() -> [Habits; 9] {
     let through = |name, stealth, habits: Habits| Habits { name, stealth, ..habits.going(Route::Seek(Biome::Ruins)) };
     [
         through("sorgfältig, leise", QUIET, CAREFUL),
+        through("sorgfältig, spät", LATE, CAREFUL),
         through("sorgfältig, laut", None, CAREFUL),
         through("kriegerisch, leise", QUIET, WARLIKE),
+        through("kriegerisch, spät", LATE, WARLIKE),
         through("kriegerisch, laut", None, WARLIKE),
         through("wehrlos, leise", QUIET, UNARMED),
+        through("wehrlos, spät", LATE, UNARMED),
         through("wehrlos, laut", None, UNARMED),
     ]
 }

@@ -91,7 +91,7 @@ fn ends<'a>(text: &mut String, who: &str, groups: impl Iterator<Item = (&'a str,
 pub fn manners(text: &mut String, groups: &[Group]) -> Result {
     writeln!(
         text,
-        "Immer durch die Ruinen, sooft es geht: Leise heißt gehen, stehen und lauschen, laut heißt weitergehen und kämpfen, bis niemand mehr zu wecken ist.\n"
+        "Immer durch die Ruinen, sooft es geht: Leise heißt gehen, stehen und lauschen, spät erst dann stillstehen, wenn sie zwischen uns sind, laut heißt weitergehen und kämpfen, bis niemand mehr zu wecken ist.\n"
     )?;
     ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
     writeln!(

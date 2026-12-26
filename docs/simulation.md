@@ -244,7 +244,7 @@ Regeln in `lands/ruins.rs`, die Häuser am Weg in `lands/street.rs`, jede Zahl i
 - **An der Gabelung** steht der Preis in Zeit (`Catch::stops`, `ticks`): gerechnet mit der Länge des Wegstücks, dem normalen Schritt und dem, was in unserer Stadt dauernd Lärm macht, also Trommel, Baustellen und Gebäude auf Hochdecks. Ein Halt nimmt 700 zurück und kostet eine Viertelminute. `suits` heißt: ohne einen Halt.
 - **Was bleibt:** Das Kind hinter dem Vorhang wacht nach vier Minuten auf (+9 % Mut), das fremde Buch steht mit 212 Namen in unserem (`Record::carried`), und `Record::passed` weiß von jeder Landschaft, ob dort jemand unseretwegen aufgewacht ist, auch ein Schlafwandler. An der Grenze sagt es `LandLeft`, und wer leise war, bekommt einen Abschied.
 
-**Leise oder laut:** Beides trägt, je nach Stadt (`colossus worth manners`). Wer sorgfältig baut, kommt leise und laut gleich oft an (je 83 von 100). Laut spart je Wegstück gut 10 Sekunden Vorsprung und kostet je Reise 6,7 statt 2,3 Menschen. Eine Stadt voller Waffen fährt laut besser, auch weil die offenen Häuser sie nähren. Ohne eine Waffe bricht bei Lärm schon auf Wegstück 2 im Mittel sechsmal jemand schwer verwundet zusammen, ab Wegstück 4 sterben drei und mehr je Durchquerung, und nur 19 von 100 kommen an.
+**Leise oder laut:** Beides trägt, je nach Stadt (`colossus worth manners`). Wer sorgfältig baut, kommt leise und laut gleich oft an (je 83 von 100). Laut spart je Wegstück gut 10 Sekunden Vorsprung und kostet je Reise 6,7 statt 2,1 Menschen. Wer nicht auf das Ohr achtet, aber stillsteht, sobald sie aufstehen, kommt so gut durch wie der Leise: Sie zu wecken kostet nur die Viertelminute. Blut kostet es erst, wenn man dann weitermacht. Eine Stadt voller Waffen fährt laut besser, auch weil die offenen Häuser sie nähren. Ohne eine Waffe bricht bei Lärm schon auf Wegstück 2 im Mittel sechsmal jemand schwer verwundet zusammen, ab Wegstück 4 sterben drei und mehr je Durchquerung, und nur 21 von 100 kommen an.
 
 ## Begegnungen
 
@@ -308,7 +308,7 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Ent
 | `colossus visit <Landschaft> [--at <Anlass>] [--seed <Welt>] > stelle.colossus.json` | ein Spielstand fünf Sekunden vor einem Anlass in dieser Landschaft, siehe unten |
 | `colossus worth buildings` | was es kostet, auf ein Gebäude zu verzichten oder damit anzufangen |
 | `colossus worth lands [Partien]` | was der Bericht über die Landschaften sagt, mit mehr Partien (sonst 600) und dem Gabelungsversuch nach Lage |
-| `colossus worth manners [Partien]` | leise oder laut durch die Fallen City, für drei Arten von Städten |
+| `colossus worth manners [Partien]` | leise, zu spät leise oder laut durch die Fallen City, für drei Arten von Städten |
 
 **In eine Landschaft springen:** `colossus visit highland --at raid` sucht Welt für Welt eine Reise, in der es dazu kommt, und schreibt den Stand davor auf die Standardausgabe, Welt, Spieler, Wegstück und Uhrzeit auf die Fehlerausgabe. Gespielt wird mit `Route::Seek`, der die Landschaft nimmt, wann immer sie angeboten wird, vom sorgfältigen, kriegerischen und roten Spieler. An den Regeln ändert das nichts, der Stand ist erspielt. Er zählt nur, wenn der Anlass auch eintritt, falls danach niemand etwas tut. Das erste Wegstück ist ausgenommen. Landschaften heißen wie in `Biome`, klein geschrieben. `--seed` nennt die erste Welt, in der gesucht wird: Eine andere Zahl gibt eine andere Stadt.
 
@@ -338,7 +338,7 @@ Ziele, an denen die Zahlen hängen:
 - Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf und roter Weg (je 60 bis 85) sind echte Möglichkeiten, Blutrausch endet im Untergang. Eine Stadt voller Waffen ist klein und beweglich, darum wiegen Nester und Kessel schwer.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
-Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 33, »eilt immer« mit 44 und der rote Weg mit 87 von 100, dazu die zweite Reise, die nur jedem siebten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
+Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 32, »eilt immer« mit 45 und der rote Weg mit 87 von 100, dazu die zweite Reise, die nur jedem siebten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
 
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 60 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 

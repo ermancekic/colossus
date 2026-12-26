@@ -40,13 +40,14 @@ impl Player {
             return;
         };
         let hud = view.hud;
-        let watch = land.ringer.as_ref();
+        let heeds = stealth.stops < i32::MAX;
+        let watch = land.ringer.as_ref().filter(|_| heeds);
         let watch = watch.filter(|he| he.state == MarkState::Idle && (0..SLEEPER_NEAR).contains(&he.ahead));
         // Below that he does not hear them, and more than halfway there they walk softly.
         let safe = watch.map(|he| he.limit - TO_BE_SAFE);
         let stops = safe.map_or(stealth.stops, |safe| stealth.stops.min(safe));
         let goes_on = safe.map_or(stealth.goes_on, |safe| stealth.goes_on.min(safe / 2));
-        let walks = land.walker.as_ref().is_some_and(|walker| walker.ahead < WALKER_NEAR);
+        let walks = heeds && land.walker.as_ref().is_some_and(|walker| walker.ahead < WALKER_NEAR);
         self.soft = walks || safe.is_some_and(|safe| land.value > safe / 2);
         let out = land.lull == Some(Lull::Border) || land.value + hud.route.leg_left / WALKS * WALKS_LOUD < 950;
         let nearly_out = watch.is_none() && out;
