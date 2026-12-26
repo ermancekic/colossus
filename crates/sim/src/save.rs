@@ -7,6 +7,7 @@ use crate::names;
 use crate::red::Red;
 use crate::rng::fnv;
 use crate::sim::Start;
+use crate::sky::Sky;
 use crate::tales::Tales;
 use crate::town::Balance;
 use crate::tuning::{FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
@@ -158,6 +159,8 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
                 *kinds = json!(all.filter(|kind| bits >> kind.index() & 1 == 1).collect::<Vec<&Encounter>>());
             }
         }
+        // Day and night, which begin in the morning, and the weather.
+        add(&mut state, "sky", json!(Sky::default()));
     }
     // Versions 5 to 9 also have new parts of the war, wishes that take their time,
     // fire on the road and attacks in two waves. They begin at nothing: see the

@@ -4,7 +4,7 @@
 //! what else happens in the game.
 
 use crate::Sim;
-use crate::api::{Biome, Event, Good, Goods, OutcomeKind, Pace, RoadSign, SiteKind};
+use crate::api::{Biome, Event, Good, Goods, OutcomeKind, Pace, RoadSign, SiteKind, SkyPower};
 use crate::beast::share;
 use crate::rng::Rng;
 use crate::tuning::*;
@@ -15,6 +15,8 @@ use std::cmp::Reverse;
 const FORKS: u32 = 1;
 const SITES: u32 = 2;
 const OPENING: u32 = 3;
+/// 4 belongs to what else a land has by the road.
+const SKIES: u32 = 5;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -226,10 +228,24 @@ impl Route {
         }
     }
 
+    pub fn path(&self) -> u32 {
+        self.path
+    }
+
+    /// The path that leads over this branch of the fork.
+    pub fn path_behind(&self, option: usize) -> u32 {
+        self.path.wrapping_mul(31).wrapping_add(option as u32 + 1)
+    }
+
+    /// For the weather over a leg, by the path that leads there and its number.
+    pub fn luck_of_sky(&self, path: u32, number: u32) -> Rng {
+        Rng::new([self.seed[0] ^ path, self.seed[1] ^ number], SKIES)
+    }
+
     /// The beast has reached the signpost.
     fn take_branch(&mut self, option: usize) {
         let leg = self.options[option];
-        self.path = self.path.wrapping_mul(31).wrapping_add(option as u32 + 1);
+        self.path = self.path_behind(option);
         self.options.clear();
         self.next = Some(leg);
         self.scatter_sites(&leg, &[]);
@@ -427,6 +443,11 @@ impl Route {
         self.frost_x = (self.frost_x + way).min(limit).max(self.frost_x);
     }
 
+    /// The last leg that is known already and its number.
+    pub fn newest_leg(&self) -> (Leg, u32) {
+        self.next.map_or((self.leg, self.index), |leg| (leg, self.index + 1))
+    }
+
     /// The leg at a world position and its number, if it is known already.
     pub fn leg_at(&self, x: i32) -> Option<(Leg, u32)> {
         let next = self.next.map(|leg| (leg, self.index + 1));
@@ -460,7 +481,7 @@ impl Route {
         gone
     }
 
-    fn last_leg(&self) -> bool {
+    pub fn last_leg(&self) -> bool {
         self.index + 1 >= self.legs && self.next.is_none()
     }
 
@@ -473,8 +494,10 @@ impl Route {
 }
 
 impl Sim {
+    /// Never so little that a site by the road comes too suddenly to send for it.
     pub(crate) fn sight(&self) -> i32 {
-        if self.town.scout_at_work() { SIGHT_SCOUT } else { SIGHT }
+        let usual = if self.town.scout_at_work() { SIGHT_SCOUT } else { SIGHT };
+        self.climate().of(SkyPower::Sight, usual).max(READY_AHEAD)
     }
 
     /// Where the beast goes when nobody decides: to grass when it is hungry,

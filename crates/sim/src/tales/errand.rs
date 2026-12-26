@@ -76,7 +76,7 @@ impl Sim {
             Place::Rope => {
                 self.keep_rope_down(lift);
                 person.doing = Doing::Climb;
-                person.h = (person.h - ROPE_DOWN).max(0);
+                person.h = (person.h - self.on_rope(ROPE_DOWN)).max(0);
                 if person.h == 0 {
                     person.place = Place::Ground;
                     person.x += self.beast.x;

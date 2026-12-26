@@ -1,7 +1,7 @@
 //! Jobs at the buildings, and who gets which job, home and building site.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Job, Place, Reject, Trouble};
+use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Job, Place, Reject, SkyPower, Trouble};
 use crate::beast::share;
 use crate::people::{Act, Resident};
 use crate::town::Building;
@@ -70,9 +70,15 @@ impl Sim {
         person.act = next;
     }
 
+    /// Growth in the beds per tick for one pair of hands, 0 while the frost is too close.
+    fn garden_grows(&self) -> i32 {
+        if self.cold() > HURT_COLD_ABOVE { 0 } else { self.climate().of(SkyPower::Garden, GARDEN_GROWS) }
+    }
+
     /// Tends the beds. Returns the way to the store when they are ripe.
     fn garden(&mut self, person: &mut Resident, at: u32) -> Option<Act> {
-        if self.cold() > HURT_COLD_ABOVE {
+        let grows = self.garden_grows();
+        if grows == 0 {
             person.doing = Doing::Idle;
             return None;
         }
@@ -80,7 +86,7 @@ impl Sim {
         let to = self.nearest_store(person);
         let effort = self.effort(person);
         let garden = self.town.get_mut(at)?;
-        garden.growth = (garden.growth + share(GARDEN_GROWS, effort)).min(FULL);
+        garden.growth = (garden.growth + share(grows, effort)).min(FULL);
         if garden.growth < FULL || full {
             return None;
         }
@@ -372,7 +378,7 @@ impl Sim {
             Some(Trouble::NoWorkers)
         } else {
             match building.kind {
-                BuildingKind::Garden if self.cold() > HURT_COLD_ABOVE => Some(Trouble::TooCold),
+                BuildingKind::Garden if self.garden_grows() == 0 => Some(Trouble::TooCold),
                 BuildingKind::Garden | BuildingKind::Lift | BuildingKind::Store if self.stores_full() => {
                     Some(Trouble::StoresFull)
                 }

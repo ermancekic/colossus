@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 6;
+pub const FRAME_VERSION: i32 = 7;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -34,6 +34,9 @@ pub const ROAR_LASTS: i32 = crate::tuning::ROAR_LASTS;
 /// middle to both sides, milli-units.
 pub const ROAD_FIRE_LASTS: u32 = crate::tuning::ROAD_FIRE_TICKS;
 pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
+/// Ticks of each part of the day, in the order of `DayPart`, and of a whole one.
+pub const DAY: [u32; 4] = crate::tuning::DAY;
+pub const DAY_TICKS: u32 = crate::tuning::DAY_TICKS;
 
 slots! {
     /// Header slots.
@@ -130,6 +133,24 @@ slots! {
         /// and the world position of its middle, milli-units.
         RoadFire,
         RoadFireX,
+        /// Ticks since the beginning of the morning, up to `DAY_TICKS`. Never to be
+        /// mixed between two ticks: the sun would run back at the end of the night.
+        DayTime,
+        /// Permille of darkness.
+        Night,
+        /// Permille, negative when it is cold, without the frost.
+        Warmth,
+        /// 0 none, 1 + `Weather`, from the moment it can be seen on the road ahead.
+        Weather,
+        /// Permille of it at the beast.
+        WeatherPower,
+        /// World positions of its edges, milli-units.
+        WeatherFrom,
+        WeatherTo,
+        /// Permille, negative against the way we walk.
+        Wind,
+        /// How far one sees from the beast's centre, milli-units.
+        Sight,
     }
 }
 

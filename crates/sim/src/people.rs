@@ -6,7 +6,7 @@
 //! climbed or fallen.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Grudge, Loss, Place, Thought};
+use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Grudge, Loss, Place, SkyPower, Thought};
 use crate::beast::{share, way};
 use crate::names;
 use crate::route::FrostStage;
@@ -423,7 +423,7 @@ impl Sim {
         let cold = self.cold();
         let asleep = matches!(person.act, Act::Sleep { .. }) && person.doing == Doing::Sleep;
         let harder = 1_000 + PEOPLE_COLD * cold / 1_000;
-        let hunger = if asleep { PEOPLE_HUNGER / 2 } else { PEOPLE_HUNGER };
+        let hunger = self.climate().of(SkyPower::Hunger, if asleep { PEOPLE_HUNGER / 2 } else { PEOPLE_HUNGER });
         person.fed = (person.fed - share(hunger, harder)).max(0);
         let tire = match person.act {
             Act::Sleep { .. } | Act::Sit { .. } | Act::Eat { .. } => 0,
@@ -787,7 +787,7 @@ impl Sim {
 
     fn leave_by_rope(&mut self, person: &mut Resident, lift: u32) {
         person.doing = Doing::Climb;
-        person.h = (person.h - ROPE_DOWN).max(0);
+        person.h = (person.h - self.on_rope(ROPE_DOWN)).max(0);
         self.keep_rope_down(lift);
         if person.h == 0 {
             person.place = Place::Ground;

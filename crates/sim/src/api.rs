@@ -126,7 +126,7 @@ kinds! {
 
 kinds! {
     /// Why the mood is what it is. `Rested`, `Fed`, `Soothed` can be positive.
-    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory, Cruelty }
+    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory, Cruelty, Weather }
 }
 
 kinds! {
@@ -335,7 +335,26 @@ kinds! {
 kinds! {
     /// What anybody can see of a road from the signpost.
     /// `Smoke`: people camp there. `Calm`: fewer attackers. `Crows`: more of them.
-    RoadSign { Smoke, Calm, Crows }
+    /// `Clouds`: weather gathers over it.
+    RoadSign { Smoke, Calm, Crows, Clouds }
+}
+
+kinds! {
+    /// Parts of the day, in their order. A journey begins in the morning.
+    DayPart { Morning, Day, Evening, Night }
+}
+
+kinds! {
+    Weather { Rain, Storm, Fog, Sandstorm }
+}
+
+kinds! {
+    /// What night and weather change. `Sight`: how far one sees. `Rope`: climbing
+    /// on it. `Aim`: hitting with bows and engines, on both sides. `Fire`: how it
+    /// grows on board. `Garden`: the same. `Sway`: of what stands on decks.
+    /// `Pace` of the beast, the `Strain` of its steps and its `Recovery` at rest.
+    /// `Hunger`: of beast and people.
+    SkyPower { Sight, Rope, Aim, Fire, Garden, Sway, Pace, Strain, Hunger, Recovery }
 }
 
 kinds! {
@@ -502,6 +521,11 @@ border! {
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
+        DayTurns { part: DayPart },
+        /// Weather can be seen on the road ahead and is here in so many ticks.
+        WeatherSighted { kind: Weather, ticks: u32 },
+        WeatherBegins { kind: Weather },
+        WeatherEnds { kind: Weather },
         FrostNear,
         FrostHere,
         FrostGone,
@@ -545,8 +569,8 @@ border! {
         /// It has taken somebody. `PersonLost` follows.
         Devoured { name: String, x: i32 },
         /// An attack is on its way: horns, pennants, birds take off. The first of
-        /// them are at the beast in so many ticks.
-        RaidComing { foes: Vec<FoeCount>, ahead: bool, ticks: u32 },
+        /// them are at the beast in so many ticks. `known`: see [`RaidHud::known`].
+        RaidComing { foes: Vec<FoeCount>, ahead: bool, ticks: u32, known: bool },
         /// The scout of the clan is dead, or he has got away and `told` the others
         /// what there is to take.
         ScoutGone { told: bool },
@@ -640,6 +664,7 @@ border! {
         pub people: PeopleHud,
         pub frost: FrostHud,
         pub route: RouteHud,
+        pub sky: SkyHud,
         /// What lies by the wayside, from the moment it is in sight.
         pub encounter: Option<EncounterHud>,
         pub legacy: LegacyHud,
@@ -813,6 +838,9 @@ border! {
         pub scout: bool,
         /// Until the first of them are at the beast. They can be seen before.
         pub ticks: u32,
+        /// Somebody could tell who they are and how many. Otherwise `foes` is empty
+        /// until they are in sight.
+        pub known: bool,
     }
 }
 
@@ -1059,6 +1087,46 @@ border! {
         pub sight: i32,
         pub sites: Vec<SiteHud>,
         pub fork: Option<ForkHud>,
+    }
+}
+
+border! {
+    /// Day and night, and the weather.
+    pub struct SkyHud {
+        pub part: DayPart,
+        /// Ticks until the next part of the day, 0 if this one stays.
+        pub left: u32,
+        /// How dark it is, permille.
+        pub night: i32,
+        /// -1000 the greatest cold, 1000 the greatest heat, without the frost.
+        pub warmth: i32,
+        /// From the moment it can be seen on the road ahead until it has passed.
+        pub weather: Option<WeatherHud>,
+        /// All that is not as usual now because of the sky.
+        pub effects: Vec<SkyEffect>,
+    }
+}
+
+border! {
+    /// A stretch of weather on the road. It comes towards us.
+    pub struct WeatherHud {
+        pub kind: Weather,
+        /// How strongly it is felt here and now, permille, 0 while it is still ahead.
+        pub power: i32,
+        /// Units until its edge, 0 in the middle of it, and from there to its end.
+        pub ahead: i32,
+        pub length: i32,
+        /// Ticks at the steady pace until it is here, and until it is behind us.
+        pub begins: u32,
+        pub ends: u32,
+    }
+}
+
+border! {
+    pub struct SkyEffect {
+        pub what: SkyPower,
+        /// More or less than usual, permille.
+        pub amount: i32,
     }
 }
 
@@ -1460,7 +1528,7 @@ kinds! {
 kinds! {
     /// What has made the beast angry. `Blows` and `Hooks` come from enemies, all
     /// others are the worst [`MoodCause`] from the time its mood was that low.
-    Offence { Blows, Hooks, Hunger, Weariness, Lean, Load, Haste, Cold, Pain, Memory, Cruelty }
+    Offence { Blows, Hooks, Hunger, Weariness, Lean, Load, Haste, Cold, Pain, Memory, Cruelty, Weather }
 }
 
 kinds! {

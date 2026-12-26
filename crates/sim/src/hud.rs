@@ -6,7 +6,7 @@ use crate::beast::{share, tires};
 use crate::foes::Foe;
 use crate::names;
 use crate::people::{Act, Resident};
-use crate::route::{FrostStage, Site};
+use crate::route::{FrostStage, Leg, Site};
 use crate::town::Building;
 use crate::tuning::*;
 
@@ -75,6 +75,7 @@ impl Sim {
                 winter: self.route.winter(self.beast.x),
             },
             route: self.route_hud(),
+            sky: self.sky_hud(),
             encounter: self.encounter_hud(),
             legacy: self.legacy_hud(),
             alerts: self.alerts(),
@@ -216,6 +217,7 @@ impl Sim {
                 ahead: coming.ahead,
                 scout: coming.scout,
                 ticks: coming.left,
+                known: true,
             }),
             here: here.collect(),
             aboard,
@@ -263,7 +265,7 @@ impl Sim {
             weight: balance.weight,
             comfort,
             lean: balance.lean(comfort),
-            sway: balance.sway(),
+            sway: self.sway(),
             weakness: 1_000 - comfort * 1_000 / COMFORT,
             tires: tires(balance.load(comfort)),
         }
@@ -340,22 +342,28 @@ impl Sim {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
         let ahead = (ahead - FORK_LOCK).max(0);
         let options = &self.route.options;
+        let signs = |(option, leg): (usize, &Leg)| {
+            let clouds = self.clouds_over(option).then_some(RoadSign::Clouds);
+            leg.signs().into_iter().chain(clouds).collect()
+        };
+        let signs: Vec<Vec<RoadSign>> = options.iter().enumerate().map(signs).collect();
         // What is the same on both ways helps nobody to decide.
-        let everywhere = |sign: &RoadSign| options.iter().all(|leg| leg.signs().contains(sign));
+        let everywhere = |sign: &RoadSign| signs.iter().all(|signs| signs.contains(sign));
         ForkHud {
             ahead: ahead / 1_000,
             ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
             choice: self.route.choice,
             options: options
                 .iter()
-                .map(|leg| ForkOption {
+                .zip(&signs)
+                .map(|(leg, signs)| ForkOption {
                     biome: leg.biome,
                     length: leg.length / 1_000,
                     ticks: leg.ticks(),
                     steep: leg.steep,
                     grass: leg.biome.spec().grass,
                     known: leg.biome.spec().known(),
-                    signs: leg.signs().into_iter().filter(|sign| !everywhere(sign)).collect(),
+                    signs: signs.iter().copied().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
                 })

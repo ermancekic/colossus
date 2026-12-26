@@ -1,5 +1,6 @@
 //! One test per rule that players rely on.
 
+mod sky;
 mod town;
 mod war;
 

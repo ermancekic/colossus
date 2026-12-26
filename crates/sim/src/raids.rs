@@ -187,7 +187,7 @@ impl Sim {
     pub(crate) fn announce(&mut self, foes: Vec<FoeCount>, ahead: bool) {
         self.war.packs = 0;
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
-        self.events.push(Event::RaidComing { foes: foes.clone(), ahead, ticks });
+        self.events.push(Event::RaidComing { foes: foes.clone(), ahead, ticks, known: true });
         let at = foes.iter().find(dwells).map(|_| self.beast.x + DWELLS_AHEAD);
         self.war.coming = Some(Coming { foes, ahead, left: ticks, at, ..Coming::default() });
     }

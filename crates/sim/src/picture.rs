@@ -38,7 +38,6 @@ impl Sim {
 
     fn draw_head(&self, frame: &mut [i32]) {
         let (beast, route) = (&self.beast, &self.route);
-        let balance = self.balance();
         let biome = |biome: Option<Biome>| biome.map_or(-1, |biome| biome as i32);
         let chosen = route.choice.and_then(|option| route.options.get(usize::from(option)));
         let mut set = |slot: Head, value: i32| frame[slot as usize] = value;
@@ -58,7 +57,7 @@ impl Sim {
         set(Head::Anger, beast.anger / 1_000);
         set(Head::Lean, beast.tilt);
         set(Head::Load, beast.load);
-        set(Head::Sway, balance.sway());
+        set(Head::Sway, self.sway());
         set(Head::Bracing, beast.bracing.into());
         set(Head::Wish, beast.wish.map_or(0, |open| 1 + open.wish as i32));
         set(Head::FrostX, route.frost_x);
@@ -83,6 +82,17 @@ impl Sim {
         set(Head::Wyrm, self.wyrm_strength().unwrap_or(0));
         set(Head::RoadFire, self.road_fire.left.cast_signed());
         set(Head::RoadFireX, self.road_fire.x);
+        set(Head::DayTime, self.day_time().cast_signed());
+        set(Head::Night, self.night());
+        set(Head::Warmth, self.warmth());
+        if let Some(front) = self.weather() {
+            set(Head::Weather, 1 + front.kind as i32);
+            set(Head::WeatherPower, self.weather_power());
+            set(Head::WeatherFrom, front.from);
+            set(Head::WeatherTo, front.to);
+            set(Head::Wind, self.wind());
+        }
+        set(Head::Sight, self.sight());
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }

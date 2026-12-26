@@ -1,7 +1,9 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, Wish};
+use crate::api::{
+    BeastMotion, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, SkyPower, Wish,
+};
 use crate::people::Resident;
 use crate::route::FrostStage;
 use crate::tuning::*;
@@ -187,7 +189,7 @@ impl Beast {
 impl Sim {
     /// What each `MoodCause` adds to or takes from the mood, permille, in the
     /// order of `MoodCause::ALL`. The mood heads for the base plus their sum.
-    pub(crate) fn mood_causes(&self) -> [i32; 10] {
+    pub(crate) fn mood_causes(&self) -> [i32; MoodCause::ALL.len()] {
         let beast = &self.beast;
         let good = |value, from, most: i32| way(value, from, FULL) * most / 1_000;
         let bad = |value, from, to, most: i32| -(way(value, from, to) * most / 1_000);
@@ -208,6 +210,9 @@ impl Sim {
             MoodCause::Pain => bad(beast.health, 700_000, 0, MOOD_PAIN),
             MoodCause::Memory => beast.memory / 1_000,
             MoodCause::Cruelty => -(self.red.cruelty / 1_000),
+            MoodCause::Weather => {
+                self.weather().map_or(0, |front| share(MOOD_WEATHER[front.kind.index()], self.weather_power()))
+            }
         })
     }
 
@@ -256,6 +261,7 @@ impl Sim {
         let blocked = self.war.blocked();
         let chill = share(cold, self.hardy());
         let recovery = self.recovery();
+        let climate = self.climate();
         let grass = share(grass, self.food_value() * 1_000 / FOOD_VALUE);
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
@@ -268,14 +274,16 @@ impl Sim {
         let effort = if walking { beast.pace.index() } else { 0 };
         let load = beast.load.min(1_500);
         let laden = laden(load);
-        beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
+        let hunger = climate.of(SkyPower::Hunger, HUNGER[effort]);
+        beast.satiety = (beast.satiety - share(hunger, 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
         if walking {
             let strain = 1_000
                 + steep
                 + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
                 + COLD_STRAIN * chill / 1_000
                 - relief;
-            beast.stamina = (beast.stamina - share(share(STRAIN[effort], laden), strain)).max(0);
+            let step = climate.of(SkyPower::Strain, STRAIN[effort]);
+            beast.stamina = (beast.stamina - share(share(step, laden), strain)).max(0);
         }
         if blocked && beast.motion == BeastMotion::Walking {
             beast.stamina = (beast.stamina + RECOVERY / 2).min(FULL);
@@ -305,7 +313,8 @@ impl Sim {
         let chill = share(self.cold(), self.hardy());
         let lies = self.beast.motion == BeastMotion::Exhausted;
         let light = if lies { share(LIGHT_RAISES, way(self.beast.load, 1_000, 0)) } else { 0 };
-        share(RECOVERY, 1_000 - chill / 2 + light)
+        let recovery = self.climate().of(SkyPower::Recovery, RECOVERY);
+        share(recovery, 1_000 - chill / 2 + light)
     }
 
     fn beast_health(&mut self) {
@@ -374,6 +383,7 @@ impl Sim {
             MoodCause::Pain => Offence::Pain,
             MoodCause::Memory => Offence::Memory,
             MoodCause::Cruelty => Offence::Cruelty,
+            MoodCause::Weather => Offence::Weather,
             MoodCause::Soothed => return None,
         };
         (weight < 0).then_some(offence)
@@ -718,9 +728,9 @@ impl Sim {
         let chained = SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32;
         let slow_tired = if goaded { 0 } else { share(SLOW_TIRED, self.hardy()) };
         let red = RED_SPEED[usize::from(self.stage())];
-        let pace = self.wanted_pace();
+        let pace = self.climate().of(SkyPower::Pace, PACE_SPEED[self.wanted_pace().index()]);
         let beast = &mut self.beast;
-        let mut speed = share(PACE_SPEED[pace.index()], red);
+        let mut speed = share(pace, red);
         if goaded {
             speed = share(speed, GOAD_SPEED);
         }

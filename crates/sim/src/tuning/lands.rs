@@ -1,7 +1,7 @@
 //! The lands in numbers. What belongs to a single land stands here and nowhere
 //! else: the rules ask what a land is like, never what it is called.
 
-use crate::api::{Biome, FoeKind, Good, SiteKind};
+use crate::api::{Biome, FoeKind, Good, SiteKind, Weather};
 
 pub struct LandSpec {
     /// Units, shortest and longest leg.
@@ -22,6 +22,8 @@ pub struct LandSpec {
     /// gets wood in any case.
     pub early: bool,
     pub raiders: Raiders,
+    /// Which weather gathers over it, permille of its legs. The rest stays clear.
+    pub weathers: &'static [(Weather, i32)],
 }
 
 /// Who attacks in a land.
@@ -61,6 +63,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         grass: 1_000,
         early: true,
         raiders: CLAN,
+        weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
     },
     // The High Fells: hard, but short.
     LandSpec {
@@ -83,6 +86,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
             ],
             ..CLAN
         },
+        weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
     },
 ];
 

@@ -1,7 +1,9 @@
 //! Trips to the ground: who goes where, and how they get back up in time.
 
 use crate::Sim;
-use crate::api::{Absence, BeastMotion, Chance, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind, Wish};
+use crate::api::{
+    Absence, BeastMotion, Chance, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind, SkyPower, Wish,
+};
 use crate::foes::Foe;
 use crate::people::{Act, Resident};
 use crate::route::Site;
@@ -14,19 +16,6 @@ fn ticks(distance: i32, speed: i32) -> i32 {
     if speed <= 0 { NEVER } else { (distance / speed).min(NEVER) }
 }
 
-/// Can somebody climb down, fill their hands and catch the rope again?
-/// `ahead`: the site seen from the rope now, `speed`: of the beast,
-/// `work`: ticks needed at the site.
-pub fn within_reach(ahead: i32, speed: i32, work: i32) -> bool {
-    if ahead > REACH_AHEAD {
-        return false;
-    }
-    let gap = ahead - speed * (1_000 / ROPE_DOWN);
-    let done = ticks(gap.abs(), RUN) + work;
-    let behind = speed * done - gap;
-    behind <= 0 || ticks(behind, RUN_LOADED - speed) <= TURN_BACK
-}
-
 impl Site {
     /// Time until the hands of a gatherer are full. Travellers have packed already.
     pub fn work(&self) -> i32 {
@@ -35,6 +24,25 @@ impl Site {
 }
 
 impl Sim {
+    /// How fast anybody gets on along a rope that is as wet as it is now. Whoever
+    /// is sent down has to be promised the same time that it takes.
+    pub(crate) fn on_rope(&self, usual: i32) -> i32 {
+        self.climate().of(SkyPower::Rope, usual)
+    }
+
+    /// Can somebody climb down, fill their hands and catch the rope again?
+    /// `ahead`: the site seen from the rope now, `speed`: of the beast,
+    /// `work`: ticks needed at the site.
+    pub(crate) fn within_reach(&self, ahead: i32, speed: i32, work: i32) -> bool {
+        if ahead > REACH_AHEAD {
+            return false;
+        }
+        let gap = ahead - speed * (1_000 / self.on_rope(ROPE_DOWN));
+        let done = ticks(gap.abs(), RUN) + work;
+        let behind = speed * done - gap;
+        behind <= 0 || ticks(behind, RUN_LOADED - speed) <= TURN_BACK
+    }
+
     pub(crate) fn stores_full(&self) -> bool {
         self.stores.used() >= self.town.capacity()
     }
@@ -60,7 +68,7 @@ impl Sim {
     pub(crate) fn in_reach(&self, site: &Site) -> bool {
         let speed = self.expected_speed();
         site.amount > 0
-            && self.town.ropes().any(|(_, rope)| within_reach(site.x - self.beast.x - rope, speed, site.work()))
+            && self.town.ropes().any(|(_, rope)| self.within_reach(site.x - self.beast.x - rope, speed, site.work()))
     }
 
     /// Whether it is worth climbing down for a site now, soon, or never again.
@@ -72,7 +80,7 @@ impl Sim {
             Chance::Now
         } else if self.town.ropes().any(|(_, rope)| from(rope) > REACH_AHEAD) {
             Chance::Coming
-        } else if self.town.ropes().any(|(_, rope)| within_reach(from(rope), 0, site.work())) {
+        } else if self.town.ropes().any(|(_, rope)| self.within_reach(from(rope), 0, site.work())) {
             Chance::Late
         } else {
             Chance::Gone
@@ -99,7 +107,7 @@ impl Sim {
         let holds = |later: i32| {
             self.town
                 .ropes()
-                .any(|(_, rope)| within_reach(site.x - self.beast.x - rope - speed * later, speed, site.work()))
+                .any(|(_, rope)| self.within_reach(site.x - self.beast.x - rope - speed * later, speed, site.work()))
         };
         // Once out of reach a site stays out of reach, so halving works.
         let (mut near, mut far) = (0, 1_000);
@@ -207,7 +215,7 @@ impl Sim {
             Some(Hindrance::Plenty)
         } else if !company && self.hunted() {
             Some(Hindrance::Danger)
-        } else if !within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
+        } else if !self.within_reach(REACH_AHEAD, self.expected_speed(), site.work()) {
             Some(Hindrance::TooFast)
         } else if !company && self.hands_for(site) == 0 && self.crew(site.id).next().is_none() {
             Some(Hindrance::NoHands)
@@ -348,7 +356,7 @@ impl Sim {
             let ahead = site.x - self.beast.x - rope - speed * walk;
             let goes = !helps || short && crew < HELPERS as i32;
             let goes = goes && site.amount > crew * site.kind.spec().hand;
-            (goes && within_reach(ahead, speed, site.work())).then_some((!short, crew, ahead, site.id))
+            (goes && self.within_reach(ahead, speed, site.work())).then_some((!short, crew, ahead, site.id))
         });
         chosen.min().map(|(_, _, _, site)| site)
     }
@@ -393,7 +401,7 @@ impl Sim {
             Act::Descend { lift, site } => {
                 self.keep_rope_down(lift);
                 person.doing = Doing::Climb;
-                person.h = (person.h - ROPE_DOWN).max(0);
+                person.h = (person.h - self.on_rope(ROPE_DOWN)).max(0);
                 if person.h == 0 {
                     person.place = Place::Ground;
                     person.x += self.beast.x;
@@ -427,7 +435,7 @@ impl Sim {
             return;
         }
         let worth =
-            place.zip(ahead).is_some_and(|(site, ahead)| within_reach(ahead, self.expected_speed(), site.work()));
+            place.zip(ahead).is_some_and(|(site, ahead)| self.within_reach(ahead, self.expected_speed(), site.work()));
         if !worth {
             person.act = Act::Stand { left: 5 };
         } else if self.grab_rope(lift) {
@@ -439,7 +447,7 @@ impl Sim {
     fn ascend(&mut self, person: &mut Resident, lift: u32) {
         self.keep_rope_down(lift);
         person.doing = Doing::Climb;
-        person.h += ROPE_UP;
+        person.h += self.on_rope(ROPE_UP);
         if person.behind || person.fallen.is_some() {
             person.behind = false;
             person.fallen = None;

@@ -85,6 +85,9 @@ fn types() -> Result<(), Box<dyn Error>> {
         Luck,
         Peril,
         RoadSign,
+        DayPart,
+        Weather,
+        SkyPower,
         CompanionKind,
         CompanionAct,
         Command,
@@ -115,6 +118,9 @@ fn types() -> Result<(), Box<dyn Error>> {
         LegacyHud,
         FrostHud,
         RouteHud,
+        SkyHud,
+        WeatherHud,
+        SkyEffect,
         SiteHud,
         ForkHud,
         ForkOption,
@@ -172,7 +178,9 @@ fn types() -> Result<(), Box<dyn Error>> {
         Ending,
         Aftermath,
         CompanionKind,
-        CompanionAct
+        CompanionAct,
+        DayPart,
+        Weather
     );
     fs::write(dir.join("types.ts"), text)?;
 
@@ -186,6 +194,12 @@ fn types() -> Result<(), Box<dyn Error>> {
     writeln!(layout, "/** Ticks a fire on the road stands, and milli-units from its middle to its ends. */")?;
     writeln!(layout, "export const ROAD_FIRE_LASTS = {};", frame::ROAD_FIRE_LASTS)?;
     writeln!(layout, "export const ROAD_FIRE_HALF = {};", frame::ROAD_FIRE_HALF)?;
+    writeln!(
+        layout,
+        "/** Ticks of each part of the day, in the order of DAY_PART, and of a whole one, see Head.DayTime. */"
+    )?;
+    writeln!(layout, "export const DAY = {:?} as const;", frame::DAY)?;
+    writeln!(layout, "export const DAY_TICKS = {};", frame::DAY_TICKS)?;
     for (name, slots) in [
         ("Head", frame::Head::NAMES),
         ("ResidentSlot", frame::ResidentSlot::NAMES),
