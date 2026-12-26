@@ -62,7 +62,6 @@ interface WayProps {
 }
 
 function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
-  const { session } = useGame();
   const { biome, ticks, steep, grass, known, signs, yields } = option;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
@@ -73,7 +72,7 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
         {wanted && (
           <span className="wanted-way">
             <Icon name="mood" />
-            {t.fork.prefers(session.beastName)}
+            {t.fork.prefers}
           </span>
         )}
       </span>

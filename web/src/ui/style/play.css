@@ -82,7 +82,7 @@
 .beast-face {
   padding-block: 9px 8px;
   display: grid;
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 48px minmax(0, 1fr);
   column-gap: 6px;
   width: 190px;
 }
@@ -108,6 +108,13 @@
   align-content: start;
 }
 .beast-words .mood:not(.lacking) {
+/* A name may be longer than the card, and a reason must not push the buttons below it away. */
+.beast-words > strong,
+.beast-face .cause {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
   color: var(--straw);
 }
 .causes {
@@ -660,6 +667,7 @@
   min-width: 0;
 }
 .urgent-title,
+  padding-right: 4px;
 .deed-row,
 .anger {
   display: flex;

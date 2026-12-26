@@ -139,7 +139,7 @@ const grudges: Record<Grudge, string> = {
   no_rest: 'asked in vain for a rest',
   no_treat: 'asked in vain for a treat',
   no_scratch: 'asked in vain for a scratch',
-  no_stroll: 'was not allowed to slow down',
+  no_stroll: 'asked in vain to slow down',
   no_horn: 'did not get to hear the horn',
   wounds: 'has not forgotten the blows',
   ordered: 'was made to shake itself',
@@ -1150,7 +1150,8 @@ export const t = {
     arrives: (time: string) => `Fork in ${time}`,
     ahead: 'Fork ahead',
     name: 'Fork',
-    prefers: (beast: string) => `${beast}’s choice`,
+    /** The beast's. Its name may be too long for that. */
+    prefers: 'its choice',
     steep: (percent: string) => `steep, tires ${percent} more`,
     flat: 'flat',
     /** `grass`: permille of the best there is. */
