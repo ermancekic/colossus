@@ -142,7 +142,7 @@ impl Sim {
     pub(crate) fn food_lasts(&self) -> u32 {
         let value =
             if self.town.usable(BuildingKind::Kitchen).any(|b| b.active > 0) { MEAL_COOKED } else { MEAL_VALUE };
-        let need = i64::from(PEOPLE_HUNGER) * self.people.len().max(1) as i64;
+        let need = i64::from(self.climate().of(SkyPower::Hunger, PEOPLE_HUNGER)) * self.people.len().max(1) as i64;
         (i64::from(self.stores.get(Good::Food)) * i64::from(value / MEAL) / need) as u32
     }
 

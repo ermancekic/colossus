@@ -1,14 +1,14 @@
 # Spielregeln der Simulation
 
-Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zusammenspielen. Alle Zahlen stehen in `crates/sim/src/tuning.rs` und daneben unter `tuning/`: `lands.rs` (je Landschaft), `ruins.rs` (die Fallen City), `foes.rs` (je Gegner), `tales.rs` (Begegnungen). Sie werden über Bot-Partien abgestimmt, die hier genannten sind gerundet.
+Die Regeln stehen nur im Crate `colossus-sim`. Diese Seite erklärt, wie sie zusammenspielen. Alle Zahlen stehen in `crates/sim/src/tuning.rs` und daneben unter `tuning/`: `lands.rs` (je Landschaft), `ruins.rs` (die Fallen City), `sky.rs` (Tag, Nacht und Wetter), `foes.rs` (je Gegner), `tales.rs` (Begegnungen). Sie werden über Bot-Partien abgestimmt, die hier genannten sind gerundet.
 
 ## Grundlagen
 
 - **Zeit:** 10 Schritte je Sekunde. Alle Werte im Zustand sind ganze Zahlen, Gleitkomma ist im Crate verboten.
 - **Längen:** Einheit = 1 Pixel bei 1×. Positionen in Tausendsteln davon. `x` wächst in Laufrichtung, 0 ist die Mitte des Tiers.
 - **Werte des Tiers und der Leute:** intern 0 bis 1 000 000, nach außen Promille. Voll ist gut.
-- **Zufall:** eigener Generator im Zustand, ein Strom für die Welt, einer für das Geschehen. Er rechnet mit 32-Bit-Zahlen, weil Spielstände durch JavaScript gehen. Wegstücke, Fundstellen und Gabelungen folgen nur aus Startwert und Weg.
-- **Ablauf eines Schritts** (`Sim::step`): Tier → Weg und Frost → eigene Regel der Landschaft → Begegnungen → Angriffe planen → Zuteilung von Betten, Stellen, Alarm, Baustellen und Gängen → Gebäude → Leute → Roter Weg → Hunde → Schläge des Tiers → Angreifer → Geschosse → Feuer an Bord und auf der Straße → Tote → Verluste → Gäste → Ende prüfen → Bild schreiben.
+- **Zufall:** eigener Generator im Zustand, ein Strom für die Welt, einer für das Geschehen. Er rechnet mit 32-Bit-Zahlen, weil Spielstände durch JavaScript gehen. Wegstücke, Fundstellen und Gabelungen folgen nur aus Startwert und Weg. Das Wetter hat einen eigenen Strom: Mit und ohne es ist die Welt dieselbe.
+- **Ablauf eines Schritts** (`Sim::step`): Himmel → Tier → Weg und Frost → eigene Regel der Landschaft → Begegnungen → Angriffe planen → Zuteilung von Betten, Stellen, Alarm, Baustellen und Gängen → Gebäude → Leute → Roter Weg → Hunde → Schläge des Tiers → Angreifer → Geschosse → Feuer an Bord und auf der Straße → Tote → Verluste → Gäste → Ende prüfen → Bild schreiben.
 - **Rücken:** 20 Spalten zu je 16 Einheiten, Spalte 0 am Schwanz, also `x` von −160 bis 160. Schwanzende bei −200, Maul bei +275. Zwei Ebenen: Rücken (0) und Hochdeck (1).
 
 ## Tier
@@ -217,6 +217,18 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 - **Ankunft:** Ab 1050 zwei Blätter, ab 1550 drei. Danach kann man weiterwandern: acht neue Wegstücke, 5200 Einheiten Vorsprung, und jedes Mal ist der Frost 5 % schneller und die Gefahr je Wegstück um 6 größer. Ein friedliches erstes Wegstück gibt es nicht mehr: Keines ist ruhiger als das dritte der ersten Reise. Schwer wird es vor allem, weil die Stadt von Anfang an voll und schwer ist.
 - **Niederlage:** Tier tot oder niemand mehr da. `Outcome::cause` sagt, woran es lag: was dem Tier in den letzten anderthalb Minuten am meisten Gesundheit genommen hat (Frost, Hunger, Erschöpfung, zu viel Last, eigene Wunden, Äxte und Speere, Hunde).
 
+## Himmel
+
+Regeln in `sky/`: `day.rs` (die Uhr) und `weather.rs` (die Front). Jede Zahl steht in `tuning/sky.rs`, was die Oberfläche braucht, in `Hud.sky`.
+
+- **Der Tag** hat 3300 Schritte: Morgen 300, Tag 1800, Abend 300, Nacht 900. Jede Reise beginnt am Morgen. Dunkel wird es in den letzten 200 Schritten des Abends, hell in den letzten 200 der Nacht (`SkyHud::night`, 0 bis 1000). `DayTurns` sagt jeden Wechsel an und zählt beim Einbruch der Nacht die Lampen, für jeden Lebenden eine.
+- **Auf dem letzten Wegstück** richtet sich die Uhr nach unserem Weg: Wer eilt, dem vergeht die Nacht schneller, und nach drei Fünfteln der Strecke ist es Tag und bleibt es. Man kommt also immer im Licht an. `SkyHud::left` ist dort 0, weil niemand sagen kann, wie lange die Nacht noch dauert.
+- **Wetter ist ein Stück Straße**, das uns mit 8 Einheiten je Sekunde entgegenkommt: 1200 Einheiten lang, an beiden Enden 150 weich. Wer rastet, lässt es vorüberziehen, wer eilt, ist schneller hindurch. Höchstens eines je Wegstück, nie auf dem ersten und dem letzten, nie, wo der Wurm wartet, und nie über einer Begegnung: Dann kommt es davor oder danach und ist kürzer. Welches wo aufzieht, steht in `LandSpec::weathers`. Entschieden wird es mit der Wahl des Weges, vorher zeigt der Wegweiser Wolken (`RoadSign::Clouds`). Zu sehen ist es aus 1800 Einheiten.
+- **Der Frost frisst das Wetter:** Seine Stärke sinkt mit der Kälte des Frosts, für Regeln, Bild und Oberfläche zugleich (`weather_power`).
+- **Der Sturm** kommt in Böen, alle 90 Schritte eine (`Gust`). `WeatherHud::gust` zählt herunter und schweigt, wenn vor dem Ende keine mehr kommt.
+- **Was sich dadurch ändert**, fragen alle Regeln an einer Stelle (`climate.rs`): `climate().of(SkyPower::Aim, …)` für Sicht, Seil, Zielen, Feuer, Garten, Schwanken, Tempo, Kraft, Hunger, Erholung und Lärm. Keine Regel fragt nach Nacht oder Regen. Kommt etwas dazu, das ebenso wirkt, zum Beispiel die Hitze einer Landschaft, gehört es in `Sim::climate`. Die Tabellen `NIGHT`, `WEATHERS` und `MOOD_WEATHER` sind noch leer.
+- **Jede Restzeit** (`begins`, `ends`) gilt für das Tempo, das das Tier gerade hält, und wird mit jedem Schritt neu gerechnet. Ein Test liest sie bei jeder Gangart ab und wartet, ob sie stimmt.
+
 ## The Fallen City
 
 Regeln in `lands/ruins.rs`, die Häuser am Weg in `lands/street.rs`, jede Zahl in `tuning/ruins.rs`. Eine Landschaft mit eigener Regel hat genau eine eigene Zahl (`LandSpec::gauge`, `Hud.land`). Hier ist es **`Stir`**: wie viel die Schlafenden von uns gehört haben, 0 bis 1000 Promille, an der Grenze null.
@@ -319,13 +331,15 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Ent
 | `fork` | die Gabelung am Ende kommt in Sicht |
 | `raid` | ein Angriff wird angesagt oder beginnt |
 | `tale` | eine Begegnung öffnet sich |
+| `evening`, `night` | der Abend oder die Nacht beginnt |
+| `rain`, `storm` (nicht `ruins`), `fog` (nicht `meadow`) | dieses Wetter erreicht uns |
 | `stir` (nur `ruins`) | die Warnung bei 700 |
 | `walker` (nur `ruins`) | jemand geht im Schlaf über die Straße |
 | `awake` (nur `ruins`) | die Hushed stehen auf |
 | `ringer` (nur `ruins`) | der Ringer wacht auf |
 | `gate` (nur `ruins`) | dasselbe auf dem letzten Wegstück |
 
-Ein neuer Anlass (Nacht, Sturm) ist eine Zeile in `OCCASIONS` in `crates/cli/src/visit.rs`: ein Name, die Landschaften, in denen es ihn gibt, und eine Frage an Ereignisse und `Hud`. Ein Test besucht jede Landschaft zu jedem Anlass.
+Ein neuer Anlass ist eine Zeile in `OCCASIONS` in `crates/cli/src/visit.rs`: ein Name, die Landschaften, in denen es ihn gibt, und eine Frage an Ereignisse und `Hud`. Ein Test besucht jede Landschaft zu jedem Anlass.
 
 **Der Weg der Bots:** Wer an der Gabelung nach Lage wählt (`Route::Judged`), rechnet mit dem, was der Wegweiser zeigt, in Sekunden Weg: Ertrag, soweit er fehlt, und Gras gegen Zeit und Steigung, dazu die Zeichen am Weg. Müde zählt die Steigung doppelt, mit dem Frost im Nacken die Zeit dreifach (`worth` in `crates/cli/src/player/beast.rs`). Was die Halte in der Fallen City kosten, zählt halb, denn rasten muss das Tier ohnehin. Die anderen nehmen den kürzesten Weg, den sanftesten oder würfeln. Nur `Seek`, `Shun` und `Tour` kennen Namen, sie sind zum Messen da: immer, nie, und zuerst dorthin, wo er noch nicht war. **Wo jemand lauscht** (`Stealth` in `player/habits.rs`, `player/hush.rs`), bleibt der Sorgfältige bei 650 stehen, vor dem Ringer 60 unter dessen Grenze, lässt alle sich festhalten und geht bei 150 weiter. An Schlafwandlern und am Ringer geht er im langsamen Schritt vorbei. Er schickt den Trommler fort, schlägt nicht zu und antwortet dem Ringer mit dem Horn. Der Neuling steht erst bei 850 still und hält sich erst fest, wenn sie wach sind. Der Kriegerische und der Raser sind laut und kämpfen.
 
@@ -360,4 +374,4 @@ Version 4 brachte die Begegnungen. In älteren Ständen steht die erste ein gute
 
 Version 5 brachte Wege, die sich in Steigung und Gefahr unterscheiden, die Punkte für jede Reise und was im Buch der Namen jeder getan hat. In älteren Ständen sind alle Wege gewöhnlich, und gezählt wird von jetzt an. Sie wuchs, während schon damit gespielt wurde; `upgrade` ergänzt, was einem Stand davon fehlt.
 
-Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Version 10 merkt sich die Begegnungen als Liste statt als Bits einer Zahl, damit es mehr als 32 geben kann, Version 11, was eine Landschaft von uns gehört hat. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.
+Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Version 10 merkt sich die Begegnungen als Liste statt als Bits einer Zahl, damit es mehr als 32 geben kann, Version 11, was eine Landschaft von uns gehört hat, Version 12 die Uhrzeit und das Wetter. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.

@@ -93,11 +93,17 @@ Alles dazu liegt in `web/src/world/red`. Die Regeln und Stufen kommen aus der Si
 
 - `tide.ts` macht aus den drei Stufen drei Werte von 0 bis 1, die in 9 bis 30 Sekunden Spielzeit steigen und ebenso langsam fallen. Jede Veränderung hängt an ihnen, darum springt nichts um. Neue Bilder breiten sich in Flecken aus (`BLOTCHES` in `pixels.ts`).
 - `blood.ts` ist das Blut des ganzen Spiels, auch für Kämpfe: `splash`, `spurt`, `drip`, `pool`, `smear`, `stain`. Tropfen fallen in Bögen und hinterlassen Flecken auf Weg, Fell und Dächern, die trocknen; hinter dem Frost bleiben sie hell. Alles sind wiederverwendete Teilchen (`specks.ts`), solange keines zu sehen ist, kostet es nichts. Auf dem Tier färbt die Mischart `on-top.ts` nur Pixel, die schon da sind, so hängt nie ein Fleck in der Luft.
-- `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen. Berge dürfen darin zu Schatten werden, Gebautes nicht: Mit `shine` in `land/lands.ts` behalten die hellen Seiten einer Ferne rotes Licht, sonst schmolzen Kuppel, Turm und Gebirge zu einem Fleck.
+- `deeds.ts` erzählt die Taten als kurze Szenen auf einer Zeitleiste (`timeline.ts`). `omens.ts` sind Himmel, Mond, Glut und das Licht über dem Bild, `land/dusk.ts` die Dunkelheit, die sich alle Ebenen der Landschaft teilen. Dort stehen auch die Farben, mit denen einfache Bilder darin getönt werden (`tints`: Wolken, Wegesrand, Staub, Rauch). `setDusk` setzt alles einmal je Bild, bevor jemand etwas zeichnet. Berge dürfen darin zu Schatten werden, Gebautes nicht: Mit `shine` in `land/lands.ts` behalten die hellen Seiten einer Ferne rotes Licht, sonst schmolzen Kuppel, Turm und Gebirge zu einem Fleck.
 - `beast.perform(…)` lässt den Kopf eine kurze Szene spielen (`beast/acts.ts`): zusammenzucken, brüllen, mit den Hörnern schleudern, jemanden nehmen, trinken. Beim Schleudern wirft es sich mit dem ganzen Leib nach vorn, die Stadt mit ihm, und der Treffer liegt im Aufschwung. Das rote Tier hat dafür eigene Bilder mit denselben Marken. Hals und Ohr wechseln zusammen mit dem Kopf.
 
 - **Nimmt es ein Leben**, wendet es den Kopf über die Stadt (`Part.face` dreht das Bild um seine Hochachse). `scene.hush` hält so lange das Spiel an, während die Grafik weiterläuft: Alle stehen, wo sie sind, und es wird dunkel.
 - Welches Gesicht es macht, entscheidet `beast/temper.ts`. Im Alltagsgesicht und im Schlaf steckt ein Lächeln, darum zeigt es beides nie, solange es getrieben, verwundet, angegriffen, angekettet oder außer sich ist, jemand auf seinem Rücken zum Altar geht oder dort gerade gestorben ist oder die Stadt brennt. Dann liegt es mit halb offenem Auge da.
+
+### Tag, Nacht und Wetter
+
+- `light/hours.ts` liest die Uhrzeit und sagt, wie dunkel es ist: `night` ohne den roten Mond, `dark` für alles, was in jeder Dunkelheit leuchtet. Was das Bild verdunkelt, trifft sich nur hier. Die Uhrzeit wird nie zwischen zwei Schritten gemischt, sonst liefe die Sonne am Ende der Nacht zurück.
+- `light/weather.ts` hält das Wetter in Einheiten der Welt: Art, Stärke am Tier, beide Ränder, Wind, nächste Böe. `light/lamps.ts` ist der Platz für das Licht der Nacht, zwischen der Dunkelheit (`gloom.ts`) und allem, was selbst leuchtet. Beide zeichnen noch nichts.
+- **Was man lesen muss**, liegt in der Schicht `signs` über jeder Dunkelheit: Gedanken, Wünsche, Schilder, Zahlen und Beute.
 
 ### Kampf, Tod und Wegesrand
 
