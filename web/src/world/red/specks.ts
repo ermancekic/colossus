@@ -26,6 +26,8 @@ export class Specks<T extends Speck> {
       visible: false,
     });
     if (blend) this.#view.blendMode = blend;
+    // What never changes about them is handed over only this once. Without it nothing is drawn at all.
+    this.#view.update();
     parent.addChild(this.#view);
   }
 
