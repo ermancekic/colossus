@@ -54,6 +54,7 @@ const VALLEY_SCENERY: Scenery = {
   hills: meadow.hills,
   air: [0.98, 0.88, 0.66],
   open: 46,
+  shine: 0,
   lone: true,
 };
 const VALLEY_CLOUDS = 0xfff0dc;
@@ -180,6 +181,7 @@ export class Land {
       hills: planeOf(textures, land, 'hills'),
       air: land.air,
       open: 0,
+      shine: land.shine,
     }));
     this.#backdrops = [...sceneries, VALLEY_SCENERY].map((scenery) => new Backdrop(textures, scenery));
     this.#passage = new Passage(textures);

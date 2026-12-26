@@ -16,6 +16,8 @@ export interface Scenery {
   air: Color;
   /** Units by which the hills lie lower and open the view. */
   open: number;
+  /** How much its bright sides shine under the red moon, 0..1. */
+  shine: number;
   /** The range is one single view that must not repeat. */
   lone?: boolean;
 }
@@ -48,7 +50,7 @@ export class Backdrop {
     this.air = scenery.air;
     const add = (box: Container, name: Plane, spec: SpriteSpec | null) => {
       if (!spec) return;
-      const { air, ...options }: (typeof PLANES)[Plane] & LayerOptions = PLANES[name];
+      const { air, ...options }: (typeof PLANES)[Plane] & LayerOptions = { ...PLANES[name], shine: scenery.shine };
       if (name === 'range' && scenery.lone) {
         options.features = ['LONE'];
         // The hills before it lie low.

@@ -41,8 +41,9 @@ uniform float uHoar;
 /** Air in front of the layer: color, and how much of it at the foot. The last one is its share at the top. */
 uniform vec4 uHaze;
 uniform float uHazeTop;
-/** How much of the darkness reaches it. */
+/** How much of the darkness reaches it, and how much of the red light in it. */
 uniform float uDusky;
+uniform float uShine;
 #ifdef SEAM
 uniform vec4 uAhead;
 /** Column where the landscape ahead begins, width of the ragged edge, how much of it has appeared. */
@@ -156,7 +157,7 @@ void main() {
 #else
   color = pale(color, cell.x - uFrost, grain);
 #endif
-  finalColor = dusky(color, uDusky);
+  finalColor = smouldering(color, uDusky, uShine);
 }`;
 
 /** What stands near keeps more of its colors in the dark. */
@@ -178,6 +179,8 @@ export interface LayerOptions {
   below?: number;
   /** Height above the walking line up to which nearer planes hide it while the camera is low. Saves painting it. */
   covered?: number;
+  /** How much its bright sides shine under the red moon, 0..1. */
+  shine?: number;
   features?: readonly Feature[];
   /** Units per second it drifts by itself, against the walk. */
   drift?: number;
@@ -236,6 +239,7 @@ export class LandLayer {
         uRare: { value: new Float32Array(8 * RARITIES), type: 'vec4<f32>', size: 2 * RARITIES },
         uLower: { value: new Float32Array(2), type: 'vec2<f32>' },
         uDusky: { value: lerp(1, DUSKY_NEAR, Math.min(1, options.parallax)), type: 'f32' },
+        uShine: { value: options.shine ?? 0, type: 'f32' },
       },
       dusk,
     );
