@@ -338,7 +338,7 @@ Ziele, an denen die Zahlen hängen:
 - Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf und roter Weg (je 60 bis 85) sind echte Möglichkeiten, Blutrausch endet im Untergang. Eine Stadt voller Waffen ist klein und beweglich, darum wiegen Nester und Kessel schwer.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
-Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 33, »eilt immer« mit 44 und der rote Weg mit 88 von 100, dazu die zweite Reise, die nur jedem siebten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
+Knapp verfehlt sind gerade (je 600 Welten): der Neuling mit 33, »eilt immer« mit 44 und der rote Weg mit 87 von 100, dazu die zweite Reise, die nur jedem siebten Sorgfältigen gelingt. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
 
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 60 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
