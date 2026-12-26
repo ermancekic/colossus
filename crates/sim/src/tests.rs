@@ -1202,7 +1202,7 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
     let events = run(&mut sim, STOMP_RISE.cast_unsigned());
     assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 5 }), "{events:?}");
     assert_eq!(events.iter().filter(|e| matches!(e, Event::HoundCrushed { .. })).count(), 5);
-    assert!(events.contains(&Event::HoundsGone { crushed: 5 }));
+    assert!(events.contains(&Event::HoundsGone { crushed: 5, barred: false }));
     assert!(sim.beast.stamina < stamina - STOMP_STRAIN);
     // Our own are thrown down, keep the load and get up again.
     let person = &sim.people[1];
@@ -1228,7 +1228,7 @@ fn hounds_do_not_die_by_themselves() {
         let health = sim.beast.health;
         let events = run(&mut sim, HUNT_TICKS + 200);
         assert!(!events.iter().any(|event| matches!(event, Event::HoundCrushed { .. })));
-        assert!(events.contains(&Event::HoundsGone { crushed: 0 }));
+        assert!(events.contains(&Event::HoundsGone { crushed: 0, barred: false }));
         let lost = health - sim.beast.health;
         assert!(lost > 5 * LEG_BITE, "they bite until somebody does something: {lost}");
     }

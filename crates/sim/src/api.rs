@@ -574,8 +574,8 @@ border! {
         RedFalls { stage: u8 },
         /// Howling from behind: a pack will be in sight in so many ticks.
         HoundsComing { count: u32, ticks: u32 },
-        /// The pack gives up.
-        HoundsGone { crushed: u32 },
+        /// The pack gives up. `barred`: it does not follow us into this land.
+        HoundsGone { crushed: u32, barred: bool },
         HoundCrushed { x: i32 },
         /// A hound has bitten somebody. `health` is permille; the second bite kills.
         Bitten { resident: u32, name: String, health: i32, x: i32 },

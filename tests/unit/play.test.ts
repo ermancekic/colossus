@@ -210,6 +210,14 @@ test('somebody left standing is told once on a stretch', () => {
   expect(texts(messages)).toEqual(['2 people asked for a place. There was no bed. They watched us go.']);
 });
 
+test('hounds that turn back take their warning with them', () => {
+  const { messages, emit } = messagesOf();
+  emit({ ev: 'hounds_coming', count: 6, ticks: 90 });
+  expect(texts(messages)).toEqual(['Howling behind us. 6 hounds.']);
+  emit({ ev: 'hounds_gone', crushed: 0, barred: true });
+  expect(texts(messages)).toEqual(['The hounds do not follow us in here.']);
+});
+
 test('a refusal replaces the one before', () => {
   const { messages, tell } = messagesOf();
   messages.refuse({ why: 'no_lift' });

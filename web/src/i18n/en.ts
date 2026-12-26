@@ -324,7 +324,10 @@ const events: EventTexts = {
       '',
     ][e!.stage]!,
   hounds_coming: ([e]) => `Howling behind us. ${many(e!.count, 'hound', 'hounds')}.`,
-  hounds_gone: ([e]) => (e!.crushed ? 'The hounds have had enough.' : 'The hounds turn back.'),
+  hounds_gone: ([e]) => {
+    if (e!.barred) return 'The hounds do not follow us in here.';
+    return e!.crushed ? 'The hounds have had enough.' : 'The hounds turn back.';
+  },
   travellers_torn: ([e]) =>
     `The hounds were faster than us. ${f.list(e!.names)} ${e!.names.length > 1 ? 'were' : 'was'} waiting by the road.`,
   scout_gone: ([e]) =>

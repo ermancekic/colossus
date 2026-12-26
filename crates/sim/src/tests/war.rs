@@ -1691,7 +1691,7 @@ fn a_pack_that_finds_the_road_burning_gives_up() {
     super::pack(&mut sim, 4, -700);
     sim.apply(&Command::BurnRoad { building: None }).unwrap();
     let events = run(&mut sim, ROAD_FIRE_TICKS);
-    assert!(events.contains(&Event::HoundsGone { crushed: 0 }), "{events:?}");
+    assert!(events.contains(&Event::HoundsGone { crushed: 0, barred: false }), "{events:?}");
     assert_eq!(sim.hud().hounds.count, 0);
 }
 
