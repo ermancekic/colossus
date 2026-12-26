@@ -3,11 +3,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import { FrontSlot, FRONTSLOT_STRIDE, Head } from '../../web/src/generated/layout';
 import type { Moment } from '../../web/src/world/scene';
 import { Breath } from '../../web/src/world/light/breath';
+import { street } from '../../web/src/assets/manifest';
+import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind } from '../../web/src/generated/types';
 import { Noises } from '../../web/src/world/life/noises';
 import { atDoor } from '../../web/src/world/life/street';
 import { edited, inTheRuins, read, type Ruins, type State } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
+import { stage } from '../support/stage';
 
 const FULL = 1_000_000;
 const save = read('full-town');
@@ -116,5 +119,39 @@ describe('the world holds its breath', () => {
     breath.reset();
     breath.update(at(1, 0));
     expect(breath.value).toBe(1);
+  });
+});
+
+const somebody = (kind: FoeKind, act: FoeAct, X: number, Hostile = 1, Hp = 12) => ({
+  Kind: FOE_KIND.indexOf(kind),
+  Act: FOE_ACT.indexOf(act),
+  X,
+  Hostile,
+  Hp,
+});
+
+describe('an arch lets us see what matters', () => {
+  const ARCH = 3;
+  const nearPillar = (X: number, Speed: number, foes: Parameters<typeof stage>[1]['foes'] = []) => {
+    const session = city({ stir: 0, beds: 30 });
+    stage(session, { head: { Speed }, foes, fronts: [{ Look: ARCH, X }] });
+    screen.show(session);
+    screen.run(1_000);
+    return screen.find('front', street.archNear)[0]!.alpha;
+  };
+
+  test('it stands before the town while we only walk through', () => {
+    expect(nearPillar(0, 2_200)).toBe(1);
+  });
+
+  test('nobody has to look through stone for the face of the beast', () => {
+    for (const x of [230, 280, 330]) expect(nearPillar(x, 2_200), `at ${x}`).toBeLessThan(0.5);
+    expect(nearPillar(420, 2_200)).toBe(1);
+  });
+
+  test('nor for the town where we stand, nor for anybody who means harm', () => {
+    expect(nearPillar(0, 0)).toBeLessThan(0.5);
+    expect(nearPillar(0, 2_200, [somebody('hushed', 'walk', -300)])).toBeLessThan(0.5);
+    expect(nearPillar(0, 2_200, [somebody('ringer', 'sleep', 300, 0)])).toBe(1);
   });
 });
