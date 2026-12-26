@@ -87,6 +87,9 @@ export function commanded({ buffer }: Scene, command: Command): string {
 export const beginning = (seed: string): string =>
   new Game(JSON.stringify({ seed, beast_name: 'Shaggs', known: [] })).save();
 
+/** What this save is right now. */
+export const asItIs = (save: string, name: string): Scene => asScene(name, save, hudOf(Game.load(save)));
+
 /** The same in a journey that goes on from this save without a player, as long as it lasts. */
 export function sceneAfter(save: string, name: string, lead: number, wanted: Wanted): Scene {
   const game = Game.load(save);
