@@ -110,9 +110,9 @@ export class Particles {
         const keep = Math.max(0, 1 - kind.drag * seconds);
         slot.vx *= keep;
         slot.vy = slot.vy * keep + kind.gravity * seconds;
-        const wind = kind.light
-          ? kind.light * CARRIES * this.#scene.weather.blows(slot.x - (kind.follows ? 0 : beastX))
-          : 0;
+        // No two leaves weigh the same, or a gust would push them before it in a row.
+        const carried = CARRIES * (kind.light ?? 0) * ((2 * slot.life) / kind.life - 1);
+        const wind = carried && carried * this.#scene.weather.blows(slot.x - (kind.follows ? 0 : beastX));
         slot.x += (slot.vx + wind + Math.sin(slot.age * 0.004 + slot.life) * kind.flutter) * seconds;
         slot.y += slot.vy * seconds;
         slot.turn += slot.spin * seconds;
