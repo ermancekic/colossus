@@ -64,14 +64,23 @@ const newestFirst = (a: SaveEntry, b: SaveEntry) => b.savedAt - a.savedAt || b.t
 
 const isStretch = (entry: SaveEntry) => entry.stretch !== undefined;
 
-/** Puts the starts of the stretches behind the journey itself. One that has only just begun has nothing else yet. */
+/**
+ * Puts the starts of the stretches behind the journey itself. One that has only
+ * just begun has nothing else yet. Journeys that share a start show it once.
+ */
 function inOrder(entries: readonly StoredEntry[]): StoredEntry[] {
+  const shown = new Set<string>();
+  const isNew = ({ savedAt, tick }: StoredEntry) => {
+    const start = `${savedAt} ${tick}`;
+    return !shown.has(start) && shown.add(start);
+  };
   const itself = (entry: StoredEntry) => entry.auto && !isStretch(entry);
   const saved = new Set(entries.filter(itself).map((entry) => entry.journey));
   return entries.flatMap((entry) => {
     if (isStretch(entry)) return saved.has(entry.journey) ? [] : [entry];
     if (!itself(entry)) return [entry];
-    return [entry, ...entries.filter((start) => isStretch(start) && start.journey === entry.journey)];
+    const starts = entries.filter((start) => isStretch(start) && start.journey === entry.journey);
+    return [entry, ...starts.filter(isNew)];
   });
 }
 

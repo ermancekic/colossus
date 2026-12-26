@@ -255,6 +255,8 @@ test('whoever loads the automatic save of the very journey being played gets wha
   await goBack(third, 9);
   expect(await itself()).toContain(shown.tick);
   expect(await itself()).toContain(reached);
+  // They all have the same start. In the list it stands once.
+  expect(value(await saves.list()).filter(({ stretch }) => stretch !== undefined)).toHaveLength(1);
 });
 
 test('going back again and again never pushes out what it goes back to, nor grows without end', async () => {
