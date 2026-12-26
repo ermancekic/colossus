@@ -1228,17 +1228,36 @@ fn all_weapons_rest_while_we_hold_our_breath() {
     assert_eq!((shoots(false), shoots(true)), ((true, true), (false, false)));
 }
 
+/// The land ends where we are, and behind it lies a meadow.
+fn cross_here(sim: &mut Sim) -> Vec<Event> {
+    sim.route.leg.length = sim.beast.x - sim.route.leg.start;
+    sim.route.next = Some(Leg { biome: Biome::Meadow, start: sim.beast.x, length: 3_000_000, ..sim.route.leg });
+    let events = run(sim, 1);
+    assert_eq!(sim.route.leg.biome, Biome::Meadow);
+    events
+}
+
+#[test]
+fn whoever_has_woken_nobody_is_thanked_at_the_border() {
+    let thanks = |mut sim: Sim, stock: i32| {
+        run(&mut sim, 1);
+        (sim.stores.amounts, sim.beast.stamina, sim.joy) = ([stock; 4], FULL / 2, 0);
+        let events = cross_here(&mut sim);
+        let goods =
+            events.iter().find_map(|event| if let Event::LandLeft { goods, .. } = event { Some(*goods) } else { None });
+        (goods.expect("we are through"), sim.beast.stamina > FULL / 2 + QUIET_RESTS / 2, sim.joy > 0)
+    };
+    assert_eq!(thanks(city(3), 5), (QUIET_BASKET, true, true));
+    assert_eq!(thanks(city(3), 10_000), (Goods::default(), true, true), "there is no room for it");
+    assert_eq!(thanks(woken(3), 5), (Goods::default(), false, false));
+}
+
 #[test]
 fn whoever_is_among_us_at_the_border_comes_along_until_he_loses_us() {
     let cross = || {
         let mut sim = woken(4);
         aboard(&mut sim, 30);
-        let next = Leg { biome: Biome::Meadow, start: sim.route.leg.end(), length: 3_000_000, ..sim.route.leg };
-        (sim.route.next, sim.route.leg.length) = (Some(next), sim.beast.x - sim.route.leg.start);
-        let next = sim.route.next.as_mut().unwrap();
-        next.start = sim.route.leg.start + sim.route.leg.length;
-        run(&mut sim, 1);
-        assert_eq!(sim.route.leg.biome, Biome::Meadow);
+        cross_here(&mut sim);
         sim
     };
     // Loud as ever: they go on for a while, and then they have had enough.

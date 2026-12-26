@@ -8,7 +8,7 @@ mod ruins;
 mod street;
 
 use crate::Sim;
-use crate::api::{Biome, Catch, Event, Gauge, LandHud, Passage};
+use crate::api::{Biome, Catch, Event, Gauge, Goods, LandHud, Passage};
 use crate::route::Leg;
 use ruins::Ruins;
 use serde::{Deserialize, Serialize};
@@ -38,7 +38,9 @@ impl Sim {
         if let Some(biome) = self.route.before.filter(|_| self.lands.told < index) {
             let clean = !self.lands.ruins.woken;
             self.leave_land(biome, index);
-            self.events.push(Event::LandLeft { biome, clean });
+            let quiet = clean && biome.spec().gauge == Some(Gauge::Stir);
+            let goods = if quiet { self.take_basket() } else { Goods::default() };
+            self.events.push(Event::LandLeft { biome, clean, goods });
         }
         self.lands.leg = index;
         self.enter_ruins();

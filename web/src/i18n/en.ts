@@ -388,7 +388,7 @@ const events: EventTexts = {
   encounter_ends: ([e], beast) => endings[e!.ending]({ beast, joined: e!.joined, lost: e!.lost }),
   aftermath: ([e], beast) => aftermath[e!.what](e!.names, beast, e!.frost),
   land_warns: ([e]) => `${gauges[e!.gauge].warns}.`,
-  land_left: ([e]) => lands[e!.biome].behind ?? '',
+  land_left: ([e]) => lands[e!.biome].behind?.(f.goods(e!.goods, goods)) ?? '',
   clan_stays_behind: () => 'The clan does not follow us in here.',
   hushed_wake: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
@@ -1532,7 +1532,7 @@ export const t = {
     },
     ear: {
       title: 'The city is listening',
-      text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q).',
+      text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q). Whoever wakes nobody is thanked at the border.',
     },
     walker: {
       title: 'A sleepwalker',

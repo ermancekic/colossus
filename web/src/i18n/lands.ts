@@ -24,8 +24,8 @@ interface LandWords {
   sites?: Partial<Record<SiteKind, string>>;
   /** What can be seen from the fork, where the usual words would mislead, and what it means. */
   signs?: Partial<Record<RoadSign, readonly [name: string, about: string]>>;
-  /** Told at the border if we did better than they. */
-  behind?: string;
+  /** Told at the border if we did better than they. `basket`: what we were given for it, empty if there was no room. */
+  behind?: (basket: string) => string;
   /** Told at the end: we did better than they, or no better. */
   passed: readonly [better: string, alike: string];
   /** The same if we did not arrive either. */
@@ -55,7 +55,8 @@ export const lands: Record<Biome, LandWords> = {
       crows: ['Many beds', 'More of them sleep there than elsewhere. That only counts if they get up.'],
       calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
     },
-    behind: 'The city sleeps on behind us. In one window a lamp burns, and somebody waves with both hands.',
+    behind: (basket) =>
+      `The city sleeps on behind us. In one window a lamp burns, and somebody ${basket ? `lets down a basket on a string: ${basket}` : 'waves with both hands'}.`,
     passed: ['We were quieter than they were.', 'We were as loud as they were. But our town has legs.'],
     lost: ['We were quieter than they were. It was not enough.', 'We were as loud as they were.'],
   },

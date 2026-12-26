@@ -678,8 +678,9 @@ border! {
         /// An earlier decision shows its consequence.
         /// `frost`: ticks the frost falls back for it, 0 if it does not.
         Aftermath { what: Aftermath, names: Vec<String>, frost: u32 },
-        /// We are through. `clean`: as in [`Passage`].
-        LandLeft { biome: Biome, clean: bool },
+        /// We are through. `clean`: as in [`Passage`]. `goods`: what somebody gave us
+        /// for it.
+        LandLeft { biome: Biome, clean: bool, goods: Goods },
         /// We have gone where the clan does not follow us.
         ClanStaysBehind,
         /// The number of a land is close to its limit.

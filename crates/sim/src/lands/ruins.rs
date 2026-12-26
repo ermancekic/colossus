@@ -5,8 +5,8 @@
 use super::street::Front;
 use crate::Sim;
 use crate::api::{
-    BeastMotion, Catch, Doing, Event, FoeAct, FoeCount, FoeKind, Gauge, Good, Job, LandCause, LandHud, LandReason,
-    Lull, MarkKind, MarkState, Pace, Place, RingerHud, WalkerHud,
+    BeastMotion, Catch, Doing, Event, FoeAct, FoeCount, FoeKind, Gauge, Good, Goods, Job, LandCause, LandHud,
+    LandReason, Lull, MarkKind, MarkState, Pace, Place, RingerHud, WalkerHud,
 };
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
@@ -192,6 +192,16 @@ impl Sim {
         if !awake {
             (ruins.stir, ruins.beyond) = (0, 0);
         }
+    }
+
+    /// Whoever has let them sleep is thanked for it. Otherwise it would do just as well
+    /// to wake them and hold our breath afterwards.
+    pub(super) fn take_basket(&mut self) -> Goods {
+        let before = self.stores.amounts;
+        self.stores.refund(QUIET_BASKET, self.town.capacity());
+        self.beast.stamina = (self.beast.stamina + QUIET_RESTS).min(FULL);
+        self.celebrate(QUIET_CHEERS, 40);
+        std::array::from_fn(|good| self.stores.amounts[good] - before[good])
     }
 
     /// World position of the gate, where the city ends on the last leg.

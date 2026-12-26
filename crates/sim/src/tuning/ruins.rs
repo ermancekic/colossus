@@ -3,7 +3,7 @@
 //! a second.
 
 use super::FULL;
-use crate::api::SiteKind;
+use crate::api::{Goods, SiteKind};
 
 /// From here on nobody mends anything of their own accord, from the second on
 /// they turn over in their beds, from the third on it is nearly too late. At
@@ -106,6 +106,14 @@ pub const FIND_FROM: i32 = 400_000;
 pub const FIND_GAP: i32 = 260_000;
 /// From the middle of the house to where it lies, beside the door.
 pub const FIND_BESIDE: i32 = -30_000;
+
+// ------------------------------------------------- those who woke nobody
+
+/// What somebody lets down to us from the last window, if nobody has got up because
+/// of us. And we have slept well ourselves: joy, permille, and strength of the beast.
+pub const QUIET_BASKET: Goods = [0, 0, 16, 6];
+pub const QUIET_CHEERS: i32 = 60;
+pub const QUIET_RESTS: i32 = 120_000;
 
 // ---------------------------------------------------- those who sleepwalk
 
