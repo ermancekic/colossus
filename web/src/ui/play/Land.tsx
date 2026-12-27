@@ -64,8 +64,8 @@ function nextTo(hud: Hud) {
   if (deep) {
     const { wave, out } = t.gauges.draft.next;
     if (deep.ticks > 0) return null;
-    if (deep.next !== null) return { icon: 'draft', time: span(deep.next), words: wave(span(deep.next)) } as const;
-    return deep.out === null ? null : ({ icon: 'sea', time: span(deep.out), words: out(span(deep.out)) } as const);
+    if (deep.next !== null) return { icon: 'sea', time: span(deep.next), words: wave(span(deep.next)) } as const;
+    return deep.out === null ? null : ({ icon: 'steady', time: span(deep.out), words: out(span(deep.out)) } as const);
   }
   const next = nextOf(hud);
   if (!next || !hud.land) return null;

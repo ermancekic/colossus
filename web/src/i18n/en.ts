@@ -593,7 +593,10 @@ const events: EventTexts = {
     const taken = list.reduce<Goods>((sum, e) => sum.map((amount, i) => amount + e.goods[i]!) as Goods, [0, 0, 0, 0]);
     const names = list.flatMap((e) => e.names);
     // Whoever has gone overboard is told of by name anyway.
-    if (taken.some((amount) => amount > 0)) return `The wave takes ${f.goods(taken, goods)}.`;
+    if (taken.some((amount) => amount > 0)) {
+      const swallows = list.some(({ chokes }) => chokes > 0) ? ' The beast swallows water.' : '';
+      return `The wave takes ${f.goods(taken, goods)}.${swallows}`;
+    }
     return names.length > 0 || list.some(({ hurt }) => hurt > 0)
       ? 'The wave goes over everything that stands low.'
       : 'A wave rolls past below our planks.';

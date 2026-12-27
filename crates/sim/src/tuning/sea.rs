@@ -7,7 +7,7 @@ use crate::api::SkyPower;
 
 /// The water carries so much of what is on the beast, permille, and a rest gives more
 /// strength there.
-pub const BUOYANCY: i32 = 500;
+pub const BUOYANCY: i32 = 600;
 pub const FLOATS: Changes = &[(SkyPower::Recovery, 300)];
 /// Red fades so much faster in salt water, permille.
 pub const SALT: i32 = 3_000;
@@ -47,6 +47,10 @@ pub const WAVE_TEARS: i32 = 100;
 /// each permille that we are too heavy, and at most, permille.
 pub const WAVE_WASHES: i32 = 1_500;
 pub const WAVE_WASHES_MOST: i32 = 400;
+
+/// The beast goes under with all that on its back: health it loses to each wave for every
+/// permille that we are too heavy, permille.
+pub const WAVE_CHOKES: i32 = 180;
 
 /// How fast somebody swims, for how many ticks, and how far they are warned before that.
 pub const SWIMS: i32 = 2_400;

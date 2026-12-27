@@ -53,7 +53,7 @@ pub const ACCELERATION: i32 = 60;
 /// Satiety lost per tick for each `Pace`.
 pub const HUNGER: [i32; 4] = [104, 167, 208, 430];
 /// Stamina lost per tick for each `Pace`.
-pub const STRAIN: [i32; 4] = [0, 138, 308, 1_600];
+pub const STRAIN: [i32; 4] = [0, 138, 308, 1_720];
 /// Stamina won back per tick at rest: full after 90 seconds.
 pub const RECOVERY: i32 = 1_111;
 /// Satiety per tick from the best grass there is, while the beast stands in it.
@@ -73,7 +73,7 @@ pub const STEEP_SPEED_SHARE: i32 = 300;
 /// Every load costs strength and food. From the first on, permille of what it
 /// carries gladly, it costs so much more, permille, and half as much more food.
 pub const HEAVY_FROM: i32 = 700;
-pub const HEAVY_COSTS: i32 = 2_600;
+pub const HEAVY_COSTS: i32 = 2_900;
 
 /// Extra strain at full lean and at full cold, permille.
 /// With less strength than this it takes a few steps more and lies down.
@@ -852,7 +852,7 @@ pub const ROAD_FIRE_ROOM: i32 = 9_000;
 // ------------------------------------------------------------- attackers
 
 /// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 22, 36, 54, 76, 104, 130];
+pub const DANGER: [i32; 8] = [0, 12, 25, 44, 68, 96, 131, 162];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// And none of its legs is quieter than this one was, counting from 0.

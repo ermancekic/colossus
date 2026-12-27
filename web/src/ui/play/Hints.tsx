@@ -10,6 +10,7 @@ import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
 import { comeAtNight, isHot } from './dunes';
+import { isWading } from './tide';
 import { isCalled } from './wood';
 import { isExposed } from './worries';
 
@@ -99,7 +100,7 @@ const HINTS = Object.keys(DUE) as CardHint[];
 
 /** The most urgent one that has not been read yet. */
 export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): CardHint | null =>
-  hud.frost.lead < TOO_LATE || isCalled(hud)
+  hud.frost.lead < TOO_LATE || isCalled(hud) || isWading(hud)
     ? null
     : (HINTS.find((id) => !seen.includes(id) && DUE[id].when(hud, building)) ?? null);
 

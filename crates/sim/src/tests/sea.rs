@@ -81,7 +81,7 @@ fn hold_on(sim: &mut Sim) {
 
 fn waves(events: &[Event]) -> Vec<(u32, Goods, u32, usize)> {
     let wave = |event: &Event| match event {
-        Event::Wave { number, goods, hurt, names } => Some((*number, *goods, *hurt, names.len())),
+        Event::Wave { number, goods, hurt, names, .. } => Some((*number, *goods, *hurt, names.len())),
         _ => None,
     };
     events.iter().filter_map(wave).collect()
@@ -124,6 +124,22 @@ fn whoever_waits_as_long_as_we_are_told_gets_across_dry() {
     let events = until(&mut sim, |event| matches!(event, Event::DeepEnds { .. }));
     assert!(events.contains(&Event::DeepEnds { dry: true, goods: [0; 4] }), "{events:?}");
     assert!(sim.is_clean());
+}
+
+#[test]
+fn with_too_much_on_its_back_the_beast_swallows_water() {
+    let mut sim = sea(200, 0);
+    hold_on(&mut sim);
+    let before = sim.beast.health;
+    let told = deep(&sim);
+    assert!(told.over > 200 && told.chokes > 0);
+    let events = until(&mut sim, |event| matches!(event, Event::DeepEnds { .. }));
+    let chokes = events.iter().map(|event| if let Event::Wave { chokes, .. } = event { *chokes } else { 0 });
+    let chokes: i32 = chokes.sum();
+    // Lighter with every wave, and the ebb helps a little.
+    assert!((told.chokes - 12..=told.chokes + 6).contains(&chokes), "{chokes} instead of {}", told.chokes);
+    assert!((before - sim.beast.health - chokes * 1_000).abs() < 20_000, "{}", before - sim.beast.health);
+    assert!(sim.beast.harms[Downfall::Burden.index()] > 0);
 }
 
 #[test]
@@ -490,7 +506,7 @@ fn every_sea_has_three_deeps_with_room_between_them_and_things_that_drift_by() {
             assert_eq!(sim.route.leg.biome, Biome::Sea);
             let deeps: Vec<&Landmark> = sim.route.marks.iter().filter(|mark| mark.kind == MarkKind::Deep).collect();
             assert_eq!(deeps.len(), 3);
-            let steady = PACE_SPEED[Pace::Steady.index()];
+            let steady = sim.route.leg.climbs(PACE_SPEED[Pace::Steady.index()]);
             for pair in deeps.windows(2) {
                 assert!(pair[1].x - pair[0].x >= 2 * DEEP_HALF + 150_000, "{deeps:?}");
             }

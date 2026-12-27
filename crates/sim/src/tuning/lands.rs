@@ -215,7 +215,8 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
     // The Shallow Sea: nothing grows there, but everything drifts by.
     LandSpec {
         length: (3_000, 3_500),
-        steep: (0, 0),
+        // Whoever wades gets tired, and the water carries whoever rests.
+        steep: (120, 220),
         richness: [(0, 1), (0, 0), (2, 3), (0, 1)],
         sites: WOODLAND,
         gap: (280, 440),

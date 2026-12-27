@@ -4,6 +4,9 @@ import { t } from '../../i18n';
 import type { DeepFacts } from '../../i18n/lands';
 import { isStill } from './danger';
 
+/** Less health than this is not worth a word, permille. */
+const TELLS = 10;
+
 /** The land, as long as it goes by what a deep lets pass. */
 export const seaOf = ({ land }: Pick<Hud, 'land'>) => (land?.gauge === 'draft' ? land : null);
 
@@ -31,6 +34,7 @@ export function deepOf(
     takes: deep.takes.some((amount) => amount > 0) ? goods(deep.takes, t.goods) : '',
     hurt: deep.hurt,
     tears: deep.tears === null ? null : nameOf(deep.tears),
+    chokes: deep.chokes < TELLS ? null : t.format.percent(deep.chokes),
     out: deep.out === null ? null : span(deep.out),
     wave: deep.next === null ? null : span(deep.next),
     holds: hud.beast.bracing,

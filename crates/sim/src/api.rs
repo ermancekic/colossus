@@ -982,8 +982,9 @@ border! {
         /// load. 0: it will not touch us.
         DeepBegins { over: i32 },
         /// A wave has gone over us, counting from 1: the goods it has taken, how many
-        /// buildings are the worse for it, and who is in the water now.
-        Wave { number: u32, goods: Goods, hurt: u32, names: Vec<String> },
+        /// buildings are the worse for it, who is in the water now, and what it has cost
+        /// the beast, permille of its health.
+        Wave { number: u32, goods: Goods, hurt: u32, names: Vec<String>, chokes: i32 },
         /// The water runs off the planks. `goods`: all that this deep has kept.
         DeepEnds { dry: bool, goods: Goods },
         /// Somebody has fallen into the water and can swim for so long.
@@ -1539,6 +1540,8 @@ border! {
         pub takes: Goods,
         pub hurt: u32,
         pub tears: Option<u32>,
+        /// And what they will cost the beast, permille of its health.
+        pub chokes: i32,
         /// Waves still to come if we do not stop in there, and ticks until the next one,
         /// `None` before we are in it and after the last one.
         pub waves: u32,

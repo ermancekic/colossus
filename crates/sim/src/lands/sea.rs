@@ -3,7 +3,9 @@
 //! across. Who reaches for our high decks is in `herons.rs`.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Catch, DeepHud, Event, Gauge, Goods, Hindrance, LandHud, Loss, MarkKind, Pace, Place};
+use crate::api::{
+    BuildingKind, Catch, DeepHud, Downfall, Event, Gauge, Goods, Hindrance, LandHud, Loss, MarkKind, Pace, Place,
+};
 use crate::beast::share;
 use crate::climate::Climate;
 use crate::people::{Act, Resident};
@@ -242,7 +244,11 @@ impl Sim {
             }
         }
         let names = self.wash_overboard(over);
-        self.events.push(Event::Wave { number: number + 1, goods, hurt, names });
+        let chokes = share(over, WAVE_CHOKES);
+        self.events.push(Event::Wave { number: number + 1, goods, hurt, names, chokes });
+        if chokes > 0 {
+            self.hurt_beast(chokes * 1_000, Downfall::Burden);
+        }
         if let Some(id) = tears {
             self.throw_building(id);
         }
@@ -338,9 +344,11 @@ impl Sim {
         };
         let over = self.too_heavy(holds);
         let mut left = self.stores.clone();
-        let (mut hurt, mut tears) = (0, None);
+        let (mut hurt, mut tears, mut chokes) = (0, None, 0);
         for number in first..WAVES_AT.len() as u32 {
-            let surge = self.surge(number, (self.load_with(left.amounts) - holds).max(0), left.amounts);
+            let over = (self.load_with(left.amounts) - holds).max(0);
+            let surge = self.surge(number, over, left.amounts);
+            chokes += share(over, WAVE_CHOKES);
             for (amount, lost) in left.amounts.iter_mut().zip(surge.goods) {
                 *amount -= lost;
             }
@@ -354,7 +362,7 @@ impl Sim {
         let takes = std::array::from_fn(|good| self.stores.amounts[good] - left.amounts[good]);
         let waves = (WAVES_AT.len() as u32).saturating_sub(first);
         let (next, waits) = (self.next_wave(), over.cast_unsigned() * EBB_TICKS);
-        Some(DeepHud { ticks, out, holds, over, takes, hurt, tears, waves, next, waits })
+        Some(DeepHud { ticks, out, holds, over, takes, hurt, tears, chokes, waves, next, waits })
     }
 
     pub(super) fn draft_hud(&self) -> LandHud {

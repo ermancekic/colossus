@@ -344,6 +344,8 @@ export interface DeepFacts {
   takes: string;
   hurt: number;
   tears: string | null;
+  /** What they cost the beast, as a share of its health. */
+  chokes: string | null;
   /** Until we are out again, and until the next wave. */
   out: string | null;
   wave: string | null;
@@ -644,11 +646,12 @@ export const gauges: {
     weighs: (load) => `We weigh ${load} of what the beast carries gladly.`,
     ebb: 'It is ebb tide: every ten seconds each mark lets 2% more of us pass.',
     dry: 'As we are now the waves do not get up to our planks.',
-    costs: ({ over, takes, hurt, tears }) => {
+    costs: ({ over, takes, hurt, tears, chokes }) => {
       const costs = [
         takes && `take ${takes}`,
         hurt > 0 && `batter ${f.words(hurt)} ${hurt === 1 ? 'building' : 'buildings'}`,
         tears && `tear off ${tears}`,
+        chokes && `cost the beast ${chokes} of its health`,
       ].filter((cost): cost is string => !!cost);
       return `We are ${f.percent(over)} too heavy. The waves would ${f.list(costs)}. What stands on a high deck stays dry.`;
     },
@@ -656,11 +659,13 @@ export const gauges: {
       ahead: ({ over, time }) => `${f.percent(over)} too heavy for the deep: ${time}`,
       inside: ({ wave }) => (wave ? `A wave comes over us: ${wave}` : 'The sea takes what is too much'),
       briefly: 'Too heavy for the deep',
-      remedy: ({ time, waits, takes, wave, out, holds, still }) => {
-        if (time)
-          return still
-            ? `The ebb helps us: dry in ${waits}. Or throw something overboard.`
-            : `It would take ${takes || 'nothing'}. Throw something overboard, or wait ${waits} (Q).`;
+      remedy: ({ time, waits, takes, chokes, wave, out, holds, still }) => {
+        if (time) {
+          if (still) return `The ebb helps us: dry in ${waits}. Or throw something overboard.`;
+          const health = chokes && `${chokes} health`;
+          const price = [health, takes].filter(Boolean).join(takes.includes(' and ') ? ', ' : ' and ');
+          return `It would cost ${price || 'nothing'}. Throw something overboard, or wait ${waits} (Q).`;
+        }
         if (still) return 'Walk on (E), or one wave follows the other.';
         if (!holds) return `Hold on (X), and do not stop.${out ? ` Out in ${out}.` : ''}`;
         return wave ? 'Good. What is too heavy can still go overboard.' : 'Good. That was the last one.';
