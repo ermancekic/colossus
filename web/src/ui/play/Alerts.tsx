@@ -10,7 +10,8 @@ import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
 import { adviceOf, isHush, isStill } from './Hush';
 import { invaderIds } from './tables';
-import { Circle, WeatherLine } from './Weather';
+import { Circle, Sleep } from './Night';
+import { WeatherLine } from './Weather';
 import { byWeight, isStormy, weatherWorry, type Worry } from './worries';
 
 const ICONS: Record<AlertCode, IconName> = {
@@ -194,7 +195,6 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           />
         </li>
       )}
-      {!brief && <Circle />}
       {alerts.map((alert, i) => {
         if (alert.code === 'weather') return <WeatherLine key={alert.code} level={alert.level} />;
         const { code, level, subject, people, buildings, missing } = alert;
@@ -234,6 +234,13 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           </Fragment>
         );
       })}
+      {/* Good to know, and no worry. */}
+      {!brief && (
+        <>
+          <Circle />
+          <Sleep />
+        </>
+      )}
       {saveError && (
         <li className="alert level-2">
           <Icon name="save" />

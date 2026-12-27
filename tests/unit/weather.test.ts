@@ -4,7 +4,7 @@ import { DAY } from '../../web/src/generated/layout';
 import { WEATHER, type Alert, type Event, type Hud, type Loss, type SkyHud } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
-import { hourTip } from '../../web/src/ui/play/hour';
+import { hourTip, sleepLine } from '../../web/src/ui/play/hour';
 import { callsOf } from '../../web/src/ui/play/Hush';
 import { buildingIds } from '../../web/src/ui/play/tables';
 import { reasonsOf } from '../../web/src/ui/play/mood';
@@ -141,6 +141,27 @@ test('in the dark an attack is only torches, and still has its place on the scre
   expect(roomForFight(hud)).toBeGreaterThan(0);
 });
 
+test('the beast is told to lie down as long as that is still a whole sleep, and to get up again', () => {
+  const line = (left: number, sleeps: number, beast: object = {}, part = 'night') =>
+    sleepLine({
+      sky: { part, left, sleeps },
+      beast: { name: 'Bramble', pace: 'steady', motion: 'walking', ...beast },
+    } as unknown as Hud);
+  const rests = { pace: 'rest', motion: 'resting' };
+  expect([line(850, 250), line(500, 250), line(280, 250)]).toEqual([null, t.hours.sleep.last('0:21'), null]);
+  expect([line(500, 180, rests), line(500, 0, rests)]).toEqual([
+    'Bramble sleeps: 0:18 more',
+    'Bramble has slept enough',
+  ]);
+  // It walks on, there is too little left of the night, it is the last one, or none at all.
+  expect([line(500, 0), line(100, 180, rests), line(0, 0, rests), line(500, 0, rests, 'day')]).toEqual([
+    null,
+    null,
+    null,
+    null,
+  ]);
+});
+
 describe('a time that is told is kept', () => {
   /** Ticks until this happens, and what the interface has said right before the first of them. */
   function follow(session: GameSession, told: (hud: Hud) => string, is: (event: Event) => boolean) {
@@ -187,6 +208,19 @@ describe('a time that is told is kept', () => {
       const { ticks, promised } = follow(near, rain, (e) => e.ev === what);
       expect(Math.abs(promised - ticks), `${what} after ${ticks}`).toBeLessThanOrEqual(20);
     }
+  });
+
+  test('the sleep of the beast, for whoever lies down in the last moment', () => {
+    const night = town(DAY[0] + DAY[1] + DAY[2] + 300);
+    const last = () => /\(Q\): 0:(\d\d)/.exec(sleepLine(night.hud.get()) ?? '')?.[1];
+    while (last() !== '01') night.advance(100);
+    night.send({ do: 'set_pace', pace: 'rest' });
+    let sleepless: number | null = null;
+    night.onEvents((events) => {
+      for (const event of events) if (event.ev === 'day_turns') sleepless = event.sleepless;
+    });
+    while (sleepless === null) night.advance(100);
+    expect(sleepless).toBe(0);
   });
 
   test('the story by the fire', () => {

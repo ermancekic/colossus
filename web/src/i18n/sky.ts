@@ -4,8 +4,11 @@ import { format as f } from './format';
 import { capital } from './lands';
 import { deedsOfTheRoad } from './tales';
 
-/** What more or less of it means for us, in the middle of a sentence. */
-const powers: Record<SkyPower, readonly [less: string, more: string]> = {
+/**
+ * What more or less of it means for us, in the middle of a sentence. How far we
+ * are heard is told by the number of a land that listens.
+ */
+const powers: Record<SkyPower, readonly [less: string, more: string] | null> = {
   sight: ['nobody sees far', 'we see farther'],
   rope: ['ropes are slow', 'ropes are quick'],
   aim: ['arrows go astray', 'arrows find their mark'],
@@ -16,15 +19,16 @@ const powers: Record<SkyPower, readonly [less: string, more: string]> = {
   strain: ['every step is light', 'every step is hard'],
   recovery: ['rest gives less', 'rest gives more'],
   hunger: ['everybody eats less', 'everybody eats more'],
-  noise: ['hardly anybody hears us', 'everything can be heard'],
+  noise: null,
 };
 /** So many of them are told. The rest is not worth a sentence. */
 const TOLD = 3;
 
 /** What is not as usual now, the strongest first. */
 function now(effects: readonly SkyEffect[]): string {
-  const strongest = effects.toSorted((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, TOLD);
-  return strongest.length > 0 ? `${capital(f.list(strongest.map((e) => powers[e.what][e.amount > 0 ? 1 : 0])))}.` : '';
+  const strongest = effects.toSorted((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+  const told = strongest.flatMap(({ what, amount }) => powers[what]?.[amount > 0 ? 1 : 0] ?? []).slice(0, TOLD);
+  return told.length > 0 ? `${capital(f.list(told))}.` : '';
 }
 
 /** More than this are only counted. */
@@ -51,8 +55,16 @@ export const hours = {
     const who = dead.length > NAMED ? `${capital(f.words(dead.length))} of us` : f.list(dead);
     return `${light} ${who} ${dead.length === 1 ? 'does' : 'do'} not see it.`;
   },
+  /** What the beast needs in a night. */
+  sleep: {
+    lies: (beast: string, left: string) => `${beast} sleeps: ${left} more`,
+    slept: (beast: string) => `${beast} has slept enough`,
+    /** The last moment to lie down. */
+    last: (time: string) => `Last chance to sleep (Q): ${time}`,
+    about: 'It needs that much in every night. Without it every step is harder the next day.',
+  },
   /** Told in the morning, and for as long as it lasts. After some nights nobody counts them any more. */
-  sleep: (beast: string, sleepless: number): string => {
+  slept: (beast: string, sleepless: number): string => {
     if (sleepless === 0) return `${beast} has slept well.`;
     const nights = sleepless === 1 ? 'did not sleep' : `has not slept for ${sleepless > 2 ? 'nights' : 'two nights'}`;
     return `${beast} ${nights}. Every step is harder until it has.`;
@@ -99,7 +111,7 @@ export const skies: Record<Weather, WeatherWords> = {
     about: 'It drowns fires and waters the gardens, and wet ropes are slow.',
     advice: ({ here, heard }) => {
       if (heard) return here ? 'It drowns half our noise. Be loud now.' : 'It will drown half our noise. Be loud then.';
-      return here ? 'Wet ropes are slow. Blow the horn (H) early.' : 'Wet ropes are slow. Fetch now.';
+      return here ? 'Whoever is down there needs longer to come home (H).' : 'Wet ropes are slow. Fetch now.';
     },
     mood: ['likes the rain', 'is wet to the skin'],
   },

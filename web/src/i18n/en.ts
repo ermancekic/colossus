@@ -416,7 +416,7 @@ const events: EventTexts = {
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
-  day_turns: ([e], beast) => hours.sleep(beast, e!.sleepless),
+  day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
   weather_ends: ([e]) =>
@@ -1587,7 +1587,7 @@ export const t = {
     },
     night: {
       title: 'Night is coming',
-      text: 'Let the beast sleep while it is dark (Q). It gains more than by day, and a night without sleep makes every step harder. Whoever attacks now is only a torch.',
+      text: 'Let the beast sleep while it is dark (Q). It gains more than by day, and a night without sleep makes every step harder. Whoever attacks us in the dark is only a torch.',
     },
     storm: {
       title: 'A storm comes down the road',
@@ -1765,7 +1765,7 @@ export const t = {
       ],
       sky: [
         'Night and weather',
-        'The sign beside your time tells the hour. The night is for resting. Weather comes down the road towards us, you see it on the belt: hurry through, or let it pass. Hold on (X) in a gust.',
+        'The sign beside your time tells the hour. Rest when it gets dark: the beast sleeps, and somebody tells a story. Weather comes down the road towards us, you see it on the belt: hurry through, or let it pass. Hold on (X) in a gust.',
       ],
       beast: [
         'The beast',

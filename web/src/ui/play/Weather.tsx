@@ -4,7 +4,6 @@ import type { Hud, WeatherHud } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Icon, Sprite } from '../parts/Sprite';
-import { isStill } from './Hush';
 import { isExposed, isNear } from './worries';
 
 const { span } = t.format;
@@ -19,14 +18,15 @@ function factsOf({ beast, load, land, people }: Hud, { begins }: WeatherHud) {
   };
 }
 
-/** What is coming or here, how long it takes, and what helps. In a storm the time until the next gust runs. */
+/** What is coming or here, how long it takes, and what helps, on asking if that can wait. In a storm the time until the next gust runs. */
 export function WeatherLine({ level }: { level: number }) {
   const line = useHud((hud) => {
     const { weather } = hud.sky;
     if (!weather) return null;
     const { kind, begins, ends, gust, torn } = weather;
-    const { name, advice } = t.skies[kind];
+    const { name, about, advice } = t.skies[kind];
     const facts = factsOf(hud, weather);
+    const helps = advice(facts);
     const text = !facts.here
       ? t.weather.comes(name, span(begins))
       : gust !== null && isExposed(hud)
@@ -36,31 +36,18 @@ export function WeatherLine({ level }: { level: number }) {
           : t.weather.lasts(name, span(ends));
     // There is nothing to do about it far away, about rain once it is here, unless somebody listens for us, or about open fog.
     const quiet = !isNear(weather) || torn > 0 || (kind === 'rain' && facts.here && !facts.heard);
-    return { kind, text, advice: advice(facts), quiet, now: facts.here ? t.hours.now(hud.sky.effects) : '' };
+    return { kind, text, advice: quiet ? null : helps, tip: [name, about, ...(quiet ? [helps] : [])].join('\n') };
   });
   if (!line) return null;
-  const { kind, text, advice, quiet, now } = line;
+  const { kind, text, advice, tip } = line;
   return (
     <>
-      <li className={`alert level-${level}`} data-tip={[advice, now].filter(Boolean).join('\n')}>
+      <li className={`alert level-${level}`} data-tip={tip}>
         <Icon name={kind} />
         <span>{text}</span>
       </li>
-      {!quiet && <li className="alert remedy">{advice}</li>}
+      {advice && <li className="alert remedy">{advice}</li>}
     </>
-  );
-}
-
-/** Possible for a short time only, and nobody has to: at dusk all sit down by the fire if the beast stands still. */
-export function Circle() {
-  const circle = useHud(({ sky, beast }) => sky.circle !== null && { left: span(sky.circle), stands: isStill(beast) });
-  if (!circle) return null;
-  const { ask, gathers } = t.hours.circle;
-  return (
-    <li className="alert circle" data-tip={t.hours.circleAbout}>
-      <Icon name="spirit" />
-      <span>{circle.stands ? gathers(circle.left) : ask}</span>
-    </li>
   );
 }
 
