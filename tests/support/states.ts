@@ -8,7 +8,12 @@ export interface State {
   town: { buildings: Built[]; next_id: number };
   red: { level: number; stage: number };
   people: { job: number | null; place: string; level: number; x: number; act: unknown }[];
-  route: { before: Biome | null; leg: { biome: Biome }; sites: { biome: Biome; kind: string }[]; index: number };
+  route: {
+    before: Biome | null;
+    leg: { biome: Biome };
+    sites: { biome: Biome; kind: string; x?: number; mirage?: boolean; passed?: boolean }[];
+    index: number;
+  };
   tales: { wayside: { kind: Encounter; x: number; state: string; ending: string | null } | null };
   /** Only there once somebody has put it in: saves of old know of no land with rules of its own. */
   lands?: { leg: number; ruins: Partial<Ruins> };

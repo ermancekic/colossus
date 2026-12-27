@@ -81,6 +81,13 @@ describe('the face of the beast', () => {
     expect(smiling(lying([], {}, { ChainsLen: 1 }))).toBe(false);
   });
 
+  it('pants when it is hot, but shows its teeth to whoever comes near', () => {
+    expect(faces({ Heat: 200 }).has('pant')).toBe(false);
+    expect(faces({ Heat: 800 })).toEqual(new Set(['pant']));
+    expect(faces({ Heat: 800, Motion: RESTING }).has('pant')).toBe(true);
+    expect(faces({ Heat: 800, FoesLen: 1, FoesAt: HEAD_STRIDE })).toEqual(new Set(['angry']));
+  });
+
   it('forgets all of it once it has arrived', () => {
     const arrived = { Outcome: 1, Wounds: 1, FoesLen: 1, FoesAt: HEAD_STRIDE };
     expect(smiles(faces(arrived, [{ ev: 'bled', food: 24, wound: 2 }]))).toBe(true);
