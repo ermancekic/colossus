@@ -170,7 +170,8 @@ impl Sim {
             person.lies() && outside && !rests && person.gone.is_none() && self.bearers(person).next().is_none()
         };
         let Some(patient) = self.people.iter().find(waits).copied() else { return };
-        let free = |person: &&Resident| person.available() && person.life >= LIMPS_BELOW && person.level == patient.level;
+        let free =
+            |person: &&Resident| person.available() && person.life >= LIMPS_BELOW && person.level == patient.level;
         let mut free: Vec<(i32, u32)> =
             self.people.iter().filter(free).map(|person| ((person.x - patient.x).abs(), person.id)).collect();
         free.sort_unstable();
@@ -191,7 +192,9 @@ impl Sim {
     /// Both have got hold of them.
     fn is_borne(&self, patient: &Resident) -> bool {
         let holds = |person: &&Resident| {
-            person.level == patient.level && (person.x - patient.x).abs() <= BEARER_REACH && person.place != Place::Ladder
+            person.level == patient.level
+                && (person.x - patient.x).abs() <= BEARER_REACH
+                && person.place != Place::Ladder
         };
         self.bearers(patient).filter(holds).count() == 2
     }
