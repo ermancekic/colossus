@@ -65,7 +65,7 @@ const BANKS = {
   before: { heights: [26, 125], most: 0.62, below: 80, slip: 311 },
 } as const;
 /** Pictures per second of what drifts in it. */
-const TURNS = 12;
+const TURNS = 30;
 
 /** Fog, or sand, on the ground. It is low where we stand and closes in where our sight ends. */
 export class Mist {

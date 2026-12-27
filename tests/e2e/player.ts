@@ -1,6 +1,7 @@
 /** What the browser tests share: a page that must stay free of errors, and the ways of a player. */
 import { fileURLToPath } from 'node:url';
 import { expect, type Locator, type Page, test as base } from '@playwright/test';
+import { collectErrors } from '../support/chrome';
 
 export { expect } from '@playwright/test';
 
@@ -10,8 +11,7 @@ export const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${na
 export const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-    page.on('pageerror', (error) => errors.push(String(error)));
+    collectErrors(page, errors);
     await page.goto('/');
     await use(page);
     expect(errors).toEqual([]);

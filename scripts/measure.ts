@@ -132,6 +132,14 @@ const frost = () =>
     events.some((event) => event.ev === 'frost_here'),
   );
 
+/** Dark clouds, rain, leaves and wind in everything that hangs, right when it blows hardest. */
+const storm = () => scene('storm', 20, (events) => events.some((event) => event.ev === 'gust'));
+/** Banks on the ground, before and behind the beast. */
+const fog = () =>
+  scene('fog', 0, (events) =>
+    events.some(({ ev, ...event }) => ev === 'weather_begins' && 'kind' in event && event.kind === 'fog'),
+  );
+
 /** Every shutter is open, and they come out of the doors. */
 const awake = () => scene('the city wakes', 0, (events) => events.some((event) => event.ev === 'hushed_wake'));
 
@@ -154,6 +162,8 @@ const scenes: Record<string, Scene> = {
   'the road burns': { save: burning, speed: '1', rounds: 2 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
   'the Fallen City wakes': { save: awake, speed: '1', rounds: 2 },
+  'a storm': { save: storm, speed: '1', rounds: 2 },
+  'in the fog': { save: fog, speed: '1', rounds: 2 },
   'a full town at night': { save: () => atNight('full-town', 4_000), speed: '1', rounds: 1 },
   // Nothing fills the picture more often: the light of the night, the frost, smoke, fire and a battle.
   'the worst night': { save: () => atNight('battle', 420), speed: '1', rounds: 2 },
