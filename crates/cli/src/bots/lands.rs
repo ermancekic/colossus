@@ -133,7 +133,7 @@ pub fn manners(text: &mut String, groups: &[Group]) -> Result {
 pub fn crossings(text: &mut String, groups: &[Group]) -> Result {
     writeln!(
         text,
-        "Immer durch die Wüste, sooft es geht: Eilig heißt nie halten und von Schatten zu Schatten laufen, ruhig in jedem Schatten rasten, auch neben den Hügeln, nachts im freien Schatten auf den Abend warten und durchgehen.\n"
+        "Immer durch die Wüste, sooft es geht: Eilig heißt von Schatten zu Schatten laufen und nie halten, solange das Tier rennen kann, ruhig in jedem Schatten rasten, auch neben den Hügeln, nachts im freien Schatten auf den Abend warten und durchgehen.\n"
     )?;
     ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
     writeln!(
