@@ -386,6 +386,7 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und elf einzelne Ents
 | `colossus worth partings [Partien]` | was ein einzelner Ausbau bringt: derselbe Stand einmal mit und einmal ohne ihn zu Ende gespielt, nach Lage getrennt |
 | `colossus worth lands [Partien]` | was der Bericht über die Landschaften sagt, mit mehr Partien (sonst 600) und dem Gabelungsversuch nach Lage |
 | `colossus worth manners [Partien]` | leise, zu spät leise oder laut durch die Fallen City, für drei Arten von Städten |
+| `colossus worth nursing [Partien]` | was gegen das Fieber hilft: der Lappen beim ersten Husten, spät, nur Kräuter oder nichts, auf den Reisen, auf denen es ausbricht |
 
 **In eine Landschaft springen:** `colossus visit highland --at raid` sucht Welt für Welt eine Reise, in der es dazu kommt, und schreibt den Stand davor auf die Standardausgabe, Welt, Spieler, Wegstück und Uhrzeit auf die Fehlerausgabe. Gespielt wird mit `Route::Seek`, der die Landschaft nimmt, wann immer sie angeboten wird, vom sorgfältigen, kriegerischen und roten Spieler. An den Regeln ändert das nichts, der Stand ist erspielt. Er zählt nur, wenn der Anlass auch eintritt, falls danach niemand etwas tut. Das erste Wegstück ist ausgenommen. Landschaften heißen wie in `Biome`, klein geschrieben. `--seed` nennt die erste Welt, in der gesucht wird: Eine andere Zahl gibt eine andere Stadt.
 
@@ -403,12 +404,24 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und elf einzelne Ents
 | `awake` (nur `ruins`) | die Hushed stehen auf |
 | `ringer` (nur `ruins`) | der Ringer wacht auf |
 | `gate` (nur `ruins`) | dasselbe auf dem letzten Wegstück |
+| `cough`, `fever` | ein Lager kommt in Sicht, in dem jemand hustet, der erste von uns hustet |
+| `outbreak`, `blanket`, `again`, `lazar` (nur `meadow`) | mehrere liegen, jemand geht allein, jemand kommt wieder, das Lazarett steht am Weg |
 
 Ein neuer Anlass ist eine Zeile in `OCCASIONS` in `crates/cli/src/visit.rs`: ein Name, die Landschaften, in denen es ihn gibt, und eine Frage an Ereignisse und `Hud`. Ein Test besucht jede Landschaft zu jedem Anlass.
 
 **Der Weg der Bots:** Wer an der Gabelung nach Lage wählt (`Route::Judged`), rechnet mit dem, was der Wegweiser zeigt, in Sekunden Weg: Ertrag, soweit er fehlt, und Gras gegen Zeit und Steigung, dazu die Zeichen am Weg. Müde zählt die Steigung doppelt, mit dem Frost im Nacken die Zeit dreifach (`worth` in `crates/cli/src/player/beast.rs`). Was die Halte in der Fallen City kosten, zählt halb, denn rasten muss das Tier ohnehin. Die anderen nehmen den kürzesten Weg, den sanftesten oder würfeln. Nur `Seek`, `Shun` und `Tour` kennen Namen, sie sind zum Messen da: immer, nie, und zuerst dorthin, wo er noch nicht war. **Wo jemand lauscht** (`Stealth` in `player/habits.rs`, `player/hush.rs`), bleibt der Sorgfältige bei 650 stehen, vor dem Ringer 60 unter dessen Grenze, lässt alle sich festhalten und geht bei 150 weiter. An Schlafwandlern und am Ringer geht er im langsamen Schritt vorbei. Er schickt den Trommler fort, schlägt nicht zu und antwortet dem Ringer mit dem Horn. Der Neuling steht erst bei 850 still und hält sich erst fest, wenn sie wach sind. Der Kriegerische und der Raser sind laut und kämpfen. **Nacht und Wetter** (`Heed` in `player/habits.rs`, `player/sky.rs`): Der Sorgfältige rastet am Tag nur so lange, wie es bis zum Abend reicht, und lässt das Tier nachts ausschlafen, sobald es unter 70 % Kraft hat. Der Abendkreis fällt dann in dieselbe Rast. Eine Rast schiebt er in den Nebel, im Sturm lässt er alle drei Sekunden vor jeder Böe festhalten und eilt hindurch, wenn das Tier Kraft übrig hat, im Nebel brüllt er. Der Neuling denkt nur manchmal daran und rastet nachts erst unter 45 %. »geht durch jede Nacht« und »achtet nicht aufs Wetter« zeigen, was das wert ist.
 
 **Landschaften vergleichen:** `Stretch` (`bots/stretch.rs`) hält je Wegstück fest, was es gekostet und gebracht hat und welche Befehle es verlangte. Verglichen werden nur die Wegstücke 3 bis 7. Diese Zahlen sagen nicht, ob die Wahl gut war, denn starke Städte wählen anders als schwache. Das sagt der Gabelungsversuch (`bots/forks.rs`): derselbe Stand, jeder Weg zu Ende gespielt.
+
+**Das Fieber** (`worth nursing`, 900 Welten, nur die Reisen, auf denen es ausbricht; wie viele ankommen, und wie viele Leute es kostet):
+
+| Spielweise | Lappen beim ersten Husten | Lappen spät | nur Kräuter | nichts |
+| --- | --- | --- | --- | --- |
+| sorgfältig | 89 %, 0,7 | 83 %, 2,7 | 82 %, 4,2 | 80 %, 5,4 |
+| kriegerisch | 59 %, 1,1 | 54 %, 2,7 | 55 %, 3,2 | 56 %, 3,3 |
+| Neuling | 43 %, 0,7 | 31 %, 2,8 | 33 %, 3,9 | 33 %, 4,1 |
+
+Der Lappen lohnt sich also für jeden, und am meisten sofort. Verlangt wird er nirgends: Auch wer nichts tut, verliert dadurch selten die Reise, aber viele Leute.
 
 Ziele, an denen die Zahlen hängen:
 
