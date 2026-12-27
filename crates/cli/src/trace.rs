@@ -2,7 +2,7 @@
 //! came out. A test replays them with the wasm package and compares.
 
 use crate::fickle::Fickle;
-use crate::player::{CAREFUL, Habits, LATE, Player, RED, Route};
+use crate::player::{CAREFUL, DARING, Habits, LATE, Player, RED, Route};
 use colossus_sim::Sim;
 use colossus_sim::api::{Biome, Command, Event, Hud, NewGame, OutcomeKind};
 use serde::Serialize;
@@ -69,19 +69,20 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
     (seen.arrival && seen.fire && seen.burial && seen.torn).then_some(game)
 }
 
-/// The first journey through every land on which the last watchman wakes up, or the
-/// one that comes closest to that. Whoever is quiet in time never meets him.
+/// The first journey through every land on which the last watchman wakes up and a yellow
+/// rag is hung, or the one that comes closest to that. Whoever is quiet in time never
+/// meets him, and whoever leaves everybody behind who coughs has no fever.
 fn tour() -> Option<Game> {
-    let loud = Habits { stealth: LATE, ..CAREFUL.going(Route::Tour) };
-    let mut best: Option<(Game, (usize, bool))> = None;
+    let loud = Habits { stealth: LATE, nursing: DARING, ..CAREFUL.going(Route::Tour) };
+    let mut best: Option<(Game, (usize, bool, bool))> = None;
     for seed in 1..=TOURS {
         let mut player = Player::new(loud, seed);
         let (game, seen) = play(seed, 18_000, |sim| player.commands(sim));
-        let covers = (seen.lands.len(), seen.ringer);
+        let covers = (seen.lands.len(), seen.rag, seen.ringer);
         if best.as_ref().is_none_or(|(_, most)| covers > *most) {
             best = Some((game, covers));
         }
-        if covers == (Biome::ALL.len(), true) {
+        if covers == (Biome::ALL.len(), true, true) {
             break;
         }
     }
@@ -99,6 +100,7 @@ struct Seen {
     /// An attack has been announced while a fork still waited for an answer.
     torn: bool,
     ringer: bool,
+    rag: bool,
 }
 
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
@@ -113,6 +115,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
             // Refused commands stay in: they must leave no trace on either side.
             let accepted = sim.apply(&command).is_ok();
             seen.offering |= accepted && matches!(command, Command::Offer { .. });
+            seen.rag |= accepted && matches!(command, Command::Isolate { .. });
             commands.push((tick, command));
         }
         sim.step();

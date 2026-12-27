@@ -15,6 +15,8 @@ type Happens = fn(&[Event], &Hud) -> bool;
 const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
 const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
+/// What is the same everywhere and takes long to find.
+const MEADOW: &[Biome] = &[Biome::Meadow];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
@@ -34,12 +36,12 @@ const OCCASIONS: [(&str, &[Biome], Happens); 21] = [
     // Somebody at a camp coughs, the first of us begins to, half of the town does.
     ("cough", ANYWHERE, |_, hud| hud.route.sites.iter().any(|site| site.ill > 0 && site.ahead < 1_200)),
     ("fever", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::FellIll { .. }))),
-    ("outbreak", ANYWHERE, |_, hud| hud.fever.as_ref().is_some_and(|fever| fever.ill * 5 >= hud.people.count * 2)),
-    ("blanket", ANYWHERE, |events, _| {
+    ("outbreak", MEADOW, |_, hud| hud.fever.as_ref().is_some_and(|fever| fever.ill * 5 >= hud.people.count * 2)),
+    ("blanket", MEADOW, |events, _| {
         events.iter().any(|event| matches!(event, Event::BlanketFolded { stays: false, .. }))
     }),
-    ("again", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::MetAgain { .. }))),
-    ("lazar", ANYWHERE, |events, _| events.contains(&Event::EncounterOpens { kind: Encounter::LazarHouse })),
+    ("again", MEADOW, |events, _| events.iter().any(|event| matches!(event, Event::MetAgain { .. }))),
+    ("lazar", MEADOW, |events, _| events.contains(&Event::EncounterOpens { kind: Encounter::LazarHouse })),
     ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
     ("walker", RUINS, |events, _| events.contains(&Event::SleepwalkerComes)),
     ("awake", RUINS, |events, hud| !last(hud) && events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),

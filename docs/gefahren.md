@@ -99,6 +99,7 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `bell_rope` | Ein Seil hängt auf die Straße: RING WHEN IT IS WHITE IN THE NORTH | läuten (Rast, Frost fällt weit zurück, Mut sinkt, die Stadt ist danach leer) · die Glocke abschneiden (+18 Stein, viel Lärm) |
 | `stable` | Ein Stall, in den das Tier genau passt, mit seinem Namen über dem Trog | schlafen lassen (Rast, viel Kraft und Laune) · die Ketten nehmen (+14 Stein, Laune sinkt) · herausrufen (Laune sinkt etwas) |
 | `weighing_house` | Ein Händler wiegt in einem Haus ohne Dach | 10 Stein gegen 40 Nahrung · 20 Holz gegen 12 Kräuter |
+| `lazar_house` | Zwölf Betten, zwölf Kerzen und eine Schwester, die seit der Ernte nicht geschlafen hat. Nur, wenn bei uns jemand hustet | alle Kranken bei ihr lassen (Mut sinkt, jeder Zweite kommt im Frühjahr nach) · sie mitnehmen (−6 Kräuter, ein Bett, Kranke werden abseits doppelt so schnell gesund) |
 
 ## Wie viel davon wann
 

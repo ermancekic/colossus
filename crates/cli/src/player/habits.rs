@@ -206,6 +206,8 @@ const SURPRISED: Heed = Heed { sleeps_below: 450, plans: false, sits: true, hold
 
 /// Knows what to do, finds it out late, and lets it run its course.
 const NURSE: Nursing = Nursing { rag_from: 1, tends: true, lodges: false, dares: false };
+/// Knows it as well, and takes whoever asks.
+pub const DARING: Nursing = Nursing { rag_from: 1, tends: true, lodges: false, dares: true };
 const PUZZLED: Nursing = Nursing { rag_from: 4, tends: true, lodges: false, dares: true };
 const HEARTLESS: Nursing = Nursing { rag_from: 0, tends: false, lodges: false, dares: true };
 

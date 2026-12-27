@@ -23,16 +23,16 @@ export const fever = {
     if (leaves_in !== null) return `${who} has folded the blanket: ${f.span(leaves_in)}`;
     if (dies_in !== null) return `${who} is dying of the fever: ${f.span(dies_in)}`;
     if (ill === 0) return 'Nobody coughs, but it is not over';
-    return `Fever: ${f.number(ill)} sick${more > 0 ? `. ${Words(more)} more within a minute` : ''}`;
+    return `Fever: ${f.number(ill)} sick${more > 0 ? `, soon ${f.number(ill + more)}` : ''}`;
   },
-  /** The one thing that helps most now. `house`: where the yellow rag costs least and helps most. */
-  remedy: ({ ill, apart, dies_in, leaves_in, sleep_there }: FeverHud, house: string | null): string => {
+  /**
+   * The one thing that helps most now. `house`: where the yellow rag costs least
+   * and helps most. There are many tents, so it is known by the `sick` who sleep there.
+   */
+  remedy: ({ ill, apart, dies_in, leaves_in }: FeverHud, house: string | null, sick: readonly string[]): string => {
     if (house !== null) {
-      const there =
-        sleep_there > 0
-          ? `${Words(sleep_there)} of the sick ${sleep_there === 1 ? 'sleeps' : 'sleep'} there.`
-          : 'There it costs the fewest beds.';
-      return `Hang the yellow rag on ${house}. ${there}`;
+      const there = sick.length > 0 ? ` where ${f.list(sick)} ${sick.length === 1 ? 'sleeps' : 'sleep'}` : '';
+      return `Hang the yellow rag on ${house}${there}.`;
     }
     if (leaves_in !== null) return 'Herbs or a bed under a yellow rag would change that.';
     if (dies_in !== null) return 'Only a keeper with herbs can still help.';

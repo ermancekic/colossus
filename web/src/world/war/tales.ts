@@ -306,6 +306,7 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     art: wayside.lazarHouse,
     tag: 'glow',
     smoke: [{ x: 29, y: -84 }],
+    black: 0,
     // Twelve candles, three in every window.
     lights: [
       { x: -56, y: -20, radius: 24, color: FIRE, strength: 0.5 },

@@ -5,7 +5,7 @@ Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wi
 | Etappe | Inhalt, wie vom Auftraggeber festgelegt | Stand |
 | --- | --- | --- |
 | 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
-| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | in Arbeit seit 25.12.2026, die Ruinen sind fertig |
+| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | in Arbeit seit 25.12.2026. Fertig sind die Ruinen, Tag und Nacht mit Wetter, die Ausbaustufen und das graue Fieber |
 | 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | offen |
 | 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen |
 
@@ -34,10 +34,10 @@ Offen geblieben:
 Der Auftraggeber hat den Halt nach Etappe 1 am 25.12.2026 aufgehoben. Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
 
 1. **Fertig:** Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen**, von der Regel bis zum Bild. Fünf unabhängige Tester haben sie gespielt, alle schweren Befunde sind behoben und nachgestellt.
-2. Tag und Nacht als Regel, Wetter, dann die **Wüste**.
-3. Krankheiten, dann der **Pilzwald**.
+2. **Fertig:** Tag und Nacht als Regel und Wetter. In Arbeit: die **Wüste**.
+3. **Fertig:** das graue Fieber. Danach der **Pilzwald** mit seiner eigenen Krankheit.
 4. Das **flache Meer**, weil es am meisten anders macht.
-5. Ausbaustufen. Sie hängen an nichts und können nebenher entstehen.
+5. **Fertig:** Ausbaustufen für sechs Gebäude.
 
 Ereignisse kommen mit jeder Landschaft.
 
@@ -82,7 +82,7 @@ Licht, Wetter und Teilchen entstehen im Code, nicht als Bilder (`web/src/world/l
 
 ### Krankheiten
 
-Einen Anfang gibt es: Die Arznei vom Pestkarren kann drei Leute krank machen (`fever` in `tales/legacy.rs`). Wunden, Kräuter und Pfleger sind da (`wounds.rs`). Es fehlen Ansteckung, eigene Krankheiten je Landschaft und eine Antwort, die eine Entscheidung ist.
+Das graue Fieber ist da ([simulation.md](simulation.md), Das graue Fieber): Ansteckung, vier Arten zu helfen, und jede kostet etwas anderes. Weitere Krankheiten bekommen eine Zeile in `Ailment` (`api.rs`) und in `AILMENTS` (`tuning/illness.rs`). Der Pflegerin fehlt noch ein Tuch vor dem Mund: Das wären sechs neue Bögen, eine Tracht mit drei Gesichtern.
 
 ### Ereignisse
 
@@ -97,7 +97,7 @@ Einen Anfang gibt es: Die Arznei vom Pestkarren kann drei Leute krank machen (`f
 
 ### Ausbaustufen
 
-Lösen ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, dann gibt es wenig zu bauen und Holz wird Ballast. Ausbauen könnte heißen: mehr Wirkung auf demselben Platz, bezahlt mit Gewicht. Andockstellen: `BuildingSpec` in `api.rs`, die Tabelle `BUILDINGS` in `tuning.rs`, `town.rs`, die Karte des Gebäudes in `web/src/ui/play/details.tsx`, ein Bild je Stufe.
+Sechs sind da ([simulation.md](simulation.md), Ausbau). Sie lösen ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, und Holz wird Ballast. Eine weitere braucht eine Zeile in `IMPROVED` (`tuning/upgrades.rs`), ihre Wirkung dort, wo die des Grundgebäudes steht, einen Eintrag in `improved` (`web/src/i18n/en.ts`) und ein Bild auf derselben Leinwand mit denselben Marken (`improvedArt` im Manifest).
 
 ### Wünsche der Tester, die hierher passen
 

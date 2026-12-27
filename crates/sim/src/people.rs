@@ -650,12 +650,12 @@ impl Sim {
         person.fed < EAT_FIRST && self.stores.get(Good::Food) > 0
     }
 
-    /// Whether it is their turn at the table: the last food is for the famished
-    /// and the wounded.
+    /// Whether it is their turn at the table: the last food is for the famished, the
+    /// wounded and the ill.
     fn may_eat(&self, person: &Resident) -> bool {
         let food = self.stores.get(Good::Food);
-        let wounded = |person: &Resident| person.life < LIMPS_BELOW && person.fed < EAT_BELOW;
-        let first = |person: &Resident| person.fed < EAT_FIRST || wounded(person);
+        let weak = |person: &Resident| (person.life < LIMPS_BELOW || person.coughs()) && person.fed < EAT_BELOW;
+        let first = |person: &Resident| person.fed < EAT_FIRST || weak(person);
         if food == 0 || person.fed >= EAT_BELOW {
             return false;
         }

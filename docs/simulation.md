@@ -80,6 +80,7 @@ Fünf Gebäude lassen sich einmal ausbauen (`Improve`). Regeln in `upgrades.rs`,
 | `lift` | Windlass | 18 | 4 | – | +14 | 4 statt 3 Sammler, Seil hinab, hinauf und Abstand am Seil je ein Drittel kürzer |
 | `garden` | Covered Garden | 16 | – | 2 | +10 | wächst anderthalbmal so schnell und auch in der Kälte |
 | `deck` | Braced Deck | 14 | – | – | +6 | Was nur auf solchen Decks steht, nimmt beim Schütteln das 1,2-Fache statt des 1,7-Fachen und von jedem anderen Hieb (`Sim::batter`) und jeder Böe 40 % weniger, schwankt und knarrt halb so stark. Geländer: Von dort fällt niemand leichter als vom Rücken, und keine Böe weht jemanden herunter |
+| `lodge` | Infirmary | 18 | – | 4 | +12 | drei Betten für Kranke und Verwundete, siehe [Das graue Fieber](#das-graue-fieber). Solange dort jemand liegt, fehlt ein Pfleger beim Tier |
 
 - **Ablauf** wie ein Versetzen an denselben Ort: bezahlen, alle hinaus, die Arbeiter bauen mit, 300 Schritte Arbeit für ein Paar Hände, zu dritt gut zehn Sekunden. Solange steht das Gebäude still, seine Betten, Stellen und sein Seil fehlen. Nur ein Hochdeck trägt weiter, was darauf steht. Abbrechen oder versetzen lässt sich der Umbau nicht.
 - **Die vierte Stelle der Windlass** besetzt sich nur dann von selbst, wenn danach noch drei Leute zum Bauen frei sind. Sonst bleibt sie offen, bis jemand hingeschickt wird: Kleine Städte haben mehr von einem Baumann als von einem vierten Sammler.
@@ -224,6 +225,28 @@ Wo sie gern hochkommen (bei Feuerstelle und Lagern, weniger bei Wachhäusern), s
 - **Unbestattet:** Nach einer Minute kommen zwei Krähen, und die Stimmung aller sinkt je Totem um 9 %.
 - **Feuer** wächst ohne Löschen in gut einer halben Minute zur vollen Höhe, mit viel Holz im Lager deutlich schneller, in der Kälte langsamer. Ab 42 % muss jeder hinaus, ab 55 % springt es auf Nachbarn im Umkreis von 12 Einheiten über, auch auf das Deck darüber. Bis zu vier freie Hände löschen, aber wer nichts mehr im Magen hat, isst erst. Die Feuerstelle verkohlt, brennt aber nie ab.
 - **Buch der Namen** (`Record::book`): alle, die mitgezogen sind, mit letztem Beruf, Wegstück und Todesart.
+
+## Das graue Fieber
+
+Regeln in `illness.rs`, Zahlen in `tuning/illness.rs`. Es ist ein eigener Wert am Menschen (`Resident.ill`, 0 bis 100 %) und nie eine Wunde: Kranke bluten nicht und zählen nicht als verwundet. Erst auf dem Höhepunkt zehrt es am Leben.
+
+- **Woher:** ein Lager, in dem jemand hustet (ab Wegstück 3 knapp jedes dritte mit mehreren Leuten, danach zwei Wegstücke lang keines), die Arznei vom Pestkarren oder Tote, die länger als eine Minute auf dem Rücken liegen. Von selbst bricht es höchstens einmal auf zwei Wegstücken aus, nie auf den ersten beiden, nie in der letzten Minute vor einer Grenze, im Kampf, während das Tier bockt oder solange jemand auf uns hört (`fever_may_begin`).
+- **Man weiß es vorher:** `SiteInfo::ill` nennt den Hustenden, bevor man ruft, er sitzt abseits der anderen. Wer die Leute holt, bekommt Hände und das Fieber.
+- **Verlauf:** Wer sich ansteckt, weiß es rund 80 Sekunden lang nicht, steckt aber schon andere an. Ab 20 % hustet er, und alle wissen es (`FellIll`, mit dem, von dem er es hat). Auf den Beinen steigt es in gut zwei Minuten bis 100 %, ab 60 % legt man sich hin, im Kampf erst ab 85 %. Wer daliegt und allein ist, bei dem steigt es halb so schnell weiter, und bei 100 % reicht das Leben noch knapp zwei Minuten. Kranke arbeiten bis zu 40 % langsamer und steigen nicht hinab.
+- **Ansteckung:** unter einem Dach oder näher als 16 Einheiten auf derselben Ebene, 1,5 % je Sekunde und Kranken, beim Pflegen 2 %. In einem Angriff und solange das Tier bockt ruht sie. Gewürfelt wird nur, wenn wirklich ein Kranker neben einem Gesunden ist. Wer gesund wird, ist bis zur übernächsten Grenze gefeit.
+- **Niemand wird allein gesund.** Was hilft:
+
+| Hilfe | wirkt | kostet |
+| --- | --- | --- |
+| Jemand sitzt am Bett (`Act::Watch`) | Das Fieber sinkt langsam. Der engste Freund kommt von selbst, bei schwerem Fieber auch von der Arbeit weg | Er atmet dieselbe Luft |
+| Kräuter | Ein Pfleger geht schon zum ersten Husten: dort genügt ein Kraut, bei 60 % sind es drei | Kräuter und Zeit, die dem Tier fehlen. Wächst der Zorn, geht das Tier vor |
+| Gelber Lappen (`Isolate`) an Zelt, Cabin, House oder Longhouse | Wer hustet, zieht ein und steckt niemanden mehr an. Das Fieber brennt in zweieinhalb Minuten aus, steigt bis dahin aber weiter: Ab etwa 88 % kommt der Lappen zu spät, dann retten nur Kräuter | Die Gesunden aus dem Haus haben kein Bett, einer von uns muss vor der Tür sitzen, und kein Reisender steigt herauf (`Hindrance::Rag`) |
+| Infirmary | drei Betten, das Fieber steigt dort nicht und ist nach hundert Sekunden vorbei | der Ausbau und ein Pfleger, der dem Tier fehlt |
+
+- **Der Rat** nennt genau ein Haus: möglichst viele Kranke bekommen ein Bett, möglichst wenige Gesunde verlieren eines (`best_for_rag`). Sind genug Betten abseits, nennt er keines mehr. Ist der Letzte gesund, kommen alle Lappen von selbst herunter (`FeverOver`).
+- **`FeverHud::more`** zählt, wer in der nächsten Minute zu husten beginnt. Das ist abgelesen, nicht geschätzt.
+- **Wer allein geht:** Liegt jemand mit mehr als 80 % und wenig Mut ohne Hilfe da, faltet er seine Decke (`BlanketFolded`). Zwanzig Sekunden später steigt er hinab, wenn ihm bis dahin niemand hilft, damit sich niemand mehr ansteckt. Anderthalb Wegstücke weiter steht er gesund am Weg und kommt wieder mit, oder dort liegt ein Steinhügel mit unserer Decke, eins so oft wie das andere (`MetAgain`).
+- **`lazar_house`** steht nur am Weg, wenn bei uns jemand hustet. Wer bei der Schwester bleibt, ist aus dem Spiel, jeder Zweite kommt im Frühjahr nach (`CameInSpring`, erst am Ende). Nimmt man sie mit, wird unter dem Lappen und in der Infirmary jeder doppelt so schnell gesund, und sie selbst wird nie krank.
 
 ## Weg, Frost, Ende
 
@@ -416,4 +439,4 @@ Version 4 brachte die Begegnungen. In älteren Ständen steht die erste ein gute
 
 Version 5 brachte Wege, die sich in Steigung und Gefahr unterscheiden, die Punkte für jede Reise und was im Buch der Namen jeder getan hat. In älteren Ständen sind alle Wege gewöhnlich, und gezählt wird von jetzt an. Sie wuchs, während schon damit gespielt wurde; `upgrade` ergänzt, was einem Stand davon fehlt.
 
-Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Version 10 merkt sich die Begegnungen als Liste statt als Bits einer Zahl, damit es mehr als 32 geben kann, Version 11, was eine Landschaft von uns gehört hat, Version 12 die Uhrzeit und das Wetter, Version 13 den Ausbau, die Namen an den Häusern und die Toten, nach denen noch keines heißt: In älteren Ständen sind das alle aus dem Buch der Namen. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.
+Version 6 brachte das Feuer auf der Straße, Version 7 Angriffe in zwei Wellen, Version 8 die Hunde als eigene Todesursache und die Pause zwischen zwei Mal Grasen, Version 9 die Wartezeit der Baustellen, die Reihenfolge der Angreifer und das Kraulen, das nachwirkt. Version 10 merkt sich die Begegnungen als Liste statt als Bits einer Zahl, damit es mehr als 32 geben kann, Version 11, was eine Landschaft von uns gehört hat, Version 12 die Uhrzeit und das Wetter, Version 13 den Ausbau, die Namen an den Häusern und die Toten, nach denen noch keines heißt: In älteren Ständen sind das alle aus dem Buch der Namen. Version 14 brachte das Fieber. Weil die Prüfsumme den ganzen Zustand umfasst, braucht jedes neue Feld eine neue Version, auch eines mit Vorgabewert: Sonst gälten alle Stände von vorher als beschädigt. Ausgenommen ist nur, was im Stand fehlt, solange es leer ist (`skip_serializing_if`). `tests/fixtures/old` enthält von jeder Version einen echten Stand, der nie neu geschrieben wird.

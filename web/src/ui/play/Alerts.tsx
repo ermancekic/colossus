@@ -175,7 +175,10 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'no_beds') return t.nextBed[bed];
     if (code === 'ill') {
       const house = buildings.length > 0 ? session.building(buildings[0]!) : null;
-      return fever && t.fever.remedy(fever, house && t.theHouse(house));
+      // One that bears a name needs no other mark.
+      const known = !house || house.name !== null;
+      const sick = known ? [] : house.sleepers.filter(({ id }) => session.resident(id)?.ill).map(({ name }) => name);
+      return fever && t.fever.remedy(fever, house && t.theHouse(house), sick);
     }
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');

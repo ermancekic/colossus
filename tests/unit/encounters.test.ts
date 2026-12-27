@@ -60,6 +60,7 @@ describe('what becomes of the places in the Fallen City', () => {
     bell_rope: 'bell_',
     stable: 'stable_',
     weighing_house: 'scales_',
+    lazar_house: 'lazar_',
   };
   const all = Object.entries(PLACES).flatMap(([kind, name]) =>
     ENDING.filter((ending) => ending.startsWith(name)).map((ending) => [kind as Encounter, ending] as const),

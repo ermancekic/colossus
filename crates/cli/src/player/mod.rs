@@ -16,8 +16,8 @@ use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, Foe
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, CARELESS_NURSE, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name, manners,
-    nurses, travellers,
+    CAREFUL, CARELESS, CARELESS_NURSE, DARING, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name,
+    manners, nurses, travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};

@@ -1173,10 +1173,9 @@ border! {
         /// Ticks until the first of them dies, and until somebody goes alone.
         pub dies_in: Option<u32>,
         pub leaves_in: Option<u32>,
-        /// Where the yellow rag helps most and costs least, and how many of the sick
-        /// `sleep_there`. `None` once all who cough lie apart.
+        /// Where the yellow rag helps most and costs least. `None` once there is a bed
+        /// apart for all who cough.
         pub house: Option<u32>,
-        pub sleep_there: u32,
     }
 }
 

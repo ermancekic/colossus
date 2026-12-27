@@ -691,7 +691,6 @@ impl Sim {
             return None;
         }
         let count = |test: &dyn Fn(&Resident) -> bool| self.coughing().filter(|person| test(person)).count() as u32;
-        let house = self.best_for_rag();
         Some(FeverHud {
             ill: count(&|_| true),
             lie: count(&|person| matches!(person.act, Act::Recover { .. } | Act::Down { .. })),
@@ -700,8 +699,7 @@ impl Sim {
             more: self.sick().filter(|person| self.coughs_soon(person)).count() as u32,
             dies_in: self.sick().filter_map(|person| self.dies_in(person)).min(),
             leaves_in: self.sick().filter_map(|person| person.ill?.folded).min(),
-            house: house.map(|house| house.id),
-            sleep_there: house.map_or(0, |house| count(&|person| person.home == Some(house.id))),
+            house: self.best_for_rag().map(|house| house.id),
         })
     }
 

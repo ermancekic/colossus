@@ -161,7 +161,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
         </p>
       )}
       {/* A building site is no trouble: its progress stands below. */}
-      {info.trouble !== 'unfinished' && (info.trouble || info.kind !== 'altar') && (
+      {info.trouble !== 'unfinished' && (info.trouble || info.kind !== 'altar') && !info.rag?.on && (
         <p className={info.trouble ? 'state lacking' : 'state fine'}>
           <Icon name={info.trouble ? 'warning' : 'check'} />
           {info.trouble ? t.troubles[info.trouble] : t.building.running}

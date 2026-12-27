@@ -392,6 +392,7 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
   const hud = (lead: number) =>
     ({
       frost: { lead },
+      fever: null,
       deeds: { burn: { blocked: null } },
       alerts: [],
       load: { lean: 300, weakness: 0 },
@@ -411,6 +412,7 @@ test('whoever has no room but wood is told what can be done with it, once the ne
     dueHint(
       {
         frost: { lead: 2_000 },
+        fever: null,
         deeds: { burn: { blocked: null, wood: 25 } },
         stores: { amounts: [wood, 0, 0, 0] },
         alerts: [],

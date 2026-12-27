@@ -94,6 +94,19 @@ fn nobody_gets_well_alone_and_every_step_is_foretold() {
 }
 
 #[test]
+fn whoever_is_ill_eats_first_and_does_not_stand_around_hungry() {
+    let (mut sim, id) = one_ill(1, LIES_FROM, BuildingKind::Kitchen);
+    for person in &mut sim.people {
+        (person.fed, person.act) = (EAT_BELOW - 10_000, Act::Stand { left: 0 });
+    }
+    // The last meal: the healthy leave it to them.
+    sim.stores.amounts = [30, 10, MEAL, 0];
+    run(&mut sim, 300);
+    let sick = sim.person(id).unwrap();
+    assert!(sick.fed > EAT_BELOW && sick.lies_ill(), "{} {:?}", sick.fed, sick.act);
+}
+
+#[test]
 fn whoever_has_caught_it_does_not_know_it_for_a_while() {
     let mut sim = town(2, BuildingKind::Kitchen);
     let (first, second) = (sim.people[0].id, sim.people[1].id);
