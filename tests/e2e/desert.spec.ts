@@ -109,7 +109,7 @@ test('the fork tells what the Dune Sea asks of our town and what it gives', asyn
   await button(page, /^Fork in/).click();
   const ways = page.getByRole('region', { name: 'Which way?' });
   await expect(
-    ways.getByRole('button', { name: /Dune Sea.*Frost \+0:\d\d.*(Too hot: \d stop|Hot, but)/ }),
+    ways.getByRole('button', { name: /Dune Sea.*Frost \+0:\d\d.*(Too hot: \d stop|Too tired: rest \d|Hot, but)/ }),
   ).toBeVisible();
 });
 
