@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import type { Event } from '../../web/src/generated/types.ts';
 import { expect, hurryUntil, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { asItIs, isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
+import { asItIs, firstOf, isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
 import { changed, read, underSky } from '../support/states.ts';
 
 const turns = (events: readonly Event[], to: string) =>
@@ -52,4 +52,32 @@ test('on a small laptop the weather can be read beside the card of a fork', asyn
   await expect(line).toBeVisible();
   const [above, below] = [(await line.boundingBox())!, (await card.boundingBox())!];
   expect(above.y + above.height).toBeLessThanOrEqual(below.y);
+});
+
+test('whoever stops at dusk hears a story by the fire', async ({ page }) => {
+  const dusk = changed(read('full-town'), (state) => underSky(state, 2_110));
+  await playFile(page, asItIs(dusk, 'dusk'));
+  await expect(worry(page, 'Rest (Q) for a story by the fire')).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(worry(page, /^They gather by the fire: 0:1\d$/)).toBeVisible();
+  await hurryUntil(page, said(page, /^They (tell|sit)/));
+  // Once a night.
+  await expect(worry(page, /by the fire/)).toHaveCount(0);
+});
+
+test('in the dark an attack is only torches until they are close', async ({ page }) => {
+  // It comes at its own place on the road. For one of these hours that is at night.
+  const torches = firstOf([1_200, 1_000, 1_500], (time) => {
+    const save = changed(read('full-town'), (state) => underSky(state, time));
+    return sceneAfter(save, 'torches', 20, (events) =>
+      events.some((event) => event.ev === 'raid_coming' && !event.known),
+    );
+  });
+  await playFile(page, torches);
+  const card = page.getByRole('alert');
+  await hurryUntil(page, card.filter({ hasText: 'Torches' }));
+  await expect(card).toContainText('Nobody can count them');
+  await expect(card).toContainText('call to arms (M)');
+  // They come into the light, and get their names.
+  await hurryUntil(page, card.filter({ hasNotText: 'Torches' }));
 });

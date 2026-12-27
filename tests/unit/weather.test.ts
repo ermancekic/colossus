@@ -6,6 +6,7 @@ import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
 import { hourTip } from '../../web/src/ui/play/hour';
 import { callsOf } from '../../web/src/ui/play/Hush';
+import { buildingIds } from '../../web/src/ui/play/tables';
 import { reasonsOf } from '../../web/src/ui/play/mood';
 import { faceOf, roomForFight } from '../../web/src/ui/play/War';
 import { byWeight, weatherWorry } from '../../web/src/ui/play/worries';
@@ -23,6 +24,12 @@ const under = (weather: Partial<Storm> | null, beast: object = {}, sway = 300) =
     land: null,
     war: { coming: null, here: [] },
   }) as unknown as Hud;
+
+beforeAll(loadSimulation);
+
+/** The town of a save at this hour, and in the middle of this weather. */
+const town = (time: number, weather?: 'storm' | 'rain') =>
+  edited(read('full-town'), (state) => underSky(state, time, weather));
 
 describe('a storm among the worries', () => {
   const level = (...of: Parameters<typeof under>) => weatherWorry(under(...of))[0]?.level;
@@ -58,6 +65,23 @@ describe('a storm among the worries', () => {
     expect(order(60)).toEqual(['frost_near', 'fire', 'weather', 'food_low']);
     expect(order(20)).toEqual(order(60));
   });
+});
+
+test('whoever holds on when the key calls, and lets go afterwards, brings the town through a storm', () => {
+  const after = (follows: boolean) => {
+    const session = town(900, 'storm');
+    let over = false;
+    session.onEvents((events) => (over ||= events.some(({ ev }) => ev === 'weather_ends')));
+    while (!over) {
+      const hud = session.hud.get();
+      const calm = (hud.sky.weather?.gust ?? 0) > 40;
+      if (follows && callsOf(hud).includes('brace')) session.send({ do: 'brace', on: true });
+      else if (hud.beast.bracing && calm) session.send({ do: 'brace', on: false });
+      session.advance(100);
+    }
+    return buildingIds(session).reduce((sum, id) => sum + session.building(id)!.hp, 0);
+  };
+  expect(after(true)).toBeGreaterThan(after(false) + 500);
 });
 
 describe('words for the sky', () => {
@@ -116,8 +140,6 @@ test('in the dark an attack is only torches, and still has its place on the scre
 });
 
 describe('a time that is told is kept', () => {
-  beforeAll(loadSimulation);
-
   /** Ticks until this happens, and what the interface has said right before the first of them. */
   function follow(session: GameSession, told: (hud: Hud) => string, is: (event: Event) => boolean) {
     const [, minutes, seconds] = /(\d+):(\d\d)/.exec(told(session.hud.get()))!;
@@ -130,8 +152,6 @@ describe('a time that is told is kept', () => {
     }
     return { ticks, promised: (Number(minutes) * 60 + Number(seconds)) * 10 };
   }
-  const town = (time: number, weather?: 'storm' | 'rain') =>
-    edited(read('full-town'), (state) => underSky(state, time, weather));
 
   test.each([
     ['the night in the morning', 40, 'night'],
@@ -152,6 +172,30 @@ describe('a time that is told is kept', () => {
   test('the gust', () => {
     const gust = ({ sky }: Hud) => t.weather.gust('Storm', t.format.span(sky.weather!.gust!));
     const { ticks, promised } = follow(town(900, 'storm'), gust, (e) => e.ev === 'gust');
+    expect(Math.abs(promised - ticks)).toBeLessThan(10);
+  });
+
+  test('the rain, and its end', () => {
+    const near = edited(read('full-town'), (state) => underSky(state, 900, 'rain', 400));
+    const rain = ({ sky }: Hud) => {
+      const { begins, ends } = sky.weather!;
+      return begins > 0 ? t.weather.comes('Rain', t.format.span(begins)) : t.weather.lasts('Rain', t.format.span(ends));
+    };
+    for (const what of ['weather_begins', 'weather_ends'] as const) {
+      const { ticks, promised } = follow(near, rain, (e) => e.ev === what);
+      expect(Math.abs(promised - ticks), `${what} after ${ticks}`).toBeLessThanOrEqual(20);
+    }
+  });
+
+  test('the story by the fire', () => {
+    const evening = town(DAY[0] + DAY[1] + 20);
+    evening.send({ do: 'set_pace', pace: 'rest' });
+    // It counts once the beast really stands.
+    for (let i = 0; i < 40; i++) evening.advance(100);
+    const { ask, gathers } = t.hours.circle;
+    expect(ask).toContain('(Q)');
+    const circle = ({ sky }: Hud) => gathers(t.format.span(sky.circle!));
+    const { ticks, promised } = follow(evening, circle, (e) => e.ev === 'evening_circle');
     expect(Math.abs(promised - ticks)).toBeLessThan(10);
   });
 });

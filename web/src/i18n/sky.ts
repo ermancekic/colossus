@@ -54,9 +54,8 @@ export const hours = {
   /** Told in the morning, and for as long as it lasts. After some nights nobody counts them any more. */
   sleep: (beast: string, sleepless: number): string => {
     if (sleepless === 0) return `${beast} has slept well.`;
-    const nights =
-      sleepless === 1 ? 'did not sleep last night' : `has not slept for ${sleepless > 2 ? 'nights' : 'two nights'}`;
-    return `${beast} ${nights}. Every step is harder until it rests in the dark.`;
+    const nights = sleepless === 1 ? 'did not sleep' : `has not slept for ${sleepless > 2 ? 'nights' : 'two nights'}`;
+    return `${beast} ${nights}. Every step is harder until it has.`;
   },
   /** What the beast has to do for the evening circle, and what is going on once it stands. `left`: until they sit. */
   circle: {

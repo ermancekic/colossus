@@ -116,10 +116,10 @@ const BOLTS = {
   lasts: 210,
 } as const;
 
-/** A roar is heard this many ticks after the beast has opened its mouth. */
-const SOUNDS = 5;
-/** What it does to the fog: where it comes from, units per second, how far it gets, and milliseconds until the fog closes again. */
-const ROAR = { x: 190, y: 96, runs: 520, reach: 620, holds: 10_000, closes: 3500 } as const;
+/** A roar tears the fog open: where it comes from, units per second, and how far it gets. */
+const ROAR = { x: 190, y: 96, runs: 520, reach: 620 } as const;
+/** Less than this part of the weather says nothing about whether there is a hole in it. */
+const TELLS = 0.2;
 
 /** Two places from left to right, units from the beast's centre. */
 interface Span {
@@ -170,7 +170,8 @@ export class WeatherView {
   readonly #front: Span = { from: 0, to: 0 };
   #wetFrom = Infinity;
   #clock = -1;
-  #roared = Infinity;
+  /** Milliseconds since the fog was torn open. */
+  #roared = 0;
   /** Milliseconds since the latest gust was at the beast, and since the latest lightning, below 0 until the next one. */
   #blown = Infinity;
   #struck = -BOLTS.every[0];
@@ -180,6 +181,7 @@ export class WeatherView {
     this.#clock = -1;
     this.showing = null;
     this.shown = this.wet.amount = this.torn.open = this.taut = this.bolt.light = this.bolt.seen = 0;
+    // If there is a hole in the fog already, it is as wide as it gets.
     this.#roared = this.#blown = Infinity;
   }
 
@@ -218,7 +220,7 @@ export class WeatherView {
     this.#place(beastX, camera);
     this.#soak(step, beastX);
     this.#blow(current[Head.Gust]!, alpha, step, calm);
-    this.#tear(current[Head.Roar]!, step);
+    this.#tear(step);
     this.#strike(moment.dt, calm, camera);
   }
 
@@ -308,10 +310,13 @@ export class WeatherView {
     bolt.seen = after > 0 && this.#struck < lasts && (bolt.number * 0.618) % 1 < seen ? 1 : 0;
   }
 
-  #tear(roar: number, step: number): void {
-    this.#roared = roar === SOUNDS ? 0 : this.#roared + step;
+  /** Where the game feels less of a fog than there is around us, somebody has torn a hole into it. It closes as the game says. */
+  #tear(step: number): void {
     const { torn } = this;
+    const around = this.showing === 'fog' && this.kind === 'fog' ? this.at(0) : 0;
+    const open = around > TELLS ? clamp(1 - this.power / around, 0, 1) : around > 0 ? torn.open : 0;
+    this.#roared = open < 0.05 ? 0 : this.#roared + step;
+    torn.open = open < 0.05 ? 0 : open;
     torn.radius = Math.min(ROAR.reach, 40 + (ROAR.runs * this.#roared) / 1000);
-    torn.open = 0.92 * (1 - smoothstep(ROAR.holds, ROAR.holds + ROAR.closes, this.#roared));
   }
 }

@@ -5,7 +5,7 @@ import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
 import { Glow } from '../light/glow';
 import type { Hours } from '../light/hours';
-import { approach, clamp, lerp, mixColor, smoothstep } from '../math';
+import { approach, clamp, colorOf, lerp, mixColor, smoothstep } from '../math';
 import type { WeatherView } from '../light/weather';
 import type { Tide } from '../red/tide';
 import type { Moment, TextureStore } from '../scene';
@@ -68,8 +68,6 @@ const VALLEY_SCENERY: Scenery = {
   lone: true,
 };
 const VALLEY_CLOUDS = 0xfff0dc;
-/** The same when the clouds of a front hang over them. */
-const OVERCAST = 0x656c7e;
 /** The light on the clouds that pass between two landscapes, by the one that comes. */
 const CLOUD_TINTS = [...LANDSCAPES.map(({ clouds }) => clouds), VALLEY_CLOUDS];
 
@@ -391,7 +389,7 @@ export class Land {
     for (let i = 0; i < 3; i++) this.#air[i] = lerp(from[i]!, to[i]!, progress);
     if (passing) {
       const lit = mixColor(CLOUD_TINTS[right]!, tints.cloud, this.#dusk);
-      this.#passage.tint(mixColor(lit, OVERCAST, 0.7 * overcast(weather, this.#passage.edge)));
+      this.#passage.tint(mixColor(lit, colorOf(weather.look.lit), overcast(weather, this.#passage.edge)));
     }
 
     const sky = this.#sky;

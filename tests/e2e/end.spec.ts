@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import type { Event, Hud, OutcomeKind } from '../../web/src/generated/types.ts';
 import { button, controls, expect, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { beginning, scene, sceneAfter } from '../support/scenes.ts';
+import { beginning, firstOf, scene, sceneAfter } from '../support/scenes.ts';
 
 const ends = (end: OutcomeKind) => (events: readonly Event[]) =>
   events.some((event) => event.ev === 'ended' && event.kind === end);
@@ -44,8 +44,10 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
 });
 
 test('lose everybody, read their names and set out again', async ({ page }) => {
-  // Without a player nobody lives for long.
-  const defeat = sceneAfter(beginning('nobody'), 'abandoned', 30, ends('abandoned'));
+  // Without a player nobody lives for long, though sometimes the beast dies first.
+  const defeat = firstOf(['nobody 2', 'nobody 4', 'nobody 6'], (seed) =>
+    sceneAfter(beginning(seed), 'abandoned', 30, ends('abandoned')),
+  );
   await playFile(page, defeat);
   await expect(page.getByRole('heading', { name: 'Nobody' })).toBeVisible();
   // Nobody presses a key: the end comes by itself.
