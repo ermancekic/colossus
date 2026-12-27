@@ -574,10 +574,14 @@ impl Route {
     }
 
     /// The same for something that asks for an answer: far enough from the marks,
-    /// which ask for one as well. `None` if there is no such place around `x`.
+    /// which ask for one as well, and from the next land, where it has no business.
+    /// `None` if there is no such place around `x`.
     pub fn room_for_tale(&self, x: i32, from: i32) -> Option<i32> {
+        let margin = SITE_MARGIN * 1_000;
+        let inside = |leg: Leg| (leg.start + margin..=leg.end() - margin).contains(&x);
         let apart = |spot: i32| self.marks.iter().all(|mark| mark.leaves_room(spot));
-        self.widest(x, from, apart).or_else(|| Some(x).filter(|x| apart(*x)))
+        let here = self.leg_at(x).is_some_and(|(leg, _)| inside(leg)) && apart(x);
+        self.widest(x, from, apart).or(here.then_some(x))
     }
 
     fn widest(&self, x: i32, from: i32, fits: impl Fn(i32) -> bool) -> Option<i32> {

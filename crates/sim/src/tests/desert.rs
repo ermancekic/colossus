@@ -235,6 +235,21 @@ fn three_ribs_lie_on_the_way_and_one_of_them_is_free_but_never_the_middle() {
 }
 
 #[test]
+fn whatever_asks_for_an_answer_stands_in_the_sun_and_well_within_the_dunes() {
+    let mut found = 0;
+    for sim in (0..12).filter_map(way_there) {
+        let leg = sim.route.newest_leg().0;
+        for x in (leg.start..leg.end()).step_by(50_000) {
+            let Some(spot) = sim.route.room_for_tale(x, 0) else { continue };
+            assert!(spot - leg.start >= 200_000 && leg.end() - spot >= 200_000, "{spot} in {leg:?}");
+            assert!(sim.route.marks.iter().all(|mark| (mark.x - spot).abs() > RIBS_HALF), "{spot} in the shade");
+            found += 1;
+        }
+    }
+    assert!(found > 100, "{found}");
+}
+
+#[test]
 fn who_lies_there_is_known_from_close_by_or_from_the_lookout() {
     let mut sim = dunes(900, 3);
     let told = |sim: &Sim| (land(sim).shade.unwrap().sleepers, sim.hud().route.marks[0].sleepers);
@@ -369,6 +384,12 @@ fn a_mirage_nobody_goes_for_fades_from_close_by_and_at_night() {
         assert!(fades < 80, "{fades}");
         assert!(sim.take_events().contains(&Event::MirageFades { site, names: vec![] }));
     }
+    // What was never in sight is not worth a word.
+    let mut sim = dunes(20_000, 0);
+    mirage(&mut sim, 2_000);
+    sim.sky.time = MIDNIGHT;
+    let events = run(&mut sim, 1);
+    assert!(sim.route.sites.is_empty() && events.is_empty(), "{events:?}");
 }
 
 #[test]

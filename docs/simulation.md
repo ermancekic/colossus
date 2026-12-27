@@ -362,6 +362,7 @@ Maßstab ist `colossus bots --games 1000`: elf Spielweisen und neun einzelne Ent
 | `mounds` (nur `desert`) | man sieht, dass im nächsten Schatten jemand liegt |
 | `awake` (nur `desert`) | The Dry stehen auf |
 | `mirage` (nur `desert`) | eine Luftspiegelung kommt in Sicht |
+| `dune`, `seller`, `sled`, `ship` (nur `desert`) | diese Begegnung öffnet sich |
 
 Ein neuer Anlass ist eine Zeile in `OCCASIONS` in `crates/cli/src/visit.rs`: ein Name, die Landschaften, in denen es ihn gibt, und eine Frage an Ereignisse und `Hud`. Ein Test besucht jede Landschaft zu jedem Anlass.
 

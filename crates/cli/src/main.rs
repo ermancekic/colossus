@@ -22,7 +22,8 @@ const USAGE: &str = "usage: colossus <command>
                                      a save shortly before something happens there: begin, middle,
                                      fork, raid, tale, evening, night, morning, rain, storm, fog,
                                      in the ruins also stir, walker, awake, ringer, gate,
-                                     in the desert sun, shade, mounds, awake, mirage, gate;
+                                     in the desert sun, shade, mounds, awake, mirage, dune,
+                                     seller, sled, ship, gate;
                                      n is the first world to look in
   worth <buildings | answers | lands | manners> [games]
                                      what single parts of the game are worth

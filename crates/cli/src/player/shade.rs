@@ -2,7 +2,7 @@
 //! nobody lies in it.
 
 use super::{Player, View};
-use colossus_sim::api::{BeastMotion, Command, FoeKind, Gauge, LandHud, Pace};
+use colossus_sim::api::{BeastMotion, Command, FoeKind, Gauge, LandHud, MarkHud, Pace};
 
 /// Heat from which on a rest under the ribs is worth it, and at which they walk on,
 /// permille.
@@ -27,9 +27,9 @@ impl View<'_> {
 
 impl Player {
     /// Rests under the ribs, and walks on into the light as soon as somebody has got up
-    /// there.
+    /// there. Who does not mind the beast does not mind how hot it gets.
     pub(super) fn keep_cool(&mut self, view: &View, todo: &mut Vec<Command>) {
-        let Some(land) = view.heat().filter(|_| self.habits.stealth.is_some()) else { return };
+        let Some(land) = view.heat().filter(|_| self.habits.care.calms) else { return };
         let hud = view.hud;
         let dry = view.number(FoeKind::Dry) > 0;
         if dry && land.out.is_some() && hud.beast.pace == Pace::Rest {
@@ -39,6 +39,8 @@ impl Player {
         }
         let stands = hud.beast.motion == BeastMotion::Resting;
         let hot = land.value > if stands { COOL } else { TOO_HOT };
-        self.still |= land.out.is_some() && !dry && hot && hud.frost.lead > NO_TIME;
+        let taken = |mark: &MarkHud| 2 * mark.ahead.abs() < mark.width && mark.sleepers > Some(0);
+        let free = !dry && !hud.route.marks.iter().any(taken);
+        self.still |= land.out.is_some() && free && hot && hud.frost.lead > NO_TIME;
     }
 }

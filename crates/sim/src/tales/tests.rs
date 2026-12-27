@@ -178,7 +178,7 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
     let mut seen = Vec::new();
     for kind in Encounter::ALL {
         for (choice, offer) in choices(*kind).iter().enumerate() {
-            for seed in 0..12 {
+            for seed in 0..16 {
                 let mut sim = meet(seed, *kind);
                 let card = sim.hud().encounter.unwrap().choices[choice].clone();
                 assert_eq!(card.blocked, None, "{kind:?} {choice}");

@@ -285,12 +285,17 @@ impl Sim {
         }
     }
 
+    /// What nobody has seen yet fades without a word.
     pub(crate) fn see_through(&mut self, site: u32, names: Vec<String>) {
+        let seen = self.seen();
+        let shown = self.route.sites.iter().any(|other| other.id == site && other.x <= seen);
         self.route.sites.retain(|other| other.id != site);
         if !names.is_empty() {
             self.grieve(MIRAGE_SADDENS);
         }
-        self.events.push(Event::MirageFades { site, names });
+        if shown {
+            self.events.push(Event::MirageFades { site, names });
+        }
     }
 
     // -------------------------------------------------------------- the Dry

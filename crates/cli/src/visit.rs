@@ -4,7 +4,7 @@
 
 use crate::bots::{begin, seed};
 use crate::player::{CAREFUL, Habits, Player, RED, Route, WARLIKE};
-use colossus_sim::api::{Biome, DayPart, Event, Hud, Weather};
+use colossus_sim::api::{Biome, DayPart, Encounter, Event, Hud, Weather};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::collections::VecDeque;
 
@@ -20,7 +20,7 @@ const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 23] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 27] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -43,12 +43,20 @@ const OCCASIONS: [(&str, &[Biome], Happens); 23] = [
     ("mounds", DESERT, |_, hud| hud.route.marks.iter().any(|mark| mark.sleepers > Some(0))),
     ("awake", DESERT, |events, _| events.iter().any(|event| matches!(event, Event::DryRise { .. }))),
     ("mirage", DESERT, |_, hud| hud.route.sites.iter().any(|site| site.mirage)),
+    ("dune", DESERT, |events, _| opens(events, Encounter::SomebodyWeKnow)),
+    ("seller", DESERT, |events, _| opens(events, Encounter::WaterSeller)),
+    ("sled", DESERT, |events, _| opens(events, Encounter::WrongDirection)),
+    ("ship", DESERT, |events, _| opens(events, Encounter::TheShip)),
     ("storm", DESERT, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Sandstorm })),
     ("gate", DESERT, |events, hud| last(hud) && attacks(events)),
 ];
 
 fn attacks(events: &[Event]) -> bool {
     events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
+}
+
+fn opens(events: &[Event], tale: Encounter) -> bool {
+    events.contains(&Event::EncounterOpens { kind: tale })
 }
 
 fn turns(events: &[Event], to: DayPart) -> bool {
@@ -76,9 +84,11 @@ pub fn find(land: &str, occasion: &str, first: u32) -> Result<(Sim, String), Str
     let land = named("land", lands, land)?;
     let there = OCCASIONS.into_iter().filter(|(_, lands, _)| lands.contains(&land));
     let happens = named("such occasion there", there.map(|(name, _, happens)| (name.into(), happens)), occasion)?;
+    // Whoever seeks a land comes to it on the same legs every time. A die knows others.
+    let ways = [Route::Seek(land), Route::Whim];
     for world in first..first + WORLDS {
-        for visitor in VISITORS {
-            if let Some(sim) = journey(visitor.going(Route::Seek(land)), world, land, happens) {
+        for (visitor, way) in VISITORS.iter().flat_map(|visitor| ways.map(|way| (visitor, way))) {
+            if let Some(sim) = journey(visitor.going(way), world, land, happens) {
                 let (minutes, seconds) = (sim.tick() / 600, sim.tick() % 600 / 10);
                 let leg = sim.hud().route.leg + 1;
                 let place = format!("world bot-{world}, {}, leg {leg}, {minutes}:{seconds:02}", visitor.name);

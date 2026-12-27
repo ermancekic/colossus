@@ -148,6 +148,7 @@ impl Pilot {
             let _ = sim.apply(&Command::Recall);
         }
         self.keep_quiet(sim, hud);
+        self.keep_cool(hud);
         let pace = match () {
             _ if self.resting || self.still => Pace::Rest,
             _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
@@ -176,6 +177,19 @@ impl Pilot {
             let _ = sim.apply(&Command::Brace { on: true });
         } else if before && !self.still && hud.beast.motion != BeastMotion::Bristling {
             let _ = sim.apply(&Command::Brace { on: false });
+        }
+    }
+
+    /// Rests under the ribs instead of in the sun, until somebody gets up there.
+    fn keep_cool(&mut self, hud: &Hud) {
+        let Some(land) = hud.land.as_ref().filter(|land| land.gauge == Gauge::Heat) else { return };
+        let stands = hud.beast.motion == BeastMotion::Resting;
+        if land.out.is_none() {
+            self.resting &= land.trend <= 0 || hud.beast.stamina < if stands { 250 } else { 100 };
+        } else if hud.war.here.iter().any(|foes| foes.kind == FoeKind::Dry) {
+            (self.resting, self.still) = (false, false);
+        } else {
+            self.still |= hud.frost.distance > 500 && land.value > if stands { 40 } else { 250 };
         }
     }
 
@@ -242,7 +256,7 @@ impl Pilot {
                 // Guests who starve help nobody.
                 SiteKind::Travellers => !self.minds_beast || food > hud.people.count as i32 * 3,
             };
-            if wanted && !site.marked && site.ahead < 700 {
+            if wanted && !site.marked && !site.mirage && site.ahead < 700 {
                 let _ = sim.apply(&Command::MarkSite { site: site.id, on: true });
             }
         }
