@@ -17,8 +17,9 @@ export interface Light extends Place {
 
 /** Somebody who waits there: one of the clan or a stranger. */
 export interface Figure {
-  /** `reaver-0`, `archer` and so on, or `<outfit>-<look>` of the people. */
+  /** `reaver-0`, `archer` and so on, or `<outfit>-<look>` of the people. If there is one of our dead whom it is about, `ours` is that one. */
   readonly who: string;
+  readonly ours?: boolean;
   readonly tag: string;
   readonly x: number;
   /** Stands above the road: on the crest of a dune. */
@@ -27,6 +28,10 @@ export interface Figure {
   readonly dir: 1 | -1;
   /** Lies there dead after this ending, and is not to be seen before. */
   readonly after?: Ending;
+  /** Has come to stand there once it has ended like this. */
+  readonly joins?: readonly Ending[];
+  /** What they do instead once it has ended like this. */
+  readonly then?: Readonly<Partial<Record<Ending, string>>>;
 }
 
 export interface Scenery {
@@ -50,14 +55,21 @@ export interface Scenery {
   /** Sparks rise from here, one after the other. */
   readonly motes?: Place & { readonly width: number };
   readonly cast?: readonly Figure[];
+  /** Units it has come towards us for every unit that we have come towards it. */
+  readonly comes?: number;
+  /** Its animation once it has ended like this. */
+  readonly then?: Readonly<Partial<Record<Ending, string>>>;
+  /** Sails: they fill while we wait beside them for this answer, and stay full after this ending. */
+  readonly sails?: { readonly pieces: readonly Piece[]; readonly choice: number; readonly ending: Ending };
 }
 
 /**
  * What still stands there once it is over: everything, only the place without
  * those who waited there, or nothing. Or it leaps away, too fast for anybody to
- * follow.
+ * follow, goes on the way it was going, or comes along with us. In a gust of sand
+ * whoever stood there is gone with it after a moment.
  */
-export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'leaps'>> = {
+export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'leaps' | 'goes on' | 'along' | 'sand'>> = {
   giant_carved: 'all',
   giant_stripped: 'all',
   giant_stirred: 'all',
@@ -126,22 +138,28 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   scales_bread: 'all',
   scales_herbs: 'all',
   scales_passed: 'all',
-  dune_fetched: 'place',
-  dune_stayed: 'all',
+  dune_fetched: 'all',
+  dune_stayed: 'sand',
   dune_held: 'all',
   dune_waved: 'all',
   seller_paid: 'all',
   seller_robbed: 'all',
   seller_dry: 'all',
   seller_passed: 'all',
-  sled_asked: 'all',
-  sled_turned: 'nothing',
-  sled_passed: 'all',
+  sled_asked: 'goes on',
+  sled_turned: 'along',
+  sled_passed: 'goes on',
   ship_stripped: 'all',
   ship_stirred: 'all',
   ship_rested: 'all',
   ship_passed: 'all',
 };
+
+/** The red sail of the ship before the mast, and the large one with the sun on it. */
+const JIB: Piece = [187, 33, 244, 109];
+const SAIL: Piece = [82, 31, 187, 114];
+/** The upper corner of the red one, which reaches over the other. */
+const TIP: Piece = [178, 33, 187, 50];
 
 /** Pieces of the picture that come down in the end. */
 export const FALLS: Readonly<Partial<Record<Ending, readonly Piece[]>>> = {
@@ -150,6 +168,12 @@ export const FALLS: Readonly<Partial<Record<Ending, readonly Piece[]>>> = {
     [29, 25, 44, 36],
     [24, 36, 49, 45],
   ],
+  // The jib. For more there was no time.
+  ship_stirred: [JIB, TIP],
+  // The jib, the house of the captain, and the rod of whoever fishes on its roof.
+  ship_stripped: [JIB, TIP, [0, 50, 80, 117], [0, 117, 14, 188]],
+  // The old one does not have to pull any more.
+  sled_turned: [[0, 20, 20, 46]],
 };
 
 const FIRE = 0xff9a3c;
@@ -317,8 +341,19 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   },
   weighing_house: { art: wayside.weighingHouse, tag: 'tip' },
   // Whoever stands up there waves with the whole arm.
-  somebody_we_know: { art: wayside.farDune, cast: [{ who: 'idle-0', tag: 'cheer', x: 8, y: -72, dir: -1 }] },
-  water_seller: { art: wayside.waterSeller, tag: 'idle' },
-  wrong_direction: { art: wayside.sled, tag: 'pull', near: true },
-  the_ship: { art: wayside.ship },
+  somebody_we_know: {
+    art: wayside.farDune,
+    cast: [
+      { who: 'keeper-1', ours: true, tag: 'cheer', x: 9, y: -75, dir: -1, then: { dune_held: 'idle' } },
+      // When we look again, there are two of them.
+      { who: 'idle-1', tag: 'cheer', x: 1, y: -75, dir: -1, joins: ['dune_waved', 'dune_stayed'] },
+    ],
+  },
+  water_seller: { art: wayside.waterSeller, tag: 'idle', then: { seller_paid: 'shut', seller_dry: 'shut' } },
+  wrong_direction: { art: wayside.sled, tag: 'pull', near: true, comes: 0.35 },
+  the_ship: {
+    art: wayside.ship,
+    lights: [{ x: -107, y: -98, radius: 30, color: FIRE, strength: 0.45 }],
+    sails: { pieces: [SAIL, JIB], choice: 1, ending: 'ship_rested' },
+  },
 };

@@ -1,5 +1,5 @@
 /** War as it is seen: attackers, shots, fire, the blows of the beast, the dead and their graves. */
-import type { Event, FoeKind, Loss, ShotKind } from '../../generated/types';
+import type { Event, FoeKind, Loss, Named, ShotKind } from '../../generated/types';
 import { t } from '../../i18n';
 import type { Arrivals } from '../life/arrivals';
 import type { Birds } from '../life/birds';
@@ -43,6 +43,8 @@ export interface Neighbors {
   readonly effects: Effects;
   readonly blood: Blood;
   readonly noises: Noises;
+  /** The one of our dead whom the encounter ahead is about. */
+  readonly dead: () => Named | null;
 }
 
 /** Those who come later, because they stand in front of all this. */
@@ -88,7 +90,7 @@ export class War {
   #birds: Birds | null = null;
 
   constructor(scene: Scene, neighbors: Neighbors) {
-    const { town, ropes, effects, blood, noises } = neighbors;
+    const { town, ropes, effects, blood, noises, dead } = neighbors;
     this.#scene = scene;
     this.#neighbors = neighbors;
     const bursts = (this.#bursts = new Bursts(scene));
@@ -123,7 +125,7 @@ export class War {
     this.#pennants = new Pennants(scene);
     this.#verdicts = new Verdicts(scene);
     this.#threshold = new Threshold(scene);
-    this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock, noises });
+    this.#wayside = new Wayside(scene, { effects, bursts, blood, glow: light, shock, noises, dead });
   }
 
   meet({ people, birds, arrivals }: Guests): void {

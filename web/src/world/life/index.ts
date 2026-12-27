@@ -48,7 +48,8 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const ropes = new Ropes(scene, town);
   const noises = new Noises(scene, town);
   // Before the people, so that they stand in front of the dead and of the flames.
-  const war = new War(scene, { town, ropes, effects, blood, noises });
+  const dead = () => session.hud.get().encounter?.dead ?? null;
+  const war = new War(scene, { town, ropes, effects, blood, noises, dead });
   const people = new People(scene, town, ropes);
   people.nook = (x, spread) => nooks.near(x, spread);
   const lanterns = new Lanterns(scene, { town, garlands, people, effects });
