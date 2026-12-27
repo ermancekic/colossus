@@ -79,7 +79,7 @@ Fünf Gebäude lassen sich einmal ausbauen (`Improve`). Regeln in `upgrades.rs`,
 | `house` | Longhouse | 16 | 8 | – | +22 | 8 statt 5 Betten |
 | `lift` | Windlass | 18 | 4 | – | +14 | 4 statt 3 Sammler, Seil hinab, hinauf und Abstand am Seil je ein Drittel kürzer |
 | `garden` | Covered Garden | 16 | – | 2 | +10 | wächst anderthalbmal so schnell und auch in der Kälte |
-| `deck` | Braced Deck | 14 | – | – | +6 | Was nur auf solchen Decks steht, nimmt beim Schütteln das 1,2-Fache statt des 1,7-Fachen und von jedem anderen Hieb (`Sim::batter`) 40 % weniger, schwankt und knarrt halb so stark. Geländer: Von dort fällt niemand leichter als vom Rücken |
+| `deck` | Braced Deck | 14 | – | – | +6 | Was nur auf solchen Decks steht, nimmt beim Schütteln das 1,2-Fache statt des 1,7-Fachen und von jedem anderen Hieb (`Sim::batter`) und jeder Böe 40 % weniger, schwankt und knarrt halb so stark. Geländer: Von dort fällt niemand leichter als vom Rücken, und keine Böe weht jemanden herunter |
 
 - **Ablauf** wie ein Versetzen an denselben Ort: bezahlen, alle hinaus, die Arbeiter bauen mit, 300 Schritte Arbeit für ein Paar Hände, zu dritt gut zehn Sekunden. Solange steht das Gebäude still, seine Betten, Stellen und sein Seil fehlen. Nur ein Hochdeck trägt weiter, was darauf steht. Abbrechen oder versetzen lässt sich der Umbau nicht.
 - **Die vierte Stelle der Windlass** besetzt sich nur dann von selbst, wenn danach noch drei Leute zum Bauen frei sind. Sonst bleibt sie offen, bis jemand hingeschickt wird: Kleine Städte haben mehr von einem Baumann als von einem vierten Sammler.

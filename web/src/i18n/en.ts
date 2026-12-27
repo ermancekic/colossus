@@ -119,7 +119,8 @@ const improved: Partial<Record<BuildingKind, Better>> = {
   },
   deck: {
     name: 'Braced Deck',
-    effect: () => 'Carries a second level on braces. More of it stays up there when the beast shakes.',
+    effect: () =>
+      'Carries a second level on braces. More of it stays up there when the beast shakes or the wind blows.',
     gain: () => 'What stands up there takes far less harm, and people have a rail.',
     catch: 'An empty deck only gets heavier.',
   },
