@@ -991,6 +991,7 @@ export const street = spec({
   'front-0': front(0, 'House with a balcony.'),
   'front-1': front(1, 'Bakery with an awning.'),
   'front-2': front(2, 'House with a stair outside.'),
+  'front-3': front(3, 'Clockmaker, the house built like a clock on a mantelpiece.'),
   // An arch over the street, high enough for the beast and everything on it. Built like the gate to the Sunvale.
   archNear: {
     file: 'land/ruins/arch-near',
@@ -1997,9 +1998,9 @@ export const foes = spec({
     w: 84,
     h: 104,
     at: foot(84, 104),
-    tags: { sleep: 2, wake: 3, ring: 4, sit: 3, hurt: 1, die: 5, dead: 1 },
+    tags: { sleep: 2, wake: 3, ring: 4, sit: 3, hurt: 1, die: 5, dead: 1, salute: 2 },
     fill: '#4c7259',
-    note: 'The last night watchman, as high as a house: coat of roof tiles and moss, a huge bronze bell on the shoulders, a lantern on a pole. sleep: standing, chin on the chest. ring: swings the whole upper body, the bell sounds in frame 2. sit: sits down, tired and content.',
+    note: 'The last night watchman, as high as a house: coat of roof tiles and moss, a huge bronze bell on the shoulders, a lantern on a pole. sleep: standing, chin on the chest. ring: swings the whole upper body, the bell sounds in frame 2. sit: sits down, tired and content. salute: raises his free hand to whoever has passed in silence.',
   },
   'dry-0': {
     file: 'foes/dry-0',

@@ -85,6 +85,23 @@ const HOUSES: readonly HouseArt[] = [
     ],
     lamp: { x: 104, y: 65, height: 17 },
   },
+  {
+    art: art['front-3'],
+    ledges: [
+      [42, 86, 12],
+      [9, 118, 39],
+      [9, 118, 77],
+    ],
+    perches: [
+      [50, 8],
+      [79, 8],
+      [114, 36],
+      [14, 74],
+      [46, 74],
+      [90, 74],
+    ],
+    lamp: { x: 99, y: 50, height: 17 },
+  },
 ];
 
 const WIDTH = art['front-0'].w;

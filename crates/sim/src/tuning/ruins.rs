@@ -147,7 +147,7 @@ pub const STREET_SLACK: i32 = 40_000;
 /// a leg.
 pub const ARCH_EVERY: u32 = 5;
 /// From the middle of each house to its door. The pictures have it there.
-pub const HOUSE_DOORS: [i32; 3] = [0, 35_000, 3_000];
+pub const HOUSE_DOORS: [i32; 4] = [0, 35_000, 3_000, 0];
 /// The look that comes after those of the houses.
 pub const ARCH: usize = HOUSE_DOORS.len();
 /// Room to both sides that is kept free around a site, the Ringer, something that

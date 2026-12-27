@@ -138,7 +138,8 @@ const somebody = (kind: FoeKind, act: FoeAct, X: number, Hostile = 1, Hp = 12) =
 });
 
 describe('an arch lets us see what matters', () => {
-  const ARCH = 3;
+  // It comes after all the houses.
+  const ARCH = Object.keys(street).filter((name) => name.startsWith('front-')).length;
   const nearPillar = (X: number, Speed: number, foes: Parameters<typeof stage>[1]['foes'] = []) => {
     const session = city({ stir: 0, beds: 30 });
     stage(session, { head: { Speed }, foes, fronts: [{ Look: ARCH, X }] });
@@ -186,6 +187,29 @@ test('awake the Ringer stands before the legs of the beast, and once he is hit h
   expect(rings('hurt', 4)).toMatchObject({ front: 1, bar: true });
   screen.run(20_000);
   expect(rings('ring', 4)).toMatchObject({ front: 1, bar: true });
+});
+
+test('the Ringer raises his hand to whoever has passed him in silence, and sleeps on', () => {
+  const session = city({ stir: 0, beds: 30 });
+  const listeners: Parameters<typeof session.onEvents>[0][] = [];
+  session.onEvents = (listener) => (listeners.push(listener), () => {});
+  stage(session, { foes: [somebody('ringer', 'sleep', 100, 0)] });
+  screen.show(session);
+  const pictures = (milliseconds: number) => {
+    const seen = new Set<unknown>();
+    for (let time = 0; time < milliseconds; time += 100) {
+      screen.run(100);
+      seen.add(screen.find('behind', foes.ringer)[0]!.texture);
+    }
+    return seen;
+  };
+  const asleep = pictures(6_000);
+  for (const tell of listeners) tell([{ ev: 'ringer_passed', asleep: true }]);
+  const greeting = pictures(2_400);
+  expect(greeting.size).toBe(foes.ringer.tags.salute);
+  expect([...greeting].filter((picture) => asleep.has(picture))).toEqual([]);
+  screen.run(600);
+  expect([...pictures(1_000)].every((picture) => asleep.has(picture))).toBe(true);
 });
 
 test('from their door on the Hushed have a red edge, as long as they look for us', () => {

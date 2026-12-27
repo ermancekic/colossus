@@ -674,8 +674,10 @@ export class Foes {
   #frame(view: View, clip: Clip, clock: number): Texture {
     const { frames } = clip;
     view.step = 0;
-    // Whoever greets in his sleep only opens an eye.
-    if (view.greets > 0 && view.tag === 'sleep') return view.clips.get('wake')!.frames[0]!;
+    if (view.greets > 0 && (view.tag === 'sleep' || view.tag === 'wake')) {
+      const salute = view.clips.get('salute')!;
+      return frameAt(salute, Math.min(GREETS_MS - view.greets, salute.length - 1));
+    }
     switch (view.play) {
       case 'step': {
         const stride = view.place === 'rope' ? 6 : view.look.stride;

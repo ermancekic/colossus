@@ -417,6 +417,50 @@
         "h": 104
       },
       "duration": 1500
+    },
+    {
+      "filename": "foes/ringer salute_0",
+      "frame": {
+        "x": 1596,
+        "y": 0,
+        "w": 84,
+        "h": 104
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 104
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 104
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes/ringer salute_1",
+      "frame": {
+        "x": 1680,
+        "y": 0,
+        "w": 84,
+        "h": 104
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 104
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 104
+      },
+      "duration": 1600
     }
   ],
   "meta": {
@@ -425,7 +469,7 @@
     "image": "ringer.sheet.png",
     "format": "RGBA8888",
     "size": {
-      "w": 1596,
+      "w": 1764,
       "h": 104
     },
     "scale": "1",
@@ -470,6 +514,12 @@
         "name": "dead",
         "from": 18,
         "to": 18,
+        "direction": "forward"
+      },
+      {
+        "name": "salute",
+        "from": 19,
+        "to": 20,
         "direction": "forward"
       }
     ],
