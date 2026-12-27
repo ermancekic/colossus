@@ -550,7 +550,7 @@ impl Sim {
             Ending::BookFinished => self.record.carried += NAMES_CARRIED,
             Ending::BellRung => self.empty_city(),
             Ending::DuneFetched => self.let_go_of_grief(wayside.goes),
-            Ending::DuneStayed => spoils.lost.extend(self.stay_behind(wayside.goes)),
+            Ending::DuneStayed => spoils.lost.extend(self.stay_behind(wayside.goes, wayside.about)),
             Ending::DuneHeld => self.hold_back(self.friend_of(wayside)),
             Ending::SellerPaid => {
                 self.sell_name(wayside.about);

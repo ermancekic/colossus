@@ -127,7 +127,8 @@ impl Sim {
     /// What would bring an exhausted beast to its feet sooner.
     fn helps(&self) -> Vec<Help> {
         let beast = &self.beast;
-        if beast.motion != BeastMotion::Exhausted {
+        // In the heat nothing helps but the time.
+        if beast.motion != BeastMotion::Exhausted || self.lies_for() > 0 {
             return Vec::new();
         }
         let possible = |help: &Help| match help {
@@ -465,6 +466,7 @@ impl Sim {
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
         tell(AlertCode::Stirring, self.stir_worry(), None);
         tell(AlertCode::Heat, self.heat_worry(), None);
+        tell(AlertCode::Trapped, self.trap_worry(), None);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(self.route.announced) + u8::from(ahead < FORK_LOCK * 2);

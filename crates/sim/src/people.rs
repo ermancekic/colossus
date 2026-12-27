@@ -412,8 +412,9 @@ impl Sim {
             // this person in the list, others are fine.
             let mut person = self.people[index];
             self.needs(&mut person, unburied, grim);
-            // Nobody has to starve so that it stays quiet.
-            let eats = self.famished(&person) && self.holds_breath();
+            // Nobody has to starve so that it stays quiet, or because a storm is long.
+            let patient = self.holds_breath() || self.storms() && self.beast.motion != BeastMotion::Shaking;
+            let eats = patient && self.famished(&person);
             if person.stands_outside() && !eats && (holding || (wary && person.act.leisure())) {
                 self.hold_on(&mut person);
             } else {
@@ -499,7 +500,8 @@ impl Sim {
                 self.beast.resent(20, Grudge::Losses);
             }
             let x = person.world(self.beast.x) - self.beast.x;
-            self.events.push(Event::PersonLost { name: person.name(), loss, x });
+            let to = self.gone_to(person.id);
+            self.events.push(Event::PersonLost { name: person.name(), loss, to, x });
             self.lay_to_rest(&person, loss);
             if matches!(loss, Loss::GaveUp | Loss::Given) {
                 self.see_off(&person);

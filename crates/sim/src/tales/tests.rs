@@ -207,7 +207,8 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 // Whoever joins runs to the rope and climbs aboard.
                 if sim.war.raid.is_none() {
                     run(&mut sim, 400);
-                    let now = sim.people.len();
+                    // Whoever comes on a sled climbs up at the border.
+                    let now = sim.people.len() + usize::from(sim.tales.legacy.sled.is_some());
                     assert_eq!(now + end.lost.len(), people + end.joined.len(), "{kind:?} {choice} {seed}");
                 }
             }
@@ -1110,8 +1111,15 @@ fn whoever_goes_to_the_one_who_waves_comes_back_full_or_not_at_all() {
         let stayed = ending == Ending::DuneStayed;
         ends[usize::from(stayed)] += 1;
         assert_eq!(lost, if stayed { vec![friend.name] } else { vec![] });
-        let fate = sim.record.book.iter().find(|named| named.id == friend.id).unwrap().fate;
-        assert_eq!((fate, sim.person(friend.id).is_none()), (stayed.then_some(Loss::Stayed), stayed));
+        let entry = sim.record.book.iter().find(|named| named.id == friend.id).unwrap();
+        assert_eq!((entry.fate, sim.person(friend.id).is_none()), (stayed.then_some(Loss::Stayed), stayed));
+        // The book and whoever tells of it know to whom.
+        assert_eq!(entry.to, stayed.then_some(dead.id));
+        let told = events.iter().find_map(|event| match event {
+            Event::PersonLost { loss: Loss::Stayed, to, .. } => to.clone(),
+            _ => None,
+        });
+        assert_eq!(told, stayed.then_some(whom[0].clone()));
     }
     assert!(ends[0] > 1 && ends[1] > 1, "{ends:?}");
 }

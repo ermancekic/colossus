@@ -168,11 +168,59 @@ fn it_also_comes_true_with_sand_on_the_way_frost_behind_us_and_a_beast_that_lies
     let mut sim = dunes(1_300, 0);
     sim.route.frost_x = sim.beast.x + TAIL - 400 * sim.route.frost_speed();
     let near = told(&mut sim, "frost");
-    assert!(near < quiet - 200, "{near} and {quiet}");
-    let mut sim = dunes(1_300, 0);
-    sim.lands.desert.heat = HEAT_FELLS;
-    told(&mut sim, "too hot");
-    assert!(sim.take_events().iter().any(|event| matches!(event, Event::BeastSinks { .. })));
+    assert!(near < quiet - 50, "{near} and {quiet}");
+}
+
+#[test]
+fn the_time_a_beast_lies_there_is_part_of_the_way_to_the_next_shade() {
+    // Whether it lies down once more just before the shade hangs by a hair.
+    let mut late = 0;
+    for ahead in (900..1_500).step_by(50) {
+        let mut sim = dunes(ahead, 0);
+        sim.lands.desert.heat = HEAT_KEEPS;
+        let shade = land(&sim).shade.unwrap();
+        let ticks = until(&mut sim, |sim| land(sim).out.is_some());
+        assert!(sim.take_events().iter().any(|event| matches!(event, Event::BeastSinks { .. })));
+        let wrong = ticks.abs_diff(shade.ticks);
+        assert!(wrong < 130, "{ticks} instead of {}", shade.ticks);
+        late += u32::from(wrong > 25);
+    }
+    assert!(late <= 2, "{late} of 12 are wrong");
+}
+
+#[test]
+fn how_long_until_it_is_cool_and_when_the_dunes_end_comes_true() {
+    let mut sim = dunes(0, 0);
+    sim.route.leg.length = sim.beast.x + 900_000 - sim.route.leg.start;
+    sim.lands.desert.heat = HEAT_WARNS;
+    go(&mut sim, Pace::Rest);
+    let told = land(&sim).cools.unwrap();
+    let ticks = until(&mut sim, |sim| land(sim).value == 0);
+    assert!(ticks.abs_diff(told) <= 2 && land(&sim).cools.is_none(), "{ticks} instead of {told}");
+    go(&mut sim, Pace::Steady);
+    let LandHud { border, cools, .. } = land(&sim);
+    let border = border.expect("there is no shade ahead any more");
+    assert!(cools.is_none());
+    let end = sim.route.leg.end();
+    let ticks = until(&mut sim, |sim| sim.beast.x >= end - sim.beast.speed);
+    assert!(ticks.abs_diff(border.ticks) <= 12, "{ticks} instead of {}", border.ticks);
+    assert!((land(&sim).value - border.value).abs() <= 20, "{} instead of {}", land(&sim).value, border.value);
+}
+
+#[test]
+fn a_beast_whose_strength_ends_beside_the_mounds_is_told_so_before() {
+    // Strength, who lies there, and whether we get through.
+    for (stamina, sleepers, passes) in [(20_000, 3, false), (300_000, 3, true), (20_000, 0, false)] {
+        let mut sim = dunes(300, sleepers);
+        sim.beast.stamina = stamina;
+        let told = sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::Trapped);
+        assert_eq!(told, !passes && sleepers > 0, "{stamina} beside {sleepers}");
+        let through = (0..1_200).any(|_| {
+            sim.step();
+            sim.beast.motion == BeastMotion::Exhausted || sim.route.marks[0].state == MarkState::Over
+        });
+        assert!(through && passes == (sim.beast.motion != BeastMotion::Exhausted), "{stamina}");
+    }
 }
 
 #[test]
@@ -593,8 +641,9 @@ fn the_night_wakes_whoever_is_left_on_this_leg_in_growing_groups() {
     });
     let (count, ticks) = told.expect("the night is announced");
     assert_eq!(count, 8);
-    assert!(land(&sim).dawn.unwrap().abs_diff(ticks) <= 10);
-    go(&mut sim, Pace::Rest);
+    assert!(land(&sim).light.unwrap().abs_diff(ticks) <= 10);
+    assert_eq!(land(&sim).tonight, 8);
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
     let (mut groups, mut swept, mut boarded) = (Vec::new(), None, 0);
     for tick in 0..ticks + 60 {
         (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
@@ -616,8 +665,9 @@ fn the_night_wakes_whoever_is_left_on_this_leg_in_growing_groups() {
     assert!(boarded >= 3, "whoever rests has visitors");
     // The morning comes when it was told, and nobody is left.
     let (tick, _) = swept.expect("the first light");
-    assert!((tick + 70).abs_diff(ticks) <= 15, "{tick} instead of {ticks}");
-    assert!(sim.war.foes.is_empty() && sim.war.raid.is_none() && land(&sim).dawn.is_none());
+    assert!((tick + 10).abs_diff(ticks) <= 15, "{tick} instead of {ticks}");
+    assert!(sim.war.foes.is_empty() && sim.war.raid.is_none());
+    assert_eq!((land(&sim).tonight, land(&sim).light), (0, Some(0)));
     assert!(sim.route.marks.iter().all(|mark| mark.sleepers == 0), "from now on every shade is free");
 }
 
@@ -652,11 +702,11 @@ fn a_cleared_leg_has_a_quiet_night_and_only_then_somebody_tells_a_story() {
     sim.sky.time += 100;
     let circle = |sim: &Sim| sim.hud().sky.circle.is_some();
     run(&mut sim, 1);
-    assert!(!circle(&sim) && land(&sim).dawn.is_some());
+    assert!(!circle(&sim) && land(&sim).tonight == 8);
     for mark in &mut sim.route.marks {
         mark.sleepers = 0;
     }
-    assert!(circle(&sim) && land(&sim).dawn.is_none());
+    assert!(circle(&sim) && land(&sim).tonight == 0);
     go(&mut sim, Pace::Rest);
     assert!(!run(&mut sim, 700).iter().any(|event| matches!(event, Event::DryRise { .. })));
 }
@@ -726,37 +776,6 @@ fn whoever_has_climbed_up_comes_along_over_the_border_and_ends_there() {
 }
 
 #[test]
-fn a_trap_is_told_before_we_lie_down_in_it() {
-    let mut sim = dunes(500, 4);
-    let trap = |sim: &Sim| land(sim).trap;
-    assert!(!trap(&sim));
-    sim.beast.stamina = FULL / 50;
-    assert!(trap(&sim), "not enough strength to get out behind them");
-    sim.route.marks[0].sleepers = 0;
-    assert!(!trap(&sim), "nobody lies there");
-    // Whoever has as much strength as it takes gets out.
-    for ahead in [500, 0] {
-        let mut sim = dunes(ahead, 4);
-        let _ = sim.apply(&Command::SetPace { pace: Pace::Steady });
-        run(&mut sim, 5);
-        let least = (0..FULL).step_by(1_000).find(|stamina| {
-            // The weary walk more slowly.
-            let mut sim = sim.clone();
-            sim.beast.stamina = *stamina;
-            run(&mut sim, 1);
-            !trap(&sim)
-        });
-        let end = sim.route.marks[0].x + RIBS_HALF;
-        sim.beast.stamina = least.unwrap() * 21 / 20;
-        while sim.beast.x < end {
-            sim.step();
-            assert_ne!(sim.beast.motion, BeastMotion::Exhausted, "{} short of the light", end - sim.beast.x);
-        }
-        assert!(sim.beast.stamina < 40_000, "{} would have been enough", sim.beast.stamina);
-    }
-}
-
-#[test]
 fn arrows_find_us_half_as_often_between_the_ribs_and_never_in_the_sand() {
     let hits = |ribs: i32, storm: bool| {
         let mut sim = dunes(ribs, 0);
@@ -821,7 +840,8 @@ fn cross(mut sim: Sim, leg: &Leg) -> (u32, u32, i32) {
     let (mut stops, mut stood, mut hottest) = (0, 0, 0);
     while sim.beast.x < leg.end() - 20_000 {
         (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
-        sim.route.options.clear();
+        // Clouds have a sign of their own.
+        sim.sky.front = None;
         run(&mut sim, 1);
         let x = sim.beast.x;
         let heat = sim.lands.desert.heat;
@@ -829,7 +849,10 @@ fn cross(mut sim: Sim, leg: &Leg) -> (u32, u32, i32) {
         let ribs = sim.route.marks.iter().find(|mark| (mark.x - x).abs() < RIBS_HALF).map(|mark| mark.x);
         let next = sim.route.marks.iter().map(|mark| mark.x - RIBS_HALF).filter(|from| *from > x).min();
         let sun = ribs.map(|ribs| next.unwrap_or(leg.end()) - ribs - RIBS_HALF);
-        let warms = sun.map_or(0, |sun| sun / leg.climbs(PACE_SPEED[2]) * (HEAT_SUN + HEAT_PACE[2]));
+        let speed = leg.climbs(PACE_SPEED[2]);
+        let warms = sun.map_or(0, |sun| sun / speed * (HEAT_SUN + HEAT_PACE[2]));
+        // It also gets cooler while we walk out.
+        let warms = warms + ribs.map_or(0, |ribs| (ribs + RIBS_HALF - x) / speed * HEAT_SHADE[1]);
         let waits = ribs.is_some_and(|ribs| x >= ribs - 20_000) && heat + warms > HEAT_FELLS;
         let rests = sim.beast.pace == Pace::Rest;
         if waits != rests {

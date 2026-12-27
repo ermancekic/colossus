@@ -76,7 +76,7 @@ pub const DRY_SCENTS: i32 = 300_000;
 /// more, and nobody comes from further away than this.
 pub const DRY_SETS_OUT: u32 = 40;
 pub const DRY_NEXT: u32 = 240;
-pub const DRY_COMES: i32 = 470_000;
+pub const DRY_COMES: i32 = 520_000;
 /// Out of the sand, along the road, up the legs, permille per tick, and among the
 /// houses. A beast that walks at its steady pace leaves them behind, a slow one does not.
 pub const DRY_RISES: u32 = 12;
@@ -89,6 +89,8 @@ pub const DRY_PROWLS: i32 = 1_500;
 pub const DRY_DRINKS: u32 = 30;
 pub const DRY_THIRST: i32 = 10;
 pub const DRY_SWELLS: i32 = 2;
+/// Chance that one of them still carries something, permille, and pieces of it.
+pub const DRY_LOOT: (i32, i32) = (300, 6);
 pub const DRY_BLOW: (i32, i32) = (200_000, 320_000);
 pub const DRY_WAIT: i32 = 22;
 /// Ticks in the light until they turn to dust: thirsty, and when they have drunk.

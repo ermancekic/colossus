@@ -55,8 +55,11 @@ export function Fork({ onFold }: { onFold: () => void }) {
 }
 
 const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver', clouds: 'rain' };
-/** Who lives in a land instead of those who attack us elsewhere. */
-const DWELLERS: Partial<Record<Biome, IconName>> = { ruins: 'hushed' };
+/** Who lives in a land instead of those who attack us elsewhere, and what else comes from the sky there. */
+const OWN_SIGNS: Partial<Record<Biome, Partial<Record<RoadSign, IconName>>>> = {
+  ruins: { calm: 'hushed', crows: 'hushed' },
+  desert: { calm: 'dry', crows: 'dry', clouds: 'sandstorm' },
+};
 
 interface WayProps {
   option: ForkOption;
@@ -109,7 +112,7 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
           const [name, about] = own ?? [t.fork.signs[sign], t.fork.signsAbout[sign]];
           return (
             <span key={sign} data-tip={`${name}\n${about}`}>
-              <Icon name={(SIGNS[sign] === 'reaver' && DWELLERS[biome]) || SIGNS[sign]} />
+              <Icon name={OWN_SIGNS[biome]?.[sign] ?? SIGNS[sign]} />
               {name}
             </span>
           );
@@ -134,6 +137,11 @@ function Meets({ gauge, causes, suits, gain, ...halts }: Catch) {
     <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes, gain)}`}>
       <Icon name={suits ? 'check' : 'warning'} />
       {price}
+      {gain > 0 && (
+        <b className="good">
+          <Icon name="frost_falls" />+{t.format.span(gain)}
+        </b>
+      )}
     </span>
   );
 }

@@ -19,6 +19,7 @@ import { Tempo } from './caution';
 import { Chips } from './Chips';
 import { inDanger } from './danger';
 import { DetailPanel, type Detail } from './details';
+import { areUp, isDry } from './dunes';
 import { Demand } from './Demand';
 import { Busy, EncounterEnding, Question, type Ended } from './Encounter';
 import { Fork } from './Fork';
@@ -111,7 +112,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const danger = useSelect(session.hud, inDanger);
   const fighting = useSelect(session.hud, isFight);
   const working = useSelect(session.hud, ({ encounter: tale }) => tale?.state === 'busy');
-  const hush = useSelect(session.hud, isHush);
+  const unfought = useSelect(session.hud, (hud) => isHush(hud) || isDry(hud));
   const parade = useReadable(view.parade);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);
@@ -135,7 +136,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     raid: comingOf(hud) !== null,
   }));
   /** Nobody has announced them: they are up. */
-  const awake = useSelect(session.hud, ({ land }) => land?.awake ?? false);
+  const awake = useSelect(session.hud, (hud) => (hud.land?.awake ?? false) || areUp(hud));
   const there: Claims = useSame({
     ...urgent,
     tale: encounter !== null,
@@ -300,8 +301,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   };
   const shown = card && !silence && cards[card]();
   const kept = useSelect(session.hud, roomForFight);
-  /** On a small screen the roofs begin right below. Then the line about those who listen for us says it. */
-  const told = compact && hush && words && !words.title ? words : null;
+  /** On a small screen the roofs begin right below. Then the line about those whom nobody should fight says it. */
+  const told = compact && unfought && words && !words.title ? words : null;
   const spoken = words && !told && <BigWords key={words.key} words={words} thin={compact} />;
   const [ground, floor] = useHeight();
   /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */

@@ -91,6 +91,10 @@ impl View<'_> {
 
     /// Somebody who goes for people on the ground is here or about to come.
     fn hunted(&self) -> bool {
+        // Those who get up at night are everywhere.
+        if self.hud.land.as_ref().is_some_and(|land| land.tonight > 0) {
+            return true;
+        }
         let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
         // Of torches in the dark one expects the worst.
         let coming = self.hud.war.coming.as_ref();

@@ -30,6 +30,8 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
   if (!outcome) return null;
   const beast = session.beastName;
   const arrived = outcome.kind === 'arrived' || outcome.kind === 'arrived_red';
+  /** Whoever has been here before us, and turned around for us. */
+  const old = outcome.record.book.find(({ id, fate }) => !fate && session.resident(id)?.origin === 'wrong_direction');
   const dark = outcome.stage >= RED;
   const takeUp = async (entry: SaveEntry) => {
     // Before anything else is played, so that this end keeps its place in the list.
@@ -54,6 +56,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
             {t.end.story(outcome, beast, leg + 1).map((sentence) => (
               <p key={sentence}>{sentence}</p>
             ))}
+            {arrived && old && <p>{t.end.returned(t.book.name(old))}</p>}
             {!dark && outcome.next_leaf > 0 && <p className="soft">{t.end.nextLeaf(outcome.next_leaf)}</p>}
           </div>
           {!arrived && <p className="help">{t.end.help(outcome)}</p>}

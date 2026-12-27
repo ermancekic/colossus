@@ -602,7 +602,8 @@ border! {
         FallingBehind { name: String },
         CaughtUp { name: String },
         /// Comes for every loss, whatever else tells about it.
-        PersonLost { name: String, loss: Loss, x: i32 },
+        /// `to`: with whom they have `Stayed`.
+        PersonLost { name: String, loss: Loss, to: Option<String>, x: i32 },
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
@@ -1278,20 +1279,24 @@ border! {
         /// Ticks until we are out of the shade we are in, reckoned like
         /// [`ShadeHud::ticks`]. `None` out in the sun.
         pub out: Option<u32>,
+        /// Once no shade lies ahead any more: when the dunes end, and how hot it is
+        /// by then.
+        pub border: Option<ShadeHud>,
+        /// Ticks until it is cool, while the beast stands and it gets any cooler.
+        pub cools: Option<u32>,
+        /// Ticks until it is light enough to turn the Dry to dust, 0 by day. `None` if
+        /// that is as far away as the gate.
+        pub light: Option<u32>,
         /// Ticks the beast can still stand beside those who lie here until they get up.
         /// `None` while it walks, or where nobody lies.
         pub stirs: Option<u32>,
-        /// The Dry lie or walk about under these ribs or under the next, and the beast
-        /// has not enough strength left to get out behind them.
-        pub trap: bool,
-        /// The Dry walk about tonight: ticks until the first light turns them to dust, 0 if
-        /// nobody can tell. `None` by day, or when nobody is left on this leg.
-        pub dawn: Option<u32>,
+        /// So many of the Dry are up tonight or still on their way. 0 by day.
+        pub tonight: u32,
     }
 }
 
 border! {
-    /// The ribs ahead.
+    /// The ribs ahead, or the end of the dunes.
     pub struct ShadeHud {
         /// Units from the beast's centre to where the shade begins.
         pub ahead: i32,
@@ -1567,6 +1572,8 @@ kinds! {
         Stirring,
         /// People drop in the heat, and soon the beast does.
         Heat,
+        /// The strength of the beast ends before a shade does in which somebody lies.
+        Trapped,
     }
 }
 
@@ -1680,6 +1687,9 @@ border! {
         /// The name is not ours any more: the water seller has it.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         pub sold: bool,
+        /// Which of our dead they have gone to.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub to: Option<u32>,
     }
 }
 
@@ -1802,7 +1812,8 @@ border! {
 kinds! {
     /// Why a building does not do its work.
     /// `Afraid`: the keepers do not dare to go near the Red Colossus.
-    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing, Afraid }
+    /// `Barren`: nothing grows in the heat, nor in flying sand.
+    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Barren, Bracing, Afraid }
 }
 
 border! {

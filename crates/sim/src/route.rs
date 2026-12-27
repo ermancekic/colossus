@@ -705,7 +705,9 @@ impl Sim {
             let gone = self.route.sites.remove(0).id;
             self.guests.retain(|guest| guest.site != gone);
         }
-        self.route.marks.retain(|mark| mark.x >= x - SITE_FORGOTTEN);
+        // Whoever lies there may still get up at night.
+        let start = self.route.leg.start;
+        self.route.marks.retain(|mark| mark.x >= x - SITE_FORGOTTEN || mark.sleepers > 0 && mark.x >= start);
     }
 
     fn advance_frost(&mut self) {

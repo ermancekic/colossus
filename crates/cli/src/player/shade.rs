@@ -3,7 +3,7 @@
 
 use super::habits::Crossing;
 use super::{Player, View};
-use colossus_sim::api::{BeastMotion, Command, DayPart, FoeKind, Gauge, LandHud, MarkHud, Pace};
+use colossus_sim::api::{AlertCode, BeastMotion, Command, DayPart, FoeKind, Gauge, LandHud, MarkHud, Pace};
 
 /// In the sun they only stop for a beast that would not get any further, permille.
 const SPENT: i32 = 60;
@@ -41,7 +41,7 @@ impl View<'_> {
     /// Out in the sun a rest gives little strength and a lot of heat, beside the mounds it
     /// wakes somebody, and tonight it brings visitors.
     pub(super) fn bakes(&self) -> bool {
-        let bad = |land: &LandHud| land.out.is_none() && land.trend > 0 || land.dawn.is_some();
+        let bad = |land: &LandHud| land.out.is_none() && land.trend > 0 || land.tonight > 0;
         (self.heat().is_some_and(bad) || self.beside_mounds()) && self.hud.beast.stamina > SPENT
     }
 
@@ -57,6 +57,12 @@ impl View<'_> {
 }
 
 impl Player {
+    /// Whoever has only heard of it rests anywhere, until it is too hot already.
+    pub(super) fn minds_the_sun(&self, view: &View) -> bool {
+        let cool = self.habits.cool;
+        cool.heeds >= 100 || cool.heeds > 0 && view.heat().is_some_and(|land| land.value >= cool.stops)
+    }
+
     /// Rests under the ribs, and walks on into the light as soon as somebody has got up
     /// there. Who does not mind the beast does not mind how hot it gets.
     pub(super) fn keep_cool(&mut self, view: &View, todo: &mut Vec<Command>) {
@@ -89,13 +95,14 @@ impl Player {
         let (hud, cool) = (view.hud, self.habits.cool);
         let (beast, lead) = (&hud.beast, hud.frost.lead);
         let stands = beast.motion == BeastMotion::Resting;
-        if cool.crossing == Crossing::Haste || land.dawn.is_some() || lead < NO_TIME {
+        if cool.crossing == Crossing::Haste || land.tonight > 0 || lead < NO_TIME {
             return false;
         }
         let hot = land.value > if stands { cool.goes_on } else { cool.stops };
         if taken && cool.crossing != Crossing::Shade {
             // A few breaths, as long as nobody stirs.
-            return hot && land.stirs.is_none_or(|left| left > IN_TIME) && !land.trap;
+            let trapped = hud.alerts.iter().any(|alert| alert.code == AlertCode::Trapped);
+            return hot && land.stirs.is_none_or(|left| left > IN_TIME) && !trapped;
         }
         let weary = beast.stamina < if stands { FRESH } else { WEARY };
         let waits = if cool.crossing == Crossing::Night { LONG_WAIT } else { SHORT_WAIT };

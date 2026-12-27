@@ -350,9 +350,15 @@ impl Sim {
                 () if quenched => 0,
                 () => self.heats(&Moment { ticks, x: x + speed * LOOKS / 2, pace: Some(pace) }).iter().sum(),
             };
-            x += if lies { 0 } else { speed * LOOKS };
             heat = (heat + heating * LOOKS).clamp(0, FULL);
-            lies = heat > if lies { HEAT_RISES } else { FULL - 1 };
+            let lay = lies;
+            lies = heat > if lay { HEAT_RISES } else { FULL - 1 };
+            x += match (lay, lies) {
+                (false, _) => speed * LOOKS,
+                (true, true) => 0,
+                // It takes a while until it walks as before, more than it rolls on.
+                (true, false) => -speed / 3 * (speed / ACCELERATION),
+            };
             ticks += LOOKS.cast_unsigned();
             Some(Outlook { ticks, x, heat })
         })
@@ -362,14 +368,26 @@ impl Sim {
         let x = self.beast.x;
         let ahead = self.route.marks.iter().filter(|mark| mark.kind == MarkKind::Ribs && mark.x - mark.half() > x);
         let mark = ahead.min_by_key(|mark| mark.x)?;
-        let begins = mark.x - mark.half();
-        let then = self.outlook().find(|then| then.x >= begins)?;
-        Some(ShadeHud {
-            ahead: (begins - x) / 1_000,
-            ticks: then.ticks,
-            value: then.heat / 1_000,
-            sleepers: self.known_sleepers(mark),
-        })
+        Some(self.reaches(mark.x - mark.half(), self.known_sleepers(mark)))
+    }
+
+    /// The next land, or the gate at which the beast stops.
+    fn end_of_dunes(&self) -> ShadeHud {
+        let gate = if self.route.last_leg() { GOAL_STOP } else { 0 };
+        self.reaches((self.route.leg.end() - gate).max(self.beast.x), None)
+    }
+
+    fn reaches(&self, x: i32, sleepers: Option<u32>) -> ShadeHud {
+        let then = self.outlook().find(|then| then.x >= x);
+        let (ticks, heat) = then.map_or((0, self.lands.desert.heat), |then| (then.ticks, then.heat));
+        ShadeHud { ahead: (x - self.beast.x) / 1_000, ticks, value: heat / 1_000, sleepers }
+    }
+
+    /// See [`LandHud::light`]. How long the sand still flies is told by the weather.
+    fn light_in(&self) -> Option<u32> {
+        let left = self.dark_for(DRY_DARK);
+        // On the last leg the night is as long as our way through it.
+        (left == 0 || !self.route.last_leg()).then_some(left)
     }
 
     pub(super) fn heat_hud(&self) -> LandHud {
@@ -383,6 +401,7 @@ impl Sim {
             reasons.map(|(cause, heat)| LandReason { cause: *cause, count: 1, change: heat / 100 }).collect();
         causes.sort_by_key(|reason| -reason.change.abs());
         causes.truncate(super::CAUSES_SHOWN);
+        let shade = self.next_shade().filter(|_| self.swelters());
         LandHud {
             gauge: Gauge::Heat,
             value: heat / 1_000,
@@ -402,13 +421,16 @@ impl Sim {
             lull: None,
             walker: None,
             ringer: None,
-            shade: self.next_shade().filter(|_| self.swelters()),
+            border: (self.swelters() && shade.is_none()).then(|| self.end_of_dunes()),
+            shade,
+            cools: (now.pace.is_none() && heat > 0 && heating < 0)
+                .then(|| ((heat - heating - 1) / -heating).cast_unsigned()),
+            light: self.light_in(),
             out: self
                 .ribs_over(self.beast.x)
                 .map(|mark| ((mark.x + mark.half() - self.beast.x) / self.stride_ahead().1).cast_unsigned()),
             stirs: self.they_stir_in(),
-            trap: self.walks_into_a_trap(),
-            dawn: self.dry_until(),
+            tonight: self.dry_tonight(),
         }
     }
 
@@ -436,7 +458,9 @@ impl Sim {
             let spare = heat + warms - HEAT_FELLS;
             if spare > 0 && from > 0 {
                 stops += 1;
-                let rest = (spare / -HEAT_SHADE[0] + 1).cast_unsigned();
+                // Rolling to a halt and setting out again take their time as well.
+                let rolls = speed / ACCELERATION;
+                let rest = (rolls + (spare + HEAT_SHADE[1] * rolls).max(0) / -HEAT_SHADE[0]).cast_unsigned();
                 (stands, ticks, heat) = (stands + rest, ticks + rest, HEAT_FELLS - warms);
             }
             let through = 2 * RIBS_HALF / speed;
@@ -447,7 +471,7 @@ impl Sim {
         }
         Catch {
             gauge: Gauge::Heat,
-            amount: highest / 1_000,
+            amount: highest.min(FULL) / 1_000,
             causes: Vec::new(),
             stops,
             ticks: stands,

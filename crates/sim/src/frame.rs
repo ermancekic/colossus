@@ -37,6 +37,14 @@ pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
 /// Ticks of each part of the day, in the order of `DayPart`, and of a whole one.
 pub const DAY: [u32; 4] = crate::tuning::DAY;
 pub const DAY_TICKS: u32 = crate::tuning::DAY_TICKS;
+/// Heat from which on every step is harder, gardens wilt, people drop, and nobody
+/// climbs down any more, permille.
+pub const HEAT_STEPS: [i32; 4] = [
+    crate::tuning::HEAT_TELLS / 1_000,
+    crate::tuning::HEAT_WILTS / 1_000,
+    crate::tuning::HEAT_FELLS / 1_000,
+    crate::tuning::HEAT_KEEPS / 1_000,
+];
 
 slots! {
     /// Header slots.
