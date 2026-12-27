@@ -144,8 +144,9 @@ const tarries = (beast: Hud['beast']): boolean => isStill(beast) || beast.pace =
 
 interface Against {
   advice: string;
-  /** What the time that is left runs to. */
+  /** What the time that is left runs to. In the dark the number above it says the same. */
   until: string;
+  dark: boolean;
   left: string | null;
   /** Walking helps, and we do not do it yet. */
   walk: boolean;
@@ -175,6 +176,7 @@ export function againstDry(hud: Heated): Against {
   return {
     advice: t.war.thirst(facts),
     until: dark ? t.war.lightIn : t.war.outIn,
+    dark,
     left: walk ? (dark ? facts.light : span(land!.out!)) : null,
     walk,
     calls: walk && facts.still,

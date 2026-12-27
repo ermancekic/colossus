@@ -36,7 +36,7 @@ test('rest beside the mounds, and walk out into the light when they get up', asy
   await expect(page.getByRole('img', { name: /The ribs of a colossus: Shade. Nobody/ })).toBeVisible();
   await page.keyboard.press('q');
   await hurryUntil(page, strip(page));
-  await expect(strip(page)).toContainText('Walk on (E), out into the light.');
+  await expect(strip(page)).toContainText('Walk on (E), into the light.');
   await expect(strip(page)).toContainText(/Out of the shade in 0:\d\d/);
   expect(await calling(page)).toContain('E');
   // The light does it for nothing: no blow calls for it.
@@ -100,7 +100,7 @@ for (const [width, height] of [
     await expectCaptionsApart(page);
     await page.keyboard.press('q');
     await hurryUntil(page, strip(page));
-    await expect(strip(page)).toContainText('Walk on (E), out into the light.');
+    await expect(strip(page)).toContainText('Walk on (E), into the light.');
     await expectCaptionsApart(page);
     const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
     const [line, left, right] = [await box('.strip.hush'), await box('.beast-face'), await box('.stores-card')];

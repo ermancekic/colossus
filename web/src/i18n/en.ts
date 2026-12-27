@@ -923,15 +923,15 @@ export const t = {
     thirst: (facts: ThirstFacts): string => {
       const { lies, feeds, spent, still, dark, light, shaded, aboard, armed } = facts;
       if (lies || (dark && aboard)) {
-        if (!armed && lies) return 'It cannot walk now. Call to arms (M).';
-        if (!armed) return `No light${light ? ` for ${light}` : ''}. Call to arms (M).`;
-        if (lies) return feeds ? 'Feed it (F), so that it gets up sooner.' : 'Hold them off until it gets up.';
+        if (!armed && lies) return 'It cannot walk. Call to arms (M).';
+        if (!armed) return `No sun${light ? ` for ${light}` : ' to help'}. Call to arms (M).`;
+        if (lies) return feeds ? 'Feed it (F). It gets up sooner.' : 'Hold them off until it gets up.';
         return 'Shake them off (G).';
       }
-      if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They do not keep up.`;
-      if (!shaded) return 'Stay out here, and they turn to dust.';
-      if (spent) return armed ? 'Hold them off. It is too tired to walk.' : 'Too tired to walk. Call to arms (M).';
-      return still ? 'Walk on (E), out into the light.' : 'Keep walking, out into the light.';
+      if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They fall behind.`;
+      if (!shaded) return 'Stay out here. The sun gets them.';
+      if (spent) return armed ? 'Too tired to walk. Hold them off.' : 'Too tired to walk. Call to arms (M).';
+      return still ? 'Walk on (E), into the light.' : 'Keep walking, into the light.';
     },
     /** Until when, before the time. */
     outIn: 'Out of the shade in',

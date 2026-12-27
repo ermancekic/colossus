@@ -134,7 +134,7 @@ test('whoever walks on into the light as advised loses less than whoever stays',
     go(session, 'rest');
     until(session, isDry);
     expect(callsOf(session.hud.get())).toEqual(['steady']);
-    expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk on (E), out into the light.', walk: true });
+    expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk on (E), into the light.', walk: true });
     if (follows) {
       go(session, 'steady');
       pass(session, 10);
@@ -159,7 +159,8 @@ test('a beast whose strength ends in such a shade is told so while it can still 
     told++;
     // Whoever does not listen lies there, right beside them.
     until(session, ({ beast }) => beast.motion === 'exhausted');
-    expect(session.hud.get().land?.out, `with ${stamina}`).not.toBeNull();
+    // The shade ends 120 units from its middle, and the beast is far longer than what is missing.
+    expect(Math.abs(session.hud.get().route.marks[0]!.ahead), `with ${stamina}`).toBeLessThan(140);
   }
   expect(told).toBeGreaterThan(1);
   const { remedy } = t.gauges.heat.trapped;
@@ -193,7 +194,7 @@ test('every line about the dry fits below the belt of a small laptop', () => {
   for (let bits = 0; bits < 1 << 8; bits++) {
     const { armed, lies, ...others } = facts(bits);
     const advice = t.war.thirst({ armed, lies, ...others });
-    expect(advice.length, advice).toBeLessThanOrEqual(39);
+    expect(advice.length, advice).toBeLessThanOrEqual(36);
     if (armed) expect(advice).not.toContain('(M)');
     if (lies) expect(advice).not.toMatch(/\([EQWRVCG]\)/);
   }
