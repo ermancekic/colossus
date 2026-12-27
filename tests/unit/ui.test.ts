@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { iconSheets, sheetOf } from '../../web/src/assets/manifest';
 import {
+  type Event,
   FOE_KIND,
   type Alert,
   type AlertCode,
@@ -58,8 +59,16 @@ test('what was improved is called by its name, and is the first to be named when
 });
 
 test('whoever loses a house with a name loses the sign as well', () => {
-  const lost = (kind: BuildingKind, name: string | null) =>
-    ({ ev: 'building_lost', id: 1, kind, name, x: 0, level: 0, thrown: true, back: [0, 0, 0, 0] }) as const;
+  const lost = (kind: BuildingKind, name: string | null): Extract<Event, { ev: 'building_lost' }> => ({
+    ev: 'building_lost',
+    id: 1,
+    kind,
+    name,
+    x: 0,
+    level: 0,
+    thrown: true,
+    back: [0, 0, 0, 0],
+  });
   expect(t.events.building_lost([lost('house', 'Lowell')], 'Bramble')).toBe('Lost: Lowell’s Longhouse, sign and all.');
   expect(t.events.building_lost([lost('house', null)], 'Bramble')).toBe('Lost: House.');
   const two = [lost('house', 'Lowell'), lost('tent', null)];
