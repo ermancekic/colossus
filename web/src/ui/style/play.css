@@ -700,11 +700,16 @@
   width: min(100%, 660px);
 }
 .low .way {
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0 8px;
 }
 .low .way > :is(.way-name, .road, .meets) {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+}
+/* Each sign finds its own place behind what the land is known for. */
+.low .way > .signs {
+  display: contents;
 }
 
 /* ------------------------------------------------------------ threats */

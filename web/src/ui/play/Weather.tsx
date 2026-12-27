@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Icon, Sprite } from '../parts/Sprite';
 import { isStill } from './Hush';
-import { isExposed } from './worries';
+import { isExposed, isNear } from './worries';
 
 const { span } = t.format;
 
@@ -34,19 +34,19 @@ export function WeatherLine({ level }: { level: number }) {
         : torn > 0
           ? t.weather.torn(name, span(torn))
           : t.weather.lasts(name, span(ends));
-    // Nothing is left to do about rain once it is here, unless somebody listens for us, nor about fog that is open.
-    const done = torn > 0 || (kind === 'rain' && facts.here && !facts.heard);
-    return { kind, text, advice: advice(facts), done, now: facts.here ? t.hours.now(hud.sky.effects) : '' };
+    // There is nothing to do about it far away, about rain once it is here, unless somebody listens for us, or about open fog.
+    const quiet = !isNear(weather) || torn > 0 || (kind === 'rain' && facts.here && !facts.heard);
+    return { kind, text, advice: advice(facts), quiet, now: facts.here ? t.hours.now(hud.sky.effects) : '' };
   });
   if (!line) return null;
-  const { kind, text, advice, done, now } = line;
+  const { kind, text, advice, quiet, now } = line;
   return (
     <>
       <li className={`alert level-${level}`} data-tip={[advice, now].filter(Boolean).join('\n')}>
         <Icon name={kind} />
         <span>{text}</span>
       </li>
-      {!done && <li className="alert remedy">{advice}</li>}
+      {!quiet && <li className="alert remedy">{advice}</li>}
     </>
   );
 }

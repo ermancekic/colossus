@@ -26,7 +26,7 @@ test('a storm comes down the belt, counts down to its gusts and calls for the ke
   await expect(call(page, 'X')).toBeVisible();
   await page.keyboard.press('x');
   await expect(call(page, 'X')).toBeHidden();
-  await expect(worry(page, 'Let go (X) between the gusts to work.')).toBeVisible();
+  await expect(worry(page, 'All hold on, nobody works. Let go (X) between the gusts.')).toBeVisible();
 });
 
 test('the sign beside the time tells when the night falls, and then our lamps are counted', async ({ page }) => {
