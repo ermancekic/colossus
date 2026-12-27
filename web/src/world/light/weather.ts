@@ -19,6 +19,8 @@ export interface Look {
   readonly steep: number;
   /** What it lays over everything, also over what stands right before us: a color, and how much of it. */
   readonly shade: readonly [...Color, number];
+  /** The wind in the middle of it, as in the rules, -1..1, negative against the way we walk. */
+  readonly wind: number;
   /** What lies on the ground: how thick, how fast it flows against us in units per second, how long its banks are drawn out. */
   readonly mist?: { readonly dense: number; readonly flows: number; readonly grain: readonly [number, number] };
   /** Whether the ground gets wet, and whether there is lightning. */
@@ -35,6 +37,7 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
     lit: [0.76, 0.78, 0.79],
     steep: 1.2,
     shade: [0.24, 0.31, 0.42, 0.2],
+    wind: -0.35,
     wet: true,
     thunder: false,
   },
@@ -46,6 +49,7 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
     lit: [0.55, 0.55, 0.61],
     steep: 1.5,
     shade: [0.1, 0.12, 0.22, 0.32],
+    wind: -1,
     wet: true,
     thunder: true,
   },
@@ -57,6 +61,7 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
     lit: [0.86, 0.87, 0.84],
     steep: 0.9,
     shade: [0.79, 0.82, 0.81, 0.12],
+    wind: 0,
     mist: { dense: 1, flows: 9, grain: [96, 22] },
     wet: false,
     thunder: false,
@@ -69,6 +74,7 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
     lit: [0.9, 0.69, 0.41],
     steep: 2.6,
     shade: [0.72, 0.45, 0.2, 0.26],
+    wind: -0.9,
     mist: { dense: 0.75, flows: 380, grain: [230, 13] },
     wet: false,
     thunder: false,
@@ -78,7 +84,7 @@ export const LOOKS: Readonly<Record<Weather, Look>> = {
 /** Units per second a front comes towards us, as in the rules. */
 const DRIFTS = 8;
 /** Units at both of its ends over which it grows and fades, as in the rules. */
-const EDGE = 150;
+export const EDGE = 150;
 /** It is seen on the road from so far away, as in the rules: then its clouds come up at the edge of the picture. */
 const SEEN = 1800;
 /**
@@ -138,7 +144,7 @@ export class WeatherView {
   power = 0;
   from = 0;
   to = 0;
-  /** -1..1, negative against the way we walk. */
+  /** The wind at the beast, -1..1, negative against the way we walk. */
   wind = 0;
   /** Ticks until the next gust, `null` if none comes. */
   gust: number | null = null;
@@ -155,8 +161,9 @@ export class WeatherView {
   /** How wet the land is, 0..1, and from where on. It takes its time to dry. */
   readonly wet = { amount: 0, from: Infinity };
   /**
-   * The wind that never ceases and what a gust adds to it, both -1..1, where the
-   * gust begins, in units from the beast's centre, and how far its waves have run.
+   * The wind in the middle of it that never ceases and what a gust adds, both
+   * -1..1, where the gust begins, in units from the beast's centre, and how far
+   * its waves have run.
    */
   readonly gale = { steady: 0, gust: 0, front: 0, waves: 0 };
   /** How tightly every cloth is stretched, 0..1: three seconds before a gust nothing hangs down any more. */
@@ -193,6 +200,11 @@ export class WeatherView {
 
   /** The wind `x` units from the beast's centre, -1..1, negative against the way we walk. */
   blows(x: number): number {
+    return this.at(x) * this.drives(x);
+  }
+
+  /** The wind there for what comes down with the weather: it is as strong at the edges, only less of it falls. */
+  drives(x: number): number {
     const { steady, gust, front } = this.gale;
     return steady + gust * smoothstep(front - 100, front, x) * (1 - smoothstep(front + 420, front + 760, x));
   }
@@ -277,11 +289,11 @@ export class WeatherView {
     const coming = 10 * away < WARNS + 5;
     gale.front = coming ? RUNS * away : passed;
     const rages = !calm && gale.front > BLOWN_OUT;
-    gale.steady = STEADY * this.wind;
-    gale.gust = rages ? (1 - STEADY) * this.wind : 0;
+    gale.steady = STEADY * this.look.wind;
+    gale.gust = rages ? (1 - STEADY) * this.look.wind : 0;
     gale.waves += (step / 1000) * (calm ? 0 : 1.4 + 6 * Math.abs(this.blows(0)));
     const warned = Math.abs(this.wind) * smoothstep(WARNS + 3, WARNS - 4, 10 * away);
-    this.taut = calm ? Math.abs(gale.steady) : Math.max(warned, Math.abs(this.blows(0)));
+    this.taut = Math.max(calm ? 0 : warned, Math.abs(this.blows(0)));
   }
 
   /** Never for whoever asked for less motion. */
