@@ -1,8 +1,8 @@
 import { type Page } from '@playwright/test';
-import type { Event, Hud } from '../../web/src/generated/types.ts';
+import type { Alert, Event, Hud } from '../../web/src/generated/types.ts';
 import { button, expect, hurryUntil, message, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { isPeaceful, scene } from '../support/scenes.ts';
+import { isPeaceful, scene, visited } from '../support/scenes.ts';
 
 const has = (events: readonly Event[], what: Event['ev']) => events.some(({ ev }) => ev === what);
 /** Nothing else asks for an answer, so that every card stays where the test looks for it. */
@@ -14,7 +14,14 @@ const listeners = (page: Page) => page.getByRole('status', { name: 'They are her
 /** The keys that hop on their buttons, because that is the thing to do now. */
 const calling = (page: Page) => page.locator('.call').allTextContents();
 
-const doors = () => scene('doors', 50, (events, hud) => has(events, 'hushed_wake') && alone(hud()));
+/** What comes with the city itself. */
+const OF_THE_CITY: ReadonlySet<Alert['code']> = new Set(['stirring', 'attack']);
+/** Nor is anything else as bad, and there is no watchman, who would want the horn first. */
+const untroubled = (hud: Hud) =>
+  alone(hud) && hud.land?.ringer === null && hud.alerts.every(({ code, level }) => level < 3 || OF_THE_CITY.has(code));
+/** Early enough that nobody has got up yet. */
+const doors = () =>
+  visited('ruins', 'stir', 'doors', 100, (events, hud) => has(events, 'hushed_wake') && untroubled(hud()));
 
 test('wake the Fallen City and get away by standing still and holding on', async ({ page }) => {
   await playFile(page, doors());
@@ -62,7 +69,13 @@ test('on a small laptop the words below the belt do not touch each other', async
   await page.setViewportSize({ width: 1280, height: 720 });
   // Nobody is up yet, nor walks in his sleep where our steps could wake him.
   const asleep = ({ land }: Hud) => land?.awake === false && land.walker === null;
-  const loud = scene('nearly awake', 10, (events, hud) => has(events, 'land_warns') && alone(hud()) && asleep(hud()));
+  const loud = visited(
+    'ruins',
+    'stir',
+    'nearly awake',
+    50,
+    (events, hud) => has(events, 'land_warns') && untroubled(hud()) && asleep(hud()),
+  );
   await playFile(page, loud);
   await expect(heard(page)).toBeVisible();
   const boxes = await page.locator('.belt-captions > *').evaluateAll((all) =>

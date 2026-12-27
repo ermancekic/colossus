@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import init, { Game } from '../../web/src/generated/colossus.js';
-import type { BuildingKind, Command, Event, Hud, Placement } from '../../web/src/generated/types.ts';
+import type { Biome, BuildingKind, Command, Event, Hud, Placement } from '../../web/src/generated/types.ts';
 import { colossus, type RecordedGame, type Trace } from './trace.ts';
 
 await init({
@@ -89,15 +89,37 @@ export const beginning = (seed: string): string =>
 
 /** The same in a journey that goes on from this save without a player, as long as it lasts. */
 export function sceneAfter(save: string, name: string, lead: number, wanted: Wanted): Scene {
+  const found = follow(save, name, lead, wanted);
+  if (!found) throw new Error(`this journey never comes to: ${name}`);
+  return found;
+}
+
+/** Worlds that `visited` looks at before it gives up, and ticks after the visit in each. */
+const WORLDS = 60;
+const STAYS = 600;
+
+/**
+ * The same after a visit to a land, see `colossus visit`. For what the few
+ * recorded journeys may miss, whatever the balance.
+ */
+export function visited(land: Biome, occasion: string, name: string, lead: number, wanted: Wanted): Scene {
+  for (let world = 0; world < WORLDS; world++) {
+    const found = follow(colossus('visit', land, '--at', occasion, '--seed', `${world}`), name, lead, wanted, STAYS);
+    if (found) return found;
+  }
+  throw new Error(`no visit comes to: ${name}`);
+}
+
+function follow(save: string, name: string, lead: number, wanted: Wanted, ticks = Infinity): Scene | null {
   const game = Game.load(save);
   const saves: string[] = [];
-  while (!hudOf(game).outcome) {
+  for (let tick = 0; tick < ticks && !hudOf(game).outcome; tick++) {
     saves.push(game.save());
     if (saves.length > lead) saves.shift();
     game.step(1);
     if (wanted(eventsOf(game), () => hudOf(game), game)) return asScene(name, saves[0]!, hudOf(game));
   }
-  throw new Error(`this journey never comes to: ${name}`);
+  return null;
 }
 
 /** What happens in this time if the command is given now, and how things are then. */
