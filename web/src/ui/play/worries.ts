@@ -23,12 +23,15 @@ export const isStormy = (hud: Hud): boolean => {
   return weather?.kind === 'storm' && isNear(weather) && isExposed(hud);
 };
 
+/** Nobody holds on yet, although a storm gets hold of us. */
+export const isLoose = (hud: Hud): boolean => isStormy(hud) && !hud.beast.bracing;
+
 /**
- * A gust is about to tear at the town, and nobody holds on yet. Whoever is on the
+ * A gust is about to tear at the town while everything is loose. Whoever is on the
  * ground may be on a rope or not: for them alone nobody is made to stop working.
  */
 export const isGustNear = (hud: Hud): boolean =>
-  isStormy(hud) && hud.load.sway > 0 && (hud.sky.weather?.gust ?? Infinity) <= STRAIGHT && !hud.beast.bracing;
+  isLoose(hud) && hud.load.sway > 0 && (hud.sky.weather?.gust ?? Infinity) <= STRAIGHT;
 
 export const weatherWorry = (hud: Hud): WeatherWorry[] =>
   hud.sky.weather ? [{ code: 'weather', level: isGustNear(hud) ? 3 : isStormy(hud) ? 2 : 1 }] : [];

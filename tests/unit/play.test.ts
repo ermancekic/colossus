@@ -222,6 +222,25 @@ test('the speed comes back only when nothing dangerous and nothing undecided is 
   expect(session.speed.get()).toBe(3);
 });
 
+test('a storm slows the time down until everybody holds on, if it can do any harm', () => {
+  const { session, emit, tell } = fakeGame(3);
+  new Tempo(session, () => true);
+  const weather = { kind: 'storm', begins: 0, gust: 60 };
+  const storm = (sway: number, bracing: boolean) =>
+    tell({ sky: { ...PEACE.sky, weather }, load: { sway }, beast: { ...PEACE.beast, bracing } });
+  const begins = (kind: 'rain' | 'storm') => emit({ ev: 'weather_begins', kind });
+  begins('rain');
+  expect(session.speed.get()).toBe(3);
+  begins('storm');
+  storm(300, false);
+  expect(session.speed.get()).toBe(1);
+  storm(300, true);
+  expect(session.speed.get()).toBe(3);
+  begins('storm');
+  storm(0, false);
+  expect(session.speed.get()).toBe(3);
+});
+
 test('a pause does not make the game forget the speed, a choice of the player does', () => {
   const { session, emit, tell } = fakeGame(3);
   const tempo = new Tempo(session, () => true);

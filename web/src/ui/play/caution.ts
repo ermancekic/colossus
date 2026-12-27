@@ -1,6 +1,7 @@
 import type { Event } from '../../generated/types';
 import type { GameSession, Speed } from '../../sim/contract';
 import { inDanger, isTelling } from './danger';
+import { isLoose } from './worries';
 
 /** What nobody should have to face, or read, at triple speed. */
 const BEGINS: ReadonlySet<Event['ev']> = new Set<Event['ev']>([
@@ -11,6 +12,9 @@ const BEGINS: ReadonlySet<Event['ev']> = new Set<Event['ev']>([
   'hushed_wake',
   'ringer_wakes',
 ]);
+/** Rain does no harm, and whoever has built low is as fast as before in a storm. */
+const slowsDown = (event: Event): boolean =>
+  BEGINS.has(event.ev) || (event.ev === 'weather_begins' && event.kind === 'storm');
 
 /**
  * How fast the time runs: what the player chooses, the pause, and the caution
@@ -32,7 +36,7 @@ export class Tempo {
     this.#stop = [
       session.onEvents((events) => {
         const speed = session.speed.get();
-        if (speed <= 1 || !cautious() || !events.some(({ ev }) => BEGINS.has(ev))) return;
+        if (speed <= 1 || !cautious() || !events.some(slowsDown)) return;
         this.#before = speed;
         this.#known = false;
         session.setSpeed(1);
@@ -68,7 +72,8 @@ export class Tempo {
 
   #goOn(): void {
     const hud = this.#session.hud.get();
-    if (this.#before === null || !this.#known || this.#reading || inDanger(hud) || isTelling(hud)) return;
+    if (this.#before === null || !this.#known || this.#reading) return;
+    if (inDanger(hud) || isTelling(hud) || isLoose(hud)) return;
     // Not while it is paused. It is looked at again when the time goes on.
     if (this.#session.speed.get() !== 1) return;
     const speed = this.#before;
