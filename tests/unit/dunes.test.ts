@@ -97,12 +97,19 @@ test('whoever rests in the sun hears that this is no place for it, in the shade 
 });
 
 test('a beast that is too tired to get out again is not asked to wake them with a stomp', () => {
-  const at = (stamina: number) => {
-    const session = dunes({ heat: 500_000, ribs: [[60, 6]] }, ({ beast }) => (beast.stamina = stamina));
-    return placeOf(pass(session, 10));
-  };
-  expect(at(800_000)).toMatchObject({ icon: 'stomp' });
-  expect(at(62_000)).toMatchObject({ icon: 'dry' });
+  const signs = new Map<boolean, Set<string | undefined>>();
+  for (const stamina of [30_000, 45_000, 60_000, 300_000, 800_000]) {
+    const session = dunes({ ribs: [[60, 6]] }, ({ beast }) => (beast.stamina = stamina));
+    const hud = pass(session, 10);
+    const tired = hud.alerts.some(({ code }) => code === 'trapped');
+    signs.set(tired, (signs.get(tired) ?? new Set()).add(placeOf(hud)?.icon));
+  }
+  expect(signs).toEqual(
+    new Map([
+      [true, new Set(['dry'])],
+      [false, new Set(['stomp'])],
+    ]),
+  );
 });
 
 test('nobody is asked to sit down by the fire where a rest is a mistake', () => {
