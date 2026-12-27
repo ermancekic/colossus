@@ -131,17 +131,18 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
           </span>
         )}
       </span>
-      {option.catch && <Meets {...option.catch} />}
+      {option.catch && <Meets {...option.catch} road={ticks} />}
     </button>
   );
 }
 
 /** What that land will ask of us, and whether our town goes with it. */
-function Meets({ gauge, causes, suits, ...halts }: Catch) {
+function Meets({ gauge, causes, suits, road, stops, ticks, rest }: Catch & { road: number }) {
   const words = t.gauges[gauge];
+  const halts = { stops, ticks, rest };
   const price = words.meets(halts);
   return (
-    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes)}`}>
+    <span className="meets" data-tip={`${price}\n${words.meetsAbout({ ...halts, road }, causes)}`}>
       <Icon name={suits ? 'check' : 'warning'} />
       {price}{' '}
     </span>

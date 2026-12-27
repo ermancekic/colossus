@@ -5,7 +5,7 @@
 use crate::Sim;
 use crate::api::{
     BeastMotion, Catch, Doing, Event, FoeKind, Gauge, LandCause, LandHud, LandReason, MarkKind, Pace, Place, ShadeHud,
-    SiteKind, Weather,
+    SiteKind, SkyPower, Weather,
 };
 use crate::beast::{share, way};
 use crate::climate::Climate;
@@ -57,6 +57,20 @@ struct Outlook {
     ticks: u32,
     x: i32,
     heat: i32,
+    /// Strength of the beast. Below nothing it is what it lacks.
+    stamina: i32,
+}
+
+/// What a walk to the dunes and through them takes, in thought.
+#[derive(Clone, Copy)]
+struct Crossing {
+    /// How hot it would get without a halt.
+    highest: i32,
+    stops: u32,
+    /// Ticks of all of them together.
+    stands: u32,
+    /// Strength that is missing on the way.
+    lacks: i32,
 }
 
 impl Sim {
@@ -110,19 +124,20 @@ impl Sim {
         self.weather_at(Weather::Sandstorm, self.beast.x, 0)
     }
 
-    /// What keeps the sun off us, wherever we are, and how much of it, permille.
-    fn cover(&self, at: &Moment) -> (LandCause, i32) {
+    /// What keeps the sun off us at this place after so many ticks from now, wherever that
+    /// is, and how much of it, permille.
+    fn cover(&self, x: i32, ticks: u32) -> (LandCause, i32) {
         let all = [
-            (LandCause::Night, self.night_in(at.ticks)),
-            (LandCause::Sandstorm, self.weather_at(Weather::Sandstorm, at.x, at.ticks)),
-            (LandCause::FrostNear, if self.route.lead_in(at.x, at.ticks) < FROST_SHADES { 1_000 } else { 0 }),
+            (LandCause::Night, self.night_in(ticks)),
+            (LandCause::Sandstorm, self.weather_at(Weather::Sandstorm, x, ticks)),
+            (LandCause::FrostNear, if self.route.lead_in(x, ticks) < FROST_SHADES { 1_000 } else { 0 }),
         ];
         all.into_iter().max_by_key(|(_, cover)| *cover).unwrap_or(all[0])
     }
 
     /// Heat per tick for each `LandCause`, in their order.
     fn heats(&self, at: &Moment) -> [i32; LandCause::ALL.len()] {
-        let (cause, cover) = self.cover(at);
+        let (cause, cover) = self.cover(at.x, at.ticks);
         let sun = |heat: i32| share(heat, 1_000 - cover);
         let mut heats = [0; LandCause::ALL.len()];
         heats[LandCause::Sun.index()] = sun(HEAT_SUN);
@@ -161,17 +176,17 @@ impl Sim {
     }
 
     /// What the heat, the sun and the shade do to everything else.
-    pub(crate) fn swelter(&self, climate: Climate) -> Climate {
+    pub(crate) fn swelter(&self, climate: Climate, ticks: u32) -> Climate {
         let heat = self.lands.desert.heat;
         let climate =
             climate.with(HEATED, way(heat, HEAT_TELLS, FULL)).with(WILTED, if heat >= HEAT_WILTS { 1_000 } else { 0 });
         if !self.swelters() {
             return climate;
         }
-        let night = self.night();
-        let wakeful = if self.dry_tonight() > 0 { night } else { 0 };
+        let night = self.night_in(ticks);
+        let wakeful = if self.dry_about_in(ticks) > 0 { night } else { 0 };
         let climate = climate.with(DUNES_AT_NIGHT, night).with(WAKEFUL, wakeful);
-        let sun = if self.ribs_over(self.beast.x).is_some() { 0 } else { 1_000 - self.cover(&self.now()).1 };
+        let sun = if self.ribs_over(self.beast.x).is_some() { 0 } else { 1_000 - self.cover(self.beast.x, ticks).1 };
         climate.with(SUNLIT, sun)
     }
 
@@ -182,10 +197,14 @@ impl Sim {
 
     /// Between the coldest and the hottest air there is, permille, without the frost.
     pub(crate) fn warmth(&self) -> i32 {
+        self.warmth_in(0)
+    }
+
+    pub(crate) fn warmth_in(&self, ticks: u32) -> i32 {
         if !self.swelters() {
             return 0;
         }
-        1_000 - self.cover(&self.now()).1 - share(DUNES_CHILL, self.night())
+        1_000 - self.cover(self.beast.x, ticks).1 - share(DUNES_CHILL, self.night_in(ticks))
     }
 
     /// What is left of the chance to hit one of us from out there.
@@ -334,39 +353,89 @@ impl Sim {
     /// beast that stands sets out at the steady one, and whoever has just let it go does
     /// not know its speed before the next tick.
     pub(super) fn stride_ahead(&self) -> (Pace, i32) {
-        let (pace, speed) = match self.wanted_pace() {
-            Pace::Rest => (Pace::Steady, 0),
-            pace => (pace, self.beast.cruise),
+        let pace = match self.wanted_pace() {
+            Pace::Rest => Pace::Steady,
+            pace => pace,
         };
-        (pace, if speed > 0 { speed } else { self.route.leg.climbs(PACE_SPEED[pace.index()]) })
+        (pace, self.speed_at(pace).max(1))
     }
 
-    /// The way ahead until the border, also the times it would have to lie there.
-    fn outlook(&self) -> impl Iterator<Item = Outlook> {
-        let (pace, speed) = self.stride_ahead();
+    /// What a step on the leg we are on takes in such a heat and at such an hour.
+    fn step_takes(&self, pace: Pace, leg: &Leg, heat: i32, night: i32) -> i32 {
+        let climate = Climate::USUAL
+            .with(SLEEPLESS, self.sky.sleepless.cast_signed() * 1_000)
+            .with(HEATED, way(heat, HEAT_TELLS, FULL))
+            .with(DUNES_AT_NIGHT, night);
+        let usual = if pace == Pace::Fast { share(STRAIN[3], DUNES_HASTE) } else { STRAIN[pace.index()] };
+        self.toil(climate.of(SkyPower::Strain, usual), leg.steep, share(DUNES_CHILL, night))
+    }
+
+    /// The way ahead until the border at this pace, also the times it would have to lie
+    /// there, once the beast has rested here for so many ticks.
+    fn outlook(&self, pace: Pace, rests: u32) -> impl Iterator<Item = Outlook> {
         let Desert { mut heat, mut lies, quenched, .. } = self.lands.desert;
-        let (mut ticks, mut x) = (0, self.beast.x);
+        let (mut ticks, mut x, mut stamina, mut speed) = (0, self.beast.x, self.beast.stamina, self.beast.speed);
+        let fresh = self.speed_at(pace).max(1) * 1_000 / self.drags(stamina);
         std::iter::from_fn(move || {
             if x >= self.route.leg.end() {
                 return None;
             }
+            let stands = lies || ticks < rests;
+            // What it wants to walk at, and how it gets there.
+            let wanted = if stands { 0 } else { share(fresh, self.drags(stamina)).max(1) };
+            let brake = if lies { 3 * ACCELERATION } else { ACCELERATION };
+            let before = speed;
+            speed += (wanted - speed).clamp(-brake * LOOKS, ACCELERATION * LOOKS);
+            let ahead = i32::midpoint(before, speed) * LOOKS;
+            let gait = (speed > 0).then_some(if stands { Pace::Slow } else { pace });
             let heating = match () {
                 () if lies => HEAT_LIES,
                 () if quenched => 0,
-                () => self.heats(&Moment { ticks, x: x + speed * LOOKS / 2, pace: Some(pace) }).iter().sum(),
+                () => self.heats(&Moment { ticks, x: x + ahead / 2, pace: gait }).iter().sum(),
             };
+            stamina += LOOKS
+                * match () {
+                    () if !stands => -self.step_takes(pace, &self.route.leg, heat, self.night_in(ticks)),
+                    () if lies || speed == 0 => self.recovery_in(ticks),
+                    () => 0,
+                };
             heat = (heat + heating * LOOKS).clamp(0, FULL);
-            let lay = lies;
-            lies = heat > if lay { HEAT_RISES } else { FULL - 1 };
-            x += match (lay, lies) {
-                (false, _) => speed * LOOKS,
-                (true, true) => 0,
-                // It takes a while until it walks as before, more than it rolls on.
-                (true, false) => -speed / 3 * (speed / ACCELERATION),
-            };
+            lies = heat > if lies { HEAT_RISES } else { FULL - 1 };
+            x += ahead;
             ticks += LOOKS.cast_unsigned();
-            Some(Outlook { ticks, x, heat })
+            Some(Outlook { ticks, x, heat, stamina })
         })
+    }
+
+    /// Ticks the beast has to rest here first, so that its strength lasts until this place
+    /// at the steady pace. It gets hotter meanwhile, and that takes strength as well.
+    fn rests_for(&self, x: i32) -> u32 {
+        let lacks = |rests: u32| {
+            let way = self.outlook(Pace::Steady, rests).filter(|then| then.ticks > rests);
+            let mut there = false;
+            let way = way.take_while(|then| !std::mem::replace(&mut there, then.x >= x));
+            ARRIVES_WITH - way.map(|then| then.stamina).min().unwrap_or(FULL)
+        };
+        let (mut rests, mut missing) = (0, lacks(0));
+        while missing > 0 && rests < DAY_TICKS / 2 {
+            // Until it stands it wins nothing back.
+            let rolls = if rests == 0 { (self.beast.speed / ACCELERATION).cast_unsigned() } else { 0 };
+            rests += rolls + self.recovers_in(missing);
+            missing = lacks(rests);
+        }
+        rests
+    }
+
+    /// Ticks it lies there longer if it wants to get up after so many, because by then it
+    /// is too hot for a single step.
+    pub(crate) fn sinks_after(&self, ticks: u32) -> u32 {
+        let Desert { heat, quenched, .. } = self.lands.desert;
+        if quenched || !self.swelters() {
+            return 0;
+        }
+        let warms = |ticks: u32| self.heats(&Moment { ticks, x: self.beast.x, pace: None }).iter().sum::<i32>();
+        let then = (0..ticks).fold(heat, |heat, tick| (heat + warms(tick)).clamp(0, FULL));
+        if then == FULL { ((FULL - HEAT_RISES) / -HEAT_LIES).cast_unsigned() } else { 0 }
     }
 
     fn next_shade(&self) -> Option<ShadeHud> {
@@ -383,9 +452,9 @@ impl Sim {
     }
 
     fn reaches(&self, x: i32, sleepers: Option<u32>) -> ShadeHud {
-        let then = self.outlook().find(|then| then.x >= x);
+        let then = self.outlook(self.stride_ahead().0, 0).find(|then| then.x >= x);
         let (ticks, heat) = then.map_or((0, self.lands.desert.heat), |then| (then.ticks, then.heat));
-        ShadeHud { ahead: (x - self.beast.x) / 1_000, ticks, value: heat / 1_000, sleepers }
+        ShadeHud { ahead: (x - self.beast.x) / 1_000, ticks, value: heat / 1_000, sleepers, rest: self.rests_for(x) }
     }
 
     /// See [`LandHud::light`]. How long the sand still flies is told by the weather.
@@ -418,7 +487,7 @@ impl Sim {
                 () if !told => None,
                 // As long as it stands everything stays as it is.
                 () if now.pace.is_none() => (heating > 0).then(|| ((FULL - heat) / heating).cast_unsigned()),
-                () => self.outlook().find(|then| then.heat == FULL).map(|then| then.ticks),
+                () => self.outlook(self.stride_ahead().0, 0).find(|then| then.heat == FULL).map(|then| then.ticks),
             },
             causes,
             over,
@@ -445,44 +514,73 @@ impl Sim {
         if self.swelters() || heat > 0 { heat / 1_000 } else { -1 }
     }
 
-    /// Walked through in thought at the steady pace and at the hour in which we get
-    /// there, with stops in the shade that last just long enough for the next stretch.
+    /// Whether we get through, reckoned with the steady pace and the hour at which we get
+    /// there. Whoever is too tired for that rests before, where the sun does no harm.
     pub(super) fn heat_catch(&self, leg: &Leg) -> Catch {
-        let speed = leg.climbs(PACE_SPEED[Pace::Steady.index()]);
-        let begins = ((leg.start - self.beast.x).max(0) / speed).cast_unsigned();
-        let walks = [HEAT_SUN + HEAT_PACE[Pace::Steady.index()], HEAT_COOLS];
-        let ribs = leg.biome.spec().marks.iter().map(|(_, (from, to), _)| share(leg.length, i32::midpoint(*from, *to)));
-        let (mut from, mut ticks, mut heat, mut unbroken, mut highest) = (0, begins, 0, 0, 0);
-        let (mut stops, mut stands) = (0, 0);
-        for middle in ribs.chain([leg.length + RIBS_HALF]) {
-            let way = (middle - RIBS_HALF - from) / speed;
-            let night = self.night_in(ticks + way.cast_unsigned() / 2);
-            let warms = (share(walks[0], 1_000 - night) + share(walks[1], night)) * way;
-            unbroken = (unbroken + warms).max(0);
-            highest = highest.max(unbroken);
-            let spare = heat + warms - HEAT_FELLS;
-            if spare > 0 && from > 0 {
-                stops += 1;
-                // Rolling to a halt and setting out again take their time as well.
-                let rolls = speed / ACCELERATION;
-                let rest = (rolls + (spare + HEAT_SHADE[1] * rolls).max(0) / -HEAT_SHADE[0]).cast_unsigned();
-                (stands, ticks, heat) = (stands + rest, ticks + rest, HEAT_FELLS - warms);
-            }
-            let through = 2 * RIBS_HALF / speed;
-            heat = (heat + warms + HEAT_SHADE[1] * through).max(0);
-            unbroken = (unbroken + HEAT_SHADE[1] * through).max(0);
-            ticks += (way + through).cast_unsigned();
-            from = middle + RIBS_HALF;
+        let (mut rest, mut gained) = (0, 0);
+        let room = FULL - self.beast.stamina;
+        // Whoever comes later may find it cooler.
+        while gained < self.cross(leg, rest).lacks.min(room) {
+            gained += (0..LOOKS.cast_unsigned()).map(|tick| self.recovery_in(rest + tick)).sum::<i32>();
+            rest += LOOKS.cast_unsigned();
         }
+        let rest = if rest < WORTH_A_REST { 0 } else { rest };
+        let then = self.cross(leg, rest);
+        // Whatever it lacks beyond its full strength it has to get in the shade.
+        let more = ((then.lacks - room).max(0) / RECOVERY).cast_unsigned();
+        let stops = then.stops.max(more.min(1));
         Catch {
             gauge: Gauge::Heat,
-            amount: highest.min(FULL) / 1_000,
+            amount: then.highest.min(FULL) / 1_000,
             causes: Vec::new(),
             stops,
-            ticks: stands,
+            ticks: then.stands + more,
+            rest,
             gain: self.route.frost_ticks(leg.biome.spec().delay),
-            suits: stops == 0,
+            suits: stops == 0 && rest == 0,
         }
+    }
+
+    /// Through that leg in thought, after a rest of so many ticks where we are now and with
+    /// stops in the shade that last just long enough for the next stretch in the sun.
+    fn cross(&self, leg: &Leg, rests: u32) -> Crossing {
+        let speed = leg.climbs(PACE_SPEED[Pace::Steady.index()]);
+        let begins = ((leg.start - self.beast.x).max(0) / speed).cast_unsigned();
+        let last = self.route.newest_leg().1 + 1 == self.route.legs;
+        let night = self.nights_on(leg, last, rests + begins, speed);
+        let ribs = leg.biome.spec().marks.iter().map(|(_, (from, to), _)| share(leg.length, i32::midpoint(*from, *to)));
+        let takes = |heat: i32, ticks: u32| self.step_takes(Pace::Steady, leg, heat, night(ticks));
+        let through = 2 * RIBS_HALF / speed;
+        let shade = HEAT_SHADE[1] * through;
+        let (mut from, mut ticks, mut heat, mut unbroken) = (0, 0, 0, 0);
+        let mut stamina = -self.strain(Pace::Steady) * begins.cast_signed();
+        let mut all = Crossing { highest: 0, stops: 0, stands: 0, lacks: 0 };
+        for middle in ribs.chain([leg.length + RIBS_HALF]) {
+            let way = (middle - RIBS_HALF - from) / speed;
+            let dark = night(ticks + way.cast_unsigned() / 2);
+            let warms =
+                (share(HEAT_SUN + HEAT_PACE[Pace::Steady.index()], 1_000 - dark) + share(HEAT_COOLS, dark)) * way;
+            unbroken = (unbroken + warms).max(0);
+            all.highest = all.highest.max(unbroken);
+            let spare = heat + warms - HEAT_FELLS;
+            if spare > 0 && from > 0 {
+                // Rolling to a halt and setting out again take their time as well.
+                let rolls = speed / ACCELERATION;
+                let rest = rolls + (spare + HEAT_SHADE[1] * rolls).max(0) / -HEAT_SHADE[0];
+                (all.stops, all.stands) = (all.stops + 1, all.stands + rest.cast_unsigned());
+                (stamina, ticks, heat) =
+                    (stamina + RECOVERY * (rest - rolls), ticks + rest.cast_unsigned(), HEAT_FELLS - warms);
+            }
+            let hot = (heat + warms).max(0);
+            stamina -= i32::midpoint(takes(heat, ticks), takes(hot, ticks + way.cast_unsigned())) * way;
+            all.lacks = all.lacks.max(CROSSED_WITH - self.beast.stamina - stamina);
+            ticks += (way + through).cast_unsigned();
+            heat = (hot + shade).max(0);
+            stamina -= takes(heat, ticks) * through;
+            unbroken = (unbroken + shade).max(0);
+            from = middle + RIBS_HALF;
+        }
+        all
     }
 
     /// How close it is to too much, as a worry: 0, 2 or 3.

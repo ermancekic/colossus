@@ -36,6 +36,12 @@ pub const WILTED: Changes = &[(SkyPower::Garden, -1_000)];
 pub const SUNLIT: Changes = &[(SkyPower::Recovery, -600)];
 /// Strength haste takes on the hard sand, permille of what it takes anywhere else.
 pub const DUNES_HASTE: i32 = 400;
+/// Strength the beast should have left behind the dunes, or it is told at the fork that it
+/// is too tired for them, unless so many ticks of rest are enough for that. And the same
+/// where the next shade begins.
+pub const CROSSED_WITH: i32 = 200_000;
+pub const WORTH_A_REST: u32 = 50;
+pub const ARRIVES_WITH: i32 = 10_000;
 /// The night is for walking: every step is easy, and nobody is thirsty. But the beast does
 /// not close an eye as long as somebody is on the way to it. And it is cold: permille of
 /// the greatest cold there is, and no more than the gardens bear.

@@ -43,8 +43,9 @@ export const isRestful = (hud: Pick<Hud, 'land' | 'route'>): boolean =>
 export function nextOf(hud: Heated): { what: Next; ticks: number } | null {
   const { land, beast, route } = hud;
   if (!land || !isHot(hud)) return null;
-  const { awake, ticks, out, cools, light, shade, border } = land;
-  if (awake) return ticks === null ? null : { what: 'rises', ticks };
+  const { out, cools, light, shade, border } = land;
+  // Whatever keeps it down, nothing else counts before that.
+  if (beast.motion === 'exhausted') return { what: 'rises', ticks: beast.motion_left };
   // In the dark nobody asks for shade.
   if (light !== 0) return light === null ? null : { what: 'light', ticks: light };
   if (out !== null) {
@@ -99,6 +100,9 @@ export function factsOf(hud: Heated): DuneFacts {
     next: land?.shade ? span(land.shade.ticks) : null,
     border: land?.border ? span(land.border.ticks) : null,
     hurries: beast.pace !== 'fast' && !!goal && beast.haste > goal.ticks,
+    rest: goal?.rest ? span(goal.rest) : null,
+    slow: beast.pace === 'slow',
+    dark: (land?.tonight ?? 0) > 0,
   };
 }
 
@@ -130,7 +134,7 @@ export function placeOf(hud: Heated): Place | null {
     return { icon: 'dry', text, about: words.nightAbout, wrong: tarries(beast) };
   }
   // One of these says already what to do about it. The other sends us to rest, wherever we are.
-  const warned = hud.alerts.some(({ code }) => code === 'heat' || code === 'trapped');
+  const warned = hud.alerts.some(({ code }) => code === 'heat' || code === 'trapped' || code === 'beast_tired');
   if (land.trend > 0)
     return isStill(beast) && !warned ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
   if (land.out === null) return null;

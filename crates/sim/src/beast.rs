@@ -240,7 +240,13 @@ impl Sim {
 
     /// The frost bites, or the night in the dunes.
     pub(crate) fn cold(&self) -> i32 {
-        self.route.cold(self.beast.x).max(-self.warmth())
+        self.cold_in(0)
+    }
+
+    /// The same after so many ticks, if it stays where it is.
+    fn cold_in(&self, ticks: u32) -> i32 {
+        let frost = self.route.frost_speed() * ticks.cast_signed();
+        self.route.cold(self.beast.x - frost).max(-self.warmth_in(ticks))
     }
 
     pub(crate) fn phase_beast(&mut self) {
@@ -301,16 +307,19 @@ impl Sim {
 
     /// Strength it takes per tick to walk at this pace, here and now.
     pub(crate) fn strain(&self, pace: Pace) -> i32 {
-        let beast = &self.beast;
-        let chill = share(self.cold(), self.hardy());
-        let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
-        let strain = 1_000
-            + self.route.leg.steep
-            + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
-            + COLD_STRAIN * chill / 1_000
-            - relief;
         let step = if pace == Pace::Fast { share(STRAIN[3], self.haste_costs()) } else { STRAIN[pace.index()] };
-        let step = self.climate().of(SkyPower::Strain, step);
+        self.toil(self.climate().of(SkyPower::Strain, step), self.route.leg.steep, self.cold())
+    }
+
+    /// What becomes of the strength for a step with this load, on such a road and in such
+    /// a cold, permille.
+    pub(crate) fn toil(&self, step: i32, steep: i32, cold: i32) -> i32 {
+        let beast = &self.beast;
+        let chill = share(cold, self.hardy());
+        let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
+        let strain =
+            1_000 + steep + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000 + COLD_STRAIN * chill / 1_000
+                - relief;
         share(share(step, laden(beast.load.min(1_500))), strain)
     }
 
@@ -325,7 +334,8 @@ impl Sim {
         match beast.motion {
             BeastMotion::Exhausted if self.lands.desert.lies => self.lies_for(),
             BeastMotion::Exhausted => {
-                ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
+                let ticks = self.recovers_in(EXHAUSTED_UNTIL - beast.stamina);
+                ticks + self.sinks_after(ticks)
             }
             _ => beast.motion_len.saturating_sub(beast.motion_age),
         }
@@ -333,11 +343,28 @@ impl Sim {
 
     /// Strength it wins back per tick while it stands or lies.
     pub(crate) fn recovery(&self) -> i32 {
-        let chill = share(self.cold(), self.hardy());
+        self.recovery_in(0)
+    }
+
+    /// The same after it has stayed there for so many ticks.
+    pub(crate) fn recovery_in(&self, ticks: u32) -> i32 {
+        let chill = share(self.cold_in(ticks), self.hardy());
         let lies = self.beast.motion == BeastMotion::Exhausted;
         let light = if lies { share(LIGHT_RAISES, way(self.beast.load, 1_000, 0)) } else { 0 };
-        let recovery = self.climate().of(SkyPower::Recovery, RECOVERY);
+        let recovery = self.climate_in(ticks).of(SkyPower::Recovery, RECOVERY);
         share(recovery, 1_000 - chill / 2 + light)
+    }
+
+    /// Ticks it has to stay where it is until it has won back so much, whatever hour it is
+    /// by then.
+    pub(crate) fn recovers_in(&self, strength: i32) -> u32 {
+        let mut left = strength;
+        let short = |ticks: &u32| {
+            let is_short = left > 0;
+            left -= self.recovery_in(*ticks);
+            is_short
+        };
+        (0..DAY_TICKS).take_while(short).count() as u32
     }
 
     /// Health that whatever ails it costs per tick, in thousandths.
@@ -790,30 +817,37 @@ impl Sim {
         self.beast.set_motion(motion, 0);
     }
 
-    fn walk_on(&mut self) {
-        let leg = self.route.leg;
-        let goaded = self.red.goaded > 0;
-        let stomps = self.red.stomp > 0;
-        let blocked = self.war.blocked();
-        let chained = SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32;
-        let slow_tired = if goaded { 0 } else { share(SLOW_TIRED, self.hardy()) };
-        let red = RED_SPEED[usize::from(self.stage())];
-        let pace = self.climate().of(SkyPower::Pace, PACE_SPEED[self.wanted_pace().index()]);
-        let beast = &mut self.beast;
-        let mut speed = share(pace, red);
-        if goaded {
+    /// Speed at which it walks here and now, once it has got going.
+    pub(crate) fn speed_at(&self, pace: Pace) -> i32 {
+        let beast = &self.beast;
+        let mut speed =
+            share(self.climate().of(SkyPower::Pace, PACE_SPEED[pace.index()]), RED_SPEED[usize::from(self.stage())]);
+        if self.red.goaded > 0 {
             speed = share(speed, GOAD_SPEED);
         }
-        for slower in [
-            SLOW_LEAN * way(beast.lean.abs(), LEAN_FREE, LEAN_FREE + LEAN_SPAN * 2) / 1_000,
-            SLOW_LOAD * way(beast.load, 1_000, 1_500) / 1_000,
-            slow_tired * way(beast.stamina, TIRED_BELOW, 0) / 1_000,
-            SLOW_HUNGRY * way(beast.satiety, HUNGRY_BELOW, 0) / 1_000,
-            chained,
+        for left in [
+            1_000 - SLOW_LEAN * way(beast.lean.abs(), LEAN_FREE, LEAN_FREE + LEAN_SPAN * 2) / 1_000,
+            1_000 - SLOW_LOAD * way(beast.load, 1_000, 1_500) / 1_000,
+            self.drags(beast.stamina),
+            1_000 - SLOW_HUNGRY * way(beast.satiety, HUNGRY_BELOW, 0) / 1_000,
+            1_000 - SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32,
         ] {
-            speed = share(speed, 1_000 - slower);
+            speed = share(speed, left);
         }
-        speed = leg.climbs(speed);
+        self.route.leg.climbs(speed)
+    }
+
+    /// What weariness leaves of its speed, permille.
+    pub(crate) fn drags(&self, stamina: i32) -> i32 {
+        let slow = if self.red.goaded > 0 { 0 } else { share(SLOW_TIRED, self.hardy()) };
+        1_000 - slow * way(stamina, TIRED_BELOW, 0) / 1_000
+    }
+
+    fn walk_on(&mut self) {
+        let speed = self.speed_at(self.wanted_pace());
+        let stomps = self.red.stomp > 0;
+        let blocked = self.war.blocked();
+        let beast = &mut self.beast;
         beast.cruise = speed;
         let walks = beast.motion == BeastMotion::Walking;
         let target = if walks && !stomps && !blocked { speed } else { 0 };
