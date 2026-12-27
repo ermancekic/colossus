@@ -281,7 +281,7 @@ const RACER: Habits = Habits {
     stealth: None,
     care: Care { ..CAREFUL.care },
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
-    town: Town { improves: &[Lift], ..CAREFUL.town },
+    town: Town { improves: &[Deck, Lift], ..CAREFUL.town },
     // No time to read.
     taste: Taste::Whim,
     burns_below: 200,

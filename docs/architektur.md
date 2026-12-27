@@ -28,7 +28,7 @@ Alle Typen stehen in `crates/sim/src/api.rs`, das Bildformat in `crates/sim/src/
 | heraus | `frame_ptr()`, `frame_len()` | `i32`-Puffer im wasm-Speicher | nach jedem Schritt |
 | heraus | `take_events()` | JSON-Liste, leer = `""` | nach jedem Schritt |
 | heraus | `hud()` | JSON | fünfmal je Sekunde und nach Befehlen |
-| heraus | `building(id)`, `resident(id)`, `site(id)`, `placement(kind, moving)` | JSON | nur bei Bedarf |
+| heraus | `building(id)`, `resident(id)`, `site(id)`, `placement(kind, moving)`, `improvement(id)` | JSON | nur bei Bedarf |
 | heraus | `book()` | JSON, das Buch der Namen | nur bei Bedarf |
 | heraus | `catalog()` | JSON | einmal |
 | beides | `save()`, `Game.load(json)` | JSON-Text | beim Speichern und Laden |

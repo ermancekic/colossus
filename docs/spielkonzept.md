@@ -118,6 +118,12 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 | Ausguck | zeigt Fundstellen und Gabelungen früher und genauer |
 | Hochdeck | zweite Ebene |
 
+### Ausbau (Entscheidung vom 26.12.2026 für Etappe 2)
+
+Ist der Rücken voll, liegt Holz herum und fehlen Betten, lässt sich ausbauen, was schon steht, jedes Gebäude einmal: Zelt zur Cabin, Haus zum Longhouse, Seilaufzug zur Windlass, Moosgarten zum Covered Garden, Hochdeck zum Braced Deck. Das gibt mehr Wirkung auf demselben Platz und kostet Holz, das im nächsten Straßenfeuer fehlt, und auf Dauer Gewicht. Wer ausbaut, solange das Tier leicht geht und der Frost fern ist, gewinnt. Wer es unter voller Last tut, verliert.
+
+**Jedes ausgebaute Gebäude trägt einen Namen**, den des letzten Toten, nach dem noch keines heißt: „Lowell’s Longhouse“. So bleiben die Toten in der Stadt, und wer das Haus verliert, verliert sie noch einmal.
+
 ## Landschaften
 
 **Vor uns sind schon andere gegangen** (Entscheidung vom 25.12.2026 für Etappe 2). Jede Landschaft ist das Grab einer Stadt wie unserer. Jede starb an einem Fehler, und genau den verbietet die Regel der Landschaft. Der Satz beim Betreten ist Geschichte und Spielanleitung zugleich.

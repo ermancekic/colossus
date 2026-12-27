@@ -11,7 +11,7 @@ const KEEPS_WOOD: u32 = 2;
 /// So many ticks the frost has to be behind before anybody thinks of improving.
 const NO_TIME_TO_IMPROVE: u32 = 900;
 /// Better houses weigh little more: up to so much more load than new ones, permille.
-const STRETCH: i32 = 130;
+const STRETCH: i32 = 60;
 /// Lean in permille from which on a balancing player moves a building.
 const CROOKED: i32 = 230;
 
