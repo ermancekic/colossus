@@ -12,7 +12,7 @@ use crate::tuning::*;
 pub struct Climate([i32; SkyPower::ALL.len()]);
 
 impl Climate {
-    const USUAL: Climate = Climate([1_000; SkyPower::ALL.len()]);
+    pub(crate) const USUAL: Climate = Climate([1_000; SkyPower::ALL.len()]);
 
     /// The same with these changes on top, at this strength, permille.
     pub(crate) fn with(mut self, changes: Changes, strength: i32) -> Self {
@@ -38,14 +38,21 @@ impl Climate {
 
 impl Sim {
     pub(crate) fn climate(&self) -> Climate {
-        let dark = if self.flames_shine() { 0 } else { self.night() };
-        let climate = Climate::USUAL.with(NIGHT, self.night()).with(DARKNESS, dark);
+        self.climate_in(0)
+    }
+
+    /// The same after so many ticks from now, as far as day and night, sun and shade can
+    /// be foreseen, for a beast that stays where it is.
+    pub(crate) fn climate_in(&self, ticks: u32) -> Climate {
+        let night = self.night_in(ticks);
+        let dark = if self.flames_shine() { 0 } else { night };
+        let climate = Climate::USUAL.with(NIGHT, night).with(DARKNESS, dark);
         let climate = climate.with(SLEEPLESS, self.sky.sleepless.cast_signed() * 1_000);
         let climate = match self.weather() {
             Some(front) => climate.with(WEATHERS[front.kind.index()], self.weather_power()),
             None => climate,
         };
-        self.afloat(self.under_hats(self.swelter(climate)))
+        self.afloat(self.under_hats(self.swelter(climate, ticks)))
     }
 
     /// Whatever burns gives everybody light to aim by.

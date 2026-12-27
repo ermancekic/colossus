@@ -27,7 +27,7 @@ const EVERY: u32 = 100;
 /// Journeys that may be lost before the trace is given up.
 const ATTEMPTS: u64 = 60;
 /// Journeys tried in search of one through every land.
-const TOURS: u64 = 12;
+const TOURS: u64 = 40;
 
 /// Games played at random, one on the Red Way, one played well until some time
 /// after the arrival, with hounds, a fire, a burial and an attack before a signpost on
@@ -69,20 +69,20 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
     (seen.arrival && seen.fire && seen.burial && seen.torn && seen.hounds).then_some(game)
 }
 
-/// The first journey through every land on which the last watchman wakes up and a yellow
-/// rag is hung, or the one that comes closest to that. Whoever is quiet in time never
-/// meets him, and whoever leaves everybody behind who coughs has no fever.
+/// The first journey through every land on which the last watchman wakes up, a yellow rag
+/// is hung and a cap bursts, or the one that comes closest to that. Whoever is quiet in
+/// time never meets him, and whoever leaves everybody behind who coughs has no fever.
 fn tour() -> Option<Game> {
     let loud = Habits { stealth: LATE, nursing: DARING, wood: HAPPY, ..CAREFUL.going(Route::Tour) };
-    let mut best: Option<(Game, (usize, bool, bool))> = None;
+    let mut best: Option<(Game, (usize, u32))> = None;
     for seed in 1..=TOURS {
         let mut player = Player::new(loud, seed);
         let (game, seen) = play(seed, 18_000, |sim| player.commands(sim));
-        let covers = (seen.lands.len(), seen.rag, seen.ringer);
+        let covers = (seen.lands.len(), [seen.rag, seen.ringer, seen.cap].map(u32::from).iter().sum());
         if best.as_ref().is_none_or(|(_, most)| covers > *most) {
             best = Some((game, covers));
         }
-        if covers == (Biome::ALL.len(), true, true) {
+        if covers == (Biome::ALL.len(), 3) {
             break;
         }
     }
@@ -101,6 +101,7 @@ struct Seen {
     torn: bool,
     ringer: bool,
     rag: bool,
+    cap: bool,
     hounds: bool,
 }
 
@@ -125,6 +126,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
             seen.burial |= matches!(event, Event::Buried { .. });
             seen.ringer |= matches!(event, Event::RingerWakes);
             seen.hounds |= matches!(event, Event::HoundsGone { .. });
+            seen.cap |= matches!(event, Event::CapBursts { .. });
             seen.torn |= matches!(event, Event::RaidComing { .. }) && has_to_choose(&sim.hud());
             if let Event::LegBegins { biome, .. } = event {
                 seen.lands.insert(biome);

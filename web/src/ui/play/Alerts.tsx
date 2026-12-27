@@ -216,7 +216,11 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 });
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
-    if (code === 'heat') return dunes && (awake ? t.gauges.heat.remedyLying(dunes.limit) : t.gauges.heat.remedy(dunes));
+    if (code === 'heat') {
+      if (!dunes) return null;
+      if (awake) return t.gauges.heat.remedyLying(dunes.limit);
+      return rises > 0 ? t.raise(helps) : t.gauges.heat.remedy(dunes);
+    }
     if (code === 'trapped') return t.gauges.heat.trapped.remedy({ inside: level > 2, still, dark });
     if (code === 'no_beds') return t.nextBed[bed];
     if (code === 'ill') {
@@ -230,10 +234,18 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');
     // In a deep and while the wood calls a stop is the one mistake.
     if (rises === 0 && code === 'beast_tired' && (wades || edge?.calls === null)) return t.tiredOnTheWay;
-    if (rises === 0) return code === 'beast_tired' && !restful ? t.gauges.heat.tired : t.remedies[code];
+    if (rises === 0) return code === 'beast_tired' && dunes && !restful ? t.gauges.heat.tired(dunes) : t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
     return t.remediesLying[code] ?? t.remedies[code];
+  };
+  /** The beast lies there, and two worries end with it: what helps is said once. */
+  const advised = new Set<string>();
+  const advises = (alert: Alert, first: boolean, remedy: string | null | undefined) => {
+    const matters = alert.code === 'chained' || (!brief && ((first && alert.level > 2) || needsWord(alert)));
+    if (!matters || !remedy || advised.has(remedy)) return false;
+    advised.add(remedy);
+    return true;
   };
   return (
     <ul className="alerts">
@@ -309,9 +321,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
               </button>
             </li>
             {/* A line of its own, so that it can be left out where there is no room. */}
-            {(code === 'chained' || (!brief && ((i === 0 && level > 2) || needsWord(alert)))) && remedy && (
-              <li className="alert remedy">{remedy}</li>
-            )}
+            {advises(alert, i === 0, remedy) && <li className="alert remedy">{remedy}</li>}
             {code === 'frost_near' && !burning && (
               <li>
                 <BurnRoad narrow />

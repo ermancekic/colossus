@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewState } from '../../game/view-state';
+import { Head } from '../../generated/layout';
 import type { Aftermath, Command, Hud } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
@@ -32,7 +33,17 @@ import { Pace } from './Pace';
 import { PlacingCard } from './PlacingCard';
 import { awaits, isBeyondUs } from './prospect';
 import { ROOM, Sky } from './sky';
-import { foldedOf, forkWaits, givesWay, isStory, isUrgent, share, type Claim, type Claims } from './slot';
+import {
+  foldedOf,
+  forkWaits,
+  givesWay,
+  isStory,
+  isUrgent,
+  share,
+  tokenIsEnough,
+  type Claim,
+  type Claims,
+} from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
 import { Blows, comingOf, Coming, Fight, fireAt, isFight, roomForFight } from './War';
@@ -311,15 +322,12 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const kept = useSelect(session.hud, roomForFight);
   /** On a small screen the roofs begin right below. Then the line about those whom nobody should fight says it. */
   const told = compact && unfought && words && !words.title && words.line!.length <= FITS_THERE ? words : null;
+  const token = useSelect(session.hud, (hud) => tokenIsEnough(hud, low, isFirstLight(session)));
   const spoken = words && !told && <BigWords key={words.key} words={words} thin={compact} />;
   const [ground, floor] = useHeight();
   /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */
   const hidden = compact && !!spoken && !atTheRoad;
-  const planks = chips.filter(
-    (claim) =>
-      // The token on the belt is enough while there is fighting.
-      (claim !== 'fork' || !low || !danger || !isChosen(session)) && (!hidden || isUrgent(claim)),
-  );
+  const planks = chips.filter((claim) => (claim !== 'fork' || !token) && (!hidden || isUrgent(claim)));
   const waiting = !silence && (
     <div className="chips">
       <Chips claims={planks} ended={ended} onBring={bring} />
@@ -406,6 +414,9 @@ function isFatal(command: Command, { deeds, encounter }: Hud): boolean {
   if (command.do === 'bleed') return deeds.bleed_kills && deeds.bleed_wait === 0;
   return command.do === 'decide' && encounter?.choices[command.choice]?.peril === 'death';
 }
+
+/** It runs across the dunes, and over the town. */
+const isFirstLight = ({ frame }: GameSession) => frame.current[Head.Dawn] !== 0;
 
 const isChosen = (session: GameSession) => (session.hud.get().route.fork?.choice ?? null) !== null;
 

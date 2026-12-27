@@ -15,6 +15,7 @@ pub fn carefree(sim: &mut Sim) {
     sim.route.frost_x = sim.beast.x - 3_000_000;
     (sim.war.raid, sim.war.coming, sim.hounds.pause) = (None, None, u32::MAX);
     sim.war.plans.clear();
+    sim.lands.desert.heat = 0;
 }
 
 /// One tick of a journey like that.
@@ -164,7 +165,7 @@ fn the_signpost_knows_the_hour_of_our_arrival() {
 #[test]
 fn the_clouds_over_a_way_keep_their_word() {
     let (mut kept, mut gave_way) = (0, 0);
-    for seed in 0..150 {
+    for seed in 0..180 {
         let mut sim = journey(seed);
         for leg in 0..LEGS - 1 {
             let option = (seed + leg) % 2;

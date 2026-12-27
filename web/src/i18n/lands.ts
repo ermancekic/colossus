@@ -173,6 +173,8 @@ interface Halts {
   ticks: number;
   amount: number;
   hands: number;
+  /** So long the beast has to rest before that, because its strength does not last. */
+  rest: number;
 }
 
 interface GaugeWords {
@@ -194,7 +196,8 @@ interface GaugeWords {
   paces: Record<Pace, string>;
   /** At the fork: what it will cost us, in time, and in the tip where that comes from. */
   meets: (halts: Halts) => string;
-  meetsAbout: (halts: Halts, causes: readonly LandReason[]) => string;
+  /** `road`: the time without them. */
+  meetsAbout: (halts: Halts & { road: number }, causes: readonly LandReason[]) => string;
 }
 
 interface StirWords extends GaugeWords {
@@ -223,12 +226,18 @@ export interface DuneFacts {
   border: string | null;
   /** The beast has the strength to hurry as far as that. */
   hurries: boolean;
+  /** So long it has to rest first, or it drops on the way there. */
+  rest: string | null;
+  /** It walks slowly. */
+  slow: boolean;
+  /** They walk about, and a step takes little strength. */
+  dark: boolean;
 }
 
 interface HeatWords extends GaugeWords {
   remedy: (facts: DuneFacts) => string;
-  /** The beast is worn out where it should not rest. */
-  tired: string;
+  /** The beast is worn out where it should not rest for long. */
+  tired: (facts: DuneFacts) => string;
   /** While it lies there, until it is as cool as this. */
   remedyLying: (limit: string) => string;
   /** Beside the number: what comes next, and when. */
@@ -263,11 +272,16 @@ interface HeatWords extends GaugeWords {
     /** The beast stands beside them, and that wakes them soon. */
     stirs: (time: string) => string;
     takenAbout: string;
+    /** The beast runs towards them. */
+    pounds: string;
+    poundsAbout: string;
     night: (time: string) => string;
     /** Without a time: it is as long as our way through it. */
     lastNight: string;
     nightAbout: string;
   };
+  /** What haste costs a beast that has less strength than this. */
+  sinksIn: (strength: string) => string;
   trapped: {
     /** On the way there, and inside. */
     ahead: string;
@@ -391,6 +405,24 @@ const heatFrom = (step: number) => f.percent(HEAT_STEPS[step]!);
 /** What each step does to us, in the middle of a sentence. */
 const HARM = ['every step is harder', 'nothing grows', 'people drop', 'nobody climbs down'] as const;
 
+const tooHot = ({ stops, ticks }: Omit<Halts, 'rest'>) =>
+  `Too hot: ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'} in the shade, ${f.span(ticks)}`;
+
+const heatRemedy = ({ shade, cools, still, next, border, hurries, rest }: DuneFacts): string => {
+  if (shade === 0) return still ? 'Good. The shade cools us.' : 'Rest here (Q), in the shade.';
+  if (shade !== null) return `${still ? 'Good, but' : 'Rest (Q), but'} walk on (E) as soon as they stir.`;
+  if (rest) return catchBreath(rest, still);
+  if (cools) return 'Walk on. It is getting cooler.';
+  // Bound together, so that no line consists of a key.
+  const sooner = hurries ? ', sooner in a hurry\xa0(R)' : '';
+  if (next) return `Do not stop here. Shade in ${next}${sooner}.`;
+  return `No more shade ahead. We are through in ${border}${sooner}.`;
+};
+
+/** Here a rest is worth little, but nothing at all is worse. */
+const catchBreath = (rest: string, still: boolean) =>
+  still ? `Good. Rest for ${rest}, then walk on (E).` : `Rest (Q) for ${rest}, or it drops on the way.`;
+
 export const gauges: {
   readonly stir: StirWords;
   readonly heat: HeatWords;
@@ -446,16 +478,15 @@ export const gauges: {
     name: 'How hot we are',
     warns: 'The heat is getting at us',
     warnsBriefly: 'Too hot',
-    remedy: ({ shade, cools, still, next, border, hurries }) => {
-      if (shade === 0) return still ? 'Good. The shade cools us.' : 'Rest here (Q), in the shade.';
-      if (shade !== null) return `${still ? 'Good, but' : 'Rest (Q), but'} walk on (E) as soon as they stir.`;
-      if (cools) return 'Walk on. It is getting cooler.';
-      // Bound together, so that no line consists of a key.
-      const sooner = hurries ? ', sooner in a hurry\xa0(R)' : '';
-      if (next) return `Do not stop here. Shade in ${next}${sooner}.`;
-      return `No more shade ahead. We are through in ${border}${sooner}.`;
+    remedy: heatRemedy,
+    tired: (facts) => {
+      const { shade, dark, still, slow, next, border, rest } = facts;
+      if (shade !== null && !dark) return heatRemedy(facts);
+      if (rest) return catchBreath(rest, still);
+      const go = still || slow ? 'Walk on (E).' : 'Keep walking.';
+      if (dark) return `${go} At night it takes little strength.`;
+      return `${go} Its strength lasts ${next ? `to the shade: ${next}` : `until we are through: ${border}`}.`;
     },
-    tired: 'Walk slowly (W). This is no place to rest.',
     remedyLying: (limit) => `No word of ours reaches it. Below ${limit} it gets up by itself.`,
     next: {
       rises: (time) => `up in ${time}`,
@@ -501,11 +532,16 @@ export const gauges: {
       stirs: (time) => `They get up in ${time}`,
       takenAbout:
         'Whoever walks by wakes nobody. A stomp (C) gets whoever lies under the forelegs, and wakes the others. If they get up, walk on (E): the light turns them to dust.',
+      pounds: 'Walk (E), or our hooves wake them',
+      poundsAbout:
+        'They hear from far away when it runs. Then they hang on its legs, until it can only creep. Whoever walks by wakes nobody.',
       night: (time) => `They walk until it is light: ${time}`,
       lastNight: 'They walk until the gate',
       nightAbout:
         'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors, and no sleep.',
     },
+    sinksIn: (strength) =>
+      `Below ${strength} of its strength it breaks through the sand, and haste costs far more than elsewhere.`,
     trapped: {
       ahead: 'Too tired for the way past them',
       inside: 'Too tired to get out again',
@@ -528,16 +564,22 @@ export const gauges: {
       rest: 'In the shade it cools us. In the sun it does not.',
       slow: 'Spares strength, and the sun has more time.',
       steady: 'The sun takes its share of every step.',
-      fast: 'The sand is hard. It runs easily here, and the sun has less time.',
+      fast: 'The sand is hard. It runs easily here, and the sun has less time. But whoever lies in the shade hears it.',
     },
-    meets: ({ stops, ticks }) =>
-      stops === 0
-        ? 'Hot, but we get through.'
-        : `Too hot: ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'} in the shade, ${f.span(ticks)}`,
-    meetsAbout: ({ stops }) =>
-      stops === 0
-        ? 'At a steady walk we get through without a rest.'
-        : 'So often we have to rest between the ribs, at a steady walk. A rest in the sun is worth next to nothing.',
+    meets: ({ rest, ...halts }) => {
+      if (rest > 0) return `Too tired: rest ${f.span(rest)} first`;
+      return halts.stops === 0 ? 'Hot, but we get through.' : tooHot(halts);
+    },
+    meetsAbout: ({ rest, road, ...halts }) =>
+      [
+        rest > 0 && 'Its strength ends on the way. Rest (Q) on this side of the border: in the sun it is worth little.',
+        rest > 0 && halts.stops > 0 && `${tooHot(halts)}.`,
+        halts.stops === 0
+          ? `${rest > 0 ? 'After that' : 'At a steady walk'} we get through without a stop.`
+          : `So often we have to rest between the ribs, at a steady walk. With that the road takes ${f.span(road + halts.ticks)}.`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
   },
   bloom: {
     name: 'Who is in bloom',

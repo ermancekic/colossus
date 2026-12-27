@@ -239,6 +239,8 @@ fn types() -> Result<(), Box<dyn Error>> {
         "/** Heat from which on every step is harder, gardens wilt, people drop, and nobody climbs down, permille. */"
     )?;
     writeln!(layout, "export const HEAT_STEPS = {:?} as const;", frame::HEAT_STEPS)?;
+    writeln!(layout, "/** Strength below which the beast breaks through the sand if it runs, permille. */")?;
+    writeln!(layout, "export const HASTE_NEEDS = {};", frame::HASTE_NEEDS)?;
     for (name, slots) in [
         ("Head", frame::Head::NAMES),
         ("ResidentSlot", frame::ResidentSlot::NAMES),

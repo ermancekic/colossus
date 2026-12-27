@@ -1593,6 +1593,9 @@ border! {
         pub value: i32,
         /// How many of the Dry lie there, `None` as long as nobody can tell.
         pub sleepers: Option<u32>,
+        /// Ticks the beast has to rest right here first, because its strength does not last
+        /// until then at the steady pace. 0: it does.
+        pub rest: u32,
     }
 }
 
@@ -1825,6 +1828,9 @@ border! {
         /// until we have cooled down in the shade, and how many ticks that takes in all.
         pub stops: u32,
         pub ticks: u32,
+        /// `Heat`: ticks the beast would have to rest before that, right where it is, because
+        /// its strength does not last until the other side. 0: it does.
+        pub rest: u32,
         /// Ticks the frost falls back for it.
         pub gain: u32,
         /// `Bloom`: `amount` counts our roofs, and so many of us have nothing else to do but

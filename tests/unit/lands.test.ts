@@ -16,16 +16,27 @@ test('the number of a land is explained in words: what drives it, then what hold
 test('a fork tells what the land will cost us in time, and the tip only what of our town is to blame', () => {
   const { meets, meetsAbout } = t.gauges.stir;
   const [none, twice] = [
-    { stops: 0, ticks: 0, amount: 0, hands: 0 },
-    { stops: 2, ticks: 296, amount: 0, hands: 0 },
+    { stops: 0, ticks: 0, rest: 0, amount: 0, hands: 0, road: 1_200 },
+    { stops: 2, ticks: 296, rest: 0, amount: 0, hands: 0, road: 1_200 },
   ];
   expect(meets(none)).toBe('They listen. We are quiet enough.');
   expect(meets(twice)).toBe('They listen: about 2 stops, 0:30');
-  expect(meets({ stops: 1, ticks: 148, amount: 0, hands: 0 })).toBe('They listen: about 1 stop, 0:15');
+  expect(meets({ stops: 1, ticks: 148, rest: 0, amount: 0, hands: 0 })).toBe('They listen: about 1 stop, 0:15');
   expect(meetsAbout(none, [])).toBe('At a steady walk we get through before anybody wakes.');
   expect(meetsAbout(twice, [reason('creaking', 3, 3)])).not.toMatch(/drum|site/);
   expect(meetsAbout(twice, [reason('creaking', 3, 3)])).toContain('(W)');
   expect(meetsAbout(twice, [reason('drum', 1, 6)])).toContain('Take the drummer off it.');
+});
+
+test('a fork tells that the beast is too tired for the dunes before it tells how hot they are', () => {
+  const { meets, meetsAbout } = t.gauges.heat;
+  const fresh = { stops: 0, ticks: 0, rest: 0, amount: 0, hands: 0, road: 1_240 };
+  expect(meets(fresh)).toBe('Hot, but we get through.');
+  expect(meets({ ...fresh, rest: 400 })).toBe('Too tired: rest 0:40 first');
+  const both = { ...fresh, stops: 2, ticks: 260 };
+  expect(meets(both)).toBe('Too hot: 2 stops in the shade, 0:26');
+  expect(meetsAbout(both, [])).toContain('the road takes 2:30.');
+  expect(meetsAbout({ ...both, rest: 400 }, [])).toMatch(/\(Q\) on this side[^]*Too hot: 2 stops/);
 });
 
 test('the warning names both ways to be quiet, and what the faster one costs', () => {

@@ -35,6 +35,7 @@ export function Here({ wrong = false }: { wrong?: boolean }) {
   const here = useHud(placeOf);
   if (!here || !!here.wrong !== wrong) return null;
   const { icon, text, about, does } = here;
+  const level = wrong ? 'alert level-2' : 'alert';
   const line = (
     <>
       <Icon name={icon} />
@@ -44,13 +45,13 @@ export function Here({ wrong = false }: { wrong?: boolean }) {
   if (does)
     return (
       <li>
-        <button type="button" className="alert" data-tip={about} onClick={() => act(does)}>
+        <button type="button" className={level} data-tip={about} onClick={() => act(does)}>
           {line}
         </button>
       </li>
     );
   return (
-    <li className={wrong ? 'alert level-2' : 'alert'} data-tip={about}>
+    <li className={level} data-tip={about}>
       {line}
     </li>
   );

@@ -406,6 +406,7 @@ impl Sim {
             causes: Vec::new(),
             stops: 0,
             ticks: over.cast_unsigned() * EBB_TICKS,
+            rest: 0,
             gain: 0,
             hands: 0,
             suits: over == 0,

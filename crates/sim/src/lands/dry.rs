@@ -5,7 +5,7 @@
 //! that walks.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Doing, Event, FoeAct, FoeCount, FoeKind, Good, MarkKind, MarkState, Place};
+use crate::api::{BeastMotion, Doing, Event, FoeAct, FoeCount, FoeKind, Good, MarkKind, MarkState, Pace, Place};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::Resident;
@@ -109,10 +109,13 @@ impl Sim {
             return false;
         }
         let near = (mark.x - self.beast.x).abs();
+        let ahead = mark.x + mark.half() > self.beast.x;
+        let pounds = self.runs() && ahead && near < mark.half() + DRY_HEARS_HOOVES;
         let digs = |person: &Resident| person.place == Place::Ground && person.doing == Doing::Gather;
         let work = self.route.sites.iter().filter(|site| self.crew(site.id).any(digs));
         let mut noise = work.map(|site| site.x);
-        near < mark.half() && self.lands.desert.stood >= DRY_WAKES
+        pounds
+            || near < mark.half() && self.lands.desert.stood >= DRY_WAKES
             || self.lands.desert.dark && self.lands.desert.wait == 0 && near < mark.half() + DRY_SCENTS
             || noise.any(|x| lying().any(|foe| (x - foe.x).abs() < DRY_HEARS))
     }
@@ -239,7 +242,12 @@ impl Sim {
     /// How many of them walk about tonight or are still on their way. As long as somebody
     /// else is here they only wait.
     pub(super) fn dry_tonight(&self) -> u32 {
-        if self.night() < DRY_DARK {
+        self.dry_about_in(0)
+    }
+
+    /// The same after so many ticks from now, as long as nobody gets rid of any.
+    pub(super) fn dry_about_in(&self, ticks: u32) -> u32 {
+        if self.night_in(ticks) < DRY_DARK {
             return 0;
         }
         let up = self.war.foes.iter().filter(|foe| foe.walks_dry() && foe.hostile()).count() as u32;
@@ -359,11 +367,22 @@ impl Sim {
         }
     }
 
+    /// The beast is in a hurry. Its hooves wake whoever lies on the way, and it does not
+    /// step over anybody.
+    pub(crate) fn runs(&self) -> bool {
+        self.beast.motion == BeastMotion::Walking && self.wanted_pace() == Pace::Fast
+    }
+
+    /// Some of them hang on its legs.
+    pub(crate) fn dry_cling(&self) -> bool {
+        self.war.foes.iter().any(|foe| foe.walks_dry() && foe.place == Place::Rope)
+    }
+
     /// Up the leg next to them. If it walks faster than they do they stand and look after
-    /// it.
+    /// it, but one that runs is right among them.
     fn grasp(&self, foe: &mut Foe) {
         let leg = self.beast.x + foe.post;
-        let faster = self.beast.speed > DRY_WALK;
+        let faster = self.beast.speed > DRY_WALK && !self.runs();
         if faster && foe.x <= leg {
             foe.set(FoeAct::Idle);
             foe.face(leg);

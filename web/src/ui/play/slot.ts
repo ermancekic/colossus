@@ -1,5 +1,5 @@
 import type { Hud } from '../../generated/types';
-import { isStill } from './danger';
+import { inDanger, isStill } from './danger';
 import { isDry } from './dunes';
 import { isHush } from './Hush';
 import { isWading } from './tide';
@@ -97,4 +97,14 @@ export function forkWaits(
   if (held || isHush({ war }) || isDry({ war }) || isWading({ land }) || encounter?.state === 'busy')
     return isStill(beast) || left > FORK_PRESSES;
   return land !== null && left > FORK_OPENS;
+}
+
+/**
+ * The fork stands on the belt as well, and there it hides nothing: in a fight on a
+ * small screen once the way is chosen, and wherever the light gets those from the
+ * shade, for as long as the fork can wait. `dawn`: it is the first of the morning.
+ */
+export function tokenIsEnough(hud: Hud, low: boolean, dawn: boolean): boolean {
+  const chosen = (hud.route.fork?.choice ?? null) !== null;
+  return (low && inDanger(hud) && chosen) || ((isDry(hud) || dawn) && forkWaits(hud, true));
 }

@@ -3,6 +3,7 @@
 use crate::Sim;
 use crate::api::{DayPart, Event};
 use crate::beast::{share, way};
+use crate::route::Leg;
 use crate::tuning::*;
 
 /// The part of the day at this time, and ticks until the next one.
@@ -40,7 +41,20 @@ impl Sim {
 
     /// The same after so many ticks from now.
     pub(crate) fn night_in(&self, ticks: u32) -> i32 {
-        darkness((self.sky.time + ticks) % DAY_TICKS)
+        darkness(if self.light_stays() { self.sky.time } else { (self.sky.time + ticks) % DAY_TICKS })
+    }
+
+    /// The same for a leg we are not on yet, for whoever sets foot on it after `begins`
+    /// ticks and walks through it at this speed without a halt.
+    pub(crate) fn nights_on(&self, leg: &Leg, last: bool, begins: u32, speed: i32) -> impl Fn(u32) -> i32 + use<> {
+        let time = (self.sky.time + begins) % DAY_TICKS;
+        let until_day = (DAY_TICKS + DAY[DayPart::Morning.index()] - time) % DAY_TICKS;
+        let lit = (share(leg.length, LIGHT_BY) / speed).cast_unsigned();
+        move |ticks| {
+            let passed = if last { ticks.max(until_day * ticks / lit) } else { ticks };
+            let stays = last && (part_of(time).0 == DayPart::Day || passed >= until_day);
+            if stays { 0 } else { darkness((time + passed) % DAY_TICKS) }
+        }
     }
 
     /// Ticks until it is lighter than that, 0 if it is.

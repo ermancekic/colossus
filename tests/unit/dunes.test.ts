@@ -6,6 +6,7 @@ import {
   againstDry,
   comeAtNight,
   factsOf,
+  hasteAbout,
   isDry,
   isRestful,
   nextOf,
@@ -43,6 +44,11 @@ function until(session: GameSession, happens: (hud: Hud) => boolean, most = 1_50
   }
   throw new Error('it never happens');
 }
+/** The same, and what the game says then. */
+const until0 = (session: GameSession, happens: (hud: Hud) => boolean): Hud => {
+  until(session, happens);
+  return session.hud.get();
+};
 const next = (session: GameSession) => nextOf(session.hud.get());
 const go = (session: GameSession, pace: 'rest' | 'steady') => session.send({ do: 'set_pace', pace });
 
@@ -110,6 +116,41 @@ test('a beast that is too tired to get out again is not asked to wake them with 
       [false, new Set(['stomp'])],
     ]),
   );
+});
+
+test('whoever runs towards somebody in the shade is told to walk, before they hear it and once they are up', () => {
+  const at = (lie: number, pace: 'steady' | 'fast') => {
+    const session = dunes({ ribs: [[700, lie]] });
+    atHome(session);
+    session.send({ do: 'set_pace', pace });
+    until(session, (hud) => (hud.land?.shade?.ticks ?? 0) < 120);
+    return session;
+  };
+  const told = placeOf(at(6, 'fast').hud.get());
+  expect(told).toMatchObject({ icon: 'dry', wrong: true, does: { do: 'set_pace', pace: 'steady' } });
+  expect(told!.text).toContain('(E)');
+  expect(placeOf(at(0, 'fast').hud.get())).toBeNull();
+  expect(placeOf(at(6, 'steady').hud.get())).toBeNull();
+  // Whoever does not listen hears it again.
+  const session = at(6, 'fast');
+  until(session, isDry);
+  expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk (E). They catch whoever runs.', calls: true });
+  expect(callsOf(session.hud.get())).toEqual(['steady']);
+  session.send({ do: 'set_pace', pace: 'steady' });
+  expect(againstDry(pass(session, 5)).advice).not.toContain('runs');
+});
+
+test('nobody is sent into a hurry towards somebody who would hear it', () => {
+  const hurries = (lie: number) => factsOf(pass(dunes({ heat: 600_000, ribs: [[500, lie]] }), 5)).hurries;
+  expect([hurries(0), hurries(4)]).toEqual([true, false]);
+  const tired = (stamina: number) =>
+    hasteAbout(
+      pass(
+        dunes({ ribs: [[500, 0]] }, ({ beast }) => (beast.stamina = stamina)),
+        5,
+      ),
+    );
+  expect([tired(800_000), tired(400_000)]).toEqual([null, expect.stringContaining('50%')]);
 });
 
 test('nobody is asked to sit down by the fire where a rest is a mistake', () => {
@@ -199,17 +240,62 @@ test('a beast whose strength ends in such a shade is told so while it can still 
 });
 
 test('the advice against the heat never sends anybody to a rest in the sun', () => {
-  const facts = { shade: null, cools: false, still: false, next: '0:24', border: null, hurries: true };
+  const facts = {
+    ...{ shade: null, cools: false, still: false, next: '0:24', border: null, hurries: true },
+    ...{ rest: null, slow: false, dark: false },
+  };
   const { remedy } = t.gauges.heat;
   expect(remedy(facts)).toBe('Do not stop here. Shade in 0:24, sooner in a hurry\xa0(R).');
   expect(remedy({ ...facts, hurries: false })).not.toContain('(R)');
   expect(remedy({ ...facts, next: null, border: '0:31' })).toContain('We are through in 0:31');
   expect(remedy({ ...facts, shade: 0 })).toContain('(Q)');
   expect(remedy({ ...facts, shade: 3 })).toMatch(/\(Q\).*\(E\)/);
+  // Unless it drops before that.
+  expect(remedy({ ...facts, rest: '0:08' })).toBe('Rest (Q) for 0:08, or it drops on the way.');
+  expect(remedy({ ...facts, cools: true, rest: '0:08', still: true })).toMatch(/^Good. Rest for 0:08.*\(E\)/);
   const session = dunes({ heat: 700_000, ribs: [[400, 2]] });
   const now = pass(session, 10);
-  expect(factsOf(now)).toMatchObject({ shade: null, cools: false, still: false, border: null });
+  expect(factsOf(now)).toMatchObject({ shade: null, cools: false, still: false, border: null, rest: null });
   expect(now.alerts.some(({ code }) => code === 'heat')).toBe(true);
+});
+
+test('a worn-out beast in the sun gets to the shade if we do what we are told, and more often than in any other way', () => {
+  const PACES = { Q: 'rest', E: 'steady' } as const;
+  const drops = { told: 0, steady: 0, slow: 0 };
+  const said = new Set<string>();
+  // The heat may be too much for it as well, but that is over soon.
+  const worn = ({ beast, land }: Hud) => beast.motion === 'exhausted' && !land?.awake;
+  const walk = (stamina: number, ahead: number, way: keyof typeof drops) => {
+    const session = dunes({ heat: 300_000, ribs: [[ahead, 0]] }, ({ beast }) => (beast.stamina = stamina));
+    if (way === 'slow') session.send({ do: 'set_pace', pace: 'slow' });
+    until(session, (hud) => {
+      if (way === 'told' && hud.alerts.some(({ code }) => code === 'beast_tired') && !hud.land?.out) {
+        const advice = t.gauges.heat.tired(factsOf(hud));
+        said.add(advice.replace(/\d:\d\d/, '0:00'));
+        const key = /^[^.]*\(([QE])\)/.exec(advice)?.[1] as keyof typeof PACES | undefined;
+        if (key) session.send({ do: 'set_pace', pace: PACES[key] });
+      }
+      return hud.land?.out != null || worn(hud);
+    });
+    drops[way] += Number(worn(session.hud.get()));
+  };
+  for (let stamina = 15_000; stamina < 160_000; stamina += 15_000)
+    for (const ahead of [350, 500, 650])
+      for (const way of ['told', 'steady', 'slow'] as const) walk(stamina, ahead, way);
+  expect(drops.told).toBe(0);
+  expect(Math.min(drops.steady, drops.slow)).toBeGreaterThan(3);
+  expect([...said].join()).toMatch(/Keep walking.*Rest \(Q\)|Rest \(Q\).*Keep walking/);
+});
+
+test('while it lies there worn out the time beside the heat runs to when it gets up, and that is kept', () => {
+  // At dusk it takes longer than the strength it wins back now would tell.
+  for (const time of [1_000, 2_150]) {
+    const session = dunes({ heat: 300_000, time, ribs: [] }, ({ beast }) => (beast.stamina = 0));
+    const told = nextOf(until0(session, ({ beast }) => beast.motion === 'exhausted'))!;
+    expect(told.what).toBe('rises');
+    const took = until(session, ({ beast }) => beast.motion !== 'exhausted');
+    expect(Math.abs(took - told.ticks), `${took} instead of ${told.ticks}`).toBeLessThanOrEqual(20);
+  }
 });
 
 test('every line about the dry fits below the belt of a small laptop', () => {
@@ -221,6 +307,7 @@ test('every line about the dry fits below the belt of a small laptop', () => {
     ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
     return { lies, feeds, spent, still, dark, shaded, aboard, armed, light: dark ? '1:24' : null };
   };
+  expect(t.war.thirst({ ...facts(0), runs: true }).length).toBeLessThanOrEqual(36);
   for (let bits = 0; bits < 1 << 8; bits++) {
     const { armed, lies, ...others } = facts(bits);
     const advice = t.war.thirst({ armed, lies, ...others });

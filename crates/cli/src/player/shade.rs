@@ -17,11 +17,13 @@ const WEARY: i32 = 550;
 const FRESH: i32 = 850;
 /// Ticks before those under the mounds get up at which it is time to go.
 const IN_TIME: u32 = 14;
+/// Units before such a shade at which it is time to stop running.
+const WALKS_PAST: i32 = 330;
 /// The next shade is too far for the steady pace if it would be so hot by then, permille.
 /// Strength it takes to run for that, by plan, and just because it is worth it.
 const TOO_HOT: i32 = 780;
-const RUNS_WITH: i32 = 350;
-const HASTE_KEEPS: i32 = 400;
+const RUNS_WITH: i32 = 520;
+const HASTE_KEEPS: i32 = 520;
 const STRONG: i32 = 600;
 /// Pieces of food per head with which nobody has to stop for some.
 const FED: i32 = 2;
@@ -107,7 +109,11 @@ impl Player {
         };
         // Whoever plans to run keeps some strength for the way after the dunes.
         let needs = if far { RUNS_WITH } else { HASTE_KEEPS };
-        let road = dark || !dry && land.out.is_none() && land.trend > 0;
+        // Whoever knows them walks past them. Those who only race do not.
+        let past = land.shade.as_ref().is_some_and(|shade| shade.ahead < WALKS_PAST && shade.sleepers != Some(0));
+        let minds = self.habits.travel.pace != Pace::Fast;
+        let road = !dry && (dark || land.out.is_none() && land.trend > 0);
+        let road = road && !(minds && past);
         self.runs = hurries && road && hud.beast.stamina > needs;
     }
 

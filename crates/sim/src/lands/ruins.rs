@@ -922,7 +922,7 @@ impl Sim {
         let stops = ((steady * walks - FULL).max(0) + STOP_TAKES - 1) / STOP_TAKES;
         let each = STOP_TAKES / -STIR_BREATH + PACE_SPEED[Pace::Steady.index()] / ACCELERATION;
         let (stops, ticks) = (stops.cast_unsigned(), (stops * each).cast_unsigned());
-        Catch { gauge: Gauge::Stir, amount, causes, stops, ticks, gain: 0, hands: 0, suits: stops == 0 }
+        Catch { gauge: Gauge::Stir, amount, causes, stops, ticks, rest: 0, gain: 0, hands: 0, suits: stops == 0 }
     }
 
     /// How close they are to waking, as a worry: 0, 2 or 3.

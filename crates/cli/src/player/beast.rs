@@ -195,8 +195,9 @@ fn worth(view: &View, way: &ForkOption) -> i32 {
     let hurry = if hud.frost.distance < 1_000 { 3 } else { 1 };
     // The beast rests there anyway, so that half of the stops cost nothing.
     // What the frost loses there is won.
-    let catch = way.catch.as_ref().map_or(0, |catch| (catch.ticks / 2).cast_signed() - catch.gain.cast_signed())
-        / TICKS_PER_SECOND.cast_signed();
+    let catch =
+        way.catch.as_ref().map_or(0, |catch| ((catch.ticks + catch.rest) / 2).cast_signed() - catch.gain.cast_signed())
+            / TICKS_PER_SECOND.cast_signed();
     let sign = |sign| i32::from(way.signs.contains(&sign));
     gains - (toil + catch) * hurry + 10 * sign(RoadSign::Smoke) + 15 * (sign(RoadSign::Calm) - sign(RoadSign::Crows))
 }

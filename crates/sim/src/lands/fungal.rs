@@ -619,6 +619,7 @@ impl Sim {
             causes: Vec::new(),
             stops: 0,
             ticks: 0,
+            rest: 0,
             gain: 0,
             hands: hands.cast_unsigned(),
             suits: hands * ROOFS_PER_HAND >= roofs,
