@@ -721,6 +721,8 @@ interface ThirstFacts {
   shaded: boolean;
   aboard: boolean;
   armed: boolean;
+  /** It runs, and right into them. */
+  runs?: boolean;
 }
 
 export const t = {
@@ -1044,7 +1046,8 @@ export const t = {
      * on their way up.
      */
     thirst: (facts: ThirstFacts): string => {
-      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed } = facts;
+      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed, runs } = facts;
+      if (runs) return 'Walk (E). They catch whoever runs.';
       if (!dark && !shaded) {
         if (aboard) return 'Stay out here. The sun gets them.';
         if (lies || (spent && still)) return 'The sun keeps them in the shade.';
@@ -1864,7 +1867,7 @@ export const t = {
     },
     shade: {
       title: 'Somebody lies in the shade',
-      text: 'Walk by, and they stay under their mounds. Stand there for long, and they get up. Then walk on (E): the light turns them to dust.',
+      text: 'Walk by (E), and they stay under their mounds. Hooves that run wake them, and so does whoever stands there for long. If they get up, walk on (E): the light turns them to dust.',
     },
     dunes: {
       title: 'Night in the dunes',

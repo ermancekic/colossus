@@ -2,7 +2,7 @@ import type { Pace as PaceKind } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
-import { restAbout } from './dunes';
+import { hasteAbout, restAbout } from './dunes';
 import { callsOf, deafTo, relievesWatch } from './Hush';
 
 export const PACES: readonly { pace: PaceKind; key: string }[] = [
@@ -33,6 +33,7 @@ export function Pace() {
   const recovery = useHud(({ sky }) => sky.effects.find(({ what }) => what === 'recovery')?.amount ?? 0);
   /** What a rest is worth right here, where that depends on the place. */
   const here = useHud(restAbout);
+  const weak = useHud(hasteAbout);
   const matters = (what: PaceKind | 'horn') =>
     gauge && (what !== 'horn' ? t.gauges[gauge].paces[what] : gauge === 'stir' && t.gauges.stir.loud);
   const about = (...lines: (string | false | null)[]) => lines.filter(Boolean).join('\n');
@@ -49,7 +50,7 @@ export function Pace() {
             tip={about(
               `${t.pace[entry.pace]} (${entry.key})`,
               t.paceEffect[entry.pace],
-              (entry.pace === 'rest' && here) || matters(entry.pace),
+              (entry.pace === 'rest' && here) || (entry.pace === 'fast' && weak) || matters(entry.pace),
               entry.pace === 'rest' && recovery !== 0 && t.restGives(recovery),
               entry.pace === 'rest' && t.canRest(t.format.clock(lead)),
             )}

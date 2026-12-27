@@ -1,4 +1,5 @@
 import type { Command, Hud, MarkHud } from '../../generated/types';
+import { HASTE_NEEDS } from '../../generated/layout';
 import { t } from '../../i18n';
 import type { DuneFacts, Next } from '../../i18n/lands';
 import type { IconName } from '../parts/Sprite';
@@ -99,7 +100,8 @@ export function factsOf(hud: Heated): DuneFacts {
     still: isStill(beast),
     next: land?.shade ? span(land.shade.ticks) : null,
     border: land?.border ? span(land.border.ticks) : null,
-    hurries: beast.pace !== 'fast' && !!goal && beast.haste > goal.ticks,
+    // Whoever lies there would hear it.
+    hurries: beast.pace !== 'fast' && !!goal && beast.haste > goal.ticks && (!land?.shade || goal.sleepers === 0),
     rest: goal?.rest ? span(goal.rest) : null,
     slow: beast.pace === 'slow',
     dark: (land?.tonight ?? 0) > 0,
@@ -115,6 +117,10 @@ export interface Place {
   /** What a click on it does. */
   does?: Command;
 }
+
+const isRunning = ({ pace, motion }: Hud['beast']): boolean => pace === 'fast' && motion === 'walking';
+/** So long before a shade it is time to walk, for whoever would wake somebody there. In ticks. */
+const SOON = 160;
 
 /** Cooler than this, and with more strength than that, nobody needs a rest. Permille. */
 const WARM = 300;
@@ -132,6 +138,10 @@ export function placeOf(hud: Heated): Place | null {
   if (land.tonight > 0) {
     const text = land.light ? words.night(span(land.light)) : words.lastNight;
     return { icon: 'dry', text, about: words.nightAbout, wrong: tarries(beast) };
+  }
+  if (isRunning(beast) && land.light === 0 && land.shade?.sleepers && land.shade.ticks < SOON) {
+    const does = { do: 'set_pace', pace: 'steady' } as const;
+    return { icon: 'dry', text: words.pounds, about: words.poundsAbout, wrong: true, does };
   }
   // One of these says already what to do about it. The other sends us to rest, wherever we are.
   const warned = hud.alerts.some(({ code }) => code === 'heat' || code === 'trapped' || code === 'beast_tired');
@@ -162,6 +172,10 @@ export function restAbout(hud: Heated): string | null {
   const lies = overUs(hud)?.sleepers ?? 0;
   return lies > 0 ? beside(lies) : place.freeAbout;
 }
+
+/** Haste in the dunes, for a beast that is too weak for it. `null`: the same as for any other there. */
+export const hasteAbout = (hud: Heated): string | null =>
+  isHot(hud) && hud.beast.stamina < HASTE_NEEDS ? t.gauges.heat.sinksIn(t.format.percent(HASTE_NEEDS)) : null;
 
 /** Whoever is up keeps up with a beast that stands or walks slowly, and with no other. */
 const tarries = (beast: Hud['beast']): boolean => isStill(beast) || beast.pace === 'slow';
@@ -196,8 +210,10 @@ export function againstDry(hud: Heated): Against {
     shaded,
     aboard: war.aboard + war.climbing > 0,
     armed: war.arms,
+    // Whoever is behind us is no matter.
+    runs: isRunning(beast) && (war.climbing + war.on_ground > 0 || areUpAhead(hud)),
   };
-  const { lies, spent, still, aboard } = facts;
+  const { lies, spent, still, aboard, runs } = facts;
   // Out in the sun nobody comes near us, and whoever is up here already is done for.
   const sunny = !dark && !shaded;
   // Whoever is up here already does not mind whether we walk in the dark.
@@ -207,7 +223,7 @@ export function againstDry(hud: Heated): Against {
     until: dark ? t.war.lightIn : t.war.outIn,
     left: walk && !sunny ? (dark ? facts.light : span(land!.out!)) : null,
     twice: land?.light !== 0,
-    spared: walk || sunny,
-    calls: walk && still,
+    spared: walk || sunny || runs,
+    calls: runs || (walk && still),
   };
 }

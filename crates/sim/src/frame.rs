@@ -45,6 +45,8 @@ pub const HEAT_STEPS: [i32; 4] = [
     crate::tuning::HEAT_FELLS / 1_000,
     crate::tuning::HEAT_KEEPS / 1_000,
 ];
+/// Strength below which the beast breaks through the sand if it runs, permille.
+pub const HASTE_NEEDS: i32 = crate::tuning::HASTE_NEEDS / 1_000;
 
 slots! {
     /// Header slots.

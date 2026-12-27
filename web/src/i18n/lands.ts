@@ -233,11 +233,16 @@ interface HeatWords extends GaugeWords {
     /** The beast stands beside them, and that wakes them soon. */
     stirs: (time: string) => string;
     takenAbout: string;
+    /** The beast runs towards them. */
+    pounds: string;
+    poundsAbout: string;
     night: (time: string) => string;
     /** Without a time: it is as long as our way through it. */
     lastNight: string;
     nightAbout: string;
   };
+  /** What haste costs a beast that has less strength than this. */
+  sinksIn: (strength: string) => string;
   trapped: {
     /** On the way there, and inside. */
     ahead: string;
@@ -373,11 +378,16 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       stirs: (time) => `They get up in ${time}`,
       takenAbout:
         'Whoever walks by wakes nobody. A stomp (C) gets whoever lies under the forelegs, and wakes the others. If they get up, walk on (E): the light turns them to dust.',
+      pounds: 'Walk (E), or our hooves wake them',
+      poundsAbout:
+        'They hear from far away when it runs. Then they hang on its legs, until it can only creep. Whoever walks by wakes nobody.',
       night: (time) => `They walk until it is light: ${time}`,
       lastNight: 'They walk until the gate',
       nightAbout:
         'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors, and no sleep.',
     },
+    sinksIn: (strength) =>
+      `Below ${strength} of its strength it breaks through the sand, and haste costs twice as much as elsewhere.`,
     trapped: {
       ahead: 'Too tired for the way past them',
       inside: 'Too tired to get out again',
@@ -400,7 +410,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       rest: 'In the shade it cools us. In the sun it does not.',
       slow: 'Spares strength, and the sun has more time.',
       steady: 'The sun takes its share of every step.',
-      fast: 'The sand is hard. It runs easily here, and the sun has less time.',
+      fast: 'The sand is hard. It runs easily here, and the sun has less time. But whoever lies in the shade hears it.',
     },
     meets: ({ rest, ...halts }) => {
       if (rest > 0) return `Too tired: rest ${f.span(rest)} first`;

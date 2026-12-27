@@ -6,6 +6,7 @@ import {
   againstDry,
   comeAtNight,
   factsOf,
+  hasteAbout,
   isDry,
   isRestful,
   nextOf,
@@ -115,6 +116,41 @@ test('a beast that is too tired to get out again is not asked to wake them with 
       [false, new Set(['stomp'])],
     ]),
   );
+});
+
+test('whoever runs towards somebody in the shade is told to walk, before they hear it and once they are up', () => {
+  const at = (lie: number, pace: 'steady' | 'fast') => {
+    const session = dunes({ ribs: [[700, lie]] });
+    atHome(session);
+    session.send({ do: 'set_pace', pace });
+    until(session, (hud) => (hud.land?.shade?.ticks ?? 0) < 120);
+    return session;
+  };
+  const told = placeOf(at(6, 'fast').hud.get());
+  expect(told).toMatchObject({ icon: 'dry', wrong: true, does: { do: 'set_pace', pace: 'steady' } });
+  expect(told!.text).toContain('(E)');
+  expect(placeOf(at(0, 'fast').hud.get())).toBeNull();
+  expect(placeOf(at(6, 'steady').hud.get())).toBeNull();
+  // Whoever does not listen hears it again.
+  const session = at(6, 'fast');
+  until(session, isDry);
+  expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk (E). They catch whoever runs.', calls: true });
+  expect(callsOf(session.hud.get())).toEqual(['steady']);
+  session.send({ do: 'set_pace', pace: 'steady' });
+  expect(againstDry(pass(session, 5)).advice).not.toContain('runs');
+});
+
+test('nobody is sent into a hurry towards somebody who would hear it', () => {
+  const hurries = (lie: number) => factsOf(pass(dunes({ heat: 600_000, ribs: [[500, lie]] }), 5)).hurries;
+  expect([hurries(0), hurries(4)]).toEqual([true, false]);
+  const tired = (stamina: number) =>
+    hasteAbout(
+      pass(
+        dunes({ ribs: [[500, 0]] }, ({ beast }) => (beast.stamina = stamina)),
+        5,
+      ),
+    );
+  expect([tired(800_000), tired(400_000)]).toEqual([null, expect.stringContaining('50%')]);
 });
 
 test('nobody is asked to sit down by the fire where a rest is a mistake', () => {
@@ -271,6 +307,7 @@ test('every line about the dry fits below the belt of a small laptop', () => {
     ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
     return { lies, feeds, spent, still, dark, shaded, aboard, armed, light: dark ? '1:24' : null };
   };
+  expect(t.war.thirst({ ...facts(0), runs: true }).length).toBeLessThanOrEqual(36);
   for (let bits = 0; bits < 1 << 8; bits++) {
     const { armed, lies, ...others } = facts(bits);
     const advice = t.war.thirst({ armed, lies, ...others });
