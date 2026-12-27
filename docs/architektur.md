@@ -56,6 +56,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 - Beine: Zwei-Knochen-IK mit Fußpunkten, die am Boden haften. Hals, Kopf und Schwanz: gefederte Ketten.
 - **Ein Fehler hält das Bild nicht an** (`mishaps.ts`): Jeder Teil des Bildes läuft durch `attempt`. Scheitert er, fehlt nur er in diesem Bild, der Rest geht weiter, und das nächste Bild versucht es wieder. Die Konsole hört von jedem Fehler einmal. Scheitert derselbe Teil sechzig Bilder lang, setzt die Welt `view.broken`: Die Oberfläche hält das Spiel an, speichert und bittet darum, die Seite neu zu laden.
 - **Wer verschwindet:** `town.update` nimmt verlorene Gebäude als Erstes aus dem Bild. Wer sich ein Gebäude merkt, muss danach mit `root.destroyed` rechnen oder die Stadt neu fragen (`town.get`, `town.all`).
+- **Ausbau:** Ein Gebäude behält dabei sein Objekt und wechselt nur das Bild (`Building.become`), denn Flammen, Pfeile, Flecken und Girlanden hängen an ihm. `artOf(kind, grade)` im Manifest sagt, welches. Das bessere Bild (`improvedArt`) hat dieselbe Leinwand, denselben Anker, dieselben Marken und dieselben Punkte für Rauch, Haken, Laterne und Vögel, das prüft `assets.test.ts`. Solange umgebaut wird (`BuildingSlot::Flags`, Bit 4), bleibt das alte Bild stehen, und davor kommen vom Gerüst nur die Teile ohne eigene Wände (`POLES` in `life/building-points.ts`). Ist es fertig, nagelt `life/signs.ts` ein Brett mit dem Namen darunter, das nach fünf Sekunden echter Zeit wieder verschwindet, egal wie schnell das Spiel läuft.
 
 ### Kamera und Tiefe
 
