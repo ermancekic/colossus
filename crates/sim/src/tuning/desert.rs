@@ -89,6 +89,8 @@ pub const DRY_PROWLS: i32 = 1_500;
 pub const DRY_DRINKS: u32 = 30;
 pub const DRY_THIRST: i32 = 10;
 pub const DRY_SWELLS: i32 = 2;
+/// Chance that one of them still carries something, permille, and pieces of it.
+pub const DRY_LOOT: (i32, i32) = (300, 6);
 pub const DRY_BLOW: (i32, i32) = (200_000, 320_000);
 pub const DRY_WAIT: i32 = 22;
 /// Ticks in the light until they turn to dust: thirsty, and when they have drunk.

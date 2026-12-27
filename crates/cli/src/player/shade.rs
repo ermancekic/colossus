@@ -57,6 +57,12 @@ impl View<'_> {
 }
 
 impl Player {
+    /// Whoever has only heard of it rests anywhere, until it is too hot already.
+    pub(super) fn minds_the_sun(&self, view: &View) -> bool {
+        let cool = self.habits.cool;
+        cool.heeds >= 100 || cool.heeds > 0 && view.heat().is_some_and(|land| land.value >= cool.stops)
+    }
+
     /// Rests under the ribs, and walks on into the light as soon as somebody has got up
     /// there. Who does not mind the beast does not mind how hot it gets.
     pub(super) fn keep_cool(&mut self, view: &View, todo: &mut Vec<Command>) {
