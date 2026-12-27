@@ -212,8 +212,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
   };
   return (
     <ul className="alerts">
-      {/* In a storm its own line says so. */}
-      {bracing && !stormy && !brief && (
+      {/* In a storm and at the edge of the wood a line of their own says so. */}
+      {bracing && !stormy && !brief && !(edge && edge.calls === null) && (
         <li>
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />

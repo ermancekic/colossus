@@ -642,6 +642,10 @@ impl Sim {
 
     /// 2: a red cap, and nobody is on the way to it.
     pub(crate) fn caps_worry(&self) -> Option<(u8, u32)> {
+        // Only one clock at a time, and nobody has a hand free now.
+        if self.wood_calls() {
+            return None;
+        }
         let caps = self.caps_hud();
         let next = caps.next.filter(|_| caps.bursts_in.is_some_and(|ticks| ticks <= CAP_BURSTS - CAP_RED))?;
         Some((2, next))
