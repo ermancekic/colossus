@@ -77,7 +77,8 @@ impl Sim {
     }
 
     /// Whom somebody under arms should turn to: the nearest foe on the back or
-    /// about to climb onto it, but not all of them the same.
+    /// about to climb onto it, but not all of them the same. Nobody lays a hand on a
+    /// Host up here, whose death is a cloud, unless all are called to arms.
     fn opponent(&self, person: &Resident) -> Option<u32> {
         let far = |foe: &&Foe| {
             let busy =
@@ -88,7 +89,8 @@ impl Sim {
             ((foe.x - person.x).abs() + level + 50_000 * busy as i32 - urgent, foe.id)
         };
         let comes = |foe: &&Foe| {
-            foe.hp > 0 && !foe.spared() && (foe.aboard() || foe.place == Place::Rope && foe.aim == Aim::Climb)
+            let up = foe.aboard() && (foe.kind != FoeKind::Host || self.war.arms);
+            foe.hp > 0 && !foe.spared() && (up || foe.place == Place::Rope && foe.aim == Aim::Climb)
         };
         self.war.foes.iter().filter(comes).min_by_key(far).map(|foe| foe.id)
     }

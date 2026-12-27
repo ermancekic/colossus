@@ -321,7 +321,7 @@ impl Sim {
             on_ground: count(|person| !person.on_back()),
             spirit: self.spirit(),
             hungry: count(|person| person.fed < TOO_HUNGRY),
-            starving: count(|person| person.fed == 0),
+            starving: count(|person| person.fed == 0 && !person.blooms()),
             swims: self.swims_for(),
             taken: self.in_baskets(),
             jobs,
@@ -549,8 +549,9 @@ impl Sim {
             people.sort_by_key(|person| (worst(person), person.id));
             people.iter().map(|person| person.id).collect::<Vec<u32>>()
         };
-        let starving = who(&|person| person.fed == 0, |person| -person.starving.cast_signed());
-        let hungry = who(&|person| (1..TOO_HUNGRY).contains(&person.fed), |person| person.fed);
+        // Whoever is in bloom wants for nothing.
+        let starving = who(&|person| person.fed == 0 && !person.blooms(), |person| -person.starving.cast_signed());
+        let hungry = who(&|person| (1..TOO_HUNGRY).contains(&person.fed) && !person.blooms(), |person| person.fed);
         let wounded = who(&|person| is_down(person), |person| person.life);
         let behind = who(&|person| person.behind, |person| person.x / 1_000);
         let homeless = who(&|person| person.home.is_none(), |person| person.rest);

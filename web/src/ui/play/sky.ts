@@ -98,6 +98,8 @@ export class Sky {
   #next = 0;
   /** Those of us who have fallen in the attack that is going on, whatever by. */
   #fallen: string[] = [];
+  /** Somebody has left us alive since then. */
+  #left = false;
   /** We have seen it begin. */
   #begun = false;
   /** The Wyrm was in it, and it is dead. */
@@ -186,7 +188,7 @@ export class Sky {
   }
 
   /** Nobody has died since it began, in the fight or beside it. */
-  #whole = (): boolean => this.#fallen.length === 0 && (this.#begun || this.#deadHere().length === 0);
+  #whole = (): boolean => !this.#left && this.#fallen.length === 0 && (this.#begun || this.#deadHere().length === 0);
 
   /** It is not over after all, or not for long. */
   #takeBack(): void {
@@ -288,6 +290,7 @@ export class Sky {
         this.#takeBack();
         this.#begun = true;
         this.#fallen = [];
+        this.#left = false;
         this.#wyrmSlain = false;
         this.#lostUs = false;
         this.#dust = 0;
@@ -295,7 +298,10 @@ export class Sky {
         return;
       case 'person_lost': {
         if (this.#night) this.#night.whole = false;
-        if (!FALLEN[event.loss]) return;
+        if (!FALLEN[event.loss]) {
+          this.#left = true;
+          return;
+        }
         this.#fallen.push(event.name);
         this.#night?.dead.push(event.name);
         const more = this.#session.hud.get().sky.part === 'night' ? t.hours.lampOut : undefined;

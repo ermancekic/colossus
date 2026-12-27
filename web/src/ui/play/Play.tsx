@@ -20,12 +20,12 @@ import { Tempo } from './caution';
 import { Chips } from './Chips';
 import { inDanger } from './danger';
 import { DetailPanel, type Detail } from './details';
-import { areUp, isDry } from './dunes';
+import { areUp } from './dunes';
 import { Demand } from './Demand';
 import { Busy, EncounterEnding, Question, type Ended } from './Encounter';
 import { Fork } from './Fork';
 import { Hint, isLesson, useHint } from './Hints';
-import { deafTo, isHush } from './Hush';
+import { deafTo } from './Hush';
 import { useKeys, type Asked } from './keys';
 import { Messages } from './messages';
 import { News } from './News';
@@ -46,7 +46,7 @@ import {
 } from './slot';
 import { StoresCard } from './StoresCard';
 import { Time } from './Time';
-import { Blows, comingOf, Coming, Fight, fireAt, isFight, roomForFight } from './War';
+import { Blows, comingOf, Coming, Fight, fireAt, isFight, isUnfought, roomForFight } from './War';
 
 interface PlayProps {
   session: GameSession;
@@ -130,7 +130,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const danger = useSelect(session.hud, inDanger);
   const fighting = useSelect(session.hud, isFight);
   const working = useSelect(session.hud, ({ encounter: tale }) => tale?.state === 'busy');
-  const unfought = useSelect(session.hud, (hud) => isHush(hud) || isDry(hud));
+  const unfought = useSelect(session.hud, isUnfought);
   const parade = useReadable(view.parade);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);

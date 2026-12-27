@@ -3,7 +3,7 @@ import { inDanger, isStill } from './danger';
 import { isDry } from './dunes';
 import { isHush } from './Hush';
 import { isWading } from './tide';
-import { isCalled } from './wood';
+import { isCalled, isHosted } from './wood';
 
 /**
  * There is one place for something big below the belt, and this decides who has
@@ -87,7 +87,7 @@ const FORK_OPENS = 350;
 
 /**
  * Something is worth more than the fork, for as long as that can wait: whoever
- * listens for us or has got up in the shade, an encounter we stand for, a city nobody has seen before.
+ * listens for us, has got up in the shade or sits down beside us, an encounter we stand for, a city nobody has seen before.
  * `held`: something else that the summary does not know of.
  */
 export function forkWaits(
@@ -95,8 +95,8 @@ export function forkWaits(
   held: boolean,
 ): boolean {
   const left = route.fork?.ticks ?? 0;
-  if (held || isHush({ war }) || isDry({ war }) || isWading({ land }) || encounter?.state === 'busy')
-    return isStill(beast) || left > FORK_PRESSES;
+  const told = isHush({ war }) || isDry({ war }) || isHosted({ war });
+  if (held || told || isWading({ land }) || encounter?.state === 'busy') return isStill(beast) || left > FORK_PRESSES;
   return land !== null && left > FORK_OPENS;
 }
 

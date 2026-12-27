@@ -11,8 +11,10 @@ import { BurnRoad, canBurn } from './BurnRoad';
 import { useLearning } from './Hints';
 import { Dry } from './Dry';
 import { againstDry, isDark, isDry } from './dunes';
+import { Hosts } from './Hosts';
 import { Hush, isHush } from './Hush';
 import type { Words } from './sky';
+import { againstHosts, isHosted } from './wood';
 
 /** So long it has to be able to hurry before haste is any advice, in ticks. Once a chain holds, that pulls at it besides. */
 const HURRIES = 150;
@@ -21,6 +23,9 @@ const HURRIES_CHAINED = 200;
 /** The worst first: it gives the attack its name. */
 const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
 export const worstOf = (foes: readonly FoeCount[]): FoeKind | null => worstFirst(foes)[0]?.kind ?? null;
+
+/** Whoever is here is not to be fought, and a line of its own says what helps instead. */
+export const isUnfought = (hud: Pick<Hud, 'war'>): boolean => isHush(hud) || isDry(hud) || isHosted(hud);
 
 /** What an attack is called and shown as. In the dark there are only torches until somebody can tell who carries them. */
 export function faceOf({ foes, ahead, scout }: RaidHud): { icon: IconName; title: string } {
@@ -133,7 +138,7 @@ export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: bo
   if (!canBurn(burn)) return null;
   if (announced && comingOf(hud)?.ahead === false) return 'card';
   const holds = burn.holds > 0 && burn.blocked === null;
-  return holds && !hud.war.wyrm && !isHush(hud) && !isDry(hud) && fightersOf(hud).length > 0 ? 'line' : null;
+  return holds && !hud.war.wyrm && !isUnfought(hud) && fightersOf(hud).length > 0 ? 'line' : null;
 }
 
 /** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */
@@ -142,15 +147,16 @@ export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
   const foes = [...hud.war.here, ...(coming?.foes ?? [])];
   if (foes.length === 0 && !coming) return 0;
   // The strength of the Wyrm and the call in the right moment, or whom nobody should fight and what helps.
-  return foes.some(({ kind }) => kind === 'wyrm') || isHush(hud) || isDry(hud) ? 44 : 30;
+  return foes.some(({ kind }) => kind === 'wyrm') || isUnfought(hud) ? 44 : 30;
 }
 
 /** Who is here and where, in one thin line, and the Wyrm for itself. `told`: what those whom nobody should fight have just done. */
 export function Fight({ fire, told }: { fire: boolean; told: Words | null }) {
-  const { here, hush, dry, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
+  const { here, hush, dry, hosted, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
     here: fightersOf({ war, hounds }),
     hush: isHush({ war }),
     dry: isDry({ war }),
+    hosted: isHosted({ war }),
     aboard: war.aboard,
     climbing: war.climbing,
     on_ground: war.on_ground,
@@ -160,6 +166,7 @@ export function Fight({ fire, told }: { fire: boolean; told: Words | null }) {
   if (wyrm) return <Wyrm {...wyrm} />;
   if (hush) return <Hush told={told} />;
   if (dry) return <Dry told={told} />;
+  if (hosted) return <Hosts told={told} />;
   if (here.length === 0) return null;
   const near = aboard + climbing > 0;
   return (
@@ -225,6 +232,8 @@ export function Blows() {
       quiet: isHush(hud) && !w.arms,
       // The light does it for nothing. Then only what leads there calls.
       spared: isDry(hud) && !w.arms && againstDry(hud).spared,
+      // A shake costs little once everybody holds on.
+      holds: isHosted(hud) && againstHosts(hud).calls,
     };
   });
   const { under_hooves, before_horns, in_earshot } = war.blows;
@@ -244,7 +253,8 @@ export function Blows() {
           effect={war.quiet ? `${effects[blow.id]}\n${t.gauges.stir.loud}` : effects[blow.id]}
           hits={hits[blow.id]}
           loud={war.quiet}
-          spared={war.spared}
+          spared={war.spared || (blow.id === 'shake_off' && war.holds)}
+          told={blow.id === 'shake_off' ? t.war.shakes : t.war.hits}
           onStrike={act}
         />
       ))}
@@ -281,14 +291,16 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
   loud: boolean;
   /** It would hit somebody, but there is something better to do. */
   spared: boolean;
+  /** What becomes of those. */
+  told: (count: number) => string;
   onStrike: (command: Command) => void;
 }
 
 function BlowButton(props: BlowButtonProps) {
-  const { name, effect, letter, icon, command, wait, refused, hits, loud, spared, onStrike } = props;
+  const { name, effect, letter, icon, command, wait, refused, hits, loud, spared, told, onStrike } = props;
   const share = useShare(wait);
   const ready = wait === 0 && refused === null;
-  const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? t.war.hits(hits) : ''));
+  const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? told(hits) : ''));
   return (
     <button
       type="button"

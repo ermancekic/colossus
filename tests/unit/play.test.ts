@@ -715,6 +715,15 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBeUndefined();
 });
 
+test('nobody is said to be there who has stayed in the wood meanwhile', () => {
+  const { sky, emit } = skyOf();
+  emit({ ev: 'raid_begins', foes: [{ kind: 'host', count: 5 }], ahead: true });
+  emit({ ev: 'person_lost', name: 'Nell', loss: 'stayed', to: null, x: 0 });
+  emit({ ev: 'raid_ends', slain: 2, killed: 0, stolen: 0 });
+  vi.advanceTimersByTime(100);
+  expect(sky.words.get()).toMatchObject({ title: 'They are gone', line: '2 of them are dead.' });
+});
+
 test('nobody is said to be there who has died beside the fight', () => {
   const end = { ev: 'raid_ends', slain: 0, stolen: 0, killed: 0 } as const;
   const line = (...before: Event[]) => {

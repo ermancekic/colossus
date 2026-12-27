@@ -6,7 +6,7 @@ import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
 import { callsOf } from '../../web/src/ui/play/Hush';
 import { residentIds } from '../../web/src/ui/play/tables';
-import { edgeOf } from '../../web/src/ui/play/wood';
+import { againstHosts, edgeOf, isHosted } from '../../web/src/ui/play/wood';
 import { edited, inTheWood, read } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
@@ -122,4 +122,43 @@ test('the advice at the edge changes with what we do', () => {
   expect(told({ out: null, tears: '0:05' })).toBe('Walk (E)! They tear away in 0:05.');
   expect(told({ out: null, tears: '0:05', lies: true })).toBe('It cannot get up yet. Hold on (X), and feed it (F).');
   expect(told({ holds: true, loose: 0, tears: '0:05' })).toContain('We are too slow.');
+});
+
+test('against the Hosts everybody holds on first, then the beast shakes, and nobody is called to arms', () => {
+  const hud = (war: object, bracing = false) =>
+    ({
+      beast: { bracing, motion: 'walking' },
+      land: null,
+      sky: { weather: null },
+      route: { marks: [] },
+      war: {
+        coming: null,
+        here: [{ kind: 'host', count: 6 }],
+        aboard: 4,
+        climbing: 0,
+        arms: false,
+        blows: { shake_off: 0, refused: [false, false, false, false] },
+        ...war,
+      },
+    }) as unknown as Hud;
+  const first = againstHosts(hud({}));
+  expect([first.advice, first.calls]).toEqual(['Hold on (X), then shake them off (G).', true]);
+  expect(callsOf(hud({}))).toEqual(['brace']);
+  const holds = againstHosts(hud({}, true));
+  expect([holds.advice, holds.calls]).toEqual(['Now shake them off (G).', false]);
+  expect(againstHosts(hud({ aboard: 0 })).advice).toContain('(C)');
+  expect(againstHosts(hud({ arms: true })).advice).toContain('Stand down (M)');
+  const waits = againstHosts(hud({ blows: { shake_off: 230, refused: [] } }));
+  expect([waits.advice, waits.left, waits.calls]).toEqual(['Do not fight them up here.', '0:23', false]);
+  // They are not alone, or somebody else is announced: then it is a fight like any other.
+  expect(
+    isHosted(
+      hud({
+        here: [
+          { kind: 'host', count: 2 },
+          { kind: 'reaver', count: 1 },
+        ],
+      }),
+    ),
+  ).toBe(false);
 });

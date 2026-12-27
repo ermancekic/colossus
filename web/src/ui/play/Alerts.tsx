@@ -9,10 +9,11 @@ import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
 import { isStill } from './danger';
-import { factsOf, isDark, isDry, isRestful } from './dunes';
-import { adviceOf, isHush } from './Hush';
+import { factsOf, isDark, isRestful } from './dunes';
+import { adviceOf } from './Hush';
 import { invaderIds } from './tables';
 import { Circle, Here, Sleep } from './Night';
+import { isUnfought } from './War';
 import { WeatherLine } from './Weather';
 import { deepOf, isWading } from './tide';
 import { edgeOf, onlyHosts } from './wood';
@@ -75,7 +76,7 @@ const needsWord = ({ code, level }: Alert): boolean => ADVISED.has(code) || (cod
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
   // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number,
   // unless that line knows something better than to fight them.
-  if (code === 'attack') return hud.war.aboard === 0 || isHush(hud) || isDry(hud);
+  if (code === 'attack') return hud.war.aboard === 0 || isUnfought(hud);
   // It is not weariness that keeps it down, or a rest right here would be a mistake.
   if (code === 'beast_tired')
     return (hud.land?.gauge === 'heat' && hud.land.awake) || hud.alerts.some((other) => other.code === 'trapped');
@@ -208,13 +209,15 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     return lift.progress < 1000 ? 'unfinished' : 'broken';
   };
   const remedyOf = ({ code, level, subject, buildings }: Alert) => {
-    if (code === 'attack') return t.war.remedy(armed, shakes, hosts);
+    if (code === 'attack')
+      return hosts ? t.war.hosts({ near: true, arms: armed, shakes, holds: bracing }) : t.war.remedy(armed, shakes);
     if (code === 'caps') return t.gauges.bloom.worry.capsRemedy;
     if (code === 'edge') return edge && t.gauges.bloom.edge.remedy(edge);
     if (code === 'deep') return deep && t.gauges.draft.worry.remedy(deep);
     if (code === 'swims') return t.gauges.draft.swims.remedy(wades);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
-    if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 });
+    // Nobody stops for a mouthful of grass while the wood calls somebody.
+    if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 && edge?.calls !== null });
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
     if (code === 'heat') {
       if (!dunes) return null;

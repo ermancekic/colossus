@@ -312,6 +312,7 @@ impl Sim {
                 continue;
             }
             let risk = match foe.place {
+                Place::Rope | Place::Back | Place::Deck | Place::Ladder if foe.kind == FoeKind::Host => SHAKES_HOSTS,
                 Place::Rope => SHAKES_CLIMBERS,
                 Place::Back | Place::Deck | Place::Ladder => SHAKES_BOARDERS,
                 _ => continue,

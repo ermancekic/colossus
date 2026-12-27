@@ -1133,7 +1133,7 @@ export const t = {
         case 'dry':
           return t.war.thirst({ lies, still: true, dark, shaded: true, aboard: true, armed });
         case 'host':
-          return ahead ? 'Stomp (C) while they are down there.' : 'Not up here. Shake them off (G).';
+          return t.war.hosts({ near: !ahead, arms: false, shakes: true, holds: false });
         case 'heron':
           return 'Stomp (C). The wave breaks their stilts.';
         case 'old_heron':
@@ -1142,6 +1142,25 @@ export const t = {
           return 'Toss it (V) when it rears back.';
       }
     },
+    /** The Hosts sit down among us and hold on to nothing but us. Whoever strikes them up here stands in a cloud. */
+    hosts: ({
+      near,
+      arms,
+      shakes,
+      holds,
+    }: {
+      near: boolean;
+      arms: boolean;
+      shakes: boolean;
+      holds: boolean;
+    }): string => {
+      if (!near) return 'Stomp (C) while they are down there.';
+      if (arms) return 'Stand down (M). Up here they burst.';
+      if (!shakes) return 'Do not fight them up here.';
+      return holds ? 'Now shake them off (G).' : 'Hold on (X), then shake them off (G).';
+    },
+    /** The time follows. */
+    shakesIn: 'Shake off in',
     /** Those who only listen lose us once nobody moves. What is still missing for that. */
     hush: ({ still, holds, armed }: { still: boolean; holds: boolean; armed: boolean }): string => {
       if (armed) return 'It ends when nobody is left to wake.';
@@ -1189,9 +1208,7 @@ export const t = {
     /** Behind it. The time follows. */
     beyond: 'We are out.',
     /** Against those among the houses. */
-    remedy: (armed: boolean, shakes: boolean, hosts = false) => {
-      // Whoever fights these stands in a cloud.
-      if (hosts) return shakes ? 'Not up here. Shake them off (G).' : 'Do not fight them up here.';
+    remedy: (armed: boolean, shakes: boolean) => {
       return armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).';
     },
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
@@ -1220,6 +1237,8 @@ export const t = {
     /** Why the others have to wait until then. */
     liesThere: 'Not while it lies there worn out.',
     hits: (count: number) => `Would hit ${f.number(count)} now.`,
+    /** Not everybody who is up here lets go. */
+    shakes: (count: number) => `Up to ${f.number(count)} would fall.`,
     arms: 'To arms!',
     inArms: 'In arms',
     standDown: 'Stand down',

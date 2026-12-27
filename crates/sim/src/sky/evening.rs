@@ -25,7 +25,8 @@ impl Sim {
     /// Ticks it still has to lie tonight. The last night is as short as our way through
     /// it, so nobody expects it to sleep.
     pub(super) fn sleep_missing(&self) -> u32 {
-        let counts = self.part_of_day().0 == DayPart::Night && !self.route.last_leg();
+        // Nor does anybody send it to bed while it dreams with open eyes.
+        let counts = self.part_of_day().0 == DayPart::Night && !self.route.last_leg() && !self.dreams();
         if counts { BEAST_SLEEPS.saturating_sub(self.sky.slept) } else { 0 }
     }
 

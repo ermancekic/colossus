@@ -646,7 +646,7 @@ impl Sim {
         if self.beast.pace == pace && !drives_on {
             return Err(Reject::NoEffect);
         }
-        if self.lands.fungal.dream > 0 {
+        if self.dreams() {
             return Err(Reject::BeastUnwilling);
         }
         self.beast.pace = pace;
@@ -738,7 +738,7 @@ impl Sim {
         match () {
             () if self.tales.holds(self.beast.x) => Pace::Rest,
             // It walks where it likes, and does not know that we are there.
-            () if self.lands.fungal.dream > 0 => Pace::Steady,
+            () if self.dreams() => Pace::Steady,
             () => self.beast.pace,
         }
     }
@@ -751,8 +751,9 @@ impl Sim {
         // with the frost at its tail.
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
-        let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
+        // Where one stop may cost us somebody it goes on as well.
         let calls = self.wood_calls() || self.in_deep();
+        let grazes = grass && !afraid && !calls && !goaded && pace != Pace::Rest;
         let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms() || calls;
         // A storm is one long reason: whoever holds on may do so to its end. Nor does
         // anybody let go of a friend at the edge of the wood, or of anything in a deep.

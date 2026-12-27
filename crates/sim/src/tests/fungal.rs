@@ -319,6 +319,30 @@ fn whoever_holds_on_and_walks_loses_as_many_as_nobody_could_hold() {
 }
 
 #[test]
+fn each_pair_stands_for_itself_and_a_hungry_beast_does_not_stop_for_grass() {
+    let mut sim = wood(900);
+    sim.stores.amounts[3] = 0;
+    let ids = blooming(&mut sim, 5);
+    steady(&mut sim);
+    while !sim.wood_calls() {
+        pass(&mut sim, 1);
+    }
+    for person in sim.people.iter_mut().filter(|person| ids.contains(&person.id)) {
+        (person.x, person.level, person.place, person.act) = (0, 0, Place::Back, Act::Stand { left: 5 });
+    }
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    for _ in 0..120 {
+        pass(&mut sim, 1);
+        sim.beast.satiety = 1;
+        assert!(sim.beast.motion == BeastMotion::Walking);
+    }
+    let mut spots: Vec<i32> = sim.blooming().map(|person| person.x).collect();
+    spots.sort_unstable();
+    assert_eq!(land(&sim).edge.unwrap().held, 5);
+    assert!(spots.windows(2).all(|pair| pair[1] - pair[0] > PAIR_TAKES / 2), "{spots:?}");
+}
+
+#[test]
 fn whoever_does_nothing_loses_all_of_them() {
     let mut sim = wood(900);
     blooming(&mut sim, 3);
@@ -524,6 +548,25 @@ fn a_host_puts_an_arm_around_one_after_the_other() {
     assert!((2..=5).contains(&happy), "{happy}");
     assert_eq!(sim.people.len(), 12, "nobody is hurt");
     assert!(sim.people.iter().all(|person| person.life == FULL));
+}
+
+#[test]
+fn guards_hold_back_from_hosts_up_here_and_a_shake_gets_rid_of_them() {
+    let mut sim = wood(9_000);
+    put(&mut sim, BuildingKind::Guardhouse, 14, 0);
+    newcomers(&mut sim, 4);
+    pass(&mut sim, 60);
+    let ids: Vec<u32> = (0..6).map(|_| host_aboard(&mut sim)).collect();
+    pass(&mut sim, 80);
+    let up = |sim: &Sim| sim.war.aboard().filter(|foe| ids.contains(&foe.id) && foe.hostile()).count();
+    assert_eq!(up(&sim), 6, "nobody lays a hand on them");
+    let houses: i32 = sim.town.buildings.iter().map(|house| house.hp).sum();
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    pass(&mut sim, 5);
+    sim.apply(&Command::ShakeOff).unwrap();
+    pass(&mut sim, SHAKE_OFF_TICKS + 5);
+    let after: i32 = sim.town.buildings.iter().map(|house| house.hp).sum();
+    assert!(up(&sim) <= 2 && after * 5 >= houses * 4, "{} are left, {after} of {houses}", up(&sim));
 }
 
 #[test]

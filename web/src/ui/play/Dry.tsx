@@ -1,8 +1,6 @@
-import { t } from '../../i18n';
 import { useHud } from '../game';
-import { Icon } from '../parts/Sprite';
 import { againstDry } from './dunes';
-import { Advised } from './Hush';
+import { Advised, Whereabouts } from './Hush';
 import type { Words } from './sky';
 
 /**
@@ -26,16 +24,7 @@ export function Dry({ told }: { told: Words | null }) {
         )
       }
     >
-      <Icon name="dry" />
-      {told ? (
-        <strong className={told.dark ? 'lacking' : undefined}>{told.line}</strong>
-      ) : (
-        <>
-          {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
-          {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
-          {below > 0 && <span className="away">{t.war.below(below)}</span>}
-        </>
-      )}
+      <Whereabouts icon="dry" told={told} aboard={aboard} climbing={climbing} below={below} />
     </Advised>
   );
 }

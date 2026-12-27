@@ -129,6 +129,11 @@ impl Sim {
         leg.biome.spec().gauge == Some(Gauge::Bloom) && leg.end() - x <= EDGE_NEAR
     }
 
+    /// The beast has eaten of the red caps: its eyes are wide open, and it hears nobody.
+    pub(crate) fn dreams(&self) -> bool {
+        self.lands.fungal.dream > 0
+    }
+
     /// The edge calls right now.
     pub(crate) fn wood_calls(&self) -> bool {
         self.lands.fungal.called > 0
@@ -285,13 +290,16 @@ impl Sim {
         Ok(())
     }
 
+    /// Whoever wants it need not wait for the wind to bring it: the first cap is sown at once.
     pub(crate) fn let_grow(&mut self, id: u32, on: bool) -> Result<(), Reject> {
+        let grows = self.in_wood() && self.to_edge() > EDGE_CALLS;
         let house = self.town.get_mut(id).ok_or(Reject::UnknownId)?;
         if !house.has_beds() || house.grows == on {
             return Err(Reject::NoEffect);
         }
         house.grows = on;
         if on {
+            house.cap = house.cap.max(u32::from(grows));
             let cuts = |person: &&mut Resident| matches!(person.act, Act::Trim { at, .. } if at == id);
             for person in self.people.iter_mut().filter(cuts) {
                 person.act = Act::Stand { left: 5 };
@@ -483,8 +491,11 @@ impl Sim {
             // At first they only listen, and whoever sees a friend come running waits.
             let listens = self.lands.fungal.called <= EDGE_LISTENS || bloom.held.is_some();
             if listens && person.stands_outside() {
-                person.doing = Doing::Listen;
                 person.act = Act::Stand { left: 5 };
+                let spot = if bloom.held.is_some() { self.pair_spot(person) } else { person.x };
+                if (spot - person.x).abs() < PAIR_TAKES / 6 || self.go(person, spot, person.level, WALK) {
+                    person.doing = Doing::Listen;
+                }
             } else {
                 person.act = Act::Leave;
                 self.leave(person);
@@ -506,6 +517,23 @@ impl Sim {
             person.face(whom.x);
         }
         true
+    }
+
+    /// Where somebody stands who is held: side by side with the others, so that one can tell
+    /// who holds whom.
+    fn pair_spot(&self, person: &Resident) -> i32 {
+        let held = |other: &&Resident| other.bloom.is_some_and(|bloom| bloom.held.is_some());
+        let beside = |other: &&Resident| held(other) && other.on_back() && other.level == person.level;
+        let all: Vec<&Resident> = self.people.iter().filter(beside).collect();
+        if person.level > 0 || all.len() < 2 {
+            return person.x;
+        }
+        let count = all.len() as i32;
+        let before = all.iter().filter(|other| (other.x, other.id) < (person.x, person.id)).count() as i32;
+        let middle = all.iter().map(|other| other.x).sum::<i32>() / count;
+        let apart = PAIR_TAKES.min(2 * BACK_END / count);
+        let room = BACK_END - apart * (count - 1) / 2;
+        middle.clamp(-room, room) + apart * (2 * before - count + 1) / 2
     }
 
     /// Whoever is on the rope already comes back for two herbs, if we hold on.

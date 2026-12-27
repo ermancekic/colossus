@@ -61,6 +61,8 @@ pub const EDGE_TEARS: u32 = 10;
 /// How close one has to be to hold somebody, and where one stands then.
 pub const HOLD_REACH: i32 = 12_000;
 pub const HOLD_SIDE: i32 = 7_000;
+/// Room for each pair, so that one can tell who holds whom.
+pub const PAIR_TAKES: i32 = 26_000;
 
 /// Whoever stays goes back so far between the stems, and turns around.
 pub const STAYS_BACK: i32 = 45_000;
@@ -80,6 +82,8 @@ pub const HOST_SIDE: i32 = 8_000;
 /// bloom in it, permille.
 pub const HOST_REACH: i32 = 40_000;
 pub const HOST_BLOOMS: i32 = 500;
+/// They hold on to us and to nothing else: chance that a shake throws one of them off.
+pub const SHAKES_HOSTS: i32 = 850;
 
 /// So many sit for longer at the table than the others.
 pub const TABLE_BLOOMS: usize = 4;

@@ -3,11 +3,11 @@ import type { FoeKind, Hud } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
-import { Icon } from '../parts/Sprite';
+import { Icon, type IconName } from '../parts/Sprite';
 import { isStill } from './danger';
 import { againstDry, isDry } from './dunes';
 import { isWashed } from './tide';
-import { isCalled } from './wood';
+import { againstHosts, isCalled, isHosted } from './wood';
 import type { Words } from './sky';
 import { isGustNear } from './worries';
 
@@ -50,6 +50,7 @@ export function callsOf(hud: Hud): Call[] {
       return calls.filter(([, due]) => due).map(([call]) => call);
     }
     if (isDry(hud)) return againstDry(hud).calls ? ['steady'] : [];
+    if (isHosted(hud)) return againstHosts(hud).calls ? ['brace'] : [];
     return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
   }
   if (countOf(hud, 'ringer') > 0) return ['horn'];
@@ -108,6 +109,33 @@ export function Advised({ children, advice, ends, urgent }: AdvisedProps) {
         {advice} {ends && <span className="ends">{ends}</span>}
       </strong>
     </section>
+  );
+}
+
+interface WhereaboutsProps {
+  icon: IconName;
+  /** What they have just done, where the sky has no room for it. */
+  told: Words | null;
+  aboard: number;
+  climbing: number;
+  below: number;
+}
+
+/** So many of them are up here, on their way and on the road, or what they have just done. */
+export function Whereabouts({ icon, told, aboard, climbing, below }: WhereaboutsProps) {
+  return (
+    <>
+      <Icon name={icon} />
+      {told ? (
+        <strong className={told.dark ? 'lacking' : undefined}>{told.line}</strong>
+      ) : (
+        <>
+          {aboard > 0 && <strong className="lacking">{t.war.aboard(aboard)}</strong>}
+          {climbing > 0 && <strong>{t.war.climbing(climbing)}</strong>}
+          {below > 0 && <span className="away">{t.war.below(below)}</span>}
+        </>
+      )}
+    </>
   );
 }
 
