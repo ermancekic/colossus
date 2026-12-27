@@ -14,7 +14,7 @@ import { preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
 import { playFile, type SaveFile } from '../tests/support/game.ts';
 import { scene, sceneAfter } from '../tests/support/scenes.ts';
-import { changed, read, underSky } from '../tests/support/states.ts';
+import { changed, inTheDunes, read, underSky } from '../tests/support/states.ts';
 
 /** A picture that stays longer than this has kept the next one from its turn on a 60 Hz display. */
 const LATE_MS = 25;
@@ -143,13 +143,23 @@ const fog = () =>
 /** Every shutter is open, and they come out of the doors. */
 const awake = () => scene('the city wakes', 0, (events) => events.some((event) => event.ev === 'hushed_wake'));
 
+const asFile = (name: string, save: string): SaveFile => ({
+  name: `${name}.colossus.json`,
+  mimeType: 'application/json',
+  buffer: Buffer.from(save),
+});
 /** The same journey in the middle of the night, and with the frost so many units behind us. */
 const atNight = (name: string, frost: number): SaveFile => {
   const save = changed(read(name), (state) => {
     underSky(state, 2_500);
     Object.assign(state.route, { frost_x: state.beast.x - 1_000 * frost });
   });
-  return { name: `${name} at night.colossus.json`, mimeType: 'application/json', buffer: Buffer.from(save) };
+  return asFile(`${name} at night`, save);
+};
+/** A vault over the whole beast, its shade and strips of sun on everything, hot air behind it and many who lie there. */
+const underRibs = (): SaveFile => {
+  const save = changed(read('full-town'), (state) => inTheDunes(state, { ribs: [[60, 12]], heat: 700_000 }));
+  return asFile('under the ribs', save);
 };
 
 const scenes: Record<string, Scene> = {
@@ -164,6 +174,7 @@ const scenes: Record<string, Scene> = {
   'the Fallen City wakes': { save: awake, speed: '1', rounds: 2 },
   'a storm': { save: storm, speed: '1', rounds: 2 },
   'in the fog': { save: fog, speed: '1', rounds: 2 },
+  'under the ribs': { save: underRibs, speed: '1', rounds: 2 },
   'a full town at night': { save: () => atNight('full-town', 4_000), speed: '1', rounds: 1 },
   // Nothing fills the picture more often: the light of the night, the frost, smoke, fire and a battle.
   'the worst night': { save: () => atNight('battle', 420), speed: '1', rounds: 2 },
