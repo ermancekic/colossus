@@ -188,14 +188,16 @@ export interface DuneFacts {
 
 interface HeatWords extends GaugeWords {
   remedy: (facts: DuneFacts) => string;
+  /** The beast is worn out where it should not rest. */
+  tired: string;
   /** While it lies there, until it is as cool as this. */
   remedyLying: (limit: string) => string;
   /** Beside the number: what comes next, and when. */
   next: Record<Next, (time: string) => string>;
   /** What so much heat does to us, permille. */
   does: (heat: number) => string;
-  /** The next shade, and how hot it is by then. */
-  shade: (time: string, heat: string) => string;
+  /** The next shade, and how hot it is by then. `still`: we would have to walk first. */
+  shade: (time: string, heat: string, still: boolean) => string;
   /** The same for the end of the dunes. */
   border: (time: string, heat: string, last: boolean) => string;
   /** `null`: nobody can tell yet. */
@@ -296,6 +298,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       if (next) return `Do not stop here. Shade in ${next}${sooner}.`;
       return `No more shade ahead. We are through in ${border}${sooner}.`;
     },
+    tired: 'Walk slowly (W). This is no place to rest.',
     remedyLying: (limit) => `No word of ours reaches it. Below ${limit} it gets up by itself.`,
     next: {
       rises: (time) => `up in ${time}`,
@@ -312,7 +315,10 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       const then = now.length < HARM.length ? ` From ${heatFrom(now.length)} on ${HARM[now.length]}.` : '';
       return `${capital(f.list(['everybody eats more', ...now]))}.${then}`;
     },
-    shade: (time, heat) => `Shade in ${time}. At this pace we reach it at ${heat}.`,
+    shade: (time, heat, still) =>
+      still
+        ? `Once we walk on: shade in ${time}. We reach it at ${heat}.`
+        : `Shade in ${time}. At this pace we reach it at ${heat}.`,
     border: (time, heat, last) => `No more shade ahead. ${last ? 'The gate' : 'The next land'} in ${time}, at ${heat}.`,
     sleepers: (count) =>
       count === null

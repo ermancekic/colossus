@@ -30,6 +30,10 @@ const overUs = ({ route }: Pick<Hud, 'route'>): MarkHud | undefined =>
 export const comeAtNight = (hud: Pick<Hud, 'land' | 'route'>): boolean =>
   isHot(hud) && hud.route.marks.some(({ kind, sleepers }) => kind === 'ribs' && sleepers !== 0);
 
+/** A rest is worth as much here as anywhere: the sun is off us, and nobody lies beside us or is on the way. */
+export const isRestful = (hud: Pick<Hud, 'land' | 'route'>): boolean =>
+  !hud.land || !isHot(hud) || (hud.land.trend <= 0 && hud.land.tonight === 0 && !overUs(hud)?.sleepers);
+
 /** What the time beside the number runs to, if anything is worth it. */
 export function nextOf(hud: Heated): { what: Next; ticks: number } | null {
   const { land, beast, route } = hud;
@@ -118,7 +122,8 @@ export function placeOf(hud: Heated): Place | null {
     const text = land.light ? words.night(span(land.light)) : words.lastNight;
     return { icon: 'dry', text, about: words.nightAbout, wrong: tarries(beast) };
   }
-  const warned = hud.alerts.some(({ code }) => code === 'heat');
+  // One of these says already what to do about it. The other sends us to rest, wherever we are.
+  const warned = hud.alerts.some(({ code }) => code === 'heat' || code === 'trapped');
   if (land.trend > 0)
     return isStill(beast) && !warned ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
   if (land.out === null) return null;

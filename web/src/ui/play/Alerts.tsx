@@ -9,7 +9,7 @@ import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
 import { isStill } from './danger';
-import { factsOf, isDark } from './dunes';
+import { factsOf, isDark, isDry, isRestful } from './dunes';
 import { adviceOf, isHush } from './Hush';
 import { invaderIds } from './tables';
 import { Circle, Here, Sleep } from './Night';
@@ -62,8 +62,9 @@ const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat', 
 
 /** What has a card, a chip or a line of its own below the belt. */
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
-  // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
-  if (code === 'attack') return hud.war.aboard === 0 || isHush(hud);
+  // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number,
+  // unless that line knows something better than to fight them.
+  if (code === 'attack') return hud.war.aboard === 0 || isHush(hud) || isDry(hud);
   // It is not weariness that keeps it down, or a rest right here would be a mistake.
   if (code === 'beast_tired')
     return (hud.land?.gauge === 'heat' && hud.land.awake) || hud.alerts.some((other) => other.code === 'trapped');
@@ -109,6 +110,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     lull,
     dunes,
     dark,
+    restful,
   } = useHud((hud) => {
     const { load, war, beast, route, land, people } = hud;
     return {
@@ -132,6 +134,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       lull: land?.lull && land.lull !== 'edge' ? t.gauges.stir.lulls[land.lull] : null,
       dunes: land?.gauge === 'heat' ? { ...factsOf(hud), limit: t.format.percent(land.limit) } : null,
       dark: isDark(hud),
+      restful: isRestful(hud),
     };
   });
   const wish = useHud(
@@ -179,7 +182,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'no_beds') return t.nextBed[bed];
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');
-    if (rises === 0) return t.remedies[code];
+    if (rises === 0) return code === 'beast_tired' && !restful ? t.gauges.heat.tired : t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
     return t.remediesLying[code] ?? t.remedies[code];

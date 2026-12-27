@@ -331,12 +331,14 @@ impl Sim {
     // --------------------------------------------------------------- views
 
     /// The pace that counts for whatever is told about the way ahead, and its speed. A
-    /// beast that stands sets out at the steady one.
+    /// beast that stands sets out at the steady one, and whoever has just let it go does
+    /// not know its speed before the next tick.
     pub(super) fn stride_ahead(&self) -> (Pace, i32) {
-        match self.wanted_pace() {
-            Pace::Rest => (Pace::Steady, self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])),
-            pace => (pace, self.beast.cruise.max(1)),
-        }
+        let (pace, speed) = match self.wanted_pace() {
+            Pace::Rest => (Pace::Steady, 0),
+            pace => (pace, self.beast.cruise),
+        };
+        (pace, if speed > 0 { speed } else { self.route.leg.climbs(PACE_SPEED[pace.index()]) })
     }
 
     /// The way ahead until the border, also the times it would have to lie there.

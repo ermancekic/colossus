@@ -2,6 +2,7 @@ import type { AlertCode, Gauge, Hud } from '../../generated/types';
 import { t, type Gait } from '../../i18n';
 import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
+import { isStill } from './danger';
 import { areUp, factsOf, iconOf, isHot, nextOf } from './dunes';
 
 /** The worry that begins shortly before the number is too much. It gives it its color. */
@@ -35,7 +36,8 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
     if (light) return [...place, words.light(span(light))];
     return [
       ...place,
-      shade && `${words.shade(span(shade.ticks), percent(shade.value))} ${words.sleepers(shade.sleepers)}`,
+      shade &&
+        `${words.shade(span(shade.ticks), percent(shade.value), isStill(hud.beast))} ${words.sleepers(shade.sleepers)}`,
       border && words.border(span(border.ticks), percent(border.value), hud.route.leg + 1 >= hud.route.legs),
     ];
   },

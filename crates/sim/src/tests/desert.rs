@@ -158,6 +158,17 @@ fn what_is_told_about_the_next_shade_comes_true() {
 }
 
 #[test]
+fn a_beast_that_is_let_go_in_this_very_tick_does_not_need_for_ever() {
+    let mut sim = dunes(900, 0);
+    go(&mut sim, Pace::Rest);
+    until(&mut sim, |sim| sim.beast.speed == 0);
+    let told = land(&sim).shade.unwrap().ticks;
+    // The end of an encounter does it after the beast has had its turn.
+    sim.beast.pace = Pace::Steady;
+    assert_eq!(land(&sim).shade.unwrap().ticks, told);
+}
+
+#[test]
 fn it_also_comes_true_with_sand_on_the_way_frost_behind_us_and_a_beast_that_lies_down() {
     let told = |sim: &mut Sim, case: &str| {
         go(sim, Pace::Steady);
