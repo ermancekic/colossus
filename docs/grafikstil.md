@@ -30,7 +30,7 @@ Festgelegt nach der Stilprobe vom 24.12.2026. Referenz: `docs/bilder/stilprobe.p
 - Projekt **Colossus Felsenhoehen** (`project_f9c1ec64-82b2-4ce6-b290-baebcba6be69`): 32 Farben für den Hintergrund der High Fells.
 - Projekt **Colossus Red Way** (`project_82427b29-b17c-4c60-a97f-cb39bdd8a812`): roter Himmel und Blutmond, jedes Bild mit eigener Palette. `red-view` darin ist nur eine Vorschau.
 
-Alle Farben stehen als Listen in `tests/fixtures/palettes.json`: `main`, `meadow`, `highland` und `red`. Ein Test liest jeden Pixel und lässt nur Farben der Liste zu, zu der das Bild gehört, und nichts halb Durchsichtiges. Was direkt unter `land/` liegt, gehört zur Wiese, nur `land/frost` zum Hauptprojekt.
+Alle Farben stehen als Listen in `tests/fixtures/palettes.json`: `main`, `red`, `night` und eine für jede Landschaft. Ein Test liest jeden Pixel und lässt nur Farben der Liste zu, zu der das Bild gehört, und nichts halb Durchsichtiges. Was direkt unter `land/` liegt, gehört zur Wiese, nur `land/frost` zum Hauptprojekt.
 
 Jede weitere Landschaft bekommt ein eigenes Projekt mit höchstens 32 Farben im selben Aufbau, von fern nach nah immer kräftiger, und ihre Liste unter ihrem Namen in dieser Datei:
 

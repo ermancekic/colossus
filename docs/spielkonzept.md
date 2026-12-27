@@ -9,7 +9,8 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Hier | Im Spiel |
 | --- | --- |
 | Sonnensenke | the Sunvale |
-| Weideland, Felsenhöhen, Ruinen, Wüste | the Meadowlands, the High Fells, the Fallen City, the Dune Sea |
+| Weideland, Felsenhöhen, Ruinen | the Meadowlands, the High Fells, the Fallen City |
+| Wüste, Pilzwald, flaches Meer | the Dune Sea, the Sporewood, the Shallow Sea |
 | Frost | the Frost |
 | Feuerstelle, Zelt, Haus, Lager | Hearth, Tent, House, Storehouse |
 | Seilaufzug, Moosgarten, Küche | Rope Lift, Moss Garden, Cookhouse |
@@ -22,6 +23,9 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Eishunde, der rote Weg | Pale Hounds, the Red Way |
 | Lärm in den Ruinen, die Schläfer, der Nachtwächter | Stir, the Hushed, the Ringer |
 | Hitze in der Wüste, die Vertrockneten | Heat, the Dry |
+| Blüte im Pilzwald, Kappen, die Gastgeber | Bloom, caps, the Hosts |
+| Tiefen im Meer, die Reiherinnen | deeps, the Herons |
+| das graue Fieber, der gelbe Lappen | the Gray Fever, the yellow rag |
 | Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
 
 ## Worum es geht
@@ -36,7 +40,7 @@ Der Koloss ist kein Fahrzeug, sondern die Hauptfigur: ein Hochlandrind in Berggr
 | --- | --- |
 | alle 15 Sekunden | Eine Fundstelle zieht vorbei: Trupp hinunterschicken oder lassen? Noch eine Ladung oder zurückrufen? |
 | jede Minute | Was baue ich, und wo auf dem Rücken? Wer bekommt das Essen: die Leute oder das Tier? |
-| alle drei bis vier Minuten | Eine Weggabelung: das milde Weideland oder der kurze, harte Weg durch die Felsenhöhen? |
+| alle drei bis vier Minuten | Eine Weggabelung zwischen zwei von sechs Landschaften: der lange, milde Weg oder der kurze, harte? Womit kann diese Stadt am besten umgehen? |
 | einmal je Wegstück | Rasten, damit das Tier Kraft schöpft, während der Frost aufholt |
 
 Eine Partie hat acht Wegstücke und dauert bei normaler Geschwindigkeit 25 bis 30 Minuten. Pause, 2× und 3× gibt es immer.
@@ -98,6 +102,21 @@ Auch der rote Weg führt ins Ziel, aber zu einem anderen Ende: Was in der Sunval
 Ich markiere eine Fundstelle, und freie Sammler steigen am nächsten **Seilaufzug** hinunter, ernten und laufen zurück. Sie kehren von selbst um, solange sie das Tier noch einholen können. Wer das Tempo erhöht, während Leute unten sind, riskiert, dass sie zurückbleiben. Langsamer gehen oder anhalten rettet sie. Das **Horn** ruft alle sofort zurück.
 
 Am Weg lagern außerdem **Reisende**. Sie steigen zu, wenn es freie Schlafplätze gibt. So wächst die Stadt.
+
+## Landschaften
+
+Eine Reise führt durch sechs Landschaften, und jede verlangt etwas anderes. Beim Betreten steht groß im Himmel, woran die gestorben sind, die vor uns dort waren. Das ist zugleich ihre Regel.
+
+| Landschaft | Im Himmel steht | Was sie verlangt |
+| --- | --- | --- |
+| Weideland | They thought there was time. | nichts, außer nicht zu trödeln: Holz, Beeren, Gras |
+| Felsenhöhen | They took the short way. | Kraft: kurz, steil, kein Gras, Trolle |
+| Ruinen | They were too loud. | leise sein. Wer hämmert, trommelt oder eilt, weckt eine ganze Stadt, und dagegen hilft Stillstehen besser als Kämpfen |
+| Wüste | They rested in the wrong place. | Schatten finden und wissen, wer schon darin liegt. Am Tag tötet die Sonne auch die Feinde, nachts gibt es keine Rast |
+| Pilzwald | They were happy here. | die eigenen Dächer sauber halten und am Waldrand jeden festhalten, der bleiben will. Es ist die einzige Landschaft, in der Stehenbleiben am Ende der Fehler ist |
+| Flaches Meer | They kept everything. | loslassen können: Jede Tiefe lässt nur so viel durch, wie wir wiegen dürfen. Und nichts Kostbares zu hoch bauen |
+
+Zwei gleiche Wege stehen an keiner Gabelung, und drei Wegstücke hintereinander sind immer drei verschiedene Landschaften. Dazu kommen Tag und Nacht, Wetter, das graue Fieber und gut dreißig Begegnungen am Weg. Einzelheiten: [gefahren.md](gefahren.md) und [simulation.md](simulation.md).
 
 ## Bewohner
 
