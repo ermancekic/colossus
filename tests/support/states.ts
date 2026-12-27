@@ -14,7 +14,7 @@ export interface State {
     leg: { biome: Biome; start: number; length: number };
     sites: { biome: Biome; kind: string; x?: number; mirage?: boolean; passed?: boolean }[];
     index: number;
-    marks?: { kind: MarkKind; x: number; state: string; sleepers: number }[];
+    marks?: { kind: MarkKind; x: number; state: string; sleepers: number; holds?: number }[];
   };
   tales: { wayside: { kind: Encounter; x: number; state: string; ending: string | null } | null };
   /** Only there once somebody has put it in: saves of old know of no land with rules of its own. */
@@ -120,6 +120,23 @@ export function inTheWood(
     Object.assign(person, { x: i * 9_000 - 60_000, level: 0, place: 'back', act: { Stand: { left: 20 } }, bloom });
   });
   for (const house of town.buildings) if (house.kind === 'tent') Object.assign(house, { cap });
+}
+
+/** From the middle of a deep to its ends, units. */
+const DEEP_HALF = 210;
+
+/**
+ * The same journey, but we are out on the Shallow Sea, so many units before a deep.
+ * With `holds` permille of the comfortable load we would get across dry right now.
+ */
+export function inTheSea(state: State, { ahead, holds }: { ahead: number; holds: number }): void {
+  const { route, beast } = state;
+  Object.assign(route.leg, { biome: 'sea', start: beast.x - 1_000_000, length: 4_000_000 });
+  route.sites = [];
+  Object.assign(beast, { pace: 'steady', motion: 'walking', speed: 2_000 });
+  const x = beast.x + (ahead + DEEP_HALF) * 1_000;
+  route.marks = [{ kind: 'deep', x, state: 'idle', sleepers: 0, holds }];
+  state.lands = { leg: route.index };
 }
 
 /** The text of a changed journey. Only a save of an older version may be edited, see save.rs. */
