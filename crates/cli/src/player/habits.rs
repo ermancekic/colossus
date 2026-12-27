@@ -2,6 +2,7 @@
 //! same code in `player/`, these tables say how well, how often and how gladly.
 
 use super::bloom::{DAZED, DREAMY, HAPPY, TIDY, Wood};
+use super::tide::{HEEDLESS, LUBBER, SAILOR, Tide};
 use colossus_sim::api::{Biome, BuildingKind, Pace};
 
 /// How well somebody watches. Nobody sees everything, and every click takes a moment.
@@ -203,6 +204,7 @@ pub struct Habits {
     pub stealth: Option<Stealth>,
     pub cool: Cool,
     pub wood: Wood,
+    pub tide: Tide,
     pub sky: Heed,
     /// Burns the road when the frost is only so many ticks behind, or when
     /// something comes from behind and there is wood to spare.
@@ -279,6 +281,7 @@ pub const CAREFUL: Habits = Habits {
     stealth: QUIET,
     cool: SHADED,
     wood: TIDY,
+    tide: SAILOR,
     sky: WEATHERED,
     burns_below: 700,
     taste: Taste::Weighs,
@@ -318,6 +321,7 @@ const NEWCOMER: Habits = Habits {
     stealth: CLUMSY,
     cool: SUNBURNT,
     wood: DAZED,
+    tide: LUBBER,
     sky: SURPRISED,
     burns_below: 450,
     taste: Taste::Feels,
@@ -399,6 +403,7 @@ pub const NEGLECTFUL: Habits = Habits {
     burns_below: 0,
     cool: BAKED,
     wood: DREAMY,
+    tide: HEEDLESS,
     sky: Heed { sleeps_below: 0, sits: false, ..SURPRISED },
     ..CAREFUL
 };
@@ -519,6 +524,7 @@ pub const CARELESS: Habits = Habits {
     travel: Travel { rests: (0, 0), pace: Pace::Fast, flees: 0, waits: false, route: Route::Short },
     cool: BAKED,
     wood: DREAMY,
+    tide: HEEDLESS,
     burns_below: 0,
     ..CAREFUL
 };
@@ -535,6 +541,7 @@ pub fn land_name(land: Biome) -> &'static str {
         Biome::Ruins => "Ruinen",
         Biome::Desert => "Wüste",
         Biome::Fungal => "Pilzwald",
+        Biome::Sea => "Meer",
     }
 }
 
@@ -650,7 +657,7 @@ pub const UNARMED: Habits = Habits {
 };
 
 /// The careful player with exactly one habit changed.
-pub const DECISIONS: [Habits; 14] = [
+pub const DECISIONS: [Habits; 15] = [
     Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
     Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
     Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
@@ -695,6 +702,7 @@ pub const DECISIONS: [Habits; 14] = [
     Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
     Habits { name: "achtet nicht auf die Hitze", cool: BAKED, ..CAREFUL },
     Habits { name: "hält am Waldrand niemanden fest", wood: DREAMY, ..CAREFUL },
+    Habits { name: "geht schwer in jede Tiefe", tide: HEEDLESS, ..CAREFUL },
     Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
     CARELESS_NURSE,
     Habits {

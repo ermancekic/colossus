@@ -361,6 +361,7 @@ impl Sim {
                     mirage: site.mirage,
                     wakes: self.wakes_beside(site.x),
                     spores: self.spores_at(site),
+                    drifts: site.drifts(),
                 })
                 .collect(),
             marks: route
@@ -686,6 +687,7 @@ impl Sim {
             mirage: site.mirage,
             wakes: self.wakes_beside(site.x),
             spores: self.spores_at(site),
+            drifts: site.drifts(),
         })
     }
 }

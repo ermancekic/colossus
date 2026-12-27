@@ -187,7 +187,8 @@ impl Sim {
             let flags = i32::from(site.marked)
                 | i32::from(!site.passed && self.in_reach(site)) << 1
                 | i32::from(worked || boarding) << 2
-                | i32::from(site.mirage) << 3;
+                | i32::from(site.mirage) << 3
+                | i32::from(site.drifts()) << 4;
             frame.extend([
                 site.id.cast_signed(),
                 site.kind as i32,

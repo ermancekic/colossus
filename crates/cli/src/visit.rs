@@ -4,7 +4,7 @@
 
 use crate::bots::{begin, seed};
 use crate::player::{CAREFUL, CARELESS_NURSE, HAPPY_TOWN, Habits, Player, RED, Route, WARLIKE};
-use colossus_sim::api::{Biome, BloomSource, CapsHud, DayPart, Encounter, Event, Hud, Weather};
+use colossus_sim::api::{Biome, BloomSource, CapsHud, DayPart, DeepHud, Encounter, Event, FoeKind, Hud, Weather};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::collections::VecDeque;
 
@@ -16,6 +16,7 @@ const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
 const DESERT: &[Biome] = &[Biome::Desert];
 const WOOD: &[Biome] = &[Biome::Fungal];
+const SEA: &[Biome] = &[Biome::Sea];
 const RAINY: &[Biome] = &[Biome::Meadow, Biome::Highland, Biome::Ruins];
 const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 /// What is the same everywhere and takes long to find.
@@ -23,7 +24,7 @@ const MEADOW: &[Biome] = &[Biome::Meadow];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 45] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 58] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -76,12 +77,32 @@ const OCCASIONS: [(&str, &[Biome], Happens); 45] = [
     ("ring", WOOD, |events, _| opens(events, Encounter::GapInTheRing)),
     ("caps", WOOD, |events, _| opens(events, Encounter::RedCaps)),
     ("gate", WOOD, |events, hud| last(hud) && attacks(events)),
+    // Too heavy for a deep that is close, and in it with the first wave ahead.
+    ("mark", SEA, |_, hud| deep(hud).is_some_and(|deep| deep.over >= 40 && (1..200).contains(&deep.ticks))),
+    ("deep", SEA, |events, _| events.iter().any(|event| matches!(event, Event::DeepBegins { over: 40.. }))),
+    ("wave", SEA, |events, _| {
+        events.iter().any(|event| matches!(event, Event::Wave { goods, .. } if goods.iter().sum::<i32>() >= 4))
+    }),
+    ("overboard", SEA, |events, _| events.iter().any(|event| matches!(event, Event::Swims { .. }))),
+    ("heron", SEA, |_, hud| hud.war.here.iter().any(|foes| foes.kind == FoeKind::Heron)),
+    ("hooked", SEA, |events, _| events.iter().any(|event| matches!(event, Event::Hooked { .. }))),
+    ("old", SEA, |_, hud| hud.war.here.iter().any(|foes| foes.kind == FoeKind::OldHeron)),
+    ("flotsam", SEA, |_, hud| hud.route.sites.iter().any(|site| site.drifts && (0..500).contains(&site.ahead))),
+    ("town", SEA, |events, _| opens(events, Encounter::EverythingTheyHad)),
+    ("chair", SEA, |events, _| opens(events, Encounter::GoodChair)),
+    ("light", SEA, |events, _| opens(events, Encounter::KeepsTheLight)),
+    ("great", SEA, |events, _| opens(events, Encounter::ItPasses)),
+    ("gate", SEA, |events, hud| last(hud) && attacks(events)),
     // Just behind its border, where it falls off.
     ("after", MEADOW, |events, _| events.iter().any(|event| matches!(event, Event::BloomFalls { .. }))),
 ];
 
 fn caps(hud: &Hud) -> Option<&CapsHud> {
     hud.land.as_ref()?.caps.as_ref()
+}
+
+fn deep(hud: &Hud) -> Option<&DeepHud> {
+    hud.land.as_ref()?.deep.as_ref()
 }
 
 fn attacks(events: &[Event]) -> bool {

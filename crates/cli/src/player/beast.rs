@@ -77,7 +77,9 @@ impl Player {
         let fights = !hud.war.here.is_empty();
         // A meal is worth a stop if there is time for the whole of it.
         let begins = beast.stamina < if chased { tired / 2 } else { tired } || spare > MEAL_TAKES && grazes;
-        let bakes = self.minds_the_sun(view) && view.bakes(self.fights_the_dry()) || self.walks_through(view);
+        let bakes = self.minds_the_sun(view) && view.bakes(self.fights_the_dry())
+            || self.walks_through(view)
+            || view.is_wading();
         let begins = begins && !bakes;
         let goes_on = beast.stamina < if ahead { fresh } else { travel.rests.1 * 6 / 10 } || ahead && grazes;
         let goes_on = goes_on && !bakes;
@@ -87,7 +89,9 @@ impl Player {
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let pace = match () {
-            () if self.resting || self.still || pauses => Pace::Rest,
+            () if view.is_wading() => Pace::Steady,
+            () if self.resting || self.still || self.ebbs || pauses => Pace::Rest,
+            () if self.habits.tide.fetches && view.somebody_swims() && lead > 300 => Pace::Rest,
             () if behind && travel.waits && lead > 500 => {
                 if beast.stage > 1 {
                     Pace::Slow

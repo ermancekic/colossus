@@ -26,9 +26,11 @@ const USAGE: &str = "usage: colossus <command>
                                      ringer, gate, in the desert sun, shade, mounds, awake,
                                      mirage, dune, seller, sled, ship, gate, in the wood
                                      sprout, red, bloom, hosts, embrace, edge, after, table,
-                                     beds, ring, caps, gate;
+                                     beds, ring, caps, gate, at sea mark, deep, wave, overboard,
+                                     heron, hooked, old, flotsam, town, chair, light, great, gate;
                                      n is the first world to look in
-  worth <buildings | improvements | partings | answers | lands | manners | dunes | woods | nursing> [games]
+  worth <buildings | improvements | partings | answers | lands | manners | dunes | woods | tides
+        | nursing> [games]
                                      what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
@@ -63,6 +65,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["worth", "nursing", ref games @ ..] => bots::worth::nursing(number(games, 300)?)?,
         ["worth", "dunes", ref games @ ..] => bots::worth::dunes(number(games, 100)?)?,
         ["worth", "woods", ref games @ ..] => bots::worth::woods(number(games, 100)?)?,
+        ["worth", "tides", ref games @ ..] => bots::worth::tides(number(games, 100)?)?,
         ["stop", style, world, tick] => println!("{}", bots::stop(style, world.parse()?, tick.parse()?)?.save()),
         ["visit", land, ref options @ ..] => {
             let (mut at, mut world) = ("begin", 0);

@@ -5,7 +5,7 @@ use super::forks::{STATES, TRIES};
 use super::journey::{GIVE_UP, begin, seed};
 use super::report::percent;
 use super::share_out;
-use crate::player::{Crossing, DREAMY, HAPPY, Habits, Player, Route, TIDY, Way};
+use crate::player::{Crossing, DREAMY, HAPPY, HEEDLESS, Habits, LIGHT, PATIENT, Player, Route, SAILOR, TIDY, Way};
 use colossus_sim::Sim;
 use colossus_sim::api::{Biome, BuildingKind, DayPart, Event, Good, Hud, Loss};
 use std::fmt::{Result as Written, Write};
@@ -46,6 +46,27 @@ pub static WOODS: Trial = Trial {
     ],
 };
 
+pub static TIDES: Trial = Trial {
+    land: Biome::Sea,
+    title: "Der Meerversuch: An jeder Grenze zum Meer",
+    ways: &[
+        (Way::Sea(LIGHT), "leicht"),
+        (Way::Sea(PATIENT), "geduldig"),
+        (Way::Sea(HEEDLESS), "gedankenlos"),
+        (Way::Sea(SAILOR), "nach Lage"),
+    ],
+    meant: &[
+        ("für die Leichten: volles Lager, Frost nah", |_, hud| {
+            hud.stores.used * 10 > hud.stores.capacity * 7 && hud.frost.lead < 1_500
+        }),
+        ("für die Geduldigen: weiter Vorsprung, müdes Tier", |_, hud| {
+            hud.frost.lead > LONG_LEAD && hud.beast.stamina < 600
+        }),
+        ("schwer: über 95 Prozent Last", |_, hud| hud.load.weight * 100 > hud.load.comfort * 95),
+        ("leicht: unter 80 Prozent Last", |_, hud| hud.load.weight * 100 < hud.load.comfort * 80),
+    ],
+};
+
 fn clean(hud: &Hud) -> bool {
     let roofs = hud.land.as_ref().and_then(|land| land.caps.as_ref()).map_or(0, |caps| caps.roofs);
     hud.people.idle * 4 >= roofs
@@ -69,7 +90,7 @@ const MEANT: [Meant; 3] = [
 ];
 
 /// The end of a journey for each of the ways: points and share of arrivals. And what
-/// happened until the next border: in bloom, stayed, dead, food won.
+/// happened until the next border: in bloom or in the water, stayed there, dead, food won.
 pub struct Entry {
     town: &'static str,
     ways: Vec<(f64, f64)>,
@@ -152,8 +173,8 @@ fn cross(sim: &Sim, player: &Player, way: Way) -> ((f64, f64), [f64; 4]) {
                         Event::CapBursts { names, .. } | Event::HostBursts { names, .. } => {
                             sums[0] += names.len() as i32
                         }
-                        Event::Blooms { .. } => sums[0] += 1,
-                        Event::PersonLost { loss: Loss::Stayed, .. } => sums[1] += 1,
+                        Event::Blooms { .. } | Event::Swims { .. } => sums[0] += 1,
+                        Event::PersonLost { loss: Loss::Stayed | Loss::Drowned | Loss::Taken, .. } => sums[1] += 1,
                         Event::PersonLost { .. } => sums[2] += 1,
                         _ => {}
                     }
@@ -198,7 +219,7 @@ pub fn write(text: &mut String, trial: &Trial, towns: &[Habits], entries: &[Entr
     for (way, (name, _)) in trial.meant.iter().enumerate() {
         row(text, name, ways, entries, |entry| entry.meant[way])?;
     }
-    writeln!(text, "\nBis zur nächsten Grenze im Mittel: blühen, bleiben, sterben, Nahrung.\n")?;
+    writeln!(text, "\nBis zur nächsten Grenze im Mittel: blühen oder schwimmen, bleiben, sterben, Nahrung.\n")?;
     for town in towns {
         for (way, (_, name)) in trial.ways.iter().enumerate() {
             let there: Vec<&[f64; 4]> = entries.iter().filter(|e| e.town == town.name).map(|e| &e.leg[way]).collect();

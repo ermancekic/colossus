@@ -7,7 +7,7 @@ use crate::api::{BuildingKind, Catch, DeepHud, Event, Gauge, Goods, Hindrance, L
 use crate::beast::share;
 use crate::climate::Climate;
 use crate::people::{Act, Resident};
-use crate::route::{Landmark, Leg};
+use crate::route::{Landmark, Leg, Site};
 use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -55,6 +55,13 @@ struct Surge {
 impl Sea {
     pub(crate) fn catch_for_test(&mut self, heron: u32, person: Resident) {
         self.baskets.push((heron, person));
+    }
+}
+
+impl Site {
+    /// A single thing in the water, and no place of its own.
+    pub(crate) fn drifts(&self) -> bool {
+        self.find && self.biome.spec().water
     }
 }
 

@@ -8,6 +8,7 @@ mod habits;
 mod hush;
 mod shade;
 mod sky;
+mod tide;
 mod town;
 mod war;
 mod wayside;
@@ -24,6 +25,7 @@ pub use habits::{
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
+pub use tide::{HEEDLESS, LIGHT, PATIENT, SAILOR, Tide};
 pub use town::carried;
 
 /// A plan for one land.
@@ -31,6 +33,7 @@ pub use town::carried;
 pub enum Way {
     Dunes(Crossing),
     Wood(Wood),
+    Sea(Tide),
 }
 
 #[derive(Clone)]
@@ -50,6 +53,8 @@ pub struct Player {
     leans: bool,
     /// Runs through the sun.
     runs: bool,
+    /// Waits for the ebb.
+    ebbs: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
     reading: Option<u32>,
@@ -128,8 +133,9 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 20] = [
+const MATTERS: [Matter; 21] = [
     Player::mind_the_wood,
+    Player::mind_the_deep,
     Player::keep_quiet,
     Player::keep_cool,
     Player::mind_the_wind,
@@ -164,6 +170,7 @@ impl Player {
             muted: false,
             leans: false,
             runs: false,
+            ebbs: false,
             recalled: 0,
             reading: None,
             offered: false,
@@ -182,6 +189,7 @@ impl Player {
         match way {
             Way::Dunes(crossing) => player.habits.cool.crossing = crossing,
             Way::Wood(wood) => player.habits.wood = wood,
+            Way::Sea(tide) => player.habits.tide = tide,
         }
         player
     }

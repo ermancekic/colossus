@@ -1761,6 +1761,8 @@ border! {
         pub wakes: Option<u32>,
         /// Chance that somebody who gathers there comes back in bloom, permille.
         pub spores: i32,
+        /// A single thing in the water, and no place of its own.
+        pub drifts: bool,
     }
 }
 
@@ -2299,10 +2301,11 @@ border! {
         pub hindrance: Option<Hindrance>,
         /// So many of the travellers cough.
         pub ill: u32,
-        /// See [`SiteHud::mirage`], [`SiteHud::wakes`] and [`SiteHud::spores`].
+        /// See [`SiteHud::mirage`] and what follows it there.
         pub mirage: bool,
         pub wakes: Option<u32>,
         pub spores: i32,
+        pub drifts: bool,
     }
 }
 

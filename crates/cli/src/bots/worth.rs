@@ -125,6 +125,12 @@ pub fn woods(games: usize) -> Result<(), Box<dyn Error>> {
     trial(&crossings::WOODS, games)
 }
 
+/// The same towns at the same border, light enough for every deep, waiting for the ebb,
+/// without a thought, and whatever seems best.
+pub fn tides(games: usize) -> Result<(), Box<dyn Error>> {
+    trial(&crossings::TIDES, games)
+}
+
 fn trial(trial: &crossings::Trial, games: usize) -> Result<(), Box<dyn Error>> {
     let towns = [CAREFUL, WARLIKE, player::UNARMED];
     let mut text = String::new();

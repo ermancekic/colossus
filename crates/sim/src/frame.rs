@@ -238,7 +238,8 @@ slots! {
         X,
         Amount,
         Max,
-        /// Bit 0 marked, bit 1 in reach, bit 2 being worked on, bit 3 a mirage.
+        /// Bit 0 marked, bit 1 in reach, bit 2 being worked on, bit 3 a mirage, bit 4 a
+        /// single thing that drifts by.
         Flags,
         /// Picks one of several looks.
         Variant,
