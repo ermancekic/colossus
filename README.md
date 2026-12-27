@@ -20,6 +20,7 @@
 <p align="center">
   <a href="https://github.com/ermancekic/colossus/actions/workflows/pages.yml"><img alt="State of main" src="https://img.shields.io/github/actions/workflow/status/ermancekic/colossus/pages.yml?branch=main&label=main"></a>
   <a href="#where-it-stands"><img alt="In development: stage 2 of 4" src="https://img.shields.io/badge/in%20development-stage%202%20of%204-d9a441"></a>
+  <a href="LICENSE"><img alt="License: MIT with attribution" src="https://img.shields.io/badge/license-MIT%20with%20attribution-3d7cc9"></a>
   <a href="https://github.com/ermancekic/colossus/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ermancekic/colossus?color=8a8f98"></a>
 </p>
 
@@ -206,6 +207,14 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 
 There is no sound yet.
 
-## Credits
+## License and credits
 
-The lettering is a small cut of [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) by TakWolf, under the [SIL Open Font License](web/public/fonts/OFL.txt). Built with [PixiJS](https://pixijs.com), [React](https://react.dev), [Vite](https://vite.dev) and [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen).
+Colossus is under the [MIT License with attribution](LICENSE), code and pictures alike. Do anything you like with it, but you must name its author with this line, in a place where people can see it:
+
+```text
+Copyright (c) 2026 Erman Cekic
+```
+
+The one exception is the lettering, a small cut of [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) by TakWolf, which stays under the [SIL Open Font License](web/public/fonts/OFL.txt).
+
+Built with [PixiJS](https://pixijs.com), [React](https://react.dev), [Vite](https://vite.dev) and [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen).
