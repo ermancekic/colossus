@@ -112,7 +112,7 @@ impl Player {
         // Whoever knows them walks past them. Those who only race do not.
         let past = land.shade.as_ref().is_some_and(|shade| shade.ahead < WALKS_PAST && shade.sleepers != Some(0));
         let minds = self.habits.travel.pace != Pace::Fast;
-        let road = dark || !dry && land.out.is_none() && land.trend > 0;
+        let road = !dry && (dark || land.out.is_none() && land.trend > 0);
         let road = road && !(minds && past);
         self.runs = hurries && road && hud.beast.stamina > needs;
     }

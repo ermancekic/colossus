@@ -25,7 +25,7 @@ pub const HEAT_PACE: [i32; 4] = [0, 300, 600, 1_200];
 /// Under the ribs, standing and walking. Whoever is hot has to stand there longer than
 /// those under the mounds take to get up, and whoever only ever walks through them does
 /// not get behind the dunes without harm.
-pub const HEAT_SHADE: [i32; 2] = [-5_000, -800];
+pub const HEAT_SHADE: [i32; 2] = [-5_000, -1_000];
 /// At night, in a sandstorm, close to the frost and everywhere beyond the dunes.
 pub const HEAT_COOLS: i32 = -3_000;
 /// The clouds of the frost are a shade as long as it needs less than so many ticks.
@@ -37,7 +37,7 @@ pub const WILTED: Changes = &[(SkyPower::Garden, -1_000)];
 pub const SUNLIT: Changes = &[(SkyPower::Recovery, -600)];
 /// Strength haste takes on the hard sand, permille of what it takes anywhere else: while
 /// the beast still has so much of it, and once it breaks through the crust with every step.
-pub const DUNES_HASTE: [i32; 2] = [400, 2_000];
+pub const DUNES_HASTE: [i32; 2] = [350, 2_500];
 pub const HASTE_NEEDS: i32 = 500_000;
 /// Strength the beast should have left behind the dunes, or it is told at the fork that it
 /// is too tired for them, unless so many ticks of rest are enough for that. And the same

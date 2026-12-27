@@ -387,7 +387,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
         'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors, and no sleep.',
     },
     sinksIn: (strength) =>
-      `Below ${strength} of its strength it breaks through the sand, and haste costs twice as much as elsewhere.`,
+      `Below ${strength} of its strength it breaks through the sand, and haste costs far more than elsewhere.`,
     trapped: {
       ahead: 'Too tired for the way past them',
       inside: 'Too tired to get out again',

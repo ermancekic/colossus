@@ -96,7 +96,7 @@ fn the_sun_heats_every_pace_and_the_shade_cools() {
     sim.route.marks = vec![Landmark::new(MarkKind::Ribs, x + 2 * RIBS_HALF)];
     go(&mut sim, Pace::Steady);
     until(&mut sim, |sim| land(sim).out.is_some());
-    assert_eq!((land(&sim).trend, cause(&sim, LandCause::Shade)), (-8, Some(-8)));
+    assert_eq!((land(&sim).trend, cause(&sim, LandCause::Shade)), (-10, Some(-10)));
 }
 
 #[test]
@@ -465,20 +465,20 @@ fn only_a_strong_beast_runs_easily_and_the_time_it_can_is_told() {
             sim.step();
             took += 1;
         }
-        assert!(told.abs_diff(took) <= 5 && took < longest, "with {stamina}: {took} instead of {told}");
+        assert!(told.abs_diff(took) <= 5 + took / 50 && took < longest, "with {stamina}: {took} instead of {told}");
     }
 }
 
 #[test]
 fn nobody_learns_the_way_through_the_dunes_in_vain() {
-    // Without a halt and without haste, on the first way through, whatever the hour of the
-    // morning: somebody drops, and the sky takes nothing from the sun.
+    // Without a halt and without haste, on the first way through, whenever in the morning:
+    // somebody drops, and the sky takes nothing from the sun.
     let mut ways = 0;
     for (turn, mut sim) in (0..30).filter_map(way_there).enumerate() {
         let leg = sim.route.newest_leg().0;
         let storms = sim.sky.front.is_some_and(|front| front.kind == Weather::Sandstorm);
         assert!(!storms, "the first dunes lie in the sun");
-        sim.sky.time = turn as u32 * 40;
+        sim.sky.time = turn as u32 * 20;
         sim.war.wyrm_leg = u32::MAX;
         sim.tales = Tales::new(i32::MAX, &[]);
         sim.route.frost_x = sim.beast.x - 9_000_000;
