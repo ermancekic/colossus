@@ -110,14 +110,14 @@ test('nobody is asked to sit down by the fire where a rest is a mistake', () => 
   expect(at(900, 0, MIDNIGHT)).toBe(true);
 });
 
-test('whoever is woken far ahead stays in the shade: we call our people back and walk on', () => {
+test('whoever is woken far ahead stays in the shade, and we walk past them', () => {
   const seen = { lies: false, dark: false, shaded: false, armed: false, aboard: false };
-  expect(t.war.thirst({ ...seen, still: false, down: true })).toBe('Call our people back (H).');
+  expect(t.war.thirst({ ...seen, still: false })).toBe('Keep walking. They are too slow.');
   expect(t.war.thirst({ ...seen, still: true })).toBe('Walk on (E). They are too slow.');
   // A beast that is too tired to get past them does not go there.
   expect(t.war.thirst({ ...seen, still: false, spent: true })).toContain('(Q)');
   expect(t.war.thirst({ ...seen, still: true, spent: true })).not.toContain('(E)');
-  expect(t.war.thirst({ ...seen, still: false, aboard: true, down: true })).toBe('Stay out here. The sun gets them.');
+  expect(t.war.thirst({ ...seen, still: false, aboard: true })).toBe('Stay out here. The sun gets them.');
 });
 
 /** Nobody is down there any more, and nobody stands guard. */
@@ -199,13 +199,13 @@ test('the advice against the heat never sends anybody to a rest in the sun', () 
 test('every line about the dry fits below the belt of a small laptop', () => {
   const both = [true, false];
   const facts = (bits: number) => {
-    const [lies, feeds, spent, still, dark, shaded, aboard, down, armed] = Array.from(
-      { length: 9 },
+    const [lies, feeds, spent, still, dark, shaded, aboard, armed] = Array.from(
+      { length: 8 },
       (_, i) => ((bits >> i) & 1) === 1,
-    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
-    return { lies, feeds, spent, still, dark, shaded, aboard, down, armed, light: dark ? '1:24' : null };
+    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+    return { lies, feeds, spent, still, dark, shaded, aboard, armed, light: dark ? '1:24' : null };
   };
-  for (let bits = 0; bits < 1 << 9; bits++) {
+  for (let bits = 0; bits < 1 << 8; bits++) {
     const { armed, lies, ...others } = facts(bits);
     const advice = t.war.thirst({ armed, lies, ...others });
     expect(advice.length, advice).toBeLessThanOrEqual(36);

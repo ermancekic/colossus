@@ -170,13 +170,13 @@ interface Against {
   twice: boolean;
   /** Something is better than to strike them: the light, or our legs. */
   spared: boolean;
-  /** What is still to be done for that. */
-  call: 'steady' | 'horn' | null;
+  /** We have to walk for that, and do not do it yet. */
+  calls: boolean;
 }
 
 /** What helps against those who are up. */
-export function againstDry(hud: Heated & Pick<Hud, 'people'>): Against {
-  const { land, war, beast, people } = hud;
+export function againstDry(hud: Heated): Against {
+  const { land, war, beast } = hud;
   const dark = isDark(hud);
   const shaded = land?.out != null;
   // The night is over at a certain time, the sand once it is behind us. The last night has no end of its own.
@@ -190,10 +190,9 @@ export function againstDry(hud: Heated & Pick<Hud, 'people'>): Against {
     light: light ? span(light) : null,
     shaded,
     aboard: war.aboard + war.climbing > 0,
-    down: people.on_ground > 0,
     armed: war.arms,
   };
-  const { lies, spent, still, aboard, down } = facts;
+  const { lies, spent, still, aboard } = facts;
   // Out in the sun nobody comes near us, and whoever is up here already is done for.
   const sunny = !dark && !shaded;
   // Whoever is up here already does not mind whether we walk in the dark.
@@ -204,6 +203,6 @@ export function againstDry(hud: Heated & Pick<Hud, 'people'>): Against {
     left: walk && !sunny ? (dark ? facts.light : span(land!.out!)) : null,
     twice: land?.light !== 0,
     spared: walk || sunny,
-    call: sunny && down && !aboard ? 'horn' : walk && still ? 'steady' : null,
+    calls: walk && still,
   };
 }

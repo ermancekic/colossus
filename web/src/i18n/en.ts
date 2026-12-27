@@ -600,8 +600,6 @@ interface ThirstFacts {
   light?: string | null;
   shaded: boolean;
   aboard: boolean;
-  /** Some of ours are on the ground. */
-  down?: boolean;
   armed: boolean;
 }
 
@@ -923,10 +921,9 @@ export const t = {
      * on their way up.
      */
     thirst: (facts: ThirstFacts): string => {
-      const { lies, feeds, spent, still, dark, light, shaded, aboard, down, armed } = facts;
+      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed } = facts;
       if (!dark && !shaded) {
         if (aboard) return 'Stay out here. The sun gets them.';
-        if (down) return 'Call our people back (H).';
         if (lies || (spent && still)) return 'The sun keeps them in the shade.';
         if (spent) return 'Rest (Q) before that shade.';
         return `${still ? 'Walk on (E).' : 'Keep walking.'} They are too slow.`;
