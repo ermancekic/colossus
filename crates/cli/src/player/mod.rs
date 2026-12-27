@@ -16,7 +16,8 @@ use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, Foe
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name, manners, travellers,
+    CAREFUL, CARELESS, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, crossings, land_name, manners,
+    travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
@@ -36,6 +37,8 @@ pub struct Player {
     muted: bool,
     /// Has everybody hold on because of the wind.
     leans: bool,
+    /// Runs through the sun.
+    runs: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
     reading: Option<u32>,
@@ -88,6 +91,10 @@ impl View<'_> {
 
     /// Somebody who goes for people on the ground is here or about to come.
     fn hunted(&self) -> bool {
+        // Those who get up at night are everywhere.
+        if self.hud.land.as_ref().is_some_and(|land| land.tonight > 0) {
+            return true;
+        }
         let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
         // Of torches in the dark one expects the worst.
         let coming = self.hud.war.coming.as_ref();
@@ -143,6 +150,7 @@ impl Player {
             soft: false,
             muted: false,
             leans: false,
+            runs: false,
             recalled: 0,
             reading: None,
             offered: false,

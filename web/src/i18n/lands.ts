@@ -215,8 +215,12 @@ interface HeatWords extends GaugeWords {
     free: string;
     freeAbout: string;
     taken: string;
+    /** The beast stands beside them, and that wakes them soon. */
+    stirs: (time: string) => string;
     takenAbout: string;
     night: (time: string) => string;
+    /** Without a time: it is as long as our way through it. */
+    lastNight: string;
     nightAbout: string;
   };
   trapped: {
@@ -325,12 +329,15 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       sun: 'This is no place to rest',
       sunAbout: 'Out in the sun a rest gives less than half the strength, and it gets hotter all the while.',
       free: 'Nobody lies here. Rest (Q)',
-      freeAbout: 'In the shade the beast cools down fast, and a rest gives more strength than elsewhere.',
+      freeAbout:
+        'In the shade the beast cools down fast, and a rest gives more strength than elsewhere. It counts as sleep, too.',
       taken: 'They lie here. Walk by',
+      stirs: (time) => `They get up in ${time}`,
       takenAbout: 'Whoever walks by wakes nobody. If they get up, walk on (E): the light turns them to dust.',
       night: (time) => `They walk until it is light: ${time}`,
+      lastNight: 'They walk until the gate',
       nightAbout:
-        'Nothing keeps them in the shade now. Whoever walks leaves them behind, whoever stands gets visitors.',
+        'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors.',
     },
     trapped: {
       ahead: 'Too tired for the way past them',

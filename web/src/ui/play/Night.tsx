@@ -3,16 +3,13 @@ import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
 import { isStill } from './danger';
-import { isHot, placeOf } from './dunes';
+import { placeOf } from './dunes';
 
 /** Possible for a short time only, and nobody has to: at dusk all sit down by the fire if the beast stands still. */
 export function Circle() {
-  const circle = useHud((hud) => {
-    const { sky, beast } = hud;
-    const stands = isStill(beast);
-    // Whoever stands in the dunes at night has visitors. Nobody is asked to.
-    return sky.circle !== null && (stands || !isHot(hud)) && { left: t.format.span(sky.circle), stands };
-  });
+  const circle = useHud(
+    ({ sky, beast }) => sky.circle !== null && { left: t.format.span(sky.circle), stands: isStill(beast) },
+  );
   if (!circle) return null;
   const { ask, gathers } = t.hours.circle;
   return (

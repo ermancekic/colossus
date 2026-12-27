@@ -26,6 +26,10 @@ export const isDark = ({ land, sky }: Pick<Hud, 'land' | 'sky'>): boolean =>
 const overUs = ({ route }: Pick<Hud, 'route'>): MarkHud | undefined =>
   route.marks.find(({ kind, ahead, width }) => kind === 'ribs' && 2 * Math.abs(ahead) < width);
 
+/** Somebody on this stretch may still lie in the shade, and gets up once it is dark. */
+export const comeAtNight = (hud: Pick<Hud, 'land' | 'route'>): boolean =>
+  isHot(hud) && hud.route.marks.some(({ kind, sleepers }) => kind === 'ribs' && sleepers !== 0);
+
 /** What the time beside the number runs to, if anything is worth it. */
 export function nextOf(hud: Heated): { what: Next; ticks: number } | null {
   const { land, beast, route } = hud;
@@ -108,19 +112,18 @@ export function placeOf(hud: Heated): Place | null {
   const { land, beast, encounter } = hud;
   if (!land || !isHot(hud) || land.awake || areUp(hud) || encounter?.state === 'busy') return null;
   const words = t.gauges.heat.place;
-  const waits = hud.route.marks.some(
-    ({ kind, state, sleepers }) => kind === 'ribs' && state !== 'over' && sleepers !== 0,
-  );
-  if (land.light !== 0)
-    return land.light !== null && waits
-      ? { icon: 'dry', text: words.night(span(land.light)), about: words.nightAbout, wrong: isStill(beast) }
-      : null;
+  if (land.tonight > 0) {
+    const text = land.light ? words.night(span(land.light)) : words.lastNight;
+    return { icon: 'dry', text, about: words.nightAbout, wrong: tarries(beast) };
+  }
   const warned = hud.alerts.some(({ code }) => code === 'heat');
   if (land.trend > 0)
     return isStill(beast) && !warned ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
   if (land.out === null) return null;
-  if ((overUs(hud)?.sleepers ?? 0) > 0)
-    return { icon: 'dry', text: words.taken, about: words.takenAbout, wrong: isStill(beast) };
+  if ((overUs(hud)?.sleepers ?? 0) > 0) {
+    const text = land.stirs === null ? words.taken : words.stirs(span(land.stirs));
+    return { icon: 'dry', text, about: words.takenAbout, wrong: isStill(beast) };
+  }
   const worth = land.value >= WARM || beast.stamina < FRESH;
   return worth && !isStill(beast) ? { icon: 'rest', text: words.free, about: words.freeAbout } : null;
 }
@@ -130,14 +133,27 @@ export function restAbout(hud: Heated): string | null {
   const { land } = hud;
   if (!land || !isHot(hud) || areUp(hud)) return null;
   const { place, beside } = t.gauges.heat;
-  if (land.light !== 0) return place.nightAbout;
+  if (land.tonight > 0) return place.nightAbout;
   if (land.out === null) return land.trend > 0 ? place.sunAbout : null;
   const lies = overUs(hud)?.sleepers ?? 0;
   return lies > 0 ? beside(lies) : place.freeAbout;
 }
 
+/** Whoever is up keeps up with a beast that stands or walks slowly, and with no other. */
+const tarries = (beast: Hud['beast']): boolean => isStill(beast) || beast.pace === 'slow';
+
+interface Against {
+  advice: string;
+  /** What the time that is left runs to. */
+  until: string;
+  left: string | null;
+  /** Walking helps, and we do not do it yet. */
+  walk: boolean;
+  calls: boolean;
+}
+
 /** What helps against those who are up. */
-export function againstDry(hud: Heated): { advice: string; until: string; left: string | null; walk: boolean } {
+export function againstDry(hud: Heated): Against {
   const { land, war, beast } = hud;
   const dark = isDark(hud);
   const shaded = land?.out != null;
@@ -147,22 +163,20 @@ export function againstDry(hud: Heated): { advice: string; until: string; left: 
     lies: beast.motion === 'exhausted',
     spent: hud.alerts.some(({ code }) => code === 'trapped'),
     feeds: beast.helps.includes('feed'),
-    still: isStill(beast),
+    still: tarries(beast),
     dark,
     light: light ? span(light) : null,
     shaded,
     aboard: war.aboard + war.climbing > 0,
     armed: war.arms,
-    // Whoever lay ahead of us comes towards us.
-    ahead: war.blows.before_horns > 0,
-    under: war.blows.under_hooves > 0,
   };
   // Whoever is up here already does not mind whether we walk in the dark.
-  const walk = !facts.lies && (dark ? !facts.aboard && !facts.ahead && !facts.under : shaded && !facts.spent);
+  const walk = !facts.lies && (dark ? !facts.aboard : shaded && !facts.spent);
   return {
     advice: t.war.thirst(facts),
     until: dark ? t.war.lightIn : t.war.outIn,
     left: walk ? (dark ? facts.light : span(land!.out!)) : null,
     walk,
+    calls: walk && facts.still,
   };
 }

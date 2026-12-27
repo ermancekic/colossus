@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::api::*;
+use crate::foes::Foe;
+use crate::names;
 use crate::people::{Act, Resident};
 use crate::raids::Raid;
 
@@ -205,7 +207,8 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 // Whoever joins runs to the rope and climbs aboard.
                 if sim.war.raid.is_none() {
                     run(&mut sim, 400);
-                    let now = sim.people.len();
+                    // Whoever comes on a sled climbs up at the border.
+                    let now = sim.people.len() + usize::from(sim.tales.legacy.sled.is_some());
                     assert_eq!(now + end.lost.len(), people + end.joined.len(), "{kind:?} {choice} {seed}");
                 }
             }
@@ -1137,6 +1140,107 @@ fn a_sold_name_is_gone_from_everywhere() {
     assert_eq!(sim.resident(owner.id).unwrap().name, "Somebody");
     let named = sim.record.book.iter().find(|named| named.id == owner.id).unwrap();
     assert!(named.sold && named.name == "Somebody" && named.fate.is_none());
+    // Also when the clan brings them back.
+    sim.tales.legacy.captive = Some(owner.id);
+    sim.war.foes.push(Foe::new(1, FoeKind::Reaver, 0, sim.beast.x - 400_000, 0));
+    sim.war.raid = Some(Raid::default());
+    let back = run(&mut sim, 1).into_iter().find_map(|event| match event {
+        Event::Aftermath { what: Aftermath::CaptiveReturns, names, .. } => Some(names),
+        _ => None,
+    });
+    assert_eq!(back, Some(vec!["Somebody".to_string()]));
+}
+
+#[test]
+fn nobody_says_a_sold_name_whatever_they_do_with_the_dead() {
+    let mut sim = game(4);
+    let (id, name, look) = sim.new_person();
+    sim.enroll(Resident::new(id, name, look, 20_000));
+    let dead = sim.people.pop().unwrap();
+    // Wrapped in a shroud, while the seller opens his book.
+    sim.lay_to_rest(&dead, Loss::Starved);
+    sim.people[0].bore = Some(name);
+    sim.sell_name(Some(id));
+    let named = names::person(name);
+    let state = serde_json::to_string(&sim).unwrap();
+    assert!(!state.contains(&format!("\"{named}\"")), "{named} still stands somewhere");
+    assert_eq!(sim.resident(sim.people[0].id).unwrap().bore.as_deref(), Some("Somebody"));
+    let mut buried = Vec::new();
+    for _ in 0..900 {
+        for person in &mut sim.people {
+            person.fed = FULL;
+        }
+        for event in run(&mut sim, 1) {
+            if let Event::Buried { name, .. } = event {
+                buried.push(name);
+            }
+        }
+    }
+    assert_eq!(buried, ["Somebody"]);
+    // By the fire they tell of somebody else.
+    sim.sky.time = DAY_TICKS - DAY[3] - DAY[2] + 5;
+    let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+    let tale = run(&mut sim, 260).into_iter().find_map(|event| match event {
+        Event::EveningCircle { tale } => Some(tale),
+        _ => None,
+    });
+    assert_eq!(tale, Some(FireTale::Road));
+}
+
+#[test]
+fn whoever_stays_behind_has_gone_there_on_foot_and_is_mourned() {
+    for seed in 0..40 {
+        let mut sim = meet(seed, Encounter::SomebodyWeKnow);
+        let friend = sim.hud().encounter.unwrap().choices[0].life.clone().unwrap().id;
+        let left = sim.people.iter().find(|person| person.id != friend).unwrap().id;
+        sim.people.iter_mut().find(|person| person.id == left).unwrap().friend = Some(friend);
+        sim.apply(&Command::Decide { choice: 0 }).unwrap();
+        let mut place = Place::Back;
+        while sim.tales.wayside.unwrap().state == WaysideState::Busy {
+            place = sim.person(friend).unwrap().place;
+            sim.step();
+        }
+        let ended = sim.tales.wayside.unwrap().ending;
+        assert_eq!(place, Place::Ground, "nobody vanishes from the back, seed {seed}");
+        if ended == Some(Ending::DuneStayed) {
+            assert!(sim.war.bodies.is_empty() && sim.guests.is_empty(), "there is nothing to bury");
+            assert!(sim.person(left).unwrap().mourns > 0);
+            assert_eq!(sim.record.people_lost, 1);
+        } else {
+            for _ in 0..300 {
+                sim.step();
+            }
+            assert!(sim.person(friend).unwrap().on_back(), "seed {seed}");
+        }
+    }
+}
+
+#[test]
+fn the_sled_comes_along_to_the_border_and_there_the_old_one_climbs_up() {
+    for pace in [Pace::Steady, Pace::Fast] {
+        let mut sim = meet(3, Encounter::WrongDirection);
+        let beds = sim.free_beds();
+        let end = answer(&mut sim, 1);
+        assert_eq!((end.joined.len(), sim.free_beds()), (1, beds - 1), "the bed is taken");
+        let (before, name) = (sim.people.len(), end.joined[0].clone());
+        let _ = sim.apply(&Command::SetPace { pace });
+        sim.route.choice = Some(0);
+        let mut x = sim.tales.wayside.unwrap().x;
+        while sim.tales.legacy.sled.is_some() {
+            (sim.beast.stamina, sim.beast.satiety) = (FULL, FULL);
+            sim.step();
+            let sled = sim.tales.wayside.unwrap().x;
+            assert!(sled >= x && sled - x <= SLED_RUNS && sim.people.len() == before);
+            x = sled;
+        }
+        assert!((x - sim.beast.x - SLED_PLACE).abs() < 5_000, "it is beside us");
+        assert!((sim.route.leg.end() - sim.beast.x - SLED_LEAVES).abs() < 5_000, "just before the border");
+        // Nobody could keep up with a beast in haste.
+        let _ = sim.apply(&Command::SetPace { pace: Pace::Steady });
+        run(&mut sim, 400);
+        assert!(sim.people.iter().any(|person| person.name() == name), "{name} is with us");
+        assert_eq!(sim.tales.wayside.map_or(x, |wayside| wayside.x), x, "the sled stays where it is");
+    }
 }
 
 #[test]

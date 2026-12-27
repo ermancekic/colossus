@@ -1,7 +1,7 @@
 //! The Dune Sea in numbers. Heat is counted in thousandths of a permille, like
 //! everything else that runs from 0 to [`FULL`]: 100 a tick are one permille a second.
 
-use super::{Changes, FOE_GONE, FULL, READY_AHEAD};
+use super::{Changes, FOE_GONE, FULL, PACE_SPEED, READY_AHEAD};
 use crate::api::SkyPower;
 
 /// From here on every step takes more strength and everybody is hungrier, up to the
@@ -56,11 +56,15 @@ pub const RIBS_HIDE: i32 = 500;
 
 // -------------------------------------------------------------- the Dry
 
-/// Part of the danger of a leg that lies in the shade, permille, and what of that
-/// belongs to the first group. The second one is always larger.
-pub const DRY_SHARE: i32 = 500;
+/// Danger that lies in the shade, permille of what a leg has anywhere else, and what
+/// of that belongs to the first group. The second one is larger by so many at least.
+/// It is much, because nobody has to wake them.
+pub const DRY_SHARE: i32 = 1_000;
 pub const DRY_FIRST: i32 = 400;
-pub const DRY_GROUP: (i32, i32) = (2, 9);
+pub const DRY_GROUP: (i32, i32) = (3, 12);
+pub const DRY_MORE: i32 = 2;
+/// The same before the gate, if we come there at night.
+pub const DRY_GATE: (i32, i32) = (9, 14);
 /// They lie under their mounds from here on. Further away nobody is kept.
 pub const DRY_LIES: i32 = 1_020_000;
 /// Ticks the beast stands beside them until they get up, and how close somebody
@@ -68,16 +72,25 @@ pub const DRY_LIES: i32 = 1_020_000;
 pub const DRY_WAKES: u32 = 50;
 pub const DRY_HEARS: i32 = 100_000;
 pub const DRY_SCENTS: i32 = 300_000;
+/// At night the first ones set out after so many ticks and the next after so many
+/// more, and nobody comes from further away than this.
+pub const DRY_SETS_OUT: u32 = 40;
+pub const DRY_NEXT: u32 = 240;
+pub const DRY_COMES: i32 = 520_000;
 /// Out of the sand, along the road, up the legs, permille per tick, and among the
-/// houses.
+/// houses. A beast that walks at its steady pace leaves them behind, a slow one does not.
 pub const DRY_RISES: u32 = 12;
-pub const DRY_WALK: i32 = 2_600;
+pub const DRY_WALK: i32 = 1_600;
+/// So far behind its centre they have lost it.
+pub const DRY_LOSES: i32 = 260_000;
 pub const DRY_CLIMBS: i32 = 20;
 pub const DRY_PROWLS: i32 = 1_500;
 /// Ticks on the knees, food it takes, and the life it gives.
 pub const DRY_DRINKS: u32 = 30;
 pub const DRY_THIRST: i32 = 10;
 pub const DRY_SWELLS: i32 = 2;
+/// Chance that one of them still carries something, permille, and pieces of it.
+pub const DRY_LOOT: (i32, i32) = (300, 6);
 pub const DRY_BLOW: (i32, i32) = (200_000, 320_000);
 pub const DRY_WAIT: i32 = 22;
 /// Ticks in the light until they turn to dust: thirsty, and when they have drunk.
@@ -86,6 +99,13 @@ pub const DRY_LASTS: [u8; 2] = [30, 150];
 pub const DRY_DARK: i32 = 500;
 /// How long the dust takes to fall.
 pub const DRY_CRUMBLES: u32 = 12;
+/// Ticks they stand at the edge of the shade and look after us, until they lie down again.
+pub const DRY_SETTLES: u32 = 60;
+/// The first light of the morning comes towards us from so far ahead, so fast per tick,
+/// and is behind the last of them after so many. Nobody outlasts it.
+pub const DAWN_FROM: i32 = 600_000;
+pub const DAWN_RUNS: i32 = 45_000;
+pub const DAWN_LASTS: u32 = 40;
 
 // ----------------------------------------------------------- the mirages
 
@@ -96,5 +116,13 @@ pub const MIRAGE_FADES: i32 = 300_000;
 pub const MIRAGE_FOOLS: i32 = 40;
 pub const MIRAGE_SADDENS: i32 = 20;
 
+// ----------------------------------------------------------- the storm
+
+/// How far ahead of us a sandstorm leaves a wreck, and the wood in it.
+pub const WRECK_AHEAD: i32 = 480_000;
+pub const WRECK_WOOD: i32 = 16;
+
 const _: () = assert!(HEAT_WARNS < HEAT_FELLS && HEAT_RISES < FULL && HEAT_FELLS < HEAT_RISES);
 const _: () = assert!(DRY_LIES + RIBS_HALF < FOE_GONE);
+const _: () = assert!(DAWN_RUNS * DAWN_LASTS as i32 >= DAWN_FROM + FOE_GONE);
+const _: () = assert!(PACE_SPEED[1] < DRY_WALK && DRY_WALK < PACE_SPEED[2] * 9 / 10);

@@ -98,9 +98,9 @@ export class Sky {
   #wyrmSlain = false;
   /** They have lost us, and nobody had to win. */
   #lostUs = false;
-  /** So many of them the light has turned to dust. */
+  /** So many of them the sun has turned to dust. */
   #dust = 0;
-  /** It was the light of the morning, and that has been told. */
+  /** The first light of the morning has got them all, and that has been told. */
   #swept = false;
   /** Who has died since the night fell, and whether nobody has left us either. `null`: we have not seen it fall. */
   #night: { dead: string[]; whole: boolean } | null = null;
@@ -266,6 +266,13 @@ export class Sky {
         return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
       case 'dry_rise':
         return this.say({ line: t.events.dry_rise([event], beast), dark: true }, ROOM.fight, false);
+      case 'night_raises': {
+        const more = event.ticks > 0 ? t.gauges.heat.light(t.format.span(event.ticks)) : undefined;
+        return this.say({ line: t.events.night_raises([event], beast), more, dark: true }, ROOM.fight, false);
+      }
+      case 'light_sweeps':
+        this.#swept = true;
+        return this.say({ title: t.sky.dawn, line: t.events.light_sweeps([event], beast) });
       case 'dry_crumbles':
         this.#dust++;
         return;
@@ -278,6 +285,7 @@ export class Sky {
         this.#wyrmSlain = false;
         this.#lostUs = false;
         this.#dust = 0;
+        this.#swept = false;
         return;
       case 'person_lost': {
         if (this.#night) this.#night.whole = false;
@@ -325,14 +333,12 @@ export class Sky {
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
-        const dust = this.#dust;
-        this.#dust = 0;
-        // By day it takes a step out of the shade. In the morning the light comes to them.
-        this.#swept = dust > 0 && ['night', 'morning'].includes(this.#session.hud.get().sky.part);
-        const toll = t.sky.toll({ slain: event.slain - dust, stolen: event.stolen }, lost, this.#whole());
+        if (this.#swept)
+          return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
+        const toll = t.sky.toll({ slain: event.slain - this.#dust, stolen: event.stolen }, lost, this.#whole());
         return this.say({
-          title: this.#lostUs ? t.sky.asleep : this.#swept ? t.sky.dawn : t.sky.raidOver,
-          line: [dust > 0 && t.sky.sand[this.#swept ? 'dawn' : 'day'], toll].filter(Boolean).join(' ') || undefined,
+          title: this.#lostUs ? t.sky.asleep : t.sky.raidOver,
+          line: [this.#dust > 0 && t.sky.sand, toll].filter(Boolean).join(' ') || undefined,
           clear: event.killed === 0,
         });
       }

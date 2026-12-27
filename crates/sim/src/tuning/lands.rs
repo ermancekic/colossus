@@ -1,7 +1,6 @@
 //! The lands in numbers. What belongs to a single land stands here and nowhere
 //! else: the rules ask what a land is like, never what it is called.
 
-use super::DRY_SHARE;
 use crate::api::{Biome, FoeKind, Gauge, Good, MarkKind, SiteKind, Weather};
 
 pub struct LandSpec {
@@ -45,8 +44,9 @@ pub struct Raiders {
     /// The rest lies there until something wakes it.
     pub roaming: i32,
     /// Who may lead them, how often compared with the others, and from which leg
-    /// on, counting from 0. Before the gate only the big ones do.
+    /// on, counting from 0. Before the gate only the big ones do, or always the same.
     pub leaders: &'static [(FoeKind, i32, u32)],
+    pub gate: Option<FoeKind>,
     /// Their company: who goes for the town, who shoots, and the chance that the
     /// next one bought is one who shoots, permille.
     pub band: (FoeKind, FoeKind, i32),
@@ -61,6 +61,7 @@ pub struct Raiders {
 const CLAN: Raiders = Raiders {
     roaming: 1_000,
     leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Crow, 7, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 9, 4)],
+    gate: None,
     band: (FoeKind::Reaver, FoeKind::Archer, 380),
     reserve: &[FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher],
     ahead: 350,
@@ -132,6 +133,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         raiders: Raiders {
             roaming: 0,
             leaders: &[],
+            gate: None,
             band: (FoeKind::Hushed, FoeKind::Hushed, 0),
             reserve: &[],
             ahead: 1_000,
@@ -160,8 +162,10 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         hounds: false,
         // They come after us from behind, and most of them shoot.
         raiders: Raiders {
-            roaming: 1_000 - DRY_SHARE,
+            // The rest of what waits here lies in the shade.
+            roaming: 500,
             leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 14, 4)],
+            gate: Some(FoeKind::Cart),
             band: (FoeKind::Reaver, FoeKind::Archer, 700),
             ahead: 0,
             ..CLAN

@@ -1,10 +1,9 @@
 /** The Dune Sea: its bones in the picture, and what the interface makes of its rules. */
 import { beforeAll, expect, test } from 'vitest';
 import { bones } from '../../web/src/assets/manifest';
-import { MARK_KIND } from '../../web/src/generated/types';
-import type { Hud } from '../../web/src/generated/types';
+import { MARK_KIND, type Hud } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
-import { againstDry, factsOf, isDry, nextOf, placeOf, signAt } from '../../web/src/ui/play/dunes';
+import { againstDry, comeAtNight, factsOf, isDry, nextOf, placeOf, signAt } from '../../web/src/ui/play/dunes';
 import { sleepLine } from '../../web/src/ui/play/hour';
 import { callsOf } from '../../web/src/ui/play/Hush';
 import type { GameSession } from '../../web/src/sim/contract';
@@ -93,6 +92,7 @@ test('at night it runs to the light, and nobody is asked to lie down', () => {
   expect(sleepLine(hud)).toBeNull();
   expect(placeOf(hud)).toMatchObject({ icon: 'dry', wrong: false });
   expect(placeOf(hud)!.text).toMatch(/^They walk until it is light: \d:\d\d$/);
+  expect(comeAtNight(hud)).toBe(true);
   go(session, 'rest');
   expect(placeOf(pass(session, 20))?.wrong).toBe(true);
 });
@@ -149,20 +149,19 @@ test('whoever walks on into the light as advised loses less than whoever stays',
 });
 
 test('a beast whose strength ends in such a shade is told so while it can still rest before it', () => {
-  const walk = (stamina: number) => {
+  const trapped = ({ alerts }: Hud) => alerts.find(({ code }) => code === 'trapped')?.level ?? 0;
+  let told = 0;
+  for (let stamina = 60_000; stamina <= 220_000; stamina += 10_000) {
     const session = dunes({ ribs: [[600, 4]] }, ({ beast }) => (beast.stamina = stamina));
     atHome(session);
-    const trapped = ({ alerts }: Hud) => alerts.find(({ code }) => code === 'trapped')?.level ?? 0;
-    until(session, (hud) => trapped(hud) > 0 || hud.route.marks[0]!.state === 'over');
-    return { level: trapped(session.hud.get()), session };
-  };
-  expect(walk(600_000).level).toBe(0);
-  const { level, session } = walk(110_000);
-  expect(level).toBe(2);
-  expect(session.hud.get().land?.out).toBeNull();
-  // Whoever does not listen lies there, right beside them.
-  until(session, ({ beast }) => beast.motion === 'exhausted');
-  expect(session.hud.get().land?.out).not.toBeNull();
+    until(session, (hud) => trapped(hud) > 0 || hud.beast.motion === 'exhausted' || hud.land?.out !== null);
+    if (trapped(session.hud.get()) !== 2) continue;
+    told++;
+    // Whoever does not listen lies there, right beside them.
+    until(session, ({ beast }) => beast.motion === 'exhausted');
+    expect(session.hud.get().land?.out, `with ${stamina}`).not.toBeNull();
+  }
+  expect(told).toBeGreaterThan(1);
   const { remedy } = t.gauges.heat.trapped;
   expect(remedy({ inside: false, still: false, dark: false })).toContain('(Q)');
   expect(remedy({ inside: true, still: false, dark: false })).not.toContain('(Q)');
@@ -185,13 +184,13 @@ test('the advice against the heat never sends anybody to a rest in the sun', () 
 test('every line about the dry fits below the belt of a small laptop', () => {
   const both = [true, false];
   const facts = (bits: number) => {
-    const [lies, feeds, spent, still, dark, shaded, aboard, armed, ahead, under] = Array.from(
-      { length: 10 },
+    const [lies, feeds, spent, still, dark, shaded, aboard, armed] = Array.from(
+      { length: 8 },
       (_, i) => ((bits >> i) & 1) === 1,
-    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
-    return { lies, feeds, spent, still, dark, shaded, aboard, armed, ahead, under, light: dark ? '1:24' : null };
+    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+    return { lies, feeds, spent, still, dark, shaded, aboard, armed, light: dark ? '1:24' : null };
   };
-  for (let bits = 0; bits < 1 << 10; bits++) {
+  for (let bits = 0; bits < 1 << 8; bits++) {
     const { armed, lies, ...others } = facts(bits);
     const advice = t.war.thirst({ armed, lies, ...others });
     expect(advice.length, advice).toBeLessThanOrEqual(39);

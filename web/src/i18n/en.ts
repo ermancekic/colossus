@@ -437,6 +437,10 @@ const events: EventTexts = {
     `They kneel at our stores and drink: ${f.number(list.reduce((sum, e) => sum + e.food, 0))} food.`,
   dry_crumbles: (list) =>
     `The light has ${list.length === 1 ? 'one' : f.words(list.length)} of them. Only sand is left.`,
+  night_raises: ([e]) =>
+    `It is dark, and ${f.words(e!.count)} of them ${e!.count === 1 ? 'gets' : 'get'} up between here and the border.`,
+  light_sweeps: () => 'There is a little sand on the stairs.',
+  storm_bares: () => 'The storm has moved a dune. Under it lies a wreck.',
   mirage_fades: ([e]) =>
     e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'Nothing there but hot air.',
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
@@ -590,6 +594,7 @@ interface ThirstFacts {
   feeds?: boolean;
   /** Its strength does not last until we are out of the shade. */
   spent?: boolean;
+  /** It stands, or is so slow that they keep up with it. */
   still: boolean;
   dark: boolean;
   /** Time until it is light again, if anybody knows. */
@@ -597,9 +602,6 @@ interface ThirstFacts {
   shaded: boolean;
   aboard: boolean;
   armed: boolean;
-  /** Before the horns, and under the forelegs. */
-  ahead?: boolean;
-  under?: boolean;
 }
 
 export const t = {
@@ -919,15 +921,13 @@ export const t = {
      * gets there. `aboard`: they are up here or on their way up.
      */
     thirst: (facts: ThirstFacts): string => {
-      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed, ahead, under } = facts;
+      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed } = facts;
       if (lies || (dark && aboard)) {
         if (!armed && lies) return 'It cannot walk now. Call to arms (M).';
         if (!armed) return `No light${light ? ` for ${light}` : ''}. Call to arms (M).`;
         if (lies) return feeds ? 'Feed it (F), so that it gets up sooner.' : 'Hold them off until it gets up.';
         return 'Shake them off (G).';
       }
-      if (dark && ahead) return 'Toss them (V) before they climb.';
-      if (dark && under) return 'Stomp (C) before they climb.';
       if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They do not keep up.`;
       if (!shaded) return 'Stay out here, and they turn to dust.';
       if (spent) return armed ? 'Hold them off. It is too tired to walk.' : 'Too tired to walk. Call to arms (M).';
@@ -1486,7 +1486,7 @@ export const t = {
     asleep: 'They sleep again',
     /** The first light has reached them, all at once. */
     dawn: 'Morning',
-    sand: { dawn: 'There is a little sand on the stairs.', day: 'Only sand is left of them.' },
+    sand: 'Only sand is left of them.',
     doors: 'Doors open along the street.',
     /** Of the first of them that has been slain. */
     nightgown: 'Nobody cheers.',

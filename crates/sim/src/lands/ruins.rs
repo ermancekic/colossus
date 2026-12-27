@@ -863,6 +863,8 @@ impl Sim {
             border: None,
             cools: None,
             light: None,
+            stirs: None,
+            tonight: 0,
         }
     }
 

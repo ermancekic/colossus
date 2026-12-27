@@ -100,6 +100,7 @@ impl Sim {
         set(Head::Gust, self.next_gust().map_or(-1, u32::cast_signed));
         set(Head::Sight, self.sight());
         set(Head::Heat, self.heat_shown());
+        set(Head::Dawn, self.first_light().unwrap_or(0));
         if let Some(light) = self.lone_light() {
             set(Head::Light, 1 + light.kind as i32);
             set(Head::LightX, light.x);

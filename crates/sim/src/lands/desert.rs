@@ -1,23 +1,22 @@
 //! The Dune Sea. By day the sun is the enemy, and the only weapon against those who
 //! lie where it does not shine. A rest is worth something only under the ribs of
-//! those who stopped there before us.
+//! those who stopped there before us. Who lies there already is in `dry.rs`.
 
 use crate::Sim;
 use crate::api::{
-    BeastMotion, Catch, Doing, Event, FoeAct, FoeCount, FoeKind, Gauge, Good, LandCause, LandHud, LandReason, MarkKind,
-    MarkState, Pace, Place, ShadeHud, SiteKind, Weather,
+    BeastMotion, Catch, Doing, Event, FoeKind, Gauge, LandCause, LandHud, LandReason, MarkKind, Pace, Place, ShadeHud,
+    SiteKind, Weather,
 };
 use crate::beast::{share, way};
 use crate::climate::Climate;
-use crate::foes::{Aim, Foe};
 use crate::people::Resident;
-use crate::raids::{Raid, danger_of};
+use crate::raids::danger_of;
 use crate::route::{Landmark, Leg};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
 /// Ticks between two moments that are looked at when the way ahead is told.
-const LOOKS: u32 = 5;
+const LOOKS: i32 = 5;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -35,50 +34,62 @@ pub struct Desert {
     /// Ticks until the next one of us drops.
     faints: u32,
     /// Ticks the beast has stood under the same ribs.
-    stood: u32,
+    pub(super) stood: u32,
+    /// It is dark, and whoever still lay on this leg is getting up.
+    pub dark: bool,
+    /// Ticks until the next group of them sets out.
+    pub(super) wait: u32,
+    /// Ticks since the first light of the morning, while it runs across the dunes.
+    pub(super) dawn: Option<u32>,
 }
 
 /// The beast at some moment on its way, now or foreseen.
 struct Moment {
+    /// Ticks from now.
+    ticks: u32,
     x: i32,
     /// `None` while it stands.
     pace: Option<Pace>,
-    night: i32,
 }
 
-impl Foe {
-    /// Under a mound, where nothing but a hoof can get at it.
-    pub fn lies_in_the_sand(&self) -> bool {
-        self.kind == FoeKind::Dry && self.act == FoeAct::Lie
-    }
-
-    /// One of those who lie under these ribs.
-    fn lies_under(&self, mark: &Landmark) -> bool {
-        self.hp > 0 && self.lies_in_the_sand() && (self.x - mark.x).abs() <= mark.half()
-    }
+/// How things will be on the way ahead.
+struct Outlook {
+    ticks: u32,
+    x: i32,
+    heat: i32,
 }
 
 impl Sim {
     /// Where we are nothing counts but the sun.
-    fn swelters(&self) -> bool {
+    pub(super) fn swelters(&self) -> bool {
         self.route.leg.biome.spec().gauge == Some(Gauge::Heat)
     }
 
     /// The ribs at a place in the world.
-    fn ribs_over(&self, x: i32) -> Option<&Landmark> {
+    pub(super) fn ribs_over(&self, x: i32) -> Option<&Landmark> {
         self.route.marks.iter().find(|mark| (mark.x - x).abs() < mark.half())
     }
 
+    /// The next ones ahead, or those we have not left yet.
+    pub(super) fn ribs_ahead(&self) -> Option<&Landmark> {
+        let x = self.beast.x;
+        let ahead = self.route.marks.iter().filter(|mark| mark.kind == MarkKind::Ribs && mark.x + mark.half() > x);
+        ahead.min_by_key(|mark| mark.x)
+    }
+
     pub(super) fn enter_desert(&mut self) {
-        let Desert { heat, lies, .. } = self.lands.desert;
-        self.lands.desert = Desert { heat, lies, ..Desert::default() };
+        // Night and morning do not end at a border, nor what they have woken.
+        let Desert { heat, lies, dark, dawn, .. } = self.lands.desert;
+        self.lands.desert = Desert { heat, lies, dark, dawn, ..Desert::default() };
     }
 
     pub(super) fn phase_desert(&mut self) {
         self.warm_up();
         self.sink();
         self.drop_in_the_heat();
+        self.turn_night();
         self.mind_mounds();
+        self.sleep_in_the_shade();
         self.fade_mirages();
     }
 
@@ -88,29 +99,27 @@ impl Sim {
         let walks = self.beast.speed > 0;
         // Whoever rolls to a halt still walks.
         let pace = walks.then(|| self.beast.pace.max(Pace::Slow));
-        Moment { x: self.beast.x, pace, night: self.night() }
+        Moment { ticks: 0, x: self.beast.x, pace }
     }
 
     /// How thick the sand flies, permille.
-    fn sandstorm(&self) -> i32 {
-        let blows = self.weather().is_some_and(|front| front.kind == Weather::Sandstorm);
-        if blows { self.weather_power() } else { 0 }
+    pub(super) fn sandstorm(&self) -> i32 {
+        self.weather_at(Weather::Sandstorm, self.beast.x, 0)
     }
 
     /// What keeps the sun off us, wherever we are, and how much of it, permille.
-    fn cover(&self, night: i32) -> (LandCause, i32) {
-        let frost = self.route.lead(self.beast.x) < FROST_SHADES;
+    fn cover(&self, at: &Moment) -> (LandCause, i32) {
         let all = [
-            (LandCause::Night, night),
-            (LandCause::Sandstorm, self.sandstorm()),
-            (LandCause::FrostNear, if frost { 1_000 } else { 0 }),
+            (LandCause::Night, self.night_in(at.ticks)),
+            (LandCause::Sandstorm, self.weather_at(Weather::Sandstorm, at.x, at.ticks)),
+            (LandCause::FrostNear, if self.route.lead_in(at.x, at.ticks) < FROST_SHADES { 1_000 } else { 0 }),
         ];
         all.into_iter().max_by_key(|(_, cover)| *cover).unwrap_or(all[0])
     }
 
     /// Heat per tick for each `LandCause`, in their order.
     fn heats(&self, at: &Moment) -> [i32; LandCause::ALL.len()] {
-        let (cause, cover) = self.cover(at.night);
+        let (cause, cover) = self.cover(at);
         let sun = |heat: i32| share(heat, 1_000 - cover);
         let mut heats = [0; LandCause::ALL.len()];
         heats[LandCause::Sun.index()] = sun(HEAT_SUN);
@@ -161,7 +170,7 @@ impl Sim {
         if self.ribs_over(self.beast.x).is_some() {
             climate.with(SHADED, 1_000)
         } else {
-            climate.with(SUNLIT, 1_000 - self.cover(night).1)
+            climate.with(SUNLIT, 1_000 - self.cover(&self.now()).1)
         }
     }
 
@@ -170,8 +179,7 @@ impl Sim {
         if !self.swelters() {
             return 0;
         }
-        let night = self.night();
-        1_000 - self.cover(night).1 - share(DUNES_CHILL, night)
+        1_000 - self.cover(&self.now()).1 - share(DUNES_CHILL, self.night())
     }
 
     /// What is left of the chance to hit one of us from out there.
@@ -227,6 +235,22 @@ impl Sim {
         self.faint(id, FAINT_LEAVES);
     }
 
+    /// Whoever lies in the shade by day may walk through the night.
+    fn sleep_in_the_shade(&mut self) {
+        if self.night() == 0 && self.ribs_over(self.beast.x).is_some() {
+            self.sleep_or_walk();
+        }
+    }
+
+    /// The storm has moved the dunes, and there is a wreck where nobody has seen one.
+    pub(crate) fn bare_wreck(&mut self) {
+        let x = self.beast.x + WRECK_AHEAD;
+        if self.swelters() && x < self.route.leg.end() - WRECK_AHEAD {
+            let site = self.route.add_wreck(x);
+            self.events.push(Event::StormBares { site });
+        }
+    }
+
     /// We have been given enough to drink until the border.
     pub(crate) fn cool_down(&mut self) {
         (self.lands.desert.heat, self.lands.desert.quenched) = (0, true);
@@ -248,8 +272,8 @@ impl Sim {
         }
         let all = share(self.drawn(danger_of(&leg, number)), DRY_SHARE) / FoeKind::Dry.spec().price;
         let (fewest, most) = DRY_GROUP;
-        let first = share(all, DRY_FIRST).clamp(fewest, most - 1);
-        let second = (all - first).clamp(first + 1, most);
+        let first = share(all, DRY_FIRST).clamp(fewest, most - DRY_MORE);
+        let second = (all - first).clamp(first + DRY_MORE, most);
         let mut luck = self.route.luck_of_dunes();
         let lies_ahead = |mark: &&mut Landmark| mark.kind == MarkKind::Ribs && mark.x >= leg.start;
         let mut ribs: Vec<&mut Landmark> = self.route.marks.iter_mut().filter(lies_ahead).collect();
@@ -298,188 +322,42 @@ impl Sim {
         }
     }
 
-    // -------------------------------------------------------------- the Dry
-
-    /// They lie under their mounds, until somebody is beside them for too long.
-    fn mind_mounds(&mut self) {
-        let under = self.ribs_over(self.beast.x).is_some() && self.beast.speed == 0;
-        let desert = &mut self.lands.desert;
-        desert.stood = if under { desert.stood + 1 } else { 0 };
-        for index in 0..self.route.marks.len() {
-            let mark = self.route.marks[index];
-            if mark.kind != MarkKind::Ribs {
-                continue;
-            }
-            if mark.sleepers > 0 && !mark.laid && mark.x - self.beast.x <= DRY_LIES {
-                self.lay_down(index);
-            } else if mark.sleepers > 0 && mark.laid && self.wakes(&mark) {
-                self.wake_mounds(index);
-            }
-            if mark.x + mark.half() < self.beast.x {
-                self.route.marks[index].state = MarkState::Over;
-            }
-        }
-    }
-
-    fn lay_down(&mut self, index: usize) {
-        let mark = &mut self.route.marks[index];
-        mark.laid = true;
-        let (middle, count) = (mark.x, mark.sleepers.cast_signed());
-        for turn in 0..count {
-            let x = middle - RIBS_HALF + RIBS_HALF * (2 * turn + 1) / count;
-            let (id, dir) = (self.war.next_id(), if turn % 2 == 0 { -1 } else { 1 });
-            // They want nothing yet.
-            self.war.foes.push(Foe { dir, act: FoeAct::Lie, aim: Aim::Feast, ..Foe::new(id, FoeKind::Dry, 0, x, 0) });
-        }
-    }
-
-    /// Whether those under these ribs get up now. A hoof wakes whoever it has missed.
-    /// Everything else waits until nothing else demands anything of us.
-    fn wakes(&self, mark: &Landmark) -> bool {
-        let lying = || self.war.foes.iter().filter(|foe| foe.lies_under(mark));
-        if (lying().count() as u32) < mark.sleepers {
-            return true;
-        }
-        let x = self.beast.x;
-        if self.in_danger() || self.tales.asks() || x - self.route.leg.start < LAND_PEACE {
-            return false;
-        }
-        let near = (mark.x - x).abs();
-        let digs = |person: &Resident| person.place == Place::Ground && person.doing == Doing::Gather;
-        let beside = |foe: &Foe| self.people.iter().any(|p| digs(p) && (p.x - foe.x).abs() < DRY_HEARS);
-        near < mark.half() && self.lands.desert.stood >= DRY_WAKES
-            || self.night() > DRY_DARK && near < mark.half() + DRY_SCENTS
-            || lying().any(beside)
-    }
-
-    fn wake_mounds(&mut self, index: usize) {
-        let mark = self.route.marks[index];
-        (self.route.marks[index].sleepers, self.route.marks[index].state) = (0, MarkState::Active);
-        let world = self.beast.x;
-        let mut count = 0;
-        for foe in self.war.foes.iter_mut().filter(|foe| foe.lies_under(&mark)) {
-            foe.look_for_us(world);
-            count += 1;
-        }
-        self.come_for_us(count);
-    }
-
-    /// Those who lay at a place by the road and have drunk already.
-    pub(crate) fn rise_beside(&mut self, x: i32, count: u32) {
-        let world = self.beast.x;
-        for turn in 0..count.cast_signed() {
-            let id = self.war.next_id();
-            let mut foe = Foe::new(id, FoeKind::Dry, 1, x + (2 * turn + 1 - count.cast_signed()) * 8_000, 0);
-            foe.hp += DRY_SWELLS;
-            foe.look_for_us(world);
-            self.war.foes.push(foe);
-        }
-        self.come_for_us(count);
-    }
-
-    fn come_for_us(&mut self, count: u32) {
-        if count > 0 {
-            self.events.push(Event::DryRise { count });
-            self.events.push(Event::RaidBegins { foes: vec![FoeCount { kind: FoeKind::Dry, count }], ahead: true });
-            self.war.raid.get_or_insert_with(Raid::default).age = 0;
-        }
-    }
-
-    pub(crate) fn dry(&mut self, foe: &mut Foe) {
-        match foe.aim {
-            _ if foe.act == FoeAct::Lie || foe.act == FoeAct::Rise && foe.age < DRY_RISES => {}
-            Aim::Climb => self.climb_bare(foe, DRY_CLIMBS, Aim::Rob),
-            Aim::Rob => self.drink(foe),
-            Aim::Kill => self.hunt_sleepers(foe),
-            Aim::Retreat => self.climb_down(foe),
-            _ => match self.on_foot(foe.x, FOE_NOTICES / 2) {
-                Some(victim) => self.attack(foe, &victim),
-                None => self.walk_up(foe),
-            },
-        }
-    }
-
-    /// On the knees, with both hands, what was meant for us.
-    fn drink(&mut self, foe: &mut Foe) {
-        let stocked = self.stores.get(Good::Food) > 0;
-        let Some((x, level)) = self.stores_near(foe).filter(|_| stocked) else {
-            foe.aim = Aim::Kill;
-            return;
-        };
-        if foe.act != FoeAct::Drink {
-            if self.prowl(foe, x, level) {
-                foe.begin(FoeAct::Drink);
-            }
-        } else if foe.age >= DRY_DRINKS {
-            let food = self.stores.take(Good::Food, DRY_THIRST);
-            self.events.push(Event::DryDrinks { food, x: foe.x });
-            (foe.look, foe.hp, foe.aim) = (1, foe.hp + DRY_SWELLS, Aim::Kill);
-            foe.begin(FoeAct::Walk);
-        }
-    }
-
-    /// Then they look for those who sleep, and if nobody does for whoever is nearest.
-    fn hunt_sleepers(&mut self, foe: &mut Foe) {
-        let there = |person: &&Resident| person.on_back() && person.gone.is_none();
-        let far = |person: &&Resident| {
-            let level = i32::from(person.level.abs_diff(foe.level)) * 60_000;
-            (person.doing != Doing::Sleep, (person.x - foe.x).abs() + level, person.id)
-        };
-        match self.people.iter().filter(there).min_by_key(far).copied() {
-            Some(victim) => self.attack(foe, &victim),
-            None => foe.set(FoeAct::Walk),
-        }
-    }
-
-    /// Out in the light they turn to dust, one after the other as it reaches them, also
-    /// among the houses. True once that has begun.
-    pub(crate) fn withers(&mut self, foe: &mut Foe) -> bool {
-        if foe.kind != FoeKind::Dry || foe.lies_in_the_sand() {
-            return false;
-        }
-        if foe.act == FoeAct::Crumble {
-            return true;
-        }
-        let x = foe.world(self.beast.x);
-        let lit = self.night().max(self.sandstorm()) < DRY_DARK && self.ribs_over(x).is_none();
-        foe.deeds = if lit { foe.deeds.saturating_add(1) } else { foe.deeds };
-        if foe.deeds < DRY_LASTS[usize::from(foe.look)] {
-            return false;
-        }
-        (foe.aim, foe.rival) = (Aim::Feast, None);
-        foe.begin(FoeAct::Crumble);
-        self.record.foes_slain += 1;
-        if let Some(raid) = &mut self.war.raid {
-            raid.slain += 1;
-        }
-        self.events.push(Event::DryCrumbles { x: x - self.beast.x });
-        true
-    }
-
     // --------------------------------------------------------------- views
 
     /// The pace that counts for whatever is told about the way ahead, and its speed. A
     /// beast that stands sets out at the steady one.
-    fn stride_ahead(&self) -> (Pace, i32) {
+    pub(super) fn stride_ahead(&self) -> (Pace, i32) {
         match self.wanted_pace() {
             Pace::Rest => (Pace::Steady, self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])),
             pace => (pace, self.beast.cruise.max(1)),
         }
     }
 
-    /// The way ahead until the border: ticks from now, and how hot it is by then.
-    fn outlook(&self) -> impl Iterator<Item = (u32, i32)> {
+    /// The way ahead until the border, also the times it would have to lie there.
+    fn outlook(&self) -> impl Iterator<Item = Outlook> {
         let (pace, speed) = self.stride_ahead();
-        let Desert { heat, lies, quenched, .. } = self.lands.desert;
-        let mut heat = if lies { HEAT_RISES } else { heat };
-        let left = ((self.route.leg.end() - self.beast.x).max(0) / speed).cast_unsigned();
-        (1..=left / LOOKS).map(move |look| {
-            let ticks = look * LOOKS;
-            let x = self.beast.x + speed * (ticks - LOOKS / 2).cast_signed();
-            let at = Moment { x, pace: Some(pace), night: self.night_in(ticks) };
-            let heating = if quenched { 0 } else { self.heats(&at).iter().sum() };
-            heat = (heat + heating * LOOKS.cast_signed()).clamp(0, FULL);
-            (ticks, heat)
+        let Desert { mut heat, mut lies, quenched, .. } = self.lands.desert;
+        let (mut ticks, mut x) = (0, self.beast.x);
+        std::iter::from_fn(move || {
+            if x >= self.route.leg.end() {
+                return None;
+            }
+            let heating = match () {
+                () if lies => HEAT_LIES,
+                () if quenched => 0,
+                () => self.heats(&Moment { ticks, x: x + speed * LOOKS / 2, pace: Some(pace) }).iter().sum(),
+            };
+            heat = (heat + heating * LOOKS).clamp(0, FULL);
+            let lay = lies;
+            lies = heat > if lay { HEAT_RISES } else { FULL - 1 };
+            x += match (lay, lies) {
+                (false, _) => speed * LOOKS,
+                (true, true) => 0,
+                // It takes a while until it walks as before, more than it rolls on.
+                (true, false) => -speed / 3 * (speed / ACCELERATION),
+            };
+            ticks += LOOKS.cast_unsigned();
+            Some(Outlook { ticks, x, heat })
         })
     }
 
@@ -497,43 +375,16 @@ impl Sim {
     }
 
     fn reaches(&self, x: i32, sleepers: Option<u32>) -> ShadeHud {
-        let away = x - self.beast.x;
-        let ticks = (away / self.stride_ahead().1).cast_unsigned();
-        let then = self.outlook().take_while(|(time, _)| *time <= ticks).last();
-        let value = then.map_or(self.lands.desert.heat, |(_, heat)| heat) / 1_000;
-        ShadeHud { ahead: away / 1_000, ticks, value, sleepers }
+        let then = self.outlook().find(|then| then.x >= x);
+        let (ticks, heat) = then.map_or((0, self.lands.desert.heat), |then| (then.ticks, then.heat));
+        ShadeHud { ahead: (x - self.beast.x) / 1_000, ticks, value: heat / 1_000, sleepers }
     }
 
     /// See [`LandHud::light`]. How long the sand still flies is told by the weather.
     fn light_in(&self) -> Option<u32> {
-        let dark = |ticks: &u32| self.night_in(*ticks) >= DRY_DARK;
-        if !dark(&0) {
-            return Some(0);
-        }
+        let left = self.dark_for(DRY_DARK);
         // On the last leg the night is as long as our way through it.
-        (0..DAY_TICKS).step_by(LOOKS as usize).find(|ticks| !dark(ticks)).filter(|_| !self.route.last_leg())
-    }
-
-    /// The beast's strength ends in a shade in which somebody lies, or has got up
-    /// already: 2 on the way there, 3 inside. Whoever stands there until they get up has
-    /// won a little more by then.
-    pub(crate) fn trap_worry(&self) -> u8 {
-        let x = self.beast.x;
-        let near = |mark: &&Landmark| mark.kind == MarkKind::Ribs && mark.x + mark.half() > x;
-        let Some(mark) = self.route.marks.iter().filter(near).min_by_key(|mark| mark.x) else { return 0 };
-        let inside = mark.x - mark.half() <= x;
-        let taken = self.known_sleepers(mark).is_some_and(|count| count > 0);
-        let up = inside && self.war.foes.iter().any(|foe| foe.kind == FoeKind::Dry && foe.hostile());
-        if !(taken || up) || self.beast.motion == BeastMotion::Exhausted {
-            return 0;
-        }
-        let (pace, speed) = self.stride_ahead();
-        let gains = if self.beast.speed == 0 && !up { self.recovery() * DRY_WAKES.cast_signed() } else { 0 };
-        let needs = |to: i32| i64::from(self.strain(pace)) * i64::from((to - x).max(0) / speed);
-        let strength = i64::from(self.beast.stamina + gains);
-        // Out in the sun it would lie there all alone.
-        let ends = strength > needs(mark.x - mark.half()) && strength <= needs(mark.x + mark.half());
-        if ends { 2 + u8::from(inside) } else { 0 }
+        (left == 0 || !self.route.last_leg()).then_some(left)
     }
 
     pub(super) fn heat_hud(&self) -> LandHud {
@@ -559,7 +410,7 @@ impl Sim {
                 () if !told => None,
                 // As long as it stands everything stays as it is.
                 () if now.pace.is_none() => (heating > 0).then(|| ((FULL - heat) / heating).cast_unsigned()),
-                () => self.outlook().find(|(_, heat)| *heat == FULL).map(|(ticks, _)| ticks),
+                () => self.outlook().find(|then| then.heat == FULL).map(|then| then.ticks),
             },
             causes,
             over,
@@ -575,6 +426,8 @@ impl Sim {
             out: self
                 .ribs_over(self.beast.x)
                 .map(|mark| ((mark.x + mark.half() - self.beast.x) / self.stride_ahead().1).cast_unsigned()),
+            stirs: self.they_stir_in(),
+            tonight: self.dry_tonight(),
         }
     }
 
@@ -602,7 +455,9 @@ impl Sim {
             let spare = heat + warms - HEAT_FELLS;
             if spare > 0 && from > 0 {
                 stops += 1;
-                let rest = (spare / -HEAT_SHADE[0] + 1).cast_unsigned();
+                // Rolling to a halt and setting out again take their time as well.
+                let rolls = speed / ACCELERATION;
+                let rest = (rolls + (spare + HEAT_SHADE[1] * rolls).max(0) / -HEAT_SHADE[0]).cast_unsigned();
                 (stands, ticks, heat) = (stands + rest, ticks + rest, HEAT_FELLS - warms);
             }
             let through = 2 * RIBS_HALF / speed;
@@ -613,7 +468,7 @@ impl Sim {
         }
         Catch {
             gauge: Gauge::Heat,
-            amount: highest / 1_000,
+            amount: highest.min(FULL) / 1_000,
             causes: Vec::new(),
             stops,
             ticks: stands,
