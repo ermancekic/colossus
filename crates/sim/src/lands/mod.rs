@@ -5,6 +5,7 @@
 //! what comes of it is decided here.
 
 mod desert;
+mod dry;
 mod ruins;
 mod street;
 
@@ -90,8 +91,9 @@ impl Sim {
         match self.route.leg.biome.spec().gauge {
             Some(Gauge::Stir) => (!self.is_out()).then(|| self.stir_hud()),
             Some(Gauge::Heat) => Some(self.heat_hud()),
-            // Beyond the dunes it takes us a while to cool down.
-            None => (self.lands.desert.heat > 0).then(|| self.heat_hud()),
+            // Beyond the dunes it takes us a while to cool down, and whoever has climbed up
+            // comes along.
+            None => (self.lands.desert.heat > 0 || self.dry_are_up()).then(|| self.heat_hud()),
         }
     }
 

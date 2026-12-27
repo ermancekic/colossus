@@ -795,6 +795,15 @@ border! {
         DryDrinks { food: i32, x: i32 },
         /// The sun has got one of them.
         DryCrumbles { x: i32 },
+        /// It gets dark, and whoever of the Dry is left on this leg gets up: so many, and
+        /// in so many ticks the first light sweeps them away. 0 if nobody can tell, see
+        /// [`SkyHud::left`].
+        NightRaises { count: u32, ticks: u32 },
+        /// The first light of the morning runs across the dunes and turns so many of
+        /// them to dust at once.
+        LightSweeps { count: u32 },
+        /// The sandstorm has laid a wreck bare on the road ahead.
+        StormBares { site: u32 },
         /// There is nothing where a place has shimmered. `names`: who went down for it
         /// and has brought back sand.
         MirageFades { site: u32, names: Vec<String> },
@@ -1269,6 +1278,15 @@ border! {
         /// Ticks until we are out of the shade we are in, reckoned like
         /// [`ShadeHud::ticks`]. `None` out in the sun.
         pub out: Option<u32>,
+        /// Ticks the beast can still stand beside those who lie here until they get up.
+        /// `None` while it walks, or where nobody lies.
+        pub stirs: Option<u32>,
+        /// The Dry lie or walk about under these ribs or under the next, and the beast
+        /// has not enough strength left to get out behind them.
+        pub trap: bool,
+        /// The Dry walk about tonight: ticks until the first light turns them to dust, 0 if
+        /// nobody can tell. `None` by day, or when nobody is left on this leg.
+        pub dawn: Option<u32>,
     }
 }
 
@@ -1278,7 +1296,8 @@ border! {
         /// Units from the beast's centre to where the shade begins.
         pub ahead: i32,
         /// Ticks until we are there, and how hot it has got by then, permille: at the
-        /// pace the beast keeps, or at the steady one while it stands.
+        /// pace the beast keeps, or at the steady one while it stands. If it gets too hot
+        /// before that, the time it has to lie there counts.
         pub ticks: u32,
         pub value: i32,
         /// How many of the Dry lie there, `None` as long as nobody can tell.

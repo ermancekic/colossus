@@ -58,6 +58,13 @@ pub struct Red {
 }
 
 impl Red {
+    /// Whoever kneels there has sold it.
+    pub fn forget_name(&mut self, person: u32) {
+        if let Some(offering) = self.offering.as_mut().filter(|offering| offering.person == person) {
+            offering.name = names::NAMELESS;
+        }
+    }
+
     pub fn open_wounds(&self) -> u8 {
         self.bleeding.iter().enumerate().filter(|(_, left)| **left > 0).fold(0, |bits, (place, _)| bits | 1 << place)
     }

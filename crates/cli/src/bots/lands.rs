@@ -126,11 +126,52 @@ pub fn manners(text: &mut String, groups: &[Group]) -> Result {
         )?;
     }
     writeln!(text)?;
-    by_leg(text, groups)
+    by_leg(text, groups, Biome::Ruins)
 }
 
-/// What the city costs in blood, from the first legs to the last.
-fn by_leg(text: &mut String, groups: &[Group]) -> Result {
+/// Whether each way through the Dune Sea is the best one for some kind of town.
+pub fn crossings(text: &mut String, groups: &[Group]) -> Result {
+    writeln!(
+        text,
+        "Immer durch die Wüste, sooft es geht: Eilig heißt nie halten und von Schatten zu Schatten laufen, ruhig in jedem Schatten rasten, auch neben den Hügeln, nachts im freien Schatten auf den Abend warten und durchgehen.\n"
+    )?;
+    ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
+    writeln!(
+        text,
+        "Und je Wegstück dort: Minuten, Anteil der Zeit im Stand, Vorsprung in Sekunden, wie sich Nahrung und Kraft verändert haben, die größte Hitze, wie viele umfielen, wie oft sich das Tier hinlegte, wie viele Dry aufstanden, was sie tranken, Tote und wie oft jemand schwer verwundet zusammenbrach.\n"
+    )?;
+    writeln!(
+        text,
+        "| Spielweise | Minuten | steht | Vorsprung | Nahrung | Kraft | Hitze | umgefallen | hingelegt | aufgestanden | getrunken | Tote | schwer verwundet |"
+    )?;
+    writeln!(text, "|{}", " --- |".repeat(13))?;
+    for group in groups {
+        let Some(dunes) = passes(group).into_iter().find(|passes| passes.land == Biome::Desert) else { continue };
+        let mean = |value: fn(&Stretch) -> f64| number(dunes.mean(value));
+        writeln!(
+            text,
+            "| {} | {} | {:.0} % | {} | {} | {} | {:.0} % | {} | {} | {} | {} | {} | {} |",
+            group.style.name(),
+            number(dunes.minutes() / dunes.all.len() as f64),
+            100.0 * dunes.stood(),
+            signed(dunes.mean(|s| f64::from(s.change.lead) / f64::from(TICKS_PER_SECOND))),
+            signed(dunes.mean(|s| f64::from(s.change.stores[Good::Food.index()]))),
+            signed(dunes.mean(|s| f64::from(s.change.stamina) / 10.0)),
+            dunes.mean(|s| f64::from(s.hottest) / 10.0),
+            mean(|s| f64::from(s.fainted)),
+            mean(|s| f64::from(s.sunk)),
+            mean(|s| f64::from(s.dry)),
+            mean(|s| f64::from(s.drunk)),
+            mean(|s| s.deaths.len() as f64),
+            mean(|s| f64::from(s.felled)),
+        )?;
+    }
+    writeln!(text)?;
+    by_leg(text, groups, Biome::Desert)
+}
+
+/// What a land costs in blood, from the first legs to the last.
+fn by_leg(text: &mut String, groups: &[Group], land: Biome) -> Result {
     writeln!(text, "Dasselbe von Wegstück zu Wegstück: Tote und in Klammern schwer Verwundete.\n")?;
     let legs = 1..8;
     let names: Vec<String> = legs.clone().map(|leg| format!("{}", leg + 1)).collect();
@@ -141,7 +182,7 @@ fn by_leg(text: &mut String, groups: &[Group]) -> Result {
             .clone()
             .map(|leg| {
                 let stretches = group.stories.iter().flat_map(|story| &story.stretches);
-                let there: Vec<&Stretch> = stretches.filter(|s| s.land == Biome::Ruins && s.leg == leg).collect();
+                let there: Vec<&Stretch> = stretches.filter(|s| s.land == land && s.leg == leg).collect();
                 let mean = |value: fn(&Stretch) -> f64| number(mean(there.iter().map(|s| value(s))));
                 format!("{} ({})", mean(|s| s.deaths.len() as f64), mean(|s| f64::from(s.felled)))
             })

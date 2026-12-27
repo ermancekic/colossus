@@ -1,21 +1,35 @@
-//! How the players cross the Dune Sea: from shade to shade, with a rest wherever
-//! nobody lies in it.
+//! How the players cross the Dune Sea: from shade to shade, with a rest where it is
+//! worth one, and through the night without any.
 
+use super::habits::Crossing;
 use super::{Player, View};
-use colossus_sim::api::{BeastMotion, Command, FoeKind, Gauge, LandHud, MarkHud, Pace};
+use colossus_sim::api::{BeastMotion, Command, DayPart, FoeKind, Gauge, LandHud, MarkHud, Pace};
 
-/// Heat from which on a rest under the ribs is worth it, and at which they walk on,
-/// permille.
-const TOO_HOT: i32 = 250;
-const COOL: i32 = 40;
 /// In the sun they only stop for a beast that would not get any further, permille.
 const SPENT: i32 = 60;
-/// With the frost so many ticks behind nobody stops to cool down.
+/// With the frost so many ticks behind nobody stops to cool down, or to gather strength
+/// for the next stretch.
 const NO_TIME: u32 = 200;
+const SOME_TIME: u32 = 600;
+/// Strength below which a rest in the shade is worth it anyway, and from which on it is
+/// enough, permille.
+const WEARY: i32 = 550;
+const FRESH: i32 = 850;
+/// Ticks before those under the mounds get up at which it is time to go.
+const IN_TIME: u32 = 14;
+/// Whoever runs needs so much strength, and does it in time if the next shade would be
+/// too far otherwise, permille.
+const RUNS_WITH: i32 = 350;
+const TOO_HOT: i32 = 900;
+/// Ticks it is worth to wait for the dark, for whoever has planned that and for whoever
+/// happens to stand there, and lead that has to be left then.
+const LONG_WAIT: u32 = 1_300;
+const SHORT_WAIT: u32 = 350;
+const LEAD_LEFT: u32 = 450;
 
 impl View<'_> {
     fn heat(&self) -> Option<&LandHud> {
-        self.hud.land.as_ref().filter(|land| land.gauge == Gauge::Heat && !land.over)
+        self.hud.land.as_ref().filter(|land| land.gauge == Gauge::Heat)
     }
 
     /// Somebody lies under the ribs we are walking through.
@@ -24,11 +38,21 @@ impl View<'_> {
         self.hud.route.marks.iter().any(taken)
     }
 
-    /// Out in the sun a rest gives little strength and a lot of heat, and beside the
-    /// mounds it wakes somebody.
+    /// Out in the sun a rest gives little strength and a lot of heat, beside the mounds it
+    /// wakes somebody, and tonight it brings visitors.
     pub(super) fn bakes(&self) -> bool {
-        let sun = self.heat().is_some_and(|land| land.out.is_none() && land.trend > 0);
-        (sun || self.beside_mounds()) && self.hud.beast.stamina > SPENT
+        let bad = |land: &LandHud| land.out.is_none() && land.trend > 0 || land.dawn.is_some();
+        (self.heat().is_some_and(bad) || self.beside_mounds()) && self.hud.beast.stamina > SPENT
+    }
+
+    /// Ticks until it is dark, by day.
+    fn dark_in(&self) -> Option<u32> {
+        let sky = &self.hud.sky;
+        match sky.part {
+            DayPart::Day if sky.left > 0 => Some(sky.left + 300),
+            DayPart::Evening => Some(sky.left),
+            _ => None,
+        }
     }
 }
 
@@ -36,17 +60,46 @@ impl Player {
     /// Rests under the ribs, and walks on into the light as soon as somebody has got up
     /// there. Who does not mind the beast does not mind how hot it gets.
     pub(super) fn keep_cool(&mut self, view: &View, todo: &mut Vec<Command>) {
-        let Some(land) = view.heat().filter(|_| self.habits.care.calms) else { return };
-        let hud = view.hud;
-        let dry = view.number(FoeKind::Dry) > 0;
-        if dry && land.out.is_some() && hud.beast.pace == Pace::Rest {
+        self.runs = false;
+        let Some(land) = view.heat() else { return };
+        let cool = self.habits.cool;
+        if !self.random.chance(cool.heeds) {
+            return;
+        }
+        let (hud, dry) = (view.hud, view.number(FoeKind::Dry) > 0);
+        let fights = cool.crossing == Crossing::Shade;
+        if dry && !fights && hud.beast.pace == Pace::Rest {
             (self.resting, self.still) = (false, false);
             todo.push(Command::SetPace { pace: Pace::Steady });
             return;
         }
-        let stands = hud.beast.motion == BeastMotion::Resting;
-        let hot = land.value > if stands { COOL } else { TOO_HOT };
-        let free = !dry && !view.beside_mounds();
-        self.still |= land.out.is_some() && free && hot && hud.frost.lead > NO_TIME;
+        let mounds = view.beside_mounds();
+        let blows = &hud.war.blows;
+        if fights && mounds && blows.stomp == 0 && blows.under_hooves > 0 {
+            todo.push(Command::Stomp);
+        }
+        self.still |= land.out.is_some() && self.stays(view, land, mounds || dry);
+        let far = land.shade.as_ref().is_some_and(|shade| shade.value >= TOO_HOT) || land.ticks.is_some();
+        let hurries = cool.crossing == Crossing::Haste || far && land.value > cool.stops;
+        self.runs = hurries && !dry && land.out.is_none() && land.trend > 0 && hud.beast.stamina > RUNS_WITH;
+    }
+
+    /// Whether it is worth to stand in this shade, or to go on standing there.
+    fn stays(&self, view: &View, land: &LandHud, taken: bool) -> bool {
+        let (hud, cool) = (view.hud, self.habits.cool);
+        let (beast, lead) = (&hud.beast, hud.frost.lead);
+        let stands = beast.motion == BeastMotion::Resting;
+        if cool.crossing == Crossing::Haste || land.dawn.is_some() || lead < NO_TIME {
+            return false;
+        }
+        let hot = land.value > if stands { cool.goes_on } else { cool.stops };
+        if taken && cool.crossing != Crossing::Shade {
+            // A few breaths, as long as nobody stirs.
+            return hot && land.stirs.is_none_or(|left| left > IN_TIME) && !land.trap;
+        }
+        let weary = beast.stamina < if stands { FRESH } else { WEARY };
+        let waits = if cool.crossing == Crossing::Night { LONG_WAIT } else { SHORT_WAIT };
+        let night = view.dark_in().is_some_and(|left| left < waits && lead > left + LEAD_LEFT);
+        hot || weary && lead > SOME_TIME || night && !taken
     }
 }

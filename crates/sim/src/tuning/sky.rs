@@ -1,7 +1,7 @@
 //! Day, night and weather in numbers. What they change stands in tables, as
 //! permille more or less than usual; the rules read it through `climate.rs`.
 
-use super::{BROKEN_BELOW, DOWN_BELOW};
+use super::{BROKEN_BELOW, DOWN_BELOW, LIMPS_BELOW};
 use crate::api::{DayPart, SkyPower, Weather};
 
 /// Ticks of each part of the day, in the order of [`DayPart::ALL`]. Whoever works
@@ -35,8 +35,8 @@ pub static WEATHERS: [Changes; Weather::ALL.len()] = [
     &[(SkyPower::Sway, 600), (SkyPower::Pace, -100)],
     // In the fog nobody finds us, but we have to feel our way.
     &[(SkyPower::Sight, -650), (SkyPower::Aim, -500), (SkyPower::Pace, -150)],
-    // Sand.
-    &[(SkyPower::Sight, -500), (SkyPower::Aim, -300), (SkyPower::Garden, -1_000), (SkyPower::Pace, -100)],
+    // In the sand no arrow finds anybody.
+    &[(SkyPower::Sight, -500), (SkyPower::Aim, -1_000), (SkyPower::Garden, -1_000), (SkyPower::Pace, -100)],
 ];
 /// What each of them adds to or takes from the mood of the beast, permille.
 pub const MOOD_WEATHER: [i32; Weather::ALL.len()] = [-20, -60, 0, -60];
@@ -125,3 +125,7 @@ pub const FOG_CLOSES: i32 = 20;
 /// before they go down.
 pub const SAND_HURTS: i32 = 700;
 pub const SAND_LEAVES: i32 = DOWN_BELOW + 50_000;
+/// Below this they turn back before they can only limp, and the most it takes from
+/// travellers on their way to the rope.
+pub const SAND_TURNS: i32 = LIMPS_BELOW + 100_000;
+pub const SAND_WEARS: i32 = 300_000;

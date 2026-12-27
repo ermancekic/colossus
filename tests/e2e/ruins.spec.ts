@@ -15,14 +15,9 @@ const listeners = (page: Page) => page.getByRole('status', { name: 'They are her
 /** The keys that hop on their buttons, because that is the thing to do now. */
 const calling = (page: Page) => page.locator('.call').allTextContents();
 
-/** The first of them get up, not more of them. */
-const doors = () =>
-  scene('doors', 50, (events, hud) =>
-    events.some((event) => {
-      if (event.ev !== 'hushed_wake' || !alone(hud())) return false;
-      return hud().war.here.every(({ count }) => count === event.count);
-    }),
-  );
+/** The city is about to notice our town. */
+const loudTown = changed(read('full-town'), (state) => inTheRuins(state, { stir: 600_000, beds: 9 }));
+const doors = () => sceneAfter(loudTown, 'doors', 50, (events, hud) => has(events, 'hushed_wake') && alone(hud()));
 
 test('wake the Fallen City and get away by standing still and holding on', async ({ page }) => {
   await playFile(page, doors());
@@ -68,10 +63,9 @@ test('the fork tells what the Fallen City would hear of our town', async ({ page
 
 test('on a small laptop the words below the belt do not touch each other', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  const city = changed(read('full-town'), (state) => inTheRuins(state, { stir: 600_000, beds: 9 }));
   await playFile(
     page,
-    sceneAfter(city, 'nearly awake', 10, (events) => has(events, 'land_warns')),
+    sceneAfter(loudTown, 'nearly awake', 10, (events) => has(events, 'land_warns')),
   );
   await expect(heard(page)).toBeVisible();
   const boxes = await page.locator('.belt-captions > *').evaluateAll((all) =>

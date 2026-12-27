@@ -441,6 +441,12 @@ impl Route {
         self.add_site(x, kind, leg.biome, kind.spec().amount.1).mirage = true;
     }
 
+    /// Wood near `x` that the wind has blown free. Returns its id.
+    pub fn add_wreck(&mut self, x: i32) -> u32 {
+        let x = self.room_near(x, x);
+        self.add_site(x, SiteKind::Grove, self.leg.biome, WRECK_WOOD).id
+    }
+
     fn add_site(&mut self, x: i32, kind: SiteKind, biome: Biome, amount: i32) -> &mut Site {
         let index = self.sites.iter().take_while(|site| site.x < x).count();
         let id = self.next_site;
@@ -511,6 +517,11 @@ impl Route {
     /// Ticks the frost needs to reach the tail if the beast stood still.
     pub fn lead(&self, beast_x: i32) -> u32 {
         self.frost_ticks(self.frost_distance(beast_x).max(0))
+    }
+
+    /// The same after so many ticks, if the beast is at `beast_x` by then.
+    pub fn lead_in(&self, beast_x: i32, ticks: u32) -> u32 {
+        self.frost_ticks((self.frost_distance(beast_x) - self.frost_speed() * ticks.cast_signed()).max(0))
     }
 
     /// Ticks the frost needs for a way.

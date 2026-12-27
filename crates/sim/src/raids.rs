@@ -197,7 +197,7 @@ impl Sim {
             if let Some(coming) = &mut self.war.coming {
                 coming.scout = true;
             }
-        } else {
+        } else if !self.dry_hold_the_gate() {
             let (foes, ahead) = self.muster(plan.danger);
             self.announce(foes, ahead);
         }
@@ -260,6 +260,7 @@ impl Sim {
                 roll < 0
             })
             .map_or(fighter, |(kind, ..)| *kind);
+        let lead = raiders.gate.filter(|_| last).unwrap_or(lead);
         self.war.last_lead = Some(lead);
 
         let mut counts = [0; FoeKind::ALL.len()];
@@ -597,8 +598,8 @@ impl Sim {
         let Courage { heart, usual, steady } = self.courage(&raid);
         let beaten = raid.size >= 2 && fighters * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
-        // Those who hear us never have enough of it.
-        let bored = raid.age > patience && !self.lands.ruins.awake;
+        // Those who hear us or thirst never have enough of it.
+        let bored = raid.age > patience && !self.lands.ruins.awake && !self.dry_are_up();
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || bored) {
             self.break_raid(!bored && fighters * 1_000 > raid.size * usual);
             return;

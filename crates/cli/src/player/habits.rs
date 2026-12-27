@@ -133,6 +133,30 @@ pub struct Stealth {
     pub mutes: bool,
 }
 
+/// How somebody crosses the dunes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Crossing {
+    /// Rests where nobody lies, and takes a few breaths where somebody does.
+    Judged,
+    /// Never stops, and runs from shade to shade.
+    Haste,
+    /// Rests in every shade and fights whoever lies there.
+    Shade,
+    /// Waits for the evening in the free shade and walks through the night.
+    Night,
+}
+
+#[derive(Clone, Copy)]
+pub struct Cool {
+    pub crossing: Crossing,
+    /// Heat from which on a rest under the ribs is worth it, and at which it goes on,
+    /// permille.
+    pub stops: i32,
+    pub goes_on: i32,
+    /// Chance to think of it, percent per look.
+    pub heeds: usize,
+}
+
 /// What somebody makes of night and weather.
 #[derive(Clone, Copy)]
 pub struct Heed {
@@ -162,6 +186,7 @@ pub struct Habits {
     pub strikes: bool,
     /// `None`: is as loud as ever, and fights whoever wakes from it.
     pub stealth: Option<Stealth>,
+    pub cool: Cool,
     pub sky: Heed,
     /// Burns the road when the frost is only so many ticks behind, or when
     /// something comes from behind and there is wood to spare.
@@ -183,7 +208,12 @@ const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: 
 const QUIET: Option<Stealth> = Some(Stealth { stops: 650, goes_on: 150, holds: true, mutes: true });
 const CLUMSY: Option<Stealth> = Some(Stealth { stops: 850, goes_on: 450, holds: false, mutes: false });
 /// Heeds nobody until they stand between us, and only then does what the game advises.
-const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
+pub const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
+
+/// Knows where to rest, has only noticed that it is hot, and does not care.
+const SHADED: Cool = Cool { crossing: Crossing::Judged, stops: 250, goes_on: 40, heeds: 100 };
+const SUNBURNT: Cool = Cool { stops: 600, goes_on: 300, heeds: 35, ..SHADED };
+const BAKED: Cool = Cool { heeds: 0, ..SHADED };
 
 /// Makes the most of it, and has only noticed that there is something.
 const WEATHERED: Heed = Heed { sleeps_below: 700, plans: true, sits: true, holds: 30, roars: true, heeds: 100 };
@@ -222,6 +252,7 @@ pub const CAREFUL: Habits = Habits {
     },
     strikes: true,
     stealth: QUIET,
+    cool: SHADED,
     sky: WEATHERED,
     burns_below: 700,
     taste: Taste::Weighs,
@@ -257,6 +288,7 @@ const NEWCOMER: Habits = Habits {
     },
     strikes: true,
     stealth: CLUMSY,
+    cool: SUNBURNT,
     sky: SURPRISED,
     burns_below: 450,
     taste: Taste::Feels,
@@ -300,6 +332,7 @@ const RACER: Habits = Habits {
     stealth: None,
     care: Care { ..CAREFUL.care },
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
+    cool: Cool { crossing: Crossing::Haste, ..SHADED },
     // No time to read.
     taste: Taste::Whim,
     burns_below: 200,
@@ -329,6 +362,7 @@ pub const NEGLECTFUL: Habits = Habits {
         ..CAREFUL.town
     },
     burns_below: 0,
+    cool: BAKED,
     sky: Heed { sleeps_below: 0, sits: false, ..SURPRISED },
     ..CAREFUL
 };
@@ -442,6 +476,7 @@ const RECKLESS: Habits = Habits {
 pub const CARELESS: Habits = Habits {
     care: Care { feeds_below: 0, leaves: 9, scratches_below: 0, grants_wishes: false, calms: false },
     travel: Travel { rests: (0, 0), pace: Pace::Fast, flees: 0, waits: false, route: Route::Short },
+    cool: BAKED,
     burns_below: 0,
     ..CAREFUL
 };
@@ -499,6 +534,26 @@ pub fn manners() -> [Habits; 9] {
     ]
 }
 
+/// In haste, from shade to shade or at night through every dune there is, with the same
+/// three towns.
+pub fn crossings() -> [Habits; 9] {
+    let through = |name, crossing, habits: Habits| {
+        let cool = Cool { crossing, ..SHADED };
+        Habits { name, cool, ..habits.going(Route::Seek(Biome::Desert)) }
+    };
+    [
+        through("sorgfältig, eilig", Crossing::Haste, CAREFUL),
+        through("sorgfältig, ruhig", Crossing::Shade, CAREFUL),
+        through("sorgfältig, nachts", Crossing::Night, CAREFUL),
+        through("kriegerisch, eilig", Crossing::Haste, WARLIKE),
+        through("kriegerisch, ruhig", Crossing::Shade, WARLIKE),
+        through("kriegerisch, nachts", Crossing::Night, WARLIKE),
+        through("wehrlos, eilig", Crossing::Haste, UNARMED),
+        through("wehrlos, ruhig", Crossing::Shade, UNARMED),
+        through("wehrlos, nachts", Crossing::Night, UNARMED),
+    ]
+}
+
 /// The careful player without a single weapon.
 const UNARMED: Habits = Habits {
     name: "baut keine Verteidigung",
@@ -523,7 +578,7 @@ const UNARMED: Habits = Habits {
 };
 
 /// The careful player with exactly one habit changed.
-pub const DECISIONS: [Habits; 11] = [
+pub const DECISIONS: [Habits; 12] = [
     Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
     Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
     Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
@@ -566,6 +621,7 @@ pub const DECISIONS: [Habits; 11] = [
         ..CAREFUL
     },
     Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
+    Habits { name: "achtet nicht auf die Hitze", cool: BAKED, ..CAREFUL },
     Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
     Habits {
         name: "opfert ein Mal am Blutaltar",
