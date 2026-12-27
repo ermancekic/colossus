@@ -383,7 +383,8 @@ export class People {
         break;
       case 'air':
         out.x = x - moment.beastX;
-        out.y = -height;
+        // Whoever falls into the water does not fall through it.
+        out.y = -Math.max(height, this.#scene.water.surface(out.x));
         break;
       default:
         out.y = back.surface(x);

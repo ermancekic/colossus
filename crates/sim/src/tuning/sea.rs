@@ -47,6 +47,8 @@ pub const WAVE_TEARS: i32 = 100;
 /// each permille that we are too heavy, and at most, permille.
 pub const WAVE_WASHES: i32 = 1_500;
 pub const WAVE_WASHES_MOST: i32 = 400;
+/// How deep they fall then: a splash, and they swim.
+pub const WASHED_FROM: i32 = 12_000;
 
 /// The beast goes under with all that on its back: health it loses to each wave for every
 /// permille that we are too heavy, permille.

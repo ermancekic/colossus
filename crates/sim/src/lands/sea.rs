@@ -271,6 +271,8 @@ impl Sim {
             if stands && self.rng.chance(risk) {
                 names.push(person.name());
                 self.throw_off(index, Loss::Drowned);
+                // The water is up to our planks, so it is not far.
+                self.people[index].h = WASHED_FROM;
             }
         }
         names
