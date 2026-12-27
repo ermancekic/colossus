@@ -345,12 +345,14 @@ impl Sim {
     /// From now on nothing hurts and nothing is missing. `None` if that cannot happen to
     /// them, or has already.
     pub(crate) fn make_bloom(&mut self, id: u32, source: BloomSource) -> Option<String> {
-        let may = |person: &&mut Resident| person.id == id && person.on_back() && !person.blooms();
+        // Whoever sits at a table down there blooms as well, and comes back up like that.
+        let there = |person: &Resident| person.on_back() || matches!(person.act, Act::Errand { .. });
+        let may = |person: &&mut Resident| person.id == id && there(person) && !person.blooms();
         let person = self.people.iter_mut().filter(may).find(|person| person.gone.is_none())?;
         person.bloom = Some(Bloom { source, falls: None, held: None, torn: false });
         person.happy = person.happy.max(40);
         // They get up from their beds, and forget what they were about to do.
-        let busy = matches!(person.act, Act::Work { .. } | Act::Build { .. } | Act::Haul { .. });
+        let busy = matches!(person.act, Act::Work { .. } | Act::Build { .. } | Act::Haul { .. } | Act::Errand { .. });
         if !busy && !person.act.leisure() && person.place != Place::Ladder {
             person.act = Act::Stand { left: 0 };
         }
@@ -451,8 +453,8 @@ impl Sim {
     }
 
     /// Everybody healthy takes one of them in their arms, first of all their friends.
-    fn take_hold(&mut self) {
-        let holds = self.beast.bracing;
+    pub(crate) fn take_hold(&mut self) {
+        let holds = self.beast.bracing && self.wood_calls();
         for index in 0..self.people.len() {
             let person = self.people[index];
             let Some(bloom) = person.bloom else { continue };

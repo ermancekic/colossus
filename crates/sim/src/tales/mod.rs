@@ -131,7 +131,11 @@ fn echoes(x: i32) -> u32 {
 
 /// How far before it the beast stops.
 fn halt(kind: Encounter) -> i32 {
-    if WIDE.contains(&kind) { TALE_HALT_WIDE } else { TALE_HALT }
+    match kind {
+        Encounter::LaidTable => TALE_HALT_TABLE,
+        _ if WIDE.contains(&kind) => TALE_HALT_WIDE,
+        _ => TALE_HALT,
+    }
 }
 
 fn several<const N: usize>(gifts: [Gift; N]) -> Vec<GiftHud> {
@@ -423,7 +427,9 @@ impl Sim {
         if (answer.hands > 0 || climbs) && self.town.ropes().next().is_none() {
             return Err(Reject::NoLift);
         }
-        if answer.hands > 0 && self.errand_hands().next().is_none() {
+        // Everybody may sit down at a table, also whoever is too hungry to work.
+        let works = answer.hands > 0 && answer.good.0 != Ending::TableSat;
+        if works && self.errand_hands().next().is_none() {
             return Err(Reject::NoHands);
         }
         match answer.good.0 {

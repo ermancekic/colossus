@@ -352,6 +352,20 @@ test('an icon is found by its name, whatever sheet it is on', () => {
   expect(twice, 'an icon with a name that another sheet has already is never shown').toEqual(['stomp', 'hound']);
 });
 
+const DEEP: NonNullable<AlertFacts['deep']> = {
+  over: 60,
+  time: '0:30',
+  waits: '0:31',
+  takes: '4 wood',
+  hurt: 0,
+  tears: null,
+  chokes: '2%',
+  out: null,
+  wave: null,
+  holds: false,
+  still: false,
+  lies: false,
+};
 const FACTS: AlertFacts = {
   beast: 'Bramble',
   lean: 0,
@@ -472,7 +486,15 @@ test('the book tells what became of the calf', () => {
 test('in the middle of a fight every line is short enough to be read', () => {
   // As many bold letters as fit beside the beast.
   const most = 25;
+  const deep = { ...DEEP, time: null, wave: '0:12' };
+  const calls = { count: 3, calls: null, holds: false };
   const told = [
+    t.alerts.edge({ ...FACTS, brief: true, edge: calls }),
+    t.alerts.edge({ ...FACTS, brief: true, edge: { ...calls, holds: true } }),
+    t.alerts.edge({ ...FACTS, brief: true, edge: { ...calls, calls: '0:12' } }),
+    t.alerts.deep({ ...FACTS, brief: true, deep }),
+    t.alerts.deep({ ...FACTS, brief: true, deep: { ...deep, holds: true } }),
+    t.alerts.deep({ ...FACTS, brief: true, deep: DEEP }),
     t.alerts.stirring({ ...FACTS, brief: true }),
     t.alerts.stirring({ ...FACTS, brief: true, awake: true }),
     t.shakenBriefly(0, 1, 15),
@@ -482,6 +504,12 @@ test('in the middle of a fight every line is short enough to be read', () => {
     t.shakenBriefly(0, 0, 0),
   ];
   expect(told).toEqual([
+    'Hold on (X), keep walking',
+    'Good. Keep walking.',
+    'The wood will call us',
+    'Hold on (X), keep walking',
+    'Next wave: 0:12',
+    'Too heavy for the deep',
     'Something turns over',
     'They are awake',
     '1 thrown off, 15 damaged',

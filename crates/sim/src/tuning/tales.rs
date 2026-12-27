@@ -30,7 +30,11 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 14] = [
+/// Nothing is as long as the laid table, and whoever sits there is to be seen.
+pub const TALE_HALT_TABLE: i32 = 370_000;
+/// Where they sit, from its middle: at every place with a lamp.
+pub const TABLE_SEATS: [i32; 5] = [-39_000, -21_000, -3_000, 49_000, 68_000];
+pub const WIDE: [Encounter; 15] = [
     Encounter::DeadGiant,
     Encounter::BurningVillage,
     Encounter::GreatHorn,
@@ -44,6 +48,7 @@ pub const WIDE: [Encounter; 14] = [
     Encounter::TheShip,
     Encounter::LaidTable,
     Encounter::NobodyDiesHere,
+    Encounter::GapInTheRing,
     Encounter::RedCaps,
 ];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
@@ -645,7 +650,7 @@ pub const CALF_THANKS: i32 = 150;
 pub const CALF_TRACK: i32 = 600_000;
 
 static LAID_TABLE: [Choice; 3] = [
-    Choice { stand: 160, ..answer(Ending::TableSat, Deal { spirit: 120, ..NOTHING }) },
+    Choice { stand: 200, hands: 4, ..answer(Ending::TableSat, Deal { spirit: 120, ..NOTHING }) },
     // They come to ask for their pots.
     Choice {
         stand: 80,

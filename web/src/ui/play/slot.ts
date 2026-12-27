@@ -94,6 +94,8 @@ export function forkWaits(
   { route, beast, encounter, land, war }: Pick<Hud, 'route' | 'war' | 'beast' | 'encounter' | 'land'>,
   held: boolean,
 ): boolean {
+  // Nobody lets go of a friend to read a card. There was time for that before.
+  if (isCalled({ land })) return true;
   const left = route.fork?.ticks ?? 0;
   const told = isHush({ war }) || isDry({ war }) || isHosted({ war });
   if (held || told || isWading({ land }) || encounter?.state === 'busy') return isStill(beast) || left > FORK_PRESSES;

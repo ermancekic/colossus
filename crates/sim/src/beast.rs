@@ -728,6 +728,7 @@ impl Sim {
         }
         self.beast.bracing = on;
         self.beast.brace_left = BRACE_TICKS;
+        self.take_hold();
         Ok(())
     }
 

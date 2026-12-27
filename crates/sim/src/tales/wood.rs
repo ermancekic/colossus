@@ -3,10 +3,15 @@
 use crate::Sim;
 use crate::api::{Aftermath, BloomSource, Ending, Event, Gift, GiftHud, Reject};
 use crate::names;
-use crate::people::Resident;
+use crate::people::{Act, Resident};
 use crate::tuning::*;
 
 impl Resident {
+    /// Up here, or down there for all of us.
+    fn is_with_us(&self) -> bool {
+        self.gone.is_none() && (self.on_back() || matches!(self.act, Act::Errand { .. }))
+    }
+
     /// Ill or wounded, and here.
     fn needs_nurse(&self) -> bool {
         let hurt = self.coughs() || self.life < LIMPS_BELOW;
@@ -27,7 +32,7 @@ impl Sim {
     }
 
     fn can_be_happy(&self) -> Vec<u32> {
-        let may = |person: &&Resident| person.on_back() && !person.blooms() && person.gone.is_none();
+        let may = |person: &&Resident| person.is_with_us() && !person.blooms();
         self.people.iter().filter(may).map(|person| person.id).collect()
     }
 
@@ -35,14 +40,19 @@ impl Sim {
         if self.people.iter().any(Resident::needs_nurse) { Ok(()) } else { Err(Reject::NobodyHurt) }
     }
 
-    /// Everybody has two helpings. Some sit there for a little longer than the others.
+    /// Everybody has two helpings. Some sit there for a little longer than the others, first
+    /// of all whoever we have seen there.
     pub(super) fn sit_at_table(&mut self) {
-        for person in self.people.iter_mut().filter(|person| person.on_back()) {
+        for person in self.people.iter_mut().filter(|person| person.is_with_us()) {
             (person.fed, person.cooked) = (FULL, true);
         }
-        let mut ids = self.can_be_happy();
-        for _ in 0..TABLE_BLOOMS.min(ids.len()) {
-            let id = ids.swap_remove(self.rng.below(ids.len() as u32) as usize);
+        let (sat, mut others): (Vec<u32>, Vec<u32>) =
+            self.can_be_happy().into_iter().partition(|id| self.person(*id).is_some_and(|person| !person.on_back()));
+        let mut happy: Vec<u32> = sat.into_iter().take(TABLE_BLOOMS).collect();
+        while happy.len() < TABLE_BLOOMS && !others.is_empty() {
+            happy.push(others.swap_remove(self.rng.below(others.len() as u32) as usize));
+        }
+        for id in happy {
             self.tell_of_bloom(id, BloomSource::Table);
         }
     }

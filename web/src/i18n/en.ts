@@ -394,7 +394,7 @@ const events: EventTexts = {
   frost_near: () => 'The Frost is close. Breath turns white.',
   frost_here: () => 'The Frost has caught us.',
   frost_gone: () => 'The Frost falls behind.',
-  more_coming: ([e]) => `Here come the others: ${counted(e!.foes)}.`,
+  more_coming: ([e]) => `The others: ${counted(e!.foes)}.`,
   burnt_for_road: ([e]) => `${TheHouse(e!)} goes into the fire.`,
   road_lit: () => 'We burn the road behind us.',
   frost_shies: ([e]) =>
@@ -791,7 +791,7 @@ export interface AlertFacts {
   /** The Gray Fever, while somebody has it. */
   fever: FeverHud | null;
   /** So many hear the edge of the wood and have nobody, or will hear it in this time. */
-  edge: { count: number; calls: string | null } | null;
+  edge: { count: number; calls: string | null; holds: boolean } | null;
   /** Whoever is among the houses only wants to put an arm around us. */
   hosts: boolean;
   /** The deep ahead or the one we are in, and how long whoever it is about can still swim. */
@@ -1899,12 +1899,12 @@ export const t = {
     },
     edge: ({ edge, brief }) => {
       const { calls, soon, briefly } = gauges.bloom.edge;
-      if (brief || !edge) return briefly;
+      if (brief || !edge) return briefly(edge);
       return edge.calls === null ? calls(edge.count) : soon(edge.count, edge.calls);
     },
     deep: ({ deep, brief }) => {
       const { ahead, inside, briefly } = gauges.draft.worry;
-      if (brief || !deep) return briefly;
+      if (brief || !deep) return briefly(deep);
       return deep.time === null ? inside(deep) : ahead(deep);
     },
     swims: ({ person, swims, brief }) => {

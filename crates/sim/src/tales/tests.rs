@@ -558,6 +558,40 @@ fn hands_are_fetched_from_table_and_bed() {
     assert_eq!(sim.hud().encounter.unwrap().choices[0].blocked, Some(Reject::NoHands));
 }
 
+#[test]
+fn four_of_us_sit_down_at_the_laid_table_and_get_up_with_a_smile() {
+    let mut sim = meet(4, Encounter::LaidTable);
+    // Whoever is too hungry to work is not too hungry for this.
+    for person in &mut sim.people {
+        person.fed = 0;
+    }
+    assert_eq!(sim.hud().encounter.unwrap().choices[0].blocked, None);
+    for person in &mut sim.people {
+        person.fed = FULL / 2;
+    }
+    sim.apply(&Command::Decide { choice: 0 }).unwrap();
+    let table = sim.tales.wayside.unwrap().x;
+    let mut sat = Vec::new();
+    for _ in 0..900 {
+        let events = run(&mut sim, 1);
+        let eats = |person: &&Resident| person.doing == Doing::Eat && person.place == Place::Ground;
+        let now: Vec<(u32, i32)> = sim.people.iter().filter(eats).map(|person| (person.id, person.x)).collect();
+        for (n, (_, x)) in now.iter().enumerate() {
+            assert!(TABLE_SEATS.contains(&(x - table)) && now[..n].iter().all(|(_, other)| other != x), "{now:?}");
+        }
+        if now.len() > sat.len() {
+            sat = now;
+        }
+        if events.iter().any(|event| matches!(event, Event::EncounterEnds { .. })) {
+            break;
+        }
+    }
+    assert_eq!(sat.len(), 4, "{sat:?}");
+    assert!(sat.iter().all(|(id, _)| sim.person(*id).unwrap().blooms()));
+    run(&mut sim, 400);
+    assert!(sat.iter().all(|(id, _)| sim.person(*id).is_some_and(Resident::on_back)), "they come back up");
+}
+
 // --------------------------------------------------------- what comes later
 
 fn attack(sim: &mut Sim) {

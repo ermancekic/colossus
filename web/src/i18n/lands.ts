@@ -292,6 +292,9 @@ interface HeatWords extends GaugeWords {
 }
 
 /** What the edge of the wood is about. Whatever is `null` is not so. */
+/** As long as a line may be in the middle of a fight. */
+const HOLD_AND_WALK = 'Hold on (X), keep walking';
+
 interface EdgeFacts {
   /** Until it calls. `null` while it does. */
   calls: string | null;
@@ -320,7 +323,8 @@ interface BloomWords extends GaugeWords {
   edge: {
     soon: (count: number, time: string) => string;
     calls: (count: number) => string;
-    briefly: string;
+    /** The one line there is room for when there is danger as well: what to do. */
+    briefly: (edge: Pick<EdgeFacts, 'calls' | 'holds'> | null) => string;
     remedy: (facts: EdgeFacts) => string;
   };
   /** On the card of a building. */
@@ -389,7 +393,7 @@ interface DraftWords extends GaugeWords {
   worry: {
     ahead: (facts: DeepFacts) => string;
     inside: (facts: DeepFacts) => string;
-    briefly: string;
+    briefly: (deep: DeepFacts | null) => string;
     remedy: (facts: DeepFacts) => string;
   };
   swims: { worry: (name: string, time: string) => string; briefly: string; remedy: (wades: boolean) => string };
@@ -607,7 +611,10 @@ export const gauges: {
         count === 0
           ? 'The wood calls, and we hold on'
           : `${capital(f.words(count))} of us ${count === 1 ? 'wants' : 'want'} to stay`,
-      briefly: 'The wood calls',
+      briefly: (edge) => {
+        if (!edge || edge.calls) return 'The wood will call us';
+        return edge.holds ? 'Good. Keep walking.' : HOLD_AND_WALK;
+      },
       remedy: ({ calls, out, tears, loose, holds, lies }) => {
         if (calls) return 'Then hold on (X), and do not stop.';
         if (lies)
@@ -716,7 +723,11 @@ export const gauges: {
     worry: {
       ahead: ({ over, time }) => `${f.percent(over)} too heavy for the deep: ${time}`,
       inside: ({ wave }) => (wave ? `A wave comes over us: ${wave}` : 'The sea takes what is too much'),
-      briefly: 'Too heavy for the deep',
+      briefly: (deep) => {
+        if (!deep || deep.time) return 'Too heavy for the deep';
+        if (!deep.holds) return HOLD_AND_WALK;
+        return deep.wave ? `Next wave: ${deep.wave}` : 'Good. Keep walking.';
+      },
       remedy: ({ time, waits, takes, chokes, wave, out, holds, still, lies }) => {
         if (time) {
           if (still) return `The ebb helps us: dry in ${waits}. Or throw something overboard (I).`;
