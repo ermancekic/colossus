@@ -97,8 +97,9 @@ Others walked this road before you. Each land is the grave of a town like yours,
 | **The Meadowlands** | *They thought there was time.* | Long and flat. Wood, berries, and grass for the beast. |
 | **The High Fells** | *They took the short way.* | Short and steep. Stone and herbs, no grass, and trolls that throw rocks. |
 | **The Fallen City** | *They were too loud.* | Everybody here has been asleep for three hundred years. Whisper. |
+| **The Dune Sea** | *They rested in the wrong place.* | Too hot by day, too crowded by night. Stone, wrecks, and three ribcages to rest in. |
 
-A desert, a fungal forest and a shallow sea are on their way.
+A fungal forest and a shallow sea are on their way.
 
 <p align="center">
   <img src="docs/bilder/readme/encounters.png" alt="Eight painted encounters: a crying calf of a colossus, masked riders with scales, the eye of the beast with two moons in it, a white stag, a dead giant with a silent town on its ribs, a trader weighing stone heads against bread, a giant horn, and a choir frozen while singing" width="100%"><br>
@@ -112,6 +113,7 @@ A desert, a fungal forest and a shallow sea are on their way.
 - **Gore crows and crag trolls** take your food and break your roofs.
 - **The Carrion Wyrm** breaks out of the ground once in a journey, right in front of you.
 - **The Hushed** are blind, wear nightshirts, and come to whatever is loudest.
+- **The Dry** lie under the sand in the shade. They drink your stores empty, and the light turns them to dust.
 
 You have guards, archers, boiling pitch and a ballista, and every one of them weighs something. Above all you have the beast: it stomps, tosses with its horns, roars, and shakes off whatever clings to it.
 
@@ -202,7 +204,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | Stage | | |
 | --- | --- | --- |
 | **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
-| **2. The whole world** | The Fallen City, night and weather, better buildings and the Gray Fever are in. Desert, fungal forest and shallow sea are next | In progress |
+| **2. The whole world** | The Fallen City, the Dune Sea, night and weather, better buildings and the Gray Fever are in. Fungal forest and shallow sea are next | In progress |
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | Planned |
 | **4. Polish** | A guided first journey, sound and music, fine balance | Planned |
 
