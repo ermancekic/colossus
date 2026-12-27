@@ -51,7 +51,7 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
     </td>
     <td width="50%" valign="top">
       <img src="docs/bilder/readme/encounter.png" alt="An encounter in a storm: a village burns by the road, with three answers and their prices" width="100%"><br>
-      <b>The road asks questions.</b> More than twenty painted encounters. Price and chance stand next to each answer. The rest shows later.
+      <b>The road asks questions.</b> More than thirty painted encounters. Price and chance stand next to each answer. The rest shows later.
     </td>
   </tr>
   <tr>
@@ -74,6 +74,26 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
       <b>And there is the Red Way.</b> A Blood Altar turns blood into food and a life into warmth. The beast grows stronger, redder, and greedy for more.
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/bilder/readme/dune-sea.png" alt="The beast walks through the ribs of a dead giant in the desert, half of it in their shade" width="100%"><br>
+      <b>Ask who lies in the shade.</b> The sun of the Dune Sea wears the beast down. Under old ribs it is cool, and somebody may have stopped there before you.
+    </td>
+    <td valign="top">
+      <img src="docs/bilder/readme/sporewood.png" alt="A forest of giant mushrooms at night, with mushroom caps growing on the tents of the town" width="100%"><br>
+      <b>Happiness is catching.</b> In the Sporewood your dinner grows on your own roofs. Whoever breathes it in never wants to leave.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/bilder/readme/shallow-sea.png" alt="The beast swims, the town is mirrored in the water, and a huge wave rolls towards it" width="100%"><br>
+      <b>The sea weighs what you keep.</b> Every deep lets only so much pass. Throw it overboard, wait for the ebb, or leave it to the waves.
+    </td>
+    <td valign="top">
+      <img src="docs/bilder/readme/herons.png" alt="Robbers in the masks of herons walk on stilts as high as masts behind the beast at night, with lanterns below their cloaks" width="100%"><br>
+      <b>Nothing is out of reach.</b> The Herons wade beside you and fish with long hooks in whatever stands highest. Sometimes they catch a person.
+    </td>
+  </tr>
 </table>
 
 ## What you decide
@@ -84,6 +104,7 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
 | **Every minute** | What to build, and where on the back? Who gets the food, the people or the beast? |
 | **Every few minutes** | The road forks. The long, mild way or the short, hard one? |
 | **When it gets dark** | Rest while the Frost gains on you, or walk a tired beast through the night? |
+| **When the water gets deep** | Throw the stores overboard, wait for the ebb while the Frost comes closer, or pay the sea? |
 | **When somebody coughs** | Give the sick a house of their own and somebody to sit by the door, or keep every hand at work and hope? |
 
 Everybody has a name, and the Book of Names keeps those who died. Improve a house, and it bears the name of somebody you lost. Lose Lowell’s Longhouse, and you lose Lowell twice.
@@ -97,8 +118,9 @@ Others walked this road before you. Each land is the grave of a town like yours,
 | **The Meadowlands** | *They thought there was time.* | Long and flat. Wood, berries, and grass for the beast. |
 | **The High Fells** | *They took the short way.* | Short and steep. Stone and herbs, no grass, and trolls that throw rocks. |
 | **The Fallen City** | *They were too loud.* | Everybody here has been asleep for three hundred years. Whisper. |
-
-A desert, a fungal forest and a shallow sea are on their way.
+| **The Dune Sea** | *They rested in the wrong place.* | Too hot by day, too crowded by night. Stone, wrecks, and three ribcages to rest in. |
+| **The Sporewood** | *They were happy here.* | Food and herbs everywhere, also on your roofs. The hard part is getting out again. |
+| **The Shallow Sea** | *They kept everything.* | Boats instead of boots, driftwood and fish. Three deeps that count every sack. |
 
 <p align="center">
   <img src="docs/bilder/readme/encounters.png" alt="Eight painted encounters: a crying calf of a colossus, masked riders with scales, the eye of the beast with two moons in it, a white stag, a dead giant with a silent town on its ribs, a trader weighing stone heads against bread, a giant horn, and a choir frozen while singing" width="100%"><br>
@@ -112,6 +134,9 @@ A desert, a fungal forest and a shallow sea are on their way.
 - **Gore crows and crag trolls** take your food and break your roofs.
 - **The Carrion Wyrm** breaks out of the ground once in a journey, right in front of you.
 - **The Hushed** are blind, wear nightshirts, and come to whatever is loudest.
+- **The Dry** lie under the sand in the shade. They drink your stores empty, and the light turns them to dust.
+- **The Hosts** are so glad to see you. They sit down beside somebody and put an arm around them.
+- **The Herons** walk on stilts as high as masts and fish for whatever you keep up on your decks.
 
 You have guards, archers, boiling pitch and a ballista, and every one of them weighs something. Above all you have the beast: it stomps, tosses with its horns, roars, and shakes off whatever clings to it.
 
@@ -202,7 +227,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | Stage | | |
 | --- | --- | --- |
 | **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
-| **2. The whole world** | The Fallen City, night and weather, better buildings and the Gray Fever are in. Desert, fungal forest and shallow sea are next | In progress |
+| **2. The whole world** | Four more lands, night and weather, better buildings and the Gray Fever | All in, being tested |
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | Planned |
 | **4. Polish** | A guided first journey, sound and music, fine balance | Planned |
 
