@@ -120,7 +120,7 @@ test('the advice before and in a deep changes with what we do', () => {
   const before = deepOf(hudOf(session))!;
   const { remedy } = t.gauges.draft.worry;
   expect(remedy(before)).toMatch(
-    /^It would cost \d+% health, .+\. Throw something overboard, or wait \d+:\d\d \(Q\)\.$/,
+    /^It would cost \d+% health, .+\. Throw something overboard \(I\), or wait \d+:\d\d \(Q\)\.$/,
   );
   const told = (facts: Partial<DeepFacts>) => remedy({ ...before, ...facts });
   expect(told({ chokes: null, takes: '2 herbs' })).toMatch(/^It would cost 2 herbs\. /);

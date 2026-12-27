@@ -23,7 +23,7 @@ test('the warning before a deep opens the stores, and what goes overboard makes 
   await expect(draft(page)).toContainText(/Deep in \d:\d\d, holds \d+%/);
   const warning = page.getByText(/\d+% too heavy for the deep: \d:\d\d/);
   await expect(warning).toBeVisible();
-  await expect(page.getByText(/It would cost .+ Throw something overboard, or wait/)).toBeVisible();
+  await expect(page.getByText(/It would cost .+ Throw something overboard \(I\), or wait/)).toBeVisible();
   const heavy = Number((await warning.textContent())!.match(/\d+/)![0]);
   await warning.click();
   const throwAway = button(page, /^Throw \d+ food overboard$/);

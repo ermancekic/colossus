@@ -246,7 +246,7 @@ const offences: Record<Offence, string> = {
 const raising: Record<Help, string> = {
   feed: 'Feed it (F).',
   scratch: 'Scratch it (S).',
-  lighten: 'Throw goods overboard.',
+  lighten: 'Throw goods overboard (I).',
 };
 
 const losses: Record<Loss, (names: string, several: boolean, beast: string) => string> = {
@@ -1904,7 +1904,7 @@ export const t = {
     beast_hurt: 'It needs food, rest and less load. Keepers heal it with herbs.',
     beast_angry: 'Scratch it (S), feed it (F), and mend what troubles it.',
     leaning: 'Move something heavy, or build on the lighter side.',
-    overloaded: 'Throw goods overboard or take something down.',
+    overloaded: 'Throw goods overboard (I) or take something down.',
     food_low: 'Send gatherers for food or build a Moss Garden.',
     no_food: 'Look for food by the road, or let the beast bleed for you.',
     people_hungry: 'They eat as soon as they get to the fire, if there is food.',
@@ -2067,7 +2067,7 @@ export const t = {
     },
     deep: {
       title: 'A deep lies ahead',
-      text: 'It weighs us: what is above its mark the waves take from everything that stands low. Throw something overboard, wait for the ebb (Q), or keep your goods on a high deck. In there hold on (X), and do not stop.',
+      text: 'It weighs us: what is above its mark the waves take from everything that stands low. Throw something overboard (I), wait for the ebb (Q), or keep your goods on a high deck. In there hold on (X), and do not stop.',
     },
     heron: {
       title: 'Robbers on stilts',
