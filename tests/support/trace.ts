@@ -105,6 +105,7 @@ const COMMANDS: Record<Command['do'], true> = {
   decide: true,
   send_hands: true,
   burn_road: true,
+  isolate: true,
 };
 
 /** Every land of the game. The type asks for a new one, too. */

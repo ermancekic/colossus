@@ -1,7 +1,8 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { peopleExtras, type PERSON_TAGS, type WOE_TAGS } from '../../assets/manifest';
+import { fx, peopleExtras, type PERSON_TAGS, type SpriteSpec, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
+import { mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
@@ -33,6 +34,8 @@ const TAG: Record<Doing, Tag> = {
   mourn: 'mourn',
   tend: 'mourn',
   bear: 'bear',
+  cough: 'hold',
+  watch: 'sit',
 };
 /** Their frames follow the way covered. */
 const STEPS: readonly Tag[] = ['walk', 'climb', 'limp', 'bear'];
@@ -49,6 +52,13 @@ const HEAD = 16;
 const BUBBLE_CYCLE_MS = 7000;
 const BUBBLE_SHOWN_MS = 3200;
 const ASLEEP = THOUGHT.indexOf('tired');
+const ILL = THOUGHT.indexOf('ill');
+/** The grey fever: at first and at its height. */
+const PALLOR = [0xc3cdb4, 0x93a29a] as const;
+/** Pixels somebody sits above the floor on a stool. */
+const STOOL = 4;
+/** Milliseconds between two shivers of somebody who lies there with a fever. */
+const SHIVER_MS = 90;
 const ROOF = 34;
 /** Pixels per millisecond somebody climbs up to a post above the floor. */
 const PERCHES = 0.045;
@@ -72,6 +82,10 @@ class View implements Person {
   readonly body = new Sprite();
   readonly load = new Sprite();
   readonly bubble = new Sprite();
+  /** Under whoever sits by a bed. */
+  stool: Sprite | null = null;
+  /** How bad their fever is, 0..1, -1 for the healthy. */
+  fever = -1;
   clips!: Record<Tag, Clip>;
   /** Outfit and look the clips belong to. */
   dress = -1;
@@ -150,10 +164,18 @@ export class People {
     scene.layers.aboveTown.addChild(this.#onRope);
     scene.layers.front.addChild(this.#onGround);
     scene.layers.signs.addChild(this.#bubbles);
-    this.#loads = GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!);
-    const { thought, thoughtWar } = peopleExtras;
+    this.#loads = [
+      ...GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!),
+      scene.textures.one(fx.blanket),
+    ];
+    const { thought, thoughtWar, thoughtIll } = peopleExtras;
+    const sheets: readonly SpriteSpec[] = [thought, thoughtWar, thoughtIll];
     this.#thoughts = THOUGHT.slice(1).map(
-      (tag) => scene.textures.tag(tag in thought.tags ? thought : thoughtWar, tag)[0]!,
+      (tag) =>
+        scene.textures.tag(
+          sheets.find(({ tags }) => tag in tags!)!,
+          tag,
+        )[0]!,
     );
   }
 
@@ -229,6 +251,7 @@ export class People {
     const doing = DOING[current[row + ResidentSlot.Doing]!]!;
     view.doing = doing;
     view.direction = current[row + ResidentSlot.Dir]! < 0 ? -1 : 1;
+    view.fever = current[row + ResidentSlot.Ill]! ? current[row + ResidentSlot.Severity]! / 1000 : -1;
     this.#dress(view, current[row + ResidentSlot.Job]!, current[row + ResidentSlot.Look]!);
 
     const inside = place === 'inside';
@@ -257,7 +280,8 @@ export class People {
     view.root.visible = view.presence > 0;
     view.root.alpha = view.presence;
     if (view.presence > 0) this.#pose(view, moment, current[row + ResidentSlot.Carry]!);
-    this.#think(view, moment, inside ? (doing === 'sleep' ? ASLEEP : 0) : current[row + ResidentSlot.Thought]!, inside);
+    const abed = doing === 'sleep' ? ASLEEP : view.fever >= 0 ? ILL : 0;
+    this.#think(view, moment, inside ? abed : current[row + ResidentSlot.Thought]!, inside);
   }
 
   /** Where a row of the frame puts somebody, from the beast's centre and ground line. */
@@ -349,8 +373,12 @@ export class People {
     }
 
     const lying = doing === 'sleep';
+    const { fever } = view;
+    body.tint = fever < 0 ? 0xffffff : mixColor(PALLOR[0], PALLOR[1], fever);
+    const shivers = doing === 'down' && fever >= 0 && !this.#scene.calm ? Math.floor(time / SHIVER_MS) % 2 : 0;
+    this.#seat(view, doing === 'watch');
     body.rotation = lying ? -Math.PI / 2 : 0;
-    body.position.set(lying ? 8 : 0, lying ? -5 : -lift);
+    body.position.set(lying ? 8 : shivers, (lying ? -5 : -lift) - (view.stool ? STOOL : 0));
 
     load.visible = carry > 0;
     if (carry > 0) {
@@ -362,7 +390,17 @@ export class People {
     }
   }
 
-  /** Bubbles over heads, and over the roofs of those who are asleep. */
+  #seat(view: View, sits: boolean): void {
+    if (sits === (view.stool !== null)) return;
+    view.stool?.destroy();
+    view.stool = null;
+    if (!sits) return;
+    view.stool = view.root.addChildAt(new Sprite(this.#scene.textures.one(fx.stool)), 0);
+    view.stool.anchor.set(0.5, 1);
+    view.stool.zIndex = -2;
+  }
+
+  /** Bubbles over heads, and over the roofs of those who are asleep or lie there ill. */
   #think(view: View, moment: Moment, thought: number, inside: boolean): void {
     const { bubble } = view;
     const cycle = (moment.clock + view.id * 2711) % (inside ? 2 * BUBBLE_CYCLE_MS : BUBBLE_CYCLE_MS);

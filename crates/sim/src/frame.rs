@@ -188,7 +188,7 @@ slots! {
         Doing,
         /// 1 looks in walking direction, -1 back.
         Dir,
-        /// 0 nothing, 1 + `Good`.
+        /// 0 nothing, 1 + `Good`, and one more: their folded blanket.
         Carry,
         /// 0..=2, picks hair and skin.
         Look,

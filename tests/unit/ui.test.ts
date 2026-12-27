@@ -359,6 +359,7 @@ const FACTS: AlertFacts = {
   worst: false,
   lift: 'gone',
   awake: false,
+  fever: null,
   brief: false,
 };
 

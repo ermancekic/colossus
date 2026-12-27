@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { war } from '../../assets/manifest';
+import { fx, war } from '../../assets/manifest';
 import { CairnSlot, CAIRNSLOT_STRIDE } from '../../generated/layout';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
@@ -10,6 +10,8 @@ import { Views } from './views';
 const CANDLE = 0xffc46a;
 /** Where the lantern burns, above the foot of the stones. */
 const FLAME = 13;
+/** One look more than there are kinds: our blanket lies on it, so far above the foot. */
+const BLANKET_UP = 15;
 /** Stone upon stone, then the light. */
 const RAISED_MS = 1400;
 const LIT_MS = 3200;
@@ -46,7 +48,13 @@ export class Cairns {
     this.#views = new Views(
       { at: 'CairnsAt', count: 'CairnsLen', stride: CAIRNSLOT_STRIDE },
       (buffer, row) => {
-        const sprite = this.#box.addChild(new Sprite(this.#kinds[buffer[row + CairnSlot.Look]! % this.#kinds.length]));
+        const look = buffer[row + CairnSlot.Look]!;
+        const sprite = this.#box.addChild(new Sprite(this.#kinds[look % this.#kinds.length]));
+        if (look >= this.#kinds.length) {
+          const blanket = sprite.addChild(new Sprite(scene.textures.one(fx.blanket)));
+          blanket.anchor.set(0.5, 1);
+          blanket.y = -BLANKET_UP;
+        }
         const age = this.#fresh ? 0 : Infinity;
         return { sprite, age, motes: 0, seen: 0 };
       },

@@ -44,6 +44,9 @@ export class Hurts {
       const before = this.#health.get(id) ?? health;
       this.#health.set(id, health);
       if (health >= BLEEDS && health >= before) continue;
+      // A fever takes life without a drop of blood.
+      const fever = current[row + ResidentSlot.Ill]! > 0 && before - health < BLOW;
+      if (fever) continue;
       const person = this.#people.get(id);
       if (!person?.shown) continue;
       if (before - health >= BLOW) this.#blood.splash(person.x, person.y - 8, Math.min(1, (before - health) / 380));

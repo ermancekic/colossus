@@ -15,6 +15,7 @@ import type {
   Downfall,
   Ending,
   Event,
+  FeverHud,
   FoeCount,
   FoeKind,
   Gift,
@@ -43,6 +44,7 @@ import type {
 } from '../generated/types';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
+import { fever } from './fever';
 import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
 import { fireside, hours, lights, skies, weather } from './sky';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
@@ -60,6 +62,7 @@ const absences: Record<Absence, [one: string, many: string]> = {
   eats: ['eats', 'eat'],
   hurt: ['is hurt', 'are hurt'],
   busy: ['is busy', 'are busy'],
+  ill: ['is ill', 'are ill'],
 };
 
 const buildings: Record<BuildingKind, string> = {
@@ -123,6 +126,13 @@ const improved: Partial<Record<BuildingKind, Better>> = {
       'Carries a second level on braces. More of it stays up there when the beast shakes or the wind blows.',
     gain: () => 'What stands up there takes far less harm, and people have a rail.',
     catch: 'An empty deck only gets heavier.',
+  },
+  lodge: {
+    name: 'Infirmary',
+    effect: (b) =>
+      `${f.number(b.slots)} keepers for the beast, and three beds for the sick and the wounded. As long as a keeper is there, the sick get well without herbs.`,
+    gain: () => 'Three beds apart from the healthy. The sick get well there without herbs, and nobody else catches it.',
+    catch: 'As long as somebody lies there, one keeper is missing from the beast.',
   },
 };
 
@@ -250,6 +260,9 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   given: (names) => `${names} went with the clan.`,
   turned: (names) => `${names} fights for the clan now.`,
   fever: (names) => `${names} died of the fever.`,
+  went_alone: (names) => `${names} went down the rope alone, so that nobody else would catch it.`,
+  nursed: (names, several) => `${names} ${several ? 'stay' : 'stays'} with the sister.`,
+  came_in_spring: (names) => `${names} came after us in spring.`,
 };
 
 const foes: Record<FoeKind, readonly [one: string, more: string]> = {
@@ -331,8 +344,12 @@ const events: EventTexts = {
     const names = list.flatMap((e) => e.names);
     return `${f.list(names)} ${names.length > 1 ? 'climb' : 'climbs'} up and ${names.length > 1 ? 'stay' : 'stays'}.`;
   },
-  turned_away: (list) =>
-    `${people(list.reduce((sum, e) => sum + e.count, 0))} asked for a place. There was no bed. They watched us go.`,
+  turned_away: (list) => {
+    const count = people(list.reduce((sum, e) => sum + e.count, 0));
+    return list.some((e) => e.rag)
+      ? `${count} by the road saw the yellow rag. They waved from where they stood.`
+      : `${count} asked for a place. There was no bed. They watched us go.`;
+  },
   falling_behind: (list) =>
     `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'are' : 'is'} falling behind. Slow down.`,
   caught_up: (list) => `${f.list(list.map((e) => e.name))} made it back to the rope.`,
@@ -475,6 +492,27 @@ const events: EventTexts = {
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
+  fell_ill: (list) => {
+    const names = list.map((e) => e.name);
+    if (names.length > MANY) return `${f.list(names)} have the fever.`;
+    return list
+      .map(({ name, from, source }) => {
+        if (from !== null) return `${name} has it from ${from}.`;
+        if (source === 'camp') return `${name} has brought the cough aboard.`;
+        return source === 'dead' ? `${name} was too close to the dead, and coughs.` : `${name} coughs.`;
+      })
+      .join(' ');
+  },
+  cured: (list) => `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'are' : 'is'} well again.`,
+  fever_over: ([e]) => `The fever is over.${e!.rags > 0 ? ' The yellow rag comes down.' : ''}`,
+  rag_hung: ([e]) => (e!.on ? `The yellow rag hangs on ${theHouse(e!)}.` : `The yellow rag is off ${theHouse(e!)}.`),
+  blanket_folded: ([e]) =>
+    e!.stays ? `${e!.name} has spread the blanket out again.` : `${e!.name} has folded the blanket.`,
+  met_again: ([e]) =>
+    e!.lives
+      ? `There stands ${e!.name} by the road, thin and well, and waves with the blanket.`
+      : `A small cairn by the road, and our blanket on it. ${e!.name} did not get any farther.`,
+  cough_left: () => 'They stayed where they were. So did the cough.',
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
@@ -523,7 +561,7 @@ function helpForPeople(book: readonly Named[]): string {
   return most ? peopleHelp[most] : '';
 }
 
-type Fate = 'hunger' | 'frost' | 'foes' | 'road' | 'altar' | 'heart';
+type Fate = 'hunger' | 'frost' | 'foes' | 'road' | 'altar' | 'heart' | 'fever';
 const FATES: Record<Loss, Fate> = {
   starved: 'hunger',
   frozen: 'frost',
@@ -542,7 +580,10 @@ const FATES: Record<Loss, Fate> = {
   given: 'altar',
   gave_up: 'heart',
   turned: 'heart',
-  fever: 'heart',
+  fever: 'fever',
+  went_alone: 'fever',
+  nursed: 'fever',
+  came_in_spring: 'fever',
 };
 const peopleHelp: Record<Fate, string> = {
   hunger: 'Send for food before the stores are empty. A Moss Garden feeds the town where nothing grows.',
@@ -551,6 +592,7 @@ const peopleHelp: Record<Fate, string> = {
   road: 'Hold on (X) before it shakes. Walk slowly (W) or rest (Q) while somebody is down on the road.',
   altar: 'Whoever pays with lives runs out of people. Let it calm down before it asks again.',
   heart: 'Beds, warm meals and keepers with herbs make people stay.',
+  fever: 'Hang the yellow rag on a house at the first cough, and keep some herbs for the keepers.',
 };
 
 function arrival(kind: OutcomeKind, beast: string, alive: readonly string[], leaves: number): string {
@@ -589,6 +631,12 @@ const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved
 /** So few that nobody dances. */
 const FEW = 3;
 
+/** Whoever stayed behind with the fever and came over the pass after us. */
+function inSpring(book: readonly Named[]): string {
+  const names = book.filter(({ fate }) => fate === 'came_in_spring').map(({ name }) => name);
+  return names.length > 0 ? `In spring ${f.list(names)} came over the pass, thin and very loud.` : '';
+}
+
 /** The houses that still bear a name at the end, those of our dead before all others. */
 function signs(houses: readonly House[], book: readonly Named[], arrived: boolean): string {
   const dead = new Set(book.filter(({ fate }) => fate).map(({ name }) => name));
@@ -625,6 +673,8 @@ export interface AlertFacts {
   lift: LiftState;
   /** What the land measures has gone too far. */
   awake: boolean;
+  /** The Gray Fever, while somebody has it. */
+  fever: FeverHud | null;
   /** There is danger, and room for one short line only. */
   brief: boolean;
 }
@@ -635,8 +685,10 @@ export const t = {
   goods,
   buildings,
   called,
+  theHouse,
   lands,
   gauges,
+  fever,
   reasonsOfLand,
   marks,
   siteName,
@@ -1019,6 +1071,8 @@ export const t = {
       quiet: () => 'an empty city',
       noise: () => 'loud',
       names: () => 'their names',
+      nurse: () => 'a nurse for the sick',
+      relief: () => 'the cough stays here',
     } satisfies Record<Gift, (time: string) => string>,
     /** The beast pays with what it does not have. */
     perils: {
@@ -1047,6 +1101,7 @@ export const t = {
       if (reject.why === 'no_beds') return 'No free bed.';
       if (reject.why === 'no_hands') return 'Nobody is free.';
       if (reject.why === 'no_lift') return 'No Rope Lift.';
+      if (reject.why === 'nobody_to_offer') return 'Hardly anybody would be left.';
       return t.rejects(reject);
     },
     arrives: (time: string) => `Stop in ${time}`,
@@ -1184,6 +1239,8 @@ export const t = {
     mourn: 'mourning',
     tend: 'kneeling beside somebody',
     bear: 'carrying one of the dead',
+    cough: 'coughing',
+    watch: 'sitting with somebody ill',
   } satisfies Record<Doing, string>,
 
   thoughts: {
@@ -1197,6 +1254,7 @@ export const t = {
     happy: 'Happy.',
     wounded: 'Wounded.',
     armed: 'Armed and afraid.',
+    ill: 'Ill.',
   } satisfies Record<Thought, string>,
 
   building: {
@@ -1262,6 +1320,7 @@ export const t = {
     too_cold: 'Stands still: too cold',
     bracing: 'Stands still: everyone is holding on',
     afraid: 'Stands still: the keepers do not dare to go near it',
+    ill: 'Stands still: everybody who works here is ill',
   } satisfies Record<Trouble, string>,
 
   site: {
@@ -1305,6 +1364,7 @@ export const t = {
       feared: 'Nobody climbs up to a beast like that.',
       danger: 'Nobody climbs down into a fight.',
       too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
+      rag: 'They see the yellow rag, and nobody climbs up.',
     } satisfies Record<Exclude<Hindrance, 'no_hands'>, string>,
     /** What all the gatherers are doing instead. */
     absent: (list: readonly Absent[]) => {
@@ -1469,6 +1529,8 @@ export const t = {
         return 'The watchman is still too far away to hear the horn.';
       case 'nobody_to_offer':
         return 'There is nobody left to give.';
+      case 'nobody_ill':
+        return 'Nobody is ill.';
       case 'feared':
         return 'Nobody climbs up to a beast like that.';
       case 'beast_unwilling':
@@ -1581,6 +1643,7 @@ export const t = {
     idle: ({ building, count }) =>
       count === 1 && building ? `Nobody works here: ${called(building)}` : `${f.number(count)} buildings stand still`,
     stirring: ({ awake, brief }) => (awake ? 'They are awake' : brief ? gauges.stir.warnsBriefly : gauges.stir.warns),
+    ill: ({ fever: sick, person }) => (sick ? fever.alert(sick, person) : fever.name),
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1610,7 +1673,10 @@ export const t = {
     wounded: 'A bed heals slowly. Keepers with herbs heal quickly.',
     unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
-  } satisfies Record<Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring' | 'chained' | 'no_beds'>, string>,
+  } satisfies Record<
+    Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring' | 'chained' | 'no_beds' | 'ill'>,
+    string
+  >,
   /** `lasts`: the beast has the strength to hurry until the last chain is torn. `tears`: it is already at it. */
   unchain: ({ lasts, tears }: { lasts: boolean; tears: boolean }) => {
     if (lasts) return tears ? 'It tears at the chains.' : 'Hurry (R) tears its chains.';
@@ -1703,6 +1769,10 @@ export const t = {
     storm: {
       title: 'A storm comes down the road',
       text: 'Its gusts tear at High Decks, and at whoever hangs on a rope. The line on the left counts down to each: hold on (X) before it comes.',
+    },
+    fever: {
+      title: 'Somebody coughs',
+      text: 'It goes from one to the next. Click a Tent or a House and hang the yellow rag there: the sick move in, and nobody else catches it from them. Keepers with herbs help, too, the sooner the better.',
     },
     behind: {
       title: 'Somebody cannot keep up',
@@ -1894,6 +1964,10 @@ export const t = {
         'The wounded and the dead',
         'The wounded need beds, and keepers with herbs. The dead want to be carried down to the road. Every name is written in a book.',
       ],
+      fever: [
+        'The fever',
+        'Some travelers cough, and you can tell before you call them. The fever goes from one to the next, and nobody gets well alone. A yellow rag on a Tent or a House keeps the sick apart until it is over. At the first cough one herb is enough, later it takes many.',
+      ],
       tales: [
         'By the road',
         'Now and then something asks for a decision. Price and chance stand next to the answers. The rest shows later.',
@@ -1947,6 +2021,9 @@ export const t = {
       given: 'given to the clan',
       turned: 'joined the clan',
       fever: 'died of the fever',
+      went_alone: 'went alone, so that nobody else would catch it',
+      nursed: 'stayed with the sister',
+      came_in_spring: 'came over the pass in spring',
     } satisfies Record<Loss, string>,
     deeds: deedsOfTheRoad,
     calves: {
@@ -1988,6 +2065,7 @@ export const t = {
             : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
         ...record.tales.filter((ending) => GREAT.has(ending)).map((ending) => deedsOfTheRoad[ending]),
+        inSpring(record.book),
         houses.length > 0 ? signs(houses, record.book, cause === null) : '',
         taken.length > 0 ? `${beast} ${f.list(taken)}.` : '',
       ].filter(Boolean);

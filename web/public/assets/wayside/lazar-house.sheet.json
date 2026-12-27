@@ -1,0 +1,109 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/lazar-house glow_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 84
+      },
+      "duration": 280
+    },
+    {
+      "filename": "wayside/lazar-house glow_1",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 160,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 84
+      },
+      "duration": 220
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "lazar-house.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 320,
+      "h": 84
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "glow",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "wall",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "windows and door",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "candles",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "roof",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "moss and grass",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "yellow rag",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "bed, hen, blanket",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 80,
+      "y": 84
+    }
+  }
+}

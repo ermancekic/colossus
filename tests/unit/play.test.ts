@@ -348,7 +348,7 @@ test('trivial messages make room and are not told in danger', () => {
 
 test('somebody left standing is told once on a stretch', () => {
   const { messages, emit, tell } = messagesOf();
-  const left = { ev: 'turned_away', count: 2 } as const;
+  const left = { ev: 'turned_away', count: 2, rag: false } as const;
   tell({ route: { leg: 4 } });
   emit(left);
   vi.advanceTimersByTime(60_000);

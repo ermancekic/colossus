@@ -17,6 +17,7 @@ const PICTURES: Record<Part, IconName> = {
   frost: 'frost',
   attackers: 'reaver',
   dead: 'grave',
+  fever: 'ill',
   tales: 'tale',
   red: 'altar',
 };

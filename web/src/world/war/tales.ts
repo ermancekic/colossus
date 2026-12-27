@@ -124,6 +124,9 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   scales_bread: 'all',
   scales_herbs: 'all',
   scales_passed: 'all',
+  lazar_left: 'all',
+  lazar_sister: 'all',
+  lazar_passed: 'all',
 };
 
 /** Pieces of the picture that come down in the end. */
@@ -299,4 +302,16 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     motes: { x: -10, y: -26, width: 90 },
   },
   weighing_house: { art: wayside.weighingHouse, tag: 'tip' },
+  lazar_house: {
+    art: wayside.lazarHouse,
+    tag: 'glow',
+    smoke: [{ x: 29, y: -84 }],
+    // Twelve candles, three in every window.
+    lights: [
+      { x: -56, y: -20, radius: 24, color: FIRE, strength: 0.5 },
+      { x: -34, y: -20, radius: 24, color: FIRE, strength: 0.5 },
+      { x: -11, y: -20, radius: 24, color: FIRE, strength: 0.5 },
+      { x: 32, y: -20, radius: 24, color: FIRE, strength: 0.5 },
+    ],
+  },
 };

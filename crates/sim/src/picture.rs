@@ -1,13 +1,16 @@
 //! Writes the picture of a tick, see [`crate::frame`].
 
 use crate::Sim;
-use crate::api::{Ailment, Biome, BuildingKind, Doing, FoeAct, FoeKind, Place, Thought};
+use crate::api::{Ailment, Biome, BuildingKind, Doing, FoeAct, FoeKind, Good, Place, Thought};
 use crate::frame::*;
 use crate::graves::{Rest, Who};
 use crate::guests::Errand;
 use crate::hounds::HoundState;
 use crate::people::Act;
 use crate::tuning::*;
+
+/// In the place of a good: the folded blanket of somebody ill who goes.
+const BLANKET: i32 = 1 + Good::ALL.len() as i32;
 
 impl Sim {
     pub(crate) fn write_frame(&mut self) {
@@ -115,7 +118,11 @@ impl Sim {
                 person.h,
                 self.shown(person.id, person.doing, person.coughs()) as i32,
                 person.dir,
-                person.carry.map_or(0, |(good, _)| 1 + good as i32),
+                if person.ill.is_some_and(|ill| ill.folded.is_some()) {
+                    BLANKET
+                } else {
+                    person.carry.map_or(0, |(good, _)| 1 + good as i32)
+                },
                 person.look.into(),
                 self.job_of(person).map_or(0, |job| 1 + job as i32),
                 self.thought(person) as i32,
@@ -144,7 +151,7 @@ impl Sim {
                 guest.h,
                 self.shown(guest.id, guest.doing, guest.ill) as i32,
                 guest.dir,
-                0,
+                if guest.ill && guest.site == 0 { BLANKET } else { 0 },
                 guest.look.into(),
                 0,
                 thought as i32,

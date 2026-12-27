@@ -15,6 +15,8 @@ export const LACKS = 4;
 export const ROPE_DOWN = 8;
 /** A scaffold stands around it as well, but behind that it is still whole. */
 const IMPROVING = 16;
+/** The yellow rag hangs at its door. */
+export const RAG = 32;
 
 /** Permille of condition below which damage shows. */
 const LIGHT_WEAR = 700;

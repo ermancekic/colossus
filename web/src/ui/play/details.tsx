@@ -1,5 +1,14 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { BuildingInfo, Hindrance, Job, Person, ResidentInfo, SiteInfo } from '../../generated/types';
+import type {
+  BuildingInfo,
+  Hindrance,
+  IllInfo,
+  Job,
+  Person,
+  RagInfo,
+  ResidentInfo,
+  SiteInfo,
+} from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
 import { clothesOf } from '../art';
@@ -196,11 +205,18 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           <People list={info.sleepers} />
         </>
       )}
+      {info.patients.length > 0 && (
+        <>
+          <p>{t.fever.patients}</p>
+          <People list={info.patients} />
+        </>
+      )}
       {stored && (
         <p>
           {t.building.stored}: {stored}
         </p>
       )}
+      {info.rag && <Rag building={info.id} rag={info.rag} />}
       {info.improvable && info.progress >= 1000 && <Improve info={info} />}
       {info.removable && (
         <div className="row end">
@@ -226,6 +242,32 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           </Button>
         </div>
       )}
+    </>
+  );
+}
+
+/** The switch for the yellow rag, with its price. Only there while somebody is ill. */
+function Rag({ building, rag }: { building: number; rag: RagInfo }) {
+  const { act } = useGame();
+  const { on, watcher, blocked } = rag;
+  if (!on && blocked) return null;
+  return (
+    <>
+      {on ? (
+        <p className={watcher ? 'state' : 'state lacking'}>
+          <Icon name="ill" />
+          <span>{watcher ? t.fever.rag.watched(watcher.name) : t.fever.rag.unwatched}</span>
+        </p>
+      ) : (
+        <p className="soft">{t.fever.rag.costs(rag)}</p>
+      )}
+      <Button
+        className={on ? 'rag' : 'rag main'}
+        tip={`${on ? t.fever.rag.take : t.fever.rag.hang}\n${on ? t.fever.rag.takeAbout : t.fever.rag.about}`}
+        onClick={() => act({ do: 'isolate', building, on: !on })}
+      >
+        {on ? t.fever.rag.take : t.fever.rag.hang}
+      </Button>
     </>
   );
 }
@@ -297,10 +339,12 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
         <Icon name={info.thought === 'none' || info.thought === 'happy' ? 'check' : 'warning'} />
         {t.thoughts[info.thought]}
       </p>
+      {info.ill && <Fever ill={info.ill} />}
       <Value name={t.people.health} value={info.health} />
       <Value name={t.people.fed} value={info.fed} />
       <Value name={t.people.rest} value={info.rest} />
       <Value name={t.people.spirit} value={info.spirit} />
+      {info.immune && <p className="soft">{t.fever.person.immune}</p>}
       {info.friend && (
         <p className="line">
           <span>{t.people.friend}</span>
@@ -321,11 +365,22 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
   );
 }
 
+/** How bad it is, from whom they have it, and how it goes on. */
+function Fever({ ill }: { ill: IllInfo }) {
+  const { person } = t.fever;
+  return (
+    <>
+      <Value name={person.name} value={ill.severity} tone="poor" about={person.about} />
+      <p>{[ill.from && person.from(ill.from), ...person.course(ill)].filter(Boolean).join(' ')}</p>
+    </>
+  );
+}
+
 /** What somebody is doing, where that is not at home on the back, and what they carry. */
-function whatNow({ doing, place, carrying }: ResidentInfo): string {
+function whatNow({ doing, place, carrying, ill }: ResidentInfo): string {
   const where = t.people.where[place];
   // On a rope one climbs, and gathering is only done on the ground.
-  const what = where && doing === 'climb' ? null : t.doing[doing];
+  const what = where && doing === 'climb' ? null : ill && doing === 'down' ? t.fever.person.lies : t.doing[doing];
   const load = carrying && t.people.carrying(carrying[1], carrying[0]);
   return [what, doing === 'gather' ? null : where, load].filter(Boolean).join(', ');
 }
@@ -343,6 +398,7 @@ const FORBIDS: Record<Hindrance, boolean> = {
   plenty: false,
   danger: false,
   too_fast: false,
+  rag: false,
 };
 
 function SiteDetail({ info }: { info: SiteInfo }) {
@@ -358,7 +414,7 @@ function SiteDetail({ info }: { info: SiteInfo }) {
       <Title
         picture={
           <span className={`token ${look}`}>
-            <SiteToken kind={info.kind} look={look} />
+            <SiteToken kind={info.kind} look={look} ill={info.ill} />
           </span>
         }
         name={t.siteName(info)}
@@ -372,6 +428,12 @@ function SiteDetail({ info }: { info: SiteInfo }) {
         <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />
         <span>{text}</span>
       </p>
+      {info.ill > 0 && look !== 'spent' && (
+        <p className="state lacking">
+          <Icon name="ill" />
+          <span>{t.fever.camp}</span>
+        </p>
+      )}
       {kept && idle > 0 && <p className="soft">{t.site.moreHands(lift.slots)}</p>}
       {info.crew.length > 0 && <People list={info.crew} />}
       {look !== 'spent' && (
@@ -518,7 +580,8 @@ function StoresDetail() {
 const HURT = 600;
 
 /** What is wrong with somebody, the worst first. */
-function troubleOf({ health, fed, thought }: ResidentInfo): { rank: number; icon: IconName; text: string } | null {
+function troubleOf({ health, fed, thought, ill }: ResidentInfo): { rank: number; icon: IconName; text: string } | null {
+  if (ill) return { rank: 0, icon: 'ill', text: t.fever.person.ill(t.format.percent(ill.severity)) };
   if (health < HURT) return { rank: 0, icon: 'wounded', text: t.people.hurt(t.format.percent(health)) };
   if (fed === 0) return { rank: 1, icon: 'food', text: t.people.starving };
   return thought === 'hungry' ? { rank: 2, icon: 'food', text: t.people.hungry } : null;

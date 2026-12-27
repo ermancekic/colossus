@@ -174,12 +174,13 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
 const forkText = (fork: ForkHud | null) => (fork ? t.fork.arrives(t.format.span(fork.ticks)) : t.fork.ahead);
 
 /** A place as it is shown on the belt and on its own card: a token, with a rope while it is within reach and a flag once a crew is to go there. */
-export function SiteToken({ kind, look }: { kind: SiteKind; look: SiteLook }) {
+export function SiteToken({ kind, look, ill }: { kind: SiteKind; look: SiteLook; ill: number }) {
   return (
     <>
       {look === 'reach' && <Sprite spec={city.rope} className="rope" />}
       <Sprite spec={ui.medal} tag={look} className="ring" />
-      <Icon name={SITE_ICONS[kind]} />
+      {/* Whoever coughs can be seen from here. */}
+      <Icon name={ill > 0 ? 'ill' : SITE_ICONS[kind]} />
       {look === 'marked' && <Sprite spec={sites.mark} tag="wave" round={700} className="flag" />}
     </>
   );
@@ -248,7 +249,7 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
         mark(!site.marked);
       }}
     >
-      <SiteToken kind={site.kind} look={look} />
+      <SiteToken kind={site.kind} look={look} ill={site.ill} />
       {/* A flag that nobody follows. */}
       {look === 'marked' && prospect?.tone === 'bad' && <Icon name="warning" className="held" />}
       {site.crew > 0 && <b className="crew">{site.crew}</b>}

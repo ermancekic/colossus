@@ -1,0 +1,128 @@
+{
+  "frames": [
+    {
+      "filename": "fx/rag hang_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 12
+      },
+      "duration": 200
+    },
+    {
+      "filename": "fx/rag hang_1",
+      "frame": {
+        "x": 10,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 12
+      },
+      "duration": 150
+    },
+    {
+      "filename": "fx/rag hang_2",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 12
+      },
+      "duration": 170
+    },
+    {
+      "filename": "fx/rag hang_3",
+      "frame": {
+        "x": 30,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 12
+      },
+      "duration": 150
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "rag.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 40,
+      "h": 12
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "hang",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "cloth",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "nail and string",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 5,
+      "y": 0
+    }
+  }
+}

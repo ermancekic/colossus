@@ -58,6 +58,7 @@ const DUE: Record<CardHint, Due> = {
     icon: 'night',
     when: (hud) => hud.sky.part === 'evening' && hud.sky.left <= DUSK && isQuiet(hud),
   },
+  fever: { icon: 'ill', when: ({ fever }) => fever !== null && fever.ill > 0 },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },
   herbs: { icon: 'herbs', when: ({ war }) => war.wounded > 0 },

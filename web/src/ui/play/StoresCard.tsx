@@ -29,6 +29,7 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
   }));
   const foodLow = useHud((hud) => hud.alerts.some(({ code }) => code === 'food_low'));
   const people = useHud(({ people: p }) => ({ count: p.count, beds: p.beds, idle: p.idle, ground: p.on_ground }));
+  const ill = useHud(({ fever }) => fever?.ill ?? null);
   const about = (good: Good, i: number) => {
     const change = trend[i] === 0 ? '' : `, ${t.stores.perMinute(t.format.signed(trend[i]!))}`;
     const lasts = good === 'food' && amounts[i]! > 0 ? `\n${t.stores.lasts(foodLasts)}` : '';
@@ -82,10 +83,24 @@ export function StoresCard({ onOpen }: { onOpen: (detail: Detail) => void }) {
           <Icon name="bed" />
           <strong>{t.format.number(people.beds)}</strong>
         </span>
-        <span data-tip={`${t.people.idle(people.idle)}\n${t.people.idleAbout}`}>
+        <span
+          aria-label={t.people.builders(people.idle)}
+          data-tip={`${t.people.idle(people.idle)}\n${t.people.idleAbout}`}
+        >
           <Icon name="idle" />
-          <strong>{t.people.builders(people.idle)}</strong>
+          {/* While somebody is ill there is no room for the word. */}
+          <strong>{ill === null ? t.people.builders(people.idle) : t.format.number(people.idle)}</strong>
         </span>
+        {ill !== null && (
+          <span
+            className={ill > 0 ? 'short' : undefined}
+            aria-label={t.fever.count(ill)}
+            data-tip={`${t.fever.count(ill)}\n${t.fever.countAbout}`}
+          >
+            <Icon name="ill" />
+            <strong>{t.format.number(ill)}</strong>
+          </span>
+        )}
       </button>
     </section>
   );

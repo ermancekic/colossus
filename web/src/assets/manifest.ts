@@ -416,6 +416,15 @@ export const peopleExtras = spec({
     fill: '#fff8e1',
     note: 'Two more bubbles in the shape of people/thought: a drop of blood on a bandage, a small raised blade.',
   },
+  thoughtIll: {
+    file: 'people/thought-ill',
+    w: 16,
+    h: 16,
+    at: [5, 16],
+    tags: { ill: 1 },
+    fill: '#fff8e1',
+    note: 'One more bubble: a green face with half closed eyes and a red nose.',
+  },
 });
 
 // ---------------------------------------------------------------- sites
@@ -995,6 +1004,31 @@ export const fx = spec({
     tags: { blow: 4 },
     fill: '#fff8e1',
     note: 'Snort from the nostrils, blows to the right.',
+  },
+  rag: {
+    file: 'fx/rag',
+    w: 10,
+    h: 12,
+    at: [5, 0],
+    tags: { hang: 4 },
+    fill: '#f7b733',
+    note: 'The yellow rag at the door of a house where only the sick lie. Hangs from the middle of its upper edge.',
+  },
+  stool: {
+    file: 'fx/stool',
+    w: 10,
+    h: 8,
+    at: foot(10, 8),
+    fill: '#93704f',
+    note: 'Three-legged stool of whoever sits by a bed.',
+  },
+  blanket: {
+    file: 'fx/blanket',
+    w: 12,
+    h: 6,
+    at: foot(12, 6),
+    fill: '#bd3f43',
+    note: 'Striped blanket, neatly folded: carried by somebody who goes alone, and on the cairn of whoever did not get well.',
   },
   reach: {
     file: 'fx/reach',
@@ -1815,6 +1849,11 @@ export const improvedArt = spec({
     file: 'city/deck-2',
     note: 'Braced Deck: braces in both corners, iron bands around the posts, a rail of wood instead of rope.',
   },
+  lodge: {
+    ...buildings.lodge,
+    file: 'city/lodge-2',
+    note: 'Infirmary: a bandage around the head of the wooden beast, jars under the eaves, a white cloth with a green heart over the door, a crutch.',
+  },
 });
 
 /** The picture of a building in this grade, 0 or 1. */
@@ -1846,6 +1885,7 @@ export const ENCOUNTERS = [
   'bell_rope',
   'stable',
   'weighing_house',
+  'lazar_house',
 ] as const;
 
 /** One painted scene per encounter for its card, opaque, shown at 2x. */
@@ -2055,6 +2095,15 @@ export const wayside = spec({
     fill: '#4c7259',
     note: 'A merchant behind scales as high as a man, in a house without a roof. The weights are heads of statues.',
   },
+  lazarHouse: {
+    file: 'wayside/lazar-house',
+    w: 160,
+    h: 84,
+    at: foot(160, 84),
+    tags: { glow: 2 },
+    fill: '#aebabb',
+    note: 'Low thatched house, candles in all windows, a yellow rag over the door. A knitted blanket runs out of it to a bed in the open, in which a hen broods.',
+  },
 });
 
 /** On sheets of their own, so that nobody has to draw into the old ones. The rest is drawn ahead for the lands to come. */
@@ -2077,6 +2126,7 @@ const ICONS_LANDS = [
   'draft',
 ] as const;
 const ICONS_FOES = ['hushed', 'ringer', 'dry'] as const;
+const ICONS_ILL = ['ill'] as const;
 
 const ICONS_WAR = [
   'guardhouse',
@@ -2177,6 +2227,7 @@ export const iconSheets = spec({
     '#dfe5d8',
     'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it.',
   ),
+  ill: iconSheet('ui/icons-ill', ICONS_ILL, '#7f8c9c', 'The Gray Fever: a grey face that coughs into a cloth.'),
 });
 
 type Sheets = typeof iconSheets;

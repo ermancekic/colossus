@@ -1,0 +1,99 @@
+{
+  "frames": [
+    {
+      "filename": "city/lodge-2 idle_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "duration": 700
+    },
+    {
+      "filename": "city/lodge-2 idle_2",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "duration": 700
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "lodge-2.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 96,
+      "h": 48
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Lodge",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Row of small windows",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "White cloth",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Hanging herbs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Bandage and small things",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 24,
+      "y": 24
+    }
+  }
+}

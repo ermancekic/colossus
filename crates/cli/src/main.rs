@@ -21,6 +21,7 @@ const USAGE: &str = "usage: colossus <command>
   visit <land> [--at <what>] [--seed <n>]
                                      a save shortly before something happens there: begin, middle,
                                      fork, raid, tale, evening, night, rain, storm, fog,
+                                     cough, fever, outbreak, blanket, again, lazar,
                                      in the ruins also stir, walker, awake, ringer, gate;
                                      n is the first world to look in
   worth <buildings | improvements | partings | answers | lands | manners | nursing> [games]

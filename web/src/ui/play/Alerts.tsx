@@ -41,6 +41,7 @@ const ICONS: Record<AlertCode, IconName> = {
   no_lift: 'build',
   idle: 'idle',
   stirring: 'stir',
+  ill: 'ill',
 };
 
 /** So long an enemy is marked. */
@@ -55,6 +56,8 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
 
 /** Nobody guesses what tears a chain, or that nothing helps so well as doing nothing. */
 const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring']);
+/** The yellow rag is one of these, as long as there is something to do about the fever. */
+const needsWord = ({ code, level }: Alert): boolean => ADVISED.has(code) || (code === 'ill' && level > 1);
 
 /** What has a card, a chip or a line of its own below the belt. */
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
@@ -100,6 +103,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     bed,
     listening,
     lull,
+    fever,
   } = useHud((hud) => {
     const { load, war, beast, route, land, people } = hud;
     return {
@@ -121,6 +125,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       listening: land?.awake ? adviceOf(hud) : null,
       // At the edge they sleep on for now, but the noise is not forgotten when we leave it.
       lull: land?.lull && land.lull !== 'edge' ? t.gauges[land.gauge].lulls[land.lull] : null,
+      fever: hud.fever,
     };
   });
   const wish = useHud(
@@ -148,6 +153,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     }
     let target: Selection | null = null;
     if (code.startsWith('beast_')) target = { type: 'beast' };
+    // The switch that helps is on the card of the house.
+    else if (code === 'ill' && buildings.length > 0) target = { type: 'building', id: buildings[0]! };
     else if (people.length > 0) target = { type: 'resident', id: next(people) };
     else if (buildings.length > 0) target = { type: 'building', id: next(buildings) };
     else if ((code === 'fire' || code === 'no_lift') && subject !== null) target = { type: 'building', id: subject };
@@ -160,12 +167,16 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (lift.improving) return 'improving';
     return lift.progress < 1000 ? 'unfinished' : 'broken';
   };
-  const remedyOf = ({ code, subject }: Alert) => {
+  const remedyOf = ({ code, subject, buildings }: Alert) => {
     if (code === 'attack') return t.war.remedy(armed, shakes);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
     if (code === 'no_beds') return t.nextBed[bed];
+    if (code === 'ill') {
+      const house = buildings.length > 0 ? session.building(buildings[0]!) : null;
+      return fever && t.fever.remedy(fever, house && t.theHouse(house));
+    }
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');
     if (rises === 0) return t.remedies[code];
@@ -219,13 +230,14 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
                     worst: level > 2,
                     lift: code === 'no_lift' ? liftOf(subject) : 'gone',
                     awake,
+                    fever,
                     brief,
                   })}
                 </span>
               </button>
             </li>
             {/* A line of its own, so that it can be left out where there is no room. */}
-            {(code === 'chained' || (!brief && ((i === 0 && level > 2) || ADVISED.has(code)))) && remedy && (
+            {(code === 'chained' || (!brief && ((i === 0 && level > 2) || needsWord(alert)))) && remedy && (
               <li className="alert remedy">{remedy}</li>
             )}
             {code === 'frost_near' && !burning && (

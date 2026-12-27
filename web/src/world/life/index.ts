@@ -20,6 +20,7 @@ import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
+import { Sickness } from './sickness';
 import { Signs } from './signs';
 import { Sites } from './sites';
 import { Streamers } from './streamers';
@@ -51,6 +52,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const people = new People(scene, town, ropes);
   const lanterns = new Lanterns(scene, { town, garlands, people, effects });
   const shivers = new Shivers(scene, people, effects);
+  const sickness = new Sickness(scene, { town, people, effects });
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const street = new Street(scene);
@@ -86,6 +88,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     gate,
     street,
     sites,
+    sickness,
     lanterns,
     people,
     noises,
@@ -233,6 +236,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['people', (moment, step) => people.update(moment, step)],
     ['lanterns', (moment, step) => lanterns.update(moment, step)],
     ['shivers', (_, step) => shivers.update(step)],
+    ['sickness', (moment, step) => sickness.update(moment, step)],
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
     ['street', (moment, step) => street.update(moment, step)],

@@ -20,6 +20,7 @@ const site = (changes: Partial<SiteInfo> = {}): SiteInfo => ({
   absent: [],
   bed: null,
   hindrance: null,
+  ill: 0,
   ...changes,
 });
 const told = (changes: Partial<SiteInfo>, lies = false) => prospectOf(site(changes), lies).text;

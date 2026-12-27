@@ -85,6 +85,12 @@ const LOOKS: Record<Kind, Look | null> = {
   sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
   child_awake: { icon: 'people', tone: 'good' },
+  fell_ill: { icon: 'ill', tone: 'bad' },
+  cured: { icon: 'ill', tone: 'good', trivial: true },
+  fever_over: { icon: 'check', tone: 'good', own: true },
+  blanket_folded: { icon: 'ill', tone: 'urgent', own: true },
+  met_again: { icon: 'people', tone: 'plain', own: true },
+  cough_left: { icon: 'people', tone: 'plain', own: true },
   day_turns: { icon: 'rest', tone: 'good', own: true },
   gust: { icon: 'storm', tone: 'bad', own: true },
   weather_ends: { icon: 'repair', tone: 'bad', own: true },
@@ -127,6 +133,7 @@ const LOOKS: Record<Kind, Look | null> = {
   petted: null,
   horn: null,
   building_placed: null,
+  rag_hung: null,
   road_lit: null,
   stomped: null,
   tossed: null,
@@ -280,6 +287,10 @@ export class Messages {
         break;
       case 'beast_decides':
         if (event.motion === 'dead') return;
+        break;
+      case 'fell_ill':
+        // The message about the cart has all their names.
+        if (event.source === 'cart') return;
         break;
       case 'land_left':
         if (!event.clean || !t.lands[event.biome].behind) return;

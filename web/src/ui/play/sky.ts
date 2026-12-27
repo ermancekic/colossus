@@ -62,6 +62,9 @@ const FALLEN: Record<Loss, boolean> = {
   gave_up: false,
   given: false,
   turned: false,
+  went_alone: false,
+  nursed: false,
+  came_in_spring: false,
 };
 
 const CALF_GONE: ReadonlySet<Aftermath> = new Set(['calf_dies', 'calf_lost']);

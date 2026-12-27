@@ -7,6 +7,8 @@ import type { Scene } from '../scene';
 import { Particles, type ParticleKind } from './particles';
 import { between } from './rows';
 
+/** What comes out of a mouth with the Gray Fever. */
+const COUGH = 0xd8cf86;
 /** Crumbs that fly when somebody works on something, in the colors of the material. */
 const CRUMBS = {
   wood: [0xc2a06c, 0x93704f, 0xe6cf93],
@@ -196,6 +198,17 @@ export class Effects {
   /** The breath of a person: a little cloud before the mouth. */
   mist(x: number, y: number, direction: number): void {
     this.#air.emit(this.#kinds.mist, x, y, 5 * direction, -5);
+  }
+
+  /** Two yellow clouds before a mouth, not white like breath in the cold. */
+  cough(x: number, y: number, direction: number): void {
+    for (const [ahead, speed] of [
+      [0, 9],
+      [3, 15],
+    ] as const) {
+      const cloud = this.#air.emit(this.#kinds.mist, x + ahead * direction, y - ahead / 3, speed * direction, -4);
+      if (cloud) cloud.sprite.tint = COUGH;
+    }
   }
 
   destroy(): void {

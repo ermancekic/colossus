@@ -126,6 +126,18 @@ export const HOOKS: Points<readonly PicturePoint[]> = {
   lookout: [{ x: 18, y: 13 }],
 };
 
+/** Where the yellow rag hangs, over the door, by grade. */
+export const RAGS: Points<readonly [first: PicturePoint, better: PicturePoint]> = {
+  tent: [
+    { x: 15, y: 15 },
+    { x: 11, y: 20 },
+  ],
+  house: [
+    { x: 13, y: 31 },
+    { x: 13, y: 31 },
+  ],
+};
+
 /** The large lantern that hangs there by day, too. */
 export const LANTERNS: Points = {
   house: { x: 3, y: 24 },

@@ -136,6 +136,12 @@ export const tales: Record<Encounter, Tale> = {
       'He trades by weight, he says, and only by weight. The scales are taller than he is, and the weights are the heads of kings. A fifth is for the house. The house has no roof.',
     choices: ['Ten stone for bread', 'Twenty wood for herbs', 'Walk on'],
   },
+  lazar_house: {
+    title: 'The Lazar House',
+    text: () =>
+      'Twelve beds, twelve candles, and a sister who has not slept since the harvest. She knits, so that her eyes stay open. The blanket has reached the road by now. There is always room for one more, she says, and does not ask who it is for.',
+    choices: ['Leave the sick here', 'Take her along', 'Walk on'],
+  },
 };
 
 export interface EndingFacts {
@@ -289,6 +295,12 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   scales_herbs: () =>
     'Twenty logs against one sack of leaves, and the sack went down. Some things are heavier than they look, he said.',
   scales_passed: () => 'He wished us a light journey. We think that he meant it kindly.',
+
+  lazar_left: ({ lost }) =>
+    `She wrote down ${lost.length === 1 ? 'one name' : `${format.words(lost.length)} names`}: ${all(lost)}. Then she closed the door, very softly, because somebody in there had just fallen asleep.`,
+  lazar_sister: ({ joined }) =>
+    `${all(joined)} blew out eleven candles and left one, in case. The blanket is aboard. It took four of us to carry it.`,
+  lazar_passed: () => 'She nodded and went on knitting. The hen in the last bed did not look up.',
 };
 
 /** The same in a few words, for the last page of the book. */
@@ -361,6 +373,9 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   scales_bread: 'We paid for bread with stones.',
   scales_herbs: 'We paid for herbs with wood.',
   scales_passed: 'We had nothing to weigh.',
+  lazar_left: 'We left our sick with the sister.',
+  lazar_sister: 'We took the sister along, and her blanket.',
+  lazar_passed: 'We walked past twelve candles.',
 };
 
 /** What a decision brings later on, for the messages. `frost`: ticks it falls back for it. */

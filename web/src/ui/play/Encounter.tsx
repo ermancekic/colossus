@@ -149,6 +149,8 @@ const GIFTS: Record<Gift, IconName> = {
   quiet: 'ruins',
   noise: 'stir',
   names: 'book',
+  nurse: 'herbs',
+  relief: 'ill',
 };
 
 /** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */

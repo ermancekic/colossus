@@ -473,7 +473,10 @@ impl Sim {
     /// The house in which the yellow rag costs least and helps most: as many of the
     /// sick as possible get a bed, and as few of the healthy as possible lose one.
     fn best_for_rag(&self) -> Option<&Building> {
-        let need = self.coughing().filter(|person| self.lies_apart(person).is_none()).count() as i32;
+        // Beds that are free already wait for those who are still on their feet.
+        let apart = |house: &&Building| house.usable() && house.fire == 0;
+        let beds: usize = self.town.buildings.iter().filter(apart).map(Building::beds_apart).sum();
+        let need = self.coughing().count() as i32 - beds as i32;
         let cost = |house: &&Building| {
             let lives = |ill: bool| {
                 let there = |person: &&Resident| person.home == Some(house.id) && person.coughs() == ill;
