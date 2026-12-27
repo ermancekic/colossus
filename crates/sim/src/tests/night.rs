@@ -298,6 +298,11 @@ fn nobody_sits_down_while_something_threatens_or_the_beast_walks_on() {
     sim.announce(band(3), false);
     assert_eq!(sim.hud().sky.circle, None);
     sim.war.coming = None;
+    assert!(sim.hud().sky.circle.is_some());
+    // Nor does anybody tell stories on an empty stomach.
+    let fed: Vec<i32> = sim.people.iter_mut().map(|person| std::mem::take(&mut person.fed)).collect();
+    assert_eq!(sim.hud().sky.circle, None);
+    sim.people.iter_mut().zip(fed).for_each(|(person, fed)| person.fed = fed);
     sim.route.frost = crate::route::FrostStage::Near;
     assert_eq!(sim.hud().sky.circle, None);
 

@@ -63,6 +63,8 @@ pub const CIRCLE_STANDS: u32 = 150;
 pub const CIRCLE_LATEST: u32 = 300;
 pub const CIRCLE_CHEERS: i32 = 80;
 pub const CIRCLE_SITS: (i32, i32) = (150, 260);
+/// If more than one in so many starves, nobody wants to hear a story.
+pub const CIRCLE_STARVES: usize = 3;
 
 /// A single light by the road: chance for one in a night, permille, ticks into the
 /// night, and how far ahead it is seen.

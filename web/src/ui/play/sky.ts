@@ -331,7 +331,8 @@ export class Sky {
       case 'light_seen':
         return this.say({ line: t.events.light_seen([event], beast) }, ROOM.peace, false);
       case 'light_reached':
-        return this.say({ line: t.events.light_reached([event], beast) }, ROOM.peace, false);
+        // Whoever has wondered what it was hears it, however long a card is open.
+        return this.say({ line: t.events.light_reached([event], beast) }, ROOM.peace);
       case 'raid_ends': {
         // The sum has all the names of ours who have not been told yet.
         this.#queue = this.#queue.filter(({ words, until }) => words.title || !words.dark || until === Infinity);

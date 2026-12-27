@@ -10,6 +10,7 @@ import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
 import { CLAIMS, foldedOf, forkWaits, givesWay, share, type Hands } from '../../web/src/ui/play/slot';
 import { adviceOf, callsOf, deafTo, losesUsIn } from '../../web/src/ui/play/Hush';
+import { t } from '../../web/src/i18n';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -642,6 +643,15 @@ test('death waits for room, a new stage of red for peace, and a landscape is soo
   expect(title()).toBe('Stained');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBeUndefined();
+});
+
+test('what the lone light was is told even after a card has been open for long', () => {
+  const { sky, emit, title } = skyOf();
+  sky.room = ROOM.none;
+  emit({ ev: 'light_seen', kind: null }, { ev: 'light_reached', kind: 'nothing' });
+  vi.advanceTimersByTime(20_000);
+  sky.room = ROOM.peace;
+  expect(title()).toBe(t.events.light_reached([{ ev: 'light_reached', kind: 'nothing' }], 'Bramble'));
 });
 
 test('while the beast takes somebody, and for a moment after that, nobody says a word', async () => {
