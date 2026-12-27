@@ -1309,6 +1309,9 @@ border! {
         /// Nights in a row that the beast has walked through. Each makes every step
         /// harder, until it stands long enough in one of them.
         pub sleepless: u32,
+        /// Ticks it still has to lie tonight to have slept, 0 once it has, by day and in
+        /// the last night.
+        pub sleeps: u32,
         /// -1000 the greatest cold, 1000 the greatest heat, without the frost.
         pub warmth: i32,
         /// From the moment it can be seen on the road ahead until it has passed.

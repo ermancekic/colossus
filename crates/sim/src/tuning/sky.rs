@@ -19,7 +19,7 @@ pub const LIGHT_BY: i32 = 600;
 pub type Changes = &'static [(SkyPower, i32)];
 /// What the night changes when it is quite dark: it is made for a rest. The second
 /// is spared to both sides by whatever burns.
-pub static NIGHT: Changes = &[(SkyPower::Sight, -300), (SkyPower::Recovery, 250)];
+pub static NIGHT: Changes = &[(SkyPower::Sight, -300), (SkyPower::Recovery, 400)];
 pub static DARKNESS: Changes = &[(SkyPower::Aim, -300)];
 /// What every night in a row costs that a beast has not slept, and how many count.
 /// It has slept once it has stood for so many ticks of one.

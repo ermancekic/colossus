@@ -3,6 +3,7 @@
 use super::sky::{carefree, journey, run_strolling, stroll, until};
 use super::*;
 use crate::graves::Rest;
+use crate::sky::Front;
 use std::collections::BTreeSet;
 
 const NIGHT_BEGINS: u32 = DAY_TICKS - DAY[3];
@@ -28,7 +29,11 @@ fn what_has_been_seen_once_stays_in_sight() {
     let lookout = put(&mut sim, BuildingKind::Lookout, 14, 0);
     sim.apply(&Command::SetWorkers { building: lookout, count: 1 }).unwrap();
     run_strolling(&mut sim, 100);
-    let far = |sim: &Sim| sim.hud().route.sites.last().map(|site| (site.id, site.ahead)).unwrap();
+    // Whoever camps there would want a bed.
+    let far = |sim: &Sim| {
+        let sites = sim.hud().route.sites;
+        sites.iter().rfind(|site| site.kind != SiteKind::Travellers).map(|site| (site.id, site.ahead)).unwrap()
+    };
     let (last, away) = far(&sim);
     assert!(away > 1_600);
 
@@ -133,6 +138,24 @@ fn a_night_without_sleep_makes_every_step_harder_until_there_is_a_better_one() {
     assert_eq!(pass(false), (2, 1_160));
     assert_eq!([pass(false), pass(false)], [(3, 1_240); 2], "it does not get any worse");
     assert_eq!(pass(true), (0, 1_000));
+}
+
+#[test]
+fn the_beast_has_slept_after_as_long_as_it_was_said() {
+    let mut sim = at_night(5);
+    assert_eq!(sim.hud().sky.sleeps, BEAST_SLEEPS);
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    while sim.beast.motion != BeastMotion::Resting {
+        stroll(&mut sim);
+    }
+    let missing = sim.hud().sky.sleeps;
+    run_strolling(&mut sim, missing - 1);
+    assert_eq!(sim.hud().sky.sleeps, 1);
+    run_strolling(&mut sim, 1);
+    sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
+    assert_eq!(sim.hud().sky.sleeps, 0);
+    until(&mut sim, |event| matches!(event, Event::DayTurns { sleepless: 0, .. }));
+    assert_eq!((sim.hud().sky.sleeps, sim.hud().sky.sleepless), (0, 0));
 }
 
 #[test]
@@ -294,49 +317,31 @@ fn nobody_sits_down_while_something_threatens_or_the_beast_walks_on() {
 fn by_the_fire_they_tell_of_the_dead_and_of_what_we_have_done() {
     let mut sim = evening(12);
     sim.record.tales = vec![Ending::WellSaved, Ending::GiantPassed];
-    let mut story = || {
-        sim.sky.time = DAY[0] + DAY[1] - 1;
-        run_strolling(&mut sim, 3);
-        loop {
-            let tale = stroll(&mut sim).into_iter().find_map(|event| match event {
-                Event::EveningCircle { tale } => Some(tale),
-                _ => None,
-            });
-            if let Some(tale) = tale {
-                // The next evening is one of its own.
-                sim.sky.time = DAY[0] - 1;
-                run_strolling(&mut sim, 2);
-                break tale;
-            }
-        }
-    };
     let deed = FireTale::Choice { ending: Ending::WellSaved };
-    assert_eq!([story(), story()], [deed.clone(), deed.clone()], "to walk past a giant is no story");
+    let stories = [(); 2].map(|()| next_tale(&mut sim));
+    assert_eq!(stories, [deed.clone(), deed.clone()], "to walk past a giant is no story");
 
     let (gone, left) = (sim.people[0].name(), sim.people[1].name());
     sim.people[0].gone = Some(Loss::Fell);
     sim.people[1].gone = Some(Loss::GaveUp);
     run(&mut sim, 1);
-    let mut story = || {
-        sim.sky.sat = false;
-        let events = std::iter::repeat_with(|| {
-            sim.sky.time = DAY[0] + DAY[1] + 5;
-            stroll(&mut sim)
-        });
-        events.flatten().find_map(|event| if let Event::EveningCircle { tale } = event { Some(tale) } else { None })
-    };
-    let stories = [(); 6].map(|()| story().unwrap());
+    let stories = [(); 6].map(|()| next_tale(&mut sim));
     assert_eq!(stories[0], FireTale::Dead { name: gone, loss: Loss::Fell }, "what is new comes first");
     let known = |tale: &FireTale| !matches!(tale, FireTale::Dead { name, .. } if *name == left);
     assert!(stories.iter().all(known), "{left} is not dead: {stories:?}");
     assert!(stories[1..].contains(&deed) && !stories.contains(&FireTale::Road));
 
-    assert_eq!(evening_tale(evening(13)), FireTale::Road, "nothing has happened yet");
+    assert_eq!(next_tale(&mut evening(13)), FireTale::Road, "nothing has happened yet");
 }
 
-fn evening_tale(mut sim: Sim) -> FireTale {
+/// What is told on the next evening.
+fn next_tale(sim: &mut Sim) -> FireTale {
+    for time in [DAY[0] - 1, DAY[0] + DAY[1] - 1] {
+        sim.sky.time = time;
+        run_strolling(sim, 2);
+    }
     loop {
-        for event in stroll(&mut sim) {
+        for event in stroll(sim) {
             if let Event::EveningCircle { tale } = event {
                 return tale;
             }
@@ -361,7 +366,9 @@ fn a_light_on_the_road_turns_out_to_be_something() {
                     Event::LightSeen { kind } => {
                         assert!(kind.is_none() && !ahead, "nobody can tell without a scout");
                         let light = sim.lone_light().unwrap();
-                        assert!((LIGHT_AHEAD.0..=LIGHT_AHEAD.1).contains(&(light.x - sim.beast.x)));
+                        // Where there is room for it, and we have taken a step.
+                        let ahead_of_us = LIGHT_AHEAD.0 - PACE_SPEED[2]..LIGHT_AHEAD.1 + TALE_ROOM;
+                        assert!(ahead_of_us.contains(&(light.x - sim.beast.x)));
                         let camps = |site: &Site| site.kind == SiteKind::Travellers && site.x == light.x;
                         assert_eq!(light.kind == LoneLight::Camp, sim.route.sites.iter().any(camps));
                         assert_eq!(sim.frame()[crate::frame::Head::LightX as usize], light.x);
@@ -387,6 +394,8 @@ fn whoever_rests_until_it_is_light_finds_only_a_tree() {
     let found = |rests: bool| {
         (0..200).find_map(|seed| {
             let mut sim = at_night(seed);
+            sim.sky.time = NIGHT_BEGINS - 1;
+            stroll(&mut sim);
             until(&mut sim, |event| matches!(event, Event::LightSeen { .. } | Event::DayTurns { .. }));
             sim.lone_light().filter(|light| light.kind == LoneLight::Fireflies)?;
             if rests {

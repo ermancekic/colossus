@@ -138,6 +138,8 @@ pub struct Stealth {
 pub struct Heed {
     /// Rests at night below this strength, permille. 0: a night is like a day.
     pub sleeps_below: i32,
+    /// Plans every rest around the night and the weather that comes.
+    pub plans: bool,
     /// Stands still in the evening until everybody has sat by the fire.
     pub sits: bool,
     /// Has everybody hold on from so many ticks before a gust, 0 for never.
@@ -184,8 +186,8 @@ const CLUMSY: Option<Stealth> = Some(Stealth { stops: 850, goes_on: 450, holds: 
 const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
 
 /// Makes the most of it, and has only noticed that there is something.
-const WEATHERED: Heed = Heed { sleeps_below: 800, sits: true, holds: 30, roars: true, heeds: 100 };
-const SURPRISED: Heed = Heed { sleeps_below: 450, sits: true, holds: 30, roars: true, heeds: 30 };
+const WEATHERED: Heed = Heed { sleeps_below: 700, plans: true, sits: true, holds: 30, roars: true, heeds: 100 };
+const SURPRISED: Heed = Heed { sleeps_below: 450, plans: false, sits: true, holds: 30, roars: true, heeds: 30 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -557,7 +559,7 @@ pub const DECISIONS: [Habits; 11] = [
         travel: Travel { waits: false, ..CAREFUL.travel },
         ..CAREFUL
     },
-    Habits { name: "geht durch jede Nacht", sky: Heed { sleeps_below: 0, sits: false, ..WEATHERED }, ..CAREFUL },
+    Habits { name: "geht durch jede Nacht", sky: Heed { sleeps_below: 0, plans: false, sits: false, ..WEATHERED }, ..CAREFUL },
     Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
     Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
     Habits {

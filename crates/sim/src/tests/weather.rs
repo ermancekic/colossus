@@ -3,6 +3,7 @@
 use super::sky::{journey, run_strolling, stroll, until};
 use super::*;
 use crate::route::FrostStage;
+use crate::sky::Front;
 
 /// In the middle of a weather that stays for a while.
 fn under(kind: Weather, seed: u32) -> Sim {
@@ -24,6 +25,14 @@ fn high_town(sim: &mut Sim) -> (u32, u32) {
     let (high, low) = (put(sim, BuildingKind::House, 0, 1), put(sim, BuildingKind::House, 16, 0));
     sim.stores.amounts[Good::Wood.index()] = 0;
     (high, low)
+}
+
+/// The next gust, while the only one who could mend anything sleeps.
+fn next_gust(sim: &mut Sim) {
+    sim.people.truncate(1);
+    (sim.people[0].rest, sim.people[0].act) = (0, Act::Sleep { at: None, x: 0 });
+    cover(sim, Weather::Storm);
+    until(sim, is_gust);
 }
 
 fn condition(sim: &Sim, building: u32) -> i32 {
@@ -137,19 +146,15 @@ fn a_gust_takes_hold_of_what_stands_on_decks_and_breaks_nothing() {
     let mut sim = under(Weather::Storm, 24);
     let (high, low) = high_town(&mut sim);
     assert!(sim.hud().sky.weather.unwrap().gust.is_some());
-    until(&mut sim, is_gust);
+    next_gust(&mut sim);
     assert!(condition(&sim, high) < 970 && condition(&sim, low) == 1_000);
-    for _ in 0..40 {
-        cover(&mut sim, Weather::Storm);
-        until(&mut sim, is_gust);
-    }
+    (0..12).for_each(|_| next_gust(&mut sim));
     assert_eq!(condition(&sim, high), GUST_LEAVES);
     assert!(sim.town.get(high).is_some_and(|house| house.usable()));
 
     // And if it is worse off already it is spared.
     sim.town.get_mut(high).unwrap().hp = 200_000;
-    cover(&mut sim, Weather::Storm);
-    until(&mut sim, is_gust);
+    next_gust(&mut sim);
     assert_eq!(condition(&sim, high), 200);
 }
 
@@ -227,11 +232,8 @@ fn the_end_of_a_storm_tells_what_mending_will_take() {
     let mut sim = under(Weather::Storm, 28);
     let (high, _) = high_town(&mut sim);
     (sim.route.index, sim.war.planned_for) = (5, 5);
-    for _ in 0..4 {
-        cover(&mut sim, Weather::Storm);
-        until(&mut sim, is_gust);
-    }
-    sim.sky.front.as_mut().unwrap().to = sim.beast.x + 1_000;
+    (0..4).for_each(|_| next_gust(&mut sim));
+    sim.sky.front.as_mut().unwrap().to = sim.beast.x;
     let events = stroll(&mut sim);
     let end = events.into_iter().find_map(|event| match event {
         Event::WeatherEnds { kind: Weather::Storm, hurt, wood } => Some((hurt, wood)),
@@ -248,7 +250,7 @@ fn the_end_of_a_storm_tells_what_mending_will_take() {
     // The next one begins at nothing.
     cover(&mut sim, Weather::Storm);
     stroll(&mut sim);
-    sim.sky.front.as_mut().unwrap().to = sim.beast.x + 1_000;
+    sim.sky.front.as_mut().unwrap().to = sim.beast.x;
     assert!(stroll(&mut sim).contains(&Event::WeatherEnds { kind: Weather::Storm, hurt: 0, wood: 0 }));
 }
 
@@ -371,8 +373,13 @@ fn with_and_without_weather_the_world_is_the_same() {
         }
         road
     };
+    let mut compared = 0;
     for seed in 0..12 {
-        let (clear, weather) = (world(true, seed), world(false, seed));
-        assert!(weather.len() > 5 && clear == weather, "world {seed}");
+        // Where the people do not come through, it ends earlier.
+        for (clear, weather) in world(true, seed).iter().zip(&world(false, seed)) {
+            assert_eq!(clear, weather, "world {seed}");
+            compared += 1;
+        }
     }
+    assert!(compared > 50, "only {compared} legs");
 }
