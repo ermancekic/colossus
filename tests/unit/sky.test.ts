@@ -122,6 +122,15 @@ describe('weather', () => {
     expect(weather).toMatchObject({ showing: null, shown: 0, wet: { amount: 0 } });
   });
 
+  test('blows only where it is, and as hard ahead of us as it does over us', () => {
+    const SAND = { ...RAIN, Weather: 4, WeatherPower: 0, WeatherFrom: 200_000, Wind: 0 };
+    const weather = seen(SAND, SAND);
+    expect(weather.blows(0)).toBeCloseTo(0);
+    expect(weather.blows(500)).toBeLessThan(-0.3);
+    // A grain of sand flies as flat at the edge as in the middle.
+    expect(weather.drives(210)).toBe(weather.blows(500));
+  });
+
   test('gives way before another one comes', () => {
     const weather = seen(LEAVING, LEAVING);
     const FOG = { ...RAIN, Weather: 3, WeatherPower: 0, WeatherFrom: 1_700_000, WeatherTo: 2_900_000 };
@@ -136,7 +145,7 @@ describe('weather', () => {
     ...RAIN,
     Weather: 2,
     WeatherFrom: -600_000,
-    WeatherTo: 600_000,
+    WeatherTo: 1_000_000,
     Wind: -1_000,
     Gust,
   });

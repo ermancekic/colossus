@@ -12,7 +12,7 @@ const FRIGHT = 45;
 const BOLT_SPEED = 105;
 
 /** So many times more leaves fly in a full wind. */
-const GUSTS = 8;
+const GUSTS = 6;
 
 interface Animal {
   readonly sprite: Sprite;
