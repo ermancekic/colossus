@@ -4,26 +4,31 @@ use super::*;
 use crate::sky::Front;
 use std::collections::BTreeSet;
 
-fn journey(seed: u32) -> Sim {
+pub fn journey(seed: u32) -> Sim {
     Sim::new(&NewGame { seed: format!("sky {seed}"), beast_name: String::new(), known: vec![] })
 }
 
-/// One tick in which nothing else is the matter: no needs, no foes, no frost.
-fn stroll(sim: &mut Sim) -> Vec<Event> {
+/// Nothing else is the matter: no needs, no foes, no frost.
+pub fn carefree(sim: &mut Sim) {
     (sim.beast.satiety, sim.beast.stamina, sim.beast.health, sim.beast.anger) = (FULL, FULL, FULL, 0);
     sim.stores.amounts = [30, 10, 60, 4];
     sim.route.frost_x = sim.beast.x - 3_000_000;
     (sim.war.raid, sim.war.coming, sim.hounds.pause) = (None, None, u32::MAX);
     sim.war.plans.clear();
+}
+
+/// One tick of a journey like that.
+pub fn stroll(sim: &mut Sim) -> Vec<Event> {
+    carefree(sim);
     run(sim, 1)
 }
 
-fn run_strolling(sim: &mut Sim, ticks: u32) {
+pub fn run_strolling(sim: &mut Sim, ticks: u32) {
     (0..ticks).for_each(|_| drop(stroll(sim)));
 }
 
 /// Ticks until something like that happens.
-fn until(sim: &mut Sim, happens: impl Fn(&Event) -> bool) -> u32 {
+pub fn until(sim: &mut Sim, happens: impl Fn(&Event) -> bool) -> u32 {
     (1..5_000).find(|_| stroll(sim).iter().any(&happens)).unwrap()
 }
 

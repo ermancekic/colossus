@@ -152,7 +152,7 @@ export class Downfall {
     const [left, right] = [camera.left - MARGIN, camera.right + MARGIN];
     const top = -camera.groundY / camera.zoom;
     const bottom = top + camera.height / camera.zoom + MARGIN;
-    const across = kind.drifts * Math.abs(weather.blows(right)) * (bottom - top);
+    const across = kind.drifts * Math.abs(weather.drives(right)) * (bottom - top);
     const above = kind.falls * (right - left);
     const ahead = !anywhere && Math.random() * (across + above) < across;
     drop.x = beastX + (ahead ? right : left + Math.random() * (right - left));
@@ -163,7 +163,7 @@ export class Downfall {
 
   #fall(drop: Drop, { falls, drifts, splashes }: Kind, weather: WeatherView, beastX: number, seconds: number): void {
     const pace = drop.pace * (drop.near ? NEAR.faster : 1);
-    const wind = drifts * weather.blows(drop.x - beastX);
+    const wind = drifts * weather.drives(drop.x - beastX);
     drop.x += wind * pace * seconds;
     drop.y += falls * pace * seconds;
     if (drop.y < drop.lands) {

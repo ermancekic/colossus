@@ -5,7 +5,7 @@
  * picture can lie in the rain while the sun still shines on the other.
  */
 import { UniformGroup } from 'pixi.js';
-import type { WeatherView } from '../light/weather';
+import { EDGE, type WeatherView } from '../light/weather';
 import { lerp, smoothstep } from '../math';
 
 const NOWHERE = 1e6;
@@ -49,11 +49,12 @@ float drizzle(vec2 at) {
   float fallen = (at.y + uRain.y) / 36.0 + 9.0 * scatter(vec2(column, 3.0));
   return uRain.z * step(0.9, scatter(vec2(column, floor(fallen)))) * step(fract(fallen), 0.27);
 }
-/** Wind everywhere, column where a gust begins, how much stronger it is, and how far its waves have run. Below 0 it blows to the left. */
+/** Wind all through the weather, column where a gust begins, how much stronger it is, and how far its waves have run. Below 0 it blows to the left. */
 uniform vec4 uBlow;
 float blown(float column) {
+  float inside = clamp(min(column - uEdges.z, uEdges.w - column) / ${EDGE.toFixed(1)}, 0.0, 1.0);
   float gust = smoothstep(-100.0, 0.0, column - uBlow.y) * (1.0 - smoothstep(420.0, 760.0, column - uBlow.y));
-  return (uBlow.x + uBlow.z * gust) * (0.78 + 0.22 * sin(column * 0.045 + uBlow.w));
+  return inside * (uBlow.x + uBlow.z * gust) * (0.78 + 0.22 * sin(column * 0.045 + uBlow.w));
 }
 /** How wet the land is, from which column on, and seconds for what glitters on it. */
 uniform vec3 uWet;
@@ -76,7 +77,7 @@ export function setVeil(weather: WeatherView, clock: number): void {
   uEdges[2] = road.from;
   uEdges[3] = road.to;
   uTorn.set([torn.x, torn.y, torn.radius, torn.open]);
-  uBlow.set([gale.steady, gale.front, gale.gust, gale.waves]);
+  uBlow.set([shown * gale.steady, gale.front, shown * gale.gust, gale.waves]);
   uRain.set([-2 * gale.steady, weather.fallen, look.wet ? 0.17 : 0]);
   // In steps, and starting over before the shader runs out of digits.
   uWet.set([wet.amount, wet.from, Math.floor(clock / 160) % 997]);

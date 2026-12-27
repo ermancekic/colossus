@@ -431,13 +431,18 @@ const events: EventTexts = {
     `The light has ${list.length === 1 ? 'one' : f.words(list.length)} of them. Only sand is left.`,
   mirage_fades: ([e]) =>
     e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'There was nothing there but hot air.',
-  day_turns: ([e], beast) => hours.sleep(beast, e!.sleepless),
+  day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
   weather_ends: ([e]) =>
     `${many(e!.hurt, 'building is', 'buildings are')} damaged. Mending takes ${f.number(e!.wood)} wood.`,
-  gust: ([e]) =>
-    e!.held ? 'We held on, and the gust took little.' : `A gust tears at ${many(e!.hurt, 'building', 'buildings')}.`,
+  gust: ([e]) => {
+    const { hurt, thrown, held } = e!;
+    if (held) return 'We held on, and the gust took little.';
+    const tears = hurt > 0 && `tears at ${many(hurt, 'building', 'buildings')}`;
+    const throws = thrown > 0 && `throws ${f.words(thrown)} of us down`;
+    return `A gust ${[tears, throws].filter(Boolean).join(' and ')}.`;
+  },
   evening_circle: ([e]) => fireside(e!.tale),
   light_seen: ([e]) => `A light on the road ahead.${e!.kind ? ` ${lights[e!.kind].scouted}` : ''}`,
   light_reached: ([e]) => lights[e!.kind].reached,
@@ -1610,7 +1615,7 @@ export const t = {
     },
     night: {
       title: 'Night is coming',
-      text: 'Let the beast sleep while it is dark (Q). It gains more than by day, and a night without sleep makes every step harder. Whoever attacks now is only a torch.',
+      text: 'Let the beast sleep while it is dark (Q). It gains more than by day, and a night without sleep makes every step harder. Whoever attacks us in the dark is only a torch.',
     },
     storm: {
       title: 'A storm comes down the road',
@@ -1788,7 +1793,7 @@ export const t = {
       ],
       sky: [
         'Night and weather',
-        'The sign beside your time tells the hour. The night is for resting. Weather comes down the road towards us, you see it on the belt: hurry through, or let it pass. Hold on (X) in a gust.',
+        'The sign beside your time tells the hour. Rest when it gets dark: the beast sleeps, and somebody tells a story. Weather comes down the road towards us, you see it on the belt: hurry through, or let it pass. Hold on (X) in a gust.',
       ],
       beast: [
         'The beast',

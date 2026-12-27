@@ -170,6 +170,8 @@ describe('a front', () => {
       screen.show(facing(kind, from, to));
       screen.run(8_000);
       expect(weather()).toMatchObject({ showing: kind, shown: 1 });
+      const { look, wind } = weather();
+      expect(look.wind * weather().at(0)).toBeCloseTo(wind, 1);
     }
     // The game has forgotten it by now.
     expect(weather().kind).toBeNull();
@@ -194,14 +196,15 @@ describe('a front', () => {
   });
 
   test('brings a gust with leaves, but never more than the picture can bear', () => {
-    screen.show(facing('storm', -600, 600, 30));
+    screen.show(facing('storm', -600, 1_200, 30));
     const leaves: number[] = [];
     for (let i = 0; i < 20; i++) {
       screen.run(400);
       leaves.push(screen.find('air', fx.leaf).length);
     }
     expect(Math.max(...leaves)).toBeGreaterThan(15);
-    expect(Math.max(...leaves)).toBeLessThanOrEqual(60);
+    // Together with 230 drops that makes 300.
+    expect(Math.max(...leaves)).toBeLessThanOrEqual(70);
     expect(errors).not.toHaveBeenCalled();
   });
 
@@ -281,6 +284,22 @@ describe('the lamps at night', () => {
     screen.show(at(NIGHT, ({ route, beast }) => Object.assign(route, { frost_x: beast.x - 4_000_000 })));
     screen.run(300);
     expect(['glow', 'light', 'lamps'].map(screen.shows)).toEqual([false, false, true]);
+  });
+
+  test('and the dark reach every corner of a window that has grown', () => {
+    screen.show(at(NIGHT));
+    screen.run(300);
+    const [before] = screen.measure('lamps');
+    expect(before).toBeLessThan(3_000);
+    try {
+      screen.resize(3_000, 1_700);
+      screen.run(100);
+      const [width, height] = screen.measure('lamps');
+      expect(width).toBeGreaterThanOrEqual(3_000);
+      expect(height).toBeGreaterThanOrEqual(1_700);
+    } finally {
+      screen.resize();
+    }
   });
 
   test('are the forty brightest at most', () => {

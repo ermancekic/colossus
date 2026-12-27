@@ -57,7 +57,7 @@ export function BeastCard() {
               data-tip={[
                 `${t.beast[value]} ${t.format.percent(beast[value])}`,
                 t.beast.about[value],
-                value === 'stamina' && beast.sleepless > 0 && t.hours.sleep(session.beastName, beast.sleepless),
+                value === 'stamina' && beast.sleepless > 0 && t.hours.slept(session.beastName, beast.sleepless),
               ]
                 .filter(Boolean)
                 .join('\n')}

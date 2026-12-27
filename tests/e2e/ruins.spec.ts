@@ -15,7 +15,14 @@ const listeners = (page: Page) => page.getByRole('status', { name: 'They are her
 /** The keys that hop on their buttons, because that is the thing to do now. */
 const calling = (page: Page) => page.locator('.call').allTextContents();
 
-const doors = () => scene('doors', 50, (events, hud) => has(events, 'hushed_wake') && alone(hud()));
+/** The first of them get up, not more of them. */
+const doors = () =>
+  scene('doors', 50, (events, hud) =>
+    events.some((event) => {
+      if (event.ev !== 'hushed_wake' || !alone(hud())) return false;
+      return hud().war.here.every(({ count }) => count === event.count);
+    }),
+  );
 
 test('wake the Fallen City and get away by standing still and holding on', async ({ page }) => {
   await playFile(page, doors());
