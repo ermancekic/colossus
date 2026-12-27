@@ -34,17 +34,19 @@ export function WeatherLine({ level }: { level: number }) {
         : torn > 0
           ? t.weather.torn(name, span(torn))
           : t.weather.lasts(name, span(ends));
-    return { kind, here: facts.here, text, advice: advice(facts), now: facts.here ? t.hours.now(hud.sky.effects) : '' };
+    // Nothing is left to do about rain once it is here, unless somebody listens for us, nor about fog that is open.
+    const done = torn > 0 || (kind === 'rain' && facts.here && !facts.heard);
+    return { kind, text, advice: advice(facts), done, now: facts.here ? t.hours.now(hud.sky.effects) : '' };
   });
   if (!line) return null;
-  const { kind, here, text, advice, now } = line;
+  const { kind, text, advice, done, now } = line;
   return (
     <>
       <li className={`alert level-${level}`} data-tip={[advice, now].filter(Boolean).join('\n')}>
         <Icon name={kind} />
         <span>{text}</span>
       </li>
-      {(kind === 'storm' || !here) && <li className="alert remedy">{advice}</li>}
+      {!done && <li className="alert remedy">{advice}</li>}
     </>
   );
 }
