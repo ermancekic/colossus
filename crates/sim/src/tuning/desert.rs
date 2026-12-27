@@ -19,9 +19,9 @@ pub const HEAT_RISES: i32 = 850_000;
 pub const HEAT_LIES: i32 = -1_500;
 
 /// Heat per tick in the sun while the beast stands, and what each `Pace` adds. For the
-/// same way haste costs a quarter less than the steady pace.
+/// same way haste costs less than the steady pace.
 pub const HEAT_SUN: i32 = 1_000;
-pub const HEAT_PACE: [i32; 4] = [0, 300, 600, 900];
+pub const HEAT_PACE: [i32; 4] = [0, 300, 600, 1_200];
 /// Under the ribs, standing and walking. Whoever is hot has to stand there longer than
 /// those under the mounds take to get up.
 pub const HEAT_SHADE: [i32; 2] = [-5_000, -1_500];

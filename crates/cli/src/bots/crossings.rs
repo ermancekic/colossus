@@ -24,7 +24,7 @@ const LONG_LEAD: u32 = 1_500;
 type Meant = (&'static str, fn(&Sim, &Hud) -> bool);
 
 /// The towns each of the ways is meant for.
-const MEANT: [Meant; 4] = [
+const MEANT: [Meant; 3] = [
     ("für die Eiligen: Tier stark, Lager voll oder Frost nah", |_, hud| {
         let fed = hud.stores.amounts[Good::Food.index()] > 4 * hud.people.count.cast_signed();
         hud.beast.stamina > 550 && (fed || hud.frost.lead < 1_000)
@@ -32,10 +32,6 @@ const MEANT: [Meant; 4] = [
     ("für die Ruhigen: Wachen und mindestens zehn Leute", |sim, hud| guards(sim) && hud.people.count >= 10),
     ("für die Nacht: keine Wachen, weiter Vorsprung, bald Abend", |sim, hud| {
         !guards(sim) && hud.frost.lead > LONG_LEAD && soon_dark(hud)
-    }),
-    ("für die Nacht: erstes Gerippe frei, weiter Vorsprung, bald Abend", |_, hud| {
-        let first = hud.route.marks.iter().filter(|mark| mark.ahead > 0).min_by_key(|mark| mark.ahead);
-        first.is_some_and(|mark| mark.sleepers.unwrap_or(0) == 0) && hud.frost.lead > LONG_LEAD && soon_dark(hud)
     }),
 ];
 

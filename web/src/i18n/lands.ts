@@ -331,8 +331,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       sun: 'This is no place to rest',
       sunAbout: 'Out in the sun a rest gives less than half the strength, and it gets hotter all the while.',
       free: 'Nobody lies here. Rest (Q)',
-      freeAbout:
-        'In the shade the beast cools down fast, and a rest gives more strength than elsewhere. It counts as sleep, too.',
+      freeAbout: 'In the shade the beast cools down, and a rest gives its full strength. It counts as sleep, too.',
       taken: 'They lie here. Walk by',
       stomp: (count) => `Stomp (C) would hit ${f.words(count)} of them`,
       stirs: (time) => `They get up in ${time}`,
@@ -341,7 +340,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       night: (time) => `They walk until it is light: ${time}`,
       lastNight: 'They walk until the gate',
       nightAbout:
-        'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors.',
+        'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors, and no sleep.',
     },
     trapped: {
       ahead: 'Too tired for the way past them',
@@ -365,7 +364,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       rest: 'In the shade it cools us. In the sun it does not.',
       slow: 'Spares strength, and the sun has more time.',
       steady: 'The sun takes its share of every step.',
-      fast: 'Hotter, but sooner in the shade.',
+      fast: 'The sand is hard. It runs easily here, and the sun has less time.',
     },
     meets: ({ stops, ticks }) =>
       stops === 0
