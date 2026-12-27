@@ -381,6 +381,39 @@ fn keepers_bring_back_only_whom_nobody_could_hold() {
 }
 
 #[test]
+fn whoever_gathers_there_breathes_as_much_as_the_place_promises_up_to_the_last_step() {
+    for ahead in [2_000, 500, 100] {
+        let mut sim = wood(ahead);
+        let person = sim.people[0];
+        let mut happy = 0;
+        for _ in 0..1_000 {
+            let mut one = person;
+            sim.breathes_spores(&mut one);
+            happy += i32::from(one.blooms());
+        }
+        assert!((happy - SPORES).abs() < 60, "{happy} of 1000, {ahead} before the edge");
+    }
+}
+
+#[test]
+fn the_call_of_the_wood_is_foretold_at_every_pace() {
+    for pace in [Pace::Slow, Pace::Steady, Pace::Fast] {
+        let mut sim = wood(640);
+        blooming(&mut sim, 3);
+        sim.beast.pace = pace;
+        // It needs a moment to fall into its step.
+        pass(&mut sim, 25);
+        let said = land(&sim).edge.unwrap().calls_in;
+        let mut ticks = 0;
+        while !sim.wood_calls() {
+            pass(&mut sim, 1);
+            ticks += 1;
+        }
+        assert!(said.abs_diff(ticks) < 12, "{pace:?}: said {said}, was {ticks}");
+    }
+}
+
+#[test]
 fn nothing_else_begins_close_to_the_edge() {
     let mut sim = wood(690);
     sim.war.quiet = 10_000;

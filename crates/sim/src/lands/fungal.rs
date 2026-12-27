@@ -341,7 +341,7 @@ impl Sim {
 
     /// Whoever has taken something from the wood climbs up again, and perhaps they smile.
     pub(crate) fn breathes_spores(&mut self, person: &mut Resident) {
-        if !self.in_wood() || self.nears_edge() || person.blooms() || !self.rng.chance(SPORES) {
+        if !self.in_wood() || person.blooms() || !self.rng.chance(SPORES) {
             return;
         }
         let source = BloomSource::Road;
@@ -531,7 +531,9 @@ impl Sim {
             return None;
         }
         let out_in = self.ticks_to_edge();
-        let before = (self.to_edge() - EDGE_CALLS).max(0) / PACE_SPEED[Pace::Steady.index()];
+        // At the pace it keeps, and while it stands, at the one it usually takes up.
+        let pace = if self.beast.speed > 0 { self.beast.speed } else { PACE_SPEED[Pace::Steady.index()] };
+        let before = (self.to_edge() - EDGE_CALLS).max(0) / pace;
         let calls_in = if self.wood_calls() { 0 } else { before.cast_unsigned() };
         let tears_in = calls_in + EDGE_HOLDS.saturating_sub(self.lands.fungal.called);
         let held =
