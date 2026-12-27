@@ -169,12 +169,15 @@ impl Sim {
             return climate;
         }
         let night = self.night();
-        let climate = climate.with(DUNES_AT_NIGHT, night);
-        if self.ribs_over(self.beast.x).is_some() {
-            climate.with(SHADED, 1_000)
-        } else {
-            climate.with(SUNLIT, 1_000 - self.cover(&self.now()).1)
-        }
+        let wakeful = if self.dry_tonight() > 0 { night } else { 0 };
+        let climate = climate.with(DUNES_AT_NIGHT, night).with(WAKEFUL, wakeful);
+        let sun = if self.ribs_over(self.beast.x).is_some() { 0 } else { 1_000 - self.cover(&self.now()).1 };
+        climate.with(SUNLIT, sun)
+    }
+
+    /// Permille of the strength haste takes anywhere else.
+    pub(crate) fn haste_costs(&self) -> i32 {
+        if self.swelters() { DUNES_HASTE } else { 1_000 }
     }
 
     /// Between the coldest and the hottest air there is, permille, without the frost.
@@ -423,7 +426,7 @@ impl Sim {
             ringer: None,
             border: (self.swelters() && shade.is_none()).then(|| self.end_of_dunes()),
             shade,
-            cools: (now.pace.is_none() && heat > 0 && heating < 0)
+            cools: (now.pace.is_none() && heat >= 1_000 && heating < 0)
                 .then(|| ((heat - heating - 1) / -heating).cast_unsigned()),
             light: self.light_in(),
             out: self

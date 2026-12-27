@@ -10,7 +10,7 @@ use crate::api::{Biome, Encounter, Ending, FoeKind, Goods};
 /// Milli-units from the start to the first encounter, and between two of them:
 /// about one and a half legs.
 pub const FIRST_TALE: (i32, i32) = (3_700_000, 4_650_000);
-pub const TALE_GAP: (i32, i32) = (3_350_000, 4_850_000);
+pub const TALE_GAP: (i32, i32) = (3_100_000, 4_600_000);
 /// It gets its place this far ahead, before even a scout can see it, or a bit
 /// closer when the road there is only known since the last fork.
 pub const TALE_AHEAD: i32 = 2_300_000;

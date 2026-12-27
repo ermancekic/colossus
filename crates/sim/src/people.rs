@@ -297,6 +297,17 @@ impl Resident {
         matches!(self.place, Place::Back | Place::Deck | Place::Ladder)
     }
 
+    /// Lies out there, or is on the way to where they will lie from now on.
+    pub fn wants_bearers(&self) -> bool {
+        let there = match self.act {
+            Act::Down { .. } => false,
+            Act::Recover { at: None, x } => x == self.x,
+            Act::Recover { .. } => false,
+            _ => true,
+        };
+        !there && self.stands_outside() && self.gone.is_none()
+    }
+
     /// Free to be sent somewhere.
     pub fn available(&self) -> bool {
         self.act.leisure()

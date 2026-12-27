@@ -1472,6 +1472,9 @@ border! {
         pub crew: u32,
         /// It shimmers: there is nothing. What does not is always there.
         pub mirage: bool,
+        /// Who lies in the sand next to it and gets up if somebody gathers there.
+        /// `None`: nobody can tell yet.
+        pub wakes: Option<u32>,
     }
 }
 
@@ -1877,8 +1880,9 @@ border! {
         pub bed: Option<BedToCome>,
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
-        /// See [`SiteHud::mirage`].
+        /// See [`SiteHud::mirage`] and [`SiteHud::wakes`].
         pub mirage: bool,
+        pub wakes: Option<u32>,
     }
 }
 

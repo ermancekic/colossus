@@ -20,12 +20,10 @@ const IN_TIME: u32 = 14;
 /// Whoever runs needs so much strength, and does it in time if the next shade would be
 /// too far otherwise, permille.
 const RUNS_WITH: i32 = 350;
-const HASTE_KEEPS: i32 = 700;
+const HASTE_KEEPS: i32 = 400;
 const TOO_HOT: i32 = 780;
-/// Ticks it is worth to wait for the dark, for whoever has planned that and for whoever
-/// happens to stand there, and lead that has to be left then.
-const LONG_WAIT: u32 = 800;
-const SHORT_WAIT: u32 = 350;
+/// Ticks it is worth to wait for the dark, and lead that has to be left then.
+const WAITS: u32 = 350;
 const LEAD_LEFT: u32 = 450;
 
 impl View<'_> {
@@ -40,9 +38,9 @@ impl View<'_> {
     }
 
     /// Out in the sun a rest gives little strength and a lot of heat, beside the mounds it
-    /// wakes somebody, and tonight it brings visitors.
-    pub(super) fn bakes(&self) -> bool {
-        let bad = |land: &LandHud| land.out.is_none() && land.trend > 0 || land.tonight > 0;
+    /// wakes somebody, and tonight it brings visitors, for whom not everybody is ready.
+    pub(super) fn bakes(&self, ready: bool) -> bool {
+        let bad = |land: &LandHud| land.out.is_none() && land.trend > 0 || land.tonight > 0 && !ready;
         (self.heat().is_some_and(bad) || self.beside_mounds()) && self.hud.beast.stamina > SPENT
     }
 
@@ -64,6 +62,11 @@ impl Player {
         cool.heeds >= 100 || cool.heeds > 0 && view.heat().is_some_and(|land| land.value >= cool.stops)
     }
 
+    /// Rests wherever there is shade, and has it out with whoever comes for that.
+    pub(super) fn fights_the_dry(&self) -> bool {
+        self.habits.cool.crossing == Crossing::Shade
+    }
+
     /// Rests under the ribs, and walks on into the light as soon as somebody has got up
     /// there. Who does not mind the beast does not mind how hot it gets.
     pub(super) fn keep_cool(&mut self, view: &View, todo: &mut Vec<Command>) {
@@ -74,7 +77,7 @@ impl Player {
             return;
         }
         let (hud, dry) = (view.hud, view.number(FoeKind::Dry) > 0);
-        let fights = cool.crossing == Crossing::Shade;
+        let fights = self.fights_the_dry();
         if dry && !fights && hud.beast.pace == Pace::Rest {
             (self.resting, self.still) = (false, false);
             todo.push(Command::SetPace { pace: Pace::Steady });
@@ -88,10 +91,17 @@ impl Player {
         self.still |= land.out.is_some() && self.stays(view, land, mounds || dry);
         let next = land.shade.as_ref().or(land.border.as_ref());
         let far = next.is_some_and(|next| next.value >= TOO_HOT);
-        let hurries = cool.crossing == Crossing::Haste || far && land.value > cool.stops;
+        // In the dark it is cool, and whoever is quick meets nobody.
+        let dark = land.light != Some(0);
+        let hurries = match cool.crossing {
+            Crossing::Haste => true,
+            Crossing::Night if dark => true,
+            _ => far && land.value > cool.stops,
+        };
         // Whoever plans to run keeps some strength for the way after the dunes.
         let needs = if far { RUNS_WITH } else { HASTE_KEEPS };
-        self.runs = hurries && !dry && land.out.is_none() && land.trend > 0 && hud.beast.stamina > needs;
+        let road = dark || !dry && land.out.is_none() && land.trend > 0;
+        self.runs = hurries && road && hud.beast.stamina > needs;
     }
 
     /// Whether it is worth to stand in this shade, or to go on standing there.
@@ -99,18 +109,18 @@ impl Player {
         let (hud, cool) = (view.hud, self.habits.cool);
         let (beast, lead) = (&hud.beast, hud.frost.lead);
         let stands = beast.motion == BeastMotion::Resting;
-        if cool.crossing == Crossing::Haste || land.tonight > 0 || lead < NO_TIME {
+        let fights = self.fights_the_dry();
+        if cool.crossing == Crossing::Haste || land.tonight > 0 && !fights || lead < NO_TIME {
             return false;
         }
         let hot = land.value > if stands { cool.goes_on } else { cool.stops };
-        if taken && cool.crossing != Crossing::Shade {
+        if taken && !fights {
             // A few breaths, as long as nobody stirs.
             let trapped = hud.alerts.iter().any(|alert| alert.code == AlertCode::Trapped);
             return hot && land.stirs.is_none_or(|left| left > IN_TIME) && !trapped;
         }
         let weary = beast.stamina < if stands { FRESH } else { WEARY };
-        let waits = if cool.crossing == Crossing::Night { LONG_WAIT } else { SHORT_WAIT };
-        let night = view.dark_in().is_some_and(|left| left < waits && lead > left + LEAD_LEFT);
+        let night = view.dark_in().is_some_and(|left| left < WAITS && lead > left + LEAD_LEFT);
         hot || weary && lead > SOME_TIME || night && !taken
     }
 }

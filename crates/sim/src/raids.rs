@@ -188,6 +188,9 @@ impl Sim {
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
+        if !plan.wyrm && self.only_the_dry_walk() {
+            return;
+        }
         self.war.plans.remove(0);
         if plan.wyrm {
             self.announce(vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], true);

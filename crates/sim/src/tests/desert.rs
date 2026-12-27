@@ -83,7 +83,7 @@ fn dry(sim: &Sim) -> usize {
 #[test]
 fn the_sun_heats_every_pace_and_the_shade_cools() {
     let mut sim = dunes(20_000, 0);
-    for (pace, expected) in [(Pace::Steady, 16), (Pace::Fast, 22), (Pace::Slow, 13), (Pace::Rest, 10)] {
+    for (pace, expected) in [(Pace::Steady, 16), (Pace::Fast, 19), (Pace::Slow, 13), (Pace::Rest, 10)] {
         go(&mut sim, pace);
         assert_eq!(land(&sim).trend, expected, "{pace:?}");
         assert_eq!(cause(&sim, LandCause::Sun), Some(10));
@@ -91,7 +91,7 @@ fn the_sun_heats_every_pace_and_the_shade_cools() {
     }
     let x = sim.beast.x;
     sim.route.marks = vec![Landmark::new(MarkKind::Ribs, x)];
-    assert_eq!((land(&sim).trend, cause(&sim, LandCause::Shade)), (-70, Some(-70)));
+    assert_eq!((land(&sim).trend, cause(&sim, LandCause::Shade)), (-50, Some(-50)));
     sim.route.marks = vec![Landmark::new(MarkKind::Ribs, x + 2 * RIBS_HALF)];
     go(&mut sim, Pace::Steady);
     until(&mut sim, |sim| land(sim).out.is_some());
@@ -123,11 +123,19 @@ fn heat_makes_everything_dearer_and_a_rest_is_only_worth_something_in_the_shade(
     };
     assert_eq!(powers(&sim), [1_000, 1_000, 1_000, 400]);
     sim.lands.desert.heat = FULL;
-    assert_eq!(powers(&sim), [1_800, 2_000, 0, 400]);
+    assert_eq!(powers(&sim), [1_800, 1_500, 0, 400]);
     sim.lands.desert.heat = HEAT_TELLS;
     let x = sim.beast.x;
     sim.route.marks = vec![Landmark::new(MarkKind::Ribs, x)];
-    assert_eq!(powers(&sim), [1_000, 1_000, 1_000, 1_300]);
+    assert_eq!(powers(&sim), [1_000; 4]);
+    // The night turns it around: walking is easy, and as long as somebody is on the way to
+    // us lying there is worth next to nothing.
+    for (sleepers, recovery) in [(0, 1_400), (3, 280)] {
+        let mut sim = dunes(900, sleepers);
+        sim.sky.time = MIDNIGHT;
+        run(&mut sim, 1);
+        assert_eq!(powers(&sim), [300, 500, 1_000, recovery]);
+    }
 }
 
 #[test]
@@ -327,7 +335,7 @@ fn lying_down_in_the_sun_is_neither_a_loop_nor_the_end() {
 }
 
 #[test]
-fn haste_costs_less_heat_and_more_strength_for_the_same_way() {
+fn haste_costs_less_heat_and_time_for_a_little_more_strength() {
     let crossed = |pace: Pace| {
         let mut sim = dunes(20_000, 0);
         go(&mut sim, pace);
@@ -339,7 +347,8 @@ fn haste_costs_less_heat_and_more_strength_for_the_same_way() {
         (land(&sim).value, 1_000 - sim.hud().beast.stamina)
     };
     let ((steady, walk), (fast, run)) = (crossed(Pace::Steady), crossed(Pace::Fast));
-    assert!(fast * 10 < steady * 9 && run > walk * 2, "heat {steady} and {fast}, strength {walk} and {run}");
+    let told = format!("heat {steady} and {fast}, strength {walk} and {run}");
+    assert!(fast * 10 < steady * 8 && run > walk && run < walk * 2, "{told}");
 }
 
 #[test]

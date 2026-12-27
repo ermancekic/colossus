@@ -146,24 +146,24 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
     },
     // The Dune Sea: no wood to build with, so nobody gets there before the third leg.
     LandSpec {
-        length: (2_400, 3_100),
+        length: (2_200, 2_850),
         steep: (50, 150),
-        // Never quite without food: with places so far apart a town would starve there.
-        richness: [(0, 1), (2, 3), (1, 1), (0, 1)],
+        // With places so far apart it is little food all the same.
+        richness: [(0, 1), (2, 3), (2, 2), (0, 1)],
         sites: WOODLAND,
-        gap: (350, 560),
+        gap: (300, 480),
         travellers: 500,
         camps: (1, 1),
         grass: 0,
         early: false,
         gauge: Some(Gauge::Heat),
-        // With 400 to 660 units of sun before, between and behind them.
+        // With 350 to 560 units of sun before, between and behind them.
         marks: &[(MarkKind::Ribs, (215, 225), 0), (MarkKind::Ribs, (495, 505), 0), (MarkKind::Ribs, (775, 785), 0)],
         hounds: false,
         // They come after us from behind, and most of them shoot.
         raiders: Raiders {
             // The rest of what waits here lies in the shade.
-            roaming: 500,
+            roaming: 300,
             leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 14, 4)],
             gate: Some(FoeKind::Cart),
             band: (FoeKind::Reaver, FoeKind::Archer, 700),
@@ -212,10 +212,11 @@ impl Raiders {
 }
 
 impl LandSpec {
-    /// What it is known for: the goods it usually has plenty of, best first.
+    /// What it is known for: the goods of which it may have plenty, best first.
     pub fn known(&self) -> Vec<Good> {
         let usual = |good: &Good| self.richness[good.index()].0 + self.richness[good.index()].1;
-        let mut goods: Vec<Good> = Good::ALL.iter().copied().filter(|good| usual(good) >= 4).collect();
+        let plenty = |good: &Good| self.richness[good.index()].1 == 3 && usual(good) >= 4;
+        let mut goods: Vec<Good> = Good::ALL.iter().copied().filter(plenty).collect();
         goods.sort_by_key(|good| std::cmp::Reverse(usual(good)));
         goods
     }

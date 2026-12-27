@@ -82,7 +82,7 @@ pub fn manners(games: usize) -> Result<(), Box<dyn Error>> {
 pub fn dunes(games: usize) -> Result<(), Box<dyn Error>> {
     let towns = [CAREFUL, WARLIKE, player::UNARMED].map(|town| town.going(player::Route::Seek(Biome::Desert)));
     let mut text = String::new();
-    crossings::write(&mut text, &crossings::play(&towns, games)?)?;
+    crossings::write(&mut text, &towns, &crossings::play(&towns, games)?)?;
     print!("{text}");
     Ok(())
 }

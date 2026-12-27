@@ -592,7 +592,18 @@ impl Route {
         let inside = |leg: Leg| (leg.start + margin..=leg.end() - margin).contains(&x);
         let apart = |spot: i32| self.marks.iter().all(|mark| mark.leaves_room(spot));
         let here = self.leg_at(x).is_some_and(|(leg, _)| inside(leg)) && apart(x);
-        self.widest(x, from, apart).or(here.then_some(x))
+        self.widest(x, from, apart).or(here.then_some(x)).or_else(|| self.between_ribs(x, from))
+    }
+
+    /// Between one shade and the next there is little room, so every step of it counts.
+    fn between_ribs(&self, x: i32, from: i32) -> Option<i32> {
+        let (leg, _) = self.leg_at(x)?;
+        let ribs = || self.marks.iter().filter(|mark| mark.kind == MarkKind::Ribs && mark.x >= leg.start);
+        ribs().next()?;
+        let margin = SITE_MARGIN * 1_000;
+        let within = (x - TALE_ROOM).max(from).max(leg.start + margin)..=(x + TALE_ROOM).min(leg.end() - margin);
+        let alone = |spot: &i32| self.sites.iter().map(|site| (site.x - spot).abs()).min();
+        within.step_by(20_000).filter(|spot| ribs().all(|mark| mark.leaves_room(*spot))).max_by_key(alone)
     }
 
     fn widest(&self, x: i32, from: i32, fits: impl Fn(i32) -> bool) -> Option<i32> {

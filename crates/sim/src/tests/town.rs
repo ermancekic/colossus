@@ -709,6 +709,8 @@ fn the_lead_of_the_frost_is_one_calm_number() {
     let mut sim = rich_game();
     let mut before = sim.hud().frost.lead;
     assert!((1_700..2_000).contains(&before), "{before}");
+    // Behind the next border there may be a land it goes around.
+    sim.route.leg.length = 90_000_000;
     for _ in 0..3_000 {
         (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
         sim.step();

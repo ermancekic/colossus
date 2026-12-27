@@ -30,6 +30,12 @@ impl Foe {
     }
 }
 
+/// Where they lie, side by side all through the shade.
+fn mounds(mark: &Landmark) -> impl Iterator<Item = i32> {
+    let (x, count) = (mark.x, mark.sleepers.cast_signed());
+    (0..count).map(move |turn| x - RIBS_HALF + RIBS_HALF * (2 * turn + 1) / count)
+}
+
 impl Sim {
     /// Some of them are after us.
     pub(crate) fn dry_are_up(&self) -> bool {
@@ -77,13 +83,20 @@ impl Sim {
             self.war.foes.retain(|foe| !foe.lies_under(&mark));
             return;
         }
-        let count = mark.sleepers.cast_signed();
-        for turn in 0..count {
-            let x = mark.x - RIBS_HALF + RIBS_HALF * (2 * turn + 1) / count;
+        for (turn, x) in mounds(&mark).enumerate() {
             let (id, dir) = (self.war.next_id(), if turn % 2 == 0 { -1 } else { 1 });
             // They want nothing yet.
             self.war.foes.push(Foe { dir, act: FoeAct::Lie, aim: Aim::Feast, ..Foe::new(id, FoeKind::Dry, 0, x, 0) });
         }
+    }
+
+    /// Who gets up if somebody gathers at this place. `None`: nobody can tell yet.
+    pub(crate) fn wakes_beside(&self, x: i32) -> Option<u32> {
+        let beside = |mark: &&Landmark| (mark.x - x).abs() < mark.half() + DRY_HEARS;
+        let ribs = self.route.marks.iter().filter(|mark| mark.kind == MarkKind::Ribs).find(beside);
+        let Some(mark) = ribs else { return Some(0) };
+        let sleepers = self.known_sleepers(mark)?;
+        Some(if mounds(mark).any(|mound| (mound - x).abs() < DRY_HEARS) { sleepers } else { 0 })
     }
 
     /// Whether those under these ribs get up now. A hoof wakes whoever it has missed.
@@ -234,6 +247,11 @@ impl Sim {
     /// Nobody tells stories while they are on their way.
     pub(crate) fn dry_come_tonight(&self) -> bool {
         self.left_on_the_way().next().is_some()
+    }
+
+    /// At night the clan keeps to its fires as long as we are in the dunes. It knows why.
+    pub(crate) fn only_the_dry_walk(&self) -> bool {
+        self.swelters() && self.night() >= DRY_DARK && !self.route.last_leg()
     }
 
     /// Before the gate it is them at night, and not the clan. True if they come.

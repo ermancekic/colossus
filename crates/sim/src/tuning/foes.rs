@@ -334,7 +334,7 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
     // The Dry. When they get up and what the sun does to them is in `lands/dry.rs`. They
     // have saved something for the next day, and only whoever fights them gets it.
     FoeSpec {
-        hp: 2,
+        hp: 4,
         price: 3,
         size: 16_000,
         loot: DRY_LOOT,

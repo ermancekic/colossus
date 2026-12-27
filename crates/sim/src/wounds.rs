@@ -165,9 +165,7 @@ impl Sim {
             return;
         }
         let waits = |person: &&Resident| {
-            let rests = matches!(person.act, Act::Recover { at: None, x } if x == person.x);
-            let outside = matches!(person.place, Place::Back | Place::Deck);
-            person.lies() && outside && !rests && person.gone.is_none() && self.bearers(person).next().is_none()
+            person.wants_bearers() && person.place != Place::Ladder && self.bearers(person).next().is_none()
         };
         let Some(patient) = self.people.iter().find(waits).copied() else { return };
         let free =
@@ -201,7 +199,7 @@ impl Sim {
 
     /// Kneels down beside them, and once the other one is there, too, up and to bed.
     pub(crate) fn carry_to_bed(&mut self, person: &mut Resident, who: u32, side: i32) {
-        let patient = self.person(who).filter(|patient| patient.lies() && patient.stands_outside()).copied();
+        let patient = self.person(who).filter(|patient| patient.wants_bearers()).copied();
         let Some(patient) = patient.filter(|_| !self.in_danger()) else {
             person.act = Act::Stand { left: 10 };
             return;

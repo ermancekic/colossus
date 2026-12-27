@@ -18,24 +18,29 @@ pub const HEAT_URGES: i32 = 900_000;
 pub const HEAT_RISES: i32 = 850_000;
 pub const HEAT_LIES: i32 = -1_500;
 
-/// Heat per tick in the sun while the beast stands, and what each `Pace` adds.
+/// Heat per tick in the sun while the beast stands, and what each `Pace` adds. For the
+/// same way haste costs a quarter less than the steady pace.
 pub const HEAT_SUN: i32 = 1_000;
-pub const HEAT_PACE: [i32; 4] = [0, 300, 600, 1_200];
-/// Under the ribs, standing and walking.
-pub const HEAT_SHADE: [i32; 2] = [-7_000, -1_500];
+pub const HEAT_PACE: [i32; 4] = [0, 300, 600, 900];
+/// Under the ribs, standing and walking. Whoever is hot has to stand there longer than
+/// those under the mounds take to get up.
+pub const HEAT_SHADE: [i32; 2] = [-5_000, -1_500];
 /// At night, in a sandstorm, close to the frost and everywhere beyond the dunes.
 pub const HEAT_COOLS: i32 = -3_000;
 /// The clouds of the frost are a shade as long as it needs less than so many ticks.
 pub const FROST_SHADES: u32 = 750;
 
-/// What it changes at its worst, and what the sun and the ribs do to a rest.
-pub const HEATED: Changes = &[(SkyPower::Strain, 800), (SkyPower::Hunger, 1_000)];
+/// What it changes at its worst, and what the sun does to a rest.
+pub const HEATED: Changes = &[(SkyPower::Strain, 800), (SkyPower::Hunger, 500)];
 pub const WILTED: Changes = &[(SkyPower::Garden, -1_000)];
 pub const SUNLIT: Changes = &[(SkyPower::Recovery, -600)];
-pub const SHADED: Changes = &[(SkyPower::Recovery, 300)];
-/// The beast walks more easily at night, but it is cold: permille of the greatest
-/// cold there is, and no more than the gardens bear.
-pub const DUNES_AT_NIGHT: Changes = &[(SkyPower::Strain, -300)];
+/// Strength haste takes on the hard sand, permille of what it takes anywhere else.
+pub const DUNES_HASTE: i32 = 350;
+/// The night is for walking: every step is easy, and nobody is thirsty. But the beast does
+/// not close an eye as long as somebody is on the way to it. And it is cold: permille of
+/// the greatest cold there is, and no more than the gardens bear.
+pub const DUNES_AT_NIGHT: Changes = &[(SkyPower::Strain, -700), (SkyPower::Hunger, -500)];
+pub const WAKEFUL: Changes = &[(SkyPower::Recovery, -800)];
 pub const DUNES_CHILL: i32 = 200;
 
 /// Ticks between two who drop, and life they have left.
@@ -59,9 +64,9 @@ pub const RIBS_HIDE: i32 = 500;
 /// Danger that lies in the shade, permille of what a leg has anywhere else, and what
 /// of that belongs to the first group. The second one is larger by so many at least.
 /// It is much, because nobody has to wake them.
-pub const DRY_SHARE: i32 = 1_000;
+pub const DRY_SHARE: i32 = 1_300;
 pub const DRY_FIRST: i32 = 400;
-pub const DRY_GROUP: (i32, i32) = (3, 12);
+pub const DRY_GROUP: (i32, i32) = (4, 14);
 pub const DRY_MORE: i32 = 2;
 /// The same before the gate, if we come there at night.
 pub const DRY_GATE: (i32, i32) = (9, 14);
@@ -92,8 +97,8 @@ pub const DRY_DRINKS: u32 = 30;
 pub const DRY_THIRST: i32 = 10;
 pub const DRY_SWELLS: i32 = 2;
 /// Chance that one of them still carries something, permille, and pieces of it.
-pub const DRY_LOOT: (i32, i32) = (300, 6);
-pub const DRY_BLOW: (i32, i32) = (200_000, 320_000);
+pub const DRY_LOOT: (i32, i32) = (100, 6);
+pub const DRY_BLOW: (i32, i32) = (250_000, 350_000);
 pub const DRY_WAIT: i32 = 22;
 /// Ticks in the light until they turn to dust: thirsty, and when they have drunk.
 pub const DRY_LASTS: [u8; 2] = [30, 150];

@@ -351,6 +351,7 @@ impl Sim {
                     chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                     mirage: site.mirage,
+                    wakes: self.wakes_beside(site.x),
                 })
                 .collect(),
             marks: route
@@ -633,6 +634,7 @@ impl Sim {
             bed: self.bed_to_come().filter(|_| crowded),
             hindrance,
             mirage: site.mirage,
+            wakes: self.wakes_beside(site.x),
         })
     }
 }

@@ -309,7 +309,8 @@ impl Sim {
             + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
             + COLD_STRAIN * chill / 1_000
             - relief;
-        let step = self.climate().of(SkyPower::Strain, STRAIN[pace.index()]);
+        let step = if pace == Pace::Fast { share(STRAIN[3], self.haste_costs()) } else { STRAIN[pace.index()] };
+        let step = self.climate().of(SkyPower::Strain, step);
         share(share(step, laden(beast.load.min(1_500))), strain)
     }
 
