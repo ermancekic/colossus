@@ -105,6 +105,8 @@ const CRAMPED = 384;
 
 /** Milliseconds the grass shivers after a footfall. */
 const SHIVER_MS = 620;
+/** So much more air lies before what stands far away in the worst heat. */
+const SWELTERS = 0.34;
 /** Shadows of clouds glide over the land at this many units per second, against the walk. */
 const SHADE_DRIFT = 9;
 
@@ -127,6 +129,8 @@ export class Land {
   arrival = 0;
   /** How far the horizon has opened to the Sunvale, 0..1. */
   valley = 0;
+  /** How hot the air over the ground is, 0..1. */
+  swelter = 0;
   /** What a night leaves of the light here, see `Night`. */
   readonly nightlight = new Float32Array(3);
   /** How far the last stretch has come, 0 before it, 1 at the goal. `null` before the first picture. */
@@ -445,7 +449,7 @@ export class Land {
       layer.scroll(beastX, camera, realDt, frost, layer === this.#verge ? VERGE_SLIP : 0);
       layer.freezeAhead(HOARFROST * chill);
       layer.part(seam, edge, this.#reveal);
-      layer.haze(this.#air, air, 0.5);
+      layer.haze(this.#air, air + SWELTERS * this.swelter * Math.max(0, 1 - layer.parallax), 0.5);
       layer.shade(shade, this.#shadeAlong);
       for (let i = 0; i < this.#steps.length; i++) {
         const { x, strength, age } = this.#steps[i]!;

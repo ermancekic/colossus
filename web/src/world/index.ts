@@ -65,6 +65,10 @@ const MAX_STEP_MS = 100;
 /** Pixels of scrolling that change the zoom by one step. */
 const WHEEL_NOTCH = 80;
 
+/** Pixels by which hot air moves what is seen through it, and how much light it adds. */
+const SWIMS = 2;
+const GLARE = 0.045;
+
 /** How cold sky and air become before the frost is here, as a part of what it is like within it. */
 const COLDEST = 0.62;
 
@@ -379,7 +383,9 @@ export async function createWorld(
     const sun =
       (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - Math.min(1, 1.3 * hours.night));
     const sunny = 1 - overcast(weather, camera.home.right);
-    const warm = sun * sunny * (1 - tide.reign) * (1 - 0.8 * chill.value);
+    // White and glaring over the hot sand. In steps, or it would have to be painted anew all the time.
+    const glare = Math.round(GLARE * shade.swelter * 64) / 64;
+    const warm = (sun * sunny + glare) * (1 - tide.reign) * (1 - 0.8 * chill.value);
     const chilly = Math.max(cold, 0.5 * seen * (1 - 0.6 * omens.gloom.heat));
     light.update(warm, hours, chilly, frost, weather, camera);
     ice.update(chill.value);
@@ -450,8 +456,9 @@ export async function createWorld(
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };
     weather.update(moment, camera, calm);
-    setVeil(weather, moment.clock);
     shade.update(moment, hours, tide, weather, camera, beast.thrust);
+    setVeil(weather, moment.clock, calm ? 0 : SWIMS * shade.swelter);
+    land.swelter = shade.swelter;
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;

@@ -300,6 +300,10 @@ export class LandLayer {
     this.show(texture, texture);
   }
 
+  get parallax(): number {
+    return this.#options.parallax;
+  }
+
   /** Pictures before and behind the seam. */
   show(here: Texture, ahead: Texture): void {
     writeFrame(this.#uniforms.uHere, here);

@@ -73,6 +73,9 @@ const MOONLIGHT = [1, 0.46, 0.36] as const;
 /** Lies over whoever stands in it on the road and is a picture of their own, 0xrrggbb. */
 const COOL = 0x9fabd8;
 
+/** What there is of the hot air over the ground as long as nobody feels it. */
+const COOLEST = 0.3;
+
 /** What throws a shade, in units of the world. */
 export interface Cast {
   readonly x: number;
@@ -149,6 +152,10 @@ export class Shade {
   /** How bright its edge is: it only blinds whoever moves. */
   flare = 0;
   drift = 0;
+  /** How hot the Dune Sea has made us, 0..1. */
+  heat = 0;
+  /** How hot the air over its ground is, 0..1: by day never quite at rest. 0 in every other land. */
+  swelter = 0;
   readonly sunlight = new Float32Array(3);
   /** Something else than ribs that throws one, as long as somebody says so. */
   other: Cast | null = null;
@@ -188,6 +195,9 @@ export class Shade {
     const sand = weather.showing === 'sandstorm' ? weather.at(0) : 0;
     this.sun = (1 - hours.night) * (1 - sand);
     this.drift = Math.floor(hours.time * WANDERS);
+    const heat = frame.current[Head.Heat]!;
+    this.heat = Math.max(0, heat) / 1000;
+    this.swelter = heat < 0 ? 0 : this.sun * lerp(COOLEST, 1, this.heat);
     this.flare = approach(this.flare, speed > 0 ? 1 : 0.4, dt / 600);
     for (let i = 0; i < 3; i++) this.sunlight[i] = lerp(SUNLIGHT[i]!, MOONLIGHT[i]!, reign);
     this.#casts = [...ribsIn(frame.current), ...(this.other ? [this.other] : [])].filter(({ depth }) => depth > 0);

@@ -15,6 +15,7 @@ import { Lanterns } from './lanterns';
 import { LoneLight } from './lone-light';
 import { Mouse } from './mouse';
 import { Noises } from './noises';
+import { Nooks } from './nooks';
 import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
 import { Ribs } from './ribs';
@@ -39,6 +40,7 @@ const HOLD_STILL: readonly string[] = ['town', 'streamers', 'ropes', 'wrecks', '
 export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const effects = new Effects(scene);
   const town = new Town(scene, effects, session.catalog);
+  const nooks = new Nooks(scene, town);
   // Right after the town, so that stains lie on the houses but behind the people.
   const blood = new Blood(scene, town);
   const garlands = new Garlands(scene, town);
@@ -48,6 +50,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   // Before the people, so that they stand in front of the dead and of the flames.
   const war = new War(scene, { town, ropes, effects, blood, noises });
   const people = new People(scene, town, ropes);
+  people.nook = (x, spread) => nooks.near(x, spread);
   const lanterns = new Lanterns(scene, { town, garlands, people, effects });
   const shivers = new Shivers(scene, people, effects);
   const sites = new Sites(scene, effects);
@@ -93,6 +96,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     streamers,
     garlands,
     blood,
+    nooks,
     town,
     effects,
   ];
@@ -218,6 +222,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   /** In this order: whatever stands, hangs or lies on something comes after it. */
   const updates: readonly [part: string, update: (moment: Moment, step: number) => void][] = [
     ['town', (moment, step) => town.update(moment, step)],
+    ['nooks', () => nooks.update()],
     ['blood', (moment, step) => blood.update(moment, step)],
     ['garlands', () => garlands.update()],
     ['streamers', (moment, step) => streamers.update(moment, step)],

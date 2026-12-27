@@ -1,11 +1,12 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { peopleExtras, type PERSON_TAGS, type WOE_TAGS } from '../../assets/manifest';
+import { peopleExtras, type PERSON_TAGS, type SpriteSpec, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
 import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
 import { approach, findRow, mix, scatter } from './rows';
+import { scarved } from './scarves';
 import type { Ropes } from './ropes';
 import type { Town } from './town';
 
@@ -34,6 +35,8 @@ const TAG: Record<Doing, Tag> = {
   tend: 'mourn',
   bear: 'bear',
 };
+/** Whoever does this has the time to look for some shade. */
+const LOUNGES: readonly Doing[] = ['idle', 'sit', 'wave'];
 /** Their frames follow the way covered. */
 const STEPS: readonly Tag[] = ['walk', 'climb', 'limp', 'bear'];
 
@@ -44,6 +47,10 @@ const FADE_MS = 220;
 const HOP_MS = 524;
 /** Free hands put on red hoods one by one as the Red Way spreads. Counts like a job, far above the real ones. */
 const ZEALOT = 90;
+/** Added to the number of an outfit that comes with a cloth over the head. */
+const SCARVED = 100_000;
+/** Heat, 0..1, at which the first and the last of them bind a cloth around their head, and below which all take it off again. */
+const SCARVES = { from: 0.15, to: 0.45, off: 0.06 } as const;
 const HEAD = 16;
 /** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
 const BUBBLE_CYCLE_MS = 7000;
@@ -77,6 +84,10 @@ class View implements Person {
   dress = -1;
   /** 0 none, 1 + `Job`. */
   job = 0;
+  /** Has a cloth over the head. */
+  scarf = false;
+  /** Is on the way into the shade of a house. */
+  sidles = 0;
   x = 0;
   y = 0;
   /** Without the offsets that keep people apart, to measure the way walked. */
@@ -122,6 +133,8 @@ export class People {
   onHop: (person: Person) => void = () => {};
   /** Pixels somebody with a job (0 none, 1 + `Job`) stands above the floor at `x`, e.g. in an archers' nest. */
   perch: (job: number, x: number) => number = () => 0;
+  /** Where whoever stands idle on the back at `x` finds a little shade, `null` if there is no need for it. */
+  nook: (x: number, spread: number) => number | null = () => null;
   /** Pixels a heavy blow has thrown up whoever stands on the ground at `x`. */
   hop: (x: number) => number = () => 0;
 
@@ -211,6 +224,9 @@ export class People {
 
   destroy(): void {
     for (const box of [this.#onBack, this.#onRope, this.#onGround, this.#bubbles]) box.destroy({ children: true });
+    for (const [key, { idle, down }] of this.#clips) {
+      if (key >= SCARVED) for (const { frames } of [idle, down]) frames[0]!.source.destroy();
+    }
   }
 
   #show(moment: Moment, step: number, index: number): void {
@@ -303,7 +319,11 @@ export class People {
     const tag = TAG[view.doing];
     const standing = !STEPS.includes(tag) && tag !== 'fall';
     const pace = step * 0.024;
-    view.aside = approach(view.aside, standing ? (scatter(view.id, 2) - 0.5) * 11 : 0, pace);
+    const nook = place === 'back' && LOUNGES.includes(view.doing) ? this.nook(to.x, scatter(view.id, 2)) : null;
+    const aside = nook !== null ? nook - to.x : standing ? (scatter(view.id, 2) - 0.5) * 11 : 0;
+    view.sidles = Math.abs(aside - view.aside) > 4 && standing ? Math.sign(aside - view.aside) : 0;
+    if (view.sidles) view.stride += pace / STRIDE;
+    view.aside = approach(view.aside, aside, pace);
     const lanes = onGround ? 1 + scatter(view.id, 1) * 6 : place === 'back' ? scatter(view.id, 1) * 3 : 0;
     view.lane = Number.isNaN(view.lane) ? lanes : approach(view.lane, lanes, pace);
     view.perch = standing && (place === 'back' || place === 'deck') ? this.perch(view.job, to.x) : 0;
@@ -322,9 +342,10 @@ export class People {
     const { root, body, load, doing } = view;
     const direct = view.place === 'ground' || view.place === 'air';
     root.position.set(direct ? this.#scene.groundX(view.x + moment.beastX) : Math.round(view.x), Math.round(view.y));
-    root.scale.x = view.direction;
+    root.scale.x = view.sidles || view.direction;
+    root.tint = direct ? this.#scene.shade.tint(view.x) : 0xffffff;
 
-    const tag = view.raised === view.perch ? TAG[doing] : 'climb';
+    const tag = view.sidles ? 'walk' : view.raised === view.perch ? TAG[doing] : 'climb';
     const clip = view.clips[tag];
     const time = this.#clock + view.id * 433;
     let lift = 0;
@@ -391,24 +412,26 @@ export class People {
 
   #dress(view: View, job: number, look: number): void {
     if (job === 0 && scatter(view.id, 12) < this.#scene.tide.crimson) job = ZEALOT;
-    const dress = job * 16 + look;
+    const { heat } = this.#scene.shade;
+    const { from, to, off } = SCARVES;
+    view.scarf = job !== ZEALOT && heat > (view.scarf ? off : mix(from, to, scatter(view.id, 14)));
+    const dress = (view.scarf ? SCARVED : 0) + job * 16 + look;
     if (dress === view.dress) return;
     view.job = job;
     view.dress = dress;
-    view.clips = this.#outfit(job, look);
+    view.clips = this.#outfit(dress, job, look);
   }
 
   /** All animations of an outfit. `job`: 0 none, 1 + `Job`. */
-  #outfit(job: number, look: number): Record<Tag, Clip> {
-    const key = job * 16 + look;
+  #outfit(key: number, job: number, look: number): Record<Tag, Clip> {
+    const { textures } = this.#scene;
     let clips = this.#clips.get(key);
     if (!clips) {
       const { daily, woe } = job === ZEALOT ? zealotOf(look) : outfitOf(job, look);
-      clips = Object.fromEntries(
-        [daily, woe].flatMap((spec) =>
-          Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const),
-        ),
-      ) as Record<Tag, Clip>;
+      const plain = (spec: SpriteSpec) =>
+        Object.fromEntries(Object.keys(spec.tags!).map((tag) => [tag, clipOf(textures, spec, tag)] as const));
+      const cut = key >= SCARVED ? (spec: SpriteSpec) => scarved(textures, spec, look) : plain;
+      clips = { ...cut(daily), ...cut(woe) } as Record<Tag, Clip>;
       this.#clips.set(key, clips);
     }
     return clips;
