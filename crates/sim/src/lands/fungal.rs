@@ -252,9 +252,7 @@ impl Sim {
             self.town.buildings.iter().filter(ripe).map(|house| (Reverse(house.cap), house.id)).collect();
         caps.sort_unstable();
         for (_, id) in caps {
-            let free = |person: &Resident| {
-                person.available() && !person.blooms() && (person.job.is_none() || self.may_help_out(person))
-            };
+            let free = |person: &Resident| person.available() && !person.blooms() && person.job.is_none();
             let Some(index) = self.next_to(id, free) else { return };
             self.people[index].act = Act::Trim { at: id, left: TRIM_TICKS };
         }

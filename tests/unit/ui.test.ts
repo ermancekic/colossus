@@ -9,6 +9,7 @@ import {
   type BuildingKind,
   type NextBed,
   type Hud,
+  type Lull,
   type Outcome,
 } from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
@@ -435,6 +436,29 @@ test('whoever has no room but wood is told what can be done with it, once the ne
       [],
     );
   expect([due(41, 'improve'), due(40, 'improve'), due(90, 'tent')]).toEqual(['improve', null, null]);
+});
+
+test('nobody learns what to do when the sleepers get up where none of them gets up any more', () => {
+  const due = (lull: Lull | null) =>
+    dueHint(
+      {
+        frost: { lead: 2_000 },
+        fever: null,
+        deeds: { burn: { blocked: null, wood: 25 } },
+        stores: { amounts: [0, 0, 0, 0] },
+        alerts: [{ code: 'stirring', level: 2 }],
+        load: { lean: 0, weakness: 0 },
+        people: { jobs: [], next_bed: 'tent' },
+        beast: { wish: null },
+        route: { sites: [], marks: [] },
+        war: { wounded: 0, here: [] },
+        sky: { part: 'day', weather: null },
+        land: { gauge: 'stir', awake: false, over: false, lull },
+      } as unknown as Hud,
+      false,
+      ['ear'],
+    );
+  expect([due(null), due('border')]).toEqual(['hush', null]);
 });
 
 test('the book tells what became of the calf', () => {

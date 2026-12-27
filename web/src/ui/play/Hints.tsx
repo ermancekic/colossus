@@ -55,7 +55,8 @@ interface Due {
 const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
   walker: { icon: 'hushed', when: ({ land }) => !!land?.walker },
-  hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
+  // Not where nobody else gets up anyway.
+  hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake && !hud.land?.lull },
   // Before anybody stands beside them, and before the sun has done any harm.
   shade: {
     icon: 'dry',
