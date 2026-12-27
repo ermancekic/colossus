@@ -363,6 +363,12 @@ function SiteDetail({ info }: { info: SiteInfo }) {
           <span>{t.site.shimmers}</span>
         </p>
       )}
+      {!!info.wakes && (
+        <p className="state lacking">
+          <Icon name="dry" />
+          <span>{t.site.wakes(info.wakes)}</span>
+        </p>
+      )}
       {kept && idle > 0 && <p className="soft">{t.site.moreHands(lift.slots)}</p>}
       {info.crew.length > 0 && <People list={info.crew} />}
       {look !== 'spent' && (

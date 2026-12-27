@@ -270,7 +270,12 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
   const info = session.site(site.id);
   const lies = useHud(({ beast }) => beast.motion === 'exhausted');
   const prospect = info && prospectOf(info, lies);
-  const facts = [amountOf(site), site.mirage && t.site.shimmers, prospect?.text].filter(Boolean);
+  const facts = [
+    amountOf(site),
+    site.mirage && t.site.shimmers,
+    prospect?.text,
+    site.wakes && t.site.wakes(site.wakes),
+  ].filter(Boolean);
   const look = lookOf(site);
   const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);
   const mark = (on: boolean) => act({ do: 'mark_site', site: site.id, on });

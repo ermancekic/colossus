@@ -1294,6 +1294,11 @@ export const t = {
     unmark: 'Call it off',
     /** What is there shimmers, so it is not there. */
     shimmers: 'The air shimmers there.',
+    /** Whoever gathers there wakes them. */
+    wakes: (count: number) =>
+      count === 1
+        ? 'One of them lies beside it. Whoever gathers there wakes it.'
+        : `${f.number(count)} of them lie beside it. Whoever gathers there wakes them.`,
     byToken: (marked: boolean) => (marked ? 'Right click: call it off' : 'Click: send for it'),
   },
 

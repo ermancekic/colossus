@@ -422,7 +422,7 @@ fn travellers_who_run_through_the_sand_come_up_worn() {
         sim.people[before].life
     };
     let (sun, sand) = (life(false), life(true));
-    assert!(sun == FULL && sand < FULL - 10_000 && sand >= FULL - SAND_WEARS, "{sun} and {sand}");
+    assert!(sun == FULL && (FULL - SAND_WEARS..FULL - 10_000).contains(&sand), "{sun} and {sand}");
 }
 
 #[test]

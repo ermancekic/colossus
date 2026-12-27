@@ -20,8 +20,11 @@ const WAYS: [(Crossing, &str); 4] = [
 /// Lead, ticks, with which somebody has time to wait for the evening.
 const LONG_LEAD: u32 = 1_500;
 
-/// The towns each of [`WAYS`] is meant for.
-const MEANT: [(&str, fn(&Sim, &Hud) -> bool); 4] = [
+/// A kind of town at the border, and how to tell.
+type Meant = (&'static str, fn(&Sim, &Hud) -> bool);
+
+/// The towns each of the ways is meant for.
+const MEANT: [Meant; 4] = [
     ("für die Eiligen: Tier stark, Lager voll oder Frost nah", |_, hud| {
         let fed = hud.stores.amounts[Good::Food.index()] > 4 * hud.people.count.cast_signed();
         hud.beast.stamina > 550 && (fed || hud.frost.lead < 1_000)
