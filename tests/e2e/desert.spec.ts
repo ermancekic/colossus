@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { button, expect, expectCaptionsApart, hurryUntil, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { asItIs, isPeaceful, scene } from '../support/scenes.ts';
-import { changed, inTheDunes, MIDNIGHT, read } from '../support/states.ts';
+import { changed, inTheDunes, MIDNIGHT, read, type State } from '../support/states.ts';
 
 const heat = (page: Page) => page.getByRole('meter', { name: 'How hot we are' });
 const strip = (page: Page) => page.getByRole('status', { name: 'They are here' });
@@ -10,11 +10,12 @@ const strip = (page: Page) => page.getByRole('status', { name: 'They are here' }
 const calling = (page: Page) => page.locator('.call').allTextContents();
 
 /** Nobody asks for anything, and everybody has come home. */
-const dunes = (name: string, facts: Parameters<typeof inTheDunes>[1]) =>
+const dunes = (name: string, facts: Parameters<typeof inTheDunes>[1], more: (state: State) => void = () => {}) =>
   asItIs(
     changed(read('full-town'), (state) => {
       inTheDunes(state, facts);
       state.tales.wayside = null;
+      more(state);
     }),
     name,
   );
@@ -57,6 +58,28 @@ test('a rest in the sun is no rest, and the number says how far it is to the nex
   await expect(page.getByText('This is no place to rest')).toBeHidden();
   await hurryUntil(page, page.getByText('Nobody lies here. Rest (Q)'));
   await expect(heat(page)).toContainText(/sun in 0:\d\d/);
+});
+
+test('whoever runs towards the mounds is told to walk, before they hear it and once they are up', async ({ page }) => {
+  await playFile(page, dunes('hooves', { ribs: [[800, 6]] }));
+  await page.keyboard.press('r');
+  await expect(page.getByText('Walk (E), or our hooves wake them')).toBeVisible({ timeout: 20_000 });
+  await hurryUntil(page, strip(page));
+  await expect(strip(page)).toContainText('Walk (E). They catch whoever runs.');
+  expect(await calling(page)).toContain('E');
+  await page.keyboard.press('e');
+  await expect(strip(page)).not.toContainText('whoever runs');
+});
+
+test('a beast that lies worn out in the sun is not told to take a step', async ({ page }) => {
+  const worn = dunes('worn', { heat: 700_000, ribs: [[800, 0]] }, ({ beast }) => (beast.stamina = 0));
+  await playFile(page, worn);
+  await expect(page.getByText(/must rest: \d:\d\d/)).toBeVisible();
+  await expect(heat(page)).toContainText(/up in \d:\d\d/);
+  await expect(page.getByText('The heat is getting at us', { exact: true })).toBeVisible();
+  // What raises it is said once, below the first of both worries.
+  await expect(page.locator('.remedy').filter({ hasText: 'Feed it (F).' })).toHaveCount(1);
+  await expect(page.getByText(/Do not stop here|Walk on/)).toHaveCount(0);
 });
 
 test('at night nobody is asked to lie down, and the time runs to the light', async ({ page }) => {
@@ -109,7 +132,7 @@ test('the fork tells what the Dune Sea asks of our town and what it gives', asyn
   await button(page, /^Fork in/).click();
   const ways = page.getByRole('region', { name: 'Which way?' });
   await expect(
-    ways.getByRole('button', { name: /Dune Sea.*Frost \+0:\d\d.*(Too hot: \d stop|Too tired: rest \d|Hot, but)/ }),
+    ways.getByRole('button', { name: /Dune Sea.*Frost \+0:\d\d.*(Too tired: rest \d:\d\d|Too hot: \d stop|Hot, but)/ }),
   ).toBeVisible();
 });
 

@@ -20,10 +20,10 @@ const IN_TIME: u32 = 14;
 /// Units before such a shade at which it is time to stop running.
 const WALKS_PAST: i32 = 330;
 /// The next shade is too far for the steady pace if it would be so hot by then, permille.
-/// Strength it takes to run for that, by plan, and just because it is worth it.
+/// Strength below which nobody runs, because the sand does not bear a tired beast, and
+/// with which somebody does just because it is worth it.
 const TOO_HOT: i32 = 780;
 const RUNS_WITH: i32 = 520;
-const HASTE_KEEPS: i32 = 520;
 const STRONG: i32 = 600;
 /// Pieces of food per head with which nobody has to stop for some.
 const FED: i32 = 2;
@@ -107,14 +107,15 @@ impl Player {
             Crossing::Judged if spares => true,
             _ => far && land.value > cool.stops,
         };
-        // Whoever plans to run keeps some strength for the way after the dunes.
-        let needs = if far { RUNS_WITH } else { HASTE_KEEPS };
-        // Whoever knows them walks past them. Those who only race do not.
         let past = land.shade.as_ref().is_some_and(|shade| shade.ahead < WALKS_PAST && shade.sleepers != Some(0));
-        let minds = self.habits.travel.pace != Pace::Fast;
-        let road = !dry && (dark || land.out.is_none() && land.trend > 0);
-        let road = road && !(minds && past);
-        self.runs = hurries && road && hud.beast.stamina > needs;
+        let road = !dry && (dark || land.out.is_none() && land.trend > 0) && !(self.minds_the_sand() && past);
+        self.runs = hurries && road && hud.beast.stamina > RUNS_WITH;
+    }
+
+    /// Runs only while the beast is strong enough for it, and walks past whoever would hear
+    /// it. Those who race everywhere mind neither.
+    fn minds_the_sand(&self) -> bool {
+        self.habits.travel.pace != Pace::Fast
     }
 
     /// Whether it is worth to stand in this shade, or to go on standing there.
@@ -123,7 +124,9 @@ impl Player {
         let (beast, lead) = (&hud.beast, hud.frost.lead);
         let stands = beast.motion == BeastMotion::Resting;
         let fights = self.fights_the_dry();
-        if cool.crossing == Crossing::Haste || land.tonight > 0 && !fights || lead < NO_TIME {
+        // Whoever is in a hurry stops only once the beast cannot run any more.
+        let races = cool.crossing == Crossing::Haste && (beast.stamina > RUNS_WITH || !self.minds_the_sand());
+        if races || land.tonight > 0 && !fights || lead < NO_TIME {
             return false;
         }
         let hot = land.value > if stands { cool.goes_on } else { cool.stops };

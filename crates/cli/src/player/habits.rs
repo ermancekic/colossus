@@ -142,7 +142,7 @@ pub struct Stealth {
 pub enum Crossing {
     /// Rests where nobody lies, and takes a few breaths where somebody does.
     Judged,
-    /// Never stops, and runs from shade to shade.
+    /// Runs from shade to shade, and stops in none as long as the beast can run.
     Haste,
     /// Rests in every shade and fights whoever lies there.
     Shade,
