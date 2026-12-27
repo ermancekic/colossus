@@ -4,6 +4,7 @@
 use super::{newcomers, put, rich_game, run};
 use crate::Sim;
 use crate::api::*;
+use crate::beast::OpenWish;
 use crate::foes::{Aim, Foe};
 use crate::frame::{Head, MarkSlot, ResidentSlot};
 use crate::raids::Plan;
@@ -448,6 +449,25 @@ fn their_lamps_give_them_away_at_night() {
         sim.take_events().iter().any(|event| matches!(event, Event::RaidComing { known: true, .. }))
     };
     assert!(known(FoeKind::Heron) && known(FoeKind::Host) && !known(FoeKind::Reaver));
+}
+
+#[test]
+fn the_beast_wants_no_slow_walk_where_dawdling_costs_a_wave() {
+    let wants = |ahead: i32| {
+        let mut sim = sea(ahead, 2_000);
+        sim.beast.stamina = FULL / 2;
+        let mut slows = 0;
+        for _ in 0..200 {
+            slows += u32::from(matches!(sim.think_of_wish(), Some(Wish::Rest | Wish::Stroll)));
+        }
+        slows
+    };
+    assert!(wants(2_000) > 50 && wants(200) == 0);
+    // One it has made before that ends there, and nobody bears a grudge.
+    let mut sim = sea(310, 2_000);
+    sim.beast.wish = Some(OpenWish::new(Wish::Stroll));
+    pass(&mut sim, 10);
+    assert!(sim.beast.wish.is_none() && sim.beast.memory == 0);
 }
 
 #[test]

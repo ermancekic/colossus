@@ -120,6 +120,12 @@ impl Sim {
         }
     }
 
+    /// Where it is a mistake to stop or to dawdle, whatever for.
+    pub(crate) fn must_go_on(&self) -> bool {
+        let called = self.nears_edge() && self.blooming().next().is_some();
+        called || self.is_no_place_to_rest() || self.wades_soon()
+    }
+
     /// What is special about a land, reckoned with our town.
     pub(crate) fn catch_of(&self, leg: &Leg) -> Option<Catch> {
         match leg.biome.spec().gauge? {

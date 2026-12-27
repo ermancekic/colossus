@@ -139,6 +139,11 @@ impl Sim {
         self.in_deep() || self.deep_ahead().is_some_and(|deep| deep.x - deep.half() - self.beast.x < DEEP_NEAR)
     }
 
+    /// In a deep, or so close to one that nobody dawdles any more.
+    pub(super) fn wades_soon(&self) -> bool {
+        self.in_deep() || self.deep_ahead().is_some_and(|deep| deep.x - deep.half() - self.beast.x < DEEP_CALLS)
+    }
+
     /// What a deep lets pass so many ticks from now.
     fn holds(&self, deep: &Landmark, ticks: u32) -> i32 {
         deep.holds + self.lands.sea.gift + ((self.lands.sea.ebb + ticks) / EBB_TICKS).cast_signed()

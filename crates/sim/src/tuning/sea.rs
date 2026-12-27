@@ -29,6 +29,8 @@ pub const WAVE_AGAIN: u32 = 80;
 pub const TALE_AFTER_DEEP: i32 = 200_000;
 /// Nobody sets out in a boat so close to a deep, units before it.
 pub const DEEP_NEAR: i32 = 60_000;
+/// And so close the beast no longer wants a rest or a slow walk.
+pub const DEEP_CALLS: i32 = 300_000;
 
 /// So long before a deep we are told that we are too heavy for it, ticks.
 pub const DEEP_TOLD: u32 = 600;

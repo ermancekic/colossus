@@ -100,6 +100,17 @@ fn the_sun_heats_every_pace_and_the_shade_cools() {
 }
 
 #[test]
+fn the_beast_wants_to_rest_only_where_a_rest_does_it_good() {
+    let wants = |ribs: i32, sleepers: u32, time: u32| {
+        let mut sim = dunes(ribs, sleepers);
+        (sim.sky.time, sim.beast.stamina) = (time, FULL / 2);
+        (0..200).filter(|_| matches!(sim.think_of_wish(), Some(Wish::Rest | Wish::Stroll))).count()
+    };
+    assert!(wants(0, 0, NOON) > 50, "in the shade, and nobody lies there");
+    assert_eq!([wants(900, 0, NOON), wants(0, 3, NOON), wants(0, 0, MIDNIGHT)], [0, 0, 0]);
+}
+
+#[test]
 fn night_sand_and_the_clouds_of_the_frost_keep_the_sun_off() {
     let mut sim = dunes(20_000, 0);
     let cools = |sim: &Sim, why| (land(sim).trend, cause(sim, why)) == (-30, Some(-30));

@@ -162,6 +162,14 @@ impl Sim {
         }
     }
 
+    /// Whoever stands still in the dunes, here and now, regrets it: the sun beats down, somebody
+    /// lies in this shade, or it is night and they come from everywhere.
+    pub(super) fn is_no_place_to_rest(&self) -> bool {
+        let taken = |mark: &Landmark| mark.sleepers > 0;
+        let hot = || self.heating(&Moment { pace: None, ..self.now() }) > 0;
+        self.swelters() && (self.night() > 0 || self.ribs_over(self.beast.x).map_or_else(hot, taken))
+    }
+
     fn warm_up(&mut self) {
         // Before the wyrm the land holds its breath.
         let heating = if self.war.blocked() { 0 } else { self.heating(&self.now()) };

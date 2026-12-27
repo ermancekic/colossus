@@ -545,7 +545,8 @@ impl Sim {
         }
         // Whoever fights or flees has no time for wishes, and the beast knows that.
         let hurried = self.in_danger() || self.route.frost != FrostStage::Far;
-        if hurried && self.beast.wish.is_some() {
+        let slows = |open: &OpenWish| matches!(open.wish, Wish::Rest | Wish::Stroll);
+        if self.beast.wish.as_ref().is_some_and(|open| hurried || slows(open) && self.must_go_on()) {
             self.end_wish();
         }
         let Some(mut open) = self.beast.wish else {
@@ -595,7 +596,7 @@ impl Sim {
     pub(crate) fn think_of_wish(&mut self) -> Option<Wish> {
         let beast = &self.beast;
         let tired = beast.motion == BeastMotion::Walking && beast.stamina < WISH_TIRED;
-        let time = self.route.lead(beast.x) >= WISH_LEAD;
+        let time = self.route.lead(beast.x) >= WISH_LEAD && !self.must_go_on();
         let hurries = !matches!(beast.pace, Pace::Steady | Pace::Fast) || beast.motion != BeastMotion::Walking;
         // The horn calls everybody home, so not while they are at work down there, nor
         // where somebody sleeps who must not hear it.
