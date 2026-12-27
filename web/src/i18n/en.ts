@@ -431,14 +431,13 @@ const events: EventTexts = {
   fainted: (list) => `${f.list(list.map((e) => e.name))} dropped in the heat.`,
   dry_rise: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
-    return `${count === 1 ? 'One of them gets' : `${capital(f.words(count))} of them get`} up out of the sand.`;
+    return `${count === 1 ? 'One of them rises' : `${capital(f.words(count))} of them rise`} from the sand.`;
   },
   dry_drinks: (list) =>
     `They kneel at our stores and drink: ${f.number(list.reduce((sum, e) => sum + e.food, 0))} food.`,
   dry_crumbles: (list) =>
     `The light has ${list.length === 1 ? 'one' : f.words(list.length)} of them. Only sand is left.`,
-  night_raises: ([e]) =>
-    `It is dark, and ${f.words(e!.count)} of them ${e!.count === 1 ? 'gets' : 'get'} up between here and the border.`,
+  night_raises: ([e]) => `It is dark. ${capital(f.words(e!.count))} of them ${e!.count === 1 ? 'gets' : 'get'} up.`,
   light_sweeps: () => 'There is a little sand on the stairs.',
   storm_bares: () => 'The storm has moved a dune. Under it lies a wreck.',
   mirage_fades: ([e]) =>

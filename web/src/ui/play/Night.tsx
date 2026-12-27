@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import { useHud } from '../game';
+import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
 import { isStill } from './danger';
@@ -22,12 +22,27 @@ export function Circle() {
 
 /** Whether this is a place to rest, where that is not the same everywhere. `wrong`: only if we do the wrong thing here, otherwise only if not. */
 export function Here({ wrong = false }: { wrong?: boolean }) {
+  const { act } = useGame();
   const here = useHud(placeOf);
   if (!here || !!here.wrong !== wrong) return null;
+  const { icon, text, about, does } = here;
+  const line = (
+    <>
+      <Icon name={icon} />
+      <span>{text}</span>
+    </>
+  );
+  if (does)
+    return (
+      <li>
+        <button type="button" className="alert" data-tip={about} onClick={() => act(does)}>
+          {line}
+        </button>
+      </li>
+    );
   return (
-    <li className={here.wrong ? 'alert level-2' : 'alert'} data-tip={here.about}>
-      <Icon name={here.icon} />
-      <span>{here.text}</span>
+    <li className={wrong ? 'alert level-2' : 'alert'} data-tip={about}>
+      {line}
     </li>
   );
 }

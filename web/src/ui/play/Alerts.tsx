@@ -64,8 +64,9 @@ const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat', 
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
   // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
   if (code === 'attack') return hud.war.aboard === 0 || isHush(hud);
-  // It is not weariness that keeps it down.
-  if (code === 'beast_tired') return hud.land?.gauge === 'heat' && hud.land.awake;
+  // It is not weariness that keeps it down, or a rest right here would be a mistake.
+  if (code === 'beast_tired')
+    return (hud.land?.gauge === 'heat' && hud.land.awake) || hud.alerts.some((other) => other.code === 'trapped');
   // Its own card says that the beast is angry, and why.
   return ['fork_soon', 'demand', 'hounds', 'beast_angry'].includes(code);
 }

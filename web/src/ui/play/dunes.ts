@@ -1,4 +1,4 @@
-import type { Hud, MarkHud } from '../../generated/types';
+import type { Command, Hud, MarkHud } from '../../generated/types';
 import { t } from '../../i18n';
 import type { DuneFacts, Next } from '../../i18n/lands';
 import type { IconName } from '../parts/Sprite';
@@ -97,6 +97,8 @@ export interface Place {
   about: string;
   /** It is a mistake to stay as we are. */
   wrong?: boolean;
+  /** What a click on it does. */
+  does?: Command;
 }
 
 /** Cooler than this, and with more strength than that, nobody needs a rest. Permille. */
@@ -121,11 +123,16 @@ export function placeOf(hud: Heated): Place | null {
     return isStill(beast) && !warned ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
   if (land.out === null) return null;
   if ((overUs(hud)?.sleepers ?? 0) > 0) {
-    const text = land.stirs === null ? words.taken : words.stirs(span(land.stirs));
-    return { icon: 'dry', text, about: words.takenAbout, wrong: isStill(beast) };
+    const { under_hooves: under, stomp } = hud.war.blows;
+    if (land.stirs !== null)
+      return { icon: 'dry', text: words.stirs(span(land.stirs)), about: words.takenAbout, wrong: true };
+    if (under > 0 && stomp === 0)
+      return { icon: 'stomp', text: words.stomp(under), about: words.takenAbout, does: { do: 'stomp' } };
+    return { icon: 'dry', text: words.taken, about: words.takenAbout, wrong: isStill(beast) };
   }
   const worth = land.value >= WARM || beast.stamina < FRESH;
-  return worth && !isStill(beast) ? { icon: 'rest', text: words.free, about: words.freeAbout } : null;
+  const does = { do: 'set_pace', pace: 'rest' } as const;
+  return worth && !isStill(beast) ? { icon: 'rest', text: words.free, about: words.freeAbout, does } : null;
 }
 
 /** What it means to stand here. `null`: the same as everywhere. */

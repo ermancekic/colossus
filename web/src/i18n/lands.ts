@@ -215,6 +215,8 @@ interface HeatWords extends GaugeWords {
     free: string;
     freeAbout: string;
     taken: string;
+    /** So many of them lie under the forelegs. */
+    stomp: (count: number) => string;
     /** The beast stands beside them, and that wakes them soon. */
     stirs: (time: string) => string;
     takenAbout: string;
@@ -332,8 +334,10 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       freeAbout:
         'In the shade the beast cools down fast, and a rest gives more strength than elsewhere. It counts as sleep, too.',
       taken: 'They lie here. Walk by',
+      stomp: (count) => `Stomp (C) would hit ${f.words(count)} of them`,
       stirs: (time) => `They get up in ${time}`,
-      takenAbout: 'Whoever walks by wakes nobody. If they get up, walk on (E): the light turns them to dust.',
+      takenAbout:
+        'Whoever walks by wakes nobody. A stomp (C) gets whoever lies under the forelegs, and wakes the others. If they get up, walk on (E): the light turns them to dust.',
       night: (time) => `They walk until it is light: ${time}`,
       lastNight: 'They walk until the gate',
       nightAbout:

@@ -107,7 +107,8 @@ test('whoever rests in the sun hears that this is no place for it, in the shade 
   expect(at(0, 900, false)).toBeNull();
   expect(at(0, 20, false)?.text).toContain('(Q)');
   expect(at(0, 20, true)).toBeNull();
-  expect(at(3, 60, false)).toMatchObject({ icon: 'dry', wrong: false });
+  // Two of them come under the hooves first.
+  expect(at(3, 60, false)).toMatchObject({ icon: 'stomp', does: { do: 'stomp' } });
   expect(at(3, 20, true)).toMatchObject({ icon: 'dry', wrong: true });
 });
 
