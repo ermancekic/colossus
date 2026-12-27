@@ -29,6 +29,8 @@ Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück 
 | **The Ringer** (`ringer`) | 12 | der letzte Nachtwächter der Fallen City. Kommen wir laut heran, wacht er auf und läutet nach fünf Sekunden, bis alle wach sind. Vor dem Tor schläft er nicht, sondern lauscht, und jeder Schlag ruft eine Gruppe. Er schlägt nie zu | leise vorbei, das hebt den Mut. Oder das Horn, das löst ihn ab, auch im Schlaf, und ruft alle zurück. Horn Toss und Balliste gehen auch, solange er wach ist, aber er war nur im Dienst |
 | **The Dry** (`dry`) | 4 | nur in der Dune Sea. Sie haben im Schatten gerastet und sind einen Tag zu lange geblieben. Am Tag liegen sie unter Hügeln in zwei von drei Gerippen und stehen auf, wenn wir dort rasten oder daneben sammeln. Sie klettern an den Beinen herauf, trinken das Lager leer, schwellen an und suchen, wer schläft. Nachts steht auf, was noch liegt, eine Gruppe nach der anderen, jede größer | weitergehen: Sie sind langsamer als ein Tier, das geht, und im Licht zerfallen sie zu Staub, vom Kopf bis zum Schwanz. Wer getrunken hat, hält länger durch. Oder Stomp auf die Hügel, bevor sie sich rühren, und zu den Waffen: Das kostet Blut, dafür gehört uns der Schatten, und manche haben noch etwas bei sich |
 | **The Hosts** (`host`) | 3 | nur im Sporewood. Sie waren glücklich und sind geblieben. Barfuß, Moos auf den Schultern, eine Kappe, wo das Gesicht war, und sie summen. Sie klettern langsam herauf, setzen sich neben jemanden und legen den Arm um ihn. Nach fünf Sekunden blüht er. Niemand läuft vor ihnen weg. Wen wir auf dem Rücken nicht begraben, der steht als einer von ihnen auf | sie unten treffen: Wachen, Stomp, Pech, ein brennendes Hindernis, oben abschütteln. Zwischen den Häusern platzen sie, wenn sie sterben, und wer nahe steht, blüht |
+| **The Herons** (`heron`) | 2 | nur im Shallow Sea. Strandräuber mit Vogelmasken auf Stelzen, so hoch wie unsere Hochdecks. Sie gehen neben uns her und angeln mit langen Haken: Vorräte, Dachstücke, und wer dort oben steht, sitzt plötzlich in einem Korb und winkt | ein Stomp: Im Wasser macht er eine Welle, und die bricht Stelzen. Was im Korb war, fällt heraus. Pfeile gehen auch, Speere und Pech reichen nicht hinauf. In eine Tiefe folgen sie nicht |
+| **The Old Heron** (`old_heron`) | 14 | führt sie ab dem vierten Wegstück an und wartet im Meer vor dem Tor. In ihrem Korb sitzt manchmal jemand, den wir verloren glaubten | zweimal Stomp, Balliste |
 
 Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen.
 
@@ -71,6 +73,18 @@ Im Sporewood tut nichts weh. Es wächst auf unseren eigenen Dächern, und wer es
 | **dahinter** | die Blüte fällt ab, und alle holen Hunger, Schlaf und Kummer nach | vorher etwas zu essen im Lager haben |
 
 Es gibt drei Wege hindurch: **sauber** (alles schneiden, das gibt Essen und bindet Hände), **glücklich** (so viele blühen lassen, wie wir am Rand halten können) und **schnell** (keine Rast, wenig Kappen, müdes Tier).
+
+## Tiefe
+
+Das Shallow Sea wiegt, was wir gehortet haben. Vor jeder Tiefe steht ein Pfahl mit einem roten Ring: So hoch käme uns das Wasser. Was darüber liegt, holt sich das Meer. Die Zahlen stehen in [simulation.md](simulation.md#the-shallow-sea).
+
+| Wann | Was geschieht | Was hilft |
+| --- | --- | --- |
+| **vor einer Tiefe** | Die Warnung sagt, wie viel wir zu schwer sind, was es kosten würde und wie lange die Ebbe bräuchte | etwas über Bord werfen, oder rasten: Alle zehn Sekunden darf 2 % mehr hinüber. Vorräte auf einem Hochdeck oder in einem geteerten Lager bleiben trocken |
+| **in ihr** | Drei Wellen rollen über uns. Sind wir zu schwer, nehmen sie Vorräte, beschädigen, was tief steht, und spülen Leute über Bord. Das Tier schluckt Wasser | festhalten, bevor die Welle da ist, und **nicht** stehen bleiben. Auch jetzt kann noch etwas über Bord |
+| **jemand schwimmt** | vierzig Sekunden lang, dann geht er unter | aus der Tiefe hinaus und dann stehen bleiben, damit er das Seil erreicht |
+
+Es gibt drei Wege hindurch: **leicht** (weggeben, was zu viel ist), **geduldig** (auf die Ebbe warten und Vorsprung verlieren) und **hoch** (alles auf die Hochdecks, wo die Herons danach greifen).
 
 ## Was wir tun können
 
@@ -135,6 +149,10 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `nobody_dies_here` | Vierzig weiße Betten zwischen den Stielen, und alle lächeln. Eine Schwester sagt, hier sei seit elf Jahren niemand gestorben | unsere Kranken und Verwundeten behandeln lassen (alle gesund, alle blühen) · ihre Regale leeren (+18 Kräuter, manchmal setzen sich alle vierzig auf) |
 | `gap_in_the_ring` | Sieben Kinder tanzen in einem Pilzring. Die Lücke ist genau so breit wie einer von uns | sie herausziehen (+3 Menschen, manchmal schließt sich der Ring um einen von uns) · den Ring verbrennen (−12 Holz, +2 Menschen, Mut sinkt) · weitergehen (Mut sinkt) |
 | `red_caps` | Vierzig rote Kappen in einem Kreis, und nie hat etwas daran geknabbert. Das Tier hat den Mund schon offen | fressen lassen (satt und stark, manchmal träumt es und hört nicht) · selbst pflücken (+36 Nahrung, Laune sinkt) · herumführen |
+| `everything_they_had` | Unter uns im klaren Wasser liegt ein Koloss mit seiner ganzen Stadt: Öfen, steinerne Löwen, eine Treppe, elf Kleiderschränke. Sie haben alles behalten, und dann wurde es tief | danach tauchen (+22 Stein, manchmal kommt einer nicht wieder herauf) · ihnen etwas von uns geben (−15 Holz, Mut steigt, bis zur Grenze lässt jede Tiefe mehr durch) · weitergehen |
+| `good_chair` | Ein Floß, eine alte Frau, ein Hund und ein Stuhl, der fast das ganze Floß braucht | alles mitnehmen (+1 Mensch, Mut steigt, ein sehr schwerer Stuhl am Feuer) · ohne den Stuhl (+1 Mensch, Mut sinkt) · weitergehen |
+| `keeps_the_light` | Ein Leuchtturm steht bis zur Tür im Wasser. Ein Mädchen von neun Jahren hält das Licht, bis der Vater wiederkommt. Als er ging, war sein Haar kurz | ihm Holz bringen (−8 Holz, Mut steigt, weiter vorn wartet jemand, der das Licht gesehen hat) · es mitnehmen (+1 Mensch, Mut sinkt, niemand sieht mehr weit) · weitergehen (Mut sinkt) |
+| `it_passes` | Die Möwen sind fort, und unter uns schwimmt etwas vorbei. Ein Auge, nach einer Weile eine Flanke, nach einer längeren noch mehr davon | die Lampen löschen (Rast, Mut und Laune steigen) · ins Horn stoßen (Frost fällt weit zurück, manchmal kommt es herauf und sieht nach, wer da ruft) · weitergehen |
 | `the_ship` | Ein Schiff steht aufrecht auf der Düne und wartet auf Wind | zerlegen (+45 Holz, manchmal steht jemand auf) · in seinem Schatten warten (lange Rast, viel Kraft, die Segel füllen sich) |
 
 ## Wie viel davon wann

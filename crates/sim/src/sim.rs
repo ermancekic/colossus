@@ -374,6 +374,29 @@ impl Sim {
         self.tales.travel_on();
         self.wyrm_waits();
         self.pitch_camps();
+        self.winter();
         Ok(())
+    }
+
+    /// We have wintered in the valley: nobody is ill or wants for anything, the beast has
+    /// slept its fill, and the stores are not empty.
+    fn winter(&mut self) {
+        for index in 0..self.people.len() {
+            if self.people[index].ill.is_some() {
+                self.get_well(index);
+            }
+        }
+        for person in &mut self.people {
+            (person.fed, person.rest, person.life, person.starving) = (FULL, FULL, FULL, 0);
+        }
+        let beast = &mut self.beast;
+        (beast.satiety, beast.stamina) = (FULL, FULL);
+        beast.health = beast.health.max(VALLEY_HEALS * 1_000);
+        let capacity = self.town.capacity();
+        // What there may be no room for comes last.
+        for good in [Good::Food, Good::Herbs, Good::Wood, Good::Stone] {
+            let short = VALLEY_STORES[good.index()] - self.stores.get(good);
+            self.stores.add(good, short.max(0), capacity);
+        }
     }
 }

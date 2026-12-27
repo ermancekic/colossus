@@ -2426,7 +2426,8 @@ export const t = {
     steps: (units: number) => `${f.number(units)} paces`,
     travelOn: 'Travel on',
     harder: 'The road goes on. It gets harder.',
-    travelOnAbout: 'Everybody comes along, and so do the houses. The points add up.',
+    travelOnAbout:
+      'Everybody comes along, and so do the houses. After a winter in the valley all are well, and the stores are not empty. The points add up.',
     again: 'New journey',
     home: 'Title screen',
   },

@@ -34,10 +34,11 @@ Offen geblieben:
 Der Auftraggeber hat den Halt nach Etappe 1 am 25.12.2026 aufgehoben. Vorschlag für die Reihenfolge, weil manches aufeinander aufbaut:
 
 1. **Fertig:** Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen**, von der Regel bis zum Bild. Fünf unabhängige Tester haben sie gespielt, alle schweren Befunde sind behoben und nachgestellt.
-2. **Fertig:** Tag und Nacht als Regel und Wetter. In Arbeit: die **Wüste**.
-3. **Fertig:** das graue Fieber. In Arbeit: der **Pilzwald** mit seiner eigenen Krankheit, dem Glück.
-4. Das **flache Meer**, weil es am meisten anders macht.
-5. **Fertig:** Ausbaustufen für sechs Gebäude.
+2. **Fertig:** Tag und Nacht als Regel, Wetter und die **Wüste** (The Dune Sea).
+3. **Fertig:** das graue Fieber und der **Pilzwald** (The Sporewood) mit seiner eigenen Krankheit, dem Glück.
+4. **Gebaut:** das **flache Meer** (The Shallow Sea), in dem zählt, was wir wiegen. Danach alle sechs Landschaften gemeinsam abgestimmt.
+5. **Fertig:** Ausbaustufen für sieben Gebäude.
+6. Offen: ganze Reisen von unabhängigen Testern und was sie finden, die Bildrate am Laptop.
 
 Ereignisse kommen mit jeder Landschaft.
 
@@ -52,7 +53,7 @@ Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen.
 | Ruinen | Stein, Funde, Leute | Hinterhalte, Fallen, Enge | überwucherte Stadt der Vorfahren |
 | Wüste | Stein, Wracks, wenig Holz | Durst, Hitze am Tag, Kälte in der Nacht | Dünen, Gerippe, Sandsturm |
 | Pilzwald | Nahrung und Kräuter von unseren eigenen Dächern | wer die Sporen atmet, ist glücklich und will am Waldrand bleiben, schlechte Sicht | Riesenpilze, Leuchten im Dunkeln |
-| Flaches Meer | Fisch, Strandgut, kein Holz | Sammler brauchen Boote, Wellen, Tiefe | Spiegelung, der Koloss watet |
+| Flaches Meer | Fisch, Treibgut, wenig Holz | drei Tiefen lassen nur so viel durch, wie wir wiegen dürfen, Räuber auf Stelzen angeln nach den Hochdecks | Spiegelung, der Koloss watet und schwimmt |
 
 - Eine Gabelung bietet zwei verschiedene Landschaften an, am besten nie die, durch die man gerade geht. Tester empfanden zwei gleiche Wege als leere Entscheidung. Ein Test über viele Startwerte prüft, dass jede Reise durch mindestens drei führt.
 - Wasser als fünfter Rohstoff würde zu Wüste und Meer passen, ist aber teuer: `Goods` ist ein Feld mit vier Zahlen, ein fünfter zieht sich durch Regeln, Spielstand, Bots und Oberfläche. Durst geht auch ohne, etwa als höherer Verbrauch von Nahrung und Kraft.

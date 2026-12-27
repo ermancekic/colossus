@@ -774,8 +774,13 @@ fn after_the_arrival_the_journey_can_go_on() {
     run(&mut sim, 3_000);
     assert_eq!((sim.people.len(), sim.beast.motion), (people, BeastMotion::Resting));
     sim.route.legs = 8;
+    (sim.stores.amounts, sim.beast.health, sim.beast.satiety) = ([40, 0, 3, 0], 200_000, 0);
+    sim.people[0].life = 1_000;
     sim.apply(&Command::TravelOn).unwrap();
     assert!(sim.outcome().is_none());
+    // A winter in the valley: whoever had more keeps it.
+    assert_eq!((sim.stores.amounts, sim.beast.satiety), ([40, 10, 70, 8], FULL));
+    assert_eq!((sim.beast.health, sim.people[0].life), (VALLEY_HEALS * 1_000, FULL));
     assert!(sim.route.frost_distance(sim.beast.x) >= FROST_START);
     sim.apply(&Command::SetPace { pace: Pace::Steady }).unwrap();
     let events = run(&mut sim, 250);

@@ -552,6 +552,10 @@ pub const SITE_FORGOTTEN: i32 = 900_000;
 pub const FROST_START: i32 = 2_400_000;
 /// Lead at the start of a further journey, with a full town on the back.
 pub const FROST_AGAIN: i32 = 5_200_000;
+/// Whoever travels on has wintered in the valley. The stores hold at least so much, as
+/// far as there is room, and the beast is at least this well, permille.
+pub const VALLEY_STORES: Goods = [30, 10, 70, 8];
+pub const VALLEY_HEALS: i32 = 900;
 pub const FROST_SPEED: i32 = 1_300;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 2_550;

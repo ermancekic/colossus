@@ -346,7 +346,7 @@ impl Sim {
         }
     }
 
-    fn get_well(&mut self, index: usize) {
+    pub(crate) fn get_well(&mut self, index: usize) {
         let leg = self.route.index;
         let person = &mut self.people[index];
         (person.ill, person.immune) = (None, leg + IMMUNE_LEGS);

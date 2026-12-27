@@ -715,7 +715,7 @@ static GOOD_CHAIR: [Choice; 3] = [
 ];
 
 static KEEPS_THE_LIGHT: [Choice; 3] = [
-    Choice { cost: [14, 0, 0, 0], stand: 60, ..answer(Ending::LightFed, Deal { spirit: 60, ..NOTHING }) },
+    Choice { cost: [8, 0, 0, 0], stand: 60, ..answer(Ending::LightFed, Deal { spirit: 60, ..NOTHING }) },
     Choice { stand: 60, ..answer(Ending::LightTaken, Deal { people: (1, 1), spirit: -30, ..NOTHING }) },
     answer(Ending::LightPassed, Deal { spirit: -40, ..NOTHING }),
 ];
