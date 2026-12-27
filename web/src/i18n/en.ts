@@ -1148,10 +1148,17 @@ export const t = {
     },
     /**
      * Against those from the shade, who are up. By day the light does it, for whoever
-     * gets there. `aboard`: they are up here or on their way up.
+     * gets there, and nobody follows us out of the shade. `aboard`: they are up here or
+     * on their way up.
      */
     thirst: (facts: ThirstFacts): string => {
       const { lies, feeds, spent, still, dark, light, shaded, aboard, armed } = facts;
+      if (!dark && !shaded) {
+        if (aboard) return 'Stay out here. The sun gets them.';
+        if (lies || (spent && still)) return 'The sun keeps them in the shade.';
+        if (spent) return 'Rest (Q) before that shade.';
+        return `${still ? 'Walk on (E).' : 'Keep walking.'} They are too slow.`;
+      }
       if (lies || (dark && aboard)) {
         if (!armed && lies) return 'It cannot walk. Call to arms (M).';
         if (!armed) return `No sun${light ? ` for ${light}` : ' to help'}. Call to arms (M).`;
@@ -1159,7 +1166,6 @@ export const t = {
         return 'Shake them off (G).';
       }
       if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They fall behind.`;
-      if (!shaded) return 'Stay out here. The sun gets them.';
       if (spent) return armed ? 'Too tired to walk. Hold them off.' : 'Too tired to walk. Call to arms (M).';
       return still ? 'Walk on (E), into the light.' : 'Keep walking, into the light.';
     },
@@ -1936,8 +1942,11 @@ export const t = {
     return tears ? 'Slow down (W), or it breaks down.' : 'It is too tired to tear them.';
   },
   unchainHands: 'Builders strike them off.',
-  /** Rest only feeds it where something grows. */
-  feedIt: (grazes: boolean) => (grazes ? 'Feed it (F), or rest here (Q): there is grass.' : 'Feed it (F).'),
+  /** Rest only feeds it where something grows. `larder`: there is something in the stores. */
+  feedIt: ({ larder, grazes }: { larder: boolean; grazes: boolean }) => {
+    if (larder) return grazes ? 'Feed it (F), or rest here (Q): there is grass.' : 'Feed it (F).';
+    return grazes ? 'Rest here (Q): there is grass.' : 'We have nothing to give it.';
+  },
 
   /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
   remediesLying: {

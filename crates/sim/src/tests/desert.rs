@@ -158,6 +158,17 @@ fn what_is_told_about_the_next_shade_comes_true() {
 }
 
 #[test]
+fn a_beast_that_is_let_go_in_this_very_tick_does_not_need_for_ever() {
+    let mut sim = dunes(900, 0);
+    go(&mut sim, Pace::Rest);
+    until(&mut sim, |sim| sim.beast.speed == 0);
+    let told = land(&sim).shade.unwrap().ticks;
+    // The end of an encounter does it after the beast has had its turn.
+    sim.beast.pace = Pace::Steady;
+    assert_eq!(land(&sim).shade.unwrap().ticks, told);
+}
+
+#[test]
 fn it_also_comes_true_with_sand_on_the_way_frost_behind_us_and_a_beast_that_lies_down() {
     let told = |sim: &mut Sim, case: &str| {
         go(sim, Pace::Steady);
@@ -467,6 +478,7 @@ fn way_there(seed: u32) -> Option<Sim> {
 #[test]
 fn three_ribs_lie_on_the_way_and_one_of_them_is_free_but_never_the_middle() {
     let mut free = [0; 3];
+    let mut without = 0;
     for sim in (0..60).filter_map(way_there) {
         let leg = sim.route.newest_leg().0;
         let ribs: Vec<Landmark> = sim.route.marks.iter().copied().filter(|mark| mark.x > leg.start).collect();
@@ -480,8 +492,10 @@ fn three_ribs_lie_on_the_way_and_one_of_them_is_free_but_never_the_middle() {
         let taken: Vec<u32> = groups.into_iter().filter(|group| *group > 0).collect();
         assert!(taken.len() == 2 && taken[0] < taken[1], "each group is larger than the one before: {groups:?}");
         let mirages = sim.route.sites.iter().filter(|site| site.mirage).count() as i32;
-        assert!((MIRAGES.0..=MIRAGES.1).contains(&mirages), "{mirages}");
+        assert!(mirages <= MIRAGES.1, "{mirages}");
+        without += u32::from(mirages < MIRAGES.0);
     }
+    assert!(without <= 3, "only where the road is too full for one: {without}");
     assert!(free[0] > 5 && free[1] == 0 && free[2] > 5, "{free:?}");
 }
 
@@ -772,6 +786,15 @@ fn a_cleared_leg_has_a_quiet_night_and_only_then_somebody_tells_a_story() {
 }
 
 #[test]
+fn nobody_is_told_of_a_quiet_night_while_they_wait_for_the_clan_to_leave() {
+    let mut sim = dusk(2_400, -700);
+    sim.sky.time += 100;
+    sim.announce(vec![FoeCount { kind: FoeKind::Archer, count: 2 }], false);
+    run(&mut sim, 1);
+    assert!(!sim.lands.desert.dark && land(&sim).tonight == 8);
+}
+
+#[test]
 fn the_dry_and_the_clan_never_come_together() {
     // With axes on the way nobody gets up, however long we stand there.
     let mut sim = dunes(0, 4);
@@ -1017,6 +1040,17 @@ fn a_mirage_nobody_goes_for_fades_from_close_by_and_at_night() {
     sim.sky.time = MIDNIGHT;
     let events = run(&mut sim, 1);
     assert!(sim.route.sites.is_empty() && events.is_empty(), "{events:?}");
+}
+
+#[test]
+fn nothing_shimmers_behind_whoever_waits_by_the_road() {
+    for (beside, stays) in [(100, false), (200, true)] {
+        let mut sim = dunes(20_000, 0);
+        let site = mirage(&mut sim, 1_200);
+        let x = sim.route.site(site).unwrap().x;
+        sim.raise(Encounter::TheShip, x + beside * 1_000);
+        assert_eq!(sim.route.site(site).is_some(), stays, "{beside}");
+    }
 }
 
 #[test]

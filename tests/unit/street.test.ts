@@ -156,6 +156,12 @@ describe('an arch lets us see what matters', () => {
     expect(nearPillar(420, 2_200)).toBe(1);
   });
 
+  test('nor for the back while we look for a place to build', () => {
+    screen.view.building.set(true);
+    expect(nearPillar(0, 2_200)).toBeLessThan(0.5);
+    screen.view.building.set(false);
+  });
+
   test('nor for the town where we stand, nor for anybody who means harm', () => {
     expect(nearPillar(0, 0)).toBeLessThan(0.5);
     expect(nearPillar(0, 2_200, [somebody('hushed', 'walk', -300)])).toBeLessThan(0.5);

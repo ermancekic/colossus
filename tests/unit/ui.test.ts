@@ -125,9 +125,11 @@ test('after a raid the living and the dead are counted, ours by name', () => {
 
 test('every tale and every ending fits on its card and names everybody', () => {
   const facts = { beast: 'Bramble', joined: ['Wren', 'Hob'], lost: ['Nell'], whom: ['Lowell', 'Una'] };
-  const whom = { dead: 'Lowell', leg: 4, friend: 'Una' };
+  const whom = { dead: 'Lowell', leg: 4, friend: 'Una', living: null };
   const texts = [
-    ...Object.values(t.tales).map((tale) => tale.text(facts.beast, whom)),
+    ...[null, 'Una'].flatMap((living) =>
+      Object.values(t.tales).map((tale) => tale.text(facts.beast, { ...whom, living })),
+    ),
     ...Object.values(t.endings).map((ending) => ending(facts)),
   ];
   for (const text of texts) {

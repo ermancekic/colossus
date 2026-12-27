@@ -65,10 +65,12 @@ export function Question({ encounter: { kind, choices, dead, window: way, left }
     };
   }, [asked, act, session, view]);
   const tale = t.tales[kind];
+  const asks = choices[0]?.life?.name;
   const whom = {
     dead: dead?.name ?? t.tale.somebody,
     leg: (dead?.leg ?? 0) + 1,
-    friend: choices[0]?.life?.name ?? t.tale.somebody,
+    friend: asks ?? t.tale.somebody,
+    living: dead ? null : (asks ?? null),
   };
   return (
     <section className="panel tale" role="dialog" aria-label={tale.title}>

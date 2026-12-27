@@ -234,6 +234,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'light_sweeps':
         daybreak.hear(event.count);
         break;
+      case 'storm_bares':
+        sites.bare(event.site);
+        break;
       case 'burnt_down':
         burnt = event.id;
         break;

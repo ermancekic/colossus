@@ -33,7 +33,7 @@ export const fever = {
     const { ill, apart, room, dies_in, leaves_in } = fever;
     if (house !== null) {
       const there = sick.length > 0 ? ` where ${f.list(sick)} ${sick.length === 1 ? 'sleeps' : 'sleep'}` : '';
-      return `Hang the yellow rag on ${house}${there}.`;
+      return `Hang ${apart > 0 ? 'another' : 'the'} yellow rag on ${house}${there}.`;
     }
     if (leaves_in !== null) return 'Herbs or a bed under a yellow rag would change that.';
     if (dies_in !== null) return 'Only a keeper with herbs can still help.';

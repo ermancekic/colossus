@@ -2,7 +2,8 @@ import type { AlertCode, Gauge, Hud } from '../../generated/types';
 import { t, type Gait } from '../../i18n';
 import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
-import { areUp, factsOf, iconOf, isHot, nextOf } from './dunes';
+import { isStill } from './danger';
+import { areUp, areUpAhead, factsOf, iconOf, isHot, nextOf } from './dunes';
 import { deepOf, seaOf } from './tide';
 import { edgeOf } from './wood';
 
@@ -46,7 +47,8 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
     if (light) return [...place, words.light(span(light))];
     return [
       ...place,
-      shade && `${words.shade(span(shade.ticks), percent(shade.value))} ${words.sleepers(shade.sleepers)}`,
+      shade &&
+        `${words.shade(span(shade.ticks), percent(shade.value), isStill(hud.beast))} ${areUpAhead(hud) ? words.up : words.sleepers(shade.sleepers)}`,
       border && words.border(span(border.ticks), percent(border.value), hud.route.leg + 1 >= hud.route.legs),
     ];
   },
@@ -70,7 +72,7 @@ function nextTo(hud: Hud) {
   const next = nextOf(hud);
   if (!next || !hud.land) return null;
   const time = span(next.ticks);
-  return { icon: iconOf(next.what, hud.land), time, words: t.gauges.heat.next[next.what](time) };
+  return { icon: iconOf(next.what, hud), time, words: t.gauges.heat.next[next.what](time) };
 }
 
 /** Where it leads if everybody goes on like this. */

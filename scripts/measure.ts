@@ -4,6 +4,7 @@
  *
  *   --headed        on the real display instead of an invisible one. The screen has to be on
  *   --seconds <n>   per scene, 20 unless told otherwise
+ *   --only <text>   just the scenes with this in their name
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { cpus, loadavg } from 'node:os';
@@ -14,7 +15,8 @@ import { preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
 import { playFile, type SaveFile } from '../tests/support/game.ts';
 import { scene, sceneAfter } from '../tests/support/scenes.ts';
-import { changed, read, underSky } from '../tests/support/states.ts';
+import { changed, inTheDunes, inTheSea, inTheWood, NOON, read, underSky } from '../tests/support/states.ts';
+import type { Weather } from '../web/src/generated/types.ts';
 
 /** A picture that stays longer than this has kept the next one from its turn on a 60 Hz display. */
 const LATE_MS = 25;
@@ -24,7 +26,11 @@ const LATE_SHARE = 1;
 const TOO_BUSY = 15;
 
 const { values: options } = parseArgs({
-  options: { headed: { type: 'boolean', default: false }, seconds: { type: 'string', default: '20' } },
+  options: {
+    headed: { type: 'boolean', default: false },
+    seconds: { type: 'string', default: '20' },
+    only: { type: 'string', default: '' },
+  },
 });
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -132,25 +138,45 @@ const frost = () =>
     events.some((event) => event.ev === 'frost_here'),
   );
 
-/** Dark clouds, rain, leaves and wind in everything that hangs, right when it blows hardest. */
-const storm = () => scene('storm', 20, (events) => events.some((event) => event.ev === 'gust'));
-/** Banks on the ground, before and behind the beast. */
-const fog = () =>
-  scene('fog', 0, (events) =>
-    events.some(({ ev, ...event }) => ev === 'weather_begins' && 'kind' in event && event.kind === 'fog'),
-  );
-
 /** Every shutter is open, and they come out of the doors. */
 const awake = () => scene('the city wakes', 0, (events) => events.some((event) => event.ev === 'hushed_wake'));
 
+const asFile = (name: string, save: string): SaveFile => ({
+  name: `${name}.colossus.json`,
+  mimeType: 'application/json',
+  buffer: Buffer.from(save),
+});
+/** A storm right when it blows hardest: dark clouds, rain, leaves and wind in everything that hangs. Or fog, before and behind the beast. */
+const inWeather = (weather: Weather): SaveFile =>
+  asFile(
+    weather,
+    changed(read('full-town'), (state) => underSky(state, NOON, weather)),
+  );
 /** The same journey in the middle of the night, and with the frost so many units behind us. */
 const atNight = (name: string, frost: number): SaveFile => {
   const save = changed(read(name), (state) => {
     underSky(state, 2_500);
     Object.assign(state.route, { frost_x: state.beast.x - 1_000 * frost });
   });
-  return { name: `${name} at night.colossus.json`, mimeType: 'application/json', buffer: Buffer.from(save) };
+  return asFile(`${name} at night`, save);
 };
+/** A vault over the whole beast, its shade and strips of sun on everything, hot air behind it and many who lie there. */
+const underRibs = (): SaveFile => {
+  const save = changed(read('full-town'), (state) => inTheDunes(state, { ribs: [[60, 12]], heat: 700_000 }));
+  return asFile('under the ribs', save);
+};
+/** The whole town upside down in the water, and waves that run through both. */
+const inTheDeep = (): SaveFile =>
+  asFile(
+    'in a deep',
+    changed(read('full-town'), (state) => inTheSea(state, { ahead: 10, holds: 500 })),
+  );
+/** Caps on the roofs and spores in the air, until the wood calls. */
+const atTheEdge = (): SaveFile =>
+  asFile(
+    'the wood calls',
+    changed(read('full-town'), (state) => inTheWood(state, { ahead: 480, blooms: 8, cap: 250 })),
+  );
 
 const scenes: Record<string, Scene> = {
   walking: { save: () => fixture('full-town'), speed: '1', rounds: 1 },
@@ -162,8 +188,11 @@ const scenes: Record<string, Scene> = {
   'the road burns': { save: burning, speed: '1', rounds: 2 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
   'the Fallen City wakes': { save: awake, speed: '1', rounds: 2 },
-  'a storm': { save: storm, speed: '1', rounds: 2 },
-  'in the fog': { save: fog, speed: '1', rounds: 2 },
+  'a storm': { save: () => inWeather('storm'), speed: '1', rounds: 2 },
+  'in the fog': { save: () => inWeather('fog'), speed: '1', rounds: 2 },
+  'under the ribs': { save: underRibs, speed: '1', rounds: 2 },
+  'the wood calls': { save: atTheEdge, speed: '1', rounds: 2 },
+  'in a deep': { save: inTheDeep, speed: '1', rounds: 2 },
   'a full town at night': { save: () => atNight('full-town', 4_000), speed: '1', rounds: 1 },
   // Nothing fills the picture more often: the light of the night, the frost, smoke, fire and a battle.
   'the worst night': { save: () => atNight('battle', 420), speed: '1', rounds: 2 },
@@ -229,6 +258,7 @@ try {
   page.setDefaultTimeout(PATIENCE_MS);
   await page.addInitScript(watchWork);
   for (const [name, { save, speed, rounds }] of Object.entries(scenes)) {
+    if (!name.includes(options.only)) continue;
     const file = save();
     const all: Recording = { frames: [], work: [], longTasks: [] };
     for (let round = 0; round < rounds; round++) {

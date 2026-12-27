@@ -291,7 +291,9 @@ impl Sim {
         }
     }
 
-    fn raise(&mut self, kind: Encounter, x: i32) {
+    pub(crate) fn raise(&mut self, kind: Encounter, x: i32) {
+        // Nobody has seen it yet, and nothing shimmers behind whoever waits there.
+        self.route.sites.retain(|site| !site.mirage || (site.x - x).abs() >= WIDE_TALE_TAKES);
         self.tales.met.push(kind);
         let about = self.about(kind);
         self.tales.wayside = Some(Wayside {

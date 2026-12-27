@@ -35,14 +35,18 @@ impl Sim {
     }
 
     /// Whose name an encounter is about: that of the last one we have buried. The
-    /// water seller takes any we do not use any more, or else a living one.
+    /// water seller takes any we do not use any more, those we have no grave for as well,
+    /// or else a living one.
     pub(super) fn about(&self, kind: Encounter) -> Option<u32> {
         let kept = |grave: &&Grave| self.named(grave.dead).is_some_and(|named| !named.sold);
         let mut graves = self.tales.legacy.graves.iter().rev().filter(kept);
         match kind {
             Encounter::SomebodyWeKnow => graves.find(|grave| grave.stones).map(|grave| grave.dead),
             Encounter::WaterSeller => {
-                graves.next().map(|grave| grave.dead).or_else(|| self.weakest().map(|person| person.id))
+                let unused = |named: &&Named| named.fate.is_some() && !named.sold;
+                let lost = || self.record.book.iter().rev().find(unused).map(|named| named.id);
+                let buried = graves.next().map(|grave| grave.dead);
+                buried.or_else(lost).or_else(|| self.weakest().map(|person| person.id))
             }
             _ => None,
         }

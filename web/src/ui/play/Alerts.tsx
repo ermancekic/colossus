@@ -1,7 +1,7 @@
 import { Fragment, useRef } from 'react';
 import type { Alert, AlertCode, Hud } from '../../generated/types';
 import type { Pointed, Selection } from '../../game/view-state';
-import { t, type LiftState } from '../../i18n';
+import { GOODS, t, type LiftState } from '../../i18n';
 import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
@@ -9,7 +9,7 @@ import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
 import { isStill } from './danger';
-import { factsOf, isDark } from './dunes';
+import { factsOf, isDark, isDry, isRestful } from './dunes';
 import { adviceOf, isHush } from './Hush';
 import { invaderIds } from './tables';
 import { Circle, Here, Sleep } from './Night';
@@ -73,8 +73,9 @@ const needsWord = ({ code, level }: Alert): boolean => ADVISED.has(code) || (cod
 
 /** What has a card, a chip or a line of its own below the belt. */
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
-  // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
-  if (code === 'attack') return hud.war.aboard === 0 || isHush(hud);
+  // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number,
+  // unless that line knows something better than to fight them.
+  if (code === 'attack') return hud.war.aboard === 0 || isHush(hud) || isDry(hud);
   // It is not weariness that keeps it down, or a rest right here would be a mistake.
   if (code === 'beast_tired')
     return (hud.land?.gauge === 'heat' && hud.land.awake) || hud.alerts.some((other) => other.code === 'trapped');
@@ -111,6 +112,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     rises,
     helps,
     still,
+    larder,
     grazes,
     awake,
     lasts,
@@ -127,8 +129,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     wades,
     swims,
     taken,
+    restful,
   } = useHud((hud) => {
-    const { load, war, beast, route, land, people } = hud;
+    const { load, war, beast, route, land, people, stores } = hud;
     return {
       lean: Math.sign(load.lean),
       aboard: war.aboard,
@@ -140,6 +143,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
       helps: beast.helps,
       still: isStill(beast),
+      larder: stores.amounts[GOODS.indexOf('food')]! > 0,
       grazes: route.grass > 0,
       awake: land?.awake ?? false,
       lasts: beast.haste > (war.cart?.tears_in ?? 0),
@@ -160,6 +164,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       wades: isWading(hud),
       swims: people.swims === null ? null : t.format.span(people.swims),
       taken: people.taken.map(({ name }) => name),
+      restful: isRestful(hud),
     };
   });
   const wish = useHud(
@@ -209,7 +214,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'deep') return deep && t.gauges.draft.worry.remedy(deep);
     if (code === 'swims') return t.gauges.draft.swims.remedy(wades);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
-    if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
+    if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 });
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
     if (code === 'heat') return dunes && (awake ? t.gauges.heat.remedyLying(dunes.limit) : t.gauges.heat.remedy(dunes));
     if (code === 'trapped') return t.gauges.heat.trapped.remedy({ inside: level > 2, still, dark });
@@ -223,7 +228,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     }
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');
-    if (rises === 0) return t.remedies[code];
+    if (rises === 0) return code === 'beast_tired' && !restful ? t.gauges.heat.tired : t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);
     return t.remediesLying[code] ?? t.remedies[code];

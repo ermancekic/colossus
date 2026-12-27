@@ -1,7 +1,7 @@
 /** The Dune Sea in the picture. */
 import type { Container, Sprite } from 'pixi.js';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { bones, foes, people } from '../../web/src/assets/manifest';
+import { bones, foes, people, sites } from '../../web/src/assets/manifest';
 import { Head } from '../../web/src/generated/layout';
 import {
   ENDING,
@@ -42,6 +42,28 @@ test('a vault of four ribs stands over the shade, and goes when nobody can see i
   stage(session, {});
   screen.run(100);
   expect(screen.find('air', bones.ribSpine)).toEqual([]);
+});
+
+test('no rib and no vertebra looks like the one beside it, and the next vault begins the other way round', () => {
+  const session = edited(read('full-town'), () => {});
+  const Kind = MARK_KIND.indexOf('ribs');
+  const marks = [-220, 220].map((X) => ({ Kind, X, Width: 240 }));
+  stage(session, { marks });
+  screen.show(session);
+  screen.run(100);
+  for (const [layer, art] of [
+    ['front', bones.ribNear],
+    ['behind', bones.ribFar],
+    ['air', bones.ribSpine],
+  ] as const) {
+    const looks = screen
+      .find(layer, art)
+      .sort((a, b) => a.x - b.x)
+      .map(({ texture: { frame } }) => `${frame.x} ${frame.y}`);
+    const [first, second] = looks;
+    expect(first).not.toBe(second);
+    expect(looks).toEqual([first, second, first, second, second, first, second, first]);
+  }
 });
 
 const NOON = 1_200;
@@ -185,6 +207,26 @@ describe('a mirage', () => {
     screen.run(2_000);
     expect(things()).toBe(0);
   });
+});
+
+test('what a sandstorm has left on the road comes out of the sand', () => {
+  const session = dunes(NOON, (state) => {
+    underSky(state, NOON, 'sandstorm');
+    const { x } = state.beast;
+    Object.assign(state.sky!.front!, { from: x - 1_190_000, to: x + 10_000 });
+    state.route.sites = [];
+  });
+  let bared = false;
+  session.onEvents((events) => (bared ||= events.some(({ ev }) => ev === 'storm_bares')));
+  screen.show(session);
+  for (let i = 0; i < 60 && !bared; i++) screen.run(200);
+  expect(bared).toBe(true);
+  // Only a part of its picture at first.
+  const whole = () => screen.find('behind', sites['grove-desert-0']).length;
+  screen.run(1_000);
+  expect(whole()).toBe(0);
+  screen.run(5_000);
+  expect(whole()).toBe(1);
 });
 
 describe('the first light', () => {
