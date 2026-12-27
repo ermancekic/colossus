@@ -228,6 +228,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     }
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');
+    // In a deep and while the wood calls a stop is the one mistake.
+    if (rises === 0 && code === 'beast_tired' && (wades || edge?.calls === null)) return t.tiredOnTheWay;
     if (rises === 0) return code === 'beast_tired' && !restful ? t.gauges.heat.tired : t.remedies[code];
     // While it lies there no advice may ask for a step.
     if (code === 'beast_tired' || code === 'frost_near') return t.raise(helps);

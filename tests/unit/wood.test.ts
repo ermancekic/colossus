@@ -106,11 +106,20 @@ test('whoever follows the advice at the edge keeps everybody, and whoever does n
 
 test('the advice at the edge changes with what we do', () => {
   const told = (facts: Partial<NonNullable<ReturnType<typeof edgeOf>>>) =>
-    t.gauges.bloom.edge.remedy({ calls: null, out: '0:18', tears: null, loose: 3, holds: false, ...facts });
+    t.gauges.bloom.edge.remedy({
+      calls: null,
+      out: '0:18',
+      tears: null,
+      loose: 3,
+      holds: false,
+      lies: false,
+      ...facts,
+    });
   expect(told({ calls: '0:12' })).toBe('Then hold on (X), and do not stop.');
   expect(told({})).toBe('Hold on (X), and do not stop. Out of the wood in 0:18.');
   expect(told({ holds: true, loose: 0 })).toBe('Good. Do not stop. Out of the wood in 0:18.');
   expect(told({ holds: true, loose: 1 })).toContain('Nobody is left to hold the last one.');
   expect(told({ out: null, tears: '0:05' })).toBe('Walk (E)! They tear away in 0:05.');
+  expect(told({ out: null, tears: '0:05', lies: true })).toBe('It cannot get up yet. Hold on (X), and feed it (F).');
   expect(told({ holds: true, loose: 0, tears: '0:05' })).toContain('We are too slow.');
 });

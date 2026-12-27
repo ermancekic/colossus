@@ -288,6 +288,8 @@ interface EdgeFacts {
   loose: number;
   /** Everybody has an arm around somebody, or is told to. */
   holds: boolean;
+  /** The beast is worn out, and no command gets it to its feet. */
+  lies: boolean;
 }
 
 interface BloomWords extends GaugeWords {
@@ -356,6 +358,8 @@ export interface DeepFacts {
   holds: boolean;
   /** The beast stands, or is told to. */
   still: boolean;
+  /** It is worn out, and no command gets it to its feet. */
+  lies: boolean;
 }
 
 interface DraftWords extends GaugeWords {
@@ -562,8 +566,10 @@ export const gauges: {
           ? 'The wood calls, and we hold on'
           : `${capital(f.words(count))} of us ${count === 1 ? 'wants' : 'want'} to stay`,
       briefly: 'The wood calls',
-      remedy: ({ calls, out, tears, loose, holds }) => {
+      remedy: ({ calls, out, tears, loose, holds, lies }) => {
         if (calls) return 'Then hold on (X), and do not stop.';
+        if (lies)
+          return `It cannot get up yet. ${holds ? 'Feed it (F), and scratch it (S).' : 'Hold on (X), and feed it (F).'}`;
         if (!out) return tears ? `Walk (E)! They tear away in ${tears}.` : 'Walk on (E)!';
         const way = `Out of the wood in ${out}.`;
         if (!holds) return `Hold on (X), and do not stop. ${way}`;
@@ -669,13 +675,15 @@ export const gauges: {
       ahead: ({ over, time }) => `${f.percent(over)} too heavy for the deep: ${time}`,
       inside: ({ wave }) => (wave ? `A wave comes over us: ${wave}` : 'The sea takes what is too much'),
       briefly: 'Too heavy for the deep',
-      remedy: ({ time, waits, takes, chokes, wave, out, holds, still }) => {
+      remedy: ({ time, waits, takes, chokes, wave, out, holds, still, lies }) => {
         if (time) {
           if (still) return `The ebb helps us: dry in ${waits}. Or throw something overboard.`;
           const health = chokes && `${chokes} health`;
           const price = [health, takes].filter(Boolean).join(takes.includes(' and ') ? ', ' : ' and ');
           return `It would cost ${price || 'nothing'}. Throw something overboard, or wait ${waits} (Q).`;
         }
+        if (lies)
+          return `It cannot get up yet. ${holds ? 'Throw something overboard, and feed it (F).' : 'Hold on (X).'}`;
         if (still) return 'Walk on (E), or one wave follows the other.';
         if (!holds) return `Hold on (X), and do not stop.${out ? ` Out in ${out}.` : ''}`;
         return wave ? 'Good. What is too heavy can still go overboard.' : 'Good. That was the last one.';

@@ -129,6 +129,8 @@ test('the advice before and in a deep changes with what we do', () => {
   const inside = { time: null, out: '0:18', wave: '0:04' };
   expect(told(inside)).toBe('Hold on (X), and do not stop. Out in 0:18.');
   expect(told({ ...inside, still: true })).toBe('Walk on (E), or one wave follows the other.');
+  // Nobody is told to walk who cannot.
+  expect(told({ ...inside, still: true, lies: true })).toBe('It cannot get up yet. Hold on (X).');
   expect(told({ ...inside, holds: true })).toContain('can still go overboard');
   expect(told({ ...inside, holds: true, wave: null })).toBe('Good. That was the last one.');
 });

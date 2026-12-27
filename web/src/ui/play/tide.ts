@@ -39,5 +39,6 @@ export function deepOf(
     wave: deep.next === null ? null : span(deep.next),
     holds: hud.beast.bracing,
     still: isStill(hud.beast),
+    lies: hud.beast.motion === 'exhausted',
   };
 }

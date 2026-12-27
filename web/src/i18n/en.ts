@@ -1949,6 +1949,7 @@ export const t = {
   },
 
   /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
+  tiredOnTheWay: 'Not here. Let it rest (Q) once we are out.',
   remediesLying: {
     beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
     falling_behind: 'They will catch up before the beast gets up.',

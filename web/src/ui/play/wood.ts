@@ -24,6 +24,7 @@ export function edgeOf(hud: Pick<Hud, 'land' | 'beast'>) {
     tears: span(tears_in),
     loose,
     holds: hud.beast.bracing,
+    lies: hud.beast.motion === 'exhausted',
     count: calls_in > 0 ? land.value : loose,
   };
 }
