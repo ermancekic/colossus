@@ -9,7 +9,7 @@ import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
-import { isHot } from './dunes';
+import { comeAtNight, isHot } from './dunes';
 import { isExposed } from './worries';
 
 /** There is a lookout, but nobody is on it. */
@@ -30,6 +30,7 @@ const CHASED = 750;
 
 /** Ticks of the evening in which the night comes near, and there is still time to read of it. */
 const DUSK = 250;
+const isDusk = ({ sky }: Hud) => sky.part === 'evening' && sky.left <= DUSK;
 /** So close it is time to know who lies in a shade, in units. It is known from a little further away. */
 const SHADE_AHEAD = 600;
 
@@ -52,7 +53,10 @@ const DUE: Record<CardHint, Due> = {
     when: ({ route }) => route.marks.some(({ ahead, sleepers }) => ahead > 0 && ahead < SHADE_AHEAD && !!sleepers),
   },
   heat: { icon: 'heat', when: (hud) => isHot(hud) && !hud.land?.awake && hud.land?.light === 0 },
-  dunes: { icon: 'night', when: (hud) => isHot(hud) && hud.land?.light !== 0 },
+  dunes: {
+    icon: 'night',
+    when: (hud) => isDusk(hud) && comeAtNight(hud),
+  },
   storm: {
     icon: 'storm',
     when: (hud) => hud.sky.weather?.kind === 'storm' && isExposed(hud),
@@ -60,7 +64,7 @@ const DUE: Record<CardHint, Due> = {
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   night: {
     icon: 'night',
-    when: (hud) => hud.sky.part === 'evening' && hud.sky.left <= DUSK && isQuiet(hud) && !isHot(hud),
+    when: (hud) => isDusk(hud) && isQuiet(hud) && !comeAtNight(hud),
   },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },

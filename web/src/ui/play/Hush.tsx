@@ -39,7 +39,7 @@ export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   if (!isHush(hud)) {
     if (isGustNear(hud)) return ['brace'];
-    if (isDry(hud)) return isStill(beast) && againstDry(hud).walk ? ['steady'] : [];
+    if (isDry(hud)) return againstDry(hud).calls ? ['steady'] : [];
     return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
   }
   if (countOf(hud, 'ringer') > 0) return ['horn'];
@@ -85,7 +85,7 @@ interface AdvisedProps {
   children: ReactNode;
   advice: string;
   /** Until when. */
-  ends: string | null;
+  ends: ReactNode;
   urgent?: boolean;
 }
 

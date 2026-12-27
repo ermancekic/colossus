@@ -50,6 +50,9 @@ interface PlayProps {
   onOffer: () => void;
 }
 
+/** So many letters fit into the line about those whom nobody should fight, between the cards of a small screen. */
+const FITS_THERE = 36;
+
 /** So long after the building is done Esc still means that, and not the menu. */
 const HABIT_MS = 500;
 
@@ -302,7 +305,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const shown = card && !silence && cards[card]();
   const kept = useSelect(session.hud, roomForFight);
   /** On a small screen the roofs begin right below. Then the line about those whom nobody should fight says it. */
-  const told = compact && unfought && words && !words.title ? words : null;
+  const told = compact && unfought && words && !words.title && words.line!.length <= FITS_THERE ? words : null;
   const spoken = words && !told && <BigWords key={words.key} words={words} thin={compact} />;
   const [ground, floor] = useHeight();
   /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */

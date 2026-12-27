@@ -10,12 +10,22 @@ import type { Words } from './sky';
  * `told`: what they have just done, where the sky has no room for it.
  */
 export function Dry({ told }: { told: Words | null }) {
-  const { aboard, climbing, below, advice, ends } = useHud((hud) => {
+  const { aboard, climbing, below, advice, until, left, dark } = useHud((hud) => {
     const { war } = hud;
     return { aboard: war.aboard, climbing: war.climbing, below: war.on_ground + war.far, ...againstDry(hud) };
   });
   return (
-    <Advised advice={advice} ends={ends}>
+    <Advised
+      advice={advice}
+      ends={
+        left && (
+          <>
+            <span className="spare">{until} </span>
+            <span className={dark ? 'spare' : undefined}>{left}</span>
+          </>
+        )
+      }
+    >
       <Icon name="dry" />
       {told ? (
         <strong className={told.dark ? 'lacking' : undefined}>{told.line}</strong>

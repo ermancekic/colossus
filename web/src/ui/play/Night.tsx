@@ -1,18 +1,15 @@
 import { t } from '../../i18n';
-import { useHud } from '../game';
+import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
 import { isStill } from './danger';
-import { isHot, placeOf } from './dunes';
+import { placeOf } from './dunes';
 
 /** Possible for a short time only, and nobody has to: at dusk all sit down by the fire if the beast stands still. */
 export function Circle() {
-  const circle = useHud((hud) => {
-    const { sky, beast } = hud;
-    const stands = isStill(beast);
-    // Whoever stands in the dunes at night has visitors. Nobody is asked to.
-    return sky.circle !== null && (stands || !isHot(hud)) && { left: t.format.span(sky.circle), stands };
-  });
+  const circle = useHud(
+    ({ sky, beast }) => sky.circle !== null && { left: t.format.span(sky.circle), stands: isStill(beast) },
+  );
   if (!circle) return null;
   const { ask, gathers } = t.hours.circle;
   return (
@@ -23,14 +20,29 @@ export function Circle() {
   );
 }
 
-/** Whether this is a place to rest, where that is not the same everywhere. */
-export function Here() {
+/** Whether this is a place to rest, where that is not the same everywhere. `wrong`: only if we do the wrong thing here, otherwise only if not. */
+export function Here({ wrong = false }: { wrong?: boolean }) {
+  const { act } = useGame();
   const here = useHud(placeOf);
-  if (!here) return null;
+  if (!here || !!here.wrong !== wrong) return null;
+  const { icon, text, about, does } = here;
+  const line = (
+    <>
+      <Icon name={icon} />
+      <span>{text}</span>
+    </>
+  );
+  if (does)
+    return (
+      <li>
+        <button type="button" className="alert" data-tip={about} onClick={() => act(does)}>
+          {line}
+        </button>
+      </li>
+    );
   return (
-    <li className={here.wrong ? 'alert level-2' : 'alert'} data-tip={here.about}>
-      <Icon name={here.icon} />
-      <span>{here.text}</span>
+    <li className={wrong ? 'alert level-2' : 'alert'} data-tip={about}>
+      {line}
     </li>
   );
 }

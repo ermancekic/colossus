@@ -210,7 +210,7 @@ fn how_long_until_it_is_cool_and_when_the_dunes_end_comes_true() {
 #[test]
 fn a_beast_whose_strength_ends_beside_the_mounds_is_told_so_before() {
     // Strength, who lies there, and whether we get through.
-    for (stamina, sleepers, passes) in [(20_000, 3, false), (300_000, 3, true), (20_000, 0, false)] {
+    for (stamina, sleepers, passes) in [(60_000, 3, false), (300_000, 3, true), (60_000, 0, false)] {
         let mut sim = dunes(300, sleepers);
         sim.beast.stamina = stamina;
         let told = sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::Trapped);
@@ -220,6 +220,7 @@ fn a_beast_whose_strength_ends_beside_the_mounds_is_told_so_before() {
             sim.beast.motion == BeastMotion::Exhausted || sim.route.marks[0].state == MarkState::Over
         });
         assert!(through && passes == (sim.beast.motion != BeastMotion::Exhausted), "{stamina}");
+        assert!(passes || land(&sim).out.is_some(), "it lies there beside them");
     }
 }
 

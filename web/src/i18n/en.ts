@@ -426,22 +426,22 @@ const events: EventTexts = {
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
   frost_goes_around: ([e]) => `The Frost goes around the dunes: ${f.span(e!.ticks)} more for us.`,
-  beast_sinks: (_, beast) => `${beast} lies down. Not here, we tell it. Not here.`,
+  // Bound together, so that no line begins with half of it.
+  beast_sinks: (_, beast) => `${beast} lies down. Not\xa0here, we\xa0tell\xa0it. Not\xa0here.`,
   fainted: (list) => `${f.list(list.map((e) => e.name))} dropped in the heat.`,
   dry_rise: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
-    return `${count === 1 ? 'One of them gets' : `${capital(f.words(count))} of them get`} up out of the sand.`;
+    return `${count === 1 ? 'One of them rises' : `${capital(f.words(count))} of them rise`} from the sand.`;
   },
   dry_drinks: (list) =>
     `They kneel at our stores and drink: ${f.number(list.reduce((sum, e) => sum + e.food, 0))} food.`,
   dry_crumbles: (list) =>
     `The light has ${list.length === 1 ? 'one' : f.words(list.length)} of them. Only sand is left.`,
-  night_raises: ([e]) =>
-    `It is dark, and ${f.words(e!.count)} of them get up between here and the border.${e!.ticks > 0 ? ` They walk until morning: ${f.span(e!.ticks)}.` : ''}`,
-  light_sweeps: () => 'Morning. There is a little sand on the stairs.',
-  storm_bares: () => 'The storm has moved a dune, and there is a wreck that nobody has seen before.',
+  night_raises: ([e]) => `It is dark. ${capital(f.words(e!.count))} of them ${e!.count === 1 ? 'gets' : 'get'} up.`,
+  light_sweeps: () => 'There is a little sand on the stairs.',
+  storm_bares: () => 'The storm has moved a dune. Under it lies a wreck.',
   mirage_fades: ([e]) =>
-    e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'There was nothing there but hot air.',
+    e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'Nothing there but hot air.',
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
@@ -591,8 +591,13 @@ interface ThirstFacts {
   /** The beast lies there and cannot walk, and food would bring it to its feet. */
   lies: boolean;
   feeds?: boolean;
+  /** Its strength does not last until we are out of the shade. */
+  spent?: boolean;
+  /** It stands, or is so slow that they keep up with it. */
   still: boolean;
   dark: boolean;
+  /** Time until it is light again, if anybody knows. */
+  light?: string | null;
   shaded: boolean;
   aboard: boolean;
   armed: boolean;
@@ -914,17 +919,22 @@ export const t = {
      * Against those from the shade, who are up. By day the light does it, for whoever
      * gets there. `aboard`: they are up here or on their way up.
      */
-    thirst: ({ lies, feeds, still, dark, shaded, aboard, armed }: ThirstFacts): string => {
+    thirst: (facts: ThirstFacts): string => {
+      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed } = facts;
       if (lies || (dark && aboard)) {
-        if (!armed) return lies ? 'It cannot walk now. Call to arms (M).' : 'No light to help us. Call to arms (M).';
-        if (lies) return feeds ? 'Feed it (F), so that it gets up sooner.' : 'Hold them off until it gets up.';
-        return 'Shake them off (G) while they climb.';
+        if (!armed && lies) return 'It cannot walk. Call to arms (M).';
+        if (!armed) return `No sun${light ? ` for ${light}` : ' to help'}. Call to arms (M).`;
+        if (lies) return feeds ? 'Feed it (F). It gets up sooner.' : 'Hold them off until it gets up.';
+        return 'Shake them off (G).';
       }
-      if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They do not keep up.`;
-      if (!shaded) return 'Stay out here. The light turns them to dust.';
-      return still ? 'Walk on (E), out into the light.' : 'Keep walking, out into the light.';
+      if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They fall behind.`;
+      if (!shaded) return 'Stay out here. The sun gets them.';
+      if (spent) return armed ? 'Too tired to walk. Hold them off.' : 'Too tired to walk. Call to arms (M).';
+      return still ? 'Walk on (E), into the light.' : 'Keep walking, into the light.';
     },
-    untilLight: (time: string) => `Light in ${time}.`,
+    /** Until when, before the time. */
+    outIn: 'Out of the shade in',
+    lightIn: 'Light in',
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',
     /** He wakes, or he rings already. */
@@ -1296,6 +1306,7 @@ export const t = {
     frostHere: 'The Frost is here',
     frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
+    legsBriefly: (leg: number, legs: number) => `${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `The Sunvale\n${time} at a steady pace`,
   },
 
@@ -1314,6 +1325,8 @@ export const t = {
     /** `grass`: permille of the best there is. */
     grass: (grass: number) => (grass < 500 ? 'Some grass' : 'Grass'),
     grassAbout: 'The beast grazes there by itself when it rests.',
+    gain: (time: string) => `Frost +${time}`,
+    gainAbout: 'The Frost has to go around, and falls so far behind.',
     known: (list: readonly Good[]) => `Known for ${f.list(list.map((good) => goods[good]))}`,
     signs: {
       smoke: 'Travelers',
@@ -1472,7 +1485,7 @@ export const t = {
     asleep: 'They sleep again',
     /** The first light has reached them, all at once. */
     dawn: 'Morning',
-    sand: { dawn: 'There is a little sand on the stairs.', day: 'Only sand is left of them.' },
+    sand: 'Only sand is left of them.',
     doors: 'Doors open along the street.',
     /** Of the first of them that has been slain. */
     nightgown: 'Nobody cheers.',

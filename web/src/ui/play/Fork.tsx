@@ -72,6 +72,7 @@ interface WayProps {
 
 function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
   const { biome, ticks, steep, grass, known, signs, yields } = option;
+  const gain = option.catch?.gain ?? 0;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
       <span className="way-name">
@@ -107,6 +108,12 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
         </span>
       )}
       <span className="signs">
+        {gain > 0 && (
+          <span className="good" data-tip={`${t.fork.gain(t.format.span(gain))}\n${t.fork.gainAbout}`}>
+            <Icon name="frost_falls" />
+            {t.fork.gain(t.format.span(gain))}
+          </span>
+        )}
         {signs.map((sign) => {
           const own = t.lands[biome].signs?.[sign];
           const [name, about] = own ?? [t.fork.signs[sign], t.fork.signsAbout[sign]];
@@ -130,18 +137,13 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
 }
 
 /** What that land will ask of us, and whether our town goes with it. */
-function Meets({ gauge, causes, suits, gain, ...halts }: Catch) {
+function Meets({ gauge, causes, suits, ...halts }: Catch) {
   const words = t.gauges[gauge];
   const price = words.meets(halts);
   return (
-    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes, gain)}`}>
+    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes)}`}>
       <Icon name={suits ? 'check' : 'warning'} />
-      {price}
-      {gain > 0 && (
-        <b className="good">
-          <Icon name="frost_falls" />+{t.format.span(gain)}
-        </b>
-      )}
+      {price}{' '}
     </span>
   );
 }

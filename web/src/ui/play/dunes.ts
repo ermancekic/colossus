@@ -1,4 +1,4 @@
-import type { Hud, MarkHud } from '../../generated/types';
+import type { Command, Hud, MarkHud } from '../../generated/types';
 import { t } from '../../i18n';
 import type { DuneFacts, Next } from '../../i18n/lands';
 import type { IconName } from '../parts/Sprite';
@@ -6,7 +6,7 @@ import { isStill } from './danger';
 
 const { span } = t.format;
 
-type Heated = Pick<Hud, 'land' | 'war' | 'beast' | 'route' | 'sky' | 'encounter'>;
+type Heated = Pick<Hud, 'land' | 'war' | 'beast' | 'route' | 'sky' | 'encounter' | 'alerts'>;
 
 /** We are in the dunes, and nobody has given us anything against the sun. Beyond them the heat only fades. */
 export const isHot = ({ land }: Pick<Hud, 'land'>): boolean =>
@@ -25,6 +25,10 @@ export const isDark = ({ land, sky }: Pick<Hud, 'land' | 'sky'>): boolean =>
 /** The ribs above us. */
 const overUs = ({ route }: Pick<Hud, 'route'>): MarkHud | undefined =>
   route.marks.find(({ kind, ahead, width }) => kind === 'ribs' && 2 * Math.abs(ahead) < width);
+
+/** Somebody on this stretch may still lie in the shade, and gets up once it is dark. */
+export const comeAtNight = (hud: Pick<Hud, 'land' | 'route'>): boolean =>
+  isHot(hud) && hud.route.marks.some(({ kind, sleepers }) => kind === 'ribs' && sleepers !== 0);
 
 /** What the time beside the number runs to, if anything is worth it. */
 export function nextOf(hud: Heated): { what: Next; ticks: number } | null {
@@ -45,6 +49,22 @@ export function nextOf(hud: Heated): { what: Next; ticks: number } | null {
 /** Who lies in a shade, as a sign: a face, a sleeping beast where nobody does, or a question mark. Their shapes differ, not only their colors. */
 export const signOf = (sleepers: number | null): IconName =>
   sleepers === null ? 'unknown' : sleepers > 0 ? 'dry' : 'rest';
+
+const SIGN = 16;
+const HALF_TOKEN = 11;
+
+/**
+ * Where on a strip of the cloth a sign is hidden the least: in its middle if no
+ * token lies there, otherwise at one of its ends, from which it may stick out.
+ * `tokens`: their middles.
+ */
+export function signAt(from: number, wide: number, tokens: readonly number[]): number {
+  const to = from + wide - SIGN;
+  const hidden = (at: number) =>
+    Math.max(0, ...tokens.map((token) => Math.min(at + SIGN, token + HALF_TOKEN) - Math.max(at, token - HALF_TOKEN)));
+  const places = [(from + to) >> 1, from, to, from - SIGN / 2, to + SIGN / 2];
+  return places.reduce((best, at) => (hidden(at) < hidden(best) ? at : best));
+}
 
 const NEXT_ICONS: Record<Exclude<Next, 'shade'>, IconName> = {
   rises: 'steady',
@@ -77,6 +97,8 @@ export interface Place {
   about: string;
   /** It is a mistake to stay as we are. */
   wrong?: boolean;
+  /** What a click on it does. */
+  does?: Command;
 }
 
 /** Cooler than this, and with more strength than that, nobody needs a rest. Permille. */
@@ -92,20 +114,25 @@ export function placeOf(hud: Heated): Place | null {
   const { land, beast, encounter } = hud;
   if (!land || !isHot(hud) || land.awake || areUp(hud) || encounter?.state === 'busy') return null;
   const words = t.gauges.heat.place;
-  const waits = hud.route.marks.some(
-    ({ kind, state, sleepers }) => kind === 'ribs' && state !== 'over' && sleepers !== 0,
-  );
-  if (land.light !== 0)
-    return land.light !== null && waits
-      ? { icon: 'dry', text: words.night(span(land.light)), about: words.nightAbout, wrong: isStill(beast) }
-      : null;
+  if (land.tonight > 0) {
+    const text = land.light ? words.night(span(land.light)) : words.lastNight;
+    return { icon: 'dry', text, about: words.nightAbout, wrong: tarries(beast) };
+  }
+  const warned = hud.alerts.some(({ code }) => code === 'heat');
   if (land.trend > 0)
-    return isStill(beast) ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
+    return isStill(beast) && !warned ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
   if (land.out === null) return null;
-  if ((overUs(hud)?.sleepers ?? 0) > 0)
+  if ((overUs(hud)?.sleepers ?? 0) > 0) {
+    const { under_hooves: under, stomp } = hud.war.blows;
+    if (land.stirs !== null)
+      return { icon: 'dry', text: words.stirs(span(land.stirs)), about: words.takenAbout, wrong: true };
+    if (under > 0 && stomp === 0)
+      return { icon: 'stomp', text: words.stomp(under), about: words.takenAbout, does: { do: 'stomp' } };
     return { icon: 'dry', text: words.taken, about: words.takenAbout, wrong: isStill(beast) };
+  }
   const worth = land.value >= WARM || beast.stamina < FRESH;
-  return worth && !isStill(beast) ? { icon: 'rest', text: words.free, about: words.freeAbout } : null;
+  const does = { do: 'set_pace', pace: 'rest' } as const;
+  return worth && !isStill(beast) ? { icon: 'rest', text: words.free, about: words.freeAbout, does } : null;
 }
 
 /** What it means to stand here. `null`: the same as everywhere. */
@@ -113,34 +140,52 @@ export function restAbout(hud: Heated): string | null {
   const { land } = hud;
   if (!land || !isHot(hud) || areUp(hud)) return null;
   const { place, beside } = t.gauges.heat;
-  if (land.light !== 0) return place.nightAbout;
+  if (land.tonight > 0) return place.nightAbout;
   if (land.out === null) return land.trend > 0 ? place.sunAbout : null;
   const lies = overUs(hud)?.sleepers ?? 0;
   return lies > 0 ? beside(lies) : place.freeAbout;
 }
 
+/** Whoever is up keeps up with a beast that stands or walks slowly, and with no other. */
+const tarries = (beast: Hud['beast']): boolean => isStill(beast) || beast.pace === 'slow';
+
+interface Against {
+  advice: string;
+  /** What the time that is left runs to. In the dark the number above it says the same. */
+  until: string;
+  dark: boolean;
+  left: string | null;
+  /** Walking helps, and we do not do it yet. */
+  walk: boolean;
+  calls: boolean;
+}
+
 /** What helps against those who are up. */
-export function againstDry(hud: Heated): { advice: string; ends: string | null; walk: boolean } {
+export function againstDry(hud: Heated): Against {
   const { land, war, beast } = hud;
   const dark = isDark(hud);
   const shaded = land?.out != null;
+  // The night is over at a certain time, the sand once it is behind us. The last night has no end of its own.
+  const light = land?.light === 0 ? hud.sky.weather?.ends : land?.light;
   const facts = {
     lies: beast.motion === 'exhausted',
+    spent: hud.alerts.some(({ code }) => code === 'trapped'),
     feeds: beast.helps.includes('feed'),
-    still: isStill(beast),
+    still: tarries(beast),
     dark,
+    light: light ? span(light) : null,
     shaded,
     aboard: war.aboard + war.climbing > 0,
     armed: war.arms,
   };
   // Whoever is up here already does not mind whether we walk in the dark.
-  const walk = !facts.lies && (dark ? !facts.aboard : shaded);
-  const ends = dark
-    ? land?.light
-      ? t.war.untilLight(span(land.light))
-      : null
-    : shaded && !facts.lies
-      ? t.gauges.heat.out(span(land.out!))
-      : null;
-  return { advice: t.war.thirst(facts), ends, walk };
+  const walk = !facts.lies && (dark ? !facts.aboard : shaded && !facts.spent);
+  return {
+    advice: t.war.thirst(facts),
+    until: dark ? t.war.lightIn : t.war.outIn,
+    dark,
+    left: walk ? (dark ? facts.light : span(land!.out!)) : null,
+    walk,
+    calls: walk && facts.still,
+  };
 }

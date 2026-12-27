@@ -123,8 +123,11 @@ impl Sim {
         }
         let (pace, speed) = self.stride_ahead();
         let gains = if self.beast.speed == 0 && !up { self.recovery() * DRY_WAKES.cast_signed() } else { 0 };
-        let needs = i64::from(self.strain(pace)) * i64::from((mark.x + mark.half() - x) / speed);
-        if i64::from(self.beast.stamina + gains) > needs { 0 } else { 2 + u8::from(inside) }
+        let needs = |to: i32| i64::from(self.strain(pace)) * i64::from((to - x).max(0) / speed);
+        let strength = i64::from(self.beast.stamina + gains);
+        // Out in the sun it would lie there all alone, and it gets hotter until then.
+        let ends = strength * 10 > needs(mark.x - mark.half()) * 11 && strength <= needs(mark.x + mark.half());
+        if ends { 2 + u8::from(inside) } else { 0 }
     }
 
     /// All who lie under these ribs. At night they may come from far away, and nobody

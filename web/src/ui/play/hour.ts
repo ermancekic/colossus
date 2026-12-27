@@ -2,7 +2,6 @@ import { DAY } from '../../generated/layout';
 import { DAY_PART, type Hud, type SkyHud } from '../../generated/types';
 import { t } from '../../i18n';
 import { isStill } from './danger';
-import { isHot } from './dunes';
 
 /** Ticks until the night falls, as long as it has not. */
 const untilNight = ({ part, left }: SkyHud): number =>
@@ -44,8 +43,8 @@ export function sleepLine(hud: Pick<Hud, 'sky' | 'beast' | 'land'>): string | nu
   const { span } = t.format;
   if (sleeps === 0) return beast.pace === 'rest' ? slept(beast.name) : null;
   if (isStill(beast)) return sleeps < left ? lies(beast.name, span(sleeps)) : null;
-  // In the dunes the night is there to walk.
-  if (isHot(hud)) return null;
+  // Whoever lies down while the Dry are about has visitors.
+  if (hud.land?.tonight) return null;
   const waits = left - sleeps - STOPS;
   return waits > 0 && waits <= LAST_CALL ? last(span(waits)) : null;
 }
