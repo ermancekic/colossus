@@ -214,4 +214,5 @@ fn whoever_waits_lets_the_weather_pass_and_the_frost_eats_it_up() {
     assert_eq!((sim.weather_power(), sim.wind()), (1_000, WIND[Weather::Rain.index()]));
     sim.route.frost_x = sim.beast.x + TAIL;
     assert_eq!((sim.weather_power(), sim.wind()), (0, 0));
+    assert!(sim.hud().sky.weather.is_none(), "nothing is told of what cannot be felt");
 }

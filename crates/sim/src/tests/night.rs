@@ -376,6 +376,7 @@ fn a_light_on_the_road_turns_out_to_be_something() {
                     }
                     Event::LightReached { kind } => {
                         assert!(ahead && sim.night() > 0, "whoever walks on gets there in the dark");
+                        assert!(!sim.tales.asks(), "nothing else wants an answer in that moment");
                         assert_eq!(kind == LoneLight::Fireflies, sim.joy > joy);
                         kinds.insert(kind);
                         reached += 1;

@@ -72,7 +72,7 @@ pub const LIGHT_AHEAD: (i32, i32) = (900_000, 1_300_000);
 /// From here on we see for ourselves, and there it is behind us.
 pub const LIGHT_TELLS: i32 = 450_000;
 pub const LIGHT_BEHIND: i32 = 500_000;
-/// Room between it and anything that asks for an answer.
+/// Room between it and anything behind it that asks for an answer.
 pub const LIGHT_APART: i32 = 300_000;
 /// Spirit from a tree full of fireflies, permille.
 pub const FIREFLIES_CHEER: i32 = 30;

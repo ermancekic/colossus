@@ -85,6 +85,8 @@ export interface WeatherFacts {
   high?: boolean;
   /** Everybody holds on. */
   holds?: boolean;
+  /** No gust is on its way: something else asks for us, or that was the last one. */
+  still?: boolean;
   /** Somebody in this land listens for us. */
   heard?: boolean;
   /** Somebody is on the ground. */
@@ -120,9 +122,10 @@ export const skies: Record<Weather, WeatherWords> = {
     begins: 'The storm is here.',
     ends: 'The storm has let go of us.',
     about: 'Its gusts tear at High Decks, and at whoever hangs on a rope.',
-    advice: ({ here, high, holds, down }) => {
+    advice: ({ here, high, holds, still, down }) => {
       if (!high && !down) return 'We built low. Let it blow.';
       if (holds) return 'All hold on, nobody works. Let go (X) between the gusts.';
+      if (still) return 'The wind holds its breath.';
       if (!here) return 'Hold on (X) whenever the flags stand straight.';
       return high ? 'Hold on (X) before it comes.' : 'If somebody hangs on a rope now, hold on (X).';
     },

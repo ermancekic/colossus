@@ -92,8 +92,9 @@ impl Sim {
     }
 
     pub(super) fn weather_hud(&self) -> Option<WeatherHud> {
-        let front = self.weather()?;
         let x = self.beast.x;
+        // Nothing of it is left once the frost is upon us.
+        let front = self.weather().filter(|_| self.route.winter(x) < 1_000)?;
         let (begins, ends) = self.passes(front, LONGEST_PASS);
         Some(WeatherHud {
             kind: front.kind,

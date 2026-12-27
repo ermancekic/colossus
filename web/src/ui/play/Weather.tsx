@@ -8,9 +8,10 @@ import { isExposed, isNear } from './worries';
 
 const { span } = t.format;
 
-function factsOf({ beast, load, land, people }: Hud, { begins }: WeatherHud) {
+function factsOf({ beast, load, land, people }: Hud, { begins, gust }: WeatherHud) {
   return {
     here: begins === 0,
+    still: begins === 0 && gust === null,
     high: load.sway > 0,
     holds: beast.bracing,
     heard: land?.gauge === 'stir' && !land.over,
