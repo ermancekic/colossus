@@ -430,6 +430,7 @@ impl Sim {
             fate: None,
             leg: self.route.index,
             sold: false,
+            to: None,
         });
         self.people.push(person);
         self.record.most_people = self.record.most_people.max(self.people.len() as u32);

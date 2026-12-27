@@ -860,6 +860,9 @@ impl Sim {
             ringer: self.ringer_hud(),
             shade: None,
             out: None,
+            border: None,
+            cools: None,
+            light: None,
         }
     }
 

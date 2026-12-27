@@ -487,15 +487,50 @@ impl Sim {
         let x = self.beast.x;
         let ahead = self.route.marks.iter().filter(|mark| mark.kind == MarkKind::Ribs && mark.x - mark.half() > x);
         let mark = ahead.min_by_key(|mark| mark.x)?;
-        let away = mark.x - mark.half() - x;
+        Some(self.reaches(mark.x - mark.half(), self.known_sleepers(mark)))
+    }
+
+    /// The next land, or the gate at which the beast stops.
+    fn end_of_dunes(&self) -> ShadeHud {
+        let gate = if self.route.last_leg() { GOAL_STOP } else { 0 };
+        self.reaches((self.route.leg.end() - gate).max(self.beast.x), None)
+    }
+
+    fn reaches(&self, x: i32, sleepers: Option<u32>) -> ShadeHud {
+        let away = x - self.beast.x;
         let ticks = (away / self.stride_ahead().1).cast_unsigned();
         let then = self.outlook().take_while(|(time, _)| *time <= ticks).last();
-        Some(ShadeHud {
-            ahead: away / 1_000,
-            ticks,
-            value: then.map_or(self.lands.desert.heat, |(_, heat)| heat) / 1_000,
-            sleepers: self.known_sleepers(mark),
-        })
+        let value = then.map_or(self.lands.desert.heat, |(_, heat)| heat) / 1_000;
+        ShadeHud { ahead: away / 1_000, ticks, value, sleepers }
+    }
+
+    /// See [`LandHud::light`]. How long the sand still flies is told by the weather.
+    fn light_in(&self) -> Option<u32> {
+        let dark = |ticks: &u32| self.night_in(*ticks) >= DRY_DARK;
+        if !dark(&0) {
+            return Some(0);
+        }
+        // On the last leg the night is as long as our way through it.
+        (0..DAY_TICKS).step_by(LOOKS as usize).find(|ticks| !dark(ticks)).filter(|_| !self.route.last_leg())
+    }
+
+    /// The beast's strength ends in a shade in which somebody lies, or has got up
+    /// already: 2 on the way there, 3 inside. Whoever stands there until they get up has
+    /// won a little more by then.
+    pub(crate) fn trap_worry(&self) -> u8 {
+        let x = self.beast.x;
+        let near = |mark: &&Landmark| mark.kind == MarkKind::Ribs && mark.x + mark.half() > x;
+        let Some(mark) = self.route.marks.iter().filter(near).min_by_key(|mark| mark.x) else { return 0 };
+        let inside = mark.x - mark.half() <= x;
+        let taken = self.known_sleepers(mark).is_some_and(|count| count > 0);
+        let up = inside && self.war.foes.iter().any(|foe| foe.kind == FoeKind::Dry && foe.hostile());
+        if !(taken || up) || self.beast.motion == BeastMotion::Exhausted {
+            return 0;
+        }
+        let (pace, speed) = self.stride_ahead();
+        let gains = if self.beast.speed == 0 && !up { self.recovery() * DRY_WAKES.cast_signed() } else { 0 };
+        let needs = i64::from(self.strain(pace)) * i64::from((mark.x + mark.half() - x) / speed);
+        if i64::from(self.beast.stamina + gains) > needs { 0 } else { 2 + u8::from(inside) }
     }
 
     pub(super) fn heat_hud(&self) -> LandHud {
@@ -509,6 +544,7 @@ impl Sim {
             reasons.map(|(cause, heat)| LandReason { cause: *cause, count: 1, change: heat / 100 }).collect();
         causes.sort_by_key(|reason| -reason.change.abs());
         causes.truncate(super::CAUSES_SHOWN);
+        let shade = self.next_shade().filter(|_| self.swelters());
         LandHud {
             gauge: Gauge::Heat,
             value: heat / 1_000,
@@ -528,7 +564,11 @@ impl Sim {
             lull: None,
             walker: None,
             ringer: None,
-            shade: self.next_shade().filter(|_| self.swelters()),
+            border: (self.swelters() && shade.is_none()).then(|| self.end_of_dunes()),
+            shade,
+            cools: (now.pace.is_none() && heat > 0 && heating < 0)
+                .then(|| ((heat - heating - 1) / -heating).cast_unsigned()),
+            light: self.light_in(),
             out: self
                 .ribs_over(self.beast.x)
                 .map(|mark| ((mark.x + mark.half() - self.beast.x) / self.stride_ahead().1).cast_unsigned()),

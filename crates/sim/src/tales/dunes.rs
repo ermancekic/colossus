@@ -85,10 +85,20 @@ impl Sim {
         }
     }
 
-    pub(super) fn stay_behind(&mut self, id: Option<u32>) -> Option<String> {
+    pub(super) fn stay_behind(&mut self, id: Option<u32>, with: Option<u32>) -> Option<String> {
         let person = self.who_went(id)?;
         person.gone = Some(Loss::Stayed);
-        Some(person.name())
+        let name = person.name();
+        if let Some(named) = self.record.book.iter_mut().find(|named| Some(named.id) == id) {
+            named.to = with;
+        }
+        Some(name)
+    }
+
+    /// Which of our dead somebody has gone to.
+    pub(crate) fn gone_to(&self, id: u32) -> Option<String> {
+        let dead = self.named(id)?.to?;
+        self.named(dead).map(|named| named.name.clone())
     }
 
     pub(super) fn hold_back(&mut self, id: Option<u32>) {

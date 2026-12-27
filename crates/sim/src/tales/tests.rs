@@ -1108,8 +1108,15 @@ fn whoever_goes_to_the_one_who_waves_comes_back_full_or_not_at_all() {
         let stayed = ending == Ending::DuneStayed;
         ends[usize::from(stayed)] += 1;
         assert_eq!(lost, if stayed { vec![friend.name] } else { vec![] });
-        let fate = sim.record.book.iter().find(|named| named.id == friend.id).unwrap().fate;
-        assert_eq!((fate, sim.person(friend.id).is_none()), (stayed.then_some(Loss::Stayed), stayed));
+        let entry = sim.record.book.iter().find(|named| named.id == friend.id).unwrap();
+        assert_eq!((entry.fate, sim.person(friend.id).is_none()), (stayed.then_some(Loss::Stayed), stayed));
+        // The book and whoever tells of it know to whom.
+        assert_eq!(entry.to, stayed.then_some(dead.id));
+        let told = events.iter().find_map(|event| match event {
+            Event::PersonLost { loss: Loss::Stayed, to, .. } => to.clone(),
+            _ => None,
+        });
+        assert_eq!(told, stayed.then_some(whom[0].clone()));
     }
     assert!(ends[0] > 1 && ends[1] > 1, "{ends:?}");
 }

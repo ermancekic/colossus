@@ -495,7 +495,8 @@ impl Sim {
                 self.beast.resent(20, Grudge::Losses);
             }
             let x = person.world(self.beast.x) - self.beast.x;
-            self.events.push(Event::PersonLost { name: person.name(), loss, x });
+            let to = self.gone_to(person.id);
+            self.events.push(Event::PersonLost { name: person.name(), loss, to, x });
             self.lay_to_rest(&person, loss);
             if matches!(loss, Loss::GaveUp | Loss::Given) {
                 self.see_off(&person);

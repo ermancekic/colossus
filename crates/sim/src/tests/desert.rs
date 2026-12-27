@@ -146,6 +146,41 @@ fn what_is_told_about_the_next_shade_comes_true() {
 }
 
 #[test]
+fn how_long_until_it_is_cool_and_when_the_dunes_end_comes_true() {
+    let mut sim = dunes(0, 0);
+    sim.route.leg.length = sim.beast.x + 900_000 - sim.route.leg.start;
+    sim.lands.desert.heat = HEAT_WARNS;
+    go(&mut sim, Pace::Rest);
+    let told = land(&sim).cools.unwrap();
+    let ticks = until(&mut sim, |sim| land(sim).value == 0);
+    assert!(ticks.abs_diff(told) <= 2 && land(&sim).cools.is_none(), "{ticks} instead of {told}");
+    go(&mut sim, Pace::Steady);
+    let LandHud { border, cools, .. } = land(&sim);
+    let border = border.expect("there is no shade ahead any more");
+    assert!(cools.is_none());
+    let end = sim.route.leg.end();
+    let ticks = until(&mut sim, |sim| sim.beast.x >= end - sim.beast.speed);
+    assert!(ticks.abs_diff(border.ticks) <= 12, "{ticks} instead of {}", border.ticks);
+    assert!((land(&sim).value - border.value).abs() <= 20, "{} instead of {}", land(&sim).value, border.value);
+}
+
+#[test]
+fn a_beast_whose_strength_ends_beside_the_mounds_is_told_so_before() {
+    // Strength, who lies there, and whether we get through.
+    for (stamina, sleepers, passes) in [(20_000, 3, false), (300_000, 3, true), (20_000, 0, false)] {
+        let mut sim = dunes(300, sleepers);
+        sim.beast.stamina = stamina;
+        let told = sim.hud().alerts.iter().any(|alert| alert.code == AlertCode::Trapped);
+        assert_eq!(told, !passes && sleepers > 0, "{stamina} beside {sleepers}");
+        let through = (0..1_200).any(|_| {
+            sim.step();
+            sim.beast.motion == BeastMotion::Exhausted || sim.route.marks[0].state == MarkState::Over
+        });
+        assert!(through && passes == (sim.beast.motion != BeastMotion::Exhausted), "{stamina}");
+    }
+}
+
+#[test]
 fn whoever_works_in_the_heat_drops_and_nobody_climbs_down_any_more() {
     let mut sim = dunes(20_000, 0);
     sim.lands.desert.heat = HEAT_FELLS;
@@ -323,7 +358,10 @@ fn at_night_they_come_out_of_the_shade_and_the_morning_sweeps_them_away() {
     // Lanterns and starlight do them no harm.
     run(&mut sim, 40);
     assert!(dry(&sim) > 0);
-    sim.sky.time = DAY_TICKS - 30;
+    sim.sky.time = DAY_TICKS - 200;
+    let told = land(&sim).light.unwrap();
+    let light = until(&mut sim, |sim| land(sim).light == Some(0));
+    assert!(told > 0 && light.abs_diff(told) <= 5, "{light} instead of {told}");
     until(&mut sim, |sim| dry(sim) == 0);
 }
 
