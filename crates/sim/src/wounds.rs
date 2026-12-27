@@ -116,8 +116,10 @@ impl Sim {
 
     pub(crate) fn lie_down(&mut self, person: &mut Resident, left: i32) {
         person.doing = Doing::Down;
-        // Whoever is about to be carried waits for both of them.
-        if left == 0 && self.bearers(person).next().is_some() && !self.is_borne(person) {
+        // Whoever is about to be carried waits a while for both of them.
+        let waits = (1 - BEARERS_LATE..=0).contains(&left);
+        if waits && self.bearers(person).next().is_some() && !self.is_borne(person) {
+            person.act = Act::Down { left: left - 1 };
             return;
         }
         let rises = if person.place == Place::Ground { Act::Home } else { self.sickbed(person) };
@@ -201,7 +203,10 @@ impl Sim {
             person.act = Act::Stand { left: 10 };
             return;
         };
-        let spot = (patient.x + side * BEARER_SIDE).clamp(-BACK_END, BACK_END);
+        let beside = (patient.x + side * BEARER_SIDE).clamp(-BACK_END, BACK_END);
+        // Where the planks end one of them has to reach over.
+        let holds = patient.level == 0 || self.town.planks_lead(patient.x, beside);
+        let spot = if holds { beside } else { patient.x };
         let there = self.go(person, spot, patient.level, WALK);
         if matches!(patient.act, Act::Down { .. }) {
             if there {

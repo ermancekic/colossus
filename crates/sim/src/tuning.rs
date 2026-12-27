@@ -757,6 +757,8 @@ pub const DOWN_TICKS: i32 = 40;
 /// have got hold of them.
 pub const BEARER_SIDE: i32 = 11_000;
 pub const BEARER_REACH: i32 = 15_000;
+/// Ticks somebody lies there and waits for them before they set out alone.
+pub const BEARERS_LATE: i32 = 60;
 /// Life won back per tick: awake, asleep, lying wounded by the fire and in bed.
 pub const LIFE_AWAKE: i32 = 45;
 pub const LIFE_ASLEEP: i32 = 260;

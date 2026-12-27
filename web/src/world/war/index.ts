@@ -172,6 +172,9 @@ export class War {
         if (!BLOODY.includes(event.loss)) break;
         blood.splash(event.x / 1000, this.#scene.back.surface(event.x / 1000) - 8, 0.9);
         break;
+      case 'fainted':
+        this.#hurts?.faint(event.resident);
+        break;
       case 'harpooned':
         this.#scene.freeze(35);
         this.#scene.jolt(0.8);
