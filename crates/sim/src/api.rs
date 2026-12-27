@@ -2075,6 +2075,8 @@ border! {
         /// Ticks until it is ripe, and until it bursts.
         pub ripe_in: u32,
         pub bursts_in: u32,
+        /// So much food it is once it is ripe.
+        pub food: i32,
         /// Nobody cuts anything here. `None` where nobody lives.
         pub grows: Option<bool>,
         /// Who is on the way to cut it, or does so.

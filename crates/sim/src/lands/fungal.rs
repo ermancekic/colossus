@@ -632,6 +632,7 @@ impl Sim {
             stage: house.cap_stage(),
             ripe_in: CAP_RIPE.saturating_sub(house.cap),
             bursts_in: CAP_BURSTS - house.cap,
+            food: CAP_FOOD,
             grows: house.has_beds().then_some(house.grows),
             hand: self.trimmer(house.id).map(|person| Person { id: person.id, name: person.name() }),
             blooms: blooms.map(|person| Person { id: person.id, name: person.name() }).collect(),

@@ -248,7 +248,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
   );
 }
 
-/** The switch for the yellow rag, with its price. Only there while somebody is ill. */
+/** What grows on the roof, who sees to it, and whether it may. Only in the Sporewood. */
 function Roof({ building, cap }: { building: number; cap: CapInfo }) {
   const { act } = useGame();
   const { stage, grows, hand } = cap;
@@ -274,7 +274,7 @@ function Roof({ building, cap }: { building: number; cap: CapInfo }) {
       {stage !== 'none' && !hand && (
         <Button
           className="rag main"
-          tip={`${words.trim}\n${words.trimAbout}`}
+          tip={`${words.trim}\n${words.trimAbout(cap.food)}`}
           onClick={() => act({ do: 'trim', building })}
         >
           {words.trim}
@@ -293,6 +293,7 @@ function Roof({ building, cap }: { building: number; cap: CapInfo }) {
   );
 }
 
+/** The switch for the yellow rag, with its price. Only there while somebody is ill. */
 function Rag({ building, rag }: { building: number; rag: RagInfo }) {
   const { act } = useGame();
   const { on, watcher, blocked } = rag;

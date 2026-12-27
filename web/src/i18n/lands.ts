@@ -295,7 +295,7 @@ interface BloomWords extends GaugeWords {
     red: (time: string) => string;
     hand: (name: string) => string;
     trim: string;
-    trimAbout: string;
+    trimAbout: (food: number) => string;
     grow: string;
     growAbout: string;
     clear: string;
@@ -502,8 +502,8 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords; reado
       red: (time) => `The cap on the roof trembles. It bursts in ${time}.`,
       hand: (name) => `${name} sees to it.`,
       trim: 'Cut it now',
-      trimAbout:
-        'Sends whoever is next to it, whatever they are doing. A ripe cap is four food, and below every third one grow herbs.',
+      trimAbout: (food) =>
+        `Sends whoever is next to it, whatever they are doing. A ripe cap is ${f.words(food)} food, and below every third one grow herbs.`,
       grow: 'Let it grow',
       growAbout: 'Nobody cuts anything on this roof. Whoever sleeps here will be in bloom when the next cap bursts.',
       clear: 'Keep it clean',

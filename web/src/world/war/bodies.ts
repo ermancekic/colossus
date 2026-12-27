@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { type SpriteSpec, war } from '../../assets/manifest';
+import { fx, type SpriteSpec, war } from '../../assets/manifest';
 import { BodySlot, BODYSLOT_STRIDE } from '../../generated/layout';
 import { FOE_KIND, type FoeKind, type Place } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
@@ -7,6 +7,7 @@ import type { Noises } from '../life/noises';
 import { scatter } from '../life/rows';
 import type { Ropes } from '../life/ropes';
 import type { Town } from '../life/town';
+import { mixColor } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';
@@ -26,6 +27,11 @@ const DRIPS_MS = 80;
 const HOOF = 18;
 /** What is higher than this is too large for a lane of its own and lies in the middle of the road. */
 const TALL = 60;
+/** The moss on somebody we have not buried, and how far it has got when the first cap comes up. */
+const MOSS = 0x8fb14a;
+const SPROUTS = 0.55;
+/** How far the cloud of a Host reaches between our houses, in units, and beside us. */
+const CLOUD = { ours: 40, theirs: 14 } as const;
 /** The wyrm dies this much slower than it is drawn, and hits the ground after this frame. */
 const WYRM_DIES = 1.7;
 const WYRM_DROPS = 2;
@@ -46,6 +52,8 @@ interface Body {
   age: number;
   drips: number;
   landed: boolean;
+  /** What grows on it in the Sporewood. */
+  sprout: Sprite | null;
   /** Has been stepped on by the beast. */
   trodden: boolean;
   seen: number;
@@ -67,6 +75,8 @@ export class Bodies {
   readonly #onRope = new Container();
   readonly #inAir = new Container();
   readonly #shroud: Texture;
+  /** From the first sprout to a cap that smiles. */
+  readonly #caps: readonly Texture[];
   readonly #tumbling = new Map<Texture, Turned>();
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<Body>;
@@ -85,6 +95,7 @@ export class Bodies {
     this.#noises = parts.noises;
     this.#places = new Places(scene, town);
     this.#shroud = scene.textures.one(war.shroud);
+    this.#caps = (['sprout', 'grown', 'ripe'] as const).map((tag) => scene.textures.tag(fx.cap, tag)[0]!);
     scene.layers.behind.addChild(this.#onGround);
     scene.layers.front.addChild(this.#before);
     scene.layers.town.addChild(this.#onBack);
@@ -99,7 +110,10 @@ export class Bodies {
         skips: (buffer, row) => buffer[row + BodySlot.Foe] === HOUND,
       },
       (buffer, row, id) => this.#make(buffer, row, id),
-      ({ sprite }) => sprite.destroy(),
+      ({ sprite, sprout }) => {
+        sprite.destroy();
+        sprout?.destroy();
+      },
     );
   }
 
@@ -145,7 +159,7 @@ export class Bodies {
 
     // Whoever carries it is drawn with it in their arms.
     sprite.visible = current[row + BodySlot.Borne] === 0;
-    if (!sprite.visible) return;
+    if (!sprite.visible) return this.#overgrow(body, 0);
     const shrouded = current[row + BodySlot.Shrouded]! > 0;
     const direction = current[row + BodySlot.Dir]! < 0 ? -1 : 1;
     if (place === 'rope') this.#lower(body, current[row + BodySlot.H]! / 1000, moment.clock);
@@ -159,6 +173,25 @@ export class Bodies {
       } else sprite.position.set(Math.round(body.x), Math.round(body.y) + 1);
       if (!body.landed && !shrouded) this.#bleed(body);
     }
+    this.#overgrow(body, current[row + BodySlot.Moss]! / 1000);
+  }
+
+  /** It takes back whoever we leave lying: green first, then a hat. */
+  #overgrow(body: Body, moss: number): void {
+    const { sprite } = body;
+    sprite.tint = moss > 0 ? mixColor(0xffffff, MOSS, moss) : 0xffffff;
+    const cap = this.#caps[Math.floor(((moss - SPROUTS) / (1 - SPROUTS)) * this.#caps.length)];
+    if (cap && !body.sprout) {
+      body.sprout = new Sprite();
+      body.sprout.anchor.set(12 / 24, 17 / 18);
+    }
+    const { sprout } = body;
+    if (!sprout) return;
+    sprout.visible = cap !== undefined && sprite.visible;
+    if (!cap) return;
+    if (sprout.parent !== sprite.parent) sprite.parent!.addChild(sprout);
+    sprout.texture = cap;
+    sprout.position.set(sprite.x, sprite.y - 3);
   }
 
   /** Breaks down first, unless it has fallen from the air: then it just lies there. */
@@ -235,14 +268,17 @@ export class Bodies {
   }
 
   /** The blow that has killed a foe. Ours are told about by an event. */
-  #falls({ foe, x, y }: Body): void {
+  #falls({ foe, x, y, place }: Body): void {
     const sheds = foe && FOE_LOOKS[foe].sheds;
     if (sheds === 'wood') {
       this.#bursts.scraps(x, y - 20, 60, 12, 210);
       this.#bursts.rubble('wood', x, y - 16, 60, 30, 230);
       this.#scene.quake(x, 0.8);
     } else if (sheds === 'feathers') this.#bursts.feathers(x, y, 12);
-    else this.#blood.splash(x, y - 6, 1);
+    else if (sheds === 'spores') {
+      const ours = place === 'back';
+      this.#bursts.spores(x, y - 9, ours ? CLOUD.ours : CLOUD.theirs, ours ? 70 : 20);
+    } else this.#blood.splash(x, y - 6, 1);
   }
 
   #enter(body: Body, place: Place): void {
@@ -291,6 +327,7 @@ export class Bodies {
       drips: 0,
       landed: !fresh,
       trodden: !fresh,
+      sprout: null,
       seen: 0,
     };
   }

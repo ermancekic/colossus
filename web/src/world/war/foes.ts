@@ -570,6 +570,7 @@ export class Foes {
       const hard = Math.min(1, 0.25 + (view.health - health) / 900);
       if (pool) this.#blood.splash(view.x, y, hard, -view.direction * 0.6);
       if (sheds === 'feathers') this.#bursts.feathers(view.x, y, 6);
+      else if (sheds === 'spores') this.#bursts.spores(view.x, y, 8, 6);
       else if (sheds) this.#bursts.rubble(sheds, view.x, y, ...SPLINTERS[sheds]);
     }
     view.health = health;

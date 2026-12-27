@@ -57,6 +57,20 @@ test('whoever is in bloom wears it on the head, and nobody else does', () => {
   expect(shown).toBeLessThanOrEqual(3);
 });
 
+test('a click on a cap sends somebody at once, and opens no card', () => {
+  const session = wood({ ahead: 40_000, blooms: 0, cap: 200 });
+  screen.show(session);
+  screen.run(300);
+  const sent = vi.spyOn(session, 'send');
+  const trims = () => sent.mock.calls.filter(([command]) => command.do === 'trim').length;
+  // Along the roofs of the tents that stand on the back.
+  for (let y = 560; y < 660 && trims() === 0; y += 6)
+    for (let x = 560; x < 1100 && trims() === 0; x += 6) screen.click(x, y);
+  expect(trims()).toBe(1);
+  const house = sent.mock.calls.map(([command]) => command).find((command) => command.do === 'trim');
+  expect(session.building(house!.building)!.cap!.hand).not.toBeNull();
+});
+
 test('the number counts people, and the edge says when it calls', () => {
   const session = wood({ ahead: 640, blooms: 4 });
   pass(session, 5);

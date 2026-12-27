@@ -10,6 +10,8 @@ const ROCK = [0xaebabb, 0x7f8c9c, 0x545f78, 0xdfe5d8] as const;
 const SPLINTER = [0xc2a06c, 0x93704f, 0x64473f] as const;
 const GLOW = [0xf7b733, 0xe8785a, 0xfff8e1, 0xf7b733] as const;
 const SAND = [0xd5a863, 0xebc384, 0xba8b50, 0xf9e4b2] as const;
+/** What the cloud on a roof is made of. */
+const SPORES = [0xf6c983, 0xe8785a, 0xfff8e1, 0xf0deb4, 0xe39a54] as const;
 const RUBBLE = { earth: EARTH, rock: ROCK, wood: SPLINTER, sand: SAND } as const;
 type Rubble = keyof typeof RUBBLE;
 
@@ -74,6 +76,8 @@ export class Bursts {
         floor: LYING,
       },
       feather: { ...PLAIN, life: 2600, gravity: 26, drag: 1.4, flutter: 18, floor: LYING, light: 0.8 },
+      // They hang in the air for as long as it takes to breathe in.
+      spore: { ...PLAIN, life: 3200, gravity: -3, drag: 1.7, flutter: 14, light: 0.6 },
     } satisfies Record<string, ParticleKind>;
   }
 
@@ -200,6 +204,17 @@ export class Bursts {
       if (!feather) return;
       feather.sprite.tint = i % 3 ? 0x231a2b : 0x343a50;
       feather.sprite.scale.set(2, 1);
+    }
+  }
+
+  /** What was a face a moment ago. `reach`: how far to both sides. */
+  spores(x: number, y: number, reach: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const [side, up] = [between(-1, 1), between(-1, 0.35)];
+      const spore = this.#air.emit(this.#kinds.spore, x, y, side * reach * 1.7, up * reach * 0.8);
+      if (!spore) return;
+      spore.sprite.tint = SPORES[i % SPORES.length]!;
+      spore.sprite.scale.set(i % 5 ? 1 : 2);
     }
   }
 

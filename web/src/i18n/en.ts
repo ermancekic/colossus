@@ -573,7 +573,7 @@ const events: EventTexts = {
     list.length > 1
       ? `It falls off ${f.list(list.map((e) => e.name))}. They are hungry, tired and in tears.`
       : `It falls off ${list[0]!.name}: hungry, tired and in tears.`,
-  dead_gets_up: ([e]) => `${e!.name} gets up again, and smiles.`,
+  dead_gets_up: ([e]) => `${e!.name} gets up, smiling.`,
   friend_among_them: ([e]) => `${e!.name} is with them, and has saved us a place.`,
   beast_dreams: ([e], beast) => `${beast} dreams, and walks where it likes: ${f.span(e!.ticks)}.`,
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),

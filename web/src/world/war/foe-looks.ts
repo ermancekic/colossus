@@ -54,7 +54,7 @@ export interface FoeLook {
   /** The blood it leaves where it dies, `null` if it has none. */
   readonly pool: 'small' | 'large' | null;
   /** What comes off it under a blow, besides blood. */
-  readonly sheds: 'wood' | 'rock' | 'feathers' | null;
+  readonly sheds: 'wood' | 'rock' | 'feathers' | 'spores' | null;
 }
 
 /** A torch in the hand of a raider under the red moon. */
@@ -426,7 +426,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     middle: 9,
     room: USUAL_ROOM,
     pool: null,
-    sheds: null,
+    sheds: 'spores',
     usual: 'walk',
     acts: { idle: 'hum', fight: 'hum', hurt: 'fall', frozen: 'hum' },
     releases: {},
