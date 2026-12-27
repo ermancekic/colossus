@@ -709,8 +709,8 @@ fn with_the_sister_the_sick_get_well_twice_as_fast_and_she_never_falls_ill() {
     while well_in(&sim).is_none() {
         sim.step();
     }
-    let worst = sim.coughing().map(Resident::severity).max().unwrap();
-    assert!(well_in(&sim).unwrap() <= (worst / (2 * AILMENTS[0].apart)).cast_unsigned() + 1, "{alone} without her");
+    let with_her = well_in(&sim).unwrap();
+    assert!((2 * with_her).abs_diff(alone) <= 10, "{with_her} with her, {alone} without");
 }
 
 #[test]

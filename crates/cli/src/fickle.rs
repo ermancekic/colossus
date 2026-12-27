@@ -68,6 +68,10 @@ impl Fickle {
             55..57 => Command::Demolish { building: self.building(sim) },
             57..62 => Command::SetWorkers { building: self.building(sim), count: self.random.below(5) as u8 },
             62 | 63 => Command::Improve { building: self.building(sim) },
+            64 if random.chance(50) => {
+                let house = sim.hud().fever.and_then(|fever| fever.house);
+                Command::Isolate { building: house.unwrap_or_else(|| self.building(sim)), on: self.random.chance(70) }
+            }
             64 => Command::SendHands { building: self.site(sim) },
             65..73 => Command::Feed,
             73..79 => Command::Pet,

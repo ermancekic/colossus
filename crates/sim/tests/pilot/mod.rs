@@ -114,6 +114,11 @@ impl Pilot {
         if self.minds_beast {
             self.lighten(sim, &hud);
         }
+        if self.minds_beast
+            && let Some(building) = hud.fever.as_ref().and_then(|fever| fever.house)
+        {
+            let _ = sim.apply(&Command::Isolate { building, on: true });
+        }
         self.mark_sites(sim, &hud);
         self.choose_route(sim, &hud);
         self.answer(sim, &hud);
@@ -240,7 +245,7 @@ impl Pilot {
                 SiteKind::Berries => food < 200,
                 SiteKind::Herbs => herbs < 15,
                 // Guests who starve help nobody.
-                SiteKind::Travellers => !self.minds_beast || food > hud.people.count as i32 * 3,
+                SiteKind::Travellers => !self.minds_beast || food > hud.people.count as i32 * 3 && site.ill == 0,
             };
             if wanted && !site.marked && site.ahead < 700 {
                 let _ = sim.apply(&Command::MarkSite { site: site.id, on: true });

@@ -53,6 +53,7 @@ impl Dice {
             24 => Command::Roar,
             25 if self.roll(3) == 0 => Command::ShakeOff,
             26 => Command::Arms { on: self.roll(3) > 0 },
+            27 if self.roll(3) == 0 => Command::Isolate { building: self.roll(20), on: self.roll(4) > 0 },
             27 => Command::Improve { building: self.roll(20) },
             28 | 29 => Command::Decide { choice: self.roll(5) as u8 },
             _ => Command::TravelOn,

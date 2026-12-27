@@ -133,6 +133,7 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
         Ending::BellRung => (Gift::Quiet, 0),
         Ending::VoicesCried | Ending::BookStripped | Ending::BellCut => (Gift::Noise, 0),
         Ending::LazarSister => (Gift::Nurse, 0),
+        Ending::LazarLeft => (Gift::Relief, 0),
         _ => return Vec::new(),
     };
     vec![GiftHud { gift: gift.0, ticks: gift.1 }]

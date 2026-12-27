@@ -3,8 +3,8 @@
 //! there whenever they can try one world after the other. The rules stay as they are.
 
 use crate::bots::{begin, seed};
-use crate::player::{CAREFUL, Habits, Player, RED, Route, WARLIKE};
-use colossus_sim::api::{Biome, DayPart, Event, Hud, Weather};
+use crate::player::{CAREFUL, CARELESS_NURSE, Habits, Player, RED, Route, WARLIKE};
+use colossus_sim::api::{Biome, DayPart, Encounter, Event, Hud, Weather};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::collections::VecDeque;
 
@@ -18,7 +18,7 @@ const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 15] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 21] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -31,6 +31,15 @@ const OCCASIONS: [(&str, &[Biome], Happens); 15] = [
     ("rain", ANYWHERE, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Rain })),
     ("storm", OPEN, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Storm })),
     ("fog", MISTY, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Fog })),
+    // Somebody at a camp coughs, the first of us begins to, half of the town does.
+    ("cough", ANYWHERE, |_, hud| hud.route.sites.iter().any(|site| site.ill > 0 && site.ahead < 1_200)),
+    ("fever", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::FellIll { .. }))),
+    ("outbreak", ANYWHERE, |_, hud| hud.fever.as_ref().is_some_and(|fever| fever.ill * 5 >= hud.people.count * 2)),
+    ("blanket", ANYWHERE, |events, _| {
+        events.iter().any(|event| matches!(event, Event::BlanketFolded { stays: false, .. }))
+    }),
+    ("again", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::MetAgain { .. }))),
+    ("lazar", ANYWHERE, |events, _| events.contains(&Event::EncounterOpens { kind: Encounter::LazarHouse })),
     ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
     ("walker", RUINS, |events, _| events.contains(&Event::SleepwalkerComes)),
     ("awake", RUINS, |events, hud| !last(hud) && events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),
@@ -48,7 +57,7 @@ fn last(hud: &Hud) -> bool {
 }
 
 /// Who tries. Some things only happen to some of them.
-const VISITORS: [Habits; 3] = [CAREFUL, WARLIKE, RED];
+const VISITORS: [Habits; 4] = [CAREFUL, WARLIKE, RED, CARELESS_NURSE];
 /// Ticks between the save and the occasion.
 const LEAD: u32 = 5 * TICKS_PER_SECOND;
 /// Ticks between two saves that are kept.

@@ -22,11 +22,15 @@ pub struct Illness {
     pub ailment: Ailment,
     /// 0..=[`FULL`].
     pub severity: i32,
+    /// Has begun to cough.
+    pub known: bool,
     /// Whom they have it from, as a number for [`names::person`].
     pub from: Option<u32>,
     pub source: FeverSource,
     /// Ticks for which it does not rise, thanks to a herb.
     pub eased: u32,
+    /// How far it has burnt itself out in a bed apart, 0..=[`FULL`].
+    pub burnt: i32,
     /// Ticks until they go down the rope alone, since they have folded their blanket.
     pub folded: Option<u32>,
 }
@@ -61,7 +65,7 @@ impl Resident {
 
     /// Everybody can see and hear that they are ill.
     pub fn coughs(&self) -> bool {
-        self.severity() >= COUGHS_FROM
+        self.ill.is_some_and(|ill| ill.known)
     }
 
     /// Lies ill, in bed or by the fire.
@@ -155,7 +159,8 @@ impl Sim {
 
     pub(crate) fn fall_ill(&mut self, id: u32, severity: i32, from: Option<u32>, source: FeverSource) {
         let Some(person) = self.people.iter_mut().find(|person| person.id == id) else { return };
-        let ill = Illness { ailment: Ailment::Fever, severity, from, source, eased: 0, folded: None };
+        let known = severity >= COUGHS_FROM;
+        let ill = Illness { ailment: Ailment::Fever, severity, known, from, source, eased: 0, burnt: 0, folded: None };
         person.ill = Some(ill);
         let person = *person;
         if !self.plague.going {
@@ -238,7 +243,7 @@ impl Sim {
         }
         let open = |person: &Resident| matches!(person.place, Place::Back | Place::Deck);
         let chance = |other: &Resident| {
-            if other.severity() < CATCHING_FROM || !other.on_back() || self.lies_apart(other).is_some() {
+            if !other.on_back() || self.lies_apart(other).is_some() {
                 return None;
             }
             let near = (other.x - person.x).abs() < SAME_AIR && other.level == person.level;
@@ -258,21 +263,36 @@ impl Sim {
 
     fn run_fevers(&mut self) {
         for index in 0..self.people.len() {
-            let Some(mut ill) = self.people[index].ill.filter(|_| self.people[index].gone.is_none()) else { continue };
-            let hid = ill.severity < COUGHS_FROM;
-            ill.severity = (ill.severity + self.changes(&self.people[index], &ill)).clamp(0, FULL);
+            let person = self.people[index];
+            let Some(mut ill) = person.ill.filter(|_| person.gone.is_none()) else { continue };
+            ill.severity = (ill.severity + self.changes(&person, &ill)).clamp(0, FULL);
+            ill.burnt += self.burns_out(&person, &ill);
             ill.eased = ill.eased.saturating_sub(1);
+            let begins = !ill.known && ill.severity >= COUGHS_FROM;
+            ill.known |= begins;
+            let kills = ill.severity == FULL && self.changes(&person, &ill) > 0;
             let person = &mut self.people[index];
             person.ill = Some(ill);
-            if ill.severity == FULL {
+            if ill.severity == 0 || ill.burnt >= FULL {
+                self.get_well(index);
+            } else if kills {
                 person.life = (person.life - FEVER_KILLS).max(0);
                 person.gone = (person.life == 0).then_some(Loss::Fever);
-            } else if ill.severity == 0 {
-                self.get_well(index);
-            } else if hid && ill.severity >= COUGHS_FROM {
+            } else if begins {
                 let person = *person;
                 self.tell_of(&person, &ill);
             }
+        }
+    }
+
+    /// How much nearer it comes in a tick to the moment at which it has burnt itself out.
+    fn burns_out(&self, person: &Resident, ill: &Illness) -> i32 {
+        let spec = &AILMENTS[ill.ailment.index()];
+        let step = |ticks: i32| share(FULL / ticks + 1, self.sister_heals());
+        match self.care_of(person) {
+            Care::Rag => step(spec.rag),
+            Care::Ward => step(spec.ward),
+            _ => 0,
         }
     }
 
@@ -280,10 +300,11 @@ impl Sim {
     fn changes(&self, person: &Resident, ill: &Illness) -> i32 {
         let spec = &AILMENTS[ill.ailment.index()];
         let step = match self.care_of(person) {
-            Care::Rag | Care::Ward => -share(spec.apart, self.sister_heals()),
+            Care::Ward => 0,
+            Care::Rag => spec.alone,
             Care::Friend => -spec.watched,
             Care::Nobody | Care::Herbs if person.lies_ill() => spec.alone,
-            Care::Nobody | Care::Herbs if ill.severity < COUGHS_FROM => spec.hides,
+            Care::Nobody | Care::Herbs if !ill.known => spec.hides,
             Care::Nobody | Care::Herbs => spec.walks,
         };
         if ill.eased > 0 { step.min(0) } else { step }
@@ -293,8 +314,10 @@ impl Sim {
     fn care_of(&self, person: &Resident) -> Care {
         let house = self.lies_apart(person).filter(|_| person.lies_ill());
         match house {
-            Some(house) if house.rag => Care::Rag,
-            Some(house) if house.active > 0 => Care::Ward,
+            Some(house) if house.rag && self.watcher(house.id).is_some_and(|other| other.nurses().is_some()) => {
+                Care::Rag
+            }
+            Some(house) if !house.rag && house.active > 0 => Care::Ward,
             _ if person.lies_ill() && self.people.iter().any(|other| other.nurses() == Some(person.id)) => Care::Friend,
             _ if person.ill.is_some_and(|ill| ill.eased > 0) => Care::Herbs,
             _ => Care::Nobody,
@@ -310,13 +333,15 @@ impl Sim {
         self.tales.legacy.sister.and_then(|id| self.person(id))
     }
 
-    /// Takes a third off a fever, or whatever a herb does against it.
+    /// What a herb does against a fever.
     pub(crate) fn ease(&mut self, id: u32) {
         let healing = self.healing();
-        if let Some(ill) = self.people.iter_mut().find(|person| person.id == id).and_then(|person| person.ill.as_mut())
-        {
-            let spec = &AILMENTS[ill.ailment.index()];
-            (ill.severity, ill.eased) = ((ill.severity - share(spec.herb, healing)).max(1), HERB_EASES);
+        let Some(index) = self.people.iter().position(|person| person.id == id) else { return };
+        let Some(ill) = &mut self.people[index].ill else { return };
+        let spec = &AILMENTS[ill.ailment.index()];
+        (ill.severity, ill.eased) = (ill.severity - share(spec.herb, healing), HERB_EASES);
+        if ill.severity < spec.gone_below {
+            self.get_well(index);
         }
     }
 
@@ -440,6 +465,7 @@ impl Sim {
             beds: house.spec().beds,
             leave: self.people.iter().filter(healthy).count() as u32,
             come: comes.min(house.spec().beds as usize) as u32,
+            watcher: self.watcher(house.id).map(|person| Person { id: person.id, name: person.name() }),
             blocked: self.may_isolate(house.id, !house.rag).err(),
         })
     }
@@ -462,8 +488,14 @@ impl Sim {
 
     // -------------------------------------------------------------- friends
 
-    /// Whoever is closest to somebody who lies there ill sits down beside them, or
-    /// before the door if the yellow rag hangs there.
+    /// Who sits before the door under the yellow rag, or is on the way there.
+    pub(crate) fn watcher(&self, house: u32) -> Option<&Resident> {
+        let there = |id: u32| self.person(id).is_some_and(|sick| sick.lies_at() == Some(house));
+        self.people.iter().find(|other| matches!(other.act, Act::Watch { who, .. } if there(who)))
+    }
+
+    /// Whoever is closest to somebody who lies there ill sits down beside them. Before
+    /// a door with the yellow rag somebody has to sit in any case.
     fn sit_by_beds(&mut self) {
         if !self.plague.going || self.fever_waits() {
             return;
@@ -471,21 +503,33 @@ impl Sim {
         let sat_by = |id: u32| self.people.iter().any(|other| matches!(other.act, Act::Watch { who, .. } if who == id));
         let beds: Vec<Resident> = self.sick().filter(|p| p.lies_ill() && !sat_by(p.id)).copied().collect();
         for sick in beds {
+            let house = sick.lies_at().and_then(|id| self.town.get(id));
+            let rag = house.is_some_and(|house| house.rag);
+            if house.is_some_and(|house| house.ward() > 0 || house.rag && self.watcher(house.id).is_some()) {
+                continue;
+            }
             let close = |other: &Resident| other.friend == Some(sick.id) || sick.friend == Some(other.id);
+            let works = |other: &Resident| matches!(other.act, Act::Work { .. });
             let free = |other: &Resident| {
                 // At the worst even work has to wait.
-                let drops = sick.severity() >= FOLDS_FROM
-                    && matches!(other.act, Act::Work { .. })
-                    && self.job_of(other).is_some_and(|job| !job.fights());
+                let drops = (rag || sick.severity() >= FOLDS_FROM)
+                    && works(other)
+                    && self.job_of(other).is_some_and(|job| !job.fights() && job != Job::Keeper);
                 let fit = other.rest > NAP_BELOW && other.fed > EAT_BELOW && other.life >= LIMPS_BELOW;
-                (other.available() || drops) && fit && other.on_back() && !self.needs_bed(other)
+                let well = if rag { !other.coughs() } else { !self.needs_bed(other) };
+                (other.available() || drops) && fit && well && other.on_back()
             };
-            let friend = (self.people.iter().enumerate())
-                .filter(|(_, other)| other.id != sick.id && close(other) && free(other))
-                .min_by_key(|(_, other)| (sick.friend != Some(other.id), other.id))
+            // Friends first, then those at leisure, and best of all whoever has had it.
+            let rank = |other: &Resident| {
+                let immune = other.immune > self.route.index;
+                (!close(other), works(other), !immune, (other.x - sick.x).abs(), other.id)
+            };
+            let watcher = (self.people.iter().enumerate())
+                .filter(|(_, other)| other.id != sick.id && (rag || close(other)) && free(other))
+                .min_by_key(|(_, other)| rank(other))
                 .map(|(index, _)| index);
-            let Some(index) = friend else { continue };
-            let door = sick.lies_at().and_then(|id| self.town.get(id)).map_or(9_000, |house| house.width() / 2 - 2_000);
+            let Some(index) = watcher else { continue };
+            let door = house.map_or(9_000, |house| house.width() / 2 - 2_000);
             let side = if self.people[index].x < sick.x { -door } else { door };
             let x = (sick.x + side).clamp(-BACK_END, BACK_END);
             self.people[index].act = Act::Watch { who: sick.id, x, level: sick.level, left: WATCH_TICKS };
@@ -660,9 +704,11 @@ impl Sim {
 
     /// Ticks until the fever has taken all life, at its height and as things are.
     fn dies_in(&self, person: &Resident) -> Option<u32> {
-        let ill = person.ill.filter(|ill| ill.severity == FULL && self.changes(person, ill) >= 0)?;
-        debug_assert!(ill.severity == FULL);
-        Some((person.life / FEVER_KILLS).cast_unsigned())
+        let ill = person.ill.filter(|ill| ill.severity == FULL && self.changes(person, ill) > 0)?;
+        let left = person.life / FEVER_KILLS;
+        let burns = self.burns_out(person, &ill);
+        let too_late = burns == 0 || (FULL - ill.burnt) / burns > left;
+        too_late.then_some(left.cast_unsigned())
     }
 
     pub(crate) fn ill_info(&self, person: &Resident) -> Option<IllInfo> {
@@ -670,19 +716,23 @@ impl Sim {
         let step = self.changes(person, &ill);
         let until = |goal: i32| ((goal - ill.severity) / step.max(1)).cast_unsigned();
         let rising = step > 0 && ill.severity < FULL;
-        let herb = share(AILMENTS[ill.ailment.index()].herb, self.healing());
+        let spec = &AILMENTS[ill.ailment.index()];
+        let herb = share(spec.herb, self.healing());
         Some(IllInfo {
             ailment: ill.ailment,
             severity: (ill.severity / 1_000).max(1),
             from: ill.from.map(names::person),
             care: self.care_of(person),
             lies: person.lies_ill(),
-            well_in: (step < 0).then(|| (ill.severity / -step).cast_unsigned()),
+            well_in: match self.burns_out(person, &ill) {
+                0 => (step < 0).then(|| (ill.severity / -step).cast_unsigned()),
+                burns => Some(((FULL - ill.burnt) / burns).cast_unsigned()),
+            },
             lies_in: (rising && !person.lies_ill() && ill.severity < LIES_FROM).then(|| until(LIES_FROM)),
             height_in: rising.then(|| until(FULL)),
             dies_in: self.dies_in(person),
             leaves_in: ill.folded,
-            herbs: ill.severity.cast_unsigned().div_ceil(herb.cast_unsigned()),
+            herbs: ((ill.severity - spec.gone_below).max(0) / herb).cast_unsigned() + 1,
         })
     }
 

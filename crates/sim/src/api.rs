@@ -404,6 +404,8 @@ kinds! {
         Names,
         /// Whoever lies apart from the healthy gets well twice as fast.
         Nurse,
+        /// The sick are in good hands and make nobody else ill.
+        Relief,
     }
 }
 
@@ -1850,6 +1852,8 @@ border! {
         /// move in at once.
         pub leave: u32,
         pub come: u32,
+        /// Who sits before the door. Without them nobody gets well in there.
+        pub watcher: Option<Person>,
         /// Why it cannot be hung or taken down now.
         pub blocked: Option<Reject>,
     }

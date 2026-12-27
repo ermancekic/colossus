@@ -79,7 +79,8 @@ fn nobody_gets_well_alone_and_every_step_is_foretold() {
     assert!((lies_in..lies_in + 250).contains(&down), "{down} instead of {lies_in}");
     let told = info(&sim, id).height_in.unwrap();
     let height = until(&mut sim, |sim| info(sim, id).dies_in.is_some());
-    assert!(height.abs_diff(told) <= 60, "{height} instead of {told}");
+    // Up for a meal in between it rises faster.
+    assert!(height <= told + 5 && height + 150 > told, "{height} instead of {told}");
     // It is no wound: nobody bleeds, and nobody calls them wounded.
     assert_eq!(sim.hud().war.wounded, 0);
     assert_eq!(sim.hud().fever.unwrap().dies_in, info(&sim, id).dies_in);
@@ -105,7 +106,7 @@ fn whoever_has_caught_it_does_not_know_it_for_a_while() {
     assert_eq!((sim.resident(second).unwrap().ill, sim.hud().fever.unwrap().ill), (None, 1));
     // Up to the moment when they begin to cough.
     let wait = until(&mut sim, |sim| sim.person(second).unwrap().coughs());
-    assert!((590..700).contains(&wait), "{wait}");
+    assert!((780..900).contains(&wait), "{wait}");
     assert_eq!(info(&sim, second).from, Some(name));
 }
 
@@ -144,7 +145,7 @@ fn it_goes_from_one_to_the_next_and_kills_if_nobody_does_anything() {
         lost += events.iter().filter(|event| matches!(event, Event::PersonLost { .. })).count();
     }
     // Half of the town within five minutes, and some graves within ten.
-    assert!((48..=96).contains(&ill), "{ill} in twelve towns");
+    assert!((60..=108).contains(&ill), "{ill} in twelve towns");
     assert!((24..=72).contains(&lost), "{lost} in twelve towns");
 }
 
@@ -181,20 +182,41 @@ fn under_the_rag_they_get_well_and_nobody_catches_it_from_them() {
     let homeless = sim.people.iter().filter(|person| person.home.is_none()).count() as u32;
     assert_eq!(homeless, card.leave);
     until(&mut sim, |sim| sim.person(id).unwrap().lies_ill());
-    assert_eq!((info(&sim, id).care, sim.building(house).unwrap().patients.len()), (Care::Rag, 1));
+    // It takes one of us before the door, and without them it only gets worse.
+    assert_eq!((info(&sim, id).care, info(&sim, id).well_in), (Care::Nobody, None));
+    until(&mut sim, |sim| info(sim, id).care == Care::Rag);
+    let card = sim.building(house).unwrap();
+    assert_eq!((card.patients.len(), card.rag.unwrap().watcher.is_some()), (1, true));
     let told = info(&sim, id).well_in.unwrap();
     let mut events = Vec::new();
-    for _ in 0..told + 5 {
+    // Somebody else takes over now and then.
+    for _ in 0..told + 100 {
         events.extend(pass(&mut sim, 1));
     }
     let caught = |event: &&Event| matches!(event, Event::FellIll { .. });
     assert_eq!(events.iter().filter(caught).count(), 0, "from somebody under the rag");
+    assert!(sim.people.iter().all(|person| person.doing != Doing::Watch), "nobody has to sit there any more");
     assert!(events.iter().any(|event| matches!(event, Event::Cured { resident, left: 0, .. } if *resident == id)));
     assert!(events.contains(&Event::FeverOver { rags: 1 }), "it comes down by itself");
     // And everybody has a bed again.
     pass(&mut sim, 20);
     assert_eq!(sim.hud().people.beds, beds);
     assert!(sim.people.iter().all(|person| person.home.is_some()));
+}
+
+#[test]
+fn the_rag_comes_too_late_for_some_and_only_herbs_save_them() {
+    let fate = |severity, herbs| {
+        let (mut sim, id) = one_ill(4, severity, if herbs > 0 { BuildingKind::Lodge } else { BuildingKind::Kitchen });
+        let house = sim.hud().fever.unwrap().house.unwrap();
+        hang(&mut sim, house, true).unwrap();
+        sim.stores.amounts[3] = herbs;
+        pass(&mut sim, 2_500);
+        lives(&sim, id)
+    };
+    assert!(fate(LIES_FROM, 0), "soon enough");
+    assert!(!fate(950_000, 0), "too late");
+    assert!(fate(950_000, 9), "with herbs");
 }
 
 #[test]
@@ -229,7 +251,7 @@ fn nobody_climbs_up_to_a_town_with_a_yellow_rag() {
 }
 
 #[test]
-fn herbs_take_a_third_each_and_the_beast_comes_first_when_it_is_angry() {
+fn the_sooner_the_fewer_herbs_and_the_beast_comes_first_when_it_is_angry() {
     let (mut sim, id) = one_ill(7, LIES_FROM, BuildingKind::Lodge);
     sim.stores.amounts[3] = 9;
     // Not while the beast is upset.
@@ -241,11 +263,14 @@ fn herbs_take_a_third_each_and_the_beast_comes_first_when_it_is_angry() {
     assert!(angry.person(id).unwrap().lies_ill() && info(&angry, id).care == Care::Nobody);
     until(&mut sim, |sim| sim.person(id).unwrap().lies_ill());
     let herbs = info(&sim, id).herbs;
-    assert!((2..=3).contains(&herbs));
+    assert!((3..=4).contains(&herbs), "{herbs}");
     let before = sim.stores.amounts[3];
     until(&mut sim, |sim| sim.person(id).unwrap().ill.is_none());
     let taken = (before - sim.stores.amounts[3]) as u32;
     assert!((herbs..=herbs + 1).contains(&taken), "{taken} instead of {herbs}");
+    // At the first cough one is enough.
+    let (sooner, id) = one_ill(7, COUGHS_FROM, BuildingKind::Lodge);
+    assert_eq!(info(&sooner, id).herbs, 1);
 }
 
 #[test]
@@ -425,7 +450,7 @@ fn one_sees_and_reads_that_somebody_at_a_camp_coughs_before_calling_them() {
         assert!(sim.person(aside.id).unwrap().coughs());
         assert_eq!(sim.hud().fever.unwrap().ill, 1);
     }
-    assert!((camps / 9..camps / 4).contains(&coughs), "{coughs} of {camps}");
+    assert!((camps / 5..camps / 3).contains(&coughs), "{coughs} of {camps}");
 }
 
 #[test]
@@ -449,7 +474,7 @@ fn the_unburied_make_somebody_ill() {
     let (x, level) = (sim.people[0].x, sim.people[0].level);
     sim.breathe_air_of_the_dead(x, level);
     let wait = until(&mut sim, |sim| sim.hud().fever.is_some());
-    assert!(wait > 550);
+    assert!(wait > 780);
     assert_eq!(sim.coughing().next().unwrap().ill.unwrap().source, FeverSource::Dead);
 }
 

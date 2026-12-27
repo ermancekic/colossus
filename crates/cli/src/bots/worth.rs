@@ -4,7 +4,7 @@
 use super::seen::Seen;
 use super::{Group, Style, forks, lands, play, report};
 use crate::player::{self, CAREFUL, Habits, RED, STYLES, Town, WARLIKE, travellers};
-use colossus_sim::api::{BuildingKind, Encounter};
+use colossus_sim::api::{BuildingKind, Encounter, Loss};
 use std::error::Error;
 
 fn told(name: &str, group: &Group) {
@@ -79,6 +79,32 @@ pub fn lands(games: usize) -> Result<(), Box<dyn Error>> {
     lands::fingerprints(&mut text, compared)?;
     lands::duels(&mut text, &forks::play(CAREFUL, games / 3)?, true)?;
     print!("{text}");
+    Ok(())
+}
+
+/// Whether every way to meet the fever has its place, and whether it is worse to do
+/// nothing. Only journeys on which it came aboard count.
+pub fn nursing(games: usize) -> Result<(), Box<dyn Error>> {
+    let to_it = |loss: Loss| matches!(loss, Loss::Fever | Loss::WentAlone | Loss::Nursed | Loss::CameInSpring);
+    let players = player::nurses();
+    let groups = play(&players.map(Style::Planned), games, false)?;
+    println!("{:<28} ill  arrived  people  lost to it  dead  score", "");
+    for (habits, group) in players.iter().zip(&groups) {
+        let ill: Vec<&super::Story> = group.stories.iter().filter(|story| story.ill > 0).collect();
+        let mean = |value: &dyn Fn(&super::Story) -> f64| {
+            ill.iter().map(|story| value(story)).sum::<f64>() / ill.len().max(1) as f64
+        };
+        println!(
+            "{:<28} {:>3}  {:>6.1}  {:>6.1}  {:>10.2}  {:>4.1}  {:>5.0}",
+            habits.name,
+            ill.len(),
+            100.0 * mean(&|story| f64::from(u8::from(story.arrived()))),
+            mean(&|story| f64::from(story.people)),
+            mean(&|story| story.deaths.iter().filter(|loss| to_it(**loss)).count() as f64),
+            mean(&|story| story.deaths.len() as f64),
+            mean(&|story| f64::from(story.score)),
+        );
+    }
     Ok(())
 }
 

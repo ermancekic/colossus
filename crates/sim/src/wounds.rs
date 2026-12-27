@@ -143,13 +143,15 @@ impl Sim {
     }
 
     /// Somebody a keeper with herbs should look after, the weakest first. The ill have
-    /// to wait while the beast is upset, and in a bed apart they need no herbs.
+    /// to wait while the beast is upset, and in a bed apart most need no herbs.
     pub(crate) fn patient(&self, keeper: &Resident) -> Option<u32> {
         if self.stores.get(Good::Herbs) == 0 {
             return None;
         }
         let calm = !self.beast_is_upset();
-        let ill = |person: &Resident| calm && person.ill.is_some() && self.lies_apart(person).is_none();
+        // Under the yellow rag only for those for whom it comes too late.
+        let needs = |person: &Resident| self.lies_apart(person).is_none() || person.severity() >= LIES_IN_FIGHT;
+        let ill = |person: &Resident| calm && person.coughs() && needs(person);
         // How close they are to death: life that is left, or room below the height of
         // the fever.
         let worst = |person: &Resident| {
@@ -160,8 +162,12 @@ impl Sim {
         self.people
             .iter()
             .filter(|person| person.id != keeper.id && person.gone.is_none())
-            .filter(|person| person.life < LIMPS_BELOW || ill(person))
-            .filter(|person| person.on_back() && matches!(person.act, Act::Recover { .. } | Act::Down { .. }))
+            .filter(|person| {
+                // Whoever coughs gets something for it wherever they are.
+                let lies = matches!(person.act, Act::Recover { .. } | Act::Down { .. });
+                lies && person.life < LIMPS_BELOW || ill(person) && !matches!(person.act, Act::Fight { .. })
+            })
+            .filter(|person| person.on_back())
             .filter(|person| !tended(person.id))
             .min_by_key(|person| (worst(person), person.id))
             .map(|person| person.id)
@@ -174,6 +180,12 @@ impl Sim {
             keeper.act = Act::Stand { left: 0 };
             return;
         };
+        // Whoever has time waits for the keeper.
+        if (keeper.x - x).abs() < SAME_AIR
+            && let Some(person) = self.people.iter_mut().find(|person| person.id == who && person.act.leisure())
+        {
+            person.act = Act::Stand { left: TEND_TICKS };
+        }
         let side = if keeper.x < x { -7_000 } else { 7_000 };
         if !self.go(keeper, (x + side).clamp(-BACK_END, BACK_END), level, CARRY) {
             return;

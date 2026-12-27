@@ -51,6 +51,8 @@ pub struct Story {
     pub mood: i32,
     pub frost: i32,
     pub deaths: Vec<Loss>,
+    /// So many have had the Gray Fever.
+    pub ill: u32,
     pub joined: u32,
     pub raids: u32,
     pub packs: u32,
@@ -233,7 +235,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut fires = 0;
     let mut improved = Vec::new();
     let mut stages = [None; 3];
-    let (mut packs, mut wyrm, mut early) = (0, false, 0);
+    let (mut packs, mut wyrm, mut early, mut ill) = (0, false, 0, 0);
     let mut setbacks = Vec::new();
     let mut tempers = Vec::new();
     let (mut fury, mut near) = (0, 0);
@@ -294,6 +296,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 Event::RaidEnds { .. } => pitch.settle(),
                 Event::RoadLit { .. } => fires += 1,
                 Event::BuildingImproved { kind, .. } => improved.push(kind),
+                Event::FellIll { .. } => ill += 1,
                 Event::EncounterOpens { .. } => {
                     if let Some(card) = &sim.hud().encounter {
                         seen.card(card);
@@ -340,6 +343,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         mood: hud.beast.mood,
         frost: hud.frost.distance,
         deaths: gone(&book),
+        ill,
         joined: newly(record.joined, before.joined),
         raids: newly(record.raids, before.raids),
         packs,

@@ -2,6 +2,7 @@
 //! see only what the interface shows, and need a moment for every click.
 
 mod beast;
+mod fever;
 mod habits;
 mod hush;
 mod sky;
@@ -15,7 +16,8 @@ use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, Foe
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name, manners, travellers,
+    CAREFUL, CARELESS, CARELESS_NURSE, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name, manners,
+    nurses, travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
@@ -110,7 +112,7 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 17] = [
+const MATTERS: [Matter; 18] = [
     Player::keep_quiet,
     Player::mind_the_wind,
     Player::calm_the_beast,
@@ -122,6 +124,7 @@ const MATTERS: [Matter; 17] = [
     Player::roar_at_fog,
     Player::do_deeds,
     Player::answer,
+    Player::nurse,
     Player::care,
     Player::choose_route,
     Player::mark_sites,

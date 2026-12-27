@@ -56,6 +56,9 @@ fn cause(loss: Loss) -> &'static str {
         Loss::Given => "ausgeliefert",
         Loss::Turned => "Verrat",
         Loss::Fever => "Fieber",
+        Loss::WentAlone => "allein gegangen",
+        Loss::Nursed => "im Siechenhaus geblieben",
+        Loss::CameInSpring => "kam im Frühjahr nach",
     }
 }
 

@@ -152,6 +152,18 @@ pub struct Heed {
     pub heeds: usize,
 }
 
+/// What somebody does about the Gray Fever.
+#[derive(Clone, Copy)]
+pub struct Nursing {
+    /// Hangs the yellow rag once so many cough, 0 for never.
+    pub rag_from: u32,
+    /// Leaves the keepers with the sick, and puts up a lodge for them if there is none.
+    pub tends: bool,
+    pub lodges: bool,
+    /// Calls travellers although one of them coughs.
+    pub dares: bool,
+}
+
 #[derive(Clone, Copy)]
 pub struct Habits {
     /// Name in the report.
@@ -170,6 +182,7 @@ pub struct Habits {
     pub burns_below: u32,
     pub taste: Taste,
     pub altar: Altar,
+    pub nursing: Nursing,
 }
 
 use BuildingKind::{
@@ -190,6 +203,11 @@ pub const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::
 /// Makes the most of it, and has only noticed that there is something.
 const WEATHERED: Heed = Heed { sleeps_below: 700, plans: true, sits: true, holds: 30, roars: true, heeds: 100 };
 const SURPRISED: Heed = Heed { sleeps_below: 450, plans: false, sits: true, holds: 30, roars: true, heeds: 30 };
+
+/// Knows what to do, finds it out late, and lets it run its course.
+const NURSE: Nursing = Nursing { rag_from: 1, tends: true, lodges: false, dares: false };
+const PUZZLED: Nursing = Nursing { rag_from: 4, tends: true, lodges: false, dares: true };
+const HEARTLESS: Nursing = Nursing { rag_from: 0, tends: false, lodges: false, dares: true };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -229,6 +247,7 @@ pub const CAREFUL: Habits = Habits {
     burns_below: 700,
     taste: Taste::Weighs,
     altar: Altar::Never,
+    nursing: NURSE,
 };
 
 const NEWCOMER: Habits = Habits {
@@ -265,6 +284,7 @@ const NEWCOMER: Habits = Habits {
     burns_below: 450,
     taste: Taste::Feels,
     altar: Altar::Never,
+    nursing: PUZZLED,
 };
 
 const GREEDY: Habits = Habits {
@@ -296,6 +316,7 @@ const GREEDY: Habits = Habits {
         improves: &[Lift, House],
     },
     taste: Taste::Takes,
+    nursing: Nursing { dares: true, ..NURSE },
     ..CAREFUL
 };
 
@@ -306,8 +327,9 @@ const RACER: Habits = Habits {
     care: Care { ..CAREFUL.care },
     travel: Travel { rests: (250, 800), pace: Pace::Fast, flees: 600, waits: false, route: Route::Judged },
     town: Town { improves: &[Deck, Lift], ..CAREFUL.town },
-    // No time to read.
+    // No time to read, and none to nurse anybody.
     taste: Taste::Whim,
+    nursing: Nursing { rag_from: 0, ..PUZZLED },
     burns_below: 200,
     ..CAREFUL
 };
@@ -446,6 +468,7 @@ const RECKLESS: Habits = Habits {
         ..CAREFUL.town
     },
     altar: Altar::Reckless,
+    nursing: HEARTLESS,
     ..RED
 };
 
@@ -509,6 +532,32 @@ pub fn manners() -> [Habits; 9] {
     ]
 }
 
+/// The careful player who lets a fever run its course.
+pub const CARELESS_NURSE: Habits = Habits { name: "tut nichts gegen das Fieber", nursing: HEARTLESS, ..CAREFUL };
+
+/// Four ways to meet the fever, each in a careful town, in one full of weapons and in
+/// that of a newcomer. All of them call everybody they see, so that it comes aboard.
+pub fn nurses() -> [Habits; 12] {
+    let met = |name, rag_from, tends, habits: Habits| {
+        let nursing = Nursing { rag_from, tends, lodges: tends && rag_from == 0, dares: true };
+        Habits { name, nursing, ..habits }
+    };
+    [
+        met("sorgfältig, Lappen", 1, true, CAREFUL),
+        met("sorgfältig, Lappen spät", 4, true, CAREFUL),
+        met("sorgfältig, nur Kräuter", 0, true, CAREFUL),
+        met("sorgfältig, nichts", 0, false, CAREFUL),
+        met("kriegerisch, Lappen", 1, true, WARLIKE),
+        met("kriegerisch, Lappen spät", 4, true, WARLIKE),
+        met("kriegerisch, nur Kräuter", 0, true, WARLIKE),
+        met("kriegerisch, nichts", 0, false, WARLIKE),
+        met("Neuling, Lappen", 1, true, NEWCOMER),
+        met("Neuling, Lappen spät", 4, true, NEWCOMER),
+        met("Neuling, nur Kräuter", 0, true, NEWCOMER),
+        met("Neuling, nichts", 0, false, NEWCOMER),
+    ]
+}
+
 /// The careful player without a single weapon.
 const UNARMED: Habits = Habits {
     name: "baut keine Verteidigung",
@@ -533,7 +582,7 @@ const UNARMED: Habits = Habits {
 };
 
 /// The careful player with exactly one habit changed.
-pub const DECISIONS: [Habits; 11] = [
+pub const DECISIONS: [Habits; 12] = [
     Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
     Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
     Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
@@ -577,6 +626,7 @@ pub const DECISIONS: [Habits; 11] = [
     },
     Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
     Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
+    CARELESS_NURSE,
     Habits {
         name: "opfert ein Mal am Blutaltar",
         altar: Altar::Once,

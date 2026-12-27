@@ -4,7 +4,7 @@ use colossus_sim::Sim;
 use colossus_sim::api::{BuildingKind, Command, Encounter, EncounterHud, Ending, Event, FoeKind, Loss};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMMANDS: [&str; 26] = [
+pub const COMMANDS: [&str; 27] = [
     "SetPace",
     "MarkSite",
     "Recall",
@@ -31,6 +31,7 @@ pub const COMMANDS: [&str; 26] = [
     "SendHands",
     "BurnRoad",
     "Improve",
+    "Isolate",
 ];
 
 /// Place in [`COMMANDS`]. The match makes sure that nobody forgets a new command.
@@ -62,6 +63,7 @@ pub fn command_index(command: &Command) -> usize {
         Command::SendHands { .. } => 23,
         Command::BurnRoad { .. } => 24,
         Command::Improve { .. } => 25,
+        Command::Isolate { .. } => 26,
     }
 }
 
@@ -144,6 +146,8 @@ impl Seen {
         // The hearth stands from the start.
         let buildings = &BuildingKind::ALL[1..];
         let grades: Vec<BuildingKind> = Sim::catalog().improved.iter().map(|spec| spec.kind).collect();
+        // Whoever comes after us in spring was lost in another way.
+        let losses: Vec<Loss> = Loss::ALL.iter().copied().filter(|loss| *loss != Loss::CameInSpring).collect();
         let answers = Vec::from_iter(self.offered.iter().copied());
         let chosen = self.answers.keys().copied().collect();
         [
@@ -151,7 +155,7 @@ impl Seen {
             ("Gebäude", buildings.len(), left(buildings, &self.buildings)),
             ("Ausbaustufen", grades.len(), left(&grades, &self.improved)),
             ("Angreifer", FoeKind::ALL.len(), left(FoeKind::ALL, &self.foes)),
-            ("Todesarten", Loss::ALL.len(), left(Loss::ALL, &self.losses)),
+            ("Todesarten", losses.len(), left(&losses, &self.losses)),
             ("Begegnungen", Encounter::ALL.len(), left(Encounter::ALL, &self.encounters)),
             ("Antworten", answers.len(), left(&answers, &chosen)),
             ("Ausgänge", Ending::ALL.len(), left(Ending::ALL, &self.endings)),

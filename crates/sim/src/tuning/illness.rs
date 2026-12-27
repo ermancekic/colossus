@@ -10,31 +10,44 @@ pub struct AilmentSpec {
     pub hides: i32,
     pub walks: i32,
     pub alone: i32,
-    /// What it loses with somebody at the bedside, and in a bed apart from the
-    /// healthy: under the yellow rag, or in an Infirmary with a keeper.
+    /// What it loses with somebody at the bedside.
     pub watched: i32,
-    pub apart: i32,
-    /// What a herb takes off it at once.
+    /// In a bed apart from the healthy it burns itself out: ticks that takes under the
+    /// yellow rag as long as somebody watches at the door, and in an Infirmary with a
+    /// keeper. Under the rag it still rises until then, so for some it comes too late.
+    pub rag: i32,
+    pub ward: i32,
+    /// What a herb takes off it at once. Whoever is below the bound then is well: the
+    /// sooner, the fewer herbs.
     pub herb: i32,
+    pub gone_below: i32,
 }
 
 /// In the order of [`Ailment::ALL`]: the Gray Fever.
-pub static AILMENTS: [AilmentSpec; Ailment::ALL.len()] =
-    [AilmentSpec { hides: 250, walks: 556, alone: 360, watched: 280, apart: 400, herb: 334_000 }];
+pub static AILMENTS: [AilmentSpec; Ailment::ALL.len()] = [AilmentSpec {
+    hides: 190,
+    walks: 556,
+    alone: 300,
+    watched: 280,
+    rag: 1_500,
+    ward: 1_000,
+    herb: 200_000,
+    gone_below: 50_000,
+}];
 
 /// How severe it is for whoever catches it, for whoever comes aboard with it, and
 /// after the medicine from the plague cart.
 pub const FEVER_BEGINS: i32 = 50_000;
 pub const FEVER_ABOARD: i32 = 350_000;
 pub const FEVER_IN_CART: i32 = 300_000;
-/// From here on others catch it, but only from the second bound on do they cough, and
-/// everybody can tell. From the third on they lie down, in a fight only from the last.
-pub const CATCHING_FROM: i32 = 100_000;
+/// Others catch it from the beginning, but only from here on do they cough, and
+/// everybody can tell. From the second bound on they lie down, in a fight only from
+/// the third.
 pub const COUGHS_FROM: i32 = 200_000;
 pub const LIES_FROM: i32 = 600_000;
 pub const LIES_IN_FIGHT: i32 = 850_000;
 /// Life that it takes per tick at its height.
-pub const FEVER_KILLS: i32 = 1_200;
+pub const FEVER_KILLS: i32 = 900;
 /// Ticks for which it does not rise any more after a herb.
 pub const HERB_EASES: u32 = 200;
 /// So many borders later whoever has got well can catch it again.
@@ -43,7 +56,7 @@ pub const IMMUNE_LEGS: u32 = 2;
 /// So close to each other people breathe the same air, milli-units.
 pub const SAME_AIR: i32 = 16_000;
 /// Chance to catch it there, permille a second, and for whoever nurses them.
-pub const CATCHES: i32 = 14;
+pub const CATCHES: i32 = 15;
 pub const NURSE_CATCHES: i32 = 20;
 
 /// How much slower they work at its height, permille, and what it takes from their
@@ -59,9 +72,9 @@ pub const COUGH_LASTS: u32 = 12;
 pub const FEVER_LEG: u32 = 2;
 pub const FEVER_PAUSE: u32 = 2;
 pub const FEVER_BEFORE_BORDER: i32 = 1_200_000;
-/// Chance that one of several travellers at a camp coughs, permille, and how far
-/// from the middle of the camp they sit.
-pub const CAMP_COUGHS: i32 = 170;
+/// Chance that one of several travellers at a camp coughs where that may be, permille,
+/// and how far from the middle of the camp they sit.
+pub const CAMP_COUGHS: i32 = 300;
 pub const COUGHS_ASIDE: i32 = 50_000;
 /// Whoever is so close to somebody unburied breathes the air of the dead.
 pub const AIR_OF_THE_DEAD: i32 = 60_000;

@@ -29,7 +29,7 @@ impl Player {
             let builds = timber && matches!(site.kind, SiteKind::Grove | SiteKind::Rock);
             let short = |good| greedy || builds || view.stock(good) < enough(hud, good);
             let wanted = match site.kind {
-                SiteKind::Travellers => (fed || greedy) && free_beds > 0 && self.welcomes(view),
+                SiteKind::Travellers => (fed || greedy) && free_beds > 0 && self.welcomes(view) && self.dares(site),
                 SiteKind::Berries => short(Good::Food),
                 SiteKind::Grove => (fed || greedy || view.stock(Good::Wood) < 10) && short(Good::Wood),
                 SiteKind::Rock => (fed || greedy) && short(Good::Stone),

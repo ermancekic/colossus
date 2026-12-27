@@ -35,7 +35,8 @@ fn chore(command: &Command) -> Option<usize> {
         | Command::Offer { .. }
         | Command::Arms { .. }
         | Command::Decide { .. }
-        | Command::SendHands { .. } => None,
+        | Command::SendHands { .. }
+        | Command::Isolate { .. } => None,
     }
 }
 
