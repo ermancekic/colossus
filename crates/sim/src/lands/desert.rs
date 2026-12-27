@@ -33,6 +33,9 @@ pub struct Desert {
     pub quenched: bool,
     /// Ticks until the next one of us drops.
     faints: u32,
+    /// Somebody has, since it was cooler.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    dropped: bool,
     /// Ticks the beast has stood under the same ribs.
     pub(super) stood: u32,
     /// It is dark, and whoever still lay on this leg is getting up.
@@ -240,26 +243,27 @@ impl Sim {
         if lies { ((heat - HEAT_RISES) / -HEAT_LIES).cast_unsigned() } else { 0 }
     }
 
-    /// Whoever is out in it drops in the end: first those down on the road, then those who
-    /// work up here.
+    /// The first one to drop is anybody who is out in it, rather somebody down on the road
+    /// and rather one who works. After that whoever has nothing to do keeps still.
     fn drop_in_the_heat(&mut self) {
         let desert = &mut self.lands.desert;
         if desert.heat < HEAT_FELLS {
-            desert.faints = FAINT_FIRST;
+            (desert.faints, desert.dropped) = (FAINT_FIRST, false);
             return;
         }
         desert.faints = desert.faints.saturating_sub(1);
         if desert.faints > 0 {
             return;
         }
+        let warned = desert.dropped;
+        let toils = |doing| matches!(doing, Doing::Gather | Doing::Work | Doing::Build | Doing::Run | Doing::Fight);
         let outside = |person: &&Resident| {
             let open = matches!(person.place, Place::Ground | Place::Back | Place::Deck);
-            open && person.gone.is_none() && !person.lies()
+            open && person.gone.is_none() && !person.lies() && (!warned || toils(person.doing))
         };
-        let toils = |doing| matches!(doing, Doing::Gather | Doing::Work | Doing::Build | Doing::Run | Doing::Fight);
         let first = |person: &&Resident| (person.place != Place::Ground, !toils(person.doing), person.life, person.id);
         let Some(id) = self.people.iter().filter(outside).min_by_key(first).map(|person| person.id) else { return };
-        self.lands.desert.faints = FAINT_EVERY;
+        (self.lands.desert.faints, self.lands.desert.dropped) = (FAINT_EVERY, true);
         self.faint(id, FAINT_LEAVES);
     }
 
