@@ -706,9 +706,10 @@ pub const STOMP_CHEER: u32 = 2;
 /// Hounds are drawn by a frost this close to the tail, by blood and by a red beast.
 pub const HOUND_FROST: i32 = 1_400_000;
 /// Time in danger until the next pack. Without danger some still roam from the
-/// second leg on: then only every so many-th tick counts.
+/// second leg on: then only every so many-th tick counts. Few enough, as they keep to
+/// grass and rock, and that is not even half of the way.
 pub const HOUND_PAUSE: (i32, i32) = (1_000, 1_900);
-pub const HOUND_ROAMS: u32 = 10;
+pub const HOUND_ROAMS: u32 = 4;
 /// Size of a pack.
 pub const PACK: (i32, i32) = (4, 7);
 /// After so many packs in a row others attack first.

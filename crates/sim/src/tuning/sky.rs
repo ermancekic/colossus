@@ -50,7 +50,7 @@ pub const PEACEFUL: [bool; Weather::ALL.len()] = [false, true, true, true];
 pub const DARK: i32 = 500;
 pub const TORCHES_TELL: i32 = 330_000;
 /// More hounds roam at night: then every so many-th tick counts.
-pub const HOUND_ROAMS_DARK: u32 = 5;
+pub const HOUND_ROAMS_DARK: u32 = 2;
 /// At night whoever has no watch to keep lies down below this. Guards, archers and
 /// scouts sleep before it instead: in so many last ticks of the day, below the second.
 pub const NIGHT_SLEEP_BELOW: i32 = 600_000;
