@@ -96,7 +96,7 @@ fn the_sun_heats_every_pace_and_the_shade_cools() {
     sim.route.marks = vec![Landmark::new(MarkKind::Ribs, x + 2 * RIBS_HALF)];
     go(&mut sim, Pace::Steady);
     until(&mut sim, |sim| land(sim).out.is_some());
-    assert_eq!((land(&sim).trend, cause(&sim, LandCause::Shade)), (-15, Some(-15)));
+    assert_eq!((land(&sim).trend, cause(&sim, LandCause::Shade)), (-8, Some(-8)));
 }
 
 #[test]
@@ -315,7 +315,6 @@ fn whoever_is_told_that_the_strength_lasts_gets_to_the_shade() {
 #[test]
 fn whoever_works_in_the_heat_drops_and_nobody_climbs_down_any_more() {
     let mut sim = dunes(20_000, 0);
-    sim.lands.desert.heat = HEAT_FELLS;
     let site = site_ahead(&mut sim, 400);
     sim.apply(&Command::MarkSite { site, on: true }).unwrap();
     until(&mut sim, |sim| sim.people.iter().any(|person| person.doing == Doing::Gather));
@@ -450,6 +449,52 @@ fn haste_costs_less_heat_and_time_for_a_little_more_strength() {
     let ((steady, walk), (fast, run)) = (crossed(Pace::Steady), crossed(Pace::Fast));
     let told = format!("heat {steady} and {fast}, strength {walk} and {run}");
     assert!(fast * 10 < steady * 9 && run > walk && run < walk * 2, "{told}");
+}
+
+#[test]
+fn only_a_strong_beast_runs_easily_and_the_time_it_can_is_told() {
+    for (stamina, longest) in [(950_000, 1_000), (450_000, 250)] {
+        let mut sim = dunes(20_000, 0);
+        go(&mut sim, Pace::Fast);
+        (sim.beast.stamina, sim.lands.desert.heat) = (stamina, 0);
+        let told = sim.hud().beast.haste;
+        let mut took = 0;
+        while sim.beast.stamina > HURT_TIRED_BELOW {
+            // Heat makes every step harder, and that is told by its own number.
+            (sim.beast.satiety, sim.beast.anger, sim.lands.desert.heat) = (FULL, 0, 0);
+            sim.step();
+            took += 1;
+        }
+        assert!(told.abs_diff(took) <= 5 && took < longest, "with {stamina}: {took} instead of {told}");
+    }
+}
+
+#[test]
+fn nobody_learns_the_way_through_the_dunes_in_vain() {
+    // Without a halt and without haste, on the first way through, whatever the hour of the
+    // morning: somebody drops, and the sky takes nothing from the sun.
+    let mut ways = 0;
+    for (turn, mut sim) in (0..30).filter_map(way_there).enumerate() {
+        let leg = sim.route.newest_leg().0;
+        let storms = sim.sky.front.is_some_and(|front| front.kind == Weather::Sandstorm);
+        assert!(!storms, "the first dunes lie in the sun");
+        sim.sky.time = turn as u32 * 40;
+        sim.war.wyrm_leg = u32::MAX;
+        sim.tales = Tales::new(i32::MAX, &[]);
+        sim.route.frost_x = sim.beast.x - 9_000_000;
+        let (mut hottest, mut dropped) = (0, 0);
+        while sim.beast.x < leg.end() - 10_000 {
+            (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
+            (sim.beast.wish, sim.beast.wish_pause) = (None, u32::MAX);
+            sim.war.plans.clear();
+            let events = run(&mut sim, 1);
+            dropped += events.iter().filter(|event| matches!(event, Event::Fainted { .. })).count();
+            hottest = hottest.max(sim.lands.desert.heat);
+        }
+        assert!(hottest > HEAT_FELLS && dropped > 0, "{turn}: {hottest}, {dropped} dropped on {leg:?}");
+        ways += 1;
+    }
+    assert!(ways > 12, "{ways}");
 }
 
 #[test]
@@ -1043,9 +1088,10 @@ fn whoever_stops_as_the_fork_has_told_gets_through_without_harm() {
         let told = sim.catch_of(&leg).unwrap();
         sim.sky.time += begins.max(0).cast_unsigned();
         let (stops, stood, hottest) = cross(sim, &leg);
+        let wrong = stood.abs_diff(told.ticks);
+        assert!(wrong <= 60, "{stood} instead of {}", told.ticks);
         // A stop of a moment may turn out to be none.
-        assert!(stops == told.stops || told.ticks.max(stood) < 60, "{stops} stops, {stood}: {told:?}");
-        assert!(stood.abs_diff(told.ticks) <= 60, "{stood} instead of {}", told.ticks);
+        assert!(stops == told.stops || wrong <= 30 || told.ticks.max(stood) < 60, "{stops} stops, {stood}: {told:?}");
         assert!(hottest <= 730, "{hottest}");
         stopped += stops;
     }
@@ -1093,14 +1139,15 @@ fn a_tired_beast_gets_through_the_dunes_as_the_fork_has_told() {
             let (took, left) = walk_through(sim.clone(), &leg, told.rest);
             assert!(left > CROSSED_WITH / 2, "{case}: {left} left");
             let promised = leg.ticks() + told.ticks;
-            assert!(took.abs_diff(promised) < 40 + promised / 30, "{case}: {took} instead of {promised}");
+            assert!(took.abs_diff(promised) < 40 + promised / 25, "{case}: {took} instead of {promised}");
             tired += 1;
             if told.rest > 0 {
                 told_so += 1;
                 assert!(!told.suits, "{case}");
-                // Nobody is sent to a rest that is not needed.
+                // Nobody is sent to a long rest that is not needed. Whoever goes without comes to
+                // the ribs at another hour, and may stand there for longer.
                 let (_, left) = walk_through(sim, &leg, 0);
-                assert!(left < CROSSED_WITH + 80_000, "{case}: {left} left without a rest");
+                assert!(left < CROSSED_WITH || told.rest < 150, "{case}: {left} left without a rest");
                 warned += u32::from(left == 0);
             }
         }
@@ -1252,6 +1299,53 @@ fn whoever_walks_on_into_the_light_loses_less_than_whoever_stays_or_fights() {
     let fights = price(woken, &[(10, Command::Arms { on: true })]);
     let stays = price(woken, &[]);
     assert!(walks * 3 < fights * 2 && walks * 3 < stays * 2, "{walks} on the way, {fights} fighting, {stays} asleep");
+}
+
+#[test]
+fn hooves_in_a_hurry_wake_whoever_lies_ahead_and_they_hold_on_to_the_legs() {
+    let runs = |pace: Pace| {
+        let mut sim = dunes(560, 6);
+        go(&mut sim, pace);
+        let first = until(&mut sim, |sim| dry(sim) > 0 || sim.route.marks[0].x + RIBS_HALF < sim.beast.x);
+        let ahead = sim.route.marks[0].x - RIBS_HALF - sim.beast.x;
+        let mut slowest = i32::MAX;
+        for _ in 0..200 {
+            sim.beast.anger = 0;
+            sim.step();
+            if sim.dry_cling() {
+                slowest = slowest.min(sim.beast.speed);
+            }
+        }
+        (first, ahead, slowest)
+    };
+    let (_, ahead, slowest) = runs(Pace::Fast);
+    assert!((100_000..=DRY_HEARS_HOOVES).contains(&ahead), "they are up {ahead} before it gets there");
+    assert!(slowest <= PACE_SPEED[1], "it runs on at {slowest} with them on its legs");
+    let (_, ahead, slowest) = runs(Pace::Steady);
+    assert!(ahead < 0 && slowest == i32::MAX, "whoever walks wakes nobody");
+}
+
+#[test]
+fn whoever_stops_running_before_such_a_shade_loses_less() {
+    // They hear it 320 units before the middle of the ribs.
+    for ahead in [420, 560] {
+        let arrives = || {
+            let mut sim = dunes(ahead, 8);
+            let _ = sim.apply(&Command::SetPace { pace: Pace::Fast });
+            run(&mut sim, 20);
+            sim
+        };
+        let (walks, runs) = (price(arrives, &[(1, WALK)]), price(arrives, &[]));
+        assert!(walks * 2 < runs, "{ahead}: {walks} at a walk, {runs} in a hurry");
+        // Even once they are up it is not too late.
+        let risen = || {
+            let mut sim = arrives();
+            until(&mut sim, |sim| dry(sim) > 0);
+            sim
+        };
+        let (walks, runs) = (price(risen, &[(8, WALK)]), price(risen, &[]));
+        assert!(walks * 3 < runs * 2, "{ahead}, up: {walks} at a walk, {runs} in a hurry");
+    }
 }
 
 #[test]

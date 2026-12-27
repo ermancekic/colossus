@@ -190,9 +190,12 @@ impl Sim {
         climate.with(SUNLIT, sun)
     }
 
-    /// Permille of the strength haste takes anywhere else.
-    pub(crate) fn haste_costs(&self) -> i32 {
-        if self.swelters() { DUNES_HASTE } else { 1_000 }
+    /// Permille of the strength haste takes anywhere else, for a beast that has so much of it.
+    pub(crate) fn haste_costs(&self, stamina: i32) -> i32 {
+        if !self.swelters() {
+            return 1_000;
+        }
+        DUNES_HASTE[usize::from(stamina < HASTE_NEEDS)]
     }
 
     /// Between the coldest and the hottest air there is, permille, without the frost.
@@ -237,25 +240,25 @@ impl Sim {
         if lies { ((heat - HEAT_RISES) / -HEAT_LIES).cast_unsigned() } else { 0 }
     }
 
-    /// Whoever works in it drops in the end: first those down on the road, then those
-    /// up here.
+    /// Whoever is out in it drops in the end: first those down on the road, then those who
+    /// work up here.
     fn drop_in_the_heat(&mut self) {
         let desert = &mut self.lands.desert;
         if desert.heat < HEAT_FELLS {
-            desert.faints = FAINT_EVERY;
+            desert.faints = FAINT_FIRST;
             return;
         }
         desert.faints = desert.faints.saturating_sub(1);
         if desert.faints > 0 {
             return;
         }
-        let toils = |person: &&Resident| {
-            let works = matches!(person.doing, Doing::Gather | Doing::Work | Doing::Build | Doing::Run | Doing::Fight);
+        let outside = |person: &&Resident| {
             let open = matches!(person.place, Place::Ground | Place::Back | Place::Deck);
-            works && open && person.gone.is_none() && !person.lies()
+            open && person.gone.is_none() && !person.lies()
         };
-        let first = |person: &&Resident| (person.place != Place::Ground, person.life, person.id);
-        let Some(id) = self.people.iter().filter(toils).min_by_key(first).map(|person| person.id) else { return };
+        let toils = |doing| matches!(doing, Doing::Gather | Doing::Work | Doing::Build | Doing::Run | Doing::Fight);
+        let first = |person: &&Resident| (person.place != Place::Ground, !toils(person.doing), person.life, person.id);
+        let Some(id) = self.people.iter().filter(outside).min_by_key(first).map(|person| person.id) else { return };
         self.lands.desert.faints = FAINT_EVERY;
         self.faint(id, FAINT_LEAVES);
     }
@@ -361,12 +364,11 @@ impl Sim {
     }
 
     /// What a step on the leg we are on takes in such a heat and at such an hour.
-    fn step_takes(&self, pace: Pace, leg: &Leg, heat: i32, night: i32) -> i32 {
+    fn step_takes(&self, leg: &Leg, usual: i32, heat: i32, night: i32) -> i32 {
         let climate = Climate::USUAL
             .with(SLEEPLESS, self.sky.sleepless.cast_signed() * 1_000)
             .with(HEATED, way(heat, HEAT_TELLS, FULL))
             .with(DUNES_AT_NIGHT, night);
-        let usual = if pace == Pace::Fast { share(STRAIN[3], DUNES_HASTE) } else { STRAIN[pace.index()] };
         self.toil(climate.of(SkyPower::Strain, usual), leg.steep, share(DUNES_CHILL, night))
     }
 
@@ -395,7 +397,9 @@ impl Sim {
             };
             stamina += LOOKS
                 * match () {
-                    () if !stands => -self.step_takes(pace, &self.route.leg, heat, self.night_in(ticks)),
+                    () if !stands => {
+                        -self.step_takes(&self.route.leg, self.usual_step(pace, stamina), heat, self.night_in(ticks))
+                    }
                     () if lies || speed == 0 => self.recovery_in(ticks),
                     () => 0,
                 };
@@ -549,7 +553,7 @@ impl Sim {
         let last = self.route.newest_leg().1 + 1 == self.route.legs;
         let night = self.nights_on(leg, last, rests + begins, speed);
         let ribs = leg.biome.spec().marks.iter().map(|(_, (from, to), _)| share(leg.length, i32::midpoint(*from, *to)));
-        let takes = |heat: i32, ticks: u32| self.step_takes(Pace::Steady, leg, heat, night(ticks));
+        let takes = |heat: i32, ticks: u32| self.step_takes(leg, STRAIN[Pace::Steady.index()], heat, night(ticks));
         let through = 2 * RIBS_HALF / speed;
         let shade = HEAT_SHADE[1] * through;
         let (mut from, mut ticks, mut heat, mut unbroken) = (0, 0, 0, 0);

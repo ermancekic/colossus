@@ -2,7 +2,7 @@
 //! away, and one may hurry through it or wait until it has passed.
 
 use crate::Sim;
-use crate::api::{Event, Pace, SkyPower, Weather, WeatherHud};
+use crate::api::{Biome, Event, Pace, SkyPower, Weather, WeatherHud};
 use crate::beast::{share, way};
 use crate::rng::Rng;
 use crate::route::Leg;
@@ -147,13 +147,18 @@ impl Sim {
     pub(crate) fn clouds_over(&self, option: usize) -> bool {
         let (route, number) = (&self.route, self.route.index + 1);
         let leg = &route.options[option];
-        self.may_gather(number) && Front::over(leg, route.luck_of_sky(route.path_behind(option), number)).is_some()
+        self.may_gather(leg, number) && Front::over(leg, route.luck_of_sky(route.path_behind(option), number)).is_some()
     }
 
     /// The first leg of all is a gentle one, the last of a journey leads into the
-    /// light, and the wyrm needs nothing beside it.
-    fn may_gather(&self, number: u32) -> bool {
-        number > 0 && number + 1 < self.route.legs && number != self.war.wyrm_leg
+    /// light, and the wyrm needs nothing beside it. And the first dunes lie in the sun, so
+    /// that everybody gets to know it before something takes it away.
+    fn may_gather(&self, leg: &Leg, number: u32) -> bool {
+        let known = |biome: Biome| {
+            self.route.leg.biome == biome || self.record.passed.iter().any(|passage| passage.biome == biome)
+        };
+        let clear = leg.biome == Biome::Desert && !known(leg.biome);
+        number > 0 && number + 1 < self.route.legs && number != self.war.wyrm_leg && !clear
     }
 
     /// As soon as we know which way we go, its weather is on the way as well.
@@ -166,7 +171,7 @@ impl Sim {
         let luck = self.route.luck_of_sky(self.route.path(), number);
         // One that has not come in time waits on the next leg.
         let wyrm = self.war.plans.iter().any(|plan| plan.wyrm);
-        let front = Front::over(&leg, luck).filter(|_| self.may_gather(number) && !wyrm);
+        let front = Front::over(&leg, luck).filter(|_| self.may_gather(&leg, number) && !wyrm);
         let front = front.map(|front| self.beside_tale(front, leg.end()));
         self.sky.front =
             front.filter(|front| front.from - self.beast.x >= FRONT_WARNS && front.to - front.from >= FRONT_LEAST);

@@ -23,8 +23,9 @@ pub const HEAT_LIES: i32 = -1_500;
 pub const HEAT_SUN: i32 = 1_000;
 pub const HEAT_PACE: [i32; 4] = [0, 300, 600, 1_200];
 /// Under the ribs, standing and walking. Whoever is hot has to stand there longer than
-/// those under the mounds take to get up.
-pub const HEAT_SHADE: [i32; 2] = [-5_000, -1_500];
+/// those under the mounds take to get up, and whoever only ever walks through them does
+/// not get behind the dunes without harm.
+pub const HEAT_SHADE: [i32; 2] = [-5_000, -800];
 /// At night, in a sandstorm, close to the frost and everywhere beyond the dunes.
 pub const HEAT_COOLS: i32 = -3_000;
 /// The clouds of the frost are a shade as long as it needs less than so many ticks.
@@ -34,8 +35,10 @@ pub const FROST_SHADES: u32 = 750;
 pub const HEATED: Changes = &[(SkyPower::Strain, 800), (SkyPower::Hunger, 500)];
 pub const WILTED: Changes = &[(SkyPower::Garden, -1_000)];
 pub const SUNLIT: Changes = &[(SkyPower::Recovery, -600)];
-/// Strength haste takes on the hard sand, permille of what it takes anywhere else.
-pub const DUNES_HASTE: i32 = 400;
+/// Strength haste takes on the hard sand, permille of what it takes anywhere else: while
+/// the beast still has so much of it, and once it breaks through the crust with every step.
+pub const DUNES_HASTE: [i32; 2] = [400, 2_000];
+pub const HASTE_NEEDS: i32 = 500_000;
 /// Strength the beast should have left behind the dunes, or it is told at the fork that it
 /// is too tired for them, unless so many ticks of rest are enough for that. And the same
 /// where the next shade begins.
@@ -49,7 +52,8 @@ pub const DUNES_AT_NIGHT: Changes = &[(SkyPower::Strain, -700), (SkyPower::Hunge
 pub const WAKEFUL: Changes = &[(SkyPower::Recovery, -800)];
 pub const DUNES_CHILL: i32 = 200;
 
-/// Ticks between two who drop, and life they have left.
+/// Ticks until the first one drops, between two of them, and life they have left.
+pub const FAINT_FIRST: u32 = 30;
 pub const FAINT_EVERY: u32 = 120;
 pub const FAINT_LEAVES: i32 = 350_000;
 
@@ -83,6 +87,8 @@ pub const DRY_LIES: i32 = 1_020_000;
 pub const DRY_WAKES: u32 = 50;
 pub const DRY_HEARS: i32 = 100_000;
 pub const DRY_SCENTS: i32 = 300_000;
+/// A beast in a hurry is heard so far ahead: they are up when it gets there.
+pub const DRY_HEARS_HOOVES: i32 = 200_000;
 /// At night the first ones set out after so many ticks and the next after so many
 /// more, and nobody comes from further away than this.
 pub const DRY_SETS_OUT: u32 = 40;

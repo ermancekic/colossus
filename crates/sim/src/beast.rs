@@ -307,8 +307,19 @@ impl Sim {
 
     /// Strength it takes per tick to walk at this pace, here and now.
     pub(crate) fn strain(&self, pace: Pace) -> i32 {
-        let step = if pace == Pace::Fast { share(STRAIN[3], self.haste_costs()) } else { STRAIN[pace.index()] };
-        self.toil(self.climate().of(SkyPower::Strain, step), self.route.leg.steep, self.cold())
+        self.strain_with(pace, self.beast.stamina)
+    }
+
+    /// The same for a beast that has so much strength.
+    fn strain_with(&self, pace: Pace, stamina: i32) -> i32 {
+        let step = self.climate().of(SkyPower::Strain, self.usual_step(pace, stamina));
+        self.toil(step, self.route.leg.steep, self.cold())
+    }
+
+    /// Strength a step at this pace takes on even ground, under no load and in no weather.
+    pub(crate) fn usual_step(&self, pace: Pace, stamina: i32) -> i32 {
+        let usual = STRAIN[pace.index()];
+        if pace == Pace::Fast { share(usual, self.haste_costs(stamina)) } else { usual }
     }
 
     /// What becomes of the strength for a step with this load, on such a road and in such
@@ -325,7 +336,11 @@ impl Sim {
 
     /// Ticks it could hurry from here on before weariness begins to hurt it.
     pub(crate) fn haste(&self) -> u32 {
-        ((self.beast.stamina - HURT_TIRED_BELOW).max(0) / self.strain(Pace::Fast).max(1)).cast_unsigned()
+        let stamina = self.beast.stamina;
+        // Not everywhere a tired beast runs as easily as a strong one.
+        let ticks = |strength: i32, with: i32| strength.max(0) / self.strain_with(Pace::Fast, with).max(1);
+        let easy = ticks(stamina - HASTE_NEEDS, FULL);
+        (easy + ticks(stamina.min(HASTE_NEEDS) - HURT_TIRED_BELOW, 0)).cast_unsigned()
     }
 
     /// Ticks until it goes on by itself, 0 if that is open.
@@ -833,6 +848,10 @@ impl Sim {
             1_000 - SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32,
         ] {
             speed = share(speed, left);
+        }
+        // It cannot run with somebody on its legs.
+        if pace == Pace::Fast && self.dry_cling() {
+            speed = speed.min(PACE_SPEED[Pace::Slow.index()]);
         }
         self.route.leg.climbs(speed)
     }

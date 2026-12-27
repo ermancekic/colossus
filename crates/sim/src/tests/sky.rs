@@ -15,6 +15,7 @@ pub fn carefree(sim: &mut Sim) {
     sim.route.frost_x = sim.beast.x - 3_000_000;
     (sim.war.raid, sim.war.coming, sim.hounds.pause) = (None, None, u32::MAX);
     sim.war.plans.clear();
+    sim.lands.desert.heat = 0;
 }
 
 /// One tick of a journey like that.
