@@ -1204,12 +1204,17 @@ fn whoever_goes_to_the_one_who_waves_comes_back_full_or_not_at_all() {
 
 #[test]
 fn a_sold_name_is_gone_from_everywhere() {
-    // Of one of our dead, if there is one.
-    let mut sim = game(4);
-    let dead = bury_one(&mut sim);
-    sim.raise(Encounter::WaterSeller, sim.beast.x + 300_000);
-    sim.step();
-    assert_eq!(sim.hud().encounter.unwrap().choices[0].life.as_ref().map(|person| person.id), Some(dead));
+    // Of one of our dead, if there is one, whether there is a grave or not.
+    for graves in [1, 0] {
+        let mut sim = game(4);
+        let dead = bury_one(&mut sim);
+        sim.tales.legacy.graves.truncate(graves);
+        sim.raise(Encounter::WaterSeller, sim.beast.x + 300_000);
+        sim.step();
+        let card = sim.hud().encounter.unwrap();
+        assert_eq!(card.choices[0].life.as_ref().map(|person| person.id), Some(dead));
+        assert!(card.dead.is_some_and(|named| named.id == dead));
+    }
     // Otherwise of one of us.
     let mut sim = meet(4, Encounter::WaterSeller);
     let owner = sim.hud().encounter.unwrap().choices[0].life.clone().unwrap();

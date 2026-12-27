@@ -9,6 +9,8 @@ export interface Whom {
   leg: number;
   /** Who wants to go to them. */
   friend: string;
+  /** Whom it is about if none of them is dead. */
+  living: string | null;
 }
 
 export interface Tale {
@@ -159,8 +161,8 @@ export const tales: Record<Encounter, Tale> = {
   },
   water_seller: {
     title: 'The Water Seller',
-    text: () =>
-      'He sits beside a well that has a lid and a lock. He does not want bread, and he does not want stone. He wants a name, he says, one that we are not using anymore. He has a ledger for them. It is nearly full.',
+    text: (_, { living }) =>
+      `He sits beside a well that has a lid and a lock. He does not want bread, and he does not want stone. He wants a name, he says, one that we are not using anymore. ${living ? `We have none of those. He looks at ${living} and dips his pen.` : 'He has a ledger for them. It is nearly full.'}`,
     choices: [(life) => `Sell him ${life}’s`, 'Break the lock', 'Walk on'],
   },
   wrong_direction: {
