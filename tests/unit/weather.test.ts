@@ -60,12 +60,13 @@ describe('a storm among the worries', () => {
       buildings: [],
       missing: [0, 0, 0, 0],
     });
-    const order = (gust: number) =>
-      [alert('food_low', 2), alert('fire', 3), alert('frost_near', 2), ...weatherWorry(under({ gust }))]
-        .sort(byWeight)
-        .map(({ code }) => code);
-    expect(order(60)).toEqual(['frost_near', 'fire', 'weather', 'food_low']);
-    expect(order(20)).toEqual(order(60));
+    const alerts = [alert('stores_full', 1), alert('food_low', 2), alert('fire', 3), alert('frost_near', 2)];
+    const order = (weather: Partial<Storm>) =>
+      [...alerts, ...weatherWorry(under(weather))].sort(byWeight).map(({ code }) => code);
+    expect(order({ gust: 60 })).toEqual(['frost_near', 'fire', 'weather', 'food_low', 'stores_full']);
+    expect(order({ gust: 20 })).toEqual(order({ gust: 60 }));
+    // Full stores do not hide the fog.
+    expect(order({ kind: 'fog', gust: null })).toEqual(['frost_near', 'fire', 'food_low', 'weather', 'stores_full']);
   });
 });
 
@@ -101,6 +102,7 @@ describe('words for the sky', () => {
                 expect(advice.length, advice).toBeLessThanOrEqual(62);
                 if (kind !== 'storm' || (!high && !down)) expect(advice).not.toContain('(X)');
               }
+    expect(t.skies.storm.advice({ here: true, high: true, still: true })).not.toContain('(X)');
   });
 
   test('what is not as usual is told in one sentence, the strongest first', () => {

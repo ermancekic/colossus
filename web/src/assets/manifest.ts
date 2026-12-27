@@ -2240,6 +2240,10 @@ const ICONS_LANDS = [
   'sandstorm',
   'desert',
   'heat',
+  'fungal',
+  'bloom',
+  'sea',
+  'draft',
 ] as const;
 const ICONS_FOES = ['hushed', 'ringer', 'dry'] as const;
 

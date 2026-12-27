@@ -62,7 +62,11 @@ impl Sim {
             }
         };
         let (leg, _) = self.route.leg_at(x)?;
-        let asks = self.tales.wayside.is_some_and(|wayside| (wayside.x - x).abs() < LIGHT_APART);
+        // Nor do we get there while something else asks for us, or nobody would hear what it was.
+        let asks = self
+            .tales
+            .wayside
+            .is_some_and(|wayside| (wayside.x - LIGHT_APART..wayside.x + TALE_CLOSES + LIGHT_TELLS).contains(&x));
         if x > reached || asks {
             return None;
         }
