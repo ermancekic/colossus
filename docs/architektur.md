@@ -162,6 +162,15 @@ Hier sagt das Bild ohne eine Zahl, wo Schatten ist, wie heiß es ist und was im 
 - **Die Wegtafel** am Eingang ist `board` in `land/lands.ts`. Eine andere Landschaft braucht dafür nur ihr Bild.
 - **Was aus den Orten wird,** steht wie immer in `tales.ts`: `REMAINS` kennt dafür auch „goes on“, „along“ und „sand“, eine Figur kann mit `joins` dazukommen und mit `then` etwas anderes tun. Segel, die sich füllen, sind Stücke des Bildes, die sich biegen (`war/sails.ts`), den umgedrehten Schlitten zieht das Tier an einem Seil (`war/tow.ts`).
 
+### Der Sporewood
+
+Das Gefährliche wächst auf unserer eigenen Stadt und sieht nett aus.
+
+- **Kappen** (`life/grove.ts`) sitzen an einem festen Punkt je Dach und Ausbaustufe, `CAPS` in `life/building-points.ts`. Die Simulation meldet Stufe und Alter (`BuildingSlot.Cap`), das Bild wächst dazwischen weiter. Rot zittert sie, dann platzt sie als Wolke. Nachts leuchten Kappen und alle, die blühen, ein wenig von selbst.
+- **Wer blüht,** trägt kleine Blüten im Haar (`#crown` in `life/people.ts`) und steht ab und zu still und lauscht.
+- **Am Rand** gehen zwischen den Stielen Lampen an, solange der Wald ruft (`Head.EdgeCalls`). Wer bleibt, winkt, und hinter ihm geht seine eigene an.
+- **The Hosts** haben in `FOE_LOOKS` nur ihre Bilder und Handlungen (`hum`, `embrace`). Was sie tun, sagt die Simulation.
+
 ### Etwas dazustellen
 
 Was fehlt, sagt die Typprüfung oder ein Test. In dieser Reihenfolge geht es am schnellsten:

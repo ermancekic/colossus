@@ -35,7 +35,7 @@ Der Auftraggeber hat den Halt nach Etappe 1 am 25.12.2026 aufgehoben. Vorschlag 
 
 1. **Fertig:** Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen**, von der Regel bis zum Bild. Fünf unabhängige Tester haben sie gespielt, alle schweren Befunde sind behoben und nachgestellt.
 2. **Fertig:** Tag und Nacht als Regel und Wetter. In Arbeit: die **Wüste**.
-3. **Fertig:** das graue Fieber. Danach der **Pilzwald** mit seiner eigenen Krankheit.
+3. **Fertig:** das graue Fieber. In Arbeit: der **Pilzwald** mit seiner eigenen Krankheit, dem Glück.
 4. Das **flache Meer**, weil es am meisten anders macht.
 5. **Fertig:** Ausbaustufen für sechs Gebäude.
 
@@ -51,7 +51,7 @@ Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen.
 | --- | --- | --- | --- |
 | Ruinen | Stein, Funde, Leute | Hinterhalte, Fallen, Enge | überwucherte Stadt der Vorfahren |
 | Wüste | Stein, Wracks, wenig Holz | Durst, Hitze am Tag, Kälte in der Nacht | Dünen, Gerippe, Sandsturm |
-| Pilzwald | viel Nahrung und Kräuter | Sporen, die krank machen, schlechte Sicht | Riesenpilze, Leuchten im Dunkeln |
+| Pilzwald | Nahrung und Kräuter von unseren eigenen Dächern | wer die Sporen atmet, ist glücklich und will am Waldrand bleiben, schlechte Sicht | Riesenpilze, Leuchten im Dunkeln |
 | Flaches Meer | Fisch, Strandgut, kein Holz | Sammler brauchen Boote, Wellen, Tiefe | Spiegelung, der Koloss watet |
 
 - Eine Gabelung bietet zwei verschiedene Landschaften an, am besten nie die, durch die man gerade geht. Tester empfanden zwei gleiche Wege als leere Entscheidung. Ein Test über viele Startwerte prüft, dass jede Reise durch mindestens drei führt.

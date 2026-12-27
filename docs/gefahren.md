@@ -28,6 +28,7 @@ Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück 
 | **The Hushed** (`hushed`) | 2 | nur in der Fallen City, wo weder Clan noch Hunde hingehen. Blinde Leute im Nachthemd, vom Lärm geweckt, gehen zum Lautesten, sonst zum Nächsten, auch ins Zelt. Jede Gruppe ist größer als die vorige, und ein Schrei holt die nächste. Beerensammler merken sie nicht. Manchmal geht einer im Schlaf vor uns über die Straße | stillstehen und Hold on!, bis sie uns verlieren: So lange geht keine Tür auf, und sie rühren niemanden an. Am Schlafwandler langsam vorbei. Oder Wachen, bis niemand mehr zu wecken ist: Das kostet Blut und Mut, dafür stehen die Häuser offen |
 | **The Ringer** (`ringer`) | 12 | der letzte Nachtwächter der Fallen City. Kommen wir laut heran, wacht er auf und läutet nach fünf Sekunden, bis alle wach sind. Vor dem Tor schläft er nicht, sondern lauscht, und jeder Schlag ruft eine Gruppe. Er schlägt nie zu | leise vorbei, das hebt den Mut. Oder das Horn, das löst ihn ab, auch im Schlaf, und ruft alle zurück. Horn Toss und Balliste gehen auch, solange er wach ist, aber er war nur im Dienst |
 | **The Dry** (`dry`) | 4 | nur in der Dune Sea. Sie haben im Schatten gerastet und sind einen Tag zu lange geblieben. Am Tag liegen sie unter Hügeln in zwei von drei Gerippen und stehen auf, wenn wir dort rasten oder daneben sammeln. Sie klettern an den Beinen herauf, trinken das Lager leer, schwellen an und suchen, wer schläft. Nachts steht auf, was noch liegt, eine Gruppe nach der anderen, jede größer | weitergehen: Sie sind langsamer als ein Tier, das geht, und im Licht zerfallen sie zu Staub, vom Kopf bis zum Schwanz. Wer getrunken hat, hält länger durch. Oder Stomp auf die Hügel, bevor sie sich rühren, und zu den Waffen: Das kostet Blut, dafür gehört uns der Schatten, und manche haben noch etwas bei sich |
+| **The Hosts** (`host`) | 3 | nur im Sporewood. Sie waren glücklich und sind geblieben. Barfuß, Moos auf den Schultern, eine Kappe, wo das Gesicht war, und sie summen. Sie klettern langsam herauf, setzen sich neben jemanden und legen den Arm um ihn. Nach fünf Sekunden blüht er. Niemand läuft vor ihnen weg. Wen wir auf dem Rücken nicht begraben, der steht als einer von ihnen auf | sie unten treffen: Wachen, Stomp, Pech, ein brennendes Hindernis, oben abschütteln. Zwischen den Häusern platzen sie, wenn sie sterben, und wer nahe steht, blüht |
 
 Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen.
 
@@ -57,6 +58,19 @@ In der Dune Sea ist am Tag die Sonne der Feind, und sie ist die einzige Waffe ge
 | **100 %** | das Tier legt sich hin, wo es steht, und zehn Sekunden hilft kein Befehl | |
 
 Es gibt drei Wege hindurch: **eilig** von Schatten zu Schatten (Vorsprung gegen Kraft und Vorräte), **ruhig** mit einer Rast in jedem Schatten (Kraft und Beute gegen Kämpfe) und **nachts**, wenn der Weg leicht ist und niemand rasten darf. Nachts und im Sandsturm ist es kühl, und nah am Frost auch.
+
+## Blüte
+
+Im Sporewood tut nichts weh. Es wächst auf unseren eigenen Dächern, und wer es einatmet, ist glücklich, bis wir hinauswollen. Die Zahlen stehen in [simulation.md](simulation.md#the-sporewood).
+
+| Wann | Was geschieht | Was hilft |
+| --- | --- | --- |
+| **unterwegs** | auf jedem Dach sprießt es, im Stand mehr als doppelt so schnell. Nach 18 Sekunden ist es eine Mahlzeit, nach 42 platzt es | nicht rasten. Freie Hände schneiden von selbst, ein Klick auf die Kappe schickt sofort jemanden |
+| **jemand blüht** | er arbeitet schneller, isst nicht und schläft nicht, aber er kämpft, löscht und pflegt auch nicht | lassen, solange ein Gesunder auf jeden kommt. Sonst Kräuter |
+| **am Waldrand** | alle, die blühen, wollen hinab und bleiben | festhalten und **nicht** stehen bleiben: Nach 22 Sekunden im Stand reißen sie sich los |
+| **dahinter** | die Blüte fällt ab, und alle holen Hunger, Schlaf und Kummer nach | vorher etwas zu essen im Lager haben |
+
+Es gibt drei Wege hindurch: **sauber** (alles schneiden, das gibt Essen und bindet Hände), **glücklich** (so viele blühen lassen, wie wir am Rand halten können) und **schnell** (keine Rast, wenig Kappen, müdes Tier).
 
 ## Was wir tun können
 
@@ -117,6 +131,10 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `somebody_we_know` | Auf der nächsten Düne steht jemand, den wir begraben haben, und winkt | den besten Freund gehen lassen (+25 Nahrung, oder er bleibt dort) · ihn festhalten (Mut sinkt) · zurückwinken (Mut sinkt etwas mehr, danach winken zwei) |
 | `water_seller` | Ein Mann an einem verschlossenen Brunnen kauft Namen, die niemand mehr braucht | den Namen eines Toten verkaufen (bis zur Grenze keine Hitze, Kraft, Mut sinkt, der Name fehlt ab da überall) · das Schloss aufbrechen (+25 Nahrung, manchmal liegt jemand im Brunnen) |
 | `wrong_direction` | Ein Alter zieht einen Schlitten nach Norden, die Spur kommt aus dem Tal | fragen (Mut sinkt deutlich) · den Schlitten umdrehen (−8 Nahrung, +1 Mensch, er geht neben uns her bis zur Grenze) |
+| `laid_table` | Eine gedeckte Tafel mit unseren Namen auf den Karten, und ein Stuhl zu viel. Auf der Karte davor steht Ida | hinsetzen (Rast, alle satt, Mut steigt, vier blühen) · die Töpfe nehmen (+40 Nahrung, dann kommen sie und fragen danach) |
+| `nobody_dies_here` | Vierzig weiße Betten zwischen den Stielen, und alle lächeln. Eine Schwester sagt, hier sei seit elf Jahren niemand gestorben | unsere Kranken und Verwundeten behandeln lassen (alle gesund, alle blühen) · ihre Regale leeren (+18 Kräuter, manchmal setzen sich alle vierzig auf) |
+| `gap_in_the_ring` | Sieben Kinder tanzen in einem Pilzring. Die Lücke ist genau so breit wie einer von uns | sie herausziehen (+3 Menschen, manchmal schließt sich der Ring um einen von uns) · den Ring verbrennen (−12 Holz, +2 Menschen, Mut sinkt) · weitergehen (Mut sinkt) |
+| `red_caps` | Vierzig rote Kappen in einem Kreis, und nie hat etwas daran geknabbert. Das Tier hat den Mund schon offen | fressen lassen (satt und stark, manchmal träumt es und hört nicht) · selbst pflücken (+36 Nahrung, Laune sinkt) · herumführen |
 | `the_ship` | Ein Schiff steht aufrecht auf der Düne und wartet auf Wind | zerlegen (+45 Holz, manchmal steht jemand auf) · in seinem Schatten warten (lange Rast, viel Kraft, die Segel füllen sich) |
 
 ## Wie viel davon wann
