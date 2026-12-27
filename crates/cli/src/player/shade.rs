@@ -18,10 +18,17 @@ impl View<'_> {
         self.hud.land.as_ref().filter(|land| land.gauge == Gauge::Heat && !land.over)
     }
 
-    /// Out in the sun a rest gives little strength and a lot of heat.
+    /// Somebody lies under the ribs we are walking through.
+    fn beside_mounds(&self) -> bool {
+        let taken = |mark: &MarkHud| 2 * mark.ahead.abs() < mark.width && mark.sleepers > Some(0);
+        self.hud.route.marks.iter().any(taken)
+    }
+
+    /// Out in the sun a rest gives little strength and a lot of heat, and beside the
+    /// mounds it wakes somebody.
     pub(super) fn bakes(&self) -> bool {
         let sun = self.heat().is_some_and(|land| land.out.is_none() && land.trend > 0);
-        sun && self.hud.beast.stamina > SPENT
+        (sun || self.beside_mounds()) && self.hud.beast.stamina > SPENT
     }
 }
 
@@ -39,8 +46,7 @@ impl Player {
         }
         let stands = hud.beast.motion == BeastMotion::Resting;
         let hot = land.value > if stands { COOL } else { TOO_HOT };
-        let taken = |mark: &MarkHud| 2 * mark.ahead.abs() < mark.width && mark.sleepers > Some(0);
-        let free = !dry && !hud.route.marks.iter().any(taken);
+        let free = !dry && !view.beside_mounds();
         self.still |= land.out.is_some() && free && hot && hud.frost.lead > NO_TIME;
     }
 }

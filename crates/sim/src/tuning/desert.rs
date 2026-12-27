@@ -1,7 +1,7 @@
 //! The Dune Sea in numbers. Heat is counted in thousandths of a permille, like
 //! everything else that runs from 0 to [`FULL`]: 100 a tick are one permille a second.
 
-use super::{Changes, FULL, READY_AHEAD};
+use super::{Changes, FOE_GONE, FULL, READY_AHEAD};
 use crate::api::SkyPower;
 
 /// From here on every step takes more strength and everybody is hungrier, up to the
@@ -61,8 +61,8 @@ pub const RIBS_HIDE: i32 = 500;
 pub const DRY_SHARE: i32 = 500;
 pub const DRY_FIRST: i32 = 400;
 pub const DRY_GROUP: (i32, i32) = (2, 9);
-/// They lie under their mounds from here on.
-pub const DRY_LIES: i32 = 1_100_000;
+/// They lie under their mounds from here on. Further away nobody is kept.
+pub const DRY_LIES: i32 = 1_020_000;
 /// Ticks the beast stands beside them until they get up, and how close somebody
 /// gathers for the same. At night whoever comes this close is enough.
 pub const DRY_WAKES: u32 = 50;
@@ -97,3 +97,4 @@ pub const MIRAGE_FOOLS: i32 = 40;
 pub const MIRAGE_SADDENS: i32 = 20;
 
 const _: () = assert!(HEAT_WARNS < HEAT_FELLS && HEAT_RISES < FULL && HEAT_FELLS < HEAT_RISES);
+const _: () = assert!(DRY_LIES + RIBS_HALF < FOE_GONE);

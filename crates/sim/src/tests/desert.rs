@@ -286,6 +286,23 @@ fn the_dry_get_up_where_we_rest_drink_and_turn_to_dust_in_the_light() {
 }
 
 #[test]
+fn whoever_walks_by_wakes_nobody_from_the_first_sight_to_the_last() {
+    let mut sim = dunes(1_300, 9);
+    // Nobody lies down on the way.
+    sim.lands.desert.quenched = true;
+    let ribs = sim.route.marks[0].x;
+    let lying = |sim: &Sim| sim.war.foes.iter().filter(|foe| foe.lies_in_the_sand()).count();
+    until(&mut sim, |sim| lying(sim) > 0);
+    until(&mut sim, |sim| {
+        let past = sim.beast.x - ribs;
+        assert!(past > DRY_LIES || lying(sim) == 9, "{} left at {past}", lying(sim));
+        past > FOE_GONE + RIBS_HALF
+    });
+    assert!(sim.war.foes.is_empty());
+    assert!(!sim.take_events().iter().any(|event| matches!(event, Event::DryRise { .. })));
+}
+
+#[test]
 fn a_stomp_on_the_mounds_kills_and_wakes_the_rest() {
     let mut sim = dunes(200, 6);
     until(&mut sim, |sim| sim.beast.x >= sim.route.marks[0].x - 60_000);
