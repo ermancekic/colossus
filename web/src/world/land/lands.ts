@@ -53,7 +53,7 @@ export interface Landscape {
   readonly litter: number;
   /**
    * The dark plane before the eye: what is only now and then in it, and how many
-   * units it lies lower on small screens, so that it hides nobody on the road.
+   * units it lies lower on small screens and while the beast rests, so that it hides nobody on the road.
    */
   readonly near: { readonly rare: readonly Rare[]; readonly lower: number };
   readonly flutterers: readonly Flutterer[];

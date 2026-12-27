@@ -95,7 +95,7 @@ export class Arch {
     const { view, beast } = this.#scene;
     const covers = (from: number, to: number) => x + this.#half > from && x - this.#half < to;
     const muzzle = beast.nose.x;
-    if (view.placing.get() || isFought(frame) || covers(HEAD, muzzle)) return true;
+    if (view.placing.get() || view.building.get() || isFought(frame) || covers(HEAD, muzzle)) return true;
     return speed === 0 && covers(TAIL, muzzle);
   }
 }

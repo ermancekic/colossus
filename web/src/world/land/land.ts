@@ -102,6 +102,9 @@ const NO_WONDER = 480;
 /** Units of height on the screen from which on the plane before the eye has all the room it needs, and at which it lies lowest. */
 const ROOMY = 540;
 const CRAMPED = 384;
+/** While the beast lies there it has its head on the road. The dark plane sinks so far then, in parts of what it does on small screens, and takes so long. */
+const LIES_LOWER = 1.6;
+const LOWERS_MS = 1_200;
 
 /** Milliseconds the grass shivers after a footfall. */
 const SHIVER_MS = 620;
@@ -179,6 +182,8 @@ export class Land {
   /** The landscape before the gate of the valley. */
   #through = 0;
   #reveal = 1;
+  /** How long the beast has been standing, 0 to 1. */
+  #rests = 0;
   #shadeAlong = 0;
   #beastX: number | null = null;
 
@@ -445,6 +450,8 @@ export class Land {
     const camera = this.#camera;
     const { beastX, realDt } = moment;
     for (const step of this.#steps) step.age += moment.dt;
+    this.#rests = approach(this.#rests, moment.speed === 0 ? 1 : 0, realDt / LOWERS_MS);
+    this.#settle();
     for (const { layer, edge, air, shade } of this.#bands) {
       layer.scroll(beastX, camera, realDt, frost, layer === this.#verge ? VERGE_SLIP : 0);
       layer.freezeAhead(HOARFROST * chill);
@@ -486,7 +493,8 @@ export class Land {
     if (this.#here < 0) return;
     const { height, zoom } = this.#camera;
     const cramped = clamp((ROOMY - height / zoom) / (ROOMY - CRAMPED), 0, 1);
+    const sinks = Math.max(cramped, LIES_LOWER * smoothstep(0, 1, this.#rests));
     const [here, ahead] = [LANDSCAPES[this.#here]!, LANDSCAPES[this.#ahead]!];
-    this.#near.lower(cramped * here.near.lower, cramped * ahead.near.lower);
+    this.#near.lower(sinks * here.near.lower, sinks * ahead.near.lower);
   }
 }

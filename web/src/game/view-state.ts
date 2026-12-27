@@ -38,6 +38,8 @@ export type ZoomStep = -1 | 0 | 1;
 export interface ViewState {
   readonly selection: Observable<Selection | null>;
   readonly placing: Observable<Placing | null>;
+  /** The building cards are open, so whoever plays looks for a place on the back. Written by the interface. */
+  readonly building: Observable<boolean>;
   /** The building that could be improved, while the interface tells what that would do. */
   readonly improving: Observable<number | null>;
   readonly zoom: Observable<ZoomStep>;
@@ -64,6 +66,7 @@ export function createViewState(): ViewState {
   return {
     selection: new Observable<Selection | null>(null),
     placing: new Observable<Placing | null>(null),
+    building: new Observable(false),
     improving: new Observable<number | null>(null),
     zoom: new Observable<ZoomStep>(0),
     zooms: new Observable<readonly ZoomStep[]>([0]),

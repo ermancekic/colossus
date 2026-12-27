@@ -99,6 +99,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   );
 
   const [building, setBuilding] = useState(false);
+  useEffect(() => {
+    view.building.set(building);
+    return () => view.building.set(false);
+  }, [view, building]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const openDetail = useCallback(
     (next: Detail | null) => {
