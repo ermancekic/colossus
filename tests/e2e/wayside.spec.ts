@@ -4,11 +4,14 @@ import { button, expect, hurryUntil, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { foresee, isPeaceful, type Scene, scene } from '../support/scenes.ts';
 
+/** So long nobody may disturb us: what came of it waits for the end of every fight. */
+const QUIET = 900;
+
 /** The first answer that can be given, is not only walking on, and has an end that nobody disturbs. */
 const peaceful = (choices: readonly ChoiceHud[], game: Game): number =>
   choices.slice(0, -1).findIndex(({ blocked, foes, stand }, choice) => {
     if (blocked || foes.length > 0 || stand > 120) return false;
-    const { events, hud } = foresee(game, { do: 'decide', choice }, 500);
+    const { events, hud } = foresee(game, { do: 'decide', choice }, QUIET);
     return isPeaceful(events, hud) && events.some(({ ev }) => ev === 'encounter_ends');
   });
 
