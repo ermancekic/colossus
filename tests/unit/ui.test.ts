@@ -10,7 +10,8 @@ import { toneOfLoad } from '../../web/src/ui/play/tables';
 import { lookOf } from '../../web/src/ui/screens/Offering';
 
 test('sentences fit one and several people', () => {
-  const lost = (names: string[]) => names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken', x: 0 }) as const);
+  const lost = (names: string[]) =>
+    names.map((name) => ({ ev: 'person_lost', name, loss: 'shaken', to: null, x: 0 }) as const);
   expect(t.events.person_lost(lost(['Wren']), 'Bramble')).toBe('Wren was thrown off, and nobody saw where.');
   expect(t.events.person_lost(lost(['Wren', 'Hob']), 'Bramble')).toBe(
     'Wren and Hob were thrown off, and nobody saw where.',
@@ -326,7 +327,7 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
       load: { lean: 300, weakness: 0 },
       people: { jobs: [] },
       beast: { wish: null },
-      route: { sites: [] },
+      route: { sites: [], marks: [] },
       war: { wounded: 0 },
       sky: { part: 'day', weather: null },
     }) as unknown as Hud;

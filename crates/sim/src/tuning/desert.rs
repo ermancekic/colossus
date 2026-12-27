@@ -76,7 +76,7 @@ pub const DRY_SCENTS: i32 = 300_000;
 /// more, and nobody comes from further away than this.
 pub const DRY_SETS_OUT: u32 = 40;
 pub const DRY_NEXT: u32 = 240;
-pub const DRY_COMES: i32 = 470_000;
+pub const DRY_COMES: i32 = 520_000;
 /// Out of the sand, along the road, up the legs, permille per tick, and among the
 /// houses. A beast that walks at its steady pace leaves them behind, a slow one does not.
 pub const DRY_RISES: u32 = 12;

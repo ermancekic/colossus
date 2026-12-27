@@ -203,6 +203,19 @@ fn whoever_holds_on_may_do_so_for_a_whole_storm() {
 }
 
 #[test]
+fn whoever_is_famished_eats_even_while_all_hold_on() {
+    let mut sim = under(Weather::Storm, 26);
+    run_strolling(&mut sim, 20);
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    for (person, fed) in sim.people.iter_mut().zip([EAT_FIRST - 1, FULL]) {
+        (person.fed, person.rest, person.act) = (fed, FULL, Act::Stand { left: 500 });
+    }
+    run_strolling(&mut sim, 170);
+    assert!(sim.beast.bracing && sim.people[0].fed > EAT_FIRST, "{:?}", sim.people[0]);
+    assert_eq!(sim.people[1].doing, Doing::HoldOn);
+}
+
+#[test]
 fn the_wind_holds_its_breath_while_something_else_asks_for_us() {
     let mut sim = under(Weather::Storm, 27);
     until(&mut sim, is_gust);

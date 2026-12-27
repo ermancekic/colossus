@@ -20,7 +20,11 @@ export type HintId =
   | 'storm'
   | 'ear'
   | 'hush'
-  | 'walker';
+  | 'walker'
+  | 'heat'
+  | 'shade'
+  | 'mirage'
+  | 'dunes';
 
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */

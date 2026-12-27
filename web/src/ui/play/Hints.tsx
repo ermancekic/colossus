@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Hud } from '../../generated/types';
+import type { Event, Hud } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
@@ -9,6 +9,7 @@ import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
+import { isHot } from './dunes';
 import { isExposed } from './worries';
 
 /** There is a lookout, but nobody is on it. */
@@ -29,6 +30,9 @@ const CHASED = 750;
 
 /** Ticks of the evening in which the night comes near, and there is still time to read of it. */
 const DUSK = 250;
+/** So close it is time to know who lies in a shade, in units. It is known from a little further away. */
+const SHADE_AHEAD = 600;
+
 /** Whoever has the watchman or his city awake has enough to learn. */
 const isQuiet = ({ land }: Hud) => !land?.awake && land?.ringer?.state !== 'active';
 
@@ -42,6 +46,13 @@ const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
   walker: { icon: 'hushed', when: ({ land }) => !!land?.walker },
   hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
+  // Before anybody stands beside them, and before the sun has done any harm.
+  shade: {
+    icon: 'dry',
+    when: ({ route }) => route.marks.some(({ ahead, sleepers }) => ahead > 0 && ahead < SHADE_AHEAD && !!sleepers),
+  },
+  heat: { icon: 'heat', when: (hud) => isHot(hud) && !hud.land?.awake && hud.land?.light === 0 },
+  dunes: { icon: 'night', when: (hud) => isHot(hud) && hud.land?.light !== 0 },
   storm: {
     icon: 'storm',
     when: (hud) => hud.sky.weather?.kind === 'storm' && isExposed(hud),
@@ -49,7 +60,7 @@ const DUE: Record<CardHint, Due> = {
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
   night: {
     icon: 'night',
-    when: (hud) => hud.sky.part === 'evening' && hud.sky.left <= DUSK && isQuiet(hud),
+    when: (hud) => hud.sky.part === 'evening' && hud.sky.left <= DUSK && isQuiet(hud) && !isHot(hud),
   },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },
@@ -58,6 +69,7 @@ const DUE: Record<CardHint, Due> = {
   tilt: { icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
   lookout: { icon: 'scout', when: ({ people }) => isDeserted(people) },
   weak: { icon: 'weight', when: ({ load }) => load.weakness >= WEAK },
+  mirage: { icon: 'heat', when: ({ route }) => route.sites.some(({ mirage }) => mirage) },
   wish: { icon: 'mood', when: (hud) => hud.beast.wish !== null },
   site: {
     icon: 'gatherer',
@@ -70,10 +82,13 @@ const HINTS = Object.keys(DUE) as CardHint[];
 export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): CardHint | null =>
   hud.frost.lead < TOO_LATE ? null : (HINTS.find((id) => !seen.includes(id) && DUE[id].when(hud, building)) ?? null);
 
-/** Whoever has not read these gets the city out of bed. So the fork waits for them, until they could be read. */
-const LESSONS: ReadonlySet<CardHint> = new Set<CardHint>(['ear', 'hush', 'walker']);
-/** What nobody has to be told any more once the city has gone back to bed. */
-const UNDERSTOOD: readonly CardHint[] = ['ear', 'hush'];
+/** Whoever has not read these gets somebody out of bed, or out of the sand. So the fork waits for them, until they could be read. */
+const LESSONS: ReadonlySet<CardHint> = new Set<CardHint>(['ear', 'hush', 'walker', 'heat', 'shade']);
+/** What nobody has to be told any more once the city has gone back to bed, or the light has turned somebody to dust. */
+const UNDERSTOOD: Partial<Record<Event['ev'], readonly CardHint[]>> = {
+  hushed_lose_us: ['ear', 'hush'],
+  dry_crumbles: ['shade'],
+};
 export const isLesson = (id: CardHint): boolean => LESSONS.has(id);
 const LESSON_MS = 8_000;
 
@@ -92,11 +107,8 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
     () => session.onEvents((events) => events.some(({ ev }) => ev === 'building_placed') && setBuilding(true)),
     [session],
   );
-  // Whoever they have lost has found out what helps, and what the ear is for.
-  useEffect(
-    () => session.onEvents((events) => events.some(({ ev }) => ev === 'hushed_lose_us') && UNDERSTOOD.forEach(learn)),
-    [session],
-  );
+  // Whoever has got rid of them has found out what helps.
+  useEffect(() => session.onEvents((events) => events.forEach(({ ev }) => UNDERSTOOD[ev]?.forEach(learn))), [session]);
   useEffect(
     () => (building ? afterRunning(session, BUILDING_MS, () => setBuilding(false)) : undefined),
     [session, building],

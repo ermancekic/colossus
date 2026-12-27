@@ -38,9 +38,10 @@ export const weatherWorry = (hud: Hud): WeatherWorry[] =>
 
 /**
  * The Frost is never pushed out of the list: whoever does not see it rests, and
- * freezes. A storm keeps its place while its gusts come and go.
+ * freezes. A storm keeps its place while its gusts come and go, and any other
+ * weather comes before what has been the matter all along.
  */
 const weightOf = ({ code, level }: Worry) =>
-  code === 'frost_near' ? 4 : code === 'weather' && level > 1 ? 2.5 : level;
+  code === 'frost_near' ? 4 : code === 'weather' ? (level > 1 ? 2.5 : 1.5) : level;
 
 export const byWeight = (a: Worry, b: Worry): number => weightOf(b) - weightOf(a);

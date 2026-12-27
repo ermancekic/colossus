@@ -5,7 +5,7 @@
 //! that walks.
 
 use crate::Sim;
-use crate::api::{Doing, Event, FoeAct, FoeCount, FoeKind, Good, MarkKind, MarkState, Place};
+use crate::api::{BeastMotion, Doing, Event, FoeAct, FoeCount, FoeKind, Good, MarkKind, MarkState, Place};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::Resident;
@@ -110,36 +110,38 @@ impl Sim {
         stirs.then(|| DRY_WAKES.saturating_sub(self.lands.desert.stood))
     }
 
-    /// Somebody lies or walks under the ribs ahead or around us, and there is not enough
-    /// strength left to get out behind them.
-    pub(super) fn walks_into_a_trap(&self) -> bool {
-        let Some(mark) = self.ribs_ahead() else { return false };
-        let up = |foe: &Foe| foe.walks_dry() && (foe.world(self.beast.x) - mark.x).abs() <= mark.half();
-        let waits = self.known_sleepers(mark) > Some(0) || self.war.foes.iter().any(up);
+    /// The beast's strength ends in a shade in which somebody lies, or has got up
+    /// already: 2 on the way there, 3 inside. Whoever stands there until they get up has
+    /// won a little more by then.
+    pub(crate) fn trap_worry(&self) -> u8 {
+        let x = self.beast.x;
+        let Some(mark) = self.ribs_ahead() else { return 0 };
+        let inside = mark.x - mark.half() <= x;
+        let up = inside && self.dry_are_up();
+        if self.known_sleepers(mark).unwrap_or(0) == 0 && !up || self.beast.motion == BeastMotion::Exhausted {
+            return 0;
+        }
         let (pace, speed) = self.stride_ahead();
-        waits && self.beast.stamina <= self.strain(pace) * ((mark.x + mark.half() - self.beast.x) / speed)
+        let gains = if self.beast.speed == 0 && !up { self.recovery() * DRY_WAKES.cast_signed() } else { 0 };
+        let needs = i64::from(self.strain(pace)) * i64::from((mark.x + mark.half() - x) / speed);
+        if i64::from(self.beast.stamina + gains) > needs { 0 } else { 2 + u8::from(inside) }
     }
 
     /// All who lie under these ribs. At night they may come from far away, and nobody
     /// sees from where.
     fn rise(&mut self, index: usize) {
         let mark = self.route.marks[index];
-        if !mark.laid {
-            self.lay_down(index, true);
-        }
         (self.route.marks[index].sleepers, self.route.marks[index].state) = (0, MarkState::Active);
         let world = self.beast.x;
         let away = mark.x - world;
-        let closer = if self.lands.desert.dark { (away.abs() - DRY_COMES).max(0) * away.signum() } else { 0 };
-        let mut count = 0;
-        for foe in self.war.foes.iter_mut().filter(|foe| foe.lies_under(&mark)) {
-            foe.look_for_us(world);
-            if closer != 0 {
-                foe.x -= closer;
-                foe.begin(FoeAct::Walk);
-            }
-            count += 1;
-        }
+        let count = if self.lands.desert.dark && away.abs() > DRY_COMES {
+            self.war.foes.retain(|foe| !foe.lies_under(&mark));
+            self.put_beside(world + DRY_COMES * away.signum(), mark.sleepers, 0);
+            mark.sleepers
+        } else {
+            let there = self.war.foes.iter_mut().filter(|foe| foe.lies_under(&mark));
+            there.map(|foe| foe.look_for_us(world)).count() as u32
+        };
         self.come_for_us(count, away > 0);
     }
 
@@ -189,7 +191,8 @@ impl Sim {
             (self.lands.desert.dark, self.lands.desert.wait) = (true, DRY_SETS_OUT);
             let count = self.left_on_the_way().map(|(_, mark)| mark.sleepers).sum();
             if count > 0 {
-                self.events.push(Event::NightRaises { count, ticks: self.dark_for(DRY_DARK) });
+                let ticks = if self.route.last_leg() { 0 } else { self.dark_for(DRY_DARK) };
+                self.events.push(Event::NightRaises { count, ticks });
             }
         }
     }
@@ -216,11 +219,13 @@ impl Sim {
         }
     }
 
-    /// Ticks they still walk about tonight, 0 if nobody can tell.
-    pub(super) fn dry_until(&self) -> Option<u32> {
-        let anybody = self.dry_are_up() || self.left_on_the_way().next().is_some();
-        let walk = self.lands.desert.dark && anybody;
-        walk.then(|| if self.route.last_leg() { 0 } else { self.dark_for(DRY_DARK) })
+    /// How many of them walk about tonight or are still on their way.
+    pub(super) fn dry_tonight(&self) -> u32 {
+        if !self.lands.desert.dark {
+            return 0;
+        }
+        let up = self.war.foes.iter().filter(|foe| foe.walks_dry() && foe.hostile()).count() as u32;
+        up + self.left_on_the_way().map(|(_, mark)| mark.sleepers).sum::<u32>()
     }
 
     /// Nobody tells stories while they are on their way.
@@ -263,9 +268,15 @@ impl Sim {
             return false;
         }
         let x = foe.world(self.beast.x);
-        let swept = self.first_light().is_some_and(|light| x >= light);
-        foe.deeds = foe.deeds.saturating_add(self.is_lit(x).into());
-        if !swept && foe.deeds < DRY_LASTS[usize::from(foe.look)] {
+        let first = self.first_light();
+        let withers = first.map_or_else(
+            || {
+                foe.deeds = foe.deeds.saturating_add(self.is_lit(x).into());
+                foe.deeds >= DRY_LASTS[usize::from(foe.look)]
+            },
+            |light| x >= light,
+        );
+        if !withers {
             return false;
         }
         (foe.aim, foe.rival) = (Aim::Feast, None);
@@ -275,7 +286,7 @@ impl Sim {
             raid.slain += 1;
         }
         // Of the morning everybody has heard already.
-        if !swept {
+        if first.is_none() {
             self.events.push(Event::DryCrumbles { x: x - self.beast.x });
         }
         true

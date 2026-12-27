@@ -43,9 +43,9 @@ impl Sim {
         darkness((self.sky.time + ticks) % DAY_TICKS)
     }
 
-    /// Ticks until it is lighter than that, if it is dark now.
+    /// Ticks until it is lighter than that, 0 if it is.
     pub(crate) fn dark_for(&self, darkness: i32) -> u32 {
-        (1..DAY_TICKS).find(|ticks| self.night_in(*ticks) < darkness).unwrap_or(0)
+        (0..DAY_TICKS).find(|ticks| self.night_in(*ticks) < darkness).unwrap_or(0)
     }
 
     pub(super) fn turn_day(&mut self) {

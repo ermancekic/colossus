@@ -1,5 +1,5 @@
 import { city, sites, ui, uiWar } from '../../assets/manifest';
-import type { ForkHud, MarkHud, MarkKind, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
+import type { ForkHud, MarkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
@@ -7,6 +7,7 @@ import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
 import { inDanger } from './danger';
+import { areUp, signOf } from './dunes';
 import { LandNumber } from './Land';
 import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
 import { Front } from './Weather';
@@ -36,18 +37,17 @@ export const SITE_ICONS: Record<SiteKind, IconName> = {
   travellers: 'people',
 };
 
-const MARKS: Record<MarkKind, IconName> = { bell: 'ringer', ribs: 'dry' };
-
 /** The way ahead: the beast, sites at their true distance, the fork, the frost behind and the goal. */
 export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => void }) {
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, weather, hidden } = useHud((hud) => ({
+  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, weather, hidden } = useHud((hud) => ({
     route: hud.route,
     hasNumber: hud.land !== null,
     empty: hud.land?.over ?? false,
     limit: hud.land?.ringer?.limit ?? null,
+    up: areUp(hud),
     frost: hud.frost,
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
@@ -102,7 +102,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         .filter(isOnIt)
         .map((mark, i) =>
           mark.width > 0 ? (
-            <Shade key={i} mark={mark} left={x(mark.ahead)} />
+            <Shade key={i} mark={mark} up={up} left={x(mark.ahead)} />
           ) : (
             <Mark key={i} mark={mark} last={last} empty={empty} limit={limit} left={x(mark.ahead)} />
           ),
@@ -218,15 +218,18 @@ function Mark({ mark: { kind, state, sleepers }, last, empty, limit, left }: Mar
       data-tip={`${name}\n${told}`}
     >
       <Sprite spec={ui.medal} tag={state === 'over' ? 'spent' : 'plain'} />
-      <Icon name={MARKS[kind]} />
+      <Icon name="ringer" />
     </span>
   );
 }
 
-/** A stretch of the road in the shade, with a sign of who lies there, or that nobody knows yet. */
-function Shade({ mark: { kind, state, width, sleepers }, left }: { mark: MarkHud; left: number }) {
+/** A stretch of the road in the shade, with a sign of who lies there, that nobody does, or that nobody knows yet. `up`: whoever lay there has not had enough yet. */
+function Shade({ mark, up, left }: { mark: MarkHud; up: boolean; left: number }) {
+  const { kind, width } = mark;
+  // Once they are gone it is a shade like any other.
+  const state = mark.state === 'active' && !up ? 'idle' : mark.state;
   const { name, about } = t.marks[kind];
-  const told = about({ limit: null, state, last: false, empty: false, sleepers });
+  const told = about({ limit: null, state, last: false, empty: false, sleepers: mark.sleepers });
   const wide = Math.round(width / UNITS_PER_PIXEL);
   return (
     <span
@@ -236,7 +239,7 @@ function Shade({ mark: { kind, state, width, sleepers }, left }: { mark: MarkHud
       aria-label={`${name}: ${told}`}
       data-tip={`${name}\n${told}`}
     >
-      {state !== 'over' && sleepers !== 0 && <Icon name={sleepers === null ? 'unknown' : MARKS[kind]} />}
+      {state !== 'over' && <Icon name={state === 'active' ? 'dry' : signOf(mark.sleepers)} />}
     </span>
   );
 }
@@ -246,14 +249,14 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
   const info = session.site(site.id);
   const lies = useHud(({ beast }) => beast.motion === 'exhausted');
   const prospect = info && prospectOf(info, lies);
-  const facts = [amountOf(site), prospect?.text].filter(Boolean);
+  const facts = [amountOf(site), site.mirage && t.site.shimmers, prospect?.text].filter(Boolean);
   const look = lookOf(site);
   const point = (on: boolean) => () => view.hint.set(on ? { type: 'site', id: site.id } : null);
   const mark = (on: boolean) => act({ do: 'mark_site', site: site.id, on });
   return (
     <button
       type="button"
-      className={`token ${look}`}
+      className={`token ${look} ${site.mirage ? 'mirage' : ''}`}
       style={{ left: left - 11 }}
       aria-pressed={site.marked}
       aria-label={`${t.siteName(site)}: ${facts.join(', ')}`}

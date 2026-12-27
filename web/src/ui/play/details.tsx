@@ -342,7 +342,7 @@ function SiteDetail({ info }: { info: SiteInfo }) {
     <>
       <Title
         picture={
-          <span className={`token ${look}`}>
+          <span className={`token ${look} ${info.mirage ? 'mirage' : ''}`}>
             <SiteToken kind={info.kind} look={look} />
           </span>
         }
@@ -357,6 +357,12 @@ function SiteDetail({ info }: { info: SiteInfo }) {
         <Icon name={tone === 'bad' ? 'warning' : tone === 'good' ? 'check' : 'length'} />
         <span>{text}</span>
       </p>
+      {info.mirage && (
+        <p className="state">
+          <Icon name="heat" />
+          <span>{t.site.shimmers}</span>
+        </p>
+      )}
       {kept && idle > 0 && <p className="soft">{t.site.moreHands(lift.slots)}</p>}
       {info.crew.length > 0 && <People list={info.crew} />}
       {look !== 'spent' && (
@@ -589,7 +595,7 @@ function PeopleDetail() {
               <li key={named.id}>
                 <span className="link">
                   <Icon name="grave" />
-                  <strong>{named.name}</strong> {t.book.where(t.book.fates[named.fate!], named.leg)}
+                  <strong>{t.book.name(named)}</strong> {t.book.fate(named, session.book())}
                 </span>
               </li>
             ))}

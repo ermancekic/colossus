@@ -70,7 +70,7 @@ impl Sim {
         person.act = next;
     }
 
-    /// Growth in the beds per tick for one pair of hands, 0 while the frost is too close.
+    /// Growth in the beds per tick for one pair of hands, 0 while the frost is too close or the air burns.
     fn garden_grows(&self) -> i32 {
         if self.cold() > HURT_COLD_ABOVE { 0 } else { self.climate().of(SkyPower::Garden, GARDEN_GROWS) }
     }
@@ -379,7 +379,10 @@ impl Sim {
             Some(Trouble::NoWorkers)
         } else {
             match building.kind {
-                BuildingKind::Garden if self.garden_grows() == 0 => Some(Trouble::TooCold),
+                BuildingKind::Garden if self.garden_grows() == 0 => {
+                    let cold = self.cold() > HURT_COLD_ABOVE;
+                    Some(if cold { Trouble::TooCold } else { Trouble::Barren })
+                }
                 BuildingKind::Garden | BuildingKind::Lift | BuildingKind::Store if self.stores_full() => {
                     Some(Trouble::StoresFull)
                 }
