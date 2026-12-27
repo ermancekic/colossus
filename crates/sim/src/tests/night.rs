@@ -4,6 +4,7 @@ use super::sky::{carefree, journey, run_strolling, stroll, until};
 use super::*;
 use crate::graves::Rest;
 use crate::sky::Front;
+use crate::tales::Tales;
 use std::collections::BTreeSet;
 
 const NIGHT_BEGINS: u32 = DAY_TICKS - DAY[3];
@@ -376,7 +377,6 @@ fn a_light_on_the_road_turns_out_to_be_something() {
                     }
                     Event::LightReached { kind } => {
                         assert!(ahead && sim.night() > 0, "whoever walks on gets there in the dark");
-                        assert!(!sim.tales.asks(), "nothing else wants an answer in that moment");
                         assert_eq!(kind == LoneLight::Fireflies, sim.joy > joy);
                         kinds.insert(kind);
                         reached += 1;
@@ -388,6 +388,26 @@ fn a_light_on_the_road_turns_out_to_be_something() {
     }
     assert_eq!(kinds.into_iter().collect::<Vec<LoneLight>>(), LoneLight::ALL);
     assert!(seen > 40 && reached == seen, "{seen} seen, {reached} reached");
+}
+
+#[test]
+fn nothing_else_asks_for_us_where_a_light_turns_out_to_be_something() {
+    let mut beside = 0;
+    for seed in 0..240 {
+        let mut sim = at_night(seed);
+        // The next encounter comes as soon as it can.
+        sim.tales = Tales::new(0, &[]);
+        sim.sky.time = NIGHT_BEGINS - 1;
+        let over = |event: &Event| matches!(event, Event::DayTurns { part: DayPart::Morning, .. });
+        until(&mut sim, |event| over(event) || matches!(event, Event::LightSeen { .. }));
+        if sim.lone_light().is_none() || sim.tales.wayside.is_none() {
+            continue;
+        }
+        until(&mut sim, |event| matches!(event, Event::LightReached { .. }));
+        assert!(!sim.tales.asks(), "in world {seed}");
+        beside += 1;
+    }
+    assert!(beside > 12, "only {beside} beside an encounter");
 }
 
 #[test]

@@ -58,6 +58,12 @@ float struck(float column, float height) {
   return max(1.0 - 0.34 * floor(trunk), 0.6 - 0.34 * floor(fork));
 }
 
+/** Their pictures end in a straight line and streaks of haze. High up that would look cut off, so billows hang down there, and the ends are round. */
+float hollow(float column, float across) {
+  vec2 swells = fract(column / vec2(47.0, 29.0) + vec2(0.0, 0.4)) * 2.0 - 1.0;
+  return 13.0 + dot(swells * swells, vec2(11.0, 7.0)) + 30.0 * pow(abs(2.0 * column / across - 1.0), 5.0);
+}
+
 /** The foremost cloud at this place: how bright it is, below 0 none. */
 float billow(float column, float height) {
   // The clouds move with the front, so they are counted from its beginning.
@@ -74,6 +80,7 @@ float billow(float column, float height) {
       if (within(foot.x + uSpan.x, foot.y + 0.5 * tower.w) < -20.0) continue;
       vec2 texel = floor(vec2(along - foot.x + 0.5 * tower.z, tower.w - height + foot.y));
       if (texel.x < 0.0 || texel.y < 0.0 || texel.x >= tower.z || texel.y >= tower.w) continue;
+      if (tower.w - texel.y <= hollow(texel.x, tower.z)) continue;
       vec4 color = texelFetch(uAtlas, ivec2(tower.xy + texel), 0);
       if (color.a > 0.5) return smoothstep(0.6, 0.95, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
     }
