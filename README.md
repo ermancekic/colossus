@@ -1,45 +1,220 @@
-# Colossus
+<p align="center">
+  <a href="https://ermancekic.github.io/colossus/"><img src="docs/bilder/readme/banner.png" alt="Colossus: a shaggy Highland beast the size of a mountain walks past snowy mountains at dusk, with a whole town of tents, huts and lanterns on its mossy back and gatherers climbing down rope ladders" width="100%"></a>
+</p>
 
-Ein Pixelart-Aufbauspiel für den Browser. Ein kleines Volk lebt auf dem Rücken eines Hochlandrinds, das so groß ist wie ein Berg, und zieht mit ihm vor dem Winter her. Du baust die Stadt, schickst Sammler hinunter, hältst das Tier bei Laune und entscheidest, was am Wegrand geschieht. Unterwegs kommen Angreifer, und in der Not gibt es den roten Weg. Eine Reise dauert eine knappe halbe Stunde. Das Spiel selbst ist auf Englisch.
+<h1 align="center">Colossus</h1>
 
-**[Im Browser spielen](https://ermancekic.github.io/colossus/)**, am Rechner mit Maus und Tastatur, in Chrome oder Firefox.
+<p align="center">
+  A pixel art city builder on the back of a walking giant.<br>
+  Winter is right behind you.
+</p>
 
-## Selbst starten
+<p align="center">
+  <a href="https://ermancekic.github.io/colossus/"><img src="docs/bilder/readme/play.png" alt="Play in your browser" width="354"></a>
+</p>
+
+<p align="center">
+  <sub>Free, nothing to install. On a computer with mouse and keyboard, in Chrome or Firefox.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ermancekic/colossus/actions/workflows/pages.yml"><img alt="State of main" src="https://img.shields.io/github/actions/workflow/status/ermancekic/colossus/pages.yml?branch=main&label=main"></a>
+  <a href="#where-it-stands"><img alt="In development: stage 2 of 4" src="https://img.shields.io/badge/in%20development-stage%202%20of%204-d9a441"></a>
+  <a href="LICENSE"><img alt="License: MIT with attribution" src="https://img.shields.io/badge/license-MIT%20with%20attribution-3d7cc9"></a>
+  <a href="https://github.com/ermancekic/colossus/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ermancekic/colossus?color=8a8f98"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.rust-lang.org"><img alt="Rust" src="https://img.shields.io/badge/Rust-a5482b"></a>
+  <a href="https://webassembly.org"><img alt="WebAssembly" src="https://img.shields.io/badge/WebAssembly-5c5f9e"></a>
+  <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3d7cc9"></a>
+  <a href="https://pixijs.com"><img alt="PixiJS 8" src="https://img.shields.io/badge/PixiJS-8-b8325e"></a>
+  <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-1f7a8c"></a>
+  <a href="https://github.com/ermancekic/Pixelator"><img alt="Art made with Pixelator" src="https://img.shields.io/badge/art-Pixelator-4c8a3f"></a>
+</p>
+
+Your people live on the back of a beast the size of a mountain. Every autumn it carries them to the Sunvale, the one warm valley, and every autumn the Frost comes rolling after it. Dawdle, and the Frost catches up. Hurry, and you break the beast.
+
+The game lies in between. You squeeze a town onto a back that is far too short, send gatherers down rope ladders while the ground walks on, keep an animal with a will of its own in a good mood, and decide what happens by the road. A journey takes about half an hour, and not everybody arrives.
+
+## A journey
+
+<p align="center">
+  <a href="https://ermancekic.github.io/colossus/"><picture><source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/bilder/readme/journey.avif"><img src="docs/bilder/readme/journey.png" alt="Scenes from the game: the beast throws the Carrion Wyrm back with its horns, walks through the Fallen City by moonlight, drags a war cart along while the town burns, marches under a red moon, and carries its town through a quiet evening" width="100%"></picture></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/bilder/readme/build.png" alt="The building cards, from Tent to Blood Altar, below the town" width="100%"><br>
+      <b>Everything weighs something.</b> Build side by side, then upward on High Decks. Put too much on one end and the beast leans, tires and sulks.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/bilder/readme/encounter.png" alt="An encounter in a storm: a village burns by the road, with three answers and their prices" width="100%"><br>
+      <b>The road asks questions.</b> More than twenty painted encounters. Price and chance stand next to each answer. The rest shows later.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/bilder/readme/battle.png" alt="The town burns, a chain pulls at the beast, and a banner warns that Shaggs is about to shake" width="100%"><br>
+      <b>The ground has feelings.</b> Hungry, it stops to graze. Angry, it shakes itself, and your houses come off. Feed it, scratch it, or shout “Hold on!”
+    </td>
+    <td valign="top">
+      <img src="docs/bilder/readme/fallen-city.png" alt="The Fallen City at night, with sleepwalkers climbing up the beast" width="100%"><br>
+      <b>Some fights are won by standing still.</b> The Fallen City is asleep. Every hoof, hammer and drum wakes it a little more.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/bilder/readme/storm.png" alt="A storm at night while the road forks ahead" width="100%"><br>
+      <b>Night and weather change the rules.</b> Gusts tear at the High Decks, torches hide who carries them, and in the fog nobody finds you either.
+    </td>
+    <td valign="top">
+      <img src="docs/bilder/readme/red-way.png" alt="The Red Colossus with a skull-like face under a dark red sky, and a war cart coming from behind" width="100%"><br>
+      <b>And there is the Red Way.</b> A Blood Altar turns blood into food and a life into warmth. The beast grows stronger, redder, and greedy for more.
+    </td>
+  </tr>
+</table>
+
+## What you decide
+
+| | |
+| --- | --- |
+| **Every few seconds** | A grove drifts past. Send a crew down, or let it go? One more load, or call everybody home? |
+| **Every minute** | What to build, and where on the back? Who gets the food, the people or the beast? |
+| **Every few minutes** | The road forks. The long, mild way or the short, hard one? |
+| **When it gets dark** | Rest while the Frost gains on you, or walk a tired beast through the night? |
+
+Everybody has a name, and the Book of Names keeps those who died. Improve a house, and it bears the name of somebody you lost. Lose Lowell’s Longhouse, and you lose Lowell twice.
+
+## The lands
+
+Others walked this road before you. Each land is the grave of a town like yours, and the words in the sky when you enter it tell both its story and its rule.
+
+| Land | The words in the sky | What it is like |
+| --- | --- | --- |
+| **The Meadowlands** | *They thought there was time.* | Long and flat. Wood, berries, and grass for the beast. |
+| **The High Fells** | *They took the short way.* | Short and steep. Stone and herbs, no grass, and trolls that throw rocks. |
+| **The Fallen City** | *They were too loud.* | Everybody here has been asleep for three hundred years. Whisper. |
+
+A desert, a fungal forest and a shallow sea are on their way.
+
+<p align="center">
+  <img src="docs/bilder/readme/encounters.png" alt="Eight painted encounters: a crying calf of a colossus, masked riders with scales, the eye of the beast with two moons in it, a white stag, a dead giant with a silent town on its ribs, a trader weighing stone heads against bread, a giant horn, and a choir frozen while singing" width="100%"><br>
+  <sub>The Calf · The Scales · Two Moons · The White Stag · A Town Without Lamps · The Weighing House · The King’s Horn · The Frozen Choir</sub>
+</p>
+
+## What comes after you
+
+- **Pale Hounds** run ahead of the Frost and follow blood. They go for whoever is still on the ground.
+- **The Marrow Clan** throws hooks into the flanks, climbs up, burns and steals. It brings archers, butchers and war carts with chains.
+- **Gore crows and crag trolls** take your food and break your roofs.
+- **The Carrion Wyrm** breaks out of the ground once in a journey, right in front of you.
+- **The Hushed** are blind, wear nightshirts, and come to whatever is loudest.
+
+You have guards, archers, boiling pitch and a ballista, and every one of them weighs something. Above all you have the beast: it stomps, tosses with its horns, roars, and shakes off whatever clings to it.
+
+## Keys
+
+Everything works with the mouse, too.
+
+| | |
+| --- | --- |
+| <kbd>Space</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Pause and game speed. In an encounter the numbers are answers |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> | Rest, slow, steady, hurry |
+| <kbd>A</kbd> <kbd>D</kbd> | Look back, look ahead |
+| <kbd>F</kbd> <kbd>S</kbd> <kbd>X</kbd> <kbd>H</kbd> | Feed, scratch, hold on, call everyone home |
+| <kbd>C</kbd> <kbd>V</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>M</kbd> | In a fight: stomp, toss, roar, shake off, to arms |
+| <kbd>L</kbd> | Burn the road behind you: costs wood, holds up the Frost and whoever follows |
+| <kbd>B</kbd> <kbd>I</kbd> <kbd>P</kbd> | Build, stores, people |
+| Arrow keys, <kbd>Enter</kbd> | Choose a building, move it, put it down |
+| <kbd>Esc</kbd> <kbd>F1</kbd> | Back or menu, short guide |
+
+## Run it yourself
 
 ```sh
+git clone https://github.com/ermancekic/colossus.git
+cd colossus
 npm start
 ```
 
-Das installiert, was fehlt, baut das Spiel und öffnet es im Browser: beim ersten Mal in ein bis zwei Minuten, danach in wenigen Sekunden. Beendet wird es mit Strg+C.
+This installs what is missing, builds the game and opens it in your browser. The first time takes a minute or two, after that a few seconds. <kbd>Ctrl</kbd>+<kbd>C</kbd> ends it.
 
-Nötig sind [Node.js](https://nodejs.org) ab 24, [Rust](https://rustup.rs), ein C-Compiler und ein Browser mit WebGL 2. Es läuft unter Linux und Windows.
+You need [Node.js](https://nodejs.org) 24 or newer, [Rust](https://rustup.rs), a C compiler and a browser with WebGL 2. It runs on Linux and Windows.
 
-## Tasten
+## Under the hood
 
-Alles geht auch mit der Maus.
+```mermaid
+flowchart LR
+    sim["crates/sim<br>all the rules, in Rust"]
+    cli["crates/cli<br>bots and reports"]
+    wasm["crates/wasm<br>WebAssembly"]
+    world["web/src/world<br>the world, in PixiJS"]
+    ui["web/src/ui<br>the interface, in React"]
+    save["web/src/save<br>saved journeys"]
+    sim --> cli
+    sim --> wasm
+    wasm --> world
+    wasm --> ui
+    wasm --> save
+```
+
+- **The rules live in one place.** The simulation is a Rust crate that knows no browser, no files and no floating point numbers. The front end asks it what is allowed, what it costs and what it does.
+- **The same journey everywhere.** A test plays recorded journeys natively and in WebAssembly, and both have to come out the same.
+- **Bots judge the balance.** Eleven kinds of player walk a thousand journeys. The careful one usually arrives, the greedy one usually does not, and the one who does nothing never does. The [bot report](docs/bot-bericht.md) says when and why.
+- **Old journeys go on.** The tests keep a real save of every earlier version, and each has to load.
+- **Every picture is drawn, not generated.** Sprites, tiles and icons come from [Pixelator](https://github.com/ermancekic/Pixelator), a pixel art editor that AI agents draw with, stroke by stroke. A test reads every pixel and allows only the colours of its palette. Light, weather and smoke are code.
+
+<details>
+<summary><b>Commands for development</b></summary>
+<br>
 
 | | |
 | --- | --- |
-| Leertaste, 1, 2, 3 | Pause, Geschwindigkeit. Fragt eine Begegnung, sind die Ziffern Antworten |
-| Q, W, E, R | Rast, langsam, normal, Eile |
-| A, D | zurück- und vorausschauen |
-| F, S, X, H | füttern, kraulen, festhalten, alle heimrufen |
-| C, V, T, G, M | im Kampf: stampfen, mit den Hörnern werfen, brüllen, abschütteln, zu den Waffen |
-| L | die Straße hinter uns verbrennen: kostet Holz, hält den Frost und Verfolger auf |
-| B, I, P | bauen, Vorräte, Leute |
-| Pfeile, Eingabe | Gebäude auswählen, beim Bauen verschieben und setzen |
-| Esc, F1 | zurück oder Menü, Kurzanleitung |
+| `npm run dev` | Development server. Run `npm run wasm` once before |
+| `npm run wasm` | Builds the simulation again, after every change in `crates/` |
+| `npm run check` | Everything that has to be green on `main` (`-- --quick` without the browser tests). Needs Google Chrome |
+| `npm run measure` | Frame rate in several scenes (`-- --headed` on the real screen) |
+| `npm run play -- help` | Plays the game with real mouse and keyboard while time stands still between two calls. Made for agents |
 
-## Entwickeln
+Whatever lands on `main` is checked and goes online by itself.
 
-| | |
-| --- | --- |
-| `npm run dev` | Entwicklungsserver, vorher einmal `npm run wasm` |
-| `npm run wasm` | Simulation neu bauen, nach jeder Änderung in `crates/` |
-| `npm run check` | alles, was auf main grün sein muss (`-- --quick` ohne Browser). Braucht Google Chrome |
-| `npm run measure` | Bildrate in acht Szenen (`-- --headed` auf dem echten Bildschirm) |
-| `npm run play -- help` | das Spiel mit echter Maus und Tastatur steuern, während die Zeit zwischen zwei Aufrufen stillsteht. Für Agenten |
+</details>
 
-**Weiterbauen:** zuerst [Etappen](docs/etappen.md) (was fertig ist und was kommt) und [Mitarbeit](docs/mitarbeit.md) (wie hier gearbeitet wird) lesen.
+<details>
+<summary><b>Design documents</b> (in German)</summary>
+<br>
 
-Mehr dazu: [Spielkonzept](docs/spielkonzept.md) · [Gefahren](docs/gefahren.md) · [Spielregeln](docs/simulation.md) · [Architektur](docs/architektur.md) · [Oberfläche](docs/oberflaeche.md) · [Grafikstil](docs/grafikstil.md)
+To build on the game, read [Stages](docs/etappen.md) (what is done and what comes next) and [Contributing](docs/mitarbeit.md) (how the work is done here) first.
+
+- [Game concept](docs/spielkonzept.md)
+- [Dangers, fights and encounters](docs/gefahren.md)
+- [Rules of the simulation](docs/simulation.md)
+- [Architecture](docs/architektur.md)
+- [Interface](docs/oberflaeche.md)
+- [Art style](docs/grafikstil.md)
+
+</details>
+
+## Where it stands
+
+| Stage | | |
+| --- | --- | --- |
+| **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
+| **2. The whole world** | The Fallen City, night and weather, and better buildings are in. Desert, fungal forest, shallow sea and sickness are next | In progress |
+| **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | Planned |
+| **4. Polish** | A guided first journey, sound and music, fine balance | Planned |
+
+There is no sound yet.
+
+## License and credits
+
+Colossus is under the [MIT License with attribution](LICENSE), code and pictures alike. Do anything you like with it, but you must name its author with this line, in a place where people can see it:
+
+```text
+Copyright (c) 2026 Erman Cekic
+```
+
+The one exception is the lettering, a small cut of [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) by TakWolf, which stays under the [SIL Open Font License](web/public/fonts/OFL.txt).
+
+Built with [PixiJS](https://pixijs.com), [React](https://react.dev), [Vite](https://vite.dev) and [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen).
