@@ -541,6 +541,7 @@ export class Foes {
     const asleep = act === 'sleepwalk' || act === 'rise' || (act === 'lie' && dreamt);
     view.dreams = view.look.candle !== null && !view.hostile && asleep;
     if (dreamt && view.hostile) this.#startle(view);
+    if (act === 'crumble') this.#effects.dust(view.x, view.y - 6, 20, 7);
     // The whole mound breaks open.
     if (view.look.sand && act === 'rise') {
       this.#bursts.dust(view.x, view.lane, 44, 9);
@@ -620,7 +621,9 @@ export class Foes {
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
     const { dark, night } = this.#scene.hours;
-    view.rim.visible = dark > 0 && (place === 'ground' || look.flies) && view.tag !== MOUND;
+    // Under the sand there is nobody to be seen, and nothing to draw an edge around.
+    const buried = view.tag === MOUND;
+    view.rim.visible = dark > 0 && (place === 'ground' || look.flies) && !buried;
     if (view.rim.visible) {
       put(view.rim, this.#moonlight!.around(texture));
       view.rim.alpha = dark * (1 - view.inside);
@@ -629,10 +632,11 @@ export class Foes {
     }
     if (!view.edge) return;
     view.edge.visible =
-      inTown ||
-      (look.edge === 'door' && view.hostile) ||
-      (look.edge === 'legs' && Math.abs(x) < AT_LEGS) ||
-      (look.edge === 'dive' && (view.act === 'dive' || view.act === 'peck'));
+      !buried &&
+      (inTown ||
+        (look.edge === 'door' && view.hostile) ||
+        (look.edge === 'legs' && Math.abs(x) < AT_LEGS) ||
+        (look.edge === 'dive' && (view.act === 'dive' || view.act === 'peck')));
     if (view.edge.visible) put(view.edge, this.#edges.around(texture));
   }
 

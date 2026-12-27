@@ -116,6 +116,10 @@ impl Sim {
 
     pub(crate) fn lie_down(&mut self, person: &mut Resident, left: i32) {
         person.doing = Doing::Down;
+        // Whoever is about to be carried waits for both of them.
+        if left == 0 && self.bearers(person).next().is_some() && !self.is_borne(person) {
+            return;
+        }
         let rises = if person.place == Place::Ground { Act::Home } else { self.sickbed(person) };
         person.act = if left > 0 { Act::Down { left: left - 1 } } else { rises };
     }
@@ -132,7 +136,11 @@ impl Sim {
             return;
         }
         let level = home.unwrap_or(0);
-        if !person.is_in(x, level) && !self.go(person, x, level, WALK) {
+        let borne = self.is_borne(person);
+        if !person.is_in(x, level) && !self.go(person, x, level, if borne { CARRY } else { WALK }) {
+            if borne && person.place != Place::Ladder {
+                person.doing = Doing::Down;
+            }
             return;
         }
         if at.is_some() {
@@ -143,6 +151,65 @@ impl Sim {
         person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
         if person.life >= RECOVERED {
             person.act = Act::Stand { left: 0 };
+        }
+    }
+
+    // ----------------------------------------------------- the bearers
+
+    /// In the heat of the dunes nobody who has gone down has to drag themselves to bed:
+    /// two of those with nothing else to do carry them.
+    pub(crate) fn send_bearers(&mut self) {
+        if self.in_danger() {
+            return;
+        }
+        let waits = |person: &&Resident| {
+            let rests = matches!(person.act, Act::Recover { at: None, x } if x == person.x);
+            let outside = matches!(person.place, Place::Back | Place::Deck);
+            person.lies() && outside && !rests && person.gone.is_none() && self.bearers(person).next().is_none()
+        };
+        let Some(patient) = self.people.iter().find(waits).copied() else { return };
+        let free = |person: &&Resident| person.available() && person.life >= LIMPS_BELOW && person.level == patient.level;
+        let mut free: Vec<(i32, u32)> =
+            self.people.iter().filter(free).map(|person| ((person.x - patient.x).abs(), person.id)).collect();
+        free.sort_unstable();
+        let [(_, behind), (_, before), ..] = free[..] else { return };
+        for person in &mut self.people {
+            if person.id == behind || person.id == before {
+                person.act = Act::Carry { who: patient.id, side: if person.id == before { 1 } else { -1 } };
+            }
+        }
+    }
+
+    /// Those who are on their way to carry somebody, or do it already.
+    fn bearers(&self, patient: &Resident) -> impl Iterator<Item = &Resident> {
+        let who = patient.id;
+        self.people.iter().filter(move |person| matches!(person.act, Act::Carry { who: id, .. } if id == who))
+    }
+
+    /// Both have got hold of them.
+    fn is_borne(&self, patient: &Resident) -> bool {
+        let holds = |person: &&Resident| {
+            person.level == patient.level && (person.x - patient.x).abs() <= BEARER_REACH && person.place != Place::Ladder
+        };
+        self.bearers(patient).filter(holds).count() == 2
+    }
+
+    /// Kneels down beside them, and once the other one is there, too, up and to bed.
+    pub(crate) fn carry_to_bed(&mut self, person: &mut Resident, who: u32, side: i32) {
+        let patient = self.person(who).filter(|patient| patient.lies() && patient.stands_outside()).copied();
+        let Some(patient) = patient.filter(|_| !self.in_danger()) else {
+            person.act = Act::Stand { left: 10 };
+            return;
+        };
+        let spot = (patient.x + side * BEARER_SIDE).clamp(-BACK_END, BACK_END);
+        let there = self.go(person, spot, patient.level, WALK);
+        if matches!(patient.act, Act::Down { .. }) {
+            if there {
+                person.doing = Doing::Tend;
+                person.face(patient.x);
+            }
+        } else if patient.x != person.x {
+            person.dir = patient.dir;
         }
     }
 

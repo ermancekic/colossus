@@ -51,6 +51,10 @@ const ZEALOT = 90;
 const SCARVED = 100_000;
 /** Heat, 0..1, at which the first and the last of them bind a cloth around their head, and below which all take it off again. */
 const SCARVES = { from: 0.15, to: 0.45, off: 0.06 } as const;
+/** Pixels somebody is lifted who is carried, how long that takes, and the length of the poles. */
+const LIFTED = 5;
+const LIFTED_MS = 260;
+const LITTER = 28;
 const HEAD = 16;
 /** Bubbles come and go, so that a hungry town is not a wall of bubbles. */
 const BUBBLE_CYCLE_MS = 7000;
@@ -79,6 +83,8 @@ class View implements Person {
   readonly body = new Sprite();
   readonly load = new Sprite();
   readonly bubble = new Sprite();
+  /** What they are carried on. */
+  readonly litter = new Sprite({ texture: Texture.WHITE, tint: 0x64473f, visible: false });
   clips!: Record<Tag, Clip>;
   /** Outfit and look the clips belong to. */
   dress = -1;
@@ -88,6 +94,8 @@ class View implements Person {
   scarf = false;
   /** Is on the way into the shade of a house. */
   sidles = 0;
+  /** How far others have lifted them up, 0..1. */
+  borne = 0;
   x = 0;
   y = 0;
   /** Without the offsets that keep people apart, to measure the way walked. */
@@ -112,7 +120,8 @@ class View implements Person {
     this.stride = scatter(id) * 4;
     this.body.anchor.set(0.5, 1);
     this.load.anchor.set(0.5, 1);
-    this.root.addChild(this.body, this.load);
+    this.litter.setSize(LITTER, 1);
+    this.root.addChild(this.body, this.litter, this.load);
     this.root.zIndex = scatter(id, 1);
   }
 
@@ -314,6 +323,9 @@ export class People {
     // A jump is a change of place, not a step.
     const way = Math.abs(walked - view.walked);
     if (way < 20) view.stride += way / STRIDE;
+    // Whoever lies there and moves all the same is carried by two.
+    const borne = view.doing === 'down' && !onGround && way > 0 && step > 0;
+    if (step > 0) view.borne = approach(view.borne, borne ? 1 : 0, step / LIFTED_MS);
     view.walked = walked;
 
     const tag = TAG[view.doing];
@@ -371,7 +383,9 @@ export class People {
 
     const lying = doing === 'sleep';
     body.rotation = lying ? -Math.PI / 2 : 0;
-    body.position.set(lying ? 8 : 0, lying ? -5 : -lift);
+    body.position.set(lying ? 8 : 0, lying ? -5 : -lift - Math.round(LIFTED * view.borne));
+    view.litter.visible = view.borne > 0;
+    if (view.borne > 0) view.litter.position.set(-LITTER / 2, -Math.round(LIFTED * view.borne));
 
     load.visible = carry > 0;
     if (carry > 0) {

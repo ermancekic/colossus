@@ -91,6 +91,9 @@ impl Sim {
         self.mind_mounds();
         self.sleep_in_the_shade();
         self.fade_mirages();
+        if self.swelters() {
+            self.send_bearers();
+        }
     }
 
     // -------------------------------------------------------------- heat

@@ -133,6 +133,11 @@ pub enum Act {
         who: u32,
         left: i32,
     },
+    /// One of the two who carry somebody to bed, before (1) or behind (-1) them.
+    Carry {
+        who: u32,
+        side: i32,
+    },
     Douse {
         at: u32,
         x: i32,
@@ -559,6 +564,7 @@ impl Sim {
             Act::Down { left } => self.lie_down(person, left),
             Act::Recover { at, x } => self.recover(person, at, x),
             Act::Tend { who, left } => self.tend(person, who, left),
+            Act::Carry { who, side } => self.carry_to_bed(person, who, side),
             Act::Douse { at, x } => self.douse(person, at, x),
             Act::Cut { chain } => self.cut_chain(person, chain),
             Act::Bury { body, left } => self.bury(person, body, left),
@@ -600,7 +606,12 @@ impl Sim {
         // Even sleep and the way to the rope have to wait for the famished.
         let breaks_off = matches!(
             person.act,
-            Act::Sleep { .. } | Act::ToLift { .. } | Act::Tend { .. } | Act::Mourn { .. } | Act::Hide { .. }
+            Act::Sleep { .. }
+                | Act::ToLift { .. }
+                | Act::Tend { .. }
+                | Act::Carry { .. }
+                | Act::Mourn { .. }
+                | Act::Hide { .. }
         );
         // Fires and chains only for those who have nothing left in the stomach.
         let toils = matches!(person.act, Act::Douse { .. } | Act::Cut { .. }) && person.fed < TOO_HUNGRY;
