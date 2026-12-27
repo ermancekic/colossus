@@ -69,7 +69,8 @@ export class Lamps {
   /** Over everything that needs light to be seen. What shines by itself lies above. */
   readonly view: Sprite;
   readonly #hours: Hours;
-  readonly #target = RenderTexture.create({ width: 1, height: 1, scaleMode: 'nearest' });
+  /** Without `dynamic` the sprite would not notice a new size. */
+  readonly #target = RenderTexture.create({ width: 1, height: 1, scaleMode: 'nearest', dynamic: true });
   readonly #stage = new Container({ label: 'night' });
   readonly #uniforms;
   readonly #discs: (radius: number) => Texture;

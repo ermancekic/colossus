@@ -283,6 +283,22 @@ describe('the lamps at night', () => {
     expect(['glow', 'light', 'lamps'].map(screen.shows)).toEqual([false, false, true]);
   });
 
+  test('and the dark reach every corner of a window that has grown', () => {
+    screen.show(at(NIGHT));
+    screen.run(300);
+    const [before] = screen.measure('lamps');
+    expect(before).toBeLessThan(3_000);
+    try {
+      screen.resize(3_000, 1_700);
+      screen.run(100);
+      const [width, height] = screen.measure('lamps');
+      expect(width).toBeGreaterThanOrEqual(3_000);
+      expect(height).toBeGreaterThanOrEqual(1_700);
+    } finally {
+      screen.resize();
+    }
+  });
+
   test('are the forty brightest at most', () => {
     const session = at(NIGHT);
     screen.show(session);
