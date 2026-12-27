@@ -9,6 +9,7 @@ import {
   clothes,
   foes,
   iconSheets,
+  improvedArt,
   red,
   scenes,
   sites,
@@ -240,7 +241,7 @@ test('all pictures are there', () => {
 
 /** Tables that are asked by kind, trade and look: every entry is reached. */
 const asked = new Set<SpriteSpec>([
-  ...[buildingArt, scenes, clothes, woe, iconSheets].flatMap((table) => Object.values<SpriteSpec>(table)),
+  ...[buildingArt, improvedArt, scenes, clothes, woe, iconSheets].flatMap((table) => Object.values<SpriteSpec>(table)),
   ...Object.values(FOE_LOOKS).flatMap(({ art }) => art),
   ...SITE_KIND.flatMap((kind) => BIOME.flatMap((land) => [0, 1].map((look) => pictureOf(kind, land, look)))),
 ]);

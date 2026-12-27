@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { DECK_HEIGHT, buildingArt } from '../../assets/manifest';
+import { DECK_HEIGHT, artOf } from '../../assets/manifest';
 import type { BuildingKind, Hud, Placement, Spot } from '../../generated/types';
 import type { Placing } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
@@ -157,7 +157,8 @@ export class PlacingGhost {
     this.#free = Array.from({ length: levels }, (_, level) =>
       freeColumns(this.#placement!.spots, this.#columns, level, width),
     );
-    this.#ghost.texture = this.#scene.textures.one(buildingArt[kind]);
+    const grade = moving === undefined ? 0 : (this.#town.get(moving)?.grade ?? 0);
+    this.#ghost.texture = this.#scene.textures.one(artOf(kind, grade));
   }
 
   #spot(col: number, level: number): Spot | undefined {

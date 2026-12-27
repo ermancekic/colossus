@@ -23,10 +23,13 @@ export class Words {
     canvas.height = WORD_HEIGHT;
     // Changing the size of a canvas resets its settings.
     context.font = FONT;
-    context.fillStyle = INK;
-    for (let i = 0; i < 9; i++) context.fillText(text, i % 3, BASELINE - 1 + Math.floor(i / 3));
     context.fillStyle = color;
     context.fillText(text, 1, BASELINE);
+    sharpen(context);
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = INK;
+    for (let i = 0; i < 9; i++) context.fillText(text, i % 3, BASELINE - 1 + Math.floor(i / 3));
+    sharpen(context);
     const word = new Texture({ source: new CanvasSource({ resource: canvas, scaleMode: 'nearest' }) });
     this.#known.set(key, word);
     return word;
@@ -36,4 +39,11 @@ export class Words {
     for (const word of this.#known.values()) word.destroy(true);
     this.#known.clear();
   }
+}
+
+/** Browsers smooth the edges of letters. Every pixel of ours is there or not. */
+function sharpen(context: CanvasRenderingContext2D): void {
+  const picture = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+  for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = picture.data[i]! < 128 ? 0 : 255;
+  context.putImageData(picture, 0, 0);
 }

@@ -1,0 +1,158 @@
+{
+  "frames": [
+    {
+      "filename": "city/lift-2 turn_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "duration": 120
+    },
+    {
+      "filename": "city/lift-2 turn_1",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "duration": 120
+    },
+    {
+      "filename": "city/lift-2 turn_2",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "duration": 120
+    },
+    {
+      "filename": "city/lift-2 turn_3",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "duration": 120
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "lift-2.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 128,
+      "h": 48
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "turn",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "spokes",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "wheel",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "teeth",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "rope",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "roof",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "weight",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "foot",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 16,
+      "y": 24
+    }
+  }
+}

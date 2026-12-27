@@ -1749,6 +1749,43 @@ export const buildingArt = {
   kettle: war.kettle,
 } as const;
 
+/**
+ * Buildings that have been improved. Canvas, anchor and tags are those of the
+ * first picture, and smoke, hooks, lantern and birds find their places on both,
+ * see world/life/building-points.ts.
+ */
+export const improvedArt = spec({
+  tent: {
+    ...buildings.tent,
+    file: 'city/tent-2',
+    note: 'Cabin: planks, a thatched roof and a lit window. The cloth of the tent has become an awning, the pennant still flutters.',
+  },
+  house: {
+    ...buildings.house,
+    file: 'city/house-2',
+    note: 'Longhouse: a dormer with a row of lit windows, a second door in red, horns at both ends of the ridge.',
+  },
+  lift: {
+    ...buildings.lift,
+    file: 'city/lift-2',
+    note: 'Windlass: a heavy toothed wheel with a pawl, a second rope with a counterweight on the left.',
+  },
+  garden: {
+    ...buildings.garden,
+    file: 'city/garden-2',
+    note: 'Covered Garden: a wooden frame with panes over both beds, the scarecrow between them.',
+  },
+  deck: {
+    ...buildings.deck,
+    file: 'city/deck-2',
+    note: 'Braced Deck: braces in both corners, iron bands around the posts, a rail of wood instead of rope.',
+  },
+});
+
+/** The picture of a building in this grade, 0 or 1. */
+export const artOf = (kind: keyof typeof buildingArt, grade: number): SpriteSpec =>
+  grade > 0 && kind in improvedArt ? improvedArt[kind as keyof typeof improvedArt] : buildingArt[kind];
+
 // ----------------------------------------------------------- encounters
 
 /** Order of `Encounter` in the simulation. */
@@ -2114,6 +2151,7 @@ export const sheetOf = (name: IconName): SpriteSpec =>
 export const ALL_SPRITES: readonly SpriteSpec[] = [
   beast,
   buildings,
+  improvedArt,
   city,
   people,
   peopleExtras,

@@ -170,6 +170,8 @@ export class Town {
     building.flags = current[row + BuildingSlot.Flags]!;
     building.progress = current[row + BuildingSlot.Progress]!;
     building.condition = current[row + BuildingSlot.Hp]!;
+    const grade = current[row + BuildingSlot.Grade]!;
+    if (grade !== building.grade) building.become(grade);
     this.#settle(building, current[row + BuildingSlot.Col]!, current[row + BuildingSlot.Level]!);
     if (building.finished !== wasFinished) {
       this.layout++;

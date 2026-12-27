@@ -1,8 +1,8 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import { buildingArt, city, type SpriteSpec } from '../../assets/manifest';
+import { artOf, city } from '../../assets/manifest';
 import type { BuildingKind } from '../../generated/types';
 import type { TextureStore } from '../scene';
-import { BOARDS, type PicturePoint } from './building-points';
+import { BOARDS, POLES, type PicturePoint } from './building-points';
 import { clipOf, type Clip } from './clips';
 import { mix, scatter } from './rows';
 import { Silhouette } from './silhouette';
@@ -13,6 +13,8 @@ const IN_PROGRESS = 2;
 /** Has posts, but nobody works there. */
 export const LACKS = 4;
 export const ROPE_DOWN = 8;
+/** A scaffold stands around it as well, but behind that it is still whole. */
+const IMPROVING = 16;
 
 /** Permille of condition below which damage shows. */
 const LIGHT_WEAR = 700;
@@ -28,9 +30,8 @@ const HEAVY_TINT = 0xcbb8bd;
 const SPRING_MS = 320;
 
 /** A copy of the texture that can show a part of its picture. */
-function cut(texture: Texture, x: number, y: number, width: number, height: number): Texture {
-  const frame = new Rectangle(texture.frame.x + x, texture.frame.y + y, width, height);
-  return new Texture({ source: texture.source, frame, dynamic: true });
+function cut({ source, frame }: Texture, x: number, y: number, width: number, height: number): Texture {
+  return new Texture({ source, frame: new Rectangle(frame.x + x, frame.y + y, width, height), dynamic: true });
 }
 
 /** One building as it is drawn. The town tells it where it stands and what it shows. */
@@ -40,8 +41,10 @@ export class Building {
   readonly #textures: TextureStore;
   readonly #body = new Sprite();
   readonly #scaffold: Sprite;
-  readonly #clips: ReadonlyMap<string, Clip>;
-  readonly #whole: Texture;
+  /** The scaffold without walls of its own, around a building that is being improved. */
+  #poles: Container | null = null;
+  #clips!: ReadonlyMap<string, Clip>;
+  #whole!: Texture;
   #silhouette: Silhouette | null = null;
   /** The lower part of the picture that already stands, while it is being built. */
   #grown: Texture | null = null;
@@ -61,6 +64,8 @@ export class Building {
   /** -1 shows its picture mirrored. */
   facing: 1 | -1 = 1;
   seen = 0;
+  /** 1 once it has been improved. */
+  grade = 0;
 
   constructor(
     readonly id: number,
@@ -68,11 +73,8 @@ export class Building {
     readonly columns: number,
     textures: TextureStore,
   ) {
-    const spec: SpriteSpec = buildingArt[kind];
     this.#textures = textures;
-    this.#clips = new Map(Object.keys(spec.tags ?? {}).map((tag) => [tag, clipOf(textures, spec, tag)] as const));
-    this.#whole = textures.one(spec);
-    this.#body.texture = this.#whole;
+    this.become(0);
     this.#body.anchor.set(0.5, 1);
     const scaffold = columns === 2 ? city.scaffold2 : columns === 3 ? city.scaffold3 : city.scaffold4;
     this.#scaffold = new Sprite({ texture: textures.one(scaffold), visible: false });
@@ -93,9 +95,18 @@ export class Building {
     return this.progress >= 1000 && !(this.flags & IN_PROGRESS);
   }
 
+  get improving(): boolean {
+    return (this.flags & IMPROVING) !== 0;
+  }
+
+  /** Its whole picture is there: finished, or waiting behind the scaffold for something better. */
+  get #stands(): boolean {
+    return this.finished || this.improving;
+  }
+
   /** What an edge can be drawn around. */
   get shape(): Sprite {
-    return this.finished ? this.#body : this.#scaffold;
+    return this.#stands ? this.#body : this.#scaffold;
   }
 
   /** Of the finished building. */
@@ -126,17 +137,30 @@ export class Building {
     return this.clip(tag).frames[0]!;
   }
 
+  /**
+   * Has the picture of this grade from now on. It stays the same building,
+   * because flames, arrows, stains and garlands hold on to it.
+   */
+  become(grade: number): void {
+    const spec = artOf(this.kind, grade);
+    this.grade = grade;
+    this.#clips = new Map(Object.keys(spec.tags ?? {}).map((tag) => [tag, clipOf(this.#textures, spec, tag)] as const));
+    this.#whole = this.#textures.one(spec);
+    this.#body.texture = this.#whole;
+    this.#silhouette = null;
+    this.#ungrow();
+  }
+
   /** `null` shows the plain picture. */
   show(texture: Texture | null): void {
-    if (this.finished) {
+    if (this.#stands) {
       this.#body.texture = texture ?? this.#whole;
-      this.#grown?.destroy();
-      this.#grown = null;
-      this.#grownRows = 0;
+      this.#ungrow();
     } else {
       this.#grow();
     }
-    this.#scaffold.visible = !this.finished;
+    this.#scaffold.visible = !this.#stands;
+    this.#showPoles();
     this.#showWear();
   }
 
@@ -146,9 +170,7 @@ export class Building {
    */
   lean(shift: number, step: number): void {
     const crooked =
-      this.finished && this.condition < LIGHT_WEAR
-        ? mix(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1)
-        : 0;
+      this.#stands && this.condition < LIGHT_WEAR ? mix(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1) : 0;
     this.#body.skew.x = -Math.round(shift + crooked) / this.height;
     this.#body.scale.x = this.facing;
     if (this.#spring === 0) return;
@@ -163,8 +185,15 @@ export class Building {
   }
 
   destroy(): void {
+    this.#poles?.destroy({ children: true, texture: true });
     this.root.destroy({ children: true });
     this.#grown?.destroy();
+  }
+
+  #ungrow(): void {
+    this.#grown?.destroy();
+    this.#grown = null;
+    this.#grownRows = 0;
   }
 
   /** Shows as many rows of the picture as are built, from the ground up. */
@@ -181,9 +210,21 @@ export class Building {
     this.#body.texture = this.#grown;
   }
 
+  #showPoles(): void {
+    if (this.improving === (this.#poles !== null)) return;
+    this.#poles?.destroy({ children: true, texture: true });
+    this.#poles = null;
+    if (!this.improving) return;
+    const { texture } = this.#scaffold;
+    this.#poles = this.root.addChild(new Container({ x: -texture.width / 2, y: -texture.height }));
+    for (const [x, y, width, height] of POLES[this.columns]!) {
+      this.#poles.addChild(new Sprite({ texture: cut(texture, x, y, width, height), x, y }));
+    }
+  }
+
   #showWear(): void {
     const { condition } = this;
-    const wear = !this.finished || condition >= LIGHT_WEAR ? null : condition >= HEAVY_WEAR ? 'light' : 'heavy';
+    const wear = !this.#stands || condition >= LIGHT_WEAR ? null : condition >= HEAVY_WEAR ? 'light' : 'heavy';
     if (wear === this.#wear) return;
     this.#wear = wear;
     this.#body.tint = wear === 'heavy' ? HEAVY_TINT : 0xffffff;

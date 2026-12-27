@@ -9,6 +9,50 @@ export interface PicturePoint {
   readonly y: number;
 }
 
+/** A part of a picture: left edge, top edge, width and height. */
+export type PicturePart = readonly [x: number, y: number, width: number, height: number];
+
+/**
+ * The scaffolds without the walls of the new house: poles, planks, hoist,
+ * ladder and the pile of wood. Around a building that is being improved only
+ * these stand, so that it can be seen behind them. By columns.
+ */
+export const POLES: Readonly<Record<number, readonly PicturePart[]>> = {
+  2: [
+    [0, 3, 4, 37],
+    [0, 21, 32, 4],
+    [24, 0, 8, 5],
+    [27, 5, 5, 20],
+    [26, 25, 6, 15],
+    [18, 31, 4, 3],
+    [15, 34, 9, 5],
+  ],
+  3: [
+    [0, 1, 11, 4],
+    [0, 5, 9, 7],
+    [0, 12, 3, 28],
+    [25, 21, 23, 4],
+    [28, 12, 2, 27],
+    [36, 25, 8, 14],
+    [40, 3, 8, 3],
+    [44, 6, 4, 34],
+    [20, 30, 4, 4],
+    [16, 34, 9, 5],
+  ],
+  4: [
+    [0, 3, 20, 12],
+    [0, 15, 4, 25],
+    [0, 18, 30, 4],
+    [25, 9, 2, 31],
+    [15, 22, 8, 17],
+    [56, 1, 8, 4],
+    [60, 5, 4, 35],
+    [41, 24, 23, 4],
+    [35, 30, 5, 4],
+    [32, 34, 10, 5],
+  ],
+};
+
 type Points<T = PicturePoint> = Partial<Record<BuildingKind, T>>;
 
 /** Where smoke leaves, and milliseconds between two puffs. */

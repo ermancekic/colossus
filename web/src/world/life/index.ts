@@ -1,5 +1,6 @@
 import { fx, red as redArt } from '../../assets/manifest';
 import type { Event, SiteKind } from '../../generated/types';
+import { t } from '../../i18n';
 import type { CreateLife, Moment, Scene } from '../scene';
 import type { GameSession } from '../../sim/contract';
 import { flocks, Red } from '../red';
@@ -16,6 +17,7 @@ import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
+import { Signs } from './signs';
 import { Sites } from './sites';
 import { Street } from './street';
 import { Town } from './town';
@@ -47,6 +49,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const gate = new Gate(scene);
   const street = new Street(scene);
   const wrecks = new Wrecks(scene, effects);
+  const signs = new Signs(scene, effects);
   const flock = flocks(scene.tide);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
   const crows = new Birds(scene, town, redArt.crow, 7, flock.crows);
@@ -68,6 +71,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     birds,
     crows,
     red,
+    signs,
     wrecks,
     gate,
     street,
@@ -88,6 +92,8 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       if (site && RINGS.includes(site)) noises.make('pick', x + direction * 7, y - 6);
     } else if (doing === 'build') {
       effects.crumbs('wood', x + direction * 6, y - 6, direction, 2);
+      // Now and then, or nobody could see who is at work.
+      if (Math.random() < 0.3) effects.dust(x + direction * 8, y - 3, 6, 1);
       noises.make('hammer', x + direction * 6, y - 7);
     }
   };
@@ -157,6 +163,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'bristles':
         birds.scare();
         break;
+      case 'building_improved': {
+        const building = town.get(event.id);
+        if (building) signs.nail(building, t.called(event));
+        break;
+      }
       case 'burnt_down':
         burnt = event.id;
         break;
@@ -201,6 +212,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['war', (moment, step) => war.update(moment, step)],
     ['noises', (moment, step) => noises.update(moment, step)],
     ['wrecks', (_, step) => wrecks.update(step)],
+    ['signs', (moment) => signs.update(moment.dt)],
     ['birds', (moment, step) => birds.update(moment, step)],
     ['crows', (moment, step) => crows.update(moment, step)],
     ['red', (moment, step) => red.update(moment, step)],
