@@ -30,7 +30,7 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 11] = [
+pub const WIDE: [Encounter; 14] = [
     Encounter::DeadGiant,
     Encounter::BurningVillage,
     Encounter::GreatHorn,
@@ -42,6 +42,9 @@ pub const WIDE: [Encounter; 11] = [
     Encounter::SomebodyWeKnow,
     Encounter::WaterSeller,
     Encounter::TheShip,
+    Encounter::LaidTable,
+    Encounter::NobodyDiesHere,
+    Encounter::RedCaps,
 ];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
 /// ticks after the answer: at least, and up to so many more. If it were always
@@ -76,6 +79,7 @@ const MEADOW: &[Biome] = &[Biome::Meadow];
 const HIGHLAND: &[Biome] = &[Biome::Highland];
 const RUINS: &[Biome] = &[Biome::Ruins];
 const DESERT: &[Biome] = &[Biome::Desert];
+const WOOD: &[Biome] = &[Biome::Fungal];
 
 /// In the order of [`Encounter::ALL`].
 pub static OMENS: [Omen; Encounter::ALL.len()] = [
@@ -114,6 +118,11 @@ pub static OMENS: [Omen; Encounter::ALL.len()] = [
     omen(DESERT, 2, 20),
     omen(DESERT, 3, 20),
     omen(DESERT, 2, 20),
+    // The table, the forty beds, the ring of children and that of caps.
+    omen(WOOD, 1, 24),
+    omen(WOOD, 2, 24),
+    omen(WOOD, 1, 20),
+    omen(WOOD, 1, 20),
 ];
 
 // --------------------------------------------------------------- the answers
@@ -233,6 +242,10 @@ pub fn choices(kind: Encounter) -> &'static [Choice] {
         Encounter::WaterSeller => &WATER_SELLER,
         Encounter::WrongDirection => &WRONG_DIRECTION,
         Encounter::TheShip => &THE_SHIP,
+        Encounter::LaidTable => &LAID_TABLE,
+        Encounter::NobodyDiesHere => &NOBODY_DIES_HERE,
+        Encounter::GapInTheRing => &GAP_IN_THE_RING,
+        Encounter::RedCaps => &RED_CAPS,
     }
 }
 
@@ -620,3 +633,55 @@ pub const CALF_MOURNED: i32 = 180;
 pub const CALF_THANKS: i32 = 150;
 /// Units the frost falls back behind the track of its mother.
 pub const CALF_TRACK: i32 = 600_000;
+
+static LAID_TABLE: [Choice; 3] = [
+    Choice { stand: 160, ..answer(Ending::TableSat, Deal { spirit: 120, ..NOTHING }) },
+    // They come to ask for their pots.
+    Choice {
+        stand: 80,
+        hands: 3,
+        threat: Threat::Band(FoeKind::Host, 700),
+        ..answer(Ending::TableTaken, Deal { goods: [0, 0, 40, 0], ..NOTHING })
+    },
+    pass(Ending::TablePassed),
+];
+
+static NOBODY_DIES_HERE: [Choice; 3] = [
+    Choice { stand: 120, ..answer(Ending::BedsTreated, NOTHING) },
+    Choice {
+        stand: 60,
+        hands: 2,
+        odds: 700,
+        threat: Threat::Band(FoeKind::Host, 1_200),
+        bad: Some((Ending::BedsRisen, Deal { goods: [0, 0, 0, 6], ..NOTHING })),
+        ..answer(Ending::BedsStocked, Deal { goods: [0, 0, 0, 18], spirit: -40, ..NOTHING })
+    },
+    pass(Ending::BedsPassed),
+];
+
+static GAP_IN_THE_RING: [Choice; 3] = [
+    Choice {
+        stand: 120,
+        hands: 2,
+        odds: 650,
+        bad: Some((Ending::RingClosed, Deal { people: (3, 3), ..NOTHING })),
+        ..answer(Ending::RingBroken, Deal { people: (3, 3), spirit: 60, ..NOTHING })
+    },
+    Choice {
+        cost: [12, 0, 0, 0],
+        stand: 80,
+        ..answer(Ending::RingBurnt, Deal { people: (2, 2), spirit: -80, ..NOTHING })
+    },
+    answer(Ending::RingPassed, Deal { spirit: -60, ..NOTHING }),
+];
+
+static RED_CAPS: [Choice; 3] = [
+    Choice {
+        stand: 60,
+        odds: 650,
+        bad: Some((Ending::CapsDreamt, Deal { stamina: 400, ..NOTHING })),
+        ..answer(Ending::CapsEaten, Deal { stamina: 400, ..NOTHING })
+    },
+    Choice { stand: 140, hands: 3, ..answer(Ending::CapsPicked, Deal { goods: [0, 0, 36, 0], mood: -80, ..NOTHING }) },
+    answer(Ending::CapsPassed, Deal { mood: -30, ..NOTHING }),
+];

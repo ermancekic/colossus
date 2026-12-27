@@ -33,9 +33,10 @@ fn game(seed: u32) -> Sim {
     sim
 }
 
-/// The Lazar House only stands there for somebody ill.
+/// The Lazar House only stands there for somebody ill, and the sister with the lamp only
+/// has something to do then.
 fn with_sick(sim: &mut Sim, kind: Encounter) {
-    if kind == Encounter::LazarHouse {
+    if matches!(kind, Encounter::LazarHouse | Encounter::NobodyDiesHere) {
         sim.fall_ill_at_random(SICK, FEVER_ABOARD, FeverSource::Camp);
     }
 }
@@ -173,6 +174,8 @@ fn no_answer_is_better_than_another_in_every_respect() {
         Ending::HornBlown,
         Ending::LazarLeft,
         Ending::SledAsked,
+        Ending::BedsTreated,
+        Ending::CapsEaten,
     ];
     let sim = game(0);
     for kind in Encounter::ALL {
@@ -216,7 +219,7 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 let count = end.joined.len() as i32;
                 let (fewest, most) = (deal.people.0.max(0), deal.people.1.max(0));
                 assert!((fewest..=most).contains(&count), "{kind:?} {choice}: {count}");
-                let goes = [Ending::WellRopeTorn, Ending::DuneStayed].contains(&end.ending);
+                let goes = [Ending::WellRopeTorn, Ending::DuneStayed, Ending::RingClosed].contains(&end.ending);
                 let leaves = goes || offer.whom == Whom::Weakest || deal.people.0 < 0;
                 let lost = if end.ending == Ending::LazarLeft { SICK } else { usize::from(leaves) };
                 assert_eq!(end.lost.len(), lost, "{kind:?} {choice}");
@@ -366,7 +369,10 @@ fn a_card_tells_what_the_stores_cannot_hold_and_what_no_number_says() {
     assert_eq!(gifts(Encounter::Dream, 1), []);
     // What only the bad end brings is told apart, unless both bring it.
     let risks = |sim: Sim| sim.hud().encounter.unwrap().choices[0].risks.clone();
-    assert_eq!(risks(meet_in_the_city(1, Encounter::IndoorVoices)), [GiftHud { gift: Gift::Noise, ticks: 0 }]);
+    assert_eq!(
+        risks(meet_in_the_city(1, Encounter::IndoorVoices)),
+        [GiftHud { gift: Gift::Noise, ticks: 0, count: 0 }]
+    );
     assert_eq!(risks(meet(1, Encounter::IndoorVoices)), [], "nobody hears it where nobody sleeps");
     assert_eq!(risks(meet(1, Encounter::Spears)), []);
 }

@@ -48,13 +48,14 @@ kinds! {
 }
 
 kinds! {
-    Biome { Meadow, Highland, Ruins, Desert }
+    Biome { Meadow, Highland, Ruins, Desert, Fungal }
 }
 
 kinds! {
     /// The one number a land has of its own. `Stir`: how much those who sleep in
     /// the Fallen City have heard of us. `Heat`: how hot the Dune Sea has made us.
-    Gauge { Stir, Heat }
+    /// `Bloom`: so many of us are in bloom, and so many can hold somebody.
+    Gauge { Stir, Heat, Bloom }
 }
 
 kinds! {
@@ -62,9 +63,12 @@ kinds! {
     /// walk. `Breaking`: gatherers at wood and stone. `Growling`: a crimson or a
     /// goaded beast. `Ringing`: the bell of the Ringer. `Rain`: what it swallows of
     /// all the others. `Shade`: of the ribs. `FrostNear`: its clouds are a shade, too.
+    /// `Resting`: while the beast stands our roofs sprout twice as fast. `Ripe`: caps on
+    /// them that nobody has cut. `Hosts`: among us. `Dead`: ours, who will get up again.
     LandCause {
         Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing, Rain,
         Sun, Shade, Night, FrostNear, Sandstorm,
+        Resting, Ripe, Hosts, Dead,
     }
 }
 
@@ -179,12 +183,16 @@ kinds! {
     Doing {
         Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer, Kneel,
         Fight, Limp, Down, Mourn, Bear, Tend, Cough, Watch,
+        /// Has an arm around somebody in bloom who wants to go.
+        Hold,
+        /// In bloom: stands still and listens to the wood.
+        Listen,
     }
 }
 
 kinds! {
     /// Topmost need, shown as a bubble over the head. `None` is the normal case.
-    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy, Wounded, Armed, Ill }
+    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy, Wounded, Armed, Ill, Bloom }
 }
 
 kinds! {
@@ -249,7 +257,7 @@ kinds! {
 }
 
 kinds! {
-    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer, Dry }
+    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer, Dry, Host }
 }
 
 kinds! {
@@ -292,6 +300,9 @@ kinds! {
         Sleepwalk,
         /// The Dry: on the knees at our stores, and turning to dust in the light.
         Drink, Crumble,
+        /// The Hosts: sits there and hums, and puts an arm around somebody. Whoever of
+        /// them dies up here goes up in a cloud, which is `Burst`.
+        Hum, Embrace,
     }
 }
 
@@ -313,6 +324,7 @@ kinds! {
         Calf, FrozenChoir, Smith, Dream, GreatHorn, IndoorVoices, BookLikeOurs, BellRope, Stable, WeighingHouse,
         LazarHouse,
         SomebodyWeKnow, WaterSeller, WrongDirection, TheShip,
+        LaidTable, NobodyDiesHere, GapInTheRing, RedCaps,
     }
 }
 
@@ -372,6 +384,19 @@ kinds! {
         /// Some of the Dry lay under the keel.
         ShipStirred,
         ShipRested, ShipPassed,
+        TableSat, TableTaken, TablePassed,
+        BedsTreated, BedsStocked,
+        /// All forty of them have got up.
+        BedsRisen,
+        BedsPassed,
+        RingBroken,
+        /// Somebody of ours has taken the empty place.
+        RingClosed,
+        RingBurnt, RingPassed,
+        CapsEaten,
+        /// The beast dreams and walks where it likes.
+        CapsDreamt,
+        CapsPicked, CapsPassed,
     }
 }
 
@@ -389,6 +414,8 @@ kinds! {
         GiantsAnswer,
         /// The smith's forge is hot: the first blades are done.
         ForgeHot,
+        /// Whoever has climbed up is called Ida, as the card at the table said.
+        IdaComes,
         CalfHurt, CalfDies,
         /// The beast is too fast for it, and then it is gone.
         CalfFallsBehind, CalfLost,
@@ -430,6 +457,11 @@ kinds! {
         Relief,
         /// No heat until the next border.
         Cool,
+        /// So many of us will be in bloom, everybody has eaten their fill, and so many
+        /// are well again.
+        Bloom, Feast, Healed,
+        /// The beast has eaten its fill, or dreams and walks where it likes.
+        BeastFed, Dream,
     }
 }
 
@@ -506,6 +538,11 @@ border! {
         /// Hang the yellow rag on a tent or a house, or take it down. While it hangs
         /// there only the sick lie in it, and nobody outside catches it from them.
         Isolate { building: u32, on: bool },
+        /// Cut the cap on this roof now, whoever is next to it and whatever they do.
+        Trim { building: u32 },
+        /// Let the caps on this house grow until they burst, or have them cut again. All
+        /// who live there will be in bloom.
+        LetGrow { building: u32, on: bool },
         /// Hand-feed the beast from the stores.
         Feed,
         /// Scratch the beast behind the ear.
@@ -576,6 +613,8 @@ border! {
         NoHands,
         /// The beast is healthy: there is nothing to cut out of it.
         NothingToHeal,
+        /// None of us is ill or wounded.
+        NobodyHurt,
         /// It would not survive this, or has no strength left for it.
         TooWeak,
         TooTired,
@@ -593,6 +632,8 @@ border! {
         Feared,
         /// Nobody aboard has the fever.
         NobodyIll,
+        /// No cap grows on this roof, or somebody is about to cut it already.
+        NothingGrows,
         /// The beast lies down, bristles or shakes itself and does not obey.
         BeastUnwilling,
         /// Nothing by the wayside asks for a decision.
@@ -884,6 +925,28 @@ border! {
         /// There is nothing where a place has shimmered. `names`: who went down for it
         /// and has brought back sand.
         MirageFades { site: u32, names: Vec<String> },
+        /// A cap on a roof has burst. `names`: who is in bloom because of it.
+        CapBursts { building: u32, kind: BuildingKind, name: Option<String>, x: i32, names: Vec<String> },
+        /// A Host has died among the houses and gone up in a cloud. `names` as above.
+        HostBursts { x: i32, names: Vec<String> },
+        /// Somebody is in bloom from now on, and not because of a cloud.
+        Blooms { resident: u32, name: String, source: BloomSource, x: i32 },
+        /// The smoke of the road has got every cap on our roofs, or the `frost` has.
+        CapsDie { count: u32, frost: bool },
+        /// All who are in bloom hear the edge of the wood, and so many can hold somebody.
+        WoodCalls { count: u32, hold: u32 },
+        /// Somebody has torn away from whoever held them.
+        TornAway { resident: u32, name: String },
+        /// Two herbs, and somebody climbs up the rope again.
+        CalledBack { resident: u32, name: String },
+        /// The bloom has fallen off somebody, and they feel all they have not felt.
+        BloomFalls { resident: u32, name: String },
+        /// One of our dead has got up, and smiles.
+        DeadGetsUp { name: String, x: i32 },
+        /// Somebody who has gone away or stayed in the wood walks before the Hosts.
+        FriendAmongThem { name: String },
+        /// The beast dreams: for so many ticks it walks as it likes.
+        BeastDreams { ticks: u32 },
     }
 }
 
@@ -1316,6 +1379,8 @@ border! {
         /// How long it lasts, how long it takes, or the time it saves; 0 if none
         /// of that makes sense.
         pub ticks: u32,
+        /// How many of us it is about, 0 if nobody counts them.
+        pub count: u32,
     }
 }
 
@@ -1395,6 +1460,40 @@ border! {
         pub stirs: Option<u32>,
         /// So many of the Dry are up tonight or still on their way. 0 by day.
         pub tonight: u32,
+        /// `Bloom`: what grows on our roofs.
+        pub caps: Option<CapsHud>,
+        /// `Bloom`: the edge of the wood, as soon as it is worth a thought.
+        pub edge: Option<EdgeHud>,
+    }
+}
+
+border! {
+    pub struct CapsHud {
+        /// Roofs on which something can grow, and caps on them: all, those that are ripe,
+        /// and of these the ones that are red.
+        pub roofs: u32,
+        pub growing: u32,
+        pub ripe: u32,
+        pub red: u32,
+        /// Where the next one bursts that nobody lets grow and nobody is about to cut, and
+        /// in how many ticks.
+        pub next: Option<u32>,
+        pub bursts_in: Option<u32>,
+    }
+}
+
+border! {
+    /// The edge of the wood. There it calls all who are in bloom.
+    pub struct EdgeHud {
+        /// Ticks until it does, 0 while it does.
+        pub calls_in: u32,
+        /// Ticks until we are out of the wood, `None` while the beast stands.
+        pub out_in: Option<u32>,
+        /// Ticks until the first one tears away. `None` if we are out before that.
+        pub tears_in: Option<u32>,
+        /// So many of those in bloom have somebody's arm around them, and so many have not.
+        pub held: u32,
+        pub loose: u32,
     }
 }
 
@@ -1637,6 +1736,9 @@ border! {
         pub ticks: u32,
         /// Ticks the frost falls back for it.
         pub gain: u32,
+        /// `Bloom`: `amount` counts our roofs, and so many of us have nothing else to do but
+        /// to keep them clean.
+        pub hands: u32,
         /// We get through at the steady pace without a halt.
         pub suits: bool,
     }
@@ -1684,6 +1786,10 @@ kinds! {
         Heat,
         /// The strength of the beast ends before a shade does in which somebody lies.
         Trapped,
+        /// A cap on one of our roofs is about to burst.
+        Caps,
+        /// Those in bloom hear the edge of the wood call them, or will do so soon.
+        Edge,
     }
 }
 
@@ -1950,6 +2056,29 @@ border! {
         pub rag: Option<RagInfo>,
         /// Who lies ill or wounded in a bed here that is apart from the healthy.
         pub patients: Vec<Person>,
+        /// What grows on the roof. `None` beyond the Sporewood and where there is no roof.
+        pub cap: Option<CapInfo>,
+    }
+}
+
+kinds! {
+    /// How far the cap on a roof has come. Only a `Ripe` one is a meal, and a `Red` one
+    /// is about to burst.
+    CapStage { None, Sprout, Ripe, Red }
+}
+
+border! {
+    pub struct CapInfo {
+        pub stage: CapStage,
+        /// Ticks until it is ripe, and until it bursts.
+        pub ripe_in: u32,
+        pub bursts_in: u32,
+        /// Nobody cuts anything here. `None` where nobody lives.
+        pub grows: Option<bool>,
+        /// Who is on the way to cut it, or does so.
+        pub hand: Option<Person>,
+        /// Who will certainly be in bloom once it bursts.
+        pub blooms: Vec<Person>,
     }
 }
 
@@ -2012,6 +2141,24 @@ border! {
         pub ill: Option<IllInfo>,
         /// Has had the fever and cannot catch it again so soon.
         pub immune: bool,
+        /// In bloom.
+        pub bloom: Option<BloomInfo>,
+    }
+}
+
+kinds! {
+    /// `Host`: one of them had an arm around them. `Table`, `Nurse`: by the wayside.
+    BloomSource { Cap, Host, Table, Nurse }
+}
+
+border! {
+    pub struct BloomInfo {
+        pub source: BloomSource,
+        /// Ticks until it falls off and they feel all they did not feel. `None` as long
+        /// as we are in the wood.
+        pub falls_in: Option<u32>,
+        /// Who has an arm around them.
+        pub held_by: Option<String>,
     }
 }
 

@@ -153,7 +153,7 @@ impl Sim {
     }
 
     fn may_catch(&self, person: &Resident) -> bool {
-        let well = person.ill.is_none() && person.gone.is_none() && person.on_back();
+        let well = person.ill.is_none() && !person.blooms() && person.gone.is_none() && person.on_back();
         well && person.immune <= self.route.index && self.tales.legacy.sister != Some(person.id)
     }
 
@@ -264,7 +264,8 @@ impl Sim {
     fn run_fevers(&mut self) {
         for index in 0..self.people.len() {
             let person = self.people[index];
-            let Some(mut ill) = person.ill.filter(|_| person.gone.is_none()) else { continue };
+            // In bloom it stands still.
+            let Some(mut ill) = person.ill.filter(|_| person.gone.is_none() && !person.blooms()) else { continue };
             ill.severity = (ill.severity + self.changes(&person, &ill)).clamp(0, FULL);
             ill.burnt += self.burns_out(&person, &ill);
             ill.eased = ill.eased.saturating_sub(1);
@@ -410,7 +411,11 @@ impl Sim {
             let may = act.leisure()
                 || matches!(act, Act::Work { .. } | Act::Build { .. } | Act::Sleep { .. } | Act::Recover { .. });
             let fed = person.fed >= EAT_BELOW || self.stores.get(Good::Food) == 0;
-            may && fed && person.on_back() && person.carry.is_none() && self.lies_apart(person).is_none()
+            may && fed
+                && !person.blooms()
+                && person.on_back()
+                && person.carry.is_none()
+                && self.lies_apart(person).is_none()
         };
         let mut sick: Vec<(i32, u32)> = self.coughing().filter(|p| comes(p)).map(|p| (-p.severity(), p.id)).collect();
         sick.sort_unstable();
@@ -525,7 +530,7 @@ impl Sim {
                     && self.job_of(other).is_some_and(|job| !job.fights() && job != Job::Keeper);
                 let fit = other.rest > NAP_BELOW && other.fed > EAT_BELOW && other.life >= LIMPS_BELOW;
                 let well = if rag { !other.coughs() } else { !self.needs_bed(other) };
-                (other.available() || drops) && fit && well && other.on_back()
+                (other.minds() || drops && !other.blooms()) && fit && well && other.on_back()
             };
             // Friends first, then those at leisure, and best of all whoever has had it.
             let rank = |other: &Resident| {

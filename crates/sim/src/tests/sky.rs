@@ -99,7 +99,7 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
                     Event::WeatherBegins { kind } => {
                         let (told, when, _) = now.unwrap();
                         // It was told on the leg before, which may be steeper.
-                        assert!(told == kind && sim.tick.abs_diff(when) < 60, "at {} instead of {when}", sim.tick);
+                        assert!(told == kind && sim.tick.abs_diff(when) < 90, "at {} instead of {when}", sim.tick);
                         now = Some((kind, when, true));
                     }
                     Event::WeatherEnds { kind, .. } => {

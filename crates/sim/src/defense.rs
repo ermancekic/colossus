@@ -13,7 +13,8 @@ use crate::war::{Chain, Mark};
 impl Resident {
     /// At work that can wait while something burns or somebody attacks.
     pub fn can_drop_tools(&self) -> bool {
-        self.job.is_none() && matches!(self.act, Act::Build { .. }) && self.life >= DOWN_BELOW && self.gone.is_none()
+        let builds = self.job.is_none() && matches!(self.act, Act::Build { .. });
+        builds && self.life >= DOWN_BELOW && self.gone.is_none() && !self.blooms()
     }
 }
 
@@ -56,6 +57,7 @@ impl Sim {
     /// Expected to fight: guards always, free hands and gatherers when called.
     pub(crate) fn armed(&self, person: &Resident) -> bool {
         match self.post_of(person) {
+            _ if person.blooms() => false,
             Some(BuildingKind::Guardhouse) => true,
             _ if self.is_deserter(person.id) => true,
             None | Some(BuildingKind::Lift) => self.war.arms,
@@ -65,7 +67,7 @@ impl Sim {
 
     /// Guards and archers, also those at a kettle or a ballista.
     fn bears_arms(&self, person: &Resident) -> bool {
-        matches!(self.job_of(person), Some(Job::Guard | Job::Bowman))
+        matches!(self.job_of(person), Some(Job::Guard | Job::Bowman)) && !person.blooms()
     }
 
     /// Bears arms while there is danger: nobody sleeps through that, and a meal
@@ -93,6 +95,10 @@ impl Sim {
 
     /// What danger and wounds ask of somebody, before food, sleep and work.
     pub(crate) fn alarm_call(&self, person: &Resident) -> Option<Act> {
+        // They smile at whoever comes.
+        if person.blooms() {
+            return None;
+        }
         if self.needs_bed(person) {
             return Some(self.sickbed(person));
         }
@@ -111,7 +117,9 @@ impl Sim {
         // Those who have work go on with it until somebody comes close.
         // Nor do the famished on their way to the table.
         let idle = person.act.leisure() && self.war.open_danger() && !self.famished(person);
-        if person.stands_outside() && (idle || self.war.aboard().any(near)) {
+        // From those who only want to put an arm around us nobody hides.
+        let kind = self.war.aboard().all(|foe| foe.kind == FoeKind::Host);
+        if person.stands_outside() && !kind && (idle || self.war.aboard().any(near)) {
             return Some(self.hiding_place(person));
         }
         None
@@ -405,7 +413,7 @@ impl Sim {
             let guards: Vec<u32> = self.people.iter().filter(|p| !boarded && self.is_guard(p)).map(|p| p.id).collect();
             for _ in crew..CUTTERS {
                 let patrols = |p: &Resident| matches!(p.act, Act::Work { .. }) && guards.contains(&p.id);
-                let free = |p: &&mut Resident| p.available() || p.can_drop_tools() || patrols(p);
+                let free = |p: &&mut Resident| p.minds() || p.can_drop_tools() || patrols(p) && !p.blooms();
                 let nearest = self.people.iter_mut().filter(free).min_by_key(|p| ((p.x - x).abs(), p.id));
                 if let Some(person) = nearest {
                     person.act = Act::Cut { chain: id };

@@ -129,7 +129,7 @@ impl Sim {
                 let free = self
                     .people
                     .iter_mut()
-                    .filter(|p| p.available() || p.can_drop_tools())
+                    .filter(|p| p.minds() || p.can_drop_tools())
                     .filter(|p| p.fed >= TOO_HUNGRY || !food)
                     .min_by_key(|p| ((p.x - x).abs() + i32::from(p.level.abs_diff(level)) * 60_000, p.id));
                 let Some(person) = free else { return };

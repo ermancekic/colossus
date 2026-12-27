@@ -50,6 +50,12 @@ pub struct Building {
     /// The yellow rag hangs at the door: only the sick lie here. See `illness.rs`.
     #[serde(default)]
     pub rag: bool,
+    /// Ticks since something sprouted on its roof, 0 while it is clean, and whether nobody
+    /// may cut it. See `lands/fungal.rs`.
+    #[serde(default)]
+    pub cap: u32,
+    #[serde(default)]
+    pub grows: bool,
 }
 
 impl Building {
@@ -219,6 +225,8 @@ impl Town {
             shaken: false,
             fire: 0,
             rag: false,
+            cap: 0,
+            grows: false,
         });
         id
     }

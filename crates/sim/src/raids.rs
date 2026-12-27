@@ -188,7 +188,7 @@ impl Sim {
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
-        if !plan.wyrm && self.only_the_dry_walk() {
+        if !plan.wyrm && (self.only_the_dry_walk() || self.nears_edge()) {
             return;
         }
         self.war.plans.remove(0);
@@ -208,6 +208,9 @@ impl Sim {
 
     pub(crate) fn announce(&mut self, foes: Vec<FoeCount>, ahead: bool) {
         self.war.packs = 0;
+        if foes.iter().any(|party| party.kind == FoeKind::Host) {
+            self.friend_among_them();
+        }
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
         // The earth trembles before the wyrm, by night as well.
         let dark = !self.sees_foes() && foes.iter().all(|party| party.kind != FoeKind::Wyrm);
@@ -489,6 +492,8 @@ impl Sim {
             }
             FoeKind::Wyrm => WYRM_POST,
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
+            // One beside the other, up the foreleg.
+            FoeKind::Host => CLIMBS.1 * 1_000 - (turn % 5) * HOST_APART,
             // Where they come up depends on their door or their mound, see `lands/`.
             FoeKind::Hushed | FoeKind::Dry | FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
         };

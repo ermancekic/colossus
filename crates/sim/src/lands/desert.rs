@@ -434,6 +434,8 @@ impl Sim {
                 .map(|mark| ((mark.x + mark.half() - self.beast.x) / self.stride_ahead().1).cast_unsigned()),
             stirs: self.they_stir_in(),
             tonight: self.dry_tonight(),
+            caps: None,
+            edge: None,
         }
     }
 
@@ -479,6 +481,7 @@ impl Sim {
             stops,
             ticks: stands,
             gain: self.route.frost_ticks(leg.biome.spec().delay),
+            hands: 0,
             suits: stops == 0,
         }
     }

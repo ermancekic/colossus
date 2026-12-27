@@ -2,6 +2,7 @@
 
 mod desert;
 mod fever;
+mod fungal;
 mod night;
 mod ruins;
 mod sky;

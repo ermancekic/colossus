@@ -175,6 +175,33 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         // Whatever shines out there at night is no camp.
         fireflies: 0,
     },
+    // The Sporewood: food and herbs everywhere, and below the hats no weather.
+    LandSpec {
+        length: (2_300, 3_000),
+        steep: (0, 100),
+        richness: [(1, 2), (0, 1), (2, 3), (2, 3)],
+        sites: WOODLAND,
+        gap: (200, 330),
+        travellers: 500,
+        camps: (1, 2),
+        grass: 700,
+        early: true,
+        gauge: Some(Gauge::Bloom),
+        marks: &[],
+        hounds: false,
+        // Nobody of the clan goes in there twice.
+        raiders: Raiders {
+            roaming: 1_000,
+            leaders: &[],
+            gate: None,
+            band: (FoeKind::Host, FoeKind::Host, 0),
+            reserve: &[],
+            ahead: 1_000,
+        },
+        weathers: &[],
+        delay: 0,
+        fireflies: 1_000,
+    },
 ];
 
 const WOODLAND: [SiteKind; 4] = [SiteKind::Grove, SiteKind::Rock, SiteKind::Berries, SiteKind::Herbs];

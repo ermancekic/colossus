@@ -715,7 +715,8 @@ fn something_big_waits_before_the_gate() {
             run(&mut sim, 1);
             let plan = *sim.war.plans.first().expect("an attack");
             let (foes, _) = sim.muster(plan.danger);
-            let big = |party: &FoeCount| party.kind.spec().role == Role::Leader;
+            // In the Sporewood the whole town comes out to say goodbye.
+            let big = |party: &FoeCount| party.kind.spec().role == Role::Leader || party.count > 9;
             assert!(foes.iter().any(big), "{land:?}: {foes:?}");
         }
     }

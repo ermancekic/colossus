@@ -11,6 +11,7 @@ use crate::api::{
 };
 use crate::beast::{share, way};
 use crate::illness::Illness;
+use crate::lands::Bloom;
 use crate::names;
 use crate::route::FrostStage;
 use crate::town::Building;
@@ -164,6 +165,11 @@ pub enum Act {
         level: u8,
         left: i32,
     },
+    /// Cuts the cap on the roof of a building.
+    Trim {
+        at: u32,
+        left: i32,
+    },
     /// Has given up: walks to the rope and climbs down for good.
     Leave,
     LeaveByRope {
@@ -248,6 +254,9 @@ pub struct Resident {
     /// Has had the fever, and cannot catch it before this leg begins.
     #[serde(default)]
     pub immune: u32,
+    /// Wants for nothing, see `lands/fungal.rs`.
+    #[serde(default)]
+    pub bloom: Option<Bloom>,
     /// Set when they are lost; removed at the end of the tick.
     pub gone: Option<Loss>,
 }
@@ -286,6 +295,7 @@ impl Resident {
             bore: None,
             ill: None,
             immune: 0,
+            bloom: None,
             gone: None,
         }
     }
@@ -331,8 +341,13 @@ impl Resident {
             && self.rest > TOO_TIRED
             && self.carry.is_none()
             && self.life >= DOWN_BELOW
-            && self.severity() < LIES_FROM
+            && (self.severity() < LIES_FROM || self.blooms())
             && self.gone.is_none()
+    }
+
+    /// The same, and minds what becomes of the rest of us. Nobody in bloom does.
+    pub fn minds(&self) -> bool {
+        self.available() && !self.blooms()
     }
 
     /// The building they put up or mend, or are on their way to.
@@ -340,8 +355,12 @@ impl Resident {
         if let Act::Build { at, .. } = self.act { Some(at) } else { None }
     }
 
-    /// How well they work, permille. Tired, sad, wounded and ill people are slower.
+    /// How well they work, permille. Tired, sad, wounded and ill people are slower, and
+    /// whoever is in bloom feels nothing of all that.
     pub fn effort(&self) -> i32 {
+        if self.blooms() {
+            return 1_000 + BLOOM_WORKS;
+        }
         let hurt = SLOW_HURT * way(self.life, LIMPS_BELOW, DOWN_BELOW) / 1_000;
         let ill = share(SLOW_ILL, self.severity() / 1_000);
         1_000
@@ -445,7 +464,9 @@ impl Sim {
             // Nobody has to starve so that it stays quiet, or because a storm is long.
             let patient = self.holds_breath() || self.storms() && self.beast.motion != BeastMotion::Shaking;
             let eats = patient && self.famished(&person);
-            if person.stands_outside() && !eats && (holding || (wary && person.act.leisure())) {
+            if self.hears_the_wood(&mut person) {
+                // Nothing else counts at its edge.
+            } else if person.stands_outside() && !eats && (holding || (wary && person.act.leisure())) {
                 self.hold_on(&mut person);
             } else {
                 self.act(&mut person);
@@ -463,6 +484,12 @@ impl Sim {
         person.mourns = person.mourns.saturating_sub(1);
         person.spared = person.spared.saturating_sub(1);
         if self.outcome.is_some() {
+            return;
+        }
+        if person.blooms() {
+            person.starving = 0;
+            person.spirit += (FULL - person.spirit) / SPIRIT_INERTIA;
+            self.heal_slowly(person);
             return;
         }
         let cold = self.cold();
@@ -545,6 +572,9 @@ impl Sim {
             if loss == Loss::WentAlone {
                 self.remember_gone(&person);
             }
+            if loss == Loss::Stayed && person.blooms() {
+                self.see_off(&person, loss);
+            }
         }
     }
 
@@ -559,6 +589,17 @@ impl Sim {
             && let Some(duty) = self.calling(person)
         {
             person.act = duty;
+        }
+        let pauses = person.act.leisure() || matches!(person.act, Act::Work { .. } | Act::Build { .. });
+        if pauses && person.stands_outside() {
+            if self.listens_to_wood(person) {
+                person.doing = Doing::Listen;
+                return;
+            }
+            if self.is_embraced(person.id) {
+                person.doing = Doing::Idle;
+                return;
+            }
         }
         match person.act {
             Act::Stand { left } => self.stand(person, left),
@@ -611,6 +652,7 @@ impl Sim {
             Act::Bury { body, left } => self.bury(person, body, left),
             Act::Mourn { dead, x, level, left } => self.mourn(person, dead, x, level, left),
             Act::Watch { who, x, level, left } => self.watch(person, who, x, level, left),
+            Act::Trim { at, left } => self.trim(person, at, left),
             Act::Leave => self.leave(person),
             Act::LeaveByRope { lift } => self.leave_by_rope(person, lift),
             Act::Errand { lift } => self.run_errand(person, lift),
@@ -666,7 +708,7 @@ impl Sim {
 
     /// So hungry that only a fight comes first, and there is something to eat.
     pub(crate) fn famished(&self, person: &Resident) -> bool {
-        person.fed < EAT_FIRST && self.stores.get(Good::Food) > 0
+        person.fed < EAT_FIRST && !person.blooms() && self.stores.get(Good::Food) > 0
     }
 
     /// Whether it is their turn at the table: the last food is for the famished, the
@@ -675,7 +717,7 @@ impl Sim {
         let food = self.stores.get(Good::Food);
         let weak = |person: &Resident| (person.life < LIMPS_BELOW || person.coughs()) && person.fed < EAT_BELOW;
         let first = |person: &Resident| person.fed < EAT_FIRST || weak(person);
-        if food == 0 || person.fed >= EAT_BELOW {
+        if food == 0 || person.fed >= EAT_BELOW || person.blooms() {
             return false;
         }
         first(person) || food > MEAL * self.people.iter().filter(|other| first(other)).count() as i32
@@ -699,6 +741,7 @@ impl Sim {
         let posted = trade.is_some_and(|job| job != Job::Gatherer);
         // Whoever has a post leaves it at bedtime, the others see below.
         let tired = if posted { SLEEP_BELOW.max(self.bedtime(trade)) } else { SLEEP_BELOW };
+        let tired = if person.blooms() { 0 } else { tired };
         if person.rest < tired && !stands_to {
             return Some(self.go_to_bed(person));
         }
@@ -712,7 +755,7 @@ impl Sim {
             Some(_) if person.builds().is_some() && !self.may_help_out(person) => Some(Act::Stand { left: 0 }),
             _ if stands_to || !person.act.leisure() || self.site_coming() => None,
             // A chosen site comes first: then whoever goes is tired, but goes.
-            _ if person.rest < NAP_BELOW.max(self.bedtime(trade)) => Some(self.go_to_bed(person)),
+            _ if !person.blooms() && person.rest < NAP_BELOW.max(self.bedtime(trade)) => Some(self.go_to_bed(person)),
             _ => None,
         }
     }
@@ -854,7 +897,7 @@ impl Sim {
         }
     }
 
-    fn leave(&mut self, person: &mut Resident) {
+    pub(crate) fn leave(&mut self, person: &mut Resident) {
         let Some((lift, x)) = self.town.ropes().min_by_key(|(_, x)| (x - person.x).abs()) else {
             person.act = Act::Stand { left: 0 };
             return;
@@ -868,6 +911,9 @@ impl Sim {
 
     fn leave_by_rope(&mut self, person: &mut Resident, lift: u32) {
         person.doing = Doing::Climb;
+        if self.calls_back(person, lift) {
+            return;
+        }
         person.h = (person.h - self.on_rope(self.town.tackle(lift).down)).max(0);
         self.keep_rope_down(lift);
         if person.h == 0 {
@@ -893,6 +939,8 @@ impl Sim {
             Thought::Afraid
         } else if matches!(person.act, Act::Fight { .. }) {
             Thought::Armed
+        } else if person.blooms() {
+            Thought::Bloom
         } else if person.coughs() {
             Thought::Ill
         } else if person.life < LIMPS_BELOW {

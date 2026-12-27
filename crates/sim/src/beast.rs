@@ -603,6 +603,9 @@ impl Sim {
         if self.beast.pace == pace && !drives_on {
             return Err(Reject::NoEffect);
         }
+        if self.lands.fungal.dream > 0 {
+            return Err(Reject::BeastUnwilling);
+        }
         self.beast.pace = pace;
         if drives_on {
             self.go_on();
@@ -689,7 +692,12 @@ impl Sim {
 
     /// What the player asks for, unless the beast has to stand by the wayside.
     pub(crate) fn wanted_pace(&self) -> Pace {
-        if self.tales.holds(self.beast.x) { Pace::Rest } else { self.beast.pace }
+        match () {
+            () if self.tales.holds(self.beast.x) => Pace::Rest,
+            // It walks where it likes, and does not know that we are there.
+            () if self.lands.fungal.dream > 0 => Pace::Steady,
+            () => self.beast.pace,
+        }
     }
 
     fn own_will(&mut self) {
@@ -701,9 +709,11 @@ impl Sim {
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
         let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
-        let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms();
-        // A storm is one long reason: whoever holds on may do so to its end.
-        let tires = !self.dares_not_let_go() && !self.storms();
+        let calls = self.wood_calls();
+        let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms() || calls;
+        // A storm is one long reason: whoever holds on may do so to its end. Nor does
+        // anybody let go of a friend at the edge of the wood.
+        let tires = !self.dares_not_let_go() && !self.storms() && !calls;
         let sunk = self.lands.desert.lies;
         let beast = &mut self.beast;
         beast.motion_age += 1;

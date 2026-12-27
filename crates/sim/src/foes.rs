@@ -74,6 +74,9 @@ pub struct Foe {
     /// Ticks since it was cut off from us or fell behind.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub astray: u32,
+    /// Whom one of the Hosts has an arm around.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub whom: Option<u32>,
 }
 
 /// Left out of a save, so that those from before the field stay as they are.
@@ -106,6 +109,7 @@ impl Foe {
             deeds: 0,
             close: false,
             astray: 0,
+            whom: None,
         }
     }
 
@@ -225,6 +229,7 @@ impl Sim {
                     FoeKind::Hushed => self.hushed(&mut foe),
                     FoeKind::Ringer => self.ringer(&mut foe),
                     FoeKind::Dry => self.dry(&mut foe),
+                    FoeKind::Host => self.host(&mut foe),
                     // Hounds live in `hounds.rs`.
                     FoeKind::Hound => {}
                 }
@@ -350,6 +355,12 @@ impl Sim {
             // Nobody has chased them.
             FoeKind::Hushed => self.lie_down_again(foe),
             FoeKind::Dry => self.shuffle_off(foe),
+            // In no hurry, back between the stems.
+            FoeKind::Host => {
+                foe.set(FoeAct::Walk);
+                foe.dir = if foe.x > self.beast.x { 1 } else { -1 };
+                foe.x += foe.dir * HOST_WALK;
+            }
             _ => {
                 foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };

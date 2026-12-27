@@ -6,6 +6,8 @@
 
 mod desert;
 mod dry;
+mod fungal;
+mod hosts;
 mod ruins;
 mod street;
 
@@ -13,8 +15,11 @@ use crate::Sim;
 use crate::api::{Biome, Catch, Event, Gauge, Goods, LandHud, Passage};
 use crate::route::Leg;
 use desert::Desert;
+use fungal::Fungal;
 use ruins::Ruins;
 use serde::{Deserialize, Serialize};
+
+pub use fungal::Bloom;
 
 /// Reasons shown at once.
 const CAUSES_SHOWN: usize = 3;
@@ -28,6 +33,7 @@ pub struct Lands {
     told: u32,
     pub ruins: Ruins,
     pub desert: Desert,
+    pub fungal: Fungal,
 }
 
 impl Sim {
@@ -39,11 +45,12 @@ impl Sim {
         }
         self.phase_ruins();
         self.phase_desert();
+        self.phase_fungal();
     }
 
     /// The number of this leg has never been at its limit because of us.
     fn is_clean(&self) -> bool {
-        !self.lands.ruins.woken && !self.lands.desert.sunk
+        !self.lands.ruins.woken && !self.lands.desert.sunk && !self.lands.fungal.kept
     }
 
     fn cross_border(&mut self) {
@@ -58,6 +65,7 @@ impl Sim {
         self.lands.leg = index;
         self.enter_ruins();
         self.enter_desert();
+        self.enter_fungal();
         let land = self.route.leg.biome.spec();
         if land.delay > 0 {
             let ticks = self.route.frost_ticks(land.delay);
@@ -91,6 +99,9 @@ impl Sim {
         match self.route.leg.biome.spec().gauge {
             Some(Gauge::Stir) => (!self.is_out()).then(|| self.stir_hud()),
             Some(Gauge::Heat) => Some(self.heat_hud()),
+            Some(Gauge::Bloom) => Some(self.bloom_hud()),
+            // Beyond the wood it takes a while to fall off.
+            None if self.wood_lingers() => Some(self.bloom_hud()),
             // Beyond the dunes it takes us a while to cool down, and whoever has climbed up
             // comes along.
             None => (self.lands.desert.heat > 0 || self.dry_are_up()).then(|| self.heat_hud()),
@@ -102,6 +113,7 @@ impl Sim {
         match leg.biome.spec().gauge? {
             Gauge::Stir => Some(self.stir_catch(leg)),
             Gauge::Heat => Some(self.heat_catch(leg)),
+            Gauge::Bloom => Some(self.bloom_catch(leg)),
         }
     }
 }

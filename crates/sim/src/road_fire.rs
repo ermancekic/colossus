@@ -120,6 +120,8 @@ impl Sim {
         self.road_fire = RoadFire { x: self.beast.x + x, left: ROAD_FIRE_TICKS, wait: BURN_WAIT, gain, lit, leg };
         self.route.scare_frost(gain);
         self.events.push(Event::RoadLit { x, ticks: ROAD_FIRE_TICKS });
+        // Its smoke goes over all our roofs.
+        self.kill_caps(false);
         Ok(())
     }
 

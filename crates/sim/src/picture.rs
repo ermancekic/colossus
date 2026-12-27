@@ -104,6 +104,7 @@ impl Sim {
         set(Head::Sight, self.sight());
         set(Head::Heat, self.heat_shown());
         set(Head::Dawn, self.first_light().unwrap_or(0));
+        set(Head::EdgeCalls, self.wood_calls().into());
         if let Some(light) = self.lone_light() {
             set(Head::Light, 1 + light.kind as i32);
             set(Head::LightX, light.x);
@@ -132,6 +133,9 @@ impl Sim {
                 (person.life / 1_000).max(1),
                 person.ill.filter(|_| person.coughs()).map_or(0, |ill| 1 + ill.ailment as i32),
                 if person.coughs() { person.severity() / 1_000 } else { 0 },
+                person.bloom.map_or(0, |bloom| {
+                    bloom.falls.map_or(1_000, |left| left.cast_signed() * 1_000 / BLOOM_FALLS.1).max(1)
+                }),
             ]);
         }
         let near = SITE_FORGOTTEN;
@@ -161,6 +165,7 @@ impl Sim {
                 1_000,
                 if guest.ill { 1 + Ailment::Fever as i32 } else { 0 },
                 if guest.ill { FEVER_ABOARD / 1_000 } else { 0 },
+                if guest.blooms { 1_000 } else { 0 },
             ]);
         }
     }
@@ -226,6 +231,7 @@ impl Sim {
                 workers,
                 building.fire / 1_000,
                 building.improved().into(),
+                building.cap_shown(),
             ]);
         }
     }
@@ -306,6 +312,7 @@ impl Sim {
                 body.age.cast_signed(),
                 body.shrouded.into(),
                 matches!(body.rest, Rest::Borne(_)).into(),
+                self.moss_on(body),
             ]);
         }
         for hound in self.hounds.pack.iter().filter(|hound| hound.state == HoundState::Crushed) {
@@ -320,6 +327,7 @@ impl Sim {
                 (hound.id % 2).cast_signed(),
                 hound.dir,
                 hound.age.cast_signed(),
+                0,
                 0,
                 0,
             ]);

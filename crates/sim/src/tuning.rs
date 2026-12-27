@@ -6,6 +6,7 @@
 
 mod desert;
 mod foes;
+mod fungal;
 mod illness;
 mod lands;
 mod ruins;
@@ -16,6 +17,7 @@ mod upgrades;
 use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
 pub use desert::*;
 pub use foes::*;
+pub use fungal::*;
 pub use illness::*;
 pub use lands::*;
 pub use ruins::*;

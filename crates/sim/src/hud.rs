@@ -476,6 +476,9 @@ impl Sim {
         tell(AlertCode::Stirring, self.stir_worry(), None);
         tell(AlertCode::Heat, self.heat_worry(), None);
         tell(AlertCode::Trapped, self.trap_worry(), None);
+        tell(AlertCode::Edge, self.edge_worry(), None);
+        let (worry, house) = self.caps_worry().unzip();
+        tell(AlertCode::Caps, worry.unwrap_or(0), house);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(self.route.announced) + u8::from(ahead < FORK_LOCK * 2);
@@ -612,6 +615,7 @@ impl Sim {
             reach: building.reach(),
             rag: self.rag_info(building),
             patients: self.lie_apart_in(id).map(person).collect(),
+            cap: self.cap_info(building),
         })
     }
 
@@ -644,6 +648,7 @@ impl Sim {
             bore: resident.bore.map(names::person),
             ill: self.ill_info(resident),
             immune: resident.immune > self.route.index,
+            bloom: self.bloom_info(resident),
         })
     }
 

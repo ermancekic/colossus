@@ -100,6 +100,10 @@ impl Sim {
 
     /// Too weak to do anything but lie down.
     pub(crate) fn needs_bed(&self, person: &Resident) -> bool {
+        // Nothing hurts whoever is in bloom.
+        if person.blooms() {
+            return false;
+        }
         // First a meal, or they lie there hungry.
         if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
             return false;
@@ -176,8 +180,7 @@ impl Sim {
             person.wants_bearers() && person.place != Place::Ladder && self.bearers(person).next().is_none()
         };
         let Some(patient) = self.people.iter().find(waits).copied() else { return };
-        let free =
-            |person: &&Resident| person.available() && person.life >= LIMPS_BELOW && person.level == patient.level;
+        let free = |person: &&Resident| person.minds() && person.life >= LIMPS_BELOW && person.level == patient.level;
         let mut free: Vec<(i32, u32)> =
             self.people.iter().filter(free).map(|person| ((person.x - patient.x).abs(), person.id)).collect();
         free.sort_unstable();
@@ -252,14 +255,15 @@ impl Sim {
                 let lies = matches!(person.act, Act::Recover { .. } | Act::Down { .. });
                 lies && person.life < LIMPS_BELOW || ill(person) && !matches!(person.act, Act::Fight { .. })
             })
-            .filter(|person| person.on_back())
+            .filter(|person| person.on_back() && !person.blooms())
             .filter(|person| !tended(person.id))
             .min_by_key(|person| (worst(person), person.id))
             .map(|person| person.id)
+            .or_else(|| self.one_too_many().filter(|id| !tended(*id)))
     }
 
     pub(crate) fn tend(&mut self, keeper: &mut Resident, who: u32, left: i32) {
-        let needs = |person: &&Resident| person.life < RECOVERED || person.ill.is_some();
+        let needs = |person: &&Resident| person.life < RECOVERED || person.ill.is_some() || person.blooms();
         let patient = self.person(who).filter(|person| person.on_back()).filter(needs);
         let Some((x, level)) = patient.map(|person| (person.x, person.level)) else {
             keeper.act = Act::Stand { left: 0 };
@@ -282,7 +286,7 @@ impl Sim {
             return;
         }
         keeper.act = Act::Stand { left: 5 };
-        if self.stores.take(Good::Herbs, 1) == 0 {
+        if self.wake_from_bloom(who) || self.stores.take(Good::Herbs, 1) == 0 {
             return;
         }
         let life = share(HERB_LIFE, self.healing());

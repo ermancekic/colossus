@@ -41,10 +41,11 @@ impl Sim {
         let dark = if self.flames_shine() { 0 } else { self.night() };
         let climate = Climate::USUAL.with(NIGHT, self.night()).with(DARKNESS, dark);
         let climate = climate.with(SLEEPLESS, self.sky.sleepless.cast_signed() * 1_000);
-        self.swelter(match self.weather() {
+        let climate = match self.weather() {
             Some(front) => climate.with(WEATHERS[front.kind.index()], self.weather_power()),
             None => climate,
-        })
+        };
+        self.under_hats(self.swelter(climate))
     }
 
     /// Whatever burns gives everybody light to aim by.

@@ -166,6 +166,8 @@ impl Sim {
             Command::SetWorkers { building, count } => self.set_workers(building, count),
             Command::SendHands { building } => self.call_hands(building),
             Command::Isolate { building, on } => self.isolate(building, on),
+            Command::Trim { building } => self.trim_cap(building),
+            Command::LetGrow { building, on } => self.let_grow(building, on),
             Command::Feed => self.hand_feed(),
             Command::Pet => self.pet(),
             Command::Brace { on } => self.brace(on),

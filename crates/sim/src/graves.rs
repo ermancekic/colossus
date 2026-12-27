@@ -336,7 +336,7 @@ impl Sim {
                 let bearer = self
                     .people
                     .iter_mut()
-                    .filter(|person| person.available() && person.life >= LIMPS_BELOW)
+                    .filter(|person| person.minds() && person.life >= LIMPS_BELOW)
                     .min_by_key(|person| (busy(person), (person.x - body.x).abs(), person.id));
                 if let Some(person) = bearer {
                     person.act = Act::Bury { body: body.id, left: SHROUD_TICKS };
@@ -346,7 +346,7 @@ impl Sim {
             for (turn, friend) in self
                 .people
                 .iter_mut()
-                .filter(|person| person.mourns > MOURN_TICKS / 2 && person.available())
+                .filter(|person| person.mourns > MOURN_TICKS / 2 && person.minds())
                 .take(3)
                 .enumerate()
             {

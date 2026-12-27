@@ -14,6 +14,7 @@ mod tests;
 mod view;
 #[cfg(test)]
 mod weigh;
+mod wood;
 
 use crate::Sim;
 use crate::api::{
@@ -132,10 +133,23 @@ fn halt(kind: Encounter) -> i32 {
     if WIDE.contains(&kind) { TALE_HALT_WIDE } else { TALE_HALT }
 }
 
+fn several<const N: usize>(gifts: [Gift; N]) -> Vec<GiftHud> {
+    gifts.map(|gift| GiftHud { gift, ticks: 0, count: 0 }).to_vec()
+}
+
 /// What an end brings that its numbers cannot say.
 pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
     if ending == Ending::SledAsked {
-        return [Gift::Foresight, Gift::FewerFoes].map(|gift| GiftHud { gift, ticks: 0 }).to_vec();
+        return several([Gift::Foresight, Gift::FewerFoes]);
+    }
+    match ending {
+        Ending::TableSat => return several([Gift::Feast, Gift::Bloom]),
+        Ending::BedsTreated => return several([Gift::Healed, Gift::Bloom]),
+        Ending::CapsDreamt => {
+            let dream = GiftHud { gift: Gift::Dream, ticks: DREAM_TICKS, count: 0 };
+            return [several([Gift::BeastFed]), vec![dream]].concat();
+        }
+        _ => {}
     }
     let gift = match ending {
         Ending::TollPaid => (Gift::Truce, TOLL_TRUCE),
@@ -154,15 +168,16 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
         Ending::LazarSister => (Gift::Nurse, 0),
         Ending::LazarLeft => (Gift::Relief, 0),
         Ending::SellerPaid => (Gift::Cool, 0),
+        Ending::CapsEaten => (Gift::BeastFed, 0),
         _ => return Vec::new(),
     };
-    vec![GiftHud { gift: gift.0, ticks: gift.1 }]
+    vec![GiftHud { gift: gift.0, ticks: gift.1, count: 0 }]
 }
 
 impl Sim {
     /// The same, without what makes no difference where nobody listens any more.
     pub(crate) fn gifts_at(&self, ending: Ending, x: i32) -> Vec<GiftHud> {
-        let mut gifts = gifts(ending);
+        let mut gifts: Vec<GiftHud> = gifts(ending).into_iter().map(|gift| self.count_gift(ending, gift)).collect();
         gifts.retain(|gift| !matches!(gift.gift, Gift::Quiet | Gift::Noise) || self.is_heard_at(x));
         gifts
     }
@@ -203,6 +218,11 @@ impl Sim {
             return;
         };
         if self.route.journey_left(self.beast.x) < x - self.beast.x + TALE_GOAL {
+            return;
+        }
+        // At the edge of the wood nobody has a hand or a thought to spare.
+        if self.is_by_the_edge(x) {
+            self.tales.next = at + TALE_STEP;
             return;
         }
         let mut kinds: Vec<(Encounter, i32)> = Encounter::ALL
@@ -405,6 +425,7 @@ impl Sim {
             Ending::StagFollowed if self.beast.stamina < STAG_ABOVE => Err(Reject::TooTired),
             Ending::StagFollowed if !self.route.can_shorten(self.beast.x, STAG_SAVES) => Err(Reject::NoShortcut),
             Ending::LazarLeft => self.may_leave_the_sick(),
+            Ending::BedsTreated => self.may_be_nursed(),
             _ => Ok(()),
         }
     }
@@ -566,6 +587,16 @@ impl Sim {
                 self.tales.legacy.foresight = true;
                 self.war.mercy = SLED_TELLS;
             }
+            Ending::TableSat | Ending::TableTaken | Ending::TablePassed => {
+                // There was one chair too many.
+                self.lands.fungal.ida = true;
+                if ending == Ending::TableSat {
+                    self.sit_at_table();
+                }
+            }
+            Ending::BedsTreated => self.nurse_all(),
+            Ending::RingClosed => spoils.lost.extend(self.close_ring()),
+            Ending::CapsEaten | Ending::CapsDreamt => self.feed_beast_on_caps(ending == Ending::CapsDreamt),
             _ => {}
         }
     }

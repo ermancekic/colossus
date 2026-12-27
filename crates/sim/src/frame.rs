@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 10;
+pub const FRAME_VERSION: i32 = 11;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -180,6 +180,8 @@ slots! {
         /// World position up to which the first light of the morning has come, milli-units,
         /// while it runs across the dunes from ahead of us, 0 at any other time.
         Dawn,
+        /// 1 while the edge of the Sporewood calls those who are in bloom.
+        EdgeCalls,
         MarksAt,
         MarksLen,
     }
@@ -217,6 +219,8 @@ slots! {
         /// permille.
         Ill,
         Severity,
+        /// Permille: 1000 in bloom, less while it falls off.
+        Bloom,
     }
 }
 
@@ -264,6 +268,9 @@ slots! {
         Fire,
         /// 1 once it has been improved. Until that is done it looks as before.
         Grade,
+        /// What grows on the roof: 0 nothing, otherwise 1000 times its `CapStage` and how
+        /// far it is on the way to the next one, permille.
+        Cap,
     }
 }
 
@@ -347,6 +354,8 @@ slots! {
         Shrouded,
         /// Lies in somebody's arms, who is drawn with `Doing::Bear`.
         Borne,
+        /// How far the moss has got before they get up, permille.
+        Moss,
     }
 }
 

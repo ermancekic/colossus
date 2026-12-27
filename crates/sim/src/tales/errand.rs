@@ -148,6 +148,9 @@ impl Sim {
             self.tales.legacy.lazar.retain(|sick| *sick != id);
             return Loss::Nursed;
         }
+        if self.person(id).is_some_and(Resident::blooms) {
+            return self.stays_in_wood();
+        }
         if self.person(id).and_then(|person| person.ill).is_some_and(|ill| ill.folded == Some(0)) {
             return Loss::WentAlone;
         }

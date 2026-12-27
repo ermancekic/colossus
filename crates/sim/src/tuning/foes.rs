@@ -357,6 +357,31 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
         for_bows: 2,
         for_bolts: None,
     },
+    // The Hosts. What comes of their kindness is in `lands/hosts.rs`.
+    FoeSpec {
+        hp: 3,
+        price: 3,
+        size: 16_000,
+        loot: (0, 0),
+        role: Role::Band,
+        single: false,
+        dwells: false,
+        shoots: false,
+        blind: false,
+        moves: FoeAct::Walk,
+        pace: HOST_WALK,
+        prowls: HOST_PROWLS,
+        begins: AT_THE_BEAST,
+        blow: (0, 0),
+        blow_wait: 0,
+        tossed: (TOSS_HARM, TOSS_FLINGS.1),
+        gets_up: false,
+        staggers: false,
+        fear: Fear::Freezes,
+        bow_hits: BOW_HITS,
+        for_bows: 1,
+        for_bolts: None,
+    },
 ];
 
 impl FoeKind {

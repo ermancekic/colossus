@@ -27,6 +27,10 @@ pub enum Errand {
     Enter {
         door: i32,
     },
+    /// Goes back a little between the stems, turns around and waves.
+    Stay {
+        at: i32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -55,6 +59,9 @@ pub struct Guest {
     /// Life the sand has taken on the way to the rope.
     #[serde(default)]
     pub worn: i32,
+    /// Stays in the Sporewood and is happy.
+    #[serde(default)]
+    pub blooms: bool,
 }
 
 impl Guest {
@@ -76,6 +83,7 @@ impl Guest {
             spared: 0,
             ill: false,
             worn: 0,
+            blooms: false,
         }
     }
 
@@ -129,9 +137,14 @@ impl Sim {
     /// Somebody who has given up walks off, somebody ill perhaps to the Lazar House.
     pub(crate) fn see_off(&mut self, person: &Resident, why: Loss) {
         let door = self.tales.wayside.filter(|_| why == Loss::Nursed).map(|wayside| wayside.x);
-        let errand = door.map_or(Errand::Depart, |door| Errand::Enter { door });
+        let errand = match door {
+            Some(door) => Errand::Enter { door },
+            None if why == Loss::Stayed => Errand::Stay { at: person.x - STAYS_BACK },
+            None => Errand::Depart,
+        };
         let gone = Guest::new(person.id, person.name, person.look, 0, person.x);
-        self.guests.push(Guest { dir: -1, doing: Doing::Walk, errand, ill: person.coughs(), ..gone });
+        let blooms = why == Loss::Stayed;
+        self.guests.push(Guest { dir: -1, doing: Doing::Walk, errand, ill: person.coughs(), blooms, ..gone });
     }
 
     /// So many travellers at a camp cough.
@@ -192,6 +205,11 @@ impl Sim {
                     guest.x -= STROLL;
                     guest.dir = -1;
                     guest.doing = Doing::Walk;
+                }
+                Errand::Stay { at } => {
+                    let there = guest.x <= at;
+                    guest.x = (guest.x - STROLL).max(at.min(guest.x));
+                    (guest.dir, guest.doing) = if there { (1, Doing::Wave) } else { (-1, Doing::Walk) };
                 }
                 Errand::Wait => {
                     guest.doing = Doing::Wave;
@@ -325,6 +343,7 @@ impl Sim {
                 }
             } else {
                 self.record.joined += 1;
+                self.is_called_ida();
             }
             if guest.ill {
                 self.fall_ill(guest.id, FEVER_ABOARD, None, FeverSource::Camp);
@@ -343,7 +362,8 @@ impl Sim {
                     self.celebrate(50, 30);
                 }
             } else {
-                self.events.push(Event::Joined { names: vec![names::person(guest.name)] });
+                let name = self.person(guest.id).map_or_else(|| names::person(guest.name), Resident::name);
+                self.events.push(Event::Joined { names: vec![name] });
             }
         }
         // A camp whose travellers have all come along is done with.

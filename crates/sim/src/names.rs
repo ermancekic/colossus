@@ -21,6 +21,9 @@ const COUNT: u32 = PEOPLE.len() as u32;
 /// For whoever has sold theirs.
 pub const NAMELESS: u32 = u32::MAX;
 
+/// For whoever sits down in the empty place at the table. Nobody else is called that.
+pub const IDA: u32 = u32::MAX - 1;
+
 /// Order in which newcomers get their names, different in every game.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Order {
@@ -44,6 +47,9 @@ impl Order {
 pub fn person(number: u32) -> String {
     if number == NAMELESS {
         return "Somebody".into();
+    }
+    if number == IDA {
+        return "Ida".into();
     }
     let name = PEOPLE[(number % COUNT) as usize];
     match number / COUNT {

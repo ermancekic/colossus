@@ -217,7 +217,11 @@ impl Sim {
                 }
                 count += 1;
                 last = foe.world(self.beast.x) - self.beast.x;
-                self.lay_out_foe(&foe);
+                if foe.kind == FoeKind::Host && foe.aboard() {
+                    self.host_bursts(&foe);
+                } else {
+                    self.lay_out_foe(&foe);
+                }
                 if foe.kind == FoeKind::Wyrm {
                     self.record.wyrms += 1;
                     self.beast_feasts();
