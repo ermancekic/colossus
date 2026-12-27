@@ -481,12 +481,16 @@ test('in danger there are three lines at most, about the worst', () => {
 test('a storm is told by its gusts, one after the other, and in the end by what is left to mend', () => {
   const { messages, emit } = messagesOf();
   const damaged = (id: number) => ({ ev: 'building_damaged', id, kind: 'house', hp: 500 }) as const;
-  const gust = (hurt: number, held = false) => ({ ev: 'gust', hurt, thrown: 0, held }) as const;
+  const gust = (hurt: number, held = false, thrown = 0) => ({ ev: 'gust', hurt, thrown, held }) as const;
   // The troll throws in the same moment. That is another matter.
   emit(damaged(1), damaged(2), gust(2), damaged(3));
   expect(texts(messages)).toEqual(['Damaged: House.', 'A gust tears at 2 buildings.']);
   emit(damaged(1), gust(1, true));
   expect(texts(messages)).toEqual(['We held on, and the gust took little.', 'Damaged: House.']);
+  emit(gust(0, false, 1));
+  expect(texts(messages)[0]).toBe('A gust throws one of us down.');
+  emit(gust(3, false, 2));
+  expect(texts(messages)[0]).toBe('A gust tears at 3 buildings and throws two of us down.');
   const ends = { ev: 'weather_ends', kind: 'storm', hurt: 2, wood: 7 } as const;
   emit(gust(0), { ...ends, hurt: 0, wood: 0 });
   expect(texts(messages)).toEqual(['Damaged: House.']);

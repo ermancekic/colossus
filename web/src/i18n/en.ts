@@ -421,8 +421,13 @@ const events: EventTexts = {
   weather_begins: ([e]) => skies[e!.kind].begins,
   weather_ends: ([e]) =>
     `${many(e!.hurt, 'building is', 'buildings are')} damaged. Mending takes ${f.number(e!.wood)} wood.`,
-  gust: ([e]) =>
-    e!.held ? 'We held on, and the gust took little.' : `A gust tears at ${many(e!.hurt, 'building', 'buildings')}.`,
+  gust: ([e]) => {
+    const { hurt, thrown, held } = e!;
+    if (held) return 'We held on, and the gust took little.';
+    const tears = hurt > 0 && `tears at ${many(hurt, 'building', 'buildings')}`;
+    const throws = thrown > 0 && `throws ${f.words(thrown)} of us down`;
+    return `A gust ${[tears, throws].filter(Boolean).join(' and ')}.`;
+  },
   evening_circle: ([e]) => fireside(e!.tale),
   light_seen: ([e]) => `A light on the road ahead.${e!.kind ? ` ${lights[e!.kind].scouted}` : ''}`,
   light_reached: ([e]) => lights[e!.kind].reached,

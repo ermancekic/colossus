@@ -99,7 +99,7 @@ export const skies: Record<Weather, WeatherWords> = {
     about: 'It drowns fires and waters the gardens, and wet ropes are slow.',
     advice: ({ here, heard }) => {
       if (heard) return here ? 'It drowns half our noise. Be loud now.' : 'It will drown half our noise. Be loud then.';
-      return here ? 'Wet ropes are slow. Call nobody late.' : 'Wet ropes are slow. Fetch before it comes.';
+      return here ? 'Wet ropes are slow. Blow the horn (H) early.' : 'Wet ropes are slow. Fetch now.';
     },
     mood: ['likes the rain', 'is wet to the skin'],
   },
@@ -109,10 +109,10 @@ export const skies: Record<Weather, WeatherWords> = {
     ends: 'The storm has let go of us.',
     about: 'Its gusts tear at High Decks, and at whoever hangs on a rope.',
     advice: ({ here, high, holds, down }) => {
-      if (!high && !down) return 'Nothing of ours stands high. Let it blow.';
-      if (holds) return 'Good. Let go (X) between the gusts to work.';
+      if (!high && !down) return 'We built low. Let it blow.';
+      if (holds) return 'All hold on, nobody works. Let go (X) between the gusts.';
       if (!here) return 'Hold on (X) whenever the flags stand straight.';
-      return high ? 'Hold on (X) before it comes.' : 'Whoever is on a rope must hold on (X).';
+      return high ? 'Hold on (X) before it comes.' : 'If somebody hangs on a rope now, hold on (X).';
     },
     mood: ['likes the storm', 'hates the storm'],
   },
@@ -122,7 +122,7 @@ export const skies: Record<Weather, WeatherWords> = {
     ends: 'The fog is behind us.',
     about: 'Nobody sees far in it, neither we nor they.',
     advice: ({ here }) =>
-      here ? 'Nobody finds us in here. Roar (T) tears it open.' : 'Nobody will find us in there. Rest (Q) then.',
+      here ? 'Nobody finds us in here. Roar (T) tears it open.' : 'Nobody finds us in there but the Frost.',
     mood: ['likes the fog', 'hates the fog'],
   },
   sandstorm: {

@@ -11,7 +11,7 @@ import type { Detail } from './details';
 import { adviceOf, isHush, isStill } from './Hush';
 import { invaderIds } from './tables';
 import { Circle, WeatherLine } from './Weather';
-import { byWeight, weatherWorry, type Worry } from './worries';
+import { byWeight, isStormy, weatherWorry, type Worry } from './worries';
 
 const ICONS: Record<AlertCode, IconName> = {
   beast_hungry: 'satiety',
@@ -88,6 +88,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     armed,
     shakes,
     bracing,
+    stormy,
     rises,
     helps,
     still,
@@ -106,6 +107,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       armed: war.arms,
       shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
       bracing: beast.bracing,
+      stormy: isStormy(hud),
       /** Ticks until it gets up again, 0 unless it lies there worn out. */
       rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
       helps: beast.helps,
@@ -170,7 +172,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
   };
   return (
     <ul className="alerts">
-      {bracing && !brief && (
+      {/* In a storm its own line says so. */}
+      {bracing && !stormy && !brief && (
         <li>
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />

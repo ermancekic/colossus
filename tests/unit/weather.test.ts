@@ -38,8 +38,10 @@ describe('a storm among the worries', () => {
     expect(weatherWorry(under(null))).toEqual([]);
     expect([level({ gust: 60 }), level({ gust: 30 }), level({ gust: 30 }, { bracing: true })]).toEqual([2, 3, 2]);
     expect([level({ gust: 30 }, {}, 0), level({ kind: 'rain', gust: null })]).toEqual([1, 1]);
+    // Whoever is down there may be on a rope. That is told, but nobody is called for it.
     const climbs = { ...under({ gust: 30 }, {}, 0), people: { on_ground: 1 } } as Hud;
-    expect(weatherWorry(climbs)[0]?.level).toBe(3);
+    expect(weatherWorry(climbs)[0]?.level).toBe(2);
+    expect(callsOf(climbs)).toEqual([]);
     // It can be seen from far away. There is something to do about it once it is near.
     expect([level({ begins: 500, gust: null }), level({ begins: 200, gust: null })]).toEqual([1, 2]);
   });

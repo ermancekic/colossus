@@ -303,7 +303,7 @@ export class Messages {
       case 'weather_ends':
         // What a storm has done is told after each gust, and in the end what is left of that.
         this.#forget('gust');
-        if (event.hurt === 0) return;
+        if (event.hurt === 0 && !(event.ev === 'gust' && event.thrown > 0)) return;
         break;
     }
     const look = LOOKS[event.ev];
