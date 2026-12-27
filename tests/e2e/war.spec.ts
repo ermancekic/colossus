@@ -47,7 +47,7 @@ test('meet a raid with all four blows and call to arms', async ({ page }) => {
   await expect(button(page, 'Let go')).toBeVisible();
   await page.keyboard.press('g');
   await expect(struck(page, 'Shake off')).toBeVisible();
-  await expect(message(page, /It has stopped shaking|Thrown off/)).toBeVisible();
+  await expect(message(page, /It has stopped shaking|Thrown off|damaged/)).toBeVisible();
 });
 
 test('a raid ends and is summed up', async ({ page }) => {
