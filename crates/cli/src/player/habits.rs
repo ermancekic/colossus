@@ -183,7 +183,7 @@ const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: 
 const QUIET: Option<Stealth> = Some(Stealth { stops: 650, goes_on: 150, holds: true, mutes: true });
 const CLUMSY: Option<Stealth> = Some(Stealth { stops: 850, goes_on: 450, holds: false, mutes: false });
 /// Heeds nobody until they stand between us, and only then does what the game advises.
-const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
+pub const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
 
 /// Makes the most of it, and has only noticed that there is something.
 const WEATHERED: Heed = Heed { sleeps_below: 700, plans: true, sits: true, holds: 30, roars: true, heeds: 100 };
