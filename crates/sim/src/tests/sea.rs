@@ -416,6 +416,18 @@ fn herons_do_not_follow_us_into_a_deep() {
 }
 
 #[test]
+fn their_lamps_give_them_away_at_night() {
+    let known = |kind: FoeKind| {
+        let mut sim = sea(5_000, 0);
+        // The middle of the night.
+        sim.sky.time = DAY_TICKS - DAY[3] / 2;
+        sim.announce(vec![FoeCount { kind, count: 3 }], false);
+        sim.take_events().iter().any(|event| matches!(event, Event::RaidComing { known: true, .. }))
+    };
+    assert!(known(FoeKind::Heron) && known(FoeKind::Host) && !known(FoeKind::Reaver));
+}
+
+#[test]
 fn herons_never_leave_the_water() {
     let mut sim = sea(5_000, 0);
     let ends = |sim: &mut Sim, ahead: i32| sim.route.leg.length = sim.beast.x - sim.route.leg.start + ahead;

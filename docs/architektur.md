@@ -178,12 +178,13 @@ Das Wasser liegt vor den Beinen des Tiers, und wie hoch es steht, ist die ganze 
 
 - **Das Wasser** (`light/water.ts`) ist ein einziger Shader zwischen dem Tier und allem, was im Wasser steht. Er liest die Reihen aus einem Bild (`tide.wave`), spiegelt darin das Bild, das vom Tier samt Stadt ohnehin für Schatten und Licht gemalt wird, und setzt Schaum an Fell, Beine und Wellenkämme. `level` ist seine Höhe über der Straße: am Ufer 5 Reihen, unterwegs 26, in einer Tiefe 126 und mehr, wenn wir zu schwer sind. Er rechnet sie aus den Marken des Bildpuffers. An den Grenzen läuft es als Dünung aus.
 - **Wer dort etwas zeichnet,** fragt `water.wet(x)`, ob da Wasser ist, und `water.surface(x)`, wie hoch es dort gerade steht, Wellen eingerechnet (`still`: ohne Schaukeln, für alles, was auf dem Grund steht). `water.wading` ist die Schicht für alle, die hinter der Oberfläche stehen: Schwimmer und Stelzen.
+- **Rotes Meer:** Mit dem Tier wird auch das Wasser rot (`uRed`), unter dem roten Mond ganz.
 - **Wellen:** Die große kommt dem Schritt voraus, den `Head.Wave` nennt, und ist genau dann da. Ein Stomp schickt zwei Ringe los (`water.stomp`). Höchstens zwei Kämme zugleich.
 - **Das Tier** hebt in der Tiefe den Kopf (`AFLOAT` in `beast/beast.ts`), seine Hufe treten langsamer.
 - **Was das Meer nimmt und gibt** (`life/tides.ts`): der Pfahl vor jeder Tiefe, dessen roter Ring so hoch hängt, wie uns das Wasser käme (`MarkSlot.Over`), Vorräte und Wimpel, die nach einer Welle davontreiben, und der gute Stuhl am Feuer (`Head.Chair`).
 - **Boote und Schwimmer** sind keine eigenen Figuren: `#float` in `life/people.ts` setzt dieselben Leute in ein Boot oder bis zu den Schultern ins Wasser. Fundstellen und Treibgut heben und senken sich mit der Oberfläche.
 - **Staub gibt es dort nicht:** `Particles.spray` wirft stattdessen Wasser auf, Trümmer und Federn schwimmen (`floats`), alles andere versinkt. Blut verteilt sich als Wolke und verblasst (`#cloud` in `red/blood.ts`), Pfeile gehen unter, und das Straßenfeuer brennt auf treibendem Holz.
-- **The Herons** haben in `FOE_LOOKS` `stilts`: Sie stehen in `water.wading`, ihre Bilder sind höher als die Stadt, und umfallen (`topple`) ist ein eigenes Bild mit eigenem Wasser.
+- **The Herons** haben in `FOE_LOOKS` `stilts`: Sie stehen in `water.wading`, ihre Bilder sind höher als die Stadt, und umfallen (`topple`) ist ein eigenes Bild mit eigenem Wasser. Nachts leuchtet unter jedem Umhang eine Laterne (`lantern`).
 
 ### Etwas dazustellen
 

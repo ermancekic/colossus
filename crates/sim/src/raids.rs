@@ -96,6 +96,12 @@ fn stage_of_danger(number: u32) -> usize {
     (number % LEGS).max(calmest) as usize
 }
 
+/// Even in the dark everybody can tell who they are: the earth trembles before the wyrm,
+/// nobody else has a lamp as high as a mast, and the Hosts hum.
+fn unmistakable(kind: FoeKind) -> bool {
+    matches!(kind, FoeKind::Wyrm | FoeKind::Host) || kind.spec().stilts
+}
+
 /// The danger of a leg by its number, whoever it belongs to.
 pub fn danger_of(leg: &Leg, number: u32) -> i32 {
     let harder = (number / LEGS).cast_signed() * DANGER_HARDER;
@@ -214,8 +220,7 @@ impl Sim {
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
         let stilts = foes.iter().any(|party| party.kind.spec().stilts);
         let ahead = if stilts { self.wet_side(ahead, ticks) } else { ahead };
-        // The earth trembles before the wyrm, by night as well.
-        let dark = !self.sees_foes() && foes.iter().all(|party| party.kind != FoeKind::Wyrm);
+        let dark = !self.sees_foes() && !foes.iter().any(|party| unmistakable(party.kind));
         let told = if dark { Vec::new() } else { foes.clone() };
         self.events.push(Event::RaidComing { foes: told, ahead, ticks, known: !dark });
         let at = foes.iter().find(dwells).map(|_| self.beast.x + DWELLS_AHEAD);

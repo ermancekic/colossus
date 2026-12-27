@@ -121,6 +121,8 @@ export interface FigureLook extends FoeLook {
   readonly dust: number | null;
   readonly torch: Bearer | null;
   readonly bell: Bell | null;
+  /** A lamp that swings below a cloak on stilts: from the feet, looking to the right. */
+  readonly lantern?: { readonly x: number; readonly y: number };
   /** Comes out of a house and goes back into one. */
   readonly indoors: boolean;
   /**
@@ -492,6 +494,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     room: 60,
     stride: 14.7,
     reels: null,
+    lantern: { x: -8, y: -197 },
   },
   old_heron: {
     art: [foes['old-heron']],
@@ -501,6 +504,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     room: 70,
     stride: 18,
     reels: { ms: 420, pixels: 6 },
+    lantern: { x: -31, y: -201 },
   },
 };
 

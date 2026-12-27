@@ -407,6 +407,7 @@ export class Foes {
     this.#draw(view, moment, step);
     view.greets = approach(view.greets, 0, step);
     if (view.look.bell) this.#ring(view, view.look.bell, age, moment.clock);
+    if (view.look.lantern) this.#carryLamp(view, view.look.lantern, moment.clock);
     if (view.look.candle) this.#holdCandle(view, moment);
     if (view.sack) view.sack.visible = current[row + FoeSlot.Carry]! > 0;
     if (view.look.sand) this.#wither(view, view.look.sand, moment.clock, step);
@@ -492,6 +493,13 @@ export class Foes {
     view.lane = approach(view.lane, FORWARD.lane, (FORWARD.speed * step) / 1000);
     view.root.zIndex = FORWARD.order;
     this.#home(view, view.place);
+  }
+
+  /** As high as a mast, so that everybody knows who comes. It goes out with whoever falls. */
+  #carryLamp({ act, root, direction, id }: View, { x, y }: NonNullable<FigureLook['lantern']>, clock: number): void {
+    if (act === 'fall') return;
+    const flicker = this.#scene.calm ? 1 : 0.92 + 0.08 * Math.sin(clock * 0.009 + id);
+    this.#lamps.shine(root.x + direction * x, root.y + y, 46, LAMPLIGHT, 0.85 * flicker);
   }
 
   /** The moment in which the bell strikes, is lifted or set down, and the light of his lamp. */

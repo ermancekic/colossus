@@ -483,7 +483,7 @@ export async function createWorld(
     land.swelter = shade.swelter;
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
     attempt('water', () => {
-      water.update(moment, camera, beast.thrust, beast.hooves, calm);
+      water.update(moment, camera, tide, beast.thrust, beast.hooves, calm);
       beast.wades = water.wet(0) ? water.level : 0;
     });
     // Under the Red Colossus the ground trembles at every step.

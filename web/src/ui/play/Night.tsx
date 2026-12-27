@@ -4,6 +4,7 @@ import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
 import { isStill } from './danger';
 import { isRestful, placeOf } from './dunes';
+import { isWading } from './tide';
 import { woodOf } from './wood';
 
 /**
@@ -14,8 +15,8 @@ export function Circle() {
   const circle = useHud((hud) => {
     const { sky, beast, land } = hud;
     const stands = isStill(beast);
-    // Whoever stops before the edge of the wood loses somebody there.
-    const may = (stands || isRestful(hud)) && !woodOf({ land })?.edge;
+    // Whoever stops before the edge of the wood loses somebody there, and in a deep the waves find us.
+    const may = (stands || isRestful(hud)) && !woodOf({ land })?.edge && !isWading(hud);
     return sky.circle !== null && may && { left: t.format.span(sky.circle), stands };
   });
   if (!circle) return null;

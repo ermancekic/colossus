@@ -11,6 +11,7 @@ import { onGround, type Camera } from '../camera';
 import { DITHER } from '../land/paint';
 import { lerp, smoothstep } from '../math';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import type { Tide } from '../red/tide';
 import type { Moment, TextureStore } from '../scene';
 
 const SEA = BIOME.indexOf('sea');
@@ -36,6 +37,8 @@ const STOMP = { high: 26, runs: 11, fades: 300 } as const;
 /** Rows of a wave as high as it always is, and more for every permille we are too heavy. Units from its crest to where it ends. */
 const CREST = { least: 20, by: 0.16, most: 52, wide: 58 } as const;
 
+/** So much of it turns red with the beast, and once the moon is red. */
+const RED = { crimson: 0.12, reign: 0.9 } as const;
 /** Rows of the picture, and from the beginning of one of them to that of the next below it. */
 const PICTURE = { width: 320, height: 40, apart: 40 } as const;
 /** The picture of the beast that is turned upside down: its size, and where its centre on the ground lies in it. */
@@ -64,10 +67,13 @@ uniform vec4 uCrests;
 uniform vec4 uBeast;
 /** Columns of its four feet. */
 uniform vec4 uFeet;
+/** How much of it is blood: under the red moon the sea is red. */
+uniform float uRed;
 ${DITHER}
 const vec3 BELOW = vec3(0.341, 0.624, 0.663);
 const vec3 DEPTHS = vec3(0.208, 0.502, 0.557);
 const vec3 FOAM = vec3(0.92, 0.97, 0.96);
+const vec3 BLOOD = vec3(0.8, 0.13, 0.17);
 float crest(vec2 wave, float x) {
   float far = (x - wave.x) / ${CREST.wide.toFixed(1)};
   // Steeper on the side to which it runs.
@@ -111,6 +117,7 @@ void main() {
   float rough = crest(uCrests.xy, cell.x) + crest(uCrests.zw, cell.x);
   float foam = max(max(fur, legs) * 1.6, 0.16 * rough) + 0.4 * sin(cell.x * 0.7 + time * 3.0);
   if (down < foam) color = FOAM;
+  color = mix(color, dot(color, vec3(0.3, 0.59, 0.11)) * BLOOD, uRed);
   finalColor = vec4(color, 1.0);
 }`;
 
@@ -155,6 +162,7 @@ export class Water {
         uCrests: { value: new Float32Array(4), type: 'vec4<f32>' },
         uBeast: { value: new Float32Array(4), type: 'vec4<f32>' },
         uFeet: { value: new Float32Array(4), type: 'vec4<f32>' },
+        uRed: { value: 0, type: 'f32' },
       },
       { uMirror: first!.source },
     );
@@ -199,7 +207,14 @@ export class Water {
   }
 
   /** `thrust`: columns the body is ahead of its place. `feet`: of the beast, units from its centre. */
-  update(moment: Moment, camera: Camera, thrust: number, feet: readonly number[], calm: boolean): void {
+  update(
+    moment: Moment,
+    camera: Camera,
+    { crimson, reign }: Tide,
+    thrust: number,
+    feet: readonly number[],
+    calm: boolean,
+  ): void {
     const { current } = moment.frame;
     this.#clock += moment.dt / 1000;
     this.#shores(current, moment.beastX);
@@ -218,6 +233,7 @@ export class Water {
     uniforms.uAlong[1] = calm ? 0 : this.#clock;
     uniforms.uSea.set([this.level, this.#from, this.#to, 0.5]);
     uniforms.uWedge = this.#wedge;
+    uniforms.uRed = lerp(RED.crimson * crimson, RED.reign, reign);
     const [one, two] = this.#crests;
     uniforms.uCrests.set([one?.x ?? 0, one?.height ?? 0, two?.x ?? 0, two?.height ?? 0]);
     uniforms.uFeet.set(feet.slice(0, 4));
