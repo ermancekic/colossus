@@ -1,9 +1,11 @@
 //! One test per rule that players rely on.
 
+mod night;
 mod ruins;
 mod sky;
 mod town;
 mod war;
+mod weather;
 
 use crate::Sim;
 use crate::api::*;

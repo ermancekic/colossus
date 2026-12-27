@@ -33,7 +33,7 @@ impl Player {
             }
             BeastMotion::Shaking if !beast.bracing => todo.push(Command::Brace { on: true }),
             BeastMotion::Shaking => {}
-            _ if beast.bracing && !self.still => todo.push(Command::Brace { on: false }),
+            _ if beast.bracing && !self.still && !self.leans => todo.push(Command::Brace { on: false }),
             _ => {}
         }
     }
@@ -61,6 +61,7 @@ impl Player {
 
     pub(super) fn set_pace(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (travel, hud) = (self.habits.travel, view.hud);
+        let circle = self.waits_for_circle(view);
         let beast = &hud.beast;
         let lead = hud.frost.distance;
         let chased = lead < travel.flees;
@@ -68,6 +69,7 @@ impl Player {
         let spare = lead - travel.flees - 200 - hud.route.journey_left / 16;
         let ahead = spare > 0;
         let (tired, fresh) = travel.rests;
+        let tired = if ahead { self.rests_below(view, tired) } else { tired };
         let grazes = self.habits.care.feeds_below > 0
             && hud.route.grass >= PASTURE
             && beast.satiety < self.habits.care.feeds_below * 6 / 10;
@@ -78,8 +80,8 @@ impl Player {
         let begins = beast.stamina < if chased { tired / 2 } else { tired } || spare > MEAL_TAKES && grazes;
         let goes_on = beast.stamina < if ahead { fresh } else { fresh * 6 / 10 } || ahead && grazes;
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
-        // To grant a wish it is enough to stand for a moment.
-        let pauses = wishes(Wish::Rest) && ahead && !fights;
+        // To grant a wish it is enough to stand for a moment, and for a story, too.
+        let pauses = ahead && !fights && (wishes(Wish::Rest) || circle);
 
         let behind = hud.alerts.iter().any(|alert| alert.code == AlertCode::FallingBehind);
         let pace = match () {

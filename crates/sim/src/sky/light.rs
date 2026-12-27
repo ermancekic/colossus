@@ -31,7 +31,7 @@ impl Sim {
         if let Some(light) = self.sky.light {
             self.come_closer(light);
         } else if let Some(left) = self.sky.light_in {
-            self.sky.light_in = Some(left.saturating_sub(1)).filter(|_| self.is_dark());
+            self.sky.light_in = self.is_dark().then(|| left.saturating_sub(1));
             let busy = self.in_danger() || self.tales.asks() || !self.sky_may_speak();
             if left == 0 && !busy {
                 self.see_light();
@@ -86,6 +86,6 @@ impl Sim {
             self.events.push(Event::LightReached { kind });
         }
         let gone = light.known && light.kind == LoneLight::Nothing || ahead < -LIGHT_BEHIND;
-        self.sky.light = Some(light).filter(|_| !gone);
+        self.sky.light = (!gone).then_some(light);
     }
 }
