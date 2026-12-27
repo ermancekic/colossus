@@ -79,8 +79,8 @@ uniform vec3 uQuake[2];
 ${DITHER}
 ${PALE_BEHIND_FROST}
 ${DUSK}
-${VEIL}
 ${BLOTCHES}
+${VEIL}
 
 /** Whether this pixel is frozen: beyond the edge all of it, before it more and more patches. */
 bool icy(vec2 cell, float grain) {
@@ -197,6 +197,7 @@ void main() {
   if (uVeil.a > 0.0) {
     float thick = veiled(vec2(column, uDepth.y + uHere.w - cell.y), uDepth.x);
     color.rgb = mix(color.rgb, uVeil.rgb * color.a, floor(thick * 40.0 + grain) / 40.0);
+    if (uRain.z > 0.0) color.rgb += color.a * thick * drizzle(vec2(column, uDepth.y + uHere.w - cell.y));
   }
 #ifdef SEAM
   if (uRime.z == 0.0) color = pale(color, icy(cell, grain) ? -1e4 : 1e4, grain);

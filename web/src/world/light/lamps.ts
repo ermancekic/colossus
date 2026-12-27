@@ -10,11 +10,11 @@ import {
 import type { Camera } from '../camera';
 import { MOON, moonHeight } from '../land/land';
 import { mixColor } from '../math';
-import { pixelMesh, type PixelMesh } from '../pixels';
+import { pixelMesh } from '../pixels';
 import type { Moment } from '../scene';
 import { discs } from './discs';
 import type { Hours } from './hours';
-import { MOONLIGHT, moonlight } from './moonlight';
+import { MOONLIGHT, moonlight, moonlit } from './moonlight';
 
 /**
  * Twice what is there, times what is laid over it: a middling grey leaves it as
@@ -37,7 +37,7 @@ uniform float uCold;
 uniform float uFrost;
 const vec3 ICE = vec3(0.92, 1.02, 1.1);
 void main() {
-  vec3 light = moonlight(vPixel.y);
+  vec3 light = moonlight(vPixel);
   float near = uCold * exp(-max(0.0, vPixel.x - uFrost) / 170.0);
   finalColor = vec4(0.5 * max(light, mix(light, ICE, 0.8 * near)), 1.0);
 }`;
@@ -47,7 +47,7 @@ const MOST = 40;
 /** A light reaches further than the glow around its flame. */
 const REACHES = 1.35;
 /** Whatever a lamp shines on has its own colors again, and a little more than those. */
-const BRIGHT = 1.28;
+const BRIGHT = 1.24;
 /** So much of the color of the flame falls on what is around it. */
 const COLORED = 0.55;
 const MOONSHINE = { radius: 190, color: 0xcfe0ff, strength: 0.5 } as const;
@@ -71,7 +71,6 @@ export class Lamps {
   readonly #hours: Hours;
   readonly #target = RenderTexture.create({ width: 1, height: 1, scaleMode: 'nearest' });
   readonly #stage = new Container({ label: 'night' });
-  readonly #night: PixelMesh;
   readonly #uniforms;
   readonly #discs: (radius: number) => Texture;
   readonly #moon: Sprite;
@@ -89,7 +88,6 @@ export class Lamps {
       { uCold: { value: 0, type: 'f32' }, uFrost: { value: 0, type: 'f32' } },
       { moonlight },
     );
-    this.#night = mesh;
     this.#uniforms = uniforms;
     this.#discs = discs();
     const add = () => {
@@ -115,7 +113,6 @@ export class Lamps {
     const [columns, rows] = [Math.ceil(width / zoom) + 2, Math.ceil(height / zoom) + 2];
     this.#target.resize(columns, rows);
     this.view.scale.set(zoom);
-    this.#night.position.set(0, 0);
     this.#uniforms.uSize.set([columns, rows]);
   }
 
@@ -139,7 +136,13 @@ export class Lamps {
     const { radius, color, strength } = MOONSHINE;
     this.#show(
       this.#moon,
-      { x: home + MOON.x, y: -moonHeight(camera), radius, color, strength: strength * night },
+      {
+        x: home + MOON.x,
+        y: -moonHeight(camera),
+        radius,
+        color,
+        strength: strength * night * moonlit(middle + home + MOON.x),
+      },
       middle,
       line,
     );
@@ -150,7 +153,7 @@ export class Lamps {
     this.#sprites.forEach((sprite, i) => {
       const light = seen[i];
       sprite.visible = light !== undefined;
-      if (light) this.#show(sprite, light, middle, line);
+      if (light) this.#show(sprite, { ...light, strength: light.strength * dark }, middle, line);
     });
   }
 
@@ -163,6 +166,6 @@ export class Lamps {
     sprite.texture = this.#discs(radius * REACHES);
     sprite.position.set(Math.round(middle + x), Math.round(line + y));
     sprite.tint = mixColor(0x000000, mixColor(0xffffff, color, COLORED), BRIGHT / 2);
-    sprite.alpha = Math.min(1, strength * (sprite === this.#moon ? 1 : this.#hours.dark));
+    sprite.alpha = Math.min(1, strength);
   }
 }

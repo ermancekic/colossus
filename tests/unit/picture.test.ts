@@ -1,6 +1,6 @@
 import { Sprite } from 'pixi.js';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { city } from '../../web/src/assets/manifest';
+import { city, fx } from '../../web/src/assets/manifest';
 import { loadSession } from '../../web/src/game/session';
 import { Head } from '../../web/src/generated/layout';
 import {
@@ -11,9 +11,11 @@ import {
   LONE_LIGHT,
   WEATHER,
   type BuildingKind,
+  type Weather,
 } from '../../web/src/generated/types';
 import type { GameSession } from '../../web/src/sim/contract';
 import { People } from '../../web/src/world/life/people';
+import { WeatherView } from '../../web/src/world/light/weather';
 import { War } from '../../web/src/world/war';
 import { type Built, edited, read, type State, underSky } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
@@ -143,6 +145,76 @@ describe.each([1_200, 2_800])('the sky %i ticks after dawn', (time) => {
       screen.show(session);
       screen.run(4_000);
     }
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('a front', () => {
+  /** With its near edge so many units before the beast and its far one so many. */
+  const facing = (kind: Weather, from: number, to: number, gust = 90) =>
+    edited(save, (state) => {
+      underSky(state, 1_200, kind);
+      const { x } = state.beast;
+      Object.assign(state.sky!.front!, { from: x + 1_000 * from, to: x + 1_000 * to, gust });
+      if (from > 0) state.sky!.front!.state = 'Ahead';
+    });
+  const seen = vi.spyOn(WeatherView.prototype, 'update');
+  const weather = () => seen.mock.contexts.at(-1) as WeatherView;
+
+  test.each(WEATHER)('of %s comes, passes over us and leaves us behind', (kind) => {
+    for (const [from, to] of [
+      [1_500, 1_700],
+      [90, 700],
+      [-700, 60],
+    ] as const) {
+      screen.show(facing(kind, from, to));
+      screen.run(8_000);
+      expect(weather()).toMatchObject({ showing: kind, shown: 1 });
+    }
+    // The game has forgotten it by now.
+    expect(weather().kind).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  test('is as strong where the beast stands as the game says, and moves as fast', () => {
+    const session = facing('rain', 40, 700);
+    screen.show(session);
+    for (let i = 0; i < 30; i++) {
+      screen.run(500);
+      const { from, to, power, road } = weather();
+      expect(weather().at(0)).toBeCloseTo(power, 1);
+      const x = session.frame.current[Head.BeastX]! / 1_000;
+      expect(Math.abs(road.from - (from - x))).toBeLessThan(3);
+      expect(road.to - road.from).toBeCloseTo(to - from);
+    }
+    // How fast it goes on without the game is written down a second time in the picture.
+    const before = weather().from;
+    screen.run(5_000);
+    expect(before - weather().from).toBeCloseTo(40, 0);
+  });
+
+  test('brings a gust with leaves, but never more than the picture can bear', () => {
+    screen.show(facing('storm', -600, 600, 30));
+    const leaves: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      screen.run(400);
+      leaves.push(screen.find('air', fx.leaf).length);
+    }
+    expect(Math.max(...leaves)).toBeGreaterThan(15);
+    expect(Math.max(...leaves)).toBeLessThanOrEqual(60);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  test('of fog is torn open by a roar', () => {
+    const session = facing('fog', -600, 600);
+    screen.show(session);
+    screen.run(500);
+    expect(weather().torn.open).toBe(0);
+    expect(session.send({ do: 'roar' }).ok).toBe(true);
+    screen.run(3_000);
+    expect(weather().torn.open).toBeGreaterThan(0.9);
+    screen.run(13_000);
+    expect(weather().torn.open).toBe(0);
     expect(errors).not.toHaveBeenCalled();
   });
 });

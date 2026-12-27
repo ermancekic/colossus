@@ -14,7 +14,8 @@ const RUST: Shade = [0.5, 0.16, 0.13, 0.26];
 const REIGN: Shade = [0.12, 0.03, 0.065, 0.9];
 /** The blue of a night that still lets every mountain be seen, and the light of a red sun. The night takes most of the light elsewhere, see light/moonlight.ts. */
 const NIGHT: Shade = [0.2, 0.22, 0.44, 0.34];
-const RED_SUN: Shade = [0.98, 0.43, 0.24, 0.34];
+const SETTING_SUN: Shade = [0.98, 0.43, 0.24, 0.34];
+const RISING_SUN: Shade = [1, 0.62, 0.52, 0.3];
 
 /** What the burning sky adds to whatever was bright by day, on the planes that show it. */
 const EMBERS = [0.27, 0.075, 0.1] as const;
@@ -43,7 +44,7 @@ export const tints = { cloud: WHITE, wayside: WHITE, dust: WHITE, smoke: WHITE }
 type Tinted = keyof typeof tints;
 
 const TINTS: Record<Tinted, { rust: number; reign: number; night: number; red: number }> = {
-  cloud: { rust: 0xf2b2a3, reign: 0x421c26, night: 0x8488c0, red: 0xffb596 },
+  cloud: { rust: 0xf2b2a3, reign: 0x421c26, night: 0x8488c0, red: 0xffc0a2 },
   /** What stands by the wayside keeps enough light to be found. */
   wayside: { rust: 0xffe6dc, reign: 0xa8747a, night: WHITE, red: 0xffe2cc },
   /** Dust has no light of its own: in the end it is hardly more than a shadow on the path. */
@@ -62,12 +63,12 @@ function over(there: Float32Array, [r, g, b, amount]: Shade, part: number): void
 }
 
 /** Once for every picture, before anything takes its colors from here. */
-export function setDusk({ crimson, reign }: Tide, { night, red }: Hours): void {
+export function setDusk({ crimson, reign }: Tide, { night, red, rises }: Hours): void {
   const { uDusk, uEmbers } = dusk.uniforms;
   for (let i = 0; i < 3; i++) uEmbers[i] = EMBERS[i]! * reign;
   for (let i = 0; i < 3; i++) uDusk[i] = lerp(RUST[i]!, REIGN[i]!, reign);
   uDusk[3] = lerp(RUST[3] * crimson, REIGN[3], reign);
-  over(uDusk, RED_SUN, red);
+  over(uDusk, rises ? RISING_SUN : SETTING_SUN, red);
   over(uDusk, NIGHT, night);
   for (const name of TINTED) {
     const tint = TINTS[name];
