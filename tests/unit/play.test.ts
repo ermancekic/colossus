@@ -9,7 +9,7 @@ import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
 import { CLAIMS, foldedOf, forkWaits, givesWay, share, type Hands } from '../../web/src/ui/play/slot';
-import { adviceOf, callsOf, deafTo } from '../../web/src/ui/play/Hush';
+import { adviceOf, callsOf, deafTo, losesUsIn } from '../../web/src/ui/play/Hush';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -151,6 +151,19 @@ test('against those who only listen one thing calls after the other, and the adv
   expect(adviceOf(listening([HUSHED], { pace: 'rest' }, { arms: true }))).toBe('It ends when nobody is left to wake.');
   // But weapons rest, too, as long as everybody holds on: they lose us all the same.
   expect(adviceOf(listening([HUSHED], { pace: 'rest', bracing: true }, { arms: true }))).toBe('Nobody breathes.');
+});
+
+test('how long until they lose us is only told once that is certain', () => {
+  const land = (causes: string[]) => ({
+    land: { gauge: 'stir', awake: true, ticks: 250, causes: causes.map((cause) => ({ cause })) },
+  });
+  const still = { pace: 'rest' };
+  expect(losesUsIn(listening([HUSHED], still, {}, land(['pace'])), true)).toBe(250);
+  expect(losesUsIn(listening([HUSHED], still, {}, land(['pace'])), false), 'it still rolls to a halt').toBeNull();
+  // One blow more or less, and it would be quite another time.
+  expect(losesUsIn(listening([HUSHED], still, {}, land(['pace', 'fighting'])), true)).toBeNull();
+  expect(losesUsIn(listening([HUSHED], still, { arms: true }, land(['pace'])), true)).toBeNull();
+  expect(losesUsIn(listening([HUSHED], { ...still, bracing: true }, { arms: true }, land(['pace'])), true)).toBe(250);
 });
 
 test('right before the border nobody is told to stand still any more', () => {
