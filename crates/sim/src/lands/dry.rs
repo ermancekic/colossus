@@ -236,9 +236,10 @@ impl Sim {
         }
     }
 
-    /// How many of them walk about tonight or are still on their way.
+    /// How many of them walk about tonight or are still on their way. As long as somebody
+    /// else is here they only wait.
     pub(super) fn dry_tonight(&self) -> u32 {
-        if !self.lands.desert.dark {
+        if self.night() < DRY_DARK {
             return 0;
         }
         let up = self.war.foes.iter().filter(|foe| foe.walks_dry() && foe.hostile()).count() as u32;

@@ -783,6 +783,15 @@ fn a_cleared_leg_has_a_quiet_night_and_only_then_somebody_tells_a_story() {
 }
 
 #[test]
+fn nobody_is_told_of_a_quiet_night_while_they_wait_for_the_clan_to_leave() {
+    let mut sim = dusk(2_400, -700);
+    sim.sky.time += 100;
+    sim.announce(vec![FoeCount { kind: FoeKind::Archer, count: 2 }], false);
+    run(&mut sim, 1);
+    assert!(!sim.lands.desert.dark && land(&sim).tonight == 8);
+}
+
+#[test]
 fn the_dry_and_the_clan_never_come_together() {
     // With axes on the way nobody gets up, however long we stand there.
     let mut sim = dunes(0, 4);
