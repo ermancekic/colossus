@@ -154,7 +154,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
   const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
   const liftOf = (id: number | null): LiftState => {
     const lift = id === null ? null : session.building(id);
-    return !lift ? 'gone' : lift.progress < 1000 ? 'unfinished' : 'broken';
+    if (!lift) return 'gone';
+    if (lift.improving) return 'improving';
+    return lift.progress < 1000 ? 'unfinished' : 'broken';
   };
   const remedyOf = ({ code, subject }: Alert) => {
     if (code === 'attack') return t.war.remedy(armed, shakes);
@@ -208,7 +210,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
                     aboard,
                     person: nameOf(people[0] ?? subject),
                     count: people.length + buildings.length,
-                    building: buildings.length > 0 ? (session.building(buildings[0]!)?.kind ?? null) : null,
+                    building: buildings.length > 0 ? session.building(buildings[0]!) : null,
                     missing,
                     worst: level > 2,
                     lift: code === 'no_lift' ? liftOf(subject) : 'gone',

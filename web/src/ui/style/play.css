@@ -1225,6 +1225,14 @@
 .stock > .sprite {
   flex: none;
 }
+/* The price at its right end, below the name of the next one down. */
+.improve {
+  width: 100%;
+  justify-content: flex-start;
+}
+.improve > .cost {
+  margin-left: auto;
+}
 .state {
   display: flex;
   align-items: start;

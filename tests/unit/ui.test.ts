@@ -45,7 +45,7 @@ test('what was improved is called by its name, and is the first to be named when
   const hit = (id: number, kind: BuildingKind, name: string | null) =>
     ({ ev: 'building_damaged', id, kind, name, hp: 300 }) as const;
   const improved = { ev: 'building_improved', id: 1, kind: 'house', name: 'Lowell' } as const;
-  expect(t.events.building_improved([improved], 'Bramble')).toBe('The sign is up: Lowell’s Longhouse.');
+  expect(t.events.building_improved([improved], 'Bramble')).toBe('Lowell’s Longhouse stands.');
   const some = [hit(2, 'tent', null), hit(1, 'house', 'Lowell')];
   expect(t.events.building_damaged(some, 'Bramble')).toBe('Damaged: Tent and Lowell’s Longhouse.');
   const many = [hit(3, 'drum', null), hit(4, 'nest', null), ...some];

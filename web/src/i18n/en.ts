@@ -78,13 +78,49 @@ const buildings: Record<BuildingKind, string> = {
   ballista: 'Ballista',
   kettle: 'Pitch Kettle',
 };
+
 /** What they become when they are improved. */
-const improved: Partial<Record<BuildingKind, string>> = {
-  tent: 'Cabin',
-  house: 'Longhouse',
-  lift: 'Windlass',
-  garden: 'Covered Garden',
-  deck: 'Braced Deck',
+interface Better {
+  name: string;
+  effect: (then: BuildingSpec) => string;
+  /** Before it is paid for: what is better than now, and what speaks against it. */
+  gain: (then: BuildingSpec, now: BuildingSpec) => string;
+  catch: string;
+}
+const moreBeds = (then: BuildingSpec, now: BuildingSpec) =>
+  `${many(then.beds, 'bed', 'beds')} instead of ${f.number(now.beds)}, on the same ground.`;
+const improved: Partial<Record<BuildingKind, Better>> = {
+  tent: {
+    name: 'Cabin',
+    effect: (b) => `${many(b.beds, 'bed', 'beds')} behind planks, and a window with a light in it.`,
+    gain: moreBeds,
+    catch: 'Planks weigh more than cloth.',
+  },
+  house: {
+    name: 'Longhouse',
+    effect: (b) => `${many(b.beds, 'bed', 'beds')} under one long roof. Heavy.`,
+    gain: moreBeds,
+    catch: 'More mouths, and more of us worth a raid.',
+  },
+  lift: {
+    name: 'Windlass',
+    effect: (b) => `${f.number(b.slots)} gatherers climb down here, a third faster than on a bare rope.`,
+    gain: (then, now) =>
+      `Room for ${f.number(then.slots)} gatherers instead of ${f.number(now.slots)}, and the rope runs a third faster.`,
+    catch: 'Whoever hangs on it builds nothing.',
+  },
+  garden: {
+    name: 'Covered Garden',
+    effect: (b) => `${f.number(b.slots)} gardeners grow food under glass, in any cold.`,
+    gain: () => 'Grows one and a half times as fast, and no cold stops it.',
+    catch: 'It pays off late. How long is the road?',
+  },
+  deck: {
+    name: 'Braced Deck',
+    effect: () => 'Carries a second level on braces. When the beast shakes, more of it stays up there.',
+    gain: () => 'What stands up there takes far less harm, and people have a rail.',
+    catch: 'An empty deck only gets heavier.',
+  },
 };
 
 /** Only what has been improved bears a name. */
@@ -92,7 +128,7 @@ interface House {
   kind: BuildingKind;
   name: string | null;
 }
-const called = ({ kind, name }: House) => (name ? `${name}’s ${improved[kind]}` : buildings[kind]);
+const called = ({ kind, name }: House) => (name ? `${name}’s ${improved[kind]!.name}` : buildings[kind]);
 /** The same within a sentence, and at its beginning. */
 const theHouse = (house: House) => (house.name ? called(house) : `the ${called(house)}`);
 const TheHouse = (house: House) => (house.name ? called(house) : `The ${called(house)}`);
@@ -124,6 +160,8 @@ function buildingsOf(list: readonly House[]): string {
   const count = `${f.number(list.length)} buildings`;
   return worst ? `${count}, ${called(worst)} among them` : count;
 }
+/** Whoever loses such a house loses somebody once more. */
+const andSign = (list: readonly House[]) => (list.length === 1 && list[0]!.name ? ', sign and all' : '');
 const DEAR: readonly BuildingKind[] = [
   'lift',
   'altar',
@@ -275,11 +313,11 @@ const events: EventTexts = {
   site_empty: () => 'Nothing left to gather there.',
   building_placed: (list) => `Work begins: ${f.list(list.map((e) => buildings[e.kind]))}.`,
   building_done: (list) => `Finished: ${named(list)}.`,
-  building_improved: (list) => `The sign is up: ${named(list)}.`,
+  building_improved: (list) => `${named(list)} ${list.length > 1 ? 'stand' : 'stands'}.`,
   building_damaged: (list) => `Damaged: ${buildingsOf(list)}.`,
   building_repaired: (list) => `Mended: ${buildingsOf(list)}.`,
   building_lost: (list) => {
-    if (list[0]!.thrown) return `Lost: ${buildingsOf(list)}.`;
+    if (list[0]!.thrown) return `Lost: ${buildingsOf(list)}${andSign(list)}.`;
     const back = list.reduce<Goods>((sum, e) => sum.map((amount, i) => amount + e.back[i]!) as Goods, [0, 0, 0, 0]);
     const kept = f.goods(back, goods);
     return `Taken down: ${buildingsOf(list)}.${kept && ` ${kept} back.`}`;
@@ -397,7 +435,7 @@ const events: EventTexts = {
   fire_breaks_out: (list) =>
     list.length > MANY ? `${f.number(list.length)} buildings are on fire.` : `Fire: ${named(list)}.`,
   fire_out: (list) => `The fire is out: ${named(list)}.`,
-  burnt_down: (list) => `Burned to the ground: ${named(list)}.`,
+  burnt_down: (list) => `Burned to the ground: ${named(list)}${andSign(list)}.`,
   buried: ([e]) => `${e!.name} lies by the road, under stones, with a light.`,
   unburied: ([e]) => `${e!.name} is still lying there. The crows have noticed.`,
   encounter_ahead: () => 'Something is waiting by the road ahead.',
@@ -530,9 +568,18 @@ const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved
 /** So few that nobody dances. */
 const FEW = 3;
 
-export type LiftState = 'gone' | 'broken' | 'unfinished';
+/** The houses that still bear a name at the end. */
+function signs(houses: readonly House[], arrived: boolean): string {
+  const some = houses.slice(0, MANY).map(called);
+  const more = houses.length - some.length;
+  const all = f.list(more > 0 ? [...some, `${f.number(more)} more with a name above the door`] : some);
+  const one = houses.length === 1;
+  return arrived ? `${all} came all the way with us.` : `${all} ${one ? 'stands' : 'stand'} empty.`;
+}
+
 /** Why nothing can be done at the altar. */
-export type AltarTrouble = LiftState;
+export type AltarTrouble = 'gone' | 'broken' | 'unfinished';
+export type LiftState = AltarTrouble | 'improving';
 
 export interface AlertFacts {
   beast: string;
@@ -547,8 +594,8 @@ export interface AlertFacts {
   missing: Goods;
   /** Foes among the houses. */
   aboard: number;
-  /** What kind of building it is about, the first of them. */
-  building: BuildingKind | null;
+  /** The building it is about, the first of them. */
+  building: House | null;
   /** It cannot get any worse. */
   worst: boolean;
   /** Why no rope hangs down. */
@@ -1129,14 +1176,43 @@ export const t = {
     sendHands: 'Send hands',
     sendHandsAbout: 'Calls somebody off a post, and back once everything stands.',
     stored: 'Holds',
+    improving: 'Improving',
+    /** What it is going to be. */
+    becomes: (kind: BuildingKind) => `Will be a ${improved[kind]!.name}`,
+    /** The sign above the door bears the name of one of our dead. */
+    memory: (name: string, fate: string) => `Named after ${name}: ${fate}.`,
     move: 'Move',
     moveAbout: 'Costs nothing but time.',
+    moveLater: 'Not as long as the scaffold stands.',
     demolish: 'Take down',
     refund: (refund: string) => (refund ? `Gives back ${refund}` : 'Gives nothing back'),
     sure: 'Really?',
     /** Nothing comes back. */
     sureOfNothing: 'Really? For nothing',
     running: 'All is well here',
+  },
+
+  /** On the button that makes something better of a building, and in its tip. */
+  improve: {
+    name: 'Improve',
+    better: improved,
+    /** It takes the wood out of the stores, but weighs more than before for good. */
+    weight: (more: number, cost: Goods, now: number) =>
+      `${f.number(more)} heavier for good. The ${f.goods(cost, goods)} for it weigh ${f.number(now)} already.`,
+    /** `open`: it does its work meanwhile. */
+    takes: (time: string | null, open: boolean) => {
+      if (!time) return 'Nobody has time to build it now.';
+      return open ? `Done in about ${time}. It holds meanwhile.` : `Closed for about ${time}.`;
+    },
+    leaves: (wood: number, fire: number) =>
+      `Leaves ${f.number(wood)} wood. The next fire on the road takes ${f.number(fire)}.`,
+    /** Why it has to wait. */
+    waits: {
+      fight: 'Not while they are upon us.',
+      shakes: 'Not while the beast shakes.',
+      worn: 'First it has to be whole. Builders put out fires and mend walls.',
+      rope: 'Somebody still needs that rope. The horn (H) calls them home.',
+    },
   },
 
   troubles: {
@@ -1174,7 +1250,7 @@ export const t = {
     climb: (when: string | null, beds: number, count: number, bed: BedToCome | null) => {
       const ready =
         bed &&
-        `the ${bed.grade > 0 ? improved[bed.kind] : buildings[bed.kind]}${bed.ticks === null ? '' : `, ${f.span(bed.ticks)}`}`;
+        `the ${bed.grade > 0 ? improved[bed.kind]!.name : buildings[bed.kind]}${bed.ticks === null ? '' : `, ${f.span(bed.ticks)}`}`;
       if (beds === 0 && ready) return `They wait for ${ready}.`;
       const who = beds < count ? `${f.number(beds)} of them` : 'They';
       const more = beds < count ? (ready ? ` More wait for ${ready}.` : ' There is no bed for more.') : '';
@@ -1446,7 +1522,7 @@ export const t = {
     falling_behind: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} falling behind`,
     fork_soon: () => 'Fork ahead',
     no_builders: ({ building, count }) =>
-      `Nobody has time to build${count === 1 && building ? `: ${buildings[building]}` : ''}`,
+      `Nobody has time to build${count === 1 && building ? `: ${called(building)}` : ''}`,
     hounds: () => 'Pale Hounds are here',
     demand: ({ beast }) => `${beast} wants a life`,
     attack: ({ aboard }) => `${many(aboard, 'foe', 'foes')} among the houses`,
@@ -1455,14 +1531,13 @@ export const t = {
     wounded: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} badly wounded`,
     unburied: () => 'Our dead are still lying there',
     no_lift: ({ missing, lift }) => {
+      if (lift === 'improving') return `No rope until the ${improved.lift!.name} stands`;
       if (lift !== 'gone') return lift === 'broken' ? 'The Rope Lift is broken' : 'The Rope Lift is not finished';
       const wanted = f.goods(missing, goods);
       return wanted ? `No Rope Lift, and ${wanted} missing` : 'No Rope Lift: nobody can climb down';
     },
     idle: ({ building, count }) =>
-      count === 1 && building
-        ? `Nobody works here: ${buildings[building]}`
-        : `${f.number(count)} buildings stand still`,
+      count === 1 && building ? `Nobody works here: ${called(building)}` : `${f.number(count)} buildings stand still`,
     stirring: ({ awake, brief }) => (awake ? 'They are awake' : brief ? gauges.stir.warnsBriefly : gauges.stir.warns),
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
@@ -1513,6 +1588,7 @@ export const t = {
     gone: 'Build a new one. If wood is missing, take something down.',
     broken: 'A little wood mends it. If there is none, take something down.',
     unfinished: 'Nobody can climb down before that. Builders see to it.',
+    improving: 'Builders are at it. Nobody can climb down before that.',
   } satisfies Record<LiftState, string>,
 
   bristling: {
@@ -1537,6 +1613,10 @@ export const t = {
     row: {
       title: 'The back is short',
       text: 'Build side by side. A gap of one column is too narrow for anything.',
+    },
+    improve: {
+      title: 'No room, but wood',
+      text: 'What stands already can be made better once. Click a house and improve it: more beds on the same ground, and a name above the door.',
     },
     lookout: {
       title: 'Your lookout stands empty',
@@ -1738,7 +1818,7 @@ export const t = {
       ],
       building: [
         'Building',
-        'The back is short: build side by side, then on High Decks above. Whoever has no post is a builder. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
+        'The back is short: build side by side, then on High Decks above. Whoever has no post is a builder. Some of what stands can be improved once, and then it bears a name. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
       ],
       lands: [
         'The lands',
@@ -1833,7 +1913,12 @@ export const t = {
       arrived_red: 'The Red Colossus',
     },
     /** How it came to this, in a few sentences. */
-    story: ({ kind, cause, leaves, record }: Outcome, beast: string, leg: number): string[] => {
+    story: (
+      { kind, cause, leaves, record }: Outcome,
+      beast: string,
+      leg: number,
+      houses: readonly House[],
+    ): string[] => {
       const alive = record.book.filter((named) => !named.fate).map((named) => named.name);
       const taken = [
         record.offered > 0 && `was given ${many(record.offered, 'life', 'lives')}`,
@@ -1849,6 +1934,7 @@ export const t = {
             : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
         ...record.tales.filter((ending) => GREAT.has(ending)).map((ending) => deedsOfTheRoad[ending]),
+        houses.length > 0 ? signs(houses, cause === null) : '',
         taken.length > 0 ? `${beast} ${f.list(taken)}.` : '',
       ].filter(Boolean);
     },

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Hud } from '../../generated/types';
+import type { Event, Hud } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
-import { t } from '../../i18n';
+import { GOODS, t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { ViewState } from '../../game/view-state';
 import { useGame } from '../game';
@@ -21,6 +21,13 @@ const alerted = (hud: Hud, code: Hud['alerts'][number]['code']) => hud.alerts.so
 const TILTED = 100;
 /** So much less than usual that it can be felt. Permille. */
 const WEAK = 80;
+
+const WOOD = GOODS.indexOf('wood');
+/** Wood that is left after the next fire on the road: more than any house needs to become a better one. */
+const SPARE = 20;
+/** No room for another bed, but wood that lies about. */
+const isCrowded = ({ people, stores, deeds }: Hud) =>
+  people.next_bed === 'improve' && stores.amounts[WOOD]! - deeds.burn.wood >= SPARE;
 
 /** Ticks the Frost needs to reach the tail: closer than the first nobody reads any more, and below the second it is time to hear of the fire. */
 const TOO_LATE = 450;
@@ -42,6 +49,7 @@ const DUE: Record<CardHint, Due> = {
   herbs: { icon: 'herbs', when: ({ war }) => war.wounded > 0 },
   row: { icon: 'build', when: (_, building) => building },
   tilt: { icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
+  improve: { icon: 'bed', when: isCrowded },
   lookout: { icon: 'scout', when: ({ people }) => isDeserted(people) },
   weak: { icon: 'weight', when: ({ load }) => load.weakness >= WEAK },
   wish: { icon: 'mood', when: (hud) => hud.beast.wish !== null },
@@ -75,7 +83,12 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
   const seen = useReadable(seenHints);
   const [building, setBuilding] = useState(false);
   useEffect(
-    () => session.onEvents((events) => events.some(({ ev }) => ev === 'building_placed') && setBuilding(true)),
+    () =>
+      session.onEvents((events) => {
+        // Whoever improves something needs no place for it.
+        const isNew = (event: Event) => event.ev === 'building_placed' && !session.building(event.id)?.improving;
+        if (events.some(isNew)) setBuilding(true);
+      }),
     [session],
   );
   // Whoever they have lost has found out what helps, and what the ear is for.

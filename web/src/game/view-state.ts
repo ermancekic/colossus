@@ -38,6 +38,8 @@ export type ZoomStep = -1 | 0 | 1;
 export interface ViewState {
   readonly selection: Observable<Selection | null>;
   readonly placing: Observable<Placing | null>;
+  /** The building that could be improved, while the interface tells what that would do. */
+  readonly improving: Observable<number | null>;
   readonly zoom: Observable<ZoomStep>;
   /** The steps that make a difference on this screen, written by the world. `zoom` is always one of them. */
   readonly zooms: Observable<readonly ZoomStep[]>;
@@ -62,6 +64,7 @@ export function createViewState(): ViewState {
   return {
     selection: new Observable<Selection | null>(null),
     placing: new Observable<Placing | null>(null),
+    improving: new Observable<number | null>(null),
     zoom: new Observable<ZoomStep>(0),
     zooms: new Observable<readonly ZoomStep[]>([0]),
     hint: new Observable<Pointed | null>(null),

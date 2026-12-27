@@ -43,6 +43,8 @@ export function PlacingCard() {
   const now = useHud(({ load }) => load.tires);
   if (!placing || !answer) return null;
   const { spot, placement } = answer;
+  const moving = placing.moving === undefined ? null : session.building(placing.moving);
+  const name = t.called({ kind: placing.kind, name: moving?.name ?? null });
   const { width, ground_only } = session.catalog.buildings.find(({ kind }) => kind === placing.kind)!;
   const verdict = () => {
     if (placement.spots.every((other) => other.blocked)) {
@@ -64,8 +66,8 @@ export function PlacingCard() {
     <>
       {/* Lies over the world, so that a resting mouse does not pull the building back. */}
       {byKeys && <div className="shield" />}
-      <section className="panel placing" ref={card} aria-label={t.buildings[placing.kind]}>
-        <strong>{t.buildings[placing.kind]}</strong>
+      <section className="panel placing" ref={card} aria-label={name}>
+        <strong>{name}</strong>
         <span className={spot?.blocked ? 'verdict lacking' : 'verdict'} aria-live="polite">
           {spot && <Icon name={spot.blocked ? 'warning' : 'check'} />}
           {verdict()}

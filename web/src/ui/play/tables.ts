@@ -7,7 +7,16 @@ import {
   RESIDENTSLOT_STRIDE,
   ResidentSlot,
 } from '../../generated/layout';
-import { BUILDING_KIND, FOE_ACT, PLACE, type BuildingKind, type Catalog, type Place } from '../../generated/types';
+import {
+  BUILDING_KIND,
+  FOE_ACT,
+  PLACE,
+  type BuildingInfo,
+  type BuildingKind,
+  type BuildingSpec,
+  type Catalog,
+  type Place,
+} from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 
 /** Ids of everyone in the town, in a steady order. */
@@ -61,6 +70,17 @@ export function coverOf([from, to]: [number, number], { columns, column_width }:
   const back = Math.min(to, half) - Math.max(from, -half);
   return Math.round(((back < 2 * half ? back : to - from) * 1000) / (2 * half));
 }
+
+/** The values of a kind of building, or of its better grade. */
+export const specOf = ({ buildings, improved }: Catalog, kind: BuildingKind, better: boolean): BuildingSpec =>
+  (better ? improved : buildings).find((spec) => spec.kind === kind)!;
+
+/** All that has been improved, and so bears a name. */
+export const housesWithNames = (session: GameSession): BuildingInfo[] =>
+  buildingIds(session)
+    .map((id) => session.building(id))
+    .filter((info) => info !== null)
+    .filter(({ name }) => name !== null);
 
 /** Every kind of building the town has, finished or not. */
 export function buildingKinds({ frame }: GameSession): Set<BuildingKind> {

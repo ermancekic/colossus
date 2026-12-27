@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { buildingArt, type SpriteSpec } from '../../assets/manifest';
+import { artOf } from '../../assets/manifest';
 import type { BuildingKind, BuildingSpec } from '../../generated/types';
 import { GOODS, t, type Goods } from '../../i18n';
 import { useGame, useHud } from '../game';
@@ -149,9 +149,9 @@ function Card({ spec, stock, first, onShow }: CardProps) {
   );
 }
 
-export function BuildingPicture({ kind }: { kind: BuildingKind }) {
+export function BuildingPicture({ kind, grade = 0 }: { kind: BuildingKind; grade?: number }) {
   // The altar burns quietly, even on its card.
-  const spec: SpriteSpec = buildingArt[kind];
+  const spec = artOf(kind, grade);
   if (kind === 'altar') return <Sprite spec={spec} tag="idle" round={1200} />;
   // Fully grown, filled or alight. Weapons rest.
   const tags = spec.tags && Object.keys(spec.tags);
@@ -163,7 +163,7 @@ function missingFor(spec: BuildingSpec, stock: Goods): Goods | null {
   return missing.some((amount) => amount > 0) ? missing : null;
 }
 
-function Cost({ cost, missing }: { cost: Goods; missing: Goods | null }) {
+export function Cost({ cost, missing }: { cost: Goods; missing: Goods | null }) {
   return (
     <span className={cost.filter(Boolean).length > 2 ? 'cost tight' : 'cost'}>
       {GOODS.map(

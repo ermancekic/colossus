@@ -68,7 +68,7 @@ test('against those who only listen the quiet buttons call, until it is done', (
 test('the end says of every land how we did where others failed', () => {
   const end = (passed: Outcome['record']['passed'], book: Partial<Named>[] = [], lost: object = {}) => {
     const outcome = { kind: 'arrived', cause: null, leaves: 1, record: { passed, book, tales: [], wyrms: 0 }, ...lost };
-    return t.end.story(outcome as unknown as Outcome, 'Bramble', 3)[1];
+    return t.end.story(outcome as unknown as Outcome, 'Bramble', 3, [])[1];
   };
   const meadow = { biome: 'meadow', clean: true } as const;
   const highland = { biome: 'highland', clean: true } as const;

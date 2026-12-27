@@ -9,6 +9,7 @@ import { Book } from '../parts/Book';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
+import { housesWithNames } from '../play/tables';
 
 interface EndProps {
   session: GameSession;
@@ -51,7 +52,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
             ) : (
               <Sprite spec={dark ? red.portrait : ui.portrait} tag={outcome.kind === 'beast_died' ? 'blink' : 'calm'} />
             )}
-            {t.end.story(outcome, beast, leg + 1).map((sentence) => (
+            {t.end.story(outcome, beast, leg + 1, housesWithNames(session)).map((sentence) => (
               <p key={sentence}>{sentence}</p>
             ))}
             {!dark && outcome.next_leaf > 0 && <p className="soft">{t.end.nextLeaf(outcome.next_leaf)}</p>}

@@ -61,7 +61,7 @@ export function Tips() {
 
   useLayoutEffect(() => {
     if (!target || !sign.current) return;
-    const { scale, width, height } = layout.get();
+    const { scale, width, height, bar } = layout.get();
     const at = target.getBoundingClientRect();
     const own = sign.current.getBoundingClientRect();
     const [w, h] = [own.width / scale, own.height / scale];
@@ -70,7 +70,8 @@ export function Tips() {
     // What stands below in a panel or a list of answers belongs to the choice, so the sign keeps off it.
     const panel = target.closest('.detail')?.getBoundingClientRect();
     const answers = target.closest('.answers')?.getBoundingClientRect();
-    if (panel) [x, y] = [panel.left / scale - w - GAP, at.top / scale];
+    // Balance and load in the lower bar show what the sign beside a panel talks about.
+    if (panel) [x, y] = [panel.left / scale - w - GAP, Math.min(at.top / scale, height - bar / scale - h - GAP)];
     else if (answers && answers.top / scale > h + GAP) y = answers.top / scale - h - GAP;
     sign.current.style.left = `${Math.round(Math.min(width - w - GAP, Math.max(GAP, x)))}px`;
     sign.current.style.top = `${Math.round(Math.min(height - h - GAP, Math.max(GAP, y)))}px`;

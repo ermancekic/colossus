@@ -6,6 +6,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Icon, Sprite } from '../parts/Sprite';
+import { isShort } from './Improve';
 import { NOTABLE_TOLL, NOTABLE_WEAKNESS, toneOfLoad } from './tables';
 
 /** Way of the pin from the middle to the end of the beam, in art pixels. */
@@ -31,7 +32,22 @@ export function usePlacement(): { placement: Placement; spot: Spot | null } | nu
   return { placement, spot };
 }
 
-/** Balance and load, now and, while placing, how they would be then. `small`: next to the blows. */
+/** How the town would weigh with what is being placed or improved, `null` if nothing is or if it cannot be done. */
+function usePreview(): Pick<Spot, 'lean' | 'load'> | null {
+  const { session, view } = useGame();
+  const spot = usePlacement()?.spot;
+  const improving = useReadable(view.improving);
+  const hud = useReadable(session.hud);
+  const next = useMemo(
+    () => (hud && improving !== null ? session.improvement(improving) : null),
+    [session, hud, improving],
+  );
+  if (next && isShort(next)) return null;
+  const then = spot ?? next;
+  return then && !then.blocked ? then : null;
+}
+
+/** Balance and load, now and, while placing or improving, how they would be then. `small`: next to the blows. */
 export function Balance({ small = false }: { small?: boolean }) {
   const { lean, load, weight, comfort, weakness, tires, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
@@ -48,8 +64,7 @@ export function Balance({ small = false }: { small?: boolean }) {
   const ofUsual = (permille: number) => (permille * (1000 - weakness)) / 1000;
   const weak = weakness >= NOTABLE_WEAKNESS ? `\n${t.load.weak(session.beastName, comfort, weakness)}` : '';
   const tiring = tires >= NOTABLE_TOLL ? `\n${t.load.tires(tires)}` : '';
-  const spot = usePlacement()?.spot;
-  const then = spot && !spot.blocked ? spot : null;
+  const then = usePreview();
   const pin = (value: number) => ({ left: 48 + Math.round((value / 1000) * REACH) });
   if (small) {
     return (
@@ -120,7 +135,7 @@ export function Balance({ small = false }: { small?: boolean }) {
 interface ChangeProps {
   name: string;
   now: string;
-  /** Takes the place of the name while something is being placed. */
+  /** Takes the place of the name while something is being placed or improved. */
   then: string | null;
   warn: boolean;
 }

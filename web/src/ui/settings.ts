@@ -8,6 +8,7 @@ export type HintId =
   | 'fork'
   | 'look'
   | 'row'
+  | 'improve'
   | 'tilt'
   | 'lookout'
   | 'weak'

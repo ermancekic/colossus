@@ -14,9 +14,10 @@ import { BuildingPicture } from './BuildBar';
 import { BurnRoad } from './BurnRoad';
 import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
+import { Improve } from './Improve';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
-import { buildingIds, NOTABLE_TOLL, NOTABLE_WEAKNESS, residentIds } from './tables';
+import { buildingIds, NOTABLE_TOLL, NOTABLE_WEAKNESS, residentIds, specOf } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -129,16 +130,27 @@ function People({ list }: { list: readonly Person[] }) {
 function BuildingDetail({ info }: { info: BuildingInfo }) {
   const { session, view, act } = useGame();
   const [sure, setSure] = useState(false);
-  const spec = session.catalog.buildings.find((b) => b.kind === info.kind)!;
+  // A building site tells what it is going to be.
+  const better = info.grade > 0 || info.improving;
+  const spec = specOf(session.catalog, info.kind, better);
+  const { effect } = (better && t.improve.better[info.kind]) || { effect: t.effects[info.kind] };
+  /** Whoever looks at the button sees what would become of it. */
+  const grade = useReadable(view.improving) === info.id ? 1 : info.grade;
+  const namesake = info.name === null ? undefined : session.book().find((named) => named.name === info.name);
   const setWorkers = (count: number) => act({ do: 'set_workers', building: info.id, count });
   const refund = t.format.goods(info.refund, t.goods);
   const stored = t.format.goods(info.stored, t.goods);
   return (
     <>
-      <Title picture={<BuildingPicture kind={info.kind} />} name={t.buildings[info.kind]}>
-        <span className="soft">{t.building.weight(info.weight)}</span>
+      <Title picture={<BuildingPicture kind={info.kind} grade={grade} />} name={t.called(info)}>
+        <span className="soft">{info.improving ? t.building.becomes(info.kind) : t.building.weight(info.weight)}</span>
       </Title>
-      {info.kind !== 'altar' && <p>{t.effects[info.kind](spec)}</p>}
+      {info.kind !== 'altar' && <p>{effect(spec)}</p>}
+      {namesake?.fate && (
+        <p className="soft">
+          {t.building.memory(namesake.name, t.book.where(t.book.fates[namesake.fate], namesake.leg))}
+        </p>
+      )}
       {/* A building site is no trouble: its progress stands below. */}
       {info.trouble !== 'unfinished' && (info.trouble || info.kind !== 'altar') && (
         <p className={info.trouble ? 'state lacking' : 'state'}>
@@ -146,7 +158,9 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           {info.trouble ? t.troubles[info.trouble] : t.building.running}
         </p>
       )}
-      {info.progress < 1000 && <Value name={t.building.progress} value={info.progress} />}
+      {info.progress < 1000 && (
+        <Value name={info.improving ? t.building.improving : t.building.progress} value={info.progress} />
+      )}
       {info.hp < 1000 && <Value name={t.building.condition} value={info.hp} />}
       {(info.progress < 1000 || info.builders.length > 0) && <Builders info={info} />}
       {info.kind === 'altar' && <DeedList />}
@@ -187,12 +201,14 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           {t.building.stored}: {stored}
         </p>
       )}
+      {info.improvable && info.progress >= 1000 && <Improve info={info} />}
       {info.removable && (
         <div className="row end">
           <Button
             icon="move"
             hidden={sure}
-            tip={`${t.building.move}\n${t.building.moveAbout}`}
+            off={info.improving}
+            tip={`${t.building.move}\n${info.improving ? t.building.moveLater : t.building.moveAbout}`}
             onClick={() => view.placing.set({ kind: info.kind, moving: info.id, col: info.col, level: info.level })}
           >
             {t.building.move}
@@ -266,7 +282,7 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
     return (
       building && (
         <Button tip={tip} onClick={() => view.selection.set({ type: 'building', id: building.id })}>
-          {t.buildings[building.kind]}
+          {t.called(building)}
         </Button>
       )
     );
@@ -297,7 +313,7 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
           {deeds && `, ${deeds}`}.
         </p>
       )}
-      <div className="row end">
+      <div className="row end wrap">
         {place(info.building, t.people.workplace)}
         {place(info.home, t.people.home)}
       </div>
