@@ -559,7 +559,11 @@ pub const DECISIONS: [Habits; 11] = [
         travel: Travel { waits: false, ..CAREFUL.travel },
         ..CAREFUL
     },
-    Habits { name: "geht durch jede Nacht", sky: Heed { sleeps_below: 0, plans: false, sits: false, ..WEATHERED }, ..CAREFUL },
+    Habits {
+        name: "geht durch jede Nacht",
+        sky: Heed { sleeps_below: 0, plans: false, sits: false, ..WEATHERED },
+        ..CAREFUL
+    },
     Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
     Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
     Habits {

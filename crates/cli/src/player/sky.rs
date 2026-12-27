@@ -5,7 +5,7 @@
 use super::{Player, View};
 use colossus_sim::api::{BeastMotion, Command, DayPart, Weather, WeatherHud};
 
-/// What comes in so many ticks is worth waiting for with a rest.
+/// Fog that comes in so many ticks is worth waiting for with a rest.
 const SOON: u32 = 350;
 /// Ticks the evening lasts, and how many of them walking takes for a permille of
 /// strength.
@@ -53,8 +53,7 @@ impl Player {
 
     /// Below the first strength it is time to rest and above the second to walk on,
     /// permille. The night is made for that, so by day the beast only gets what it needs
-    /// to see the evening. Nobody finds us in the fog, and no storm gets better from
-    /// standing in it.
+    /// to see the evening. Nobody finds us in the fog, so a rest can wait for it.
     pub(super) fn rests(&self, view: &View, usual: (i32, i32)) -> (i32, i32) {
         let (heed, sky) = (&self.habits.sky, &view.hud.sky);
         let (tired, fresh) = usual;
@@ -70,12 +69,10 @@ impl Player {
             DayPart::Evening => sky.left.cast_signed(),
             _ => i32::MAX,
         };
-        let soon = |kind| sky.weather.as_ref().is_some_and(|weather| weather.kind == kind && weather.begins < SOON);
-        let waits = night < SOON.cast_signed() || soon(Weather::Storm) || soon(Weather::Fog);
-        let tired = match () {
-            () if view.in_weather(Weather::Fog).is_some() => tired * 3 / 2,
-            () if waits => tired / 2,
-            () => tired,
+        let tired = match &sky.weather {
+            Some(fog) if fog.kind == Weather::Fog && fog.power >= FELT => tired * 3 / 2,
+            Some(fog) if fog.kind == Weather::Fog && fog.begins < SOON => tired / 2,
+            _ => tired,
         };
         (tired, fresh.min(tired.saturating_add(night / STEPS)))
     }
