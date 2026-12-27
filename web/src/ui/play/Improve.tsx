@@ -37,13 +37,16 @@ export function Improve({ info }: { info: BuildingInfo }) {
   const { name, gain, catch: but } = t.improve.better[info.kind]!;
   const inStores = spec.cost.reduce((sum, amount, i) => sum + amount * catalog.goods_weight[i]!, 0);
   const lacks = isShort(next);
+  const can = !lacks && !blocked;
+  // At first it is less than before, because the goods for it leave the stores.
+  const changes = next.tires >= NOTABLE_TOLL && Math.abs(next.tires - tires) >= NOTABLE_TOLL;
   const tip = [
     name,
     `${gain(spec, now)} ${but}`,
     t.improve.weight(spec.weight - now.weight, spec.cost, inStores),
-    t.improve.takes(ticks === null ? null : t.format.span(ticks), info.kind === 'deck'),
-    next.tires >= tires + NOTABLE_TOLL && t.build.tires(next.tires, tires),
-    !lacks && spare_wood < 0 && t.improve.leaves(wood + spare_wood, wood),
+    can && t.improve.takes(ticks === null ? null : t.format.span(ticks), info.kind === 'deck'),
+    can && changes && t.build.tires(next.tires, tires),
+    can && spare_wood < 0 && t.improve.leaves(wood + spare_wood, wood),
     blocked && t.improve.waits[blocked.why === 'rope_in_use' ? 'rope' : waits],
     lacks && t.build.missing(t.format.goods(missing, t.goods)),
   ];
@@ -53,7 +56,7 @@ export function Improve({ info }: { info: BuildingInfo }) {
       className="improve"
       aria-label={`${t.improve.name}: ${name}`}
       tip={tip.filter(Boolean).join('\n')}
-      off={lacks || blocked !== null}
+      off={!can}
       onPointerEnter={look}
       onPointerLeave={away}
       onFocus={look}

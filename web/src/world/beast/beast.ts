@@ -84,8 +84,8 @@ interface Movable {
 export class Beast implements Back, BeastPose {
   /** In screen pixels around the beast's centre on the ground. */
   readonly view = new Container();
-  readonly town = new Container();
-  readonly aboveTown = new Container();
+  readonly town = new Container({ label: 'town' });
+  readonly aboveTown = new Container({ label: 'aboveTown' });
   readonly horn = { x: 0, y: 0 };
   readonly nose = { x: 0, y: 0 };
   readonly mouth = { x: 0, y: 0 };

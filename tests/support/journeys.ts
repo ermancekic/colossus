@@ -7,6 +7,7 @@ import type { GameSession } from '../../web/src/sim/contract';
 export interface State {
   beast: { x: number; anger: number; motion: string; motion_age: number; motion_len: number };
   town: { buildings: Built[]; next_id: number };
+  stores: { amounts: [wood: number, stone: number, food: number, herbs: number] };
   red: { level: number; stage: number };
   people: { job: number | null; place: string; level: number; x: number; act: unknown }[];
   route: { before: Biome | null; leg: { biome: Biome }; sites: { biome: Biome; kind: string }[]; index: number };

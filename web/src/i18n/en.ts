@@ -104,7 +104,7 @@ const improved: Partial<Record<BuildingKind, Better>> = {
   },
   lift: {
     name: 'Windlass',
-    effect: (b) => `${f.number(b.slots)} gatherers climb down here, a third faster than on a bare rope.`,
+    effect: (b) => `${f.number(b.slots)} gatherers climb down here, a third faster.`,
     gain: (then, now) =>
       `Room for ${f.number(then.slots)} gatherers instead of ${f.number(now.slots)}, and the rope runs a third faster.`,
     catch: 'Whoever hangs on it builds nothing.',
@@ -568,13 +568,15 @@ const GREAT: ReadonlySet<Ending> = new Set<Ending>(['village_saved', 'well_saved
 /** So few that nobody dances. */
 const FEW = 3;
 
-/** The houses that still bear a name at the end. */
-function signs(houses: readonly House[], arrived: boolean): string {
-  const some = houses.slice(0, MANY).map(called);
-  const more = houses.length - some.length;
-  const all = f.list(more > 0 ? [...some, `${f.number(more)} more with a name above the door`] : some);
-  const one = houses.length === 1;
-  return arrived ? `${all} came all the way with us.` : `${all} ${one ? 'stands' : 'stand'} empty.`;
+/** The houses that still bear a name at the end, those of our dead before all others. */
+function signs(houses: readonly House[], book: readonly Named[], arrived: boolean): string {
+  const dead = new Set(book.filter(({ fate }) => fate).map(({ name }) => name));
+  const theirs = houses.filter(({ name }) => dead.has(name!));
+  const told = (theirs.length > 0 ? theirs : houses).slice(0, MANY);
+  const all = f.list(told.map(called));
+  if (!arrived) return `${all} ${told.length > 1 ? 'stand' : 'stands'} empty.`;
+  if (theirs.length === 0) return `${all} came all the way with us.`;
+  return `${all} came all the way. ${f.list(told.map(({ name }) => name!))} did not.`;
 }
 
 /** Why nothing can be done at the altar. */
@@ -1531,7 +1533,7 @@ export const t = {
     wounded: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} badly wounded`,
     unburied: () => 'Our dead are still lying there',
     no_lift: ({ missing, lift }) => {
-      if (lift === 'improving') return `No rope until the ${improved.lift!.name} stands`;
+      if (lift === 'improving') return `The ${improved.lift!.name} is not finished`;
       if (lift !== 'gone') return lift === 'broken' ? 'The Rope Lift is broken' : 'The Rope Lift is not finished';
       const wanted = f.goods(missing, goods);
       return wanted ? `No Rope Lift, and ${wanted} missing` : 'No Rope Lift: nobody can climb down';
@@ -1616,7 +1618,7 @@ export const t = {
     },
     improve: {
       title: 'No room, but wood',
-      text: 'What stands already can be made better once. Click a house and improve it: more beds on the same ground, and a name above the door.',
+      text: 'Click a Tent or a House and improve it. More beds on the same ground, and a name above the door.',
     },
     lookout: {
       title: 'Your lookout stands empty',
@@ -1934,7 +1936,7 @@ export const t = {
             : `${people(alive.length)} go on, on foot, and tell its story.`,
         record.wyrms > 0 ? 'The Carrion Wyrm lies dead by the road.' : '',
         ...record.tales.filter((ending) => GREAT.has(ending)).map((ending) => deedsOfTheRoad[ending]),
-        houses.length > 0 ? signs(houses, cause === null) : '',
+        houses.length > 0 ? signs(houses, record.book, cause === null) : '',
         taken.length > 0 ? `${beast} ${f.list(taken)}.` : '',
       ].filter(Boolean);
     },

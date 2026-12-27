@@ -1187,6 +1187,13 @@
   scrollbar-width: thin;
   scrollbar-color: var(--wood-mid) transparent;
 }
+/* So that a full house and a Rope Lift with its crew show all their buttons there. */
+.flat .detail-body {
+  gap: 3px;
+}
+.flat .state.fine {
+  display: none;
+}
 .detail-title {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

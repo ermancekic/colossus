@@ -4,7 +4,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Sprite, WebGLRenderer, type Container } from 'pixi.js';
+import { Container, Sprite, WebGLRenderer } from 'pixi.js';
 import { vi } from 'vitest';
 import type { SpriteSpec } from '../../web/src/assets/manifest';
 import { createViewState, type ViewState } from '../../web/src/game/view-state';
@@ -109,8 +109,10 @@ export interface Screen {
   /** Moves the mouse there and presses its left button. */
   click(x: number, y: number): void;
   /** What is in the picture right now and as large as this one, in one of the layers of world/scene.ts. */
-  find(layer: string, picture: SpriteSpec): Sprite[];
+  find(layer: string, picture: Pick<SpriteSpec, 'w' | 'h'>): Sprite[];
 }
+
+type Painted = Container | { container: Container };
 
 export async function openScreen(missing?: RegExp): Promise<Screen> {
   const canvas = new Canvas();
@@ -124,14 +126,20 @@ export async function openScreen(missing?: RegExp): Promise<Screen> {
     view,
     show: (session) => world.show(session),
     find(layer, { w, h }) {
-      const [stage] = vi.mocked(WebGLRenderer.prototype.render).mock.lastCall! as unknown as [Container];
+      // The beast with the town on its back is painted first, for itself.
+      const painted = vi.mocked(WebGLRenderer.prototype.render).mock.calls as unknown as [Painted][];
+      let place: Container | null = null;
+      for (let i = painted.length - 1; !place; i--) {
+        const [what] = painted[i]!;
+        place = (what instanceof Container ? what : what.container).getChildByLabel(layer, true);
+      }
       const found: Sprite[] = [];
       const search = (box: Container) => {
         if (!box.visible) return;
         if (box instanceof Sprite && box.texture.frame.width === w && box.texture.frame.height === h) found.push(box);
         for (const child of box.children) search(child);
       };
-      search(stage.getChildByLabel(layer)!);
+      search(place);
       return found;
     },
     run(milliseconds) {

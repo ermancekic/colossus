@@ -21,6 +21,14 @@ import {
 import { BIOME, type Biome, SITE_KIND } from '../../web/src/generated/types';
 import { ATLAS_WIDTH } from '../../web/src/world/atlas';
 import { LANDS, type PlaneName } from '../../web/src/world/land/lands';
+import {
+  BOARDS,
+  CHIMNEYS,
+  HOOKS,
+  LANTERNS,
+  PERCHES,
+  type PicturePoint,
+} from '../../web/src/world/life/building-points';
 import { pictureOf } from '../../web/src/world/life/sites';
 import { FOE_LOOKS } from '../../web/src/world/war/foe-looks';
 import { type Pixels, readPng } from '../support/png';
@@ -207,6 +215,22 @@ function framesOf(spec: SpriteSpec, tags: readonly string[]): Box[] {
     .filter(({ name }) => tags.includes(name))
     .flatMap(({ from, to }) => frames.slice(from, to + 1).map(({ frame }) => frame));
 }
+
+test('smoke, birds, strings and lanterns find their places on improved buildings as well', () => {
+  const near = (spec: SpriteSpec, { x, y }: PicturePoint) => {
+    const { data, width } = pixelsOf(spec);
+    return [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => data[(y + dy) * width + x + dx]! >>> 24 > 0));
+  };
+  for (const [name, better] of Object.entries(improvedArt)) {
+    const kind = name as keyof typeof improvedArt;
+    const { file: _old, note: _was, ...old } = buildingArt[kind];
+    const { file: _new, note: _is, ...now } = better;
+    expect(now, 'canvas, anchor and tags').toEqual(old);
+    for (const points of [BOARDS, CHIMNEYS, HOOKS, LANTERNS, PERCHES])
+      for (const point of [points[kind] ?? []].flat())
+        expect(near(better, point), `${better.file} at ${point.x}, ${point.y}`).toBe(true);
+  }
+});
 
 /** Landscapes in which the simulation lets no groves grow. */
 const WITHOUT_WOOD: readonly Biome[] = [];

@@ -95,7 +95,18 @@ test('an improvement is told before it is paid for, and everything that can be i
   const { weight, comfort } = session.hud.get().load;
   expect(Math.trunc((weight * 1000) / comfort)).toBe(load);
   expect(session.improvement(tent.id)).toBeNull();
-  for (const { kind } of session.catalog.improved) expect(t.called({ kind, name: 'Una' })).toMatch(/^Una’s [A-Z]/);
+  for (const then of session.catalog.improved) {
+    const now = session.catalog.buildings.find(({ kind }) => kind === then.kind)!;
+    const { name, effect, gain, catch: but } = t.improve.better[then.kind]!;
+    expect(t.called({ kind: then.kind, name: 'Una' })).toBe(`Una’s ${name}`);
+    for (const text of [effect(then), gain(then, now), but]) expect(text).toMatch(/^(\d|[A-Z]).*[.?]$/);
+    // Whatever is told in numbers is really more.
+    for (const [more, less] of [
+      [then.beds, now.beds],
+      [then.slots, now.slots],
+    ] as const)
+      if (more > less) expect(gain(then, now)).toMatch(new RegExp(`${more} .*instead of ${less}`));
+  }
 });
 
 test('nobody looks for an altar that is gone or not finished yet', () => {

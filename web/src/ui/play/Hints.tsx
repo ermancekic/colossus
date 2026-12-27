@@ -23,8 +23,8 @@ const TILTED = 100;
 const WEAK = 80;
 
 const WOOD = GOODS.indexOf('wood');
-/** Wood that is left after the next fire on the road: more than any house needs to become a better one. */
-const SPARE = 20;
+/** Wood beyond what the next fire on the road takes: any Tent or House can be improved, and that fire is still paid for. */
+const SPARE = 16;
 /** No room for another bed, but wood that lies about. */
 const isCrowded = ({ people, stores, deeds }: Hud) =>
   people.next_bed === 'improve' && stores.amounts[WOOD]! - deeds.burn.wood >= SPARE;
@@ -101,12 +101,19 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
     [session, building],
   );
   // Whoever has looked at a place, or sent somebody there, has found out.
-  const opened = useReadable(view.selection)?.type === 'site';
+  const selection = useReadable(view.selection);
+  const opened = selection?.type === 'site';
   const sent = useSelect(session.hud, ({ route }) => route.sites.some((site) => site.marked));
   useEffect(() => {
     if (opened || sent) learn(FIRST);
   }, [opened, sent]);
-  return useSelect(session.hud, (hud) => dueHint(hud, building, seen));
+  const due = useSelect(session.hud, (hud) => dueHint(hud, building, seen));
+  // The button is on the card of the house, where this hint might lie on it.
+  const found = selection?.type === 'building' && !!session.building(selection.id)?.improvable;
+  useEffect(() => {
+    if (due === 'improve' && found) learn(due);
+  }, [due, found]);
+  return due;
 }
 
 /** Once the moment is over, a hint that was there long enough does not come again. */

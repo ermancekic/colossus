@@ -130,6 +130,17 @@ export function foresee(game: Game, command: Command, ticks: number): { events: 
   return { events: eventsOf(trial), hud: hudOf(trial) };
 }
 
+/** The town of a fixture with these goods. A save of an older version may be edited, see save.rs. */
+export function stocked(name: string, amounts: Goods): Scene {
+  const file = JSON.parse(readFileSync(new URL(`../fixtures/${name}.colossus.json`, import.meta.url), 'utf8')) as {
+    state: { stores: { amounts: Goods } };
+  };
+  file.state.stores.amounts = amounts;
+  const game = Game.load(JSON.stringify({ ...file, version: 6 }));
+  return asScene(`stocked ${name}`, game.save(), hudOf(game));
+}
+type Goods = Hud['stores']['amounts'];
+
 /** Enough strength for whatever a test asks of the beast, in permille. */
 export const STURDY = 400;
 

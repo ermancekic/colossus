@@ -1,6 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Sprite } from 'pixi.js';
+import { buildingArt, improvedArt } from '../../web/src/assets/manifest';
 import { loadSession } from '../../web/src/game/session';
 import { BUILDING_KIND, type BuildingKind } from '../../web/src/generated/types';
+import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
 import { People } from '../../web/src/world/life/people';
 import { War } from '../../web/src/world/war';
@@ -106,6 +109,107 @@ describe('the picture goes on when a building is lost with people in it', () => 
     );
     runUntil(lost, three(kind).length);
     expect(lost.sort()).toEqual(three(kind));
+  });
+});
+
+describe('a building that is being improved', () => {
+  afterEach(() => expect(errors).not.toHaveBeenCalled());
+  const KINDS = Object.keys(improvedArt) as (keyof typeof improvedArt)[];
+  const HOUSE = 2;
+
+  /** Work has just begun on it, with everybody around it. */
+  function improving(kind: BuildingKind): GameSession {
+    const session = edited(save, (state) => {
+      const [pattern] = state.town.buildings;
+      const build = (id: number, built: BuildingKind, col: number): Built => ({ ...pattern!, id, kind: built, col });
+      state.town.buildings = [build(1, 'hearth', 8), build(HOUSE, kind, 12), build(3, 'lift', 0)];
+      state.stores.amounts = [50, 20, 40, 10];
+      for (const person of state.people)
+        Object.assign(person, { x: 40_000, level: 0, place: 'back', job: null, act: { Stand: { left: 10 } } });
+    });
+    screen.show(session);
+    screen.run(200);
+    expect(session.send({ do: 'improve', building: HOUSE }).ok).toBe(true);
+    screen.run(200);
+    return session;
+  }
+  /** Lets them build, and returns the name it gets. */
+  function finish(session: GameSession): string {
+    for (let seconds = 0; seconds < 90; seconds++) {
+      const { improving, name } = session.building(HOUSE)!;
+      if (!improving) return name!;
+      screen.run(1_000);
+    }
+    throw new Error('nobody builds');
+  }
+  /** Its picture. The other lift stands at the tail. */
+  const bodyOf = (kind: keyof typeof improvedArt): Sprite =>
+    screen.find('town', buildingArt[kind]).find(({ parent }) => parent!.x > 0)!;
+  /** Every frame that is to be seen of it within a while. */
+  function framesOf(kind: keyof typeof improvedArt): Set<string> {
+    const frames = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const { x, y } = bodyOf(kind).texture.frame;
+      frames.add(`${x},${y}`);
+      screen.run(50);
+    }
+    return frames;
+  }
+
+  test.each(KINDS)('%s: stays in sight, and then has another picture', (kind) => {
+    const session = improving(kind);
+    const body = bodyOf(kind);
+    const old = framesOf(kind);
+    finish(session);
+    screen.run(500);
+    expect(bodyOf(kind), 'what sticks to a building stays there, so it is the very same').toBe(body);
+    expect(framesOf(kind).intersection(old).size).toBe(0);
+    // Whoever takes up the journey later sees the new one at once.
+    screen.show(loadSession(session.save()));
+    screen.run(200);
+    expect(framesOf(kind).intersection(old).size).toBe(0);
+  });
+
+  test.each(KINDS)('%s: burns down and is shaken off like any other', (kind) => {
+    const save = improving(kind).save();
+    const lost = (change: (house: Built, state: State) => void) => {
+      const gone = watch(
+        edited(save, (state) =>
+          change(
+            state.town.buildings.find(({ id }) => id === HOUSE)!,
+            state,
+          ),
+        ),
+      );
+      runUntil(gone, 1);
+      return gone;
+    };
+    expect(lost((house) => Object.assign(house, { fire: FULL, hp: 20_000 }))).toEqual([HOUSE]);
+    const shaken = lost((house, { beast }) => {
+      house.hp = 1_000;
+      Object.assign(beast, { anger: FULL, motion: 'bristling', motion_age: 50, motion_len: 70 });
+    });
+    // The only rope holds, whatever happens. This is the second one.
+    expect(shaken).toContain(HOUSE);
+  });
+
+  test('gets a board with its name, which can be read for a moment and goes with it', () => {
+    /** The letters on it. The canvas of this test makes every one of them six pixels wide. */
+    const boards = (name: string) =>
+      screen.find('aboveTown', { w: 6 * t.called({ kind: 'tent', name }).length + 2, h: 15 });
+    const session = improving('tent');
+    const name = finish(session);
+    screen.run(1_000);
+    expect(boards(name)).toHaveLength(1);
+    screen.run(6_000);
+    expect(boards(name)).toHaveLength(0);
+
+    const other = improving('tent');
+    const again = finish(other);
+    screen.run(1_000);
+    expect(other.send({ do: 'demolish', building: HOUSE }).ok).toBe(true);
+    screen.run(200);
+    expect(boards(again)).toHaveLength(0);
   });
 });
 

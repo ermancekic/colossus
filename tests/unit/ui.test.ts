@@ -6,7 +6,9 @@ import {
   type AlertCode,
   type BeastHud,
   type BuildingKind,
+  type NextBed,
   type Hud,
+  type Outcome,
 } from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
 import { endsMoment, same } from '../../web/src/ui/hooks';
@@ -53,6 +55,34 @@ test('what was improved is called by its name, and is the first to be named when
   const fuel = { id: 1, kind: 'house' } as const;
   expect(t.burn.with({ ...fuel, name: null })).toBe('Burn the road: the House');
   expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain('Lowell’s Longhouse goes into the fire.');
+});
+
+test('a warning calls a building by its name, and says what becomes of a lift', () => {
+  const windlass = { kind: 'lift', name: 'Primrose' } as const;
+  const one = { ...FACTS, count: 1 };
+  expect(t.alerts.idle({ ...one, building: windlass })).toBe('Nobody works here: Primrose’s Windlass');
+  expect(t.alerts.no_builders({ ...one, building: { kind: 'lift', name: null } })).toBe(
+    'Nobody has time to build: Rope Lift',
+  );
+  expect(t.alerts.no_lift({ ...one, lift: 'improving' })).toBe('The Windlass is not finished');
+});
+
+test('the end tells of the houses that bear a name, and first of those whose namesake is not there', () => {
+  const longhouse = { kind: 'house', name: 'Lowell' } as const;
+  const cabin = { kind: 'tent', name: 'Una' } as const;
+  const book = [
+    { name: 'Lowell', fate: 'slain', leg: 3 },
+    { name: 'Una', fate: null, leg: 0 },
+  ];
+  const told = (houses: Parameters<typeof t.end.story>[3], cause: 'frost' | null = null) => {
+    const kind = cause ? 'beast_died' : 'arrived';
+    const record = { book, tales: [], wyrms: 0, offered: 0, devoured: 0 };
+    return t.end.story({ kind, cause, leaves: 1, record } as unknown as Outcome, 'Bramble', 8, houses).at(-1);
+  };
+  expect(told([cabin, longhouse])).toBe('Lowell’s Longhouse came all the way. Lowell did not.');
+  expect(told([cabin])).toBe('Una’s Cabin came all the way with us.');
+  expect(told([longhouse], 'frost')).toBe('Lowell’s Longhouse stands empty.');
+  expect(told([])).not.toContain('all the way');
 });
 
 test('what we take down ourselves tells what came back', () => {
@@ -354,6 +384,26 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
   const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
   expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);
   expect(due(700, ['burn'])).toBe('tilt');
+});
+
+test('whoever has no room but wood is told what can be done with it, once the next fire is paid for', () => {
+  const due = (wood: number, next_bed: NextBed) =>
+    dueHint(
+      {
+        frost: { lead: 2_000 },
+        deeds: { burn: { blocked: null, wood: 25 } },
+        stores: { amounts: [wood, 0, 0, 0] },
+        alerts: [],
+        load: { lean: 0, weakness: 0 },
+        people: { jobs: [], next_bed },
+        beast: { wish: null },
+        route: { sites: [] },
+        war: { wounded: 0 },
+      } as unknown as Hud,
+      false,
+      [],
+    );
+  expect([due(41, 'improve'), due(40, 'improve'), due(90, 'tent')]).toEqual(['improve', null, null]);
 });
 
 test('the book tells what became of the calf', () => {
