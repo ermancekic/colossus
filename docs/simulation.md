@@ -360,7 +360,7 @@ Regeln in `lands/fungal.rs` (Kappen, Blüte, Waldrand) und `lands/hosts.rs` (wer
 - **Dahinter** fällt die Blüte bei jedem einzeln ab, zehn bis vierzig Sekunden nach der Grenze: höchstens 20 % satt, 15 % ausgeruht, 25 % weniger Mut. Was noch auf den Dächern wächst, kommt mit hinüber und endet dort.
 - **The Hosts** (`host`) kommen von vorn, langsamer als das Tier, klettern acht Sekunden lang, setzen sich neben jemanden und legen den Arm um ihn. Nach fünf Sekunden blüht er. Niemand versteckt sich vor ihnen. Stirbt einer oben, platzt er: Im Umkreis von 40 Einheiten blüht jeder Zweite. Unten und an der Flanke schadet das nicht. Also schießen, Stomp und Pech, oben abschütteln. Ruft der Rand, gehen sie heim. Ist früher jemand fortgegangen oder geblieben, geht er vor ihnen her (`FriendAmongThem`). Vor dem Tor kommt die ganze Stadt.
 - **Unsere Toten** stehen nach 40 Sekunden auf dem Rücken als Host auf und tragen ihren Namen (`DeadGetsUp`). Das Moos wächst vorher (`BodySlot::Moss`). Begraben hilft.
-- **Eine Uhr:** Auf den letzten 700 Einheiten beginnt kein Angriff, und keine Begegnung liegt dort. Wetter gibt es nicht, und die Hüte nehmen ein Viertel der Sicht.
+- **Eine Uhr:** Auf den letzten 1500 Einheiten beginnt kein Angriff (`HOSTS_NEED`), denn ruft der Rand, gehen die Hosts heim. Auf den letzten 700 liegt auch keine Begegnung mehr. Wetter gibt es nicht, und die Hüte nehmen ein Viertel der Sicht.
 - **An der Gabelung** steht beides mit unserer Stadt gerechnet: die Dächer (`Catch::amount`) und die freien Hände (`Catch::hands`). Ein Paar hält etwa vier Dächer sauber.
 - **Ida:** An der gedeckten Tafel steht ein Stuhl zu viel. Wer als Nächster zum ersten Mal zu uns steigt, heißt so (`names::IDA`, sonst niemand).
 

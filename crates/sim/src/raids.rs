@@ -3,7 +3,7 @@
 //! between two of them.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Pace, Place};
+use crate::api::{BeastMotion, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Gauge, Job, OutcomeKind, Pace, Place};
 use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
 use crate::route::{FrostStage, Leg};
@@ -168,7 +168,10 @@ impl Sim {
         if stage == 0 {
             return;
         }
-        let at = |part: i32| leg.start + share(leg.length, part);
+        let gauge = leg.biome.spec().gauge;
+        // In the wood they need some time with us before it calls.
+        let latest = if gauge == Some(Gauge::Bloom) { leg.end() - HOSTS_NEED } else { leg.end() };
+        let at = |part: i32| latest.min(leg.start + share(leg.length, part));
         let hunts = missed || index == self.war.wyrm_leg;
         // It does not dig where the sea would run in behind it.
         let water = leg.biome.spec().water;
@@ -203,7 +206,7 @@ impl Sim {
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
-        if !plan.wyrm && (self.only_the_dry_walk() || self.nears_edge() || !self.room_to_wade()) {
+        if !plan.wyrm && (self.only_the_dry_walk() || !self.room_to_visit() || !self.room_to_wade()) {
             return;
         }
         self.war.plans.remove(0);

@@ -106,6 +106,11 @@ impl Sim {
         self.in_wood() && self.to_edge() <= EDGE_NEAR
     }
 
+    /// The Hosts have some time with us before the wood calls.
+    pub(crate) fn room_to_visit(&self) -> bool {
+        !self.in_wood() || self.to_edge() >= HOSTS_NEED
+    }
+
     /// The same for a place in the world ahead.
     pub(crate) fn is_by_the_edge(&self, x: i32) -> bool {
         let Some((leg, _)) = self.route.leg_at(x) else { return false };

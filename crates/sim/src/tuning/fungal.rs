@@ -49,6 +49,9 @@ pub const BLOOM_FALLS: (i32, i32) = (100, 400);
 /// other things has happened: nobody comes up any more, and nobody asks us anything.
 pub const EDGE_CALLS: i32 = 400_000;
 pub const EDGE_NEAR: i32 = 700_000;
+/// So far before it the Hosts still come: they climb slowly, sit down, and want to stay a
+/// while, and once the wood calls they go home.
+pub const HOSTS_NEED: i32 = 1_500_000;
 /// Ticks for which an arm around somebody is enough. After that one of them tears away
 /// every so many ticks.
 pub const EDGE_HOLDS: u32 = 220;
