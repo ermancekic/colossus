@@ -155,8 +155,7 @@ interface GaugeWords {
   paces: Record<Pace, string>;
   /** At the fork: what it will cost us, in time, and in the tip where that comes from. */
   meets: (halts: Halts) => string;
-  /** `gain`: ticks the Frost loses there. */
-  meetsAbout: (halts: Halts, causes: readonly LandReason[], gain?: number) => string;
+  meetsAbout: (halts: Halts, causes: readonly LandReason[]) => string;
 }
 
 interface StirWords extends GaugeWords {
@@ -280,7 +279,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
         .join('\n'),
   },
   heat: {
-    name: 'What the sun has done to us',
+    name: 'How hot we are',
     warns: 'The heat is getting at us',
     warnsBriefly: 'Too hot',
     remedy: ({ shade, cools, still, next, border, hurries }) => {
@@ -327,7 +326,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       sunAbout: 'Out in the sun a rest gives less than half the strength, and it gets hotter all the while.',
       free: 'Nobody lies here. Rest (Q)',
       freeAbout: 'In the shade the beast cools down fast, and a rest gives more strength than elsewhere.',
-      taken: 'They lie here. Do not stand for long',
+      taken: 'They lie here. Walk by',
       takenAbout: 'Whoever walks by wakes nobody. If they get up, walk on (E): the light turns them to dust.',
       night: (time) => `They walk until it is light: ${time}`,
       nightAbout:
@@ -361,13 +360,10 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       stops === 0
         ? 'Hot, but we get through.'
         : `Too hot: ${f.number(stops)} ${stops === 1 ? 'stop' : 'stops'} in the shade, ${f.span(ticks)}`,
-    meetsAbout: ({ stops }, _, gain = 0) =>
-      [
-        stops === 0
-          ? 'At a steady walk we get through without a rest.'
-          : 'So often we have to rest between the ribs, at a steady walk. A rest in the sun is worth next to nothing.',
-        `The Frost goes around the dunes: ${f.span(gain)} more for us.`,
-      ].join('\n'),
+    meetsAbout: ({ stops }) =>
+      stops === 0
+        ? 'At a steady walk we get through without a rest.'
+        : 'So often we have to rest between the ribs, at a steady walk. A rest in the sun is worth next to nothing.',
   },
 };
 

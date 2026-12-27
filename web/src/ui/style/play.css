@@ -563,10 +563,12 @@
 .shade {
   position: absolute;
   top: 5px;
-  display: grid;
-  place-items: center;
   height: 18px;
   background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.shade > .sprite {
+  position: absolute;
+  top: 1px;
 }
 .shade.over {
   opacity: 0.45;
@@ -730,12 +732,8 @@
 .way > .meets {
   color: var(--white);
 }
-/* What it gives stands behind what it costs. */
-.meets > .good {
-  display: flex;
-  align-items: center;
-  margin-left: 6px;
-  font-weight: 400;
+/* The one sign that is nothing but good. */
+.way .signs > .good {
   color: var(--moss-light);
 }
 .way .yields > span,

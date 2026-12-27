@@ -63,6 +63,8 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const narrow = width < ROOMY;
   const x = (ahead: number) => beastAt + Math.round(ahead / UNITS_PER_PIXEL);
   const isOnIt = ({ ahead }: { ahead: number }) => x(ahead) < width - 34 && x(ahead) > 8;
+  /** Middles of the tokens a sign on the cloth would be hidden by. */
+  const tokens = [...route.sites.map(({ ahead }) => ahead), ...(tale === null ? [] : [tale]), 0].map(x);
   const frostX = Math.round((beastAt - 12) * (1 - Math.min(1, frost.distance / FROST_IN_SIGHT)));
   const land = t.lands[route.biome];
   const goalInSight = x(route.journey_left) < width - 14;
@@ -102,7 +104,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         .filter(isOnIt)
         .map((mark, i) =>
           mark.width > 0 ? (
-            <Shade key={i} mark={mark} up={up} left={x(mark.ahead)} />
+            <Shade key={i} mark={mark} up={up} left={x(mark.ahead)} tokens={tokens} />
           ) : (
             <Mark key={i} mark={mark} last={last} empty={empty} limit={limit} left={x(mark.ahead)} />
           ),
@@ -223,23 +225,53 @@ function Mark({ mark: { kind, state, sleepers }, last, empty, limit, left }: Mar
   );
 }
 
-/** A stretch of the road in the shade, with a sign of who lies there, that nobody does, or that nobody knows yet. `up`: whoever lay there has not had enough yet. */
-function Shade({ mark, up, left }: { mark: MarkHud; up: boolean; left: number }) {
+const SIGN = 16;
+const HALF_TOKEN = 11;
+
+/**
+ * Where on a strip of the cloth a sign is hidden the least: in its middle if no
+ * token lies there, otherwise at one of its ends, from which it may stick out.
+ * `tokens`: their middles.
+ */
+export function signAt(from: number, wide: number, tokens: readonly number[]): number {
+  const to = from + wide - SIGN;
+  const hidden = (at: number) =>
+    Math.max(0, ...tokens.map((token) => Math.min(at + SIGN, token + HALF_TOKEN) - Math.max(at, token - HALF_TOKEN)));
+  const places = [(from + to) >> 1, from, to, from - SIGN / 2, to + SIGN / 2];
+  return places.reduce((best, at) => (hidden(at) < hidden(best) ? at : best));
+}
+
+interface ShadeProps {
+  mark: MarkHud;
+  /** Whoever lay there has not had enough yet. */
+  up: boolean;
+  left: number;
+  tokens: readonly number[];
+}
+
+/** A stretch of the road in the shade, with a sign of who lies there, that nobody does, or that nobody knows yet. */
+function Shade({ mark, up, left, tokens }: ShadeProps) {
   const { kind, width } = mark;
   // Once they are gone it is a shade like any other.
   const state = mark.state === 'active' && !up ? 'idle' : mark.state;
   const { name, about } = t.marks[kind];
   const told = about({ limit: null, state, last: false, empty: false, sleepers: mark.sleepers });
   const wide = Math.round(width / UNITS_PER_PIXEL);
+  const from = left - (wide >> 1);
   return (
     <span
       className={`shade ${state}`}
-      style={{ left: left - (wide >> 1), width: wide }}
+      style={{ left: from, width: wide }}
       role="img"
       aria-label={`${name}: ${told}`}
       data-tip={`${name}\n${told}`}
     >
-      {state !== 'over' && <Icon name={state === 'active' ? 'dry' : signOf(mark.sleepers)} />}
+      {state !== 'over' && (
+        <Icon
+          name={state === 'active' ? 'dry' : signOf(mark.sleepers)}
+          style={{ left: signAt(from, wide, tokens) - from }}
+        />
+      )}
     </span>
   );
 }

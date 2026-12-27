@@ -132,15 +132,16 @@ export function againstDry(hud: Heated): { advice: string; ends: string | null; 
     shaded,
     aboard: war.aboard + war.climbing > 0,
     armed: war.arms,
+    // Whoever lay ahead of us comes towards us.
+    ahead: war.blows.before_horns > 0,
+    under: war.blows.under_hooves > 0,
   };
   // Whoever is up here already does not mind whether we walk in the dark.
-  const walk = !facts.lies && (dark ? !facts.aboard : shaded);
+  const walk = !facts.lies && (dark ? !facts.aboard && !facts.ahead && !facts.under : shaded);
+  // The night is over at a certain time, the sand once it is behind us. The last night has no end of its own.
+  const light = land?.light === 0 ? hud.sky.weather?.ends : land?.light;
   const ends = dark
-    ? land?.light
-      ? t.war.untilLight(span(land.light))
-      : null
-    : shaded && !facts.lies
-      ? t.gauges.heat.out(span(land.out!))
-      : null;
-  return { advice: t.war.thirst(facts), ends, walk };
+    ? light && t.war.untilLight(span(light))
+    : shaded && !facts.lies && t.gauges.heat.out(span(land.out!));
+  return { advice: t.war.thirst(facts), ends: ends || null, walk };
 }

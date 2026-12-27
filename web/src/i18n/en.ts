@@ -437,7 +437,7 @@ const events: EventTexts = {
   dry_crumbles: (list) =>
     `The light has ${list.length === 1 ? 'one' : f.words(list.length)} of them. Only sand is left.`,
   mirage_fades: ([e]) =>
-    e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'There was nothing there but hot air.',
+    e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'Nothing there but hot air.',
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
@@ -592,6 +592,9 @@ interface ThirstFacts {
   shaded: boolean;
   aboard: boolean;
   armed: boolean;
+  /** Before the horns, and under the forelegs. */
+  ahead?: boolean;
+  under?: boolean;
 }
 
 export const t = {
@@ -910,12 +913,14 @@ export const t = {
      * Against those from the shade, who are up. By day the light does it, for whoever
      * gets there. `aboard`: they are up here or on their way up.
      */
-    thirst: ({ lies, feeds, still, dark, shaded, aboard, armed }: ThirstFacts): string => {
+    thirst: ({ lies, feeds, still, dark, shaded, aboard, armed, ahead, under }: ThirstFacts): string => {
       if (lies || (dark && aboard)) {
         if (!armed) return lies ? 'It cannot walk now. Call to arms (M).' : 'No light to help us. Call to arms (M).';
         if (lies) return feeds ? 'Feed it (F), so that it gets up sooner.' : 'Hold them off until it gets up.';
         return 'Shake them off (G) while they climb.';
       }
+      if (dark && ahead) return 'Toss them (V) before they climb.';
+      if (dark && under) return 'Stomp (C) before they climb.';
       if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They do not keep up.`;
       if (!shaded) return 'Stay out here. The light turns them to dust.';
       return still ? 'Walk on (E), out into the light.' : 'Keep walking, out into the light.';
@@ -1310,6 +1315,8 @@ export const t = {
     /** `grass`: permille of the best there is. */
     grass: (grass: number) => (grass < 500 ? 'Some grass' : 'Grass'),
     grassAbout: 'The beast grazes there by itself when it rests.',
+    gain: (time: string) => `Frost +${time}`,
+    gainAbout: 'The Frost has to go around, and falls so far behind.',
     known: (list: readonly Good[]) => `Known for ${f.list(list.map((good) => goods[good]))}`,
     signs: {
       smoke: 'Travelers',
