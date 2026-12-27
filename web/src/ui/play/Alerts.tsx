@@ -269,6 +269,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
                     awake,
                     fever,
                     edge,
+                    hosts,
                     brief,
                   })}
                 </span>

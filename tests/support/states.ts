@@ -100,6 +100,28 @@ export function underSky(state: State, time: number, weather?: Weather, ahead = 
   state.sky = front ? { time, front } : { time };
 }
 
+/**
+ * The same journey, but we are in the Sporewood, so many units before its edge.
+ * The first so many of us are in bloom, and something has grown on every tent for
+ * `cap` ticks.
+ */
+export function inTheWood(
+  state: State,
+  { ahead, blooms, cap = 0 }: { ahead: number; blooms: number; cap?: number },
+): void {
+  const { route, beast, people, town } = state;
+  route.leg.biome = 'fungal';
+  Object.assign(route.leg, { start: beast.x - 1_000_000, length: 1_000_000 + ahead * 1_000 });
+  route.sites = [];
+  Object.assign(beast, { pace: 'steady', motion: 'walking', speed: 2_000 });
+  state.lands = { leg: route.index, ruins: {} };
+  people.forEach((person, i) => {
+    const bloom = i < blooms ? { source: 'cap', falls: null, held: null, torn: false } : null;
+    Object.assign(person, { x: i * 9_000 - 60_000, level: 0, place: 'back', act: { Stand: { left: 20 } }, bloom });
+  });
+  for (const house of town.buildings) if (house.kind === 'tent') Object.assign(house, { cap });
+}
+
 /** The text of a changed journey. Only a save of an older version may be edited, see save.rs. */
 export function changed(text: string, change: (state: State) => void): string {
   const file = JSON.parse(text) as { version: number; state: State };

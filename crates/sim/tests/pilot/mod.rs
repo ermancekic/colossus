@@ -154,6 +154,7 @@ impl Pilot {
         }
         self.keep_quiet(sim, hud);
         self.keep_cool(hud);
+        self.hold_everybody(sim, hud);
         let pace = match () {
             _ if self.resting || self.still => Pace::Rest,
             _ if hud.frost.distance < 500 && beast.stamina > 300 => Pace::Fast,
@@ -182,6 +183,15 @@ impl Pilot {
             let _ = sim.apply(&Command::Brace { on: true });
         } else if before && !self.still && hud.beast.motion != BeastMotion::Bristling {
             let _ = sim.apply(&Command::Brace { on: false });
+        }
+    }
+
+    /// At the edge of the wood everybody holds somebody, and nobody stops.
+    fn hold_everybody(&mut self, sim: &mut Sim, hud: &Hud) {
+        let Some(edge) = hud.land.as_ref().and_then(|land| land.edge.as_ref()) else { return };
+        self.resting = false;
+        if edge.calls_in == 0 && !hud.beast.bracing {
+            let _ = sim.apply(&Command::Brace { on: true });
         }
     }
 

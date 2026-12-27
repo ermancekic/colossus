@@ -20,7 +20,7 @@ pub const ROOFS_PER_HAND: i32 = 4;
 /// Ticks it takes to cut one, what it is as a meal, and below every third one there are
 /// herbs.
 pub const TRIM_TICKS: i32 = 40;
-pub const CAP_FOOD: i32 = 4;
+pub const CAP_FOOD: i32 = 3;
 pub const HERBS_EVERY: u32 = 3;
 pub const CAP_HERBS: i32 = 2;
 /// How far the cloud goes, and the chance that somebody in it is in bloom, permille.

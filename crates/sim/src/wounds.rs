@@ -233,7 +233,8 @@ impl Sim {
     /// Somebody a keeper with herbs should look after, the weakest first. The ill have
     /// to wait while the beast is upset, and in a bed apart most need no herbs.
     pub(crate) fn patient(&self, keeper: &Resident) -> Option<u32> {
-        if self.stores.get(Good::Herbs) == 0 {
+        // Whoever is in bloom sees nobody who needs anything.
+        if self.stores.get(Good::Herbs) == 0 || keeper.blooms() {
             return None;
         }
         let calm = !self.beast_is_upset();

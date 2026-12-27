@@ -28,6 +28,9 @@ const LAMP = { x: -9, y: 15, radius: 30, color: 0xffd58a, ms: 900 } as const;
 /** While the edge calls, lamps go on between the stems: so far apart, in units, and so high. */
 const CALLS = { apart: 74, reach: 460, up: 22, radius: 26, color: 0xffe0a8, ms: 1400 } as const;
 
+/** How far a cap reaches from its foot, for the mouse. */
+const REACH = { x: 10, y: 17 } as const;
+
 interface View {
   readonly sprite: Sprite;
   /** When the cloud began: 0 as long as it grows, `NaN` until it is painted for the first time. */
@@ -59,6 +62,19 @@ export class Grove {
   burst(building: number): void {
     const view = this.#caps.get(building);
     if (view) view.burst = NaN;
+  }
+
+  /** The cap at a point of the picture. */
+  at(x: number, y: number): { readonly building: number; readonly shape: Sprite } | null {
+    for (const building of this.#town.all()) {
+      const view = this.#caps.get(building.id);
+      const spot = CAPS[building.kind]?.[building.grade > 0 ? 1 : 0];
+      if (!view || !spot || view.burst || building.cap === 0) continue;
+      const [left, foot] = [building.x(spot), building.y(spot)];
+      if (Math.abs(x - left) <= REACH.x && y <= foot + 1 && y >= foot - REACH.y)
+        return { building: building.id, shape: view.sprite };
+    }
+    return null;
   }
 
   update(moment: Moment, step: number): void {

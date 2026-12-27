@@ -363,6 +363,7 @@ const FACTS: AlertFacts = {
   awake: false,
   fever: null,
   edge: null,
+  hosts: false,
   brief: false,
 };
 

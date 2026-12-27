@@ -5,6 +5,7 @@ import { HAND, NO } from '../cursors';
 import type { Moment, Point, Scene } from '../scene';
 import type { War } from '../war';
 import type { BeastMoods } from './beast-moods';
+import type { Grove } from './grove';
 import { Highlight } from './highlight';
 import type { People } from './people';
 import type { PlacingGhost } from './placing';
@@ -37,6 +38,7 @@ export class Mouse {
   readonly #placing: PlacingGhost;
   readonly #moods: BeastMoods;
   readonly #war: War;
+  readonly #grove: Grove;
   readonly #hovered = new Highlight([1, 0.97, 0.88]);
   readonly #selected = new Highlight([0.97, 0.7, 0.2]);
   readonly #listening = new AbortController();
@@ -52,7 +54,15 @@ export class Mouse {
   constructor(
     scene: Scene,
     session: GameSession,
-    parts: { town: Town; people: People; sites: Sites; placing: PlacingGhost; moods: BeastMoods; war: War },
+    parts: {
+      town: Town;
+      people: People;
+      sites: Sites;
+      placing: PlacingGhost;
+      moods: BeastMoods;
+      war: War;
+      grove: Grove;
+    },
   ) {
     this.#scene = scene;
     this.#session = session;
@@ -62,6 +72,7 @@ export class Mouse {
     this.#placing = parts.placing;
     this.#moods = parts.moods;
     this.#war = parts.war;
+    this.#grove = parts.grove;
     this.#reach = new Reach(scene);
     this.#ring = new Ring(scene);
     const { signal } = this.#listening;
@@ -78,14 +89,15 @@ export class Mouse {
     const placing = this.#placing.active;
     const pointer = placing ? null : this.#scene.pointer();
     const wish = pointer !== null && this.#moods.grants(pointer.x, pointer.y) !== null;
-    const target = pointer && !wish ? this.#pick(pointer) : null;
+    const cap = pointer && !wish ? this.#grove.at(pointer.x, pointer.y) : null;
+    const target = pointer && !wish && !cap ? this.#pick(pointer) : null;
     this.#moods.pointed = wish;
-    canvas.style.cursor = placing ? (this.#placing.blocked ? NO : HAND) : target || wish ? HAND : '';
+    canvas.style.cursor = placing ? (this.#placing.blocked ? NO : HAND) : target || wish || cap ? HAND : '';
 
     const hovered = target ?? view.hint.get();
     const selected = view.selection.get();
     this.#sites.pointed = hovered?.type === 'site' ? hovered.id : selected?.type === 'site' ? selected.id : 0;
-    this.#hovered.follow(same(hovered, selected) ? null : this.#shape(hovered));
+    this.#hovered.follow(cap ? cap.shape : same(hovered, selected) ? null : this.#shape(hovered));
     this.#selected.follow(this.#shape(selected));
     this.#ring.show(hovered?.type === 'foe' ? this.#war.foe(hovered.id) : null, realDt);
     this.#reach.show(placing || selected?.type !== 'building' ? null : this.#reachOf(selected.id), realDt);
@@ -188,6 +200,9 @@ export class Mouse {
     if (!pointer) return;
     const granted = this.#moods.grants(pointer.x, pointer.y);
     if (granted) return void this.#session.send(granted);
+    // Whoever is next to it goes at once. If nobody can, the card of the house says why.
+    const cap = this.#grove.at(pointer.x, pointer.y);
+    if (cap && this.#session.send({ do: 'trim', building: cap.building }).ok) return;
     const target = this.#pick(pointer);
     this.#clicked = { x: pointer.x, y: pointer.y, at: performance.now() };
     if (target?.type === 'site') {

@@ -6,6 +6,7 @@ import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { isStill } from './danger';
 import { againstDry, isDry } from './dunes';
+import { isCalled } from './wood';
 import type { Words } from './sky';
 import { isGustNear } from './worries';
 
@@ -39,6 +40,13 @@ export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   if (!isHush(hud)) {
     if (isGustNear(hud)) return ['brace'];
+    if (isCalled(hud)) {
+      const calls: [Call, boolean][] = [
+        ['brace', !beast.bracing],
+        ['steady', isStill(beast)],
+      ];
+      return calls.filter(([, due]) => due).map(([call]) => call);
+    }
     if (isDry(hud)) return againstDry(hud).calls ? ['steady'] : [];
     return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
   }

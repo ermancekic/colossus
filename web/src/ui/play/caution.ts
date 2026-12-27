@@ -12,6 +12,7 @@ const BEGINS: ReadonlySet<Event['ev']> = new Set<Event['ev']>([
   'hushed_wake',
   'ringer_wakes',
   'dry_rise',
+  'wood_calls',
 ]);
 /** Rain does no harm, and whoever has built low is as fast as before in a storm. */
 const slowsDown = (event: Event): boolean =>

@@ -475,6 +475,10 @@ impl Sim {
             } else {
                 person.act = Act::Leave;
                 self.leave(person);
+                // Without a rope they can only stand there and listen.
+                if matches!(person.act, Act::Stand { .. }) {
+                    person.doing = Doing::Listen;
+                }
             }
             return true;
         }

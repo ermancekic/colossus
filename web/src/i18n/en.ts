@@ -743,6 +743,8 @@ export interface AlertFacts {
   fever: FeverHud | null;
   /** So many hear the edge of the wood and have nobody, or will hear it in this time. */
   edge: { count: number; calls: string | null } | null;
+  /** Whoever is among the houses only wants to put an arm around us. */
+  hosts: boolean;
   /** There is danger, and room for one short line only. */
   brief: boolean;
 }
@@ -1774,7 +1776,8 @@ export const t = {
       `Nobody has time to build${count === 1 && building ? `: ${called(building)}` : ''}`,
     hounds: () => 'Pale Hounds are here',
     demand: ({ beast }) => `${beast} wants a life`,
-    attack: ({ aboard }) => `${many(aboard, 'foe', 'foes')} among the houses`,
+    attack: ({ aboard, hosts }) =>
+      hosts ? `${many(aboard, 'Host sits', 'Hosts sit')} among us` : `${many(aboard, 'foe', 'foes')} among the houses`,
     fire: () => 'Fire!',
     chained: () => 'We are dragging a war cart',
     wounded: ({ person, count }) => `${somebody(person, count)} ${count > 1 ? 'are' : 'is'} badly wounded`,

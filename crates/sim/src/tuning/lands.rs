@@ -177,14 +177,16 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
     },
     // The Sporewood: food and herbs everywhere, and below the hats no weather.
     LandSpec {
-        length: (2_300, 3_000),
-        steep: (0, 100),
-        richness: [(1, 2), (0, 1), (2, 3), (2, 3)],
+        length: (2_400, 3_100),
+        // The road is moss, and gives way under every step.
+        steep: (80, 180),
+        // With places so far apart it is not more than elsewhere: our roofs give the rest.
+        richness: [(1, 2), (0, 1), (2, 2), (1, 3)],
         sites: WOODLAND,
-        gap: (200, 330),
+        gap: (270, 420),
         travellers: 500,
         camps: (1, 2),
-        grass: 700,
+        grass: 300,
         early: true,
         gauge: Some(Gauge::Bloom),
         marks: &[],
