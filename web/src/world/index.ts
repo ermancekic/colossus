@@ -17,6 +17,7 @@ import { createLife } from './life';
 import { Breath } from './light/breath';
 import { Chill } from './light/chill';
 import { Downfall } from './light/downfall';
+import { FirstLight } from './light/first-light';
 import { Hours } from './light/hours';
 import { Ice } from './light/ice';
 import { addRelit, Lamps } from './light/lamps';
@@ -105,6 +106,7 @@ export async function createWorld(
   const breath = new Breath();
   const tide = new Tide();
   const hours = new Hours();
+  const dawn = new FirstLight();
   const weather = new WeatherView();
   const downfall = new Downfall();
   const mist = new Mist(textures.one(fx.flake).source);
@@ -298,6 +300,7 @@ export async function createWorld(
     tide,
     omens,
     hours,
+    dawn,
     weather,
     lamps,
     shade,
@@ -335,6 +338,7 @@ export async function createWorld(
     omens.reset();
     weather.reset();
     shade.reset();
+    dawn.reset();
     const still = { dt: 0, realDt: 0, clock: 0, beastX: 0, goal: null, frost: -Infinity, speed: 0 };
     const moment: Mutable<Moment> = { frame: session.frame, ...still };
     read(moment);
@@ -379,7 +383,8 @@ export async function createWorld(
     const seen = smoothstep(camera.home.left - 260, camera.home.left, frost);
     snow.update(Math.max(cold, 0.25 * seen), chill.value, moment.beastX, moment.dt, camera);
     const clear = 1 - Math.min(1, 1.6 * Math.max(cold, 0.4 * seen));
-    motes.update(clear * (1 - tide.crimson) * (1 - hours.night), moment.beastX, moment.dt, camera);
+    const drifts = Math.min(1.5, (1 - hours.night) * (1 + dawn.dust) + dawn.dust);
+    motes.update(clear * (1 - tide.crimson) * drifts, moment.beastX, moment.dt, camera);
     const sun =
       (0.11 + 0.12 * land.arrival + 0.08 * land.last + 0.3 * hours.red) * (1 - Math.min(1, 1.3 * hours.night));
     const sunny = 1 - overcast(weather, camera.home.right);
@@ -451,7 +456,8 @@ export async function createWorld(
     hours.update(moment, tide, land.valley);
     setDusk(tide, hours);
     // For the length of a flash the night is as bright as day.
-    setMoonlight(land.nightlight, hours.night * (1 - 0.6 * weather.bolt.light), weather, camera);
+    dawn.update(moment, hours);
+    setMoonlight(land.nightlight, dawn.dark * (1 - 0.6 * weather.bolt.light), dawn.edge, weather, camera);
     breath.update(moment);
     // Clouds and dust hang still while everybody holds their breath.
     const passing = { ...moment, dt: breath.slows(moment.dt), realDt: breath.slows(moment.realDt) };

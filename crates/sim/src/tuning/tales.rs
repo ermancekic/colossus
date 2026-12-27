@@ -30,7 +30,7 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 8] = [
+pub const WIDE: [Encounter; 10] = [
     Encounter::DeadGiant,
     Encounter::BurningVillage,
     Encounter::GreatHorn,
@@ -38,6 +38,8 @@ pub const WIDE: [Encounter; 8] = [
     Encounter::BookLikeOurs,
     Encounter::BellRope,
     Encounter::Stable,
+    Encounter::SomebodyWeKnow,
+    Encounter::WaterSeller,
     Encounter::TheShip,
 ];
 /// Nothing hostile is announced when one is this close ahead, nor for so many

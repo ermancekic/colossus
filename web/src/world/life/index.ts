@@ -7,6 +7,7 @@ import { Blood } from '../red/blood';
 import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
+import { Daybreak } from './daybreak';
 import { Effects } from './effects';
 import { Fireflies } from './fireflies';
 import { Garlands } from './garlands';
@@ -58,6 +59,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const gate = new Gate(scene);
   const street = new Street(scene);
   const ribs = new Ribs(scene);
+  const daybreak = new Daybreak(scene, effects, town);
   const wrecks = new Wrecks(scene, effects);
   const flock = flocks(scene.tide, scene.hours);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
@@ -190,6 +192,12 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'bristles':
         birds.scare();
         break;
+      case 'dry_crumbles':
+        daybreak.hear(1);
+        break;
+      case 'light_sweeps':
+        daybreak.hear(event.count);
+        break;
       case 'burnt_down':
         burnt = event.id;
         break;
@@ -235,6 +243,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['gate', (moment) => gate.update(moment)],
     ['street', (moment, step) => street.update(moment, step)],
     ['ribs', (moment) => ribs.update(moment)],
+    ['daybreak', (moment) => daybreak.update(moment)],
     ['war', (moment, step) => war.update(moment, step)],
     ['noises', (moment, step) => noises.update(moment, step)],
     ['wrecks', (_, step) => wrecks.update(step)],
