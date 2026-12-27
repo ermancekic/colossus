@@ -11,6 +11,7 @@ import { approach, clamp } from './rows';
 
 const MARKED = 1;
 const BUSY = 4;
+const MIRAGE = 8;
 
 /** Trees and bushes this close to a foot tremble when it comes down, for this long. */
 const SHAKE_REACH = 130;
@@ -236,6 +237,8 @@ export class Sites {
     const x = this.#scene.groundX(worldX);
     view.root.x = x;
     this.#deplete(view, current[row + SiteSlot.Max]!);
+    // What is not there shimmers.
+    if (flags & MIRAGE) view.body.alpha = 0.7 + (this.#scene.calm ? 0 : 0.2 * Math.sin(moment.clock * 0.005 + id));
     if (view.camp) {
       const burns = view.amount > 0;
       view.body.texture = burns ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;

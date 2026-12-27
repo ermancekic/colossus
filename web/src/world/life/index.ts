@@ -17,6 +17,7 @@ import { Mouse } from './mouse';
 import { Noises } from './noises';
 import { People, type Person } from './people';
 import { PlacingGhost } from './placing';
+import { Ribs } from './ribs';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
 import { Sites } from './sites';
@@ -52,6 +53,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const street = new Street(scene);
+  const ribs = new Ribs(scene);
   const wrecks = new Wrecks(scene, effects);
   const flock = flocks(scene.tide, scene.hours);
   const birds = new Birds(scene, town, fx.swallow, 8, flock.swallows);
@@ -81,6 +83,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     wrecks,
     gate,
     street,
+    ribs,
     sites,
     lanterns,
     people,
@@ -225,6 +228,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
     ['street', (moment, step) => street.update(moment, step)],
+    ['ribs', (moment) => ribs.update(moment)],
     ['war', (moment, step) => war.update(moment, step)],
     ['noises', (moment, step) => noises.update(moment, step)],
     ['wrecks', (_, step) => wrecks.update(step)],
