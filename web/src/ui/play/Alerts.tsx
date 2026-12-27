@@ -207,6 +207,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           />
         </li>
       )}
+      {!brief && <Here wrong />}
       {alerts.map((alert, i) => {
         if (alert.code === 'weather') return <WeatherLine key={alert.code} level={alert.level} />;
         const { code, level, subject, people, buildings, missing } = alert;

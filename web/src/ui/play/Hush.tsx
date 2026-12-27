@@ -85,7 +85,7 @@ interface AdvisedProps {
   children: ReactNode;
   advice: string;
   /** Until when. */
-  ends: string | null;
+  ends: ReactNode;
   urgent?: boolean;
 }
 

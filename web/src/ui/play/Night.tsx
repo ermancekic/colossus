@@ -23,10 +23,10 @@ export function Circle() {
   );
 }
 
-/** Whether this is a place to rest, where that is not the same everywhere. */
-export function Here() {
+/** Whether this is a place to rest, where that is not the same everywhere. `wrong`: only if we do the wrong thing here, otherwise only if not. */
+export function Here({ wrong = false }: { wrong?: boolean }) {
   const here = useHud(placeOf);
-  if (!here) return null;
+  if (!here || !!here.wrong !== wrong) return null;
   return (
     <li className={here.wrong ? 'alert level-2' : 'alert'} data-tip={here.about}>
       <Icon name={here.icon} />

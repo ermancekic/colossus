@@ -1,8 +1,14 @@
-/** The Dune Sea in the picture. */
+/** The Dune Sea: its bones in the picture, and what the interface makes of its rules. */
 import { beforeAll, expect, test } from 'vitest';
 import { bones } from '../../web/src/assets/manifest';
 import { MARK_KIND } from '../../web/src/generated/types';
-import { edited, read } from '../support/journeys';
+import type { Hud } from '../../web/src/generated/types';
+import { t } from '../../web/src/i18n';
+import { againstDry, factsOf, isDry, nextOf, placeOf, signAt } from '../../web/src/ui/play/dunes';
+import { sleepLine } from '../../web/src/ui/play/hour';
+import { callsOf } from '../../web/src/ui/play/Hush';
+import type { GameSession } from '../../web/src/sim/contract';
+import { edited, inTheDunes, MIDNIGHT, read, type State } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
 import { stage } from '../support/stage';
@@ -29,4 +35,188 @@ test('a vault of four ribs stands over the shade, and goes when nobody can see i
   stage(session, {});
   screen.run(100);
   expect(screen.find('air', bones.ribSpine)).toEqual([]);
+});
+
+/** Lets the time pass, without a browser that would do it. */
+function pass(session: GameSession, ticks: number): Hud {
+  for (let left = ticks; left > 0; left--) session.advance(100);
+  return session.hud.get();
+}
+
+const dunes = (facts: Parameters<typeof inTheDunes>[1], more: (state: State) => void = () => {}): GameSession => {
+  const session = edited(read('full-town'), (state) => {
+    inTheDunes(state, facts);
+    more(state);
+  });
+  session.setSpeed(1);
+  return session;
+};
+
+/** Until it is so, and how long that took. */
+function until(session: GameSession, happens: (hud: Hud) => boolean, most = 1_500): number {
+  for (let ticks = 0; ticks < most; ticks += 2) {
+    if (happens(session.hud.get())) return ticks;
+    pass(session, 2);
+  }
+  throw new Error('it never happens');
+}
+const next = (session: GameSession) => nextOf(session.hud.get());
+const go = (session: GameSession, pace: 'rest' | 'steady') => session.send({ do: 'set_pace', pace });
+
+test('the time beside the heat always runs to what comes next, and is kept', () => {
+  const session = dunes({ heat: 500_000, ribs: [[500, 0]] });
+  const kept = (what: string) => {
+    const told = next(session)!;
+    expect(told.what).toBe(what);
+    const took = until(session, (hud) => nextOf(hud)?.what !== what);
+    expect(Math.abs(took - told.ticks), `${what}: ${took} instead of ${told.ticks}`).toBeLessThanOrEqual(15);
+  };
+  pass(session, 40);
+  kept('shade');
+  // Only in the middle of it, so that it does not roll out of the shade again.
+  pass(session, 30);
+  go(session, 'rest');
+  until(session, (hud) => hud.land?.cools !== null);
+  kept('cool');
+  expect(next(session)).toBeNull();
+  go(session, 'steady');
+  pass(session, 20);
+  kept('sun');
+  // There is no other shade. Then it tells where the dunes end.
+  expect(next(session)!.what).toBe('border');
+});
+
+test('at night it runs to the light, and nobody is asked to lie down', () => {
+  const session = dunes({ time: MIDNIGHT, ribs: [[900, 4]] });
+  const hud = pass(session, 10);
+  expect(nextOf(hud)?.what).toBe('light');
+  expect(sleepLine(hud)).toBeNull();
+  expect(placeOf(hud)).toMatchObject({ icon: 'dry', wrong: false });
+  expect(placeOf(hud)!.text).toMatch(/^They walk until it is light: \d:\d\d$/);
+  go(session, 'rest');
+  expect(placeOf(pass(session, 20))?.wrong).toBe(true);
+});
+
+test('whoever rests in the sun hears that this is no place for it, in the shade it depends on who lies there', () => {
+  const at = (lie: number, ahead: number, still: boolean) => {
+    const session = dunes({ heat: 400_000, ribs: [[ahead, lie]] });
+    if (still) go(session, 'rest');
+    return placeOf(pass(session, 30));
+  };
+  expect(at(0, 900, true)).toMatchObject({ icon: 'heat', wrong: true });
+  expect(at(0, 900, false)).toBeNull();
+  expect(at(0, 20, false)?.text).toContain('(Q)');
+  expect(at(0, 20, true)).toBeNull();
+  expect(at(3, 60, false)).toMatchObject({ icon: 'dry', wrong: false });
+  expect(at(3, 20, true)).toMatchObject({ icon: 'dry', wrong: true });
+});
+
+/** Nobody is down there any more, and nobody stands guard. */
+const atHome = (session: GameSession) => {
+  session.send({ do: 'recall' });
+  until(session, ({ people }) => people.on_ground === 0);
+};
+const unguarded = ({ town, people }: State) => {
+  const posts = town.buildings.filter(({ kind }) => kind === 'guardhouse' || kind === 'nest');
+  town.buildings = town.buildings.filter((building) => !posts.includes(building));
+  for (const person of people) if (posts.some(({ id }) => id === person.job)) person.job = null;
+};
+
+test('whoever walks on into the light as advised loses less than whoever stays', () => {
+  const costs = (follows: boolean) => {
+    const session = dunes({ ribs: [[400, 6]] }, unguarded);
+    atHome(session);
+    until(session, (hud) => (hud.route.marks[0]?.ahead ?? 0) < 60);
+    let harm = 0;
+    session.onEvents((events) => {
+      harm += events.filter(({ ev }) => ev === 'wounded' || ev === 'person_lost' || ev === 'dry_drinks').length;
+    });
+    go(session, 'rest');
+    until(session, isDry);
+    expect(callsOf(session.hud.get())).toEqual(['steady']);
+    expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk on (E), out into the light.', walk: true });
+    if (follows) {
+      go(session, 'steady');
+      pass(session, 10);
+      expect(callsOf(session.hud.get())).toEqual([]);
+    }
+    pass(session, 400);
+    return { harm, gone: !isDry(session.hud.get()) };
+  };
+  const [walks, stays] = [costs(true), costs(false)];
+  expect(walks.gone).toBe(true);
+  expect(walks.harm).toBeLessThan(stays.harm);
+});
+
+test('a beast whose strength ends in such a shade is told so while it can still rest before it', () => {
+  const walk = (stamina: number) => {
+    const session = dunes({ ribs: [[600, 4]] }, ({ beast }) => (beast.stamina = stamina));
+    atHome(session);
+    const trapped = ({ alerts }: Hud) => alerts.find(({ code }) => code === 'trapped')?.level ?? 0;
+    until(session, (hud) => trapped(hud) > 0 || hud.route.marks[0]!.state === 'over');
+    return { level: trapped(session.hud.get()), session };
+  };
+  expect(walk(600_000).level).toBe(0);
+  const { level, session } = walk(110_000);
+  expect(level).toBe(2);
+  expect(session.hud.get().land?.out).toBeNull();
+  // Whoever does not listen lies there, right beside them.
+  until(session, ({ beast }) => beast.motion === 'exhausted');
+  expect(session.hud.get().land?.out).not.toBeNull();
+  const { remedy } = t.gauges.heat.trapped;
+  expect(remedy({ inside: false, still: false, dark: false })).toContain('(Q)');
+  expect(remedy({ inside: true, still: false, dark: false })).not.toContain('(Q)');
+});
+
+test('the advice against the heat never sends anybody to a rest in the sun', () => {
+  const facts = { shade: null, cools: false, still: false, next: '0:24', border: null, hurries: true };
+  const { remedy } = t.gauges.heat;
+  expect(remedy(facts)).toBe('Do not stop here. Shade in 0:24, sooner in a hurry (R).');
+  expect(remedy({ ...facts, hurries: false })).not.toContain('(R)');
+  expect(remedy({ ...facts, next: null, border: '0:31' })).toContain('We are through in 0:31');
+  expect(remedy({ ...facts, shade: 0 })).toContain('(Q)');
+  expect(remedy({ ...facts, shade: 3 })).toMatch(/\(Q\).*\(E\)/);
+  const session = dunes({ heat: 700_000, ribs: [[400, 2]] });
+  const now = pass(session, 10);
+  expect(factsOf(now)).toMatchObject({ shade: null, cools: false, still: false, border: null });
+  expect(now.alerts.some(({ code }) => code === 'heat')).toBe(true);
+});
+
+test('every line about the dry fits below the belt of a small laptop', () => {
+  const both = [true, false];
+  const facts = (bits: number) => {
+    const [lies, feeds, spent, still, dark, shaded, aboard, armed, ahead, under] = Array.from(
+      { length: 10 },
+      (_, i) => ((bits >> i) & 1) === 1,
+    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+    return { lies, feeds, spent, still, dark, shaded, aboard, armed, ahead, under, light: dark ? '1:24' : null };
+  };
+  for (let bits = 0; bits < 1 << 10; bits++) {
+    const { armed, lies, ...others } = facts(bits);
+    const advice = t.war.thirst({ armed, lies, ...others });
+    expect(advice.length, advice).toBeLessThanOrEqual(39);
+    if (armed) expect(advice).not.toContain('(M)');
+    if (lies) expect(advice).not.toMatch(/\([EQWRVCG]\)/);
+  }
+  for (const awake of both) expect(t.gauges.heat.trapped.briefly.length + Number(awake)).toBeLessThanOrEqual(25);
+});
+
+test('a sign on the belt keeps clear of the tokens around it', () => {
+  // Nothing there: in the middle. A token on the right, in the middle, and on both sides.
+  expect(signAt(100, 32, [])).toBe(108);
+  expect(signAt(100, 32, [130])).toBe(100);
+  expect(signAt(100, 32, [100])).toBe(116);
+  expect(signAt(100, 32, [116])).toBe(92);
+});
+
+test('the book says to whom somebody went, and keeps a line for a name that we sold', () => {
+  const named = { look: 0, trade: null, joined: 0, brought: 0, built: 0, fate: null, leg: 0 };
+  const lowell = { ...named, id: 1, name: 'Lowell', fate: 'fell', leg: 3 } as const;
+  const una = { ...named, id: 2, name: 'Una', fate: 'stayed', leg: 5, to: 1 } as const;
+  expect(t.book.fate(una, [lowell, una])).toBe('went to Lowell, stretch 6');
+  const sold = { ...lowell, name: 'Somebody', sold: true };
+  expect(t.book.name(sold)).toBe('a name that we sold');
+  expect(t.book.fate(una, [sold, una])).toBe('went to a name that we sold, stretch 6');
+  const lost = { ev: 'person_lost', name: 'Una', loss: 'stayed', to: 'Lowell', x: 0 } as const;
+  expect(t.events.person_lost([lost], 'Bramble')).toBe('Una went to Lowell.');
 });

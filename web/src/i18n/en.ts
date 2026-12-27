@@ -426,7 +426,8 @@ const events: EventTexts = {
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
   frost_goes_around: ([e]) => `The Frost goes around the dunes: ${f.span(e!.ticks)} more for us.`,
-  beast_sinks: (_, beast) => `${beast} lies down. Not here, we tell it. Not here.`,
+  // Bound together, so that no line begins with half of it.
+  beast_sinks: (_, beast) => `${beast} lies down. Not\xa0here, we\xa0tell\xa0it. Not\xa0here.`,
   fainted: (list) => `${f.list(list.map((e) => e.name))} dropped in the heat.`,
   dry_rise: (list) => {
     const count = list.reduce((sum, e) => sum + e.count, 0);
@@ -587,8 +588,12 @@ interface ThirstFacts {
   /** The beast lies there and cannot walk, and food would bring it to its feet. */
   lies: boolean;
   feeds?: boolean;
+  /** Its strength does not last until we are out of the shade. */
+  spent?: boolean;
   still: boolean;
   dark: boolean;
+  /** Time until it is light again, if anybody knows. */
+  light?: string | null;
   shaded: boolean;
   aboard: boolean;
   armed: boolean;
@@ -913,19 +918,24 @@ export const t = {
      * Against those from the shade, who are up. By day the light does it, for whoever
      * gets there. `aboard`: they are up here or on their way up.
      */
-    thirst: ({ lies, feeds, still, dark, shaded, aboard, armed, ahead, under }: ThirstFacts): string => {
+    thirst: (facts: ThirstFacts): string => {
+      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed, ahead, under } = facts;
       if (lies || (dark && aboard)) {
-        if (!armed) return lies ? 'It cannot walk now. Call to arms (M).' : 'No light to help us. Call to arms (M).';
+        if (!armed && lies) return 'It cannot walk now. Call to arms (M).';
+        if (!armed) return `No light${light ? ` for ${light}` : ''}. Call to arms (M).`;
         if (lies) return feeds ? 'Feed it (F), so that it gets up sooner.' : 'Hold them off until it gets up.';
-        return 'Shake them off (G) while they climb.';
+        return 'Shake them off (G).';
       }
       if (dark && ahead) return 'Toss them (V) before they climb.';
       if (dark && under) return 'Stomp (C) before they climb.';
       if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They do not keep up.`;
-      if (!shaded) return 'Stay out here. The light turns them to dust.';
+      if (!shaded) return 'Stay out here, and they turn to dust.';
+      if (spent) return armed ? 'Hold them off. It is too tired to walk.' : 'Too tired to walk. Call to arms (M).';
       return still ? 'Walk on (E), out into the light.' : 'Keep walking, out into the light.';
     },
-    untilLight: (time: string) => `Light in ${time}.`,
+    /** Until when, before the time. */
+    outIn: 'Out of the shade in',
+    lightIn: 'Light in',
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',
     /** He wakes, or he rings already. */
@@ -1297,6 +1307,7 @@ export const t = {
     frostHere: 'The Frost is here',
     frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
+    legsBriefly: (leg: number, legs: number) => `${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `The Sunvale\n${time} at a steady pace`,
   },
 

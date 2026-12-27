@@ -7,7 +7,7 @@ import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
 import { inDanger } from './danger';
-import { areUp, signOf } from './dunes';
+import { areUp, isHot, signAt, signOf } from './dunes';
 import { LandNumber } from './Land';
 import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
 import { Front } from './Weather';
@@ -19,6 +19,8 @@ const BEAST_AT = 0.24;
 const WIDEST = 460;
 /** Narrower than this it has no room for words around the number of the land. */
 const ROOMY = 400;
+/** And narrower than this not even for the word before the number of the stretch, where a time stands beside that number. */
+const TIGHT = 280;
 /** Room the cards in the upper corners need, with gaps. */
 const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
@@ -42,21 +44,24 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, weather, hidden } = useHud((hud) => ({
-    route: hud.route,
-    hasNumber: hud.land !== null,
-    empty: hud.land?.over ?? false,
-    limit: hud.land?.ringer?.limit ?? null,
-    up: areUp(hud),
-    frost: hud.frost,
-    raid: hud.war.coming,
-    hounds: hud.hounds.distance,
-    tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
-    told: hud.encounter && awaits(hud.encounter, inDanger(hud)),
-    weather: hud.sky.weather,
-    /** Permille of what is usually in sight that night or fog hides. */
-    hidden: -(hud.sky.effects.find(({ what }) => what === 'sight')?.amount ?? 0),
-  }));
+  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, hot, weather, hidden } = useHud(
+    (hud) => ({
+      route: hud.route,
+      hasNumber: hud.land !== null,
+      empty: hud.land?.over ?? false,
+      limit: hud.land?.ringer?.limit ?? null,
+      up: areUp(hud),
+      hot: isHot(hud),
+      frost: hud.frost,
+      raid: hud.war.coming,
+      hounds: hud.hounds.distance,
+      tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
+      told: hud.encounter && awaits(hud.encounter, inDanger(hud)),
+      weather: hud.sky.weather,
+      /** Permille of what is usually in sight that night or fog hides. */
+      hidden: -(hud.sky.effects.find(({ what }) => what === 'sight')?.amount ?? 0),
+    }),
+  );
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
 
@@ -171,7 +176,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         <LandNumber narrow={narrow} />
         <span data-tip={`${t.legTitle(route.biome)}\n${land.lesson}\n${land.about}`}>
           <Icon name={route.biome} />
-          {t.belt.legs(route.leg + 1, route.legs)}
+          {(hot && width < TIGHT ? t.belt.legsBriefly : t.belt.legs)(route.leg + 1, route.legs)}
         </span>
       </p>
     </nav>
@@ -223,22 +228,6 @@ function Mark({ mark: { kind, state, sleepers }, last, empty, limit, left }: Mar
       <Icon name="ringer" />
     </span>
   );
-}
-
-const SIGN = 16;
-const HALF_TOKEN = 11;
-
-/**
- * Where on a strip of the cloth a sign is hidden the least: in its middle if no
- * token lies there, otherwise at one of its ends, from which it may stick out.
- * `tokens`: their middles.
- */
-export function signAt(from: number, wide: number, tokens: readonly number[]): number {
-  const to = from + wide - SIGN;
-  const hidden = (at: number) =>
-    Math.max(0, ...tokens.map((token) => Math.min(at + SIGN, token + HALF_TOKEN) - Math.max(at, token - HALF_TOKEN)));
-  const places = [(from + to) >> 1, from, to, from - SIGN / 2, to + SIGN / 2];
-  return places.reduce((best, at) => (hidden(at) < hidden(best) ? at : best));
 }
 
 interface ShadeProps {

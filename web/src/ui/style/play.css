@@ -441,7 +441,7 @@
 .hush .ends {
   color: var(--moss-light);
 }
-/* The advice below it speaks of him, too. */
+/* The advice below it speaks of him, too, and the number above it says what the time runs to. */
 .compact .hush .spare {
   display: none;
 }

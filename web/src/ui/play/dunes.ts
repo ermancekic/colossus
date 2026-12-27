@@ -6,7 +6,7 @@ import { isStill } from './danger';
 
 const { span } = t.format;
 
-type Heated = Pick<Hud, 'land' | 'war' | 'beast' | 'route' | 'sky' | 'encounter'>;
+type Heated = Pick<Hud, 'land' | 'war' | 'beast' | 'route' | 'sky' | 'encounter' | 'alerts'>;
 
 /** We are in the dunes, and nobody has given us anything against the sun. Beyond them the heat only fades. */
 export const isHot = ({ land }: Pick<Hud, 'land'>): boolean =>
@@ -45,6 +45,22 @@ export function nextOf(hud: Heated): { what: Next; ticks: number } | null {
 /** Who lies in a shade, as a sign: a face, a sleeping beast where nobody does, or a question mark. Their shapes differ, not only their colors. */
 export const signOf = (sleepers: number | null): IconName =>
   sleepers === null ? 'unknown' : sleepers > 0 ? 'dry' : 'rest';
+
+const SIGN = 16;
+const HALF_TOKEN = 11;
+
+/**
+ * Where on a strip of the cloth a sign is hidden the least: in its middle if no
+ * token lies there, otherwise at one of its ends, from which it may stick out.
+ * `tokens`: their middles.
+ */
+export function signAt(from: number, wide: number, tokens: readonly number[]): number {
+  const to = from + wide - SIGN;
+  const hidden = (at: number) =>
+    Math.max(0, ...tokens.map((token) => Math.min(at + SIGN, token + HALF_TOKEN) - Math.max(at, token - HALF_TOKEN)));
+  const places = [(from + to) >> 1, from, to, from - SIGN / 2, to + SIGN / 2];
+  return places.reduce((best, at) => (hidden(at) < hidden(best) ? at : best));
+}
 
 const NEXT_ICONS: Record<Exclude<Next, 'shade'>, IconName> = {
   rises: 'steady',
@@ -99,8 +115,9 @@ export function placeOf(hud: Heated): Place | null {
     return land.light !== null && waits
       ? { icon: 'dry', text: words.night(span(land.light)), about: words.nightAbout, wrong: isStill(beast) }
       : null;
+  const warned = hud.alerts.some(({ code }) => code === 'heat');
   if (land.trend > 0)
-    return isStill(beast) ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
+    return isStill(beast) && !warned ? { icon: 'heat', text: words.sun, about: words.sunAbout, wrong: true } : null;
   if (land.out === null) return null;
   if ((overUs(hud)?.sleepers ?? 0) > 0)
     return { icon: 'dry', text: words.taken, about: words.takenAbout, wrong: isStill(beast) };
@@ -120,15 +137,19 @@ export function restAbout(hud: Heated): string | null {
 }
 
 /** What helps against those who are up. */
-export function againstDry(hud: Heated): { advice: string; ends: string | null; walk: boolean } {
+export function againstDry(hud: Heated): { advice: string; until: string; left: string | null; walk: boolean } {
   const { land, war, beast } = hud;
   const dark = isDark(hud);
   const shaded = land?.out != null;
+  // The night is over at a certain time, the sand once it is behind us. The last night has no end of its own.
+  const light = land?.light === 0 ? hud.sky.weather?.ends : land?.light;
   const facts = {
     lies: beast.motion === 'exhausted',
+    spent: hud.alerts.some(({ code }) => code === 'trapped'),
     feeds: beast.helps.includes('feed'),
     still: isStill(beast),
     dark,
+    light: light ? span(light) : null,
     shaded,
     aboard: war.aboard + war.climbing > 0,
     armed: war.arms,
@@ -137,11 +158,11 @@ export function againstDry(hud: Heated): { advice: string; ends: string | null; 
     under: war.blows.under_hooves > 0,
   };
   // Whoever is up here already does not mind whether we walk in the dark.
-  const walk = !facts.lies && (dark ? !facts.aboard && !facts.ahead && !facts.under : shaded);
-  // The night is over at a certain time, the sand once it is behind us. The last night has no end of its own.
-  const light = land?.light === 0 ? hud.sky.weather?.ends : land?.light;
-  const ends = dark
-    ? light && t.war.untilLight(span(light))
-    : shaded && !facts.lies && t.gauges.heat.out(span(land.out!));
-  return { advice: t.war.thirst(facts), ends: ends || null, walk };
+  const walk = !facts.lies && (dark ? !facts.aboard && !facts.ahead && !facts.under : shaded && !facts.spent);
+  return {
+    advice: t.war.thirst(facts),
+    until: dark ? t.war.lightIn : t.war.outIn,
+    left: walk ? (dark ? facts.light : span(land!.out!)) : null,
+    walk,
+  };
 }
