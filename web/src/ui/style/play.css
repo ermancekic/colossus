@@ -1234,7 +1234,8 @@
 }
 /* The price at its right end, below the name of the next one down. */
 .improve {
-  width: 100%;
+  /* The ring of the keyboard focus needs room on both sides. */
+  margin-inline: 2px;
   justify-content: flex-start;
 }
 .improve > .cost {

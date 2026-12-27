@@ -94,7 +94,7 @@ const improved: Partial<Record<BuildingKind, Better>> = {
     name: 'Cabin',
     effect: (b) => `${many(b.beds, 'bed', 'beds')} behind planks, and a window with a light in it.`,
     gain: moreBeds,
-    catch: 'Planks weigh more than cloth.',
+    catch: 'A new Tent costs less, where there is room for one.',
   },
   house: {
     name: 'Longhouse',
