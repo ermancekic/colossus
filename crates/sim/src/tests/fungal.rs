@@ -108,7 +108,7 @@ fn our_roofs_sprout_and_twice_as_often_while_the_beast_stands() {
     }
     // Seconds between two on the same roof.
     let every = [0, 1].map(|turn| time[turn] / 10 / seen[turn].max(1));
-    assert!((95..=165).contains(&every[0]) && (38..=65).contains(&every[1]), "{every:?} {seen:?}");
+    assert!((70..=100).contains(&every[0]) && (27..=42).contains(&every[1]), "{every:?} {seen:?}");
 }
 
 #[test]

@@ -77,7 +77,7 @@ const OCCASIONS: [(&str, &[Biome], Happens); 45] = [
     ("caps", WOOD, |events, _| opens(events, Encounter::RedCaps)),
     ("gate", WOOD, |events, hud| last(hud) && attacks(events)),
     // Just behind its border, where it falls off.
-    ("after", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::BloomFalls { .. }))),
+    ("after", MEADOW, |events, _| events.iter().any(|event| matches!(event, Event::BloomFalls { .. }))),
 ];
 
 fn caps(hud: &Hud) -> Option<&CapsHud> {
