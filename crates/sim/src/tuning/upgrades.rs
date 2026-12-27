@@ -7,7 +7,7 @@ const IMPROVE_TICKS: u32 = 300;
 
 /// All values of the better grade, only `cost` is what comes on top of the price
 /// of the first one. The place it takes stays the same.
-pub static IMPROVED: [BuildingSpec; 5] = [
+pub static IMPROVED: [BuildingSpec; 6] = [
     // The Cabin.
     BuildingSpec { beds: 3, ..improved(BuildingKind::Tent, [14, 0, 0, 0], 10) },
     // The Longhouse.
@@ -18,6 +18,8 @@ pub static IMPROVED: [BuildingSpec; 5] = [
     improved(BuildingKind::Garden, [16, 0, 0, 2], 10),
     // The Braced Deck, see [`SHAKE_BRACED_DECK`].
     improved(BuildingKind::Deck, [14, 0, 0, 0], 6),
+    // The Infirmary, see [`WARD_BEDS`].
+    improved(BuildingKind::Lodge, [18, 0, 0, 4], 12),
 ];
 
 const fn improved(kind: BuildingKind, cost: Goods, heavier: i32) -> BuildingSpec {

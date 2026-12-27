@@ -2,7 +2,7 @@
 //! those who left. They become residents at the top of the rope.
 
 use crate::Sim;
-use crate::api::{BedToCome, Doing, Encounter, Event, Place, SiteKind};
+use crate::api::{BedToCome, Doing, Encounter, Event, FeverSource, Loss, Place, SiteKind};
 use crate::names;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
@@ -21,6 +21,12 @@ pub enum Errand {
     },
     /// Walks away for good.
     Depart,
+    /// Went alone when they were ill, is well again and waits for us by the road.
+    Wait,
+    /// Walks to a door by the wayside and stays there.
+    Enter {
+        door: i32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -44,6 +50,8 @@ pub struct Guest {
     /// Ticks until a hound can bite again.
     #[serde(default)]
     pub spared: u32,
+    #[serde(default)]
+    pub ill: bool,
 }
 
 impl Guest {
@@ -63,6 +71,7 @@ impl Guest {
             errand: Errand::Camp { left: 0 },
             bitten: false,
             spared: 0,
+            ill: false,
         }
     }
 
@@ -101,18 +110,29 @@ impl Sim {
             .map(|site| (site.id, site.x, site.amount))
             .collect();
         for (site, x, count) in camps {
-            for spot in CAMP_SPOTS.iter().take(count as usize) {
+            // Whoever coughs sits apart from the others.
+            let coughs = count > 1 && self.camp_coughs(site, x);
+            for (turn, spot) in CAMP_SPOTS.iter().take(count as usize).enumerate() {
                 let (id, name, look) = self.new_person();
-                let dir = if *spot < 0 { 1 } else { -1 };
-                self.guests.push(Guest { dir, doing: Doing::Sit, ..Guest::new(id, name, look, site, x + spot) });
+                let ill = coughs && turn as i32 == count - 1;
+                let spot = if ill { COUGHS_ASIDE } else { *spot };
+                let dir = if spot < 0 { 1 } else { -1 };
+                self.guests.push(Guest { dir, ill, doing: Doing::Sit, ..Guest::new(id, name, look, site, x + spot) });
             }
         }
     }
 
-    /// Somebody who has given up walks off.
-    pub(crate) fn see_off(&mut self, person: &Resident) {
+    /// Somebody who has given up walks off, somebody ill perhaps to the Lazar House.
+    pub(crate) fn see_off(&mut self, person: &Resident, why: Loss) {
+        let door = self.tales.wayside.filter(|_| why == Loss::Nursed).map(|wayside| wayside.x);
+        let errand = door.map_or(Errand::Depart, |door| Errand::Enter { door });
         let gone = Guest::new(person.id, person.name, person.look, 0, person.x);
-        self.guests.push(Guest { dir: -1, doing: Doing::Walk, errand: Errand::Depart, ..gone });
+        self.guests.push(Guest { dir: -1, doing: Doing::Walk, errand, ill: person.coughs(), ..gone });
+    }
+
+    /// So many travellers at a camp cough.
+    pub(crate) fn coughing_at(&self, site: u32) -> u32 {
+        self.guests.iter().filter(|guest| guest.site == site && guest.ill).count() as u32
     }
 
     /// Everybody who needs a bed, those on the way up included.
@@ -168,28 +188,44 @@ impl Sim {
                     guest.dir = -1;
                     guest.doing = Doing::Walk;
                 }
+                Errand::Wait => {
+                    guest.doing = Doing::Wave;
+                    if self.rope_comes(guest.x) {
+                        guest.errand = Errand::Board;
+                    }
+                }
+                Errand::Enter { door } => {
+                    guest.dir = if guest.x < door { 1 } else { -1 };
+                    guest.x += (door - guest.x).clamp(-STROLL, STROLL);
+                    guest.doing = Doing::Walk;
+                }
             }
             self.guests[index] = guest;
         }
         let forgotten = self.beast.x - SITE_FORGOTTEN;
         let beast_x = self.beast.x;
-        self.guests.retain(|guest| guest.site != 0 || guest.world(beast_x) > forgotten);
+        let inside = |guest: &Guest| matches!(guest.errand, Errand::Enter { door } if door == guest.x);
+        self.guests.retain(|guest| guest.site != 0 || guest.world(beast_x) > forgotten && !inside(guest));
         self.welcome();
+    }
+
+    /// People set off when the rope is about to pass, so that nobody has to run
+    /// far. While the beast stands it does not come any closer.
+    fn rope_comes(&self, x: i32) -> bool {
+        let speed = self.expected_speed();
+        let start = if speed == 0 { REACH_AHEAD } else { TRAVELLERS_START };
+        self.town.ropes().any(|(lift, rope)| {
+            let ahead = x - self.beast.x - rope;
+            ahead < start && self.within_reach(ahead, speed, 0, self.town.tackle(lift))
+        })
     }
 
     fn camp(&mut self, guest: &mut Guest, left: i32) {
         let away = self.beast.x - guest.x;
         let Some(site) = self.route.site(guest.site) else { return };
         let marked = site.marked;
-        // They set off when the rope is about to pass, so that nobody has to run
-        // far. While the beast stands it does not come any closer.
-        let speed = self.expected_speed();
-        let start = if speed == 0 { REACH_AHEAD } else { TRAVELLERS_START };
-        let close = self.town.ropes().any(|(lift, rope)| {
-            let ahead = guest.x - self.beast.x - rope;
-            ahead < start && self.within_reach(ahead, speed, 0, self.town.tackle(lift))
-        });
-        if marked && close && self.free_beds() > 0 && !self.feared() {
+        let may = self.free_beds() > 0 && !self.feared() && !self.town.is_under_rag();
+        if marked && may && self.rope_comes(guest.x) {
             guest.errand = Errand::Board;
             if let Some(site) = self.route.site_mut(guest.site) {
                 site.amount -= 1;
@@ -276,8 +312,18 @@ impl Sim {
             person.life = if guest.bitten { FULL - HOUND_BITE } else { FULL };
             person.origin = guest.origin;
             person.act = Act::Cheer { left: 25 };
-            self.enroll(person);
-            self.record.joined += 1;
+            if !self.enroll(person) {
+                // Has been one of us before.
+                self.record.people_lost = self.record.people_lost.saturating_sub(1);
+                if let Some(person) = self.people.last_mut() {
+                    person.immune = self.route.index + IMMUNE_LEGS;
+                }
+            } else {
+                self.record.joined += 1;
+            }
+            if guest.ill {
+                self.fall_ill(guest.id, FEVER_ABOARD, None, FeverSource::Camp);
+            }
             let more = self.guests.iter().any(|other| other.site == guest.site && other.coming());
             if let Some(site) = self.route.site_mut(guest.site) {
                 site.boarded.push(guest.id);

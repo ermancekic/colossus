@@ -35,7 +35,8 @@ impl Sim {
                         | Act::Gather { .. }
                         | Act::Home
                 );
-            let fit = person.life >= DOWN_BELOW && person.fed > 0 && person.fallen.is_none() && !person.behind;
+            let well = person.life >= DOWN_BELOW && !person.coughs();
+            let fit = well && person.fed > 0 && person.fallen.is_none() && !person.behind;
             free && fit && person.gone.is_none() && person.carry.is_none()
         })
     }
@@ -135,6 +136,13 @@ impl Sim {
 
     /// Why somebody who climbs down for good is leaving.
     pub(crate) fn why_leaving(&mut self, id: u32) -> Loss {
+        if self.tales.legacy.lazar.contains(&id) {
+            self.tales.legacy.lazar.retain(|sick| *sick != id);
+            return Loss::Nursed;
+        }
+        if self.person(id).and_then(|person| person.ill).is_some_and(|ill| ill.folded == Some(0)) {
+            return Loss::WentAlone;
+        }
         if self.tales.legacy.given != Some(id) {
             return Loss::GaveUp;
         }

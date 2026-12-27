@@ -30,7 +30,7 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 7] = [
+pub const WIDE: [Encounter; 8] = [
     Encounter::DeadGiant,
     Encounter::BurningVillage,
     Encounter::GreatHorn,
@@ -38,6 +38,7 @@ pub const WIDE: [Encounter; 7] = [
     Encounter::BookLikeOurs,
     Encounter::BellRope,
     Encounter::Stable,
+    Encounter::LazarHouse,
 ];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
 /// ticks after the answer: at least, and up to so many more. If it were always
@@ -102,6 +103,8 @@ pub static OMENS: [Omen; Encounter::ALL.len()] = [
     omen(RUINS, 3, 20),
     omen(RUINS, 1, 20),
     omen(RUINS, 2, 20),
+    // The Lazar House, which only stands there while somebody is ill.
+    omen(ANYWHERE, 1, 90),
 ];
 
 // --------------------------------------------------------------- the answers
@@ -205,6 +208,7 @@ pub fn choices(kind: Encounter) -> &'static [Choice] {
         Encounter::BellRope => &BELL_ROPE,
         Encounter::Stable => &STABLE,
         Encounter::WeighingHouse => &WEIGHING_HOUSE,
+        Encounter::LazarHouse => &LAZAR_HOUSE,
     }
 }
 
@@ -439,6 +443,12 @@ static WEIGHING_HOUSE: [Choice; 3] = [
     pass(Ending::ScalesPassed),
 ];
 
+static LAZAR_HOUSE: [Choice; 3] = [
+    Choice { stand: 60, ..answer(Ending::LazarLeft, Deal { spirit: -60, ..NOTHING }) },
+    Choice { cost: [0, 0, 0, 6], bed: true, ..answer(Ending::LazarSister, Deal { people: (1, 1), ..NOTHING }) },
+    pass(Ending::LazarPassed),
+];
+
 // ------------------------------------------------------------ what follows
 
 /// Names in the book from the town hall that we carry along.
@@ -452,11 +462,10 @@ pub const PEACE_CAMP: i32 = 1_300_000;
 pub const TOLL_TRUCE: u32 = 2_400;
 pub const LIFE_TRUCE: u32 = 5_000;
 
-/// Medicine from the plague cart: when the fever shows, how many fall ill and
-/// what it takes from each of them.
+/// Medicine from the plague cart: when the fever shows at the earliest, and how many
+/// fall ill. For the rest see `illness.rs`.
 pub const FEVER_AFTER: u32 = 450;
 pub const FEVER_PEOPLE: usize = 3;
-pub const FEVER_HURTS: i32 = 560_000;
 
 /// The surgeon has something to cut only below this health.
 pub const SURGEON_BELOW: i32 = 950_000;

@@ -63,7 +63,11 @@ impl Sim {
             foes: self.attackers(answer.threat),
             blocked,
             goods: deal.goods,
-            people: if answer.life { (-1, -1) } else { deal.people },
+            people: match answer.good.0 {
+                Ending::LazarLeft => (-self.may_be_left(), -self.may_be_left()),
+                _ if answer.life => (-1, -1),
+                _ => deal.people,
+            },
             spirit: deal.spirit,
             mood: deal.mood,
             health: deal.health,

@@ -31,9 +31,19 @@ fn game(seed: u32) -> Sim {
     sim
 }
 
+/// The Lazar House only stands there for somebody ill.
+fn with_sick(sim: &mut Sim, kind: Encounter) {
+    if kind == Encounter::LazarHouse {
+        sim.fall_ill_at_random(SICK, FEVER_ABOARD, FeverSource::Camp);
+    }
+}
+
+const SICK: usize = 2;
+
 /// The card of `kind` lies open before the beast.
 fn meet(seed: u32, kind: Encounter) -> Sim {
     let mut sim = game(seed);
+    with_sick(&mut sim, kind);
     sim.raise(kind, sim.beast.x + 300_000);
     // No other one after it.
     sim.tales.next = i32::MAX;
@@ -138,6 +148,7 @@ fn no_answer_is_better_than_another_in_every_respect() {
         Ending::SmithPaid,
         Ending::SmithJoined,
         Ending::HornBlown,
+        Ending::LazarLeft,
     ];
     let sim = game(0);
     for kind in Encounter::ALL {
@@ -165,7 +176,11 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 seen.push(end.ending);
                 let deal = if end.ending == offer.good.0 { offer.good.1 } else { offer.bad.unwrap().1 };
                 if end.ending == offer.good.0 {
-                    let people = if offer.life { (-1, -1) } else { deal.people };
+                    let people = match end.ending {
+                        Ending::LazarLeft => (-(SICK as i32), -(SICK as i32)),
+                        _ if offer.life => (-1, -1),
+                        _ => deal.people,
+                    };
                     assert_eq!((card.goods, card.people), (deal.goods, people));
                 }
                 // The people eat a little while the beast stands.
@@ -178,7 +193,8 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 let (fewest, most) = (deal.people.0.max(0), deal.people.1.max(0));
                 assert!((fewest..=most).contains(&count), "{kind:?} {choice}: {count}");
                 let leaves = card.life.is_some() || deal.people.0 < 0 || end.ending == Ending::WellRopeTorn;
-                assert_eq!(end.lost.len(), usize::from(leaves), "{kind:?} {choice}");
+                let lost = if end.ending == Ending::LazarLeft { SICK } else { usize::from(leaves) };
+                assert_eq!(end.lost.len(), lost, "{kind:?} {choice}");
                 // Whoever joins runs to the rope and climbs aboard.
                 if sim.war.raid.is_none() {
                     run(&mut sim, 400);
@@ -629,11 +645,72 @@ fn a_fed_deserter_makes_the_next_attack_weaker() {
 #[test]
 fn medicine_from_the_plague_cart_may_carry_the_fever() {
     let mut sim = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_some());
-    let events = run(&mut sim, FEVER_AFTER + 2);
+    sim.tales.legacy.fever = Some(1);
+    // Not right before a border.
+    let mut late = sim.clone();
+    late.route.leg.length = late.beast.x - late.route.leg.start + FEVER_BEFORE_BORDER / 2;
+    assert!(!told(&run(&mut late, 5), Aftermath::FeverBreaksOut));
+    let events = run(&mut sim, 5);
     assert!(told(&events, Aftermath::FeverBreaksOut));
-    assert_eq!(sim.people.iter().filter(|person| person.life < 600_000).count(), FEVER_PEOPLE);
+    assert_eq!(sim.hud().fever.unwrap().ill as usize, FEVER_PEOPLE);
     let clean = game_with(Encounter::PlagueCart, 0, Ending::PlagueTaken, |sim| sim.tales.legacy.fever.is_none());
     assert_eq!(clean.stores.amounts[3], 28);
+}
+
+#[test]
+fn the_sick_stay_with_the_sister_and_every_second_comes_after_us_in_spring() {
+    let mut sim = meet(3, Encounter::LazarHouse);
+    let healthy = sim.people.len() - SICK;
+    let left = answer(&mut sim, 0).lost;
+    // They climb down and walk to her door.
+    run(&mut sim, 700);
+    assert_eq!((sim.people.len(), sim.hud().fever), (healthy, None));
+    assert!(sim.guests.is_empty(), "they are inside");
+    let fates = |sim: &Sim| -> Vec<Option<Loss>> {
+        sim.record.book.iter().filter(|entry| left.contains(&entry.name)).map(|entry| entry.fate).collect()
+    };
+    assert_eq!(fates(&sim), [Some(Loss::Nursed); SICK]);
+    sim.finish(OutcomeKind::Arrived);
+    assert_eq!(fates(&sim), [Some(Loss::CameInSpring), Some(Loss::Nursed)]);
+}
+
+#[test]
+fn nobody_is_left_there_if_that_would_be_almost_everybody() {
+    let mut sim = meet(4, Encounter::LazarHouse);
+    let blocked = |sim: &Sim| sim.hud().encounter.unwrap().choices[0].blocked.clone();
+    assert_eq!(blocked(&sim), None);
+    sim.fall_ill_at_random(99, FEVER_ABOARD, FeverSource::Camp);
+    assert_eq!(blocked(&sim), Some(Reject::NobodyToOffer));
+    for person in &mut sim.people {
+        person.ill = None;
+    }
+    assert_eq!(blocked(&sim), Some(Reject::NobodyIll));
+}
+
+#[test]
+fn with_the_sister_the_sick_get_well_twice_as_fast_and_she_never_falls_ill() {
+    let mut sim = meet(5, Encounter::LazarHouse);
+    let house = sim.hud().fever.unwrap().house.unwrap();
+    sim.apply(&Command::Isolate { building: house, on: true }).unwrap();
+    let well_in = |sim: &Sim| sim.coughing().find_map(|sick| sim.ill_info(sick)?.well_in);
+    while well_in(&sim).is_none() {
+        sim.step();
+    }
+    let alone = well_in(&sim).unwrap();
+    // The card closes while they wait for her.
+    let mut sim = meet(5, Encounter::LazarHouse);
+    answer(&mut sim, 1);
+    run(&mut sim, 300);
+    let sister = sim.sister().expect("she is aboard").id;
+    assert!(!sim.fall_ill_at_random(99, FEVER_BEGINS, FeverSource::Cart).is_empty());
+    assert!(sim.person(sister).unwrap().ill.is_none());
+    let house = sim.hud().fever.unwrap().house.unwrap();
+    sim.apply(&Command::Isolate { building: house, on: true }).unwrap();
+    while well_in(&sim).is_none() {
+        sim.step();
+    }
+    let worst = sim.coughing().map(Resident::severity).max().unwrap();
+    assert!(well_in(&sim).unwrap() <= (worst / (2 * AILMENTS[0].apart)).cast_unsigned() + 1, "{alone} without her");
 }
 
 #[test]
@@ -836,6 +913,7 @@ fn every_encounter_comes_up_in_each_of_its_lands() {
             (sim.route.leg.biome, sim.route.index, sim.red.stage) = (*land, omen.leg, omen.red.0);
             // With room for the stag.
             sim.route.leg.length += STAG_ROOM;
+            with_sick(&mut sim, *kind);
             sim.place_wayside();
             assert_eq!(sim.tales.wayside.map(|wayside| wayside.kind), Some(*kind), "{kind:?} in {land:?}");
         }

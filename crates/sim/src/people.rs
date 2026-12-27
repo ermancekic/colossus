@@ -10,6 +10,7 @@ use crate::api::{
     BeastMotion, BuildingKind, DayPart, Doing, Encounter, Event, Good, Grudge, Job, Loss, Place, SkyPower, Thought,
 };
 use crate::beast::{share, way};
+use crate::illness::Illness;
 use crate::names;
 use crate::route::FrostStage;
 use crate::town::Building;
@@ -151,6 +152,13 @@ pub enum Act {
         level: u8,
         left: i32,
     },
+    /// Sits by somebody ill, or before the door behind which they lie.
+    Watch {
+        who: u32,
+        x: i32,
+        level: u8,
+        left: i32,
+    },
     /// Has given up: walks to the rope and climbs down for good.
     Leave,
     LeaveByRope {
@@ -174,6 +182,7 @@ impl Act {
             | Act::Sleep { at: None, x }
             | Act::Recover { at: None, x }
             | Act::Mourn { x, .. }
+            | Act::Watch { x, .. }
             | Act::Work { x, .. }
             | Act::Build { x, .. } => Some(*x),
             _ => None,
@@ -229,6 +238,11 @@ pub struct Resident {
     /// down, as a number for [`names::person`].
     pub origin: Option<Encounter>,
     pub bore: Option<u32>,
+    #[serde(default)]
+    pub ill: Option<Illness>,
+    /// Has had the fever, and cannot catch it before this leg begins.
+    #[serde(default)]
+    pub immune: u32,
     /// Set when they are lost; removed at the end of the tick.
     pub gone: Option<Loss>,
 }
@@ -265,6 +279,8 @@ impl Resident {
             kept_free: 0,
             origin: None,
             bore: None,
+            ill: None,
+            immune: 0,
             gone: None,
         }
     }
@@ -299,6 +315,7 @@ impl Resident {
             && self.rest > TOO_TIRED
             && self.carry.is_none()
             && self.life >= DOWN_BELOW
+            && self.severity() < LIES_FROM
             && self.gone.is_none()
     }
 
@@ -307,12 +324,14 @@ impl Resident {
         if let Act::Build { at, .. } = self.act { Some(at) } else { None }
     }
 
-    /// How well they work, permille. Tired, sad and wounded people are slower.
+    /// How well they work, permille. Tired, sad, wounded and ill people are slower.
     pub fn effort(&self) -> i32 {
+        let hurt = SLOW_HURT * way(self.life, LIMPS_BELOW, DOWN_BELOW) / 1_000;
+        let ill = share(SLOW_ILL, self.severity() / 1_000);
         1_000
             - SLOW_WORK * way(self.rest, 300_000, 0) / 1_000
             - SLOW_WORK * way(self.spirit, 400_000, 0) / 1_000
-            - SLOW_HURT * way(self.life, LIMPS_BELOW, DOWN_BELOW) / 1_000
+            - hurt.max(ill)
     }
 
     /// Whoever is wounded limps.
@@ -436,7 +455,7 @@ impl Sim {
         let hunger = self.climate().of(SkyPower::Hunger, if asleep { PEOPLE_HUNGER / 2 } else { PEOPLE_HUNGER });
         person.fed = (person.fed - share(hunger, harder)).max(0);
         let tire = match person.act {
-            Act::Sleep { .. } | Act::Sit { .. } | Act::Eat { .. } => 0,
+            Act::Sleep { .. } | Act::Sit { .. } | Act::Eat { .. } | Act::Watch { .. } => 0,
             act if act.leisure() => PEOPLE_TIRE * 6 / 10,
             _ => PEOPLE_TIRE,
         };
@@ -449,6 +468,7 @@ impl Sim {
         target -= SPIRIT_TIRED * way(person.rest, 200_000, 0) / 1_000;
         target -= SPIRIT_COLD * cold / 1_000;
         target -= SPIRIT_HURT * way(person.life, LIMPS_BELOW, 0) / 1_000;
+        target -= share(SPIRIT_ILL, person.severity() / 1_000);
         target -= if person.mourns > 0 { SPIRIT_MOURNS } else { 0 } + gloom;
         person.spirit += (target.clamp(0, 1_000) * 1_000 - person.spirit) / SPIRIT_INERTIA;
 
@@ -490,17 +510,23 @@ impl Sim {
         for person in lost {
             let Some(loss) = person.gone else { continue };
             self.record.people_lost += 1;
-            if matches!(loss, Loss::Offered | Loss::Devoured) {
-                self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]);
-            } else {
-                self.grieve(GRIEF_PER_LOSS);
-                self.beast.resent(20, Grudge::Losses);
+            match loss {
+                Loss::Offered | Loss::Devoured => self.grieve(GRIEF_PER_LIFE[usize::from(self.stage())]),
+                // They are in good hands. What that costs the others stands on the card.
+                Loss::Nursed => {}
+                _ => {
+                    self.grieve(GRIEF_PER_LOSS);
+                    self.beast.resent(20, Grudge::Losses);
+                }
             }
             let x = person.world(self.beast.x) - self.beast.x;
             self.events.push(Event::PersonLost { name: person.name(), loss, x });
             self.lay_to_rest(&person, loss);
-            if matches!(loss, Loss::GaveUp | Loss::Given) {
-                self.see_off(&person);
+            if matches!(loss, Loss::GaveUp | Loss::Given | Loss::WentAlone | Loss::Nursed) {
+                self.see_off(&person, loss);
+            }
+            if loss == Loss::WentAlone {
+                self.remember_gone(&person);
             }
         }
     }
@@ -566,6 +592,7 @@ impl Sim {
             Act::Cut { chain } => self.cut_chain(person, chain),
             Act::Bury { body, left } => self.bury(person, body, left),
             Act::Mourn { dead, x, level, left } => self.mourn(person, dead, x, level, left),
+            Act::Watch { who, x, level, left } => self.watch(person, who, x, level, left),
             Act::Leave => self.leave(person),
             Act::LeaveByRope { lift } => self.leave_by_rope(person, lift),
             Act::Errand { lift } => self.run_errand(person, lift),
@@ -603,7 +630,12 @@ impl Sim {
         // Even sleep and the way to the rope have to wait for the famished.
         let breaks_off = matches!(
             person.act,
-            Act::Sleep { .. } | Act::ToLift { .. } | Act::Tend { .. } | Act::Mourn { .. } | Act::Hide { .. }
+            Act::Sleep { .. }
+                | Act::ToLift { .. }
+                | Act::Tend { .. }
+                | Act::Mourn { .. }
+                | Act::Watch { .. }
+                | Act::Hide { .. }
         );
         // Fires and chains only for those who have nothing left in the stomach.
         let toils = matches!(person.act, Act::Douse { .. } | Act::Cut { .. }) && person.fed < TOO_HUNGRY;
@@ -842,6 +874,8 @@ impl Sim {
             Thought::Afraid
         } else if matches!(person.act, Act::Fight { .. }) {
             Thought::Armed
+        } else if person.coughs() {
+            Thought::Ill
         } else if person.life < LIMPS_BELOW {
             Thought::Wounded
         } else if person.fed < TOO_HUNGRY {

@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 8;
+pub const FRAME_VERSION: i32 = 9;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -196,8 +196,12 @@ slots! {
         Job,
         /// `Thought`.
         Thought,
-        /// Permille. Travellers are always well.
+        /// Permille. Travellers are never wounded.
         Health,
+        /// 0 for the healthy, 1 + `Ailment` for whoever coughs, and how bad it is,
+        /// permille.
+        Ill,
+        Severity,
     }
 }
 
@@ -234,7 +238,8 @@ slots! {
         /// Permille, 1000 when finished.
         Progress,
         /// Bit 0 working (altar: somebody kneels), bit 1 being built or moved, bit 2 lacks workers,
-        /// bit 3 rope down (lift only), bit 4 being improved, together with bit 1.
+        /// bit 3 rope down (lift only), bit 4 being improved, together with bit 1,
+        /// bit 5 the yellow rag hangs here.
         Flags,
         /// Permille: stock of a store, growth of a garden, how far a ballista
         /// is wound up (full: ready to shoot) or a kettle heated.
@@ -335,7 +340,7 @@ slots! {
         Id,
         /// World position, milli-units.
         X,
-        /// 0..=2, picks one of three looks.
+        /// 0..=2, picks one of three looks, 3 has a blanket on it.
         Look,
     }
 }

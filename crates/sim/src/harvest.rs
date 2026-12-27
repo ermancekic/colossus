@@ -171,7 +171,7 @@ impl Sim {
 
     /// Somebody who gathers and could set out right now.
     fn ready_to_gather(person: &Resident) -> bool {
-        person.available() && person.life >= LIMPS_BELOW
+        person.available() && person.life >= LIMPS_BELOW && !person.coughs()
     }
 
     fn gatherers(&self) -> impl Iterator<Item = &Resident> {
@@ -195,6 +195,7 @@ impl Sim {
     pub(crate) fn absent(&self) -> impl Iterator<Item = (&Resident, Absence)> {
         self.gatherers().map(|person| {
             let why = match person.act {
+                _ if person.coughs() => Absence::Ill,
                 Act::Recover { .. } | Act::Down { .. } => Absence::Hurt,
                 _ if person.life < LIMPS_BELOW => Absence::Hurt,
                 _ if person.carry.is_some() => Absence::Brings,
@@ -214,6 +215,8 @@ impl Sim {
             Some(Hindrance::NoLift)
         } else if company && self.feared() {
             Some(Hindrance::Feared)
+        } else if company && self.town.is_under_rag() {
+            Some(Hindrance::Rag)
         } else if company && !self.has_room() {
             Some(Hindrance::NoBeds)
         } else if !company && self.gatherers().next().is_none() {

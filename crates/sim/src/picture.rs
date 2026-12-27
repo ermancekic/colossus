@@ -1,7 +1,7 @@
 //! Writes the picture of a tick, see [`crate::frame`].
 
 use crate::Sim;
-use crate::api::{Biome, BuildingKind, Doing, FoeAct, FoeKind, Place, Thought};
+use crate::api::{Ailment, Biome, BuildingKind, Doing, FoeAct, FoeKind, Place, Thought};
 use crate::frame::*;
 use crate::graves::{Rest, Who};
 use crate::guests::Errand;
@@ -113,13 +113,15 @@ impl Sim {
                 person.place as i32,
                 person.x,
                 person.h,
-                person.doing as i32,
+                self.shown(person.id, person.doing, person.coughs()) as i32,
                 person.dir,
                 person.carry.map_or(0, |(good, _)| 1 + good as i32),
                 person.look.into(),
                 self.job_of(person).map_or(0, |job| 1 + job as i32),
                 self.thought(person) as i32,
                 (person.life / 1_000).max(1),
+                person.ill.filter(|_| person.coughs()).map_or(0, |ill| 1 + ill.ailment as i32),
+                if person.coughs() { person.severity() / 1_000 } else { 0 },
             ]);
         }
         let near = SITE_FORGOTTEN;
@@ -131,6 +133,7 @@ impl Sim {
                 () if guest.doing == Doing::Kneel || self.hound_near(guest.world(self.beast.x), HOUND_SCENT / 2) => {
                     Thought::Afraid
                 }
+                () if guest.ill => Thought::Ill,
                 () if guest.coming() => Thought::Happy,
                 () => Thought::None,
             };
@@ -139,15 +142,23 @@ impl Sim {
                 guest.place as i32,
                 guest.x,
                 guest.h,
-                guest.doing as i32,
+                self.shown(guest.id, guest.doing, guest.ill) as i32,
                 guest.dir,
                 0,
                 guest.look.into(),
                 0,
                 thought as i32,
                 1_000,
+                if guest.ill { 1 + Ailment::Fever as i32 } else { 0 },
+                if guest.ill { FEVER_ABOARD / 1_000 } else { 0 },
             ]);
         }
+    }
+
+    /// Whoever is ill and stands or sits there coughs now and then.
+    pub(crate) fn shown(&self, id: u32, doing: Doing, ill: bool) -> Doing {
+        let still = matches!(doing, Doing::Idle | Doing::Sit | Doing::Wave);
+        if ill && still && self.coughs_now(id) { Doing::Cough } else { doing }
     }
 
     fn draw_sites(&self, frame: &mut Vec<i32>) {
@@ -186,7 +197,8 @@ impl Sim {
                 | i32::from(!building.done()) << 1
                 | i32::from(lacks) << 2
                 | i32::from(rope) << 3
-                | i32::from(building.improving) << 4;
+                | i32::from(building.improving) << 4
+                | i32::from(building.rag) << 5;
             frame.extend([
                 building.id.cast_signed(),
                 building.kind as i32,

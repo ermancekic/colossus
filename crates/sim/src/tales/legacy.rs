@@ -3,7 +3,7 @@
 
 use super::calf::Calf;
 use crate::Sim;
-use crate::api::{Aftermath, Event, FoeKind, Loss, Place};
+use crate::api::{Aftermath, Event, FeverSource, FoeKind, Loss, Place};
 use crate::foes::{Aim, Foe};
 use crate::names;
 use crate::tuning::*;
@@ -17,6 +17,11 @@ pub struct Legacy {
     /// Ticks until the smith's forge is hot, 0 once it is.
     pub forge: Option<u32>,
     pub surgeon: Option<u32>,
+    /// The sister from the Lazar House, and those who are on their way to her.
+    #[serde(default)]
+    pub sister: Option<u32>,
+    #[serde(default)]
+    pub lazar: Vec<u32>,
     /// Cut down from the gallows, but a man of the Marrow Clan.
     pub spy: Option<u32>,
     pub deserters: Vec<u32>,
@@ -24,7 +29,8 @@ pub struct Legacy {
     pub traitors: bool,
     /// They have fought for us, so nobody doubts them any more.
     proved: bool,
-    /// Ticks until the medicine from the plague cart shows what else it carried.
+    /// Ticks until the medicine from the plague cart shows what else it carried. At 0
+    /// it only waits for its moment.
     pub fever: Option<u32>,
     /// Ticks in which the clan keeps its word.
     pub truce: u32,
@@ -73,11 +79,14 @@ impl Sim {
                 self.tell(Aftermath::ForgeHot, Vec::new());
             }
         }
-        if let Some(left) = self.tales.legacy.fever {
-            self.tales.legacy.fever = left.checked_sub(1);
-            if left == 0 {
-                self.fever_breaks_out();
+        match self.tales.legacy.fever {
+            Some(0) if self.fever_may_begin() => {
+                self.tales.legacy.fever = None;
+                let names = self.fall_ill_at_random(FEVER_PEOPLE, FEVER_IN_CART, FeverSource::Cart);
+                self.tell(Aftermath::FeverBreaksOut, names);
             }
+            Some(left) => self.tales.legacy.fever = Some(left.saturating_sub(1)),
+            None => {}
         }
         // Those who sleep in the city have nothing to do with all this.
         let raid = self.war.raid.is_some() && self.route.leg.biome.spec().raiders.roams;
@@ -90,19 +99,6 @@ impl Sim {
             self.raid_is_over();
         }
         self.tales.legacy.raided = raid;
-    }
-
-    fn fever_breaks_out(&mut self) {
-        let mut ids: Vec<u32> = self.people.iter().filter(|p| p.gone.is_none()).map(|person| person.id).collect();
-        let mut names = Vec::new();
-        for _ in 0..FEVER_PEOPLE.min(ids.len()) {
-            let id = ids.swap_remove(self.rng.below(ids.len() as u32) as usize);
-            if let Some(person) = self.person(id) {
-                names.push(person.name());
-            }
-            self.hurt(id, FEVER_HURTS, Loss::Fever, None);
-        }
-        self.tell(Aftermath::FeverBreaksOut, names);
     }
 
     // ------------------------------------------------- in the next attack

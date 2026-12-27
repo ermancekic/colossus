@@ -3,8 +3,14 @@
 use super::*;
 use crate::names;
 
-const KINDS: [BuildingKind; IMPROVED.len()] =
-    [BuildingKind::Tent, BuildingKind::House, BuildingKind::Lift, BuildingKind::Garden, BuildingKind::Deck];
+const KINDS: [BuildingKind; IMPROVED.len()] = [
+    BuildingKind::Tent,
+    BuildingKind::House,
+    BuildingKind::Lift,
+    BuildingKind::Garden,
+    BuildingKind::Deck,
+    BuildingKind::Lodge,
+];
 
 /// Goods for anything, and a beast that minds nothing.
 fn wealthy() -> Sim {

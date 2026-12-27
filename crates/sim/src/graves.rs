@@ -84,16 +84,16 @@ impl Sim {
             (entry.fate, entry.leg) = (Some(loss), leg);
         }
         if let Some(raid) = &mut self.war.raid {
-            // Whoever we have given or the beast has taken is not among its dead.
-            let aside = [Loss::GaveUp, Loss::Given, Loss::Turned, Loss::Offered, Loss::Devoured].contains(&loss);
-            raid.killed += u32::from(!aside);
+            // Whom the beast, hunger, cold or a fever takes is not among its dead.
+            let aside = [Loss::Offered, Loss::Devoured, Loss::Fever, Loss::Starved, Loss::Frozen].contains(&loss);
+            raid.killed += u32::from(loss.kills() && !aside);
         }
         if loss.kills() {
             self.town.owed.push(person.name);
         }
         for friend in self.people.iter_mut().filter(|other| other.friend == Some(person.id)) {
             friend.friend = None;
-            if loss != Loss::GaveUp {
+            if !matches!(loss, Loss::GaveUp | Loss::Nursed) {
                 friend.mourns = MOURN_TICKS;
                 friend.spirit -= friend.spirit / 4;
             }
@@ -103,6 +103,8 @@ impl Sim {
             Loss::GaveUp
                 | Loss::Given
                 | Loss::Turned
+                | Loss::WentAlone
+                | Loss::Nursed
                 | Loss::LeftBehind
                 | Loss::Offered
                 | Loss::Devoured
@@ -295,6 +297,7 @@ impl Sim {
             }
             if let Who::Ours { person, name, .. } = body.who {
                 self.events.push(Event::Unburied { resident: person, name: crate::names::person(name), x: body.x });
+                self.breathe_air_of_the_dead(body.x, body.level);
             }
             for turn in 0..2 {
                 let id = self.war.next_id();
@@ -413,8 +416,13 @@ impl Sim {
 
     // ------------------------------------------------ the Book of Names
 
-    /// Somebody travels along from now on.
-    pub(crate) fn enroll(&mut self, person: Resident) {
+    /// Somebody travels along from now on. True if we have not had them before.
+    pub(crate) fn enroll(&mut self, person: Resident) -> bool {
+        if let Some(entry) = self.record.book.iter_mut().find(|entry| entry.id == person.id) {
+            entry.fate = None;
+            self.people.push(person);
+            return false;
+        }
         self.record.book.push(Named {
             id: person.id,
             name: person.name(),
@@ -428,6 +436,7 @@ impl Sim {
         });
         self.people.push(person);
         self.record.most_people = self.record.most_people.max(self.people.len() as u32);
+        true
     }
 
     /// For a game from before buildings had names. Who died first on the same leg

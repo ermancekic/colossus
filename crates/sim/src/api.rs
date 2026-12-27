@@ -171,15 +171,34 @@ kinds! {
     /// What a resident is doing. Decides the animation.
     /// `Limp` walks wounded, `Down` lies wounded, `Bear` carries one of the dead,
     /// `Kneel` is for the altar, `Tend` for somebody who lies there.
+    /// `Watch`: sits by somebody ill.
     Doing {
         Idle, Walk, Run, Climb, Gather, Work, Build, Sleep, Eat, Sit, HoldOn, Fall, Wave, Cheer, Kneel,
-        Fight, Limp, Down, Mourn, Bear, Tend,
+        Fight, Limp, Down, Mourn, Bear, Tend, Cough, Watch,
     }
 }
 
 kinds! {
     /// Topmost need, shown as a bubble over the head. `None` is the normal case.
-    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy, Wounded, Armed }
+    Thought { None, Hungry, Tired, Cold, Homeless, Afraid, Grieving, Happy, Wounded, Armed, Ill }
+}
+
+kinds! {
+    /// What somebody can fall ill with. `Fever`: the Gray Fever, which goes from one
+    /// to the next.
+    Ailment { Fever }
+}
+
+kinds! {
+    /// Where somebody has a fever from: another `Person`, the `Camp` they came from,
+    /// the medicine from the plague `Cart`, or the `Dead` who lay there too long.
+    FeverSource { Person, Camp, Cart, Dead }
+}
+
+kinds! {
+    /// Who looks after somebody ill: a `Friend` at the bedside, `Herbs` a moment ago,
+    /// the others under the yellow `Rag`, or a keeper in the `Ward` of an Infirmary.
+    Care { Nobody, Herbs, Friend, Rag, Ward }
 }
 
 kinds! {
@@ -217,6 +236,9 @@ kinds! {
         Slain, Shot, Crushed, Burnt, Pecked, Swallowed,
         /// `Given` to the Marrow Clan, `Turned` against us, dead of the `Fever`.
         Given, Turned, Fever,
+        /// Ill, and gone so that nobody else would catch it. `Nursed`: left at the Lazar
+        /// House. `CameInSpring`: one of these two who came after us, as we know at the end.
+        WentAlone, Nursed, CameInSpring,
     }
 }
 
@@ -281,6 +303,7 @@ kinds! {
     Encounter {
         DeadGiant, Gallows, Toll, PlagueCart, Well, Surgeon, Spears, Stag, Deserters, BurningVillage, BoneShrine,
         Calf, FrozenChoir, Smith, Dream, GreatHorn, IndoorVoices, BookLikeOurs, BellRope, Stable, WeighingHouse,
+        LazarHouse,
     }
 }
 
@@ -326,6 +349,7 @@ kinds! {
         BellRung, BellCut, BellPassed,
         StableSlept, StableStripped, StableLeft,
         ScalesBread, ScalesHerbs, ScalesPassed,
+        LazarLeft, LazarSister, LazarPassed,
     }
 }
 
@@ -378,6 +402,8 @@ kinds! {
         Noise,
         /// More names in our book.
         Names,
+        /// Whoever lies apart from the healthy gets well twice as fast.
+        Nurse,
     }
 }
 
@@ -451,6 +477,9 @@ border! {
         /// Call somebody off a post to help at this building site, whoever can be
         /// spared most easily. They go back once nothing is left to build.
         SendHands { building: u32 },
+        /// Hang the yellow rag on a tent or a house, or take it down. While it hangs
+        /// there only the sick lie in it, and nobody outside catches it from them.
+        Isolate { building: u32, on: bool },
         /// Hand-feed the beast from the stores.
         Feed,
         /// Scratch the beast behind the ear.
@@ -536,6 +565,8 @@ border! {
         NobodyToOffer,
         /// Travellers do not climb up to the Red Colossus.
         Feared,
+        /// Nobody aboard has the fever.
+        NobodyIll,
         /// The beast lies down, bristles or shakes itself and does not obey.
         BeastUnwilling,
         /// Nothing by the wayside asks for a decision.
@@ -591,8 +622,9 @@ border! {
             back: Goods,
         },
         Joined { names: Vec<String> },
-        /// Travellers waved goodbye because there was no bed.
-        TurnedAway { count: u32 },
+        /// Travellers waved goodbye because there was no bed, or did not want to come up
+        /// because they saw a yellow `rag`.
+        TurnedAway { count: u32, rag: bool },
         /// Somebody on the ground is about to be left behind.
         FallingBehind { name: String },
         CaughtUp { name: String },
@@ -774,6 +806,29 @@ border! {
         RingerPassed { asleep: bool },
         /// The child from behind the curtain has slept long enough.
         ChildAwake,
+        /// Somebody begins to cough. They have it `from` somebody else or not.
+        FellIll {
+            resident: u32,
+            name: String,
+            ailment: Ailment,
+            from: Option<String>,
+            source: FeverSource,
+            x: i32,
+        },
+        /// `left`: so many are still ill.
+        Cured { resident: u32, name: String, left: u32 },
+        /// Nobody is ill any more. So many yellow `rags` come down.
+        FeverOver { rags: u32 },
+        /// The yellow rag hangs on this house, or no longer does.
+        RagHung { id: u32, kind: BuildingKind, name: Option<String>, on: bool },
+        /// Somebody means to go down the rope alone, so that nobody else catches it.
+        /// `stays`: somebody has looked after them in time.
+        BlanketFolded { resident: u32, name: String, stays: bool },
+        /// Whoever went alone stands by the road, well again, and comes back, or there is
+        /// only a cairn.
+        MetAgain { resident: u32, name: String, lives: bool },
+        /// We have left a camp behind in which somebody coughed.
+        CoughLeft { count: u32 },
     }
 }
 
@@ -796,6 +851,8 @@ border! {
         pub route: RouteHud,
         /// What the land we are in demands of us, `None` where it demands nothing.
         pub land: Option<LandHud>,
+        /// `None` while nobody is ill.
+        pub fever: Option<FeverHud>,
         pub sky: SkyHud,
         /// What lies by the wayside, from the moment it is in sight.
         pub encounter: Option<EncounterHud>,
@@ -1095,6 +1152,29 @@ border! {
         /// Those with nothing in the stomach at all.
         pub starving: u32,
         pub jobs: Vec<JobHud>,
+    }
+}
+
+border! {
+    /// The Gray Fever aboard, from the first cough until the last one who has it is
+    /// well. For a while somebody who has caught it does not know it: then `ill` may be
+    /// 0, and it is not over.
+    pub struct FeverHud {
+        /// Everybody who coughs. Of them: who lies in bed or by the fire, who lies in a
+        /// bed apart from the healthy, and who lies there with nobody to look after them.
+        pub ill: u32,
+        pub lie: u32,
+        pub apart: u32,
+        pub alone: u32,
+        /// So many more have caught it and will begin to cough within a minute.
+        pub more: u32,
+        /// Ticks until the first of them dies, and until somebody goes alone.
+        pub dies_in: Option<u32>,
+        pub leaves_in: Option<u32>,
+        /// Where the yellow rag helps most and costs least, and how many of the sick
+        /// `sleep_there`. `None` once all who cough lie apart.
+        pub house: Option<u32>,
+        pub sleep_there: u32,
     }
 }
 
@@ -1399,6 +1479,8 @@ border! {
         pub marked: bool,
         pub chance: Chance,
         pub crew: u32,
+        /// So many of the travellers cough.
+        pub ill: u32,
     }
 }
 
@@ -1494,6 +1576,8 @@ kinds! {
         Idle,
         /// Those who sleep in the Fallen City are about to wake.
         Stirring,
+        /// Somebody is ill, see [`FeverHud`].
+        Ill,
     }
 }
 
@@ -1750,13 +1834,32 @@ border! {
         pub trouble: Option<Trouble>,
         /// What it protects, see [`Spot::reach`].
         pub reach: Option<(i32, i32)>,
+        /// `None` where the yellow rag cannot hang.
+        pub rag: Option<RagInfo>,
+        /// Who lies ill or wounded in a bed here that is apart from the healthy.
+        pub patients: Vec<Person>,
+    }
+}
+
+border! {
+    /// What the yellow rag does on a house.
+    pub struct RagInfo {
+        pub on: bool,
+        pub beds: u32,
+        /// So many of the healthy live there and lose their bed, and so many of the sick
+        /// move in at once.
+        pub leave: u32,
+        pub come: u32,
+        /// Why it cannot be hung or taken down now.
+        pub blocked: Option<Reject>,
     }
 }
 
 kinds! {
     /// Why a building does not do its work.
-    /// `Afraid`: the keepers do not dare to go near the Red Colossus.
-    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing, Afraid }
+    /// `Afraid`: the keepers do not dare to go near the Red Colossus. `Ill`: all who
+    /// work there lie ill.
+    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing, Afraid, Ill }
 }
 
 border! {
@@ -1792,6 +1895,30 @@ border! {
         pub origin: Option<Encounter>,
         /// The last of our dead they have carried down to the road.
         pub bore: Option<String>,
+        pub ill: Option<IllInfo>,
+        /// Has had the fever and cannot catch it again so soon.
+        pub immune: bool,
+    }
+}
+
+border! {
+    pub struct IllInfo {
+        pub ailment: Ailment,
+        /// Permille. From 200 on others can catch it, from 600 on one lies down, and at
+        /// 1000 it takes life.
+        pub severity: i32,
+        pub from: Option<String>,
+        pub care: Care,
+        pub lies: bool,
+        /// Ticks as things are now: until they are well, until they have to lie down,
+        /// until it is at its height, until they are dead, and until they go alone.
+        pub well_in: Option<u32>,
+        pub lies_in: Option<u32>,
+        pub height_in: Option<u32>,
+        pub dies_in: Option<u32>,
+        pub leaves_in: Option<u32>,
+        /// So many herbs would cure them.
+        pub herbs: u32,
     }
 }
 
@@ -1820,6 +1947,8 @@ border! {
         pub bed: Option<BedToCome>,
         /// Why nobody would climb down or up for it.
         pub hindrance: Option<Hindrance>,
+        /// So many of the travellers cough.
+        pub ill: u32,
     }
 }
 
@@ -1851,7 +1980,7 @@ kinds! {
 kinds! {
     /// What a gatherer does instead of setting out. `Brings`: is on the way home
     /// with a load. `Away`: gone for another site, or on the way back from it.
-    Absence { Brings, Away, Sleeps, Eats, Hurt, Busy }
+    Absence { Brings, Away, Sleeps, Eats, Hurt, Busy, Ill }
 }
 
 kinds! {
@@ -1879,7 +2008,8 @@ kinds! {
     /// free, see `SiteInfo::absent`. `NoBeds`: none is free and none is being built.
     /// `TooFast`: nobody could catch up with the beast at this pace.
     /// `Plenty`: the stores are nearly full, and more than half of it is this.
-    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast }
+    /// `Rag`: nobody climbs up to a town where the yellow rag hangs.
+    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag }
 }
 
 border! {

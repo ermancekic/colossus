@@ -132,6 +132,7 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
         Ending::BookFinished => (Gift::Names, 0),
         Ending::BellRung => (Gift::Quiet, 0),
         Ending::VoicesCried | Ending::BookStripped | Ending::BellCut => (Gift::Noise, 0),
+        Ending::LazarSister => (Gift::Nurse, 0),
         _ => return Vec::new(),
     };
     vec![GiftHud { gift: gift.0, ticks: gift.1 }]
@@ -219,6 +220,7 @@ impl Sim {
                 Encounter::Calf => self.tales.legacy.calf.is_none(),
                 // It calls those who are gone already.
                 Encounter::BellRope => self.is_heard_at(x),
+                Encounter::LazarHouse => self.coughing().next().is_some(),
                 _ => true,
             }
             && self.can_answer(kind)
@@ -367,6 +369,7 @@ impl Sim {
             Ending::ShrineFed if self.beast.health < SHRINE_ABOVE => Err(Reject::TooWeak),
             Ending::StagFollowed if self.beast.stamina < STAG_ABOVE => Err(Reject::TooTired),
             Ending::StagFollowed if !self.route.can_shorten(self.beast.x, STAG_SAVES) => Err(Reject::NoShortcut),
+            Ending::LazarLeft => self.may_leave_the_sick(),
             _ => Ok(()),
         }
     }
@@ -512,6 +515,8 @@ impl Sim {
             Ending::VoicesHushed => self.lands.ruins.child = Some(CHILD_SLEEPS),
             Ending::BookFinished => self.record.carried += NAMES_CARRIED,
             Ending::BellRung => self.empty_city(),
+            Ending::LazarLeft => spoils.lost.extend(self.leave_the_sick()),
+            Ending::LazarSister => self.tales.legacy.sister = Some(newest),
             _ => {}
         }
     }

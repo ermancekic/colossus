@@ -47,6 +47,9 @@ pub struct Building {
     pub shaken: bool,
     /// How fiercely it burns, 0..=[`FULL`].
     pub fire: i32,
+    /// The yellow rag hangs at the door: only the sick lie here. See `illness.rs`.
+    #[serde(default)]
+    pub rag: bool,
 }
 
 impl Building {
@@ -126,7 +129,7 @@ impl Building {
 /// How long the effect of a building outlasts the worker's absence.
 fn lingers(kind: BuildingKind) -> u32 {
     match kind {
-        BuildingKind::Kitchen | BuildingKind::Lookout => KITCHEN_WARM,
+        BuildingKind::Kitchen | BuildingKind::Lookout | BuildingKind::Lodge => KITCHEN_WARM,
         BuildingKind::Drum => 30,
         _ => 1,
     }
@@ -215,6 +218,7 @@ impl Town {
             waits: 0,
             shaken: false,
             fire: 0,
+            rag: false,
         });
         id
     }
@@ -244,8 +248,14 @@ impl Town {
         self.buildings.iter().map(Building::storage).sum()
     }
 
+    /// Somewhere the yellow rag hangs, and strangers can see it from afar.
+    pub fn is_under_rag(&self) -> bool {
+        self.buildings.iter().any(|building| building.rag)
+    }
+
+    /// Beds for the healthy.
     pub fn beds(&self) -> u32 {
-        self.buildings.iter().filter(|b| b.usable()).map(|b| b.spec().beds).sum()
+        self.buildings.iter().filter(|b| b.usable() && !b.rag).map(|b| b.spec().beds).sum()
     }
 
     fn active(&self, kind: BuildingKind) -> bool {

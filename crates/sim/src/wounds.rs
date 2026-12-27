@@ -1,7 +1,8 @@
 //! Life and wounds of the people: how they are hurt, how they heal.
 //!
 //! Below [`LIMPS_BELOW`] somebody limps and works slowly, below [`DOWN_BELOW`]
-//! they go down and need a bed. A keeper with herbs heals fastest.
+//! they go down and need a bed. A keeper with herbs heals fastest. For those who
+//! are ill see `illness.rs`.
 
 use crate::Sim;
 use crate::api::{BuildingKind, Doing, Event, Good, Loss, Place};
@@ -79,7 +80,7 @@ impl Sim {
     pub(crate) fn heal_slowly(&self, person: &mut Resident) {
         if person.fed == 0 {
             person.life = (person.life - STARVING_HURTS).max(person.life.min(STARVED_LIFE));
-        } else if person.life > 0 {
+        } else if person.life > 0 && person.severity() < FULL {
             let asleep = person.doing == Doing::Sleep;
             person.life = (person.life + if asleep { LIFE_ASLEEP } else { LIFE_AWAKE }).min(FULL);
         }
@@ -91,11 +92,16 @@ impl Sim {
         if person.fed < EAT_BELOW && self.stores.get(Good::Food) > 0 {
             return false;
         }
-        let idle = person.act.leisure() && !self.war.alarm();
-        person.life < if idle { LIMPS_BELOW } else { DOWN_BELOW }
+        let alarm = self.war.alarm();
+        let idle = person.act.leisure() && !alarm;
+        person.severity() >= if alarm { LIES_IN_FIGHT } else { LIES_FROM }
+            || person.life < if idle { LIMPS_BELOW } else { DOWN_BELOW }
     }
 
     pub(crate) fn sickbed(&self, person: &Resident) -> Act {
+        if let Some(house) = self.bed_apart(person) {
+            return Act::Recover { at: Some(house.id), x: house.center() };
+        }
         match self.go_to_bed(person) {
             Act::Sleep { at, x } => Act::Recover { at, x },
             other => other,
@@ -128,29 +134,42 @@ impl Sim {
         }
         person.doing = Doing::Down;
         person.rest = (person.rest + SLEEP_FIRE).min(FULL);
-        person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
-        if person.life >= RECOVERED {
+        if person.severity() < FULL {
+            person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
+        }
+        if person.life >= RECOVERED && person.ill.is_none() {
             person.act = Act::Stand { left: 0 };
         }
     }
 
-    /// Somebody a keeper with herbs should look after, the weakest first.
+    /// Somebody a keeper with herbs should look after, the weakest first. The ill have
+    /// to wait while the beast is upset, and in a bed apart they need no herbs.
     pub(crate) fn patient(&self, keeper: &Resident) -> Option<u32> {
         if self.stores.get(Good::Herbs) == 0 {
             return None;
         }
+        let calm = !self.beast_is_upset();
+        let ill = |person: &Resident| calm && person.ill.is_some() && self.lies_apart(person).is_none();
+        // How close they are to death: life that is left, or room below the height of
+        // the fever.
+        let worst = |person: &Resident| {
+            let life = if person.life < LIMPS_BELOW { person.life } else { FULL };
+            life.min(if ill(person) { FULL - person.severity() } else { FULL })
+        };
         let tended = |id: u32| self.people.iter().any(|other| matches!(other.act, Act::Tend { who, .. } if who == id));
         self.people
             .iter()
-            .filter(|person| person.id != keeper.id && person.gone.is_none() && person.life < LIMPS_BELOW)
+            .filter(|person| person.id != keeper.id && person.gone.is_none())
+            .filter(|person| person.life < LIMPS_BELOW || ill(person))
             .filter(|person| person.on_back() && matches!(person.act, Act::Recover { .. } | Act::Down { .. }))
             .filter(|person| !tended(person.id))
-            .min_by_key(|person| (person.life, person.id))
+            .min_by_key(|person| (worst(person), person.id))
             .map(|person| person.id)
     }
 
     pub(crate) fn tend(&mut self, keeper: &mut Resident, who: u32, left: i32) {
-        let patient = self.person(who).filter(|person| person.on_back() && person.life < RECOVERED);
+        let needs = |person: &&Resident| person.life < RECOVERED || person.ill.is_some();
+        let patient = self.person(who).filter(|person| person.on_back()).filter(needs);
         let Some((x, level)) = patient.map(|person| (person.x, person.level)) else {
             keeper.act = Act::Stand { left: 0 };
             return;
@@ -170,6 +189,7 @@ impl Sim {
             return;
         }
         let life = share(HERB_LIFE, self.healing());
+        self.ease(who);
         if let Some(person) = self.people.iter_mut().find(|person| person.id == who) {
             person.life = (person.life + life).min(FULL);
             self.events.push(Event::Tended { resident: who, name: person.name() });

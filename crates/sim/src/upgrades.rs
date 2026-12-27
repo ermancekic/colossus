@@ -15,7 +15,8 @@ use crate::tuning::*;
 impl Loss {
     /// Everybody else went away, of their own will or with the clan.
     pub(crate) fn kills(self) -> bool {
-        !matches!(self, Loss::GaveUp | Loss::Given | Loss::Turned)
+        use Loss::*;
+        !matches!(self, GaveUp | Given | Turned | WentAlone | Nursed | CameInSpring)
     }
 }
 

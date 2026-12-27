@@ -17,6 +17,7 @@ const SITES: u32 = 2;
 const OPENING: u32 = 3;
 const MARKS: u32 = 4;
 const SKIES: u32 = 5;
+const CAMPS: u32 = 6;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -260,6 +261,11 @@ impl Route {
     /// For the weather over a leg, by the path that leads there and its number.
     pub fn luck_of_sky(&self, path: u32, number: u32) -> Rng {
         Rng::new([self.seed[0] ^ path, self.seed[1] ^ number], SKIES)
+    }
+
+    /// For what is the matter at one camp.
+    pub fn luck_of_camp(&self, site: u32) -> Rng {
+        Rng::new([self.seed[0] ^ self.path, self.seed[1] ^ site], CAMPS)
     }
 
     /// The beast has reached the signpost.
@@ -636,11 +642,15 @@ impl Sim {
 
     fn leave_sites_behind(&mut self) {
         let x = self.beast.x;
-        let full = self.free_beds() == 0 && !self.feared();
+        let rag = self.town.is_under_rag();
+        let full = (rag || self.free_beds() == 0) && !self.feared();
         for site in self.route.sites.iter_mut().filter(|site| !site.passed && site.x < x - SITE_PASSED) {
             (site.passed, site.marked) = (true, false);
-            if site.kind == SiteKind::Travellers && site.amount > 0 && full {
-                self.events.push(Event::TurnedAway { count: site.amount.cast_unsigned() });
+            let count = site.amount.cast_unsigned();
+            if self.guests.iter().any(|guest| guest.site == site.id && guest.ill && !guest.coming()) {
+                self.events.push(Event::CoughLeft { count });
+            } else if site.kind == SiteKind::Travellers && count > 0 && full {
+                self.events.push(Event::TurnedAway { count, rag });
             }
         }
         if self.route.sites.first().is_some_and(|site| site.x < x - SITE_FORGOTTEN) {

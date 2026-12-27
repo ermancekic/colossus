@@ -18,6 +18,11 @@ fn person(resident: &Resident) -> Person {
     Person { id: resident.id, name: resident.name() }
 }
 
+/// Too badly wounded to stand. What a fever takes is another matter.
+fn is_down(resident: &Resident) -> bool {
+    resident.life < DOWN_BELOW && resident.severity() < FULL
+}
+
 fn buildings_alert(code: AlertCode, level: u8, buildings: Vec<u32>) -> Option<Alert> {
     let subject = buildings.first().copied()?;
     Some(Alert { code, level, subject: Some(subject), people: Vec::new(), buildings, missing: [0; 4] })
@@ -76,6 +81,7 @@ impl Sim {
             },
             route: self.route_hud(),
             land: self.land_hud(),
+            fever: self.fever_hud(),
             sky: self.sky_hud(),
             encounter: self.encounter_hud(),
             legacy: self.legacy_hud(),
@@ -247,7 +253,7 @@ impl Sim {
             chains: war.chains.len() as u32,
             cart: self.cart_hud(),
             fires: self.town.buildings.iter().filter(|building| building.fire > 0).count() as u32,
-            wounded: self.people.iter().filter(|person| person.life < DOWN_BELOW).count() as u32,
+            wounded: self.people.iter().filter(|person| is_down(person)).count() as u32,
             unburied: war.bodies.iter().filter(|body| body.ours() && body.lies_on_back()).count() as u32,
             wyrm: self.wyrm_strength().map(|strength| WyrmHud {
                 strength,
@@ -350,6 +356,7 @@ impl Sim {
                     marked: site.marked,
                     chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
+                    ill: self.coughing_at(site.id),
                 })
                 .collect(),
             marks: route
@@ -469,7 +476,26 @@ impl Sim {
             alerts.extend(buildings_alert(AlertCode::Idle, 1, self.unmanned()));
         }
         alerts.extend(self.people_alerts());
+        alerts.extend(self.fever_alert());
         alerts
+    }
+
+    /// `buildings`: where the yellow rag helps most.
+    fn fever_alert(&self) -> Option<Alert> {
+        let fever = self.fever_hud()?;
+        let mut sick: Vec<&Resident> = self.coughing().collect();
+        sick.sort_by_key(|person| (-person.severity(), person.life, person.id));
+        let urgent = fever.dies_in.is_some() || fever.leaves_in.is_some();
+        // In a bed apart they are looked after.
+        let calm = fever.apart == fever.ill && fever.more == 0;
+        Some(Alert {
+            code: AlertCode::Ill,
+            level: if urgent { 3 } else { 2 - u8::from(calm) },
+            subject: sick.first().map(|person| person.id),
+            people: sick.iter().map(|person| person.id).collect(),
+            buildings: fever.house.into_iter().collect(),
+            missing: [0; 4],
+        })
     }
 
     /// Without a rope nothing comes up any more, so this must never go unsaid.
@@ -499,10 +525,12 @@ impl Sim {
         };
         let starving = who(&|person| person.fed == 0, |person| -person.starving.cast_signed());
         let hungry = who(&|person| (1..TOO_HUNGRY).contains(&person.fed), |person| person.fed);
-        let wounded = who(&|person| person.life < DOWN_BELOW, |person| person.life);
+        let wounded = who(&|person| is_down(person), |person| person.life);
         let behind = who(&|person| person.behind, |person| person.x / 1_000);
         let homeless = who(&|person| person.home.is_none(), |person| person.rest);
-        let crowded = self.town.beds() < self.people.len() as u32;
+        // The house under the yellow rag comes back by itself.
+        let rags: u32 = self.town.buildings.iter().filter(|b| b.usable() && b.rag).map(|b| b.spec().beds).sum();
+        let crowded = self.town.beds() + rags < self.people.len() as u32;
         let anybody = |people: &[u32], level: u8| if people.is_empty() { 0 } else { level };
         let many = |count: usize| count > 1 && count * 3 >= self.people.len();
         [
@@ -569,6 +597,8 @@ impl Sim {
             removable: self.may_remove(id).is_ok(),
             trouble: self.trouble(building),
             reach: building.reach(),
+            rag: self.rag_info(building),
+            patients: self.lie_apart_in(id).map(person).collect(),
         })
     }
 
@@ -590,7 +620,7 @@ impl Sim {
             fed: resident.fed / 1_000,
             rest: resident.rest / 1_000,
             spirit: resident.spirit / 1_000,
-            doing: resident.doing,
+            doing: self.shown(id, resident.doing, resident.coughs()),
             place: resident.place,
             offerable: Self::can_be_given(resident),
             thought: self.thought(resident),
@@ -599,6 +629,8 @@ impl Sim {
             friend: resident.friend.and_then(|id| self.person(id)).map(person),
             origin: resident.origin,
             bore: resident.bore.map(names::person),
+            ill: self.ill_info(resident),
+            immune: resident.immune > self.route.index,
         })
     }
 
@@ -625,6 +657,7 @@ impl Sim {
             absent: if hindrance == Some(Hindrance::NoHands) { absent.collect() } else { Vec::new() },
             bed: self.bed_to_come().filter(|_| crowded),
             hindrance,
+            ill: self.coughing_at(id),
         })
     }
 }

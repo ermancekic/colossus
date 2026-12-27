@@ -56,7 +56,9 @@ impl Sim {
                 if let Some(who) = self.patient(person) {
                     next = Act::Tend { who, left: TEND_TICKS };
                 } else if left <= 0 {
-                    self.keeper_acts(person);
+                    if !self.minds_ward(person, at) {
+                        self.keeper_acts(person);
+                    }
                     next = Act::Work { at, x, left: KEEPER_TICKS * 1_000 };
                 }
             }
@@ -104,6 +106,18 @@ impl Sim {
         to.map(|to| Act::Haul { to })
     }
 
+    /// Angry, or about to shake itself.
+    pub(crate) fn beast_is_upset(&self) -> bool {
+        self.beast.anger >= KEEPER_HERB_ANGER || self.beast.motion == BeastMotion::Bristling
+    }
+
+    /// One keeper has to stay with those who lie in an Infirmary, unless the beast is
+    /// upset.
+    fn minds_ward(&self, keeper: &Resident, at: u32) -> bool {
+        let first = self.people.iter().filter(|person| person.job == Some(at)).map(|person| person.id).min();
+        first == Some(keeper.id) && self.lie_apart_in(at).next().is_some() && !self.beast_is_upset()
+    }
+
     /// Whatever the beast needs most.
     fn keeper_acts(&mut self, person: &Resident) {
         if self.stage() >= 3 {
@@ -111,7 +125,7 @@ impl Sim {
         }
         let herbs = self.stores.get(Good::Herbs) > 0;
         let spare = self.stores.get(Good::Food) - i32::from(self.stores.reserve);
-        let upset = self.beast.anger >= KEEPER_HERB_ANGER || self.beast.motion == BeastMotion::Bristling;
+        let upset = self.beast_is_upset();
         if !upset && self.beast.satiety < KEEPER_FEEDS_BELOW && spare > 0 {
             let food = self.stores.take(Good::Food, spare.min(KEEPER_PORTION));
             self.beast.eat(food, self.food_value());
@@ -162,7 +176,7 @@ impl Sim {
         }
         for index in 0..self.town.buildings.len() {
             let house = &self.town.buildings[index];
-            if !house.usable() {
+            if !house.usable() || house.rag {
                 continue;
             }
             let (id, beds) = (house.id, house.spec().beds as usize);
@@ -403,6 +417,8 @@ impl Sim {
             Some(Trouble::Bracing)
         } else if slots > 0 && self.workers(building.id) == 0 {
             Some(Trouble::NoWorkers)
+        } else if slots > 0 && self.people.iter().filter(|p| p.job == Some(building.id)).all(Resident::lies_ill) {
+            Some(Trouble::Ill)
         } else {
             match building.kind {
                 BuildingKind::Garden if self.garden_grows(building) == 0 => Some(Trouble::TooCold),

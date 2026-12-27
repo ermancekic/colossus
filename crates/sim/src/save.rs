@@ -19,7 +19,7 @@ pub const SAVE_FORMAT: &str = "colossus-save";
 /// Even a field with a default counts: the hash covers all of them, so without a
 /// new version every save from before would seem to be damaged. Only a field that
 /// is left out while it is empty needs none.
-pub const SAVE_VERSION: u32 = 13;
+pub const SAVE_VERSION: u32 = 14;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -187,8 +187,8 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
         }
     }
     // Versions 5 to 9 also have new parts of the war, wishes that take their time,
-    // fire on the road and attacks in two waves. They begin at nothing: see the
-    // defaults of the fields.
+    // fire on the road and attacks in two waves, and version 14 the fever. They begin
+    // at nothing: see the defaults of the fields.
     Ok(state)
 }
 

@@ -20,6 +20,7 @@ mod guests;
 mod harvest;
 mod hounds;
 mod hud;
+mod illness;
 mod lands;
 mod leisure;
 mod movement;

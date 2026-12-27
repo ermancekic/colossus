@@ -1,5 +1,6 @@
 //! One test per rule that players rely on.
 
+mod fever;
 mod night;
 mod ruins;
 mod sky;
@@ -570,7 +571,7 @@ fn travellers_join_when_there_are_beds() {
     let joined = events.iter().find_map(|e| if let Event::Joined { names } = e { Some(names.len()) } else { None });
     assert_eq!(joined, Some(2), "{events:?}");
     assert_eq!(sim.people.len(), 8);
-    assert!(events.contains(&Event::TurnedAway { count: 1 }));
+    assert!(events.contains(&Event::TurnedAway { count: 1, rag: false }));
 }
 
 // ------------------------------------------------------------------ people

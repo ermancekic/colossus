@@ -4,6 +4,7 @@ use crate::api::*;
 use crate::beast::Beast;
 use crate::guests::Guest;
 use crate::hounds::Hounds;
+use crate::illness::Plague;
 use crate::lands::Lands;
 use crate::names;
 use crate::people::Resident;
@@ -58,6 +59,8 @@ pub struct Sim {
     /// Where they press on the back, as the beast feels it.
     pub(crate) crowd: Balance,
     pub(crate) guests: Vec<Guest>,
+    #[serde(default)]
+    pub(crate) plague: Plague,
     pub(crate) red: Red,
     #[serde(default)]
     pub(crate) road_fire: RoadFire,
@@ -101,6 +104,7 @@ impl Sim {
             people: Vec::new(),
             crowd: Balance::default(),
             guests: Vec::new(),
+            plague: Plague::default(),
             red: Red::default(),
             road_fire: RoadFire::default(),
             hounds: Hounds::new(rng.range(HOUND_PAUSE).cast_unsigned()),
@@ -161,6 +165,7 @@ impl Sim {
             Command::Improve { building } => self.improve(building),
             Command::SetWorkers { building, count } => self.set_workers(building, count),
             Command::SendHands { building } => self.call_hands(building),
+            Command::Isolate { building, on } => self.isolate(building, on),
             Command::Feed => self.hand_feed(),
             Command::Pet => self.pet(),
             Command::Brace { on } => self.brace(on),
@@ -221,6 +226,7 @@ impl Sim {
         self.phase_buildings();
         self.phase_people();
         if !arrived {
+            self.phase_illness();
             self.phase_red();
         }
         self.phase_hounds();
@@ -271,6 +277,7 @@ impl Sim {
         self.end_war(kind);
         if kind.arrived() {
             self.leave_land(self.route.leg.biome, self.route.index + 1);
+            self.wait_for_spring();
         }
         let tally = self.tally(kind);
         let score: i32 = tally.iter().map(|entry| entry.points).sum();
