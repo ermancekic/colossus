@@ -20,6 +20,7 @@ fn put_improved(sim: &mut Sim, kind: BuildingKind, col: u8, level: u8) -> u32 {
     let building = sim.town.get_mut(id).unwrap();
     building.begin_improving();
     (building.work_left, building.improving, building.moved) = (0, false, false);
+    building.wanted = building.spec().slots;
     id
 }
 
@@ -370,6 +371,30 @@ fn a_windlass_takes_four_and_is_a_third_faster() {
     for (old, new) in [(rope.0, windlass.0), (rope.1, windlass.1)] {
         assert!(new > 0 && new * 10 <= old * 7, "{windlass:?} instead of {rope:?}");
     }
+}
+
+#[test]
+fn the_fourth_place_at_a_windlass_never_takes_the_last_builders() {
+    let crew = |more: u32, before: u8, meanwhile: Option<u8>| {
+        let mut sim = wealthy();
+        newcomers(&mut sim, more);
+        let lift = sim.town.ropes().next().unwrap().0;
+        sim.apply(&Command::SetWorkers { building: lift, count: before }).ok();
+        improve(&mut sim, lift).unwrap();
+        if let Some(count) = meanwhile {
+            sim.apply(&Command::SetWorkers { building: lift, count }).unwrap();
+        }
+        wait_for(&mut sim, lift);
+        run(&mut sim, 20);
+        let info = sim.building(lift).unwrap();
+        assert_eq!((info.slots, sim.town.get(lift).unwrap().wanted as usize), (4, info.workers.len()));
+        info.workers.len()
+    };
+    // Six of them: three at the rope, three who build.
+    assert_eq!(crew(0, 3, None), 3);
+    assert_eq!(crew(1, 3, None), 4, "somebody is left over");
+    assert_eq!(crew(4, 2, None), 3, "one place was meant to stay empty");
+    assert_eq!(crew(4, 3, Some(4)), 4);
 }
 
 #[test]

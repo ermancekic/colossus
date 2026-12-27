@@ -42,9 +42,7 @@ impl Building {
 
     /// The scaffold goes up. All the goods for it are in the building from now on.
     pub(crate) fn begin_improving(&mut self) {
-        let slots = self.spec().slots;
         (self.grade, self.improving, self.moved) = (1, true, true);
-        self.wanted += self.spec().slots - slots;
         self.work_total = self.spec().build_ticks.cast_signed() * 1_000;
         self.work_left = self.work_total;
         (self.active, self.at_post, self.rope_wait) = (0, 0, 0);
@@ -148,8 +146,16 @@ impl Sim {
         (building.improving, building.moved) = (false, false);
         let (kind, hands) = (building.kind, std::mem::take(&mut building.hands));
         let name = self.namesake(hands);
+        let free = self.free_hands();
         if let Some(building) = self.town.get_mut(id) {
             building.name = Some(name);
+            // A new place is only filled at once if that leaves a whole crew of
+            // builders. Otherwise it stays open until somebody is sent there.
+            let slots = building.spec().slots;
+            let wanted = (building.wanted + slots - spec_of(kind).slots).min(slots);
+            if free >= usize::from(wanted) + BUILDERS {
+                building.wanted = wanted;
+            }
         }
         self.events.push(Event::BuildingImproved { id, kind, name: names::person(name) });
         true

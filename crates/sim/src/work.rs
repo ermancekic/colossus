@@ -165,7 +165,7 @@ impl Sim {
         self.people.iter().filter(|person| person.job == Some(building)).count()
     }
 
-    fn free_hands(&self) -> usize {
+    pub(crate) fn free_hands(&self) -> usize {
         self.people.iter().filter(|person| person.job.is_none()).count()
     }
 
