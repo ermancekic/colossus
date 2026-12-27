@@ -103,6 +103,18 @@ export function sceneAfter(save: string, name: string, lead: number, wanted: Wan
   throw new Error(`this journey never comes to: ${name}`);
 }
 
+/** For whatever only comes to pass in some of these. */
+export function firstOf<T>(tries: readonly T[], find: (from: T) => Scene): Scene {
+  let failed: unknown;
+  for (const from of tries)
+    try {
+      return find(from);
+    } catch (error) {
+      failed = error;
+    }
+  throw failed;
+}
+
 /** What happens in this time if the command is given now, and how things are then. */
 export function foresee(game: Game, command: Command, ticks: number): { events: Event[]; hud: Hud } {
   const trial = Game.load(game.save());

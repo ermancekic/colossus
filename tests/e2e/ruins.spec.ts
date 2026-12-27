@@ -2,7 +2,8 @@ import { type Page } from '@playwright/test';
 import type { Event, Hud } from '../../web/src/generated/types.ts';
 import { button, expect, hurryUntil, message, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { isPeaceful, scene } from '../support/scenes.ts';
+import { isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
+import { changed, inTheRuins, read } from '../support/states.ts';
 
 const has = (events: readonly Event[], what: Event['ev']) => events.some(({ ev }) => ev === what);
 /** Nothing else asks for an answer, so that every card stays where the test looks for it. */
@@ -60,10 +61,11 @@ test('the fork tells what the Fallen City would hear of our town', async ({ page
 
 test('on a small laptop the words below the belt do not touch each other', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  // Nobody is up yet, nor walks in his sleep where our steps could wake him.
-  const asleep = ({ land }: Hud) => land?.awake === false && land.walker === null;
-  const loud = scene('nearly awake', 10, (events, hud) => has(events, 'land_warns') && alone(hud()) && asleep(hud()));
-  await playFile(page, loud);
+  const city = changed(read('full-town'), (state) => inTheRuins(state, { stir: 600_000, beds: 9 }));
+  await playFile(
+    page,
+    sceneAfter(city, 'nearly awake', 10, (events) => has(events, 'land_warns')),
+  );
   await expect(heard(page)).toBeVisible();
   const boxes = await page.locator('.belt-captions > *').evaluateAll((all) =>
     all.map((one) => {

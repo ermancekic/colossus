@@ -420,7 +420,7 @@ const events: EventTexts = {
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
   weather_ends: ([e]) =>
-    `The storm has left ${many(e!.hurt, 'building', 'buildings')} damaged. Mending takes ${f.number(e!.wood)} wood.`,
+    `${many(e!.hurt, 'building is', 'buildings are')} damaged. Mending takes ${f.number(e!.wood)} wood.`,
   gust: ([e]) =>
     e!.held ? 'We held on, and the gust took little.' : `A gust tears at ${many(e!.hurt, 'building', 'buildings')}.`,
   evening_circle: ([e]) => fireside(e!.tale),

@@ -491,7 +491,7 @@ test('a storm is told by its gusts, one after the other, and in the end by what 
   emit(gust(0), { ...ends, hurt: 0, wood: 0 });
   expect(texts(messages)).toEqual(['Damaged: House.']);
   emit(ends);
-  expect(texts(messages)[0]).toBe('The storm has left 2 buildings damaged. Mending takes 7 wood.');
+  expect(texts(messages)[0]).toBe('2 buildings are damaged. Mending takes 7 wood.');
 });
 
 test('in the morning we hear how the beast has slept, except in the last night', () => {
@@ -505,9 +505,7 @@ test('in the morning we hear how the beast has slept, except in the last night',
     return messages.list.get().map(({ text, tone }) => [text, tone]);
   };
   expect(told(0)).toEqual([['Bramble has slept well.', 'good']]);
-  expect(told(1)).toEqual([
-    ['Bramble did not sleep last night. Every step is harder until it rests in the dark.', 'bad'],
-  ]);
+  expect(told(1)).toEqual([['Bramble did not sleep. Every step is harder until it has.', 'bad']]);
   expect(told(2)[0]![0]).toContain('two nights');
   expect(told(2, 7)).toEqual([]);
 });
