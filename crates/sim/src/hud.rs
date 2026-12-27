@@ -322,6 +322,7 @@ impl Sim {
             spirit: self.spirit(),
             hungry: count(|person| person.fed < TOO_HUNGRY),
             starving: count(|person| person.fed == 0),
+            taken: self.in_baskets(),
             jobs,
         }
     }

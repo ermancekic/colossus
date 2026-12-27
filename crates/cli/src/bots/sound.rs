@@ -40,7 +40,7 @@ pub fn check(sim: &Sim, hud: &Hud) {
         assert!((1..=1_000).contains(&person.health), "{person:?}");
     }
     let alive = sim.book().iter().filter(|name| name.fate.is_none()).count();
-    assert_eq!(alive, people.len(), "the Book of Names is wrong");
+    assert_eq!(alive, people.len() + hud.people.taken.len(), "the Book of Names is wrong");
 }
 
 /// What only shows over time: everybody gets where they want to go, and nobody

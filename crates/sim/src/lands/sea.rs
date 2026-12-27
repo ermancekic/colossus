@@ -232,10 +232,14 @@ impl Sim {
         }
         let mut hurt = 0;
         for (id, harm) in breaks {
-            let Some(building) = self.town.get_mut(id) else { continue };
-            let hp = (building.hp - harm).max(building.hp.min(WAVE_LEAVES * 1_000));
+            let Some(building) = self.town.get(id) else { continue };
+            // Whoever swims needs a rope.
+            let holds = if self.is_last_rope(building) { LIFT_HOLDS } else { WAVE_LEAVES };
+            let hp = (building.hp - harm).max(building.hp.min(holds * 1_000));
             hurt += u32::from(hp < building.hp);
-            building.hp = hp;
+            if let Some(building) = self.town.get_mut(id) {
+                building.hp = hp;
+            }
         }
         let names = self.wash_overboard(over);
         self.events.push(Event::Wave { number: number + 1, goods, hurt, names });
@@ -372,10 +376,11 @@ impl Sim {
         }
     }
 
-    /// So much we are too heavy for the first deep of that leg, as we are now, and how long
-    /// we would have to wait there.
+    /// So much we are too heavy for the second of the three deeps of that leg, as we are now,
+    /// and how long we would have to wait there.
     pub(super) fn draft_catch(&self, _: &Leg) -> Catch {
-        let over = self.too_heavy(i32::midpoint(DEEP_HOLDS.0, DEEP_HOLDS.1));
+        let (least, most) = DEEP_HOLDS[DEEP_HOLDS.len() / 2];
+        let over = self.too_heavy(i32::midpoint(least, most));
         Catch {
             gauge: Gauge::Draft,
             amount: over,

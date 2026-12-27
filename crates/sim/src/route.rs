@@ -425,7 +425,7 @@ impl Route {
     /// What else stands on a leg that lies behind the fork, with room around it.
     fn set_marks(&mut self, leg: &Leg) {
         let mut rng = self.stream(MARKS);
-        for (kind, part, from) in leg.biome.spec().marks {
+        for (turn, (kind, part, from)) in leg.biome.spec().marks.iter().enumerate() {
             let part = rng.range(*part);
             let number = (self.index + 1) % LEGS;
             if number >= *from {
@@ -443,7 +443,7 @@ impl Route {
                     // Whoever keeps the steady pace finds it like this.
                     let steady = leg.climbs(PACE_SPEED[Pace::Steady.index()]);
                     let ebb = (x - mark.half() - leg.start) / steady / EBB_TICKS.cast_signed();
-                    mark.holds = rng.range(DEEP_HOLDS) - ebb;
+                    mark.holds = rng.range(DEEP_HOLDS[turn.min(DEEP_HOLDS.len() - 1)]) - ebb;
                 }
                 self.marks.push(mark);
             }

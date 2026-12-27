@@ -33,7 +33,9 @@ impl Player {
             }
             BeastMotion::Shaking if !beast.bracing => todo.push(Command::Brace { on: true }),
             BeastMotion::Shaking => {}
-            _ if beast.bracing && !self.still && !self.leans => todo.push(Command::Brace { on: false }),
+            _ if beast.bracing && !self.still && !self.leans && !view.is_wading() => {
+                todo.push(Command::Brace { on: false });
+            }
             _ => {}
         }
     }

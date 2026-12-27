@@ -16,9 +16,9 @@ pub const ROWS: i32 = 740;
 
 /// From the middle of a deep to both ends.
 pub const DEEP_HALF: i32 = 210_000;
-/// What a deep lets pass dry when we get there at the steady pace, permille of the
-/// comfortable load.
-pub const DEEP_HOLDS: (i32, i32) = (760, 840);
+/// What each deep of a leg lets pass dry when we get there at the steady pace, permille of
+/// the comfortable load: less every time.
+pub const DEEP_HOLDS: [(i32, i32); 3] = [(770, 830), (690, 750), (610, 670)];
 /// It is ebb tide: that rises by one permille in so many ticks.
 pub const EBB_TICKS: u32 = 5;
 /// Where in a deep the waves come, permille of the way through it.
@@ -35,8 +35,8 @@ pub const DEEP_TOLD: u32 = 600;
 
 /// What each wave takes of the goods that stand on the back, and of the condition of the
 /// buildings there, for each permille that we are too heavy, permille.
-pub const WAVE_TAKES: [i32; 3] = [2_500, 1_000, 1_000];
-pub const WAVE_BREAKS: [i32; 3] = [0, 2_000, 1_500];
+pub const WAVE_TAKES: [i32; 3] = [3_000, 1_500, 1_500];
+pub const WAVE_BREAKS: [i32; 3] = [0, 2_500, 2_000];
 /// Only the last one brings anything down: before that so much holds, permille.
 pub const WAVE_LEAVES: i32 = 150;
 /// Whatever stands at the edge of the back takes so much more, permille.
@@ -72,6 +72,8 @@ pub const HERON_HAULS: u32 = 30;
 pub const HERON_WAIT: (i32, i32) = (45, 75);
 pub const HERON_LOOT: i32 = 6;
 pub const HERON_PULLS: u8 = 3;
+/// Where it finds nothing it tears at the roof: so much of its condition, permille.
+pub const HERON_TEARS: i32 = 130;
 /// How close to the hook somebody has to stand to be the better catch, and the chance
 /// that they do not see it coming, permille.
 pub const HERON_GRABS: i32 = 26_000;

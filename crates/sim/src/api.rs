@@ -1317,6 +1317,8 @@ border! {
         pub hungry: u32,
         /// Those with nothing in the stomach at all.
         pub starving: u32,
+        /// Who sits in the basket of a Heron, and is not counted above.
+        pub taken: Vec<Person>,
         pub jobs: Vec<JobHud>,
     }
 }

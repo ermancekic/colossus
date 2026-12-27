@@ -3,7 +3,7 @@
 //! they do not follow anybody into a deep.
 
 use crate::Sim;
-use crate::api::{Doing, Event, FoeAct, FoeKind, Good, Loss, Place};
+use crate::api::{BuildingKind, Doing, Event, FoeAct, FoeKind, Good, Loss, Person, Place};
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
 use crate::town::Building;
@@ -72,13 +72,15 @@ impl Sim {
             && self.rng.chance(HERON_CATCHES)
         {
             let mut person = self.people.remove(index);
-            person.carry = None;
+            // Somebody else takes over, and nobody knows for how long.
+            (person.carry, person.job, person.home) = (None, None, None);
             self.events.push(Event::Hooked { resident: person.id, name: person.name(), x: person.x });
             self.lands.sea.baskets.push((foe.id, person));
             return;
         }
         let up_there = |building: &Building| building.level == level && building.storage() > 0;
         if !self.town.buildings.iter().any(up_there) {
+            self.tear_at_roof(x, level);
             return;
         }
         let most = Good::ALL.iter().copied().max_by_key(|good| self.stores.get(*good));
@@ -87,6 +89,20 @@ impl Sim {
         let amount = self.stores.take(good, HERON_LOOT);
         if had + amount > 0 {
             foe.carry = Some((good, had + amount));
+        }
+    }
+
+    /// Nothing to be had: the hook takes a piece of the roof along.
+    fn tear_at_roof(&mut self, x: i32, level: u8) {
+        let roofs = self.town.buildings.iter_mut().filter(|building| {
+            building.level == level && !matches!(building.kind, BuildingKind::Deck | BuildingKind::Hearth)
+        });
+        let Some(building) = roofs.min_by_key(|building| ((building.center() - x).abs(), building.id)) else { return };
+        let hp = (building.hp - HERON_TEARS * 1_000).max(building.hp.min(WAVE_LEAVES * 1_000));
+        if hp < building.hp {
+            building.hp = hp;
+            let (id, kind, name) = (building.id, building.kind, building.title());
+            self.events.push(Event::BuildingDamaged { id, kind, name, hp: hp / 1_000 });
         }
     }
 
@@ -148,6 +164,11 @@ impl Sim {
         let person = self.people.remove(index);
         self.falls_out(person, x);
         Some(name)
+    }
+
+    pub(crate) fn in_baskets(&self) -> Vec<Person> {
+        let all = self.lands.sea.baskets.iter();
+        all.map(|(_, person)| Person { id: person.id, name: person.name() }).collect()
     }
 
     /// Whoever sat in the basket of one that has got away.

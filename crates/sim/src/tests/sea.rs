@@ -141,7 +141,7 @@ fn what_goes_overboard_gets_us_across() {
 
 #[test]
 fn the_waves_take_what_they_were_said_to_take() {
-    for over in [30, 90, 330] {
+    for over in [30, 90, 420] {
         let mut sim = sea(60, 0);
         sim.stores.amounts = [40, 12, 50, 9];
         put(&mut sim, BuildingKind::Store, 17, 0);
@@ -163,7 +163,7 @@ fn the_waves_take_what_they_were_said_to_take() {
             _ => None,
         };
         assert_eq!(events.iter().find_map(torn), told.tears, "{over}");
-        assert_eq!(told.tears.is_some(), over == 330, "{over}");
+        assert_eq!(told.tears.is_some(), over == 420, "{over}");
         assert!(waves.iter().all(|wave| wave.3 == 0), "all have held on");
         assert!(!sim.is_clean());
     }
@@ -207,6 +207,17 @@ fn a_wave_washes_those_overboard_who_do_not_hold_on() {
     };
     assert_eq!(washed(true), 0);
     assert!(washed(false) > 12, "{}", washed(false));
+}
+
+#[test]
+fn one_rope_always_holds_for_those_who_swim() {
+    let mut sim = sea(20, 0);
+    sim.route.marks[0].holds = load(&sim) - 400;
+    for building in &mut sim.town.buildings {
+        building.hp = FULL / 3;
+    }
+    until(&mut sim, |event| matches!(event, Event::DeepEnds { .. }));
+    assert!(sim.town.ropes().next().is_some());
 }
 
 #[test]
@@ -464,10 +475,11 @@ fn every_sea_has_three_deeps_with_room_between_them_and_things_that_drift_by() {
             for pair in deeps.windows(2) {
                 assert!(pair[1].x - pair[0].x >= 2 * DEEP_HALF + 150_000, "{deeps:?}");
             }
-            for deep in deeps {
+            for (turn, deep) in deeps.into_iter().enumerate() {
+                let (least, most) = DEEP_HOLDS[turn];
                 let ticks = (deep.x - deep.half() - sim.route.leg.start) / steady;
                 let holds = deep.holds + ticks / EBB_TICKS.cast_signed();
-                assert!((DEEP_HOLDS.0 - 1..=DEEP_HOLDS.1 + 1).contains(&holds), "{holds}");
+                assert!((least - 1..=most + 1).contains(&holds), "{holds}");
             }
             let drifts = sim.route.sites.iter().filter(|site| site.find && site.biome == Biome::Sea).count();
             assert!((3..=9).contains(&drifts), "{drifts}");
