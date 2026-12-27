@@ -2,6 +2,7 @@ import { DAY } from '../../generated/layout';
 import { DAY_PART, type Hud, type SkyHud } from '../../generated/types';
 import { t } from '../../i18n';
 import { isStill } from './danger';
+import { woodOf } from './wood';
 
 /** Ticks until the night falls, as long as it has not. */
 const untilNight = ({ part, left }: SkyHud): number =>
@@ -38,7 +39,7 @@ export function sleepLine(hud: Pick<Hud, 'sky' | 'beast' | 'land'>): string | nu
     beast,
   } = hud;
   // The last night is as long as our way through it, and nobody sleeps in that.
-  if (part !== 'night' || left === 0) return null;
+  if (part !== 'night' || left === 0 || woodOf(hud)?.edge) return null;
   const { lies, slept, last } = t.hours.sleep;
   const { span } = t.format;
   if (sleeps === 0) return beast.pace === 'rest' ? slept(beast.name) : null;

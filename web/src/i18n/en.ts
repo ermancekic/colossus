@@ -568,7 +568,7 @@ const events: EventTexts = {
   wood_calls: ([e]) => `The wood calls ${f.words(e!.count)} of us. ${capital(f.words(e!.hold))} can hold somebody.`,
   torn_away: (list) => `${f.list(list.map((e) => e.name))} tore away.`,
   called_back: (list) =>
-    `Two herbs, and ${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'know' : 'knows'} us again.`,
+    `${capital(f.words(2 * list.length))} herbs, and ${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'know' : 'knows'} us again.`,
   bloom_falls: (list) =>
     list.length > 1
       ? `It falls off ${f.list(list.map((e) => e.name))}. They are hungry, tired and in tears.`

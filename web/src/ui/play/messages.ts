@@ -1,6 +1,6 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Aftermath, AlertCode, Event, Gauge, Hud, Reject } from '../../generated/types';
+import type { Aftermath, AlertCode, Event, Gauge, Hud, Loss, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
@@ -360,7 +360,14 @@ export class Messages {
       this.list.update((list) => list.map((message) => (message === open ? joined : message)));
       this.#keep(joined);
     } else
-      this.#add({ key: this.#next++, ...look, tone: toneOf(event, look), events: [event], text: this.#write([event]) });
+      this.#add({
+        key: this.#next++,
+        ...look,
+        icon: iconOf(event, look),
+        tone: toneOf(event, look),
+        events: [event],
+        text: this.#write([event]),
+      });
   };
 
   #write(events: readonly Event[]): string {
@@ -415,6 +422,12 @@ export class Messages {
     this.#timers.set(key, afterRunning(this.#session, STAY_MS[tone], forget));
   }
 }
+
+/** Whoever leaves us alive. */
+const ALIVE: ReadonlySet<Loss> = new Set<Loss>(['gave_up', 'stayed', 'nursed', 'went_alone']);
+
+const iconOf = (event: Event, { icon }: Look): IconName =>
+  event.ev === 'person_lost' && ALIVE.has(event.loss) ? 'people' : icon;
 
 function toneOf(event: Event, { tone }: Look): Tone {
   if (event.ev === 'aftermath') return TURNS[event.what];

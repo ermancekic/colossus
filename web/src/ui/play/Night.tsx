@@ -4,11 +4,14 @@ import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
 import { isStill } from './danger';
 import { placeOf } from './dunes';
+import { woodOf } from './wood';
 
 /** Possible for a short time only, and nobody has to: at dusk all sit down by the fire if the beast stands still. */
 export function Circle() {
   const circle = useHud(
-    ({ sky, beast }) => sky.circle !== null && { left: t.format.span(sky.circle), stands: isStill(beast) },
+    ({ sky, beast, land }) =>
+      // Whoever stops before the edge of the wood loses somebody there.
+      sky.circle !== null && !woodOf({ land })?.edge && { left: t.format.span(sky.circle), stands: isStill(beast) },
   );
   if (!circle) return null;
   const { ask, gathers } = t.hours.circle;

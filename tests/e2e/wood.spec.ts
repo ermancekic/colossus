@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { button, expect, expectCaptionsApart, hurryUntil, message, pressed, test } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, message, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { asItIs } from '../support/scenes.ts';
 import { changed, inTheWood, read } from '../support/states.ts';
@@ -24,9 +24,10 @@ test('at the edge we hold on and walk, and everybody comes out with us', async (
   await expect(page.getByText(/The wood will call three of us: 0:\d\d/)).toBeVisible();
   await expect(page.getByText('Then hold on (X), and do not stop.')).toBeVisible();
   await hurryUntil(page, page.getByText('Three of us want to stay'));
+  await page.keyboard.press('1');
   expect(await calling(page)).toEqual(['X']);
   await page.keyboard.press('x');
-  await expect(pressed(page, /Hold on/)).toBeVisible();
+  await expect(button(page, 'Let go')).toBeVisible();
   await expect(page.getByText(/Good. Do not stop. Out of the wood in 0:\d\d/)).toBeVisible();
   expect(await calling(page)).toEqual([]);
   await hurryUntil(page, message(page, /It falls off/).first());
