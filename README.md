@@ -84,6 +84,7 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
 | **Every minute** | What to build, and where on the back? Who gets the food, the people or the beast? |
 | **Every few minutes** | The road forks. The long, mild way or the short, hard one? |
 | **When it gets dark** | Rest while the Frost gains on you, or walk a tired beast through the night? |
+| **When somebody coughs** | Give the sick a house of their own and somebody to sit by the door, or keep every hand at work and hope? |
 
 Everybody has a name, and the Book of Names keeps those who died. Improve a house, and it bears the name of somebody you lost. Lose Lowell’s Longhouse, and you lose Lowell twice.
 
@@ -201,7 +202,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | Stage | | |
 | --- | --- | --- |
 | **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
-| **2. The whole world** | The Fallen City, night and weather, and better buildings are in. Desert, fungal forest, shallow sea and sickness are next | In progress |
+| **2. The whole world** | The Fallen City, night and weather, better buildings and the Gray Fever are in. Desert, fungal forest and shallow sea are next | In progress |
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | Planned |
 | **4. Polish** | A guided first journey, sound and music, fine balance | Planned |
 

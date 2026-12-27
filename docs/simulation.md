@@ -436,7 +436,7 @@ Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Te
 
 | Spielweise | Ergebnis |
 | --- | --- |
-| vernünftig | 33 von 60 kommen an, im Schnitt nach 25 Minuten mit 16 Leuten |
+| vernünftig | etwa 58 von 100 kommen an, im Schnitt nach 25 Minuten mit 14 Leuten |
 | ebenso, aber ohne Wachen | 11 von 20, mit 16 Leuten |
 | ohne Wachen und ohne Schläge des Tiers | 1 von 20 |
 | sorgt nur für die Stadt, nie für das Tier | niemand |
