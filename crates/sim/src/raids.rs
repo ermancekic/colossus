@@ -169,7 +169,13 @@ impl Sim {
             return;
         }
         let at = |part: i32| leg.start + share(leg.length, part);
-        let wyrm = missed || index == self.war.wyrm_leg;
+        let hunts = missed || index == self.war.wyrm_leg;
+        // It does not dig where the sea would run in behind it.
+        let water = leg.biome.spec().water;
+        if hunts && water {
+            self.war.wyrm_leg = index + 1;
+        }
+        let wyrm = hunts && !water;
         let roams = raiders.roam();
         let twice = roams && !wyrm && self.rng.chance(SECOND_RAID[stage]);
         // Everybody gets to know a band in the first half of a journey.
@@ -181,11 +187,14 @@ impl Sim {
         if roams && !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
-            self.war.plans.push(Plan { x: at(place), danger, wyrm: false, scout });
+            // At sea the shallows between two deeps are the place for it.
+            let x = self.route.behind_deep(last && !twice).unwrap_or(at(place));
+            self.war.plans.push(Plan { x, danger, wyrm: false, scout });
         }
         if twice || wyrm {
             let place = self.rng.range(LATE_RAID);
-            self.war.plans.push(Plan { x: at(place), danger: share(danger, SECOND_DANGER), wyrm, scout: false });
+            let x = self.route.behind_deep(true).unwrap_or(at(place));
+            self.war.plans.push(Plan { x, danger: share(danger, SECOND_DANGER), wyrm, scout: false });
         }
     }
 
@@ -194,7 +203,7 @@ impl Sim {
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
-        if !plan.wyrm && (self.only_the_dry_walk() || self.nears_edge() || self.nears_deep()) {
+        if !plan.wyrm && (self.only_the_dry_walk() || self.nears_edge() || !self.room_to_wade()) {
             return;
         }
         self.war.plans.remove(0);
@@ -489,6 +498,7 @@ impl Sim {
         // On stilts everybody needs more room.
         let gap = if kind.spec().stilts { HERON_GAP } else { FOE_GAP };
         let from = self.beast.x + side * (distance + file * gap + self.rng.range((0, 9)) * 1_000);
+        let from = if kind.spec().stilts { self.in_the_water(from) } else { from };
         // Nobody steps onto the road out of the flames.
         let from = if self.road_fire.left > 0 && !ahead { from.min(self.road_fire.edge()) } else { from };
         let post = match kind {

@@ -129,7 +129,7 @@ impl Sim {
         self.lands.sea.crossing.is_some()
     }
 
-    fn deep_ahead(&self) -> Option<&Landmark> {
+    pub(super) fn deep_ahead(&self) -> Option<&Landmark> {
         let ahead = |mark: &&Landmark| mark.kind == MarkKind::Deep && mark.x - mark.half() > self.beast.x;
         self.route.marks.iter().filter(ahead).min_by_key(|mark| mark.x)
     }
@@ -395,7 +395,7 @@ impl Sim {
         }
     }
 
-    /// So much we are too heavy for the second of the three deeps of that leg, as we are now,
+    /// So much we are too heavy for the second of the two deeps of that leg, as we are now,
     /// and how long we would have to wait there.
     pub(super) fn draft_catch(&self, _: &Leg) -> Catch {
         let (least, most) = DEEP_HOLDS[DEEP_HOLDS.len() / 2];

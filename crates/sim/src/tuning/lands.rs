@@ -226,9 +226,9 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         grass: 0,
         early: false,
         gauge: Some(Gauge::Draft),
-        // With 340 units and more to breathe between them, and so far from both shores that
-        // nobody sees land from there.
-        marks: &[(MarkKind::Deep, (200, 212), 0), (MarkKind::Deep, (445, 460), 0), (MarkKind::Deep, (690, 705), 0)],
+        // Between them it is shallow for long enough that somebody can walk beside us, and from
+        // neither of them anybody sees land.
+        marks: &[(MarkKind::Deep, (195, 215), 0), (MarkKind::Deep, (650, 670), 0)],
         // They lose the scent.
         hounds: false,
         raiders: Raiders {
@@ -237,7 +237,8 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
             gate: Some(FoeKind::OldHeron),
             band: (FoeKind::Heron, FoeKind::Heron, 0),
             reserve: &[],
-            ahead: 500,
+            // They stand in the shallows and wait, unless there is only land ahead.
+            ahead: 1_000,
         },
         weathers: &[(Weather::Rain, 250), (Weather::Fog, 250)],
         delay: 0,

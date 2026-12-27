@@ -53,7 +53,7 @@ Jede neue Landschaft soll sich anders **spielen**, nicht nur anders aussehen.
 | Ruinen | Stein, Funde, Leute | Hinterhalte, Fallen, Enge | überwucherte Stadt der Vorfahren |
 | Wüste | Stein, Wracks, wenig Holz | Durst, Hitze am Tag, Kälte in der Nacht | Dünen, Gerippe, Sandsturm |
 | Pilzwald | Nahrung und Kräuter von unseren eigenen Dächern | wer die Sporen atmet, ist glücklich und will am Waldrand bleiben, schlechte Sicht | Riesenpilze, Leuchten im Dunkeln |
-| Flaches Meer | Fisch, Treibgut, wenig Holz | drei Tiefen lassen nur so viel durch, wie wir wiegen dürfen, Räuber auf Stelzen angeln nach den Hochdecks | Spiegelung, der Koloss watet und schwimmt |
+| Flaches Meer | Fisch, Treibgut, wenig Holz | zwei Tiefen lassen nur so viel durch, wie wir wiegen dürfen, Räuber auf Stelzen angeln nach den Hochdecks | Spiegelung, der Koloss watet und schwimmt |
 
 - Eine Gabelung bietet zwei verschiedene Landschaften an, am besten nie die, durch die man gerade geht. Tester empfanden zwei gleiche Wege als leere Entscheidung. Ein Test über viele Startwerte prüft, dass jede Reise durch mindestens drei führt.
 - Wasser als fünfter Rohstoff würde zu Wüste und Meer passen, ist aber teuer: `Goods` ist ein Feld mit vier Zahlen, ein fünfter zieht sich durch Regeln, Spielstand, Bots und Oberfläche. Durst geht auch ohne, etwa als höherer Verbrauch von Nahrung und Kraft.

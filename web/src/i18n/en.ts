@@ -1948,8 +1948,9 @@ export const t = {
     return grazes ? 'Rest here (Q): there is grass.' : 'We have nothing to give it.';
   },
 
-  /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
+  /** For a tired beast in a deep, and while the wood calls. */
   tiredOnTheWay: 'Not here. Let it rest (Q) once we are out.',
+  /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
   remediesLying: {
     beast_hurt: 'It needs food and less load. Keepers heal it with herbs.',
     falling_behind: 'They will catch up before the beast gets up.',

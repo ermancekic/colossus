@@ -399,7 +399,7 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
     },
     // The Heron. How it fishes is in `lands/herons.rs`.
     FoeSpec {
-        hp: 2,
+        hp: 3,
         price: 4,
         size: 215_000,
         loot: (350, 4),
@@ -419,7 +419,7 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
         gets_up: false,
         staggers: false,
         fear: Fear::Freezes,
-        bow_hits: BOW_HITS,
+        bow_hits: BOW_HITS_RUNNER,
         for_bows: 1,
         for_bolts: None,
     },
@@ -445,7 +445,7 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
         gets_up: false,
         staggers: true,
         fear: Fear::Freezes,
-        bow_hits: BOW_HITS,
+        bow_hits: BOW_HITS_RUNNER,
         for_bows: 0,
         for_bolts: Some(1),
     },

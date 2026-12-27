@@ -615,6 +615,13 @@ impl Route {
         [Some((self.leg, self.index)), next].into_iter().flatten().find(|(leg, _)| (leg.start..leg.end()).contains(&x))
     }
 
+    /// Where the first or the last deep of this leg ends, if it has any.
+    pub fn behind_deep(&self, last: bool) -> Option<i32> {
+        let here = |mark: &&Landmark| mark.kind == MarkKind::Deep && (self.leg.start..self.leg.end()).contains(&mark.x);
+        let ends = self.marks.iter().filter(here).map(|mark| mark.x + mark.half());
+        if last { ends.max() } else { ends.min() }
+    }
+
     /// The land at a world position, also behind the border we have just crossed.
     pub fn land_at(&self, x: i32) -> Option<Biome> {
         if x < self.leg.start { self.before } else { self.leg_at(x).map(|(leg, _)| leg.biome) }

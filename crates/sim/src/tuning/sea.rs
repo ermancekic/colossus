@@ -18,7 +18,7 @@ pub const ROWS: i32 = 740;
 pub const DEEP_HALF: i32 = 210_000;
 /// What each deep of a leg lets pass dry when we get there at the steady pace, permille of
 /// the comfortable load: less every time.
-pub const DEEP_HOLDS: [(i32, i32); 3] = [(770, 830), (690, 750), (610, 670)];
+pub const DEEP_HOLDS: [(i32, i32); 2] = [(750, 810), (630, 690)];
 /// It is ebb tide: that rises by one permille in so many ticks.
 pub const EBB_TICKS: u32 = 5;
 /// Where in a deep the waves come, permille of the way through it.
@@ -63,6 +63,10 @@ pub const SWIM_WARNS: u32 = 150;
 pub const FLOTSAM_GAP: (i32, i32) = (330, 520);
 pub const FLOTSAM: (i32, i32) = (3, 6);
 
+/// Units they need before the next deep or the shore, or they would hardly be here before
+/// they have to stop again. And so much water ahead for the first of them to stand in.
+pub const HERONS_NEED: i32 = 700_000;
+pub const HERONS_STAND: i32 = 200_000;
 /// Tempo of a Heron, and how far from us one of them turns in.
 pub const HERON_WALK: i32 = 3_400;
 /// How high its basket hangs, and how far ahead of what it wants it stands.
@@ -71,24 +75,26 @@ pub const HERON_ARM: i32 = 34_000;
 /// Units between two of them on the way to us.
 pub const HERON_GAP: i32 = 64_000;
 /// Ticks between the first steps of two of them.
-pub const HERON_APART: i32 = 45;
+pub const HERON_APART: i32 = 25;
 /// Ticks the hook goes out, when it has got something, and how long it takes to haul it in.
 pub const HERON_REACHES: u32 = 14;
 pub const HERON_HOOKS: u32 = 9;
 pub const HERON_HAULS: u32 = 30;
 /// Ticks between two pulls, pieces of a good in one of them, and pulls before it has enough.
-pub const HERON_WAIT: (i32, i32) = (45, 75);
+pub const HERON_WAIT: (i32, i32) = (25, 45);
 pub const HERON_LOOT: i32 = 6;
 pub const HERON_PULLS: u8 = 3;
-/// Where it finds nothing it tears at the roof: so much of its condition, permille.
+/// Where no goods stand up there the hook goes further down every other time, for half of
+/// that. Otherwise it tears at the roof: so much of its condition, permille.
 pub const HERON_TEARS: i32 = 130;
-/// How close to the hook somebody has to stand to be the better catch, and the chance
-/// that they do not see it coming, permille.
+/// How close to the hook somebody has to be to be the better catch, and the chance that
+/// they do not see it coming, permille: out there, and behind a window.
 pub const HERON_GRABS: i32 = 26_000;
 pub const HERON_CATCHES: i32 = 450;
+pub const HERON_CATCHES_INSIDE: i32 = 200;
 /// A stomp in the water makes a wave that topples whoever walks on stilts, that far from
 /// the forelegs, and takes so much of their life.
-pub const STOMP_WAVE: i32 = 230_000;
+pub const STOMP_WAVE: i32 = 150_000;
 /// Chance that somebody we believed lost sits in the basket of the old one, permille.
 pub const BASKET_FINDS: i32 = 500;
 

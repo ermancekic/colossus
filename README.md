@@ -120,7 +120,7 @@ Others walked this road before you. Each land is the grave of a town like yours,
 | **The Fallen City** | *They were too loud.* | Everybody here has been asleep for three hundred years. Whisper. |
 | **The Dune Sea** | *They rested in the wrong place.* | Too hot by day, too crowded by night. Stone, wrecks, and three ribcages to rest in. |
 | **The Sporewood** | *They were happy here.* | Food and herbs everywhere, also on your roofs. The hard part is getting out again. |
-| **The Shallow Sea** | *They kept everything.* | Boats instead of boots, driftwood and fish. Three deeps that count every sack. |
+| **The Shallow Sea** | *They kept everything.* | Boats instead of boots, driftwood and fish. Two deeps that count every sack. |
 
 <p align="center">
   <img src="docs/bilder/readme/encounters.png" alt="Eight painted encounters: a crying calf of a colossus, masked riders with scales, the eye of the beast with two moons in it, a white stag, a dead giant with a silent town on its ribs, a trader weighing stone heads against bread, a giant horn, and a choir frozen while singing" width="100%"><br>

@@ -392,7 +392,7 @@ fn whoever_is_hooked_comes_back_when_the_heron_falls_and_is_gone_when_it_gets_aw
 #[test]
 fn a_stomp_makes_a_wave_that_topples_whoever_stands_on_stilts() {
     let mut sim = sea(5_000, 0);
-    let (near, far) = (heron(&mut sim, FoeKind::Heron, -90), heron(&mut sim, FoeKind::Heron, 600));
+    let (near, far) = (heron(&mut sim, FoeKind::Heron, 200), heron(&mut sim, FoeKind::Heron, -90));
     let old = heron(&mut sim, FoeKind::OldHeron, 0);
     assert!(sim.under_hooves().contains(&near) && !sim.under_hooves().contains(&far));
     sim.apply(&Command::Stomp).unwrap();
@@ -402,7 +402,7 @@ fn a_stomp_makes_a_wave_that_topples_whoever_stands_on_stilts() {
     assert_eq!(old.hp, FoeKind::OldHeron.spec().hp - STOMP_HARM);
     // On dry land hooves only hit what is below them.
     sim.route.leg.biome = Biome::Meadow;
-    let near = heron(&mut sim, FoeKind::Heron, -90);
+    let near = heron(&mut sim, FoeKind::Heron, 200);
     assert!(!sim.under_hooves().contains(&near));
 }
 
@@ -432,8 +432,15 @@ fn herons_never_leave_the_water() {
     let mut sim = sea(5_000, 0);
     let ends = |sim: &mut Sim, ahead: i32| sim.route.leg.length = sim.beast.x - sim.route.leg.start + ahead;
     // Whoever waited for us beyond the shore would stand there on dry land.
-    ends(&mut sim, FOE_FROM / 2);
+    ends(&mut sim, HERONS_STAND / 2);
     assert!(!sim.wet_side(true, 0) && !sim.wet_side(false, 0));
+    // Nobody comes at all if the shore or a deep is near.
+    assert!(!sim.room_to_wade());
+    ends(&mut sim, HERONS_NEED);
+    assert!(sim.room_to_wade() && sim.wet_side(true, 0));
+    assert!(sim.wet_at(sim.in_the_water(sim.beast.x + 2 * HERONS_NEED)));
+    sim.route.marks[0].x = sim.beast.x + HERONS_NEED;
+    assert!(!sim.room_to_wade());
     // And where the sea has only just begun nobody wades after us through a meadow.
     let start = sim.beast.x - FOE_BEHIND / 2;
     (sim.route.leg.start, sim.route.leg.length) = (start, 9_000_000);
@@ -499,7 +506,7 @@ fn the_sea_carries_half_of_us_and_washes_the_red_off() {
 }
 
 #[test]
-fn every_sea_has_three_deeps_with_room_between_them_and_things_that_drift_by() {
+fn every_sea_has_two_deeps_with_room_for_the_herons_and_things_that_drift_by() {
     let mut seen = 0;
     for seed in 0..120 {
         let mut sim =
@@ -517,11 +524,10 @@ fn every_sea_has_three_deeps_with_room_between_them_and_things_that_drift_by() {
             run(&mut sim, 60);
             assert_eq!(sim.route.leg.biome, Biome::Sea);
             let deeps: Vec<&Landmark> = sim.route.marks.iter().filter(|mark| mark.kind == MarkKind::Deep).collect();
-            assert_eq!(deeps.len(), 3);
+            assert_eq!(deeps.len(), 2);
+            let shallow = [deeps[1].x - deeps[0].x - 2 * DEEP_HALF, sim.route.leg.end() - deeps[1].x - DEEP_HALF];
+            assert!(shallow.iter().all(|way| *way >= HERONS_NEED), "{shallow:?}");
             let steady = sim.route.leg.climbs(PACE_SPEED[Pace::Steady.index()]);
-            for pair in deeps.windows(2) {
-                assert!(pair[1].x - pair[0].x >= 2 * DEEP_HALF + 150_000, "{deeps:?}");
-            }
             for (turn, deep) in deeps.into_iter().enumerate() {
                 let (least, most) = DEEP_HOLDS[turn];
                 let ticks = (deep.x - deep.half() - sim.route.leg.start) / steady;

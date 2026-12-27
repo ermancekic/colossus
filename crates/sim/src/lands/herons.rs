@@ -19,12 +19,25 @@ impl Sim {
         places.get(turn.unsigned_abs() as usize % places.len().max(1)).copied().unwrap_or_default() + HERON_ARM
     }
 
-    /// They stand in the water: on our other side, if there is none on this one once they
-    /// come in so many ticks.
+    /// They stand in the water: on our other side, if there is hardly any on this one once
+    /// they come in so many ticks.
     pub(crate) fn wet_side(&self, ahead: bool, ticks: u32) -> bool {
         let there = self.beast.x + PACE_SPEED[Pace::Steady.index()] * ticks.cast_signed();
-        let wet = |ahead: bool| self.wet_at(there + if ahead { FOE_FROM } else { -FOE_BEHIND });
+        let wet = |ahead: bool| self.wet_at(there + if ahead { HERONS_STAND } else { -FOE_BEHIND });
         if wet(ahead) || !wet(!ahead) { ahead } else { !ahead }
+    }
+
+    /// As far out as this, but not on the shore.
+    pub(crate) fn in_the_water(&self, x: i32) -> i32 {
+        let leg = self.route.leg;
+        if self.wet_at(x) || !leg.biome.spec().water { x } else { x.clamp(leg.start, leg.end() - 1_000) }
+    }
+
+    /// There is some way for them to walk beside us before the next deep or the shore.
+    pub(crate) fn room_to_wade(&self) -> bool {
+        let leg = self.route.leg;
+        let ends = self.deep_ahead().map_or(leg.end(), |deep| leg.end().min(deep.x - deep.half()));
+        !leg.biome.spec().water || !self.in_deep() && ends - self.beast.x >= HERONS_NEED
     }
 
     /// The hook goes as high as we have built.
@@ -72,12 +85,14 @@ impl Sim {
         let x = foe.x - self.beast.x - HERON_ARM;
         let level = self.reach_level();
         let near = |person: &Resident| {
-            let there = person.stands_outside() && person.level == level && person.gone.is_none();
-            there && (person.x - x).abs() < HERON_GRABS
+            let there = person.stands_outside() || person.place == Place::Inside;
+            there && person.level == level && person.gone.is_none() && (person.x - x).abs() < HERON_GRABS
         };
-        let victim = self.people.iter().position(near).filter(|_| !self.beast.bracing);
-        if let Some(index) = victim
-            && self.rng.chance(HERON_CATCHES)
+        // Whoever holds on to something is no catch, and whoever stands outside the best one.
+        let all = self.people.iter().enumerate().filter(|(_, person)| near(person));
+        let victim = all.max_by_key(|(index, person)| (person.stands_outside(), *index)).map(|(index, _)| index);
+        if let Some(index) = victim.filter(|_| !self.beast.bracing)
+            && self.rng.chance(if self.people[index].stands_outside() { HERON_CATCHES } else { HERON_CATCHES_INSIDE })
         {
             let mut person = self.people.remove(index);
             // Somebody else takes over, and nobody knows for how long.
@@ -87,14 +102,15 @@ impl Sim {
             return;
         }
         let up_there = |building: &Building| building.level == level && building.storage() > 0;
-        if !self.town.buildings.iter().any(up_there) {
+        let high = self.town.buildings.iter().any(up_there);
+        if self.stores.used() == 0 || !high && self.rng.chance(500) {
             self.tear_at_roof(x, level);
             return;
         }
         let most = Good::ALL.iter().copied().max_by_key(|good| self.stores.get(*good));
         let Some(good) = foe.carry.map(|(good, _)| good).or(most) else { return };
         let had = foe.carry.map_or(0, |(_, amount)| amount);
-        let amount = self.stores.take(good, HERON_LOOT);
+        let amount = self.stores.take(good, if high { HERON_LOOT } else { HERON_LOOT / 2 });
         if had + amount > 0 {
             foe.carry = Some((good, had + amount));
         }
