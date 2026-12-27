@@ -6,6 +6,7 @@ import type { Event, Hud } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
 import { tints } from '../land/dusk';
 import type { Breath } from '../light/breath';
+import type { Shade } from '../light/shade';
 import type { WeatherView } from '../light/weather';
 import { clamp, lerp, mixColor, smoothstep, TAU } from '../math';
 import { Skin } from '../red/skin';
@@ -37,6 +38,8 @@ const TOP = -CENTER_Y - BEAST_JOINTS.backHeight;
 
 /** Near feet stand a little closer to the viewer than the walking line, far ones behind it. */
 const NEAR_Y = 3;
+/** Units above the road at which the shade on a leg is taken from. */
+const HIGH_KNEE = 50;
 const FAR_Y = -4;
 const FAR_TINT = 0x8f7d99;
 
@@ -107,6 +110,8 @@ export class Beast implements Back, BeastPose {
   readonly #crown: readonly Movable[] = CROWN.map(() => ({ x: 0, y: 0 }));
   /** How much warmth has gone out of it, 0..1; -1 before the first picture. */
   #cooled = -1;
+  /** The color of each leg in the sun. */
+  readonly #legTints: number[] = [];
 
   readonly #gait: Gait;
   readonly #trunk = new Trunk();
@@ -115,6 +120,7 @@ export class Beast implements Back, BeastPose {
   readonly #tide: Tide;
   readonly #breath: Breath;
   readonly #weather: WeatherView;
+  readonly #shade: Shade;
   readonly #skin: Skin;
   /** Everything that takes on the color of the coat, but for the legs. Head, neck and ear have pictures of their own. */
   readonly #coat: readonly Container[];
@@ -146,11 +152,12 @@ export class Beast implements Back, BeastPose {
   constructor(
     textures: TextureStore,
     moment: Moment,
-    { tide, breath, weather }: { tide: Tide; breath: Breath; weather: WeatherView },
+    { tide, breath, weather, shade }: { tide: Tide; breath: Breath; weather: WeatherView; shade: Shade },
   ) {
     this.#tide = tide;
     this.#breath = breath;
     this.#weather = weather;
+    this.#shade = shade;
     this.#acting = new Acting(textures);
     this.#gait = new Gait(
       {
@@ -224,7 +231,8 @@ export class Beast implements Back, BeastPose {
       this.aboveTown,
     );
     this.#settling = new Settling(textures);
-    this.#body.root.addChild(this.#settling.view);
+    // It lies over the whole town, too.
+    this.#body.root.addChild(this.#settling.view, shade.coat(ORIGIN_X, ORIGIN_Y, WIDTH, HEIGHT));
 
     // ------------------------------------------------------------- legs
     // All legs come out from under the fur, so they stay behind the trunk.
@@ -404,9 +412,9 @@ export class Beast implements Back, BeastPose {
     this.#cooled = cooled;
     for (const piece of this.#coat) piece.tint = tint;
     this.#body.sprite.tint = mixColor(0xffffff, COLD_TINT, cooled);
-    this.#legs.forEach((leg, i) => {
-      const own = this.#gait.feet[i]!.near ? tint : through(FAR_TINT, tint);
-      leg.view.tint = mixColor(own, COLD_TINT, cooled);
+    this.#gait.feet.forEach(({ near }, i) => {
+      const own = near ? tint : through(FAR_TINT, tint);
+      this.#legTints[i] = mixColor(own, COLD_TINT, cooled);
     });
   }
 
@@ -588,6 +596,7 @@ export class Beast implements Back, BeastPose {
         (foot.near ? NEAR_Y : FAR_Y) - lift,
         lift,
       );
+      this.#legs[i]!.view.tint = through(this.#legTints[i] ?? 0xffffff, this.#shade.tint(x - beastX, HIGH_KNEE));
     });
   }
 

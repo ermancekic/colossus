@@ -25,7 +25,7 @@ export interface Rare {
   readonly nth: number;
 }
 /** So many of them can be in one picture. */
-const RARITIES = 2;
+const RARITIES = 3;
 
 const fragment = /* glsl */ `
 in vec2 vPixel;

@@ -17,6 +17,8 @@ const rib = (near: readonly [number, number], far: readonly [number, number]): A
   near: { x: -33 + near[0], y: 17 + near[1] },
   far: { x: 35 + far[0], y: -1 + far[1] },
   span: { x: 0, y: -289 },
+  // Four of them pass before the same face.
+  ghost: 0.16,
 });
 /** One vault from left to right. None stands quite like the next, but only ever higher, or it would come off its vertebra. */
 const VAULT = [rib([0, -1], [0, -2]), rib([2, -5], [-1, 0]), rib([-2, 0], [2, -4]), rib([1, -3], [0, -1])];

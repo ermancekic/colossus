@@ -131,9 +131,17 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.54, 0.54, 0.8], tint: [0.92, 0.98, 1.08], trace: [0, 0.02, 0.05] },
     shine: 0,
     litter: 0xffffff,
-    near: GRASSES,
+    near: {
+      rare: [
+        // Washing on a line between two ribs, a skull with bells, and a kite in the thorns: one after the other.
+        { from: 56, to: 166, every: 3, nth: 0 },
+        { from: 258, to: 352, every: 3, nth: 1 },
+        { from: 390, to: 542, every: 3, nth: 2 },
+      ],
+      lower: 32,
+    },
     flutterers: [],
-    bolters: [{ art: fx.lizard, count: 2, tints: PLAIN }],
+    bolters: [{ art: fx.lizard, count: 3, tints: PLAIN }],
     leaves: 0,
     fireflies: 0,
   },
