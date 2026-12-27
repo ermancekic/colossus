@@ -3,13 +3,18 @@ import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
 import { isStill } from './danger';
-import { placeOf } from './dunes';
+import { isRestful, placeOf } from './dunes';
 
-/** Possible for a short time only, and nobody has to: at dusk all sit down by the fire if the beast stands still. */
+/**
+ * Possible for a short time only, and nobody has to: at dusk all sit down by the
+ * fire if the beast stands still. Nobody is asked to where that would be a mistake.
+ */
 export function Circle() {
-  const circle = useHud(
-    ({ sky, beast }) => sky.circle !== null && { left: t.format.span(sky.circle), stands: isStill(beast) },
-  );
+  const circle = useHud((hud) => {
+    const { sky, beast } = hud;
+    const stands = isStill(beast);
+    return sky.circle !== null && (stands || isRestful(hud)) && { left: t.format.span(sky.circle), stands };
+  });
   if (!circle) return null;
   const { ask, gathers } = t.hours.circle;
   return (

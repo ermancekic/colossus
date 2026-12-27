@@ -188,18 +188,22 @@ export interface DuneFacts {
 
 interface HeatWords extends GaugeWords {
   remedy: (facts: DuneFacts) => string;
+  /** The beast is worn out where it should not rest. */
+  tired: string;
   /** While it lies there, until it is as cool as this. */
   remedyLying: (limit: string) => string;
   /** Beside the number: what comes next, and when. */
   next: Record<Next, (time: string) => string>;
   /** What so much heat does to us, permille. */
   does: (heat: number) => string;
-  /** The next shade, and how hot it is by then. */
-  shade: (time: string, heat: string) => string;
+  /** The next shade, and how hot it is by then. `still`: we would have to walk first. */
+  shade: (time: string, heat: string, still: boolean) => string;
   /** The same for the end of the dunes. */
   border: (time: string, heat: string, last: boolean) => string;
   /** `null`: nobody can tell yet. */
   sleepers: (count: number | null) => string;
+  /** They are not lying there any more. */
+  up: string;
   /** Of those beside whom we are. */
   beside: (count: number) => string;
   /** Until we are out of the one we are in, and until we have cooled down in it. */
@@ -292,10 +296,12 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       if (shade === 0) return still ? 'Good. The shade cools us.' : 'Rest here (Q), in the shade.';
       if (shade !== null) return `${still ? 'Good, but' : 'Rest (Q), but'} walk on (E) as soon as they stir.`;
       if (cools) return 'Walk on. It is getting cooler.';
-      const sooner = hurries ? ', sooner in a hurry (R)' : '';
+      // Bound together, so that no line consists of a key.
+      const sooner = hurries ? ', sooner in a hurry\xa0(R)' : '';
       if (next) return `Do not stop here. Shade in ${next}${sooner}.`;
       return `No more shade ahead. We are through in ${border}${sooner}.`;
     },
+    tired: 'Walk slowly (W). This is no place to rest.',
     remedyLying: (limit) => `No word of ours reaches it. Below ${limit} it gets up by itself.`,
     next: {
       rises: (time) => `up in ${time}`,
@@ -312,7 +318,10 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       const then = now.length < HARM.length ? ` From ${heatFrom(now.length)} on ${HARM[now.length]}.` : '';
       return `${capital(f.list(['everybody eats more', ...now]))}.${then}`;
     },
-    shade: (time, heat) => `Shade in ${time}. At this pace we reach it at ${heat}.`,
+    shade: (time, heat, still) =>
+      still
+        ? `Once we walk on: shade in ${time}. We reach it at ${heat}.`
+        : `Shade in ${time}. At this pace we reach it at ${heat}.`,
     border: (time, heat, last) => `No more shade ahead. ${last ? 'The gate' : 'The next land'} in ${time}, at ${heat}.`,
     sleepers: (count) =>
       count === null
@@ -320,6 +329,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
         : count === 0
           ? 'Nobody lies there.'
           : `${capital(f.words(count))} ${count === 1 ? 'mound' : 'mounds'} in the sand.`,
+    up: 'Those who lay there are up.',
     beside: (count) =>
       count === 0
         ? 'Nobody lies here.'
@@ -331,8 +341,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       sun: 'This is no place to rest',
       sunAbout: 'Out in the sun a rest gives less than half the strength, and it gets hotter all the while.',
       free: 'Nobody lies here. Rest (Q)',
-      freeAbout:
-        'In the shade the beast cools down fast, and a rest gives more strength than elsewhere. It counts as sleep, too.',
+      freeAbout: 'In the shade the beast cools down, and a rest gives its full strength. It counts as sleep, too.',
       taken: 'They lie here. Walk by',
       stomp: (count) => `Stomp (C) would hit ${f.words(count)} of them`,
       stirs: (time) => `They get up in ${time}`,
@@ -341,7 +350,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       night: (time) => `They walk until it is light: ${time}`,
       lastNight: 'They walk until the gate',
       nightAbout:
-        'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors.',
+        'Nothing keeps them in the shade now. A beast that walks (E) leaves them behind. Whoever stands or dawdles gets visitors, and no sleep.',
     },
     trapped: {
       ahead: 'Too tired for the way past them',
@@ -365,7 +374,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       rest: 'In the shade it cools us. In the sun it does not.',
       slow: 'Spares strength, and the sun has more time.',
       steady: 'The sun takes its share of every step.',
-      fast: 'Hotter, but sooner in the shade.',
+      fast: 'The sand is hard. It runs easily here, and the sun has less time.',
     },
     meets: ({ stops, ticks }) =>
       stops === 0

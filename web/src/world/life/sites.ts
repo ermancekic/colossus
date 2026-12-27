@@ -20,6 +20,9 @@ const SHAKE_REACH = 130;
 const SHAKE_MS = 900;
 
 const BAR_WIDTH = 26;
+/** Milliseconds in which the wind blows the sand off what a storm has left, and between two handfuls of it. */
+const BARED_MS = 4200;
+const BLOWN_MS = 90;
 /** Units behind the border at which its board stands, clear of the signpost. */
 const BOARD = 84;
 /** A camp this close is the one that people join from. */
@@ -68,6 +71,9 @@ class View implements Site {
   raised = 0;
   stage = -1;
   seen = 0;
+  /** The part of it that looks out of the sand while the wind digs it up, and how much that is, 0..1. */
+  dug: Texture | null = null;
+  bared = 1;
   /** How hard a foot has shaken it, and how long ago. */
   shaken = 0;
   shakenFor = SHAKE_MS;
@@ -136,6 +142,8 @@ export class Sites {
   readonly #things = new Container();
   /** Those that somebody has seen through, at their world position. */
   readonly #fading = new Map<Mirage, number>();
+  /** What a storm has left on the road and nobody has seen yet. */
+  readonly #buried = new Set<number>();
   readonly #flags = new Container();
   readonly #bars = new Container();
   readonly #flag: Clip;
@@ -179,6 +187,11 @@ export class Sites {
     this.#stand(this.#signs[1], start > 0 ? start : null, moment.beastX);
     this.#tell(this.#boards[0], end < goal ? current[Head.NextBiome]! : -1, end, moment.beastX);
     this.#tell(this.#boards[1], start > 0 ? current[Head.Biome]! : -1, start, moment.beastX);
+  }
+
+  /** A storm has left it there. */
+  bare(id: number): void {
+    this.#buried.add(id);
   }
 
   get(id: number): Site | undefined {
@@ -265,6 +278,7 @@ export class Sites {
       view.mirage.show(moment.clock + 900 * id, tints.wayside, this.#scene.calm);
       view.body.renderable = false;
     }
+    if (view.bared < 1) this.#dig(view, moment.dt);
     if (view.camp) {
       const burns = view.amount > 0;
       view.body.texture = burns ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
@@ -285,6 +299,20 @@ export class Sites {
       const covered = nose.y > HEAD_DOWN && view.x > nose.x - HEAD.back && view.x < nose.x + HEAD.ahead;
       view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, covered ? 5 : -Math.min(view.height, TALLEST_BAR) - 9);
     }
+  }
+
+  /** It comes out of the sand from the top down, and what lay on it blows away. */
+  #dig(view: View, dt: number): void {
+    view.bared = approach(view.bared, 1, dt / BARED_MS);
+    const { body, width, height } = view;
+    const whole = this.#scene.textures.tag(view.spec, 'full')[0]!;
+    view.dug ??= new Texture({ source: whole.source, frame: whole.frame.clone(), dynamic: true });
+    view.dug.frame.height = Math.max(1, Math.round(height * view.bared));
+    view.dug.update();
+    body.texture = view.bared < 1 ? view.dug : whole;
+    if (Math.random() * BLOWN_MS > dt) return;
+    this.#effects.sand(view.x, -view.dug.height * Math.random(), 0.7 * width, 4);
+    this.#effects.dust(view.x, 2, width, 1);
   }
 
   /** A foot comes down close by or the wind blows: the crowns sway, and a few leaves let go. */
@@ -333,6 +361,7 @@ export class Sites {
     const spec = pictureOf(kind, land, buffer[row + SiteSlot.Variant]!);
     const camp = kind === 'travellers' ? clipOf(this.#scene.textures, spec, 'camp') : null;
     const view = new View(id, kind, land, spec, camp);
+    if (this.#buried.delete(id)) view.bared = 0;
     view.flag.anchor.set(siteArt.mark.at[0] / siteArt.mark.w, 1);
     this.#things.addChild(view.root);
     this.#flags.addChild(view.flag);
@@ -357,6 +386,7 @@ export class Sites {
       this.#fading.set(view.mirage, view.worldX);
     }
     view.root.destroy({ children: true });
+    view.dug?.destroy();
     view.flag.destroy();
     view.bar.destroy({ children: true });
   }

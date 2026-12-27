@@ -2,7 +2,8 @@ import type { AlertCode, Gauge, Hud } from '../../generated/types';
 import { t, type Gait } from '../../i18n';
 import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
-import { areUp, factsOf, iconOf, isHot, nextOf } from './dunes';
+import { isStill } from './danger';
+import { areUp, areUpAhead, factsOf, iconOf, isHot, nextOf } from './dunes';
 
 /** The worry that begins shortly before the number is too much. It gives it its color. */
 export const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring', heat: 'heat' };
@@ -35,7 +36,8 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
     if (light) return [...place, words.light(span(light))];
     return [
       ...place,
-      shade && `${words.shade(span(shade.ticks), percent(shade.value))} ${words.sleepers(shade.sleepers)}`,
+      shade &&
+        `${words.shade(span(shade.ticks), percent(shade.value), isStill(hud.beast))} ${areUpAhead(hud) ? words.up : words.sleepers(shade.sleepers)}`,
       border && words.border(span(border.ticks), percent(border.value), hud.route.leg + 1 >= hud.route.legs),
     ];
   },
@@ -73,7 +75,7 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
         alerts.find(({ code }) => code === WARNS[gauge])?.level ?? 0,
         limit !== null && value >= limit ? 2 : 0,
       ),
-      next: next && { icon: iconOf(next.what, land), what: next.what, time: span(next.ticks) },
+      next: next && { icon: iconOf(next.what, hud), what: next.what, time: span(next.ticks) },
       tip: [
         `${t.gauges[gauge].name}: ${percent(value)}`,
         ...t.reasonsOfLand(land, gaitOf(beast)),

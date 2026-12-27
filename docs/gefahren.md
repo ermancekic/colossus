@@ -13,7 +13,7 @@ Ton: grimmiges Volksmärchen. Die Welt ist schön und will dich fressen.
 
 ## Angreifer
 
-Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück zu Wegstück wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. In der Fallen City sagt sich keiner an: Dort steht unter dem Wegband, wie viel sie von uns gehört haben, und wir bestimmen, wann es beginnt. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
+Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück zu Wegstück wächst. Etwa 20 bis 25 Sekunden vorher kündigt sich ein Angriff an: ein Horn, ein roter Wimpel auf dem Wegband, Vögel fliegen auf. In der Dune Sea liegt die meiste Gefahr im Schatten, und der Clan kommt nur von hinten und nie bei Nacht. In der Fallen City sagt sich keiner an: Dort steht unter dem Wegband, wie viel sie von uns gehört haben, und wir bestimmen, wann es beginnt. Meist ist der erste nur ein Späher, der stiehlt und läuft. Ein großer Angriff kommt in zwei oder drei Gruppen, und solange der Anführer nicht gekämpft hat, läuft keiner davon. Danach ist mindestens eine Minute Ruhe, am Ende der Reise eine halbe.
 
 | Art | Leben | Verhalten | Was hilft |
 | --- | --- | --- | --- |
@@ -27,6 +27,7 @@ Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück 
 | **Carrion Wyrm** (`wyrm`) | 60 | der große Kampf, einmal je Reise ab dem fünften Wegstück: Die Erde bebt, ein riesiger Aaswurm bricht vor dem Tier hervor, wiegt sich, holt aus und schlägt nach Hals oder Stadt | Horn Toss genau beim Ausholen, Ballisten, Stomp, wenn er abtaucht |
 | **The Hushed** (`hushed`) | 2 | nur in der Fallen City, wo weder Clan noch Hunde hingehen. Blinde Leute im Nachthemd, vom Lärm geweckt, gehen zum Lautesten, sonst zum Nächsten, auch ins Zelt. Jede Gruppe ist größer als die vorige, und ein Schrei holt die nächste. Beerensammler merken sie nicht. Manchmal geht einer im Schlaf vor uns über die Straße | stillstehen und Hold on!, bis sie uns verlieren: So lange geht keine Tür auf, und sie rühren niemanden an. Am Schlafwandler langsam vorbei. Oder Wachen, bis niemand mehr zu wecken ist: Das kostet Blut und Mut, dafür stehen die Häuser offen |
 | **The Ringer** (`ringer`) | 12 | der letzte Nachtwächter der Fallen City. Kommen wir laut heran, wacht er auf und läutet nach fünf Sekunden, bis alle wach sind. Vor dem Tor schläft er nicht, sondern lauscht, und jeder Schlag ruft eine Gruppe. Er schlägt nie zu | leise vorbei, das hebt den Mut. Oder das Horn, das löst ihn ab, auch im Schlaf, und ruft alle zurück. Horn Toss und Balliste gehen auch, solange er wach ist, aber er war nur im Dienst |
+| **The Dry** (`dry`) | 4 | nur in der Dune Sea. Sie haben im Schatten gerastet und sind einen Tag zu lange geblieben. Am Tag liegen sie unter Hügeln in zwei von drei Gerippen und stehen auf, wenn wir dort rasten oder daneben sammeln. Sie klettern an den Beinen herauf, trinken das Lager leer, schwellen an und suchen, wer schläft. Nachts steht auf, was noch liegt, eine Gruppe nach der anderen, jede größer | weitergehen: Sie sind langsamer als ein Tier, das geht, und im Licht zerfallen sie zu Staub, vom Kopf bis zum Schwanz. Wer getrunken hat, hält länger durch. Oder Stomp auf die Hügel, bevor sie sich rühren, und zu den Waffen: Das kostet Blut, dafür gehört uns der Schatten, und manche haben noch etwas bei sich |
 
 Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen.
 
@@ -40,9 +41,22 @@ Vier bis fünf Nächte je Reise, und auf etwa jedem zweiten Wegstück zieht etwa
 | **Rain** | Seile sind langsam, die brennende Straße hält den Frost nur halb so lange auf | vorher ernten. Er löscht Brände, tränkt die Gärten, wäscht die Blutspur ab, und in der Fallen City übertönt er uns |
 | **Storm** | Alle neun Sekunden reißt eine Böe an allem, was auf Hochdecks steht, und an jedem, der am Seil hängt. Jeder Sturm ist schlimmer als der vorige | Hold on! kurz vor der Böe, oder hindurcheilen. Rasten im Sturm heißt dreimal so viele Böen |
 | **Fog** | Niemand sieht weit, das Tier tastet sich vor | Es findet uns auch niemand: der beste Ort für eine Rast. Roar reißt ihn für zehn Sekunden auf |
-| **Sandstorm** | Gärten ruhen, und wer am Boden ist, wird wund geschliffen | das Horn, bevor er da ist |
+| **Sandstorm** | nur in der Dune Sea. Gärten ruhen, und wer am Boden ist, wird wund geschliffen | das Horn, bevor er da ist. Er nimmt die Hitze und jeden Schuss, und danach liegt ein Wrack frei |
 
 Dafür gehört uns der Abend. Steht das Tier dann 15 Sekunden still und droht nichts, setzen sich alle ans Feuer, die Trauer endet, und jemand erzählt von einem Toten oder von dem, was wir unterwegs getan haben.
+
+## Hitze
+
+In der Dune Sea ist am Tag die Sonne der Feind, und sie ist die einzige Waffe gegen das, was im Schatten liegt. Die Zahlen stehen in [simulation.md](simulation.md#the-dune-sea).
+
+| Ab | Was geschieht | Was hilft |
+| --- | --- | --- |
+| **30 %** | jeder Schritt kostet mehr Kraft, alle essen mehr, bald ruhen die Gärten | unter den Rippen rasten, wenn dort niemand liegt. Sonst ein paar Atemzüge und weiter |
+| **70 %** | alle zwölf Sekunden fällt jemand um, der arbeitet, und zwei tragen ihn ins Bett | das Horn, damit niemand draußen gräbt, und eilen: Auf hartem Sand kostet das wenig |
+| **80 %** | niemand steigt mehr hinab | |
+| **100 %** | das Tier legt sich hin, wo es steht, und zehn Sekunden hilft kein Befehl | |
+
+Es gibt drei Wege hindurch: **eilig** von Schatten zu Schatten (Vorsprung gegen Kraft und Vorräte), **ruhig** mit einer Rast in jedem Schatten (Kraft und Beute gegen Kämpfe) und **nachts**, wenn der Weg leicht ist und niemand rasten darf. Nachts und im Sandsturm ist es kühl, und nah am Frost auch.
 
 ## Was wir tun können
 
@@ -99,6 +113,10 @@ Alle anderthalb Wegstücke liegt etwas am Weg, das eine Entscheidung verlangt. E
 | `bell_rope` | Ein Seil hängt auf die Straße: RING WHEN IT IS WHITE IN THE NORTH | läuten (Rast, Frost fällt weit zurück, Mut sinkt, die Stadt ist danach leer) · die Glocke abschneiden (+18 Stein, viel Lärm) |
 | `stable` | Ein Stall, in den das Tier genau passt, mit seinem Namen über dem Trog | schlafen lassen (Rast, viel Kraft und Laune) · die Ketten nehmen (+14 Stein, Laune sinkt) · herausrufen (Laune sinkt etwas) |
 | `weighing_house` | Ein Händler wiegt in einem Haus ohne Dach | 10 Stein gegen 40 Nahrung · 20 Holz gegen 12 Kräuter |
+| `somebody_we_know` | Auf der nächsten Düne steht jemand, den wir begraben haben, und winkt | den besten Freund gehen lassen (+25 Nahrung, oder er bleibt dort) · ihn festhalten (Mut sinkt) · zurückwinken (Mut sinkt etwas mehr, danach winken zwei) |
+| `water_seller` | Ein Mann an einem verschlossenen Brunnen kauft Namen, die niemand mehr braucht | den Namen eines Toten verkaufen (bis zur Grenze keine Hitze, Kraft, Mut sinkt, der Name fehlt ab da überall) · das Schloss aufbrechen (+25 Nahrung, manchmal liegt jemand im Brunnen) |
+| `wrong_direction` | Ein Alter zieht einen Schlitten nach Norden, die Spur kommt aus dem Tal | fragen (Mut sinkt deutlich) · den Schlitten umdrehen (−8 Nahrung, +1 Mensch, er geht neben uns her bis zur Grenze) |
+| `the_ship` | Ein Schiff steht aufrecht auf der Düne und wartet auf Wind | zerlegen (+45 Holz, manchmal steht jemand auf) · in seinem Schatten warten (lange Rast, viel Kraft, die Segel füllen sich) |
 | `lazar_house` | Zwölf Betten, zwölf Kerzen und eine Schwester, die seit der Ernte nicht geschlafen hat. Nur, wenn bei uns jemand hustet | alle Kranken bei ihr lassen (Mut sinkt, jeder Zweite kommt im Frühjahr nach) · sie mitnehmen (−6 Kräuter, ein Bett, Kranke werden abseits doppelt so schnell gesund) |
 
 ## Wie viel davon wann

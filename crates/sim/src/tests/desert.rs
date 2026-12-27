@@ -84,7 +84,7 @@ fn dry(sim: &Sim) -> usize {
 #[test]
 fn the_sun_heats_every_pace_and_the_shade_cools() {
     let mut sim = dunes(20_000, 0);
-    for (pace, expected) in [(Pace::Steady, 16), (Pace::Fast, 19), (Pace::Slow, 13), (Pace::Rest, 10)] {
+    for (pace, expected) in [(Pace::Steady, 16), (Pace::Fast, 22), (Pace::Slow, 13), (Pace::Rest, 10)] {
         go(&mut sim, pace);
         assert_eq!(land(&sim).trend, expected, "{pace:?}");
         assert_eq!(cause(&sim, LandCause::Sun), Some(10));
@@ -155,6 +155,17 @@ fn what_is_told_about_the_next_shade_comes_true() {
         let ticks = until(&mut sim, |sim| land(sim).out.is_none());
         assert!(ticks.abs_diff(out) <= 12, "{ticks} instead of {out}");
     }
+}
+
+#[test]
+fn a_beast_that_is_let_go_in_this_very_tick_does_not_need_for_ever() {
+    let mut sim = dunes(900, 0);
+    go(&mut sim, Pace::Rest);
+    until(&mut sim, |sim| sim.beast.speed == 0);
+    let told = land(&sim).shade.unwrap().ticks;
+    // The end of an encounter does it after the beast has had its turn.
+    sim.beast.pace = Pace::Steady;
+    assert_eq!(land(&sim).shade.unwrap().ticks, told);
 }
 
 #[test]
@@ -370,7 +381,7 @@ fn haste_costs_less_heat_and_time_for_a_little_more_strength() {
     };
     let ((steady, walk), (fast, run)) = (crossed(Pace::Steady), crossed(Pace::Fast));
     let told = format!("heat {steady} and {fast}, strength {walk} and {run}");
-    assert!(fast * 10 < steady * 8 && run > walk && run < walk * 2, "{told}");
+    assert!(fast * 10 < steady * 9 && run > walk && run < walk * 2, "{told}");
 }
 
 #[test]

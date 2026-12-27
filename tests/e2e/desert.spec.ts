@@ -66,6 +66,38 @@ test('at night nobody is asked to lie down, and the time runs to the light', asy
   await expect(page.getByText(/Last chance to sleep/)).toBeHidden();
 });
 
+test('the first light sweeps them away, and says so in big words', async ({ page }) => {
+  // Twenty seconds before the end of the night.
+  await playFile(page, dunes('dawn', { time: 3_000, ribs: [[900, 6]] }));
+  await expect(page.getByText(/^They walk until it is light: 0:\d\d$/)).toBeVisible();
+  await hurryUntil(page, page.getByText('There is a little sand on the stairs.'));
+  await expect(page.getByText('Morning', { exact: true })).toBeVisible();
+});
+
+test('whoever comes towards us in the dunes can be asked on a small laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const sled = changed(read('full-town'), (state) => {
+    inTheDunes(state, { ribs: [[1_800, 0]] });
+    const met = { kind: 'wrong_direction', x: state.beast.x + 700_000, state: 'waiting', seen: true, age: 0 } as const;
+    Object.assign(state.tales.wayside!, met);
+  });
+  await playFile(page, asItIs(sled, 'sled'));
+  await page.keyboard.press('3');
+  const card = page.getByRole('dialog', { name: 'The Wrong Direction' });
+  await expect(card).toBeVisible({ timeout: 25_000 });
+  // All of it can be read, and the bar below stays free.
+  const [text, bar] = [
+    (await card.getByRole('paragraph').boundingBox())!,
+    (await page.locator('.pace').boundingBox())!,
+  ];
+  expect(text.y + text.height).toBeLessThanOrEqual(bar.y);
+  await expect(card.getByRole('button')).toHaveCount(3);
+  await page.waitForTimeout(1_400);
+  await page.keyboard.press('1');
+  await hurryUntil(page, button(page, 'Go on'));
+  await expect(card).toContainText('what it is like in the valley');
+});
+
 test('the fork tells what the Dune Sea asks of our town and what it gives', async ({ page }) => {
   const fork = scene('fork to the dunes', 0, (events, hud) => {
     if (!events.some(({ ev }) => ev === 'fork_ahead')) return false;

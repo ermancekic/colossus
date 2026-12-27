@@ -3,7 +3,7 @@
 
 use super::habits::Crossing;
 use super::{Player, View};
-use colossus_sim::api::{AlertCode, BeastMotion, Command, DayPart, FoeKind, Gauge, LandHud, MarkHud, Pace};
+use colossus_sim::api::{AlertCode, BeastMotion, Command, DayPart, FoeKind, Gauge, Good, LandHud, MarkHud, Pace};
 
 /// In the sun they only stop for a beast that would not get any further, permille.
 const SPENT: i32 = 60;
@@ -17,11 +17,14 @@ const WEARY: i32 = 550;
 const FRESH: i32 = 850;
 /// Ticks before those under the mounds get up at which it is time to go.
 const IN_TIME: u32 = 14;
-/// Whoever runs needs so much strength, and does it in time if the next shade would be
-/// too far otherwise, permille.
+/// The next shade is too far for the steady pace if it would be so hot by then, permille.
+/// Strength it takes to run for that, by plan, and just because it is worth it.
+const TOO_HOT: i32 = 780;
 const RUNS_WITH: i32 = 350;
 const HASTE_KEEPS: i32 = 400;
-const TOO_HOT: i32 = 780;
+const STRONG: i32 = 600;
+/// Pieces of food per head with which nobody has to stop for some.
+const FED: i32 = 2;
 /// Ticks it is worth to wait for the dark, and lead that has to be left then.
 const WAITS: u32 = 350;
 const LEAD_LEFT: u32 = 450;
@@ -93,9 +96,13 @@ impl Player {
         let far = next.is_some_and(|next| next.value >= TOO_HOT);
         // In the dark it is cool, and whoever is quick meets nobody.
         let dark = land.light != Some(0);
+        // The sand is hard, so whoever is strong runs if there is food for it, or no time.
+        let fed = view.stock(Good::Food) > FED * view.people();
+        let spares = cool.heeds >= 100 && hud.beast.stamina > STRONG && (fed || hud.frost.lead < SOME_TIME);
         let hurries = match cool.crossing {
             Crossing::Haste => true,
             Crossing::Night if dark => true,
+            Crossing::Judged if spares => true,
             _ => far && land.value > cool.stops,
         };
         // Whoever plans to run keeps some strength for the way after the dunes.

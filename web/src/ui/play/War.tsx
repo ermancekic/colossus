@@ -223,8 +223,8 @@ export function Blows() {
       lies: beast.motion === 'exhausted',
       // Whoever calls to arms has decided to be loud. Until then every blow costs more than it brings.
       quiet: isHush(hud) && !w.arms,
-      // The light does it for nothing. Then only the step that leads there calls.
-      walks: isDry(hud) && !w.arms && againstDry(hud).walk,
+      // The light does it for nothing. Then only what leads there calls.
+      spared: isDry(hud) && !w.arms && againstDry(hud).spared,
     };
   });
   const { under_hooves, before_horns, in_earshot } = war.blows;
@@ -244,7 +244,7 @@ export function Blows() {
           effect={war.quiet ? `${effects[blow.id]}\n${t.gauges.stir.loud}` : effects[blow.id]}
           hits={hits[blow.id]}
           loud={war.quiet}
-          walks={war.walks}
+          spared={war.spared}
           onStrike={act}
         />
       ))}
@@ -280,19 +280,19 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
   /** The noise is worse than whoever it would hit: the ear stands where otherwise their number calls. */
   loud: boolean;
   /** It would hit somebody, but there is something better to do. */
-  walks: boolean;
+  spared: boolean;
   onStrike: (command: Command) => void;
 }
 
 function BlowButton(props: BlowButtonProps) {
-  const { name, effect, letter, icon, command, wait, refused, hits, loud, walks, onStrike } = props;
+  const { name, effect, letter, icon, command, wait, refused, hits, loud, spared, onStrike } = props;
   const share = useShare(wait);
   const ready = wait === 0 && refused === null;
   const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? t.war.hits(hits) : ''));
   return (
     <button
       type="button"
-      className={hits > 0 && ready && !loud && !walks ? 'button blow now' : 'button blow'}
+      className={hits > 0 && ready && !loud && !spared ? 'button blow now' : 'button blow'}
       aria-disabled={!ready || undefined}
       aria-label={name}
       data-tip={`${name} (${letter})\n${effect}${about && `\n${about}`}`}

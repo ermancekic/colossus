@@ -20,7 +20,7 @@ const WIDEST = 460;
 /** Narrower than this it has no room for words around the number of the land. */
 const ROOMY = 400;
 /** And narrower than this not even for the word before the number of the stretch, where a time stands beside that number. */
-const TIGHT = 280;
+const TIGHT = 300;
 /** Room the cards in the upper corners need, with gaps. */
 const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
