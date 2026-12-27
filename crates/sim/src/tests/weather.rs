@@ -406,7 +406,8 @@ fn with_and_without_weather_the_world_is_the_same() {
             for event in stroll(&mut sim) {
                 if let Event::ForkTaken { .. } = event {
                     let leg = sim.route.next.unwrap();
-                    let there = sim.route.sites.iter().filter(|site| site.x > leg.start);
+                    // A mirage is gone at night, and that may come earlier.
+                    let there = sim.route.sites.iter().filter(|site| site.x > leg.start && !site.mirage);
                     let sites: Vec<(SiteKind, i32, i32)> = there.map(|site| (site.kind, site.x, site.max)).collect();
                     road.push((leg.biome, leg.start, leg.length, leg.yields, sites));
                 }

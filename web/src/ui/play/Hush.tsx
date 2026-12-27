@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react';
 import type { FoeKind, Hud } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
+import { isStill } from './danger';
+import { againstDry, isDry } from './dunes';
 import type { Words } from './sky';
 import { isGustNear } from './worries';
 
@@ -14,9 +17,6 @@ export const isHush = ({ war }: Pick<Hud, 'war'>): boolean =>
   !war.coming && war.here.length > 0 && war.here.every(({ kind }) => UNFOUGHT.has(kind));
 
 const countOf = ({ war }: Pick<Hud, 'war'>, kind: FoeKind) => war.here.find((foes) => foes.kind === kind)?.count ?? 0;
-/** The beast stands, or is about to. */
-export const isStill = ({ pace, motion }: Hud['beast']): boolean => pace === 'rest' || motion !== 'walking';
-
 /** Called to arms, and nothing keeps the arms still: they rest as well once the beast stands and everybody holds on. */
 const isFight = ({ beast, war }: Pick<Hud, 'beast' | 'war'>) => war.arms && !(isStill(beast) && beast.bracing);
 /** Nobody else gets up any more, and whoever walks on is out before anybody could lose us. So is whoever fights. */
@@ -26,18 +26,20 @@ const isAlmostOut = (hud: Pick<Hud, 'land' | 'beast' | 'war'>) =>
 const isBeyond = ({ land, route }: Pick<Hud, 'land' | 'route'>) =>
   land?.lull === 'border' && route.leg_left > route.leg_length / 2;
 
-export type Call = 'rest' | 'slow' | 'brace' | 'horn';
+export type Call = 'rest' | 'slow' | 'steady' | 'brace' | 'horn';
 
 /**
  * What is still to be done about them. The keys for it hop on their buttons, as
  * for a wish of the beast. While somebody rings nobody gets quiet, so that comes
- * first and calls alone. Whoever walks in his sleep only needs soft steps, and
- * against a gust everybody has to hold on.
+ * first and calls alone. Whoever walks in his sleep only needs soft steps,
+ * whoever lay in the shade is left there, and against a gust everybody has to
+ * hold on.
  */
 export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   if (!isHush(hud)) {
     if (isGustNear(hud)) return ['brace'];
+    if (isDry(hud)) return againstDry(hud).calls ? ['steady'] : [];
     return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
   }
   if (countOf(hud, 'ringer') > 0) return ['horn'];
@@ -78,6 +80,27 @@ export function losesUsIn(hud: Hud, stands: boolean): number | null {
   return stands && !isFight(hud) && !land.causes.some(({ cause }) => cause === 'fighting') ? land.ticks : null;
 }
 
+interface AdvisedProps {
+  /** Who is here, and where. */
+  children: ReactNode;
+  advice: string;
+  /** Until when. */
+  ends: ReactNode;
+  urgent?: boolean;
+}
+
+/** Whoever is not to be fought: where they are, and below that the one thing that helps. */
+export function Advised({ children, advice, ends, urgent }: AdvisedProps) {
+  return (
+    <section className="panel strip hush" role="status" aria-label={t.war.here}>
+      <span className="places">{children}</span>
+      <strong role={urgent ? 'alert' : undefined}>
+        {advice} {ends && <span className="ends">{ends}</span>}
+      </strong>
+    </section>
+  );
+}
+
 /**
  * Those who listen for us: how many stand between us, how long until they lose
  * us, and what helps. `told`: what they have just done, where the sky has no
@@ -107,23 +130,18 @@ export function Hush({ told }: { told: Words | null }) {
       </section>
     );
   return (
-    <section className="panel strip hush" role="status" aria-label={t.war.here}>
-      <span className="places">
-        <Icon name={hushed > 0 ? 'hushed' : 'ringer'} />
-        {told ? (
-          <strong className={told.dark ? 'lacking' : undefined}>{told.line}</strong>
-        ) : (
-          <>
-            {aboard > 0 && <strong className="lacking">{t.war.between(aboard)}</strong>}
-            {climbing > 0 && <span>{t.war.climbing(climbing)}</span>}
-            {below > 0 && <span className="away">{t.war.below(below)}</span>}
-            {rings && <span className={hushed > 0 ? 'spare' : undefined}>{t.war.watches}</span>}
-          </>
-        )}
-      </span>
-      <strong role={rings ? 'alert' : undefined}>
-        {advice} {left && !rings && <span className="ends">{`${t.gauges.stir.ends} ${left}`}</span>}
-      </strong>
-    </section>
+    <Advised advice={advice} ends={left && !rings ? `${t.gauges.stir.ends} ${left}` : null} urgent={rings}>
+      <Icon name={hushed > 0 ? 'hushed' : 'ringer'} />
+      {told ? (
+        <strong className={told.dark ? 'lacking' : undefined}>{told.line}</strong>
+      ) : (
+        <>
+          {aboard > 0 && <strong className="lacking">{t.war.between(aboard)}</strong>}
+          {climbing > 0 && <span>{t.war.climbing(climbing)}</span>}
+          {below > 0 && <span className="away">{t.war.below(below)}</span>}
+          {rings && <span className={hushed > 0 ? 'spare' : undefined}>{t.war.watches}</span>}
+        </>
+      )}
+    </Advised>
   );
 }

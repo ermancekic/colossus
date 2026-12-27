@@ -45,7 +45,6 @@ impl Sim {
     pub(super) fn send_hands(&mut self, count: usize) {
         let world = self.beast.x;
         for _ in 0..count {
-            let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
             let rank = |act: Act| match act {
                 act if act.leisure() => 0,
                 Act::Work { .. } | Act::Build { .. } => 1,
@@ -55,14 +54,23 @@ impl Sim {
                 .errand_hands()
                 .filter_map(|person| {
                     let x = person.world(world) - world;
-                    let (lift, rope) = ropes.iter().min_by_key(|(_, rope)| (rope - x).abs())?;
-                    Some((rank(person.act), (rope - x).abs(), person.id, *lift))
+                    let rope = self.town.ropes().map(|(_, rope)| (rope - x).abs()).min()?;
+                    Some((rank(person.act), rope, person.id))
                 })
                 .min();
-            let Some((_, _, id, lift)) = sent else { return };
-            if let Some(person) = self.people.iter_mut().find(|person| person.id == id) {
-                person.act = Act::Errand { lift };
-            }
+            let Some((.., id)) = sent else { return };
+            self.send_down(id);
+        }
+    }
+
+    /// Sends somebody to the rope that is next to them, whatever they are doing.
+    pub(super) fn send_down(&mut self, id: u32) {
+        let world = self.beast.x;
+        let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
+        let Some(person) = self.people.iter_mut().find(|person| person.id == id) else { return };
+        let x = person.world(world) - world;
+        if let Some((lift, _)) = ropes.iter().min_by_key(|(_, rope)| (rope - x).abs()) {
+            person.act = Act::Errand { lift: *lift };
         }
     }
 

@@ -1,0 +1,138 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/sled pull_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 48
+      },
+      "duration": 240
+    },
+    {
+      "filename": "wayside/sled pull_1",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 48
+      },
+      "duration": 180
+    },
+    {
+      "filename": "wayside/sled pull_2",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 48
+      },
+      "duration": 240
+    },
+    {
+      "filename": "wayside/sled pull_3",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 48
+      },
+      "duration": 180
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "sled.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 320,
+      "h": 48
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "pull",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Sand and ruts",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Sled",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Load",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Old man and rope",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 40,
+      "y": 48
+    }
+  }
+}

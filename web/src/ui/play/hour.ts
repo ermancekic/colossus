@@ -1,7 +1,7 @@
 import { DAY } from '../../generated/layout';
 import { DAY_PART, type Hud, type SkyHud } from '../../generated/types';
 import { t } from '../../i18n';
-import { isStill } from './Hush';
+import { isStill } from './danger';
 
 /** Ticks until the night falls, as long as it has not. */
 const untilNight = ({ part, left }: SkyHud): number =>
@@ -32,13 +32,19 @@ const LAST_CALL = 300;
 const STOPS = 40;
 
 /** How the beast gets its sleep tonight, as long as it needs any or still lies there. */
-export function sleepLine({ sky: { part, left, sleeps }, beast }: Pick<Hud, 'sky' | 'beast'>): string | null {
+export function sleepLine(hud: Pick<Hud, 'sky' | 'beast' | 'land'>): string | null {
+  const {
+    sky: { part, left, sleeps },
+    beast,
+  } = hud;
   // The last night is as long as our way through it, and nobody sleeps in that.
   if (part !== 'night' || left === 0) return null;
   const { lies, slept, last } = t.hours.sleep;
   const { span } = t.format;
   if (sleeps === 0) return beast.pace === 'rest' ? slept(beast.name) : null;
   if (isStill(beast)) return sleeps < left ? lies(beast.name, span(sleeps)) : null;
+  // Whoever lies down while the Dry are about has visitors.
+  if (hud.land?.tonight) return null;
   const waits = left - sleeps - STOPS;
   return waits > 0 && waits <= LAST_CALL ? last(span(waits)) : null;
 }

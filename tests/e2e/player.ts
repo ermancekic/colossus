@@ -40,6 +40,22 @@ export async function setOut(page: Page, beast: string): Promise<void> {
   await expect(controls(page, beast)).toBeInViewport({ ratio: 1 });
 }
 
+/** What stands below the belt: each part whole, and none on the one before it. */
+export async function expectCaptionsApart(page: Page): Promise<void> {
+  const boxes = await page.locator('.belt-captions > *').evaluateAll((all) =>
+    all.map((one) => {
+      const { left, right } = one.getBoundingClientRect();
+      // Both are rounded.
+      return { left, right, whole: one.scrollWidth - one.clientWidth <= 1 };
+    }),
+  );
+  expect(boxes).toHaveLength(3);
+  for (const [i, { left, whole }] of boxes.entries()) {
+    expect(whole).toBe(true);
+    if (i > 0) expect(left).toBeGreaterThan(boxes[i - 1]!.right);
+  }
+}
+
 /** The card of the beast. While the picture tells something by itself, it waits beyond the edge with all the others. */
 export const controls = (page: Page, beast: string) => page.getByRole('region', { name: beast });
 

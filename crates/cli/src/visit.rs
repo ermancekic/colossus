@@ -14,23 +14,24 @@ type Happens = fn(&[Event], &Hud) -> bool;
 /// Lands in which something can happen.
 const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
+const DESERT: &[Biome] = &[Biome::Desert];
+const RAINY: &[Biome] = &[Biome::Meadow, Biome::Highland, Biome::Ruins];
 const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 /// What is the same everywhere and takes long to find.
 const MEADOW: &[Biome] = &[Biome::Meadow];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 21] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 33] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
-    ("raid", ANYWHERE, |events, _| {
-        events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
-    }),
+    ("raid", ANYWHERE, |events, _| attacks(events)),
     ("tale", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
     ("evening", ANYWHERE, |events, _| turns(events, DayPart::Evening)),
     ("night", ANYWHERE, |events, _| turns(events, DayPart::Night)),
-    ("rain", ANYWHERE, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Rain })),
+    ("morning", ANYWHERE, |events, _| turns(events, DayPart::Morning)),
+    ("rain", RAINY, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Rain })),
     ("storm", OPEN, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Storm })),
     ("fog", MISTY, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Fog })),
     // Somebody at a camp coughs, the first of us begins to, half of the town does.
@@ -48,7 +49,26 @@ const OCCASIONS: [(&str, &[Biome], Happens); 21] = [
     ("ringer", RUINS, |events, hud| !last(hud) && events.contains(&Event::RingerWakes)),
     // The last attack: there he does not sleep, and he does not come alone.
     ("gate", RUINS, |events, hud| last(hud) && events.contains(&Event::RingerWakes)),
+    ("sun", DESERT, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
+    ("shade", DESERT, |_, hud| hud.land.as_ref().is_some_and(|land| land.out.is_some())),
+    ("mounds", DESERT, |_, hud| hud.route.marks.iter().any(|mark| mark.sleepers > Some(0))),
+    ("awake", DESERT, |events, _| events.iter().any(|event| matches!(event, Event::DryRise { .. }))),
+    ("mirage", DESERT, |_, hud| hud.route.sites.iter().any(|site| site.mirage)),
+    ("dune", DESERT, |events, _| opens(events, Encounter::SomebodyWeKnow)),
+    ("seller", DESERT, |events, _| opens(events, Encounter::WaterSeller)),
+    ("sled", DESERT, |events, _| opens(events, Encounter::WrongDirection)),
+    ("ship", DESERT, |events, _| opens(events, Encounter::TheShip)),
+    ("storm", DESERT, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Sandstorm })),
+    ("gate", DESERT, |events, hud| last(hud) && attacks(events)),
 ];
+
+fn attacks(events: &[Event]) -> bool {
+    events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
+}
+
+fn opens(events: &[Event], tale: Encounter) -> bool {
+    events.contains(&Event::EncounterOpens { kind: tale })
+}
 
 fn turns(events: &[Event], to: DayPart) -> bool {
     events.iter().any(|event| matches!(event, Event::DayTurns { part, .. } if *part == to))
@@ -75,9 +95,11 @@ pub fn find(land: &str, occasion: &str, first: u32) -> Result<(Sim, String), Str
     let land = named("land", lands, land)?;
     let there = OCCASIONS.into_iter().filter(|(_, lands, _)| lands.contains(&land));
     let happens = named("such occasion there", there.map(|(name, _, happens)| (name.into(), happens)), occasion)?;
+    // Whoever seeks a land comes to it on the same legs every time. A die knows others.
+    let ways = [Route::Seek(land), Route::Whim];
     for world in first..first + WORLDS {
-        for visitor in VISITORS {
-            if let Some(sim) = journey(visitor.going(Route::Seek(land)), world, land, happens) {
+        for (visitor, way) in VISITORS.iter().flat_map(|visitor| ways.map(|way| (visitor, way))) {
+            if let Some(sim) = journey(visitor.going(way), world, land, happens) {
                 let (minutes, seconds) = (sim.tick() / 600, sim.tick() % 600 / 10);
                 let leg = sim.hud().route.leg + 1;
                 let place = format!("world bot-{world}, {}, leg {leg}, {minutes}:{seconds:02}", visitor.name);

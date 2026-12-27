@@ -6,6 +6,7 @@
 //! answers and their numbers are a table in `tuning/tales.rs`.
 
 mod calf;
+mod dunes;
 mod errand;
 mod legacy;
 #[cfg(test)]
@@ -16,11 +17,14 @@ mod weigh;
 
 use crate::Sim;
 use crate::api::{
-    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Luck, Pace, Reject, WaysideState,
+    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Luck, Pace, Place, Reject,
+    WaysideState,
 };
 use crate::beast::share;
+use crate::people::Resident;
 use crate::route::Leg;
 use crate::tuning::*;
+pub use dunes::Grave;
 pub use legacy::Legacy;
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +46,12 @@ pub struct Wayside {
     /// Ticks the beast still has to stand for the answer.
     pub left: u32,
     pub ending: Option<Ending>,
+    /// Whose name it is about, by id: one of our dead, or somebody who is still alive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<u32>,
+    /// Who goes there for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    goes: Option<u32>,
 }
 
 impl Wayside {
@@ -99,6 +109,12 @@ impl Tales {
         self.wayside.is_some_and(|wayside| matches!(wayside.state, WaysideState::Open | WaysideState::Busy))
     }
 
+    /// We wait beside the ship, which throws a shadow of its own.
+    pub fn waits_by_ship(&self) -> bool {
+        let waits = |wayside: Wayside| wayside.state == WaysideState::Busy && wayside.choice == Some(1);
+        self.wayside.is_some_and(|wayside| wayside.kind == Encounter::TheShip && waits(wayside))
+    }
+
     /// Where the beast stands still because an answer takes time.
     pub fn holds(&self, beast_x: i32) -> bool {
         self.wayside
@@ -118,6 +134,9 @@ fn halt(kind: Encounter) -> i32 {
 
 /// What an end brings that its numbers cannot say.
 pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
+    if ending == Ending::SledAsked {
+        return [Gift::Foresight, Gift::FewerFoes].map(|gift| GiftHud { gift, ticks: 0 }).to_vec();
+    }
     let gift = match ending {
         Ending::TollPaid => (Gift::Truce, TOLL_TRUCE),
         Ending::TollLife => (Gift::Truce, LIFE_TRUCE),
@@ -134,6 +153,7 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
         Ending::VoicesCried | Ending::BookStripped | Ending::BellCut => (Gift::Noise, 0),
         Ending::LazarSister => (Gift::Nurse, 0),
         Ending::LazarLeft => (Gift::Relief, 0),
+        Ending::SellerPaid => (Gift::Cool, 0),
         _ => return Vec::new(),
     };
     vec![GiftHud { gift: gift.0, ticks: gift.1 }]
@@ -162,6 +182,7 @@ impl Sim {
         self.pass_by();
         self.phase_legacy();
         self.phase_calf();
+        self.pull_sled();
     }
 
     // ------------------------------------------------------- appearing
@@ -222,6 +243,8 @@ impl Sim {
                 // It calls those who are gone already.
                 Encounter::BellRope => self.is_heard_at(x),
                 Encounter::LazarHouse => self.coughing().next().is_some(),
+                // Only those whom we have buried ourselves.
+                Encounter::SomebodyWeKnow => self.about(kind).is_some(),
                 _ => true,
             }
             && self.can_answer(kind)
@@ -246,6 +269,7 @@ impl Sim {
 
     fn raise(&mut self, kind: Encounter, x: i32) {
         self.tales.met.push(kind);
+        let about = self.about(kind);
         self.tales.wayside = Some(Wayside {
             kind,
             x,
@@ -256,6 +280,8 @@ impl Sim {
             paid: [0; 4],
             left: 0,
             ending: None,
+            about,
+            goes: None,
         });
     }
 
@@ -288,7 +314,10 @@ impl Sim {
                 self.settle(last, true);
             }
             WaysideState::Busy if self.beast.speed == 0 => {
-                wayside.left = wayside.left.saturating_sub(1);
+                // Nobody stays with somebody they have not got to yet.
+                let hangs = |person: &Resident| Some(person.id) == wayside.goes && person.place == Place::Rope;
+                let waits = wayside.left == 1 && self.people.iter().any(hangs);
+                wayside.left = wayside.left.saturating_sub(u32::from(!waits));
                 if wayside.left == 0 {
                     let choice = wayside.choice.unwrap_or_default();
                     self.settle(choice, false);
@@ -317,8 +346,9 @@ impl Sim {
         self.may_choose(answer)?;
         let price = self.price(answer);
         self.stores.pay(price);
+        let goes = self.friend_of(&wayside).filter(|_| answer.whom == Whom::Friend);
         if let Some(wayside) = &mut self.tales.wayside {
-            wayside.paid = price;
+            (wayside.paid, wayside.goes) = (price, goes);
         }
         if answer.stand == 0 {
             self.settle(choice, false);
@@ -332,6 +362,9 @@ impl Sim {
             (wayside.choice, wayside.left) = (Some(choice), answer.stand);
         }
         self.send_hands(answer.hands);
+        if let Some(friend) = goes {
+            self.send_down(friend);
+        }
         self.events.push(Event::EncounterBegins { kind: wayside.kind, choice, ticks: answer.stand });
         Ok(())
     }
@@ -353,13 +386,14 @@ impl Sim {
         if missing != [0; 4] {
             return Err(Reject::NotEnough { missing });
         }
-        if answer.life && self.weakest().is_none() {
+        if answer.whom != Whom::Nobody && self.weakest().is_none() {
             return Err(Reject::NobodyToOffer);
         }
         if answer.bed && self.free_beds() == 0 {
             return Err(Reject::NoBeds);
         }
-        if (answer.hands > 0 || answer.life) && self.town.ropes().next().is_none() {
+        let climbs = matches!(answer.whom, Whom::Weakest | Whom::Friend);
+        if (answer.hands > 0 || climbs) && self.town.ropes().next().is_none() {
             return Err(Reject::NoLift);
         }
         if answer.hands > 0 && self.errand_hands().next().is_none() {
@@ -386,13 +420,13 @@ impl Sim {
             (wayside.choice, wayside.left, wayside.ending) = (Some(choice), 0, Some(ending));
         }
         let lead = self.route.lead(self.beast.x).cast_signed();
-        let gifts = self.gifts_at(ending, wayside.x);
+        let (gifts, whom) = (self.gifts_at(ending, wayside.x), self.names_in(&wayside));
         let mut spoils = self.make_good(wayside.kind, &deal, wayside.x);
         let frost = self.route.lead(self.beast.x).cast_signed() - lead;
         for (goods, cost) in spoils.goods.iter_mut().zip(wayside.paid) {
             *goods -= cost;
         }
-        self.unfold(ending, lucky, wayside.x, &mut spoils);
+        self.unfold(ending, lucky, &wayside, &mut spoils);
         let fought = answer.fights_at_once() && answer.stand > 0;
         if (answer.bad.is_none() || !lucky) && !fought {
             self.bring_on(answer.threat);
@@ -407,6 +441,7 @@ impl Sim {
             goods: spoils.goods,
             joined: spoils.joined,
             lost: spoils.lost,
+            whom,
             luck: match answer.bad {
                 _ if answer.odds >= 1_000 => None,
                 None => Some(Luck::Open),
@@ -474,7 +509,9 @@ impl Sim {
             self.noise(deal.noise * 1_000);
         }
         let mut spoils = Spoils { goods, ..Spoils::default() };
-        if deal.people.1 > 0 {
+        if kind == Encounter::WrongDirection && deal.people.1 > 0 {
+            spoils.joined = vec![self.seat_on_sled()];
+        } else if deal.people.1 > 0 {
             let count = self.rng.range(deal.people);
             spoils.joined = self.newcomers(kind, x, count);
         } else if deal.people.0 < 0 {
@@ -484,7 +521,7 @@ impl Sim {
     }
 
     /// What a table cannot say.
-    fn unfold(&mut self, ending: Ending, lucky: bool, x: i32, spoils: &mut Spoils) {
+    fn unfold(&mut self, ending: Ending, lucky: bool, wayside: &Wayside, spoils: &mut Spoils) {
         let newest = self.next_person - 1;
         match ending {
             Ending::HangedFreed if !lucky => self.tales.legacy.spy = Some(newest),
@@ -507,7 +544,7 @@ impl Sim {
                 self.tales.legacy.traitors = !lucky;
             }
             Ending::DesertersFed => self.war.mercy = DESERTERS_TIP,
-            Ending::CalfFed => self.adopt_calf(x),
+            Ending::CalfFed => self.adopt_calf(wayside.x),
             Ending::SpearsTaken | Ending::SpearsRise | Ending::DesertersSlain | Ending::SmithPaid => self.sharpen(),
             Ending::SmithJoined => self.tales.legacy.forge = Some(FORGE_TICKS),
             Ending::DreamShared => self.tales.legacy.foresight = true,
@@ -518,6 +555,17 @@ impl Sim {
             Ending::BellRung => self.empty_city(),
             Ending::LazarLeft => spoils.lost.extend(self.leave_the_sick()),
             Ending::LazarSister => self.tales.legacy.sister = Some(newest),
+            Ending::DuneFetched => self.let_go_of_grief(wayside.goes),
+            Ending::DuneStayed => spoils.lost.extend(self.stay_behind(wayside.goes, wayside.about)),
+            Ending::DuneHeld => self.hold_back(self.friend_of(wayside)),
+            Ending::SellerPaid => {
+                self.sell_name(wayside.about);
+                self.cool_down();
+            }
+            Ending::SledAsked => {
+                self.tales.legacy.foresight = true;
+                self.war.mercy = SLED_TELLS;
+            }
             _ => {}
         }
     }
@@ -561,6 +609,10 @@ impl Sim {
         match threat {
             Threat::Nobody => {}
             Threat::Hounds(count) => self.call_pack(count),
+            Threat::Band(FoeKind::Dry, _) => {
+                let x = self.tales.wayside.map_or(self.beast.x, |wayside| wayside.x);
+                self.rise_beside(x, self.attackers(threat).iter().map(|foes| foes.count).sum());
+            }
             _ => self.call_foes(&self.attackers(threat), true),
         }
     }

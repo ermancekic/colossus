@@ -1,0 +1,191 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/water-seller idle_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 80
+      },
+      "duration": 900
+    },
+    {
+      "filename": "wayside/water-seller idle_2",
+      "frame": {
+        "x": 84,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 80
+      },
+      "duration": 180
+    },
+    {
+      "filename": "wayside/water-seller idle_3",
+      "frame": {
+        "x": 168,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 80
+      },
+      "duration": 180
+    },
+    {
+      "filename": "wayside/water-seller idle_4",
+      "frame": {
+        "x": 252,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 80
+      },
+      "duration": 1100
+    },
+    {
+      "filename": "wayside/water-seller shut_1",
+      "frame": {
+        "x": 336,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 80
+      },
+      "duration": 1200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "water-seller.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 420,
+      "h": 80
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "shut",
+        "from": 4,
+        "to": 4,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Sand",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Pole and stool",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Vulture",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Locked well",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Water seller",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Ledger",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Turning page and hands",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Parasol",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Name tags",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 42,
+      "y": 80
+    }
+  }
+}

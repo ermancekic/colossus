@@ -16,7 +16,7 @@ impl Loss {
     /// Everybody else went away, of their own will or with the clan.
     pub(crate) fn kills(self) -> bool {
         use Loss::*;
-        !matches!(self, GaveUp | Given | Turned | WentAlone | Nursed | CameInSpring)
+        !matches!(self, GaveUp | Given | Turned | WentAlone | Nursed | CameInSpring | Stayed)
     }
 }
 
@@ -170,7 +170,8 @@ impl Sim {
         let dead = self.town.owed.iter().rev();
         let built = hands.iter().map(|(name, _)| name);
         let aboard = self.people.iter().map(|person| person.name);
-        let ranked: Vec<u32> = dead.chain(built).copied().chain(aboard).collect();
+        let names = dead.chain(built).copied().chain(aboard);
+        let ranked: Vec<u32> = names.filter(|name| *name != names::NAMELESS).collect();
         let free = |name: &&u32| self.town.buildings.iter().all(|building| building.name != Some(**name));
         let name = ranked.iter().find(free).or(ranked.first()).copied().unwrap_or_default();
         self.town.owed.retain(|owed| *owed != name);

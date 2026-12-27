@@ -303,8 +303,8 @@ test('events of the same kind that come together make one message, the newest st
 test('different fates are not told in one sentence', () => {
   const { messages, emit } = messagesOf();
   emit(
-    { ev: 'person_lost', name: 'Wren', loss: 'fell', x: 0 },
-    { ev: 'person_lost', name: 'Hob', loss: 'starved', x: 0 },
+    { ev: 'person_lost', name: 'Wren', loss: 'fell', to: null, x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'starved', to: null, x: 0 },
   );
   expect(messages.list.get()).toHaveLength(2);
 });
@@ -338,7 +338,7 @@ test('trivial messages make room and are not told in danger', () => {
   const { messages, emit, tell } = messagesOf();
   emit({ ev: 'wish_granted', wish: 'snack' });
   for (const loss of ['fell', 'starved', 'frozen', 'slain', 'shot'] as const)
-    emit({ ev: 'person_lost', name: 'Wren', loss, x: 0 });
+    emit({ ev: 'person_lost', name: 'Wren', loss, to: null, x: 0 });
   expect(messages.list.get()).toHaveLength(5);
   expect(texts(messages).join(' ')).not.toContain('got what it wanted');
   tell({ war: { coming: RAID, here: [], wyrm: null } });
@@ -488,7 +488,7 @@ test('in danger there are three lines at most, about the worst', () => {
     ['Wren is wounded.', 'The fire is out: Tent.'],
   ]);
   expect(digest(true)).toEqual([['frost_near', 'fire', 'starving'], []]);
-  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 });
+  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', to: null, x: 0 });
   messages.refuse({ why: 'beast_unwilling' });
   const refusal = 'The beast does not listen right now.';
   expect(digest(true)).toEqual([['frost_near', 'fire'], [refusal]]);
@@ -663,9 +663,9 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   const ends = { ev: 'raid_ends', slain: 4, stolen: 0 } as const;
   emit(
     { ev: 'raid_begins', foes: RAID.foes, ahead: false },
-    { ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 },
-    { ev: 'person_lost', name: 'Hob', loss: 'gave_up', x: 0 },
-    { ev: 'person_lost', name: 'Nell', loss: 'shot', x: 0 },
+    { ev: 'person_lost', name: 'Una', loss: 'slain', to: null, x: 0 },
+    { ev: 'person_lost', name: 'Hob', loss: 'gave_up', to: null, x: 0 },
+    { ev: 'person_lost', name: 'Nell', loss: 'shot', to: null, x: 0 },
     { ...ends, killed: 2 },
   );
   // A quiet line for the first death, and then the sum with all the names.
@@ -696,7 +696,7 @@ test('nobody is said to be there who has died beside the fight', () => {
     return sky.words.get();
   };
   expect(line()).toMatchObject({ title: 'They sleep again', line: 'We are all still here.' });
-  const eaten = line({ ev: 'person_lost', name: 'Tansy', loss: 'devoured', x: 0 });
+  const eaten = line({ ev: 'person_lost', name: 'Tansy', loss: 'devoured', to: null, x: 0 });
   expect([eaten?.title, eaten?.line]).toEqual(['They sleep again', undefined]);
 });
 
@@ -710,7 +710,7 @@ test('nobody says that it is over once the next of them are up', () => {
   expect(title()).toBe('Doors open along the street.');
   vi.advanceTimersByTime(20_000);
   // Our dead are named all the same.
-  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 }, { ...ends, killed: 1 }, begins);
+  emit({ ev: 'person_lost', name: 'Una', loss: 'slain', to: null, x: 0 }, { ...ends, killed: 1 }, begins);
   vi.advanceTimersByTime(5_000);
   expect(title()).toBe('They are gone');
 });
@@ -719,7 +719,7 @@ test('the calf dies as one of us, and the end of the raid does not pass over it'
   const { sky, emit, title } = skyOf();
   sky.room = ROOM.none;
   emit(
-    { ev: 'person_lost', name: 'Una', loss: 'slain', x: 0 },
+    { ev: 'person_lost', name: 'Una', loss: 'slain', to: null, x: 0 },
     { ev: 'aftermath', what: 'calf_dies', names: [], frost: 0 },
     { ev: 'raid_ends', slain: 0, stolen: 0, killed: 1 },
   );
@@ -737,7 +737,7 @@ test('at nightfall our lamps are counted, after a fight if there is one, and in 
     vi.advanceTimersByTime(20_000);
     return game;
   };
-  const dies = (name: string): Event => ({ ev: 'person_lost', name, loss: 'slain', x: 0 });
+  const dies = (name: string): Event => ({ ev: 'person_lost', name, loss: 'slain', to: null, x: 0 });
   const dawn = (...events: Event[]) => {
     const { emit, title } = night(...events);
     emit({ ev: 'day_turns', part: 'morning', lamps: 14, sleepless: 0 });
@@ -746,7 +746,7 @@ test('at nightfall our lamps are counted, after a fight if there is one, and in 
   expect(dawn()).toBe('It is getting light. Nobody is missing.');
   expect(dawn(dies('Una'), dies('Hob'))).toBe('It is getting light. Una and Hob do not see it.');
   // Whoever has left us is not here, but may well see it.
-  expect(dawn({ ev: 'person_lost', name: 'Nell', loss: 'gave_up', x: 0 })).toBe('It is getting light.');
+  expect(dawn({ ev: 'person_lost', name: 'Nell', loss: 'gave_up', to: null, x: 0 })).toBe('It is getting light.');
 
   const { sky, emit, tell, title } = skyOf();
   tell({ sky: { part: 'night' }, people: { count: 14 } });

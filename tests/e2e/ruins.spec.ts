@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import type { Event, Hud } from '../../web/src/generated/types.ts';
-import { button, expect, hurryUntil, message, pressed, test } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, message, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
 import { changed, inTheRuins, read } from '../support/states.ts';
@@ -68,18 +68,7 @@ test('on a small laptop the words below the belt do not touch each other', async
     sceneAfter(loudTown, 'nearly awake', 10, (events) => has(events, 'land_warns')),
   );
   await expect(heard(page)).toBeVisible();
-  const boxes = await page.locator('.belt-captions > *').evaluateAll((all) =>
-    all.map((one) => {
-      const { left, right } = one.getBoundingClientRect();
-      // Both are rounded.
-      return { left, right, whole: one.scrollWidth - one.clientWidth <= 1 };
-    }),
-  );
-  expect(boxes).toHaveLength(3);
-  for (const [i, { left, whole }] of boxes.entries()) {
-    expect(whole).toBe(true);
-    if (i > 0) expect(left).toBeGreaterThan(boxes[i - 1]!.right);
-  }
+  await expectCaptionsApart(page);
   // The worry comes with what helps, and with its key, where there is room for more than the worst.
   await page.setViewportSize({ width: 1920, height: 1080 });
   await hurryUntil(page, page.getByText('Something turns over in its sleep'));

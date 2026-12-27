@@ -60,6 +60,7 @@ const FALLEN: Record<Loss, boolean> = {
   swallowed: true,
   fever: true,
   gave_up: false,
+  stayed: false,
   given: false,
   turned: false,
   went_alone: false,
@@ -100,6 +101,10 @@ export class Sky {
   #wyrmSlain = false;
   /** They have lost us, and nobody had to win. */
   #lostUs = false;
+  /** So many of them the sun has turned to dust. */
+  #dust = 0;
+  /** The first light of the morning has got them all, and that has been told. */
+  #swept = false;
   /** Who has died since the night fell, and whether nobody has left us either. `null`: we have not seen it fall. */
   #night: { dead: string[]; whole: boolean } | null = null;
   /** It is dark, and nobody has said yet how many we are. */
@@ -262,12 +267,28 @@ export class Sky {
         );
       case 'ringer_answered':
         return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
+      case 'dry_rise':
+        return this.say({ line: t.events.dry_rise([event], beast), dark: true }, ROOM.fight, false);
+      case 'night_raises': {
+        const more = event.ticks > 0 ? t.gauges.heat.light(t.format.span(event.ticks)) : undefined;
+        return this.say({ line: t.events.night_raises([event], beast), more, dark: true }, ROOM.fight, false);
+      }
+      case 'light_sweeps':
+        this.#swept = true;
+        return this.say({ title: t.sky.dawn, line: t.events.light_sweeps([event], beast) });
+      case 'dry_crumbles':
+        this.#dust++;
+        return;
+      case 'beast_sinks':
+        return this.say({ line: t.events.beast_sinks([event], beast), dark: true }, ROOM.fight, false);
       case 'raid_begins':
         this.#takeBack();
         this.#begun = true;
         this.#fallen = [];
         this.#wyrmSlain = false;
         this.#lostUs = false;
+        this.#dust = 0;
+        this.#swept = false;
         return;
       case 'person_lost': {
         if (this.#night) this.#night.whole = false;
@@ -283,11 +304,13 @@ export class Sky {
       case 'day_turns': {
         if (event.part === 'night') {
           this.#night = { dead: [], whole: true };
+          this.#swept = false;
           this.#uncounted = true;
           this.#countLamps(event.lamps);
         } else if (event.part === 'morning') {
           this.#uncounted = false;
-          this.say({ line: t.hours.daybreak(this.#night) }, ROOM.peace, false);
+          if (!this.#swept || this.#night?.dead.length)
+            this.say({ line: t.hours.daybreak(this.#night) }, ROOM.peace, false);
           this.#night = null;
         }
         return;
@@ -313,9 +336,12 @@ export class Sky {
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
+        if (this.#swept)
+          return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
+        const toll = t.sky.toll({ slain: event.slain - this.#dust, stolen: event.stolen }, lost, this.#whole());
         return this.say({
           title: this.#lostUs ? t.sky.asleep : t.sky.raidOver,
-          line: t.sky.toll(event, lost, this.#whole()) || undefined,
+          line: [this.#dust > 0 && t.sky.sand, toll].filter(Boolean).join(' ') || undefined,
           clear: event.killed === 0,
         });
       }

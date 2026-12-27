@@ -204,6 +204,7 @@ const silences: Record<Loss, string> = {
   nursed: 'Somebody wonders how far twelve candles burn.',
   came_in_spring: 'Everybody laughs too early.',
   gave_up: 'One place by the fire stays free, in case.',
+  stayed: 'Somebody waves into the dark, just in case.',
   given: 'Nobody says what we got for it.',
   turned: 'They leave out how it ends.',
 };

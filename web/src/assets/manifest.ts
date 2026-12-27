@@ -487,6 +487,24 @@ export const sites = spec({
     fill: '#93704f',
     note: 'An old scaffold around a column on which nobody has worked for three hundred years.',
   },
+  'grove-desert-0': {
+    file: 'sites/grove-desert-0',
+    w: 72,
+    h: 64,
+    at: foot(72, 64),
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'Wood of the Dune Sea: the stern of a boat that sticks out of the sand. Half: some of its planks are gone. Empty: the keel.',
+  },
+  'grove-desert-1': {
+    file: 'sites/grove-desert-1',
+    w: 72,
+    h: 64,
+    at: foot(72, 64),
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'A wagon that has fallen over, with spoked wheels. Empty: one wheel.',
+  },
   'berries-0': {
     file: 'sites/berries-0',
     w: 44,
@@ -522,6 +540,24 @@ export const sites = spec({
     tags: STAGES,
     fill: '#8fb14a',
     note: 'Pears, still trained along what is left of a garden wall.',
+  },
+  'berries-desert-0': {
+    file: 'sites/berries-desert-0',
+    w: 48,
+    h: 40,
+    at: foot(48, 40),
+    tags: STAGES,
+    fill: '#568a45',
+    note: 'Prickly pears.',
+  },
+  'berries-desert-1': {
+    file: 'sites/berries-desert-1',
+    w: 48,
+    h: 40,
+    at: foot(48, 40),
+    tags: STAGES,
+    fill: '#8fb14a',
+    note: 'A date palm no higher than a knee, with a fence around it.',
   },
   'rock-0': {
     file: 'sites/rock-0',
@@ -559,6 +595,24 @@ export const sites = spec({
     fill: '#aebabb',
     note: 'A piece of wall with the faded painting of a beast.',
   },
+  'rock-desert-0': {
+    file: 'sites/rock-desert-0',
+    w: 60,
+    h: 44,
+    at: foot(60, 44),
+    tags: STAGES,
+    fill: '#c46d3c',
+    note: 'Slabs of red rock.',
+  },
+  'rock-desert-1': {
+    file: 'sites/rock-desert-1',
+    w: 60,
+    h: 44,
+    at: foot(60, 44),
+    tags: STAGES,
+    fill: '#c2a06c',
+    note: 'A hand of stone, half buried by the wind.',
+  },
   'herbs-0': {
     file: 'sites/herbs-0',
     w: 36,
@@ -594,6 +648,24 @@ export const sites = spec({
     tags: STAGES,
     fill: '#76c1ae',
     note: 'The basin of a fountain, full of mint.',
+  },
+  'herbs-desert-0': {
+    file: 'sites/herbs-desert-0',
+    w: 40,
+    h: 26,
+    at: foot(40, 26),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'Aloe in the shade of a skull.',
+  },
+  'herbs-desert-1': {
+    file: 'sites/herbs-desert-1',
+    w: 40,
+    h: 26,
+    at: foot(40, 26),
+    tags: STAGES,
+    fill: '#e8785a',
+    note: 'Desert flowers in a helmet.',
   },
   travellers: {
     file: 'sites/travellers',
@@ -811,6 +883,75 @@ export const street = spec({
   },
 });
 
+export const desert = land('desert', {
+  range: 'Far crests of dunes, on one of them a caravan of tiny dots.',
+  hills: 'Two rows of dunes with sharp crests between light and shade, here and there the tip of a rib.',
+  copse: 'Needles of rock, dead trees, a mast that sticks out of the sand, and a lot of nothing between them.',
+  pasture: 'Ripples in the sand, bones, stairs that the wind has half buried.',
+  ground: 'Road of trodden sand with slabs of stone. The walking line is y 14.',
+  fore: 'Dry grass, drifts of sand and stones at the near side of the road, opaque at the bottom edge.',
+  props:
+    'Eight small things: skull with a flower, waterskin, sandal, oar, scorpion, cactus in bloom, broken jug, compass.',
+  dome: 'Tall sky for the wide view: pale turquoise at the top, nearly white at the horizon. Tiles horizontally.',
+  peaks:
+    'Behind the range: table mountains in the haze, and between them the spine of a colossus so large that it is the mountain range. Tiles horizontally, so it falls to low sand at both ends.',
+  mist: 'Dust that shimmers between two planes, very light, ragged above and below. Tiles horizontally.',
+  near: 'Right in front of the eye, moves twice as fast as the ground: very dark silhouettes in two or three tones. Twigs of thorn, a rib, the skull of an animal hung up with little bells. Wide gaps. Tiles horizontally.',
+  wonders: [
+    'Wonder in the far hills: the bones of a colossus that still stands upright, and in its ribs still hangs a small town.',
+    'Wonder in the far hills: a mirage. The gate to the Sunvale with its green valley, upside down in the air.',
+    'Wonder in the far hills: a broken hourglass as large as a mountain. The dune below it is its sand.',
+  ],
+});
+
+/** One rib of the vaults, near or far. The second one has the same outline, but other small things. */
+const rib = (side: 'near' | 'far', look: '' | '-1', h: number, note: string): SpriteSpec => ({
+  file: `land/desert/rib-${side}${look}`,
+  w: 72,
+  h,
+  at: foot(72, h),
+  fill: '#8f8389',
+  note,
+});
+
+/** What lies in the Dune Sea of those who have stopped there: three or four ribs side by side are a vault, 80 px from one to the next. */
+export const bones = spec({
+  ribNear: rib(
+    'near',
+    '',
+    336,
+    'A rib that rises at the near side of the road and bends over the beast. Dark, with old ribbons and names cut into it.',
+  ),
+  ribNear1: rib('near', '-1', 336, 'The same without rope and ribbon.'),
+  ribFar: rib('far', '', 322, 'The same rib from the other side of the road, paler.'),
+  ribFar1: rib('far', '-1', 322, 'The same without the banner.'),
+  ribSpine: {
+    file: 'land/desert/rib-spine',
+    w: 96,
+    h: 72,
+    at: [48, 72],
+    fill: '#c2b09c',
+    note: 'Three vertebrae high above the road, on top of the ribs. Tiles horizontally, 80 px from one to the next.',
+  },
+  sign: {
+    file: 'land/desert/sign',
+    w: 64,
+    h: 72,
+    at: foot(64, 72),
+    fill: '#956b5e',
+    note: 'Board at the border that tells the rule without a word: on the left a beast that lies in the sun, crossed out, on the right the same beast under ribs. Below it in the sand three painted hands.',
+  },
+  mound: {
+    file: 'land/desert/mound',
+    w: 44,
+    h: 14,
+    at: foot(44, 14),
+    tags: { still: 1, stir: 3 },
+    fill: '#d5a863',
+    note: 'A mound in the sand under which one of the Dry lies: a hand or the brim of a hat sticks out. stir: it moves.',
+  },
+});
+
 export const landExtras = spec({
   valley: {
     file: 'land/valley',
@@ -948,6 +1089,15 @@ export const fx = spec({
     tags: { sit: 2, hop: 4 },
     fill: '#545f78',
     note: 'Street cat, bolts when the beast comes near.',
+  },
+  lizard: {
+    file: 'fx/lizard',
+    w: 18,
+    h: 14,
+    at: [9, 14],
+    tags: { sit: 2, hop: 4 },
+    fill: '#8fb14a',
+    note: 'Lizard that lifts one foot after the other from the hot sand, bolts when the beast comes near.',
   },
   leaf: { file: 'fx/leaf', w: 7, h: 7, at: [3, 3], tags: { turn: 4 }, fill: '#e39a54', note: 'Falling autumn leaf.' },
   firefly: {
@@ -1555,6 +1705,24 @@ export const foes = spec({
     fill: '#4c7259',
     note: 'The last night watchman, as high as a house: coat of roof tiles and moss, a huge bronze bell on the shoulders, a lantern on a pole. sleep: standing, chin on the chest. ring: swings the whole upper body, the bell sounds in frame 2. sit: sits down, tired and content.',
   },
+  'dry-0': {
+    file: 'foes/dry-0',
+    w: 20,
+    h: 18,
+    at: foot(20, 18),
+    tags: { rise: 4, walk: 4, climb: 2, drink: 4, strike: 4, crumble: 5, fall: 2, die: 4, dead: 1 },
+    fill: '#c2a06c',
+    note: 'One of the Dry: person-sized (15 px), brown as parchment, wrapped up, hat or headscarf, empty eyes, open mouth. rise: out of the sand. drink: kneels and scoops with both hands. crumble: turns to dust in the light, from the top down.',
+  },
+  'dry-1': {
+    file: 'foes/dry-1',
+    w: 22,
+    h: 20,
+    at: foot(22, 20),
+    tags: { walk: 4, climb: 2, drink: 4, strike: 4, crumble: 5, fall: 2, die: 4, dead: 1 },
+    fill: '#2f8088',
+    note: 'The same one after it has drunk: bloated, shiny, blue-green, twice as wide.',
+  },
   wyrm: {
     file: 'foes/wyrm',
     w: 200,
@@ -1886,6 +2054,10 @@ export const ENCOUNTERS = [
   'stable',
   'weighing_house',
   'lazar_house',
+  'somebody_we_know',
+  'water_seller',
+  'wrong_direction',
+  'the_ship',
 ] as const;
 
 /** One painted scene per encounter for its card, opaque, shown at 2x. */
@@ -2104,6 +2276,40 @@ export const wayside = spec({
     fill: '#aebabb',
     note: 'Low thatched house, candles in all windows, a yellow rag over the door. A knitted blanket runs out of it to a bed in the open, in which a hen broods.',
   },
+  farDune: {
+    file: 'wayside/far-dune',
+    w: 132,
+    h: 84,
+    at: foot(132, 84),
+    fill: '#e39a54',
+    note: 'Crest of a dune with footprints that only lead up. Whoever waves there is put on it by the code.',
+  },
+  waterSeller: {
+    file: 'wayside/water-seller',
+    w: 84,
+    h: 80,
+    at: foot(84, 80),
+    tags: { idle: 4, shut: 1 },
+    fill: '#2f8088',
+    note: 'A well with a lid and a lock. Beside it a man under a parasol turns the pages of a thick book. shut: he has closed it, and one more name hangs under the parasol.',
+  },
+  sled: {
+    file: 'wayside/sled',
+    w: 80,
+    h: 48,
+    at: foot(80, 48),
+    tags: { pull: 4 },
+    fill: '#93704f',
+    note: 'An old man pulls a sled through the sand, to the left, towards us.',
+  },
+  ship: {
+    file: 'wayside/ship',
+    w: 260,
+    h: 200,
+    at: foot(260, 200),
+    fill: '#64473f',
+    note: 'A ship upright on a dune, with its anchor down and patched sails.',
+  },
 });
 
 /** On sheets of their own, so that nobody has to draw into the old ones. The rest is drawn ahead for the lands to come. */
@@ -2219,13 +2425,13 @@ export const iconSheets = spec({
     'ui/icons-lands',
     ICONS_LANDS,
     '#cdd36e',
-    'Landscapes and their numbers, hours of the day, weather. ruins: an arch with a dome. stir: an ear.',
+    'Landscapes and their numbers, hours of the day, weather. ruins: an arch with a dome. stir: an ear. desert: the sun over a dune with a rib. heat: a sun with a red rim.',
   ),
   foes: iconSheet(
     'ui/icons-foes',
     ICONS_FOES,
     '#dfe5d8',
-    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it.',
+    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it. dry: a withered face in a headscarf.',
   ),
   ill: iconSheet('ui/icons-ill', ICONS_ILL, '#7f8c9c', 'The Gray Fever: a grey face that coughs into a cloth.'),
 });
@@ -2250,6 +2456,8 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   highland,
   ruins,
   street,
+  desert,
+  bones,
   landExtras,
   fx,
   ui,

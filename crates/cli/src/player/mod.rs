@@ -5,6 +5,7 @@ mod beast;
 mod fever;
 mod habits;
 mod hush;
+mod shade;
 mod sky;
 mod town;
 mod war;
@@ -16,8 +17,8 @@ use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, Foe
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, CARELESS_NURSE, DARING, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name,
-    manners, nurses, travellers,
+    CAREFUL, CARELESS, CARELESS_NURSE, Crossing, DARING, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, UNARMED,
+    WARLIKE, crossings, land_name, manners, nurses, travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
@@ -31,13 +32,15 @@ pub struct Player {
     /// Clicks on their way and the ticks they arrive at.
     clicks: VecDeque<(u32, Command)>,
     resting: bool,
-    /// Stands still because somebody listens, or walks softly past somebody, and has
-    /// sent the drummers away.
+    /// Stands still because somebody listens or because there is shade, or walks softly
+    /// past somebody, and has sent the drummers away.
     still: bool,
     soft: bool,
     muted: bool,
     /// Has everybody hold on because of the wind.
     leans: bool,
+    /// Runs through the sun.
+    runs: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
     reading: Option<u32>,
@@ -90,6 +93,10 @@ impl View<'_> {
 
     /// Somebody who goes for people on the ground is here or about to come.
     fn hunted(&self) -> bool {
+        // Those who get up at night are everywhere.
+        if self.hud.land.as_ref().is_some_and(|land| land.tonight > 0) {
+            return true;
+        }
         let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
         // Of torches in the dark one expects the worst.
         let coming = self.hud.war.coming.as_ref();
@@ -112,8 +119,9 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 18] = [
+const MATTERS: [Matter; 19] = [
     Player::keep_quiet,
+    Player::keep_cool,
     Player::mind_the_wind,
     Player::calm_the_beast,
     Player::strike,
@@ -145,6 +153,7 @@ impl Player {
             soft: false,
             muted: false,
             leans: false,
+            runs: false,
             recalled: 0,
             reading: None,
             offered: false,
@@ -155,6 +164,13 @@ impl Player {
     /// The same player with other luck from now on.
     pub fn reseed(&mut self, seed: u64) {
         self.random = Random::new(seed);
+    }
+
+    /// The same player with a plan for the dunes.
+    pub fn crossing(&self, way: Crossing) -> Self {
+        let mut player = self.clone();
+        player.habits.cool.crossing = way;
+        player
     }
 
     /// What to do before the next tick.

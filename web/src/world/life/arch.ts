@@ -6,14 +6,24 @@ import { tints } from '../land/dusk';
 import type { Moment, Scene } from '../scene';
 import { approach } from './rows';
 
+interface Place {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** From the middle of the arch and the walking line to the foot of each pillar and to what joins them. */
-const NEAR = { x: -30, y: 13 } as const;
-const FAR = { x: 70, y: -5 } as const;
-const SPAN = { x: 0, y: -319 } as const;
+export interface ArchShape {
+  readonly near: Place;
+  readonly far: Place;
+  readonly span: Place;
+  /** What is left of the near pillar while it would be in the way. */
+  readonly ghost: number;
+}
+
+const STONE: ArchShape = { near: { x: -30, y: 13 }, far: { x: 70, y: -5 }, span: { x: 0, y: -319 }, ghost: 0.3 };
 /** Half of its width, with some room. */
 const REACH = 140;
-/** What is left of the near pillar while it would be in the way, and how fast it goes. */
-const GHOST = 0.3;
+/** How fast it goes. */
 const FADE_MS = 300;
 /** Units from the beast's centre to its tail and to where its head begins. Its muzzle is where it carries it. */
 const TAIL = -205;
@@ -28,6 +38,7 @@ export interface ArchArt {
 /** Something the beast walks through: one pillar before it, one behind it, and what joins them high above the town. */
 export class Arch {
   readonly #scene: Scene;
+  readonly #shape: ArchShape;
   readonly #near: Sprite;
   readonly #far: Sprite;
   /** Half of the width of the near pillar. */
@@ -35,8 +46,9 @@ export class Arch {
   /** High above the town. Its picture may move. */
   readonly span: Sprite;
 
-  constructor(scene: Scene, art: ArchArt) {
+  constructor(scene: Scene, art: ArchArt, shape = STONE) {
     this.#scene = scene;
+    this.#shape = shape;
     const { textures, layers } = scene;
     this.#half = art.near.w / 2;
     // Before the beast, but behind everybody who walks on the road.
@@ -58,10 +70,11 @@ export class Arch {
     for (const part of parts) part.visible = visible;
     if (!visible) return;
     const x = this.#scene.groundX(worldX);
-    this.#near.position.set(x + NEAR.x, NEAR.y);
-    this.#far.position.set(x + FAR.x, FAR.y);
-    this.span.position.set(x + SPAN.x, SPAN.y);
-    const goal = this.#isInTheWay(worldX - moment.beastX + NEAR.x, moment) ? GHOST : 1;
+    const { near, far, span, ghost } = this.#shape;
+    this.#near.position.set(x + near.x, near.y);
+    this.#far.position.set(x + far.x, far.y);
+    this.span.position.set(x + span.x, span.y);
+    const goal = this.#isInTheWay(worldX - moment.beastX + near.x, moment) ? ghost : 1;
     this.#near.alpha = approach(this.#near.alpha, goal, moment.realDt / FADE_MS);
     for (const part of parts) part.tint = tints.wayside;
   }

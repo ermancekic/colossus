@@ -3,6 +3,7 @@ import { scenes } from '../../assets/manifest';
 import type { ChoiceHud, EncounterHud, Event, Gift } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
 import { GOODS, t } from '../../i18n';
+import type { Tale, Whom } from '../../i18n/tales';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
@@ -31,7 +32,7 @@ interface QuestionProps {
 }
 
 /** A painted scene, a few sentences, and what we can do about it. */
-export function Question({ encounter: { kind, choices, window: way, left }, asked }: QuestionProps) {
+export function Question({ encounter: { kind, choices, dead, window: way, left }, asked }: QuestionProps) {
   const { session, view, act } = useGame();
   const since = useRef(0);
   const list = useRef<HTMLOListElement>(null);
@@ -64,6 +65,11 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
     };
   }, [asked, act, session, view]);
   const tale = t.tales[kind];
+  const whom = {
+    dead: dead?.name ?? t.tale.somebody,
+    leg: (dead?.leg ?? 0) + 1,
+    friend: choices[0]?.life?.name ?? t.tale.somebody,
+  };
   return (
     <section className="panel tale" role="dialog" aria-label={tale.title}>
       <strong className="big">{tale.title}</strong>
@@ -74,7 +80,7 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
         text={left === null ? t.tale.waits : t.tale.passes(t.format.span(left))}
       />
       <Sprite spec={scenes[kind]} className="scene" />
-      <p>{tale.text(session.beastName)}</p>
+      <p>{tale.text(session.beastName, whom)}</p>
       <ol className={deaf ? 'answers deaf' : 'answers'} ref={list}>
         {choices.map((choice, i) => (
           <li key={i}>
@@ -88,7 +94,7 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
               }}
             >
               <kbd>{i + 1}</kbd>
-              <strong>{labelOf(tale.choices[i]!, choice)}</strong>
+              <strong>{labelOf(tale.choices[i]!, choice, whom)}</strong>
               {choice.blocked ? (
                 <span className="lacking">{t.tale.blocked(choice.blocked)}</span>
               ) : (
@@ -102,8 +108,8 @@ export function Question({ encounter: { kind, choices, window: way, left }, aske
   );
 }
 
-const labelOf = (label: string | ((life: string) => string), { life }: ChoiceHud): string =>
-  typeof label === 'string' ? label : label(life?.name ?? t.tale.somebody);
+const labelOf = (label: Tale['choices'][number], { life }: ChoiceHud, whom: Whom): string =>
+  typeof label === 'string' ? label : label(life?.name ?? t.tale.somebody, whom);
 
 /** More signs than this stand closer together, and in a small card they begin behind the name. */
 const LONG = 5;
@@ -151,6 +157,7 @@ const GIFTS: Record<Gift, IconName> = {
   names: 'book',
   nurse: 'herbs',
   relief: 'ill',
+  cool: 'heat',
 };
 
 /** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */
@@ -228,7 +235,7 @@ export function Busy() {
 export function EncounterEnding({ ended, onClose }: { ended: Ended; onClose: () => void }) {
   const { session } = useGame();
   useEffect(() => afterRunning(session, TOLD_MS, onClose), [session, onClose]);
-  const { kind, ending, joined, lost, goods, luck } = ended;
+  const { kind, ending, joined, lost, goods, luck, whom } = ended;
   const terms: Term[] = GOODS.flatMap((good, i): Term[] =>
     goods[i] === 0 ? [] : [[good, t.format.signed(goods[i]!), goods[i]! > 0 ? 'good' : 'bad', t.goods[good]]],
   );
@@ -241,7 +248,7 @@ export function EncounterEnding({ ended, onClose }: { ended: Ended; onClose: () 
       <Sprite spec={scenes[kind]} className="scene" />
       <p>
         {luck && <strong className={`luck ${luck}`}>{t.tale.luck[luck]}</strong>}
-        {t.endings[ending]({ beast: session.beastName, joined, lost })}
+        {t.endings[ending]({ beast: session.beastName, joined, lost, whom })}
       </p>
       <div className="outcome">
         <Signs terms={terms} />

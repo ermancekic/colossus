@@ -320,7 +320,7 @@ fn bell_on(leg: u32, ahead: i32) -> Sim {
     let mut sim = city(leg);
     sim.route.leg.start -= LAND_PEACE;
     let x = sim.beast.x + ahead * 1_000;
-    sim.route.marks = vec![Landmark { kind: MarkKind::Bell, x, state: MarkState::Idle }];
+    sim.route.marks = vec![Landmark::new(MarkKind::Bell, x)];
     run(&mut sim, 1);
     sim
 }
@@ -390,13 +390,14 @@ fn a_bell_stands_in_every_city_from_the_third_leg_on() {
         let mut sim = Sim::new(&NewGame { seed: format!("bell {seed}"), beast_name: String::new(), known: vec![] });
         while sim.route.index < LEGS - 1 {
             let city = |leg: &crate::route::Leg| leg.biome == Biome::Ruins;
-            // Into the city whenever there is one, for some only from the second fork on.
+            // Into the city whenever there is one, for some only from a later fork on.
             let there = sim.route.options.iter().position(city) == Some(1);
-            sim.route.choice = Some(u8::from(there != (seed % 2 == 1 && sim.route.index == 0)));
+            sim.route.choice = Some(u8::from(there != (sim.route.index < seed % 3)));
             sim.beast.x = sim.route.leg.end() - FORK_LOCK;
             run(&mut sim, 1);
             let (leg, number) = (sim.route.next.unwrap(), sim.route.index + 1);
-            let bells = sim.route.marks.iter().filter(|mark| (leg.start..leg.end()).contains(&mark.x)).count();
+            let bell = |mark: &&Landmark| mark.kind == MarkKind::Bell && (leg.start..leg.end()).contains(&mark.x);
+            let bells = sim.route.marks.iter().filter(bell).count();
             let expected = city(&leg) && number >= 2;
             assert_eq!(bells, usize::from(expected), "leg {number} through {:?}", leg.biome);
             seen[number as usize] += bells;

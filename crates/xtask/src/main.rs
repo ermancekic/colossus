@@ -131,6 +131,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         LandReason,
         WalkerHud,
         RingerHud,
+        ShadeHud,
         RouteHud,
         SkyHud,
         WeatherHud,
@@ -181,6 +182,8 @@ fn types() -> Result<(), Box<dyn Error>> {
     orders!(
         Pace,
         Biome,
+        MarkKind,
+        MarkState,
         Good,
         BuildingKind,
         Job,
@@ -223,6 +226,11 @@ fn types() -> Result<(), Box<dyn Error>> {
     )?;
     writeln!(layout, "export const DAY = {:?} as const;", frame::DAY)?;
     writeln!(layout, "export const DAY_TICKS = {};", frame::DAY_TICKS)?;
+    writeln!(
+        layout,
+        "/** Heat from which on every step is harder, gardens wilt, people drop, and nobody climbs down, permille. */"
+    )?;
+    writeln!(layout, "export const HEAT_STEPS = {:?} as const;", frame::HEAT_STEPS)?;
     for (name, slots) in [
         ("Head", frame::Head::NAMES),
         ("ResidentSlot", frame::ResidentSlot::NAMES),
@@ -236,6 +244,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         ("WaysideSlot", frame::WaysideSlot::NAMES),
         ("CompanionSlot", frame::CompanionSlot::NAMES),
         ("FrontSlot", frame::FrontSlot::NAMES),
+        ("MarkSlot", frame::MarkSlot::NAMES),
     ] {
         writeln!(layout, "\nexport const {name} = {{")?;
         for (index, slot) in slots.iter().enumerate() {

@@ -715,6 +715,8 @@ fn the_lead_of_the_frost_is_one_calm_number() {
     let mut sim = rich_game();
     let mut before = sim.hud().frost.lead;
     assert!((1_700..2_000).contains(&before), "{before}");
+    // Behind the next border there may be a land it goes around.
+    sim.route.leg.length = 90_000_000;
     for _ in 0..3_000 {
         (sim.beast.satiety, sim.beast.stamina, sim.beast.anger) = (FULL, FULL, 0);
         sim.step();
@@ -776,7 +778,8 @@ fn two_ways_always_differ_in_something_anybody_can_see() {
 fn merits(land: Biome) -> Vec<i32> {
     let land = land.spec();
     let middle = |(least, most): (i32, i32)| least + most;
-    let mut merits = vec![-middle(land.length), -middle(land.steep), -middle(land.gap), land.grass, land.travellers];
+    let mut merits =
+        vec![-middle(land.length), -middle(land.steep), -middle(land.gap), land.grass, land.travellers, land.delay];
     merits.extend(land.richness.map(middle));
     merits
 }

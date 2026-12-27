@@ -1,11 +1,12 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Aftermath, AlertCode, Event, Hud, Reject } from '../../generated/types';
+import type { Aftermath, AlertCode, Event, Gauge, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { IconName } from '../parts/Sprite';
 import { inDanger } from './danger';
+import { WARNS } from './Land';
 import type { Worry } from './worries';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
@@ -80,7 +81,6 @@ const LOOKS: Record<Kind, Look | null> = {
   encounter_missed: { icon: 'tale', tone: 'plain', own: true },
   encounter_ends: { icon: 'tale', tone: 'plain', own: true },
   aftermath: { icon: 'tale', tone: 'urgent', own: true },
-  land_warns: { icon: 'stir', tone: 'bad', alert: 'stirring' },
   land_left: { icon: 'people', tone: 'good', own: true },
   sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
@@ -91,10 +91,18 @@ const LOOKS: Record<Kind, Look | null> = {
   blanket_folded: { icon: 'ill', tone: 'urgent', own: true },
   met_again: { icon: 'people', tone: 'plain', own: true },
   cough_left: { icon: 'people', tone: 'plain', own: true },
+  frost_goes_around: { icon: 'frost', tone: 'good' },
+  fainted: { icon: 'heat', tone: 'bad' },
+  dry_drinks: { icon: 'dry', tone: 'bad' },
+  dry_crumbles: { icon: 'dry', tone: 'good' },
+  storm_bares: { icon: 'sandstorm', tone: 'good' },
+  mirage_fades: { icon: 'heat', tone: 'plain', own: true },
   day_turns: { icon: 'rest', tone: 'good', own: true },
   gust: { icon: 'storm', tone: 'bad', own: true },
   weather_ends: { icon: 'repair', tone: 'bad', own: true },
 
+  // Each land has a sign of its own, see `warningOf`.
+  land_warns: null,
   // Written in the sky.
   leg_begins: null,
   red_rises: null,
@@ -110,6 +118,10 @@ const LOOKS: Record<Kind, Look | null> = {
   ringer_passed: null,
   ringer_wakes: null,
   ringer_answered: null,
+  dry_rise: null,
+  night_raises: null,
+  light_sweeps: null,
+  beast_sinks: null,
   raid_ends: null,
   ended: null,
   weather_begins: null,
@@ -145,6 +157,9 @@ const LOOKS: Record<Kind, Look | null> = {
   beast_struck: null,
   pitch_poured: null,
 };
+
+/** The same worry stands among the warnings for as long as it lasts. */
+const warningOf = (gauge: Gauge): Look => ({ icon: gauge, tone: 'bad', alert: WARNS[gauge] });
 
 /** What an old decision brings is not always bad. */
 const TURNS: Record<Aftermath, Tone> = {
@@ -318,7 +333,7 @@ export class Messages {
         if (event.hurt === 0 && !(event.ev === 'gust' && event.thrown > 0)) return;
         break;
     }
-    const look = LOOKS[event.ev];
+    const look = event.ev === 'land_warns' ? warningOf(event.gauge) : LOOKS[event.ev];
     if (!look || (look.trivial && inDanger(this.#session.hud.get()))) return;
     const now = performance.now();
     const open = this.list

@@ -2,7 +2,7 @@
 //! This is how lands are compared.
 
 use colossus_sim::Sim;
-use colossus_sim::api::{Biome, Command, Event, Goods, Loss, Pace, Record};
+use colossus_sim::api::{Biome, Command, Event, Gauge, Goods, Hud, Loss, Pace, Record};
 
 /// What a player does on the way. How often a minute is the fingerprint of a land.
 pub const CHORES: [&str; 10] =
@@ -102,6 +102,13 @@ pub struct Stretch {
     /// Those who walked there in their sleep, and how many of them were woken.
     pub walkers: u32,
     pub startled: u32,
+    /// In the Dune Sea: the greatest heat, permille, how many dropped from it, how often
+    /// the beast lay down, how many of the Dry got up, and food they drank.
+    pub hottest: i32,
+    pub fainted: u32,
+    pub sunk: u32,
+    pub dry: u32,
+    pub drunk: i32,
     /// Of the beast on average, permille.
     pub anger: i32,
     pub chores: [u32; CHORES.len()],
@@ -124,6 +131,11 @@ pub struct Walk {
     emptied: bool,
     walkers: u32,
     startled: u32,
+    hottest: i32,
+    fainted: u32,
+    sunk: u32,
+    dry: u32,
+    drunk: i32,
     angers: Vec<i32>,
     chores: [u32; CHORES.len()],
 }
@@ -145,6 +157,11 @@ impl Walk {
             emptied: false,
             walkers: 0,
             startled: 0,
+            hottest: 0,
+            fainted: 0,
+            sunk: 0,
+            dry: 0,
+            drunk: 0,
             angers: Vec::new(),
             chores: [0; CHORES.len()],
         }
@@ -165,14 +182,20 @@ impl Walk {
             Event::CityEmpty { .. } => self.emptied = true,
             Event::SleepwalkerComes => self.walkers += 1,
             Event::SleepwalkerWakes => self.startled += 1,
+            Event::Fainted { .. } => self.fainted += 1,
+            Event::BeastSinks { .. } => self.sunk += 1,
+            Event::DryRise { count } => self.dry += count,
+            Event::DryDrinks { food, .. } => self.drunk += food,
             _ => {}
         }
     }
 
-    /// How they feel, to be told now and then.
-    pub fn moods(&mut self, anger: i32, spirit: i32) {
-        self.angers.push(anger);
-        self.spirits.push(spirit);
+    /// How they feel and how hot it is, to be told now and then.
+    pub fn moods(&mut self, hud: &Hud) {
+        self.angers.push(hud.beast.anger);
+        self.spirits.push(hud.people.spirit);
+        let heat = hud.land.as_ref().filter(|land| land.gauge == Gauge::Heat).map_or(0, |land| land.value);
+        self.hottest = self.hottest.max(heat);
     }
 
     /// The next leg has begun, or the journey is over.
@@ -193,6 +216,11 @@ impl Walk {
             emptied: self.emptied,
             walkers: self.walkers,
             startled: self.startled,
+            hottest: self.hottest,
+            fainted: self.fainted,
+            sunk: self.sunk,
+            dry: self.dry,
+            drunk: self.drunk,
             shakes: record.shakes - self.record.shakes,
             anger: self.angers.iter().sum::<i32>() / (self.angers.len() as i32).max(1),
             chores: self.chores,

@@ -77,7 +77,10 @@ impl Player {
         let fights = !hud.war.here.is_empty();
         // A meal is worth a stop if there is time for the whole of it.
         let begins = beast.stamina < if chased { tired / 2 } else { tired } || spare > MEAL_TAKES && grazes;
+        let bakes = self.minds_the_sun(view) && view.bakes(self.fights_the_dry());
+        let begins = begins && !bakes;
         let goes_on = beast.stamina < if ahead { fresh } else { travel.rests.1 * 6 / 10 } || ahead && grazes;
+        let goes_on = goes_on && !bakes;
         self.resting = fresh > 0 && !fights && lead > 250 && (begins || self.resting && goes_on);
         // To grant a wish it is enough to stand for a moment, and for a story, too.
         let pauses = ahead && !fights && (wishes(Wish::Rest) || circle);
@@ -94,7 +97,7 @@ impl Player {
             }
             () if self.soft && !chased => Pace::Slow,
             () if chased && beast.stamina > 250 => Pace::Fast,
-            () if ahead && self.runs_through(view) => Pace::Fast,
+            () if self.runs || ahead && self.runs_through(view) => Pace::Fast,
             () if wishes(Wish::Stroll) && ahead && !fights => Pace::Slow,
             // Nobody can gather from a beast in haste.
             () if view.stock(Good::Food) < 2 * view.people() => Pace::Steady,
@@ -185,7 +188,9 @@ fn worth(view: &View, way: &ForkOption) -> i32 {
     let toil = (way.ticks / TICKS_PER_SECOND).cast_signed() * (1_000 + way.steep * climbs) / 1_000;
     let hurry = if hud.frost.distance < 1_000 { 3 } else { 1 };
     // The beast rests there anyway, so that half of the stops cost nothing.
-    let catch = way.catch.as_ref().map_or(0, |catch| (catch.ticks / TICKS_PER_SECOND / 2).cast_signed());
+    // What the frost loses there is won.
+    let catch = way.catch.as_ref().map_or(0, |catch| (catch.ticks / 2).cast_signed() - catch.gain.cast_signed())
+        / TICKS_PER_SECOND.cast_signed();
     let sign = |sign| i32::from(way.signs.contains(&sign));
     gains - (toil + catch) * hurry + 10 * sign(RoadSign::Smoke) + 15 * (sign(RoadSign::Calm) - sign(RoadSign::Crows))
 }

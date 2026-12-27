@@ -22,7 +22,11 @@ export type HintId =
   | 'ear'
   | 'hush'
   | 'walker'
-  | 'fever';
+  | 'fever'
+  | 'heat'
+  | 'shade'
+  | 'mirage'
+  | 'dunes';
 
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */

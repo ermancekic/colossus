@@ -31,6 +31,8 @@ pub struct LandSpec {
     pub raiders: Raiders,
     /// Which weather gathers over it, permille of its legs. The rest stays clear.
     pub weathers: &'static [(Weather, i32)],
+    /// The frost goes around it, and loses so much way when we go in, milli-units.
+    pub delay: i32,
     /// Chance that a lone light at night, where nobody camps, is a tree full of
     /// fireflies, permille. Otherwise it is nothing.
     pub fireflies: i32,
@@ -38,12 +40,13 @@ pub struct LandSpec {
 
 /// Who attacks in a land.
 pub struct Raiders {
-    /// They look for us and announce themselves. Otherwise the danger of the leg
-    /// lies there until something wakes it.
-    pub roams: bool,
+    /// Part of the danger of a leg that looks for us and announces itself, permille.
+    /// The rest lies there until something wakes it.
+    pub roaming: i32,
     /// Who may lead them, how often compared with the others, and from which leg
-    /// on, counting from 0. Before the gate only the big ones do.
+    /// on, counting from 0. Before the gate only the big ones do, or always the same.
     pub leaders: &'static [(FoeKind, i32, u32)],
+    pub gate: Option<FoeKind>,
     /// Their company: who goes for the town, who shoots, and the chance that the
     /// next one bought is one who shoots, permille.
     pub band: (FoeKind, FoeKind, i32),
@@ -56,8 +59,9 @@ pub struct Raiders {
 
 /// The Marrow Clan roams wherever nothing older lives.
 const CLAN: Raiders = Raiders {
-    roams: true,
+    roaming: 1_000,
     leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Crow, 7, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 9, 4)],
+    gate: None,
     band: (FoeKind::Reaver, FoeKind::Archer, 380),
     reserve: &[FoeKind::Cart, FoeKind::Butcher, FoeKind::Butcher],
     ahead: 350,
@@ -81,6 +85,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         hounds: true,
         raiders: CLAN,
         weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
+        delay: 0,
         fireflies: 700,
     },
     // The High Fells: hard, but short.
@@ -108,6 +113,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
             ..CLAN
         },
         weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
+        delay: 0,
         fireflies: 300,
     },
     // The Fallen City: neither clan nor hounds go in there.
@@ -125,15 +131,48 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         marks: &[(MarkKind::Bell, (450, 700), 2)],
         hounds: false,
         raiders: Raiders {
-            roams: false,
+            roaming: 0,
             leaders: &[],
+            gate: None,
             band: (FoeKind::Hushed, FoeKind::Hushed, 0),
             reserve: &[],
             ahead: 1_000,
         },
         // No storm: there is one clock too many already.
         weathers: &[(Weather::Rain, 300), (Weather::Fog, 200)],
+        delay: 0,
         // Behind a curtain, until we look.
+        fireflies: 0,
+    },
+    // The Dune Sea: no wood to build with, so nobody gets there before the third leg.
+    LandSpec {
+        length: (2_200, 2_850),
+        steep: (50, 150),
+        // With places so far apart it is little food all the same.
+        richness: [(0, 1), (2, 3), (2, 2), (0, 1)],
+        sites: WOODLAND,
+        gap: (300, 480),
+        travellers: 500,
+        camps: (1, 1),
+        grass: 0,
+        early: false,
+        gauge: Some(Gauge::Heat),
+        // With 350 to 560 units of sun before, between and behind them.
+        marks: &[(MarkKind::Ribs, (215, 225), 0), (MarkKind::Ribs, (495, 505), 0), (MarkKind::Ribs, (775, 785), 0)],
+        hounds: false,
+        // They come after us from behind, and most of them shoot.
+        raiders: Raiders {
+            // The rest of what waits here lies in the shade.
+            roaming: 300,
+            leaders: &[(FoeKind::Reaver, 10, 1), (FoeKind::Butcher, 8, 3), (FoeKind::Cart, 14, 4)],
+            gate: Some(FoeKind::Cart),
+            band: (FoeKind::Reaver, FoeKind::Archer, 700),
+            ahead: 0,
+            ..CLAN
+        },
+        weathers: &[(Weather::Sandstorm, 350)],
+        delay: 520_000,
+        // Whatever shines out there at night is no camp.
         fireflies: 0,
     },
 ];
@@ -165,11 +204,19 @@ impl Biome {
     }
 }
 
+impl Raiders {
+    /// Somebody looks for us there of their own accord.
+    pub fn roam(&self) -> bool {
+        self.roaming > 0
+    }
+}
+
 impl LandSpec {
-    /// What it is known for: the goods it usually has plenty of, best first.
+    /// What it is known for: the goods of which it may have plenty, best first.
     pub fn known(&self) -> Vec<Good> {
         let usual = |good: &Good| self.richness[good.index()].0 + self.richness[good.index()].1;
-        let mut goods: Vec<Good> = Good::ALL.iter().copied().filter(|good| usual(good) >= 4).collect();
+        let plenty = |good: &Good| self.richness[good.index()].1 == 3 && usual(good) >= 4;
+        let mut goods: Vec<Good> = Good::ALL.iter().copied().filter(plenty).collect();
         goods.sort_by_key(|good| std::cmp::Reverse(usual(good)));
         goods
     }

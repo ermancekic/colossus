@@ -25,7 +25,7 @@ export interface Rare {
   readonly nth: number;
 }
 /** So many of them can be in one picture. */
-const RARITIES = 2;
+const RARITIES = 3;
 
 const fragment = /* glsl */ `
 in vec2 vPixel;
@@ -161,6 +161,7 @@ void main() {
   float reach = clamp(1.0 - cell.y / uHere.w, 0.0, 1.0);
   float column = vPixel.x / uZoom;
   if (uBend > 0.0) from.x -= floor(uBend * reach * blown(column) + 0.5);
+  if (uSwelter.x > 0.0) from.x += floor(swims(uDepth.y + uHere.w - cell.y, uDepth.x) + 0.5);
 #ifdef QUAKE
   // What stands on the ground trembles more the higher it reaches.
   for (int i = 0; i < 2; i++) {
@@ -297,6 +298,10 @@ export class LandLayer {
     this.view = mesh;
     this.#uniforms = uniforms;
     this.show(texture, texture);
+  }
+
+  get parallax(): number {
+    return this.#options.parallax;
   }
 
   /** Pictures before and behind the seam. */

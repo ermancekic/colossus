@@ -1,20 +1,32 @@
 /** Saves of an older version, and what tests change in them. Also for the browser tests, so nothing here needs the game. */
 import { readFileSync } from 'node:fs';
-import type { Biome, BuildingKind, Encounter, Weather } from '../../web/src/generated/types.ts';
+import type { Biome, BuildingKind, Encounter, MarkKind, Weather } from '../../web/src/generated/types.ts';
 
 /** The parts of a save that tests change. */
 export interface State {
-  beast: { x: number; anger: number; motion: string; motion_age: number; motion_len: number };
+  beast: { x: number; anger: number; stamina: number; motion: string; motion_age: number; motion_len: number };
   town: { buildings: Built[]; next_id: number };
   stores: { amounts: [wood: number, stone: number, food: number, herbs: number] };
   red: { level: number; stage: number };
   people: { job: number | null; place: string; level: number; x: number; act: unknown }[];
-  route: { before: Biome | null; leg: { biome: Biome }; sites: { biome: Biome; kind: string }[]; index: number };
+  route: {
+    before: Biome | null;
+    leg: { biome: Biome; start: number; length: number };
+    sites: { biome: Biome; kind: string; x?: number; mirage?: boolean; passed?: boolean }[];
+    index: number;
+    marks?: { kind: MarkKind; x: number; state: string; sleepers: number }[];
+  };
   tales: { wayside: { kind: Encounter; x: number; state: string; ending: string | null } | null };
   /** Only there once somebody has put it in: saves of old know of no land with rules of its own. */
-  lands?: { leg: number; ruins: Partial<Ruins> };
+  lands?: { leg: number; ruins?: Partial<Ruins>; desert?: Partial<Desert> };
   /** The same: the day begins in the morning, and the sky is clear. */
   sky?: { time: number; front?: { kind: Weather; from: number; to: number; state: string; gust: number } };
+}
+/** The Dune Sea. */
+export interface Desert {
+  /** In thousandths of a permille. */
+  heat: number;
+  quenched: boolean;
 }
 /** The Fallen City. */
 export interface Ruins {
@@ -45,6 +57,36 @@ export function inTheRuins(state: State, ruins: Partial<Ruins>): void {
   route.leg.biome = 'ruins';
   for (const site of route.sites) site.biome = 'ruins';
   state.lands = { leg: route.index, ruins: { beds: 0, ...ruins } };
+}
+
+/** Noon, when the sun does its worst, and the middle of the night, in ticks since the morning began. */
+export const NOON = 1_000;
+export const MIDNIGHT = 2_600;
+
+/**
+ * The same journey, but we are in the middle of the Dune Sea: with ribs so many
+ * units ahead, and so many of the Dry under them.
+ */
+export function inTheDunes(
+  state: State,
+  {
+    ribs,
+    time = NOON,
+    ...desert
+  }: Partial<Desert> & { ribs: readonly (readonly [ahead: number, lie: number])[]; time?: number },
+): void {
+  const { route, beast } = state;
+  Object.assign(route.leg, { biome: 'desert', start: beast.x - 1_000_000, length: 4_000_000 });
+  // Whoever gathers beside the mounds wakes them.
+  route.sites = [];
+  route.marks = ribs.map(([ahead, sleepers]) => ({
+    kind: 'ribs',
+    x: beast.x + ahead * 1_000,
+    state: 'idle',
+    sleepers,
+  }));
+  state.lands = { leg: route.index, desert };
+  underSky(state, time);
 }
 
 /**

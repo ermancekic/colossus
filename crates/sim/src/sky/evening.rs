@@ -16,8 +16,8 @@ fn is_worth_telling(ending: Ending) -> bool {
 impl Sim {
     // -------------------------------------------------- the beast sleeps
 
-    /// Called in every tick of the night.
-    pub(super) fn sleep_or_walk(&mut self) {
+    /// Called in every tick in which it can sleep.
+    pub(crate) fn sleep_or_walk(&mut self) {
         let lies = matches!(self.beast.motion, BeastMotion::Resting | BeastMotion::Exhausted);
         self.sky.slept += u32::from(lies && self.beast.speed == 0);
     }
@@ -47,7 +47,10 @@ impl Sim {
         let time = match part {
             DayPart::Evening => true,
             // Whoever has begun in time may come to the end of it.
-            DayPart::Night => self.sky.stood > 0 || DAY[part.index()] - left < CIRCLE_LATEST,
+            DayPart::Night => {
+                let early = self.sky.stood > 0 || DAY[part.index()] - left < CIRCLE_LATEST;
+                early && !self.dry_come_tonight()
+            }
             DayPart::Morning | DayPart::Day => false,
         };
         (time && !self.sky.sat && self.at_ease()).then(|| CIRCLE_STANDS - self.sky.stood)
@@ -96,7 +99,8 @@ impl Sim {
     /// What has not been told yet comes first, one of the dead before our own deeds.
     fn tale_for_tonight(&mut self) -> FireTale {
         let lives = |loss: Loss| matches!(loss, Loss::GaveUp | Loss::Given | Loss::Turned);
-        let dead = self.record.book.iter().rev().filter_map(|entry| {
+        // Of a name we have sold nobody knows anything any more.
+        let dead = self.record.book.iter().rev().filter(|entry| !entry.sold).filter_map(|entry| {
             let loss = entry.fate.filter(|loss| !lives(*loss))?;
             Some(FireTale::Dead { name: entry.name.clone(), loss })
         });

@@ -1,0 +1,763 @@
+{
+  "frames": [
+    {
+      "filename": "foes/dry-0 rise_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 520
+    },
+    {
+      "filename": "foes/dry-0 rise_1",
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 220
+    },
+    {
+      "filename": "foes/dry-0 rise_2",
+      "frame": {
+        "x": 40,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes/dry-0 rise_3",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes/dry-0 walk_0",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 180
+    },
+    {
+      "filename": "foes/dry-0 walk_1",
+      "frame": {
+        "x": 100,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 150
+    },
+    {
+      "filename": "foes/dry-0 walk_2",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 180
+    },
+    {
+      "filename": "foes/dry-0 walk_3",
+      "frame": {
+        "x": 140,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 150
+    },
+    {
+      "filename": "foes/dry-0 climb_0",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes/dry-0 climb_1",
+      "frame": {
+        "x": 180,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes/dry-0 drink_0",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes/dry-0 drink_1",
+      "frame": {
+        "x": 220,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 180
+    },
+    {
+      "filename": "foes/dry-0 drink_2",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 420
+    },
+    {
+      "filename": "foes/dry-0 drink_3",
+      "frame": {
+        "x": 260,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 200
+    },
+    {
+      "filename": "foes/dry-0 strike_0",
+      "frame": {
+        "x": 280,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes/dry-0 strike_1",
+      "frame": {
+        "x": 300,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 60
+    },
+    {
+      "filename": "foes/dry-0 strike_2",
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 180
+    },
+    {
+      "filename": "foes/dry-0 strike_3",
+      "frame": {
+        "x": 340,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes/dry-0 crumble_0",
+      "frame": {
+        "x": 360,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 700
+    },
+    {
+      "filename": "foes/dry-0 crumble_1",
+      "frame": {
+        "x": 380,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 450
+    },
+    {
+      "filename": "foes/dry-0 crumble_2",
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 450
+    },
+    {
+      "filename": "foes/dry-0 crumble_3",
+      "frame": {
+        "x": 420,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 600
+    },
+    {
+      "filename": "foes/dry-0 crumble_4",
+      "frame": {
+        "x": 440,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 800
+    },
+    {
+      "filename": "foes/dry-0 fall_0",
+      "frame": {
+        "x": 460,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes/dry-0 fall_1",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "foes/dry-0 die_0",
+      "frame": {
+        "x": 500,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 140
+    },
+    {
+      "filename": "foes/dry-0 die_1",
+      "frame": {
+        "x": 520,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes/dry-0 die_2",
+      "frame": {
+        "x": 540,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 160
+    },
+    {
+      "filename": "foes/dry-0 die_3",
+      "frame": {
+        "x": 560,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 320
+    },
+    {
+      "filename": "foes/dry-0 dead_0",
+      "frame": {
+        "x": 580,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "dry-0.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 600,
+      "h": 18
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "rise",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "walk",
+        "from": 4,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "climb",
+        "from": 8,
+        "to": 9,
+        "direction": "forward"
+      },
+      {
+        "name": "drink",
+        "from": 10,
+        "to": 13,
+        "direction": "forward"
+      },
+      {
+        "name": "strike",
+        "from": 14,
+        "to": 17,
+        "direction": "forward"
+      },
+      {
+        "name": "crumble",
+        "from": 18,
+        "to": 22,
+        "direction": "forward"
+      },
+      {
+        "name": "fall",
+        "from": 23,
+        "to": 24,
+        "direction": "forward"
+      },
+      {
+        "name": "die",
+        "from": 25,
+        "to": 28,
+        "direction": "forward"
+      },
+      {
+        "name": "dead",
+        "from": 29,
+        "to": 29,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Far arm and cloth tail",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Wraps and legs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Headcloth and face",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Near arm",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Sand, dust and motion",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 10,
+      "y": 18
+    }
+  }
+}

@@ -15,7 +15,7 @@ impl Climate {
     const USUAL: Climate = Climate([1_000; SkyPower::ALL.len()]);
 
     /// The same with these changes on top, at this strength, permille.
-    fn with(mut self, changes: Changes, strength: i32) -> Self {
+    pub(crate) fn with(mut self, changes: Changes, strength: i32) -> Self {
         for (what, amount) in changes {
             let value = &mut self.0[what.index()];
             *value = share(*value, 1_000 + share(*amount, strength));
@@ -41,10 +41,10 @@ impl Sim {
         let dark = if self.flames_shine() { 0 } else { self.night() };
         let climate = Climate::USUAL.with(NIGHT, self.night()).with(DARKNESS, dark);
         let climate = climate.with(SLEEPLESS, self.sky.sleepless.cast_signed() * 1_000);
-        match self.weather() {
+        self.swelter(match self.weather() {
             Some(front) => climate.with(WEATHERS[front.kind.index()], self.weather_power()),
             None => climate,
-        }
+        })
     }
 
     /// Whatever burns gives everybody light to aim by.

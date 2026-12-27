@@ -9,6 +9,8 @@ import { Icon, type IconName } from '../parts/Sprite';
 import { seenHints } from '../settings';
 import { BurnRoad, canBurn } from './BurnRoad';
 import { useLearning } from './Hints';
+import { Dry } from './Dry';
+import { againstDry, isDark, isDry } from './dunes';
 import { Hush, isHush } from './Hush';
 import type { Words } from './sky';
 
@@ -75,7 +77,8 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
 export function Coming({ fire }: { fire: boolean }) {
   const raid = useHud(comingOf);
   const worst = raid && worstOf(raid.foes);
-  const advice = useHud(({ war, beast }) => {
+  const advice = useHud((hud) => {
+    const { war, beast } = hud;
     if (!raid) return '';
     if (!worst) return t.war.unknownAdvice(war.arms);
     if (raid.scout) return t.war.scoutAdvice;
@@ -84,6 +87,7 @@ export function Coming({ fire }: { fire: boolean }) {
       ahead: raid.ahead,
       lies: beast.motion === 'exhausted',
       strong: beast.haste > (worst === 'cart' ? HURRIES_CHAINED : HURRIES),
+      dark: isDark(hud),
     });
   });
   const share = useShare(raid?.ticks ?? 0);
@@ -129,7 +133,7 @@ export function fireAt(hud: Pick<Hud, 'war' | 'hounds' | 'deeds'>, announced: bo
   if (!canBurn(burn)) return null;
   if (announced && comingOf(hud)?.ahead === false) return 'card';
   const holds = burn.holds > 0 && burn.blocked === null;
-  return holds && !hud.war.wyrm && !isHush(hud) && fightersOf(hud).length > 0 ? 'line' : null;
+  return holds && !hud.war.wyrm && !isHush(hud) && !isDry(hud) && fightersOf(hud).length > 0 ? 'line' : null;
 }
 
 /** Room for the line of a fight from its announcement to its end, so that a card below it never moves. In art pixels. */
@@ -137,15 +141,16 @@ export function roomForFight(hud: Pick<Hud, 'war' | 'hounds'>): number {
   const coming = comingOf(hud);
   const foes = [...hud.war.here, ...(coming?.foes ?? [])];
   if (foes.length === 0 && !coming) return 0;
-  // The strength of the Wyrm and the call in the right moment, or who listens for us and what helps.
-  return foes.some(({ kind }) => kind === 'wyrm') || isHush(hud) ? 44 : 30;
+  // The strength of the Wyrm and the call in the right moment, or whom nobody should fight and what helps.
+  return foes.some(({ kind }) => kind === 'wyrm') || isHush(hud) || isDry(hud) ? 44 : 30;
 }
 
-/** Who is here and where, in one thin line, and the Wyrm for itself. `told`: what those who only listen have just done. */
+/** Who is here and where, in one thin line, and the Wyrm for itself. `told`: what those whom nobody should fight have just done. */
 export function Fight({ fire, told }: { fire: boolean; told: Words | null }) {
-  const { here, hush, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
+  const { here, hush, dry, aboard, climbing, on_ground, far, wyrm } = useHud(({ war, hounds }) => ({
     here: fightersOf({ war, hounds }),
     hush: isHush({ war }),
+    dry: isDry({ war }),
     aboard: war.aboard,
     climbing: war.climbing,
     on_ground: war.on_ground,
@@ -154,6 +159,7 @@ export function Fight({ fire, told }: { fire: boolean; told: Words | null }) {
   }));
   if (wyrm) return <Wyrm {...wyrm} />;
   if (hush) return <Hush told={told} />;
+  if (dry) return <Dry told={told} />;
   if (here.length === 0) return null;
   const near = aboard + climbing > 0;
   return (
@@ -208,14 +214,19 @@ export const BLOWS: readonly Blow[] = [
 /** While there is fighting: the beast strikes, the people take up arms. */
 export function Blows() {
   const { act } = useGame();
-  const war = useHud(({ war: w, beast }) => ({
-    blows: w.blows,
-    arms: w.arms,
-    up: w.aboard + w.climbing,
-    lies: beast.motion === 'exhausted',
-    // Whoever calls to arms has decided to be loud. Until then every blow costs more than it brings.
-    quiet: isHush({ war: w }) && !w.arms,
-  }));
+  const war = useHud((hud) => {
+    const { war: w, beast } = hud;
+    return {
+      blows: w.blows,
+      arms: w.arms,
+      up: w.aboard + w.climbing,
+      lies: beast.motion === 'exhausted',
+      // Whoever calls to arms has decided to be loud. Until then every blow costs more than it brings.
+      quiet: isHush(hud) && !w.arms,
+      // The light does it for nothing. Then only the step that leads there calls.
+      walks: isDry(hud) && !w.arms && againstDry(hud).walk,
+    };
+  });
   const { under_hooves, before_horns, in_earshot } = war.blows;
   const hits = { stomp: under_hooves, toss: before_horns, roar: in_earshot, shake_off: war.up };
   const { refused } = war.blows;
@@ -233,6 +244,7 @@ export function Blows() {
           effect={war.quiet ? `${effects[blow.id]}\n${t.gauges.stir.loud}` : effects[blow.id]}
           hits={hits[blow.id]}
           loud={war.quiet}
+          walks={war.walks}
           onStrike={act}
         />
       ))}
@@ -267,17 +279,20 @@ interface BlowButtonProps extends Omit<Blow, 'id'> {
   hits: number;
   /** The noise is worse than whoever it would hit: the ear stands where otherwise their number calls. */
   loud: boolean;
+  /** It would hit somebody, but there is something better to do. */
+  walks: boolean;
   onStrike: (command: Command) => void;
 }
 
-function BlowButton({ name, effect, letter, icon, command, wait, refused, hits, loud, onStrike }: BlowButtonProps) {
+function BlowButton(props: BlowButtonProps) {
+  const { name, effect, letter, icon, command, wait, refused, hits, loud, walks, onStrike } = props;
   const share = useShare(wait);
   const ready = wait === 0 && refused === null;
   const about = wait > 0 ? t.beast.waits(t.format.duration(wait)) : (refused ?? (hits > 0 ? t.war.hits(hits) : ''));
   return (
     <button
       type="button"
-      className={hits > 0 && ready && !loud ? 'button blow now' : 'button blow'}
+      className={hits > 0 && ready && !loud && !walks ? 'button blow now' : 'button blow'}
       aria-disabled={!ready || undefined}
       aria-label={name}
       data-tip={`${name} (${letter})\n${effect}${about && `\n${about}`}`}

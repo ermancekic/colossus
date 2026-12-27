@@ -261,8 +261,8 @@ export class Sky {
     u.uTwinkle = Math.floor((clock * GLITTERS) / 1000);
     painting.uses(11, u.uTwinkle);
     painting.uses(14, this.#fall(clock, camera.width / zoom));
-    const { uHigh, uClouds } = moonlight.uniforms;
-    painting.uses(12, uHigh[0]!);
+    const { uHigh, uClouds, uDawn } = moonlight.uniforms;
+    painting.uses(12, uHigh[0]! + uDawn * WIDE);
     painting.uses(15, uClouds[2]! + uClouds[0]! * WIDE + uClouds[1]! * WIDE ** 2);
     // Both change together, from one land to the next.
     painting.uses(13, u.uTint[0]! + u.uTrace[0]!);

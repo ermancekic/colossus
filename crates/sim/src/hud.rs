@@ -134,7 +134,8 @@ impl Sim {
     /// What would bring an exhausted beast to its feet sooner.
     fn helps(&self) -> Vec<Help> {
         let beast = &self.beast;
-        if beast.motion != BeastMotion::Exhausted {
+        // In the heat nothing helps but the time.
+        if beast.motion != BeastMotion::Exhausted || self.lies_for() > 0 {
             return Vec::new();
         }
         let possible = |help: &Help| match help {
@@ -357,13 +358,23 @@ impl Sim {
                     chance: self.chance(site),
                     crew: self.crew(site.id).count() as u32,
                     ill: self.coughing_at(site.id),
+                    mirage: site.mirage,
+                    wakes: self.wakes_beside(site.x),
                 })
                 .collect(),
             marks: route
                 .marks
                 .iter()
-                .filter(|mark| (x - SITE_PASSED..=seen).contains(&mark.x))
-                .map(|mark| MarkHud { kind: mark.kind, ahead: (mark.x - x) / 1_000, state: mark.state })
+                // Bones as large as cathedrals can be seen from the border.
+                .filter(|mark| mark.kind == MarkKind::Ribs && mark.x < route.leg.end() || mark.x <= seen)
+                .filter(|mark| mark.x >= x - SITE_PASSED)
+                .map(|mark| MarkHud {
+                    kind: mark.kind,
+                    ahead: (mark.x - x) / 1_000,
+                    state: mark.state,
+                    width: 2 * mark.half() / 1_000,
+                    sleepers: self.known_sleepers(mark),
+                })
                 .collect(),
             fork: fork.then(|| self.fork_hud(ahead)),
         }
@@ -463,6 +474,8 @@ impl Sim {
         tell(AlertCode::Unburied, 2 * u8::from(self.unburied() > 0), None);
         tell(AlertCode::Demand, 3 * u8::from(self.red.demand.is_some()), None);
         tell(AlertCode::Stirring, self.stir_worry(), None);
+        tell(AlertCode::Heat, self.heat_worry(), None);
+        tell(AlertCode::Trapped, self.trap_worry(), None);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
             let level = u8::from(self.route.announced) + u8::from(ahead < FORK_LOCK * 2);
@@ -658,6 +671,8 @@ impl Sim {
             bed: self.bed_to_come().filter(|_| crowded),
             hindrance,
             ill: self.coughing_at(id),
+            mirage: site.mirage,
+            wakes: self.wakes_beside(site.x),
         })
     }
 }

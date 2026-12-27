@@ -10,7 +10,7 @@ use crate::api::{Biome, Encounter, Ending, FoeKind, Goods};
 /// Milli-units from the start to the first encounter, and between two of them:
 /// about one and a half legs.
 pub const FIRST_TALE: (i32, i32) = (3_700_000, 4_650_000);
-pub const TALE_GAP: (i32, i32) = (3_350_000, 4_850_000);
+pub const TALE_GAP: (i32, i32) = (3_100_000, 4_600_000);
 /// It gets its place this far ahead, before even a scout can see it, or a bit
 /// closer when the road there is only known since the last fork.
 pub const TALE_AHEAD: i32 = 2_300_000;
@@ -30,7 +30,7 @@ pub const TALE_CLOSES: i32 = 150_000;
 /// something wide, so that it does not stand right in front of it.
 pub const TALE_HALT: i32 = 200_000;
 pub const TALE_HALT_WIDE: i32 = 320_000;
-pub const WIDE: [Encounter; 8] = [
+pub const WIDE: [Encounter; 11] = [
     Encounter::DeadGiant,
     Encounter::BurningVillage,
     Encounter::GreatHorn,
@@ -39,6 +39,9 @@ pub const WIDE: [Encounter; 8] = [
     Encounter::BellRope,
     Encounter::Stable,
     Encounter::LazarHouse,
+    Encounter::SomebodyWeKnow,
+    Encounter::WaterSeller,
+    Encounter::TheShip,
 ];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
 /// ticks after the answer: at least, and up to so many more. If it were always
@@ -72,6 +75,7 @@ const GREEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 const MEADOW: &[Biome] = &[Biome::Meadow];
 const HIGHLAND: &[Biome] = &[Biome::Highland];
 const RUINS: &[Biome] = &[Biome::Ruins];
+const DESERT: &[Biome] = &[Biome::Desert];
 
 /// In the order of [`Encounter::ALL`].
 pub static OMENS: [Omen; Encounter::ALL.len()] = [
@@ -105,6 +109,11 @@ pub static OMENS: [Omen; Encounter::ALL.len()] = [
     omen(RUINS, 2, 20),
     // The Lazar House, which only stands there while somebody is ill.
     omen(ANYWHERE, 1, 90),
+    // Somebody on the next dune, the water seller, the sled and the ship.
+    omen(DESERT, 2, 30),
+    omen(DESERT, 2, 20),
+    omen(DESERT, 3, 20),
+    omen(DESERT, 2, 20),
 ];
 
 // --------------------------------------------------------------- the answers
@@ -144,12 +153,23 @@ pub enum Threat {
     Clan(i32, i32),
 }
 
+/// Whom an answer asks for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Whom {
+    Nobody,
+    /// The one with the least hope, who does not come back.
+    Weakest,
+    /// Whoever was closest to the dead one it is about. They may come back.
+    Friend,
+    /// Only the name, and that for good.
+    Name,
+}
+
 /// One answer on a card.
 #[derive(Clone, Copy)]
 pub struct Choice {
     pub cost: Goods,
-    /// Asks for one of our people.
-    pub life: bool,
+    pub whom: Whom,
     /// Is only worth it with a free bed.
     pub bed: bool,
     /// Ticks the beast stands for it, and how many hands climb down.
@@ -169,7 +189,7 @@ const NOTHING: Deal =
 const fn answer(ending: Ending, deal: Deal) -> Choice {
     Choice {
         cost: [0; 4],
-        life: false,
+        whom: Whom::Nobody,
         bed: false,
         stand: 0,
         hands: 0,
@@ -209,6 +229,10 @@ pub fn choices(kind: Encounter) -> &'static [Choice] {
         Encounter::Stable => &STABLE,
         Encounter::WeighingHouse => &WEIGHING_HOUSE,
         Encounter::LazarHouse => &LAZAR_HOUSE,
+        Encounter::SomebodyWeKnow => &SOMEBODY_WE_KNOW,
+        Encounter::WaterSeller => &WATER_SELLER,
+        Encounter::WrongDirection => &WRONG_DIRECTION,
+        Encounter::TheShip => &THE_SHIP,
     }
 }
 
@@ -248,7 +272,7 @@ static GALLOWS: [Choice; 3] = [
 
 static TOLL: [Choice; 3] = [
     Choice { cost: [0, 0, 20, 0], ..answer(Ending::TollPaid, NOTHING) },
-    Choice { life: true, ..answer(Ending::TollLife, Deal { spirit: -60, red: 60, ..NOTHING }) },
+    Choice { whom: Whom::Weakest, ..answer(Ending::TollLife, Deal { spirit: -60, red: 60, ..NOTHING }) },
     Choice { threat: Threat::Clan(1_100, 250), ..pass(Ending::TollBroken) },
 ];
 
@@ -449,6 +473,60 @@ static LAZAR_HOUSE: [Choice; 3] = [
     pass(Ending::LazarPassed),
 ];
 
+static SOMEBODY_WE_KNOW: [Choice; 3] = [
+    Choice {
+        whom: Whom::Friend,
+        stand: 120,
+        odds: 450,
+        bad: Some((Ending::DuneStayed, NOTHING)),
+        ..answer(Ending::DuneFetched, Deal { goods: [0, 0, 25, 0], ..NOTHING })
+    },
+    // It takes three of us, and a while.
+    Choice { stand: 40, ..answer(Ending::DuneHeld, Deal { spirit: -40, ..NOTHING }) },
+    answer(Ending::DuneWaved, Deal { spirit: -60, ..NOTHING }),
+];
+
+static WATER_SELLER: [Choice; 3] = [
+    Choice {
+        whom: Whom::Name,
+        stand: 100,
+        ..answer(Ending::SellerPaid, Deal { spirit: -60, stamina: 250, ..NOTHING })
+    },
+    Choice {
+        stand: 60,
+        hands: 2,
+        odds: 600,
+        threat: Threat::Band(FoeKind::Dry, 800),
+        bad: Some((Ending::SellerDry, NOTHING)),
+        ..answer(Ending::SellerRobbed, Deal { goods: [0, 0, 25, 0], ..NOTHING })
+    },
+    pass(Ending::SellerPassed),
+];
+
+static WRONG_DIRECTION: [Choice; 3] = [
+    answer(Ending::SledAsked, Deal { spirit: -110, ..NOTHING }),
+    Choice {
+        cost: [0, 0, 8, 0],
+        bed: true,
+        stand: 40,
+        ..answer(Ending::SledTurned, Deal { people: (1, 1), ..NOTHING })
+    },
+    pass(Ending::SledPassed),
+];
+
+static THE_SHIP: [Choice; 3] = [
+    Choice {
+        stand: 240,
+        hands: 3,
+        odds: 700,
+        threat: Threat::Band(FoeKind::Dry, 500),
+        bad: Some((Ending::ShipStirred, Deal { goods: [20, 0, 0, 0], ..NOTHING })),
+        ..answer(Ending::ShipStripped, Deal { goods: [45, 0, 0, 0], ..NOTHING })
+    },
+    Choice { stand: 400, ..answer(Ending::ShipRested, Deal { stamina: 350, ..NOTHING }) },
+    pass(Ending::ShipPassed),
+];
+
 // ------------------------------------------------------------ what follows
 
 /// Names in the book from the town hall that we carry along.
@@ -484,6 +562,17 @@ pub const STAG_ROOM: i32 = 2_100_000;
 /// Whoever hunts the white stag angers more than the frost: danger on top of the
 /// next attack, permille.
 pub const STAG_OMEN: i32 = 600;
+
+/// Spirit it costs whoever is held back from the dune, of [`FULL`](super::FULL).
+pub const HELD_BACK: i32 = 200_000;
+/// Where beside us the sled goes, seen from the beast's centre, how fast it can, and how
+/// far from the border the old one climbs up.
+pub const SLED_PLACE: i32 = -60_000;
+pub const SLED_RUNS: i32 = 5_000;
+pub const SLED_LEAVES: i32 = 250_000;
+/// What the old one with the sled knows about those who wait for us: danger taken off
+/// the next attack, permille.
+pub const SLED_TELLS: i32 = 400;
 
 /// How much the spirit of the town sways the deserters, permille.
 pub const DESERTERS_SWAYED: i32 = 1_300;

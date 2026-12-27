@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 9;
+pub const FRAME_VERSION: i32 = 10;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -37,6 +37,14 @@ pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
 /// Ticks of each part of the day, in the order of `DayPart`, and of a whole one.
 pub const DAY: [u32; 4] = crate::tuning::DAY;
 pub const DAY_TICKS: u32 = crate::tuning::DAY_TICKS;
+/// Heat from which on every step is harder, gardens wilt, people drop, and nobody
+/// climbs down any more, permille.
+pub const HEAT_STEPS: [i32; 4] = [
+    crate::tuning::HEAT_TELLS / 1_000,
+    crate::tuning::HEAT_WILTS / 1_000,
+    crate::tuning::HEAT_FELLS / 1_000,
+    crate::tuning::HEAT_KEEPS / 1_000,
+];
 
 slots! {
     /// Header slots.
@@ -167,6 +175,13 @@ slots! {
         /// its world position, milli-units.
         Light,
         LightX,
+        /// Permille: how hot the Dune Sea has made us. -1 where no sun does that.
+        Heat,
+        /// World position up to which the first light of the morning has come, milli-units,
+        /// while it runs across the dunes from ahead of us, 0 at any other time.
+        Dawn,
+        MarksAt,
+        MarksLen,
     }
 }
 
@@ -215,7 +230,7 @@ slots! {
         X,
         Amount,
         Max,
-        /// Bit 0 marked, bit 1 in reach, bit 2 being worked on.
+        /// Bit 0 marked, bit 1 in reach, bit 2 being worked on, bit 3 a mirage.
         Flags,
         /// Picks one of several looks.
         Variant,
@@ -270,7 +285,8 @@ slots! {
         Dir,
         /// Permille of its full strength.
         Hp,
-        /// 0..=1, picks one of two looks.
+        /// 0..=1, picks one of two looks. One of the Dry has the second one once it has
+        /// drunk.
         Look,
         /// 0 nothing, 1 + `Good`.
         Carry,
@@ -350,7 +366,8 @@ slots! {
     WaysideSlot {
         /// `Encounter`.
         Kind,
-        /// World position of its foot, milli-units.
+        /// World position of its foot, milli-units. The sled that we have turned around
+        /// comes along until the border.
         X,
         /// `WaysideState`, and the ticks since it began.
         State,
@@ -390,5 +407,19 @@ slots! {
         Look,
         /// World position of the door, that of the middle for an arch.
         Door,
+    }
+}
+
+slots! {
+    /// A place along the way that is no site, see `MarkKind`.
+    MarkSlot {
+        /// `MarkKind`.
+        Kind,
+        /// World position of its middle, milli-units.
+        X,
+        /// From one end to the other, milli-units. 0 for what has none.
+        Width,
+        /// `MarkState`.
+        State,
     }
 }

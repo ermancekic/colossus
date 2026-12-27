@@ -1,8 +1,9 @@
 import { t } from '../../i18n';
-import { useHud } from '../game';
+import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { sleepLine } from './hour';
-import { isStill } from './Hush';
+import { isStill } from './danger';
+import { placeOf } from './dunes';
 
 /** Possible for a short time only, and nobody has to: at dusk all sit down by the fire if the beast stands still. */
 export function Circle() {
@@ -15,6 +16,33 @@ export function Circle() {
     <li className="alert circle" data-tip={t.hours.circleAbout}>
       <Icon name="spirit" />
       <span>{circle.stands ? gathers(circle.left) : ask}</span>
+    </li>
+  );
+}
+
+/** Whether this is a place to rest, where that is not the same everywhere. `wrong`: only if we do the wrong thing here, otherwise only if not. */
+export function Here({ wrong = false }: { wrong?: boolean }) {
+  const { act } = useGame();
+  const here = useHud(placeOf);
+  if (!here || !!here.wrong !== wrong) return null;
+  const { icon, text, about, does } = here;
+  const line = (
+    <>
+      <Icon name={icon} />
+      <span>{text}</span>
+    </>
+  );
+  if (does)
+    return (
+      <li>
+        <button type="button" className="alert" data-tip={about} onClick={() => act(does)}>
+          {line}
+        </button>
+      </li>
+    );
+  return (
+    <li className={wrong ? 'alert level-2' : 'alert'} data-tip={about}>
+      {line}
     </li>
   );
 }

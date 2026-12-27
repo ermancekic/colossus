@@ -48,26 +48,30 @@ kinds! {
 }
 
 kinds! {
-    Biome { Meadow, Highland, Ruins }
+    Biome { Meadow, Highland, Ruins, Desert }
 }
 
 kinds! {
     /// The one number a land has of its own. `Stir`: how much those who sleep in
-    /// the Fallen City have heard of us.
-    Gauge { Stir }
+    /// the Fallen City have heard of us. `Heat`: how hot the Dune Sea has made us.
+    Gauge { Stir, Heat }
 }
 
 kinds! {
     /// What drives the number of a land. `Creaking`: houses on decks while we
     /// walk. `Breaking`: gatherers at wood and stone. `Growling`: a crimson or a
     /// goaded beast. `Ringing`: the bell of the Ringer. `Rain`: what it swallows of
-    /// all the others.
-    LandCause { Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing, Rain }
+    /// all the others. `Shade`: of the ribs. `FrostNear`: its clouds are a shade, too.
+    LandCause {
+        Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing, Rain,
+        Sun, Shade, Night, FrostNear, Sandstorm,
+    }
 }
 
 kinds! {
     /// Places along the way that are no sites. `Bell`: here the Ringer stands.
-    MarkKind { Bell }
+    /// `Ribs`: what is left of a colossus, and the only shade in the Dune Sea.
+    MarkKind { Bell, Ribs }
 }
 
 kinds! {
@@ -231,6 +235,7 @@ kinds! {
     /// `Offered` at the altar, `Devoured` by the beast, `Torn` by hounds,
     /// `Slain` by blades, `Crushed` by boulders, `Pecked` by crows, `Swallowed`
     /// by the wyrm.
+    /// `Stayed` with somebody who waved.
     Loss {
         Shaken, LeftBehind, Starved, Frozen, GaveUp, Fell, Offered, Devoured, Torn,
         Slain, Shot, Crushed, Burnt, Pecked, Swallowed,
@@ -239,11 +244,12 @@ kinds! {
         /// Ill, and gone so that nobody else would catch it. `Nursed`: left at the Lazar
         /// House. `CameInSpring`: one of these two who came after us, as we know at the end.
         WentAlone, Nursed, CameInSpring,
+        Stayed,
     }
 }
 
 kinds! {
-    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer }
+    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer, Dry }
 }
 
 kinds! {
@@ -278,12 +284,14 @@ kinds! {
         /// The hounds.
         Leap, Bite,
         /// The Hushed: out of a door, with the head on one side, with both hands
-        /// over the ears, and back to bed.
+        /// over the ears, and back to bed. The Dry lie under the sand and rise from it.
         Rise, Listen, Cover, Lie,
         /// The Ringer. `Sit`: somebody else has the watch.
         Sleep, Wake, Ring, Sit,
         /// One of the Hushed who walks along the road and does not know it.
         Sleepwalk,
+        /// The Dry: on the knees at our stores, and turning to dust in the light.
+        Drink, Crumble,
     }
 }
 
@@ -304,6 +312,7 @@ kinds! {
         DeadGiant, Gallows, Toll, PlagueCart, Well, Surgeon, Spears, Stag, Deserters, BurningVillage, BoneShrine,
         Calf, FrozenChoir, Smith, Dream, GreatHorn, IndoorVoices, BookLikeOurs, BellRope, Stable, WeighingHouse,
         LazarHouse,
+        SomebodyWeKnow, WaterSeller, WrongDirection, TheShip,
     }
 }
 
@@ -350,6 +359,19 @@ kinds! {
         StableSlept, StableStripped, StableLeft,
         ScalesBread, ScalesHerbs, ScalesPassed,
         LazarLeft, LazarSister, LazarPassed,
+        DuneFetched,
+        /// Whoever went up there did not come back.
+        DuneStayed,
+        DuneHeld, DuneWaved,
+        SellerPaid, SellerRobbed,
+        /// He was one of the Dry himself.
+        SellerDry,
+        SellerPassed,
+        SledAsked, SledTurned, SledPassed,
+        ShipStripped,
+        /// Some of the Dry lay under the keel.
+        ShipStirred,
+        ShipRested, ShipPassed,
     }
 }
 
@@ -406,6 +428,8 @@ kinds! {
         Nurse,
         /// The sick are in good hands and make nobody else ill.
         Relief,
+        /// No heat until the next border.
+        Cool,
     }
 }
 
@@ -631,7 +655,8 @@ border! {
         FallingBehind { name: String },
         CaughtUp { name: String },
         /// Comes for every loss, whatever else tells about it.
-        PersonLost { name: String, loss: Loss, x: i32 },
+        /// `to`: with whom they have `Stayed`.
+        PersonLost { name: String, loss: Loss, to: Option<String>, x: i32 },
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
@@ -761,6 +786,9 @@ border! {
             goods: Goods,
             joined: Vec<String>,
             lost: Vec<String>,
+            /// Whose names it was about, see [`EncounterHud::dead`]: first the one who is
+            /// dead, or whose name was sold, then whoever wanted to go there.
+            whom: Vec<String>,
             /// `None` if nothing was left to luck.
             luck: Option<Luck>,
             /// The rest of what it brought and took, as in [`ChoiceHud`].
@@ -831,6 +859,31 @@ border! {
         MetAgain { resident: u32, name: String, lives: bool },
         /// We have left a camp behind in which somebody coughed.
         CoughLeft { count: u32 },
+        /// The Frost goes around the Dune Sea, so it falls back by so many ticks.
+        FrostGoesAround { ticks: u32 },
+        /// It got too hot: the beast lies down where it stands, for so many ticks,
+        /// whatever we tell it.
+        BeastSinks { ticks: u32 },
+        /// Somebody has dropped in the heat and needs a bed.
+        Fainted { resident: u32, name: String, x: i32 },
+        /// So many of the Dry have got up from under their mounds.
+        DryRise { count: u32 },
+        /// One of them has drunk from our stores.
+        DryDrinks { food: i32, x: i32 },
+        /// The sun has got one of them.
+        DryCrumbles { x: i32 },
+        /// It gets dark, and whoever of the Dry is left on this leg gets up: so many, and
+        /// in so many ticks the first light sweeps them away. 0 if nobody can tell, see
+        /// [`SkyHud::left`].
+        NightRaises { count: u32, ticks: u32 },
+        /// The first light of the morning runs across the dunes and turns so many of
+        /// them to dust at once.
+        LightSweeps { count: u32 },
+        /// The sandstorm has laid a wreck bare on the road ahead.
+        StormBares { site: u32 },
+        /// There is nothing where a place has shimmered. `names`: who went down for it
+        /// and has brought back sand.
+        MirageFades { site: u32, names: Vec<String> },
     }
 }
 
@@ -1206,6 +1259,8 @@ border! {
         pub busy: u32,
         pub choice: Option<u8>,
         pub ending: Option<Ending>,
+        /// The one of our dead it is about, if it is about one.
+        pub dead: Option<Named>,
         /// The last one is what happens when nobody decides.
         pub choices: Vec<ChoiceHud>,
     }
@@ -1216,7 +1271,7 @@ border! {
     /// is not told here shows later.
     pub struct ChoiceHud {
         pub cost: Goods,
-        /// Who would have to go.
+        /// Who would have to go, or whose name it would cost.
         pub life: Option<Person>,
         /// Chance of a good end, permille. `None` if nothing is left to luck.
         pub odds: Option<i32>,
@@ -1322,6 +1377,39 @@ border! {
         pub walker: Option<WalkerHud>,
         /// The last watchman, from the moment he is in sight until we are past him.
         pub ringer: Option<RingerHud>,
+        /// The next shade ahead that we are not in yet.
+        pub shade: Option<ShadeHud>,
+        /// Ticks until we are out of the shade we are in, reckoned like
+        /// [`ShadeHud::ticks`]. `None` out in the sun.
+        pub out: Option<u32>,
+        /// Once no shade lies ahead any more: when the dunes end, and how hot it is
+        /// by then.
+        pub border: Option<ShadeHud>,
+        /// Ticks until it is cool, while the beast stands and it gets any cooler.
+        pub cools: Option<u32>,
+        /// Ticks until it is light enough to turn the Dry to dust, 0 by day. `None` if
+        /// that is as far away as the gate.
+        pub light: Option<u32>,
+        /// Ticks the beast can still stand beside those who lie here until they get up.
+        /// `None` while it walks, or where nobody lies.
+        pub stirs: Option<u32>,
+        /// So many of the Dry are up tonight or still on their way. 0 by day.
+        pub tonight: u32,
+    }
+}
+
+border! {
+    /// The ribs ahead, or the end of the dunes.
+    pub struct ShadeHud {
+        /// Units from the beast's centre to where the shade begins.
+        pub ahead: i32,
+        /// Ticks until we are there, and how hot it has got by then, permille: at the
+        /// pace the beast keeps, or at the steady one while it stands. If it gets too hot
+        /// before that, the time it has to lie there counts.
+        pub ticks: u32,
+        pub value: i32,
+        /// How many of the Dry lie there, `None` as long as nobody can tell.
+        pub sleepers: Option<u32>,
     }
 }
 
@@ -1397,6 +1485,10 @@ border! {
         /// Units ahead of the beast's centre, negative behind it.
         pub ahead: i32,
         pub state: MarkState,
+        /// Units from one end to the other, 0 for what has none.
+        pub width: i32,
+        /// As in [`ShadeHud::sleepers`].
+        pub sleepers: Option<u32>,
     }
 }
 
@@ -1483,6 +1575,11 @@ border! {
         pub crew: u32,
         /// So many of the travellers cough.
         pub ill: u32,
+        /// It shimmers: there is nothing. What does not is always there.
+        pub mirage: bool,
+        /// Who lies in the sand next to it and gets up if somebody gathers there.
+        /// `None`: nobody can tell yet.
+        pub wakes: Option<u32>,
     }
 }
 
@@ -1529,14 +1626,17 @@ border! {
     pub struct Catch {
         pub gauge: Gauge,
         /// `Stir`: what makes noise all the time. A drum, building sites and houses
-        /// on decks.
+        /// on decks. `Heat`: how hot it would get if we never stopped, permille, and it
+        /// may be more than everything.
         pub amount: i32,
         /// The same one by one, with what each would add.
         pub causes: Vec<LandReason>,
-        /// How often we would have to stand still until they have forgotten us, and
-        /// how many ticks that takes in all.
+        /// How often we would have to stand still until they have forgotten us, or
+        /// until we have cooled down in the shade, and how many ticks that takes in all.
         pub stops: u32,
         pub ticks: u32,
+        /// Ticks the frost falls back for it.
+        pub gain: u32,
         /// We get through at the steady pace without a halt.
         pub suits: bool,
     }
@@ -1580,6 +1680,10 @@ kinds! {
         Stirring,
         /// Somebody is ill, see [`FeverHud`].
         Ill,
+        /// People drop in the heat, and soon the beast does.
+        Heat,
+        /// The strength of the beast ends before a shade does in which somebody lies.
+        Trapped,
     }
 }
 
@@ -1690,6 +1794,12 @@ border! {
         pub fate: Option<Loss>,
         /// Leg on which that happened.
         pub leg: u32,
+        /// The name is not ours any more: the water seller has it.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        pub sold: bool,
+        /// Which of our dead they have gone to.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub to: Option<u32>,
     }
 }
 
@@ -1862,8 +1972,8 @@ border! {
 kinds! {
     /// Why a building does not do its work.
     /// `Afraid`: the keepers do not dare to go near the Red Colossus. `Ill`: all who
-    /// work there lie ill.
-    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Bracing, Afraid, Ill }
+    /// work there lie ill. `Barren`: nothing grows in the heat, nor in flying sand.
+    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Barren, Bracing, Afraid, Ill }
 }
 
 border! {
@@ -1953,6 +2063,9 @@ border! {
         pub hindrance: Option<Hindrance>,
         /// So many of the travellers cough.
         pub ill: u32,
+        /// See [`SiteHud::mirage`] and [`SiteHud::wakes`].
+        pub mirage: bool,
+        pub wakes: Option<u32>,
     }
 }
 
@@ -2013,7 +2126,8 @@ kinds! {
     /// `TooFast`: nobody could catch up with the beast at this pace.
     /// `Plenty`: the stores are nearly full, and more than half of it is this.
     /// `Rag`: nobody climbs up to a town where the yellow rag hangs.
-    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag }
+    /// `Heat`: nobody climbs down into it any more.
+    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag, Heat }
 }
 
 border! {

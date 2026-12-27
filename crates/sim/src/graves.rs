@@ -8,6 +8,7 @@ use crate::api::{BeastMotion, Doing, Event, FoeKind, Job, Loss, Named, Place};
 use crate::foes::{Aim, Foe};
 use crate::guests::Guest;
 use crate::people::{Act, Resident};
+use crate::tales::Grave;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -110,10 +111,12 @@ impl Sim {
                 | Loss::Devoured
                 | Loss::Swallowed
                 | Loss::Shaken
+                | Loss::Stayed
         );
         if vanishes {
             return;
         }
+        self.tales.legacy.graves.push(Grave { dead: person.id, friend: person.friend, stones: false });
         let who = Who::Ours { person: person.id, name: person.name, job: trade };
         let mut body = Body {
             id: self.war.next_id(),
@@ -266,6 +269,9 @@ impl Sim {
             self.war.cairns.push(Cairn { id, x: body.x + self.beast.x, look: self.rng.below(3) as u8 });
             if let Who::Ours { person, name, .. } = body.who {
                 self.record.buried += 1;
+                for grave in self.tales.legacy.graves.iter_mut().filter(|grave| grave.dead == person) {
+                    grave.stones = true;
+                }
                 self.grief = (self.grief - GRIEF_BURIED * 1_000).max(0);
                 let mourners = self
                     .people
@@ -433,6 +439,8 @@ impl Sim {
             built: 0,
             fate: None,
             leg: self.route.index,
+            sold: false,
+            to: None,
         });
         self.people.push(person);
         self.record.most_people = self.record.most_people.max(self.people.len() as u32);

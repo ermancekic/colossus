@@ -4,6 +4,7 @@
 //! per tick. Stats of the beast and of people run from 0 to [`FULL`], shares
 //! are permille.
 
+mod desert;
 mod foes;
 mod illness;
 mod lands;
@@ -13,6 +14,7 @@ mod tales;
 mod upgrades;
 
 use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
+pub use desert::*;
 pub use foes::*;
 pub use illness::*;
 pub use lands::*;
@@ -755,6 +757,12 @@ pub const SLOW_HURT: i32 = 450;
 pub const RUN_LIMPING: i32 = 2_900;
 /// Lies where they have fallen for so long.
 pub const DOWN_TICKS: i32 = 40;
+/// How far beside somebody those stand who carry them, and how close they have to be to
+/// have got hold of them.
+pub const BEARER_SIDE: i32 = 11_000;
+pub const BEARER_REACH: i32 = 15_000;
+/// Ticks somebody lies there and waits for them before they set out alone.
+pub const BEARERS_LATE: i32 = 60;
 /// Life won back per tick: awake, asleep, lying wounded by the fire and in bed.
 pub const LIFE_AWAKE: i32 = 45;
 pub const LIFE_ASLEEP: i32 = 260;

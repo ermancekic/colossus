@@ -145,7 +145,8 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
   const { effect } = (better && t.improve.better[info.kind]) || { effect: t.effects[info.kind] };
   /** Whoever looks at the button sees what would become of it. */
   const grade = useReadable(view.improving) === info.id ? 1 : info.grade;
-  const namesake = info.name === null ? undefined : session.book().find((named) => named.name === info.name);
+  const book = session.book();
+  const namesake = info.name === null ? undefined : book.find((named) => named.name === info.name);
   const setWorkers = (count: number) => act({ do: 'set_workers', building: info.id, count });
   const refund = t.format.goods(info.refund, t.goods);
   const stored = t.format.goods(info.stored, t.goods);
@@ -158,11 +159,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       {info.kind !== 'altar' && <p>{effect(spec)}</p>}
       {/* While somebody is ill this comes first, also where the card is longer than the window. */}
       {info.rag && <Rag building={info.id} rag={info.rag} />}
-      {namesake?.fate && (
-        <p className="soft">
-          {t.building.memory(namesake.name, t.book.where(t.book.fates[namesake.fate], namesake.leg))}
-        </p>
-      )}
+      {namesake?.fate && <p className="soft">{t.building.memory(namesake.name, t.book.fate(namesake, book))}</p>}
       {/* A building site is no trouble: its progress stands below. Nor is all well where the sick lie. */}
       {info.trouble !== 'unfinished' && (info.trouble || (info.kind !== 'altar' && !sick)) && (
         <p className={info.trouble ? 'state lacking' : 'state fine'}>
@@ -399,6 +396,7 @@ const FORBIDS: Record<Hindrance, boolean> = {
   stores_full: false,
   plenty: false,
   danger: false,
+  heat: false,
   too_fast: false,
   rag: false,
 };
@@ -415,7 +413,7 @@ function SiteDetail({ info }: { info: SiteInfo }) {
     <>
       <Title
         picture={
-          <span className={`token ${look}`}>
+          <span className={`token ${look} ${info.mirage ? 'mirage' : ''}`}>
             <SiteToken kind={info.kind} look={look} ill={info.ill} />
           </span>
         }
@@ -434,6 +432,18 @@ function SiteDetail({ info }: { info: SiteInfo }) {
         <p className="state lacking">
           <Icon name="ill" />
           <span>{t.fever.camp}</span>
+        </p>
+      )}
+      {info.mirage && (
+        <p className="state">
+          <Icon name="heat" />
+          <span>{t.site.shimmers}</span>
+        </p>
+      )}
+      {!!info.wakes && (
+        <p className="state lacking">
+          <Icon name="dry" />
+          <span>{t.site.wakes(info.wakes)}</span>
         </p>
       )}
       {kept && idle > 0 && <p className="soft">{t.site.moreHands(lift.slots)}</p>}
@@ -669,7 +679,7 @@ function PeopleDetail() {
               <li key={named.id}>
                 <span className="link">
                   <Icon name="grave" />
-                  <strong>{named.name}</strong> {t.book.where(t.book.fates[named.fate!], named.leg)}
+                  <strong>{t.book.name(named)}</strong> {t.book.fate(named, session.book())}
                 </span>
               </li>
             ))}

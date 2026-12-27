@@ -6,7 +6,7 @@ use crate::Sim;
 use crate::api::{BeastMotion, BuildingKind, Event, FoeAct, FoeCount, FoeKind, Job, OutcomeKind, Pace, Place};
 use crate::beast::{share, way};
 use crate::foes::{Aim, Foe};
-use crate::route::FrostStage;
+use crate::route::{FrostStage, Leg};
 use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -90,6 +90,18 @@ fn brave(kind: FoeKind) -> bool {
     kind.spec().role != Role::Flock
 }
 
+/// How far into a journey this leg is. Only the first one begins in peace.
+fn stage_of_danger(number: u32) -> usize {
+    let calmest = if number < LEGS { 0 } else { CALMEST_AGAIN };
+    (number % LEGS).max(calmest) as usize
+}
+
+/// The danger of a leg by its number, whoever it belongs to.
+pub fn danger_of(leg: &Leg, number: u32) -> i32 {
+    let harder = (number / LEGS).cast_signed() * DANGER_HARDER;
+    share(DANGER[stage_of_danger(number)] + harder, leg.danger)
+}
+
 impl Sim {
     pub(crate) fn phase_raids(&mut self) {
         if self.war.planned_for != self.route.index {
@@ -133,16 +145,9 @@ impl Sim {
 
     // -------------------------------------------------------- planning
 
-    /// How far into a journey this leg is. Only the first one begins in peace.
-    fn stage_of_danger(&self) -> usize {
-        let calmest = if self.route.index < LEGS { 0 } else { CALMEST_AGAIN };
-        (self.route.index % LEGS).max(calmest) as usize
-    }
-
     /// The danger of the leg we are on, whoever it belongs to.
     pub(crate) fn danger_here(&self) -> i32 {
-        let harder = (self.route.index / LEGS).cast_signed() * DANGER_HARDER;
-        share(DANGER[self.stage_of_danger()] + harder, self.route.leg.danger)
+        danger_of(&self.route.leg, self.route.index)
     }
 
     fn plan_raids(&mut self) {
@@ -152,13 +157,14 @@ impl Sim {
         // Other attacks may fall through, the wyrm only comes later.
         let missed = self.war.plans.iter().any(|plan| plan.wyrm);
         self.war.plans.clear();
-        let (stage, danger) = (self.stage_of_danger(), self.danger_here());
+        let raiders = &leg.biome.spec().raiders;
+        let (stage, danger) = (stage_of_danger(index), share(self.danger_here(), raiders.roaming));
         if stage == 0 {
             return;
         }
         let at = |part: i32| leg.start + share(leg.length, part);
         let wyrm = missed || index == self.war.wyrm_leg;
-        let roams = leg.biome.spec().raiders.roams;
+        let roams = raiders.roam();
         let twice = roams && !wyrm && self.rng.chance(SECOND_RAID[stage]);
         // Everybody gets to know a band in the first half of a journey.
         let due = stage >= BAND_BY && !self.war.reavers;
@@ -182,6 +188,9 @@ impl Sim {
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
+        if !plan.wyrm && self.only_the_dry_walk() {
+            return;
+        }
         self.war.plans.remove(0);
         if plan.wyrm {
             self.announce(vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], true);
@@ -191,7 +200,7 @@ impl Sim {
             if let Some(coming) = &mut self.war.coming {
                 coming.scout = true;
             }
-        } else {
+        } else if !self.dry_hold_the_gate() {
             let (foes, ahead) = self.muster(plan.danger);
             self.announce(foes, ahead);
         }
@@ -254,6 +263,7 @@ impl Sim {
                 roll < 0
             })
             .map_or(fighter, |(kind, ..)| *kind);
+        let lead = raiders.gate.filter(|_| last).unwrap_or(lead);
         self.war.last_lead = Some(lead);
 
         let mut counts = [0; FoeKind::ALL.len()];
@@ -479,8 +489,8 @@ impl Sim {
             }
             FoeKind::Wyrm => WYRM_POST,
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
-            // Where they come up depends on their door, see `lands/ruins.rs`.
-            FoeKind::Hushed | FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
+            // Where they come up depends on their door or their mound, see `lands/`.
+            FoeKind::Hushed | FoeKind::Dry | FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
         };
         let id = self.war.next_id();
         let mut foe = Foe::new(id, kind, self.rng.below(2) as u8, from, post);
@@ -591,8 +601,8 @@ impl Sim {
         let Courage { heart, usual, steady } = self.courage(&raid);
         let beaten = raid.size >= 2 && fighters * 1_000 <= raid.size * heart && !steady;
         let patience = if steady { RAID_PATIENCE * 2 } else { RAID_PATIENCE };
-        // Those who hear us never have enough of it.
-        let bored = raid.age > patience && !self.lands.ruins.awake;
+        // Those who hear us or thirst never have enough of it.
+        let bored = raid.age > patience && !self.lands.ruins.awake && !self.dry_are_up();
         if left > 0 && !raid.broken && !self.war.blocked() && (beaten || bored) {
             self.break_raid(!bored && fighters * 1_000 > raid.size * usual);
             return;

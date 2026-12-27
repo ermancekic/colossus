@@ -5,6 +5,7 @@ use super::weather::Front;
 use crate::Sim;
 use crate::api::{BeastMotion, Event, Loss, Place, Weather};
 use crate::beast::share;
+use crate::guests::Errand;
 use crate::town::Building;
 use crate::tuning::*;
 
@@ -82,12 +83,21 @@ impl Sim {
         self.events.push(Event::Gust { hurt, thrown, held });
     }
 
-    /// Whoever is out there walks bent double.
+    /// Whoever is out there walks bent double. Those in a camp have crept under something,
+    /// until they run for the rope.
     pub(super) fn blow_sand(&mut self) {
         let harm = share(SAND_HURTS, self.weather_power());
         for person in self.people.iter_mut().filter(|person| person.place == Place::Ground) {
             person.life = (person.life - harm).max(person.life.min(SAND_LEAVES));
         }
+        for guest in self.guests.iter_mut().filter(|guest| guest.errand == Errand::Board) {
+            guest.worn = (guest.worn + harm).min(SAND_WEARS);
+        }
+    }
+
+    /// Worn so thin by the sand that nothing down there is worth it any more.
+    pub(crate) fn turns_back_from_sand(&self, life: i32) -> bool {
+        self.felt_weather() == Some(Weather::Sandstorm) && life < SAND_TURNS
     }
 
     /// What is left of it once it has passed: so many buildings are the worse for it,

@@ -9,7 +9,7 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Hier | Im Spiel |
 | --- | --- |
 | Sonnensenke | the Sunvale |
-| Weideland, Felsenhöhen, Ruinen | the Meadowlands, the High Fells, the Fallen City |
+| Weideland, Felsenhöhen, Ruinen, Wüste | the Meadowlands, the High Fells, the Fallen City, the Dune Sea |
 | Frost | the Frost |
 | Feuerstelle, Zelt, Haus, Lager | Hearth, Tent, House, Storehouse |
 | Seilaufzug, Moosgarten, Küche | Rope Lift, Moss Garden, Cookhouse |
@@ -21,6 +21,7 @@ Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetz
 | Blutaltar, Zur Ader lassen, Anstacheln, Ein Leben geben, Stampfen | Blood Altar, Let blood, Goad, Offer a life, Stomp |
 | Eishunde, der rote Weg | Pale Hounds, the Red Way |
 | Lärm in den Ruinen, die Schläfer, der Nachtwächter | Stir, the Hushed, the Ringer |
+| Hitze in der Wüste, die Vertrockneten | Heat, the Dry |
 | Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
 
 ## Worum es geht

@@ -86,6 +86,15 @@ impl Sim {
         self.sky.front.map_or(0, |front| share(front.power_at(x), 1_000 - self.route.winter(x)))
     }
 
+    /// How strong this weather is at a place after so many ticks from now, permille, as
+    /// far as anybody can see it coming.
+    pub(crate) fn weather_at(&self, kind: Weather, x: i32, ticks: u32) -> i32 {
+        let Some(front) = self.weather().filter(|front| front.kind == kind) else { return 0 };
+        let drifted = FRONT_DRIFTS * ticks.cast_signed();
+        let front = Front { from: front.from - drifted, to: front.to - drifted, ..front };
+        share(front.power_at(x), 1_000 - self.route.winter(self.beast.x))
+    }
+
     /// Permille, negative against the way we walk.
     pub(crate) fn wind(&self) -> i32 {
         self.weather().map_or(0, |front| share(WIND[front.kind.index()], self.weather_power()))
@@ -205,6 +214,9 @@ impl Sim {
             if front.state == FrontState::Here {
                 let ends = self.count_damage(&front);
                 self.events.push(ends);
+                if front.kind == Weather::Sandstorm {
+                    self.bare_wreck();
+                }
             }
             self.sky.front = None;
         }

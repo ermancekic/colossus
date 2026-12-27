@@ -115,7 +115,7 @@ fn weather_comes_with_a_warning_and_only_where_there_is_room_for_it() {
         assert!(now.is_none() || !arrived, "it is over before the last leg");
         legs += before.min(1);
     }
-    assert_eq!(kinds.into_iter().collect::<Vec<Weather>>(), [Weather::Rain, Weather::Storm, Weather::Fog]);
+    assert_eq!(kinds.into_iter().collect::<Vec<Weather>>(), Weather::ALL);
     assert!(legs > 35, "only {legs} of 40 journeys had any");
 }
 

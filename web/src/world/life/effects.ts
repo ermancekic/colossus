@@ -27,6 +27,9 @@ export const CRUMB_OF_SITE: Record<SiteKind, Crumb> = {
   travellers: 'leaves',
 };
 
+/** In the light, and in the shade of the grain before it. */
+const SAND = [0xf9e4b2, 0xd5a863, 0xba8b50] as const;
+
 /** Where things come to lie: a little nearer than the walking line, but behind the grass in front. */
 const LYING = 5;
 
@@ -90,6 +93,16 @@ export class Effects {
         light: 0.6,
       },
       crumb: { ...STILL, frames: [Texture.WHITE], life: 650, gravity: 260, floor: LYING },
+      grain: {
+        ...STILL,
+        frames: [Texture.WHITE],
+        life: 1500,
+        gravity: 130,
+        drag: 0.3,
+        flutter: 3,
+        floor: LYING,
+        light: 0.4,
+      },
       crumbOnBack: { ...STILL, frames: [Texture.WHITE], life: 500, gravity: 220, follows: true },
       ember: { ...STILL, frames: [Texture.WHITE], life: 1300, gravity: -6, drag: 0.4, flutter: 11, light: 0.45 },
       heart: { ...floating, frames: textures.tag(fx.heart, 'rise'), play: 'loop', life: 1700 },
@@ -134,6 +147,17 @@ export class Effects {
       const part = between(-0.5, 0.5);
       const puff = layer.emit(this.#kinds.dust, x + part * width, y - between(1, 5), part * 60, between(-14, -4));
       if (puff) puff.sprite.tint = tints.dust;
+    }
+  }
+
+  /** Sand that trickles down from an edge so many units wide. */
+  sand(x: number, y: number, width: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const at = x + between(-0.5, 0.5) * width;
+      const grain = this.#air.emit(this.#kinds.grain, at, y, between(-5, 3), between(0, 26));
+      if (!grain) return;
+      grain.sprite.tint = SAND[i % SAND.length]!;
+      grain.sprite.scale.set(1, 1 + (i % 2));
     }
   }
 

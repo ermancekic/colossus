@@ -52,6 +52,9 @@ pub struct Guest {
     pub spared: u32,
     #[serde(default)]
     pub ill: bool,
+    /// Life the sand has taken on the way to the rope.
+    #[serde(default)]
+    pub worn: i32,
 }
 
 impl Guest {
@@ -72,6 +75,7 @@ impl Guest {
             bitten: false,
             spared: 0,
             ill: false,
+            worn: 0,
         }
     }
 
@@ -137,7 +141,8 @@ impl Sim {
 
     /// Everybody who needs a bed, those on the way up included.
     fn sleepers(&self) -> u32 {
-        (self.people.len() + self.guests.iter().filter(|guest| guest.coming()).count()) as u32
+        let coming = self.guests.iter().filter(|guest| guest.coming()).count();
+        (self.people.len() + coming + usize::from(self.tales.legacy.sled.is_some())) as u32
     }
 
     pub(crate) fn free_beds(&self) -> u32 {
@@ -309,7 +314,7 @@ impl Sim {
             let mut person = Resident::new(guest.id, guest.name, guest.look, guest.x);
             person.happy = 60;
             person.fed = 600_000;
-            person.life = if guest.bitten { FULL - HOUND_BITE } else { FULL };
+            person.life = if guest.bitten { FULL - HOUND_BITE } else { FULL } - guest.worn;
             person.origin = guest.origin;
             person.act = Act::Cheer { left: 25 };
             if !self.enroll(person) {

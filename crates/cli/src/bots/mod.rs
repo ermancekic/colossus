@@ -1,5 +1,6 @@
 //! Plays many games at once and writes down how they went.
 
+mod crossings;
 mod forks;
 mod journey;
 mod lands;
@@ -12,7 +13,7 @@ mod watch;
 pub mod worth;
 
 use crate::fickle::Fickle;
-use crate::player::{CAREFUL, DECISIONS, Habits, Player, STYLES, manners, travellers};
+use crate::player::{CAREFUL, DECISIONS, Habits, Player, STYLES, crossings, manners, travellers};
 use colossus_sim::Sim;
 use colossus_sim::api::Command;
 use journey::Story;
@@ -25,8 +26,9 @@ use std::{fs, thread};
 /// Leaves room for everything else on a laptop.
 const THREADS: usize = 5;
 
-/// Who plays.
+/// Who plays. There are a few dozen of them, so it does not matter how large they are.
 #[derive(Clone, Copy)]
+#[allow(clippy::large_enum_variant)]
 pub enum Style {
     Planned(Habits),
     /// Clicks anything.
@@ -128,7 +130,9 @@ pub fn report(games: usize, file: Option<&str>) -> Result<(), Box<dyn Error>> {
     let travellers = decisions.split_off(single);
     let manners = play(&manners().map(Style::Planned), games.div_ceil(10), false)?;
     let forks = forks::play(CAREFUL, games.div_ceil(20))?;
-    let text = report::write(games, &report::Played { styles: groups, decisions, travellers, manners, forks });
+    let crossings = play(&crossings().map(Style::Planned), games.div_ceil(10), false)?;
+    let played = report::Played { styles: groups, decisions, travellers, manners, crossings, forks };
+    let text = report::write(games, &played);
     match file {
         Some(file) => fs::write(file, text)?,
         None => print!("{text}"),
@@ -137,7 +141,8 @@ pub fn report(games: usize, file: Option<&str>) -> Result<(), Box<dyn Error>> {
 }
 
 fn style(name: &str) -> Result<Style, String> {
-    let all = STYLES.into_iter().chain(DECISIONS).chain(travellers()).chain(manners()).map(Style::Planned);
+    let manners = manners().into_iter().chain(crossings());
+    let all = STYLES.into_iter().chain(DECISIONS).chain(travellers()).chain(manners).map(Style::Planned);
     let found = all.chain([Style::Random, Style::Idle]).find(|style| style.name() == name);
     found.ok_or_else(|| format!("nobody plays »{name}«"))
 }

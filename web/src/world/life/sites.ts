@@ -3,20 +3,25 @@ import { sites as siteArt, type SpriteSpec } from '../../assets/manifest';
 import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
 import { BIOME, SITE_KIND, type Biome, type SiteKind } from '../../generated/types';
 import { tints } from '../land/dusk';
-import { LANDS } from '../land/lands';
+import { LANDS, LANDSCAPES } from '../land/lands';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
+import { put } from '../war/turned';
 import { CRUMB_OF_SITE, type Effects } from './effects';
+import { Mirage } from './mirage';
 import { approach, clamp } from './rows';
 
 const MARKED = 1;
 const BUSY = 4;
+const MIRAGE = 8;
 
 /** Trees and bushes this close to a foot tremble when it comes down, for this long. */
 const SHAKE_REACH = 130;
 const SHAKE_MS = 900;
 
 const BAR_WIDTH = 26;
+/** Units behind the border at which its board stands, clear of the signpost. */
+const BOARD = 84;
 /** A camp this close is the one that people join from. */
 const PASSING = 330;
 /** Bars of trees hang in front of them, higher up they would cross the beast's face. */
@@ -53,7 +58,10 @@ class View implements Site {
   readonly flag = new Sprite();
   readonly bar = new Container();
   readonly barFill = new Sprite(Texture.WHITE);
+  /** What there is of it if there is nothing. */
+  mirage: Mirage | null = null;
   x = 0;
+  worldX = 0;
   marked = false;
   amount = 0;
   /** Part of the flag that is raised. */
@@ -126,11 +134,15 @@ export class Sites {
   readonly #effects: Effects;
   readonly #views = new Map<number, View>();
   readonly #things = new Container();
+  /** Those that somebody has seen through, at their world position. */
+  readonly #fading = new Map<Mirage, number>();
   readonly #flags = new Container();
   readonly #bars = new Container();
   readonly #flag: Clip;
   /** At the fork ahead and at the one just passed. */
   readonly #signs: readonly [Sprite, Sprite];
+  /** Right behind them, where the land that begins there has something to say. */
+  readonly #boards: readonly [Sprite, Sprite];
   #pass = 0;
   /** Footfalls that have been felt already. */
   #steps = 0;
@@ -141,6 +153,7 @@ export class Sites {
     this.#flag = clipOf(scene.textures, siteArt.mark, 'wave');
     const sign = () => this.#things.addChild(new Sprite(scene.textures.one(siteArt.signpost)));
     this.#signs = [sign(), sign()];
+    this.#boards = [this.#things.addChild(new Sprite()), this.#things.addChild(new Sprite())];
     // Behind everything that lies on the path.
     scene.layers.behind.addChildAt(this.#things, 0);
     scene.layers.front.addChildAt(this.#flags, 0);
@@ -153,6 +166,7 @@ export class Sites {
     const count = current[Head.SitesLen]!;
     this.#pass++;
     this.#things.tint = tints.wayside;
+    for (const [mirage, x] of this.#fading) this.#dissolve(mirage, x, moment);
     for (let i = 0; i < count; i++) this.#show(moment, at + i * SITESLOT_STRIDE);
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
@@ -163,6 +177,8 @@ export class Sites {
     const goal = current[Head.GoalX]! / 1000;
     this.#stand(this.#signs[0], end < goal ? end : null, moment.beastX);
     this.#stand(this.#signs[1], start > 0 ? start : null, moment.beastX);
+    this.#tell(this.#boards[0], end < goal ? current[Head.NextBiome]! : -1, end, moment.beastX);
+    this.#tell(this.#boards[1], start > 0 ? current[Head.Biome]! : -1, start, moment.beastX);
   }
 
   get(id: number): Site | undefined {
@@ -206,6 +222,13 @@ export class Sites {
     for (const box of [this.#things, this.#flags, this.#bars]) box.destroy({ children: true });
   }
 
+  /** `land`: which one begins at `x`, -1 if that is not known yet. */
+  #tell(sprite: Sprite, land: number, x: number, beastX: number): void {
+    const board = LANDSCAPES[land]?.board ?? null;
+    if (board) put(sprite, this.#scene.textures.one(board));
+    this.#stand(sprite, board && x + BOARD, beastX);
+  }
+
   /** `null` takes it away. */
   #stand(sprite: Sprite, worldX: number | null, beastX: number): void {
     const { left, right } = this.#scene;
@@ -223,6 +246,7 @@ export class Sites {
     const worldX = current[row + SiteSlot.X]! / 1000;
     const flags = current[row + SiteSlot.Flags]!;
     view.x = worldX - moment.beastX;
+    view.worldX = worldX;
     view.marked = (flags & MARKED) !== 0;
     view.amount = current[row + SiteSlot.Amount]!;
     const onScreen = view.x > this.#scene.left - view.width && view.x < this.#scene.right + view.width;
@@ -236,6 +260,11 @@ export class Sites {
     const x = this.#scene.groundX(worldX);
     view.root.x = x;
     this.#deplete(view, current[row + SiteSlot.Max]!);
+    if (flags & MIRAGE) {
+      if (!view.mirage) view.root.addChild((view.mirage = new Mirage(view.body.texture)).view);
+      view.mirage.show(moment.clock + 900 * id, tints.wayside, this.#scene.calm);
+      view.body.renderable = false;
+    }
     if (view.camp) {
       const burns = view.amount > 0;
       view.body.texture = burns ? frameAt(view.camp, moment.clock) : this.#scene.textures.tag(view.spec, 'gone')[0]!;
@@ -312,8 +341,21 @@ export class Sites {
     return view;
   }
 
+  /** Nobody is fooled any more. */
+  #dissolve(mirage: Mirage, x: number, { clock, dt }: Moment): void {
+    mirage.view.x = this.#scene.groundX(x);
+    mirage.show(clock, tints.wayside, this.#scene.calm);
+    if (!mirage.fade(dt)) return;
+    mirage.view.destroy();
+    this.#fading.delete(mirage);
+  }
+
   #remove(view: View): void {
     this.#views.delete(view.id);
+    if (view.mirage && view.root.visible) {
+      this.#things.addChild(view.mirage.view);
+      this.#fading.set(view.mirage, view.worldX);
+    }
     view.root.destroy({ children: true });
     view.flag.destroy();
     view.bar.destroy({ children: true });

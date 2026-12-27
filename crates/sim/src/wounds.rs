@@ -65,6 +65,18 @@ impl Sim {
         false
     }
 
+    /// Goes down without a blow, with so much life left at most.
+    pub(crate) fn faint(&mut self, id: u32, life: i32) {
+        let Some(index) = self.people.iter().position(|person| person.id == id) else { return };
+        let mut person = self.people[index];
+        self.drop_load(&mut person);
+        person.life = person.life.min(life);
+        person.act = Act::Down { left: DOWN_TICKS };
+        self.people[index] = person;
+        let x = person.world(self.beast.x) - self.beast.x;
+        self.events.push(Event::Fainted { resident: id, name: person.name(), x });
+    }
+
     /// Whoever fights or falls lets go of the goods. On the back others pick them up.
     fn drop_load(&mut self, person: &mut Resident) {
         if let Some((good, amount)) = person.carry.take()
@@ -110,6 +122,12 @@ impl Sim {
 
     pub(crate) fn lie_down(&mut self, person: &mut Resident, left: i32) {
         person.doing = Doing::Down;
+        // Whoever is about to be carried waits a while for both of them.
+        let waits = (1 - BEARERS_LATE..=0).contains(&left);
+        if waits && self.bearers(person).next().is_some() && !self.is_borne(person) {
+            person.act = Act::Down { left: left - 1 };
+            return;
+        }
         let rises = if person.place == Place::Ground { Act::Home } else { self.sickbed(person) };
         person.act = if left > 0 { Act::Down { left: left - 1 } } else { rises };
     }
@@ -126,7 +144,11 @@ impl Sim {
             return;
         }
         let level = home.unwrap_or(0);
-        if !person.is_in(x, level) && !self.go(person, x, level, WALK) {
+        let borne = self.is_borne(person);
+        if !person.is_in(x, level) && !self.go(person, x, level, if borne { CARRY } else { WALK }) {
+            if borne && person.place != Place::Ladder {
+                person.doing = Doing::Down;
+            }
             return;
         }
         if at.is_some() {
@@ -139,6 +161,69 @@ impl Sim {
         }
         if person.life >= RECOVERED && person.ill.is_none() {
             person.act = Act::Stand { left: 0 };
+        }
+    }
+
+    // ----------------------------------------------------- the bearers
+
+    /// In the heat of the dunes nobody who has gone down has to drag themselves to bed:
+    /// two of those with nothing else to do carry them.
+    pub(crate) fn send_bearers(&mut self) {
+        if self.in_danger() {
+            return;
+        }
+        let waits = |person: &&Resident| {
+            person.wants_bearers() && person.place != Place::Ladder && self.bearers(person).next().is_none()
+        };
+        let Some(patient) = self.people.iter().find(waits).copied() else { return };
+        let free =
+            |person: &&Resident| person.available() && person.life >= LIMPS_BELOW && person.level == patient.level;
+        let mut free: Vec<(i32, u32)> =
+            self.people.iter().filter(free).map(|person| ((person.x - patient.x).abs(), person.id)).collect();
+        free.sort_unstable();
+        let [(_, behind), (_, before), ..] = free[..] else { return };
+        for person in &mut self.people {
+            if person.id == behind || person.id == before {
+                person.act = Act::Carry { who: patient.id, side: if person.id == before { 1 } else { -1 } };
+            }
+        }
+    }
+
+    /// Those who are on their way to carry somebody, or do it already.
+    fn bearers(&self, patient: &Resident) -> impl Iterator<Item = &Resident> {
+        let who = patient.id;
+        self.people.iter().filter(move |person| matches!(person.act, Act::Carry { who: id, .. } if id == who))
+    }
+
+    /// Both have got hold of them.
+    fn is_borne(&self, patient: &Resident) -> bool {
+        let holds = |person: &&Resident| {
+            person.level == patient.level
+                && (person.x - patient.x).abs() <= BEARER_REACH
+                && person.place != Place::Ladder
+        };
+        self.bearers(patient).filter(holds).count() == 2
+    }
+
+    /// Kneels down beside them, and once the other one is there, too, up and to bed.
+    pub(crate) fn carry_to_bed(&mut self, person: &mut Resident, who: u32, side: i32) {
+        let patient = self.person(who).filter(|patient| patient.wants_bearers()).copied();
+        let Some(patient) = patient.filter(|_| !self.in_danger()) else {
+            person.act = Act::Stand { left: 10 };
+            return;
+        };
+        let beside = (patient.x + side * BEARER_SIDE).clamp(-BACK_END, BACK_END);
+        // Where the planks end one of them has to reach over.
+        let holds = patient.level == 0 || self.town.planks_lead(patient.x, beside);
+        let spot = if holds { beside } else { patient.x };
+        let there = self.go(person, spot, patient.level, WALK);
+        if matches!(patient.act, Act::Down { .. }) {
+            if there {
+                person.doing = Doing::Tend;
+                person.face(patient.x);
+            }
+        } else if patient.x != person.x {
+            person.dir = patient.dir;
         }
     }
 

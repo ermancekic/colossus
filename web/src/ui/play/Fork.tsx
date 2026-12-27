@@ -55,8 +55,11 @@ export function Fork({ onFold }: { onFold: () => void }) {
 }
 
 const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver', clouds: 'rain' };
-/** Who lives in a land instead of those who attack us elsewhere. */
-const DWELLERS: Partial<Record<Biome, IconName>> = { ruins: 'hushed' };
+/** Who lives in a land instead of those who attack us elsewhere, and what else comes from the sky there. */
+const OWN_SIGNS: Partial<Record<Biome, Partial<Record<RoadSign, IconName>>>> = {
+  ruins: { calm: 'hushed', crows: 'hushed' },
+  desert: { calm: 'dry', crows: 'dry', clouds: 'sandstorm' },
+};
 
 interface WayProps {
   option: ForkOption;
@@ -69,6 +72,7 @@ interface WayProps {
 
 function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
   const { biome, ticks, steep, grass, known, signs, yields } = option;
+  const gain = option.catch?.gain ?? 0;
   return (
     <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
       <span className="way-name">
@@ -104,12 +108,18 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
         </span>
       )}
       <span className="signs">
+        {gain > 0 && (
+          <span className="good" data-tip={`${t.fork.gain(t.format.span(gain))}\n${t.fork.gainAbout}`}>
+            <Icon name="frost_falls" />
+            {t.fork.gain(t.format.span(gain))}
+          </span>
+        )}
         {signs.map((sign) => {
           const own = t.lands[biome].signs?.[sign];
           const [name, about] = own ?? [t.fork.signs[sign], t.fork.signsAbout[sign]];
           return (
             <span key={sign} data-tip={`${name}\n${about}`}>
-              <Icon name={(SIGNS[sign] === 'reaver' && DWELLERS[biome]) || SIGNS[sign]} />
+              <Icon name={OWN_SIGNS[biome]?.[sign] ?? SIGNS[sign]} />
               {name}
             </span>
           );
@@ -127,13 +137,13 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
 }
 
 /** What that land will ask of us, and whether our town goes with it. */
-function Meets({ gauge, causes, suits, stops, ticks }: Catch) {
+function Meets({ gauge, causes, suits, ...halts }: Catch) {
   const words = t.gauges[gauge];
-  const price = words.meets({ stops, ticks });
+  const price = words.meets(halts);
   return (
-    <span className="meets" data-tip={`${price}\n${words.meetsAbout({ stops, ticks }, causes)}`}>
+    <span className="meets" data-tip={`${price}\n${words.meetsAbout(halts, causes)}`}>
       <Icon name={suits ? 'check' : 'warning'} />
-      {price}
+      {price}{' '}
     </span>
   );
 }

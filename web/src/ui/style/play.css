@@ -441,7 +441,7 @@
 .hush .ends {
   color: var(--moss-light);
 }
-/* The advice below it speaks of him, too. */
+/* The advice below it speaks of him, too, and the number above it says what the time runs to. */
 .compact .hush .spare {
   display: none;
 }
@@ -559,6 +559,50 @@
 .token.over > .sprite + .sprite {
   opacity: 0.55;
 }
+/* A stretch of the road under the ribs, as dark on the cloth as out there. */
+.shade {
+  position: absolute;
+  top: 5px;
+  height: 18px;
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.shade > .sprite {
+  position: absolute;
+  top: 1px;
+}
+.shade.over {
+  opacity: 0.45;
+}
+/* Those who lay there are up. */
+.shade.active > .sprite {
+  animation: rings 0.5s steps(1) infinite;
+}
+/* As restless as the air above the place itself. Whoever wants no motion sees that it is only half there. */
+.token.mirage > .sprite {
+  opacity: 0.45;
+  animation: shimmers 1.6s steps(1) infinite;
+}
+.token.mirage > .sprite + .sprite {
+  animation-delay: -0.4s;
+}
+@keyframes shimmers {
+  0% {
+    transform: translate(-1px, 0);
+    opacity: 0.75;
+  }
+  25% {
+    transform: translate(0, -1px);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate(1px, 0);
+    opacity: 0.7;
+  }
+  75% {
+    transform: none;
+    opacity: 0.35;
+  }
+}
 /* It rings, and that has to stop. */
 .token.active {
   z-index: 1;
@@ -609,6 +653,13 @@
 }
 .land.level-3 strong {
   color: var(--red-light);
+}
+/* What comes next stands behind the number, and never as loud. */
+.land > .next {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
 }
 /* The arrow of the letters, turned: more is worse. */
 .turn {
@@ -680,6 +731,10 @@
 }
 .way > .meets {
   color: var(--white);
+}
+/* The one sign that is nothing but good. */
+.way .signs > .good {
+  color: var(--moss-light);
 }
 .way .yields > span,
 .way .signs > span,

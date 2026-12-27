@@ -18,6 +18,8 @@ const PEOPLE: [&str; 97] = [
 ];
 
 const COUNT: u32 = PEOPLE.len() as u32;
+/// For whoever has sold theirs.
+pub const NAMELESS: u32 = u32::MAX;
 
 /// Order in which newcomers get their names, different in every game.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -40,6 +42,9 @@ impl Order {
 /// After one round through the list the names come back with a numeral, as in
 /// any proud family.
 pub fn person(number: u32) -> String {
+    if number == NAMELESS {
+        return "Somebody".into();
+    }
     let name = PEOPLE[(number % COUNT) as usize];
     match number / COUNT {
         0 => name.to_string(),

@@ -8,9 +8,11 @@ import { Bar } from '../parts/Bar';
 import { Icon, type IconName } from '../parts/Sprite';
 import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
-import { adviceOf, isHush, isStill } from './Hush';
+import { isStill } from './danger';
+import { factsOf, isDark } from './dunes';
+import { adviceOf, isHush } from './Hush';
 import { invaderIds } from './tables';
-import { Circle, Sleep } from './Night';
+import { Circle, Here, Sleep } from './Night';
 import { WeatherLine } from './Weather';
 import { byWeight, isStormy, weatherWorry, type Worry } from './worries';
 
@@ -42,6 +44,8 @@ const ICONS: Record<AlertCode, IconName> = {
   idle: 'idle',
   stirring: 'stir',
   ill: 'ill',
+  heat: 'heat',
+  trapped: 'dry',
 };
 
 /** So long an enemy is marked. */
@@ -55,7 +59,7 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
 };
 
 /** Nobody guesses what tears a chain, or that nothing helps so well as doing nothing. */
-const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring']);
+const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat', 'trapped']);
 /** The yellow rag is one of these, as long as there is something to do about the fever. */
 const needsWord = ({ code, level }: Alert): boolean => ADVISED.has(code) || (code === 'ill' && level > 1);
 
@@ -63,6 +67,9 @@ const needsWord = ({ code, level }: Alert): boolean => ADVISED.has(code) || (cod
 function shownElsewhere(code: AlertCode, hud: Hud): boolean {
   // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number.
   if (code === 'attack') return hud.war.aboard === 0 || isHush(hud);
+  // It is not weariness that keeps it down, or a rest right here would be a mistake.
+  if (code === 'beast_tired')
+    return (hud.land?.gauge === 'heat' && hud.land.awake) || hud.alerts.some((other) => other.code === 'trapped');
   // Its own card says that the beast is angry, and why.
   return ['fork_soon', 'demand', 'hounds', 'beast_angry'].includes(code);
 }
@@ -104,6 +111,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     listening,
     lull,
     fever,
+    dunes,
+    dark,
   } = useHud((hud) => {
     const { load, war, beast, route, land, people } = hud;
     return {
@@ -124,8 +133,10 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       bed: people.next_bed,
       listening: land?.awake ? adviceOf(hud) : null,
       // At the edge they sleep on for now, but the noise is not forgotten when we leave it.
-      lull: land?.lull && land.lull !== 'edge' ? t.gauges[land.gauge].lulls[land.lull] : null,
+      lull: land?.lull && land.lull !== 'edge' ? t.gauges.stir.lulls[land.lull] : null,
       fever: hud.fever,
+      dunes: land?.gauge === 'heat' ? { ...factsOf(hud), limit: t.format.percent(land.limit) } : null,
+      dark: isDark(hud),
     };
   });
   const wish = useHud(
@@ -167,11 +178,13 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (lift.improving) return 'improving';
     return lift.progress < 1000 ? 'unfinished' : 'broken';
   };
-  const remedyOf = ({ code, subject, buildings }: Alert) => {
+  const remedyOf = ({ code, level, subject, buildings }: Alert) => {
     if (code === 'attack') return t.war.remedy(armed, shakes);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
+    if (code === 'heat') return dunes && (awake ? t.gauges.heat.remedyLying(dunes.limit) : t.gauges.heat.remedy(dunes));
+    if (code === 'trapped') return t.gauges.heat.trapped.remedy({ inside: level > 2, still, dark });
     if (code === 'no_beds') return t.nextBed[bed];
     if (code === 'ill') {
       const house = buildings.length > 0 ? session.building(buildings[0]!) : null;
@@ -211,6 +224,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           />
         </li>
       )}
+      {!brief && <Here wrong />}
       {alerts.map((alert, i) => {
         if (alert.code === 'weather') return <WeatherLine key={alert.code} level={alert.level} />;
         const { code, level, subject, people, buildings, missing } = alert;
@@ -218,7 +232,12 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
         return (
           <Fragment key={code}>
             <li>
-              <button type="button" className={`alert level-${level}`} data-tip={remedy} onClick={() => show(alert)}>
+              <button
+                type="button"
+                className={`alert level-${level}`}
+                data-tip={remedy ?? undefined}
+                onClick={() => show(alert)}
+              >
                 <Icon name={level > 1 ? 'warning' : ICONS[code]} />
                 <span>
                   {t.alerts[code]({
@@ -254,6 +273,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       {/* Good to know, and no worry. */}
       {!brief && (
         <>
+          <Here />
           <Circle />
           <Sleep />
         </>

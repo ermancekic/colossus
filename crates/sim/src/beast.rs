@@ -156,6 +156,11 @@ impl Beast {
         (self.motion, self.motion_age, self.motion_len) = (motion, 0, ticks);
     }
 
+    /// Too weak for one more step, for a while.
+    pub fn lie_down(&mut self) {
+        self.set_motion(BeastMotion::Exhausted, 0);
+    }
+
     /// Rolls to a halt at the end of the journey.
     pub fn come_to_rest(&mut self) {
         self.speed = (self.speed - ACCELERATION).max(0);
@@ -233,8 +238,9 @@ impl Sim {
         easy.into_iter().find(|(cause, enough)| now[cause.index()] < enough / 2).map(|(cause, _)| cause)
     }
 
+    /// The frost bites, or the night in the dunes.
     pub(crate) fn cold(&self) -> i32 {
-        self.route.cold(self.beast.x)
+        self.route.cold(self.beast.x).max(-self.warmth())
     }
 
     pub(crate) fn phase_beast(&mut self) {
@@ -294,7 +300,7 @@ impl Sim {
     }
 
     /// Strength it takes per tick to walk at this pace, here and now.
-    fn strain(&self, pace: Pace) -> i32 {
+    pub(crate) fn strain(&self, pace: Pace) -> i32 {
         let beast = &self.beast;
         let chill = share(self.cold(), self.hardy());
         let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };
@@ -303,7 +309,8 @@ impl Sim {
             + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
             + COLD_STRAIN * chill / 1_000
             - relief;
-        let step = self.climate().of(SkyPower::Strain, STRAIN[pace.index()]);
+        let step = if pace == Pace::Fast { share(STRAIN[3], self.haste_costs()) } else { STRAIN[pace.index()] };
+        let step = self.climate().of(SkyPower::Strain, step);
         share(share(step, laden(beast.load.min(1_500))), strain)
     }
 
@@ -316,6 +323,7 @@ impl Sim {
     pub(crate) fn stands_for(&self) -> u32 {
         let beast = &self.beast;
         match beast.motion {
+            BeastMotion::Exhausted if self.lands.desert.lies => self.lies_for(),
             BeastMotion::Exhausted => {
                 ((EXHAUSTED_UNTIL - beast.stamina).max(0) / self.recovery().max(1)).cast_unsigned()
             }
@@ -696,6 +704,7 @@ impl Sim {
         let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms();
         // A storm is one long reason: whoever holds on may do so to its end.
         let tires = !self.dares_not_let_go() && !self.storms();
+        let sunk = self.lands.desert.lies;
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
@@ -735,7 +744,7 @@ impl Sim {
                 return;
             }
             BeastMotion::Grazing if !over && grazes => return,
-            BeastMotion::Exhausted if beast.stamina < EXHAUSTED_UNTIL => return,
+            BeastMotion::Exhausted if sunk || beast.stamina < EXHAUSTED_UNTIL => return,
             BeastMotion::Grazing | BeastMotion::Exhausted => {
                 self.go_on();
                 if self.beast.motion == BeastMotion::Walking {

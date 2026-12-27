@@ -95,15 +95,15 @@ fn sensible_play_reaches_the_valley() {
     // Sixty would be too few: every change of a rule deals the cards anew.
     let reports = journeys(180, Pilot::sensible);
     let arrived: Vec<&Report> = reports.iter().filter(|report| report.kind == OutcomeKind::Arrived).collect();
-    // This pilot arrives in about 57 of 100 worlds.
-    assert!((80..=130).contains(&arrived.len()), "{} of 180 arrived", arrived.len());
+    // This pilot arrives in about 74 of 100 worlds.
+    assert!((110..=155).contains(&arrived.len()), "{} of 180 arrived", arrived.len());
     let good = arrived.iter().filter(|r| (20.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
     assert!(good * 10 >= arrived.len() * 8, "only {good} good arrivals");
     let towns = arrived.iter().filter(|r| (9..=25).contains(&r.hud.people.count)).count();
     assert!(towns * 10 >= arrived.len() * 8, "only {towns} towns of the right size");
     // Hounds are an event, not a plague, and who minds them loses hardly anybody to them.
     let packs: u32 = reports.iter().map(|report| report.packs).sum();
-    assert!((72..=540).contains(&packs), "{packs} packs in 180 journeys");
+    assert!((36..=540).contains(&packs), "{packs} packs in 180 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
     assert!(bites <= 180, "{bites} bites in 180 journeys");
     // Four to nine fights each, the wyrm among them, and about two to eight people

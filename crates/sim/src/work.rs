@@ -421,7 +421,10 @@ impl Sim {
             Some(Trouble::Ill)
         } else {
             match building.kind {
-                BuildingKind::Garden if self.garden_grows(building) == 0 => Some(Trouble::TooCold),
+                BuildingKind::Garden if self.garden_grows(building) == 0 => {
+                    let cold = self.cold() > HURT_COLD_ABOVE;
+                    Some(if cold { Trouble::TooCold } else { Trouble::Barren })
+                }
                 BuildingKind::Garden | BuildingKind::Lift | BuildingKind::Store if self.stores_full() => {
                     Some(Trouble::StoresFull)
                 }

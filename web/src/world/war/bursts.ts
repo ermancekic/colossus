@@ -9,7 +9,8 @@ const EARTH = [0x64473f, 0x3b2b36, 0x93704f, 0x64473f, 0x568a45] as const;
 const ROCK = [0xaebabb, 0x7f8c9c, 0x545f78, 0xdfe5d8] as const;
 const SPLINTER = [0xc2a06c, 0x93704f, 0x64473f] as const;
 const GLOW = [0xf7b733, 0xe8785a, 0xfff8e1, 0xf7b733] as const;
-const RUBBLE = { earth: EARTH, rock: ROCK, wood: SPLINTER } as const;
+const SAND = [0xd5a863, 0xebc384, 0xba8b50, 0xf9e4b2] as const;
+const RUBBLE = { earth: EARTH, rock: ROCK, wood: SPLINTER, sand: SAND } as const;
 type Rubble = keyof typeof RUBBLE;
 
 /** From a thin grey thread to the black column over a burning house, each in a lit and a shaded tone. */

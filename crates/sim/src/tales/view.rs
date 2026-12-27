@@ -31,6 +31,7 @@ impl Sim {
             busy: wayside.left,
             choice: wayside.choice,
             ending: wayside.ending,
+            dead: wayside.about.and_then(|id| self.named(id)).filter(|named| named.fate.is_some()).cloned(),
             choices: choices(wayside.kind).iter().map(|answer| self.choice_hud(&wayside, answer)).collect(),
         })
     }
@@ -57,7 +58,7 @@ impl Sim {
         let room = self.town.capacity() - self.stores.used() + paid;
         ChoiceHud {
             cost,
-            life: self.weakest().filter(|_| answer.life).map(who),
+            life: self.called(wayside, answer.whom),
             odds: (answer.odds < 1_000).then(|| self.odds(answer)),
             stand: answer.stand,
             foes: self.attackers(answer.threat),
@@ -65,7 +66,7 @@ impl Sim {
             goods: deal.goods,
             people: match answer.good.0 {
                 Ending::LazarLeft => (-self.may_be_left(), -self.may_be_left()),
-                _ if answer.life => (-1, -1),
+                _ if answer.whom == Whom::Weakest => (-1, -1),
                 _ => deal.people,
             },
             spirit: deal.spirit,

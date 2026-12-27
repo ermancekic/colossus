@@ -13,8 +13,10 @@ import type { ViewState } from '../game/view-state';
 import type { FrameView, GameSession } from '../sim/contract';
 import type { ActName } from './beast/acts';
 import type { Breath } from './light/breath';
+import type { FirstLight } from './light/first-light';
 import type { Hours } from './light/hours';
 import type { Lamps } from './light/lamps';
+import type { Shade } from './light/shade';
 import type { WeatherView } from './light/weather';
 import type { Omens } from './red/omens';
 import type { Tide } from './red/tide';
@@ -134,9 +136,13 @@ export interface Scene {
   readonly omens: Omens;
   /** The hour of the day, and how dark it is. */
   readonly hours: Hours;
+  /** How far the morning has come. */
+  readonly dawn: FirstLight;
   readonly weather: WeatherView;
   /** Whatever gives light at night tells them. */
   readonly lamps: Lamps;
+  /** Where the sun does not reach, by day in the Dune Sea. */
+  readonly shade: Shade;
   /** For mouse buttons and the pointer's look. */
   readonly canvas: HTMLCanvasElement;
   /** Position in `behind`, `front` and `air` for a world position, snapped to screen pixels. */

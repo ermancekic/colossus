@@ -12,7 +12,7 @@ use crate::tuning::*;
 impl Foe {
     /// Can it be seen and hit?
     pub fn above_ground(&self) -> bool {
-        self.act != FoeAct::Below
+        self.act != FoeAct::Below && !self.lies_in_the_sand()
     }
 }
 

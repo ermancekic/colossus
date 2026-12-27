@@ -68,12 +68,6 @@ impl Sim {
         }
     }
 
-    /// Between the coldest and the hottest air there is, permille, without the
-    /// frost. No land makes any difference yet.
-    pub(crate) fn warmth(&self) -> i32 {
-        0
-    }
-
     /// Too dark to tell who comes along the road.
     pub(crate) fn is_dark(&self) -> bool {
         self.night() >= DARK

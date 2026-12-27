@@ -134,6 +134,11 @@ pub enum Act {
         who: u32,
         left: i32,
     },
+    /// One of the two who carry somebody to bed, before (1) or behind (-1) them.
+    Carry {
+        who: u32,
+        side: i32,
+    },
     Douse {
         at: u32,
         x: i32,
@@ -306,6 +311,17 @@ impl Resident {
 
     pub fn stands_outside(&self) -> bool {
         matches!(self.place, Place::Back | Place::Deck | Place::Ladder)
+    }
+
+    /// Lies out there, or is on the way to where they will lie from now on.
+    pub fn wants_bearers(&self) -> bool {
+        let there = match self.act {
+            Act::Down { .. } => false,
+            Act::Recover { at: None, x } => x == self.x,
+            Act::Recover { .. } => false,
+            _ => true,
+        };
+        !there && self.stands_outside() && self.gone.is_none()
     }
 
     /// Free to be sent somewhere.
@@ -520,7 +536,8 @@ impl Sim {
                 }
             }
             let x = person.world(self.beast.x) - self.beast.x;
-            self.events.push(Event::PersonLost { name: person.name(), loss, x });
+            let to = self.gone_to(person.id);
+            self.events.push(Event::PersonLost { name: person.name(), loss, to, x });
             self.lay_to_rest(&person, loss);
             if matches!(loss, Loss::GaveUp | Loss::Given | Loss::WentAlone | Loss::Nursed) {
                 self.see_off(&person, loss);
@@ -588,6 +605,7 @@ impl Sim {
             Act::Down { left } => self.lie_down(person, left),
             Act::Recover { at, x } => self.recover(person, at, x),
             Act::Tend { who, left } => self.tend(person, who, left),
+            Act::Carry { who, side } => self.carry_to_bed(person, who, side),
             Act::Douse { at, x } => self.douse(person, at, x),
             Act::Cut { chain } => self.cut_chain(person, chain),
             Act::Bury { body, left } => self.bury(person, body, left),
@@ -633,6 +651,7 @@ impl Sim {
             Act::Sleep { .. }
                 | Act::ToLift { .. }
                 | Act::Tend { .. }
+                | Act::Carry { .. }
                 | Act::Mourn { .. }
                 | Act::Watch { .. }
                 | Act::Hide { .. }
