@@ -55,7 +55,7 @@ Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zi
 - Ein neuer Befehl muss auch in `tests/support/trace.ts` und in die Bots, sonst schlagen Typprüfung oder Tests an.
 - Neue Typen für das Frontend in `crates/xtask/src/main.rs` eintragen: in `declare!`, und Aufzählungen, die als Zahl im Bildpuffer stehen, zusätzlich in `orders!`.
 - Wer eine Regel oder eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
-- Code und Kommentare auf Englisch, Dokumente auf Deutsch, Spieltexte auf Englisch.
+- Code und Kommentare auf Englisch, Dokumente auf Deutsch, die README und Spieltexte auf Englisch.
 - Für PixiJS 8 und wasm-bindgen in die aktuelle Dokumentation schauen, nicht auf das Gedächtnis verlassen.
 
 ## Git
