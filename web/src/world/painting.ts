@@ -23,7 +23,7 @@ export class Painting {
   constructor(mesh: PixelMesh) {
     this.#mesh = mesh;
     this.#stage.addChild(mesh);
-    this.view = new Sprite(this.#shown);
+    this.view = new Sprite({ texture: this.#shown, label: mesh.label });
   }
 
   /** For a canvas of this size in device pixels. */

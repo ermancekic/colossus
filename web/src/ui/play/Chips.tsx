@@ -5,7 +5,7 @@ import { Button } from '../parts/Button';
 import type { IconName } from '../parts/Sprite';
 import type { Ended } from './Encounter';
 import type { Claim } from './slot';
-import { comingOf, worstOf } from './War';
+import { comingOf, faceOf } from './War';
 
 interface Chip {
   readonly icon: IconName;
@@ -30,8 +30,8 @@ function chipOf(claim: Claim, hud: Hud, beast: string, ended: Ended | null): Chi
     case 'raid': {
       const raid = comingOf(hud);
       if (!raid) return null;
-      const worst = worstOf(raid.foes);
-      return { icon: worst, name: t.war.title[worst], left: raid.ticks, alarm: true };
+      const { icon, title } = faceOf(raid);
+      return { icon, name: title, left: raid.ticks, alarm: true };
     }
     case 'tale': {
       const { encounter } = hud;

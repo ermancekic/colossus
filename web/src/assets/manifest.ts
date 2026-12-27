@@ -342,6 +342,15 @@ export const city = spec({
     note: 'String of small cloth pennants that sags in the middle, hangs between buildings.',
   },
   lantern: { file: 'city/lantern', w: 8, h: 12, at: [4, 0], fill: '#f7b733', note: 'Small hanging lantern, lit.' },
+  lamp: {
+    file: 'city/lamp',
+    w: 5,
+    h: 8,
+    at: [2, 0],
+    tags: { lit: 2, out: 1 },
+    fill: '#f7b733',
+    note: 'Little oil lamp on a hook, half as large as city/lantern. At night there is one for each of us. out: cold and dark.',
+  },
 });
 
 // --------------------------------------------------------------- people

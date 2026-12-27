@@ -54,6 +54,7 @@ export const lands: Record<Biome, LandWords> = {
     signs: {
       crows: ['Many beds', 'More of them sleep there than elsewhere. That only counts if they get up.'],
       calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
+      clouds: ['Clouds', 'Clouds hang over the roofs. If they bring rain, it drowns half of our noise.'],
     },
     behind: (basket) =>
       basket

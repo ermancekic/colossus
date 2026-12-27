@@ -24,6 +24,10 @@ export function hash(a: number, b = 0): number {
   return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32;
 }
 
+/** As 0xrrggbb, from parts of 0..1. */
+export const colorOf = ([red, green, blue]: readonly [number, number, number]): number =>
+  (Math.round(255 * red) << 16) | (Math.round(255 * green) << 8) | Math.round(255 * blue);
+
 /** Between two colors given as 0xrrggbb. */
 export function mixColor(from: number, to: number, part: number): number {
   const channel = (shift: number) => Math.round(lerp((from >> shift) & 255, (to >> shift) & 255, part)) << shift;

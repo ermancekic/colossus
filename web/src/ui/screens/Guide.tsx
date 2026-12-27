@@ -12,6 +12,7 @@ const PICTURES: Record<Part, IconName> = {
   food: 'food',
   building: 'build',
   lands: 'ruins',
+  sky: 'night',
   beast: 'mood',
   frost: 'frost',
   attackers: 'reaver',

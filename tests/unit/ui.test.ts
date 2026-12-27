@@ -327,6 +327,7 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
       beast: { wish: null },
       route: { sites: [] },
       war: { wounded: 0 },
+      sky: { part: 'day', weather: null },
     }) as unknown as Hud;
   const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
   expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);

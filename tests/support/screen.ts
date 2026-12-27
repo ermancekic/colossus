@@ -4,7 +4,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Sprite, WebGLRenderer, type Container } from 'pixi.js';
+import { Container, Sprite, WebGLRenderer } from 'pixi.js';
 import { vi } from 'vitest';
 import type { SpriteSpec } from '../../web/src/assets/manifest';
 import { createViewState, type ViewState } from '../../web/src/game/view-state';
@@ -50,18 +50,22 @@ async function sizeOf(picture: Blob) {
 /** The next picture that somebody has asked for. */
 let next: FrameRequestCallback | null = null;
 
+/** Tells the world how large its window is. */
+let tell: (width: number, height: number) => void = () => {};
+
 class Observer {
-  readonly #seen: ResizeObserverCallback;
   constructor(seen: ResizeObserverCallback) {
-    this.#seen = seen;
+    tell = (width, height) => {
+      const entry = {
+        devicePixelContentBoxSize: [{ inlineSize: width, blockSize: height }],
+        contentRect: { width, height },
+      };
+      seen([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+    };
   }
   observe(): void {
-    const entry = {
-      devicePixelContentBoxSize: [{ inlineSize: WIDTH, blockSize: HEIGHT }],
-      contentRect: { width: WIDTH, height: HEIGHT },
-    };
     // Never at once, just like in a browser.
-    queueMicrotask(() => this.#seen([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver));
+    queueMicrotask(() => tell(WIDTH, HEIGHT));
   }
   disconnect(): void {}
 }
@@ -106,10 +110,32 @@ export interface Screen {
   show(session: GameSession): void;
   /** Lets real time pass, one picture after the other. */
   run(milliseconds: number): void;
+  /** Another size for the window. Without one it gets its own back. */
+  resize(width?: number, height?: number): void;
   /** Moves the mouse there and presses its left button. */
   click(x: number, y: number): void;
   /** What is in the picture right now and as large as this one, in one of the layers of world/scene.ts. */
   find(layer: string, picture: SpriteSpec): Sprite[];
+  /** Whether something that goes by this name is painted right now. */
+  shows(label: string): boolean;
+  /** How much of the window it covers, in pixels. */
+  measure(label: string): [width: number, height: number];
+  /** How many parts of it there are in the picture that this is true of. */
+  count(label: string, test: (part: Container) => boolean): number;
+}
+
+/** Pictures that are painted one after the other for a single one on the screen, at most. */
+const PAINTED = 12;
+
+/** A part of the latest picture. The town lies in one of its own, which is painted before the others are. */
+function named(label: string): Container {
+  const calls = vi.mocked(WebGLRenderer.prototype.render).mock.calls.slice(-PAINTED).reverse();
+  for (const [what] of calls as unknown as [Container | { container: Container }][]) {
+    const painted = what instanceof Container ? what : what.container;
+    const found = painted.label === label ? painted : painted.getChildByLabel(label, true);
+    if (found) return found;
+  }
+  throw new Error(`nothing in the picture is called ${label}`);
 }
 
 export async function openScreen(missing?: RegExp): Promise<Screen> {
@@ -123,15 +149,21 @@ export async function openScreen(missing?: RegExp): Promise<Screen> {
     world,
     view,
     show: (session) => world.show(session),
+    resize: (width = WIDTH, height = HEIGHT) => tell(width, height),
+    shows: (label) => named(label).visible,
+    measure(label) {
+      const { width, height } = named(label).getBounds();
+      return [width, height];
+    },
+    count: (label, test) => named(label).children.filter((part) => part.visible && test(part)).length,
     find(layer, { w, h }) {
-      const [stage] = vi.mocked(WebGLRenderer.prototype.render).mock.lastCall! as unknown as [Container];
       const found: Sprite[] = [];
       const search = (box: Container) => {
         if (!box.visible) return;
         if (box instanceof Sprite && box.texture.frame.width === w && box.texture.frame.height === h) found.push(box);
         for (const child of box.children) search(child);
       };
-      search(stage.getChildByLabel(layer)!);
+      search(named(layer));
       return found;
     },
     run(milliseconds) {

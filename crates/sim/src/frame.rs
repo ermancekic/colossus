@@ -145,6 +145,9 @@ slots! {
         DayTime,
         /// Permille of darkness.
         Night,
+        /// So many of us live, and so many lamps burn at night. In the table of
+        /// residents they come before all others.
+        Lamps,
         /// Permille, negative when it is cold, without the frost.
         Warmth,
         /// 0 none, 1 + `Weather`, from the moment it can be seen on the road ahead.

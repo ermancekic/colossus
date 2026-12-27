@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import type { Words } from './sky';
+import { isGustNear } from './worries';
 
 /** Whoever fights these wakes the next: some lose us once nobody moves, one waits for the horn. */
 const UNFOUGHT: ReadonlySet<FoeKind> = new Set<FoeKind>(['hushed', 'ringer']);
@@ -30,11 +31,15 @@ export type Call = 'rest' | 'slow' | 'brace' | 'horn';
 /**
  * What is still to be done about them. The keys for it hop on their buttons, as
  * for a wish of the beast. While somebody rings nobody gets quiet, so that comes
- * first and calls alone. Whoever walks in his sleep only needs soft steps.
+ * first and calls alone. Whoever walks in his sleep only needs soft steps, and
+ * against a gust everybody has to hold on.
  */
 export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
-  if (!isHush(hud)) return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
+  if (!isHush(hud)) {
+    if (isGustNear(hud)) return ['brace'];
+    return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
+  }
   if (countOf(hud, 'ringer') > 0) return ['horn'];
   if (!land?.awake || isFight(hud) || isAlmostOut(hud)) return [];
   const calls: [Call, boolean][] = [

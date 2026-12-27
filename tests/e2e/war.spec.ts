@@ -15,7 +15,10 @@ test('meet a raid with all four blows and call to arms', async ({ page }) => {
       events.some((event) => event.ev === 'raid_coming' && event.foes.some((foe) => foe.kind === 'reaver')) &&
       hud().encounter === null &&
       hud().hounds.count === 0 &&
-      hud().beast.stamina > STURDY,
+      hud().beast.stamina > STURDY &&
+      // They have to last until the fourth blow.
+      hud().beast.stage === 0 &&
+      hud().people.count >= 8,
   );
   await playFile(page, raid);
   // At triple speed until they are announced, then slowly by itself.

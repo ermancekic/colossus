@@ -10,6 +10,9 @@ import { BurnRoad } from './BurnRoad';
 import type { Detail } from './details';
 import { adviceOf, isHush, isStill } from './Hush';
 import { invaderIds } from './tables';
+import { Circle, Sleep } from './Night';
+import { WeatherLine } from './Weather';
+import { byWeight, isStormy, weatherWorry, type Worry } from './worries';
 
 const ICONS: Record<AlertCode, IconName> = {
   beast_hungry: 'satiety',
@@ -61,17 +64,14 @@ function shownElsewhere(code: AlertCode, hud: Hud): boolean {
   return ['fork_soon', 'demand', 'hounds', 'beast_angry'].includes(code);
 }
 
-/** The Frost is never pushed out of the list: whoever does not see it rests, and freezes. */
-const weightOf = ({ code, level }: Alert) => (code === 'frost_near' ? 4 : level);
-
 /** All worries, the most pressing first. */
-export const useAlerts = (): readonly Alert[] =>
+export const useAlerts = (): readonly Worry[] =>
   useHud((hud) =>
-    hud.alerts.filter(({ code }) => !shownElsewhere(code, hud)).sort((a, b) => weightOf(b) - weightOf(a)),
+    [...hud.alerts.filter(({ code }) => !shownElsewhere(code, hud)), ...weatherWorry(hud)].sort(byWeight),
   );
 
 interface AlertsProps {
-  alerts: readonly Alert[];
+  alerts: readonly Worry[];
   /** Every line counts: what helps is only told on asking. */
   brief: boolean;
   saveError: SaveError | null;
@@ -89,6 +89,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     armed,
     shakes,
     bracing,
+    stormy,
     rises,
     helps,
     still,
@@ -107,6 +108,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       armed: war.arms,
       shakes: war.blows.shake_off === 0 && !war.blows.refused[3],
       bracing: beast.bracing,
+      stormy: isStormy(hud),
       /** Ticks until it gets up again, 0 unless it lies there worn out. */
       rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
       helps: beast.helps,
@@ -171,7 +173,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
   };
   return (
     <ul className="alerts">
-      {bracing && !brief && (
+      {/* In a storm its own line says so. */}
+      {bracing && !stormy && !brief && (
         <li>
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />
@@ -193,6 +196,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
         </li>
       )}
       {alerts.map((alert, i) => {
+        if (alert.code === 'weather') return <WeatherLine key={alert.code} level={alert.level} />;
         const { code, level, subject, people, buildings, missing } = alert;
         const remedy = remedyOf(alert);
         return (
@@ -230,6 +234,13 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           </Fragment>
         );
       })}
+      {/* Good to know, and no worry. */}
+      {!brief && (
+        <>
+          <Circle />
+          <Sleep />
+        </>
+      )}
       {saveError && (
         <li className="alert level-2">
           <Icon name="save" />

@@ -31,7 +31,8 @@
   text-shadow: var(--outline);
   color: var(--white);
   pointer-events: none;
-  animation: big-words 5.5s steps(40);
+  /* For as long as they are there, see BigWords.tsx. */
+  animation: big-words steps(40);
 }
 .big-words strong {
   font-size: 48px;
@@ -40,9 +41,6 @@
 }
 .big-words.dark strong {
   color: var(--red-light);
-}
-.big-words.small {
-  animation-duration: 4.5s;
 }
 .big-words:is(.small, .thin) {
   font-weight: 700;
@@ -493,6 +491,25 @@
   flex: 1;
   background-repeat: repeat-x;
 }
+/* Another cloth sewn onto the belt, with its sign in front. */
+.front {
+  position: absolute;
+  top: 0;
+  display: flex;
+  height: 28px;
+}
+.front > .sprite + .sprite {
+  position: absolute;
+  top: 6px;
+}
+/* So far nobody sees now. */
+.unseen {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  height: 18px;
+  background: var(--ink);
+}
 .walker {
   position: absolute;
   top: 3px;
@@ -683,11 +700,16 @@
   width: min(100%, 660px);
 }
 .low .way {
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0 8px;
 }
 .low .way > :is(.way-name, .road, .meets) {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+}
+/* Each sign finds its own place behind what the land is known for. */
+.low .way > .signs {
+  display: contents;
 }
 
 /* ------------------------------------------------------------ threats */
