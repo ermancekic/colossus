@@ -7,6 +7,7 @@
 use crate::Sim;
 use crate::api::{BeastMotion, Boon, BuildingKind, Doing, Downfall, Event, Good, Loss, Pace, Place, Reject};
 use crate::beast::share;
+use crate::foes::Foe;
 use crate::names;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
@@ -351,7 +352,9 @@ impl Sim {
         }
         match self.red.demand {
             None => {
-                self.red.craving = self.red.craving.saturating_sub(1);
+                // What happens among the houses has their eyes and hands, and a moment after.
+                let least = if self.houses_are_busy() { CRAVING_WAITS } else { 0 };
+                self.red.craving = self.red.craving.saturating_sub(1).max(least);
                 if self.red.craving == 0 {
                     self.red.demand = Some(DEMAND_TICKS);
                     self.events.push(Event::DemandsLife { ticks: DEMAND_TICKS });
@@ -362,6 +365,12 @@ impl Sim {
             Some(left) if left > 1 => self.red.demand = Some(left - 1),
             Some(_) => self.red.demand = if self.devour() { None } else { Some(1) },
         }
+    }
+
+    /// Foes are up here or on their way, or the first light of the morning gets them.
+    fn houses_are_busy(&self) -> bool {
+        let up = |foe: &Foe| foe.hostile() && (foe.aboard() || foe.place == Place::Rope);
+        self.war.foes.iter().any(up) || self.dry_are_up() || self.first_light().is_some()
     }
 
     /// Takes somebody from the ground, or from the back where it can reach

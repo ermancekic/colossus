@@ -662,6 +662,8 @@ pub const RED_DRAWS: [i32; 4] = [1_000, 1_150, 1_300, 1_500];
 pub const RED_PREY: [i32; 4] = [0, 200, 500, 900];
 /// Stage 3: time between two demands for a life, and the warning.
 pub const CRAVING_TICKS: u32 = 700;
+/// It never begins to ask while somebody is among the houses, nor so soon after that.
+pub const CRAVING_WAITS: u32 = 30;
 pub const DEMAND_TICKS: u32 = 250;
 /// Every enemy it crushes keeps its craving down for so long, up to a bound.
 pub const QUENCH_TICKS: u32 = 200;

@@ -8,7 +8,7 @@ import { digestOf, isWarnedOf, Messages } from '../../web/src/ui/play/messages';
 import { Listening } from '../../web/src/ui/play/keys';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
-import { CLAIMS, foldedOf, forkWaits, givesWay, share, type Hands } from '../../web/src/ui/play/slot';
+import { CLAIMS, foldedOf, forkWaits, givesWay, share, tokenIsEnough, type Hands } from '../../web/src/ui/play/slot';
 import { adviceOf, callsOf, deafTo, losesUsIn } from '../../web/src/ui/play/Hush';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -103,6 +103,26 @@ test('what the picture tells comes before the cards, and what the city demands b
     card: null,
     chips: ['fork'],
   });
+});
+
+test('while the light gets those from the shade no plank tells of the fork, until it presses', () => {
+  const hud = (ticks: number, kinds: string[], choice: number | null = null) => {
+    const here = kinds.map((kind) => ({ kind, count: 3 }));
+    return {
+      ...{ encounter: null, land: null, hounds: { count: 0 }, route: { fork: { ticks, choice } } },
+      ...{ war: { coming: null, here, wyrm: null }, beast: { motion: 'walking', pace: 'steady', demand: null } },
+    } as unknown as Hud;
+  };
+  const dry = [500, 151, 150].map((ticks) => tokenIsEnough(hud(ticks, ['dry']), false, false));
+  expect(dry).toEqual([true, true, false]);
+  // The last of them has just turned to dust.
+  expect([true, false].map((dawn) => tokenIsEnough(hud(500, []), true, dawn))).toEqual([true, false]);
+  // Against others the plank goes only from a small screen, and only once we have chosen.
+  expect(tokenIsEnough(hud(500, ['reaver'], 1), true, false)).toBe(true);
+  expect([
+    tokenIsEnough(hud(500, ['reaver'], 1), false, false),
+    tokenIsEnough(hud(500, ['reaver']), true, false),
+  ]).toEqual([false, false]);
 });
 
 test('the fork waits as long as it can for whatever is worth looking at', () => {

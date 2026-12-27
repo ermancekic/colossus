@@ -13,6 +13,7 @@ mod weather;
 use crate::Sim;
 use crate::api::*;
 use crate::beast::OpenWish;
+use crate::foes::Foe;
 use crate::hounds::Hounds;
 use crate::people::{Act, Resident};
 use crate::route::Site;
@@ -1153,6 +1154,25 @@ fn the_red_colossus_takes_a_life_if_nobody_gives_one() {
         assert_eq!((sim.record.offered, sim.record.devoured), if give { (1, 0) } else { (0, 1) });
         assert_eq!((sim.people.len(), sim.hud().beast.demand), (9, None));
     }
+}
+
+#[test]
+fn it_never_begins_to_ask_for_a_life_while_foes_are_among_the_houses() {
+    let mut sim = red_game();
+    redden(&mut sim, 950);
+    sim.red.craving = 5;
+    let foe = Foe::new(sim.war.next_id(), FoeKind::Reaver, 0, 0, 0);
+    let foe = Foe { place: Place::Back, x: 40_000, ..foe };
+    for _ in 0..60 {
+        sim.war.foes = vec![Foe { hp: 5, ..foe }];
+        run(&mut sim, 1);
+        assert_eq!(sim.red.demand, None);
+    }
+    sim.war.foes.clear();
+    run(&mut sim, CRAVING_WAITS - 2);
+    assert_eq!(sim.red.demand, None);
+    run(&mut sim, 5);
+    assert!(sim.red.demand.is_some());
 }
 
 #[test]
