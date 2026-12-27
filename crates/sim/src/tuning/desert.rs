@@ -35,7 +35,7 @@ pub const HEATED: Changes = &[(SkyPower::Strain, 800), (SkyPower::Hunger, 500)];
 pub const WILTED: Changes = &[(SkyPower::Garden, -1_000)];
 pub const SUNLIT: Changes = &[(SkyPower::Recovery, -600)];
 /// Strength haste takes on the hard sand, permille of what it takes anywhere else.
-pub const DUNES_HASTE: i32 = 350;
+pub const DUNES_HASTE: i32 = 400;
 /// The night is for walking: every step is easy, and nobody is thirsty. But the beast does
 /// not close an eye as long as somebody is on the way to it. And it is cold: permille of
 /// the greatest cold there is, and no more than the gardens bear.
@@ -97,7 +97,7 @@ pub const DRY_DRINKS: u32 = 30;
 pub const DRY_THIRST: i32 = 10;
 pub const DRY_SWELLS: i32 = 2;
 /// Chance that one of them still carries something, permille, and pieces of it.
-pub const DRY_LOOT: (i32, i32) = (100, 6);
+pub const DRY_LOOT: (i32, i32) = (150, 6);
 pub const DRY_BLOW: (i32, i32) = (250_000, 350_000);
 pub const DRY_WAIT: i32 = 22;
 /// Ticks in the light until they turn to dust: thirsty, and when they have drunk.

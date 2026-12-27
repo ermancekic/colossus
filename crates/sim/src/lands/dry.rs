@@ -110,10 +110,11 @@ impl Sim {
         }
         let near = (mark.x - self.beast.x).abs();
         let digs = |person: &Resident| person.place == Place::Ground && person.doing == Doing::Gather;
-        let beside = |foe: &Foe| self.people.iter().any(|p| digs(p) && (p.x - foe.x).abs() < DRY_HEARS);
+        let work = self.route.sites.iter().filter(|site| self.crew(site.id).any(digs));
+        let mut noise = work.map(|site| site.x);
         near < mark.half() && self.lands.desert.stood >= DRY_WAKES
             || self.lands.desert.dark && self.lands.desert.wait == 0 && near < mark.half() + DRY_SCENTS
-            || lying().any(beside)
+            || noise.any(|x| lying().any(|foe| (x - foe.x).abs() < DRY_HEARS))
     }
 
     /// Ticks the beast can still stand here before they get up.

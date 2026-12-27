@@ -8,6 +8,7 @@ use crate::foes::{Aim, Foe};
 use crate::frame::Head;
 use crate::people::Act;
 use crate::raids::Plan;
+use crate::rng::Rng;
 use crate::route::{Landmark, Leg, Site};
 use crate::sky::Front;
 use crate::tales::Tales;
@@ -287,6 +288,27 @@ fn two_of_us_carry_whoever_drops_up_here_to_bed() {
 }
 
 #[test]
+fn whoever_has_no_bed_is_not_carried_around_for_ever() {
+    let mut sim = dunes(20_000, 0);
+    sim.town.buildings.retain(|building| spec_of(building.kind).beds == 0);
+    let id = sim.people[0].id;
+    for (turn, person) in sim.people.iter_mut().enumerate() {
+        (person.place, person.level, person.x) = (Place::Back, 0, 20_000 * turn as i32 - 90_000);
+        (person.job, person.home, person.act) = (None, None, Act::Stand { left: 900 });
+    }
+    sim.faint(id, FAINT_LEAVES);
+    let carries = |sim: &Sim| sim.people.iter().any(|person| matches!(person.act, Act::Carry { .. }));
+    until(&mut sim, carries);
+    until(&mut sim, |sim| !carries(sim));
+    let lies = |sim: &Sim| matches!(sim.person(id).unwrap().act, Act::Recover { at: None, .. });
+    assert!(lies(&sim), "{:?}", sim.person(id).unwrap().act);
+    for _ in 0..200 {
+        run(&mut sim, 1);
+        assert!(!lies(&sim) || !carries(&sim), "they have put them down already");
+    }
+}
+
+#[test]
 fn at_the_limit_the_beast_lies_down_and_no_command_helps() {
     let mut sim = dunes(20_000, 0);
     sim.lands.desert.heat = FULL - 5_000;
@@ -543,6 +565,35 @@ fn a_stomp_on_the_mounds_kills_and_wakes_the_rest() {
 }
 
 #[test]
+fn a_place_beside_the_mounds_says_who_gets_up_and_so_it_is() {
+    let told = |sim: &Sim| sim.hud().route.sites[0].wakes;
+    let mut woken = 0;
+    for beside in (-300..=300).step_by(60) {
+        let mut sim = dunes(540, 4);
+        let site = site_ahead(&mut sim, 540 + beside);
+        let wakes = told(&sim).expect("close enough to tell");
+        assert_eq!(sim.site(site).unwrap().wakes, Some(wakes));
+        sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+        let mut up = 0;
+        while sim.route.marks[0].x > sim.beast.x - 200_000 {
+            sim.beast.stamina = FULL;
+            for event in run(&mut sim, 1) {
+                up += if let Event::DryRise { count } = event { count } else { 0 };
+            }
+        }
+        assert_eq!(up, wakes, "{beside} from the middle");
+        woken += u32::from(up > 0);
+    }
+    assert!((3..9).contains(&woken), "{woken} of 11 places");
+    // From further away nobody can tell, unless there is no shade near it at all.
+    let mut sim = dunes(850, 4);
+    site_ahead(&mut sim, 850);
+    assert_eq!(told(&sim), None);
+    site_ahead(&mut sim, 400);
+    assert_eq!(told(&sim), Some(0));
+}
+
+#[test]
 fn the_edge_of_the_light_gets_everybody_where_they_stand() {
     // One at the head and one at the tail, who have nothing to do but stand there, and
     // one in the middle who has drunk.
@@ -577,15 +628,13 @@ fn by_day_they_do_not_leave_the_shade_and_lie_down_again() {
     until(&mut sim, |sim| sim.war.foes.len() == 3);
     let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
     run(&mut sim, 60);
-    let mut digger = sim.people[0];
-    (digger.place, digger.x, digger.doing) = (Place::Ground, ribs + RIBS_HALF + 60_000, Doing::Gather);
-    digger.act = crate::people::Act::Dazed { left: 5 };
-    sim.people[0] = digger;
-    let woken = (0..60).any(|_| {
-        sim.people[0].doing = Doing::Gather;
-        run(&mut sim, 1).iter().any(|event| matches!(event, Event::DryRise { count: 3 }))
-    });
-    assert!(woken && dry(&sim) == 3);
+    let ahead = (ribs + RIBS_HALF - sim.beast.x) / 1_000;
+    let site = site_ahead(&mut sim, ahead);
+    let digger = &mut sim.people[0];
+    (digger.place, digger.x, digger.doing) = (Place::Ground, ribs + RIBS_HALF, Doing::Gather);
+    digger.act = Act::Gather { site, left: 30 };
+    let events = run(&mut sim, 2);
+    assert!(events.iter().any(|event| matches!(event, Event::DryRise { count: 3 })) && dry(&sim) == 3, "{events:?}");
     for _ in 0..400 {
         sim.step();
         for foe in &sim.war.foes {
@@ -737,6 +786,21 @@ fn the_dry_and_the_clan_never_come_together() {
     until(&mut sim, |sim| dry(sim) > 0);
     sim.war.quiet = 9_999;
     assert!(!sim.at_peace());
+}
+
+#[test]
+fn at_night_the_clan_keeps_to_its_fires_until_it_is_light() {
+    let mut sim = dunes(20_000, 0);
+    sim.sky.time = MIDNIGHT;
+    let plan = Plan { x: sim.beast.x, danger: 20, wyrm: false, scout: false };
+    sim.war.plans = vec![plan];
+    let morning = (0..1_000).find(|_| {
+        (sim.war.quiet, sim.beast.stamina) = (PEACE_LATE + PEACE, FULL);
+        run(&mut sim, 1);
+        sim.war.coming.is_some()
+    });
+    let morning = morning.expect("they come as soon as they can");
+    assert!(sim.night() < DRY_DARK && morning > 100, "{} after {morning} ticks", sim.night());
 }
 
 #[test]
@@ -985,4 +1049,95 @@ fn a_save_in_the_middle_of_it_goes_on_just_there() {
         assert_eq!(copy.take_events(), sim.take_events());
     }
     assert_eq!(copy.hash(), sim.hash());
+}
+
+// ------------------------------------------------------------ the advice
+
+/// What a minute costs a town that gives these commands: life, provisions, and those who
+/// do not come back. In many worlds, after the same beginning.
+fn price(begin: impl Fn() -> Sim, deeds: &[(u32, Command)]) -> i32 {
+    let minute = |seed: u32| {
+        let mut sim = begin();
+        sim.rng = Rng::new([seed, 7], 1);
+        let (people, food) = (sim.people.len(), sim.stores.get(Good::Food));
+        for tick in 0..600 {
+            for (_, command) in deeds.iter().filter(|(at, _)| *at == tick) {
+                let _ = sim.apply(command);
+            }
+            sim.step();
+        }
+        let alive = || sim.people.iter().filter(|person| person.gone.is_none());
+        let hurt: i32 = alive().map(|person| (FULL - person.life) / 1_000).sum();
+        hurt + 20 * (food - sim.stores.get(Good::Food)) + 3_000 * (people - alive().count()) as i32
+    };
+    (0..24).map(minute).sum::<i32>() / 24
+}
+
+/// The beast has rested under the ribs, and somebody has got up there.
+fn woken() -> Sim {
+    let mut sim = dunes(0, 6);
+    sim.lands.desert.heat = HEAT_WARNS;
+    go(&mut sim, Pace::Rest);
+    until(&mut sim, |sim| dry(sim) > 0);
+    sim.take_events();
+    sim
+}
+
+const WALK: Command = Command::SetPace { pace: Pace::Steady };
+const REST: Command = Command::SetPace { pace: Pace::Rest };
+
+#[test]
+fn whoever_walks_on_into_the_light_loses_less_than_whoever_stays_or_fights() {
+    let walks = price(woken, &[(10, WALK)]);
+    let fights = price(woken, &[(10, Command::Arms { on: true })]);
+    let stays = price(woken, &[]);
+    assert!(walks * 3 < fights * 2 && walks * 3 < stays * 2, "{walks} on the way, {fights} fighting, {stays} asleep");
+}
+
+#[test]
+fn whoever_wants_to_stay_there_stomps_first() {
+    let arrives = || {
+        let mut sim = dunes(120, 6);
+        until(&mut sim, |sim| sim.hud().war.blows.under_hooves > 1);
+        sim
+    };
+    let stomps = price(arrives, &[(1, Command::Stomp), (STOMP_RISE.cast_unsigned() + 4, REST)]);
+    let sleeps = price(arrives, &[(STOMP_RISE.cast_unsigned() + 4, REST)]);
+    assert!(stomps * 5 < sleeps * 4, "{stomps} after a stomp, {sleeps} without");
+}
+
+#[test]
+fn at_night_whoever_walks_leaves_them_behind_and_whoever_lies_there_has_visitors() {
+    let night = || {
+        let mut sim = dusk(-400, 900);
+        sim.sky.time = MIDNIGHT - 300;
+        go(&mut sim, Pace::Steady);
+        sim
+    };
+    let (walks, rests) = (price(night, &[]), price(night, &[(1, REST)]));
+    assert!(walks * 2 < rests, "{walks} on the way, {rests} asleep");
+}
+
+#[test]
+fn a_rest_is_worth_the_way_to_the_shade() {
+    // Tired in the sun: here, or under the ribs which are half a minute away.
+    let strong = |walks: bool| {
+        let mut sim = dunes(600, 0);
+        sim.beast.stamina = 350_000;
+        let pace = if walks { Pace::Steady } else { Pace::Rest };
+        let _ = sim.apply(&Command::SetPace { pace });
+        for tick in 1.. {
+            (sim.beast.satiety, sim.beast.anger) = (FULL, 0);
+            sim.step();
+            if walks && sim.beast.x == sim.route.marks[0].x.min(sim.beast.x) && land(&sim).out.is_some() {
+                let _ = sim.apply(&REST);
+            }
+            if sim.beast.stamina > 800_000 {
+                return (tick, land(&sim).value, sim.lands.desert.sunk);
+            }
+        }
+        unreachable!()
+    };
+    let ((walk, cool, _), (rest, hot, sunk)) = (strong(true), strong(false));
+    assert!(walk < rest && cool < hot && (hot > 800 || sunk), "{walk} ticks to {cool}, {rest} ticks to {hot}");
 }
