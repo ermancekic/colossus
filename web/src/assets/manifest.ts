@@ -2203,9 +2203,9 @@ export const wayside = spec({
     w: 84,
     h: 80,
     at: foot(84, 80),
-    tags: { idle: 4 },
+    tags: { idle: 4, shut: 1 },
     fill: '#2f8088',
-    note: 'A well with a lid and a lock. Beside it a man under a parasol turns the pages of a thick book.',
+    note: 'A well with a lid and a lock. Beside it a man under a parasol turns the pages of a thick book. shut: he has closed it, and one more name hangs under the parasol.',
   },
   sled: {
     file: 'wayside/sled',

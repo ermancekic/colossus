@@ -6,6 +6,7 @@ use crate::Sim;
 use crate::api::*;
 use crate::foes::{Aim, Foe};
 use crate::frame::Head;
+use crate::people::Act;
 use crate::raids::Plan;
 use crate::route::{Landmark, Leg, Site};
 use crate::sky::Front;
@@ -245,6 +246,35 @@ fn whoever_works_in_the_heat_drops_and_nobody_climbs_down_any_more() {
     assert!(below.contains(&first) || sim.people.iter().all(|person| person.place != Place::Ground));
     sim.lands.desert.heat = HEAT_KEEPS;
     assert_eq!(sim.site(site).and_then(|site| site.hindrance), Some(Hindrance::Heat));
+}
+
+#[test]
+fn two_of_us_carry_whoever_drops_up_here_to_bed() {
+    let mut sim = dunes(20_000, 0);
+    let id = sim.people[0].id;
+    for (turn, person) in sim.people.iter_mut().enumerate() {
+        (person.place, person.level, person.x) = (Place::Back, 0, 20_000 * turn as i32 - 90_000);
+        (person.job, person.act) = (None, Act::Stand { left: 900 });
+    }
+    sim.faint(id, FAINT_LEAVES);
+    let mut carried = 0;
+    let ticks = until(&mut sim, |sim| sim.person(id).unwrap().place == Place::Inside);
+    assert!(ticks > DOWN_TICKS as u32);
+    // The same once more, now with an eye on those who come.
+    let person = sim.people.iter_mut().find(|person| person.id == id).unwrap();
+    (person.place, person.x, person.life) = (Place::Back, 100_000, FULL);
+    sim.faint(id, FAINT_LEAVES);
+    for _ in 0..ticks + 200 {
+        let before = sim.person(id).unwrap().x;
+        run(&mut sim, 1);
+        let person = sim.person(id).unwrap();
+        let hands = sim.people.iter().filter(|other| matches!(other.act, Act::Carry { who, .. } if who == id)).count();
+        assert!(hands == 0 || hands == 2, "{hands}");
+        carried += u32::from(person.doing == Doing::Down && person.x != before && hands == 2);
+    }
+    assert!(carried > 10, "carried for {carried} ticks");
+    assert_eq!(sim.person(id).unwrap().place, Place::Inside);
+    assert!(sim.people.iter().all(|person| !matches!(person.act, Act::Carry { .. })));
 }
 
 #[test]

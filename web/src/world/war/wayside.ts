@@ -1,21 +1,33 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { clothes, foes, red, type SpriteSpec, war, wayside as art, woe } from '../../assets/manifest';
 import { CompanionSlot, Head, WaysideSlot } from '../../generated/layout';
-import { COMPANION_ACT, ENCOUNTER, ENDING, type Encounter, type Ending, WAYSIDE_STATE } from '../../generated/types';
+import {
+  COMPANION_ACT,
+  ENCOUNTER,
+  ENDING,
+  JOB,
+  type Encounter,
+  type Ending,
+  type Named,
+  WAYSIDE_STATE,
+} from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
 import type { Noises } from '../life/noises';
 import { approach, between, mix, scatter } from '../life/rows';
 import { clamp } from '../math';
 import type { Blood } from '../red/blood';
-import type { Moment, Scene } from '../scene';
+import type { Moment, Scene, TextureStore } from '../scene';
 import { Bent, type Piece } from './bent';
 import type { Bursts } from './bursts';
 import { Calf } from './calf';
 import type { Glow } from './glow';
 import { Procession } from './procession';
 import type { Shock } from './shock';
+import { Sails } from './sails';
 import { FALLS, REMAINS, SCENERY, type Figure, type Scenery } from './tales';
+import { Tow } from './tow';
+import { outfitOf } from './woe';
 
 const OVER = WAYSIDE_STATE.indexOf('over');
 const BUSY = WAYSIDE_STATE.indexOf('busy');
@@ -27,6 +39,20 @@ const FLIGHT_MS = 2600;
 const CALF_FLEES = 62;
 const LEAPS = 150;
 const HEART_MS = 9000;
+/** What goes on its way walks so many units per second, and steps as far while one picture of it is shown. */
+const GOES_ON = 13;
+const STEP = 5;
+/** Whatever comes towards us is where it wants to be when the beast stops this far before it. */
+const HALTS = 200;
+/** Farther than this from one tick to the next nothing goes along with us: it is another one. */
+const JUMPS = 40;
+/** Seconds two stand up there until the sand takes them, and how long it blows. */
+const SANDED_S = { stand: 4.5, blows: 1.6 } as const;
+/** Seconds until the sails are full, and the shade of the ship while they are: from its middle to that of the shade, and half of that. */
+const FILLS_S = 9;
+const SHIP_SHADE = { x: -300, half: 180 } as const;
+/** Units the sled lies behind the middle of the beast that pulls it, SLED_PLACE in the simulation, and how far off that is still a tight rope. */
+const TOWED = { at: 60, slack: 14 } as const;
 /** The shot at the stag: when both arrows are there, how long it rears and staggers, and when it lies. */
 const SHOT = { first: 260, second: 430, rears: 560, staggers: 860, lies: 1450 } as const;
 /** Pixels its legs fold under it, and how far the arrows come from. */
@@ -52,7 +78,7 @@ const isSpent = (ending: Ending | null): boolean =>
 interface Actor {
   readonly figure: Figure;
   readonly sprite: Sprite;
-  readonly clip: Clip;
+  readonly pose: (tag: string) => Clip;
   readonly dead: Texture | null;
 }
 
@@ -67,7 +93,7 @@ interface Crow {
 interface Stage {
   readonly kind: Encounter;
   /** World position. */
-  readonly x: number;
+  x: number;
   readonly scenery: Scenery;
   readonly box: Container;
   readonly body: Bent;
@@ -85,6 +111,16 @@ interface Stage {
   motes: number;
   /** Milliseconds until the bell sounds again. */
   strikes: number;
+  /** Way it has come on its own, for its steps. */
+  way: number;
+  readonly sails: Sails | null;
+  tow: Tow | null;
+  /** Units it is away from its place right now, and was when we met. */
+  away: number;
+  met: number;
+  /** Has not been shown yet. */
+  fresh: boolean;
+  readonly pose: (tag: string) => Clip;
   /** What comes down in the end, and for how long it has been falling. */
   falling: { readonly box: Container; ms: number } | null;
 }
@@ -98,6 +134,7 @@ export class Wayside {
   readonly #glow: Glow;
   readonly #shock: Shock;
   readonly #noises: Noises;
+  readonly #dead: () => Named | null;
   readonly #procession: Procession;
   /** Beyond the road and on our side of it. */
   readonly #far = new Container();
@@ -116,7 +153,16 @@ export class Wayside {
 
   constructor(
     scene: Scene,
-    parts: { effects: Effects; bursts: Bursts; blood: Blood; glow: Glow; shock: Shock; noises: Noises },
+    parts: {
+      effects: Effects;
+      bursts: Bursts;
+      blood: Blood;
+      glow: Glow;
+      shock: Shock;
+      noises: Noises;
+      /** The one of our dead whom the encounter is about. */
+      dead: () => Named | null;
+    },
   ) {
     this.#scene = scene;
     this.#effects = parts.effects;
@@ -125,6 +171,7 @@ export class Wayside {
     this.#glow = parts.glow;
     this.#shock = parts.shock;
     this.#noises = parts.noises;
+    this.#dead = parts.dead;
     this.#crowFly = clipOf(scene.textures, red.crow, 'fly');
     this.#crowSits = clipOf(scene.textures, red.crow, 'perch');
     this.#fire = clipOf(scene.textures, war.flames, 'big');
@@ -144,15 +191,18 @@ export class Wayside {
     const { current } = moment.frame;
     const row = current[Head.WaysideAt]!;
     const kind = current[Head.WaysideLen]! > 0 ? ENCOUNTER[current[row + WaysideSlot.Kind]!]! : null;
-    const x = current[row + WaysideSlot.X]! / 1000;
-    if (this.#stage && (kind !== this.#stage.kind || x !== this.#stage.x)) this.#clear();
+    const x = placeOf(moment);
+    if (this.#stage && (kind !== this.#stage.kind || Math.abs(x - this.#stage.x) > JUMPS)) this.#clear();
     if (!kind) return;
     this.#stage ??= this.#build(kind, x);
+    this.#stage.way += Math.abs(x - this.#stage.x);
+    this.#stage.x = x;
     const state = current[row + WaysideSlot.State];
     this.#attend(this.#stage, state === BUSY, moment);
     if (state === BUSY && kind === 'bell_rope')
       this.#pull(this.#stage, current[row + WaysideSlot.Choice]!, moment, step);
     const over = state === OVER;
+    this.#fill(this.#stage, state === BUSY ? current[row + WaysideSlot.Choice]! - 1 : -1, moment, step);
     const ending = over ? ENDING[current[row + WaysideSlot.Ending]! - 1]! : null;
     this.#play(this.#stage, ending, (current[row + WaysideSlot.Age]! + moment.frame.alpha) / 10, moment, step);
   }
@@ -190,8 +240,8 @@ export class Wayside {
     const { box, body, clip, leaving } = stage;
     const remains = ending ? REMAINS[ending] : 'all';
     const flees = remains === 'leaps';
-    const away = flees ? seconds * LEAPS : 0;
     const at = stage.x - beastX;
+    const away = this.#wander(stage, remains, at, seconds);
     const { left, right } = this.#scene;
     box.visible = at > left - 200 && at + away < right + 200;
     if (ending !== stage.ending) {
@@ -205,16 +255,25 @@ export class Wayside {
     box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
 
     body.view.visible = stage.kind !== 'calf' && remains !== 'nothing';
-    if (clip) body.show(frameAt((flees && leaving) || clip, clock));
+    const { breath, comes, then = {} } = stage.scenery;
+    const last = ending && then[ending] ? stage.pose(then[ending]) : null;
+    // Whatever goes on foot takes its steps with the way it covers.
+    const time = comes ? (clip!.length * stage.way) / (STEP * clip!.frames.length) : clock;
+    if (clip) body.show(frameAt((flees && leaving) || last || clip, time));
     body.view.x = this.#scene.groundX(stage.x + away) - box.x;
-    const { breath } = stage.scenery;
+    body.view.scale.x = remains === 'along' ? -1 : 1;
     if (breath && !flees) body.bend(0.8 * Math.sin(clock * 0.0011), 0, breath * Math.sin(clock * 0.0031));
     if (ending === 'stag_hunted') this.#shoot(stage, at, step);
-    const stayed = remains === 'all' || flees;
-    for (const { sprite, figure, clip: pose, dead } of stage.cast) {
-      sprite.visible = figure.after ? figure.after === ending : stayed;
+    if (remains === 'along') this.#tow(stage, moment);
+    const sanded = remains === 'sand' && seconds > SANDED_S.stand;
+    if (sanded && seconds < SANDED_S.stand + SANDED_S.blows) this.#blow(stage, at);
+    const stayed = remains === 'all' || flees || (remains === 'sand' && !sanded);
+    for (const { sprite, figure, pose, dead } of stage.cast) {
+      const { after, joins, then = {}, tag } = figure;
+      sprite.visible = after ? after === ending : stayed && (!joins || (ending !== null && joins.includes(ending)));
       if (!sprite.visible) continue;
-      sprite.texture = figure.after && dead ? dead : frameAt(pose, clock + figure.x * 70);
+      const clip = pose((ending && then[ending]) || tag);
+      sprite.texture = after && dead ? dead : frameAt(clip, clock + 300 * (figure.x & 7));
       sprite.anchor.copyFrom(sprite.texture.defaultAnchor!);
     }
     for (const crow of stage.crows) this.#perch(crow, at, clock, step);
@@ -233,6 +292,65 @@ export class Wayside {
     this.#shine(stage, ending, at + away, clock);
     this.#give(stage, ending, at + away, step);
   }
+
+  /** Units from its place to where it is right now: some come towards us, and some go on their way. */
+  #wander(stage: Stage, remains: (typeof REMAINS)[Ending], at: number, seconds: number): number {
+    const { comes = 0 } = stage.scenery;
+    if (remains === 'leaps') return seconds * LEAPS;
+    if (!comes || remains === 'along') return 0;
+    const before = stage.away;
+    if (remains === 'goes on') {
+      if (stage.ending === null) stage.met = seconds > TURNS_S ? 0 : before;
+      stage.away = stage.met - seconds * GOES_ON;
+    } else stage.away = comes * Math.max(0, at - HALTS);
+    stage.way += Math.abs(stage.away - before);
+    return stage.away;
+  }
+
+  /** The sled is behind a rope now, and he who has pulled it sits on it until the border. */
+  #tow(stage: Stage, { beastX, speed }: Moment): void {
+    stage.tow ??= new Tow(this.#scene.textures, stage.box);
+    const beast = beastX - stage.x;
+    stage.tow.update(
+      beast,
+      beast < TOWED.at + TOWED.slack,
+      Math.abs(beast - TOWED.at) < TOWED.slack,
+      speed > 0 && stage.way % 14 < 7 ? 1 : 0,
+    );
+  }
+
+  /** A gust takes the crest of the dune, and whoever stood there. */
+  #blow({ cast }: Stage, at: number): void {
+    for (const { figure } of cast) {
+      this.#effects.sand(at + figure.x, (figure.y ?? 0) - between(0, 14), 34, 3);
+      if (Math.random() < 0.3) this.#bursts.dust(at + figure.x, (figure.y ?? 0) - 6, 40, 1);
+    }
+  }
+
+  /** Nobody feels any wind, but the sails fill, and the shade of the ship reaches as far as us. */
+  #fill(stage: Stage, choice: number, { beastX, speed, clock }: Moment, step: number): void {
+    const { sails, scenery, ending, body } = stage;
+    if (!sails) return;
+    const waits = choice === scenery.sails!.choice && speed === 0;
+    const full = sails.full > 0;
+    // Whoever loads a journey finds them as they were left.
+    const lasts = stage.fresh ? 1 : FILLS_S * 1000;
+    sails.update(
+      waits || ending === scenery.sails!.ending ? 1 : 0,
+      stage.fresh ? 1 : step,
+      lasts,
+      clock,
+      this.#scene.calm,
+    );
+    stage.fresh = false;
+    if (sails.full > 0 !== full) body.lose(full ? [] : scenery.sails!.pieces);
+    this.#shaded = approach(this.#shaded, waits ? 1 : 0, step / (0.6 * FILLS_S * 1000));
+    const { x, half } = SHIP_SHADE;
+    const there = this.#shaded > 0 && Math.abs(stage.x - beastX) < 900;
+    this.#scene.shade.other = there ? { x: stage.x + x, half, depth: this.#shaded, strips: false } : null;
+  }
+  /** How far the shade of the ship has come, 0..1. */
+  #shaded = 0;
 
   /** A burnt cart gives light and smoke like a burning village, a smashed shrine neither. */
   #shine({ scenery: { lights = [] } }: Stage, ending: Ending | null, at: number, clock: number): void {
@@ -310,6 +428,15 @@ export class Wayside {
       case 'bell_cut':
         stage.falling = this.#cut(stage, FALLS.bell_cut!);
         break;
+      case 'dune_stayed':
+      case 'dune_waved':
+        this.#effects.sand(at + 4, -78, 26, 8);
+        break;
+      case 'sled_turned':
+        this.#effects.dust(at, 2, 80, 14);
+        break;
+      case 'ship_stripped':
+      case 'ship_stirred':
       case 'book_stripped':
       case 'stable_stripped':
         this.#bursts.scraps(at, -30, 60, 9, 130);
@@ -465,6 +592,8 @@ export class Wayside {
     const clip = scenery.tag ? clipOf(textures, scenery.art, scenery.tag) : null;
     const body = new Bent(clip ? clip.frames[0]! : textures.one(scenery.art));
     box.addChild(body.view);
+    const sails = scenery.sails ? new Sails(textures, scenery.art, scenery.sails.pieces) : null;
+    if (sails) box.addChild(sails.view);
     const flames = scenery.art === art.plagueCart ? [-20, 2, 18] : [];
     return {
       kind,
@@ -504,25 +633,59 @@ export class Wayside {
       motes: 0,
       strikes: 0,
       falling: null,
+      way: 0,
+      sails,
+      tow: null,
+      away: 0,
+      met: 0,
+      fresh: true,
+      pose: posesOf(textures, scenery.art),
     };
   }
 
   #enter(figure: Figure, box: Container): Actor {
     const { textures } = this.#scene;
     const clan = (foes as Readonly<Record<string, SpriteSpec>>)[figure.who];
-    const everyday = clan ?? clothes[figure.who]!;
-    const spec = figure.tag in everyday.tags! ? everyday : woe[figure.who]!;
-    const clip = clipOf(textures, spec, figure.tag);
-    const sprite = box.addChild(new Sprite(clip.frames[0]));
+    const dead = figure.ours ? this.#dead() : null;
+    const ours = dead && outfitOf(dead.trade ? 1 + JOB.indexOf(dead.trade) : 0, dead.look);
+    const everyday = ours?.daily ?? clan ?? clothes[figure.who]!;
+    const grim = ours?.woe ?? clan ?? woe[figure.who]!;
+    const [daily, other] = [posesOf(textures, everyday), posesOf(textures, grim)];
+    const pose = (tag: string) => (tag in everyday.tags! ? daily : other)(tag);
+    const sprite = box.addChild(new Sprite(pose(figure.tag).frames[0]));
     sprite.position.set(figure.x, figure.y ?? 3);
     sprite.scale.x = figure.dir;
-    return { figure, sprite, clip, dead: textures.tag(clan ?? woe[figure.who]!, 'dead')[0]! };
+    return { figure, sprite, pose, dead: textures.tag(grim, 'dead')[0]! };
   }
 
   #clear(): void {
     this.#scene.omens.dreams = false;
+    this.#scene.shade.other = null;
+    this.#shaded = 0;
     this.#stage?.box.destroy({ children: true });
     this.#stage = null;
     this.#stray.sprite.visible = false;
   }
+}
+
+/** World position of what stands there, between two ticks: some of it moves. */
+function placeOf({ frame: { current, previous, alpha } }: Moment): number {
+  const to = current[current[Head.WaysideAt]! + WaysideSlot.X]!;
+  const from = previous[Head.WaysideLen]! > 0 ? previous[previous[Head.WaysideAt]! + WaysideSlot.X]! : to;
+  return (Math.abs(to - from) > 1000 * JUMPS ? to : mix(from, to, alpha)) / 1000;
+}
+
+/** The animations of a picture, each cut only once. One without the tag stands still. */
+function posesOf(textures: TextureStore, spec: SpriteSpec): (tag: string) => Clip {
+  const clips = new Map<string, Clip>();
+  return (tag) => {
+    let clip = clips.get(tag);
+    if (!clip) {
+      const [first] = Object.keys(spec.tags ?? {});
+      const known = clipOf(textures, spec, tag in (spec.tags ?? {}) ? tag : first!);
+      clip = tag in (spec.tags ?? {}) ? known : { ...known, frames: [known.frames[0]!], ends: [known.length] };
+      clips.set(tag, clip);
+    }
+    return clip;
+  };
 }

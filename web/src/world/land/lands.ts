@@ -3,7 +3,7 @@
  * nothing can be forgotten. Whoever draws something of a landscape reads it
  * from here. What a landscape gives and demands is a matter of the simulation.
  */
-import { desert, fx, highland, landExtras, meadow, ruins, type SpriteSpec } from '../../assets/manifest';
+import { bones, desert, fx, highland, landExtras, meadow, ruins, type SpriteSpec } from '../../assets/manifest';
 import { BIOME, type Biome } from '../../generated/types';
 import type { TextureStore } from '../scene';
 import type { Color } from './backdrop';
@@ -62,6 +62,8 @@ export interface Landscape {
   readonly leaves: number;
   /** So many fireflies dance in its nights. */
   readonly fireflies: number;
+  /** Stands right behind its border and tells without a word what became of those who came here before us. */
+  readonly board: SpriteSpec | null;
 }
 
 const PLAIN = [0xffffff];
@@ -83,6 +85,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     bolters: [{ art: fx.hare, count: 2, tints: PLAIN }],
     leaves: 0.9,
     fireflies: 18,
+    board: null,
   },
   highland: {
     art: highland,
@@ -98,6 +101,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     bolters: [],
     leaves: 0.9,
     fireflies: 0,
+    board: null,
   },
   ruins: {
     art: ruins,
@@ -121,6 +125,7 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     bolters: [{ art: fx.cat, count: 2, tints: PLAIN }],
     leaves: 0,
     fireflies: 0,
+    board: null,
   },
   desert: {
     art: desert,
@@ -131,11 +136,20 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.54, 0.54, 0.8], tint: [0.92, 0.98, 1.08], trace: [0, 0.02, 0.05] },
     shine: 0,
     litter: 0xffffff,
-    near: GRASSES,
+    near: {
+      rare: [
+        // Washing on a line between two ribs, a skull with bells, and a kite in the thorns: one after the other.
+        { from: 66, to: 196, every: 3, nth: 0 },
+        { from: 311, to: 420, every: 3, nth: 1 },
+        { from: 468, to: 649, every: 3, nth: 2 },
+      ],
+      lower: 32,
+    },
     flutterers: [],
-    bolters: [{ art: fx.lizard, count: 2, tints: PLAIN }],
+    bolters: [{ art: fx.lizard, count: 3, tints: PLAIN }],
     leaves: 0,
     fireflies: 0,
+    board: bones.sign,
   },
 };
 

@@ -3,7 +3,7 @@
  * per `FoeKind`, so that nothing can be forgotten. The numbers of a fight are a
  * matter of the simulation.
  */
-import { foes, red, type SpriteSpec } from '../../assets/manifest';
+import { bones, foes, red, type SpriteSpec } from '../../assets/manifest';
 import { FOE_KIND, type FoeAct, type FoeKind } from '../../generated/types';
 
 /**
@@ -11,8 +11,9 @@ import { FOE_KIND, type FoeAct, type FoeKind } from '../../generated/types';
  * runs on with time. `once`: from the beginning of the act, then the last
  * frame stays. `back`: the same from the last frame to the first. `still`: only
  * the first frame. `poised`: the last one, and now and then the one before it.
+ * `stirs`: the first one, and now and then all the others.
  */
-export type Play = 'step' | 'loop' | 'once' | 'back' | 'still' | 'poised';
+export type Play = 'step' | 'loop' | 'once' | 'back' | 'still' | 'poised' | 'stirs';
 
 const PLAYS: Partial<Record<FoeAct, Play>> = {
   walk: 'step',
@@ -79,6 +80,16 @@ interface Bell {
   readonly wakes: readonly number[];
 }
 
+/** Somebody who lies in the sand and turns to dust in the sun. */
+interface Sand {
+  /** What is to be seen of them while they lie there. */
+  readonly mound: SpriteSpec;
+  /** Their left eye from the feet, looking to the right: on their feet, and under the mound. At night there is nothing else to be seen of them. */
+  readonly eyes: { readonly up: readonly [x: number, y: number]; readonly under: readonly [x: number, y: number] };
+  /** Milliseconds at which each picture of their end is over. */
+  readonly crumbles: readonly number[];
+}
+
 /** What else is needed of those whom foes.ts draws. */
 export interface FigureLook extends FoeLook {
   /** Shown for every act that has neither a tag of its name nor an entry in `acts`: how it gets about. */
@@ -127,6 +138,7 @@ export interface FigureLook extends FoeLook {
   readonly sack: boolean;
   /** Climbs up on a rope with a hook. */
   readonly hooks: boolean;
+  readonly sand: Sand | null;
 }
 
 /** These have code of their own: the pack in red/hounds.ts, the wyrm in wyrm.ts. */
@@ -170,6 +182,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: true,
     hooks: true,
+    sand: null,
   },
   archer: {
     art: [foes.archer],
@@ -195,6 +208,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: null,
   },
   butcher: {
     art: [foes.butcher],
@@ -220,6 +234,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: null,
   },
   cart: {
     art: [foes.cart],
@@ -246,6 +261,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: null,
   },
   crow: {
     art: [foes.crow],
@@ -271,6 +287,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: null,
   },
   troll: {
     art: [foes.troll],
@@ -296,6 +313,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: null,
   },
   wyrm: {
     art: [foes.wyrm],
@@ -334,6 +352,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     ],
     sack: false,
     hooks: false,
+    sand: null,
   },
   ringer: {
     art: [foes.ringer],
@@ -365,6 +384,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: null,
   },
   dry: {
     // The second picture is the one that has drunk.
@@ -377,7 +397,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     pool: null,
     sheds: null,
     usual: 'walk',
-    acts: { fight: 'strike', hurt: 'fall', lie: 'rise' },
+    acts: { fight: 'strike', hurt: 'fall' },
     releases: {},
     stride: 4.6,
     flies: false,
@@ -391,6 +411,12 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     candle: null,
     sack: false,
     hooks: false,
+    sand: {
+      mound: bones.mound,
+      eyes: { up: [1, -12], under: [-4, -4] },
+      // As long as the rules give them.
+      crumbles: [160, 400, 680, 940, 1200],
+    },
   },
 };
 
@@ -411,7 +437,11 @@ export const specOf = (kind: FoeKind, look: number): SpriteSpec => {
   return art[look % art.length]!;
 };
 
-export function tagOf({ art, acts, usual }: FigureLook, act: FoeAct, picture = 0): { tag: string; play: Play } {
+/** The tag of the mound among the pictures of whoever lies under it. */
+export const MOUND = 'mound';
+
+export function tagOf({ art, acts, usual, sand }: FigureLook, act: FoeAct, picture = 0): { tag: string; play: Play } {
+  if (act === 'lie' && sand) return { tag: MOUND, play: 'stirs' };
   const name = acts[act] ?? act;
   const tag = name in art[picture]!.tags! ? name : usual;
   // Whoever has no picture for standing stops in the middle of a step, and whoever has none for listening leans forward.

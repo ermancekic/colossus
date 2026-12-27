@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { foes as art } from '../../assets/manifest';
+import { foes as art, type SpriteSpec } from '../../assets/manifest';
 import { FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
 import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind, type Place } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
@@ -10,12 +10,14 @@ import { atDoor } from '../life/street';
 import type { Town } from '../life/town';
 import { mixColor, smoothstep } from '../math';
 import type { Blood } from '../red/blood';
-import type { Moment, Scene } from '../scene';
+import type { Moment, Scene, TextureStore } from '../scene';
 import type { Bursts } from './bursts';
+import { Eyes } from './eyes';
 import { Candles, candlestick, heldAt } from './candles';
 import { Edges, moonlit, threatening } from './edges';
-import { FIGURES, figureOf, FOE_LOOKS, specOf, tagOf, type FigureLook, type Play } from './foe-looks';
+import { FIGURES, figureOf, FOE_LOOKS, MOUND, specOf, tagOf, type FigureLook, type Play } from './foe-looks';
 import { Glow } from './glow';
+import { Heaps } from './heaps';
 import type { Hooks } from './hooks';
 import { Places, type Spot } from './place';
 import type { Shock } from './shock';
@@ -60,6 +62,17 @@ const FORWARD = { lane: 5, order: 1, speed: 6 } as const;
 const CRUMBLES = 26;
 /** Whoever listens stands still for so many milliseconds and leans forward in the last of them. */
 const LEANS = { every: 5200, lasts: 1100 } as const;
+/** A mound stirs so often, and all the time while the beast stands right beside it. */
+const STIRS_MS = 5600;
+const BESIDE = 150;
+/** Milliseconds between two handfuls of dust from whoever the sun shines on, and from whoever falls to pieces. */
+const WITHERS_MS = [170, 45] as const;
+/** Units from the beast at which the night gives them up, first a shape and then all of them. */
+const LOOMS = [210, 330] as const;
+/** Milliseconds for which the first light burns on them. */
+const BURNS_MS = 500;
+const WHITE_HOT = 0xfff6d8;
+const GLEAM = 0xffe9a0;
 /** Milliseconds for which the last watchman lifts his lamp to those he lets pass. */
 const GREETS_MS = 2600;
 /** What flies off under a blow: how far around, how much and how hard. */
@@ -187,6 +200,8 @@ export class Foes {
   #moonlight: Edges | null = null;
   readonly #torches: Torches;
   readonly #candles: Candles;
+  readonly #eyes: Eyes;
+  readonly #heaps: Heaps;
   readonly #stick: Texture;
   readonly #spot: Spot = { x: 0, y: 0 };
   readonly #views: Views<View>;
@@ -221,6 +236,8 @@ export class Foes {
     );
     this.#torches = new Torches(scene);
     this.#candles = new Candles(scene);
+    this.#eyes = new Eyes(scene);
+    this.#heaps = new Heaps(scene, town, parts.effects);
     this.#stick = candlestick(scene.textures);
     const box = () => new Container({ sortableChildren: true });
     this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
@@ -240,11 +257,16 @@ export class Foes {
         skips: (buffer, row) => buffer[row + FoeSlot.Kind] === HOUND,
       },
       (buffer, row, id) => this.#make(buffer, row, id),
-      (view) => view.root.destroy({ children: true }),
+      (view) => {
+        if (view.act === 'crumble') this.#leaveHeap(view);
+        view.root.destroy({ children: true });
+      },
     );
   }
 
   update(moment: Moment, step: number): void {
+    this.#beastX = moment.beastX;
+    this.#rests = moment.speed === 0;
     this.#hostile = moment.frame.current[Head.FoesLen]! > 0;
     if (this.#hostile && this.#scene.hours.dark > 0) {
       this.#moonlight ??= new Edges(
@@ -259,6 +281,8 @@ export class Foes {
     });
     this.#torches.settle();
     this.#candles.settle();
+    this.#eyes.settle();
+    this.#heaps.update(moment, step);
     this.#lamps.settle();
   }
 
@@ -281,6 +305,9 @@ export class Foes {
     return this.#hostile;
   }
   #hostile = false;
+  #beastX = 0;
+  /** The beast stands. */
+  #rests = false;
 
   /** The decisive moment of what it does: it has shot, thrown or struck. */
   release(id: number): void {
@@ -336,6 +363,8 @@ export class Foes {
     this.#moonlight?.destroy();
     this.#torches.destroy();
     this.#candles.destroy();
+    this.#eyes.destroy();
+    this.#heaps.destroy();
     this.#stick.destroy();
     this.#lamps.destroy();
   }
@@ -376,6 +405,37 @@ export class Foes {
     if (view.look.bell) this.#ring(view, view.look.bell, age, moment.clock);
     if (view.look.candle) this.#holdCandle(view, moment);
     if (view.sack) view.sack.visible = current[row + FoeSlot.Carry]! > 0;
+    if (view.look.sand) this.#wither(view, view.look.sand, moment.clock, step);
+  }
+
+  /** In the sun they turn to dust, and at night nobody sees more of them than their eyes. */
+  #wither(view: View, { eyes }: NonNullable<FigureLook['sand']>, clock: number, step: number): void {
+    const { x, y, act, age, root, body, direction, look, id } = view;
+    const { shade, hours } = this.#scene;
+    const lies = act === 'lie';
+    if (!lies && !shade.covers(x, -y)) {
+      view.leaves -= step;
+      if (view.leaves <= 0) {
+        view.leaves = WITHERS_MS[act === 'crumble' ? 1 : 0];
+        this.#effects.sand(root.x, root.y - look.middle, 12, act === 'crumble' ? 3 : 1);
+      }
+    }
+    if (act === 'crumble' && age < BURNS_MS) {
+      this.#lamps.shine(root.x, root.y - look.middle, 26, WHITE_HOT, 0.8 * (1 - age / BURNS_MS));
+    }
+    const hidden = view.place === 'ground' ? hours.night * smoothstep(LOOMS[0], LOOMS[1], Math.abs(x)) : 0;
+    body.alpha = 1 - 0.9 * hidden;
+    view.rim.alpha *= 1 - hidden;
+    if (hours.night === 0 || view.place !== 'ground') return;
+    const [left, up] = lies ? eyes.under : eyes.up;
+    // Close by one sees who they are, but the eyes still give back the light of our lamps.
+    const from = root.x + direction * left - (direction < 0 ? 3 : 0);
+    this.#eyes.open(id, from, root.y + up, hours.night * (0.45 + 0.55 * hidden), clock);
+    if (hidden > 0) this.#lamps.shine(from + 2, root.y + up, 7, GLEAM, 0.4 * hidden);
+  }
+
+  #leaveHeap({ clips, place, x, lane, direction }: View): void {
+    this.#heaps.leave(clips.get('crumble')!.frames.at(-1)!, place, x, lane, direction, this.#beastX);
   }
 
   /** Out of the dark of a door and down to the road, or back. `x`: where they are on the ground, `null` elsewhere. */
@@ -481,6 +541,12 @@ export class Foes {
     const asleep = act === 'sleepwalk' || act === 'rise' || (act === 'lie' && dreamt);
     view.dreams = view.look.candle !== null && !view.hostile && asleep;
     if (dreamt && view.hostile) this.#startle(view);
+    if (act === 'crumble') this.#effects.dust(view.x, view.y - 6, 20, 7);
+    // The whole mound breaks open.
+    if (view.look.sand && act === 'rise') {
+      this.#bursts.dust(view.x, view.lane, 44, 9);
+      this.#bursts.rubble('sand', view.x, view.lane, 36, 16, 90);
+    }
   }
 
   /** `at`: where it is on its own way, so that the beast does not move its feet. */
@@ -555,7 +621,9 @@ export class Foes {
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
     root.scale.x = tumbles ? 1 : view.direction;
     const { dark, night } = this.#scene.hours;
-    view.rim.visible = dark > 0 && (place === 'ground' || look.flies);
+    // Under the sand there is nobody to be seen, and nothing to draw an edge around.
+    const buried = view.tag === MOUND;
+    view.rim.visible = dark > 0 && (place === 'ground' || look.flies) && !buried;
     if (view.rim.visible) {
       put(view.rim, this.#moonlight!.around(texture));
       view.rim.alpha = dark * (1 - view.inside);
@@ -564,10 +632,11 @@ export class Foes {
     }
     if (!view.edge) return;
     view.edge.visible =
-      inTown ||
-      (look.edge === 'door' && view.hostile) ||
-      (look.edge === 'legs' && Math.abs(x) < AT_LEGS) ||
-      (look.edge === 'dive' && (view.act === 'dive' || view.act === 'peck'));
+      !buried &&
+      (inTown ||
+        (look.edge === 'door' && view.hostile) ||
+        (look.edge === 'legs' && Math.abs(x) < AT_LEGS) ||
+        (look.edge === 'dive' && (view.act === 'dive' || view.act === 'peck')));
     if (view.edge.visible) put(view.edge, this.#edges.around(texture));
   }
 
@@ -608,6 +677,10 @@ export class Foes {
         return frames.at((clock + view.id * 170) % LEANS.every < LEANS.lasts ? -2 : -1)!;
       case 'loop':
         return frameAt(clip, clock + view.id * 170);
+      case 'stirs': {
+        const every = this.#rests && Math.abs(view.x) < BESIDE ? clip.length : STIRS_MS;
+        return frameAt(clip, Math.max(0, ((clock + view.id * 1700) % every) - every + clip.length));
+      }
     }
   }
 
@@ -634,8 +707,14 @@ export class Foes {
     let clips = this.#clips.get(spec.file);
     if (!clips) {
       const cut = Object.keys(spec.tags!).map((tag) => [tag, clipOf(this.#scene.textures, spec, tag)] as const);
-      const wakes = figureOf(kind)?.bell?.wakes;
-      clips = new Map(cut.map(([tag, clip]) => [tag, tag === 'wake' && wakes ? pacedBy(clip, wakes) : clip]));
+      const figure = figureOf(kind);
+      const paces: Readonly<Record<string, readonly number[] | undefined>> = {
+        wake: figure?.bell?.wakes,
+        crumble: figure?.sand?.crumbles,
+      };
+      const paced = cut.map(([tag, clip]) => [tag, paces[tag] ? pacedBy(clip, paces[tag]) : clip] as const);
+      const mound = figure?.sand ? [[MOUND, moundOf(this.#scene.textures, figure.sand.mound)] as const] : [];
+      clips = new Map([...paced, ...mound]);
       this.#clips.set(spec.file, clips);
     }
     return clips;
@@ -644,6 +723,13 @@ export class Foes {
 
 /** The same pictures, each shown until its own moment. */
 const pacedBy = (clip: Clip, ends: readonly number[]): Clip => ({ ...clip, ends, length: ends.at(-1)! });
+
+/** Still for a moment, and then it stirs. */
+function moundOf(textures: TextureStore, mound: SpriteSpec): Clip {
+  const [still, stir] = [clipOf(textures, mound, 'still'), clipOf(textures, mound, 'stir')];
+  const ends = [still.length, ...stir.ends.map((end) => still.length + end)];
+  return { frames: [...still.frames, ...stir.frames], ends, length: ends.at(-1)! };
+}
 
 /** Time on the clip of an act that is played once: waits before the decisive frame until its moment comes. */
 function released({ look, act, age, released }: View, { ends }: Clip): number {

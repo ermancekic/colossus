@@ -16,13 +16,14 @@ export interface ArchShape {
   readonly near: Place;
   readonly far: Place;
   readonly span: Place;
+  /** What is left of the near pillar while it would be in the way. */
+  readonly ghost: number;
 }
 
-const STONE: ArchShape = { near: { x: -30, y: 13 }, far: { x: 70, y: -5 }, span: { x: 0, y: -319 } };
+const STONE: ArchShape = { near: { x: -30, y: 13 }, far: { x: 70, y: -5 }, span: { x: 0, y: -319 }, ghost: 0.3 };
 /** Half of its width, with some room. */
 const REACH = 140;
-/** What is left of the near pillar while it would be in the way, and how fast it goes. */
-const GHOST = 0.3;
+/** How fast it goes. */
 const FADE_MS = 300;
 /** Units from the beast's centre to its tail and to where its head begins. Its muzzle is where it carries it. */
 const TAIL = -205;
@@ -69,11 +70,11 @@ export class Arch {
     for (const part of parts) part.visible = visible;
     if (!visible) return;
     const x = this.#scene.groundX(worldX);
-    const { near, far, span } = this.#shape;
+    const { near, far, span, ghost } = this.#shape;
     this.#near.position.set(x + near.x, near.y);
     this.#far.position.set(x + far.x, far.y);
     this.span.position.set(x + span.x, span.y);
-    const goal = this.#isInTheWay(worldX - moment.beastX + near.x, moment) ? GHOST : 1;
+    const goal = this.#isInTheWay(worldX - moment.beastX + near.x, moment) ? ghost : 1;
     this.#near.alpha = approach(this.#near.alpha, goal, moment.realDt / FADE_MS);
     for (const part of parts) part.tint = tints.wayside;
   }

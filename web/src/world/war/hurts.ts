@@ -24,6 +24,8 @@ export class Hurts {
   /** Permille of health and milliseconds until the next drop, by resident. */
   readonly #health = new Map<number, number>();
   readonly #drips = new Map<number, number>();
+  /** Those whom the heat has got, not a blade: they do not bleed until they are well again. */
+  readonly #faint = new Set<number>();
   #clash = 0;
 
   constructor(parts: { people: People; blood: Blood; bursts: Bursts; foes: Foes; noises: Noises }) {
@@ -32,6 +34,11 @@ export class Hurts {
     this.#bursts = parts.bursts;
     this.#foes = parts.foes;
     this.#noises = parts.noises;
+  }
+
+  /** Somebody has dropped without a blow. */
+  faint(id: number): void {
+    this.#faint.add(id);
   }
 
   update({ frame: { current } }: Moment, step: number): void {
@@ -43,7 +50,8 @@ export class Hurts {
       const health = current[row + ResidentSlot.Health]!;
       const before = this.#health.get(id) ?? health;
       this.#health.set(id, health);
-      if (health >= BLEEDS && health >= before) continue;
+      if (health >= BLEEDS) this.#faint.delete(id);
+      if ((health >= BLEEDS && health >= before) || this.#faint.has(id)) continue;
       const person = this.#people.get(id);
       if (!person?.shown) continue;
       if (before - health >= BLOW) this.#blood.splash(person.x, person.y - 8, Math.min(1, (before - health) / 380));

@@ -1,6 +1,9 @@
 import type { Texture } from 'pixi.js';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 
+/** So many pieces can be missing at most. */
+const PIECES = 5;
+
 /**
  * A tall picture that bends: its foot stays, every row above it slides
  * sideways by whole pixels, the higher the further. So a drawn beast breathes,
@@ -18,8 +21,8 @@ uniform vec3 uPose;
 uniform vec3 uTint;
 /** Pixels its foot has sunk into the ground. */
 uniform float uSunk;
-/** Two pieces of the picture that are gone: left, top, right, bottom. */
-uniform vec4 uGone[2];
+/** Pieces of the picture that are gone: left, top, right, bottom. */
+uniform vec4 uGone[${PIECES}];
 void main() {
   vec2 at = floor(vPixel);
   if (uSunk > 0.0) {
@@ -31,7 +34,7 @@ void main() {
   at.x -= floor(uPose.x * high * high + uPose.y * sin(3.14159 * high) + 0.5);
   vec2 cell = at + uAnchor;
   if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, uFrame.zw))) discard;
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < ${PIECES}; i++) {
     if (all(greaterThanEqual(cell, uGone[i].xy)) && all(lessThan(cell, uGone[i].zw))) discard;
   }
   finalColor = texelFetch(uAtlas, ivec2(uFrame.xy + cell), 0) * vec4(uTint, 1.0) * uColor;
@@ -54,7 +57,7 @@ export class Bent {
       uPose: { value: new Float32Array(3), type: 'vec3<f32>' },
       uTint: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
       uSunk: { value: 0, type: 'f32' },
-      uGone: { value: new Float32Array(8), type: 'vec4<f32>', size: 2 },
+      uGone: { value: new Float32Array(4 * PIECES), type: 'vec4<f32>', size: PIECES },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -87,7 +90,7 @@ export class Bent {
     this.#uniforms.uSunk = Math.round(pixels);
   }
 
-  /** From now on these pieces are missing: left, top, right, bottom in the picture. Two at most. */
+  /** From now on these pieces are missing: left, top, right, bottom in the picture. */
   lose(pieces: readonly Piece[]): void {
     this.#uniforms.uGone.fill(0).set(pieces.flat());
   }
