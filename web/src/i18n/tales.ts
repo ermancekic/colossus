@@ -343,7 +343,7 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   sled_asked: () =>
     'So the old one told us who waits on the road, and where it splits. And then, because we had asked, what it is like in the valley. Nobody sang that evening.',
   sled_turned: ({ joined }) =>
-    `${all(joined)} sat on the sled, looking back the way we had come, and let us pull. “I will walk again tomorrow,” the old one said, and then: “If it is all the same to you.”`,
+    `${all(joined)} sat on the sled, looking back the way we had come, and let us pull. “If it is all the same to you, I will walk again tomorrow,” the old one said.`,
   sled_passed: () => 'We looked back three times. The sled did not.',
 
   ship_stripped: () =>

@@ -847,9 +847,6 @@ export const t = {
       // Nobody should fight these two.
       if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
       if (kind === 'ringer') return t.war.answer(null);
-      // The sun does it for us.
-      if (kind === 'dry')
-        return lies ? 'It can hardly help. Call to arms (M).' : 'Walk on (E). They cannot follow into the light.';
       if (lies && kind === 'butcher') return kick;
       if (lies && kind !== 'hound' && kind !== 'crow')
         return armed ? 'Feed it (F), so that it gets up sooner.' : 'It can hardly help. Call to arms (M).';
@@ -873,6 +870,8 @@ export const t = {
           return 'Roar (T) when they are close.';
         case 'troll':
           return strong ? 'Toss it (V), or hurry past (R).' : 'Toss it (V) when it is close.';
+        case 'dry':
+          return 'Walk on (E), out into the light.';
         case 'wyrm':
           return 'Toss it (V) when it rears back.';
       }

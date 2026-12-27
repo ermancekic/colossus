@@ -32,7 +32,9 @@ describe.each(FOE_KIND)('the pictures of the %s', (kind) => {
   const { art } = FOE_LOOKS[kind];
 
   test('are the same for all its looks, and one of them is its end', () => {
-    for (const look of art) expect(tagsOf(look)).toEqual(tagsOf(art[0]));
+    // Whoever of the Dry has drunk does not lie down in the sand again.
+    const first = tagsOf(art[0]).filter((tag) => kind !== 'dry' || tag !== 'rise');
+    for (const look of art.slice(1)) expect(tagsOf(look)).toEqual(first);
     const ends = tagsOf(art[0]).filter((tag) => ['die', 'wreck', 'crushed'].includes(tag));
     expect(ends, `${art[0].file} has no tag "die" or "wreck"`).toHaveLength(1);
   });
