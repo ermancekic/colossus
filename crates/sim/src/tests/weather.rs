@@ -374,7 +374,7 @@ fn with_and_without_weather_the_world_is_the_same() {
         road
     };
     let mut compared = 0;
-    for seed in 0..12 {
+    for seed in 0..20 {
         // Where the people do not come through, it ends earlier.
         for (clear, weather) in world(true, seed).iter().zip(&world(false, seed)) {
             assert_eq!(clear, weather, "world {seed}");
