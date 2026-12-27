@@ -127,7 +127,8 @@ impl Sim {
     /// What would bring an exhausted beast to its feet sooner.
     fn helps(&self) -> Vec<Help> {
         let beast = &self.beast;
-        if beast.motion != BeastMotion::Exhausted {
+        // In the heat nothing helps but the time.
+        if beast.motion != BeastMotion::Exhausted || self.lies_for() > 0 {
             return Vec::new();
         }
         let possible = |help: &Help| match help {

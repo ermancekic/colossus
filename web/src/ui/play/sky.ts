@@ -98,6 +98,10 @@ export class Sky {
   #wyrmSlain = false;
   /** They have lost us, and nobody had to win. */
   #lostUs = false;
+  /** So many of them the light has turned to dust. */
+  #dust = 0;
+  /** It was the light of the morning, and that has been told. */
+  #swept = false;
   /** Who has died since the night fell, and whether nobody has left us either. `null`: we have not seen it fall. */
   #night: { dead: string[]; whole: boolean } | null = null;
   /** It is dark, and nobody has said yet how many we are. */
@@ -262,12 +266,18 @@ export class Sky {
         return this.say({ line: t.events.ringer_answered([event], beast), more: t.sky.watch }, ROOM.fight, false);
       case 'dry_rise':
         return this.say({ line: t.events.dry_rise([event], beast), dark: true }, ROOM.fight, false);
+      case 'dry_crumbles':
+        this.#dust++;
+        return;
+      case 'beast_sinks':
+        return this.say({ line: t.events.beast_sinks([event], beast), dark: true }, ROOM.fight, false);
       case 'raid_begins':
         this.#takeBack();
         this.#begun = true;
         this.#fallen = [];
         this.#wyrmSlain = false;
         this.#lostUs = false;
+        this.#dust = 0;
         return;
       case 'person_lost': {
         if (this.#night) this.#night.whole = false;
@@ -283,11 +293,13 @@ export class Sky {
       case 'day_turns': {
         if (event.part === 'night') {
           this.#night = { dead: [], whole: true };
+          this.#swept = false;
           this.#uncounted = true;
           this.#countLamps(event.lamps);
         } else if (event.part === 'morning') {
           this.#uncounted = false;
-          this.say({ line: t.hours.daybreak(this.#night) }, ROOM.peace, false);
+          if (!this.#swept || this.#night?.dead.length)
+            this.say({ line: t.hours.daybreak(this.#night) }, ROOM.peace, false);
           this.#night = null;
         }
         return;
@@ -313,9 +325,14 @@ export class Sky {
         // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
         if (this.#wyrmSlain)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
+        const dust = this.#dust;
+        this.#dust = 0;
+        // By day it takes a step out of the shade. In the morning the light comes to them.
+        this.#swept = dust > 0 && ['night', 'morning'].includes(this.#session.hud.get().sky.part);
+        const toll = t.sky.toll({ slain: event.slain - dust, stolen: event.stolen }, lost, this.#whole());
         return this.say({
-          title: this.#lostUs ? t.sky.asleep : t.sky.raidOver,
-          line: t.sky.toll(event, lost, this.#whole()) || undefined,
+          title: this.#lostUs ? t.sky.asleep : this.#swept ? t.sky.dawn : t.sky.raidOver,
+          line: [dust > 0 && t.sky.sand[this.#swept ? 'dawn' : 'day'], toll].filter(Boolean).join(' ') || undefined,
           clear: event.killed === 0,
         });
       }

@@ -41,6 +41,7 @@ import type {
   Trouble,
   Wish,
 } from '../generated/types';
+import { HEAT_STEPS } from '../generated/layout';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
 import { capital, gauges, lands, marks, reasonsOfLand, siteName } from './lands';
@@ -194,6 +195,8 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   fever: (names) => `${names} died of the fever.`,
   stayed: (names) => `${names} stayed behind, and looked happy.`,
 };
+/** Of whoever has gone to one of our dead. */
+const wentTo = (name: string) => `went to ${name}`;
 
 const foes: Record<FoeKind, readonly [one: string, more: string]> = {
   hound: ['Pale Hound', 'Pale Hounds'],
@@ -279,7 +282,11 @@ const events: EventTexts = {
   falling_behind: (list) =>
     `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'are' : 'is'} falling behind. Slow down.`,
   caught_up: (list) => `${f.list(list.map((e) => e.name))} made it back to the rope.`,
-  person_lost: (list, beast) => losses[list[0]!.loss](f.list(list.map((e) => e.name)), list.length > 1, beast),
+  person_lost: (list, beast) => {
+    const names = f.list(list.map((e) => e.name));
+    const [{ loss, to }] = list as [Extract<Event, { ev: 'person_lost' }>];
+    return to ? `${names} ${wentTo(to)}.` : losses[loss](names, list.length > 1, beast);
+  },
   fork_ahead: () => 'The road forks ahead.',
   fork_taken: ([e], beast) =>
     e!.by_beast ? `${beast} chose the ${lands[e!.biome].name}.` : `The road leads into the ${lands[e!.biome].name}.`,
@@ -576,6 +583,17 @@ export interface AlertFacts {
   brief: boolean;
 }
 
+interface ThirstFacts {
+  /** The beast lies there and cannot walk, and food would bring it to its feet. */
+  lies: boolean;
+  feeds?: boolean;
+  still: boolean;
+  dark: boolean;
+  shaded: boolean;
+  aboard: boolean;
+  armed: boolean;
+}
+
 export const t = {
   format: f,
 
@@ -611,7 +629,7 @@ export const t = {
     house: (b) => `${many(b.beds, 'bed', 'beds')} under a solid roof. Heavy.`,
     store: (b) => `Room for ${f.number(b.storage)} more goods. Grows heavier with every sack.`,
     lift: (b) => `${f.number(b.slots)} gatherers climb down here.`,
-    garden: (b) => `${f.number(b.slots)} gardeners grow food, wherever we are.`,
+    garden: (b) => `${f.number(b.slots)} gardeners grow food, wherever it neither freezes nor burns.`,
     kitchen: () => 'Warm meals last longer and lift the spirit.',
     lodge: (b) => `${f.number(b.slots)} keepers feed, heal and calm the beast.`,
     drum: () => 'The beat spares the strength of the beast.',
@@ -625,9 +643,9 @@ export const t = {
   } satisfies Record<BuildingKind, (b: BuildingSpec) => string>,
 
   pace: { rest: 'Rest', slow: 'Slow', steady: 'Steady', fast: 'Hurry' } satisfies Record<Pace, string>,
-  /** `more`: permille, at night. */
+  /** `more`: permille, at night or in the sun. */
   restGives: (more: number) =>
-    `Now it gives ${f.percent(Math.abs(more))} ${more > 0 ? 'more' : 'less'} strength than by day.`,
+    `Now it gives ${f.percent(Math.abs(more))} ${more > 0 ? 'more' : 'less'} strength than usual.`,
   canRest: (time: string) => `You can rest about ${time} before the Frost is here.`,
   paceEffect: {
     rest: 'Strength comes back. So does the Frost.',
@@ -842,12 +860,13 @@ export const t = {
      * The one thing that helps now, with its key, because nobody looks for that
      * now. One line, also on small screens. `lies`: the beast is worn out. It does
      * not walk, and all it can do is kick and roar. `strong`: it could hurry for a
-     * while without breaking down.
+     * while without breaking down. `dark`: nothing turns anybody to dust.
      */
     advice: (
       kind: FoeKind,
-      { armed, ahead, lies, strong }: { armed: boolean; ahead: boolean; lies: boolean; strong: boolean },
+      facts: { armed: boolean; ahead: boolean; lies: boolean; strong: boolean; dark?: boolean },
     ): string => {
+      const { armed, ahead, lies, strong, dark = false } = facts;
       const kick = 'Kick (C) when they are at the forelegs.';
       // Nobody should fight these two.
       if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
@@ -876,7 +895,7 @@ export const t = {
         case 'troll':
           return strong ? 'Toss it (V), or hurry past (R).' : 'Toss it (V) when it is close.';
         case 'dry':
-          return 'Walk on (E), out into the light.';
+          return t.war.thirst({ lies, still: true, dark, shaded: true, aboard: true, armed });
         case 'wyrm':
           return 'Toss it (V) when it rears back.';
       }
@@ -887,6 +906,21 @@ export const t = {
       if (!still) return holds ? 'Stand still (Q), too.' : 'Stand still (Q) and hold on (X).';
       return holds ? 'Nobody breathes.' : 'Now hold on (X).';
     },
+    /**
+     * Against those from the shade, who are up. By day the light does it, for whoever
+     * gets there. `aboard`: they are up here or on their way up.
+     */
+    thirst: ({ lies, feeds, still, dark, shaded, aboard, armed }: ThirstFacts): string => {
+      if (lies || (dark && aboard)) {
+        if (!armed) return lies ? 'It cannot walk now. Call to arms (M).' : 'No light to help us. Call to arms (M).';
+        if (lies) return feeds ? 'Feed it (F), so that it gets up sooner.' : 'Hold them off until it gets up.';
+        return 'Shake them off (G) while they climb.';
+      }
+      if (dark) return `${still ? 'Walk on (E).' : 'Keep walking.'} They do not keep up.`;
+      if (!shaded) return 'Stay out here. The light turns them to dust.';
+      return still ? 'Walk on (E), out into the light.' : 'Keep walking, out into the light.';
+    },
+    untilLight: (time: string) => `Light in ${time}.`,
     between: (count: number) => `${f.number(count)} between us`,
     goesToBed: 'They go back to bed.',
     /** He wakes, or he rings already. */
@@ -1182,6 +1216,7 @@ export const t = {
     no_herbs: 'Stands still: no herbs left',
     stores_full: 'Stands still: the stores are full',
     too_cold: 'Stands still: too cold',
+    barren: 'Stands still: nothing grows in heat or flying sand',
     bracing: 'Stands still: everyone is holding on',
     afraid: 'Stands still: the keepers do not dare to go near it',
   } satisfies Record<Trouble, string>,
@@ -1225,7 +1260,7 @@ export const t = {
       feared: 'Nobody climbs up to a beast like that.',
       danger: 'Nobody climbs down into a fight.',
       too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
-      heat: 'It is too hot. Nobody climbs down into that.',
+      heat: `It is too hot. Nobody climbs down above ${f.percent(HEAT_STEPS[3])}.`,
     } satisfies Record<Exclude<Hindrance, 'no_hands'>, string>,
     /** What all the gatherers are doing instead. */
     absent: (list: readonly Absent[]) => {
@@ -1243,6 +1278,8 @@ export const t = {
     mark: 'Send a crew',
     invite: 'Take them in',
     unmark: 'Call it off',
+    /** What is there shimmers, so it is not there. */
+    shimmers: 'The air shimmers there.',
     byToken: (marked: boolean) => (marked ? 'Right click: call it off' : 'Click: send for it'),
   },
 
@@ -1429,6 +1466,9 @@ export const t = {
     raidOver: 'They are gone',
     /** They have only gone back to bed. */
     asleep: 'They sleep again',
+    /** The first light has reached them, all at once. */
+    dawn: 'Morning',
+    sand: { dawn: 'There is a little sand on the stairs.', day: 'Only sand is left of them.' },
     doors: 'Doors open along the street.',
     /** Of the first of them that has been slain. */
     nightgown: 'Nobody cheers.',
@@ -1498,8 +1538,12 @@ export const t = {
         ? `Nobody works here: ${buildings[building]}`
         : `${f.number(count)} buildings stand still`,
     stirring: ({ awake, brief }) => (awake ? 'They are awake' : brief ? gauges.stir.warnsBriefly : gauges.stir.warns),
-    heat: ({ beast, awake, brief }) =>
-      awake ? `${beast} lies in the sun` : brief ? gauges.heat.warnsBriefly : gauges.heat.warns,
+    heat: ({ beast, awake, brief, rises }) =>
+      awake ? `${beast} lies in the sun: ${f.span(rises)}` : brief ? gauges.heat.warnsBriefly : gauges.heat.warns,
+    trapped: ({ worst, brief }) => {
+      const { ahead, inside, briefly } = gauges.heat.trapped;
+      return brief ? briefly : worst ? inside : ahead;
+    },
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1530,7 +1574,7 @@ export const t = {
     unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
   } satisfies Record<
-    Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring' | 'heat' | 'chained' | 'no_beds'>,
+    Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring' | 'heat' | 'trapped' | 'chained' | 'no_beds'>,
     string
   >,
   /** `lasts`: the beast has the strength to hurry until the last chain is torn. `tears`: it is already at it. */
@@ -1608,6 +1652,22 @@ export const t = {
     hush: {
       title: 'If they get up, do not fight',
       text: 'They are blind. Stand still (Q) and hold on (X) together, and they lose us.',
+    },
+    heat: {
+      title: 'The sun is on us',
+      text: 'The number below the belt tells how hot it is. Out here a rest is worth next to nothing. The dark strips on the belt are shade: rest there (Q), and nowhere else.',
+    },
+    shade: {
+      title: 'Somebody lies in the shade',
+      text: 'Walk by, and they stay under their mounds. Stand there for long, and they get up. Then walk on (E): the light turns them to dust.',
+    },
+    dunes: {
+      title: 'Night in the dunes',
+      text: 'It is cool, and every step is light. But nothing keeps them in the shade now. Walk on (E): whoever walks leaves them behind. The morning sweeps them away.',
+    },
+    mirage: {
+      title: 'Not everything here is there',
+      text: 'What shimmers is only hot air, and whoever climbs down for it brings back sand. What does not shimmer is always real.',
     },
     wish: {
       title: 'The beast wants something',
@@ -1789,7 +1849,10 @@ export const t = {
       ],
       lands: [
         'The lands',
-        'The words in the sky say what others did wrong there, and a number below the belt how close we are to it. The Fallen City wakes from noise: stand still (Q). If they get up, hold on (X), too.',
+        [
+          'The words in the sky say what others did wrong there, and a number below the belt how close we are to it.',
+          ...Object.values(lands).flatMap(({ rule }) => rule ?? []),
+        ].join(' '),
       ],
       sky: [
         'Night and weather',
@@ -1864,8 +1927,15 @@ export const t = {
       given: 'given to the clan',
       turned: 'joined the clan',
       fever: 'died of the fever',
-      stayed: 'stayed with somebody who waved',
+      stayed: 'stayed behind',
     } satisfies Record<Loss, string>,
+    /** What became of somebody. `book`: all the names, among them that of whoever they have gone to. */
+    fate: ({ fate, to, leg }: Named, book: readonly Named[]): string => {
+      const other = book.find(({ id }) => id === to);
+      const how = other ? wentTo(t.book.name(other)) : t.book.fates[fate!];
+      return `${how}, stretch ${f.number(leg + 1)}`;
+    },
+    name: ({ name, sold }: Pick<Named, 'name' | 'sold'>): string => (sold ? t.book.sold : name),
     deeds: deedsOfTheRoad,
     calves: {
       calf_dies: 'It was killed beside us.',
@@ -1875,7 +1945,6 @@ export const t = {
     noTrade: 'builder',
     /** Where a name was that we have sold. */
     sold: 'a name that we sold',
-    where: (fate: string, leg: number) => `${fate}, stretch ${f.number(leg + 1)}`,
     carried: (count: number) => `And ${f.number(count)} from the ${lands.ruins.name}, whose names we carried.`,
   },
 
@@ -1906,6 +1975,8 @@ export const t = {
         taken.length > 0 ? `${beast} ${f.list(taken)}.` : '',
       ].filter(Boolean);
     },
+    /** The last word has whoever came towards us on the sled. */
+    returned: (name: string) => `“I came in spring,” says ${name} at the gate. “There was nobody here.”`,
     help: ({ cause, record }: Outcome): string =>
       cause === 'nobody_left' ? helpForPeople(record.book) : cause ? help[cause] : '',
     leaves: (count: number) => `${f.number(count)} of 3 leaves`,

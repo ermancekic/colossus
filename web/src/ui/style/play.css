@@ -571,6 +571,36 @@
 .shade.over {
   opacity: 0.45;
 }
+/* Those who lay there are up. */
+.shade.active > .sprite {
+  animation: rings 0.5s steps(1) infinite;
+}
+/* As restless as the air above the place itself. Whoever wants no motion sees that it is only half there. */
+.token.mirage > .sprite {
+  opacity: 0.45;
+  animation: shimmers 1.6s steps(1) infinite;
+}
+.token.mirage > .sprite + .sprite {
+  animation-delay: -0.4s;
+}
+@keyframes shimmers {
+  0% {
+    transform: translate(-1px, 0);
+    opacity: 0.75;
+  }
+  25% {
+    transform: translate(0, -1px);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate(1px, 0);
+    opacity: 0.7;
+  }
+  75% {
+    transform: none;
+    opacity: 0.35;
+  }
+}
 /* It rings, and that has to stop. */
 .token.active {
   z-index: 1;
@@ -621,6 +651,13 @@
 }
 .land.level-3 strong {
   color: var(--red-light);
+}
+/* What comes next stands behind the number, and never as loud. */
+.land > .next {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
 }
 /* The arrow of the letters, turned: more is worse. */
 .turn {
@@ -692,6 +729,14 @@
 }
 .way > .meets {
   color: var(--white);
+}
+/* What it gives stands behind what it costs. */
+.meets > .good {
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--moss-light);
 }
 .way .yields > span,
 .way .signs > span,
