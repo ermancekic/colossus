@@ -13,7 +13,7 @@ const MOTIONS = ['walking', 'resting', 'grazing', 'exhausted', 'bristling', 'sha
 export type Motion = (typeof MOTIONS)[number];
 const PLACE_GROUND = 2;
 
-export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call';
+export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call' | 'pant';
 
 const DEGREE = Math.PI / 180;
 /** How far the beast turns its head to look at something. */
@@ -28,6 +28,8 @@ const SMARTS_MS = 6000;
 const WINCES = { every: 2300, lasts: 620 } as const;
 /** Permille of darkness from which on it sleeps when it lies down, and does not only doze off. */
 const NIGHT = 500;
+/** Permille of heat from which on it hangs its head and pants, and at which it could not be worse. */
+const SWELTERS = [350, 850] as const;
 /** The mouse is interesting this close to the eye, people on the ground this far ahead. */
 const MOUSE_NEAR = 110;
 const PEOPLE_AHEAD = 260;
@@ -211,7 +213,20 @@ export class Temper {
     // Throws its weight against the chains.
     else if (chained) this.neck += 9 * DEGREE;
     else if (goaded && motion === 'walking') this.#storm(moment.clock);
+    else this.#pant(clamp((frame[Head.Heat]! - SWELTERS[0]) / (SWELTERS[1] - SWELTERS[0]), 0, 1));
     this.#express(grim);
+  }
+
+  /** Too long in the sun: head, ears and tongue hang down, and its flanks go like bellows. */
+  #pant(heat: number): void {
+    if (heat === 0 || this.motion === 'shaking' || this.motion === 'bristling') return;
+    const upright = this.lying ? 0.3 : 1;
+    this.neck += 16 * heat * upright * DEGREE;
+    this.head += 6 * heat * upright * DEGREE;
+    this.ear += 18 * heat * DEGREE;
+    this.breathRate = lerp(this.breathRate, 1.5, heat);
+    this.breathDepth = lerp(this.breathDepth, 1.7, heat);
+    if (this.face !== 'angry' && this.face !== 'pain') this.face = 'pant';
   }
 
   /** Driven on with open wounds: head low and forward, snorting, ears flat, tail lashing. */

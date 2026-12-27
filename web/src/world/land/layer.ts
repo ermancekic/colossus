@@ -161,6 +161,7 @@ void main() {
   float reach = clamp(1.0 - cell.y / uHere.w, 0.0, 1.0);
   float column = vPixel.x / uZoom;
   if (uBend > 0.0) from.x -= floor(uBend * reach * blown(column) + 0.5);
+  if (uSwelter.x > 0.0) from.x += floor(swims(uDepth.y + uHere.w - cell.y, uDepth.x) + 0.5);
 #ifdef QUAKE
   // What stands on the ground trembles more the higher it reaches.
   for (int i = 0; i < 2; i++) {

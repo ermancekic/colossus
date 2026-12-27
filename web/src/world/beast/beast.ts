@@ -558,10 +558,9 @@ export class Beast implements Back, BeastPose {
     // In the middle of a stomp there is no other face to make.
     if (this.#rearing > 0) return faces.angry[0]!;
     const { face, blinking } = this.#temper;
-    // With its eyes shut it smiles, so it does not blink in anger.
-    if (blinking && face !== 'sleep' && face !== 'happy' && face !== 'angry' && face !== 'pain') return faces.blink[0]!;
+    if (blinking && !OPEN_EYED.includes(face)) return faces.blink[0]!;
     if (face === 'chew') return frameAt(faces.chew, this.#chewTimes, this.#clock);
-    if (face === 'call') return faces.call[Math.floor(this.#clock / 260) % 2]!;
+    if (face === 'call' || face === 'pant') return faces[face][Math.floor(this.#clock / BEATS[face]) % 2]!;
     return faces[face][0]!;
   }
 
@@ -641,6 +640,11 @@ export class Beast implements Back, BeastPose {
   }
 }
 
+/** Milliseconds between the two pictures of a face that moves. */
+const BEATS = { call: 260, pant: 340 } as const;
+/** With these it does not blink: a shut eye would put a smile into them, or the mouth would have to close for it. */
+const OPEN_EYED: readonly Face[] = ['sleep', 'happy', 'angry', 'pain', 'pant'];
+
 /** Same order as the feet of the gait. */
 const HIPS: readonly Joint[] = [
   BEAST_JOINTS.hindNear,
@@ -678,6 +682,8 @@ const facesOf = (textures: TextureStore, head: typeof art.head, fight: SpriteSpe
   pain: textures.has(fight) ? textures.tag(fight, 'hurt').slice(1) : textures.tag(head, 'angry'),
   chew: textures.tag(head, 'chew'),
   call: textures.tag(head, 'call'),
+  // The mouth opens, and the tongue comes out.
+  pant: [textures.tag(head, 'tired')[0]!, textures.tag(head, 'call')[0]!],
 });
 
 /** A color seen through another one. */

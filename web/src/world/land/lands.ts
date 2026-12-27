@@ -134,9 +134,9 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     near: {
       rare: [
         // Washing on a line between two ribs, a skull with bells, and a kite in the thorns: one after the other.
-        { from: 56, to: 166, every: 3, nth: 0 },
-        { from: 258, to: 352, every: 3, nth: 1 },
-        { from: 390, to: 542, every: 3, nth: 2 },
+        { from: 66, to: 196, every: 3, nth: 0 },
+        { from: 311, to: 420, every: 3, nth: 1 },
+        { from: 468, to: 649, every: 3, nth: 2 },
       ],
       lower: 32,
     },

@@ -21,6 +21,7 @@ export const veil = new UniformGroup({
   uWet: { value: new Float32Array(3), type: 'vec3<f32>' },
   uSheen: { value: new Float32Array(3), type: 'vec3<f32>' },
   uRain: { value: new Float32Array(3), type: 'vec3<f32>' },
+  uSwelter: { value: new Float32Array(2), type: 'vec2<f32>' },
 });
 
 /** Places are units from the middle of the walk and above the walking line, `depth` is 0 on the horizon and 1 on the road. */
@@ -56,6 +57,13 @@ float blown(float column) {
   float gust = smoothstep(-100.0, 0.0, column - uBlow.y) * (1.0 - smoothstep(420.0, 760.0, column - uBlow.y));
   return inside * (uBlow.x + uBlow.z * gust) * (0.78 + 0.22 * sin(column * 0.045 + uBlow.w));
 }
+/** How hot the air over the ground is, 0..1, and how far its waves have risen. */
+uniform vec2 uSwelter;
+/** Pixels by which it moves a row so high above the walking line to the side: hot air rises in waves, and most of it lies low over the ground far away. */
+float swims(float high, float depth) {
+  float wave = sin(high * 0.55 - uSwelter.y) + 0.7 * sin(high * 0.21 - uSwelter.y * 0.6 + 2.0);
+  return uSwelter.x * (1.0 - depth) * wave * (1.0 - smoothstep(60.0, 190.0, high));
+}
 /** How wet the land is, from which column on, and seconds for what glitters on it. */
 uniform vec3 uWet;
 /** What of the sky lies in the puddles. */
@@ -65,9 +73,12 @@ float soaked(float column) { return uWet.x * smoothstep(0.0, 260.0, column - uWe
 /** What lies in the puddles while it rains is the grey above, afterwards the sky. */
 const CLEAR_SKY = [0.66, 0.82, 0.86] as const;
 
-/** Once for every picture, before anything is drawn that lies in it. */
-export function setVeil(weather: WeatherView, clock: number): void {
-  const { uVeil, uThin, uEdges, uTorn, uBlow, uWet, uSheen, uRain } = veil.uniforms;
+/** Milliseconds in which a wave of hot air rises by one radian. */
+const RISES_MS = 260;
+
+/** Once for every picture, before anything is drawn that lies in it. `swelter`: how hot the air over the ground is, 0..1. */
+export function setVeil(weather: WeatherView, clock: number, swelter = 0): void {
+  const { uSwelter, uVeil, uThin, uEdges, uTorn, uBlow, uWet, uSheen, uRain } = veil.uniforms;
   const { look, shown, sky, road, torn, gale, wet } = weather;
   uVeil.set(look.air);
   uVeil[3] = look.thick * shown;
@@ -81,6 +92,7 @@ export function setVeil(weather: WeatherView, clock: number): void {
   uRain.set([-2 * gale.steady, weather.fallen, look.wet ? 0.17 : 0]);
   // In steps, and starting over before the shader runs out of digits.
   uWet.set([wet.amount, wet.from, Math.floor(clock / 160) % 997]);
+  uSwelter.set([swelter, (clock / RISES_MS) % (200 * Math.PI)]);
   const grey = overcast(weather, 0);
   for (let i = 0; i < 3; i++) uSheen[i] = lerp(CLEAR_SKY[i]!, look.air[i]! + 0.1, grey);
 }
