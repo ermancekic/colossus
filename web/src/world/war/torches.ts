@@ -31,7 +31,7 @@ export class Torches {
   constructor(scene: Scene) {
     this.#scene = scene;
     this.#picture = scene.textures.tag(foes.torch, 'turn')[0]!;
-    this.#glow = new Glow(scene.layers.shine);
+    this.#glow = new Glow(scene, scene.layers.shine);
     scene.layers.shine.addChild(this.#box);
   }
 

@@ -54,6 +54,7 @@ export const lands: Record<Biome, LandWords> = {
     signs: {
       crows: ['Many beds', 'More of them sleep there than elsewhere. That only counts if they get up.'],
       calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
+      clouds: ['Clouds', 'Clouds hang over the roofs. If they bring rain, it drowns half of our noise.'],
     },
     behind: (basket) =>
       basket
@@ -86,6 +87,7 @@ const reasons: Record<Exclude<LandCause, 'pace'>, (count: number) => string> = {
   fighting: () => 'the fighting',
   growling: () => 'the growling of the beast',
   ringing: () => 'the bell',
+  rain: () => 'the rain',
 };
 
 /** How the beast goes: what is asked of it, or `still` while it stands and everybody holds on. */
@@ -99,7 +101,7 @@ const gaits: Record<Gait, string> = {
 };
 
 const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
-const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** How often we would have to stand still at the steady pace, and how long in all. */
 interface Halts {

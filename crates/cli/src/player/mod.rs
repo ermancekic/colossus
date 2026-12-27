@@ -4,6 +4,7 @@
 mod beast;
 mod habits;
 mod hush;
+mod sky;
 mod town;
 mod war;
 mod wayside;
@@ -14,7 +15,7 @@ use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, Foe
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, DECISIONS, Habits, RED, Route, STYLES, Town, WARLIKE, land_name, manners, travellers,
+    CAREFUL, CARELESS, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, land_name, manners, travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
@@ -33,6 +34,8 @@ pub struct Player {
     still: bool,
     soft: bool,
     muted: bool,
+    /// Has everybody hold on because of the wind.
+    leans: bool,
     /// Tick at which the last horn was blown, and when the open card was first seen.
     recalled: u32,
     reading: Option<u32>,
@@ -86,7 +89,9 @@ impl View<'_> {
     /// Somebody who goes for people on the ground is here or about to come.
     fn hunted(&self) -> bool {
         let hunts = |foes: &FoeCount| matches!(foes.kind, FoeKind::Reaver | FoeKind::Butcher | FoeKind::Wyrm);
-        let coming = self.hud.war.coming.as_ref().is_some_and(|raid| raid.ticks < 100 && raid.foes.iter().any(hunts));
+        // Of torches in the dark one expects the worst.
+        let coming = self.hud.war.coming.as_ref();
+        let coming = coming.is_some_and(|raid| raid.ticks < 100 && (!raid.known || raid.foes.iter().any(hunts)));
         // Those among the houses do nobody below any harm.
         let below: u32 = self.hud.war.here.iter().filter(|foes| hunts(foes)).map(|foes| foes.count).sum();
         coming || below > self.boarders() || self.hud.hounds.distance.is_some_and(|away| away < 650)
@@ -95,7 +100,9 @@ impl View<'_> {
     fn danger(&self) -> bool {
         let war = &self.hud.war;
         let upset = matches!(self.hud.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
-        upset || !war.here.is_empty() || war.coming.is_some() || war.fires > 0 || self.hud.hounds.count > 0
+        let blows = self.hud.sky.weather.as_ref().is_some_and(|weather| weather.gust.is_some());
+        let attacked = !war.here.is_empty() || war.coming.is_some() || self.hud.hounds.count > 0;
+        upset || attacked || war.fires > 0 || blows
     }
 }
 
@@ -103,14 +110,16 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 15] = [
+const MATTERS: [Matter; 17] = [
     Player::keep_quiet,
+    Player::mind_the_wind,
     Player::calm_the_beast,
     Player::strike,
     Player::call_back,
     Player::call_to_arms,
     Player::burn_road,
     Player::set_pace,
+    Player::roar_at_fog,
     Player::do_deeds,
     Player::answer,
     Player::care,
@@ -132,6 +141,7 @@ impl Player {
             still: false,
             soft: false,
             muted: false,
+            leans: false,
             recalled: 0,
             reading: None,
             offered: false,

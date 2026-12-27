@@ -15,13 +15,15 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 type Raid = NonNullable<Hud['war']['coming']>;
-const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200 };
+const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200, known: true };
 const PEACE = {
   beast: { motion: 'walking', demand: null, stage: 0 },
   people: { count: 6, beds: 6, idle: 0 },
   hounds: { count: 0, coming: null },
   war: { coming: null, here: [], wyrm: null, aboard: 0, climbing: 0, on_ground: 0 },
   encounter: null,
+  sky: { part: 'day', left: 900, sleeps: 0, night: 0, weather: null, effects: [], circle: null },
+  load: { sway: 0 },
 };
 
 /** A session that passes on what a test tells it. */
@@ -217,6 +219,25 @@ test('the speed comes back only when nothing dangerous and nothing undecided is 
   tell({ war: { coming: null, here: RAID.foes, wyrm: null } });
   expect(session.speed.get()).toBe(1);
   tell({});
+  expect(session.speed.get()).toBe(3);
+});
+
+test('a storm slows the time down until everybody holds on, if it can do any harm', () => {
+  const { session, emit, tell } = fakeGame(3);
+  new Tempo(session, () => true);
+  const weather = { kind: 'storm', begins: 0, gust: 60 };
+  const storm = (sway: number, bracing: boolean) =>
+    tell({ sky: { ...PEACE.sky, weather }, load: { sway }, beast: { ...PEACE.beast, bracing } });
+  const begins = (kind: 'rain' | 'storm') => emit({ ev: 'weather_begins', kind });
+  begins('rain');
+  expect(session.speed.get()).toBe(3);
+  begins('storm');
+  storm(300, false);
+  expect(session.speed.get()).toBe(1);
+  storm(300, true);
+  expect(session.speed.get()).toBe(3);
+  begins('storm');
+  storm(0, false);
   expect(session.speed.get()).toBe(3);
 });
 
@@ -478,6 +499,42 @@ test('in danger there are three lines at most, about the worst', () => {
   expect(digest(true)[1]).toEqual(['It has stopped shaking. Nothing fell.']);
 });
 
+test('a storm is told by its gusts, one after the other, and in the end by what is left to mend', () => {
+  const { messages, emit } = messagesOf();
+  const damaged = (id: number) => ({ ev: 'building_damaged', id, kind: 'house', name: null, hp: 500 }) as const;
+  const gust = (hurt: number, held = false, thrown = 0) => ({ ev: 'gust', hurt, thrown, held }) as const;
+  // The troll throws in the same moment. That is another matter.
+  emit(damaged(1), damaged(2), gust(2), damaged(3));
+  expect(texts(messages)).toEqual(['Damaged: House.', 'A gust tears at 2 buildings.']);
+  emit(damaged(1), gust(1, true));
+  expect(texts(messages)).toEqual(['We held on, and the gust took little.', 'Damaged: House.']);
+  emit(gust(0, false, 1));
+  expect(texts(messages)[0]).toBe('A gust throws one of us down.');
+  emit(gust(3, false, 2));
+  expect(texts(messages)[0]).toBe('A gust tears at 3 buildings and throws two of us down.');
+  const ends = { ev: 'weather_ends', kind: 'storm', hurt: 2, wood: 7 } as const;
+  emit(gust(0), { ...ends, hurt: 0, wood: 0 });
+  expect(texts(messages)).toEqual(['Damaged: House.']);
+  emit(ends);
+  expect(texts(messages)[0]).toBe('2 buildings are damaged. Mending takes 7 wood.');
+});
+
+test('in the morning we hear how the beast has slept, except in the last night', () => {
+  const told = (sleepless: number, leg = 3) => {
+    const { messages, emit, tell } = messagesOf();
+    tell({ route: { leg, legs: 8 } });
+    emit(
+      { ev: 'day_turns', part: 'night', lamps: 9, sleepless },
+      { ev: 'day_turns', part: 'morning', lamps: 9, sleepless },
+    );
+    return messages.list.get().map(({ text, tone }) => [text, tone]);
+  };
+  expect(told(0)).toEqual([['Bramble has slept well.', 'good']]);
+  expect(told(1)).toEqual([['Bramble did not sleep. Every step is harder until it has.', 'bad']]);
+  expect(told(2)[0]![0]).toContain('two nights');
+  expect(told(2, 7)).toEqual([]);
+});
+
 test('a shaking is summed up once, and says that all held only if it did', () => {
   const { messages, emit } = messagesOf();
   const end = { ev: 'shake_ends', buildings: 0, people: 0 } as const;
@@ -670,6 +727,51 @@ test('the calf dies as one of us, and the end of the raid does not pass over it'
   expect(title()).toBe('They are gone');
   vi.advanceTimersByTime(6_000);
   expect(title()).toBe('The calf is dead. Bramble tried twice to lift it.');
+});
+
+test('at nightfall our lamps are counted, after a fight if there is one, and in the morning whoever is missing', () => {
+  const night = (...events: Event[]) => {
+    const game = skyOf();
+    game.tell({ sky: { part: 'night' }, people: { count: 14 } });
+    game.emit({ ev: 'day_turns', part: 'night', lamps: 14, sleepless: 0 }, ...events);
+    vi.advanceTimersByTime(20_000);
+    return game;
+  };
+  const dies = (name: string): Event => ({ ev: 'person_lost', name, loss: 'slain', x: 0 });
+  const dawn = (...events: Event[]) => {
+    const { emit, title } = night(...events);
+    emit({ ev: 'day_turns', part: 'morning', lamps: 14, sleepless: 0 });
+    return title();
+  };
+  expect(dawn()).toBe('It is getting light. Nobody is missing.');
+  expect(dawn(dies('Una'), dies('Hob'))).toBe('It is getting light. Una and Hob do not see it.');
+  // Whoever has left us is not here, but may well see it.
+  expect(dawn({ ev: 'person_lost', name: 'Nell', loss: 'gave_up', x: 0 })).toBe('It is getting light.');
+
+  const { sky, emit, tell, title } = skyOf();
+  tell({ sky: { part: 'night' }, people: { count: 14 } });
+  sky.room = ROOM.fight;
+  emit({ ev: 'day_turns', part: 'night', lamps: 14, sleepless: 0 }, dies('Una'));
+  expect(sky.words.get()).toMatchObject({ line: 'Una was cut down.', more: 'A lamp goes out.' });
+  tell({ sky: { part: 'night' }, people: { count: 13 } });
+  vi.advanceTimersByTime(20_000);
+  expect(title()).toBeUndefined();
+  sky.room = ROOM.free;
+  expect(title()).toBe('Night. Thirteen lamps.');
+  sky.room = ROOM.fight;
+  vi.advanceTimersByTime(20_000);
+  sky.room = ROOM.free;
+  expect(title(), 'only once').toBeUndefined();
+});
+
+test('a story stays for as long as it takes to read it', () => {
+  const { emit, title } = skyOf();
+  const tale = { of: 'dead', name: 'Lowell', loss: 'frozen' } as const;
+  emit({ ev: 'evening_circle', tale });
+  vi.advanceTimersByTime(4_600);
+  expect(title()).toContain('Lowell');
+  vi.advanceTimersByTime(4_000);
+  expect(title()).toBeUndefined();
 });
 
 test('a burial is one short line, and who stood by comes after it where there is room', () => {

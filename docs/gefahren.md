@@ -30,6 +30,20 @@ Ab dem zweiten Wegstück. Jedes hat ein Kontingent an Gefahr, das von Wegstück 
 
 Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen.
 
+## Nacht und Wetter
+
+Vier bis fünf Nächte je Reise, und auf etwa jedem zweiten Wegstück zieht etwas auf. Beides sagt sich an, und auf beides gibt es eine richtige und eine bequeme Antwort. Die Zahlen stehen in [simulation.md](simulation.md#himmel).
+
+| Was | Was es tut | Was hilft |
+| --- | --- | --- |
+| **Nacht** | Wir sehen kaum noch etwas, und Angreifer sind nur Fackeln: Wer es ist und wie viele, zeigt erst die Nähe. Pfeile gehen daneben, unsere wie ihre. Mehr Hunde. Ein Tier, das die Nacht durchgeht, ist am Morgen müde, und jede weitere Nacht kostet mehr | in der Nacht rasten, dann bringt die Rast am meisten. Ein Späher im Ausguck erkennt, wer die Fackeln trägt |
+| **Rain** | Seile sind langsam, die brennende Straße hält den Frost nur halb so lange auf | vorher ernten. Er löscht Brände, tränkt die Gärten, wäscht die Blutspur ab, und in der Fallen City übertönt er uns |
+| **Storm** | Alle neun Sekunden reißt eine Böe an allem, was auf Hochdecks steht, und an jedem, der am Seil hängt. Jeder Sturm ist schlimmer als der vorige | Hold on! kurz vor der Böe, oder hindurcheilen. Rasten im Sturm heißt dreimal so viele Böen |
+| **Fog** | Niemand sieht weit, das Tier tastet sich vor | Es findet uns auch niemand: der beste Ort für eine Rast. Roar reißt ihn für zehn Sekunden auf |
+| **Sandstorm** | Gärten ruhen, und wer am Boden ist, wird wund geschliffen | das Horn, bevor er da ist |
+
+Dafür gehört uns der Abend. Steht das Tier dann 15 Sekunden still und droht nichts, setzen sich alle ans Feuer, die Trauer endet, und jemand erzählt von einem Toten oder von dem, was wir unterwegs getan haben.
+
 ## Was wir tun können
 
 **Der Koloss kämpft mit.** Vier Befehle mit Wartezeit, sichtbar sobald Gefahr da ist:
@@ -38,7 +52,7 @@ Besiegte bleiben blutig liegen und ziehen Krähen an. Einige lassen Beute fallen
 | --- | --- | --- |
 | **Stomp** | zermalmt alles unter den Vorderhufen | etwas Kraft |
 | **Horn Toss** | schleudert weg, was vor dem Kopf steht | etwas Kraft |
-| **Roar** | Krähen fliehen, Menschen und Hunde erstarren vier Sekunden | etwas Laune |
+| **Roar** | Krähen fliehen, Menschen und Hunde erstarren vier Sekunden, Nebel reißt auf | etwas Laune |
 | **Shake them off** | wirft Kletterer ab, aber auch eigene Leute und Ziegel. Mit „Hold on!“ davor kostet es wenig | Kraft, Schaden an der Stadt |
 
 Liegt es erschöpft da, ist es nicht wehrlos: Aus Stomp wird ein Tritt (**Kick**) nach denen, die direkt an seinen Vorderbeinen stehen, und Roar klingt heiser und trägt halb so weit. Beides kostet Gesundheit statt Kraft und dauert länger, bis es wieder geht.

@@ -23,7 +23,7 @@ export class Verdicts {
 
   constructor(scene: Scene) {
     this.#scene = scene;
-    scene.layers.air.addChild(this.#box);
+    scene.layers.signs.addChild(this.#box);
   }
 
   say(word: string, x: number, y: number): void {

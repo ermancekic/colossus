@@ -1,7 +1,7 @@
 import { Texture } from 'pixi.js';
 import { city, fx } from '../../assets/manifest';
 import type { SiteKind } from '../../generated/types';
-import { dustTint } from '../land/dusk';
+import { tints } from '../land/dusk';
 import { mixColor } from '../math';
 import type { Scene } from '../scene';
 import { Particles, type ParticleKind } from './particles';
@@ -27,9 +27,6 @@ export const CRUMB_OF_SITE: Record<SiteKind, Crumb> = {
 
 /** Where things come to lie: a little nearer than the walking line, but behind the grass in front. */
 const LYING = 5;
-
-/** Color of the smoke under the black sky of the Red Colossus. */
-const NIGHT_SMOKE = 0x8a6a78;
 
 const STILL: ParticleKind = {
   frames: [],
@@ -57,8 +54,9 @@ export class Effects {
     const { textures } = scene;
     const floating: ParticleKind = { ...STILL, follows: true, drag: 1.2, flutter: 5 };
     this.#kinds = {
-      smoke: { ...STILL, frames: textures.tag(fx.puff, 'smoke'), life: 2600, drag: 0.5, flutter: 3 },
-      dust: { ...STILL, frames: textures.tag(fx.puff, 'dust'), life: 750, drag: 3 },
+      smoke: { ...STILL, frames: textures.tag(fx.puff, 'smoke'), life: 2600, drag: 0.5, flutter: 3, light: 0.35 },
+      steam: { ...STILL, frames: textures.tag(fx.puff, 'smoke'), life: 1500, drag: 0.9, flutter: 9, light: 0.3 },
+      dust: { ...STILL, frames: textures.tag(fx.puff, 'dust'), life: 750, drag: 3, light: 0.3 },
       leaf: {
         ...STILL,
         frames: textures.tag(fx.leaf, 'turn'),
@@ -68,6 +66,7 @@ export class Effects {
         drag: 0.25,
         flutter: 14,
         floor: LYING,
+        light: 1,
       },
       debris: {
         ...STILL,
@@ -86,10 +85,11 @@ export class Effects {
         drag: 1.6,
         flutter: 22,
         follows: true,
+        light: 0.6,
       },
       crumb: { ...STILL, frames: [Texture.WHITE], life: 650, gravity: 260, floor: LYING },
       crumbOnBack: { ...STILL, frames: [Texture.WHITE], life: 500, gravity: 220, follows: true },
-      ember: { ...STILL, frames: [Texture.WHITE], life: 1300, gravity: -6, drag: 0.4, flutter: 11 },
+      ember: { ...STILL, frames: [Texture.WHITE], life: 1300, gravity: -6, drag: 0.4, flutter: 11, light: 0.45 },
       heart: { ...floating, frames: textures.tag(fx.heart, 'rise'), play: 'loop', life: 1700 },
       note: { ...floating, frames: textures.tag(fx.note, 'kind'), play: 'pick', life: 1900 },
       anger: { ...floating, frames: textures.tag(fx.anger, 'pulse'), play: 'loop', life: 800, flutter: 0 },
@@ -105,7 +105,19 @@ export class Effects {
 
   smoke(x: number, y: number): void {
     const puff = this.#air.emit(this.#kinds.smoke, x, y, between(-7, -2), between(-17, -12));
-    if (puff) puff.sprite.tint = mixColor(0xffffff, NIGHT_SMOKE, this.#scene.tide.reign);
+    if (puff) puff.sprite.tint = tints.smoke;
+  }
+
+  /** Rain on something hot: white, quick and gone at once. */
+  steam(x: number, y: number, width: number): void {
+    const puff = this.#air.emit(
+      this.#kinds.steam,
+      x + between(-0.5, 0.5) * width,
+      y,
+      between(-9, 9),
+      between(-34, -20),
+    );
+    if (puff) puff.sprite.tint = mixColor(tints.smoke, 0xffffff, 0.5);
   }
 
   ember(x: number, y: number): void {
@@ -116,11 +128,10 @@ export class Effects {
   /** A flat cloud, `width` wide, that spreads from the middle. */
   dust(x: number, y: number, width: number, count: number): void {
     const layer = y > -20 ? this.#ground : this.#air;
-    const tint = dustTint(this.#scene.tide.crimson, this.#scene.tide.reign);
     for (let i = 0; i < count; i++) {
       const part = between(-0.5, 0.5);
       const puff = layer.emit(this.#kinds.dust, x + part * width, y - between(1, 5), part * 60, between(-14, -4));
-      if (puff) puff.sprite.tint = tint;
+      if (puff) puff.sprite.tint = tints.dust;
     }
   }
 

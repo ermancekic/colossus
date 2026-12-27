@@ -8,7 +8,7 @@ const WOOD = GOODS.indexOf('wood');
 
 /** What a wall of fire behind us costs and brings now, and whether it is possible. */
 export function useBurn() {
-  return useHud(({ deeds: { burn }, stores }) => ({
+  return useHud(({ deeds: { burn }, stores, sky }) => ({
     wood: burn.wood,
     has: stores.amounts[WOOD]!,
     gain: burn.gain,
@@ -17,6 +17,7 @@ export function useBurn() {
     /** What goes into the fire where there is no wood left. */
     fuel: burn.fuel,
     ready: canBurn(burn),
+    wet: sky.weather?.kind === 'rain' && sky.weather.power > 0,
   }));
 }
 
@@ -30,13 +31,14 @@ export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null
  */
 export function BurnRoad({ narrow }: { narrow?: boolean }) {
   const { session, act } = useGame();
-  const { wood, has, gain, holds, wait, fuel, ready } = useBurn();
+  const { wood, has, gain, holds, wait, fuel, ready, wet } = useBurn();
   const name = fuel ? t.burn.with(fuel) : t.burn.name;
   const missing = Math.max(0, wood - has);
   const { number, signed, span, duration } = t.format;
   const about = [
     `${name} (L)`,
     t.burn.about,
+    wet && t.burn.wet,
     fuel && t.burn.instead(fuel),
     holds > 0 && t.burn.holds(holds),
     t.burn.dearer(session.catalog.deeds.burn_more),

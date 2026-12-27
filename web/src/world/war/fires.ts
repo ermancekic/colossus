@@ -124,6 +124,9 @@ export class Fires {
       const y = root.y - height * (0.55 + 0.4 * burning) - 14 * burning;
       this.#bursts.smoke(x, y, 0.2 + burning);
       if (Math.random() < 0.4 + burning) this.#bursts.embers(x, y + 12, 10, 1);
+      // Rain on the flames.
+      const { weather } = this.#scene;
+      if (weather.look.wet && Math.random() < weather.at(x)) this.#bursts.smoke(x, y - 8, 0);
     }
   }
 

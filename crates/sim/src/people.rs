@@ -6,7 +6,9 @@
 //! climbed or fallen.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Encounter, Event, Good, Grudge, Loss, Place, Thought};
+use crate::api::{
+    BeastMotion, BuildingKind, DayPart, Doing, Encounter, Event, Good, Grudge, Job, Loss, Place, SkyPower, Thought,
+};
 use crate::beast::{share, way};
 use crate::names;
 use crate::route::FrostStage;
@@ -405,8 +407,9 @@ impl Sim {
             // this person in the list, others are fine.
             let mut person = self.people[index];
             self.needs(&mut person, unburied, grim);
-            // Nobody has to starve so that it stays quiet.
-            let eats = self.famished(&person) && self.holds_breath();
+            // Nobody has to starve so that it stays quiet, or because a storm is long.
+            let patient = self.holds_breath() || self.storms() && self.beast.motion != BeastMotion::Shaking;
+            let eats = patient && self.famished(&person);
             if person.stands_outside() && !eats && (holding || (wary && person.act.leisure())) {
                 self.hold_on(&mut person);
             } else {
@@ -430,7 +433,7 @@ impl Sim {
         let cold = self.cold();
         let asleep = matches!(person.act, Act::Sleep { .. }) && person.doing == Doing::Sleep;
         let harder = 1_000 + PEOPLE_COLD * cold / 1_000;
-        let hunger = if asleep { PEOPLE_HUNGER / 2 } else { PEOPLE_HUNGER };
+        let hunger = self.climate().of(SkyPower::Hunger, if asleep { PEOPLE_HUNGER / 2 } else { PEOPLE_HUNGER });
         person.fed = (person.fed - share(hunger, harder)).max(0);
         let tire = match person.act {
             Act::Sleep { .. } | Act::Sit { .. } | Act::Eat { .. } => 0,
@@ -640,12 +643,16 @@ impl Sim {
         if self.may_eat(person) && (!stands_to || person.fed < TOO_HUNGRY) {
             return Some(self.go_to_table(person));
         }
-        if person.rest < SLEEP_BELOW && !stands_to {
+        let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());
+        let trade = post.and_then(|building| spec_of(building.kind).job);
+        let posted = trade.is_some_and(|job| job != Job::Gatherer);
+        // Whoever has a post leaves it at bedtime, the others see below.
+        let tired = if posted { SLEEP_BELOW.max(self.bedtime(trade)) } else { SLEEP_BELOW };
+        if person.rest < tired && !stands_to {
             return Some(self.go_to_bed(person));
         }
-        let post = person.job.and_then(|job| self.town.get(job)).filter(|building| building.usable());
         match post {
-            Some(building) if building.kind != BuildingKind::Lift => match person.act {
+            Some(building) if posted => match person.act {
                 Act::Work { at, .. } if at == building.id => None,
                 Act::Build { .. } if self.may_help_out(person) => None,
                 _ => Some(Act::Work { at: building.id, x: building.center(), left: KEEPER_TICKS * 1_000 }),
@@ -653,8 +660,20 @@ impl Sim {
             // A chosen site comes up: back to the rope.
             Some(_) if person.builds().is_some() && !self.may_help_out(person) => Some(Act::Stand { left: 0 }),
             _ if stands_to || !person.act.leisure() || self.site_coming() => None,
-            _ if person.rest < NAP_BELOW => Some(self.go_to_bed(person)),
+            // A chosen site comes first: then whoever goes is tired, but goes.
+            _ if person.rest < NAP_BELOW.max(self.bedtime(trade)) => Some(self.go_to_bed(person)),
             _ => None,
+        }
+    }
+
+    /// Below this it is time for bed: at night for all but those who keep watch, and
+    /// for them in the afternoon before it.
+    fn bedtime(&self, trade: Option<Job>) -> i32 {
+        let watches = trade.is_some_and(|job| job.fights() || job == Job::Scout);
+        match self.part_of_day() {
+            (DayPart::Night, _) if !watches => NIGHT_SLEEP_BELOW,
+            (DayPart::Day, left) if watches && left <= WATCH_SLEEPS => WATCH_SLEEP_BELOW,
+            _ => 0,
         }
     }
 
@@ -798,7 +817,7 @@ impl Sim {
 
     fn leave_by_rope(&mut self, person: &mut Resident, lift: u32) {
         person.doing = Doing::Climb;
-        person.h = (person.h - self.town.tackle(lift).down).max(0);
+        person.h = (person.h - self.on_rope(self.town.tackle(lift).down)).max(0);
         self.keep_rope_down(lift);
         if person.h == 0 {
             person.place = Place::Ground;

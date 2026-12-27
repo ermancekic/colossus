@@ -31,7 +31,7 @@ export class Spoils {
     this.#scene = scene;
     this.#arrivals = arrivals;
     this.#kinds = scene.textures.tag(foes.loot, 'kind');
-    scene.layers.air.addChild(this.#box);
+    scene.layers.signs.addChild(this.#box);
   }
 
   win(amounts: readonly number[], worldX: number): void {

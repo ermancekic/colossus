@@ -166,6 +166,10 @@ pub fn matters(event: &Event) -> bool {
             | Event::FrostShies { .. }
             | Event::EncounterMissed { .. }
             | Event::LandLeft { .. }
+            | Event::DayTurns { .. }
+            | Event::WeatherBegins { .. }
+            | Event::WeatherEnds { .. }
+            | Event::LightReached { .. }
     )
 }
 

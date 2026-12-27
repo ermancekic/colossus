@@ -133,6 +133,9 @@ const SIGNS: readonly (Event['ev'] | 'reaver' | 'wyrm')[] = [
   'red_rises',
   'offering_made',
   'ended',
+  'day_turns',
+  'weather_begins',
+  'weather_ends',
 ];
 
 /** What the games of a trace have to come across but did not. */

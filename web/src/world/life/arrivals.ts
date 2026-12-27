@@ -30,7 +30,7 @@ export class Arrivals {
   constructor(scene: Scene) {
     this.#scene = scene;
     this.#icons = GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!);
-    scene.layers.air.addChild(this.#box);
+    scene.layers.signs.addChild(this.#box);
   }
 
   show(good: Good, amount: number, x: number, y: number): void {

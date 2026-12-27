@@ -87,6 +87,9 @@ export function commanded({ buffer }: Scene, command: Command): string {
 export const beginning = (seed: string): string =>
   new Game(JSON.stringify({ seed, beast_name: 'Shaggs', known: [] })).save();
 
+/** What this save is right now. */
+export const asItIs = (save: string, name: string): Scene => asScene(name, save, hudOf(Game.load(save)));
+
 /** The same in a journey that goes on from this save without a player, as long as it lasts. */
 export function sceneAfter(save: string, name: string, lead: number, wanted: Wanted): Scene {
   const found = follow(save, name, lead, wanted);
@@ -120,6 +123,18 @@ function follow(save: string, name: string, lead: number, wanted: Wanted, ticks 
     if (wanted(eventsOf(game), () => hudOf(game), game)) return asScene(name, saves[0]!, hudOf(game));
   }
   return null;
+}
+
+/** For whatever only comes to pass in some of these. */
+export function firstOf<T>(tries: readonly T[], find: (from: T) => Scene): Scene {
+  let failed: unknown;
+  for (const from of tries)
+    try {
+      return find(from);
+    } catch (error) {
+      failed = error;
+    }
+  throw failed;
 }
 
 /** What happens in this time if the command is given now, and how things are then. */

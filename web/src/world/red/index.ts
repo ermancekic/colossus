@@ -14,6 +14,7 @@ import { Fumes } from './fumes';
 import { Hounds } from './hounds';
 import { RedFire } from './red-fire';
 import { Sparks } from './sparks';
+import type { Hours } from '../light/hours';
 import type { Tide } from './tide';
 import { Totems } from './totems';
 import { Wounds } from './wounds';
@@ -33,9 +34,9 @@ export interface Neighbors {
   readonly crows: Birds;
 }
 
-/** How much of either flock keeps the beast company: crows drive the swallows away. */
-export const flocks = ({ stained, crimson, reign }: Tide): { swallows: number; crows: number } => ({
-  swallows: (1 - 0.6 * stained) * (1 - crimson),
+/** How much of either flock keeps the beast company: crows drive the swallows away, and so does the night. */
+export const flocks = ({ stained, crimson, reign }: Tide, { night }: Hours): { swallows: number; crows: number } => ({
+  swallows: (1 - 0.6 * stained) * (1 - crimson) * (1 - night),
   crows: 0.4 * stained + 0.3 * crimson + 0.3 * reign,
 });
 
@@ -81,7 +82,7 @@ export class Red {
   update(moment: Moment, step: number): void {
     const { crimson, reign } = this.#scene.tide;
     const { swallows, crows } = this.#neighbors;
-    ({ swallows: swallows.share, crows: crows.share } = flocks(this.#scene.tide));
+    ({ swallows: swallows.share, crows: crows.share } = flocks(this.#scene.tide, this.#scene.hours));
 
     this.#deeds.update(moment, step);
     this.#wounds.update(moment, step, this.#deeds.spared);

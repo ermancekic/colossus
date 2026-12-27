@@ -9,6 +9,7 @@ import type {
   Boon,
   BuildingKind,
   BuildingSpec,
+  DayPart,
   DeedFacts,
   Doing,
   Downfall,
@@ -43,6 +44,7 @@ import type {
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
 import { gauges, lands, marks, reasonsOfLand, siteName } from './lands';
+import { fireside, hours, lights, skies, weather } from './sky';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
 /** `count` with the matching word: 1 bed, 2 beds. */
@@ -190,6 +192,7 @@ const misses: Record<MoodCause, string | null> = {
   cold: null,
   pain: null,
   cruelty: null,
+  weather: null,
 };
 
 /** What a bad memory is about. */
@@ -218,6 +221,7 @@ const offences: Record<Offence, string> = {
   pain: 'was in pain for too long',
   memory: 'was let down by us',
   cruelty: 'suffered at our hands',
+  weather: 'had enough of the weather',
 };
 
 const raising: Record<Help, string> = {
@@ -398,7 +402,8 @@ const events: EventTexts = {
   },
   demands_life: (_, beast) => `${beast} wants a life.`,
   devoured: ([e], beast) => `${beast} turned its head and took ${e!.name}.`,
-  raid_coming: ([e]) => `${counted(e!.foes)} ${e!.ahead ? 'on the road ahead' : 'behind us'}.`,
+  raid_coming: ([e]) =>
+    e!.known ? `${counted(e!.foes)} ${e!.ahead ? 'on the road ahead' : 'behind us'}.` : t.war.torches(e!.ahead),
   raid_begins: ([e]) => `${counted(e!.foes)}. They are here.`,
   foes_flee: (list) => {
     if (list.some((e) => e.dread)) return 'They see what we have made of it, and run.';
@@ -469,6 +474,21 @@ const events: EventTexts = {
   ringer_wakes: () => 'The last watchman wakes.',
   ringer_answered: () => 'He hears the horn, and sits down.',
   child_awake: () => 'The child is awake, and loud, and nobody minds.',
+  day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
+  weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
+  weather_begins: ([e]) => skies[e!.kind].begins,
+  weather_ends: ([e]) =>
+    `${many(e!.hurt, 'building is', 'buildings are')} damaged. Mending takes ${f.number(e!.wood)} wood.`,
+  gust: ([e]) => {
+    const { hurt, thrown, held } = e!;
+    if (held) return 'We held on, and the gust took little.';
+    const tears = hurt > 0 && `tears at ${many(hurt, 'building', 'buildings')}`;
+    const throws = thrown > 0 && `throws ${f.words(thrown)} of us down`;
+    return `A gust ${[tears, throws].filter(Boolean).join(' and ')}.`;
+  },
+  evening_circle: ([e]) => fireside(e!.tale),
+  light_seen: ([e]) => `A light on the road ahead.${e!.kind ? ` ${lights[e!.kind].scouted}` : ''}`,
+  light_reached: ([e]) => lights[e!.kind].reached,
 };
 
 /** What a lost journey failed by. */
@@ -619,6 +639,9 @@ export const t = {
   reasonsOfLand,
   marks,
   siteName,
+  hours,
+  skies,
+  weather,
 
   jobs,
   /** One name for whoever has no post, here, in the counter and in every advice. */
@@ -655,6 +678,9 @@ export const t = {
   } satisfies Record<BuildingKind, (b: BuildingSpec) => string>,
 
   pace: { rest: 'Rest', slow: 'Slow', steady: 'Steady', fast: 'Hurry' } satisfies Record<Pace, string>,
+  /** `more`: permille, at night. */
+  restGives: (more: number) =>
+    `Now it gives ${f.percent(Math.abs(more))} ${more > 0 ? 'more' : 'less'} strength than by day.`,
   canRest: (time: string) => `You can rest about ${time} before the Frost is here.`,
   paceEffect: {
     rest: 'Strength comes back. So does the Frost.',
@@ -717,6 +743,7 @@ export const t = {
     pain: ['is without pain', 'is in pain'],
     memory: ['remembers a kindness', 'bears a grudge'],
     cruelty: ['has forgiven us', 'remembers what we did'],
+    weather: ['likes this weather', 'hates this weather'],
   } satisfies Record<MoodCause, [string, string]>,
 
   misses,
@@ -785,6 +812,7 @@ export const t = {
     /** The key asks first. */
     again: (house: House) => `There is no wood for it. L again, and ${theHouse(house)} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
+    wet: 'In the rain the Frost does not shy back as far.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
     dearer: (more: number) => `Each fire on this stretch costs ${f.number(more)} more. The next stretch begins anew.`,
   },
@@ -853,6 +881,12 @@ export const t = {
       hushed: 'Blind, and in their nightgowns. They go to whoever is loud, and lose us when all is quiet.',
       ringer: 'The last night watchman. He strikes nobody, but his bell wakes the whole city.',
     } satisfies Record<FoeKind, string>,
+    /** All that can be seen of them in the dark, and what little can be said about it. */
+    torches: (ahead: boolean) => (ahead ? 'Torches on the road ahead.' : 'Torches behind us.'),
+    uncounted: 'Nobody can count them',
+    uncountedAbout: 'In the dark only a scout on the Lookout can tell who they are, before they are close.',
+    unknownAdvice: (armed: boolean) =>
+      armed ? 'Wait until they come into the light.' : 'Whoever they are: call to arms (M).',
     scout: 'A scout of the Marrow Clan!',
     scoutAdvice: 'If he gets away, more will come.',
     /**
@@ -1305,6 +1339,9 @@ export const t = {
   fork: {
     title: 'Which way?',
     arrives: (time: string) => `Fork in ${time}`,
+    /** Only the hours that make a difference. The next stretch begins in them. */
+    hours: { evening: ', at dusk', night: ', at night' } as Partial<Record<DayPart, string>>,
+    hoursAbout: 'The next stretch begins in the dark. Whoever attacks us there is only a torch, but rest gives more.',
     ahead: 'Fork ahead',
     name: 'Fork',
     /** The beast's. Its name may be too long for that. */
@@ -1319,12 +1356,14 @@ export const t = {
       smoke: 'Travelers',
       calm: 'Weaker attacks',
       crows: 'Stronger attacks',
+      clouds: 'Clouds',
     } satisfies Record<RoadSign, string>,
     /** What we see there, and what it means for us. */
     signsAbout: {
       smoke: 'We see the smoke of campfires. Travelers join us if a bed is free.',
       calm: 'We see no tracks and no crows. Whoever attacks us there is weaker than elsewhere.',
       crows: 'Crows circle over the road. Whoever attacks us there is stronger than elsewhere.',
+      clouds: 'Clouds gather over that road. Somewhere on it the sky comes down to us.',
     } satisfies Record<RoadSign, string>,
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',
@@ -1656,6 +1695,14 @@ export const t = {
       title: 'The beast wants something',
       text: 'Grant it while it is shown at the top left. It remembers for a while.',
     },
+    night: {
+      title: 'Night is coming',
+      text: 'Let the beast sleep while it is dark (Q). It gains more than by day, and a night without sleep makes every step harder. Whoever attacks us in the dark is only a torch.',
+    },
+    storm: {
+      title: 'A storm comes down the road',
+      text: 'Its gusts tear at High Decks, and at whoever hangs on a rope. The line on the left counts down to each: hold on (X) before it comes.',
+    },
     behind: {
       title: 'Somebody cannot keep up',
       text: 'Whoever is on the ground has to catch up with the beast. Slow down (W) or stop (Q) and everyone will make it.',
@@ -1825,6 +1872,10 @@ export const t = {
       lands: [
         'The lands',
         'The words in the sky say what others did wrong there, and a number below the belt how close we are to it. The Fallen City wakes from noise: stand still (Q). If they get up, hold on (X), too.',
+      ],
+      sky: [
+        'Night and weather',
+        'The sign beside your time tells the hour. Rest when it gets dark: the beast sleeps, and somebody tells a story. Weather comes down the road towards us, you see it on the belt: hurry through, or let it pass. Hold on (X) in a gust.',
       ],
       beast: [
         'The beast',

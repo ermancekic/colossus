@@ -26,6 +26,8 @@ const MISERABLE = 0.2;
 const SMARTS_MS = 6000;
 /** While it hurts, it winces this often and for so long: eyes pressed shut, teeth bared. */
 const WINCES = { every: 2300, lasts: 620 } as const;
+/** Permille of darkness from which on it sleeps when it lies down, and does not only doze off. */
+const NIGHT = 500;
 /** The mouse is interesting this close to the eye, people on the ground this far ahead. */
 const MOUSE_NEAR = 110;
 const PEOPLE_AHEAD = 260;
@@ -75,6 +77,10 @@ export class Temper {
 
   /** Lies down or is about to, once it has come to a halt. */
   lying = false;
+  /** Lies there and has closed its eyes, for this once with nothing on its mind. */
+  get asleep(): boolean {
+    return this.face === 'sleep' && this.motion !== 'dead';
+  }
 
   hear(event: Event): void {
     switch (event.ev) {
@@ -178,7 +184,7 @@ export class Temper {
     switch (motion) {
       case 'resting':
       case 'exhausted':
-        this.#rest(motion === 'exhausted', attacked, grim || wounded, look);
+        this.#rest(motion === 'exhausted', frame[Head.Night]! > NIGHT, attacked, grim || wounded, look);
         if (smarts && moment.clock % WINCES.every < WINCES.lasts) this.face = 'pain';
         break;
       case 'grazing':
@@ -249,9 +255,9 @@ export class Temper {
    * With enemies around it keeps its head up, unless it is too tired for that. `grim`: in its sleep it
    * smiles, so as long as something is wrong it lies there with its eyes half open.
    */
-  #rest(exhausted: boolean, alarmed: boolean, grim: boolean, look: number): void {
+  #rest(exhausted: boolean, night: boolean, alarmed: boolean, grim: boolean, look: number): void {
     // First it only lies there, then the head goes down and the eyes close.
-    const asleep = exhausted ? 2600 : 5200;
+    const asleep = exhausted || night ? 2600 : 5200;
     const drowsy = this.motionAge > asleep && (exhausted || !alarmed);
     this.neck = (drowsy ? 43 : exhausted ? 34 : 14) * DEGREE + (drowsy ? 0 : look * 0.4);
     this.head = (drowsy ? 8 : exhausted ? 12 : 3) * DEGREE + (drowsy ? 0 : look);

@@ -10,6 +10,7 @@ import {
   foes,
   iconSheets,
   improvedArt,
+  landExtras,
   red,
   scenes,
   sites,
@@ -84,7 +85,7 @@ function checkSheet(spec: SpriteSpec): void {
 
 /**
  * The colors of every project in Pixelator, at most 32 each: the main one, one
- * for the background of each landscape, and the red sky. A new landscape
+ * for the background of each landscape, the red sky and the night. A new landscape
  * brings its own list, under its own name.
  */
 const PALETTES = JSON.parse(readFileSync(new URL('../fixtures/palettes.json', import.meta.url), 'utf8')) as Record<
@@ -95,6 +96,7 @@ const MOST_COLORS = 32;
 
 function paletteOf(file: string): string {
   if (file === 'red/dome' || file === 'red/moon') return 'red';
+  if (file === 'land/night') return 'night';
   if (!file.startsWith('land/') || file === 'land/frost') return 'main';
   // Whatever is there for all landscapes was drawn together with the meadow.
   const [, land, picture] = file.split('/');
@@ -173,6 +175,8 @@ const TILES: readonly [spec: SpriteSpec, tags?: readonly string[]][] = [
   [war.roadfire, ['light', 'burn', 'die']],
   [ui.band, ['middle']],
   [ui.bandFrost, ['cover']],
+  [ui.beltWeather],
+  [landExtras.night],
   [ui.barFill, Object.keys(ui.barFill.tags)],
 ];
 test('whatever is laid side by side fits together', () => {

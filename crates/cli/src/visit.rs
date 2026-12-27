@@ -4,7 +4,7 @@
 
 use crate::bots::{begin, seed};
 use crate::player::{CAREFUL, Habits, Player, RED, Route, WARLIKE};
-use colossus_sim::api::{Biome, Event, Hud};
+use colossus_sim::api::{Biome, DayPart, Event, Hud, Weather};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::collections::VecDeque;
 
@@ -14,9 +14,11 @@ type Happens = fn(&[Event], &Hud) -> bool;
 /// Lands in which something can happen.
 const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
+const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
+const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 10] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 15] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -24,6 +26,11 @@ const OCCASIONS: [(&str, &[Biome], Happens); 10] = [
         events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
     }),
     ("tale", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::EncounterOpens { .. }))),
+    ("evening", ANYWHERE, |events, _| turns(events, DayPart::Evening)),
+    ("night", ANYWHERE, |events, _| turns(events, DayPart::Night)),
+    ("rain", ANYWHERE, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Rain })),
+    ("storm", OPEN, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Storm })),
+    ("fog", MISTY, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Fog })),
     ("stir", RUINS, |events, _| events.iter().any(|event| matches!(event, Event::LandWarns { .. }))),
     ("walker", RUINS, |events, _| events.contains(&Event::SleepwalkerComes)),
     ("awake", RUINS, |events, hud| !last(hud) && events.iter().any(|event| matches!(event, Event::HushedWake { .. }))),
@@ -31,6 +38,10 @@ const OCCASIONS: [(&str, &[Biome], Happens); 10] = [
     // The last attack: there he does not sleep, and he does not come alone.
     ("gate", RUINS, |events, hud| last(hud) && events.contains(&Event::RingerWakes)),
 ];
+
+fn turns(events: &[Event], to: DayPart) -> bool {
+    events.iter().any(|event| matches!(event, Event::DayTurns { part, .. } if *part == to))
+}
 
 fn last(hud: &Hud) -> bool {
     hud.route.leg + 1 == hud.route.legs

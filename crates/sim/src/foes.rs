@@ -372,7 +372,8 @@ impl Sim {
         match foe.aim {
             Aim::Climb => {
                 foe.set(FoeAct::Climb);
-                foe.h = (foe.h + if self.is_scout(foe) { SCOUT_CLIMBS } else { REAVER_CLIMBS }).min(1_000);
+                let climbs = if self.is_scout(foe) { SCOUT_CLIMBS } else { REAVER_CLIMBS };
+                foe.h = (foe.h + self.on_rope(climbs)).min(1_000);
                 if foe.h == 1_000 {
                     (foe.place, foe.h) = (Place::Back, 0);
                     foe.aim = match self.rng.range((0, 99)) {
@@ -534,7 +535,7 @@ impl Sim {
             return;
         }
         foe.set(FoeAct::Climb);
-        foe.h = (foe.h - ROPE_DOWN).max(0);
+        foe.h = (foe.h - self.on_rope(ROPE_DOWN)).max(0);
         if foe.h == 0 {
             foe.x += self.beast.x;
             (foe.place, foe.aim) = (Place::Ground, Aim::Flee);

@@ -19,6 +19,8 @@ export interface ParticleKind {
   readonly floor: number;
   /** Thins out all along instead of fading at the end. */
   readonly thins?: boolean;
+  /** The part of the wind that carries it along. */
+  readonly light?: number;
   /** Moves along with the beast instead of staying in the land. */
   readonly follows: boolean;
 }
@@ -39,6 +41,10 @@ interface Slot extends Particle {
   spin: number;
 }
 
+/** Units per second at which a full wind carries what weighs nothing. */
+const CARRIES = 300;
+/** Units beyond the left edge of the picture at which something is gone for good. */
+const BEYOND = 60;
 const LOOP_MS = 120;
 /** Fades during this last part of its life. */
 const FADE = 0.25;
@@ -91,7 +97,8 @@ export class Particles {
     for (let i = this.#busy.length - 1; i >= 0; i--) {
       const slot = this.#busy[i]!;
       slot.age += milliseconds;
-      if (slot.age >= slot.life) {
+      // Whatever is blown out of the picture makes room for the next.
+      if (slot.age >= slot.life || slot.sprite.x < this.#scene.left - BEYOND) {
         slot.sprite.visible = false;
         this.#busy[i] = this.#busy[this.#busy.length - 1]!;
         this.#busy.pop();
@@ -103,7 +110,10 @@ export class Particles {
         const keep = Math.max(0, 1 - kind.drag * seconds);
         slot.vx *= keep;
         slot.vy = slot.vy * keep + kind.gravity * seconds;
-        slot.x += (slot.vx + Math.sin(slot.age * 0.004 + slot.life) * kind.flutter) * seconds;
+        // No two leaves weigh the same, or a gust would push them before it in a row.
+        const carried = CARRIES * (kind.light ?? 0) * ((2 * slot.life) / kind.life - 1);
+        const wind = carried && carried * this.#scene.weather.blows(slot.x - (kind.follows ? 0 : beastX));
+        slot.x += (slot.vx + wind + Math.sin(slot.age * 0.004 + slot.life) * kind.flutter) * seconds;
         slot.y += slot.vy * seconds;
         slot.turn += slot.spin * seconds;
         if (slot.y >= kind.floor) slot.y = kind.floor;

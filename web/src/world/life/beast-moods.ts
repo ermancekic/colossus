@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { ui, type IconName } from '../../assets/manifest';
+import { peopleExtras, ui, type IconName } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import { BEAST_MOTION, WISH, type Command, type Wish } from '../../generated/types';
 import type { Moment, Scene } from '../scene';
@@ -32,7 +32,10 @@ const RESTING = 0xe4dcd6;
 /** Top of the head: this part of the way from the nose to the horn, and as far again across it. */
 const CROWN = { along: 0.9, across: 0.78 };
 
-/** What rises from the beast's head: its wish, anger marks and breath in the cold. */
+/** Its dreams come and go like those over our tents: milliseconds from one to the next, and how long they stay. */
+const DREAMS = { every: 5200, lasts: 3400 } as const;
+
+/** What rises from the beast's head: its wish, anger marks, breath in the cold and what it dreams at night. */
 export class BeastMoods {
   readonly #scene: Scene;
   readonly #effects: Effects;
@@ -41,6 +44,7 @@ export class BeastMoods {
   readonly #board: Sprite;
   readonly #picture = new Sprite();
   readonly #wishes: readonly Texture[];
+  readonly #dream: Sprite;
   /** Top of the head right now, wherever the beast turns it. */
   readonly crown = { x: 0, y: 0 };
   /** The mouse is over the token. */
@@ -58,7 +62,8 @@ export class BeastMoods {
     this.#picture.anchor.set(0.5);
     this.#board = new Sprite(scene.textures.tag(ui.medal, 'plain')[0]!);
     this.#wish.addChild(this.#board, this.#picture);
-    scene.layers.air.addChild(this.#wish);
+    this.#dream = new Sprite({ texture: scene.textures.tag(peopleExtras.thought, 'tired')[0]!, visible: false });
+    scene.layers.signs.addChild(this.#dream, this.#wish);
   }
 
   update({ frame: { current }, clock }: Moment, step: number): void {
@@ -70,6 +75,7 @@ export class BeastMoods {
 
     const motion = current[Head.Motion]!;
     this.#showWish(motion === DEAD ? 0 : current[Head.Wish]!, clock, step);
+    this.#showDream(clock);
     if (motion === DEAD) return;
 
     const angry = motion === BRISTLING ? 380 : current[Head.Anger]! > 600 ? 2400 : Infinity;
@@ -97,7 +103,20 @@ export class BeastMoods {
   }
 
   destroy(): void {
+    this.#dream.destroy();
     this.#wish.destroy({ children: true });
+  }
+
+  /** By day it only dozes. */
+  #showDream(clock: number): void {
+    const { beast, hours, zoom } = this.#scene;
+    const time = clock % DREAMS.every;
+    this.#dream.visible = beast.asleep && hours.dark > 0.5 && !this.#wants && time < DREAMS.lasts;
+    if (!this.#dream.visible) return;
+    const rises = Math.min(1, time / 260);
+    const y = this.crown.y - 2 - 6 * rises - Math.round(Math.sin(clock * 0.0012));
+    this.#dream.position.set(Math.round(this.crown.x * zoom) / zoom, Math.round(y * zoom) / zoom);
+    this.#dream.alpha = rises;
   }
 
   /** `wish`: 0 none, 1 + `Wish`. */

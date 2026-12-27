@@ -2,7 +2,7 @@ import { Sprite } from 'pixi.js';
 import type { SpriteSpec } from '../../assets/manifest';
 import { FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
 import type { FrameView } from '../../sim/contract';
-import { waysideTint } from '../land/dusk';
+import { tints } from '../land/dusk';
 import type { Moment, Scene } from '../scene';
 import { approach } from './rows';
 
@@ -53,7 +53,6 @@ export class Arch {
   }
 
   show(worldX: number, moment: Moment): void {
-    const { tide } = this.#scene;
     const parts = [this.#near, this.#far, this.span];
     const visible = this.isSeen(worldX, moment);
     for (const part of parts) part.visible = visible;
@@ -64,7 +63,7 @@ export class Arch {
     this.span.position.set(x + SPAN.x, SPAN.y);
     const goal = this.#isInTheWay(worldX - moment.beastX + NEAR.x, moment) ? GHOST : 1;
     this.#near.alpha = approach(this.#near.alpha, goal, moment.realDt / FADE_MS);
-    for (const part of parts) part.tint = waysideTint(tide.crimson, tide.reign);
+    for (const part of parts) part.tint = tints.wayside;
   }
 
   destroy(): void {

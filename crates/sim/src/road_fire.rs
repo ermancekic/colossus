@@ -8,6 +8,7 @@
 
 use crate::Sim;
 use crate::api::{BeastMotion, BuildingKind, BurnFuel, BurnHud, Event, Good, Place, Reject};
+use crate::beast::share;
 use crate::foes::Foe;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,8 @@ pub struct RoadFire {
     pub left: u32,
     /// Ticks until the next one can be lit.
     pub wait: u32,
+    /// Ticks by which the frost shies back from it.
+    pub gain: u32,
     /// How many have been lit on this leg.
     lit: i32,
     leg: u32,
@@ -47,6 +50,11 @@ impl Sim {
         let fire = &self.road_fire;
         let before = if fire.leg == self.route.index { fire.lit } else { 0 };
         BURN_WOOD + before * BURN_WOOD_MORE
+    }
+
+    /// Ticks the frost would fall back. A fire in the rain is a poor one.
+    fn burn_gain(&self) -> u32 {
+        share(BURN_GAIN.cast_signed(), 1_000 - share(1_000 - RAIN_LEAVES, self.rain())).cast_unsigned()
     }
 
     fn may_burn(&self) -> Result<(), Reject> {
@@ -77,7 +85,7 @@ impl Sim {
         BurnHud {
             wood: self.burn_price(),
             wait: self.road_fire.wait,
-            gain: BURN_GAIN,
+            gain: self.burn_gain(),
             burns: self.road_fire.left,
             holds: self.before_fire(),
             blocked: self.may_burn().err(),
@@ -108,9 +116,9 @@ impl Sim {
         }
         let leg = self.route.index;
         let lit = 1 + if self.road_fire.leg == leg { self.road_fire.lit } else { 0 };
-        let x = TAIL - ROAD_FIRE_BEHIND;
-        self.road_fire = RoadFire { x: self.beast.x + x, left: ROAD_FIRE_TICKS, wait: BURN_WAIT, lit, leg };
-        self.route.scare_frost(BURN_GAIN);
+        let (x, gain) = (TAIL - ROAD_FIRE_BEHIND, self.burn_gain());
+        self.road_fire = RoadFire { x: self.beast.x + x, left: ROAD_FIRE_TICKS, wait: BURN_WAIT, gain, lit, leg };
+        self.route.scare_frost(gain);
         self.events.push(Event::RoadLit { x, ticks: ROAD_FIRE_TICKS });
         Ok(())
     }
@@ -139,7 +147,7 @@ impl Sim {
         }
         self.road_fire.left -= 1;
         if ROAD_FIRE_TICKS - self.road_fire.left == FROST_SHIES.cast_unsigned() {
-            self.events.push(Event::FrostShies { ticks: BURN_GAIN, blood: false });
+            self.events.push(Event::FrostShies { ticks: self.road_fire.gain, blood: false });
         }
     }
 

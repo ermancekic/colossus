@@ -53,6 +53,9 @@ const SCALDS_MS = 7_000;
 const LIGHT_HEIGHT = 34;
 const REACH_LAND = 300;
 const REACH_FUR = 390;
+/** The same in the light of a night, which knows no fur. */
+const REACH_NIGHT = 170;
+const FIRE = 0xff8a3c;
 
 /** Units behind the beast at which its smoke no longer darkens the picture, and from which on it does so fully. */
 const FAR = -800;
@@ -312,6 +315,7 @@ export class RoadFire {
     const flicker = this.#scene.calm ? 0.95 : 0.9 + 0.06 * Math.sin(clock * 0.019) + 0.05 * Math.sin(clock * 0.0083);
     const strength = Math.round(heat * flicker * 40) / 40;
     this.#onLand.shine(this.#scene.groundX(this.#x), -LIGHT_HEIGHT, 0.6 * strength);
+    this.#scene.lamps.shine(x, -LIGHT_HEIGHT, REACH_NIGHT, FIRE, strength);
     this.#onFur.shine(Math.round(x), -LIGHT_HEIGHT - 26, 1.35 * strength);
   }
 

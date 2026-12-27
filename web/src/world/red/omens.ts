@@ -37,7 +37,8 @@ export class Omens {
   readonly #moon: Distant;
   readonly #embers: Embers;
 
-  constructor(textures: TextureStore) {
+  /** `lamps`: their light lies over the gloom, and below everything that shines by itself. */
+  constructor(textures: TextureStore, lamps: Container) {
     const dome = textures.one(red.dome);
     this.gloom = new Gloom(dome.source);
     this.wave = new Wave(dome.source);
@@ -47,7 +48,7 @@ export class Omens {
     this.#moon.haze(HAZE, 0.1, 0.3, 0);
     this.#embers = new Embers(textures);
     this.heavens.addChild(this.#sky.painting.view, this.#moon.view);
-    this.view.addChild(this.gloom.painting.view, this.wave.view, this.#embers.view);
+    this.view.addChild(this.gloom.painting.view, lamps, this.wave.view, this.#embers.view);
   }
 
   fit(camera: Camera): void {
@@ -71,8 +72,8 @@ export class Omens {
     this.#dream = 0;
   }
 
-  /** `chill`: how strongly the frost is felt, 0..1. `step`: milliseconds of game time. */
-  update(tide: Tide, chill: number, { beastX, realDt, dt }: Moment, step: number, camera: Camera): void {
+  /** `night` and `chill`: how dark it is, and how strongly the frost is felt, 0..1. `step`: milliseconds of game time. */
+  update(tide: Tide, night: number, chill: number, { beastX, realDt, dt }: Moment, step: number, camera: Camera): void {
     const { crimson, reign } = tide;
     this.#sky.update(reign, realDt, camera);
     this.#dream = approach(this.#dream, this.dreams ? 1 : 0, dt / DREAM_MS);
@@ -83,7 +84,7 @@ export class Omens {
     this.#moon.place(x, -y, MOON.parallax, MOON.sink, shown, NO_FROST, camera);
     this.gloom.dream = this.#dream;
     this.#embers.update(0.35 * crimson + 0.65 * reign, beastX, dt, camera);
-    this.gloom.update(tide, chill, camera);
+    this.gloom.update(tide, night, chill, camera);
     this.wave.update(step, camera);
     this.pall.update(reign, step, camera);
   }

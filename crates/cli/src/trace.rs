@@ -2,7 +2,7 @@
 //! came out. A test replays them with the wasm package and compares.
 
 use crate::fickle::Fickle;
-use crate::player::{CAREFUL, Player, RED, Route};
+use crate::player::{CAREFUL, Habits, LATE, Player, RED, Route};
 use colossus_sim::Sim;
 use colossus_sim::api::{Biome, Command, Event, Hud, NewGame, OutcomeKind};
 use serde::Serialize;
@@ -31,8 +31,8 @@ const TOURS: u64 = 12;
 
 /// Games played at random, one on the Red Way, one played well until some time
 /// after the arrival, with a fire, a burial and an attack before a signpost on the
-/// way, and one through as many lands as possible, so that every part of the game is
-/// covered.
+/// way, and one that is loud in as many lands as possible, so that every part of the
+/// game is covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
     games.push((1..=ATTEMPTS).find_map(red_journey)?);
@@ -69,18 +69,19 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
     (seen.arrival && seen.fire && seen.burial && seen.torn).then_some(game)
 }
 
-/// The first journey through every land on which the last watchman wakes, or the one
-/// that comes closest to it.
+/// The first journey through every land on which the last watchman wakes up, or the
+/// one that comes closest to that. Whoever is quiet in time never meets him.
 fn tour() -> Option<Game> {
-    let mut best: Option<(Game, usize)> = None;
+    let loud = Habits { stealth: LATE, ..CAREFUL.going(Route::Tour) };
+    let mut best: Option<(Game, (usize, bool))> = None;
     for seed in 1..=TOURS {
-        let mut player = Player::new(CAREFUL.going(Route::Tour), seed);
+        let mut player = Player::new(loud, seed);
         let (game, seen) = play(seed, 18_000, |sim| player.commands(sim));
-        let sights = seen.lands.len() + usize::from(seen.bell);
-        if best.as_ref().is_none_or(|(_, most)| sights > *most) {
-            best = Some((game, sights));
+        let covers = (seen.lands.len(), seen.ringer);
+        if best.as_ref().is_none_or(|(_, most)| covers > *most) {
+            best = Some((game, covers));
         }
-        if sights == Biome::ALL.len() + 1 {
+        if covers == (Biome::ALL.len(), true) {
             break;
         }
     }
@@ -91,13 +92,13 @@ fn tour() -> Option<Game> {
 #[derive(Default)]
 struct Seen {
     lands: BTreeSet<Biome>,
-    bell: bool,
     arrival: bool,
     offering: bool,
     fire: bool,
     burial: bool,
     /// An attack has been announced while a fork still waited for an answer.
     torn: bool,
+    ringer: bool,
 }
 
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
@@ -118,7 +119,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
         for event in sim.take_events() {
             seen.fire |= matches!(event, Event::FireBreaksOut { .. });
             seen.burial |= matches!(event, Event::Buried { .. });
-            seen.bell |= matches!(event, Event::RingerWakes);
+            seen.ringer |= matches!(event, Event::RingerWakes);
             seen.torn |= matches!(event, Event::RaidComing { .. }) && has_to_choose(&sim.hud());
             if let Event::LegBegins { biome, .. } = event {
                 seen.lands.insert(biome);

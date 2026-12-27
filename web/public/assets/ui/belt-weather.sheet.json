@@ -1,0 +1,146 @@
+{
+  "frames": [
+    {
+      "filename": "ui/belt-weather rain_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 200
+    },
+    {
+      "filename": "ui/belt-weather storm_0",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 200
+    },
+    {
+      "filename": "ui/belt-weather fog_0",
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 200
+    },
+    {
+      "filename": "ui/belt-weather sandstorm_0",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 28
+      },
+      "duration": 200
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "belt-weather.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 256,
+      "h": 28
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "rain",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "storm",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "fog",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "sandstorm",
+        "from": 3,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "cloth",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "motif",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 32,
+      "y": 14
+    }
+  }
+}

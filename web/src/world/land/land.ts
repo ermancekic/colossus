@@ -4,20 +4,25 @@ import { landExtras, meadow } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
 import { Glow } from '../light/glow';
-import { approach, clamp, lerp, mixColor, smoothstep } from '../math';
+import type { Hours } from '../light/hours';
+import { approach, clamp, colorOf, lerp, mixColor, smoothstep } from '../math';
+import type { WeatherView } from '../light/weather';
+import type { Tide } from '../red/tide';
 import type { Moment, TextureStore } from '../scene';
 import { Backdrop, type Color, type Scenery } from './backdrop';
+import { Bank } from './bank';
 import { borderNear } from './border';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
-import { cloudTint, setDusk, waysideTint } from './dusk';
+import { tints } from './dusk';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
-import { LANDSCAPES, planeOf, type PlaneName } from './lands';
+import { LANDSCAPES, planeOf, type Night, type PlaneName } from './lands';
 import { LandLayer, type LayerOptions } from './layer';
 import { Passage } from './passage';
 import { Props } from './props';
 import { Sky } from './sky';
+import { overcast } from './veil';
 import { Wake } from './wake';
 import { Giants, Wonders } from './wonders';
 
@@ -29,15 +34,20 @@ type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
  * `air`: haze at the foot. `shade`: how strongly clouds darken it.
  */
 const BANDS = {
-  copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, edge: 90, air: 0.13, shade: 0.12 },
+  copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, bends: 7, edge: 90, air: 0.13, shade: 0.12 },
   pasture: { parallax: 0.55, sink: 0.82, foot: 0, below: 40, edge: 60, air: 0.05, shade: 0.17 },
   ground: { parallax: 1, sink: 1, foot: -32, below: 60, edge: 40, air: 0, shade: 0.17 },
-  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, edge: 40, air: 0, shade: 0.17 },
-  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 40, edge: 40, air: 0, shade: 0.12 },
-  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 20, edge: 30, air: 0, shade: 0 },
+  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, bends: 9, edge: 40, air: 0, shade: 0.17 },
+  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 40, bends: 11, edge: 40, air: 0, shade: 0.12 },
+  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 20, bends: 26, edge: 30, air: 0, shade: 0 },
 } as const satisfies Record<BandName, LayerOptions & { edge: number; air: number; shade: number }>;
 
 const BAND_NAMES = Object.keys(BANDS) as BandName[];
+/** What is different about them, see `LandLayer`. */
+const FEATURES: Partial<Record<BandName, LayerOptions['features']>> = {
+  ground: ['SEAM', 'SHADE', 'QUAKE', 'WET'],
+  near: ['SEAM', 'RARE'],
+};
 
 /** Units the two rows of grass are shifted against each other, as they share one picture. */
 const VERGE_SLIP = 137;
@@ -77,6 +87,8 @@ const SUN_AT_GOAL = 330;
 /** Its height above the walking line there, and in the open country. */
 const SUN_IN_VALLEY = 153;
 const SUN_LOW = 118;
+/** The same when it rises or sets. */
+const SUN_DOWN = 104;
 const VALLEY_PARALLAX = 0.05;
 
 /** The moon: pale, huge and almost still. */
@@ -113,6 +125,10 @@ export class Land {
   readonly heavens = new Container();
   /** How near the goal is, 0..1. */
   arrival = 0;
+  /** How far the horizon has opened to the Sunvale, 0..1. */
+  valley = 0;
+  /** What a night leaves of the light here, see `Night`. */
+  readonly nightlight = new Float32Array(3);
   /** How far the last stretch has come, 0 before it, 1 at the goal. `null` before the first picture. */
   #last: number | null = null;
   readonly #sky: Sky;
@@ -120,6 +136,7 @@ export class Land {
   readonly #moon: Distant | null;
   readonly #towers: Towers;
   readonly #highClouds: Clouds;
+  readonly #bank: Bank;
   readonly #lowClouds: Clouds;
   readonly #flocks: Flocks;
   readonly #nearClouds: NearClouds;
@@ -167,10 +184,11 @@ export class Land {
     const planes = (name: PlaneName) => LANDSCAPES.map((land) => textures.one(planeOf(textures, land, name)));
     this.#domes = planes('dome');
     this.#rimes = LANDSCAPES.map(({ rime }) => textures.one(rime));
-    this.#sky = new Sky(this.#domes[0]!, atlas);
+    this.#sky = new Sky(this.#domes[0]!, textures.one(landExtras.night));
     this.#moon = textures.has(landExtras.moon) ? new Distant(textures.one(landExtras.moon), 0) : null;
     this.#towers = new Towers(textures);
     this.#highClouds = Clouds.high(textures);
+    this.#bank = new Bank(textures, atlas);
     this.#lowClouds = Clouds.low(textures);
     this.#flocks = new Flocks(textures);
     this.#nearClouds = new NearClouds(textures);
@@ -210,8 +228,7 @@ export class Land {
       const { edge, air, shade, ...options } = BANDS[name];
       // The verge is a second row of the foremost grass.
       const pictures = planes(name === 'verge' ? 'fore' : name);
-      const features = name === 'near' ? (['SEAM', 'RARE'] as const) : (['SEAM', 'SHADE', 'QUAKE'] as const);
-      const layer = new LandLayer(pictures[0]!, { ...options, features });
+      const layer = new LandLayer(pictures[0]!, { ...options, features: FEATURES[name] ?? ['SEAM', 'SHADE', 'QUAKE'] });
       layers[name] = layer;
       return { layer, edge, air, shade, pictures };
     });
@@ -230,6 +247,7 @@ export class Land {
       this.heavens,
       this.#towers.view,
       this.#highClouds.view,
+      this.#bank.painting.view,
       high,
       this.#wake.view,
       this.#flocks.view,
@@ -250,7 +268,7 @@ export class Land {
   reset(): void {
     this.#here = -1;
     this.#beastX = null;
-    this.arrival = 0;
+    this.arrival = this.valley = 0;
     this.#last = null;
     this.#passage.reset();
   }
@@ -258,6 +276,7 @@ export class Land {
   fit(): void {
     const camera = this.#camera;
     this.#sky.fit(camera);
+    this.#bank.fit(camera);
     this.#passage.fit(camera);
     this.#glow.fit(camera);
     for (const backdrop of this.#backdrops) backdrop.fit(camera);
@@ -268,6 +287,7 @@ export class Land {
   /** Paints what is not drawn right onto the screen. Call before the stage is drawn. */
   draw(renderer: Renderer): void {
     this.#sky.painting.draw(renderer);
+    this.#bank.painting.draw(renderer);
     this.#glow.painting.draw(renderer);
   }
 
@@ -281,24 +301,21 @@ export class Land {
     this.#props.shake(x, strength);
   }
 
-  /** `rust` lies in the air, `night` turns the land black before a burning sky, both 0..1. */
-  redden(rust: number, night: number): void {
-    setDusk(rust, night);
-    this.#cloudTint = cloudTint(rust, night);
-    this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = this.#cloudTint;
-    this.#props.far.tint = this.#props.near.tint = waysideTint(rust, night);
-    this.#night = night;
+  /** After `setDusk`: everything here that is a plain picture takes on its colors. */
+  darken({ crimson, reign }: Tide, { night, red }: Hours): void {
+    this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = tints.cloud;
+    this.#props.far.tint = this.#props.near.tint = tints.wayside;
+    this.#reign = reign;
     // Then the red sky lies over all of it.
-    this.#sky.painting.view.visible = night < 1;
-    if (this.#moon) this.#moon.view.renderable = night < 1;
-    this.#dusk = Math.max(rust, night);
+    this.#sky.painting.view.visible = reign < 1;
+    if (this.#moon) this.#moon.view.renderable = reign < 1;
+    this.#dusk = Math.max(crimson, reign, night, red);
   }
-  #night = 0;
+  #reign = 0;
   #dusk = 0;
-  #cloudTint = 0xffffff;
 
   /** `cold`: how cold sky and air are. `chill`: how strongly the frost behind us is felt, both 0..1. */
-  update(moment: Moment, cold: number, chill: number): void {
+  update(moment: Moment, hours: Hours, weather: WeatherView, cold: number, chill: number): void {
     const camera = this.#camera;
     const ms = moment.realDt;
     const head = moment.frame.current;
@@ -330,7 +347,7 @@ export class Land {
       passage.update(this.#here, next, seam - x, ms, camera);
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
-    this.#moveFar(moment, frost, (isLast ? end : goal) - x, cold, chill);
+    this.#moveFar(moment, hours, weather, (isLast ? end : goal) - x, cold, chill);
     this.#moveNear(moment, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
@@ -354,9 +371,9 @@ export class Land {
   }
 
   /** From the sky to the front hills. */
-  #moveFar(moment: Moment, frost: number, toGoal: number, cold: number, chill: number): void {
+  #moveFar(moment: Moment, hours: Hours, weather: WeatherView, toGoal: number, cold: number, chill: number): void {
     const camera = this.#camera;
-    const { beastX, realDt: ms } = moment;
+    const { beastX, realDt: ms, frost } = moment;
     const { left, right, progress, passing } = this.#passage;
     // The valley hangs on the goal, whatever way led there.
     const slip = beastX * VALLEY_PARALLAX - (SUN_COLUMN - SUN_AT_GOAL - toGoal * VALLEY_PARALLAX);
@@ -370,30 +387,51 @@ export class Land {
     const from = this.#backdrops[left]!.air;
     const to = this.#backdrops[right]!.air;
     for (let i = 0; i < 3; i++) this.#air[i] = lerp(from[i]!, to[i]!, progress);
-    if (passing) this.#passage.tint(mixColor(CLOUD_TINTS[right]!, this.#cloudTint, this.#dusk));
+    if (passing) {
+      const lit = mixColor(CLOUD_TINTS[right]!, tints.cloud, this.#dusk);
+      this.#passage.tint(mixColor(lit, colorOf(weather.look.lit), overcast(weather, this.#passage.edge)));
+    }
 
     const sky = this.#sky;
     sky.show(this.#dome(left), this.#dome(right), progress);
-    const inValley = left === VALLEY ? 1 : right === VALLEY ? smoothstep(0.35, 0.75, progress) : 0;
+    const inValley = (this.valley = left === VALLEY ? 1 : right === VALLEY ? smoothstep(0.35, 0.75, progress) : 0);
     const edgeOfScreen = (camera.width - camera.homeX) / camera.zoom;
     sky.sunX = lerp(edgeOfScreen + 6, SUN_COLUMN + slip - beastX * VALLEY_PARALLAX, inValley);
-    sky.sunY = -lerp(SUN_LOW, SUN_IN_VALLEY, inValley);
+    sky.sunY = -lerp(lerp(SUN_LOW, SUN_DOWN, hours.red), SUN_IN_VALLEY, inValley);
     // The valley's picture brings its own sun.
     sky.glow = (1 - 0.6 * inValley) * (1 - 0.75 * cold);
     sky.cold = cold;
     // The valley brings a sky of its own.
     sky.last = this.last * (1 - inValley) * (1 - cold);
-    sky.update(camera);
-    this.#glow.update(sky.sun, (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#night), ms, camera);
+    const [here, ahead] = [this.#nightOf(left), this.#nightOf(right)];
+    for (let i = 0; i < 3; i++) {
+      this.nightlight[i] = lerp(here.light[i]!, ahead.light[i]!, progress);
+      sky.tint[i] = lerp(here.tint[i]!, ahead.tint[i]!, progress);
+      sky.trace[i] = lerp(here.trace[i]!, ahead.trace[i]!, progress);
+    }
+    sky.update(hours, moment.clock, camera);
+    const sunny = (1 - Math.min(1, 1.6 * hours.night)) * (1 - overcast(weather, camera.home.right));
+    const shafts = (0.8 + 0.2 * this.arrival) * (1 - 0.85 * cold) * (1 - 0.75 * this.#reign) * sunny;
+    this.#glow.update(sky.sun, shafts, hours.red, ms, camera);
+    this.#bank.update(weather, (1 - hours.night) * (1 - this.#reign) * (1 - cold), camera);
+    const open = !this.#bank.covers;
+    sky.painting.view.visible &&= open;
+    this.heavens.visible = this.#towers.view.visible = this.#highClouds.view.visible = open;
 
-    const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#night);
+    const behind = this.last * (1 - inValley) * (1 - chill) * (1 - 0.7 * this.#reign);
     this.#wake.update(this.last, behind, this.#backdrops[left]!.air, moment.clock, camera);
-    this.#moon?.haze(this.#air, 0.36, 0.5, 0);
-    this.#moon?.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, 0.36, -NO_END, camera);
+    // By day hardly more than a shape in the air, at night nothing is brighter.
+    const { night } = hours;
+    if (this.#moon) {
+      this.#moon.dusky = 1 - night;
+      this.#moon.haze(this.#air, 0.36 * (1 - night), 0.5 * (1 - night), 0);
+      this.#moon.place(MOON.x, -moonHeight(camera), MOON.parallax, MOON.sink, lerp(0.36, 1, night), -NO_END, camera);
+    }
     this.#towers.tint(from);
     this.#towers.update(beastX, ms, frost - beastX, camera);
     this.#highClouds.update(beastX, ms, camera);
     this.#lowClouds.update(beastX, ms, camera);
+    this.#lowClouds.dissolve(weather);
     this.#flocks.update(ms, camera);
     this.#nearClouds.update(camera);
   }
@@ -415,6 +453,10 @@ export class Land {
         layer.shiver(i, x - beastX - camera.x, left > 0 ? strength * left * left : 0, age * 0.034);
       }
     }
+  }
+
+  #nightOf(land: number): Night {
+    return LANDSCAPES[land === VALLEY ? this.#through : land]!.night;
   }
 
   #dome(land: number): Texture {

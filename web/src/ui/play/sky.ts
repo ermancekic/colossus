@@ -21,6 +21,10 @@ export interface Words {
   readonly dark?: boolean;
 }
 
+/** So long the words stay. */
+export const lastsOf = ({ title, line = '', more = '' }: Omit<Words, 'key'>): number =>
+  title ? SHOWN_MS : Math.max(SMALL_MS, (line.length + more.length) * LETTER_MS);
+
 /**
  * How much room there is for words in the sky: none, because a card needs all
  * the attention; some, in the middle of a fight; enough in peace, though a card
@@ -30,7 +34,9 @@ export const ROOM = { none: 0, fight: 1, peace: 2, free: 3 } as const;
 export type Room = (typeof ROOM)[keyof typeof ROOM];
 
 const SHOWN_MS = 5_500;
+/** For a small line. A story is longer than most, and needs so much for each letter. */
 const SMALL_MS = 4_500;
+const LETTER_MS = 60;
 /** So long nobody says anything after the picture has told something terrible. */
 const SILENCE_MS = 2_000;
 /** What has waited longer than this is no news any more, unless it matters. */
@@ -91,6 +97,10 @@ export class Sky {
   #wyrmSlain = false;
   /** They have lost us, and nobody had to win. */
   #lostUs = false;
+  /** Who has died since the night fell, and whether nobody has left us either. `null`: we have not seen it fall. */
+  #night: { dead: string[]; whole: boolean } | null = null;
+  /** It is dark, and nobody has said yet how many we are. */
+  #uncounted = false;
 
   /** `hushed`: the picture is telling something on its own. */
   constructor(session: GameSession, hushed: Readable<boolean>) {
@@ -121,7 +131,16 @@ export class Sky {
   set room(room: Room) {
     if (room === this.#room) return;
     this.#room = room;
+    const { sky, people } = this.#session.hud.get();
+    if (sky.part === 'night') this.#countLamps(people.count);
     this.#go();
+  }
+
+  /** Once a night, and not in the middle of a fight. After it there may be fewer. */
+  #countLamps(lamps: number): void {
+    if (!this.#uncounted || this.#room < ROOM.peace) return;
+    this.#uncounted = false;
+    this.say({ line: t.hours.nightfall(lamps) }, ROOM.peace, false);
   }
 
   /** `needs`: where it may be said. `lasting`: worth telling however long it has to wait. */
@@ -143,7 +162,7 @@ export class Sky {
     const { words } = this.#queue[at]!;
     this.#queue = this.#queue.toSpliced(at, 1);
     this.words.set(words);
-    this.#cancel = afterRunning(this.#session, words.title ? SHOWN_MS : SMALL_MS, () => {
+    this.#cancel = afterRunning(this.#session, lastsOf(words), () => {
       this.words.set(null);
       this.#go();
     });
@@ -247,13 +266,43 @@ export class Sky {
         this.#wyrmSlain = false;
         this.#lostUs = false;
         return;
-      case 'person_lost':
+      case 'person_lost': {
+        if (this.#night) this.#night.whole = false;
         if (!FALLEN[event.loss]) return;
         this.#fallen.push(event.name);
+        this.#night?.dead.push(event.name);
+        const more = this.#session.hud.get().sky.part === 'night' ? t.hours.lampOut : undefined;
         // Whom the beast takes is told in big words.
         if (event.loss !== 'devoured')
-          this.say({ line: t.events.person_lost([event], beast), dark: true }, ROOM.fight, false);
+          this.say({ line: t.events.person_lost([event], beast), more, dark: true }, ROOM.fight, false);
         return;
+      }
+      case 'day_turns': {
+        if (event.part === 'night') {
+          this.#night = { dead: [], whole: true };
+          this.#uncounted = true;
+          this.#countLamps(event.lamps);
+        } else if (event.part === 'morning') {
+          this.#uncounted = false;
+          this.say({ line: t.hours.daybreak(this.#night) }, ROOM.peace, false);
+          this.#night = null;
+        }
+        return;
+      }
+      case 'weather_begins': {
+        // Where somebody listens for us the rain is worth more than elsewhere.
+        const hides = event.kind === 'rain' && this.#session.hud.get().land?.gauge === 'stir';
+        const more = hides ? t.skies.rain.advice({ here: true, heard: true }) : undefined;
+        return this.say({ line: t.events.weather_begins([event], beast), more }, ROOM.peace, false);
+      }
+      case 'weather_ends':
+        return this.say({ line: t.skies[event.kind].ends }, ROOM.peace, false);
+      case 'evening_circle':
+        return this.say({ line: t.events.evening_circle([event], beast) }, ROOM.peace);
+      case 'light_seen':
+        return this.say({ line: t.events.light_seen([event], beast) }, ROOM.peace, false);
+      case 'light_reached':
+        return this.say({ line: t.events.light_reached([event], beast) }, ROOM.peace, false);
       case 'raid_ends': {
         // The sum has all the names of ours who have not been told yet.
         this.#queue = this.#queue.filter(({ words, until }) => words.title || !words.dark || until === Infinity);

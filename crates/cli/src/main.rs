@@ -19,11 +19,12 @@ const USAGE: &str = "usage: colossus <command>
   watch <style> <world>               the diary of one of these games
   stop <style> <world> <tick>         a save of one of these games at that moment
   visit <land> [--at <what>] [--seed <n>]
-                                      a save shortly before something happens there: begin, middle,
-                                      fork, raid, tale, in the ruins also stir, walker, awake, ringer, gate;
-                                      n is the first world to look in
+                                     a save shortly before something happens there: begin, middle,
+                                     fork, raid, tale, evening, night, rain, storm, fog,
+                                     in the ruins also stir, walker, awake, ringer, gate;
+                                     n is the first world to look in
   worth <buildings | improvements | partings | answers | lands | manners> [games]
-                                      what single parts of the game are worth
+                                     what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";

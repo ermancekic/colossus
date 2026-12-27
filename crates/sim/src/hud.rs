@@ -6,7 +6,7 @@ use crate::beast::{share, tires};
 use crate::foes::Foe;
 use crate::names;
 use crate::people::{Act, Resident};
-use crate::route::{FrostStage, Site};
+use crate::route::{FrostStage, Leg};
 use crate::town::Building;
 use crate::tuning::*;
 
@@ -76,6 +76,7 @@ impl Sim {
             },
             route: self.route_hud(),
             land: self.land_hud(),
+            sky: self.sky_hud(),
             encounter: self.encounter_hud(),
             legacy: self.legacy_hud(),
             alerts: self.alerts(),
@@ -142,7 +143,7 @@ impl Sim {
     pub(crate) fn food_lasts(&self) -> u32 {
         let value =
             if self.town.usable(BuildingKind::Kitchen).any(|b| b.active > 0) { MEAL_COOKED } else { MEAL_VALUE };
-        let need = i64::from(PEOPLE_HUNGER) * self.people.len().max(1) as i64;
+        let need = i64::from(self.climate().of(SkyPower::Hunger, PEOPLE_HUNGER)) * self.people.len().max(1) as i64;
         (i64::from(self.stores.get(Good::Food)) * i64::from(value / MEAL) / need) as u32
     }
 
@@ -195,14 +196,18 @@ impl Sim {
 
     fn war_hud(&self) -> WarHud {
         let war = &self.war;
-        let hostile = || war.foes.iter().filter(|foe| foe.hostile());
+        // As long as they are only torches nobody can say who they are and how many.
+        let told = !war.coming.as_ref().is_some_and(|coming| coming.dark);
+        let hostile = || war.foes.iter().filter(|foe| told && foe.hostile());
+        let late = || war.late.iter().filter(|_| told);
         // Of the second wave, which is not here yet.
         let waits = |kind: FoeKind| {
-            let parties = war.wave.iter().flat_map(|wave| &wave.foes).filter(|party| party.kind == kind);
+            let waves = war.wave.iter().filter(|_| told);
+            let parties = waves.flat_map(|wave| &wave.foes).filter(|party| party.kind == kind);
             parties.map(|party| party.count as usize).sum::<usize>()
         };
         let here = FoeKind::ALL.iter().filter_map(|kind| {
-            let late = war.late.iter().filter(|late| late.kind == *kind).count() + waits(*kind);
+            let late = late().filter(|late| late.kind == *kind).count() + waits(*kind);
             let hounds = if *kind == FoeKind::Hound { self.hounds.hunting().count() } else { 0 };
             let count = late + hounds + hostile().filter(|foe| foe.kind == *kind).count();
             (count > 0).then_some(FoeCount { kind: *kind, count: count as u32 })
@@ -210,17 +215,18 @@ impl Sim {
         // Hounds never leave the road.
         let away = |foe: &Foe| (foe.world(self.beast.x) - self.beast.x).abs() > FOE_NEAR;
         let hounds = self.hounds.hunting().filter(|hound| (hound.x - self.beast.x).abs() > FOE_NEAR).count();
-        let late: usize = war.late.len() + FoeKind::ALL.iter().map(|kind| waits(*kind)).sum::<usize>();
+        let late: usize = late().count() + FoeKind::ALL.iter().map(|kind| waits(*kind)).sum::<usize>();
         let far = (hostile().filter(|foe| away(foe)).count() + hounds + late) as u32;
         let aboard = hostile().filter(|foe| foe.aboard()).count() as u32;
         let climbing = hostile().filter(|foe| foe.place == Place::Rope).count() as u32;
         let all = (hostile().count() + self.hounds.hunting().count() + late) as u32;
         WarHud {
             coming: war.coming.as_ref().map(|coming| RaidHud {
-                foes: coming.foes.clone(),
+                foes: if coming.dark { Vec::new() } else { coming.foes.clone() },
                 ahead: coming.ahead,
-                scout: coming.scout,
+                scout: coming.scout && !coming.dark,
                 ticks: coming.left,
+                known: !coming.dark,
             }),
             here: here.collect(),
             aboard,
@@ -275,7 +281,7 @@ impl Sim {
             weight: balance.weight,
             comfort,
             lean: balance.lean(comfort),
-            sway: balance.sway(),
+            sway: self.sway(),
             weakness: 1_000 - comfort * 1_000 / COMFORT,
             tires: tires(balance.load(comfort)),
         }
@@ -317,8 +323,8 @@ impl Sim {
         let (route, x) = (&self.route, self.beast.x);
         let left = (route.journey_left(x) - GOAL_STOP).max(0) / 1_000;
         let ahead = route.leg.end() - x;
-        let sight = self.sight();
-        let known = ahead <= sight + FORK_SIGHT || self.tales.legacy.foresight;
+        let seen = self.seen();
+        let known = route.leg.end() <= seen + FORK_SIGHT || self.tales.legacy.foresight;
         let fork = !route.options.is_empty() && known;
         RouteHud {
             leg: route.index,
@@ -330,11 +336,11 @@ impl Sim {
             journey_left: left,
             journey_ticks: (left * 1_000 / PACE_SPEED[Pace::Steady.index()]).cast_unsigned(),
             journey_length: x / 1_000 + left,
-            sight: sight / 1_000,
+            sight: self.sight() / 1_000,
             sites: route
                 .sites
                 .iter()
-                .filter(|site| site.x - x <= sight && !site.passed)
+                .filter(|site| site.x <= seen && !site.passed)
                 .map(|site| SiteHud {
                     id: site.id,
                     kind: site.kind,
@@ -349,7 +355,7 @@ impl Sim {
             marks: route
                 .marks
                 .iter()
-                .filter(|mark| (-SITE_PASSED..=sight).contains(&(mark.x - x)))
+                .filter(|mark| (x - SITE_PASSED..=seen).contains(&mark.x))
                 .map(|mark| MarkHud { kind: mark.kind, ahead: (mark.x - x) / 1_000, state: mark.state })
                 .collect(),
             fork: fork.then(|| self.fork_hud(ahead)),
@@ -360,22 +366,30 @@ impl Sim {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
         let ahead = (ahead - FORK_LOCK).max(0);
         let options = &self.route.options;
+        let signs = |(option, leg): (usize, &Leg)| {
+            let clouds = self.clouds_over(option).then_some(RoadSign::Clouds);
+            leg.signs().into_iter().chain(clouds).collect()
+        };
+        let signs: Vec<Vec<RoadSign>> = options.iter().enumerate().map(signs).collect();
         // What is the same on both ways helps nobody to decide.
-        let everywhere = |sign: &RoadSign| options.iter().all(|leg| leg.signs().contains(sign));
+        let everywhere = |sign: &RoadSign| signs.iter().all(|signs| signs.contains(sign));
+        let ticks = (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned();
         ForkHud {
             ahead: ahead / 1_000,
-            ticks: (ahead / self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned(),
+            ticks,
+            part: self.part_in(ticks),
             choice: self.route.choice,
             options: options
                 .iter()
-                .map(|leg| ForkOption {
+                .zip(&signs)
+                .map(|(leg, signs)| ForkOption {
                     biome: leg.biome,
                     length: leg.length / 1_000,
                     ticks: leg.ticks(),
                     steep: leg.steep,
                     grass: leg.biome.spec().grass,
                     known: leg.biome.spec().known(),
-                    signs: leg.signs().into_iter().filter(|sign| !everywhere(sign)).collect(),
+                    signs: signs.iter().copied().filter(|sign| !everywhere(sign)).collect(),
                     yields: scouted.then_some(leg.yields),
                     travellers: scouted.then_some(leg.travellers),
                     catch: self.catch_of(leg),
@@ -444,7 +458,7 @@ impl Sim {
         tell(AlertCode::Stirring, self.stir_worry(), None);
         if !self.route.options.is_empty() && self.route.choice.is_none() {
             let ahead = self.route.leg.end() - beast.x;
-            let level = u8::from(ahead <= self.sight() + FORK_SIGHT) + u8::from(ahead < FORK_LOCK * 2);
+            let level = u8::from(self.route.announced) + u8::from(ahead < FORK_LOCK * 2);
             tell(AlertCode::ForkSoon, level, None);
         }
         alerts.extend(self.lift_alert());
@@ -589,8 +603,7 @@ impl Sim {
     }
 
     pub fn site(&self, id: u32) -> Option<SiteInfo> {
-        let visible = |site: &&Site| site.x - self.beast.x <= self.sight();
-        let site = self.route.site(id).filter(visible)?;
+        let site = self.route.site(id).filter(|site| site.x <= self.seen())?;
         let hindrance = self.hindrance(site);
         let hands = self.hands_for(site);
         let crowded = site.kind == SiteKind::Travellers && site.amount > hands.cast_signed();

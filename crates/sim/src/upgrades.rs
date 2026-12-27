@@ -175,9 +175,4 @@ impl Sim {
         self.town.owed.retain(|owed| *owed != name);
         name
     }
-
-    /// Too cold for a garden, unless it is under glass.
-    pub(crate) fn freezes(&self, garden: &Building) -> bool {
-        self.cold() > HURT_COLD_ABOVE && !garden.improved()
-    }
 }

@@ -3,7 +3,6 @@
 
 use crate::Sim;
 use crate::api::{BedToCome, Doing, Encounter, Event, Place, SiteKind};
-use crate::harvest::within_reach;
 use crate::names;
 use crate::people::{Act, Resident};
 use crate::tuning::*;
@@ -188,7 +187,7 @@ impl Sim {
         let start = if speed == 0 { REACH_AHEAD } else { TRAVELLERS_START };
         let close = self.town.ropes().any(|(lift, rope)| {
             let ahead = guest.x - self.beast.x - rope;
-            ahead < start && within_reach(ahead, speed, 0, self.town.tackle(lift))
+            ahead < start && self.within_reach(ahead, speed, 0, self.town.tackle(lift))
         });
         if marked && close && self.free_beds() > 0 && !self.feared() {
             guest.errand = Errand::Board;
@@ -264,7 +263,7 @@ impl Sim {
             return;
         }
         self.keep_rope_down(lift);
-        guest.h = (guest.h + self.town.tackle(lift).up).min(1_000);
+        guest.h = (guest.h + self.on_rope(self.town.tackle(lift).up)).min(1_000);
     }
 
     /// Those who have reached the back are residents from now on.

@@ -135,6 +135,23 @@ pub struct Stealth {
     pub mutes: bool,
 }
 
+/// What somebody makes of night and weather.
+#[derive(Clone, Copy)]
+pub struct Heed {
+    /// Rests at night below this strength, permille. 0: a night is like a day.
+    pub sleeps_below: i32,
+    /// Plans every rest around the night and the weather that comes.
+    pub plans: bool,
+    /// Stands still in the evening until everybody has sat by the fire.
+    pub sits: bool,
+    /// Has everybody hold on from so many ticks before a gust, 0 for never.
+    pub holds: u32,
+    /// Tears the fog open.
+    pub roars: bool,
+    /// Chance to think of any of this, percent per look.
+    pub heeds: usize,
+}
+
 #[derive(Clone, Copy)]
 pub struct Habits {
     /// Name in the report.
@@ -147,6 +164,7 @@ pub struct Habits {
     pub strikes: bool,
     /// `None`: is as loud as ever, and fights whoever wakes from it.
     pub stealth: Option<Stealth>,
+    pub sky: Heed,
     /// Burns the road when the frost is only so many ticks behind, or when
     /// something comes from behind and there is wood to spare.
     pub burns_below: u32,
@@ -167,7 +185,11 @@ const SLOW: Attention = Attention { calm: (30, 80), danger: (18, 40), reaction: 
 const QUIET: Option<Stealth> = Some(Stealth { stops: 650, goes_on: 150, holds: true, mutes: true });
 const CLUMSY: Option<Stealth> = Some(Stealth { stops: 850, goes_on: 450, holds: false, mutes: false });
 /// Heeds nobody until they stand between us, and only then does what the game advises.
-const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
+pub const LATE: Option<Stealth> = Some(Stealth { stops: i32::MAX, goes_on: i32::MAX, holds: false, mutes: false });
+
+/// Makes the most of it, and has only noticed that there is something.
+const WEATHERED: Heed = Heed { sleeps_below: 700, plans: true, sits: true, holds: 30, roars: true, heeds: 100 };
+const SURPRISED: Heed = Heed { sleeps_below: 450, plans: false, sits: true, holds: 30, roars: true, heeds: 30 };
 
 pub const CAREFUL: Habits = Habits {
     name: "sorgfältig",
@@ -203,6 +225,7 @@ pub const CAREFUL: Habits = Habits {
     },
     strikes: true,
     stealth: QUIET,
+    sky: WEATHERED,
     burns_below: 700,
     taste: Taste::Weighs,
     altar: Altar::Never,
@@ -238,6 +261,7 @@ const NEWCOMER: Habits = Habits {
     },
     strikes: true,
     stealth: CLUMSY,
+    sky: SURPRISED,
     burns_below: 450,
     taste: Taste::Feels,
     altar: Altar::Never,
@@ -312,6 +336,7 @@ pub const NEGLECTFUL: Habits = Habits {
         ..CAREFUL.town
     },
     burns_below: 0,
+    sky: Heed { sleeps_below: 0, sits: false, ..SURPRISED },
     ..CAREFUL
 };
 
@@ -508,7 +533,7 @@ const UNARMED: Habits = Habits {
 };
 
 /// The careful player with exactly one habit changed.
-pub const DECISIONS: [Habits; 9] = [
+pub const DECISIONS: [Habits; 11] = [
     Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
     Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
     Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
@@ -545,6 +570,12 @@ pub const DECISIONS: [Habits; 9] = [
         travel: Travel { waits: false, ..CAREFUL.travel },
         ..CAREFUL
     },
+    Habits {
+        name: "geht durch jede Nacht",
+        sky: Heed { sleeps_below: 0, plans: false, sits: false, ..WEATHERED },
+        ..CAREFUL
+    },
+    Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
     Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
     Habits {
         name: "opfert ein Mal am Blutaltar",

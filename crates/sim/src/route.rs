@@ -4,7 +4,7 @@
 //! what else happens in the game.
 
 use crate::Sim;
-use crate::api::{Biome, Event, Good, Goods, MarkKind, MarkState, OutcomeKind, Pace, RoadSign, SiteKind};
+use crate::api::{Biome, Event, Good, Goods, MarkKind, MarkState, OutcomeKind, Pace, RoadSign, SiteKind, SkyPower};
 use crate::beast::share;
 use crate::rng::Rng;
 use crate::tuning::*;
@@ -16,6 +16,7 @@ const FORKS: u32 = 1;
 const SITES: u32 = 2;
 const OPENING: u32 = 3;
 const MARKS: u32 = 4;
+const SKIES: u32 = 5;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -170,6 +171,10 @@ pub struct Route {
     next_site: u32,
     #[serde(default)]
     pub marks: Vec<Landmark>,
+    /// World position up to which the road has been seen. What has been seen once
+    /// stays so, however dark or foggy it gets.
+    #[serde(default)]
+    pub seen: i32,
     pub frost_x: i32,
     frost_age: u32,
     pub frost: FrostStage,
@@ -197,6 +202,7 @@ impl Route {
             sites: Vec::new(),
             next_site: 1,
             marks: Vec::new(),
+            seen: 0,
             frost_x: TAIL - FROST_START,
             frost_age: 0,
             frost: FrostStage::Far,
@@ -242,10 +248,24 @@ impl Route {
         }
     }
 
+    pub fn path(&self) -> u32 {
+        self.path
+    }
+
+    /// The path that leads over this branch of the fork.
+    pub fn path_behind(&self, option: usize) -> u32 {
+        self.path.wrapping_mul(31).wrapping_add(option as u32 + 1)
+    }
+
+    /// For the weather over a leg, by the path that leads there and its number.
+    pub fn luck_of_sky(&self, path: u32, number: u32) -> Rng {
+        Rng::new([self.seed[0] ^ path, self.seed[1] ^ number], SKIES)
+    }
+
     /// The beast has reached the signpost.
     fn take_branch(&mut self, option: usize) {
         let leg = self.options[option];
-        self.path = self.path.wrapping_mul(31).wrapping_add(option as u32 + 1);
+        self.path = self.path_behind(option);
         self.options.clear();
         self.next = Some(leg);
         self.scatter_sites(&leg, &[]);
@@ -483,6 +503,11 @@ impl Route {
         self.frost_x = (self.frost_x + way).min(limit).max(self.frost_x);
     }
 
+    /// The last leg that is known already and its number.
+    pub fn newest_leg(&self) -> (Leg, u32) {
+        self.next.map_or((self.leg, self.index), |leg| (leg, self.index + 1))
+    }
+
     /// The last leg of the journey, as soon as it is known.
     pub fn last_known(&self) -> Option<Leg> {
         let known = [(Some(self.leg), self.index), (self.next, self.index + 1)];
@@ -541,7 +566,7 @@ impl Route {
         gone
     }
 
-    fn last_leg(&self) -> bool {
+    pub fn last_leg(&self) -> bool {
         self.index + 1 >= self.legs && self.next.is_none()
     }
 
@@ -554,8 +579,15 @@ impl Route {
 }
 
 impl Sim {
+    /// Never so little that a site by the road comes too suddenly to send for it.
     pub(crate) fn sight(&self) -> i32 {
-        if self.town.scout_at_work() { SIGHT_SCOUT } else { SIGHT }
+        let usual = if self.town.scout_at_work() { SIGHT_SCOUT } else { SIGHT };
+        self.climate().of(SkyPower::Sight, usual).max(READY_AHEAD)
+    }
+
+    /// World position up to which we know the road.
+    pub(crate) fn seen(&self) -> i32 {
+        self.route.seen.max(self.beast.x + self.sight())
     }
 
     /// Where the beast goes when nobody decides: to grass when it is hungry,
@@ -574,6 +606,7 @@ impl Sim {
 
     pub(crate) fn phase_route(&mut self) {
         self.advance_frost();
+        self.route.seen = self.seen();
         let x = self.beast.x;
 
         let ahead = self.route.leg.end() - x;

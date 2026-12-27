@@ -9,6 +9,7 @@ use crate::frame::Head;
 use crate::people::Act;
 use crate::raids::Raid;
 use crate::route::{Landmark, Leg, Site};
+use crate::sky::Front;
 use crate::tales::Tales;
 use crate::tuning::*;
 
@@ -1486,4 +1487,31 @@ fn nobody_overlooks_that_the_town_lies_there_while_they_are_among_us() {
     };
     // Twelve of us: in a fight only the most urgent worries are shown.
     assert_eq!((level(0), level(3), level(4)), (None, Some((2, 3)), Some((3, 4))));
+}
+
+#[test]
+fn while_they_are_awake_nobody_looks_up_at_the_sky() {
+    // A nightfall on which the beast stands, and rain within sight.
+    let looks_up = |mut sim: Sim| {
+        let ahead = sim.beast.x + FRONT_SEEN - 100_000;
+        sim.sky.front = Some(Front::new(Weather::Rain, ahead, ahead + FRONT_LENGTH));
+        sim.sky.time = DAY_TICKS - DAY[DayPart::Night.index()] - 1;
+        let _ = sim.apply(&Command::SetPace { pace: Pace::Rest });
+        let awake = sim.lands.ruins.awake;
+        let mut said = 0;
+        for tick in 0..250 {
+            let sky = |event: &Event| {
+                matches!(event, Event::WeatherSighted { .. } | Event::LightSeen { .. } | Event::EveningCircle { .. })
+            };
+            said += run(&mut sim, 1).iter().filter(|event| sky(event)).count();
+            if sim.lands.ruins.awake != awake {
+                assert!(tick > 100, "asleep again after {tick} ticks");
+                break;
+            }
+            assert_eq!(awake, sim.hud().sky.circle.is_none() && said == 0, "after {tick} ticks");
+        }
+        said
+    };
+    assert_eq!(looks_up(woken(3)), 0);
+    assert!(looks_up(city(3)) > 1);
 }

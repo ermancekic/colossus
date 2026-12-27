@@ -60,8 +60,9 @@ kinds! {
 kinds! {
     /// What drives the number of a land. `Creaking`: houses on decks while we
     /// walk. `Breaking`: gatherers at wood and stone. `Growling`: a crimson or a
-    /// goaded beast. `Ringing`: the bell of the Ringer.
-    LandCause { Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing }
+    /// goaded beast. `Ringing`: the bell of the Ringer. `Rain`: what it swallows of
+    /// all the others.
+    LandCause { Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing, Rain }
 }
 
 kinds! {
@@ -158,7 +159,7 @@ kinds! {
 
 kinds! {
     /// Why the mood is what it is. `Rested`, `Fed`, `Soothed` can be positive.
-    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory, Cruelty }
+    MoodCause { Fed, Rested, Balance, Load, Pace, Soothed, Cold, Pain, Memory, Cruelty, Weather }
 }
 
 kinds! {
@@ -388,7 +389,31 @@ kinds! {
 kinds! {
     /// What anybody can see of a road from the signpost.
     /// `Smoke`: people camp there. `Calm`: fewer attackers. `Crows`: more of them.
-    RoadSign { Smoke, Calm, Crows }
+    /// `Clouds`: weather gathers over it.
+    RoadSign { Smoke, Calm, Crows, Clouds }
+}
+
+kinds! {
+    /// Parts of the day, in their order. A journey begins in the morning.
+    DayPart { Morning, Day, Evening, Night }
+}
+
+kinds! {
+    Weather { Rain, Storm, Fog, Sandstorm }
+}
+
+kinds! {
+    /// What a light by the road at night may be. `Camp`: people who would come along.
+    LoneLight { Camp, Fireflies, Nothing }
+}
+
+kinds! {
+    /// What night and weather change. `Sight`: how far one sees. `Rope`: climbing
+    /// on it. `Aim`: hitting with bows and engines, on both sides. `Fire`: how it
+    /// grows on board. `Garden`: the same. `Sway`: of what stands on decks.
+    /// `Pace` of the beast, the `Strain` of its steps and its `Recovery` at rest.
+    /// `Hunger`: of beast and people. `Noise`: how much of ours is heard.
+    SkyPower { Sight, Rope, Aim, Fire, Garden, Sway, Pace, Strain, Hunger, Recovery, Noise }
 }
 
 kinds! {
@@ -576,6 +601,25 @@ border! {
         ForkAhead,
         ForkTaken { option: u8, biome: Biome, by_beast: bool },
         LegBegins { leg: u32, biome: Biome },
+        /// `lamps`: when it is night one burns for each of us. `sleepless`: see
+        /// [`SkyHud::sleepless`]; it changes with the morning.
+        DayTurns { part: DayPart, lamps: u32, sleepless: u32 },
+        /// Weather can be seen on the road ahead and is here in so many ticks.
+        WeatherSighted { kind: Weather, ticks: u32 },
+        WeatherBegins { kind: Weather },
+        /// It is behind us. `hurt`: so many buildings are the worse for it, and mending
+        /// that takes so much `wood`.
+        WeatherEnds { kind: Weather, hurt: u32, wood: i32 },
+        /// A gust of the storm. `hurt`: so many buildings it has damaged, `thrown`: so
+        /// many people it has blown off a deck or a rope, `held`: everybody held on.
+        Gust { hurt: u32, thrown: u32, held: bool },
+        /// All who were free have sat down by the fire, and somebody tells a story.
+        EveningCircle { tale: FireTale },
+        /// A single light on the road ahead of us at night. `kind`: what it is, if
+        /// a scout can tell.
+        LightSeen { kind: Option<LoneLight> },
+        /// We are close enough to see for ourselves.
+        LightReached { kind: LoneLight },
         FrostNear,
         FrostHere,
         FrostGone,
@@ -619,8 +663,8 @@ border! {
         /// It has taken somebody. `PersonLost` follows.
         Devoured { name: String, x: i32 },
         /// An attack is on its way: horns, pennants, birds take off. The first of
-        /// them are at the beast in so many ticks.
-        RaidComing { foes: Vec<FoeCount>, ahead: bool, ticks: u32 },
+        /// them are at the beast in so many ticks. `known`: see [`RaidHud::known`].
+        RaidComing { foes: Vec<FoeCount>, ahead: bool, ticks: u32, known: bool },
         /// The scout of the clan is dead, or he has got away and `told` the others
         /// what there is to take.
         ScoutGone { told: bool },
@@ -752,6 +796,7 @@ border! {
         pub route: RouteHud,
         /// What the land we are in demands of us, `None` where it demands nothing.
         pub land: Option<LandHud>,
+        pub sky: SkyHud,
         /// What lies by the wayside, from the moment it is in sight.
         pub encounter: Option<EncounterHud>,
         pub legacy: LegacyHud,
@@ -935,6 +980,9 @@ border! {
         pub scout: bool,
         /// Until the first of them are at the beast. They can be seen before.
         pub ticks: u32,
+        /// Somebody could tell who they are and how many. Otherwise `foes` is empty
+        /// and `scout` false until they are close: in the dark they are only torches.
+        pub known: bool,
     }
 }
 
@@ -1271,6 +1319,75 @@ border! {
 }
 
 border! {
+    /// Day and night, and the weather.
+    pub struct SkyHud {
+        pub part: DayPart,
+        /// Ticks until the next part of the day. 0 if this one stays, or if it lasts
+        /// until the gate is near: the last night is as long as our way through it.
+        pub left: u32,
+        /// How dark it is, permille.
+        pub night: i32,
+        /// Nights in a row that the beast has walked through. Each makes every step
+        /// harder, until it stands long enough in one of them.
+        pub sleepless: u32,
+        /// Ticks it still has to lie tonight to have slept, 0 once it has, by day and in
+        /// the last night.
+        pub sleeps: u32,
+        /// -1000 the greatest cold, 1000 the greatest heat, without the frost.
+        pub warmth: i32,
+        /// From the moment it can be seen on the road ahead until it has passed.
+        pub weather: Option<WeatherHud>,
+        /// All that is not as usual now because of the sky.
+        pub effects: Vec<SkyEffect>,
+        /// Ticks the beast still has to stand until everybody sits down by the
+        /// fire, `None` as long as it is not the time for it.
+        pub circle: Option<u32>,
+    }
+}
+
+border! {
+    /// What is told by the fire: of one of our dead, or of something we have
+    /// decided on the way.
+    #[serde(tag = "of", rename_all = "snake_case")]
+    pub enum FireTale {
+        Dead { name: String, loss: Loss },
+        Choice { ending: Ending },
+        /// Neither has happened yet.
+        Road,
+    }
+}
+
+border! {
+    /// A stretch of weather on the road. It comes towards us.
+    pub struct WeatherHud {
+        pub kind: Weather,
+        /// How strongly it is felt here and now, permille, 0 while it is still ahead and
+        /// where a roar has torn it open.
+        pub power: i32,
+        /// Units until its edge, 0 in the middle of it, and from there to its end.
+        pub ahead: i32,
+        pub length: i32,
+        /// Ticks until it is here and until it is behind us, if the beast goes on as
+        /// it does now.
+        pub begins: u32,
+        pub ends: u32,
+        /// Ticks until the next gust, `None` if no other one comes, or none as long as
+        /// something else asks for us.
+        pub gust: Option<u32>,
+        /// Ticks for which a roar still keeps the fog open, 0 if it is closed.
+        pub torn: u32,
+    }
+}
+
+border! {
+    pub struct SkyEffect {
+        pub what: SkyPower,
+        /// More or less than usual, permille.
+        pub amount: i32,
+    }
+}
+
+border! {
     pub struct SiteHud {
         pub id: u32,
         pub kind: SiteKind,
@@ -1291,6 +1408,8 @@ border! {
         /// final, and how long that takes at the steady pace.
         pub ahead: i32,
         pub ticks: u32,
+        /// The part of the day in which we get there at that pace.
+        pub part: DayPart,
         pub choice: Option<u8>,
         pub options: Vec<ForkOption>,
         /// Where the beast would go by itself.
@@ -1744,7 +1863,7 @@ kinds! {
 kinds! {
     /// What has made the beast angry. `Blows` and `Hooks` come from enemies, all
     /// others are the worst [`MoodCause`] from the time its mood was that low.
-    Offence { Blows, Hooks, Hunger, Weariness, Lean, Load, Haste, Cold, Pain, Memory, Cruelty }
+    Offence { Blows, Hooks, Hunger, Weariness, Lean, Load, Haste, Cold, Pain, Memory, Cruelty, Weather }
 }
 
 kinds! {

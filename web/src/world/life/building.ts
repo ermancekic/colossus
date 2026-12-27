@@ -166,17 +166,17 @@ export class Building {
 
   /**
    * Leans by `shift` pixels at the top, more when it is battered. Shearing
-   * keeps rows of pixels whole, turning would not.
+   * keeps rows of pixels whole, turning would not. `swell`: how much wider
+   * the wind blows it up.
    */
-  lean(shift: number, step: number): void {
+  lean(shift: number, step: number, swell = 0): void {
     const crooked =
       this.#stands && this.condition < LIGHT_WEAR ? mix(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1) : 0;
     this.#body.skew.x = -Math.round(shift + crooked) / this.height;
-    this.#body.scale.x = this.facing;
-    if (this.#spring === 0) return;
     this.#spring = Math.max(0, this.#spring - step);
     const part = this.#spring / SPRING_MS;
-    this.#body.scale.set(this.facing * (1 - 0.1 * part * Math.cos(part * 9)), 1 + 0.16 * part * Math.cos(part * 9));
+    const bounce = part * Math.cos(part * 9);
+    this.#body.scale.set(this.facing * (1 + swell - 0.1 * bounce), 1 - 0.4 * swell + 0.16 * bounce);
   }
 
   /** Springs into place, just finished. */

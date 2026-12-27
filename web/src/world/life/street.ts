@@ -8,7 +8,7 @@ import { fx, street as art, type SpriteSpec } from '../../assets/manifest';
 import { FOESLOT_STRIDE, FoeSlot, FrontSlot, FRONTSLOT_STRIDE, Head } from '../../generated/layout';
 import { FOE_KIND, PLACE } from '../../generated/types';
 import type { FrameView } from '../../sim/contract';
-import { waysideTint } from '../land/dusk';
+import { tints } from '../land/dusk';
 import { gateBefore } from '../land/valley';
 import { clamp, hash } from '../math';
 import type { Moment, Scene } from '../scene';
@@ -291,7 +291,7 @@ export class Street {
     this.#scene = scene;
     // Behind everything that stands on the road.
     scene.layers.behind.addChildAt(this.#houses, 0);
-    this.#glow = new Glow(this.#houses);
+    this.#glow = new Glow(scene, this.#houses);
     this.#dust = new Particles(scene, this.#houses, 180);
     const puffs = scene.textures.tag(fx.puff, 'dust');
     this.#cloud = { ...GRAIN, frames: puffs, life: 900, gravity: 0, drag: 2, floor: Infinity };
@@ -305,12 +305,12 @@ export class Street {
 
   update(moment: Moment, step: number): void {
     const { current } = moment.frame;
-    const { left, right, tide, calm } = this.#scene;
+    const { left, right, calm, hours } = this.#scene;
     const stir = current[Head.Stir]!;
     const bang = this.#startled || stir - this.#stir >= BANG;
     this.#stir = stir;
     this.#startled = false;
-    this.#houses.tint = waysideTint(tide.crimson, tide.reign);
+    this.#houses.tint = tints.wayside;
     this.#dust.update(step, moment.beastX);
     this.#fronts.update(moment.frame, ({ house, arch }, row) => {
       const worldX = current[row + FrontSlot.X]!;
@@ -326,7 +326,9 @@ export class Street {
       house.show(heard, moment, step, calm);
       if (!house.root.visible) return;
       const lamp = house.lit(stir);
-      if (lamp) this.#glow.shine(house.root.x + lamp.x, FOOT + lamp.y, 17, LAMP, 0.55);
+      // At night it falls through the shutters and on the wall.
+      if (lamp)
+        this.#glow.shine(house.root.x + lamp.x, FOOT + lamp.y, 17 + 13 * hours.night, LAMP, 0.55 + 0.3 * hours.night);
       house.trickle(heard, step, (at, y) => this.#drop(x + at, FOOT + y));
     });
     this.#glow.settle();

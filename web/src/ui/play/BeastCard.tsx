@@ -15,11 +15,12 @@ const SHOWN_REASONS = 2;
 export function BeastCard() {
   const { session, view } = useGame();
   const temper = useHud(temperOf);
-  const beast = useHud(({ beast: b, alerts }) => ({
+  const beast = useHud(({ beast: b, alerts, sky }) => ({
     satiety: Math.round(b.satiety / 10) * 10,
     stamina: Math.round(b.stamina / 10) * 10,
     health: Math.round(b.health / 10) * 10,
-    reasons: reasonsOf(b, alerts).slice(0, SHOWN_REASONS),
+    reasons: reasonsOf(b, alerts, sky.weather?.kind).slice(0, SHOWN_REASONS),
+    sleepless: sky.sleepless,
     red: Math.ceil(b.red / 10) * 10,
     stage: b.stage,
   }));
@@ -53,7 +54,13 @@ export function BeastCard() {
             <span
               key={value}
               className="value"
-              data-tip={`${t.beast[value]} ${t.format.percent(beast[value])}\n${t.beast.about[value]}`}
+              data-tip={[
+                `${t.beast[value]} ${t.format.percent(beast[value])}`,
+                t.beast.about[value],
+                value === 'stamina' && beast.sleepless > 0 && t.hours.slept(session.beastName, beast.sleepless),
+              ]
+                .filter(Boolean)
+                .join('\n')}
             >
               <Icon name={value} />
               <span>{t.beast[value]}</span>

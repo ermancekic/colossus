@@ -7,9 +7,10 @@ use crate::names;
 use crate::red::Red;
 use crate::rng::fnv;
 use crate::sim::Start;
+use crate::sky::Sky;
 use crate::tales::Tales;
 use crate::town::Balance;
-use crate::tuning::{FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
+use crate::tuning::{BURN_GAIN, FULL, HOUND_PAUSE, LEGS, TALE_GAP, WYRM_LEGS};
 use crate::war::War;
 use serde_json::{Value, json};
 
@@ -18,7 +19,7 @@ pub const SAVE_FORMAT: &str = "colossus-save";
 /// Even a field with a default counts: the hash covers all of them, so without a
 /// new version every save from before would seem to be damaged. Only a field that
 /// is left out while it is empty needs none.
-pub const SAVE_VERSION: u32 = 12;
+pub const SAVE_VERSION: u32 = 13;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
@@ -164,7 +165,15 @@ fn upgrade(mut state: Value, version: u32) -> Result<Value, LoadError> {
         let leg = state["route"]["index"].clone();
         add(&mut state, "lands", json!({ "leg": leg, "told": leg }));
     }
-    if version < 12
+    if version < 12 {
+        // Day and night, which begin in the morning, and the weather. A fire on the
+        // road drove the frost back as far every time.
+        add(&mut state, "sky", json!(Sky::default()));
+        if let Some(fire) = state.get_mut("road_fire") {
+            add(fire, "gain", json!(BURN_GAIN));
+        }
+    }
+    if version < 13
         && let Some(town) = state.get_mut("town")
     {
         // Better grades of buildings, and whose names they bear. For the dead see
@@ -241,7 +250,7 @@ impl Sim {
         if version < 6 {
             sim.crowd = sim.crowd_now();
         }
-        if version < 12 {
+        if version < 13 {
             sim.remember_the_dead();
         }
         sim.write_frame();

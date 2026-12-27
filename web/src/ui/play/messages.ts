@@ -1,11 +1,12 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Aftermath, Alert, AlertCode, Event, Hud, Reject } from '../../generated/types';
+import type { Aftermath, AlertCode, Event, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { IconName } from '../parts/Sprite';
 import { inDanger } from './danger';
+import type { Worry } from './worries';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
 type Kind = Event['ev'];
@@ -84,6 +85,9 @@ const LOOKS: Record<Kind, Look | null> = {
   sleepwalker_comes: { icon: 'hushed', tone: 'plain', trivial: true, own: true },
   city_empty: { icon: 'ruins', tone: 'good' },
   child_awake: { icon: 'people', tone: 'good' },
+  day_turns: { icon: 'rest', tone: 'good', own: true },
+  gust: { icon: 'storm', tone: 'bad', own: true },
+  weather_ends: { icon: 'repair', tone: 'bad', own: true },
 
   // Written in the sky.
   leg_begins: null,
@@ -102,6 +106,10 @@ const LOOKS: Record<Kind, Look | null> = {
   ringer_answered: null,
   raid_ends: null,
   ended: null,
+  weather_begins: null,
+  evening_circle: null,
+  light_seen: null,
+  light_reached: null,
   // Has a card or a line of its own, or stands among the warnings.
   wish_made: null,
   bristles: null,
@@ -112,6 +120,7 @@ const LOOKS: Record<Kind, Look | null> = {
   raid_begins: null,
   encounter_opens: null,
   encounter_begins: null,
+  weather_sighted: null,
   // The answer to a click, there for everybody to see.
   pace_changed: null,
   fed: null,
@@ -197,7 +206,11 @@ export class Messages {
     // Loaded in the middle of it.
     if (session.hud.get().beast.motion === 'shaking') this.#shaken = { lost: [], damaged: 0, whole: false };
     this.#stop = [
-      session.onEvents((events) => events.forEach(this.#take)),
+      session.onEvents((events) => {
+        // The sky comes before everybody else, so whatever is damaged up to a gust is told with it.
+        const gust = events.findIndex(({ ev }) => ev === 'gust');
+        events.filter(({ ev }, i) => i > gust || ev !== 'building_damaged').forEach(this.#take);
+      }),
       // Nobody is told to build a tent beside the news that it stands.
       session.hud.subscribe(() => this.#isOver?.(session.hud.get()) && this.forgetAnswer()),
     ];
@@ -279,7 +292,19 @@ export class Messages {
         break;
       }
       case 'hounds_gone':
-        this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== 'hounds_coming'));
+        this.#forget('hounds_coming');
+        break;
+      case 'day_turns': {
+        // The last night is no longer than our way through it, and nobody sleeps in it.
+        const { leg, legs } = this.#session.hud.get().route;
+        if (event.part !== 'morning' || leg + 1 >= legs) return;
+        break;
+      }
+      case 'gust':
+      case 'weather_ends':
+        // What a storm has done is told after each gust, and in the end what is left of that.
+        this.#forget('gust');
+        if (event.hurt === 0 && !(event.ev === 'gust' && event.thrown > 0)) return;
         break;
     }
     const look = LOOKS[event.ev];
@@ -307,6 +332,10 @@ export class Messages {
     // All events of one message are of the same kind, which the type of the table cannot express.
     const write = t.events[first!.ev] as (events: readonly Event[], beast: string) => string;
     return write(events, this.#session.beastName);
+  }
+
+  #forget(kind: Kind): void {
+    this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== kind));
   }
 
   /** Three buttons are gone with it. That is not to be found out in the moment they are needed. */
@@ -351,6 +380,8 @@ export class Messages {
 
 function toneOf(event: Event, { tone }: Look): Tone {
   if (event.ev === 'aftermath') return TURNS[event.what];
+  if (event.ev === 'day_turns') return event.sleepless > 0 ? 'bad' : 'good';
+  if (event.ev === 'gust') return event.held ? 'plain' : 'bad';
   // What we take down ourselves is no loss.
   return event.ev === 'building_lost' && event.thrown ? 'bad' : tone;
 }
@@ -382,25 +413,25 @@ function endOf(reject: Reject, { tick: then, stores }: Hud): ((now: Hud) => bool
 }
 
 /** Whether one of these warnings says the same, about the same person if it is about one. */
-export function isWarnedOf({ alert, events }: Message, alerts: readonly Alert[]): boolean {
+export function isWarnedOf({ alert, events }: Message, alerts: readonly Worry[]): boolean {
   const last = events.at(-1);
   if (last?.ev === 'beast_decides' && last.motion === 'exhausted') return alerts.some((a) => a.code === 'beast_tired');
   if (!alert || !last) return false;
   const about = last.ev === 'wounded' ? last.resident : null;
-  return alerts.some(({ code, people }) => code === alert && (about === null || people.includes(about)));
+  return alerts.some((a) => a.code !== 'weather' && a.code === alert && (about === null || a.people.includes(about)));
 }
 
 /** In a fight the town burns behind these lines, and nobody has time for more. */
 const IN_DANGER = 3;
 /** Whoever forgets the Frost over a fight dies of it, and a chain holds until somebody does something about it. */
-const NEVER_FORGOTTEN: ReadonlySet<AlertCode> = new Set(['frost_near', 'chained']);
+const NEVER_FORGOTTEN: ReadonlySet<Worry['code']> = new Set(['frost_near', 'chained']);
 
 /** Why the last command has done nothing, or what the shaking has cost: whoever has ordered it waits for that. */
 const isAnswer = ({ events: [first] }: Message) => !first || first.ev === 'shake_ends';
 
 /** What there is to read: warnings, the worst first, and messages, the newest first. */
 export interface Digest {
-  readonly alerts: readonly Alert[];
+  readonly alerts: readonly Worry[];
   readonly messages: readonly Message[];
 }
 
@@ -410,7 +441,7 @@ export interface Digest {
  * command. `button`: below the warning of the Frost stands one more line.
  */
 export function digestOf(
-  alerts: readonly Alert[],
+  alerts: readonly Worry[],
   messages: readonly Message[],
   { danger, most, button }: { danger: boolean; most: number; button: boolean },
 ): Digest {

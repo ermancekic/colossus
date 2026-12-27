@@ -50,6 +50,9 @@ const hud = (here: Foes, beast: object = {}, war: object = {}, awake = true) =>
     war: { here, coming: null, arms: false, ...war },
     beast: { pace: 'steady', motion: 'walking', bracing: false, ...beast },
     land: { gauge: 'stir', awake },
+    sky: { weather: null },
+    load: { sway: 0 },
+    people: { on_ground: 0 },
   }) as unknown as Hud;
 
 test('against those who only listen the quiet buttons call, until it is done', () => {

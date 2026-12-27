@@ -6,7 +6,7 @@ use super::street::Front;
 use crate::Sim;
 use crate::api::{
     BeastMotion, Catch, Doing, Event, FoeAct, FoeCount, FoeKind, Gauge, Good, Goods, Job, LandCause, LandHud,
-    LandReason, Lull, MarkKind, MarkState, Pace, Place, RingerHud, WalkerHud,
+    LandReason, Lull, MarkKind, MarkState, Pace, Place, RingerHud, SkyPower, WalkerHud,
 };
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
@@ -121,8 +121,9 @@ impl Sim {
         if !self.is_heard() || self.war.blocked() {
             return;
         }
+        let heard = self.climate().of(SkyPower::Noise, loud);
         let ruins = &mut self.lands.ruins;
-        ruins.stir = (ruins.stir + loud).min(FULL);
+        ruins.stir = (ruins.stir + heard).min(FULL);
         // A cry gets the next ones out of bed, and so does everything as loud.
         ruins.called |= loud >= NOISE_SCREAM && ruins.awake;
         if loud >= NOISE_TOSS && !ruins.awake {
@@ -265,6 +266,17 @@ impl Sim {
     /// missing: they sound stroke by stroke, see [`Sim::forecast`]. `stands`: with a
     /// beast that does not move.
     fn noises(&self, stands: bool) -> [i32; LandCause::ALL.len()] {
+        self.muffled(self.sources(stands))
+    }
+
+    /// The same as far as the weather lets it be heard.
+    fn muffled(&self, mut noises: [i32; LandCause::ALL.len()]) -> [i32; LandCause::ALL.len()] {
+        let loud = noises.iter().filter(|noise| **noise > 0).sum();
+        noises[LandCause::Rain.index()] = self.climate().of(SkyPower::Noise, loud) - loud;
+        noises
+    }
+
+    fn sources(&self, stands: bool) -> [i32; LandCause::ALL.len()] {
         let beast = &self.beast;
         let count = |loud: &dyn Fn(&Resident) -> bool| self.people.iter().filter(|person| loud(person)).count() as i32;
         std::array::from_fn(|index| match LandCause::ALL[index] {
@@ -282,7 +294,7 @@ impl Sim {
             LandCause::Creaking => self.houses_on_decks().map(|house| self.creaks(house)).sum(),
             LandCause::Breaking => count(&|person| self.breaks(person)) * STIR_BREAKS,
             LandCause::Growling if self.stage() >= 2 || self.red.goaded > 0 => STIR_GROWLS,
-            LandCause::Growling | LandCause::Fighting | LandCause::Ringing => 0,
+            LandCause::Growling | LandCause::Fighting | LandCause::Ringing | LandCause::Rain => 0,
         })
     }
 
@@ -294,13 +306,13 @@ impl Sim {
     /// The same as soon as the beast does what it was told, with every stroke spread
     /// over the time until the next one.
     fn forecast(&self) -> [i32; LandCause::ALL.len()] {
-        let mut noises = self.noises(self.halts());
+        let mut noises = self.sources(self.halts());
         let fighters = self.people.iter().filter(|person| person.on_back() && person.doing == Doing::Fight).count();
         noises[LandCause::Fighting.index()] = fighters as i32 * NOISE_BLOW / BLOW_EVERY;
         if self.war.foes.iter().any(|foe| foe.act == FoeAct::Ring) {
             noises[LandCause::Ringing.index()] = NOISE_BELL / RINGER_RINGS.cast_signed();
         }
-        noises
+        self.muffled(noises)
     }
 
     fn houses_on_decks(&self) -> impl Iterator<Item = &Building> {
@@ -583,7 +595,7 @@ impl Sim {
             Aim::Dream => self.sleepwalk(foe),
             Aim::Climb => {
                 foe.set(FoeAct::Climb);
-                foe.h = (foe.h + HUSHED_CLIMBS).min(1_000);
+                foe.h = (foe.h + self.on_rope(HUSHED_CLIMBS)).min(1_000);
                 if foe.h == 1_000 {
                     (foe.place, foe.h, foe.aim) = (Place::Back, 0, Aim::Kill);
                 }

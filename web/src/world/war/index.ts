@@ -91,8 +91,8 @@ export class War {
     this.#neighbors = neighbors;
     const bursts = (this.#bursts = new Bursts(scene));
     // One light for what is on the beast, one for what is around it.
-    const glow = (this.#glow = new Glow(scene.layers.aboveTown));
-    const light = (this.#light = new Glow(scene.layers.air));
+    const glow = (this.#glow = new Glow(scene, scene.layers.aboveTown));
+    const light = (this.#light = new Glow(scene, scene.layers.air));
     const shock = this.#shock;
     this.#blows = new Blows(scene, bursts, shock);
     this.#hooks = new Hooks(scene);

@@ -34,6 +34,9 @@ pub const ROAR_LASTS: i32 = crate::tuning::ROAR_LASTS;
 /// middle to both sides, milli-units.
 pub const ROAD_FIRE_LASTS: u32 = crate::tuning::ROAD_FIRE_TICKS;
 pub const ROAD_FIRE_HALF: i32 = crate::tuning::ROAD_FIRE_HALF;
+/// Ticks of each part of the day, in the order of `DayPart`, and of a whole one.
+pub const DAY: [u32; 4] = crate::tuning::DAY;
+pub const DAY_TICKS: u32 = crate::tuning::DAY_TICKS;
 
 slots! {
     /// Header slots.
@@ -137,6 +140,33 @@ slots! {
         Stir,
         /// 1 while all of us stand still and hold our breath.
         Breath,
+        /// Ticks since the beginning of the morning, up to `DAY_TICKS`. Never to be
+        /// mixed between two ticks: the sun would run back at the end of the night.
+        DayTime,
+        /// Permille of darkness.
+        Night,
+        /// So many of us live, and so many lamps burn at night. In the table of
+        /// residents they come before all others.
+        Lamps,
+        /// Permille, negative when it is cold, without the frost.
+        Warmth,
+        /// 0 none, 1 + `Weather`, from the moment it can be seen on the road ahead.
+        Weather,
+        /// Permille of it at the beast.
+        WeatherPower,
+        /// World positions of its edges, milli-units.
+        WeatherFrom,
+        WeatherTo,
+        /// Permille, negative against the way we walk.
+        Wind,
+        /// Ticks until the next gust, -1 if none comes.
+        Gust,
+        /// How far one sees from the beast's centre, milli-units.
+        Sight,
+        /// A single light by the road ahead at night: 0 none, 1 + `LoneLight`, and
+        /// its world position, milli-units.
+        Light,
+        LightX,
     }
 }
 

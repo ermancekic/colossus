@@ -15,6 +15,10 @@ const BRISTLING = BEAST_MOTION.indexOf('bristling');
 /** Milliseconds between two taps of the drum while no foot lands. */
 const SLOW_BEAT_MS = 2400;
 
+/** Pixels by which a gust bends a house at the top, on the back and on a deck. Tents bend further, and blow up by this part of their width. */
+const BENDS = [1.2, 3] as const;
+const TENT = { bends: 3.4, swells: 0.2 } as const;
+
 /** Everything that is built on the beast. */
 export class Town {
   /** Changes whenever a building comes, goes, moves or gets finished. */
@@ -58,7 +62,7 @@ export class Town {
     const at = current[Head.BuildingsAt]!;
     const count = current[Head.BuildingsLen]!;
     this.#pass++;
-    this.#wind += step * (0.6 + moment.speed / 25);
+    this.#wind += step * (0.6 + moment.speed / 25 + 2.6 * this.#scene.weather.taut);
     this.altarFlare += step;
     this.#keepTime(step);
     // Decks first, because the others may stand on them.
@@ -196,7 +200,7 @@ export class Town {
   /** On the back or on a deck, swaying with the walk and rattling when the beast shakes. */
   #stand(building: Building, moment: Moment, step: number): void {
     const { current } = moment.frame;
-    const { back, calm } = this.#scene;
+    const { back, calm, weather } = this.#scene;
     const { col, columns, level, width, height, root } = building;
     const x = this.left(col) + width / 2;
     // On a slope the lower side counts too, so that no corner hangs in the air.
@@ -215,7 +219,14 @@ export class Town {
     }
     root.position.set(x + shift, y);
     const swing = level > 0 ? 1 + current[Head.Sway]! / 500 : 1;
-    building.lean((back.lag * height * swing) / 100, step);
+    // In a gust the walls tremble, and the tents fill like sails.
+    const wind = weather.blows(x);
+    const force = Math.abs(wind);
+    const beat = calm ? 0 : Math.sin(this.#wind * 0.011 + building.id * 2);
+    const tent = building.kind === 'tent';
+    const bent = wind * (tent ? TENT.bends : BENDS[level > 0 ? 1 : 0]) * (1 + 0.35 * force * beat);
+    const swell = tent ? TENT.swells * force * (0.7 + 0.5 * beat) : 0;
+    building.lean((back.lag * height * swing) / 100 + bent, step, swell);
   }
 
   #dress(building: Building, { clock }: Moment, fill: number, step: number): void {
@@ -275,11 +286,15 @@ export class Town {
   #smoke(building: Building, step: number, cold: number): void {
     const chimney = CHIMNEYS[building.kind];
     if (!chimney || !building.finished || (building.kind === 'kitchen' && !(building.flags & WORKING))) return;
-    building.smokeAge += step * (1 + cold / 1000);
+    const { weather } = this.#scene;
+    const rain = weather.look.wet ? weather.at(building.root.x) : 0;
+    building.smokeAge += step * (1 + cold / 1000 + rain);
     if (building.smokeAge < chimney.every) return;
     building.smokeAge = Math.random() * 0.3 * chimney.every;
     this.#effects.smoke(building.x(chimney), building.y(chimney));
-    if (building.kind === 'hearth') this.#effects.ember(building.x(EMBERS), building.y(EMBERS));
+    if (building.kind !== 'hearth') return;
+    this.#effects.ember(building.x(EMBERS), building.y(EMBERS));
+    if (rain > 0.3) this.#effects.steam(building.x(EMBERS), building.y(EMBERS) - 6, 20);
   }
 
   #celebrate(building: Building): void {

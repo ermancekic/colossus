@@ -1,7 +1,9 @@
 //! The beast: needs, mood, wishes and its own will.
 
 use crate::Sim;
-use crate::api::{BeastMotion, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, Wish};
+use crate::api::{
+    BeastMotion, Downfall, Event, Good, Grudge, MoodCause, Offence, OutcomeKind, Pace, Reject, SkyPower, Wish,
+};
 use crate::people::Resident;
 use crate::route::FrostStage;
 use crate::tuning::*;
@@ -192,7 +194,7 @@ impl Beast {
 impl Sim {
     /// What each `MoodCause` adds to or takes from the mood, permille, in the
     /// order of `MoodCause::ALL`. The mood heads for the base plus their sum.
-    pub(crate) fn mood_causes(&self) -> [i32; 10] {
+    pub(crate) fn mood_causes(&self) -> [i32; MoodCause::ALL.len()] {
         let beast = &self.beast;
         let good = |value, from, most: i32| way(value, from, FULL) * most / 1_000;
         let bad = |value, from, to, most: i32| -(way(value, from, to) * most / 1_000);
@@ -213,6 +215,9 @@ impl Sim {
             MoodCause::Pain => bad(beast.health, 700_000, 0, MOOD_PAIN),
             MoodCause::Memory => beast.memory / 1_000,
             MoodCause::Cruelty => -(self.red.cruelty / 1_000),
+            MoodCause::Weather => {
+                self.weather().map_or(0, |front| share(MOOD_WEATHER[front.kind.index()], self.weather_power()))
+            }
         })
     }
 
@@ -259,6 +264,7 @@ impl Sim {
         let blocked = self.war.blocked();
         let strain = self.strain(self.beast.pace);
         let recovery = self.recovery();
+        let climate = self.climate();
         let grass = share(grass, self.food_value() * 1_000 / FOOD_VALUE);
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
@@ -270,7 +276,8 @@ impl Sim {
         let walking = beast.motion == BeastMotion::Walking && !blocked;
         let effort = if walking { beast.pace.index() } else { 0 };
         let load = beast.load.min(1_500);
-        beast.satiety = (beast.satiety - share(HUNGER[effort], 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
+        let hunger = climate.of(SkyPower::Hunger, HUNGER[effort]);
+        beast.satiety = (beast.satiety - share(hunger, 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
         if walking {
             beast.stamina = (beast.stamina - strain).max(0);
         }
@@ -296,7 +303,8 @@ impl Sim {
             + LEAN_STRAIN * way(beast.lean.abs(), LEAN_FREE, 1_000) / 1_000
             + COLD_STRAIN * chill / 1_000
             - relief;
-        share(share(STRAIN[pace.index()], laden(beast.load.min(1_500))), strain)
+        let step = self.climate().of(SkyPower::Strain, STRAIN[pace.index()]);
+        share(share(step, laden(beast.load.min(1_500))), strain)
     }
 
     /// Ticks it could hurry from here on before weariness begins to hurt it.
@@ -320,7 +328,8 @@ impl Sim {
         let chill = share(self.cold(), self.hardy());
         let lies = self.beast.motion == BeastMotion::Exhausted;
         let light = if lies { share(LIGHT_RAISES, way(self.beast.load, 1_000, 0)) } else { 0 };
-        share(RECOVERY, 1_000 - chill / 2 + light)
+        let recovery = self.climate().of(SkyPower::Recovery, RECOVERY);
+        share(recovery, 1_000 - chill / 2 + light)
     }
 
     /// Health that whatever ails it costs per tick, in thousandths.
@@ -432,6 +441,7 @@ impl Sim {
             MoodCause::Pain => Offence::Pain,
             MoodCause::Memory => Offence::Memory,
             MoodCause::Cruelty => Offence::Cruelty,
+            MoodCause::Weather => Offence::Weather,
             MoodCause::Soothed => return None,
         };
         (weight < 0).then_some(offence)
@@ -683,8 +693,9 @@ impl Sim {
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
         let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
-        let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard();
-        let tires = !self.dares_not_let_go();
+        let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms();
+        // A storm is one long reason: whoever holds on may do so to its end.
+        let tires = !self.dares_not_let_go() && !self.storms();
         let beast = &mut self.beast;
         beast.motion_age += 1;
         if beast.bracing {
@@ -778,9 +789,9 @@ impl Sim {
         let chained = SLOW_CHAIN * self.war.chains.len().min(CHAINS_COUNT) as i32;
         let slow_tired = if goaded { 0 } else { share(SLOW_TIRED, self.hardy()) };
         let red = RED_SPEED[usize::from(self.stage())];
-        let pace = self.wanted_pace();
+        let pace = self.climate().of(SkyPower::Pace, PACE_SPEED[self.wanted_pace().index()]);
         let beast = &mut self.beast;
-        let mut speed = share(PACE_SPEED[pace.index()], red);
+        let mut speed = share(pace, red);
         if goaded {
             speed = share(speed, GOAD_SPEED);
         }

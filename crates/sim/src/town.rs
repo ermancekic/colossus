@@ -1,7 +1,7 @@
 //! Buildings: where they may stand, what they weigh, what they do.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Event, Good, Goods, NextBed, Placement, Reject, Spot};
+use crate::api::{BuildingKind, Event, Good, Goods, NextBed, Placement, Reject, SkyPower, Spot};
 use crate::beast::share;
 use crate::names;
 use crate::tuning::*;
@@ -385,6 +385,11 @@ impl Sim {
         let mut balance = self.people_balance();
         self.town.weigh(self.stores.amounts, &mut balance);
         balance
+    }
+
+    /// How much what stands on decks sways, permille.
+    pub(crate) fn sway(&self) -> i32 {
+        self.climate().of(SkyPower::Sway, self.balance().sway()).min(1_000)
     }
 
     pub(crate) fn comfort(&self) -> i32 {

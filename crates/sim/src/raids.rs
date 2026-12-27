@@ -33,6 +33,8 @@ pub struct Coming {
     pub left: u32,
     /// The first of them can already be seen on the road.
     pub sighted: bool,
+    /// But only as torches: nobody has made out yet who they are.
+    pub dark: bool,
     /// World position of whoever among them lives there and does not come at all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<i32>,
@@ -125,7 +127,8 @@ impl Sim {
     pub(crate) fn at_peace(&self) -> bool {
         let late = self.route.index % LEGS >= LEGS - 2;
         let quiet = self.war.quiet >= if late { PEACE_LATE } else { PEACE };
-        quiet && !self.in_danger() && !self.helpless() && self.tales.lets_fight(self.beast.x)
+        let calm = !self.in_danger() && !self.helpless() && !self.sky_keeps_peace();
+        quiet && calm && self.tales.lets_fight(self.beast.x)
     }
 
     // -------------------------------------------------------- planning
@@ -197,9 +200,23 @@ impl Sim {
     pub(crate) fn announce(&mut self, foes: Vec<FoeCount>, ahead: bool) {
         self.war.packs = 0;
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
-        self.events.push(Event::RaidComing { foes: foes.clone(), ahead, ticks });
+        // The earth trembles before the wyrm, by night as well.
+        let dark = !self.sees_foes() && foes.iter().all(|party| party.kind != FoeKind::Wyrm);
+        let told = if dark { Vec::new() } else { foes.clone() };
+        self.events.push(Event::RaidComing { foes: told, ahead, ticks, known: !dark });
         let at = foes.iter().find(dwells).map(|_| self.beast.x + DWELLS_AHEAD);
-        self.war.coming = Some(Coming { foes, ahead, left: ticks, at, ..Coming::default() });
+        self.war.coming = Some(Coming { foes, ahead, left: ticks, at, dark, ..Coming::default() });
+    }
+
+    /// Somebody can tell from far away who comes along the road.
+    fn sees_foes(&self) -> bool {
+        !self.is_dark() || self.town.scout_at_work()
+    }
+
+    /// The first of them are so close that their torches show who carries them.
+    fn torches_tell(&self) -> bool {
+        let away = |foe: &Foe| (foe.world(self.beast.x) - self.beast.x).abs();
+        self.war.foes.iter().any(|foe| fights(foe) && away(foe) <= TORCHES_TELL)
     }
 
     /// A small town is not worth many axes. For a red beast they come whatever
@@ -311,6 +328,7 @@ impl Sim {
                 self.war.scout = self.war.foes.last().filter(|_| coming.scout).map(|foe| foe.id);
             }
         }
+        coming.dark &= !self.sees_foes() && !(coming.sighted && self.torches_tell());
         if coming.sighted && coming.left == 0 {
             self.events.push(Event::RaidBegins { foes: coming.foes, ahead: coming.ahead });
         } else {

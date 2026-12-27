@@ -1,18 +1,31 @@
+import { Sprite } from 'pixi.js';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Sprite } from 'pixi.js';
-import { buildingArt, improvedArt } from '../../web/src/assets/manifest';
+import { buildingArt, city, fx, improvedArt } from '../../web/src/assets/manifest';
 import { loadSession } from '../../web/src/game/session';
-import { BUILDING_KIND, type BuildingKind } from '../../web/src/generated/types';
+import { Head } from '../../web/src/generated/layout';
+import {
+  BIOME,
+  BUILDING_KIND,
+  FOE_ACT,
+  FOE_KIND,
+  LONE_LIGHT,
+  WEATHER,
+  type BuildingKind,
+  type Weather,
+} from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
 import { People } from '../../web/src/world/life/people';
+import { WeatherView } from '../../web/src/world/light/weather';
 import { War } from '../../web/src/world/war';
-import { type Built, edited, read, type State } from '../support/journeys';
+import { type Built, edited, read, type State, underSky } from '../support/journeys';
 import { openScreen, type Screen } from '../support/screen';
 import { loadSimulation } from '../support/simulation';
+import { stage } from '../support/stage';
 
 const COLUMN = 16_000;
 const FULL = 1_000_000;
+const RUN = FOE_ACT.indexOf('run');
 const save = read('full-town');
 
 let screen: Screen;
@@ -196,7 +209,7 @@ describe('a building that is being improved', () => {
   test('gets a board with its name, which can be read for a moment and goes with it', () => {
     /** The letters on it. The canvas of this test makes every one of them six pixels wide. */
     const boards = (name: string) =>
-      screen.find('aboveTown', { w: 6 * t.called({ kind: 'tent', name }).length + 2, h: 15 });
+      screen.find('above town', { w: 6 * t.called({ kind: 'tent', name }).length + 2, h: 15 });
     const session = improving('tent');
     const name = finish(session);
     screen.run(1_000);
@@ -216,6 +229,222 @@ describe('a building that is being improved', () => {
 test('a fight under the red moon', () => {
   screen.show(edited(read('battle'), ({ red }) => Object.assign(red, { level: FULL, stage: 3 })));
   screen.run(10_000);
+  expect(errors).not.toHaveBeenCalled();
+});
+
+/** In the middle of the day, and in the middle of the night. */
+describe.each([1_200, 2_800])('the sky %i ticks after dawn', (time) => {
+  test.each([undefined, ...WEATHER])('with %s, near the frost and under the red moon', (weather) => {
+    const change = (stage: number) => (state: State) => {
+      underSky(state, time, weather);
+      Object.assign(state.red, { level: (stage * FULL) / 3, stage });
+      Object.assign(state.route, { frost_x: state.beast.x - (stage ? 400_000 : 4_000_000) });
+    };
+    for (const stage of [0, 3]) {
+      const session = edited(read('battle'), change(stage));
+      expect(session.hud.get().sky).toMatchObject({ night: time > 2_400 ? 1_000 : 0 });
+      expect(session.hud.get().sky.weather?.kind).toBe(weather);
+      screen.show(session);
+      screen.run(4_000);
+    }
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('a front', () => {
+  /** With its near edge so many units before the beast and its far one so many. */
+  const facing = (kind: Weather, from: number, to: number, gust = 90) =>
+    edited(save, (state) => {
+      underSky(state, 1_200, kind);
+      const { x } = state.beast;
+      Object.assign(state.sky!.front!, { from: x + 1_000 * from, to: x + 1_000 * to, gust });
+      if (from > 0) state.sky!.front!.state = 'Ahead';
+    });
+  const seen = vi.spyOn(WeatherView.prototype, 'update');
+  const weather = () => seen.mock.contexts.at(-1) as WeatherView;
+
+  test.each(WEATHER)('of %s comes, passes over us and leaves us behind', (kind) => {
+    for (const [from, to] of [
+      [1_500, 1_700],
+      [90, 700],
+      [-700, 60],
+    ] as const) {
+      screen.show(facing(kind, from, to));
+      screen.run(8_000);
+      expect(weather()).toMatchObject({ showing: kind, shown: 1 });
+      const { look, wind } = weather();
+      expect(look.wind * weather().at(0)).toBeCloseTo(wind, 1);
+    }
+    // The game has forgotten it by now.
+    expect(weather().kind).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  test('is as strong where the beast stands as the game says, and moves as fast', () => {
+    const session = facing('rain', 40, 700);
+    screen.show(session);
+    for (let i = 0; i < 30; i++) {
+      screen.run(500);
+      const { from, to, power, road } = weather();
+      expect(weather().at(0)).toBeCloseTo(power, 1);
+      const x = session.frame.current[Head.BeastX]! / 1_000;
+      expect(Math.abs(road.from - (from - x))).toBeLessThan(3);
+      expect(road.to - road.from).toBeCloseTo(to - from);
+    }
+    // How fast it goes on without the game is written down a second time in the picture.
+    const before = weather().from;
+    screen.run(5_000);
+    expect(before - weather().from).toBeCloseTo(40, 0);
+  });
+
+  test('brings a gust with leaves, but never more than the picture can bear', () => {
+    screen.show(facing('storm', -600, 1_200, 30));
+    const leaves: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      screen.run(400);
+      leaves.push(screen.find('air', fx.leaf).length);
+    }
+    expect(Math.max(...leaves)).toBeGreaterThan(15);
+    // Together with 230 drops that makes 300.
+    expect(Math.max(...leaves)).toBeLessThanOrEqual(70);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  test('of fog is torn open by a roar', () => {
+    const session = facing('fog', -600, 600);
+    screen.show(session);
+    screen.run(500);
+    expect(weather().torn.open).toBe(0);
+    expect(session.send({ do: 'roar' }).ok).toBe(true);
+    screen.run(3_000);
+    expect(weather().torn.open).toBeGreaterThan(0.9);
+    screen.run(13_000);
+    expect(weather().torn.open).toBe(0);
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('the lamps at night', () => {
+  const NIGHT = 2_800;
+  const at = (time: number, change: (state: State) => void = () => {}) =>
+    edited(save, (state) => {
+      underSky(state, time);
+      change(state);
+    });
+  const small = () => ['town', 'above town', 'front'].flatMap((layer) => screen.find(layer, city.lamp));
+  /** So many burn: small ones and the large ones that hang there by day, too. */
+  const burning = () =>
+    small().filter(({ texture }) => texture.label === 'lit').length +
+    screen.find('town', city.lantern).filter(({ tint }) => tint === 0xffffff).length;
+
+  test('are as many as there are of us, as soon as a journey is loaded', () => {
+    const session = at(NIGHT);
+    screen.show(session);
+    screen.run(100);
+    expect(burning()).toBe(session.hud.get().people.count);
+  });
+
+  test('hang there by night only', () => {
+    screen.show(at(1_000));
+    screen.run(500);
+    expect(small()).toEqual([]);
+    expect(screen.shows('lamps')).toBe(false);
+  });
+
+  test('are lit one after the other when it gets dark', () => {
+    const counts = [2_205, 2_300, 2_399].map((time) => {
+      screen.show(at(time));
+      screen.run(100);
+      return burning();
+    });
+    expect(counts[0]).toBeLessThan(3);
+    expect(counts[1]).toBeGreaterThan(counts[0]!);
+    expect(counts[1]).toBeLessThan(counts[2]!);
+  });
+
+  test('go out one by one when somebody dies', () => {
+    const session = at(NIGHT);
+    screen.show(session);
+    screen.run(500);
+    const { count } = session.hud.get().people;
+    stage(session, { head: { Lamps: count - 1 } });
+    screen.run(3_000);
+    expect(burning()).toBe(count - 1);
+  });
+
+  test('find a place in every town, even in one that has burnt down to its fire', () => {
+    const session = at(NIGHT, ({ town }) => (town.buildings = town.buildings.filter(({ kind }) => kind === 'hearth')));
+    screen.show(session);
+    screen.run(300);
+    expect(burning()).toBe(session.hud.get().people.count);
+  });
+
+  test('make room for themselves: neither shafts of sunlight nor warm air are painted', () => {
+    screen.show(at(1_000));
+    screen.run(300);
+    expect(['glow', 'light', 'lamps'].map(screen.shows)).toEqual([true, true, false]);
+    screen.show(at(NIGHT, ({ route, beast }) => Object.assign(route, { frost_x: beast.x - 4_000_000 })));
+    screen.run(300);
+    expect(['glow', 'light', 'lamps'].map(screen.shows)).toEqual([false, false, true]);
+  });
+
+  test('and the dark reach every corner of a window that has grown', () => {
+    screen.show(at(NIGHT));
+    screen.run(300);
+    const [before] = screen.measure('lamps');
+    expect(before).toBeLessThan(3_000);
+    try {
+      screen.resize(3_000, 1_700);
+      screen.run(100);
+      const [width, height] = screen.measure('lamps');
+      expect(width).toBeGreaterThanOrEqual(3_000);
+      expect(height).toBeGreaterThanOrEqual(1_700);
+    } finally {
+      screen.resize();
+    }
+  });
+
+  test('are the forty brightest at most', () => {
+    const session = at(NIGHT);
+    screen.show(session);
+    screen.run(300);
+    const kind = FOE_KIND.indexOf('reaver');
+    stage(session, {
+      foes: Array.from({ length: 60 }, (_, i) => ({ Id: 2 * i, Kind: kind, X: 5 * i - 150, Act: RUN, Hp: 2_000 })),
+    });
+    screen.run(100);
+    const lights = screen.count('night', (part) => part instanceof Sprite);
+    // The moon is one more.
+    expect(lights).toBe(41);
+  });
+});
+
+describe('a single light on the road ahead', () => {
+  test.each(LONE_LIGHT)('%s, from afar until it lies behind us', (kind) => {
+    const session = edited(save, (state) => underSky(state, 2_800));
+    screen.show(session);
+    const light = 1 + LONE_LIGHT.indexOf(kind);
+    const { BeastX } = Head;
+    for (const ahead of [1_200, 600, 440, 0, -450]) {
+      // Whoever comes to a place where nothing is does not see it any more.
+      const Light = kind === 'nothing' && ahead < 450 ? 0 : light;
+      stage(session, { head: { Light, LightX: session.frame.current[BeastX]! + 1_000 * ahead } });
+      screen.run(2_000);
+    }
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+test.each(BIOME)('a whole day in the landscape %s', (biome) => {
+  for (const time of [0, 150, 1_000, 2_150, 2_300, 2_800, 3_250]) {
+    screen.show(
+      edited(save, (state) => {
+        underSky(state, time);
+        state.route.leg.biome = biome;
+      }),
+    );
+    screen.run(1_000);
+  }
   expect(errors).not.toHaveBeenCalled();
 });
 

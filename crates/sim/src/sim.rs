@@ -11,6 +11,7 @@ use crate::red::Red;
 use crate::rng::{Rng, fnv};
 use crate::road_fire::RoadFire;
 use crate::route::{Route, opening_of};
+use crate::sky::Sky;
 use crate::stores::Stores;
 use crate::tales::Tales;
 use crate::town::{Balance, Town};
@@ -49,6 +50,7 @@ pub struct Sim {
     pub(crate) route: Route,
     #[serde(default)]
     pub(crate) lands: Lands,
+    pub(crate) sky: Sky,
     pub(crate) beast: Beast,
     pub(crate) stores: Stores,
     pub(crate) town: Town,
@@ -92,6 +94,7 @@ impl Sim {
             beast_name: options.beast_name.clone(),
             route: Route::new(seed),
             lands: Lands::default(),
+            sky: Sky::default(),
             beast: Beast::new(rng.range(WISH_PAUSE).cast_unsigned()),
             stores: Stores::new(opening_of(seed).goods, START_RESERVE),
             town: Town::new(),
@@ -207,6 +210,7 @@ impl Sim {
         if arrived {
             self.beast.come_to_rest();
         } else {
+            self.phase_sky();
             self.phase_beast();
             self.phase_route();
             self.phase_land();

@@ -1,14 +1,21 @@
 /**
  * Darkness over the whole land. All planes share these uniforms, so the land
- * changes at once without telling every plane.
+ * changes at once without telling every plane. What is drawn as a plain picture
+ * takes its color from `tints`.
  */
 import { UniformGroup } from 'pixi.js';
+import type { Hours } from '../light/hours';
 import { lerp, mixColor } from '../math';
+import type { Tide } from '../red/tide';
 
 type Shade = readonly [number, number, number, number];
-/** Color and how much of it lies on the furthest planes: rust while the beast turns red, and the night of the Red Colossus. */
+/** Color and how much of it lies on the furthest planes: rust while the beast turns red, and the black land when it reigns. */
 const RUST: Shade = [0.5, 0.16, 0.13, 0.26];
-const NIGHT: Shade = [0.12, 0.03, 0.065, 0.9];
+const REIGN: Shade = [0.12, 0.03, 0.065, 0.9];
+/** The blue of a night that still lets every mountain be seen, and the light of a red sun. The night takes most of the light elsewhere, see light/moonlight.ts. */
+const NIGHT: Shade = [0.2, 0.22, 0.44, 0.34];
+const SETTING_SUN: Shade = [0.98, 0.43, 0.24, 0.34];
+const RISING_SUN: Shade = [1, 0.62, 0.52, 0.3];
 
 /** What the burning sky adds to whatever was bright by day, on the planes that show it. */
 const EMBERS = [0.27, 0.075, 0.1] as const;
@@ -31,21 +38,41 @@ vec4 smouldering(vec4 color, float share, float shine) {
   return dusky(color, share) + vec4(uEmbers * shine * smoothstep(0.55, 1.0, bright), 0.0);
 }`;
 
-/** Both 0..1. */
-export function setDusk(rust: number, night: number): void {
-  const { uDusk, uEmbers } = dusk.uniforms;
-  for (let i = 0; i < 3; i++) uEmbers[i] = EMBERS[i]! * night;
-  for (let i = 0; i < 3; i++) uDusk[i] = lerp(RUST[i]!, NIGHT[i]!, night);
-  uDusk[3] = lerp(RUST[3] * rust, NIGHT[3], night);
+const WHITE = 0xffffff;
+/** To lay over plain pictures, as 0xrrggbb. Whoever draws them asks anew for every picture. */
+export const tints = { cloud: WHITE, wayside: WHITE, dust: WHITE, smoke: WHITE };
+type Tinted = keyof typeof tints;
+
+const TINTS: Record<Tinted, { rust: number; reign: number; night: number; red: number }> = {
+  cloud: { rust: 0xf2b2a3, reign: 0x421c26, night: 0x8488c0, red: 0xffc0a2 },
+  /** What stands by the wayside keeps enough light to be found. */
+  wayside: { rust: 0xffe6dc, reign: 0xa8747a, night: WHITE, red: 0xffe2cc },
+  /** Dust has no light of its own: in the end it is hardly more than a shadow on the path. */
+  dust: { rust: 0xf2c8b4, reign: 0x7a4e4e, night: 0xa8a2c0, red: 0xf6cfae },
+  smoke: { rust: WHITE, reign: 0x8a6a78, night: 0xb4b2d2, red: 0xffdcc4 },
+};
+const TINTED = Object.keys(TINTS) as Tinted[];
+
+/** Lays one shade over what is there already. */
+function over(there: Float32Array, [r, g, b, amount]: Shade, part: number): void {
+  const share = amount * part;
+  if (share === 0) return;
+  const left = there[3]! * (1 - share);
+  [r, g, b].forEach((color, i) => (there[i] = (color * share + there[i]! * left) / (share + left)));
+  there[3] = share + left;
 }
 
-/** The same for things that are drawn as plain pictures: a color to lay over them, as 0xrrggbb. */
-export const cloudTint = (rust: number, night: number): number => tint(0xf2b2a3, 0x421c26, rust, night);
-/** What stands by the wayside keeps enough light to be found. */
-export const waysideTint = (rust: number, night: number): number => tint(0xffe6dc, 0xa8747a, rust, night);
-
-/** Dust has no light of its own, at night it is hardly more than a shadow on the path. */
-export const dustTint = (rust: number, night: number): number => tint(0xf2c8b4, 0x7a4e4e, rust, night);
-
-const tint = (inRust: number, inNight: number, rust: number, night: number): number =>
-  mixColor(mixColor(0xffffff, inRust, rust), inNight, night);
+/** Once for every picture, before anything takes its colors from here. */
+export function setDusk({ crimson, reign }: Tide, { night, red, rises }: Hours): void {
+  const { uDusk, uEmbers } = dusk.uniforms;
+  for (let i = 0; i < 3; i++) uEmbers[i] = EMBERS[i]! * reign;
+  for (let i = 0; i < 3; i++) uDusk[i] = lerp(RUST[i]!, REIGN[i]!, reign);
+  uDusk[3] = lerp(RUST[3] * crimson, REIGN[3], reign);
+  over(uDusk, rises ? RISING_SUN : SETTING_SUN, red);
+  over(uDusk, NIGHT, night);
+  for (const name of TINTED) {
+    const tint = TINTS[name];
+    const day = mixColor(mixColor(WHITE, tint.rust, crimson), tint.red, red);
+    tints[name] = mixColor(mixColor(day, tint.night, night), tint.reign, reign);
+  }
+}

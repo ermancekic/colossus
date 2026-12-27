@@ -9,6 +9,7 @@ import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
+import { isExposed } from './worries';
 
 /** There is a lookout, but nobody is on it. */
 export const isDeserted = ({ jobs }: Hud['people']): boolean =>
@@ -33,6 +34,11 @@ const isCrowded = ({ people, stores, deeds }: Hud) =>
 const TOO_LATE = 450;
 const CHASED = 750;
 
+/** Ticks of the evening in which the night comes near, and there is still time to read of it. */
+const DUSK = 250;
+/** Whoever has the watchman or his city awake has enough to learn. */
+const isQuiet = ({ land }: Hud) => !land?.awake && land?.ringer?.state !== 'active';
+
 interface Due {
   readonly icon: IconName;
   readonly when: (hud: Hud, building: boolean) => boolean;
@@ -43,7 +49,15 @@ const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
   walker: { icon: 'hushed', when: ({ land }) => !!land?.walker },
   hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake },
+  storm: {
+    icon: 'storm',
+    when: (hud) => hud.sky.weather?.kind === 'storm' && isExposed(hud),
+  },
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
+  night: {
+    icon: 'night',
+    when: (hud) => hud.sky.part === 'evening' && hud.sky.left <= DUSK && isQuiet(hud),
+  },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },
   herbs: { icon: 'herbs', when: ({ war }) => war.wounded > 0 },

@@ -1,7 +1,7 @@
 //! What both sides of a fight share: shots, hits and the slain.
 
 use crate::Sim;
-use crate::api::{Downfall, Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind};
+use crate::api::{Downfall, Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind, SkyPower};
 use crate::beast::share;
 use crate::foes::Aim;
 use crate::people::Resident;
@@ -54,10 +54,11 @@ impl Sim {
         let Some((goal, height, moves)) = self.sighted(mark) else { return };
         let (speed, sinks, least) = flight(kind);
         let ticks = ((goal - x).abs() / speed).clamp(least, 45);
+        let aimed = |chance: i32| self.climate().of(SkyPower::Aim, chance);
         let hits = match (kind, mark) {
-            (ShotKind::Arrow, Mark::Person(_)) => ARCHER_HITS,
-            (ShotKind::Arrow, Mark::Foe(id)) => self.bow_hits(id),
-            (ShotKind::Bolt, _) => BOLT_HITS,
+            (ShotKind::Arrow, Mark::Person(_)) => aimed(ARCHER_HITS),
+            (ShotKind::Arrow, Mark::Foe(id)) => aimed(self.bow_hits(id)),
+            (ShotKind::Bolt, _) => aimed(BOLT_HITS),
             _ => 1_000,
         };
         let off = if self.rng.chance(hits) { 0 } else { self.rng.range((22_000, 60_000)) * (1 - 2 * (x & 1)) };

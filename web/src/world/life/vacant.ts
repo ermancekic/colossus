@@ -46,7 +46,7 @@ export class Vacant {
       scene.textures.tag(peopleExtras.thought, 'tired')[0]!,
       iconOf(scene.textures, 'people_minus'),
     );
-    scene.layers.air.addChild(this.#box);
+    scene.layers.signs.addChild(this.#box);
   }
 
   update(clock: number, step: number): void {

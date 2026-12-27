@@ -39,7 +39,6 @@ impl Sim {
 
     fn draw_head(&self, frame: &mut [i32]) {
         let (beast, route) = (&self.beast, &self.route);
-        let balance = self.balance();
         let biome = |biome: Option<Biome>| biome.map_or(-1, |biome| biome as i32);
         let chosen = route.choice.and_then(|option| route.options.get(usize::from(option)));
         let mut set = |slot: Head, value: i32| frame[slot as usize] = value;
@@ -59,7 +58,7 @@ impl Sim {
         set(Head::Anger, beast.anger / 1_000);
         set(Head::Lean, beast.tilt);
         set(Head::Load, beast.load);
-        set(Head::Sway, balance.sway());
+        set(Head::Sway, self.sway());
         set(Head::Bracing, beast.bracing.into());
         set(Head::Wish, beast.wish.map_or(0, |open| 1 + open.wish as i32));
         set(Head::FrostX, route.frost_x);
@@ -86,6 +85,23 @@ impl Sim {
         set(Head::RoadFireX, self.road_fire.x);
         set(Head::Stir, if self.is_heard() { self.stir_shown() } else { -1 });
         set(Head::Breath, self.holds_breath().into());
+        set(Head::DayTime, self.day_time().cast_signed());
+        set(Head::Night, self.night());
+        set(Head::Lamps, self.people.len() as i32);
+        set(Head::Warmth, self.warmth());
+        if let Some(front) = self.weather() {
+            set(Head::Weather, 1 + front.kind as i32);
+            set(Head::WeatherPower, self.weather_power());
+            set(Head::WeatherFrom, front.from);
+            set(Head::WeatherTo, front.to);
+            set(Head::Wind, self.wind());
+        }
+        set(Head::Gust, self.next_gust().map_or(-1, u32::cast_signed));
+        set(Head::Sight, self.sight());
+        if let Some(light) = self.lone_light() {
+            set(Head::Light, 1 + light.kind as i32);
+            set(Head::LightX, light.x);
+        }
         let len = frame.len() as i32;
         frame[Head::Len as usize] = len;
     }
@@ -135,8 +151,8 @@ impl Sim {
     }
 
     fn draw_sites(&self, frame: &mut Vec<i32>) {
-        let sight = self.sight();
-        for site in self.route.sites.iter().take_while(|site| site.x - self.beast.x <= sight) {
+        let seen = self.seen();
+        for site in self.route.sites.iter().take_while(|site| site.x <= seen) {
             let worked = self.people.iter().any(|p| matches!(p.act, Act::Gather { site: s, .. } if s == site.id));
             let boarding = self.guests.iter().any(|g| g.site == site.id && g.errand == Errand::Board);
             let flags = i32::from(site.marked)

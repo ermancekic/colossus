@@ -1,7 +1,7 @@
 //! Jobs at the buildings, and who gets which job, home and building site.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Job, Place, Reject, Trouble};
+use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Job, Place, Reject, SkyPower, Trouble};
 use crate::beast::share;
 use crate::people::{Act, Resident};
 use crate::town::Building;
@@ -72,9 +72,22 @@ impl Sim {
         person.act = next;
     }
 
+    /// Growth in the beds per tick for one pair of hands, 0 while the frost is too
+    /// close. Under glass it is all the same what comes from the sky.
+    fn garden_grows(&self, garden: &Building) -> i32 {
+        if garden.improved() {
+            share(GARDEN_GROWS, GLASS_GROWS)
+        } else if self.cold() > HURT_COLD_ABOVE {
+            0
+        } else {
+            self.climate().of(SkyPower::Garden, GARDEN_GROWS)
+        }
+    }
+
     /// Tends the beds. Returns the way to the store when they are ripe.
     fn garden(&mut self, person: &mut Resident, at: u32) -> Option<Act> {
-        if self.town.get(at).is_none_or(|garden| self.freezes(garden)) {
+        let grows = self.town.get(at).map_or(0, |garden| self.garden_grows(garden));
+        if grows == 0 {
             person.doing = Doing::Idle;
             return None;
         }
@@ -82,7 +95,6 @@ impl Sim {
         let to = self.nearest_store(person);
         let effort = self.effort(person);
         let garden = self.town.get_mut(at)?;
-        let grows = if garden.improved() { share(GARDEN_GROWS, GLASS_GROWS) } else { GARDEN_GROWS };
         garden.growth = (garden.growth + share(grows, effort)).min(FULL);
         if garden.growth < FULL || full {
             return None;
@@ -393,7 +405,7 @@ impl Sim {
             Some(Trouble::NoWorkers)
         } else {
             match building.kind {
-                BuildingKind::Garden if self.freezes(building) => Some(Trouble::TooCold),
+                BuildingKind::Garden if self.garden_grows(building) == 0 => Some(Trouble::TooCold),
                 BuildingKind::Garden | BuildingKind::Lift | BuildingKind::Store if self.stores_full() => {
                     Some(Trouble::StoresFull)
                 }
