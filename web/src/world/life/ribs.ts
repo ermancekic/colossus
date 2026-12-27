@@ -10,7 +10,7 @@ const RIBS = MARK_KIND.indexOf('ribs');
 const GAP = 80;
 const LOOKS = [
   { near: bones.ribNear, far: bones.ribFar, span: bones.ribSpine },
-  { near: bones.ribNear1, far: bones.ribFar1, span: bones.ribSpine },
+  { near: bones.ribNear1, far: bones.ribFar1, span: bones.ribSpine1 },
 ] as const;
 
 const rib = (near: readonly [number, number], far: readonly [number, number]): ArchShape => ({
@@ -27,6 +27,8 @@ export class Ribs {
   readonly #scene: Scene;
   /** By their place in the world, where they lie for good. */
   readonly #vaults = new Map<number, readonly Arch[]>();
+  /** How many there have been: each begins with the other look than the one before. */
+  #count = 0;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -45,7 +47,7 @@ export class Ribs {
       this.#vaults.delete(x);
     }
     for (const x of there) {
-      if (!this.#vaults.has(x)) this.#vaults.set(x, this.#raise());
+      if (!this.#vaults.has(x)) this.#vaults.set(x, this.#raise(this.#count++));
       const right = x / 1000 + ((VAULT.length - 1) / 2) * GAP;
       this.#vaults.get(x)!.forEach((arch, turn) => arch.show(right - turn * GAP, moment));
     }
@@ -56,7 +58,7 @@ export class Ribs {
   }
 
   /** From right to left: what is made later lies below, and each vertebra lies on the one left of it. */
-  #raise(): readonly Arch[] {
-    return VAULT.toReversed().map((shape, turn) => new Arch(this.#scene, LOOKS[turn % LOOKS.length]!, shape));
+  #raise(first: number): readonly Arch[] {
+    return VAULT.toReversed().map((shape, turn) => new Arch(this.#scene, LOOKS[(first + turn) % LOOKS.length]!, shape));
   }
 }

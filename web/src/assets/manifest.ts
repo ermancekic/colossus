@@ -905,6 +905,16 @@ const rib = (side: 'near' | 'far', look: '' | '-1', h: number, note: string): Sp
   note,
 });
 
+/** What joins two of them, 80 px from one to the next. */
+const spine = (look: '' | '-1', note: string): SpriteSpec => ({
+  file: `land/desert/rib-spine${look}`,
+  w: 96,
+  h: 72,
+  at: foot(96, 72),
+  fill: '#c2b09c',
+  note,
+});
+
 /** What lies in the Dune Sea of those who have stopped there: three or four ribs side by side are a vault, 80 px from one to the next. */
 export const bones = spec({
   ribNear: rib(
@@ -916,14 +926,8 @@ export const bones = spec({
   ribNear1: rib('near', '-1', 336, 'The same without rope and ribbon.'),
   ribFar: rib('far', '', 322, 'The same rib from the other side of the road, paler.'),
   ribFar1: rib('far', '-1', 322, 'The same without the banner.'),
-  ribSpine: {
-    file: 'land/desert/rib-spine',
-    w: 96,
-    h: 72,
-    at: [48, 72],
-    fill: '#c2b09c',
-    note: 'Three vertebrae high above the road, on top of the ribs. Tiles horizontally, 80 px from one to the next.',
-  },
+  ribSpine: spine('', 'Three vertebrae high above the road, on top of the ribs. Tiles horizontally.'),
+  ribSpine1: spine('-1', 'The same with other guests: a fox asleep on it, a kite and a chime of bones.'),
   sign: {
     file: 'land/desert/sign',
     w: 64,
