@@ -1,6 +1,7 @@
 /** What we say of the lands: what each is called and has done to others, and the one number it judges us by. */
 import type {
   Biome,
+  BloomSource,
   LandCause,
   LandHud,
   LandReason,
@@ -85,6 +86,22 @@ export const lands: Record<Biome, LandWords> = {
     passed: ['We did not stop where they stopped.', 'We stopped where they stopped. But we got up again.'],
     lost: ['We did not stop where they stopped. We only stopped later.', 'We stopped where they stopped.'],
   },
+  fungal: {
+    name: 'Sporewood',
+    lesson: 'They were happy here.',
+    about:
+      'It grows on our own roofs. Cut in time it is a meal, forgotten it bursts and makes us happy. And at its edge the wood wants to keep whoever is.',
+    sites: { grove: 'Giant stems', berries: 'Good caps', rock: 'Mossy stones', herbs: 'Glowing moss' },
+    signs: {
+      crows: ['Music', 'More of the Hosts live there than elsewhere, and they love company.'],
+      calm: ['Hardly any music', 'Fewer of the Hosts live there than elsewhere.'],
+    },
+    rule: 'In the Sporewood whoever is in bloom wants for nothing. At its edge the wood calls them: hold on (X) then, and do not stop.',
+    behind: () =>
+      'Behind us the lamps go on between the stems, one after the other. Nobody of ours is there to see it.',
+    passed: ['We left while it was still beautiful.', 'We left. Not everybody came along.'],
+    lost: ['We left while it was still beautiful. It never was again.', 'Not everybody left. Perhaps they were right.'],
+  },
 };
 
 const sites: Record<SiteKind, string> = {
@@ -115,6 +132,10 @@ const reasons: Record<Exclude<LandCause, 'pace'>, (count: number) => string> = {
   night: () => 'the night',
   frost_near: () => 'the clouds of the Frost',
   sandstorm: () => 'the sand in the air',
+  resting: () => 'a beast that stands still',
+  ripe: (count) => some(count, 'a ripe cap', 'ripe caps'),
+  hosts: (count) => some(count, 'a Host among us', 'Hosts among us'),
+  dead: (count) => some(count, 'one of our dead', 'of our dead'),
 };
 
 /** How the beast goes: what is asked of it, or `still` while it stands and everybody holds on. */
@@ -130,10 +151,12 @@ const gaits: Record<Gait, string> = {
 const tell = ({ cause, count }: LandReason, gait: Gait) => (cause === 'pace' ? gaits[gait] : reasons[cause](count));
 export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-/** How often we would have to stand still at the steady pace, and how long in all. */
+/** How often we would have to stand still at the steady pace, and how long in all. Or how many roofs we have, and hands to keep them clean. */
 interface Halts {
   stops: number;
   ticks: number;
+  amount: number;
+  hands: number;
 }
 
 interface GaugeWords {
@@ -234,11 +257,70 @@ interface HeatWords extends GaugeWords {
   };
 }
 
+/** What the edge of the wood is about. Whatever is `null` is not so. */
+interface EdgeFacts {
+  /** Until it calls. `null` while it does. */
+  calls: string | null;
+  /** Until we are out of the wood. */
+  out: string | null;
+  /** Until the first one tears away, if we are too slow. */
+  tears: string | null;
+  loose: number;
+  /** Everybody has an arm around somebody, or is told to. */
+  holds: boolean;
+}
+
+interface BloomWords extends GaugeWords {
+  /** Below the belt. `narrow`: without words. */
+  number: (blooms: string, hold: string, narrow: boolean) => string;
+  /** What it is, and what it is not. */
+  does: string;
+  holds: (count: number) => string;
+  caps: (facts: { growing: number; ripe: number; roofs: number }) => string;
+  /** What makes more of us happy. */
+  drives: (causes: readonly LandReason[]) => string;
+  next: { calls: (time: string) => string; out: (time: string) => string };
+  worry: { caps: (house: string) => string; briefly: string; capsRemedy: string };
+  edge: {
+    soon: (count: number, time: string) => string;
+    calls: (count: number) => string;
+    briefly: string;
+    remedy: (facts: EdgeFacts) => string;
+  };
+  /** On the card of a building. */
+  roof: {
+    clean: string;
+    sprout: (time: string) => string;
+    ripe: (time: string) => string;
+    red: (time: string) => string;
+    hand: (name: string) => string;
+    trim: string;
+    trimAbout: string;
+    grow: string;
+    growAbout: string;
+    clear: string;
+    clearAbout: string;
+    /** Nobody cuts anything here. */
+    grows: string;
+    blooms: (names: readonly string[]) => string;
+  };
+  /** On the card of somebody. */
+  person: {
+    name: string;
+    about: string;
+    from: Record<BloomSource, string>;
+    falls: (time: string) => string;
+    held: (name: string) => string;
+  };
+  /** On the card of a place by the road. */
+  spores: (chance: string) => string;
+}
+
 const heatFrom = (step: number) => f.percent(HEAT_STEPS[step]!);
 /** What each step does to us, in the middle of a sentence. */
 const HARM = ['every step is harder', 'nothing grows', 'people drop', 'nobody climbs down'] as const;
 
-export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
+export const gauges: { readonly stir: StirWords; readonly heat: HeatWords; readonly bloom: BloomWords } = {
   stir: {
     name: 'What the city hears of us',
     warns: 'Something turns over in its sleep',
@@ -375,6 +457,97 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       stops === 0
         ? 'At a steady walk we get through without a rest.'
         : 'So often we have to rest between the ribs, at a steady walk. A rest in the sun is worth next to nothing.',
+  },
+  bloom: {
+    name: 'Who is in bloom',
+    number: (blooms, hold, narrow) => (narrow ? `${blooms} / ${hold}` : `${blooms} in bloom, ${hold} can hold`),
+    does: 'Whoever is in bloom neither eats nor tires, and works a third faster. But they do not fight, and do not help anybody.',
+    holds: (count) =>
+      `At the edge of the wood each of us can hold one of them. ${capital(f.words(count))} ${count === 1 ? 'is' : 'are'} fit for it.`,
+    caps: ({ growing, ripe, roofs }) => {
+      const all = `${capital(some(growing, 'one cap', 'caps'))} on ${f.words(roofs)} roofs`;
+      return growing === 0 ? 'Our roofs are clean.' : `${all}${ripe > 0 ? `, ${f.words(ripe)} of them ripe` : ''}.`;
+    },
+    drives: (causes) =>
+      causes.length === 0
+        ? ''
+        : `What makes more of us happy: ${f.list(causes.map((reason) => tell(reason, 'steady')))}.`,
+    next: { calls: (time) => `edge in ${time}`, out: (time) => `out in ${time}` },
+    worry: {
+      caps: (house) => `A cap is about to burst: ${house}`,
+      briefly: 'A cap is about to burst',
+      capsRemedy: 'A click on the cap sends whoever is next to it. Cut in time it is a meal.',
+    },
+    edge: {
+      soon: (count, time) => `The wood will call ${count === 1 ? 'one' : f.words(count)} of us: ${time}`,
+      calls: (count) =>
+        count === 0
+          ? 'The wood calls, and we hold on'
+          : `${capital(f.words(count))} of us ${count === 1 ? 'wants' : 'want'} to stay`,
+      briefly: 'The wood calls',
+      remedy: ({ calls, out, tears, loose, holds }) => {
+        if (calls) return 'Then hold on (X), and do not stop.';
+        if (!out) return tears ? `Walk (E)! They tear away in ${tears}.` : 'Walk on (E)!';
+        const way = `Out of the wood in ${out}.`;
+        if (!holds) return `Hold on (X), and do not stop. ${way}`;
+        if (tears) return `We are too slow. They tear away in ${tears}.`;
+        return loose > 0
+          ? `Nobody is left to hold ${loose === 1 ? 'the last one' : 'the others'}. ${way}`
+          : `Good. Do not stop. ${way}`;
+      },
+    },
+    roof: {
+      clean: 'Nothing grows on this roof.',
+      sprout: (time) => `Something sprouts on the roof. Ripe in ${time}.`,
+      ripe: (time) => `A ripe cap sits on the roof. It bursts in ${time}.`,
+      red: (time) => `The cap on the roof trembles. It bursts in ${time}.`,
+      hand: (name) => `${name} sees to it.`,
+      trim: 'Cut it now',
+      trimAbout:
+        'Sends whoever is next to it, whatever they are doing. A ripe cap is four food, and below every third one grow herbs.',
+      grow: 'Let it grow',
+      growAbout: 'Nobody cuts anything on this roof. Whoever sleeps here will be in bloom when the next cap bursts.',
+      clear: 'Keep it clean',
+      clearAbout: 'Free hands cut what grows here again.',
+      grows: 'Here it may grow.',
+      blooms: (names) => `Then ${f.list(names)} will be in bloom.`,
+    },
+    person: {
+      name: 'In bloom',
+      about:
+        'Wants for nothing: neither eats nor tires, and works a third faster. Does not fight, and does not help. At the edge of the wood somebody has to hold them.',
+      from: {
+        cap: 'Breathed the cloud of a cap.',
+        road: 'Breathed it down there.',
+        host: 'One of the Hosts put an arm around them.',
+        table: 'Sat at the table a little longer.',
+        nurse: 'Was treated by the sister with the lamp.',
+      },
+      falls: (time) => `It falls off in ${time}. Then they will be hungry, tired and sad.`,
+      held: (name) => `${name} has an arm around them.`,
+    },
+    spores: (chance) => `Whoever gathers here breathes it: ${chance} come back in bloom.`,
+    warns: 'The wood calls',
+    warnsBriefly: 'The wood calls',
+    ends: 'Out of the wood in',
+    lasts: 'The wood calls for as long as we stand here.',
+    over: {
+      text: 'It falls off',
+      short: 'falls off',
+      about: 'Out here it lasts for less than a minute. Whoever was in bloom will be hungry, tired and sad.',
+    },
+    limit: 'At the edge the wood calls them all at once.',
+    soon: (time) => `The edge calls in ${time}.`,
+    paces: {
+      rest: 'Our roofs sprout more than twice as fast.',
+      slow: 'The wood has more time for us.',
+      steady: 'The wood takes its time.',
+      fast: 'Out of the wood sooner.',
+    },
+    meets: ({ amount, hands }) =>
+      `${f.number(amount)} ${amount === 1 ? 'roof' : 'roofs'} to keep clean, ${f.number(hands)} free ${hands === 1 ? 'pair of hands' : 'hands'}`,
+    meetsAbout: () =>
+      'Caps grow on our roofs there. Free hands cut them, and each one is a meal. If one bursts, whoever stands beside it is in bloom: happy, and hard to hold at the edge of the wood.',
   },
 };
 

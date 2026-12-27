@@ -1,0 +1,153 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/laid-table steam_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 72
+      },
+      "duration": 170
+    },
+    {
+      "filename": "wayside/laid-table steam_2",
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 72
+      },
+      "duration": 170
+    },
+    {
+      "filename": "wayside/laid-table steam_3",
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 72
+      },
+      "duration": 260
+    },
+    {
+      "filename": "wayside/laid-table steam_4",
+      "frame": {
+        "x": 600,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 72
+      },
+      "duration": 170
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "laid-table.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 800,
+      "h": 72
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "steam",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "mushroom",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "chairs",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "table",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "food",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "lamps",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "steam",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 100,
+      "y": 72
+    }
+  }
+}

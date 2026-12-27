@@ -5,11 +5,11 @@
 use crate::Sim;
 use crate::api::{
     BloomInfo, BloomSource, BuildingKind, CapInfo, CapStage, CapsHud, Catch, Doing, EdgeHud, Event, FoeKind, Gauge,
-    Good, LandCause, LandHud, LandReason, Loss, Pace, Person, Place, Reject,
+    Good, LandCause, LandHud, LandReason, Loss, Pace, Person, Place, Reject, SiteKind,
 };
 use crate::climate::Climate;
 use crate::people::{Act, Resident};
-use crate::route::Leg;
+use crate::route::{Leg, Site};
 use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -332,6 +332,23 @@ impl Sim {
             person.act = Act::Stand { left: 0 };
         }
         Some(person.name())
+    }
+
+    /// Whoever has taken something from the wood climbs up again, and perhaps they smile.
+    pub(crate) fn breathes_spores(&mut self, person: &mut Resident) {
+        if !self.in_wood() || self.nears_edge() || person.blooms() || !self.rng.chance(SPORES) {
+            return;
+        }
+        let source = BloomSource::Road;
+        person.bloom = Some(Bloom { source, falls: None, held: None, torn: false });
+        person.happy = person.happy.max(40);
+        self.events.push(Event::Blooms { resident: person.id, name: person.name(), source, x: person.x });
+    }
+
+    /// Chance to come back in bloom from this site, permille.
+    pub(crate) fn spores_at(&self, site: &Site) -> i32 {
+        let wood = self.route.land_at(site.x).is_some_and(|land| land.spec().gauge == Some(Gauge::Bloom));
+        if wood && site.kind != SiteKind::Travellers { SPORES } else { 0 }
     }
 
     /// More are in bloom than the healthy could hold.

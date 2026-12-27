@@ -481,6 +481,9 @@ impl Sim {
         if person.h >= 1_000 {
             (person.place, person.h, person.level) = (Place::Back, 0, 0);
             person.act = Act::Stand { left: 0 };
+            if person.carry.is_some() {
+                self.breathes_spores(person);
+            }
         }
     }
 

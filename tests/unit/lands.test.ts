@@ -16,12 +16,12 @@ test('the number of a land is explained in words: what drives it, then what hold
 test('a fork tells what the land will cost us in time, and the tip only what of our town is to blame', () => {
   const { meets, meetsAbout } = t.gauges.stir;
   const [none, twice] = [
-    { stops: 0, ticks: 0 },
-    { stops: 2, ticks: 296 },
+    { stops: 0, ticks: 0, amount: 0, hands: 0 },
+    { stops: 2, ticks: 296, amount: 0, hands: 0 },
   ];
   expect(meets(none)).toBe('They listen. We are quiet enough.');
   expect(meets(twice)).toBe('They listen: about 2 stops, 0:30');
-  expect(meets({ stops: 1, ticks: 148 })).toBe('They listen: about 1 stop, 0:15');
+  expect(meets({ stops: 1, ticks: 148, amount: 0, hands: 0 })).toBe('They listen: about 1 stop, 0:15');
   expect(meetsAbout(none, [])).toBe('At a steady walk we get through before anybody wakes.');
   expect(meetsAbout(twice, [reason('creaking', 3, 3)])).not.toMatch(/drum|site/);
   expect(meetsAbout(twice, [reason('creaking', 3, 3)])).toContain('(W)');

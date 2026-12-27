@@ -667,6 +667,78 @@ export const sites = spec({
     fill: '#e8785a',
     note: 'Desert flowers in a helmet.',
   },
+  'grove-fungal-0': {
+    file: 'sites/grove-fungal-0',
+    w: 64,
+    h: 72,
+    at: foot(64, 72),
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'Wood of the Sporewood: stems as thick as trees, sawn into slices.',
+  },
+  'grove-fungal-1': {
+    file: 'sites/grove-fungal-1',
+    w: 64,
+    h: 72,
+    at: foot(64, 72),
+    tags: STAGES,
+    fill: '#64473f',
+    note: 'An old tree, covered with bracket fungus.',
+  },
+  'berries-fungal-0': {
+    file: 'sites/berries-fungal-0',
+    w: 48,
+    h: 34,
+    at: foot(48, 34),
+    tags: STAGES,
+    fill: '#e8b04a',
+    note: 'A carpet of caps that can be eaten.',
+  },
+  'berries-fungal-1': {
+    file: 'sites/berries-fungal-1',
+    w: 48,
+    h: 34,
+    at: foot(48, 34),
+    tags: STAGES,
+    fill: '#e8b04a',
+    note: 'A pot that runs over with them.',
+  },
+  'rock-fungal-0': {
+    file: 'sites/rock-fungal-0',
+    w: 60,
+    h: 44,
+    at: foot(60, 44),
+    tags: STAGES,
+    fill: '#7f8c9c',
+    note: 'A family of mossy stones with glowing veins, one of them in a scarf.',
+  },
+  'rock-fungal-1': {
+    file: 'sites/rock-fungal-1',
+    w: 60,
+    h: 44,
+    at: foot(60, 44),
+    tags: STAGES,
+    fill: '#7f8c9c',
+    note: 'Gravestones that have become beds. Empty: two blankets, and slippers.',
+  },
+  'herbs-fungal-0': {
+    file: 'sites/herbs-fungal-0',
+    w: 40,
+    h: 26,
+    at: foot(40, 26),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'An armchair of glowing moss. Empty: a spring sticks out of it.',
+  },
+  'herbs-fungal-1': {
+    file: 'sites/herbs-fungal-1',
+    w: 40,
+    h: 26,
+    at: foot(40, 26),
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'Bellflowers with drops of light, and a mouse below them.',
+  },
   travellers: {
     file: 'sites/travellers',
     w: 64,
@@ -914,6 +986,27 @@ const rib = (side: 'near' | 'far', look: '' | '-1', h: number, note: string): Sp
   note,
 });
 
+export const fungal = land('fungal', {
+  range: 'A sea of hats up to the horizon. One of them takes his off.',
+  hills: 'Hills full of hats with glowing gills, and small paths between them.',
+  copse: 'Groups of mushrooms as high as a man, ferns, hanging lights, a wardrobe with four coats and one free hook.',
+  pasture: 'Cushions of moss, fairy rings, white sheets on a line.',
+  ground: 'Soft dark road through the wood, with bright threads in it. The walking line is y 14.',
+  fore: 'Moss and small glowing caps at the near side of the road, opaque at the bottom edge.',
+  props:
+    'Eight small things: teapot with a mushroom, dancing shoes, watering can, lantern, doll in a coat of moss, glasses, snail shell, cradle.',
+  dome: 'Tall sky for the wide view: greenish turquoise, milky at the horizon. Tiles horizontally.',
+  peaks:
+    'Behind the range: mushrooms as high as mountains, one behind the other in the haze, with lit windows in the stem of one. Tiles horizontally.',
+  mist: 'Spores that hang between two planes, very light, with a letter that drifts along. Tiles horizontally.',
+  near: 'Right in front of the eye, moves twice as fast as the ground: very dark silhouettes in two or three tones. A hat from below with a swing, ferns, a bellflower. Wide gaps.',
+  wonders: [
+    'Wonder in the far hills: a colossus overgrown with moss that stands there and smiles with its eyes closed, and a calf below it with the same smile.',
+    'Wonder in the far hills: a mushroom as large as a mountain with a stair of lanterns around its stem, and a feast on top.',
+    'Wonder in the far hills: a clearing with a ring of stems like a church. A shaft of light falls on a single bed.',
+  ],
+});
+
 /** What lies in the Dune Sea of those who have stopped there: three or four ribs side by side are a vault, 80 px from one to the next. */
 export const bones = spec({
   ribNear: rib(
@@ -1098,6 +1191,42 @@ export const fx = spec({
     tags: { sit: 2, hop: 4 },
     fill: '#8fb14a',
     note: 'Lizard that lifts one foot after the other from the hot sand, bolts when the beast comes near.',
+  },
+  snail: {
+    file: 'fx/snail',
+    w: 18,
+    h: 14,
+    at: [9, 14],
+    tags: { sit: 2, hop: 4 },
+    fill: '#76c1ae',
+    note: 'Snail with a glowing house. hop: crawls away, in all dignity.',
+  },
+  glowmoth: {
+    file: 'fx/glowmoth',
+    w: 8,
+    h: 8,
+    at: [4, 4],
+    tags: { fly: 2 },
+    fill: '#dfe5d8',
+    note: 'Moth that glows.',
+  },
+  cap: {
+    file: 'city/cap',
+    w: 24,
+    h: 18,
+    at: [12, 17],
+    tags: { sprout: 1, grown: 1, ripe: 2, red: 2, burst: 4 },
+    fill: '#e8b04a',
+    note: 'What grows on our roofs in the Sporewood: a sprout, a small hat, ripe and golden, red and trembling with a smile that glows, and the cloud when it bursts.',
+  },
+  bloom: {
+    file: 'fx/bloom',
+    w: 12,
+    h: 10,
+    at: [6, 9],
+    tags: { bloom: 2 },
+    fill: '#c2453c',
+    note: 'On whoever is in bloom: a red cap on the head and a small one on each shoulder. Its anchor is 8 px above the feet.',
   },
   leaf: { file: 'fx/leaf', w: 7, h: 7, at: [3, 3], tags: { turn: 4 }, fill: '#e39a54', note: 'Falling autumn leaf.' },
   firefly: {
@@ -1613,6 +1742,17 @@ const ICONS_RED = [
 
 // ------------------------------------------------------- war and death
 
+/** One of the Hosts. */
+const host = (look: number, note: string): SpriteSpec => ({
+  file: `foes/host-${look}`,
+  w: 22,
+  h: 20,
+  at: [11, 20],
+  tags: { walk: 4, climb: 2, hum: 4, embrace: 3, burst: 4, fall: 2, die: 3, dead: 1 },
+  fill: '#76c1ae',
+  note: `${note} Person-sized, overgrown and friendly, eyes closed. embrace: an arm around whoever stands 12 px to the right of the left edge. burst: only the shoes are left, and something grows in them.`,
+});
+
 /** Attackers. All face right; the ones that stand on something have their feet on the bottom row. */
 export const foes = spec({
   'reaver-0': {
@@ -1723,6 +1863,8 @@ export const foes = spec({
     fill: '#2f8088',
     note: 'The same one after it has drunk: bloated, shiny, blue-green, twice as wide.',
   },
+  'host-0': host(0, 'A woman with a pot of soup. She does not spill a drop, not even in the end.'),
+  'host-1': host(1, 'A man with a beard of moss who plays the fiddle.'),
   wyrm: {
     file: 'foes/wyrm',
     w: 200,
@@ -2058,6 +2200,10 @@ export const ENCOUNTERS = [
   'water_seller',
   'wrong_direction',
   'the_ship',
+  'laid_table',
+  'nobody_dies_here',
+  'gap_in_the_ring',
+  'red_caps',
 ] as const;
 
 /** One painted scene per encounter for its card, opaque, shown at 2x. */
@@ -2310,6 +2456,42 @@ export const wayside = spec({
     fill: '#64473f',
     note: 'A ship upright on a dune, with its anchor down and patched sails.',
   },
+  laidTable: {
+    file: 'wayside/laid-table',
+    w: 200,
+    h: 72,
+    at: foot(200, 72),
+    tags: { steam: 4 },
+    fill: '#dfe5d8',
+    note: 'A long table with a white cloth, hot soup and a card at every place. The chair too many stands on the left, and its lamp is out.',
+  },
+  whiteBeds: {
+    file: 'wayside/white-beds',
+    w: 184,
+    h: 76,
+    at: foot(184, 76),
+    tags: { glow: 2, empty: 1 },
+    fill: '#dfe5d8',
+    note: 'A row of white beds between the stems, somebody smiles in each of them, and a sister with a lamp. empty: they have got up.',
+  },
+  ringDance: {
+    file: 'wayside/ring-dance',
+    w: 132,
+    h: 60,
+    at: foot(132, 60),
+    tags: { dance: 6 },
+    fill: '#c2453c',
+    note: 'Seven children dance in a ring of mushrooms. In the gap stands a pair of new red shoes.',
+  },
+  redCaps: {
+    file: 'wayside/red-caps',
+    w: 150,
+    h: 40,
+    at: foot(150, 40),
+    tags: { full: 2, eaten: 1 },
+    fill: '#c2453c',
+    note: 'Forty red caps in a circle. eaten: stumps, the print of a tongue, and a hare that was licked.',
+  },
 });
 
 /** On sheets of their own, so that nobody has to draw into the old ones. The rest is drawn ahead for the lands to come. */
@@ -2331,7 +2513,7 @@ const ICONS_LANDS = [
   'sea',
   'draft',
 ] as const;
-const ICONS_FOES = ['hushed', 'ringer', 'dry'] as const;
+const ICONS_FOES = ['hushed', 'ringer', 'dry', 'host', 'heron', 'old_heron'] as const;
 const ICONS_ILL = ['ill'] as const;
 
 const ICONS_WAR = [
@@ -2425,13 +2607,13 @@ export const iconSheets = spec({
     'ui/icons-lands',
     ICONS_LANDS,
     '#cdd36e',
-    'Landscapes and their numbers, hours of the day, weather. ruins: an arch with a dome. stir: an ear. desert: the sun over a dune with a rib. heat: a sun with a red rim.',
+    'Landscapes and their numbers, hours of the day, weather. ruins: an arch with a dome. stir: an ear. desert: the sun over a dune with a rib. heat: a sun with a red rim. fungal: a mushroom with a window. bloom: a face that smiles below a small hat.',
   ),
   foes: iconSheet(
     'ui/icons-foes',
     ICONS_FOES,
     '#dfe5d8',
-    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it. dry: a withered face in a headscarf.',
+    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it. dry: a withered face in a headscarf. host: a friendly face below a hat that has grown there.',
   ),
   ill: iconSheet('ui/icons-ill', ICONS_ILL, '#7f8c9c', 'The Gray Fever: a grey face that coughs into a cloth.'),
 });
@@ -2457,6 +2639,7 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   ruins,
   street,
   desert,
+  fungal,
   bones,
   landExtras,
   fx,

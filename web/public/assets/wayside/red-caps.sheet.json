@@ -1,0 +1,127 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/red-caps full_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 40
+      },
+      "duration": 620
+    },
+    {
+      "filename": "wayside/red-caps full_1",
+      "frame": {
+        "x": 150,
+        "y": 0,
+        "w": 150,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 40
+      },
+      "duration": 540
+    },
+    {
+      "filename": "wayside/red-caps eaten_0",
+      "frame": {
+        "x": 300,
+        "y": 0,
+        "w": 150,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 40
+      },
+      "duration": 400
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "red-caps.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 450,
+      "h": 40
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "full",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "eaten",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "ground",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "print",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "back",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "hare",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 75,
+      "y": 40
+    }
+  }
+}

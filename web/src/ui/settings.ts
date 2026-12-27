@@ -23,6 +23,8 @@ export type HintId =
   | 'hush'
   | 'walker'
   | 'fever'
+  | 'caps'
+  | 'bloom'
   | 'heat'
   | 'shade'
   | 'mirage'

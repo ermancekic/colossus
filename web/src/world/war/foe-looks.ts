@@ -418,6 +418,33 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
       crumbles: [160, 400, 680, 940, 1200],
     },
   },
+  host: {
+    art: [foes['host-0'], foes['host-1']],
+    menace: 4.5,
+    terrible: false,
+    bolt: null,
+    middle: 9,
+    room: USUAL_ROOM,
+    pool: null,
+    sheds: null,
+    usual: 'walk',
+    acts: { idle: 'hum', fight: 'hum', hurt: 'fall', frozen: 'hum' },
+    releases: {},
+    stride: 4.6,
+    flies: false,
+    far: false,
+    // They do no harm that anybody would call by that name.
+    edge: null,
+    reels: null,
+    dust: null,
+    torch: null,
+    bell: null,
+    indoors: false,
+    candle: null,
+    sack: false,
+    hooks: false,
+    sand: null,
+  },
 };
 
 /** `null` for those who have code of their own. */

@@ -1,0 +1,299 @@
+{
+  "frames": [
+    {
+      "filename": "city/cap sprout_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "city/cap grown_0",
+      "frame": {
+        "x": 24,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "city/cap ripe_0",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 1100
+    },
+    {
+      "filename": "city/cap ripe_1",
+      "frame": {
+        "x": 72,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 240
+    },
+    {
+      "filename": "city/cap red_0",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 130
+    },
+    {
+      "filename": "city/cap red_1",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 110
+    },
+    {
+      "filename": "city/cap burst_0",
+      "frame": {
+        "x": 144,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 90
+    },
+    {
+      "filename": "city/cap burst_1",
+      "frame": {
+        "x": 168,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 170
+    },
+    {
+      "filename": "city/cap burst_2",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 220
+    },
+    {
+      "filename": "city/cap burst_3",
+      "frame": {
+        "x": 216,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "duration": 320
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "cap.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 240,
+      "h": 18
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "sprout",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "grown",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "ripe",
+        "from": 2,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "red",
+        "from": 4,
+        "to": 5,
+        "direction": "forward"
+      },
+      {
+        "name": "burst",
+        "from": 6,
+        "to": 9,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Moss and threads",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Stem and cap",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Little one",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Sleeping face",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Moss leaf on the hat",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 12,
+      "y": 17
+    }
+  }
+}

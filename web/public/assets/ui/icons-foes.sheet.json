@@ -65,6 +65,72 @@
         "h": 16
       },
       "duration": 200
+    },
+    {
+      "filename": "ui/icons-foes host_0",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "duration": 200
+    },
+    {
+      "filename": "ui/icons-foes heron_0",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "duration": 200
+    },
+    {
+      "filename": "ui/icons-foes old_heron_0",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "duration": 200
     }
   ],
   "meta": {
@@ -73,7 +139,7 @@
     "image": "icons-foes.sheet.png",
     "format": "RGBA8888",
     "size": {
-      "w": 48,
+      "w": 96,
       "h": 16
     },
     "scale": "1",
@@ -94,6 +160,24 @@
         "name": "dry",
         "from": 2,
         "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "host",
+        "from": 3,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "heron",
+        "from": 4,
+        "to": 4,
+        "direction": "forward"
+      },
+      {
+        "name": "old_heron",
+        "from": 5,
+        "to": 5,
         "direction": "forward"
       }
     ],

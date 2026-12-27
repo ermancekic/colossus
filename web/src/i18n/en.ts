@@ -6,6 +6,7 @@ import type {
   AlertCode,
   BedToCome,
   Biome,
+  BloomSource,
   Boon,
   BuildingKind,
   BuildingSpec,
@@ -281,6 +282,18 @@ const foes: Record<FoeKind, readonly [one: string, more: string]> = {
   hushed: ['Hushed', 'Hushed'],
   ringer: ['Ringer', 'Ringers'],
   dry: ['Dry', 'Dry'],
+  host: ['Host', 'Hosts'],
+};
+
+/** Who is in bloom because of the same thing. */
+const inBloom = (names: readonly string[]) => `${f.list(names)} ${names.length > 1 ? 'are' : 'is'} in bloom`;
+const BLOOMS: Record<BloomSource, (names: readonly string[]) => string> = {
+  cap: (names) => `${inBloom(names)}.`,
+  road: (names) => `${f.list(names)} came back up with a smile, and ${names.length > 1 ? 'are' : 'is'} in bloom.`,
+  host: (names) =>
+    `One of them put an arm around ${f.list(names)}. ${names.length > 1 ? 'They are' : 'Now somebody else is'} in bloom.`,
+  table: (names) => `${f.list(names)} sat there a little longer, and ${names.length > 1 ? 'are' : 'is'} in bloom.`,
+  nurse: (names) => `${f.list(names)} ${names.length > 1 ? 'are' : 'is'} well, and in bloom.`,
 };
 
 const counted = (list: readonly FoeCount[]) => f.list(list.map(({ kind, count }) => many(count, ...foes[kind])));
@@ -539,6 +552,30 @@ const events: EventTexts = {
   storm_bares: () => 'The storm has moved a dune. Under it lies a wreck.',
   mirage_fades: ([e]) =>
     e!.names.length > 0 ? `${f.list(e!.names)} brought back sand.` : 'Nothing there but hot air.',
+  cap_bursts: (list) => {
+    const names = list.flatMap((e) => e.names);
+    return names.length > 0 ? `A cap bursts: ${inBloom(names)}.` : 'A cap bursts, and nobody stands beside it.';
+  },
+  host_bursts: (list) => {
+    const names = list.flatMap((e) => e.names);
+    return `It goes up in a cloud.${names.length > 0 ? ` ${capital(inBloom(names))}.` : ''}`;
+  },
+  blooms: (list) =>
+    [...Map.groupBy(list, ({ source }) => source)]
+      .map(([source, some]) => BLOOMS[source](some.map(({ name }) => name)))
+      .join(' '),
+  caps_die: ([e]) => (e!.frost ? 'The cold gets every cap on our roofs.' : 'The smoke gets every cap on our roofs.'),
+  wood_calls: ([e]) => `The wood calls ${f.words(e!.count)} of us. ${capital(f.words(e!.hold))} can hold somebody.`,
+  torn_away: (list) => `${f.list(list.map((e) => e.name))} tore away.`,
+  called_back: (list) =>
+    `Two herbs, and ${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'know' : 'knows'} us again.`,
+  bloom_falls: (list) =>
+    list.length > 1
+      ? `It falls off ${f.list(list.map((e) => e.name))}. They are hungry, tired and in tears.`
+      : `It falls off ${list[0]!.name}: hungry, tired and in tears.`,
+  dead_gets_up: ([e]) => `${e!.name} gets up again, and smiles.`,
+  friend_among_them: ([e]) => `${e!.name} is with them, and has saved us a place.`,
+  beast_dreams: ([e], beast) => `${beast} dreams, and walks where it likes: ${f.span(e!.ticks)}.`,
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
@@ -648,6 +685,7 @@ function lessons(cause: Downfall | null, { book, passed = [] }: Outcome['record'
     highland: (legs) => legs.some(({ leg }) => paid(leg)),
     ruins: (legs) => legs.every(({ clean }) => clean),
     desert: (legs) => legs.every(({ clean }) => clean),
+    fungal: (legs) => legs.every(({ clean }) => clean),
   };
   const told = Map.groupBy(ways, ({ biome }) => biome);
   // What is said with a smile in the valley is not said over graves.
@@ -703,6 +741,8 @@ export interface AlertFacts {
   awake: boolean;
   /** The Gray Fever, while somebody has it. */
   fever: FeverHud | null;
+  /** So many hear the edge of the wood and have nobody, or will hear it in this time. */
+  edge: { count: number; calls: string | null } | null;
   /** There is danger, and room for one short line only. */
   brief: boolean;
 }
@@ -965,6 +1005,7 @@ export const t = {
       hushed: 'They are awake!',
       ringer: 'The Ringer!',
       dry: 'The Dry are up!',
+      host: 'Somebody hums!',
     } satisfies Record<FoeKind, string>,
     /** What they are, for whoever has the time to ask. */
     about: {
@@ -979,6 +1020,7 @@ export const t = {
       hushed: 'Blind, and in their nightgowns. They go to whoever is loud, and lose us when all is quiet.',
       ringer: 'The last night watchman. He strikes nobody, but his bell wakes the whole city.',
       dry: 'They stopped in the shade and stayed one more day. They drink what we have, and the light turns them to dust.',
+      host: 'They lived here before us, and they are so glad to see us. They sit down beside somebody and put an arm around them. If one dies up here, it goes up in a cloud.',
     } satisfies Record<FoeKind, string>,
     /** All that can be seen of them in the dark, and what little can be said about it. */
     torches: (ahead: boolean) => (ahead ? 'Torches on the road ahead.' : 'Torches behind us.'),
@@ -1028,6 +1070,8 @@ export const t = {
           return strong ? 'Toss it (V), or hurry past (R).' : 'Toss it (V) when it is close.';
         case 'dry':
           return t.war.thirst({ lies, still: true, dark, shaded: true, aboard: true, armed });
+        case 'host':
+          return ahead ? 'Stomp (C) while they are down there.' : 'Not up here. Shake them off (G).';
         case 'wyrm':
           return 'Toss it (V) when it rears back.';
       }
@@ -1072,7 +1116,11 @@ export const t = {
     /** Behind it. The time follows. */
     beyond: 'We are out.',
     /** Against those among the houses. */
-    remedy: (armed: boolean, shakes: boolean) => (armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).'),
+    remedy: (armed: boolean, shakes: boolean, hosts = false) => {
+      // Whoever fights these stands in a cloud.
+      if (hosts) return shakes ? 'Not up here. Shake them off (G).' : 'Do not fight them up here.';
+      return armed ? (shakes ? 'Shake them off (G).' : '') : 'Call to arms (M).';
+    },
     foes: (kind: FoeKind, count: number) => many(count, ...foes[kind]),
     ahead: 'On the road ahead',
     behind: 'From behind',
@@ -1143,7 +1191,12 @@ export const t = {
       nurse: () => 'a nurse for the sick',
       relief: () => 'the cough stays here',
       cool: () => 'no more heat',
-    } satisfies Record<Gift, (time: string) => string>,
+      bloom: (_, count) => `${count > 0 ? f.number(count) : 'some'} in bloom`,
+      feast: () => 'everybody eats',
+      healed: (_, count) => (count > 0 ? `${f.number(count)} well again` : 'all well again'),
+      beast_fed: () => 'the beast eats its fill',
+      dream: (time) => `it walks as it likes: ${time}`,
+    } satisfies Record<Gift, (time: string, count: number) => string>,
     /** The beast pays with what it does not have. */
     perils: {
       collapse: (beast) => `${beast} would collapse`,
@@ -1311,6 +1364,8 @@ export const t = {
     bear: 'carrying one of the dead',
     cough: 'coughing',
     watch: 'sitting with somebody ill',
+    hold: 'holding somebody',
+    listen: 'listening to the wood',
   } satisfies Record<Doing, string>,
 
   thoughts: {
@@ -1325,6 +1380,7 @@ export const t = {
     wounded: 'Wounded.',
     armed: 'Armed and afraid.',
     ill: 'Ill.',
+    bloom: 'Wants for nothing.',
   } satisfies Record<Thought, string>,
 
   building: {
@@ -1613,6 +1669,10 @@ export const t = {
         return 'There is nobody left to give.';
       case 'nobody_ill':
         return 'Nobody is ill.';
+      case 'nobody_hurt':
+        return 'Nobody is ill or wounded.';
+      case 'nothing_grows':
+        return 'Nothing is left to cut there.';
       case 'feared':
         return 'Nobody climbs up to a beast like that.';
       case 'beast_unwilling':
@@ -1735,6 +1795,15 @@ export const t = {
       const { ahead, inside, briefly } = gauges.heat.trapped;
       return brief ? briefly : worst ? inside : ahead;
     },
+    caps: ({ building, brief }) => {
+      const { caps, briefly } = gauges.bloom.worry;
+      return brief || !building ? briefly : caps(theHouse(building));
+    },
+    edge: ({ edge, brief }) => {
+      const { calls, soon, briefly } = gauges.bloom.edge;
+      if (brief || !edge) return briefly;
+      return edge.calls === null ? calls(edge.count) : soon(edge.count, edge.calls);
+    },
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1765,7 +1834,10 @@ export const t = {
     unburied: 'Builders carry them down. If nobody does, the crows come.',
     idle: 'A click opens it. Send somebody there.',
   } satisfies Record<
-    Exclude<AlertCode, 'no_lift' | 'beast_hungry' | 'stirring' | 'heat' | 'trapped' | 'chained' | 'no_beds' | 'ill'>,
+    Exclude<
+      AlertCode,
+      'no_lift' | 'beast_hungry' | 'stirring' | 'heat' | 'trapped' | 'chained' | 'no_beds' | 'ill' | 'caps' | 'edge'
+    >,
     string
   >,
   /** `lasts`: the beast has the strength to hurry until the last chain is torn. `tears`: it is already at it. */
@@ -1880,6 +1952,14 @@ export const t = {
     fever: {
       title: 'Somebody coughs',
       text: 'It goes from one to the next. Click a Tent or a House and hang the yellow rag there: the sick move in, and nobody else catches it from them. Keepers with herbs help, too, the sooner the better.',
+    },
+    caps: {
+      title: 'Something grows on our roofs',
+      text: 'Free hands cut it as soon as it is ripe, and it is a meal. A click on a cap sends whoever is next to it. Forgotten, it bursts, and makes whoever stands there very happy.',
+    },
+    bloom: {
+      title: 'Somebody is in bloom',
+      text: 'They want for nothing: no food, no sleep, and they work faster. They do not fight, though. At its edge the wood will call them. Then hold on (X), and do not stop.',
     },
     behind: {
       title: 'Somebody cannot keep up',

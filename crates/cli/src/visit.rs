@@ -3,8 +3,8 @@
 //! there whenever they can try one world after the other. The rules stay as they are.
 
 use crate::bots::{begin, seed};
-use crate::player::{CAREFUL, CARELESS_NURSE, Habits, Player, RED, Route, WARLIKE};
-use colossus_sim::api::{Biome, DayPart, Encounter, Event, Hud, Weather};
+use crate::player::{CAREFUL, CARELESS_NURSE, HAPPY_TOWN, Habits, Player, RED, Route, WARLIKE};
+use colossus_sim::api::{Biome, BloomSource, CapsHud, DayPart, Encounter, Event, Hud, Weather};
 use colossus_sim::{Sim, TICKS_PER_SECOND};
 use std::collections::VecDeque;
 
@@ -15,6 +15,7 @@ type Happens = fn(&[Event], &Hud) -> bool;
 const ANYWHERE: &[Biome] = Biome::ALL;
 const RUINS: &[Biome] = &[Biome::Ruins];
 const DESERT: &[Biome] = &[Biome::Desert];
+const WOOD: &[Biome] = &[Biome::Fungal];
 const RAINY: &[Biome] = &[Biome::Meadow, Biome::Highland, Biome::Ruins];
 const OPEN: &[Biome] = &[Biome::Meadow, Biome::Highland];
 /// What is the same everywhere and takes long to find.
@@ -22,7 +23,7 @@ const MEADOW: &[Biome] = &[Biome::Meadow];
 const MISTY: &[Biome] = &[Biome::Highland, Biome::Ruins];
 
 /// Everything that can be visited, and where. To add something, add a line.
-const OCCASIONS: [(&str, &[Biome], Happens); 33] = [
+const OCCASIONS: [(&str, &[Biome], Happens); 45] = [
     ("begin", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::LegBegins { .. }))),
     ("middle", ANYWHERE, |_, hud| hud.route.leg_left <= hud.route.leg_length / 2),
     ("fork", ANYWHERE, |events, _| events.contains(&Event::ForkAhead)),
@@ -60,7 +61,28 @@ const OCCASIONS: [(&str, &[Biome], Happens); 33] = [
     ("ship", DESERT, |events, _| opens(events, Encounter::TheShip)),
     ("storm", DESERT, |events, _| events.contains(&Event::WeatherBegins { kind: Weather::Sandstorm })),
     ("gate", DESERT, |events, hud| last(hud) && attacks(events)),
+    ("sprout", WOOD, |_, hud| caps(hud).is_some_and(|caps| caps.growing > 0)),
+    ("red", WOOD, |_, hud| caps(hud).is_some_and(|caps| caps.red > 0)),
+    ("bloom", WOOD, |events, _| {
+        events.iter().any(|event| matches!(event, Event::CapBursts { names, .. } if !names.is_empty()))
+    }),
+    ("hosts", WOOD, |_, hud| hud.war.climbing > 0),
+    ("embrace", WOOD, |events, _| {
+        events.iter().any(|event| matches!(event, Event::Blooms { source: BloomSource::Host, .. }))
+    }),
+    ("edge", WOOD, |events, _| events.iter().any(|event| matches!(event, Event::WoodCalls { .. }))),
+    ("table", WOOD, |events, _| opens(events, Encounter::LaidTable)),
+    ("beds", WOOD, |events, _| opens(events, Encounter::NobodyDiesHere)),
+    ("ring", WOOD, |events, _| opens(events, Encounter::GapInTheRing)),
+    ("caps", WOOD, |events, _| opens(events, Encounter::RedCaps)),
+    ("gate", WOOD, |events, hud| last(hud) && attacks(events)),
+    // Just behind its border, where it falls off.
+    ("after", ANYWHERE, |events, _| events.iter().any(|event| matches!(event, Event::BloomFalls { .. }))),
 ];
+
+fn caps(hud: &Hud) -> Option<&CapsHud> {
+    hud.land.as_ref()?.caps.as_ref()
+}
 
 fn attacks(events: &[Event]) -> bool {
     events.iter().any(|event| matches!(event, Event::RaidComing { .. } | Event::RaidBegins { .. }))
@@ -79,7 +101,7 @@ fn last(hud: &Hud) -> bool {
 }
 
 /// Who tries. Some things only happen to some of them.
-const VISITORS: [Habits; 4] = [CAREFUL, WARLIKE, RED, CARELESS_NURSE];
+const VISITORS: [Habits; 5] = [CAREFUL, WARLIKE, RED, CARELESS_NURSE, HAPPY_TOWN];
 /// Ticks between the save and the occasion.
 const LEAD: u32 = 5 * TICKS_PER_SECOND;
 /// Ticks between two saves that are kept.

@@ -3,7 +3,7 @@
  * nothing can be forgotten. Whoever draws something of a landscape reads it
  * from here. What a landscape gives and demands is a matter of the simulation.
  */
-import { bones, desert, fx, highland, landExtras, meadow, ruins, type SpriteSpec } from '../../assets/manifest';
+import { bones, desert, fungal, fx, highland, landExtras, meadow, ruins, type SpriteSpec } from '../../assets/manifest';
 import { BIOME, type Biome } from '../../generated/types';
 import type { TextureStore } from '../scene';
 import type { Color } from './backdrop';
@@ -150,6 +150,22 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     leaves: 0,
     fireflies: 0,
     board: bones.sign,
+  },
+  fungal: {
+    art: fungal,
+    rime: landExtras.rime,
+    air: [0.94, 0.92, 0.85],
+    clouds: 0xfff2ea,
+    // Warm dusk under the hats, and whatever grows there has a light of its own.
+    night: { light: [0.53, 0.5, 0.74], tint: [1.04, 0.99, 1.08], trace: [0.05, 0.03, 0.06] },
+    shine: 0,
+    litter: 0xffffff,
+    near: GRASSES,
+    flutterers: [{ art: fx.glowmoth, count: 7, tints: [0x9fe8dc, 0xf3b6d8, 0xfff2c8] }],
+    bolters: [{ art: fx.snail, count: 2, tints: PLAIN }],
+    leaves: 0,
+    fireflies: 26,
+    board: null,
   },
 };
 

@@ -199,6 +199,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         Place,
         Doing,
         Thought,
+        CapStage,
         OutcomeKind,
         Boon,
         FoeKind,

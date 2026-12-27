@@ -156,6 +156,22 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   ship_stirred: 'all',
   ship_rested: 'all',
   ship_passed: 'all',
+  table_sat: 'all',
+  table_taken: 'all',
+  table_passed: 'all',
+  beds_treated: 'all',
+  beds_stocked: 'all',
+  beds_risen: 'all',
+  beds_passed: 'all',
+  // Whoever lets go lets go of everybody.
+  ring_broken: 'nothing',
+  ring_closed: 'all',
+  ring_burnt: 'nothing',
+  ring_passed: 'all',
+  caps_eaten: 'all',
+  caps_dreamt: 'all',
+  caps_picked: 'nothing',
+  caps_passed: 'all',
 };
 
 /** The red sail of the ship before the mast, and the large one with the sun on it. */
@@ -186,6 +202,8 @@ export const FALLS: Readonly<Partial<Record<Ending, readonly Piece[]>>> = {
 const FIRE = 0xff9a3c;
 /** Late sun that falls through a roof that is no more. */
 const SUN = 0xffe2a0;
+/** What glows by itself below the hats of the Sporewood. */
+const GILLS = 0x9fe8dc;
 
 export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
   dead_giant: {
@@ -375,5 +393,35 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     art: wayside.ship,
     lights: [{ x: -107, y: -98, radius: 30, color: FIRE, strength: 0.45 }],
     sails: { pieces: [SAIL, JIB], choice: 1, ending: 'ship_rested' },
+  },
+  laid_table: {
+    art: wayside.laidTable,
+    tag: 'steam',
+    // A lamp at every place but one.
+    lights: [
+      { x: -39, y: -33, radius: 20, color: FIRE, strength: 0.5 },
+      { x: -21, y: -31, radius: 20, color: FIRE, strength: 0.5 },
+      { x: -3, y: -32, radius: 20, color: FIRE, strength: 0.5 },
+      { x: 49, y: -31, radius: 20, color: FIRE, strength: 0.5 },
+      { x: 68, y: -34, radius: 20, color: FIRE, strength: 0.5 },
+    ],
+  },
+  nobody_dies_here: {
+    art: wayside.whiteBeds,
+    tag: 'glow',
+    then: { beds_risen: 'empty' },
+    lights: [
+      { x: -15, y: -13, radius: 34, color: FIRE, strength: 0.6 },
+      { x: -51, y: -55, radius: 24, color: GILLS, strength: 0.45 },
+      { x: 9, y: -59, radius: 24, color: GILLS, strength: 0.45 },
+      { x: 61, y: -54, radius: 24, color: GILLS, strength: 0.45 },
+    ],
+  },
+  gap_in_the_ring: { art: wayside.ringDance, tag: 'dance' },
+  red_caps: {
+    art: wayside.redCaps,
+    tag: 'full',
+    near: true,
+    then: { caps_eaten: 'eaten', caps_dreamt: 'eaten' },
   },
 };

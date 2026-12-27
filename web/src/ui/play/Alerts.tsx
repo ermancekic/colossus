@@ -14,6 +14,7 @@ import { adviceOf, isHush } from './Hush';
 import { invaderIds } from './tables';
 import { Circle, Here, Sleep } from './Night';
 import { WeatherLine } from './Weather';
+import { edgeOf, onlyHosts } from './wood';
 import { byWeight, isStormy, weatherWorry, type Worry } from './worries';
 
 const ICONS: Record<AlertCode, IconName> = {
@@ -46,6 +47,8 @@ const ICONS: Record<AlertCode, IconName> = {
   ill: 'ill',
   heat: 'heat',
   trapped: 'dry',
+  caps: 'fungal',
+  edge: 'bloom',
 };
 
 /** So long an enemy is marked. */
@@ -59,7 +62,7 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
 };
 
 /** Nobody guesses what tears a chain, or that nothing helps so well as doing nothing. */
-const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat', 'trapped']);
+const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat', 'trapped', 'edge']);
 /** The yellow rag is one of these, as long as there is something to do about the fever. */
 const needsWord = ({ code, level }: Alert): boolean => ADVISED.has(code) || (code === 'ill' && level > 1);
 
@@ -113,6 +116,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     fever,
     dunes,
     dark,
+    edge,
+    hosts,
   } = useHud((hud) => {
     const { load, war, beast, route, land, people } = hud;
     return {
@@ -137,6 +142,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       fever: hud.fever,
       dunes: land?.gauge === 'heat' ? { ...factsOf(hud), limit: t.format.percent(land.limit) } : null,
       dark: isDark(hud),
+      edge: edgeOf(hud),
+      hosts: onlyHosts(hud),
     };
   });
   const wish = useHud(
@@ -168,7 +175,8 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     else if (code === 'ill' && buildings.length > 0) target = { type: 'building', id: buildings[0]! };
     else if (people.length > 0) target = { type: 'resident', id: next(people) };
     else if (buildings.length > 0) target = { type: 'building', id: next(buildings) };
-    else if ((code === 'fire' || code === 'no_lift') && subject !== null) target = { type: 'building', id: subject };
+    else if ((code === 'fire' || code === 'no_lift' || code === 'caps') && subject !== null)
+      target = { type: 'building', id: subject };
     if (target) view.selection.set(target);
   };
   const nameOf = (id: number | null) => (id === null ? null : (session.resident(id)?.name ?? null));
@@ -179,7 +187,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     return lift.progress < 1000 ? 'unfinished' : 'broken';
   };
   const remedyOf = ({ code, level, subject, buildings }: Alert) => {
-    if (code === 'attack') return t.war.remedy(armed, shakes);
+    if (code === 'attack') return t.war.remedy(armed, shakes, hosts);
+    if (code === 'caps') return t.gauges.bloom.worry.capsRemedy;
+    if (code === 'edge') return edge && t.gauges.bloom.edge.remedy(edge);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
@@ -247,12 +257,18 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
                     aboard,
                     person: nameOf(people[0] ?? subject),
                     count: people.length + buildings.length,
-                    building: buildings.length > 0 ? session.building(buildings[0]!) : null,
+                    building:
+                      buildings.length > 0
+                        ? session.building(buildings[0]!)
+                        : code === 'caps'
+                          ? session.building(subject!)
+                          : null,
                     missing,
                     worst: level > 2,
                     lift: code === 'no_lift' ? liftOf(subject) : 'gone',
                     awake,
                     fever,
+                    edge,
                     brief,
                   })}
                 </span>

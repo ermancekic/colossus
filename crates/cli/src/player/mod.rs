@@ -2,6 +2,7 @@
 //! see only what the interface shows, and need a moment for every click.
 
 mod beast;
+mod bloom;
 mod fever;
 mod habits;
 mod hush;
@@ -12,17 +13,25 @@ mod war;
 mod wayside;
 
 use crate::random::Random;
+pub use bloom::{DREAMY, HAPPY, TIDY, Wood};
 use colossus_sim::Sim;
 use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, FoeKind, Good, Hud};
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, CARELESS_NURSE, Crossing, DARING, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, UNARMED,
-    WARLIKE, crossings, land_name, manners, nurses, travellers,
+    CAREFUL, CARELESS, CARELESS_NURSE, Crossing, DARING, DECISIONS, HAPPY_TOWN, Habits, LATE, RED, Route, STYLES, Town,
+    UNARMED, WARLIKE, crossings, land_name, manners, nurses, travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
 pub use town::carried;
+
+/// A plan for one land.
+#[derive(Clone, Copy)]
+pub enum Way {
+    Dunes(Crossing),
+    Wood(Wood),
+}
 
 #[derive(Clone)]
 pub struct Player {
@@ -119,7 +128,8 @@ impl View<'_> {
 type Matter = fn(&mut Player, &View, &mut Vec<Command>);
 
 /// The most urgent first.
-const MATTERS: [Matter; 19] = [
+const MATTERS: [Matter; 20] = [
+    Player::mind_the_wood,
     Player::keep_quiet,
     Player::keep_cool,
     Player::mind_the_wind,
@@ -166,10 +176,13 @@ impl Player {
         self.random = Random::new(seed);
     }
 
-    /// The same player with a plan for the dunes.
-    pub fn crossing(&self, way: Crossing) -> Self {
+    /// The same player with a plan for one land.
+    pub fn through(&self, way: Way) -> Self {
         let mut player = self.clone();
-        player.habits.cool.crossing = way;
+        match way {
+            Way::Dunes(crossing) => player.habits.cool.crossing = crossing,
+            Way::Wood(wood) => player.habits.wood = wood,
+        }
         player
     }
 

@@ -23,6 +23,7 @@ import { PlacingGhost } from './placing';
 import { Ribs } from './ribs';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
+import { Grove } from './grove';
 import { Sickness } from './sickness';
 import { Signs } from './signs';
 import { Sites } from './sites';
@@ -59,6 +60,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const lanterns = new Lanterns(scene, { town, garlands, people, effects });
   const shivers = new Shivers(scene, people, effects);
   const sickness = new Sickness(scene, { town, people, effects });
+  const grove = new Grove(scene, { town, people });
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const street = new Street(scene);
@@ -98,6 +100,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ribs,
     sites,
     sickness,
+    grove,
     lanterns,
     people,
     noises,
@@ -206,6 +209,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         if (building) signs.nail(building, t.called(event));
         break;
       }
+      case 'cap_bursts':
+        grove.burst(event.building);
+        break;
       case 'dry_crumbles':
         daybreak.hear(1);
         break;
@@ -254,6 +260,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['lanterns', (moment, step) => lanterns.update(moment, step)],
     ['shivers', (_, step) => shivers.update(step)],
     ['sickness', (moment, step) => sickness.update(moment, step)],
+    ['grove', (moment, step) => grove.update(moment, step)],
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
     ['street', (moment, step) => street.update(moment, step)],

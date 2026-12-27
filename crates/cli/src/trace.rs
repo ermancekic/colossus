@@ -2,7 +2,7 @@
 //! came out. A test replays them with the wasm package and compares.
 
 use crate::fickle::Fickle;
-use crate::player::{CAREFUL, DARING, Habits, LATE, Player, RED, Route};
+use crate::player::{CAREFUL, DARING, HAPPY, Habits, LATE, Player, RED, Route};
 use colossus_sim::Sim;
 use colossus_sim::api::{Biome, Command, Event, Hud, NewGame, OutcomeKind};
 use serde::Serialize;
@@ -73,7 +73,7 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
 /// rag is hung, or the one that comes closest to that. Whoever is quiet in time never
 /// meets him, and whoever leaves everybody behind who coughs has no fever.
 fn tour() -> Option<Game> {
-    let loud = Habits { stealth: LATE, nursing: DARING, ..CAREFUL.going(Route::Tour) };
+    let loud = Habits { stealth: LATE, nursing: DARING, wood: HAPPY, ..CAREFUL.going(Route::Tour) };
     let mut best: Option<(Game, (usize, bool, bool))> = None;
     for seed in 1..=TOURS {
         let mut player = Player::new(loud, seed);

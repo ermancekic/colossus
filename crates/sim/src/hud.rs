@@ -360,6 +360,7 @@ impl Sim {
                     ill: self.coughing_at(site.id),
                     mirage: site.mirage,
                     wakes: self.wakes_beside(site.x),
+                    spores: self.spores_at(site),
                 })
                 .collect(),
             marks: route
@@ -678,6 +679,7 @@ impl Sim {
             ill: self.coughing_at(id),
             mirage: site.mirage,
             wakes: self.wakes_beside(site.x),
+            spores: self.spores_at(site),
         })
     }
 }

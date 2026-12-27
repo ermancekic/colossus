@@ -1,7 +1,7 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { fx, peopleExtras, type PERSON_TAGS, type SpriteSpec, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
-import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place } from '../../generated/types';
+import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place, type Thought } from '../../generated/types';
 import { mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import { outfitOf, zealotOf } from '../war/woe';
@@ -37,7 +37,36 @@ const TAG: Record<Doing, Tag> = {
   bear: 'bear',
   cough: 'hold',
   watch: 'sit',
+  hold: 'hold',
+  listen: 'idle',
 };
+/** Where the head is in each frame, from where it is at first: the caps of whoever is in bloom sit on it. */
+const HEADS: Partial<Record<Tag, readonly (readonly [x: number, y: number])[]>> = {
+  idle: [
+    [0, 0],
+    [0, 1],
+  ],
+  walk: [
+    [0, 0],
+    [0, -1],
+    [0, 0],
+    [0, -1],
+  ],
+  work: [
+    [-1, 0],
+    [-1, 0],
+    [0, 1],
+    [-1, 0],
+  ],
+  sit: [[-1, 3]],
+  hold: [[-2, 2]],
+  cheer: [
+    [0, 1],
+    [0, -1],
+  ],
+};
+/** Height of the caps above the feet, how much a bubble has to make room for them, and one of their frames. */
+const CAPS = { up: 8, room: 4, ms: 640 } as const;
 /** Whoever does this has the time to look for some shade. */
 const LOUNGES: readonly Doing[] = ['idle', 'sit', 'wave'];
 /** Their frames follow the way covered. */
@@ -64,6 +93,8 @@ const BUBBLE_CYCLE_MS = 7000;
 const BUBBLE_SHOWN_MS = 3200;
 const ASLEEP = THOUGHT.indexOf('tired');
 const ILL = THOUGHT.indexOf('ill');
+/** Whoever is in bloom looks like somebody who is very happy. */
+const face = (thought: Thought) => (thought === 'bloom' ? 'happy' : thought);
 /** The grey fever: at first and at its height. */
 const PALLOR = [0xc3cdb4, 0x93a29a] as const;
 /** Pixels somebody sits above the floor on a stool. */
@@ -97,6 +128,9 @@ class View implements Person {
   stool: Sprite | null = null;
   /** How bad their fever is, 0..1, -1 for the healthy. */
   fever = -1;
+  /** What sits on whoever is in bloom, and how much of it is left, 0..1. */
+  caps: Sprite | null = null;
+  bloom = 0;
   /** What they are carried on. */
   readonly litter = new Sprite({ texture: Texture.WHITE, tint: 0x64473f, visible: false });
   clips!: Record<Tag, Clip>;
@@ -172,6 +206,7 @@ export class People {
   readonly #clips = new Map<number, Record<Tag, Clip>>();
   readonly #loads: readonly Texture[];
   readonly #thoughts: readonly Texture[];
+  readonly #blooms: readonly Texture[];
   readonly #from: Spot = { x: 0, y: 0 };
   readonly #to: Spot = { x: 0, y: 0 };
   /** Animation clock of the people. It stands while everybody holds their breath. */
@@ -195,10 +230,11 @@ export class People {
     this.#thoughts = THOUGHT.slice(1).map(
       (tag) =>
         scene.textures.tag(
-          sheets.find(({ tags }) => tag in tags!)!,
-          tag,
+          sheets.find(({ tags }) => face(tag) in tags!)!,
+          face(tag),
         )[0]!,
     );
+    this.#blooms = scene.textures.tag(fx.bloom, 'bloom');
   }
 
   update(moment: Moment, step: number): void {
@@ -277,6 +313,7 @@ export class People {
     view.doing = doing;
     view.direction = current[row + ResidentSlot.Dir]! < 0 ? -1 : 1;
     view.fever = current[row + ResidentSlot.Ill]! ? current[row + ResidentSlot.Severity]! / 1000 : -1;
+    view.bloom = current[row + ResidentSlot.Bloom]! / 1000;
     this.#dress(view, current[row + ResidentSlot.Job]!, current[row + ResidentSlot.Look]!);
 
     const inside = place === 'inside';
@@ -410,6 +447,7 @@ export class People {
     body.tint = fever < 0 ? 0xffffff : mixColor(PALLOR[0], PALLOR[1], fever);
     const shivers = doing === 'down' && fever >= 0 && !this.#scene.calm ? Math.floor(time / SHIVER_MS) % 2 : 0;
     this.#seat(view, doing === 'watch');
+    this.#crown(view, tag, clip.frames.indexOf(body.texture), time);
     body.rotation = lying ? -Math.PI / 2 : 0;
     body.position.set(
       lying ? 8 : shivers,
@@ -426,6 +464,24 @@ export class People {
       load.zIndex = climbing ? 1 : -1;
       load.position.set(climbing ? 0 : -5, climbing ? -1 : -5 - lift);
     }
+  }
+
+  /** Three small caps on head and shoulders. They fall off once the wood is behind us. */
+  #crown(view: View, tag: Tag, frame: number, time: number): void {
+    if (view.bloom === 0) {
+      view.caps?.destroy();
+      view.caps = null;
+      return;
+    }
+    if (!view.caps) {
+      view.caps = view.root.addChild(new Sprite({ label: 'bloom', zIndex: 2 }));
+      view.caps.anchor.set(6 / 12, 9 / 10);
+    }
+    const heads = HEADS[tag];
+    const [x, y] = heads?.[Math.max(0, frame) % heads.length] ?? [0, 0];
+    view.caps.texture = this.#blooms[this.#scene.calm ? 0 : Math.floor(time / CAPS.ms) % this.#blooms.length]!;
+    view.caps.position.set(view.body.x + x, view.body.y - CAPS.up + y);
+    view.caps.alpha = Math.min(1, 0.35 + view.bloom);
   }
 
   #seat(view: View, sits: boolean): void {
@@ -453,7 +509,10 @@ export class People {
     bubble.texture = texture;
     bubble.anchor.copyFrom(texture.defaultAnchor!);
     const pop = Math.min(1, cycle / 160);
-    bubble.position.set(x + 3, y - (inside ? ROOF : HEAD - 1) + Math.round((1 - pop) * 4));
+    bubble.position.set(
+      x + 3,
+      y - (inside ? ROOF : HEAD - 1) - (view.bloom > 0 ? CAPS.room : 0) + Math.round((1 - pop) * 4),
+    );
     bubble.alpha = pop;
   }
 

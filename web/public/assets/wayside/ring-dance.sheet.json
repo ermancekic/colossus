@@ -1,0 +1,202 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/ring-dance dance_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 60
+      },
+      "duration": 150
+    },
+    {
+      "filename": "wayside/ring-dance dance_1",
+      "frame": {
+        "x": 132,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 60
+      },
+      "duration": 90
+    },
+    {
+      "filename": "wayside/ring-dance dance_2",
+      "frame": {
+        "x": 264,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 60
+      },
+      "duration": 170
+    },
+    {
+      "filename": "wayside/ring-dance dance_3",
+      "frame": {
+        "x": 396,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 60
+      },
+      "duration": 150
+    },
+    {
+      "filename": "wayside/ring-dance dance_4",
+      "frame": {
+        "x": 528,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 60
+      },
+      "duration": 90
+    },
+    {
+      "filename": "wayside/ring-dance dance_5",
+      "frame": {
+        "x": 660,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 60
+      },
+      "duration": 170
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "ring-dance.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 792,
+      "h": 60
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "dance",
+        "from": 0,
+        "to": 5,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "ground",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "stools",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "arms",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "back",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "side",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "shoes",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "ring",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 66,
+      "y": 60
+    }
+  }
+}

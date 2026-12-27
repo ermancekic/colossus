@@ -5,8 +5,19 @@ use colossus_sim::Sim;
 use colossus_sim::api::{Biome, Command, Event, Gauge, Goods, Hud, Loss, Pace, Record};
 
 /// What a player does on the way. How often a minute is the fingerprint of a land.
-pub const CHORES: [&str; 10] =
-    ["Rast", "Eile", "Füttern", "Kraulen", "Schläge", "Festhalten", "Marken", "Horn", "Bauen", "Straßenfeuer"];
+pub const CHORES: [&str; 11] = [
+    "Rast",
+    "Eile",
+    "Füttern",
+    "Kraulen",
+    "Schläge",
+    "Festhalten",
+    "Marken",
+    "Horn",
+    "Bauen",
+    "Straßenfeuer",
+    "Kappen",
+];
 
 /// Place in [`CHORES`], `None` for what does not depend on the land. A new command
 /// has to find its place here.
@@ -22,6 +33,7 @@ fn chore(command: &Command) -> Option<usize> {
         Command::Recall => Some(7),
         Command::Build { .. } | Command::Move { .. } | Command::Demolish { .. } | Command::Improve { .. } => Some(8),
         Command::BurnRoad { .. } => Some(9),
+        Command::Trim { .. } => Some(10),
         Command::SetPace { .. }
         | Command::Brace { on: false }
         | Command::MarkSite { on: false, .. }
@@ -36,7 +48,8 @@ fn chore(command: &Command) -> Option<usize> {
         | Command::Arms { .. }
         | Command::Decide { .. }
         | Command::SendHands { .. }
-        | Command::Isolate { .. } => None,
+        | Command::Isolate { .. }
+        | Command::LetGrow { .. } => None,
     }
 }
 

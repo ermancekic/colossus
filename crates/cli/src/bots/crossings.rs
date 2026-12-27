@@ -1,21 +1,55 @@
-//! Which way through the Dune Sea is the best one, and for whom? Wherever a journey comes
-//! into the dunes the same moment is played to the end in every manner there is.
+//! Which way through a land is the best one, and for whom? Wherever a journey comes to its
+//! border the same moment is played to the end in every manner there is.
 
 use super::forks::{STATES, TRIES};
 use super::journey::{GIVE_UP, begin, seed};
 use super::report::percent;
 use super::share_out;
-use crate::player::{Crossing, Habits, Player};
+use crate::player::{Crossing, DREAMY, HAPPY, Habits, Player, Route, TIDY, Way};
 use colossus_sim::Sim;
-use colossus_sim::api::{Biome, BuildingKind, DayPart, Event, Good, Hud};
+use colossus_sim::api::{Biome, BuildingKind, DayPart, Event, Good, Hud, Loss};
 use std::fmt::{Result as Written, Write};
 
-const WAYS: [(Crossing, &str); 4] = [
-    (Crossing::Haste, "eilig"),
-    (Crossing::Shade, "ruhig"),
-    (Crossing::Night, "nachts"),
-    (Crossing::Judged, "nach Lage"),
-];
+/// The ways through one land.
+pub struct Trial {
+    land: Biome,
+    /// What the table is about.
+    title: &'static str,
+    ways: &'static [(Way, &'static str)],
+    /// The towns each of the ways is meant for.
+    meant: &'static [Meant],
+}
+
+pub static DUNES: Trial = Trial {
+    land: Biome::Desert,
+    title: "Der Wüstenversuch: An jeder Grenze zur Wüste",
+    ways: &[
+        (Way::Dunes(Crossing::Haste), "eilig"),
+        (Way::Dunes(Crossing::Shade), "ruhig"),
+        (Way::Dunes(Crossing::Night), "nachts"),
+        (Way::Dunes(Crossing::Judged), "nach Lage"),
+    ],
+    meant: &MEANT,
+};
+
+pub static WOODS: Trial = Trial {
+    land: Biome::Fungal,
+    title: "Der Waldversuch: An jeder Grenze zum Pilzwald",
+    ways: &[(Way::Wood(TIDY), "sauber"), (Way::Wood(HAPPY), "glücklich"), (Way::Wood(DREAMY), "gedankenlos")],
+    meant: &[
+        ("für die Sauberen: ein Paar freie Hände auf vier Dächer", |_, hud| clean(hud)),
+        ("für die Glücklichen: mindestens zehn Leute, leeres Lager oder wenig Mut", |_, hud| {
+            let fed = hud.stores.amounts[Good::Food.index()] > 4 * hud.people.count.cast_signed();
+            hud.people.count >= 10 && (!fed || hud.people.spirit < 500)
+        }),
+        ("kleine Stadt, höchstens acht Leute", |_, hud| hud.people.count <= 8),
+    ],
+};
+
+fn clean(hud: &Hud) -> bool {
+    let roofs = hud.land.as_ref().and_then(|land| land.caps.as_ref()).map_or(0, |caps| caps.roofs);
+    hud.people.idle * 4 >= roofs
+}
 
 /// Lead, ticks, with which somebody has time to wait for the evening.
 const LONG_LEAD: u32 = 1_500;
@@ -23,7 +57,6 @@ const LONG_LEAD: u32 = 1_500;
 /// A kind of town at the border, and how to tell.
 type Meant = (&'static str, fn(&Sim, &Hud) -> bool);
 
-/// The towns each of the ways is meant for.
 const MEANT: [Meant; 4] = [
     ("für die Eiligen: Tier stark, Lager voll oder Frost nah", |_, hud| {
         let fed = hud.stores.amounts[Good::Food.index()] > 4 * hud.people.count.cast_signed();
@@ -39,14 +72,16 @@ const MEANT: [Meant; 4] = [
     }),
 ];
 
-/// The end of a journey for each of [`WAYS`]: points and share of arrivals.
+/// The end of a journey for each of the ways: points and share of arrivals. And what
+/// happened until the next border: in bloom, stayed, dead, food won.
 pub struct Entry {
     town: &'static str,
-    ways: [(f64, f64); WAYS.len()],
+    ways: Vec<(f64, f64)>,
+    leg: Vec<[f64; 4]>,
     states: [bool; STATES.len()],
     guards: bool,
     soon_dark: bool,
-    meant: [bool; MEANT.len()],
+    meant: Vec<bool>,
 }
 
 fn guards(sim: &Sim) -> bool {
@@ -65,13 +100,15 @@ fn soon_dark(hud: &Hud) -> bool {
     }
 }
 
-/// Every time these towns enter the dunes in so many worlds.
-pub fn play(towns: &[Habits], games: usize) -> Result<Vec<Entry>, String> {
-    let journeys = share_out(games * towns.len(), |job| journey(towns[job % towns.len()], (job / towns.len()) as u32))?;
+/// Every time these towns come to that border in so many worlds.
+pub fn play(trial: &Trial, towns: &[Habits], games: usize) -> Result<Vec<Entry>, String> {
+    let towns: Vec<Habits> = towns.iter().map(|town| town.going(Route::Seek(trial.land))).collect();
+    let journeys =
+        share_out(games * towns.len(), |job| journey(trial, towns[job % towns.len()], (job / towns.len()) as u32))?;
     Ok(journeys.into_iter().flatten().collect())
 }
 
-fn journey(habits: Habits, world: u32) -> Vec<Entry> {
+fn journey(trial: &Trial, habits: Habits, world: u32) -> Vec<Entry> {
     let (mut sim, mut player) = (begin(world), Player::new(habits, seed(world)));
     let mut entries = Vec::new();
     while sim.outcome().is_none() && sim.tick() < GIVE_UP {
@@ -80,15 +117,18 @@ fn journey(habits: Habits, world: u32) -> Vec<Entry> {
             let _ = sim.apply(&command);
         }
         sim.step();
-        if sim.take_events().iter().any(|event| matches!(event, Event::LegBegins { biome: Biome::Desert, .. })) {
+        let enters = |event: &Event| matches!(event, Event::LegBegins { biome, .. } if *biome == trial.land);
+        if sim.take_events().iter().any(enters) {
             let hud = sim.hud();
+            let crossed: Vec<_> = trial.ways.iter().map(|(way, _)| cross(&sim, &player, *way)).collect();
             entries.push(Entry {
                 town: habits.name,
-                ways: WAYS.map(|(way, _)| cross(&sim, &player, way)),
+                ways: crossed.iter().map(|(end, _)| *end).collect(),
+                leg: crossed.iter().map(|(_, leg)| *leg).collect(),
                 states: STATES.map(|(.., holds)| holds(&hud)),
                 guards: guards(&sim),
                 soon_dark: soon_dark(&hud),
-                meant: MEANT.map(|(_, holds)| holds(&sim, &hud)),
+                meant: trial.meant.iter().map(|(_, holds)| holds(&sim, &hud)).collect(),
             });
         }
     }
@@ -96,53 +136,86 @@ fn journey(habits: Habits, world: u32) -> Vec<Entry> {
 }
 
 /// Plays on from the border in this manner.
-fn cross(sim: &Sim, player: &Player, way: Crossing) -> (f64, f64) {
+fn cross(sim: &Sim, player: &Player, way: Way) -> ((f64, f64), [f64; 4]) {
     let (mut score, mut arrived) = (0, 0);
+    let mut sums = [0; 4];
     for luck in 0..TRIES {
-        let (mut sim, mut player) = (sim.clone(), player.crossing(way));
+        let (mut sim, mut player) = (sim.clone(), player.through(way));
         player.reseed(luck);
+        let (leg, food) = (sim.hud().route.leg, sim.hud().stores.amounts[Good::Food.index()]);
+        let mut there = true;
         while sim.outcome().is_none() && sim.tick() < GIVE_UP {
             for command in player.commands(&sim) {
                 let _ = sim.apply(&command);
             }
             sim.step();
+            let events = sim.take_events();
+            if there {
+                for event in events {
+                    match event {
+                        Event::CapBursts { names, .. } | Event::HostBursts { names, .. } => {
+                            sums[0] += names.len() as i32
+                        }
+                        Event::Blooms { .. } => sums[0] += 1,
+                        Event::PersonLost { loss: Loss::Stayed, .. } => sums[1] += 1,
+                        Event::PersonLost { .. } => sums[2] += 1,
+                        _ => {}
+                    }
+                }
+                if sim.hud().route.leg != leg {
+                    there = false;
+                    sums[3] += sim.hud().stores.amounts[Good::Food.index()] - food;
+                }
+            }
         }
         if let Some(end) = sim.outcome() {
             score += end.score;
             arrived += u32::from(end.kind.arrived());
         }
     }
-    (f64::from(score) / TRIES as f64, f64::from(arrived) / TRIES as f64)
+    let each = |sum: i32| f64::from(sum) / TRIES as f64;
+    ((f64::from(score) / TRIES as f64, f64::from(arrived) / TRIES as f64), sums.map(each))
 }
 
-pub fn write(text: &mut String, towns: &[Habits], entries: &[Entry]) -> Written {
+pub fn write(text: &mut String, trial: &Trial, towns: &[Habits], entries: &[Entry]) -> Written {
     writeln!(
         text,
-        "Der Wüstenversuch: An jeder Grenze zur Wüste wird derselbe Stand auf jede dieser Arten {TRIES} Mal zu Ende gespielt. Wie oft welche die beste war, dazu Punkte und Ankunft (von 100) im Mittel.\n"
+        "{} wird derselbe Stand auf jede dieser Arten {TRIES} Mal zu Ende gespielt. Wie oft welche die beste war, dazu Punkte und Ankunft (von 100) im Mittel.\n",
+        trial.title
     )?;
-    let names = WAYS.map(|(_, name)| name).join(" | ");
+    let names = trial.ways.iter().map(|(_, name)| *name).collect::<Vec<_>>().join(" | ");
     writeln!(text, "| Lage | Fälle | {names} | {names} |")?;
-    writeln!(text, "|{}", " --- |".repeat(2 + 2 * WAYS.len()))?;
-    row(text, "**alle**", entries, |_| true)?;
+    writeln!(text, "|{}", " --- |".repeat(2 + 2 * trial.ways.len()))?;
+    let ways = trial.ways.len();
+    row(text, "**alle**", ways, entries, |_| true)?;
     for town in towns {
-        row(text, town.name, entries, |entry| entry.town == town.name)?;
+        row(text, town.name, ways, entries, |entry| entry.town == town.name)?;
     }
     for (state, (yes, no, _)) in STATES.iter().enumerate() {
-        row(text, yes, entries, |entry| entry.states[state])?;
-        row(text, no, entries, |entry| !entry.states[state])?;
+        row(text, yes, ways, entries, |entry| entry.states[state])?;
+        row(text, no, ways, entries, |entry| !entry.states[state])?;
     }
-    row(text, "Wachen da", entries, |entry| entry.guards)?;
-    row(text, "keine Wachen", entries, |entry| !entry.guards)?;
-    row(text, "bald Abend", entries, |entry| entry.soon_dark)?;
-    row(text, "langer Tag", entries, |entry| !entry.soon_dark)?;
-    for (way, (name, _)) in MEANT.iter().enumerate() {
-        row(text, name, entries, |entry| entry.meant[way])?;
+    row(text, "Wachen da", ways, entries, |entry| entry.guards)?;
+    row(text, "keine Wachen", ways, entries, |entry| !entry.guards)?;
+    row(text, "bald Abend", ways, entries, |entry| entry.soon_dark)?;
+    row(text, "langer Tag", ways, entries, |entry| !entry.soon_dark)?;
+    for (way, (name, _)) in trial.meant.iter().enumerate() {
+        row(text, name, ways, entries, |entry| entry.meant[way])?;
+    }
+    writeln!(text, "\nBis zur nächsten Grenze im Mittel: blühen, bleiben, sterben, Nahrung.\n")?;
+    for town in towns {
+        for (way, (_, name)) in trial.ways.iter().enumerate() {
+            let there: Vec<&[f64; 4]> = entries.iter().filter(|e| e.town == town.name).map(|e| &e.leg[way]).collect();
+            let mean = |index: usize| there.iter().map(|leg| leg[index]).sum::<f64>() / there.len().max(1) as f64;
+            let [blooms, stay, die, food] = [0, 1, 2, 3].map(mean);
+            writeln!(text, "- {}, {name}: {blooms:.1} · {stay:.2} · {die:.2} · {food:+.0}", town.name)?;
+        }
     }
     writeln!(text)
 }
 
-fn row(text: &mut String, name: &str, entries: &[Entry], holds: impl Fn(&Entry) -> bool) -> Written {
-    let (mut best, mut sums, mut all) = ([0; WAYS.len()], [(0.0, 0.0); WAYS.len()], 0);
+fn row(text: &mut String, name: &str, ways: usize, entries: &[Entry], holds: impl Fn(&Entry) -> bool) -> Written {
+    let (mut best, mut sums, mut all) = (vec![0; ways], vec![(0.0, 0.0); ways], 0);
     for entry in entries.iter().filter(|entry| holds(entry)) {
         all += 1;
         let most = entry.ways.iter().map(|(score, _)| *score).fold(f64::MIN, f64::max);
@@ -152,7 +225,9 @@ fn row(text: &mut String, name: &str, entries: &[Entry], holds: impl Fn(&Entry) 
         }
     }
     let each = f64::from(all.max(1) as u32);
-    let best = best.map(|count| format!("{} %", percent(count, all))).join(" | ");
-    let means = sums.map(|(score, arrived)| format!("{:.0} ({:.0})", score / each, 100.0 * arrived / each)).join(" | ");
+    let best: Vec<String> = best.into_iter().map(|count| format!("{} %", percent(count, all))).collect();
+    let mean = |(score, arrived): (f64, f64)| format!("{:.0} ({:.0})", score / each, 100.0 * arrived / each);
+    let means: Vec<String> = sums.into_iter().map(mean).collect();
+    let (best, means) = (best.join(" | "), means.join(" | "));
     writeln!(text, "| {name} | {all} | {best} | {means} |")
 }

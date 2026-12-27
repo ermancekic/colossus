@@ -8,6 +8,8 @@ import type {
   RagInfo,
   ResidentInfo,
   SiteInfo,
+  BloomInfo,
+  CapInfo,
 } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
@@ -159,6 +161,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       {info.kind !== 'altar' && <p>{effect(spec)}</p>}
       {/* While somebody is ill this comes first, also where the card is longer than the window. */}
       {info.rag && <Rag building={info.id} rag={info.rag} />}
+      {info.cap && <Roof building={info.id} cap={info.cap} />}
       {namesake?.fate && <p className="soft">{t.building.memory(namesake.name, t.book.fate(namesake, book))}</p>}
       {/* A building site is no trouble: its progress stands below. Nor is all well where the sick lie. */}
       {info.trouble !== 'unfinished' && (info.trouble || (info.kind !== 'altar' && !sick)) && (
@@ -246,6 +249,50 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
 }
 
 /** The switch for the yellow rag, with its price. Only there while somebody is ill. */
+function Roof({ building, cap }: { building: number; cap: CapInfo }) {
+  const { act } = useGame();
+  const { stage, grows, hand } = cap;
+  const words = t.gauges.bloom.roof;
+  const span = t.format.span;
+  const state = {
+    none: words.clean,
+    sprout: words.sprout(span(cap.ripe_in)),
+    ripe: words.ripe(span(cap.bursts_in)),
+    red: words.red(span(cap.bursts_in)),
+  }[stage];
+  const blooms = cap.blooms.map(({ name }) => name);
+  return (
+    <>
+      <p className={stage === 'red' && !hand ? 'state lacking' : 'state'}>
+        <Icon name="fungal" />
+        <span>
+          {[state, hand && words.hand(hand.name), grows && words.grows, blooms.length > 0 && words.blooms(blooms)]
+            .filter(Boolean)
+            .join(' ')}
+        </span>
+      </p>
+      {stage !== 'none' && !hand && (
+        <Button
+          className="rag main"
+          tip={`${words.trim}\n${words.trimAbout}`}
+          onClick={() => act({ do: 'trim', building })}
+        >
+          {words.trim}
+        </Button>
+      )}
+      {grows !== null && (
+        <Button
+          className="rag"
+          tip={grows ? `${words.clear}\n${words.clearAbout}` : `${words.grow}\n${words.growAbout}`}
+          onClick={() => act({ do: 'let_grow', building, on: !grows })}
+        >
+          {grows ? words.clear : words.grow}
+        </Button>
+      )}
+    </>
+  );
+}
+
 function Rag({ building, rag }: { building: number; rag: RagInfo }) {
   const { act } = useGame();
   const { on, watcher, blocked } = rag;
@@ -338,6 +385,7 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
         <Icon name={info.thought === 'none' || info.thought === 'happy' ? 'check' : 'warning'} />
         {t.thoughts[info.thought]}
       </p>
+      {info.bloom && <InBloom bloom={info.bloom} />}
       {info.ill && <Fever ill={info.ill} />}
       <Value name={t.people.health} value={info.health} />
       <Value name={t.people.fed} value={info.fed} />
@@ -365,6 +413,23 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
 }
 
 /** How bad it is, from whom they have it, and how it goes on. */
+function InBloom({ bloom: { source, falls_in, held_by } }: { bloom: BloomInfo }) {
+  const words = t.gauges.bloom.person;
+  const lines = [
+    words.from[source],
+    held_by && words.held(held_by),
+    falls_in === null ? words.about : words.falls(t.format.span(falls_in)),
+  ];
+  return (
+    <p className="state" data-tip={`${words.name}\n${words.about}`}>
+      <Icon name="bloom" />
+      <span>
+        <strong>{words.name}.</strong> {lines.filter(Boolean).join(' ')}
+      </span>
+    </p>
+  );
+}
+
 function Fever({ ill }: { ill: IllInfo }) {
   const { person } = t.fever;
   return (
@@ -444,6 +509,12 @@ function SiteDetail({ info }: { info: SiteInfo }) {
         <p className="state lacking">
           <Icon name="dry" />
           <span>{t.site.wakes(info.wakes)}</span>
+        </p>
+      )}
+      {info.spores > 0 && look !== 'spent' && (
+        <p className="state lacking">
+          <Icon name="bloom" />
+          <span>{t.gauges.bloom.spores(t.format.percent(info.spores))}</span>
         </p>
       )}
       {kept && idle > 0 && <p className="soft">{t.site.moreHands(lift.slots)}</p>}

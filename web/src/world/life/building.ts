@@ -68,6 +68,8 @@ export class Building {
   seen = 0;
   /** 1 once it has been improved. */
   grade = 0;
+  /** What grows on the roof, see `BuildingSlot.Cap`. */
+  cap = 0;
 
   constructor(
     readonly id: number,

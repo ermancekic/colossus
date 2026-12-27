@@ -1,0 +1,84 @@
+{
+  "frames": [
+    {
+      "filename": "fx/bloom bloom_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 10
+      },
+      "duration": 720
+    },
+    {
+      "filename": "fx/bloom bloom_1",
+      "frame": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 10
+      },
+      "duration": 460
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "bloom.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 24,
+      "h": 10
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "bloom",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "Toadstool on the head",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "Two small ones on the shoulders",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 6,
+      "y": 9
+    }
+  }
+}

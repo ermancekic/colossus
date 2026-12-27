@@ -4,7 +4,7 @@
 use super::seen::Seen;
 use super::{Group, Style, crossings, forks, lands, play, report};
 use crate::player::{self, CAREFUL, Habits, RED, STYLES, Town, WARLIKE, travellers};
-use colossus_sim::api::{Biome, BuildingKind, Encounter, Loss};
+use colossus_sim::api::{BuildingKind, Encounter, Loss};
 use std::error::Error;
 
 fn told(name: &str, group: &Group) {
@@ -116,9 +116,19 @@ pub fn manners(games: usize) -> Result<(), Box<dyn Error>> {
 
 /// The same towns at the same border, in haste, from shade to shade and at night.
 pub fn dunes(games: usize) -> Result<(), Box<dyn Error>> {
-    let towns = [CAREFUL, WARLIKE, player::UNARMED].map(|town| town.going(player::Route::Seek(Biome::Desert)));
+    trial(&crossings::DUNES, games)
+}
+
+/// The same towns at the same border, with clean roofs, as happy as they can hold, and
+/// without a thought.
+pub fn woods(games: usize) -> Result<(), Box<dyn Error>> {
+    trial(&crossings::WOODS, games)
+}
+
+fn trial(trial: &crossings::Trial, games: usize) -> Result<(), Box<dyn Error>> {
+    let towns = [CAREFUL, WARLIKE, player::UNARMED];
     let mut text = String::new();
-    crossings::write(&mut text, &towns, &crossings::play(&towns, games)?)?;
+    crossings::write(&mut text, trial, &towns, &crossings::play(trial, &towns, games)?)?;
     print!("{text}");
     Ok(())
 }

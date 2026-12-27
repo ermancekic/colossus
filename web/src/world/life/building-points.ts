@@ -55,6 +55,11 @@ export const POLES: Readonly<Record<number, readonly PicturePart[]>> = {
 
 type Points<T = PicturePoint> = Partial<Record<BuildingKind, T>>;
 
+/** What cannot be improved looks the same all its life. */
+function same(point: PicturePoint): readonly [PicturePoint, PicturePoint] {
+  return [point, point];
+}
+
 /** Where smoke leaves, and milliseconds between two puffs. */
 export const CHIMNEYS: Points<PicturePoint & { readonly every: number }> = {
   hearth: { x: 24, y: 10, every: 420 },
@@ -76,6 +81,28 @@ export const PERCHES: Points = {
   lodge: { x: 22, y: 7 },
   drum: { x: 16, y: 1 },
   lookout: { x: 18, y: 1 },
+};
+
+/** Where something grows in the Sporewood, as it was built first and once it has been improved. */
+export const CAPS: Points<readonly [PicturePoint, PicturePoint]> = {
+  tent: [
+    { x: 16, y: 11 },
+    { x: 17, y: 9 },
+  ],
+  house: [
+    { x: 18, y: 8 },
+    { x: 18, y: 8 },
+  ],
+  store: same({ x: 24, y: 3 }),
+  kitchen: same({ x: 33, y: 12 }),
+  lodge: [
+    { x: 22, y: 8 },
+    { x: 22, y: 9 },
+  ],
+  drum: same({ x: 16, y: 3 }),
+  lookout: same({ x: 16, y: 15 }),
+  guardhouse: same({ x: 24, y: 14 }),
+  nest: same({ x: 15, y: 19 }),
 };
 
 /**

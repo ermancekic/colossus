@@ -1,0 +1,137 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/white-beds glow_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 76
+      },
+      "duration": 620
+    },
+    {
+      "filename": "wayside/white-beds glow_2",
+      "frame": {
+        "x": 184,
+        "y": 0,
+        "w": 184,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 76
+      },
+      "duration": 620
+    },
+    {
+      "filename": "wayside/white-beds empty_1",
+      "frame": {
+        "x": 368,
+        "y": 0,
+        "w": 184,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 76
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "white-beds.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 552,
+      "h": 76
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "glow",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "empty",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "caps",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "stems",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "shelves",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "beds",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "sister",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "light",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 92,
+      "y": 76
+    }
+  }
+}

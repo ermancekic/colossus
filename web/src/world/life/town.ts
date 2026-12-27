@@ -172,6 +172,7 @@ export class Town {
     building.seen = this.#pass;
     const wasFinished = building.finished;
     building.flags = current[row + BuildingSlot.Flags]!;
+    building.cap = current[row + BuildingSlot.Cap]!;
     building.progress = current[row + BuildingSlot.Progress]!;
     building.condition = current[row + BuildingSlot.Hp]!;
     const grade = current[row + BuildingSlot.Grade]!;

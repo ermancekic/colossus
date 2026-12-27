@@ -175,6 +175,30 @@ export const tales: Record<Encounter, Tale> = {
       'A ship stands on the dune, upright, with its anchor down. There is no sea on any of our maps. The deck has been swept, the lamps are filled, and in the log somebody has written the same three words for every day: no wind yet.',
     choices: ['Take it apart', 'Wait in its shadow', 'Walk on'],
   },
+  laid_table: {
+    title: 'The Laid Table',
+    text: () =>
+      'A long table stands in the clearing, with a white cloth, hot soup and a card at every place. The names on the cards are ours, spelled correctly. We count the chairs. There is one too many. The card in front of it says Ida. We know no Ida.',
+    choices: ['Sit down', 'Take the pots and go', 'Walk on'],
+  },
+  nobody_dies_here: {
+    title: 'Nobody Dies Here',
+    text: () =>
+      'Forty beds stand between the stems, made up in white, and in every one of them somebody is smiling. The sister walks up and down with a lamp. Nobody has died here in eleven years, she says. We ask how many have gone home. She straightens a blanket.',
+    choices: ['Let her treat ours', 'Take from her shelves', 'Walk on'],
+  },
+  gap_in_the_ring: {
+    title: 'The Gap in the Ring',
+    text: () =>
+      'Seven children dance in a ring of mushrooms. Their shoes are worn through, and after that their socks. They do not look up, and they do not miss a step. There is a gap in the ring. It is exactly as wide as one of us.',
+    choices: ['Pull them out', 'Burn the ring', 'Walk on'],
+  },
+  red_caps: {
+    title: 'Forty Red Caps',
+    text: (beast) =>
+      `Forty red caps grow in a perfect circle, and nothing has ever nibbled at one of them. That should give us something to think about. ${beast} already has its mouth open.`,
+    choices: ['Let it eat', 'Pick them for us', 'Lead it around'],
+  },
 };
 
 export interface EndingFacts {
@@ -365,6 +389,34 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   ship_rested: ({ beast }) =>
     `${beast} lay down beside it, side by side, like two of a kind. When we left, the sails were full, and there was still no wind.`,
   ship_passed: () => 'We walked on. Behind us somebody rang the bell, for the change of the watch.',
+
+  table_sat: () =>
+    'There were second helpings, and nobody had cooked. When we got up we pushed the chairs back in, as one does. One of them was still warm.',
+  table_taken: () =>
+    'We took the pots and left the cards. Behind us somebody begins to hum. It does not sound angry. It sounds like somebody who has only just laid the table.',
+  table_passed: () => 'We walked on, past all that soup. It felt rude.',
+
+  beds_treated: () =>
+    'She laid a hand on each of them, and that was all. They got up, thanked her by name, and would have liked to stay for the evening.',
+  beds_stocked: () => 'She held the lamp for us, so that we could read the labels. “Take the good ones,” she said.',
+  beds_risen: () =>
+    'A shelf creaked. All forty of them sat up at once, and smiled at us, and put their feet on the floor.',
+  beds_passed: () => 'She asked us to be quiet on the way out.',
+
+  ring_broken: ({ joined }) =>
+    `${all(joined)} let go of the others. They danced beside us for another hour, and then they noticed that their feet hurt.`,
+  ring_closed: ({ joined, lost }) =>
+    `${all(joined)} came away. Then the ring closed again. ${all(lost)} had taken the empty place, and did not miss a step.`,
+  ring_burnt: () => 'They are cold now, and they know it.',
+  ring_passed: () => 'For a while we walked in step, and nobody noticed.',
+
+  caps_eaten: ({ beast }) =>
+    `${beast} ate all forty, and then it licked the grass, the stones and a hare. It looked at us with eyes as large as plates, and walked on as if nothing had happened.`,
+  caps_dreamt: ({ beast }) =>
+    `${beast} ate all forty. Now it dreams, with its eyes open, and in the dream there is somewhere it has to be.`,
+  caps_picked: ({ beast }) =>
+    `We picked them all, and ${beast} watched us count. We told it that they are not good for it. It did not believe a word.`,
+  caps_passed: ({ beast }) => `${beast} looked back four times. So did we.`,
 };
 
 /** The same in a few words, for the last page of the book. */
@@ -455,6 +507,21 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   ship_stirred: 'We took a ship apart in the desert, and the crew was still there.',
   ship_rested: 'We rested in the shadow of a ship.',
   ship_passed: 'We passed a ship that was waiting for the wind.',
+  table_sat: 'We sat down at a table that was laid for us.',
+  table_taken: 'We stole the soup from a table that was laid for us.',
+  table_passed: 'We walked past a table that was laid for us.',
+  beds_treated: 'We left our sick to a sister for whom nobody dies.',
+  beds_stocked: 'We emptied a shelf beside forty beds.',
+  beds_risen: 'We woke forty people who had not got up in eleven years.',
+  beds_passed: 'We walked past forty beds on tiptoe.',
+  ring_broken: 'We pulled three children out of a dance.',
+  ring_closed: 'We pulled three children out of a dance, and one of us took their place.',
+  ring_burnt: 'We burned a ring, and the dance was over.',
+  ring_passed: 'We let seven children dance on.',
+  caps_eaten: 'We let the beast eat forty red caps.',
+  caps_dreamt: 'We let the beast eat forty red caps, and it dreamt.',
+  caps_picked: 'We picked forty red caps before the beast could.',
+  caps_passed: 'We led the beast around forty red caps.',
 };
 
 /** What a decision brings later on, for the messages. `frost`: ticks it falls back for it. */
@@ -465,6 +532,7 @@ export const aftermath: Record<Aftermath, (names: readonly string[], beast: stri
   captive_returns: (names) => `${all(names)} is back, with a mask and an axe.`,
   fever_breaks_out: (names) => `It was in the straw. ${all(names)} ${names.length > 1 ? 'have' : 'has'} the fever.`,
   forge_hot: () => 'The forge is hot. New blades, each with a small ear of wheat.',
+  ida_comes: (names) => `${names[0]!} climbs up and stays. Nobody says anything about the card.`,
   giants_answer: () => 'Far away the giants call back. The attackers hear it, too, and run.',
   calf_hurt: (_, beast) => `The calf is hurt. It hides behind ${beast}’s leg.`,
   calf_dies: (_, beast) => `The calf is dead. ${beast} tried twice to lift it.`,

@@ -3,11 +3,12 @@ import { t, type Gait } from '../../i18n';
 import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { areUp, factsOf, iconOf, isHot, nextOf } from './dunes';
+import { edgeOf } from './wood';
 
 /** The worry that begins shortly before the number is too much. It gives it its color. */
-export const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring', heat: 'heat' };
+export const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring', heat: 'heat', bloom: 'edge' };
 
-const { percent, span } = t.format;
+const { number, percent, span } = t.format;
 
 const gaitOf = ({ pace, motion, bracing }: Hud['beast']): Gait =>
   motion === 'walking' && pace !== 'rest' ? pace : bracing ? 'still' : 'rest';
@@ -21,6 +22,10 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
   stir: (land) => {
     const limit = listens(land);
     return [limit !== null && t.gauges.stir.watched(percent(limit))];
+  },
+  bloom: ({ limit, causes, caps }) => {
+    const words = t.gauges.bloom;
+    return [words.does, words.holds(limit), caps && words.caps(caps), words.drives(causes)];
   },
   heat: (land, hud) => {
     const { value, shade, border, out, cools, light } = land;
@@ -40,6 +45,20 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
     ];
   },
 };
+
+/** What stands beside the number: what comes next, and when. */
+function nextTo(hud: Hud) {
+  const edge = edgeOf(hud);
+  if (edge) {
+    const { calls, out } = t.gauges.bloom.next;
+    if (edge.calls) return { icon: 'fungal', time: edge.calls, words: calls(edge.calls) } as const;
+    return edge.out === null ? null : ({ icon: 'fungal', time: edge.out, words: out(edge.out) } as const);
+  }
+  const next = nextOf(hud);
+  if (!next || !hud.land) return null;
+  const time = span(next.ticks);
+  return { icon: iconOf(next.what, hud.land), time, words: t.gauges.heat.next[next.what](time) };
+}
 
 /** Where it leads if everybody goes on like this. */
 function outlookOf({ gauge, awake, ticks, trend, lull, limit }: NonNullable<Hud['land']>): string {
@@ -63,19 +82,26 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
     if (!land) return null;
     const { gauge, value, trend, over } = land;
     const limit = listens(land);
-    const next = nextOf(hud);
+    const blooms = gauge === 'bloom';
     return {
       gauge,
       over,
       percent: percent(value),
+      /** People, and not a part of anything. */
+      wide: blooms ? t.gauges.bloom.number(number(value), number(land.limit), false) : percent(value),
+      brief: blooms ? t.gauges.bloom.number(number(value), number(land.limit), true) : percent(value),
       trend: Math.sign(trend),
       level: Math.max(
         alerts.find(({ code }) => code === WARNS[gauge])?.level ?? 0,
         limit !== null && value >= limit ? 2 : 0,
+        // More of them than anybody could hold.
+        blooms && value > land.limit ? 2 : 0,
       ),
-      next: next && { icon: iconOf(next.what, land), what: next.what, time: span(next.ticks) },
+      next: nextTo(hud),
       tip: [
-        `${t.gauges[gauge].name}: ${percent(value)}`,
+        blooms
+          ? t.gauges.bloom.number(number(value), number(land.limit), false)
+          : `${t.gauges[gauge].name}: ${percent(value)}`,
         ...t.reasonsOfLand(land, gaitOf(beast)),
         ...DETAILS[gauge](land, hud),
         (gauge === 'stir' || isHot(hud)) && outlookOf(land),
@@ -99,17 +125,17 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       className={`land level-${level}`}
       role="meter"
       aria-label={words.name}
-      aria-valuenow={parseInt(now.percent)}
-      aria-valuetext={now.percent}
+      aria-valuenow={parseInt(now.wide)}
+      aria-valuetext={now.wide}
       data-tip={tip}
     >
       <Icon name={gauge} />
-      <strong>{now.percent}</strong>
+      <strong>{narrow ? now.brief : now.wide}</strong>
       {trend !== 0 && <i className={trend > 0 ? 'turn up' : 'turn down'}>{'\u2192'}</i>}
       {next && (
         <span className="next">
           <Icon name={next.icon} />
-          {narrow ? next.time : t.gauges.heat.next[next.what](next.time)}
+          {narrow ? next.time : next.words}
         </span>
       )}
     </span>

@@ -10,11 +10,11 @@ pub const HATS: Changes = &[(SkyPower::Sight, -250)];
 
 /// Chance that a clean roof sprouts, permille a second: while we walk, and while the
 /// beast stands.
-pub const CAP_SPROUTS: [i32; 2] = [8, 20];
+pub const CAP_SPROUTS: [i32; 2] = [12, 30];
 /// Ticks from the first sprout until a cap is ripe, red, and gone in a cloud.
-pub const CAP_RIPE: u32 = 250;
-pub const CAP_RED: u32 = 450;
-pub const CAP_BURSTS: u32 = 600;
+pub const CAP_RIPE: u32 = 180;
+pub const CAP_RED: u32 = 300;
+pub const CAP_BURSTS: u32 = 420;
 /// So many roofs one pair of free hands keeps clean on the way.
 pub const ROOFS_PER_HAND: i32 = 4;
 /// Ticks it takes to cut one, what it is as a meal, and below every third one there are
@@ -26,6 +26,8 @@ pub const CAP_HERBS: i32 = 2;
 /// How far the cloud goes, and the chance that somebody in it is in bloom, permille.
 pub const CAP_REACH: i32 = 24_000;
 pub const CAP_BLOOMS: i32 = 500;
+/// Chance that somebody who has gathered down there comes back in bloom, permille.
+pub const SPORES: i32 = 250;
 /// Cold from which on no cap lives, permille.
 pub const CAP_FREEZES: i32 = 250;
 
