@@ -6,6 +6,7 @@ import { tints } from '../land/dusk';
 import { LANDS, LANDSCAPES } from '../land/lands';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
+import { put } from '../war/turned';
 import { CRUMB_OF_SITE, type Effects } from './effects';
 import { Mirage } from './mirage';
 import { approach, clamp } from './rows';
@@ -224,7 +225,7 @@ export class Sites {
   /** `land`: which one begins at `x`, -1 if that is not known yet. */
   #tell(sprite: Sprite, land: number, x: number, beastX: number): void {
     const board = LANDSCAPES[land]?.board ?? null;
-    if (board) sprite.texture = this.#scene.textures.one(board);
+    if (board) put(sprite, this.#scene.textures.one(board));
     this.#stand(sprite, board && x + BOARD, beastX);
   }
 
