@@ -394,7 +394,7 @@ const events: EventTexts = {
   frost_near: () => 'The Frost is close. Breath turns white.',
   frost_here: () => 'The Frost has caught us.',
   frost_gone: () => 'The Frost falls behind.',
-  more_coming: ([e]) => `That was only the first of them. ${counted(e!.foes)}.`,
+  more_coming: ([e]) => `Here come the others: ${counted(e!.foes)}.`,
   burnt_for_road: ([e]) => `${TheHouse(e!)} goes into the fire.`,
   road_lit: () => 'We burn the road behind us.',
   frost_shies: ([e]) =>
@@ -613,7 +613,7 @@ const events: EventTexts = {
     e!.ashore
       ? 'The Herons stop at the shore. On land they are only very tall.'
       : 'The Herons stop at the edge of the deep. Their stilts are not long enough.',
-  hooked: ([e]) => `A hook has got ${e!.name}, who now sits in a basket and waves.`,
+  hooked: ([e]) => `${e!.name} sits in a basket and waves. One of the hooks was quicker.`,
   basket_spills: ([e]) => {
     const { names, found } = e!;
     const lost = found && `${found} sat in the basket, too, lost for so long, and asks who has the bed now.`;

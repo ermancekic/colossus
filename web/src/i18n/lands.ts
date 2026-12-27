@@ -700,8 +700,9 @@ export const gauges: {
       name: 'Flotsam',
       about: 'Something drifts by. A boat fetches it if somebody has time.',
     },
+    // One line in the middle of a fight.
     basket: (names, count) =>
-      `${names} ${count === 1 ? 'sits' : 'sit'} in a basket. Whoever carries it has to fall before it gets away.`,
+      count === 1 ? `In a basket: ${names}. Stomp (C)!` : `${capital(f.words(count))} of us in baskets: stomp (C)!`,
   },
 };
 
