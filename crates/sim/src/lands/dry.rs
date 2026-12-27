@@ -99,7 +99,7 @@ impl Sim {
         let digs = |person: &Resident| person.place == Place::Ground && person.doing == Doing::Gather;
         let beside = |foe: &Foe| self.people.iter().any(|p| digs(p) && (p.x - foe.x).abs() < DRY_HEARS);
         near < mark.half() && self.lands.desert.stood >= DRY_WAKES
-            || self.lands.desert.dark && near < mark.half() + DRY_SCENTS
+            || self.lands.desert.dark && self.lands.desert.wait == 0 && near < mark.half() + DRY_SCENTS
             || lying().any(beside)
     }
 
@@ -134,6 +134,7 @@ impl Sim {
         (self.route.marks[index].sleepers, self.route.marks[index].state) = (0, MarkState::Active);
         let world = self.beast.x;
         let away = mark.x - world;
+        self.lands.desert.wait = DRY_NEXT;
         let count = if self.lands.desert.dark && away.abs() > DRY_COMES {
             self.war.foes.retain(|foe| !foe.lies_under(&mark));
             self.put_beside(world + DRY_COMES * away.signum(), mark.sleepers, 0);
@@ -157,7 +158,7 @@ impl Sim {
     fn put_beside(&mut self, x: i32, count: u32, look: u8) {
         for turn in 0..count.cast_signed() {
             let id = self.war.next_id();
-            let x = x + (2 * turn + 1 - count.cast_signed()) * 8_000;
+            let x = x + (2 * turn + 1 - count.cast_signed()) * DRY_APART / 2;
             let mut foe = Foe::new(id, FoeKind::Dry, look, x, 0);
             foe.look_for_us(self.beast.x);
             self.war.foes.push(foe);
@@ -214,7 +215,6 @@ impl Sim {
         }
         let next = self.left_on_the_way().min_by_key(|(_, mark)| mark.sleepers).map(|(index, _)| index);
         if let Some(index) = next {
-            self.lands.desert.wait = DRY_NEXT;
             self.rise(index);
         }
     }
@@ -258,6 +258,16 @@ impl Sim {
         self.night().max(self.sandstorm()) < DRY_DARK && self.ribs_over(x).is_none()
     }
 
+    /// One tick in the sun. Whoever has not drunk can do nothing but stand there from the
+    /// first one on. True after the last.
+    fn dries_up(&self, foe: &mut Foe) -> bool {
+        foe.deeds = foe.deeds.saturating_add(1);
+        if foe.look == 0 {
+            foe.frozen = foe.frozen.max(2);
+        }
+        foe.deeds >= DRY_LASTS[usize::from(foe.look)]
+    }
+
     /// Out in the light they turn to dust, one after the other as it reaches them, also
     /// among the houses. True once that has begun.
     pub(crate) fn withers(&mut self, foe: &mut Foe) -> bool {
@@ -269,13 +279,7 @@ impl Sim {
         }
         let x = foe.world(self.beast.x);
         let first = self.first_light();
-        let withers = first.map_or_else(
-            || {
-                foe.deeds = foe.deeds.saturating_add(self.is_lit(x).into());
-                foe.deeds >= DRY_LASTS[usize::from(foe.look)]
-            },
-            |light| x >= light,
-        );
+        let withers = first.map_or_else(|| self.is_lit(x) && self.dries_up(foe), |light| x >= light);
         if !withers {
             return false;
         }

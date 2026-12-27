@@ -2,9 +2,9 @@
 //! tuning: a building nobody would miss, or an answer everybody gives, is wrong.
 
 use super::seen::Seen;
-use super::{Group, Style, forks, lands, play, report};
+use super::{Group, Style, crossings, forks, lands, play, report};
 use crate::player::{self, CAREFUL, Habits, RED, STYLES, Town, WARLIKE, travellers};
-use colossus_sim::api::{BuildingKind, Encounter};
+use colossus_sim::api::{Biome, BuildingKind, Encounter};
 use std::error::Error;
 
 fn told(name: &str, group: &Group) {
@@ -75,6 +75,15 @@ pub fn lands(games: usize) -> Result<(), Box<dyn Error>> {
 /// Whether the Fallen City and the Dune Sea can be crossed in more than one way.
 pub fn manners(games: usize) -> Result<(), Box<dyn Error>> {
     print!("{}", in_every_manner(games)?);
+    Ok(())
+}
+
+/// The same towns at the same border, in haste, from shade to shade and at night.
+pub fn dunes(games: usize) -> Result<(), Box<dyn Error>> {
+    let towns = [CAREFUL, WARLIKE, player::UNARMED].map(|town| town.going(player::Route::Seek(Biome::Desert)));
+    let mut text = String::new();
+    crossings::write(&mut text, &crossings::play(&towns, games)?)?;
+    print!("{text}");
     Ok(())
 }
 

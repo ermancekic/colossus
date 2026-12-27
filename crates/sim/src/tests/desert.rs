@@ -510,7 +510,8 @@ fn the_edge_of_the_light_gets_everybody_where_they_stand() {
     go(&mut sim, Pace::Rest);
     for (x, look) in [(100_000, 0), (-100_000, 0), (0, 1)] {
         let id = sim.war.next_id();
-        let foe = Foe { place: Place::Back, x, aim: Aim::Kill, frozen: 9_999, look, ..Foe::new(id, FoeKind::Dry, 0, x, 0) };
+        let foe =
+            Foe { place: Place::Back, x, aim: Aim::Kill, frozen: 9_999, look, ..Foe::new(id, FoeKind::Dry, 0, x, 0) };
         sim.war.foes.push(foe);
     }
     sim.route.marks[0].x = sim.beast.x;

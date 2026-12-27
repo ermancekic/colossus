@@ -1,5 +1,6 @@
 //! Plays many games at once and writes down how they went.
 
+mod crossings;
 mod forks;
 mod journey;
 mod lands;

@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::api::*;
-use crate::people::{Act, Resident};
 use crate::foes::Foe;
 use crate::names;
+use crate::people::{Act, Resident};
 use crate::raids::Raid;
 
 fn game(seed: u32) -> Sim {

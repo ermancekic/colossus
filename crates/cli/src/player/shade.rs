@@ -20,10 +20,11 @@ const IN_TIME: u32 = 14;
 /// Whoever runs needs so much strength, and does it in time if the next shade would be
 /// too far otherwise, permille.
 const RUNS_WITH: i32 = 350;
-const TOO_HOT: i32 = 900;
+const HASTE_KEEPS: i32 = 700;
+const TOO_HOT: i32 = 780;
 /// Ticks it is worth to wait for the dark, for whoever has planned that and for whoever
 /// happens to stand there, and lead that has to be left then.
-const LONG_WAIT: u32 = 1_300;
+const LONG_WAIT: u32 = 800;
 const SHORT_WAIT: u32 = 350;
 const LEAD_LEFT: u32 = 450;
 
@@ -85,9 +86,12 @@ impl Player {
             todo.push(Command::Stomp);
         }
         self.still |= land.out.is_some() && self.stays(view, land, mounds || dry);
-        let far = land.shade.as_ref().is_some_and(|shade| shade.value >= TOO_HOT) || land.ticks.is_some();
+        let next = land.shade.as_ref().or(land.border.as_ref());
+        let far = next.is_some_and(|next| next.value >= TOO_HOT);
         let hurries = cool.crossing == Crossing::Haste || far && land.value > cool.stops;
-        self.runs = hurries && !dry && land.out.is_none() && land.trend > 0 && hud.beast.stamina > RUNS_WITH;
+        // Whoever plans to run keeps some strength for the way after the dunes.
+        let needs = if far { RUNS_WITH } else { HASTE_KEEPS };
+        self.runs = hurries && !dry && land.out.is_none() && land.trend > 0 && hud.beast.stamina > needs;
     }
 
     /// Whether it is worth to stand in this shade, or to go on standing there.

@@ -25,7 +25,7 @@ const USAGE: &str = "usage: colossus <command>
                                      in the desert sun, shade, mounds, awake, mirage, dune,
                                      seller, sled, ship, gate;
                                      n is the first world to look in
-  worth <buildings | answers | lands | manners> [games]
+  worth <buildings | answers | lands | manners | dunes> [games]
                                      what single parts of the game are worth
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
@@ -55,6 +55,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
         ["worth", "lands", ref games @ ..] => bots::worth::lands(number(games, 600)?)?,
         ["worth", "manners", ref games @ ..] => bots::worth::manners(number(games, 300)?)?,
+        ["worth", "dunes", ref games @ ..] => bots::worth::dunes(number(games, 100)?)?,
         ["stop", style, world, tick] => println!("{}", bots::stop(style, world.parse()?, tick.parse()?)?.save()),
         ["visit", land, ref options @ ..] => {
             let (mut at, mut world) = ("begin", 0);

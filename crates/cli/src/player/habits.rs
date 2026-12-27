@@ -555,7 +555,7 @@ pub fn crossings() -> [Habits; 9] {
 }
 
 /// The careful player without a single weapon.
-const UNARMED: Habits = Habits {
+pub const UNARMED: Habits = Habits {
     name: "baut keine Verteidigung",
     town: Town {
         plan: &[

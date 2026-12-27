@@ -16,8 +16,8 @@ use colossus_sim::api::{BeastMotion, Biome, BuildingInfo, Command, FoeCount, Foe
 #[cfg(test)]
 pub use habits::NEGLECTFUL;
 pub use habits::{
-    CAREFUL, CARELESS, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, WARLIKE, crossings, land_name, manners,
-    travellers,
+    CAREFUL, CARELESS, Crossing, DECISIONS, Habits, LATE, RED, Route, STYLES, Town, UNARMED, WARLIKE, crossings,
+    land_name, manners, travellers,
 };
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, VecDeque};
@@ -161,6 +161,13 @@ impl Player {
     /// The same player with other luck from now on.
     pub fn reseed(&mut self, seed: u64) {
         self.random = Random::new(seed);
+    }
+
+    /// The same player with a plan for the dunes.
+    pub fn crossing(&self, way: Crossing) -> Self {
+        let mut player = self.clone();
+        player.habits.cool.crossing = way;
+        player
     }
 
     /// What to do before the next tick.
