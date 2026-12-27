@@ -149,19 +149,22 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
   const setWorkers = (count: number) => act({ do: 'set_workers', building: info.id, count });
   const refund = t.format.goods(info.refund, t.goods);
   const stored = t.format.goods(info.stored, t.goods);
+  const sick = info.rag !== null && (info.rag.on || !info.rag.blocked);
   return (
     <>
       <Title picture={<BuildingPicture kind={info.kind} grade={grade} />} name={t.called(info)}>
         <span className="soft">{info.improving ? t.building.becomes(info.kind) : t.building.weight(info.weight)}</span>
       </Title>
       {info.kind !== 'altar' && <p>{effect(spec)}</p>}
+      {/* While somebody is ill this comes first, also where the card is longer than the window. */}
+      {info.rag && <Rag building={info.id} rag={info.rag} />}
       {namesake?.fate && (
         <p className="soft">
           {t.building.memory(namesake.name, t.book.where(t.book.fates[namesake.fate], namesake.leg))}
         </p>
       )}
-      {/* A building site is no trouble: its progress stands below. */}
-      {info.trouble !== 'unfinished' && (info.trouble || info.kind !== 'altar') && !info.rag?.on && (
+      {/* A building site is no trouble: its progress stands below. Nor is all well where the sick lie. */}
+      {info.trouble !== 'unfinished' && (info.trouble || (info.kind !== 'altar' && !sick)) && (
         <p className={info.trouble ? 'state lacking' : 'state fine'}>
           <Icon name={info.trouble ? 'warning' : 'check'} />
           {info.trouble ? t.troubles[info.trouble] : t.building.running}
@@ -216,7 +219,6 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           {t.building.stored}: {stored}
         </p>
       )}
-      {info.rag && <Rag building={info.id} rag={info.rag} />}
       {info.improvable && info.progress >= 1000 && <Improve info={info} />}
       {info.removable && (
         <div className="row end">

@@ -32,7 +32,16 @@ function sick(...severities: number[]): GameSession {
       Object.assign(person, { x: i * 12_000 - 100_000, level: 0, place: 'back', job: null, act, immune: 99 });
       if (severity > 0) {
         const known = severity >= 200_000;
-        const ill = { ailment: 'fever', severity, known, from: null, source: 'camp', eased: 0, burnt: 900_000, folded: null };
+        const ill = {
+          ailment: 'fever',
+          severity,
+          known,
+          from: null,
+          source: 'camp',
+          eased: 0,
+          burnt: 900_000,
+          folded: null,
+        };
         Object.assign(person, { ill });
       }
     });
@@ -86,7 +95,17 @@ test('the yellow rag hangs on the house it was hung on, until nobody is ill any 
 
 // ---------------------------------------------------------------- words
 
-const FEVER: FeverHud = { ill: 3, lie: 1, apart: 0, alone: 1, more: 2, dies_in: null, leaves_in: null, house: 7 };
+const FEVER: FeverHud = {
+  ill: 3,
+  lie: 1,
+  apart: 0,
+  alone: 1,
+  more: 2,
+  dies_in: null,
+  leaves_in: null,
+  room: false,
+  house: 7,
+};
 
 test('the worry says how many it will be soon, or who is in danger, and never both', () => {
   const told = (changes: Partial<FeverHud>) => t.fever.alert({ ...FEVER, ...changes }, 'Hob');
@@ -103,7 +122,9 @@ test('the advice names one house, by those who sleep there, and nothing that doe
   expect(told({}, 'the Tent', ['Hob', 'Nell'])).toBe('Hang the yellow rag on the Tent where Hob and Nell sleep.');
   expect(told({}, 'the House', ['Hob'])).toBe('Hang the yellow rag on the House where Hob sleeps.');
   expect(told({}, 'Lowell’s Cabin')).toBe('Hang the yellow rag on Lowell’s Cabin.');
-  expect(told({ apart: 3 })).toContain('burn itself out');
+  expect(told({ room: true, apart: 3 })).toContain('burn itself out');
+  expect(told({ room: true, apart: 1 })).toContain('a bed apart for each');
+  expect(told({})).toContain('No house is left');
   expect(told({ dies_in: 100 })).toContain('herbs');
 });
 
@@ -132,8 +153,8 @@ test('the card of somebody ill says from whom, what is done and how it ends', ()
 test('what the yellow rag costs is said before it hangs', () => {
   const costs = (leave: number, come: number) =>
     t.fever.rag.costs({ on: false, beds: 2, leave, come, watcher: null, blocked: null });
-  expect(costs(2, 1)).toContain('Two of us lose their beds. One of the sick moves in.');
-  expect(costs(0, 2)).toContain('Nobody healthy sleeps here. Two of the sick move in.');
+  expect(costs(2, 1)).toBe('One of the sick moves in, two of us lose their beds.');
+  expect(costs(0, 2)).toBe('Two of the sick move in, nobody loses a bed.');
 });
 
 test('one says from whom somebody has it', () => {

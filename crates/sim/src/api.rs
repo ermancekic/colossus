@@ -1173,8 +1173,9 @@ border! {
         /// Ticks until the first of them dies, and until somebody goes alone.
         pub dies_in: Option<u32>,
         pub leaves_in: Option<u32>,
-        /// Where the yellow rag helps most and costs least. `None` once there is a bed
-        /// apart for all who cough.
+        /// There is a bed apart for all who cough. If not, where the yellow rag helps most
+        /// and costs least. `None` as well if no house is left for it.
+        pub room: bool,
         pub house: Option<u32>,
     }
 }

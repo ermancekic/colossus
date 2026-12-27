@@ -191,7 +191,8 @@ fn under_the_rag_they_get_well_and_nobody_catches_it_from_them() {
     let beds = sim.hud().people.beds;
     hang(&mut sim, house, true).unwrap();
     assert_eq!(hang(&mut sim, house, true), Err(Reject::NoEffect));
-    assert_eq!(sim.hud().fever.unwrap().house, None, "one is enough");
+    let fever = sim.hud().fever.unwrap();
+    assert_eq!((fever.room, fever.house), (true, None), "one is enough");
     assert_eq!(sim.hud().people.beds, beds - card.beds);
     let homeless = sim.people.iter().filter(|person| person.home.is_none()).count() as u32;
     assert_eq!(homeless, card.leave);

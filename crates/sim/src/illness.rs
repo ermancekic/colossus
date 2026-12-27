@@ -473,10 +473,7 @@ impl Sim {
     /// The house in which the yellow rag costs least and helps most: as many of the
     /// sick as possible get a bed, and as few of the healthy as possible lose one.
     fn best_for_rag(&self) -> Option<&Building> {
-        // Beds that are free already wait for those who are still on their feet.
-        let apart = |house: &&Building| house.usable() && house.fire == 0;
-        let beds: usize = self.town.buildings.iter().filter(apart).map(Building::beds_apart).sum();
-        let need = self.coughing().count() as i32 - beds as i32;
+        let need = self.beds_short();
         let cost = |house: &&Building| {
             let lives = |ill: bool| {
                 let there = |person: &&Resident| person.home == Some(house.id) && person.coughs() == ill;
@@ -487,6 +484,14 @@ impl Sim {
         };
         let open = |house: &&Building| self.may_isolate(house.id, true).is_ok();
         self.town.buildings.iter().filter(open).min_by_key(cost).filter(|_| need > 0)
+    }
+
+    /// So many more cough than there are beds apart. Those that are free already wait
+    /// for whoever is still on their feet.
+    fn beds_short(&self) -> i32 {
+        let apart = |house: &&Building| house.usable() && house.fire == 0;
+        let beds: usize = self.town.buildings.iter().filter(apart).map(Building::beds_apart).sum();
+        self.coughing().count() as i32 - beds as i32
     }
 
     // -------------------------------------------------------------- friends
@@ -699,6 +704,7 @@ impl Sim {
             more: self.sick().filter(|person| self.coughs_soon(person)).count() as u32,
             dies_in: self.sick().filter_map(|person| self.dies_in(person)).min(),
             leaves_in: self.sick().filter_map(|person| person.ill?.folded).min(),
+            room: self.beds_short() <= 0,
             house: self.best_for_rag().map(|house| house.id),
         })
     }

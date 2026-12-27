@@ -29,7 +29,8 @@ export const fever = {
    * The one thing that helps most now. `house`: where the yellow rag costs least
    * and helps most. There are many tents, so it is known by the `sick` who sleep there.
    */
-  remedy: ({ ill, apart, dies_in, leaves_in }: FeverHud, house: string | null, sick: readonly string[]): string => {
+  remedy: (fever: FeverHud, house: string | null, sick: readonly string[]): string => {
+    const { ill, apart, room, dies_in, leaves_in } = fever;
     if (house !== null) {
       const there = sick.length > 0 ? ` where ${f.list(sick)} ${sick.length === 1 ? 'sleeps' : 'sleep'}` : '';
       return `Hang the yellow rag on ${house}${there}.`;
@@ -38,27 +39,28 @@ export const fever = {
     if (dies_in !== null) return 'Only a keeper with herbs can still help.';
     if (ill === 0) return 'Somebody has it and does not know yet. A yellow rag comes down by itself once it is over.';
     if (apart === ill) return 'All of them lie apart. It has to burn itself out.';
+    if (room) return 'There is a bed apart for each of them. Herbs would help even sooner.';
     return 'No house is left for a yellow rag. Keepers with herbs help, the sooner the better.';
   },
 
   rag: {
     hang: 'Hang the yellow rag',
     take: 'Take down the rag',
-    about: 'Only the sick lie in there then, and nobody outside catches it. One of us has to sit before the door.',
+    about:
+      'Only the sick lie in there then, and nobody outside catches it. One of us has to sit before the door, and no travelers climb up while it hangs.',
     takeAbout: 'The sick go back to their own beds, among the healthy.',
     /** What it costs and brings at once. */
-    costs: ({ leave, come }: RagInfo): string =>
-      [
+    costs: ({ leave, come }: RagInfo): string => {
+      const beds =
         leave === 0
-          ? 'Nobody healthy sleeps here.'
+          ? 'nobody loses a bed'
           : leave === 1
-            ? 'One of us loses a bed.'
-            : `${Words(leave)} of us lose their beds.`,
-        come > 0 && `${Words(come)} of the sick ${come === 1 ? 'moves' : 'move'} in.`,
-        'No travelers climb up while it hangs.',
-      ]
-        .filter(Boolean)
-        .join(' '),
+            ? 'one of us loses a bed'
+            : `${f.words(leave)} of us lose their beds`;
+      return come === 0
+        ? `${capital(beds)}.`
+        : `${Words(come)} of the sick ${come === 1 ? 'moves' : 'move'} in, ${beds}.`;
+    },
     watched: (name: string) => `${name} sits before the door.`,
     unwatched: 'Nobody sits before the door. Without that nobody in here gets well.',
   },
