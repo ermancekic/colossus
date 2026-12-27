@@ -14,7 +14,8 @@ import { preview } from 'vite';
 import { openPage } from '../tests/support/chrome.ts';
 import { playFile, type SaveFile } from '../tests/support/game.ts';
 import { scene, sceneAfter } from '../tests/support/scenes.ts';
-import { changed, inTheDunes, read, underSky } from '../tests/support/states.ts';
+import { changed, inTheDunes, NOON, read, underSky } from '../tests/support/states.ts';
+import type { Weather } from '../web/src/generated/types.ts';
 
 /** A picture that stays longer than this has kept the next one from its turn on a 60 Hz display. */
 const LATE_MS = 25;
@@ -132,14 +133,6 @@ const frost = () =>
     events.some((event) => event.ev === 'frost_here'),
   );
 
-/** Dark clouds, rain, leaves and wind in everything that hangs, right when it blows hardest. */
-const storm = () => scene('storm', 20, (events) => events.some((event) => event.ev === 'gust'));
-/** Banks on the ground, before and behind the beast. */
-const fog = () =>
-  scene('fog', 0, (events) =>
-    events.some(({ ev, ...event }) => ev === 'weather_begins' && 'kind' in event && event.kind === 'fog'),
-  );
-
 /** Every shutter is open, and they come out of the doors. */
 const awake = () => scene('the city wakes', 0, (events) => events.some((event) => event.ev === 'hushed_wake'));
 
@@ -148,6 +141,12 @@ const asFile = (name: string, save: string): SaveFile => ({
   mimeType: 'application/json',
   buffer: Buffer.from(save),
 });
+/** A storm right when it blows hardest: dark clouds, rain, leaves and wind in everything that hangs. Or fog, before and behind the beast. */
+const inWeather = (weather: Weather): SaveFile =>
+  asFile(
+    weather,
+    changed(read('full-town'), (state) => underSky(state, NOON, weather)),
+  );
 /** The same journey in the middle of the night, and with the frost so many units behind us. */
 const atNight = (name: string, frost: number): SaveFile => {
   const save = changed(read(name), (state) => {
@@ -172,8 +171,8 @@ const scenes: Record<string, Scene> = {
   'the road burns': { save: burning, speed: '1', rounds: 2 },
   'red, attacked': { save: redRaid, speed: '1', rounds: 2 },
   'the Fallen City wakes': { save: awake, speed: '1', rounds: 2 },
-  'a storm': { save: storm, speed: '1', rounds: 2 },
-  'in the fog': { save: fog, speed: '1', rounds: 2 },
+  'a storm': { save: () => inWeather('storm'), speed: '1', rounds: 2 },
+  'in the fog': { save: () => inWeather('fog'), speed: '1', rounds: 2 },
   'under the ribs': { save: underRibs, speed: '1', rounds: 2 },
   'a full town at night': { save: () => atNight('full-town', 4_000), speed: '1', rounds: 1 },
   // Nothing fills the picture more often: the light of the night, the frost, smoke, fire and a battle.
