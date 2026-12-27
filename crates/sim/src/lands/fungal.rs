@@ -468,11 +468,9 @@ impl Sim {
             return false;
         }
         if let Some(bloom) = person.bloom {
-            let holder = bloom.held.and_then(|id| self.person(id));
-            let close = |other: &Resident| {
-                other.level == person.level && (other.x - person.x).abs() <= HOLD_REACH && other.stands_outside()
-            };
-            if holder.is_some_and(close) {
+            // At first they only listen, and whoever sees a friend come running waits.
+            let listens = self.lands.fungal.called <= EDGE_LISTENS || bloom.held.is_some();
+            if listens && person.stands_outside() {
                 person.doing = Doing::Listen;
                 person.act = Act::Stand { left: 5 };
             } else {

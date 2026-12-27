@@ -331,6 +331,30 @@ fn whoever_does_nothing_loses_all_of_them() {
 }
 
 #[test]
+fn whoever_is_called_listens_for_a_moment_even_beside_the_rope() {
+    // So long there is time to hold on, and it costs no herbs.
+    for late in [EDGE_LISTENS - 5, EDGE_LISTENS + 20] {
+        let mut sim = wood(900);
+        let ids = blooming(&mut sim, 3);
+        steady(&mut sim);
+        while !sim.wood_calls() {
+            pass(&mut sim, 1);
+        }
+        let rope = sim.town.buildings.iter().find(|house| house.kind == BuildingKind::Lift).unwrap().center();
+        for person in sim.people.iter_mut().filter(|person| ids.contains(&person.id)) {
+            (person.x, person.level, person.place, person.act) = (rope, 0, Place::Back, Act::Stand { left: 5 });
+        }
+        let herbs = sim.stores.amounts[3];
+        pass(&mut sim, late);
+        let gone = sim.people.iter().filter(|person| person.blooms() && !person.on_back()).count();
+        assert_eq!(gone > 0, late > EDGE_LISTENS, "{gone} on the rope after {late} ticks");
+        sim.apply(&Command::Brace { on: true }).unwrap();
+        pass(&mut sim, 40);
+        assert_eq!(sim.stores.amounts[3] < herbs, late > EDGE_LISTENS);
+    }
+}
+
+#[test]
 fn whoever_stands_there_and_holds_on_loses_one_after_the_other() {
     let mut sim = wood(395);
     sim.stores.amounts[3] = 0;
