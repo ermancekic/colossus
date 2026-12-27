@@ -22,11 +22,17 @@ impl Sim {
         self.sky.slept += u32::from(lies && self.beast.speed == 0);
     }
 
+    /// Ticks it still has to lie tonight. The last night is as short as our way through
+    /// it, so nobody expects it to sleep.
+    pub(super) fn sleep_missing(&self) -> u32 {
+        let counts = self.part_of_day().0 == DayPart::Night && !self.route.last_leg();
+        if counts { BEAST_SLEEPS.saturating_sub(self.sky.slept) } else { 0 }
+    }
+
     /// The night is over. One without sleep makes every step harder until it has had
     /// a better one.
     pub(super) fn wake_up(&mut self) {
         let slept = std::mem::take(&mut self.sky.slept) >= BEAST_SLEEPS;
-        // The last night is as short as our way through it.
         if !self.route.last_leg() {
             self.sky.sleepless = if slept { 0 } else { (self.sky.sleepless + 1).min(SLEEPLESS_MOST) };
         }

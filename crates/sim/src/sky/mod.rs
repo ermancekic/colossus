@@ -60,6 +60,7 @@ impl Sim {
             left: if self.route.last_leg() { 0 } else { left },
             night: self.night(),
             sleepless: self.sky.sleepless,
+            sleeps: self.sleep_missing(),
             warmth: self.warmth(),
             weather: self.weather_hud(),
             effects: self.climate().effects(),
