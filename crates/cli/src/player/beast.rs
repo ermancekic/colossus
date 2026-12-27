@@ -96,7 +96,7 @@ impl Player {
             }
             () if self.soft && !chased => Pace::Slow,
             () if chased && beast.stamina > 250 => Pace::Fast,
-            () if ahead && self.runs_through(view) => Pace::Fast,
+            () if self.runs || ahead && self.runs_through(view) => Pace::Fast,
             () if wishes(Wish::Stroll) && ahead && !fights => Pace::Slow,
             // Nobody can gather from a beast in haste.
             () if view.stock(Good::Food) < 2 * view.people() => Pace::Steady,

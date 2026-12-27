@@ -251,8 +251,9 @@ impl Sim {
         if foe.frozen > 0 {
             return false;
         }
+        let from = if foe.kind == FoeKind::Dry { DRY_LOSES } else { ASTRAY_FROM };
         let trails = |foe: &Foe| {
-            let far = foe.x < self.beast.x - ASTRAY_FROM && (foe.astray > 0 || foe.pace <= self.beast.speed);
+            let far = foe.x < self.beast.x - from && (foe.astray > 0 || foe.pace <= self.beast.speed);
             far && self.on_foot(foe.x, FOE_NOTICES).is_none()
         };
         let lost = foe.place == Place::Ground && foe.hostile() && (self.held_by_fire(foe) || trails(foe));
@@ -348,6 +349,7 @@ impl Sim {
             _ if foe.place != Place::Ground => foe.aim = Aim::Retreat,
             // Nobody has chased them.
             FoeKind::Hushed => self.lie_down_again(foe),
+            FoeKind::Dry => self.shuffle_off(foe),
             _ => {
                 foe.set(if moves == FoeAct::Roll { moves } else { FoeAct::Flee });
                 foe.dir = if foe.x > self.beast.x + MUZZLE { 1 } else { -1 };
@@ -470,7 +472,8 @@ impl Sim {
         if !close || foe.place == Place::Ladder {
             if foe.place == Place::Ground {
                 foe.set(FoeAct::Run);
-                foe.step_to(victim.x + if foe.x < victim.x { -ARM * 2 / 3 } else { ARM * 2 / 3 }, REAVER_RUN);
+                let runs = if foe.kind == FoeKind::Dry { DRY_WALK } else { REAVER_RUN };
+                foe.step_to(victim.x + if foe.x < victim.x { -ARM * 2 / 3 } else { ARM * 2 / 3 }, runs);
             } else {
                 self.prowl(foe, self.beside(victim.x, foe.x, victim.level), victim.level);
             }
@@ -488,8 +491,8 @@ impl Sim {
         // Down on the road nobody has a wall at their back.
         let open = if foe.place == Place::Ground { ROAD_BLOW } else { 1_000 };
         let blow = share(self.rng.range(foe.kind.spec().blow), open);
-        // On the first legs the Hushed let go of whoever has fainted.
-        let gentle = foe.kind == FoeKind::Hushed && self.route.index < UNDEFIED_FROM;
+        // On the first legs those who live in a land let go of whoever has fainted.
+        let gentle = matches!(foe.kind, FoeKind::Hushed | FoeKind::Dry) && self.route.index < UNDEFIED_FROM;
         let blow = if gentle { blow.min(victim.life - HUSHED_LEAVES).max(0) } else { blow };
         if self.hurt(victim.id, blow, Loss::Slain, Some(foe.id)) {
             foe.rival = None;

@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 8;
+pub const FRAME_VERSION: i32 = 9;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -169,6 +169,9 @@ slots! {
         LightX,
         /// Permille: how hot the Dune Sea has made us. -1 where no sun does that.
         Heat,
+        /// World position up to which the first light of the morning has come, milli-units,
+        /// while it runs across the dunes from ahead of us, 0 at any other time.
+        Dawn,
         MarksAt,
         MarksLen,
     }
@@ -348,7 +351,8 @@ slots! {
     WaysideSlot {
         /// `Encounter`.
         Kind,
-        /// World position of its foot, milli-units.
+        /// World position of its foot, milli-units. The sled that we have turned around
+        /// comes along until the border.
         X,
         /// `WaysideState`, and the ticks since it began.
         State,

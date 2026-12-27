@@ -491,7 +491,7 @@ impl Sim {
             Act::ToSite { site } | Act::Gather { site, .. } => self.route.site(site).and_then(|s| s.kind.spec().good),
             _ => None,
         };
-        let flees = self.hunted(after);
+        let flees = self.hunted(after) || self.turns_back_from_sand(person.life);
         match person.act {
             Act::ToSite { site } if !must_go && !flees => {
                 let Some((x, open)) = self.route.site(site).map(|s| (s.x, s.amount > 0 && s.marked)) else {

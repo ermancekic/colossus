@@ -2,11 +2,10 @@
 //! the next attack.
 
 use super::calf::Calf;
-use super::dunes::Grave;
+use super::dunes::{Grave, Rider};
 use crate::Sim;
 use crate::api::{Aftermath, Event, FoeKind, Loss, Place};
 use crate::foes::{Aim, Foe};
-use crate::names;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +41,9 @@ pub struct Legacy {
     /// Our dead, in the order in which they have died.
     #[serde(default)]
     pub graves: Vec<Grave>,
+    /// Comes along on the sled we have turned around.
+    #[serde(default)]
+    pub sled: Option<Rider>,
     /// An attack is going on whose beginning has been seen to.
     raided: bool,
 }
@@ -123,7 +125,7 @@ impl Sim {
         }
         if let Some(id) = self.tales.legacy.captive.take() {
             self.join_raid(FoeKind::Reaver);
-            self.tell(Aftermath::CaptiveReturns, vec![names::person(self.names.nth(id))]);
+            self.tell(Aftermath::CaptiveReturns, vec![self.name_of(id)]);
         }
     }
 

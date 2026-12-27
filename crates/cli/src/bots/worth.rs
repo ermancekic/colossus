@@ -64,7 +64,7 @@ pub fn lands(games: usize) -> Result<(), Box<dyn Error>> {
     let (compared, travellers) = groups.split_at(2);
     let mut text = String::new();
     lands::always(&mut text, &compared[0], travellers)?;
-    text += &quietly_and_loudly(games / 2)?;
+    text += &in_every_manner(games / 2)?;
     lands::balance(&mut text, compared)?;
     lands::fingerprints(&mut text, compared)?;
     lands::duels(&mut text, &forks::play(CAREFUL, games / 3)?, true)?;
@@ -72,15 +72,16 @@ pub fn lands(games: usize) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Whether the Fallen City can be crossed in more than one way.
+/// Whether the Fallen City and the Dune Sea can be crossed in more than one way.
 pub fn manners(games: usize) -> Result<(), Box<dyn Error>> {
-    print!("{}", quietly_and_loudly(games)?);
+    print!("{}", in_every_manner(games)?);
     Ok(())
 }
 
-fn quietly_and_loudly(games: usize) -> Result<String, Box<dyn Error>> {
+fn in_every_manner(games: usize) -> Result<String, Box<dyn Error>> {
     let mut text = String::new();
     lands::manners(&mut text, &play(&player::manners().map(Style::Planned), games, false)?)?;
+    lands::crossings(&mut text, &play(&player::crossings().map(Style::Planned), games, false)?)?;
     Ok(text)
 }
 

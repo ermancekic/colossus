@@ -554,6 +554,11 @@ pub const STAG_OMEN: i32 = 600;
 
 /// Spirit it costs whoever is held back from the dune, of [`FULL`](super::FULL).
 pub const HELD_BACK: i32 = 200_000;
+/// Where beside us the sled goes, seen from the beast's centre, how fast it can, and how
+/// far from the border the old one climbs up.
+pub const SLED_PLACE: i32 = -60_000;
+pub const SLED_RUNS: i32 = 5_000;
+pub const SLED_LEAVES: i32 = 250_000;
 /// What the old one with the sled knows about those who wait for us: danger taken off
 /// the next attack, permille.
 pub const SLED_TELLS: i32 = 400;

@@ -17,9 +17,11 @@ mod weigh;
 
 use crate::Sim;
 use crate::api::{
-    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Luck, Pace, Reject, WaysideState,
+    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Luck, Pace, Place, Reject,
+    WaysideState,
 };
 use crate::beast::share;
+use crate::people::Resident;
 use crate::route::Leg;
 use crate::tuning::*;
 pub use dunes::Grave;
@@ -178,6 +180,7 @@ impl Sim {
         self.pass_by();
         self.phase_legacy();
         self.phase_calf();
+        self.pull_sled();
     }
 
     // ------------------------------------------------------- appearing
@@ -308,7 +311,10 @@ impl Sim {
                 self.settle(last, true);
             }
             WaysideState::Busy if self.beast.speed == 0 => {
-                wayside.left = wayside.left.saturating_sub(1);
+                // Nobody stays with somebody they have not got to yet.
+                let hangs = |person: &Resident| Some(person.id) == wayside.goes && person.place == Place::Rope;
+                let waits = wayside.left == 1 && self.people.iter().any(hangs);
+                wayside.left = wayside.left.saturating_sub(u32::from(!waits));
                 if wayside.left == 0 {
                     let choice = wayside.choice.unwrap_or_default();
                     self.settle(choice, false);
@@ -499,7 +505,9 @@ impl Sim {
             self.noise(deal.noise * 1_000);
         }
         let mut spoils = Spoils { goods, ..Spoils::default() };
-        if deal.people.1 > 0 {
+        if kind == Encounter::WrongDirection && deal.people.1 > 0 {
+            spoils.joined = vec![self.seat_on_sled()];
+        } else if deal.people.1 > 0 {
             let count = self.rng.range(deal.people);
             spoils.joined = self.newcomers(kind, x, count);
         } else if deal.people.0 < 0 {

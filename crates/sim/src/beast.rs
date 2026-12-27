@@ -300,7 +300,7 @@ impl Sim {
     }
 
     /// Strength it takes per tick to walk at this pace, here and now.
-    fn strain(&self, pace: Pace) -> i32 {
+    pub(crate) fn strain(&self, pace: Pace) -> i32 {
         let beast = &self.beast;
         let chill = share(self.cold(), self.hardy());
         let relief = if self.town.drums() { DRUM_RELIEF } else { 0 };

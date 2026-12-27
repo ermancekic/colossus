@@ -1,9 +1,11 @@
 //! What the encounters in the Dune Sea do with names: somebody waves whom we have
-//! buried, and somebody buys what we call each other.
+//! buried, and somebody buys what we call each other. And the old one with the sled.
 
 use super::Wayside;
 use crate::Sim;
 use crate::api::{Encounter, Loss, Named, Person};
+use crate::graves::Who;
+use crate::guests::{Errand, Guest};
 use crate::names;
 use crate::people::Resident;
 use crate::tuning::*;
@@ -17,6 +19,14 @@ pub struct Grave {
     pub friend: Option<u32>,
     /// Lies by the road, under stones.
     pub stones: bool,
+}
+
+/// The old one on the sled we have turned around, who climbs up at the border.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Rider {
+    id: u32,
+    name: u32,
+    look: u8,
 }
 
 impl Sim {
@@ -97,13 +107,59 @@ impl Sim {
         }
     }
 
-    /// From now on nobody knows it any more, not even the book.
+    /// From now on nobody knows it any more, not even the book, nor whoever has carried
+    /// them to their grave.
     pub(super) fn sell_name(&mut self, id: Option<u32>) {
-        if let Some(named) = self.record.book.iter_mut().find(|named| Some(named.id) == id) {
+        let Some(id) = id else { return };
+        if let Some(named) = self.record.book.iter_mut().find(|named| named.id == id) {
             (named.name, named.sold) = (names::person(names::NAMELESS), true);
         }
-        if let Some(person) = self.who_went(id) {
-            person.name = names::NAMELESS;
+        let sold = self.names.nth(id);
+        for person in &mut self.people {
+            person.bore = person.bore.map(|name| if name == sold { names::NAMELESS } else { name });
+            if person.id == id {
+                person.name = names::NAMELESS;
+            }
+        }
+        for body in &mut self.war.bodies {
+            if let Who::Ours { person, name, .. } = &mut body.who
+                && *person == id
+            {
+                *name = names::NAMELESS;
+            }
+        }
+        self.red.forget_name(id);
+    }
+
+    /// What somebody is called who does not have to be with us any more.
+    pub(super) fn name_of(&self, id: u32) -> String {
+        self.named(id).map_or_else(|| names::person(self.names.nth(id)), |named| named.name.clone())
+    }
+
+    // ------------------------------------------------------------ the sled
+
+    /// Sits on it, looks back and lets us pull. Returns the name.
+    pub(super) fn seat_on_sled(&mut self) -> String {
+        let (id, name, look) = self.new_person();
+        self.tales.legacy.sled = Some(Rider { id, name, look });
+        names::person(name)
+    }
+
+    /// The sled comes along beside us, and at the border the old one climbs up.
+    pub(super) fn pull_sled(&mut self) {
+        let Some(Rider { id, name, look }) = self.tales.legacy.sled else { return };
+        let goal = if self.route.last_leg() { GOAL_STOP } else { 0 };
+        let left = self.route.leg.end() - goal - self.beast.x;
+        let place = self.beast.x + SLED_PLACE;
+        let sled = self.tales.wayside.as_mut().filter(|wayside| wayside.kind == Encounter::WrongDirection);
+        let x = sled.map_or(place, |sled| {
+            sled.x = place.clamp(sled.x, sled.x + SLED_RUNS);
+            sled.x
+        });
+        if left <= SLED_LEAVES {
+            self.tales.legacy.sled = None;
+            let origin = Some(Encounter::WrongDirection);
+            self.guests.push(Guest { origin, errand: Errand::Board, ..Guest::new(id, name, look, 0, x) });
         }
     }
 }
