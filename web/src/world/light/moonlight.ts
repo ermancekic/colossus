@@ -42,7 +42,9 @@ vec3 moonlight(vec2 at) {
   vec3 night = mix(high, uMoonlight, smoothstep(uHigh.x, uHigh.y, at.y));
   float past = floor(at.x - uDawn + ${LEANS.toFixed(2)} * (uHigh.y + ${TOWN.toFixed(1)} - at.y));
   if (past < 0.0) return night;
-  return vec3(1.0) + ${FLASH.toFixed(2)} * exp(-past / ${BLINDS.toFixed(1)}) * vec3(1.0, 0.94, 0.8);
+  // The moon and the sky are not in its way.
+  float flash = ${FLASH.toFixed(2)} * exp(-past / ${BLINDS.toFixed(1)}) * smoothstep(uHigh.x, uHigh.y, at.y);
+  return vec3(1.0) + flash * vec3(1.0, 0.94, 0.8);
 }`;
 
 /** Once for every picture. `light`: what a whole night leaves, `night`: how much of it has come, 0..1. `dawn`: units from the beast's centre from which on it is over. */

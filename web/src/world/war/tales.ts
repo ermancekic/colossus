@@ -57,7 +57,7 @@ export interface Scenery {
   readonly cast?: readonly Figure[];
   /** Units it has come towards us for every unit that we have come towards it. */
   readonly comes?: number;
-  /** Its animation once it has ended like this. */
+  /** Its animation once it has ended like this. Without such a tag it does not move any more. */
   readonly then?: Readonly<Partial<Record<Ending, string>>>;
   /** Sails: they fill while we wait beside them for this answer, and stay full after this ending. */
   readonly sails?: { readonly pieces: readonly Piece[]; readonly choice: number; readonly ending: Ending };
@@ -349,7 +349,7 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
       { who: 'idle-1', tag: 'cheer', x: 1, y: -75, dir: -1, joins: ['dune_waved', 'dune_stayed'] },
     ],
   },
-  water_seller: { art: wayside.waterSeller, tag: 'idle', then: { seller_paid: 'shut', seller_dry: 'shut' } },
+  water_seller: { art: wayside.waterSeller, tag: 'idle', then: { seller_paid: 'shut', seller_dry: 'still' } },
   wrong_direction: { art: wayside.sled, tag: 'pull', near: true, comes: 0.35 },
   the_ship: {
     art: wayside.ship,
