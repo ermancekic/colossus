@@ -523,10 +523,10 @@ fn course() {
                 let first = sim.people[(seed % 12) as usize].id;
                 sim.fall_ill(first, FEVER_ABOARD, None, FeverSource::Camp);
                 let (mut ill, mut dead, mut left) = (0, 0, 0);
-                for minute in 0..=10 {
+                for row in &mut rows {
                     let lie = sim.people.iter().filter(|p| p.lies_ill()).count() as i32;
                     let sick = sim.sick().count() as i32;
-                    for (sum, value) in rows[minute].iter_mut().zip([sick, lie, ill, dead, left]) {
+                    for (sum, value) in row.iter_mut().zip([sick, lie, ill, dead, left]) {
                         *sum += value;
                     }
                     for second in 0..60 {

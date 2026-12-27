@@ -77,22 +77,35 @@ fn journey(seed: u32, mut pilot: Option<Pilot>) -> Report {
     Report { kind: end.kind, minutes, hud, packs, bites, wyrm, halfway }
 }
 
+/// Many journeys side by side, in the order of their worlds.
+fn journeys(worlds: u32, pilot: fn() -> Pilot) -> Vec<Report> {
+    let hands = std::thread::available_parallelism().map_or(1, |hands| hands.get()) as u32;
+    let some =
+        move |hand: u32| (hand..worlds).step_by(hands as usize).map(move |seed| (seed, journey(seed, Some(pilot()))));
+    let mut reports: Vec<(u32, Report)> = std::thread::scope(|scope| {
+        let hands: Vec<_> = (0..hands).map(|hand| scope.spawn(move || Vec::from_iter(some(hand)))).collect();
+        hands.into_iter().flat_map(|hand| hand.join().expect("a journey that ends well")).collect()
+    });
+    reports.sort_by_key(|(seed, _)| *seed);
+    reports.into_iter().map(|(_, report)| report).collect()
+}
+
 #[test]
 fn sensible_play_reaches_the_valley() {
-    // Twenty would be too few: every change of a rule deals the cards anew.
-    let reports: Vec<Report> = (0..60).map(|seed| journey(seed, Some(Pilot::sensible()))).collect();
+    // Sixty would be too few: every change of a rule deals the cards anew.
+    let reports = journeys(180, Pilot::sensible);
     let arrived: Vec<&Report> = reports.iter().filter(|report| report.kind == OutcomeKind::Arrived).collect();
-    // This pilot arrives in about 60 of 100 worlds.
-    assert!((30..=50).contains(&arrived.len()), "{} of 60 arrived", arrived.len());
+    // This pilot arrives in about 57 of 100 worlds.
+    assert!((80..=130).contains(&arrived.len()), "{} of 180 arrived", arrived.len());
     let good = arrived.iter().filter(|r| (20.0..=35.0).contains(&r.minutes) && r.hud.beast.health >= 600).count();
     assert!(good * 10 >= arrived.len() * 8, "only {good} good arrivals");
     let towns = arrived.iter().filter(|r| (9..=25).contains(&r.hud.people.count)).count();
     assert!(towns * 10 >= arrived.len() * 8, "only {towns} towns of the right size");
     // Hounds are an event, not a plague, and who minds them loses hardly anybody to them.
     let packs: u32 = reports.iter().map(|report| report.packs).sum();
-    assert!((24..=180).contains(&packs), "{packs} packs in 60 journeys");
+    assert!((72..=540).contains(&packs), "{packs} packs in 180 journeys");
     let bites: u32 = reports.iter().map(|report| report.bites).sum();
-    assert!(bites <= 60, "{bites} bites in 60 journeys");
+    assert!(bites <= 180, "{bites} bites in 180 journeys");
     // Four to nine fights each, the wyrm among them, and about two to eight people
     // die, which hurts. Who is quiet in the Fallen City has neither there.
     let record = |report: &&Report| report.hud.outcome.clone().unwrap().record;
@@ -104,7 +117,7 @@ fn sensible_play_reaches_the_valley() {
     assert!((1.25..=8.0).contains(&per_journey), "{per_journey} dead per journey");
     let wyrms: Vec<u32> = reports.iter().filter_map(|report| report.wyrm).collect();
     let average = wyrms.iter().sum::<u32>() / wyrms.len().max(1) as u32;
-    assert!(wyrms.len() >= 36 && (35..=75).contains(&average), "{wyrms:?}");
+    assert!(wyrms.len() >= 108 && (35..=75).contains(&average), "{wyrms:?}");
 }
 
 #[test]

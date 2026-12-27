@@ -432,7 +432,7 @@ Ziele, an denen die Zahlen hängen:
 
 Knapp verfehlt sind gerade (je 300 Welten): der Sorgfältige mit 91 und der rote Weg mit 89 von 100, dazu die zweite Reise, die nur jedem sechsten Sorgfältigen gelingt. Der Neuling liegt mit 41 im Ziel, seit er ausbauen kann. Seit kein Weg zweimal durch dieselbe Landschaft führt, liegt zwischen zwei Weiden immer ein karges Wegstück.
 
-Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 60 (`cargo test -p colossus-sim --test balance -- --nocapture`):
+Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 180 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Spielweise | Ergebnis |
 | --- | --- |
