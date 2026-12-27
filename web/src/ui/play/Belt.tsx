@@ -8,7 +8,7 @@ import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
 import { inDanger } from './danger';
 import { areUp, isFree, isHot, signAt, signOf } from './dunes';
-import { LandNumber } from './Land';
+import { LandNumber, nextTo } from './Land';
 import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
 import { Front } from './Weather';
 
@@ -46,14 +46,15 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, hot, weather, hidden } = useHud(
+  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, timed, weather, hidden } = useHud(
     (hud) => ({
       route: hud.route,
       hasNumber: hud.land !== null,
       empty: hud.land?.over ?? false,
       limit: hud.land?.ringer?.limit ?? null,
       up: areUp(hud),
-      hot: isHot(hud),
+      /** A time stands beside the number of the land. */
+      timed: isHot(hud) || nextTo(hud) !== null,
       frost: hud.frost,
       raid: hud.war.coming,
       hounds: hud.hounds.distance,
@@ -186,7 +187,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         <LandNumber narrow={narrow} />
         <span data-tip={`${t.legTitle(route.biome)}\n${land.lesson}\n${land.about}`}>
           <Icon name={route.biome} />
-          {(hot && width < TIGHT ? t.belt.legsBriefly : t.belt.legs)(route.leg + 1, route.legs)}
+          {(timed && width < TIGHT ? t.belt.legsBriefly : t.belt.legs)(route.leg + 1, route.legs)}
         </span>
       </p>
     </nav>

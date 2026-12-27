@@ -170,7 +170,7 @@ impl Sim {
         }
         let gauge = leg.biome.spec().gauge;
         // In the wood they need some time with us before it calls.
-        let latest = if gauge == Some(Gauge::Bloom) { leg.end() - HOSTS_NEED } else { leg.end() };
+        let latest = if gauge == Some(Gauge::Bloom) { self.wood_ends() - HOSTS_NEED } else { leg.end() };
         let at = |part: i32| latest.min(leg.start + share(leg.length, part));
         let hunts = missed || index == self.war.wyrm_leg;
         // It does not dig where the sea would run in behind it.

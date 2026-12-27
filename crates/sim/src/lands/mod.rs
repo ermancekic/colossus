@@ -14,8 +14,9 @@ mod sea;
 mod street;
 
 use crate::Sim;
-use crate::api::{Biome, Catch, Event, Gauge, Goods, LandHud, Passage};
+use crate::api::{Biome, Catch, Event, Gauge, Goods, LandHud, Pace, Passage};
 use crate::route::Leg;
+use crate::tuning::*;
 use desert::Desert;
 use fungal::Fungal;
 use ruins::Ruins;
@@ -123,7 +124,14 @@ impl Sim {
     /// Where it is a mistake to stop or to dawdle, whatever for.
     pub(crate) fn must_go_on(&self) -> bool {
         let called = self.nears_edge() && self.blooming().next().is_some();
-        called || self.is_no_place_to_rest() || self.wades_soon()
+        called || self.is_no_place_to_rest() || self.wades_within(DEEP_CALLS)
+    }
+
+    /// A deep, or the edge of a wood that calls some of us, wants all our eyes and hands, or
+    /// will before so many ticks have passed.
+    pub(crate) fn has_its_moment(&self, ticks: u32) -> bool {
+        let way = PACE_SPEED[Pace::Steady.index()] * ticks.cast_signed();
+        self.wades_within(way) || self.edge_calls_within(ticks)
     }
 
     /// What is special about a land, reckoned with our town.

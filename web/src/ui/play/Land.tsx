@@ -55,7 +55,7 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
 };
 
 /** What stands beside the number: what comes next, and when. */
-function nextTo(hud: Hud) {
+export function nextTo(hud: Hud) {
   const edge = edgeOf(hud);
   if (edge) {
     const { calls, out } = t.gauges.bloom.next;

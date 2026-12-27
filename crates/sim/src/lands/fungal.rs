@@ -93,12 +93,24 @@ impl Building {
 
 impl Sim {
     pub(crate) fn in_wood(&self) -> bool {
-        self.route.leg.biome.spec().gauge == Some(Gauge::Bloom)
+        self.route.leg.biome.spec().gauge == Some(Gauge::Bloom) && self.to_edge() > 0
+    }
+
+    /// Where the wood of this leg ends: at the end of the journey the valley begins right
+    /// behind its gate.
+    pub(crate) fn wood_ends(&self) -> i32 {
+        self.route.leg.end() - if self.route.last_leg() { GATE_BEFORE_END } else { 0 }
     }
 
     /// Units until we are out of it.
     fn to_edge(&self) -> i32 {
-        self.route.leg.end() - self.beast.x
+        self.wood_ends() - self.beast.x
+    }
+
+    /// The edge calls somebody, or will before so many ticks have passed.
+    pub(super) fn edge_calls_within(&self, ticks: u32) -> bool {
+        let way = PACE_SPEED[Pace::Steady.index()] * ticks.cast_signed();
+        self.in_wood() && self.to_edge() <= EDGE_CALLS + way && self.blooming().next().is_some()
     }
 
     /// So close to its edge that nothing else begins any more.

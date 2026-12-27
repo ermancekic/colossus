@@ -3,6 +3,7 @@ import { inDanger, isStill } from './danger';
 import { isDry } from './dunes';
 import { isHush } from './Hush';
 import { isWading } from './tide';
+import { isCalled } from './wood';
 
 /**
  * There is one place for something big below the belt, and this decides who has
@@ -103,8 +104,9 @@ export function forkWaits(
  * The fork stands on the belt as well, and there it hides nothing: in a fight on a
  * small screen once the way is chosen, and wherever the light gets those from the
  * shade, for as long as the fork can wait. `dawn`: it is the first of the morning.
+ * And once the wood calls somebody nothing hangs over the houses that is decided.
  */
 export function tokenIsEnough(hud: Hud, low: boolean, dawn: boolean): boolean {
   const chosen = (hud.route.fork?.choice ?? null) !== null;
-  return (low && inDanger(hud) && chosen) || ((isDry(hud) || dawn) && forkWaits(hud, true));
+  return (chosen && (isCalled(hud) || (low && inDanger(hud)))) || ((isDry(hud) || dawn) && forkWaits(hud, true));
 }

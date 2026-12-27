@@ -331,6 +331,44 @@ fn whoever_does_nothing_loses_all_of_them() {
 }
 
 #[test]
+fn on_the_last_leg_the_wood_ends_at_the_gate_and_calls_before_it() {
+    let mut sim = wood(1_600);
+    (sim.route.index, sim.route.next, sim.war.planned_for) = (LEGS - 1, None, LEGS - 1);
+    assert!(sim.route.last_leg());
+    blooming(&mut sim, 3);
+    let gate = sim.route.leg.end() - GATE_BEFORE_END;
+    let mut events = Vec::new();
+    while sim.beast.x < gate {
+        let calls = land(&sim).edge.filter(|edge| edge.calls_in == 0);
+        assert!(calls.is_none_or(|_| gate - sim.beast.x <= EDGE_CALLS));
+        events.extend(pass(&mut sim, 1));
+    }
+    assert_eq!((count(&events, |event| matches!(event, Event::WoodCalls { .. })), stayed(&events)), (1, 3));
+    assert!(land(&sim).over && !sim.wood_calls());
+}
+
+#[test]
+fn the_red_beast_asks_for_nobody_while_the_wood_does() {
+    let mut sim = wood(EDGE_CALLS / 1_000 + 700);
+    blooming(&mut sim, 3);
+    (sim.red.stage, sim.red.craving) = (3, 200);
+    let mut asked = 0;
+    while sim.beast.x < sim.route.leg.end() - 4_000 {
+        (sim.red.level, sim.red.since_deed) = (FULL, 0);
+        let events = pass(&mut sim, 1);
+        asked += count(&events, |event| matches!(event, Event::DemandsLife { .. }));
+        if events.iter().any(|event| matches!(event, Event::WoodCalls { .. })) {
+            sim.apply(&Command::Brace { on: true }).unwrap();
+        }
+    }
+    assert_eq!(asked, 0);
+    // In the next land it does so soon enough.
+    (sim.route.leg.biome, sim.route.leg.length) = (Biome::Meadow, sim.route.leg.length + 5_000_000);
+    let events = pass(&mut sim, CRAVING_WAITS + 5);
+    assert_eq!(count(&events, |event| matches!(event, Event::DemandsLife { .. })), 1);
+}
+
+#[test]
 fn whoever_is_called_listens_for_a_moment_even_beside_the_rope() {
     // So long there is time to hold on, and it costs no herbs.
     for late in [EDGE_LISTENS - 5, EDGE_LISTENS + 20] {

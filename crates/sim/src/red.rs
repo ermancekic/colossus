@@ -352,8 +352,10 @@ impl Sim {
         }
         match self.red.demand {
             None => {
-                // What happens among the houses has their eyes and hands, and a moment after.
-                let least = if self.houses_are_busy() { CRAVING_WAITS } else { 0 };
+                // What happens among the houses has their eyes and hands, and a moment after. And
+                // it asks for nothing that would still be open when the land wants all of us.
+                let busy = self.houses_are_busy() || self.has_its_moment(DEMAND_TICKS);
+                let least = if busy { CRAVING_WAITS } else { 0 };
                 self.red.craving = self.red.craving.saturating_sub(1).max(least);
                 if self.red.craving == 0 {
                     self.red.demand = Some(DEMAND_TICKS);

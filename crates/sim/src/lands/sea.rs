@@ -139,9 +139,9 @@ impl Sim {
         self.in_deep() || self.deep_ahead().is_some_and(|deep| deep.x - deep.half() - self.beast.x < DEEP_NEAR)
     }
 
-    /// In a deep, or so close to one that nobody dawdles any more.
-    pub(super) fn wades_soon(&self) -> bool {
-        self.in_deep() || self.deep_ahead().is_some_and(|deep| deep.x - deep.half() - self.beast.x < DEEP_CALLS)
+    /// In a deep, or less than so many units before one.
+    pub(super) fn wades_within(&self, units: i32) -> bool {
+        self.in_deep() || self.deep_ahead().is_some_and(|deep| deep.x - deep.half() - self.beast.x < units)
     }
 
     /// What a deep lets pass so many ticks from now.
