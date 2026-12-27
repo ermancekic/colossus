@@ -98,8 +98,7 @@ test('nobody is sent to a single land for grass or berries', () => {
     ...Object.values(t.remedies),
     ...Object.values(t.beast.about),
     ...Object.values(t.hints).map(({ text }) => text),
-    t.feedIt(true),
-    t.feedIt(false),
+    ...[true, false].flatMap((larder) => [true, false].map((grazes) => t.feedIt({ larder, grazes }))),
   ];
   for (const text of general) expect(text).not.toMatch(/Meadowlands|High Fells|[Bb]erries/);
 });

@@ -1780,8 +1780,11 @@ export const t = {
     return tears ? 'Slow down (W), or it breaks down.' : 'It is too tired to tear them.';
   },
   unchainHands: 'Builders strike them off.',
-  /** Rest only feeds it where something grows. */
-  feedIt: (grazes: boolean) => (grazes ? 'Feed it (F), or rest here (Q): there is grass.' : 'Feed it (F).'),
+  /** Rest only feeds it where something grows. `larder`: there is something in the stores. */
+  feedIt: ({ larder, grazes }: { larder: boolean; grazes: boolean }) => {
+    if (larder) return grazes ? 'Feed it (F), or rest here (Q): there is grass.' : 'Feed it (F).';
+    return grazes ? 'Rest here (Q): there is grass.' : 'We have nothing to give it.';
+  },
 
   /** The same while the beast lies there worn out: it cannot be told to rest or to walk. */
   remediesLying: {

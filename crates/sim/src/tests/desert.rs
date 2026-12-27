@@ -1031,6 +1031,17 @@ fn a_mirage_nobody_goes_for_fades_from_close_by_and_at_night() {
 }
 
 #[test]
+fn nothing_shimmers_behind_whoever_waits_by_the_road() {
+    for (beside, stays) in [(100, false), (200, true)] {
+        let mut sim = dunes(20_000, 0);
+        let site = mirage(&mut sim, 1_200);
+        let x = sim.route.site(site).unwrap().x;
+        sim.raise(Encounter::TheShip, x + beside * 1_000);
+        assert_eq!(sim.route.site(site).is_some(), stays, "{beside}");
+    }
+}
+
+#[test]
 fn heat_goes_beyond_the_border_and_fades_there() {
     let mut sim = dunes(20_000, 0);
     sim.lands.desert.heat = HEAT_FELLS;

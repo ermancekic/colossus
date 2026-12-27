@@ -1,7 +1,7 @@
 import { Fragment, useRef } from 'react';
 import type { Alert, AlertCode, Hud } from '../../generated/types';
 import type { Pointed, Selection } from '../../game/view-state';
-import { t, type LiftState } from '../../i18n';
+import { GOODS, t, type LiftState } from '../../i18n';
 import type { SaveError } from '../../save';
 import { useGame, useHud } from '../game';
 import { Bar } from '../parts/Bar';
@@ -104,6 +104,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     rises,
     helps,
     still,
+    larder,
     grazes,
     awake,
     lasts,
@@ -116,7 +117,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     dark,
     restful,
   } = useHud((hud) => {
-    const { load, war, beast, route, land, people } = hud;
+    const { load, war, beast, route, land, people, stores } = hud;
     return {
       lean: Math.sign(load.lean),
       aboard: war.aboard,
@@ -128,6 +129,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       rises: beast.motion === 'exhausted' ? Math.ceil(beast.motion_left / 10) * 10 : 0,
       helps: beast.helps,
       still: isStill(beast),
+      larder: stores.amounts[GOODS.indexOf('food')]! > 0,
       grazes: route.grass > 0,
       awake: land?.awake ?? false,
       lasts: beast.haste > (war.cart?.tears_in ?? 0),
@@ -184,7 +186,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
   const remedyOf = ({ code, level, subject, buildings }: Alert) => {
     if (code === 'attack') return t.war.remedy(armed, shakes);
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
-    if (code === 'beast_hungry') return t.feedIt(grazes && rises === 0);
+    if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 });
     if (code === 'stirring') return listening ?? lull ?? t.gauges.stir.remedy({ still, holds: bracing });
     if (code === 'heat') return dunes && (awake ? t.gauges.heat.remedyLying(dunes.limit) : t.gauges.heat.remedy(dunes));
     if (code === 'trapped') return t.gauges.heat.trapped.remedy({ inside: level > 2, still, dark });
