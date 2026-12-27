@@ -57,6 +57,15 @@ test('what was improved is called by its name, and is the first to be named when
   expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain('Lowell’s Longhouse goes into the fire.');
 });
 
+test('whoever loses a house with a name loses the sign as well', () => {
+  const lost = (kind: BuildingKind, name: string | null) =>
+    ({ ev: 'building_lost', id: 1, kind, name, x: 0, level: 0, thrown: true, back: [0, 0, 0, 0] }) as const;
+  expect(t.events.building_lost([lost('house', 'Lowell')], 'Bramble')).toBe('Lost: Lowell’s Longhouse, sign and all.');
+  expect(t.events.building_lost([lost('house', null)], 'Bramble')).toBe('Lost: House.');
+  const two = [lost('house', 'Lowell'), lost('tent', null)];
+  expect(t.events.building_lost(two, 'Bramble')).toBe('Lost: Lowell’s Longhouse and Tent.');
+});
+
 test('a warning calls a building by its name, and says what becomes of a lift', () => {
   const windlass = { kind: 'lift', name: 'Primrose' } as const;
   const one = { ...FACTS, count: 1 };
