@@ -122,8 +122,11 @@ fn sensible_play_reaches_the_valley() {
 
 #[test]
 fn a_town_without_guards_is_battered_but_survives_the_early_attacks() {
-    let halfway: Vec<u32> = (0..20).map(|seed| journey(seed, Some(Pilot::unguarded())).halfway).collect();
-    assert!(halfway.iter().filter(|people| **people >= 5).count() >= 15, "{halfway:?}");
+    // Twenty would be too few: every change of a rule deals the cards anew.
+    let halfway: Vec<u32> = journeys(100, Pilot::unguarded).iter().map(|report| report.halfway).collect();
+    let lives = halfway.iter().filter(|people| **people >= 5).count();
+    // About 87 of 100 still have five people by then.
+    assert!(lives >= 78, "{lives} of 100: {halfway:?}");
 }
 
 #[test]
