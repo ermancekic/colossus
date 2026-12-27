@@ -242,7 +242,7 @@ impl Sim {
         self.phase_guests();
         self.stores.watch(self.tick);
         self.full_told = self.full_told.saturating_sub(1);
-        if self.people.is_empty() && self.outcome.is_none() {
+        if self.nobody_left() && self.outcome.is_none() {
             self.finish(OutcomeKind::Abandoned);
         }
         self.write_frame();

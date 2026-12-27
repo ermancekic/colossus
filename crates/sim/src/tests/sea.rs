@@ -390,6 +390,29 @@ fn whoever_is_hooked_comes_back_when_the_heron_falls_and_is_gone_when_it_gets_aw
 }
 
 #[test]
+fn it_is_not_over_while_the_last_of_us_sits_in_a_basket() {
+    for falls in [true, false] {
+        let mut sim = sea(5_000, 0);
+        let id = heron(&mut sim, FoeKind::Heron, 60);
+        let last = sim.people.remove(0);
+        sim.people.clear();
+        sim.lands.sea.catch_for_test(id, last);
+        pass(&mut sim, 40);
+        assert!(sim.outcome.is_none() && sim.war.foe(id).is_some());
+        if falls {
+            sim.strike(id, 99, None);
+            pass(&mut sim, 1);
+            assert!(sim.outcome.is_none() && sim.people.len() == 1);
+        } else {
+            sim.war.foe_mut(id).unwrap().aim = Aim::Flee;
+            until(&mut sim, |event| matches!(event, Event::PersonLost { loss: Loss::Taken, .. }));
+            pass(&mut sim, 1);
+            assert_eq!(sim.outcome.as_ref().map(|outcome| outcome.kind), Some(OutcomeKind::Abandoned));
+        }
+    }
+}
+
+#[test]
 fn a_stomp_makes_a_wave_that_topples_whoever_stands_on_stilts() {
     let mut sim = sea(5_000, 0);
     let (near, far) = (heron(&mut sim, FoeKind::Heron, 200), heron(&mut sim, FoeKind::Heron, -90));

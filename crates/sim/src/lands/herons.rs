@@ -195,6 +195,11 @@ impl Sim {
         all.map(|(_, person)| Person { id: person.id, name: person.name() }).collect()
     }
 
+    /// Nobody is here any more, and nobody sits in a basket who could still come back.
+    pub(crate) fn nobody_left(&self) -> bool {
+        self.people.is_empty() && self.lands.sea.baskets.is_empty()
+    }
+
     /// Whoever sat in the basket of one that has got away.
     pub(crate) fn carried_off(&mut self) {
         let all = std::mem::take(&mut self.lands.sea.baskets);
