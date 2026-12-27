@@ -44,9 +44,12 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
 });
 
 test('lose everybody, read their names and set out again', async ({ page }) => {
-  // Without a player nobody lives for long, though sometimes the beast dies first.
-  const defeat = firstOf(['nobody 2', 'nobody 4', 'nobody 6'], (seed) =>
-    sceneAfter(beginning(seed), 'abandoned', 30, ends('abandoned')),
+  // Without a player nobody lives for long, but most of the time the beast dies first. Not in
+  // these worlds, and one of them is left whatever the balance: `colossus list "tut nichts"`.
+  const worlds = [79, 115, 5, 4, 29, 43, 55, 83, 85];
+  const defeat = firstOf(
+    worlds.map((world) => `bot-${world}`),
+    (seed) => sceneAfter(beginning(seed), 'abandoned', 30, ends('abandoned')),
   );
   await playFile(page, defeat);
   await expect(page.getByRole('heading', { name: 'Nobody' })).toBeVisible();
