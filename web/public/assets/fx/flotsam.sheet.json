@@ -1,0 +1,177 @@
+{
+  "frames": [
+    {
+      "filename": "fx/flotsam thing_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 16
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "fx/flotsam thing_1",
+      "frame": {
+        "x": 24,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 16
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "fx/flotsam thing_2",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 16
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "fx/flotsam thing_3",
+      "frame": {
+        "x": 72,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 16
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "fx/flotsam thing_4",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 16
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "fx/flotsam thing_5",
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 16
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "flotsam.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 144,
+      "h": 16
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "thing",
+        "from": 0,
+        "to": 5,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "thing",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 12,
+      "y": 11
+    }
+  }
+}

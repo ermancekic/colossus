@@ -47,7 +47,7 @@ import { HEAT_STEPS } from '../generated/layout';
 import type { SaveError } from '../save';
 import { format as f, type Goods } from './format';
 import { fever } from './fever';
-import { capital, gauges, lands, marks, reasonsOfLand, siteName } from './lands';
+import { capital, gauges, lands, marks, reasonsOfLand, siteName, type DeepFacts } from './lands';
 import { fireside, hours, lights, skies, weather } from './sky';
 import { aftermath, deedsOfTheRoad, endings, tales } from './tales';
 
@@ -135,6 +135,12 @@ const improved: Partial<Record<BuildingKind, Better>> = {
       `${f.number(b.slots)} keepers for the beast, and three beds for the sick and the wounded. As long as a keeper is there, the sick get well without herbs.`,
     gain: () => 'Three beds apart from the healthy. The sick get well there without herbs, and nobody else catches it.',
     catch: 'As long as somebody lies there, one keeper is missing from the beast.',
+  },
+  store: {
+    name: 'Tarred Store',
+    effect: (b) => `Room for ${f.number(b.storage)} more goods, and no water gets in.`,
+    gain: () => 'Whatever is in there stays dry in every deep of the Shallow Sea.',
+    catch: 'Tar burns twice as fast.',
   },
 };
 
@@ -266,6 +272,9 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   nursed: (names, several) => `${names} ${several ? 'stay' : 'stays'} with the sister.`,
   came_in_spring: (names) => `${names} came after us in spring.`,
   stayed: (names) => `${names} stayed behind, and looked happy.`,
+  drowned: (names, several) => `The sea has ${names}. ${several ? 'They were' : 'It was'} too far from the rope.`,
+  taken: (names, several) =>
+    `The Herons have ${names}. ${several ? 'They' : 'Somebody'} waved until the haze took them.`,
 };
 /** Of whoever has gone to one of our dead. */
 const wentTo = (name: string) => `went to ${name}`;
@@ -283,6 +292,8 @@ const foes: Record<FoeKind, readonly [one: string, more: string]> = {
   ringer: ['Ringer', 'Ringers'],
   dry: ['Dry', 'Dry'],
   host: ['Host', 'Hosts'],
+  heron: ['Heron', 'Herons'],
+  old_heron: ['Old Heron', 'Old Herons'],
 };
 
 /** Who is in bloom because of the same thing. */
@@ -576,6 +587,38 @@ const events: EventTexts = {
   dead_gets_up: ([e]) => `${e!.name} gets up, smiling.`,
   friend_among_them: ([e]) => `${e!.name} is with them, and has saved us a place.`,
   beast_dreams: ([e], beast) => `${beast} dreams, and walks where it likes: ${f.span(e!.ticks)}.`,
+  deep_begins: ([e]) =>
+    e!.over > 0 ? `We wade into a deep, ${f.percent(e!.over)} too heavy.` : 'We wade into a deep, and it lets us pass.',
+  wave: (list) => {
+    const taken = list.reduce<Goods>((sum, e) => sum.map((amount, i) => amount + e.goods[i]!) as Goods, [0, 0, 0, 0]);
+    const names = list.flatMap((e) => e.names);
+    // Whoever has gone overboard is told of by name anyway.
+    if (taken.some((amount) => amount > 0)) return `The wave takes ${f.goods(taken, goods)}.`;
+    return names.length > 0 || list.some(({ hurt }) => hurt > 0)
+      ? 'The wave goes over everything that stands low.'
+      : 'A wave rolls past below our planks.';
+  },
+  deep_ends: ([e]) =>
+    e!.dry
+      ? 'We are out of the deep, and our feet are dry.'
+      : e!.goods.some((amount) => amount > 0)
+        ? `We are out of the deep. It keeps ${f.goods(e!.goods, goods)}.`
+        : 'We are out of the deep, and dripping.',
+  swims: (list) =>
+    `${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'are' : 'is'} in the water, and can swim for ${f.span(list[0]!.ticks)}.`,
+  herons_stay: ([e]) =>
+    e!.ashore
+      ? 'The Herons stop at the shore. On land they are only very tall.'
+      : 'The Herons stop at the edge of the deep. Their stilts are not long enough.',
+  hooked: ([e]) => `A hook has got ${e!.name}, who now sits in a basket and waves.`,
+  basket_spills: ([e]) => {
+    const { names, found } = e!;
+    const lost = found && `${found} sat in the basket, too, lost for so long, and asks who has the bed now.`;
+    const fallen =
+      names.length > 0 &&
+      `${f.list(names)} ${names.length > 1 ? 'fall' : 'falls'} out of the basket and into the water.`;
+    return [fallen, lost].filter(Boolean).join(' ');
+  },
   day_turns: ([e], beast) => hours.slept(beast, e!.sleepless),
   weather_sighted: ([e]) => `${skies[e!.kind].name} on the road ahead: ${f.span(e!.ticks)}.`,
   weather_begins: ([e]) => skies[e!.kind].begins,
@@ -648,6 +691,8 @@ const FATES: Record<Loss, Fate> = {
   nursed: 'fever',
   came_in_spring: 'fever',
   stayed: 'heart',
+  drowned: 'road',
+  taken: 'foes',
 };
 const peopleHelp: Record<Fate, string> = {
   hunger: 'Send for food before the stores are empty. A Moss Garden feeds the town where nothing grows.',
@@ -686,6 +731,7 @@ function lessons(cause: Downfall | null, { book, passed = [] }: Outcome['record'
     ruins: (legs) => legs.every(({ clean }) => clean),
     desert: (legs) => legs.every(({ clean }) => clean),
     fungal: (legs) => legs.every(({ clean }) => clean),
+    sea: (legs) => legs.every(({ clean }) => clean),
   };
   const told = Map.groupBy(ways, ({ biome }) => biome);
   // What is said with a smile in the valley is not said over graves.
@@ -745,6 +791,9 @@ export interface AlertFacts {
   edge: { count: number; calls: string | null } | null;
   /** Whoever is among the houses only wants to put an arm around us. */
   hosts: boolean;
+  /** The deep ahead or the one we are in, and how long whoever it is about can still swim. */
+  deep: DeepFacts | null;
+  swims: string | null;
   /** There is danger, and room for one short line only. */
   brief: boolean;
 }
@@ -1008,6 +1057,8 @@ export const t = {
       ringer: 'The Ringer!',
       dry: 'The Dry are up!',
       host: 'Somebody hums!',
+      heron: 'Herons!',
+      old_heron: 'The Old Heron!',
     } satisfies Record<FoeKind, string>,
     /** What they are, for whoever has the time to ask. */
     about: {
@@ -1023,6 +1074,10 @@ export const t = {
       ringer: 'The last night watchman. He strikes nobody, but his bell wakes the whole city.',
       dry: 'They stopped in the shade and stayed one more day. They drink what we have, and the light turns them to dust.',
       host: 'They lived here before us, and they are so glad to see us. They sit down beside somebody and put an arm around them. If one dies up here, it goes up in a cloud.',
+      heron:
+        'Robbers of the shore on stilts as high as masts. Their hooks fish in whatever stands highest: goods, roofs, and whoever is up there. Spears do not reach them, but they do not follow us into a deep.',
+      old_heron:
+        'She has done this for longer than anybody. Whoever her hook gets sits in the basket on her back, and some have been sitting there for a long time.',
     } satisfies Record<FoeKind, string>,
     /** All that can be seen of them in the dark, and what little can be said about it. */
     torches: (ahead: boolean) => (ahead ? 'Torches on the road ahead.' : 'Torches behind us.'),
@@ -1074,6 +1129,10 @@ export const t = {
           return t.war.thirst({ lies, still: true, dark, shaded: true, aboard: true, armed });
         case 'host':
           return ahead ? 'Stomp (C) while they are down there.' : 'Not up here. Shake them off (G).';
+        case 'heron':
+          return 'Stomp (C). The wave breaks their stilts.';
+        case 'old_heron':
+          return 'Stomp (C) twice, and her stilts break.';
         case 'wyrm':
           return 'Toss it (V) when it rears back.';
       }
@@ -1198,6 +1257,9 @@ export const t = {
       healed: (_, count) => (count > 0 ? `${f.number(count)} well again` : 'all well again'),
       beast_fed: () => 'the beast eats its fill',
       dream: (time) => `it walks as it likes: ${time}`,
+      tide: () => 'every deep lets 10% more pass',
+      chair: () => 'a very heavy chair',
+      swell: () => 'a wave goes over us',
     } satisfies Record<Gift, (time: string, count: number) => string>,
     /** The beast pays with what it does not have. */
     perils: {
@@ -1368,6 +1430,7 @@ export const t = {
     watch: 'sitting with somebody ill',
     hold: 'holding somebody',
     listen: 'listening to the wood',
+    swim: 'swimming',
   } satisfies Record<Doing, string>,
 
   thoughts: {
@@ -1495,6 +1558,7 @@ export const t = {
       too_fast: 'We are too fast for anybody to climb down. Slow (W) or rest (Q).',
       rag: 'They see the yellow rag, and nobody climbs up.',
       heat: `It is too hot. Nobody climbs down above ${f.percent(HEAT_STEPS[3])}.`,
+      deep: 'Nobody pushes off so close to a deep.',
     } satisfies Record<Exclude<Hindrance, 'no_hands'>, string>,
     /** What all the gatherers are doing instead. */
     absent: (list: readonly Absent[]) => {
@@ -1807,6 +1871,15 @@ export const t = {
       if (brief || !edge) return briefly;
       return edge.calls === null ? calls(edge.count) : soon(edge.count, edge.calls);
     },
+    deep: ({ deep, brief }) => {
+      const { ahead, inside, briefly } = gauges.draft.worry;
+      if (brief || !deep) return briefly;
+      return deep.time === null ? inside(deep) : ahead(deep);
+    },
+    swims: ({ person, swims, brief }) => {
+      const { worry, briefly } = gauges.draft.swims;
+      return brief || !person || !swims ? briefly : worry(person, swims);
+    },
   } satisfies Record<AlertCode, (facts: AlertFacts) => string>,
 
   /** What brings a worn out beast to its feet sooner. */
@@ -1839,7 +1912,18 @@ export const t = {
   } satisfies Record<
     Exclude<
       AlertCode,
-      'no_lift' | 'beast_hungry' | 'stirring' | 'heat' | 'trapped' | 'chained' | 'no_beds' | 'ill' | 'caps' | 'edge'
+      | 'no_lift'
+      | 'beast_hungry'
+      | 'stirring'
+      | 'heat'
+      | 'trapped'
+      | 'chained'
+      | 'no_beds'
+      | 'ill'
+      | 'caps'
+      | 'edge'
+      | 'deep'
+      | 'swims'
     >,
     string
   >,
@@ -1963,6 +2047,14 @@ export const t = {
     bloom: {
       title: 'Somebody is in bloom',
       text: 'They want for nothing: no food, no sleep, and they work faster. They do not fight, though. At its edge the wood will call them. Then hold on (X), and do not stop.',
+    },
+    deep: {
+      title: 'A deep lies ahead',
+      text: 'It weighs us: what is above its mark the waves take from everything that stands low. Throw something overboard, wait for the ebb (Q), or keep your goods on a high deck. In there hold on (X), and do not stop.',
+    },
+    heron: {
+      title: 'Robbers on stilts',
+      text: 'Their hooks reach whatever stands highest. No spear gets at them, but a stomp (C) makes a wave that breaks their stilts, and they do not follow us into a deep.',
     },
     behind: {
       title: 'Somebody cannot keep up',
@@ -2218,6 +2310,8 @@ export const t = {
       nursed: 'stayed with the sister',
       came_in_spring: 'came over the pass in spring',
       stayed: 'stayed behind',
+      drowned: 'drowned',
+      taken: 'carried off by the Herons',
     } satisfies Record<Loss, string>,
     /** What became of somebody. `book`: all the names, among them that of whoever they have gone to. */
     fate: ({ fate, to, leg }: Named, book: readonly Named[]): string => {

@@ -25,6 +25,7 @@ import { Light } from './light/light';
 import { Mist } from './light/mist';
 import { setMoonlight } from './light/moonlight';
 import { Shade } from './light/shade';
+import { Water } from './light/water';
 import { Motes } from './light/motes';
 import { Snow } from './light/snow';
 import { WeatherView } from './light/weather';
@@ -111,6 +112,7 @@ export async function createWorld(
   const downfall = new Downfall();
   const mist = new Mist(textures.one(fx.flake).source);
   const shade = new Shade(textures.one(fx.flake).source);
+  const water = new Water(textures);
   const lamps = new Lamps(hours, textures.one(fx.flake));
   const omens = new Omens(textures, lamps.view);
   const marks = new EdgeMarks(textures);
@@ -123,6 +125,8 @@ export async function createWorld(
     shade.view,
     behind,
     beastPlace,
+    water.wading,
+    water.view,
     front,
     land.front,
     land.fog,
@@ -159,7 +163,8 @@ export async function createWorld(
     mist.fit(camera);
     omens.fit(camera);
     lamps.fit(camera);
-    for (const layer of [shade.view, behind, front, air, shine, signs]) layer.scale.set(camera.zoom);
+    for (const layer of [shade.view, behind, water.wading, water.view, front, air, shine, signs])
+      layer.scale.set(camera.zoom);
     if (!playing) return;
     playing.beast.fit(camera);
     // Every plane takes its new place at once, without any time passing.
@@ -168,7 +173,7 @@ export async function createWorld(
   };
   /** What stands on the walking line goes along with the camera. */
   const follow = () => {
-    for (const layer of [shade.view, behind, beastPlace, front, air, shine, signs])
+    for (const layer of [shade.view, behind, beastPlace, water.wading, water.view, front, air, shine, signs])
       layer.position.set(camera.centerX, camera.groundY);
   };
   const watcher = new ResizeObserver(([entry]) => {
@@ -275,7 +280,16 @@ export async function createWorld(
   };
 
   const createScene = (beast: Beast, moment: Moment): Scene => ({
-    layers: { town: beast.town, aboveTown: beast.aboveTown, behind, front, air, shine, signs },
+    layers: {
+      town: beast.town,
+      aboveTown: beast.aboveTown,
+      behind,
+      front,
+      wading: water.wading,
+      air,
+      shine,
+      signs,
+    },
     textures,
     back: beast,
     beast,
@@ -304,6 +318,7 @@ export async function createWorld(
     weather,
     lamps,
     shade,
+    water,
     groundX: (worldX) => onGround(worldX, moment.beastX, camera.zoom),
     pointer,
     jolt,
@@ -347,6 +362,7 @@ export async function createWorld(
     breath.update(moment);
     const beast = new Beast(textures, moment, { tide, breath, weather, shade });
     beast.fit(camera);
+    water.reset(beast.picture);
     beastPlace.addChild(beast.view);
     const life = createLife(createScene(beast, moment), session);
     playing = { session, beast, moment, life, yielding: 0, forget: session.onEvents(beast.hear) };
@@ -466,6 +482,10 @@ export async function createWorld(
     setVeil(weather, moment.clock, calm ? 0 : SWIMS * shade.swelter);
     land.swelter = shade.swelter;
     attempt('beast', () => beast.update(moment, pointer(), calm, hud));
+    attempt('water', () => {
+      water.update(moment, camera, beast.thrust, beast.hooves, calm);
+      beast.wades = water.wet(0) ? water.level : 0;
+    });
     // Under the Red Colossus the ground trembles at every step.
     const tremor = 1 + 1.6 * tide.reign;
     if (beast.impact > 0) jolt(Math.min(1, beast.impact * tremor));

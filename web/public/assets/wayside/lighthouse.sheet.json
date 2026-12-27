@@ -1,0 +1,285 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/lighthouse turn_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse turn_2",
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse turn_3",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse turn_4",
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse empty_1",
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse empty_2",
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse empty_3",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse empty_4",
+      "frame": {
+        "x": 560,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/lighthouse dark_1",
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 200
+      },
+      "duration": 380
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "lighthouse.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 720,
+      "h": 200
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "turn",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "empty",
+        "from": 4,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "dark",
+        "from": 8,
+        "to": 8,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "lamp",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "roof",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "tower",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "paint",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "window",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "gallery",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "base",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "braid",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 40,
+      "y": 200
+    }
+  }
+}

@@ -1,0 +1,562 @@
+{
+  "frames": [
+    {
+      "filename": "foes/old-heron stride_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 380
+    },
+    {
+      "filename": "foes/old-heron stride_1",
+      "frame": {
+        "x": 88,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes/old-heron stride_2",
+      "frame": {
+        "x": 176,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 320
+    },
+    {
+      "filename": "foes/old-heron stride_3",
+      "frame": {
+        "x": 264,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 380
+    },
+    {
+      "filename": "foes/old-heron stride_4",
+      "frame": {
+        "x": 352,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes/old-heron stride_5",
+      "frame": {
+        "x": 440,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 320
+    },
+    {
+      "filename": "foes/old-heron reach_0",
+      "frame": {
+        "x": 528,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 520
+    },
+    {
+      "filename": "foes/old-heron reach_1",
+      "frame": {
+        "x": 616,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 130
+    },
+    {
+      "filename": "foes/old-heron reach_2",
+      "frame": {
+        "x": 704,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes/old-heron reach_3",
+      "frame": {
+        "x": 792,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 400
+    },
+    {
+      "filename": "foes/old-heron haul_0",
+      "frame": {
+        "x": 880,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 300
+    },
+    {
+      "filename": "foes/old-heron haul_1",
+      "frame": {
+        "x": 968,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 280
+    },
+    {
+      "filename": "foes/old-heron haul_2",
+      "frame": {
+        "x": 1056,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 340
+    },
+    {
+      "filename": "foes/old-heron hurt_0",
+      "frame": {
+        "x": 1144,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 260
+    },
+    {
+      "filename": "foes/old-heron topple_0",
+      "frame": {
+        "x": 1232,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 340
+    },
+    {
+      "filename": "foes/old-heron topple_1",
+      "frame": {
+        "x": 1320,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 220
+    },
+    {
+      "filename": "foes/old-heron topple_2",
+      "frame": {
+        "x": 1408,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 150
+    },
+    {
+      "filename": "foes/old-heron topple_3",
+      "frame": {
+        "x": 1496,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 120
+    },
+    {
+      "filename": "foes/old-heron topple_4",
+      "frame": {
+        "x": 1584,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 240
+    },
+    {
+      "filename": "foes/old-heron topple_5",
+      "frame": {
+        "x": 1672,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 360
+    },
+    {
+      "filename": "foes/old-heron dead_0",
+      "frame": {
+        "x": 1760,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 256
+      },
+      "duration": 1500
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "old-heron.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1848,
+      "h": 256
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "stride",
+        "from": 0,
+        "to": 5,
+        "direction": "forward"
+      },
+      {
+        "name": "reach",
+        "from": 6,
+        "to": 9,
+        "direction": "forward"
+      },
+      {
+        "name": "haul",
+        "from": 10,
+        "to": 12,
+        "direction": "forward"
+      },
+      {
+        "name": "hurt",
+        "from": 13,
+        "to": 13,
+        "direction": "forward"
+      },
+      {
+        "name": "topple",
+        "from": 14,
+        "to": 19,
+        "direction": "forward"
+      },
+      {
+        "name": "dead",
+        "from": 20,
+        "to": 20,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "far stilt",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "behind: smear, falling anchor",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "mantle",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "basket",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "near stilt and leg",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "body and shawl",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "anchor",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "head, hands, water",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 44,
+      "y": 256
+    }
+  }
+}

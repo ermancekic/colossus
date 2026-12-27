@@ -26,7 +26,7 @@ pub const WAVES_AT: [i32; 3] = [220, 480, 740];
 /// Whoever stands or dawdles there gets another one after so many ticks.
 pub const WAVE_AGAIN: u32 = 80;
 /// An encounter stands so far beyond the end of one, at least.
-pub const TALE_AFTER_DEEP: i32 = 60_000;
+pub const TALE_AFTER_DEEP: i32 = 200_000;
 /// Nobody sets out in a boat so close to a deep, units before it.
 pub const DEEP_NEAR: i32 = 60_000;
 
@@ -62,6 +62,8 @@ pub const HERON_WALK: i32 = 3_400;
 /// How high its basket hangs, and how far ahead of what it wants it stands.
 pub const HERON_HEIGHT: i32 = 200_000;
 pub const HERON_ARM: i32 = 34_000;
+/// Units between two of them on the way to us.
+pub const HERON_GAP: i32 = 64_000;
 /// Ticks between the first steps of two of them.
 pub const HERON_APART: i32 = 45;
 /// Ticks the hook goes out, when it has got something, and how long it takes to haul it in.

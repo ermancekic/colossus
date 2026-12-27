@@ -17,6 +17,7 @@ import type { FirstLight } from './light/first-light';
 import type { Hours } from './light/hours';
 import type { Lamps } from './light/lamps';
 import type { Shade } from './light/shade';
+import type { Water } from './light/water';
 import type { WeatherView } from './light/weather';
 import type { Omens } from './red/omens';
 import type { Tide } from './red/tide';
@@ -36,6 +37,8 @@ export interface SceneLayers {
    */
   readonly behind: Container;
   readonly front: Container;
+  /** Between the beast and the surface of the water: whoever swims, and whoever stands in it on stilts. Same space as `front`. */
+  readonly wading: Container;
   /** In front of everything else in the world, same space as `front`. */
   readonly air: Container;
   /** What shines by itself, over the darkness of every night. Same space as `front`. */
@@ -143,6 +146,8 @@ export interface Scene {
   readonly lamps: Lamps;
   /** Where the sun does not reach, by day in the Dune Sea. */
   readonly shade: Shade;
+  /** The Shallow Sea, and how high something floats in it. */
+  readonly water: Water;
   /** For mouse buttons and the pointer's look. */
   readonly canvas: HTMLCanvasElement;
   /** Position in `behind`, `front` and `air` for a world position, snapped to screen pixels. */

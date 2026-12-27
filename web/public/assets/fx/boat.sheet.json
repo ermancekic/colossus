@@ -1,0 +1,171 @@
+{
+  "frames": [
+    {
+      "filename": "fx/boat row_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 26,
+        "h": 14
+      },
+      "duration": 240
+    },
+    {
+      "filename": "fx/boat row_2",
+      "frame": {
+        "x": 26,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 26,
+        "h": 14
+      },
+      "duration": 180
+    },
+    {
+      "filename": "fx/boat row_3",
+      "frame": {
+        "x": 52,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 26,
+        "h": 14
+      },
+      "duration": 200
+    },
+    {
+      "filename": "fx/boat row_4",
+      "frame": {
+        "x": 78,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 26,
+        "h": 14
+      },
+      "duration": 220
+    },
+    {
+      "filename": "fx/boat empty_0",
+      "frame": {
+        "x": 104,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 26,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 26,
+        "h": 14
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "boat.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 130,
+      "h": 14
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "row",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "empty",
+        "from": 4,
+        "to": 4,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "tail",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "hull",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "oar",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 13,
+      "y": 11
+    }
+  }
+}

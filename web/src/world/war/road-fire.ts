@@ -63,6 +63,7 @@ const NEAR = -430;
 
 interface Row {
   readonly box: Container;
+  readonly y: number;
   readonly tiles: readonly Sprite[];
   readonly late: number;
   readonly frame: number;
@@ -113,6 +114,8 @@ export class RoadFire {
   readonly #sparks: Specks<Bit>;
   /** World position, `NaN` while there is none. */
   #x = NaN;
+  /** Rows of water under it. The wood drifts, and burns all the same. */
+  #up = 0;
   #age = 0;
   /** Milliseconds it still stands, and since it has gone down. */
   #left = 0;
@@ -156,7 +159,6 @@ export class RoadFire {
 
     this.#rows = ROWS.map(({ y, tiles, late, frame }) => {
       const box = (y < 0 ? layers.behind : layers.front).addChild(new Container({ visible: false }));
-      box.y = y;
       const sprites = Array.from({ length: tiles }, (_, i) => {
         const tile = box.addChild(new Sprite());
         tile.anchor.set(0.5, 1);
@@ -165,7 +167,7 @@ export class RoadFire {
         if (i === 0) tile.scale.x = -1;
         return tile;
       });
-      return { box, tiles: sprites, late, frame };
+      return { box, y, tiles: sprites, late, frame };
     });
     this.#torch = clipOf(textures, foeArt.torch, 'turn');
     const log = textures.tag(peopleExtras.load, 'wood')[0]!;
@@ -197,8 +199,8 @@ export class RoadFire {
 
   /** The flames have caught somebody at `x`. */
   burnt(count: number, x: number): void {
-    this.#bursts.sparks(x, -10, 10 + 6 * Math.min(4, count), 120);
-    this.#bursts.embers(x, -14, 18, 8);
+    this.#bursts.sparks(x, -10 - this.#up, 10 + 6 * Math.min(4, count), 120);
+    this.#bursts.embers(x, -14 - this.#up, 18, 8);
   }
 
   update(moment: Moment, step: number): void {
@@ -226,6 +228,7 @@ export class RoadFire {
     }
     const x = this.#x - beastX;
     const burns = this.#left > 0;
+    this.#up = this.#scene.water.surface(x, true);
     const heat = burns
       ? smoothstep(THROWN_MS, THROWN_MS + 2 * CATCHES_MS, this.#age) * smoothstep(0, 1.6 * SINKS_MS, this.#left)
       : 0;
@@ -257,7 +260,7 @@ export class RoadFire {
       sprite.visible = burns && !this.#leapt && part > 0 && this.#age < THROWN_MS;
       if (!sprite.visible) continue;
       const top = this.#scene.back.surface(from) - 12;
-      const y = lerp(top, -3, part * part) - ARC * 4 * part * (1 - part);
+      const y = lerp(top, -3 - this.#up, part * part) - ARC * 4 * part * (1 - part);
       sprite.position.set(Math.round(lerp(from, x + to, part)), Math.round(y));
       if (torch) {
         sprite.texture = frameAt(this.#torch, clock);
@@ -270,19 +273,19 @@ export class RoadFire {
   #leap(x: number): void {
     this.#leapt = true;
     const { omens } = this.#scene;
-    omens.wave.start('warmth', x, -LIGHT_HEIGHT);
+    omens.wave.start('warmth', x, -LIGHT_HEIGHT - this.#up);
     this.#scene.jolt(0.7);
-    this.#bursts.sparks(x, -30, 34, 190);
+    this.#bursts.sparks(x, -30 - this.#up, 34, 190);
     for (let i = 0; i < 46; i++) this.#spark(1.6);
   }
 
   #show(clock: number, step: number): void {
     const there = !Number.isNaN(this.#x);
-    for (const { box, tiles, late, frame } of this.#rows) {
+    for (const { box, y, tiles, late, frame } of this.#rows) {
       const age = this.#age - THROWN_MS - late;
       box.visible = there && (age > 0 || this.#left === 0);
       if (!box.visible) continue;
-      box.x = this.#scene.groundX(this.#x);
+      box.position.set(this.#scene.groundX(this.#x), y - this.#up);
       const sinks = SINKS_MS - this.#left - late;
       const clips = age < CATCHES_MS ? this.#light : sinks > 0 ? this.#die : this.#burn;
       const shown = clips.wall;
@@ -314,9 +317,10 @@ export class RoadFire {
   #shine(x: number, heat: number, clock: number): void {
     const flicker = this.#scene.calm ? 0.95 : 0.9 + 0.06 * Math.sin(clock * 0.019) + 0.05 * Math.sin(clock * 0.0083);
     const strength = Math.round(heat * flicker * 40) / 40;
-    this.#onLand.shine(this.#scene.groundX(this.#x), -LIGHT_HEIGHT, 0.6 * strength);
-    this.#scene.lamps.shine(x, -LIGHT_HEIGHT, REACH_NIGHT, FIRE, strength);
-    this.#onFur.shine(Math.round(x), -LIGHT_HEIGHT - 26, 1.35 * strength);
+    const y = -LIGHT_HEIGHT - this.#up;
+    this.#onLand.shine(this.#scene.groundX(this.#x), y, 0.6 * strength);
+    this.#scene.lamps.shine(x, y, REACH_NIGHT, FIRE, strength);
+    this.#onFur.shine(Math.round(x), y - 26, 1.35 * strength);
   }
 
   /** Smoke climbs, lies down over the sky behind us and thins out long after the flames. */
@@ -344,7 +348,7 @@ export class RoadFire {
     const spark = this.#sparks.take();
     spark.life = between(1500, 4200);
     spark.x = this.#x + between(-0.9, 0.9) * HALF;
-    spark.y = between(-60, -8) * Math.min(1, force);
+    spark.y = between(-60, -8) * Math.min(1, force) - this.#up;
     spark.vx = between(-26, 16) * force;
     spark.vy = between(-120, -46) * force;
     spark.seed = Math.random() * 100;
@@ -399,7 +403,7 @@ export class RoadFire {
         }
         flame.visible = true;
         flame.texture = frameAt(this.#flame, clock + scatter(foe.id) * 900);
-        flame.position.set(Math.round(foe.x), 4);
+        flame.position.set(Math.round(foe.x), 4 - this.#up);
         count++;
       }
     }

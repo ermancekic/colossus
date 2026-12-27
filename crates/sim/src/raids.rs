@@ -212,6 +212,8 @@ impl Sim {
             self.friend_among_them();
         }
         let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
+        let stilts = foes.iter().any(|party| party.kind.spec().stilts);
+        let ahead = if stilts { self.wet_side(ahead, ticks) } else { ahead };
         // The earth trembles before the wyrm, by night as well.
         let dark = !self.sees_foes() && foes.iter().all(|party| party.kind != FoeKind::Wyrm);
         let told = if dark { Vec::new() } else { foes.clone() };
@@ -445,6 +447,9 @@ impl Sim {
             self.war.wave = Some(wave);
             return;
         }
+        if wave.foes.iter().any(|party| party.kind.spec().stilts) {
+            wave.ahead = self.wet_side(wave.ahead, 0);
+        }
         let led = raid.leader.is_some_and(|id| self.war.foe(id).is_some());
         let leader = raid.leader.filter(|_| led);
         self.war.raid = Some(Raid { age: 0, size: fighters, leader, ..raid });
@@ -476,7 +481,9 @@ impl Sim {
         let side = if ahead { 1 } else { -1 };
         // From behind they have to catch up with the beast, so they begin closer.
         let distance = if ahead { FOE_FROM } else { FOE_BEHIND };
-        let from = self.beast.x + side * (distance + file * FOE_GAP + self.rng.range((0, 9)) * 1_000);
+        // On stilts everybody needs more room.
+        let gap = if kind.spec().stilts { HERON_GAP } else { FOE_GAP };
+        let from = self.beast.x + side * (distance + file * gap + self.rng.range((0, 9)) * 1_000);
         // Nobody steps onto the road out of the flames.
         let from = if self.road_fire.left > 0 && !ahead { from.min(self.road_fire.edge()) } else { from };
         let post = match kind {

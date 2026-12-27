@@ -1,0 +1,163 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/great-back rise_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 80
+      },
+      "duration": 700
+    },
+    {
+      "filename": "wayside/great-back rise_2",
+      "frame": {
+        "x": 300,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 80
+      },
+      "duration": 460
+    },
+    {
+      "filename": "wayside/great-back rise_3",
+      "frame": {
+        "x": 600,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 80
+      },
+      "duration": 900
+    },
+    {
+      "filename": "wayside/great-back rise_4",
+      "frame": {
+        "x": 900,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 80
+      },
+      "duration": 460
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "great-back.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1200,
+      "h": 80
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "rise",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "arc4",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "arc3",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "back",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "isle",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "body",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "skin",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "eye",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "sub",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 150,
+      "y": 60
+    }
+  }
+}

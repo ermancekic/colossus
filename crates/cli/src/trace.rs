@@ -30,8 +30,8 @@ const ATTEMPTS: u64 = 60;
 const TOURS: u64 = 12;
 
 /// Games played at random, one on the Red Way, one played well until some time
-/// after the arrival, with a fire, a burial and an attack before a signpost on the
-/// way, and one that is loud in as many lands as possible, so that every part of the
+/// after the arrival, with hounds, a fire, a burial and an attack before a signpost on
+/// the way, and one that is loud in as many lands as possible, so that every part of the
 /// game is covered.
 pub fn full() -> Option<Trace> {
     let mut games: Vec<Game> = (1..=5).map(|seed| fickle(seed, 6_000)).collect();
@@ -66,7 +66,7 @@ fn journey(seed: u64, ticks: u32) -> Option<Game> {
         Some(_) => vec![Command::TravelOn],
         None => player.commands(sim),
     });
-    (seen.arrival && seen.fire && seen.burial && seen.torn).then_some(game)
+    (seen.arrival && seen.fire && seen.burial && seen.torn && seen.hounds).then_some(game)
 }
 
 /// The first journey through every land on which the last watchman wakes up and a yellow
@@ -101,6 +101,7 @@ struct Seen {
     torn: bool,
     ringer: bool,
     rag: bool,
+    hounds: bool,
 }
 
 fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> (Game, Seen) {
@@ -123,6 +124,7 @@ fn play(seed: u64, ticks: u32, mut player: impl FnMut(&Sim) -> Vec<Command>) -> 
             seen.fire |= matches!(event, Event::FireBreaksOut { .. });
             seen.burial |= matches!(event, Event::Buried { .. });
             seen.ringer |= matches!(event, Event::RingerWakes);
+            seen.hounds |= matches!(event, Event::HoundsGone { .. });
             seen.torn |= matches!(event, Event::RaidComing { .. }) && has_to_choose(&sim.hud());
             if let Event::LegBegins { biome, .. } = event {
                 seen.lands.insert(biome);

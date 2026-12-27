@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { sites as siteArt, type SpriteSpec } from '../../assets/manifest';
+import { fx, sites as siteArt, type SpriteSpec } from '../../assets/manifest';
 import { Head, SITESLOT_STRIDE, SiteSlot } from '../../generated/layout';
 import { BIOME, SITE_KIND, type Biome, type SiteKind } from '../../generated/types';
 import { tints } from '../land/dusk';
@@ -14,6 +14,22 @@ import { approach, clamp } from './rows';
 const MARKED = 1;
 const BUSY = 4;
 const MIRAGE = 8;
+const DRIFTS = 16;
+/** Rows of water above the road from which on we are in a deep. */
+const DEEP = 60;
+
+/** Which picture of `fx/flotsam` it is, by look: a crate or a beam, a barrel, a roll of cloth or a letter in a bottle. */
+const FLOTSAM: Partial<Record<SiteKind, readonly [number, number]>> = {
+  grove: [0, 1],
+  berries: [2, 2],
+  herbs: [4, 3],
+};
+/** Whose feet are on the ground of the sea: they stand still while everything else bobs. */
+const STANDS: ReadonlySet<SpriteSpec> = new Set([
+  siteArt['grove-sea-1'],
+  siteArt['berries-sea-1'],
+  siteArt['herbs-sea-1'],
+]);
 
 /** Trees and bushes this close to a foot tremble when it comes down, for this long. */
 const SHAKE_REACH = 130;
@@ -60,6 +76,10 @@ class View implements Site {
   readonly barFill = new Sprite(Texture.WHITE);
   /** What there is of it if there is nothing. */
   mirage: Mirage | null = null;
+  /** The picture of a single thing that drifts by. */
+  drifts = -1;
+  /** Rows above the walking line at which it floats. */
+  up = 0;
   x = 0;
   worldX = 0;
   marked = false;
@@ -80,7 +100,7 @@ class View implements Site {
     /** Its fire, if it is a camp. */
     readonly camp: Clip | null,
   ) {
-    this.body.anchor.set(0.5, 1);
+    this.body.anchor.set(spec.at[0] / spec.w, spec.at[1] / spec.h);
     this.root.addChild(this.body);
     const frame = new Sprite({ texture: Texture.WHITE, tint: INK });
     frame.setSize(BAR_WIDTH + 2, 5);
@@ -186,10 +206,10 @@ export class Sites {
   }
 
   at(x: number, y: number): Site | null {
-    if (y > 8) return null;
     for (const view of this.#views.values()) {
+      const high = y + view.up;
       // Low bushes are hard to hit, so leave some room above them.
-      if (Math.abs(x - view.x) <= view.width / 2 + 3 && y > -Math.max(view.height, 34)) return view;
+      if (high <= 8 && Math.abs(x - view.x) <= view.width / 2 + 3 && high > -Math.max(view.height, 34)) return view;
     }
     return null;
   }
@@ -233,7 +253,8 @@ export class Sites {
   #stand(sprite: Sprite, worldX: number | null, beastX: number): void {
     const { left, right } = this.#scene;
     sprite.visible = worldX !== null && worldX - beastX > left - sprite.width && worldX - beastX < right + sprite.width;
-    if (worldX !== null) sprite.x = this.#scene.groundX(worldX);
+    if (worldX !== null)
+      sprite.position.set(this.#scene.groundX(worldX), -this.#scene.water.surface(worldX - beastX, true));
   }
 
   #show(moment: Moment, row: number): void {
@@ -252,13 +273,15 @@ export class Sites {
     const onScreen = view.x > this.#scene.left - view.width && view.x < this.#scene.right + view.width;
     view.root.visible = onScreen;
     view.raised = approach(view.raised, view.marked ? 1 : 0, moment.realDt / 180);
-    view.flag.visible = onScreen && view.raised > 0;
+    // In a deep it would stand among our houses, and nobody pushes off there anyway.
+    view.flag.visible = onScreen && view.raised > 0 && this.#scene.water.level < DEEP;
     const pointed = this.pointed === id;
     view.bar.visible = onScreen && view.amount > 0 && ((flags & BUSY) !== 0 || pointed);
     if (!onScreen) return;
 
     const x = this.#scene.groundX(worldX);
-    view.root.x = x;
+    view.up = this.#scene.water.surface(view.x, STANDS.has(view.spec) && view.drifts < 0);
+    view.root.position.set(x, -view.up);
     this.#deplete(view, current[row + SiteSlot.Max]!);
     if (flags & MIRAGE) {
       if (!view.mirage) view.root.addChild((view.mirage = new Mirage(view.body.texture)).view);
@@ -275,7 +298,7 @@ export class Sites {
     if (view.flag.visible) {
       view.flag.texture = frameAt(this.#flag, moment.clock + id * 90);
       // Beside the site, because in front of red berries nobody would see it.
-      view.flag.position.set(x - view.width / 2 - 7, 3 + Math.round((1 - view.raised) * 12));
+      view.flag.position.set(x - view.width / 2 - 7, 3 + Math.round((1 - view.raised) * 12) - view.up);
       view.flag.alpha = view.raised;
     }
     if (view.bar.visible) {
@@ -283,7 +306,8 @@ export class Sites {
       view.barFill.setSize(Math.max(1, Math.round(part * BAR_WIDTH)), 3);
       const { nose } = this.#scene.beast;
       const covered = nose.y > HEAD_DOWN && view.x > nose.x - HEAD.back && view.x < nose.x + HEAD.ahead;
-      view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, covered ? 5 : -Math.min(view.height, TALLEST_BAR) - 9);
+      const high = covered ? 5 : -Math.min(view.height, TALLEST_BAR) - 9;
+      view.bar.position.set(x - Math.round(BAR_WIDTH / 2) - 1, high - view.up);
     }
   }
 
@@ -318,6 +342,13 @@ export class Sites {
     if (view.camp) return;
     const stage = view.amount <= 0 ? 2 : view.amount * 2 <= max ? 1 : 0;
     if (stage === view.stage) return;
+    if (view.drifts >= 0) {
+      // It is there, or it is in the boat.
+      view.body.texture = this.#scene.textures.tag(fx.flotsam, 'thing')[view.drifts]!;
+      view.body.visible = stage < 2;
+      view.stage = stage;
+      return;
+    }
     if (view.stage >= 0) {
       this.#effects.dust(view.x, 2, view.width, 8);
       if (sheds(view)) this.#effects.leaves(view.x, -view.height * 0.4, view.width, 30, 12);
@@ -330,9 +361,12 @@ export class Sites {
   #add(id: number, buffer: Int32Array, row: number): View {
     const kind = SITE_KIND[buffer[row + SiteSlot.Kind]!]!;
     const land = BIOME[buffer[row + SiteSlot.Biome]!]!;
-    const spec = pictureOf(kind, land, buffer[row + SiteSlot.Variant]!);
+    const variant = buffer[row + SiteSlot.Variant]!;
+    const drifts = buffer[row + SiteSlot.Flags]! & DRIFTS ? (FLOTSAM[kind]?.[variant % 2] ?? 0) : -1;
+    const spec = drifts >= 0 ? fx.flotsam : pictureOf(kind, land, variant);
     const camp = kind === 'travellers' ? clipOf(this.#scene.textures, spec, 'camp') : null;
     const view = new View(id, kind, land, spec, camp);
+    view.drifts = drifts;
     view.flag.anchor.set(siteArt.mark.at[0] / siteArt.mark.w, 1);
     this.#things.addChild(view.root);
     this.#flags.addChild(view.flag);

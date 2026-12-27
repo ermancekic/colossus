@@ -106,6 +106,8 @@ impl Sim {
         set(Head::Dawn, self.first_light().unwrap_or(0));
         set(Head::EdgeCalls, self.wood_calls().into());
         set(Head::Wave, self.next_wave().map_or(-1, u32::cast_signed));
+        let owner = self.tales.legacy.chair;
+        set(Head::Chair, owner.map_or(0, |id| 1 + i32::from(self.person(id).is_some())));
         if let Some(light) = self.lone_light() {
             set(Head::Light, 1 + light.kind as i32);
             set(Head::LightX, light.x);

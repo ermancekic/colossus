@@ -2,6 +2,7 @@ import type { Hud } from '../../generated/types';
 import { isStill } from './danger';
 import { isDry } from './dunes';
 import { isHush } from './Hush';
+import { isWading } from './tide';
 
 /**
  * There is one place for something big below the belt, and this decides who has
@@ -93,7 +94,7 @@ export function forkWaits(
   held: boolean,
 ): boolean {
   const left = route.fork?.ticks ?? 0;
-  if (held || isHush({ war }) || isDry({ war }) || encounter?.state === 'busy')
+  if (held || isHush({ war }) || isDry({ war }) || isWading({ land }) || encounter?.state === 'busy')
     return isStill(beast) || left > FORK_PRESSES;
   return land !== null && left > FORK_OPENS;
 }

@@ -139,6 +139,11 @@ export interface FigureLook extends FoeLook {
   /** Climbs up on a rope with a hook. */
   readonly hooks: boolean;
   readonly sand: Sand | null;
+  /**
+   * Stands on the ground of the sea on stilts as high as masts, behind the surface of
+   * the water. The hook goes out to the left, and that is how those pictures are drawn.
+   */
+  readonly stilts: boolean;
 }
 
 /** These have code of their own: the pack in red/hounds.ts, the wyrm in wyrm.ts. */
@@ -146,6 +151,30 @@ type Special = 'hound' | 'wyrm';
 type Standing = Exclude<FoeKind, Special>;
 
 const USUAL_ROOM = 34;
+
+/** What the two robbers on stilts have in common. */
+const HERON = {
+  terrible: false,
+  middle: 196,
+  pool: null,
+  sheds: 'feathers',
+  usual: 'stride',
+  acts: { fall: 'topple' },
+  // The hook is out, and waits there until it has got something.
+  releases: { reach: 2 },
+  flies: false,
+  far: false,
+  edge: null,
+  dust: null,
+  torch: null,
+  bell: null,
+  indoors: false,
+  candle: null,
+  sack: false,
+  hooks: false,
+  sand: null,
+  stilts: true,
+} as const;
 
 export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, FigureLook>> = {
   hound: {
@@ -181,6 +210,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: true,
+    stilts: false,
     hooks: true,
     sand: null,
   },
@@ -207,6 +237,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -233,6 +264,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -260,6 +292,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -286,6 +319,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -312,6 +346,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -351,6 +386,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
       { x: 4, y: -13, drawn: true },
     ],
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -383,6 +419,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
   },
@@ -410,6 +447,7 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: {
       mound: bones.mound,
@@ -442,8 +480,27 @@ export const FOE_LOOKS: Readonly<Record<Special, FoeLook> & Record<Standing, Fig
     indoors: false,
     candle: null,
     sack: false,
+    stilts: false,
     hooks: false,
     sand: null,
+  },
+  heron: {
+    art: [foes.heron],
+    menace: 4.2,
+    ...HERON,
+    bolt: null,
+    room: 60,
+    stride: 14.7,
+    reels: null,
+  },
+  old_heron: {
+    art: [foes['old-heron']],
+    menace: 7.5,
+    ...HERON,
+    bolt: 2.5,
+    room: 70,
+    stride: 18,
+    reels: { ms: 420, pixels: 6 },
   },
 };
 

@@ -311,7 +311,8 @@ impl Sim {
 
     fn pass_by(&mut self) {
         let seen = self.seen();
-        let danger = self.in_danger();
+        // Between two waves nobody has a hand or a thought to spare.
+        let danger = self.in_danger() || self.in_deep();
         let asks = self.tales.wayside.is_some_and(|wayside| self.can_answer(wayside.kind));
         let Some(wayside) = &mut self.tales.wayside else { return };
         wayside.age += 1;

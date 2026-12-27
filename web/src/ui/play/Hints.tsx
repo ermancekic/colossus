@@ -75,6 +75,9 @@ const DUE: Record<CardHint, Due> = {
     when: (hud) => isDusk(hud) && isQuiet(hud) && !comeAtNight(hud),
   },
   bloom: { icon: 'bloom', when: ({ land }) => land?.gauge === 'bloom' && !land.over && land.value > 0 && !land.awake },
+  // Early enough to do something about it.
+  deep: { icon: 'draft', when: (hud) => alerted(hud, 'deep') && !hud.land?.awake },
+  heron: { icon: 'heron', when: ({ war }) => war.here.some(({ kind }) => kind === 'heron' || kind === 'old_heron') },
   caps: { icon: 'fungal', when: ({ land }) => (land?.caps?.ripe ?? 0) > 0 },
   fever: { icon: 'ill', when: ({ fever }) => fever !== null && fever.ill > 0 },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },

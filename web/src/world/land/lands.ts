@@ -3,7 +3,18 @@
  * nothing can be forgotten. Whoever draws something of a landscape reads it
  * from here. What a landscape gives and demands is a matter of the simulation.
  */
-import { bones, desert, fungal, fx, highland, landExtras, meadow, ruins, type SpriteSpec } from '../../assets/manifest';
+import {
+  bones,
+  desert,
+  fungal,
+  fx,
+  highland,
+  landExtras,
+  meadow,
+  ruins,
+  sea,
+  type SpriteSpec,
+} from '../../assets/manifest';
 import { BIOME, type Biome } from '../../generated/types';
 import type { TextureStore } from '../scene';
 import type { Color } from './backdrop';
@@ -165,6 +176,30 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     bolters: [{ art: fx.snail, count: 2, tints: PLAIN }],
     leaves: 0,
     fireflies: 26,
+    board: null,
+  },
+  sea: {
+    art: sea,
+    rime: landExtras.rime,
+    air: [0.9, 0.92, 0.92],
+    clouds: 0xf8f4f4,
+    // Silver, and the sky is there twice.
+    night: { light: [0.48, 0.54, 0.82], tint: [0.86, 1.02, 1.12], trace: [0.02, 0.05, 0.08] },
+    shine: 0,
+    litter: 0xffffff,
+    near: {
+      rare: [
+        // The duck on its chain, the shark in its hammock, and the crow with the key: never the first two at once.
+        { from: 26, to: 226, every: 2, nth: 0 },
+        { from: 640, to: 813, every: 2, nth: 1 },
+        { from: 868, to: 941, every: 2, nth: 0 },
+      ],
+      lower: 32,
+    },
+    flutterers: [{ art: fx.gull, count: 3, tints: PLAIN }],
+    bolters: [{ art: fx.crab, count: 2, tints: PLAIN }],
+    leaves: 0,
+    fireflies: 0,
     board: null,
   },
 };

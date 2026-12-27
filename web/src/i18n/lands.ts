@@ -102,6 +102,22 @@ export const lands: Record<Biome, LandWords> = {
     passed: ['We left while it was still beautiful.', 'We left. Not everybody came along.'],
     lost: ['We left while it was still beautiful. It never was again.', 'Not everybody left. Perhaps they were right.'],
   },
+  sea: {
+    name: 'Shallow Sea',
+    lesson: 'They kept everything.',
+    about:
+      'The water carries half of us and washes the red off. But before every deep stands a mark, and whatever is above it the sea takes.',
+    sites: { grove: 'Driftwood', berries: 'Shoal', herbs: 'Sea herbs' },
+    signs: {
+      crows: ['Many stilts', 'More of the Herons live there than elsewhere. They reach for whatever stands high.'],
+      calm: ['Few stilts', 'Fewer of the Herons live there than elsewhere.'],
+      clouds: ['Clouds', 'Clouds hang over the water. They bring rain, or fog.'],
+    },
+    rule: 'In the Shallow Sea a deep lets only so much pass. What is too much has to go overboard, or we wait for the ebb (Q). In there hold on (X), and do not stop.',
+    behind: () => 'Behind us the water closes over the road. Nothing of ours lies in it.',
+    passed: ['We let go in time.', 'We kept too much, and now the sea keeps it.'],
+    lost: ['We let go in time. Perhaps of too much.', 'We kept too much, and now the sea keeps it.'],
+  },
 };
 
 const sites: Record<SiteKind, string> = {
@@ -111,8 +127,8 @@ const sites: Record<SiteKind, string> = {
   herbs: 'Healing herbs',
   travellers: 'Travelers',
 };
-export const siteName = ({ kind, biome }: { kind: SiteKind; biome: Biome }): string =>
-  lands[biome].sites?.[kind] ?? sites[kind];
+export const siteName = ({ kind, biome, drifts }: { kind: SiteKind; biome: Biome; drifts?: boolean }): string =>
+  drifts ? gauges.draft.drifts.name : (lands[biome].sites?.[kind] ?? sites[kind]);
 
 /** The same thing once, or several of it. */
 const some = (count: number, one: string, more: string) => (count === 1 ? one : `${f.words(count)} ${more}`);
@@ -316,11 +332,61 @@ interface BloomWords extends GaugeWords {
   spores: (chance: string) => string;
 }
 
+/** What a deep will do to us, or does. Whatever is `null` or 0 is not so. */
+export interface DeepFacts {
+  /** Permille that we are too heavy for it. */
+  over: number;
+  /** Until we are in it, `null` once we are. */
+  time: string | null;
+  /** How long the ebb takes until we get across dry. */
+  waits: string;
+  /** What the waves take: goods in words, how many buildings, and the one they tear off. */
+  takes: string;
+  hurt: number;
+  tears: string | null;
+  /** Until we are out again, and until the next wave. */
+  out: string | null;
+  wave: string | null;
+  holds: boolean;
+  /** The beast stands, or is told to. */
+  still: boolean;
+}
+
+interface DraftWords extends GaugeWords {
+  /** Below the belt: how long until the next deep, and what it lets pass. `narrow`: without words. */
+  number: (time: string, holds: string, narrow: boolean) => string;
+  inside: (holds: string, narrow: boolean) => string;
+  next: { wave: (time: string) => string; out: (time: string) => string };
+  /** In the tip: what we weigh, and what comes of it. */
+  weighs: (load: string) => string;
+  ebb: string;
+  dry: string;
+  costs: (facts: DeepFacts) => string;
+  worry: {
+    ahead: (facts: DeepFacts) => string;
+    inside: (facts: DeepFacts) => string;
+    briefly: string;
+    remedy: (facts: DeepFacts) => string;
+  };
+  swims: { worry: (name: string, time: string) => string; briefly: string; remedy: (wades: boolean) => string };
+  /** On the belt. */
+  mark: (holds: string, over: number) => string;
+  /** On the card of whatever drifts by. */
+  drifts: { name: string; about: string };
+  /** While Herons are here. */
+  basket: (names: string, count: number) => string;
+}
+
 const heatFrom = (step: number) => f.percent(HEAT_STEPS[step]!);
 /** What each step does to us, in the middle of a sentence. */
 const HARM = ['every step is harder', 'nothing grows', 'people drop', 'nobody climbs down'] as const;
 
-export const gauges: { readonly stir: StirWords; readonly heat: HeatWords; readonly bloom: BloomWords } = {
+export const gauges: {
+  readonly stir: StirWords;
+  readonly heat: HeatWords;
+  readonly bloom: BloomWords;
+  readonly draft: DraftWords;
+} = {
   stir: {
     name: 'What the city hears of us',
     warns: 'Something turns over in its sleep',
@@ -548,6 +614,72 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords; reado
     meetsAbout: () =>
       'Caps grow on our roofs there. Free hands cut them, and each one is a meal. If one bursts, whoever stands beside it is in bloom: happy, and hard to hold at the edge of the wood.',
   },
+  draft: {
+    name: 'What the next deep lets pass',
+    warns: 'We are too heavy for the next deep',
+    warnsBriefly: 'Too heavy for the deep',
+    ends: 'We are out of it in',
+    lasts: 'One wave comes after the other until we walk on.',
+    over: {
+      text: 'No more deeps',
+      short: 'no more deeps',
+      about: 'From here on the water only comes up to the knees of our beast.',
+    },
+    limit: 'What is above the mark the sea takes.',
+    soon: (time) => `We are there in ${time}.`,
+    paces: {
+      rest: 'The water carries us: strength comes back faster. And the ebb lets more of us pass.',
+      slow: 'The ebb has more time for us.',
+      steady: 'Every mark rises a little while we walk.',
+      fast: 'We are there before the ebb has done much for us.',
+    },
+    meets: ({ amount }) => (amount === 0 ? 'Light enough for its deeps' : `Deep water: ${f.percent(amount)} too heavy`),
+    meetsAbout: ({ amount, ticks }) =>
+      amount === 0
+        ? 'As we are now we get through dry, most likely.'
+        : `As we are now its waves would take a part of our goods. We would have to throw some of them away, or wait ${f.span(ticks)} for the ebb. High decks stay dry.`,
+    number: (time, holds, narrow) => (narrow ? `${time}: ${holds}` : `Deep in ${time}, holds ${holds}`),
+    inside: (holds, narrow) => (narrow ? holds : `Deep, holds ${holds}`),
+    next: { wave: (time) => `wave in ${time}`, out: (time) => `out in ${time}` },
+    weighs: (load) => `We weigh ${load} of what the beast carries gladly.`,
+    ebb: 'It is ebb tide: every ten seconds each mark lets 2% more of us pass.',
+    dry: 'As we are now the waves do not get up to our planks.',
+    costs: ({ over, takes, hurt, tears }) => {
+      const costs = [
+        takes && `take ${takes}`,
+        hurt > 0 && `batter ${f.words(hurt)} ${hurt === 1 ? 'building' : 'buildings'}`,
+        tears && `tear off ${tears}`,
+      ].filter((cost): cost is string => !!cost);
+      return `We are ${f.percent(over)} too heavy. The waves would ${f.list(costs)}. What stands on a high deck stays dry.`;
+    },
+    worry: {
+      ahead: ({ over, time }) => `${f.percent(over)} too heavy for the deep: ${time}`,
+      inside: ({ wave }) => (wave ? `A wave comes over us: ${wave}` : 'The sea takes what is too much'),
+      briefly: 'Too heavy for the deep',
+      remedy: ({ time, waits, takes, wave, out, holds, still }) => {
+        if (time)
+          return still
+            ? `The ebb helps us: dry in ${waits}. Or throw something overboard.`
+            : `It would take ${takes || 'nothing'}. Throw something overboard, or wait ${waits} (Q).`;
+        if (still) return 'Walk on (E), or one wave follows the other.';
+        if (!holds) return `Hold on (X), and do not stop.${out ? ` Out in ${out}.` : ''}`;
+        return wave ? 'Good. What is too heavy can still go overboard.' : 'Good. That was the last one.';
+      },
+    },
+    swims: {
+      worry: (name, time) => `${name} swims, for ${time} at most`,
+      briefly: 'Somebody is in the water',
+      remedy: (wades) => (wades ? 'Out of the deep first (E). Then stop (Q).' : 'Stop (Q), and they reach the rope.'),
+    },
+    mark: (holds, over) =>
+      `The water comes up to our planks there. It lets ${holds} pass, and ${over > 0 ? `we are ${f.percent(over)} too heavy` : 'we are light enough'}.`,
+    drifts: {
+      name: 'Flotsam',
+      about: 'Something drifts by. A boat fetches it if somebody has time.',
+    },
+    basket: (names, count) =>
+      `${names} ${count === 1 ? 'sits' : 'sit'} in a basket. Whoever carries it has to fall before it gets away.`,
+  },
 };
 
 /** What of our town makes the noise, and what can be done about it before we go in. */
@@ -578,6 +710,9 @@ interface MarkFacts {
   empty: boolean;
   /** Who lies there, `null` as long as nobody can tell. */
   sleepers: number | null;
+  /** What a deep lets pass, and so much we are too heavy for it. `null` for everything else, and once it is behind us. */
+  holds: number | null;
+  over: number | null;
 }
 
 /** Places on the belt that are no sites. */
@@ -602,5 +737,10 @@ export const marks: Record<MarkKind, { name: string; about: (facts: MarkFacts) =
         : state === 'active'
           ? 'Shade, but those who lay there are up.'
           : `Shade. ${gauges.heat.sleepers(sleepers)}`,
+  },
+  deep: {
+    name: 'A deep',
+    about: ({ holds, over }) =>
+      holds === null ? 'That one is behind us.' : gauges.draft.mark(f.percent(holds), over ?? 0),
   },
 };

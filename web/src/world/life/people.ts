@@ -39,6 +39,7 @@ const TAG: Record<Doing, Tag> = {
   watch: 'sit',
   hold: 'hold',
   listen: 'idle',
+  swim: 'cheer',
 };
 /** Where the head is in each frame, from where it is at first: the caps of whoever is in bloom sit on it. */
 const HEADS: Partial<Record<Tag, readonly (readonly [x: number, y: number])[]>> = {
@@ -99,6 +100,10 @@ const face = (thought: Thought) => (thought === 'bloom' ? 'happy' : thought);
 const PALLOR = [0xc3cdb4, 0x93a29a] as const;
 /** Pixels somebody sits above the floor on a stool. */
 const STOOL = 4;
+/** In a boat: how far above the waterline the feet are, and units it moves while one stroke of the paddle is shown. */
+const ABOARD = { up: 2, stroke: 9 } as const;
+/** Rows of somebody who swims that are below the surface. */
+const UNDER = 8;
 /** Milliseconds between two shivers of somebody who lies there with a fever. */
 const SHIVER_MS = 90;
 const ROOF = 34;
@@ -131,6 +136,8 @@ class View implements Person {
   /** What sits on whoever is in bloom, and how much of it is left, 0..1. */
   caps: Sprite | null = null;
   bloom = 0;
+  /** What they row in. */
+  boat: Sprite | null = null;
   /** What they are carried on. */
   readonly litter = new Sprite({ texture: Texture.WHITE, tint: 0x64473f, visible: false });
   clips!: Record<Tag, Clip>;
@@ -140,6 +147,7 @@ class View implements Person {
   job = 0;
   /** Has a cloth over the head. */
   scarf = false;
+  swims = false;
   /** Is on the way into the shade of a house. */
   sidles = 0;
   /** How far others have lifted them up, 0..1. */
@@ -202,6 +210,8 @@ export class People {
   readonly #onBack = new Container({ sortableChildren: true });
   readonly #onRope = new Container({ sortableChildren: true });
   readonly #onGround = new Container({ sortableChildren: true });
+  readonly #inWater = new Container({ sortableChildren: true });
+  readonly #boats: readonly Texture[];
   readonly #bubbles = new Container();
   readonly #clips = new Map<number, Record<Tag, Clip>>();
   readonly #loads: readonly Texture[];
@@ -220,6 +230,8 @@ export class People {
     scene.layers.town.addChild(this.#onBack);
     scene.layers.aboveTown.addChild(this.#onRope);
     scene.layers.front.addChild(this.#onGround);
+    scene.layers.wading.addChild(this.#inWater);
+    this.#boats = scene.textures.tag(fx.boat, 'row');
     scene.layers.signs.addChild(this.#bubbles);
     this.#loads = [
       ...GOOD.map((good) => scene.textures.tag(peopleExtras.load, good)[0]!),
@@ -290,7 +302,8 @@ export class People {
   }
 
   destroy(): void {
-    for (const box of [this.#onBack, this.#onRope, this.#onGround, this.#bubbles]) box.destroy({ children: true });
+    for (const box of [this.#onBack, this.#onRope, this.#onGround, this.#inWater, this.#bubbles])
+      box.destroy({ children: true });
     for (const [key, { idle, down }] of this.#clips) {
       if (key >= SCARVED) for (const { frames } of [idle, down]) frames[0]!.source.destroy();
     }
@@ -337,7 +350,7 @@ export class People {
       }
       this.#move(view, place, to, moment, step);
     }
-    if (place !== view.place || !view.root.parent) this.#enter(view, place);
+    if (place !== view.place || !view.root.parent || (doing === 'swim') !== view.swims) this.#enter(view, place);
     view.presence = approach(view.presence, inside ? 0 : 1, step / FADE_MS);
     view.root.visible = view.presence > 0;
     view.root.alpha = view.presence;
@@ -366,7 +379,7 @@ export class People {
         break;
       case 'ground':
         out.x = x - moment.beastX;
-        out.y = 0;
+        out.y = -this.#scene.water.surface(out.x);
         break;
       case 'air':
         out.x = x - moment.beastX;
@@ -407,7 +420,9 @@ export class People {
 
   #enter(view: View, place: Place): void {
     view.place = place;
-    const box = place === 'ground' || place === 'air' ? this.#onGround : place === 'rope' ? this.#onRope : this.#onBack;
+    view.swims = view.doing === 'swim';
+    const road = view.swims ? this.#inWater : this.#onGround;
+    const box = place === 'ground' || place === 'air' ? road : place === 'rope' ? this.#onRope : this.#onBack;
     if (view.root.parent !== box) box.addChild(view.root);
   }
 
@@ -453,6 +468,7 @@ export class People {
       lying ? 8 : shivers,
       lying ? -5 : -lift - Math.round(LIFTED * view.borne) - (view.stool ? STOOL : 0),
     );
+    this.#float(view, time);
     view.litter.visible = view.borne > 0;
     if (view.borne > 0) view.litter.position.set(-LITTER / 2, -Math.round(LIFTED * view.borne));
 
@@ -464,6 +480,24 @@ export class People {
       load.zIndex = climbing ? 1 : -1;
       load.position.set(climbing ? 0 : -5, climbing ? -1 : -5 - lift);
     }
+  }
+
+  /** Nobody walks on water: they row, and whoever has fallen in shows no more than head and arms. */
+  #float(view: View, time: number): void {
+    const { root, body, boat, place, swims } = view;
+    const rows = place === 'ground' && !swims && this.#scene.water.wet(view.x);
+    if (swims) root.y += UNDER + (this.#scene.calm ? 0 : Math.round(Math.sin(time * 0.006)));
+    if (!rows) {
+      boat?.destroy();
+      view.boat = null;
+      return;
+    }
+    if (!boat) {
+      view.boat = root.addChild(new Sprite({ label: 'boat', zIndex: 3 }));
+      view.boat.anchor.set(13 / 26, 11 / 14);
+    }
+    view.boat!.texture = this.#boats[Math.floor((view.stride * STRIDE) / ABOARD.stroke) % this.#boats.length]!;
+    body.y -= ABOARD.up;
   }
 
   /** Three small caps on head and shoulders. They fall off once the wood is behind us. */

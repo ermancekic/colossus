@@ -1,0 +1,178 @@
+{
+  "frames": [
+    {
+      "filename": "fx/gull sit_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 9
+      },
+      "duration": 1500
+    },
+    {
+      "filename": "fx/gull sit_2",
+      "frame": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 9
+      },
+      "duration": 620
+    },
+    {
+      "filename": "fx/gull fly_1",
+      "frame": {
+        "x": 24,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 9
+      },
+      "duration": 110
+    },
+    {
+      "filename": "fx/gull fly_2",
+      "frame": {
+        "x": 36,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 9
+      },
+      "duration": 70
+    },
+    {
+      "filename": "fx/gull fly_3",
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 9
+      },
+      "duration": 120
+    },
+    {
+      "filename": "fx/gull fly_4",
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 9
+      },
+      "duration": 80
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "gull.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 72,
+      "h": 9
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "sit",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "fly",
+        "from": 2,
+        "to": 5,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "bird",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 6,
+      "y": 8
+    }
+  }
+}

@@ -173,10 +173,10 @@ export class Shots {
     }
   }
 
-  /** Whether it has reached a roof, the fur or the path. */
+  /** Whether it has reached a roof, the fur, the path or the water. */
   #meets({ x: worldX, y }: Shot): boolean {
-    if (y > 1) return true;
     const x = worldX - this.#beastX;
+    if (y > 1 - this.#scene.water.surface(x)) return true;
     if (Math.abs(x) > 165 || y > -40) return false;
     return y > this.#scene.back.surface(x) + 4 || this.#town.hit(x, y) !== null;
   }
@@ -185,6 +185,9 @@ export class Shots {
     sprite.destroy();
     chain?.box.destroy({ children: true });
     const x = worldX - this.#beastX;
+    const { water } = this.#scene;
+    // What falls into the water sticks nowhere, and goes out.
+    if (water.wet(x) && y > -4 - water.surface(x)) return this.#bursts.dust(x, 0, 10, kind === 'boulder' ? 24 : 4);
     switch (kind) {
       case 'boulder':
         this.#bursts.rubble('rock', x, y, 18, 16, 170);

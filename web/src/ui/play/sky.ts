@@ -59,6 +59,9 @@ const FALLEN: Record<Loss, boolean> = {
   pecked: true,
   swallowed: true,
   fever: true,
+  drowned: true,
+  // Nobody knows what becomes of them, and some come back.
+  taken: false,
   gave_up: false,
   stayed: false,
   given: false,

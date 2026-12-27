@@ -178,7 +178,7 @@ impl Sim {
         let holds = self.holds(deep, 0);
         self.lands.sea.crossing = Some(Crossing { x: deep.x, holds, waves: 0, since: 0, taken: [0; 4], wet: false });
         self.events.push(Event::DeepBegins { over: self.too_heavy(holds) });
-        self.herons_stay();
+        self.herons_stay(false);
     }
 
     fn wade(&mut self, crossing: Crossing) {
@@ -287,10 +287,19 @@ impl Sim {
         person.gone.is_none()
     }
 
-    /// Whoever has the least time left in the water, and how bad that is.
+    /// Whoever has been in the water for longest.
+    fn tired_swimmer(&self) -> Option<&Resident> {
+        self.people.iter().filter(|person| person.swims > 0).max_by_key(|person| person.swims)
+    }
+
+    pub(crate) fn swims_for(&self) -> Option<u32> {
+        self.tired_swimmer().map(|person| SWIM_TICKS.saturating_sub(person.swims))
+    }
+
+    /// Who has the least time left in the water, and how bad that is.
     pub(crate) fn swim_worry(&self) -> Option<(u8, u32)> {
-        let tired = self.people.iter().filter(|person| person.swims > 0).max_by_key(|person| person.swims)?;
-        Some((if SWIM_TICKS - tired.swims.min(SWIM_TICKS) < SWIM_WARNS { 3 } else { 2 }, tired.id))
+        let left = self.swims_for()?;
+        Some((if left < SWIM_WARNS { 3 } else { 2 }, self.tired_swimmer()?.id))
     }
 
     // ---------------------------------------------------------------- views

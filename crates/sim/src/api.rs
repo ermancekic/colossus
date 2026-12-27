@@ -988,8 +988,8 @@ border! {
         DeepEnds { dry: bool, goods: Goods },
         /// Somebody has fallen into the water and can swim for so long.
         Swims { resident: u32, name: String, ticks: u32 },
-        /// The Herons do not follow us into a deep.
-        HeronsStay { count: u32 },
+        /// The Herons do not follow us into a deep, and not `ashore` either.
+        HeronsStay { count: u32, ashore: bool },
         /// One of them has got somebody with its hook, and puts them into its basket.
         Hooked { resident: u32, name: String, x: i32 },
         /// A Heron has fallen, and so has everybody in its basket. `found`: somebody we
@@ -1317,6 +1317,8 @@ border! {
         pub hungry: u32,
         /// Those with nothing in the stomach at all.
         pub starving: u32,
+        /// Ticks for which whoever has been in the water for longest can still swim.
+        pub swims: Option<u32>,
         /// Who sits in the basket of a Heron, and is not counted above.
         pub taken: Vec<Person>,
         pub jobs: Vec<JobHud>,

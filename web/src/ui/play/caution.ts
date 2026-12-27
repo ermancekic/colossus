@@ -13,10 +13,13 @@ const BEGINS: ReadonlySet<Event['ev']> = new Set<Event['ev']>([
   'ringer_wakes',
   'dry_rise',
   'wood_calls',
+  'swims',
 ]);
 /** Rain does no harm, and whoever has built low is as fast as before in a storm. */
 const slowsDown = (event: Event): boolean =>
-  BEGINS.has(event.ev) || (event.ev === 'weather_begins' && event.kind === 'storm');
+  BEGINS.has(event.ev) ||
+  (event.ev === 'weather_begins' && event.kind === 'storm') ||
+  (event.ev === 'deep_begins' && event.over > 0);
 
 /**
  * How fast the time runs: what the player chooses, the pause, and the caution

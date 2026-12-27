@@ -252,7 +252,8 @@ export class Wayside {
     this.#drop(stage, at, step);
     this.#showStray(stage, ending, seconds, moment);
     if (!box.visible) return;
-    box.position.set(this.#scene.groundX(stage.x), 1 - Math.round(this.#shock.lift(at) * 0.4));
+    const up = this.#scene.water.surface(at, true);
+    box.position.set(this.#scene.groundX(stage.x), 1 - up - Math.round(this.#shock.lift(at) * 0.4));
 
     body.view.visible = stage.kind !== 'calf' && remains !== 'nothing';
     const { breath, comes, then = {} } = stage.scenery;

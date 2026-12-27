@@ -7,13 +7,15 @@ import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
 import { inDanger } from './danger';
-import { areUp, isHot, signAt, signOf } from './dunes';
+import { areUp, isFree, isHot, signAt, signOf } from './dunes';
 import { LandNumber } from './Land';
 import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
 import { Front } from './Weather';
 
 /** World units per art pixel ahead of the beast. */
 const UNITS_PER_PIXEL = 7.5;
+/** Half of the walking beast, in units of the road. */
+const WALKER = 75;
 /** Where the beast walks, as a part of the belt. */
 const BEAST_AT = 0.24;
 const WIDEST = 460;
@@ -69,7 +71,13 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const x = (ahead: number) => beastAt + Math.round(ahead / UNITS_PER_PIXEL);
   const isOnIt = ({ ahead }: { ahead: number }) => x(ahead) < width - 34 && x(ahead) > 8;
   /** Middles of the tokens a sign on the cloth would be hidden by. */
-  const tokens = [...route.sites.map(({ ahead }) => ahead), ...(tale === null ? [] : [tale]), 0].map(x);
+  const tokens = [
+    ...route.sites.map(({ ahead }) => ahead),
+    ...(tale === null ? [] : [tale]),
+    route.leg_left,
+    -WALKER,
+    WALKER,
+  ].map(x);
   const frostX = Math.round((beastAt - 12) * (1 - Math.min(1, frost.distance / FROST_IN_SIGHT)));
   const land = t.lands[route.biome];
   const goalInSight = x(route.journey_left) < width - 14;
@@ -108,7 +116,9 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
       {route.marks
         .filter(isOnIt)
         .map((mark, i) =>
-          mark.width > 0 ? (
+          mark.kind === 'deep' ? (
+            <Deep key={i} mark={mark} left={x(mark.ahead)} tokens={tokens} />
+          ) : mark.width > 0 ? (
             <Shade key={i} mark={mark} up={up} left={x(mark.ahead)} tokens={tokens} />
           ) : (
             <Mark key={i} mark={mark} last={last} empty={empty} limit={limit} left={x(mark.ahead)} />
@@ -214,9 +224,9 @@ interface MarkProps {
 }
 
 /** A place that is no site: nobody climbs down there, but it is good to know of it. */
-function Mark({ mark: { kind, state, sleepers }, last, empty, limit, left }: MarkProps) {
+function Mark({ mark: { kind, state, ...mark }, last, empty, limit, left }: MarkProps) {
   const { name, about } = t.marks[kind];
-  const told = about({ limit: limit === null ? null : t.format.percent(limit), state, last, empty, sleepers });
+  const told = about({ ...mark, limit: limit === null ? null : t.format.percent(limit), state, last, empty });
   return (
     <span
       className={`token mark ${state}`}
@@ -231,21 +241,46 @@ function Mark({ mark: { kind, state, sleepers }, last, empty, limit, left }: Mar
   );
 }
 
-interface ShadeProps {
+interface StretchProps {
   mark: MarkHud;
-  /** Whoever lay there has not had enough yet. */
-  up: boolean;
   left: number;
   tokens: readonly number[];
 }
 
+/** A stretch of the road below the water, with what it lets pass: red as long as that is less than we weigh. */
+function Deep({ mark, left, tokens }: StretchProps) {
+  const { kind, width, holds, over } = mark;
+  const { name, about } = t.marks[kind];
+  const told = about({ ...mark, limit: null, last: false, empty: false });
+  const wide = Math.round(width / UNITS_PER_PIXEL);
+  const from = left - (wide >> 1);
+  const at = signAt(from, wide, tokens);
+  return (
+    <span
+      className={`shade deep ${holds === null ? 'over' : over ? 'heavy' : ''}`}
+      style={{ left: from, width: wide }}
+      role="img"
+      aria-label={`${name}: ${told}`}
+      data-tip={`${name}\n${told}`}
+    >
+      {/* Half a number would be a wrong one. */}
+      {holds !== null && isFree(at, tokens) && <b style={{ left: at - from }}>{Math.round(holds / 10)}</b>}
+    </span>
+  );
+}
+
 /** A stretch of the road in the shade, with a sign of who lies there, that nobody does, or that nobody knows yet. */
-function Shade({ mark, up, left, tokens }: ShadeProps) {
+function Shade({
+  mark,
+  up,
+  left,
+  tokens,
+}: StretchProps & { /** Whoever lay there has not had enough yet. */ up: boolean }) {
   const { kind, width } = mark;
   // Once they are gone it is a shade like any other.
   const state = mark.state === 'active' && !up ? 'idle' : mark.state;
   const { name, about } = t.marks[kind];
-  const told = about({ limit: null, state, last: false, empty: false, sleepers: mark.sleepers });
+  const told = about({ ...mark, limit: null, state, last: false, empty: false });
   const wide = Math.round(width / UNITS_PER_PIXEL);
   const from = left - (wide >> 1);
   return (

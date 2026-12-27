@@ -1,0 +1,89 @@
+{
+  "frames": [
+    {
+      "filename": "fx/lantern-board drift_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 14,
+        "h": 12
+      },
+      "duration": 460
+    },
+    {
+      "filename": "fx/lantern-board drift_2",
+      "frame": {
+        "x": 14,
+        "y": 0,
+        "w": 14,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 14,
+        "h": 12
+      },
+      "duration": 380
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "lantern-board.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 28,
+      "h": 12
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "drift",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "board",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "light",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 7,
+      "y": 10
+    }
+  }
+}

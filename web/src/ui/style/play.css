@@ -573,6 +573,21 @@
 .shade.over {
   opacity: 0.45;
 }
+/* Below the water, with how much it lets pass. */
+.shade.deep {
+  background: color-mix(in srgb, #2f8088 78%, transparent);
+  box-shadow: inset 0 1px 0 #76c1ae;
+}
+.shade.deep > b {
+  position: absolute;
+  top: 0;
+  width: 16px;
+  text-align: center;
+  line-height: 18px;
+}
+.shade.deep.heavy > b {
+  color: var(--red-light);
+}
 /* Those who lay there are up. */
 .shade.active > .sprite {
   animation: rings 0.5s steps(1) infinite;

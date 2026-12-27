@@ -1,5 +1,6 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import type { Scene } from '../scene';
+import { between } from './rows';
 
 /** How a kind of small flying thing looks and moves. Speeds in units per second. */
 export interface ParticleKind {
@@ -15,8 +16,10 @@ export interface ParticleKind {
   readonly flutter: number;
   /** Quarter turns per second, whole quarters only so that pixels stay square. */
   readonly spin: number;
-  /** Stops here and lies still, `Infinity` falls on forever. */
+  /** Stops here and lies still, `Infinity` falls on forever. At sea it never gets there. */
   readonly floor: number;
+  /** Stays on top of the water. Everything else is gone once it falls in. */
+  readonly floats?: boolean;
   /** Thins out all along instead of fading at the end. */
   readonly thins?: boolean;
   /** The part of the wind that carries it along. */
@@ -40,6 +43,20 @@ interface Slot extends Particle {
   turn: number;
   spin: number;
 }
+
+/** A drop of the sea on its way up, and down again. */
+const DROP: ParticleKind = {
+  frames: [Texture.WHITE],
+  play: 'span',
+  life: 1600,
+  gravity: 300,
+  drag: 0.2,
+  flutter: 0,
+  spin: 0,
+  floor: 0,
+  follows: false,
+};
+const WATER = [0xebf7f5, 0x9ed0cf, 0xebf7f5, 0x5f9fae] as const;
 
 /** Units per second at which a full wind carries what weighs nothing. */
 const CARRIES = 300;
@@ -98,28 +115,51 @@ export class Particles {
       const slot = this.#busy[i]!;
       slot.age += milliseconds;
       // Whatever is blown out of the picture makes room for the next.
-      if (slot.age >= slot.life || slot.sprite.x < this.#scene.left - BEYOND) {
+      const gone = slot.age >= slot.life || slot.sprite.x < this.#scene.left - BEYOND;
+      if (gone || !this.#move(slot, seconds, slot.kind.follows ? 0 : beastX)) {
         slot.sprite.visible = false;
         this.#busy[i] = this.#busy[this.#busy.length - 1]!;
         this.#busy.pop();
         this.#free.push(slot);
         continue;
       }
-      const { kind } = slot;
-      if (slot.y < kind.floor) {
-        const keep = Math.max(0, 1 - kind.drag * seconds);
-        slot.vx *= keep;
-        slot.vy = slot.vy * keep + kind.gravity * seconds;
-        // No two leaves weigh the same, or a gust would push them before it in a row.
-        const carried = CARRIES * (kind.light ?? 0) * ((2 * slot.life) / kind.life - 1);
-        const wind = carried && carried * this.#scene.weather.blows(slot.x - (kind.follows ? 0 : beastX));
-        slot.x += (slot.vx + wind + Math.sin(slot.age * 0.004 + slot.life) * kind.flutter) * seconds;
-        slot.y += slot.vy * seconds;
-        slot.turn += slot.spin * seconds;
-        if (slot.y >= kind.floor) slot.y = kind.floor;
-      }
       this.#draw(slot);
     }
+  }
+
+  /** Water thrown up from the surface around `x`, `power` in units per second. `along`: how fast it is driven away with it. */
+  spray(x: number, width: number, count: number, power: number, along = 0): void {
+    for (let i = 0; i < count; i++) {
+      const side = between(-0.5, 0.5);
+      const at = x + side * width;
+      const vx = side * power * 1.2 + along * between(0.4, 1);
+      const drop = this.emit(DROP, at, -this.#scene.water.surface(at) - 1, vx, -power * between(0.3, 1));
+      if (!drop) return;
+      drop.sprite.tint = WATER[i % WATER.length]!;
+      drop.sprite.scale.set(i % 7 === 0 ? 3 : 1 + (i % 2));
+    }
+  }
+
+  /** False once it has fallen into the water. `origin`: what its place counts from. */
+  #move(slot: Slot, seconds: number, origin: number): boolean {
+    const { kind } = slot;
+    const { water, weather } = this.#scene;
+    const sea = kind.floor !== Infinity && water.wet(slot.x - origin);
+    const floor = sea ? -water.surface(slot.x - origin) : kind.floor;
+    if (slot.y < floor || slot.vy < 0) {
+      const keep = Math.max(0, 1 - kind.drag * seconds);
+      slot.vx *= keep;
+      slot.vy = slot.vy * keep + kind.gravity * seconds;
+      // No two leaves weigh the same, or a gust would push them before it in a row.
+      const carried = CARRIES * (kind.light ?? 0) * ((2 * slot.life) / kind.life - 1);
+      const wind = carried && carried * weather.blows(slot.x - origin);
+      slot.x += (slot.vx + wind + Math.sin(slot.age * 0.004 + slot.life) * kind.flutter) * seconds;
+      slot.y += slot.vy * seconds;
+      slot.turn += slot.spin * seconds;
+    }
+    if (slot.y < floor || slot.vy < 0) return true;
+    slot.y = floor;
+    return !sea || !!kind.floats;
   }
 
   destroy(): void {

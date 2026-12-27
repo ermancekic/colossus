@@ -3,7 +3,7 @@
 //! they do not follow anybody into a deep.
 
 use crate::Sim;
-use crate::api::{BuildingKind, Doing, Event, FoeAct, FoeKind, Good, Loss, Person, Place};
+use crate::api::{BuildingKind, Doing, Event, FoeAct, FoeKind, Good, Loss, Pace, Person, Place};
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
 use crate::town::Building;
@@ -17,6 +17,14 @@ impl Sim {
         let there = self.town.buildings.iter().filter(|building| building.level == highest);
         let places: Vec<i32> = there.map(Building::center).collect();
         places.get(turn.unsigned_abs() as usize % places.len().max(1)).copied().unwrap_or_default() + HERON_ARM
+    }
+
+    /// They stand in the water: on our other side, if there is none on this one once they
+    /// come in so many ticks.
+    pub(crate) fn wet_side(&self, ahead: bool, ticks: u32) -> bool {
+        let there = self.beast.x + PACE_SPEED[Pace::Steady.index()] * ticks.cast_signed();
+        let wet = |ahead: bool| self.wet_at(there + if ahead { FOE_FROM } else { -FOE_BEHIND });
+        if wet(ahead) || !wet(!ahead) { ahead } else { !ahead }
     }
 
     /// The hook goes as high as we have built.
@@ -106,15 +114,15 @@ impl Sim {
         }
     }
 
-    /// We go where no stilts are long enough.
-    pub(super) fn herons_stay(&mut self) {
+    /// We go where no stilts are long enough, or `ashore`, where nobody needs any.
+    pub(super) fn herons_stay(&mut self, ashore: bool) {
         let mut count = 0;
         for foe in self.war.foes.iter_mut().filter(|foe| foe.kind.spec().stilts && foe.hostile()) {
             foe.aim = Aim::Flee;
             count += 1;
         }
         if count > 0 {
-            self.events.push(Event::HeronsStay { count });
+            self.events.push(Event::HeronsStay { count, ashore });
         }
     }
 

@@ -283,6 +283,15 @@ export const buildings = spec({
 });
 
 export const city = spec({
+  goodChair: {
+    file: 'city/good-chair',
+    w: 56,
+    h: 48,
+    at: [28, 48],
+    tags: { idle: 1, sit: 2 },
+    fill: '#93704f',
+    note: 'The carved chair by our fire. sit: the old woman carves, and the dog wears a hat. Nobody has to be drawn before it.',
+  },
   scaffold2: {
     file: 'city/scaffold-2',
     w: 32,
@@ -739,6 +748,60 @@ export const sites = spec({
     fill: '#76c1ae',
     note: 'Bellflowers with drops of light, and a mouse below them.',
   },
+  'grove-sea-0': {
+    file: 'sites/grove-sea-0',
+    w: 64,
+    h: 40,
+    at: [32, 34],
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'Wood of the Shallow Sea: planks and crates that drift by. The anchor is the waterline.',
+  },
+  'grove-sea-1': {
+    file: 'sites/grove-sea-1',
+    w: 64,
+    h: 40,
+    at: [32, 34],
+    tags: STAGES,
+    fill: '#64473f',
+    note: 'A boat upside down on a sandbank. It does not bob.',
+  },
+  'berries-sea-0': {
+    file: 'sites/berries-sea-0',
+    w: 48,
+    h: 34,
+    at: [24, 28],
+    tags: STAGES,
+    fill: '#76c1ae',
+    note: 'A shoal of fish that leap, and gulls over it.',
+  },
+  'berries-sea-1': {
+    file: 'sites/berries-sea-1',
+    w: 48,
+    h: 34,
+    at: [24, 28],
+    tags: STAGES,
+    fill: '#93704f',
+    note: 'Fish traps on poles. They do not bob.',
+  },
+  'herbs-sea-0': {
+    file: 'sites/herbs-sea-0',
+    w: 40,
+    h: 26,
+    at: [20, 22],
+    tags: STAGES,
+    fill: '#568a45',
+    note: 'Seagrass and glasswort on an old figurehead.',
+  },
+  'herbs-sea-1': {
+    file: 'sites/herbs-sea-1',
+    w: 40,
+    h: 26,
+    at: [20, 22],
+    tags: STAGES,
+    fill: '#e8785a',
+    note: 'Coral in bloom on a harp that stands on the ground. It does not bob.',
+  },
   travellers: {
     file: 'sites/travellers',
     w: 64,
@@ -1007,6 +1070,50 @@ export const fungal = land('fungal', {
   ],
 });
 
+/** The rows of a picture of the sea lie on the waterline, not on the walking line. */
+export const sea = land('sea', {
+  range: 'Water up to the horizon, islands, sails, and a small ship that tows an island.',
+  hills: 'Water with sandbanks and houses on stilts, all of it upside down once more below.',
+  copse:
+    'A wreck with a teddy on a swing, an island of reeds with the stilts of the Herons in it, a signpost that points down.',
+  pasture: 'Flat water over sand, roofs just below the surface.',
+  ground: 'Shallow water over a sunken road. The walking line is y 14.',
+  fore: 'Small waves, foam and seaweed at the near side, opaque at the bottom edge.',
+  props:
+    'Eight small things: buoy with a nest, message in a bottle, shell with a lock, crab with a teacup, door with a cat that waits, starfish, oar with gloves, umbrella as a garden.',
+  dome: 'Tall sky for the wide view: mother-of-pearl, light blue and then rose. Tiles horizontally.',
+  peaks:
+    'Behind the range: mountains of cloud, and an island that is a sleeping colossus, with a lighthouse on its horn. Tiles horizontally.',
+  mist: 'Silver haze between two planes, one bank of it hangs on a clothesline. Tiles horizontally.',
+  near: 'Right in front of the eye, moves twice as fast as the ground: very dark silhouettes in two or three tones. Poles with shells, a net, a gull on a bollard with a key in its beak, an anchor chain. Wide gaps.',
+  wonders: [
+    'Wonder in the far water: a drowned goddess up to her lower lip, with a lighthouse in her crown and her stone child held up dry.',
+    'Wonder in the far water: the tail fin of something larger than a colossus, with a torn-off jetty on a chain.',
+    'Wonder in the far water: a ship high in the branches of a dead tree, properly at anchor.',
+  ],
+});
+
+/** What only the Shallow Sea has. */
+export const tide = spec({
+  wave: {
+    file: 'land/sea/wave',
+    w: 320,
+    h: 40,
+    at: [0, 40],
+    tags: { roll: 4 },
+    fill: '#579fa9',
+    note: 'The surface of the water before our legs, tiles horizontally. Its first row has gaps, below it is opaque. In it a herd stands upside down that is not in the sky.',
+  },
+  gauge: {
+    file: 'land/sea/gauge',
+    w: 32,
+    h: 120,
+    at: [16, 112],
+    fill: '#93704f',
+    note: 'A crooked painted pole before each deep, with a hand on top that says stop. The red ring on it is drawn by the code.',
+  },
+});
+
 /** What lies in the Dune Sea of those who have stopped there: three or four ribs side by side are a vault, 80 px from one to the next. */
 export const bones = spec({
   ribNear: rib(
@@ -1227,6 +1334,51 @@ export const fx = spec({
     tags: { bloom: 2 },
     fill: '#c2453c',
     note: 'On whoever is in bloom: a red cap on the head and a small one on each shoulder. Its anchor is 8 px above the feet.',
+  },
+  boat: {
+    file: 'fx/boat',
+    w: 26,
+    h: 14,
+    at: [13, 11],
+    tags: { row: 4, empty: 1 },
+    fill: '#64473f',
+    note: 'A round boat of leather with a single paddle. Whoever sits in it is drawn behind it, feet at 13,9.',
+  },
+  gull: {
+    file: 'fx/gull',
+    w: 12,
+    h: 9,
+    at: [6, 8],
+    tags: { sit: 2, fly: 4 },
+    fill: '#dfe5d8',
+    note: 'A gull on the water.',
+  },
+  crab: {
+    file: 'fx/crab',
+    w: 18,
+    h: 14,
+    at: [9, 14],
+    tags: { sit: 2, hop: 4 },
+    fill: '#e8785a',
+    note: 'A crab that waves with its claw and runs off sideways.',
+  },
+  lanternBoard: {
+    file: 'fx/lantern-board',
+    w: 14,
+    h: 12,
+    at: [7, 10],
+    tags: { drift: 2 },
+    fill: '#f7b733',
+    note: 'A light on a board: a grave on the water. It drifts beside us for a while.',
+  },
+  flotsam: {
+    file: 'fx/flotsam',
+    w: 24,
+    h: 16,
+    at: [12, 11],
+    tags: { thing: 6 },
+    fill: '#93704f',
+    note: 'No animation, one picture each: crate, beam, barrel, message in a bottle, roll of cloth, our own pennant.',
   },
   leaf: { file: 'fx/leaf', w: 7, h: 7, at: [3, 3], tags: { turn: 4 }, fill: '#e39a54', note: 'Falling autumn leaf.' },
   firefly: {
@@ -1863,6 +2015,24 @@ export const foes = spec({
     fill: '#2f8088',
     note: 'The same one after it has drunk: bloated, shiny, blue-green, twice as wide.',
   },
+  heron: {
+    file: 'foes/heron',
+    w: 72,
+    h: 248,
+    at: foot(72, 248),
+    tags: { stride: 6, reach: 4, haul: 3, topple: 5, dead: 1 },
+    fill: '#7f8c9c',
+    note: 'A robber of the shore on stilts as high as masts, in a cloak of feathers and the mask of a bird. reach: the hook goes out to the left over our decks. topple and dead bring their own water.',
+  },
+  'old-heron': {
+    file: 'foes/old-heron',
+    w: 88,
+    h: 256,
+    at: foot(88, 256),
+    tags: { stride: 6, reach: 4, haul: 3, hurt: 1, topple: 6, dead: 1 },
+    fill: '#545f78',
+    note: 'The old one: larger, on carved stilts, and hands look out of the basket on her back.',
+  },
   'host-0': host(0, 'A woman with a pot of soup. She does not spill a drop, not even in the end.'),
   'host-1': host(1, 'A man with a beard of moss who plays the fiddle.'),
   wyrm: {
@@ -2154,6 +2324,11 @@ export const improvedArt = spec({
     file: 'city/garden-2',
     note: 'Covered Garden: a wooden frame with panes over both beds, the scarecrow between them.',
   },
+  store: {
+    ...buildings.store,
+    file: 'city/store-2',
+    note: 'Tarred Store: the roof runs with pitch, the doors are black, and the barrel with the brush still stands beside them.',
+  },
   deck: {
     ...buildings.deck,
     file: 'city/deck-2',
@@ -2204,6 +2379,10 @@ export const ENCOUNTERS = [
   'nobody_dies_here',
   'gap_in_the_ring',
   'red_caps',
+  'everything_they_had',
+  'good_chair',
+  'keeps_the_light',
+  'it_passes',
 ] as const;
 
 /** One painted scene per encounter for its card, opaque, shown at 2x. */
@@ -2492,6 +2671,41 @@ export const wayside = spec({
     fill: '#c2453c',
     note: 'Forty red caps in a circle. eaten: stumps, the print of a tongue, and a hare that was licked.',
   },
+  drownedTown: {
+    file: 'wayside/drowned-town',
+    w: 280,
+    h: 60,
+    at: [140, 40],
+    fill: '#7d4a40',
+    note: 'A roof on which our beast steps, a chimney, washing on a line over the water. The anchor is the waterline.',
+  },
+  chairRaft: {
+    file: 'wayside/chair-raft',
+    w: 96,
+    h: 60,
+    at: [48, 52],
+    tags: { bob: 4 },
+    fill: '#93704f',
+    note: 'A raft, an old woman, a dog and an enormous carved chair. The anchor is the waterline.',
+  },
+  lighthouse: {
+    file: 'wayside/lighthouse',
+    w: 80,
+    h: 200,
+    at: [40, 191],
+    tags: { turn: 4, empty: 4, dark: 1 },
+    fill: '#dfe5d8',
+    note: 'A lighthouse in the water up to its door, a girl at the window. empty: nobody there. dark: the lamp has gone out. The anchor is the waterline.',
+  },
+  greatBack: {
+    file: 'wayside/great-back',
+    w: 300,
+    h: 80,
+    at: [150, 60],
+    tags: { rise: 4 },
+    fill: '#1f4b60',
+    note: 'An eye and an endless back in the water. The anchor is the waterline at its head.',
+  },
 });
 
 /** On sheets of their own, so that nobody has to draw into the old ones. The rest is drawn ahead for the lands to come. */
@@ -2613,7 +2827,7 @@ export const iconSheets = spec({
     'ui/icons-foes',
     ICONS_FOES,
     '#dfe5d8',
-    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it. dry: a withered face in a headscarf. host: a friendly face below a hat that has grown there.',
+    'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it. dry: a withered face in a headscarf. host: a friendly face below a hat that has grown there. heron: the mask of a bird. old_heron: the same with a basket.',
   ),
   ill: iconSheet('ui/icons-ill', ICONS_ILL, '#7f8c9c', 'The Gray Fever: a grey face that coughs into a cloth.'),
 });
@@ -2640,6 +2854,8 @@ export const ALL_SPRITES: readonly SpriteSpec[] = [
   street,
   desert,
   fungal,
+  sea,
+  tide,
   bones,
   landExtras,
   fx,

@@ -395,7 +395,26 @@ fn herons_do_not_follow_us_into_a_deep() {
     let mut sim = sea(60, 2_000);
     let id = heron(&mut sim, FoeKind::Heron, 120);
     let events = until(&mut sim, |event| matches!(event, Event::HeronsStay { .. }));
-    assert!(sim.in_deep() && events.contains(&Event::HeronsStay { count: 1 }));
+    assert!(sim.in_deep() && events.contains(&Event::HeronsStay { count: 1, ashore: false }));
+    assert!(sim.war.foe(id).is_none_or(|foe| foe.aim == Aim::Flee));
+}
+
+#[test]
+fn herons_never_leave_the_water() {
+    let mut sim = sea(5_000, 0);
+    let ends = |sim: &mut Sim, ahead: i32| sim.route.leg.length = sim.beast.x - sim.route.leg.start + ahead;
+    // Whoever waited for us beyond the shore would stand there on dry land.
+    ends(&mut sim, FOE_FROM / 2);
+    assert!(!sim.wet_side(true, 0) && !sim.wet_side(false, 0));
+    // And where the sea has only just begun nobody wades after us through a meadow.
+    let start = sim.beast.x - FOE_BEHIND / 2;
+    (sim.route.leg.start, sim.route.leg.length) = (start, 9_000_000);
+    assert!(sim.wet_side(true, 0) && sim.wet_side(false, 0));
+    let id = heron(&mut sim, FoeKind::Heron, 120);
+    ends(&mut sim, 2_000);
+    sim.route.next = Some(Leg { biome: Biome::Meadow, start: sim.route.leg.end(), ..sim.route.leg });
+    let events = until(&mut sim, |event| matches!(event, Event::HeronsStay { .. }));
+    assert!(!sim.at_sea() && events.contains(&Event::HeronsStay { count: 1, ashore: true }));
     assert!(sim.war.foe(id).is_none_or(|foe| foe.aim == Aim::Flee));
 }
 

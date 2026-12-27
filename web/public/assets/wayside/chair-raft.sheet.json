@@ -1,0 +1,153 @@
+{
+  "frames": [
+    {
+      "filename": "wayside/chair-raft bob_1",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 60
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/chair-raft bob_2",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 60
+      },
+      "duration": 300
+    },
+    {
+      "filename": "wayside/chair-raft bob_3",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 60
+      },
+      "duration": 380
+    },
+    {
+      "filename": "wayside/chair-raft bob_4",
+      "frame": {
+        "x": 288,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 60
+      },
+      "duration": 300
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "chair-raft.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 384,
+      "h": 60
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "bob",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "reflection",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "raft",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "chair",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "carving",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "woman",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "dog",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 48,
+      "y": 52
+    }
+  }
+}

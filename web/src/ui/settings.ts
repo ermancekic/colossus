@@ -25,6 +25,8 @@ export type HintId =
   | 'fever'
   | 'caps'
   | 'bloom'
+  | 'deep'
+  | 'heron'
   | 'heat'
   | 'shade'
   | 'mirage'

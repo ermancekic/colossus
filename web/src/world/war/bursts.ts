@@ -74,8 +74,9 @@ export class Bursts {
         gravity: 320,
         spin: 7,
         floor: LYING,
+        floats: true,
       },
-      feather: { ...PLAIN, life: 2600, gravity: 26, drag: 1.4, flutter: 18, floor: LYING, light: 0.8 },
+      feather: { ...PLAIN, life: 2600, gravity: 26, drag: 1.4, flutter: 18, floor: LYING, floats: true, light: 0.8 },
       // They hang in the air for as long as it takes to breathe in.
       spore: { ...PLAIN, life: 3200, gravity: -3, drag: 1.7, flutter: 14, light: 0.6 },
     } satisfies Record<string, ParticleKind>;
@@ -122,6 +123,7 @@ export class Bursts {
 
   /** Lumps thrown up from a spot, `power` in units per second. */
   rubble(kind: Rubble, x: number, y: number, width: number, count: number, power: number): void {
+    if (kind === 'earth' && this.#atSea(x, y)) return this.#ground.spray(x, width, count, power);
     const colors = RUBBLE[kind];
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
@@ -149,6 +151,7 @@ export class Bursts {
   }
 
   dust(x: number, y: number, width: number, count: number): void {
+    if (this.#atSea(x, y)) return this.#ground.spray(x, width, 2 * count, 70);
     const layer = y > -20 ? this.#ground : this.#air;
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
@@ -159,6 +162,7 @@ export class Bursts {
   /** Dust that rushes along the ground to both sides of a blow. */
   ring(x: number, strength: number): void {
     const count = Math.round(12 + 14 * strength);
+    if (this.#atSea(x)) return this.#ground.spray(x, 60, 3 * count, 110 + 110 * strength);
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
       const reach = between(0.25, 1);
@@ -176,6 +180,7 @@ export class Bursts {
 
   /** A cloud that shoots up from a blow and hangs there for a while. */
   plume(x: number, width: number, count: number, power: number): void {
+    if (this.#atSea(x)) return this.#ground.spray(x, width, 3 * count, 2 * power);
     for (let i = 0; i < count; i++) {
       const side = between(-0.5, 0.5);
       const layer = i % 2 ? this.#ground : this.#air;
@@ -185,6 +190,7 @@ export class Bursts {
 
   /** Dust that a roar drives along the path before it. */
   gust(x: number, width: number, count: number): void {
+    if (this.#atSea(x)) return this.#ground.spray(x + width / 2, width, 2 * count, 50, 260);
     for (let i = 0; i < count; i++) {
       this.#puff(this.#ground, 'dust', x + Math.random() * width, between(-4, 6), between(160, 330), between(-22, -2));
     }
@@ -216,6 +222,11 @@ export class Bursts {
       spore.sprite.tint = SPORES[i % SPORES.length]!;
       spore.sprite.scale.set(i % 5 ? 1 : 2);
     }
+  }
+
+  /** There is no earth to be thrown up there, only water. Higher up everything is as it is on land. */
+  #atSea(x: number, y = 0): boolean {
+    return y > -20 && this.#scene.water.wet(x);
   }
 
   /** Dust takes on the darkness of the land. */

@@ -463,6 +463,7 @@ const FORBIDS: Record<Hindrance, boolean> = {
   plenty: false,
   danger: false,
   heat: false,
+  deep: false,
   too_fast: false,
   rag: false,
 };
@@ -512,6 +513,7 @@ function SiteDetail({ info }: { info: SiteInfo }) {
           <span>{t.site.wakes(info.wakes)}</span>
         </p>
       )}
+      {info.drifts && look !== 'spent' && <p className="soft">{t.gauges.draft.drifts.about}</p>}
       {info.spores > 0 && look !== 'spent' && (
         <p className="state lacking">
           <Icon name="bloom" />

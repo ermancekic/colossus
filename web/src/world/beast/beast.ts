@@ -44,6 +44,8 @@ const FAR_Y = -4;
 const FAR_TINT = 0x8f7d99;
 
 const DEGREE = Math.PI / 180;
+/** Rows of water from which on it lifts its head, and at which it holds it as high as it can. */
+const AFLOAT = { from: 55, to: 112, neck: -40 * DEGREE, head: -14 * DEGREE } as const;
 
 /** Milliseconds from the command to stomp until the forelegs hit the ground; `Head.Stomp` counts from 1. */
 const STOMP_LANDS = (STOMP_HITS - 1) * 100;
@@ -312,6 +314,21 @@ export class Beast implements Back, BeastPose {
     return this.#lag;
   }
 
+  /** All of it but the legs, for whatever turns it upside down. */
+  get picture() {
+    return { texture: this.#body.sprite.texture, x: ORIGIN_X, y: ORIGIN_Y };
+  }
+
+  /** Where its hooves are, units from its centre. */
+  readonly hooves: [number, number, number, number] = [0, 0, 0, 0];
+  /** So many rows of water stand above the road, 0 where it is dry: no dust flies, no shadow falls, and in a deep it holds up its head. */
+  set wades(rows: number) {
+    for (const view of [this.#dust.view, this.#pebbles.view, this.#shadows.view]) view.visible = rows === 0;
+    this.#depth = smoothstep(AFLOAT.from, AFLOAT.to, rows);
+  }
+  /** 1 in a deep, where only its head and its back are above the water. */
+  #depth = 0;
+
   get asleep(): boolean {
     return this.#temper.asleep;
   }
@@ -362,6 +379,7 @@ export class Beast implements Back, BeastPose {
     this.#moveTail(this.#breath.slows(ms));
     this.#moveLegs(moment.beastX);
     this.#shadows.update(this.#gait.feet, moment.beastX, this.#zoom, this.#trunk.hind.sunk);
+    this.#gait.feet.forEach((foot, i) => (this.hooves[i] = Math.round(foot.x - moment.beastX)));
     this.#dust.update(moment.beastX, ms, this.#zoom);
     this.#pebbles.update(moment.beastX, ms, this.#zoom);
     this.#fade(moment);
@@ -390,7 +408,8 @@ export class Beast implements Back, BeastPose {
     const strain = this.#strain;
     temper.update(moment, ms, this.#eye, mouse);
     strain.speed = moment.speed;
-    strain.lying = temper.lying;
+    // In a deep the water carries it.
+    strain.lying = temper.lying && this.#depth < 0.5;
     strain.bow = temper.bow;
     strain.lean = current[Head.Lean]! / 1000;
     strain.load = current[Head.Load]! / 1000;
@@ -502,14 +521,14 @@ export class Beast implements Back, BeastPose {
     const acting = this.#acting;
     const { rear } = this.#strain;
     const neckGoal =
-      temper.neck +
+      lerp(temper.neck, AFLOAT.neck, this.#depth) +
       acting.neck -
       12 * DEGREE * rear +
       3.6 * DEGREE * vigor * nod +
       limp +
       13 * DEGREE * whip * Math.sin(wave + 1);
     const headGoal =
-      temper.head +
+      lerp(temper.head, AFLOAT.head, this.#depth) +
       acting.head -
       9 * DEGREE * rear -
       2.4 * DEGREE * vigor * nodLate +

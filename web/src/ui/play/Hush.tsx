@@ -6,6 +6,7 @@ import { useGame, useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { isStill } from './danger';
 import { againstDry, isDry } from './dunes';
+import { isWashed } from './tide';
 import { isCalled } from './wood';
 import type { Words } from './sky';
 import { isGustNear } from './worries';
@@ -40,7 +41,8 @@ export function callsOf(hud: Hud): Call[] {
   const { beast, land, war } = hud;
   if (!isHush(hud)) {
     if (isGustNear(hud)) return ['brace'];
-    if (isCalled(hud)) {
+    // Between two waves of a deep it helps the same.
+    if (isCalled(hud) || isWashed(hud)) {
       const calls: [Call, boolean][] = [
         ['brace', !beast.bracing],
         ['steady', isStill(beast)],

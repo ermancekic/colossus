@@ -163,9 +163,12 @@ const GIFTS: Record<Gift, IconName> = {
   healed: 'health',
   beast_fed: 'satiety',
   dream: 'mood',
+  tide: 'draft',
+  chair: 'weight',
+  swell: 'sea',
 };
 /** What nobody would call a gift. */
-const DOUBTFUL: ReadonlySet<Gift> = new Set(['noise', 'bloom', 'dream']);
+const DOUBTFUL: ReadonlySet<Gift> = new Set(['noise', 'bloom', 'dream', 'chair', 'swell']);
 
 /** What an answer, or its end, does to the people, the beast and the Frost, and what stays for later. */
 function feelings(of: Pick<ChoiceHud, 'spirit' | 'mood' | 'health' | 'stamina' | 'red' | 'frost' | 'gifts'>): Term[] {

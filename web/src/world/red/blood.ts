@@ -40,6 +40,15 @@ const FUR_LEFT = -158;
 const FUR_RIGHT = 128;
 const FUR_DEPTH = 58;
 
+/** What a drop becomes in the water: milliseconds, units it gets wide, and rows it sinks. */
+const CLOUD = { life: 5200, wide: 13, sinks: 7 } as const;
+/** How many of them a pool of each size is, and over how many units. */
+const CLOUDS = [
+  [4, 12],
+  [12, 26],
+  [30, 46],
+] as const;
+
 const FADE_MS = 6000;
 const DOT_LIFE = 60_000;
 const POOL_LIFE = 90_000;
@@ -72,6 +81,13 @@ interface Dot extends Speck {
   y: number;
   shade: number;
   frozen: boolean;
+}
+
+/** Blood in the water: it spreads, gets pale and is gone. */
+interface Cloud extends Speck {
+  /** World position, and rows below the surface. */
+  x: number;
+  y: number;
 }
 
 interface Pool extends Speck {
@@ -110,6 +126,7 @@ export class Blood {
   readonly #backPools: Specks<Pool>;
   readonly #stains: Specks<Stain>;
   readonly #bursts: Specks<Burst>;
+  readonly #clouds: Specks<Cloud>;
   readonly #poolArt: readonly Texture[];
   readonly #burstArt: readonly Texture[];
   readonly #burstMs: number;
@@ -153,6 +170,13 @@ export class Blood {
       floor: 0,
       stick: 0,
     }));
+    this.#clouds = new Specks(layers.front, 160, Texture.WHITE, (quad): Cloud => ({
+      quad,
+      age: 0,
+      life: 0,
+      x: 0,
+      y: 0,
+    }));
     this.#bursts = new Specks(layers.front, 14, this.#burstArt[0]!, (quad): Burst => {
       center(quad, this.#burstArt[0]!);
       return { quad, age: 0, life: 0, x: 0, y: 0 };
@@ -166,6 +190,8 @@ export class Blood {
    * body, `side` -1..1 is where the blow drives the blood.
    */
   splash(x: number, y: number, force: number, side = 0): void {
+    const { water } = this.#scene;
+    if (water.wet(x)) y = Math.min(y, -water.surface(x));
     if (force > 0.35) {
       const burst = this.#bursts.take();
       burst.life = this.#burstMs;
@@ -225,15 +251,16 @@ export class Blood {
     this.#drops.update(step, this.#fall);
     this.#bursts.update(step, this.#burst);
     this.#dots.update(step, this.#dryDot);
+    this.#clouds.update(step, this.#thin);
     this.#pools.update(step, this.#dryPool);
     this.#backPools.update(step, this.#dryPool);
     this.#stains.update(step, this.#trickle);
   }
 
   destroy(): void {
-    for (const specks of [this.#drops, this.#bursts, this.#dots, this.#pools, this.#backPools, this.#stains]) {
-      specks.destroy();
-    }
+    const flying = [this.#drops, this.#bursts, this.#clouds];
+    const lying = [this.#dots, this.#pools, this.#backPools, this.#stains];
+    for (const specks of [...flying, ...lying]) specks.destroy();
   }
 
   // ------------------------------------------------------------------ flying
@@ -247,7 +274,8 @@ export class Blood {
     drop.vy = vy;
     drop.size = Math.random() < 0.45 ? 2 : 1;
     drop.shade = shade();
-    drop.floor = Math.max(y, between(0, NEAREST));
+    const { water } = this.#scene;
+    drop.floor = water.wet(x) ? -water.surface(x) : Math.max(y, between(0, NEAREST));
     // What spurts from a wound in the flank sticks below it, not at once.
     const start = Math.max(0, y - this.#scene.back.surface(x));
     drop.stick = Math.random() < 0.6 ? start + between(1, FUR_DEPTH) : Infinity;
@@ -305,6 +333,7 @@ export class Blood {
   // ------------------------------------------------------------- on the path
 
   #mark(drop: Drop): void {
+    if (this.#scene.water.wet(drop.x - this.#beastX)) return this.#cloud(drop.x - this.#beastX, 3, 1);
     const dot = this.#dots.take();
     dot.life = DOT_LIFE * between(0.8, 1.2);
     dot.x = Math.round(drop.x);
@@ -322,8 +351,32 @@ export class Blood {
     quad.alpha = fading(dot);
   };
 
+  /** `count` drops that mix with the water within so many units. */
+  #cloud(x: number, width: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const cloud = this.#clouds.take();
+      const side = between(-0.5, 0.5);
+      cloud.life = CLOUD.life * between(0.6, 1.4);
+      cloud.x = x + side * width + this.#beastX;
+      cloud.y = between(0, width / 6) * (1 - Math.abs(side));
+      cloud.quad.tint = WET[Math.floor(Math.random() * WET.length)]!;
+    }
+  }
+
+  readonly #thin = (cloud: Cloud): void => {
+    const part = cloud.age / cloud.life;
+    const { quad, x, y } = cloud;
+    const wide = Math.round(2 + (CLOUD.wide - 2) * Math.sqrt(part));
+    quad.scaleX = wide;
+    quad.scaleY = part < 0.35 ? 1 : 2;
+    quad.x = this.#scene.groundX(x) - (wide >> 1);
+    quad.y = Math.round(y + CLOUD.sinks * part) - this.#scene.water.surface(x - this.#beastX);
+    quad.alpha = 0.7 * (1 - part);
+  };
+
   #spread(x: number, y: number, stage: number, last: number, smear: boolean): void {
     const onPath = y > GROUND;
+    if (onPath && this.#scene.water.wet(x)) return this.#cloud(x, CLOUDS[last]![1], CLOUDS[last]![0]);
     const pool = (onPath ? this.#pools : this.#backPools).take();
     pool.life = POOL_LIFE;
     pool.x = Math.round(onPath ? x + this.#beastX : x);

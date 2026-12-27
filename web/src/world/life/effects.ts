@@ -71,6 +71,7 @@ export class Effects {
         drag: 0.25,
         flutter: 14,
         floor: LYING,
+        floats: true,
         light: 1,
       },
       debris: {
@@ -81,6 +82,7 @@ export class Effects {
         gravity: 320,
         spin: 7,
         floor: LYING,
+        floats: true,
       },
       confetti: {
         ...STILL,
@@ -140,8 +142,9 @@ export class Effects {
     if (ember) ember.sprite.tint = Math.random() < 0.6 ? 0xf7b733 : 0xe8785a;
   }
 
-  /** A flat cloud, `width` wide, that spreads from the middle. */
+  /** A flat cloud, `width` wide, that spreads from the middle. At sea it is water that flies. */
   dust(x: number, y: number, width: number, count: number): void {
+    if (y > -20 && this.#scene.water.wet(x)) return this.#ground.spray(x, width, 2 * count, 70);
     const layer = y > -20 ? this.#ground : this.#air;
     for (let i = 0; i < count; i++) {
       const part = between(-0.5, 0.5);

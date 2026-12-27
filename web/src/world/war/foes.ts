@@ -56,6 +56,8 @@ const DOWN_MS = 500;
 const LAMPLIGHT = 0xffb648;
 /** What the light of the moon is like when it is not red. */
 const PALE_MOON = 0xcfe6ff;
+/** Pictures of whoever walks on stilts that look to the left as they are drawn. */
+export const LEFTWARDS: ReadonlySet<string> = new Set(['reach', 'haul', 'topple', 'dead']);
 /** Where somebody stands who has stepped forward, how far behind everybody smaller he is drawn, and pixels per second of that step. */
 const FORWARD = { lane: 5, order: 1, speed: 6 } as const;
 /** Bits that come off a wounded watchman with every stroke of his bell, when there is next to nothing left of him. */
@@ -192,7 +194,7 @@ export class Foes {
   readonly #noises: Noises;
   readonly #lamps: Glow;
   readonly #places: Places;
-  readonly #boxes: Readonly<Record<'behind' | 'front' | 'rope' | 'back' | 'air', Container>>;
+  readonly #boxes: Readonly<Record<'behind' | 'front' | 'wading' | 'rope' | 'back' | 'air', Container>>;
   readonly #clips = new Map<string, Clips>();
   readonly #tumbling = new Map<Texture, Turned>();
   readonly #edges: Edges;
@@ -240,10 +242,11 @@ export class Foes {
     this.#heaps = new Heaps(scene, town, parts.effects);
     this.#stick = candlestick(scene.textures);
     const box = () => new Container({ sortableChildren: true });
-    this.#boxes = { behind: box(), front: box(), rope: box(), back: box(), air: box() };
+    this.#boxes = { behind: box(), front: box(), wading: box(), rope: box(), back: box(), air: box() };
     const { layers } = scene;
     layers.behind.addChild(this.#boxes.behind);
     layers.front.addChild(this.#boxes.front);
+    layers.wading.addChild(this.#boxes.wading);
     layers.aboveTown.addChild(this.#boxes.rope);
     layers.town.addChild(this.#boxes.back);
     layers.air.addChild(this.#boxes.air);
@@ -397,7 +400,8 @@ export class Foes {
     }
     this.#walk(view, place === 'rope' || place === 'ladder' ? spot.y : onGround ? spot.x + moment.beastX : spot.x);
     view.x = spot.x;
-    view.y = spot.y;
+    // Their feet are on the ground, wherever its surface is.
+    view.y = view.look.stilts && onGround ? 0 : spot.y;
     this.#notice(view, current[row + FoeSlot.Hp]!);
     this.#leave(view, step, moment.speed);
     this.#draw(view, moment, step);
@@ -523,9 +527,10 @@ export class Foes {
 
   /** Puts it among those who are drawn together. */
   #home(view: View, place: Place): void {
-    const { behind, front, rope, back, air } = this.#boxes;
+    const { behind, front, wading, rope, back, air } = this.#boxes;
     const far = (view.look.far && !view.woken) || view.inside > 0;
-    const box = place === 'ground' ? (far ? behind : front) : place === 'rope' ? rope : place === 'air' ? air : back;
+    const road = view.look.stilts ? wading : far ? behind : front;
+    const box = place === 'ground' ? road : place === 'rope' ? rope : place === 'air' ? air : back;
     if (view.root.parent !== box) box.addChild(view.root);
   }
 
@@ -620,7 +625,8 @@ export class Foes {
     const inTown = place !== 'ground' && place !== 'air';
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);
-    root.scale.x = tumbles ? 1 : view.direction;
+    const turned = look.stilts && LEFTWARDS.has(view.tag) ? -1 : 1;
+    root.scale.x = tumbles ? 1 : view.direction * turned;
     const { dark, night } = this.#scene.hours;
     // Under the sand there is nobody to be seen, and nothing to draw an edge around.
     const buried = view.tag === MOUND;

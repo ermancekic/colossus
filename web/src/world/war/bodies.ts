@@ -166,9 +166,9 @@ export class Bodies {
     else if (place === 'air') this.#tumble(body, shrouded ? this.#shroud : body.dead, moment.clock, step);
     else {
       put(sprite, shrouded ? this.#shroud : this.#picture(body));
-      sprite.scale.x = foe === 'wyrm' ? 1 : direction;
+      sprite.scale.x = foe === 'wyrm' ? 1 : foe && figureOf(foe)?.stilts ? -direction : direction;
       if (place === 'ground') {
-        const hop = this.#shock.lift(body.x);
+        const hop = this.#shock.lift(body.x) - body.y;
         sprite.position.set(this.#scene.groundX(body.x + moment.beastX), body.lane - Math.round(hop));
       } else sprite.position.set(Math.round(body.x), Math.round(body.y) + 1);
       if (!body.landed && !shrouded) this.#bleed(body);
@@ -208,13 +208,19 @@ export class Bodies {
     const lies = !dies ? 0 : foe === 'wyrm' ? dies.ends[WYRM_DROPS]! * WYRM_DIES : dies.length * 0.7;
     if (body.age < lies) return;
     body.landed = true;
-    if (!pool) return;
+    // The sea takes the blood as well.
+    if (!pool || this.#afloat(body)) return;
     if (foe === 'wyrm') return this.#collapse(body);
     this.#blood.pool(body.x, body.place === 'ground' ? body.lane : body.y, pool);
     if (pool !== 'large' || body.place !== 'ground') return;
     this.#scene.quake(body.x, 0.7);
     this.#bursts.dust(body.x, 2, 70, 10);
     if (foe && figureOf(foe)?.bell) this.#toll(body.x);
+  }
+
+  /** It drifts, and nothing lies on a road there. */
+  #afloat({ place, x }: Body): boolean {
+    return place === 'ground' && this.#scene.water.wet(x);
   }
 
   /** The bell goes down with him, and sounds once more. */
@@ -286,7 +292,8 @@ export class Bodies {
     const landed = body.place === 'air' && place === 'ground' && sprite.parent;
     body.place = place;
     // Whoever has stepped forward falls where he stands.
-    const road = body.foe && figureOf(body.foe)?.far === 'asleep' ? this.#before : this.#onGround;
+    const seen = this.#afloat(body) || (body.foe && figureOf(body.foe)?.far === 'asleep');
+    const road = seen ? this.#before : this.#onGround;
     const box =
       place === 'ground' ? road : place === 'rope' ? this.#onRope : place === 'air' ? this.#inAir : this.#onBack;
     if (sprite.parent !== box) box.addChild(sprite);
@@ -307,7 +314,7 @@ export class Bodies {
     const look = buffer[row + BodySlot.Look]!;
     const spec = foe ? specOf(foe, look) : outfitOf(buffer[row + BodySlot.Job]!, look).woe;
     const has = (tag: string) => tag in spec.tags!;
-    const dies = clipOf(textures, spec, has('die') ? 'die' : 'wreck');
+    const dies = clipOf(textures, spec, (['die', 'topple', 'wreck'] as const).find(has)!);
     // Of the cart, the crow and the wyrm the last picture of their end stays.
     const dead = has('dead') ? textures.tag(spec, 'dead')[0]! : dies.frames.at(-1)!;
     const fresh = buffer[row + BodySlot.Age]! <= 3;

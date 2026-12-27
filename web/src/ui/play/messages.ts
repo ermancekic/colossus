@@ -108,6 +108,13 @@ const LOOKS: Record<Kind, Look | null> = {
   dead_gets_up: { icon: 'host', tone: 'urgent', own: true },
   friend_among_them: { icon: 'host', tone: 'plain', own: true },
   beast_dreams: { icon: 'mood', tone: 'plain', own: true },
+  deep_begins: { icon: 'draft', tone: 'plain', own: true, alert: 'deep' },
+  wave: { icon: 'sea', tone: 'bad', own: true },
+  deep_ends: { icon: 'sea', tone: 'good', own: true },
+  swims: { icon: 'sea', tone: 'urgent', alert: 'swims' },
+  herons_stay: { icon: 'heron', tone: 'good', own: true },
+  hooked: { icon: 'heron', tone: 'urgent' },
+  basket_spills: { icon: 'old_heron', tone: 'good', own: true },
   day_turns: { icon: 'rest', tone: 'good', own: true },
   gust: { icon: 'storm', tone: 'bad', own: true },
   weather_ends: { icon: 'repair', tone: 'bad', own: true },
@@ -182,6 +189,8 @@ const TURNS: Record<Aftermath, Tone> = {
   giants_answer: 'urgent',
   forge_hot: 'good',
   ida_comes: 'good',
+  light_seen: 'good',
+  chair_burnt: 'plain',
   calf_hurt: 'urgent',
   calf_dies: 'urgent',
   calf_falls_behind: 'urgent',
@@ -424,12 +433,15 @@ export class Messages {
 }
 
 /** Whoever leaves us alive. */
-const ALIVE: ReadonlySet<Loss> = new Set<Loss>(['gave_up', 'stayed', 'nursed', 'went_alone']);
+const ALIVE: ReadonlySet<Loss> = new Set<Loss>(['gave_up', 'stayed', 'nursed', 'went_alone', 'taken']);
 
 const iconOf = (event: Event, { icon }: Look): IconName =>
   event.ev === 'person_lost' && ALIVE.has(event.loss) ? 'people' : icon;
 
 function toneOf(event: Event, { tone }: Look): Tone {
+  // One that has passed below us, or a deep that has let us pass.
+  if (event.ev === 'wave' && event.hurt === 0 && event.names.length === 0) return 'plain';
+  if (event.ev === 'deep_ends' && !event.dry) return 'bad';
   if (event.ev === 'aftermath') return TURNS[event.what];
   if (event.ev === 'day_turns') return event.sleepless > 0 ? 'bad' : 'good';
   if (event.ev === 'gust') return event.held ? 'plain' : 'bad';

@@ -60,11 +60,16 @@ const HALF_TOKEN = 11;
  */
 export function signAt(from: number, wide: number, tokens: readonly number[]): number {
   const to = from + wide - SIGN;
-  const hidden = (at: number) =>
-    Math.max(0, ...tokens.map((token) => Math.min(at + SIGN, token + HALF_TOKEN) - Math.max(at, token - HALF_TOKEN)));
   const places = [(from + to) >> 1, from, to, from - SIGN / 2, to + SIGN / 2];
-  return places.reduce((best, at) => (hidden(at) < hidden(best) ? at : best));
+  return places.reduce((best, at) => (hidden(at, tokens) < hidden(best, tokens) ? at : best));
 }
+
+/** Pixels of a sign at this place that tokens hide. */
+const hidden = (at: number, tokens: readonly number[]): number =>
+  Math.max(0, ...tokens.map((token) => Math.min(at + SIGN, token + HALF_TOKEN) - Math.max(at, token - HALF_TOKEN)));
+
+/** Whether the whole sign can be seen there. */
+export const isFree = (at: number, tokens: readonly number[]): boolean => hidden(at, tokens) <= 1;
 
 const NEXT_ICONS: Record<Exclude<Next, 'shade'>, IconName> = {
   rises: 'steady',

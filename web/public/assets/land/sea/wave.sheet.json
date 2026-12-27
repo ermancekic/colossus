@@ -1,0 +1,138 @@
+{
+  "frames": [
+    {
+      "filename": "sea/wave roll_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 40
+      },
+      "duration": 360
+    },
+    {
+      "filename": "sea/wave roll_1",
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 40
+      },
+      "duration": 300
+    },
+    {
+      "filename": "sea/wave roll_2",
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 40
+      },
+      "duration": 360
+    },
+    {
+      "filename": "sea/wave roll_3",
+      "frame": {
+        "x": 960,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 40
+      },
+      "duration": 300
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.1",
+    "image": "wave.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1280,
+      "h": 40
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "roll",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "water",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "herd",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "lenses",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "edge",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 0,
+      "y": 40
+    }
+  }
+}

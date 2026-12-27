@@ -3,10 +3,11 @@ import { t, type Gait } from '../../i18n';
 import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
 import { areUp, factsOf, iconOf, isHot, nextOf } from './dunes';
+import { deepOf, seaOf } from './tide';
 import { edgeOf } from './wood';
 
 /** The worry that begins shortly before the number is too much. It gives it its color. */
-export const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring', heat: 'heat', bloom: 'edge' };
+export const WARNS: Record<Gauge, AlertCode> = { stir: 'stirring', heat: 'heat', bloom: 'edge', draft: 'deep' };
 
 const { number, percent, span } = t.format;
 
@@ -26,6 +27,11 @@ const DETAILS: Record<Gauge, (land: NonNullable<Hud['land']>, hud: Hud) => (stri
   bloom: ({ limit, causes, caps }) => {
     const words = t.gauges.bloom;
     return [words.does, words.holds(limit), caps && words.caps(caps), words.drives(causes)];
+  },
+  draft: ({ value }, hud) => {
+    const words = t.gauges.draft;
+    const deep = deepOf(hud);
+    return [words.weighs(percent(value)), deep && (deep.over > 0 ? words.costs(deep) : words.dry), words.ebb];
   },
   heat: (land, hud) => {
     const { value, shade, border, out, cools, light } = land;
@@ -54,6 +60,13 @@ function nextTo(hud: Hud) {
     if (edge.calls) return { icon: 'fungal', time: edge.calls, words: calls(edge.calls) } as const;
     return edge.out === null ? null : ({ icon: 'fungal', time: edge.out, words: out(edge.out) } as const);
   }
+  const deep = seaOf(hud)?.deep;
+  if (deep) {
+    const { wave, out } = t.gauges.draft.next;
+    if (deep.ticks > 0) return null;
+    if (deep.next !== null) return { icon: 'draft', time: span(deep.next), words: wave(span(deep.next)) } as const;
+    return deep.out === null ? null : ({ icon: 'sea', time: span(deep.out), words: out(span(deep.out)) } as const);
+  }
   const next = nextOf(hud);
   if (!next || !hud.land) return null;
   const time = span(next.ticks);
@@ -80,16 +93,21 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
   const now = useHud((hud) => {
     const { land, alerts, beast } = hud;
     if (!land) return null;
-    const { gauge, value, trend, over } = land;
+    const { gauge, value, trend, over, awake, ticks } = land;
     const limit = listens(land);
     const blooms = gauge === 'bloom';
+    /** As it stands below the belt: people, how much a deep lets pass, or a part of a hundred. */
+    const told = (narrow: boolean) => {
+      if (blooms) return t.gauges.bloom.number(number(value), number(land.limit), narrow);
+      if (gauge !== 'draft') return percent(value);
+      const { inside, number: until } = t.gauges.draft;
+      return awake ? inside(percent(land.limit), narrow) : until(span(ticks ?? 0), percent(land.limit), narrow);
+    };
     return {
       gauge,
       over,
-      percent: percent(value),
-      /** People, and not a part of anything. */
-      wide: blooms ? t.gauges.bloom.number(number(value), number(land.limit), false) : percent(value),
-      brief: blooms ? t.gauges.bloom.number(number(value), number(land.limit), true) : percent(value),
+      wide: told(false),
+      brief: told(true),
       trend: Math.sign(trend),
       level: Math.max(
         alerts.find(({ code }) => code === WARNS[gauge])?.level ?? 0,
@@ -99,9 +117,7 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       ),
       next: nextTo(hud),
       tip: [
-        blooms
-          ? t.gauges.bloom.number(number(value), number(land.limit), false)
-          : `${t.gauges[gauge].name}: ${percent(value)}`,
+        blooms || gauge === 'draft' ? told(false) : `${t.gauges[gauge].name}: ${percent(value)}`,
         ...t.reasonsOfLand(land, gaitOf(beast)),
         ...DETAILS[gauge](land, hud),
         (gauge === 'stir' || isHot(hud)) && outlookOf(land),

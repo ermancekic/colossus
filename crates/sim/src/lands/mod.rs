@@ -73,6 +73,9 @@ impl Sim {
         self.enter_desert();
         self.enter_fungal();
         self.enter_sea();
+        if !self.at_sea() {
+            self.herons_stay(true);
+        }
         self.meet_who_saw_light();
         let land = self.route.leg.biome.spec();
         if land.delay > 0 {

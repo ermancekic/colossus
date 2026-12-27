@@ -58,6 +58,9 @@ export class Places {
         out.y = back.surface(x) * height;
         break;
       case 'ground':
+        out.x = x - beastX;
+        out.y = -this.#scene.water.surface(out.x);
+        break;
       case 'air':
         out.x = x - beastX;
         out.y = -height;

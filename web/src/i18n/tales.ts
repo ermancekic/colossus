@@ -199,6 +199,30 @@ export const tales: Record<Encounter, Tale> = {
       `Forty red caps grow in a perfect circle, and nothing has ever nibbled at one of them. That should give us something to think about. ${beast} already has its mouth open.`,
     choices: ['Let it eat', 'Pick them for us', 'Lead it around'],
   },
+  everything_they_had: {
+    title: 'Everything They Had',
+    text: (beast) =>
+      `The water is clear, and ${beast} is walking across a roof. Below us a giant lies on its side with a whole town on its back. Stoves, stone lions, a staircase, eleven wardrobes. Nothing is missing. They kept everything, and then it became deep.`,
+    choices: ['Dive for it', 'Give them something of ours', 'Walk on'],
+  },
+  good_chair: {
+    title: 'The Good Chair',
+    text: () =>
+      'A raft, an old woman, a dog and a chair. The chair is oak, carved all over, and takes up most of the raft. She would be glad to come along, she says. The dog, too. The chair, too. We explain about the weight. She explains about the chair.',
+    choices: ['Take all of it', 'Without the chair', 'Walk on'],
+  },
+  keeps_the_light: {
+    title: 'Somebody Keeps the Light',
+    text: () =>
+      'A lighthouse stands in the water up to its door. A girl of nine keeps the lamp. Her father went to look for the others and told her not to let it go out. That was when her hair was short. She has oil for two more nights, and asks what time it is.',
+    choices: ['Bring her wood', 'Take her along', 'Walk on'],
+  },
+  it_passes: {
+    title: 'It Passes',
+    text: (beast) =>
+      `The gulls are gone, and the water has gone flat. Something swims beneath us. We see an eye, after a while a flank, and after a longer while more of the flank. ${beast} stands still and lifts its hooves out of the way, one after the other, very politely.`,
+    choices: ['Put out the lamps', 'Blow the horn', 'Walk on'],
+  },
 };
 
 export interface EndingFacts {
@@ -417,6 +441,34 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   caps_picked: ({ beast }) =>
     `We picked them all, and ${beast} watched us count. We told it that they are not good for it. It did not believe a word.`,
   caps_passed: ({ beast }) => `${beast} looked back four times. So did we.`,
+
+  sunk_raised: () =>
+    'Up came four stone lions and a doorstep. The doorstep is worn down in the middle. We put it where people will step on it.',
+  sunk_kept: ({ lost }) =>
+    `We waited for the bubbles. There were a few, and they were in no hurry. ${all(lost)} had seen the staircase and wanted to know where it went.`,
+  sunk_given: () =>
+    'We let the beams go one after the other. They sank slowly, and somebody said that it looked as if they were being taken in. Since then the water has been a little lower.',
+  sunk_passed: () => 'Somebody took off a hat. It fell in, and we let it.',
+
+  chair_taken: ({ joined }) =>
+    `It took nine of us and all afternoon. ${all(joined)} sits by our fire now as if the town had been built around her. The dog has chosen somebody’s hat.`,
+  chair_left: ({ joined }) =>
+    `${all(joined)} did not look back at it. The dog did, until there was nothing left to look at.`,
+  chair_passed: () => 'She sat down in it again and wished us less luggage.',
+
+  light_fed: () =>
+    'We stacked the wood under the stairs. She counted it twice and wrote the number on the wall, below all the others.',
+  light_taken: ({ joined }) =>
+    `${all(joined)} blew out the lamp herself, and then stood there for a while with her hand on the glass. She says she is used to staying awake.`,
+  light_passed: () => 'The light followed us for a long time, one sweep after the other.',
+
+  great_hushed: () =>
+    'We put out every lamp and stood there in the dark. It took until evening, and nobody spoke. Something looked at us, once, without any hurry, and thought no worse of us.',
+  great_carried: ({ beast }) =>
+    `It rose below us until ${beast} stood on its back like a bird. It carried us a good way and let us down gently. Then it listened whether anybody would blow again.`,
+  great_rose: () =>
+    'It came up to see who was calling. It did not mean any harm. It has just never been told how large it is.',
+  great_passed: () => 'It took until evening. We do not know whether it noticed.',
 };
 
 /** The same in a few words, for the last page of the book. */
@@ -522,6 +574,20 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   caps_dreamt: 'We let the beast eat forty red caps, and it dreamt.',
   caps_picked: 'We picked forty red caps before the beast could.',
   caps_passed: 'We led the beast around forty red caps.',
+  sunk_raised: 'We took four lions from a town below the water.',
+  sunk_kept: 'We dived for the lions of a drowned town, and one of us stayed with them.',
+  sunk_given: 'We gave a drowned town some wood for the winter.',
+  sunk_passed: 'We walked across the roofs of a drowned town.',
+  chair_taken: 'We carried a chair that was heavier than all of us.',
+  chair_left: 'We talked an old woman out of her chair.',
+  chair_passed: 'We passed a raft with a very good chair.',
+  light_fed: 'We brought wood to a girl who keeps a light.',
+  light_taken: 'We took a girl along, and her light went out.',
+  light_passed: 'We passed a girl who keeps a light.',
+  great_hushed: 'We put out our lamps for something large.',
+  great_carried: 'We blew the horn, and something large gave us a ride.',
+  great_rose: 'We blew the horn, and something large came to look.',
+  great_passed: 'Something large swam past below us.',
 };
 
 /** What a decision brings later on, for the messages. `frost`: ticks it falls back for it. */
@@ -532,6 +598,9 @@ export const aftermath: Record<Aftermath, (names: readonly string[], beast: stri
   captive_returns: (names) => `${all(names)} is back, with a mask and an axe.`,
   fever_breaks_out: (names) => `It was in the straw. ${all(names)} ${names.length > 1 ? 'have' : 'has'} the fever.`,
   forge_hot: () => 'The forge is hot. New blades, each with a small ear of wheat.',
+  light_seen: () => 'Three travelers wait by the road ahead. “We saw a light,” they say.',
+  chair_burnt: (names) =>
+    `There was no wood left. ${names.length > 0 ? `${all(names)} carried the chair down herself` : 'We carried the chair down'}. It burned longer than anything we ever built.`,
   ida_comes: (names) => `${names[0]!} climbs up and stays. Nobody says anything about the card.`,
   giants_answer: () => 'Far away the giants call back. The attackers hear it, too, and run.',
   calf_hurt: (_, beast) => `The calf is hurt. It hides behind ${beast}’s leg.`,

@@ -205,6 +205,8 @@ const silences: Record<Loss, string> = {
   came_in_spring: 'Everybody laughs too early.',
   gave_up: 'One place by the fire stays free, in case.',
   stayed: 'Somebody waves into the dark, just in case.',
+  drowned: 'Somebody asks who of us can swim. Two hands go up.',
+  taken: 'Every time something creaks up there, they all look up.',
   given: 'Nobody says what we got for it.',
   turned: 'They leave out how it ends.',
 };

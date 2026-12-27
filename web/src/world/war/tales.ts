@@ -172,6 +172,21 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
   caps_dreamt: 'all',
   caps_picked: 'nothing',
   caps_passed: 'all',
+  sunk_raised: 'all',
+  sunk_kept: 'all',
+  sunk_given: 'all',
+  sunk_passed: 'all',
+  // She comes along, and with her whatever was worth it.
+  chair_taken: 'nothing',
+  chair_left: 'nothing',
+  chair_passed: 'all',
+  light_fed: 'all',
+  light_taken: 'all',
+  light_passed: 'all',
+  great_hushed: 'goes on',
+  great_carried: 'nothing',
+  great_rose: 'nothing',
+  great_passed: 'goes on',
 };
 
 /** The red sail of the ship before the mast, and the large one with the sun on it. */
@@ -424,4 +439,14 @@ export const SCENERY: Readonly<Record<Encounter, Scenery>> = {
     near: true,
     then: { caps_eaten: 'eaten', caps_dreamt: 'eaten' },
   },
+  everything_they_had: { art: wayside.drownedTown },
+  good_chair: { art: wayside.chairRaft, tag: 'bob', near: true },
+  keeps_the_light: {
+    art: wayside.lighthouse,
+    tag: 'turn',
+    then: { light_taken: 'dark' },
+    lights: [{ x: 0, y: -168, radius: 70, color: 0xfff2c8, strength: 0.8 }],
+  },
+  // It swims against our way, and it takes its time.
+  it_passes: { art: wayside.greatBack, tag: 'rise', comes: 0.2 },
 };

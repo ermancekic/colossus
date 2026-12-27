@@ -214,7 +214,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
     },
     // The Shallow Sea: nothing grows there, but everything drifts by.
     LandSpec {
-        length: (2_400, 3_000),
+        length: (3_000, 3_500),
         steep: (0, 0),
         richness: [(0, 1), (0, 0), (2, 3), (0, 1)],
         sites: WOODLAND,
@@ -225,8 +225,9 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         grass: 0,
         early: false,
         gauge: Some(Gauge::Draft),
-        // With 250 units and more to breathe before, between and behind them.
-        marks: &[(MarkKind::Deep, (215, 230), 0), (MarkKind::Deep, (490, 510), 0), (MarkKind::Deep, (765, 780), 0)],
+        // With 340 units and more to breathe between them, and so far from both shores that
+        // nobody sees land from there.
+        marks: &[(MarkKind::Deep, (200, 212), 0), (MarkKind::Deep, (445, 460), 0), (MarkKind::Deep, (690, 705), 0)],
         // They lose the scent.
         hounds: false,
         raiders: Raiders {

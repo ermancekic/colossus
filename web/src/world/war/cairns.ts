@@ -27,7 +27,10 @@ interface Cairn {
   seen: number;
 }
 
-/** Graves by the wayside. Each has a light that stays behind and gets smaller. */
+/** A light on a board goes along with us for a while, units per second and units in all, and burns so high. */
+const DRIFT = { speed: 13, far: 260, flame: 5 } as const;
+
+/** Graves by the wayside. Each has a light that stays behind and gets smaller. On the water it is a light on a board. */
 export class Cairns {
   readonly #scene: Scene;
   readonly #glow: Glow;
@@ -35,6 +38,7 @@ export class Cairns {
   readonly #shock: Shock;
   readonly #box = new Container();
   readonly #kinds: readonly Texture[];
+  readonly #boards: readonly Texture[];
   readonly #views: Views<Cairn>;
   #fresh = false;
 
@@ -44,6 +48,7 @@ export class Cairns {
     this.#bursts = parts.bursts;
     this.#shock = parts.shock;
     this.#kinds = scene.textures.tag(war.cairn, 'kind');
+    this.#boards = scene.textures.tag(fx.lanternBoard, 'drift');
     scene.layers.front.addChild(this.#box);
     this.#views = new Views(
       { at: 'CairnsAt', count: 'CairnsLen', stride: CAIRNSLOT_STRIDE },
@@ -66,9 +71,11 @@ export class Cairns {
     const { current } = moment.frame;
     this.#views.update(moment.frame, (cairn, row) => {
       const { sprite } = cairn;
-      const x = current[row + CairnSlot.X]! / 1000;
-      const at = x - moment.beastX;
+      const lies = current[row + CairnSlot.X]! / 1000;
       cairn.age += step;
+      if (this.#scene.water.wet(lies - moment.beastX)) return this.#drift(cairn, lies, moment);
+      const x = lies;
+      const at = x - moment.beastX;
       const raised = Math.min(1, cairn.age / RAISED_MS);
       sprite.alpha = Math.min(1, raised * 2);
       sprite.position.set(
@@ -85,6 +92,19 @@ export class Cairns {
     });
     // Whatever is there in the first picture has been there before.
     this.#fresh = true;
+  }
+
+  /** Whoever we have given to the sea goes beside us once more, with a light. */
+  #drift({ sprite, age }: Cairn, lies: number, { beastX, clock }: Moment): void {
+    const far = Number.isFinite(age) ? Math.min(DRIFT.far, (age / 1000) * DRIFT.speed) : DRIFT.far;
+    const x = lies + far;
+    const at = x - beastX;
+    sprite.texture = this.#boards[this.#scene.calm ? 0 : Math.floor(clock / 460) % this.#boards.length]!;
+    sprite.anchor.set(7 / 14, 10 / 12);
+    sprite.alpha = 1;
+    const y = 3 - this.#scene.water.surface(at);
+    sprite.position.set(this.#scene.groundX(x), y);
+    this.#glow.shine(at, y - DRIFT.flame, 34, CANDLE, 0.7 + 0.1 * Math.sin(clock * 0.007 + lies));
   }
 
   destroy(): void {

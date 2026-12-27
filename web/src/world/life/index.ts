@@ -24,6 +24,7 @@ import { Ribs } from './ribs';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
 import { Grove } from './grove';
+import { Tides } from './tides';
 import { Sickness } from './sickness';
 import { Signs } from './signs';
 import { Sites } from './sites';
@@ -61,6 +62,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const shivers = new Shivers(scene, people, effects);
   const sickness = new Sickness(scene, { town, people, effects });
   const grove = new Grove(scene, { town, people });
+  const tides = new Tides(scene, { town });
   const sites = new Sites(scene, effects);
   const gate = new Gate(scene);
   const street = new Street(scene);
@@ -101,6 +103,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     sites,
     sickness,
     grove,
+    tides,
     lanterns,
     people,
     noises,
@@ -212,6 +215,19 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
       case 'cap_bursts':
         grove.burst(event.building);
         break;
+      case 'wave': {
+        const shipped = event.hurt > 0 || event.names.length > 0;
+        tides.take(event.goods, shipped);
+        birds.scare();
+        if (!shipped) break;
+        scene.jolt(0.7);
+        for (const { kind, level, root, height, width } of town.all())
+          if (kind !== 'deck' && level === 0) effects.steam(root.x, root.y - height * 0.4, width * 0.5);
+        break;
+      }
+      case 'stomped':
+        scene.water.stomp(event.x / 1000);
+        break;
       case 'dry_crumbles':
         daybreak.hear(1);
         break;
@@ -261,6 +277,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['shivers', (_, step) => shivers.update(step)],
     ['sickness', (moment, step) => sickness.update(moment, step)],
     ['grove', (moment, step) => grove.update(moment, step)],
+    ['tides', (moment, step) => tides.update(moment, step)],
     ['sites', (moment) => sites.update(moment)],
     ['gate', (moment) => gate.update(moment)],
     ['street', (moment, step) => street.update(moment, step)],

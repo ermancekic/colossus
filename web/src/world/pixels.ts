@@ -52,13 +52,13 @@ const shared = {
   uOrigin: { value: new Float32Array(2), type: 'vec2<f32>' },
 } as const;
 
-/** A quad drawn by `fragment`, together with its uniforms. `common` are groups of uniforms it shares with others. */
+/** A quad drawn by `fragment`, together with its uniforms. `common`: groups of uniforms it shares with others, and further pictures. */
 export function pixelMesh<T extends Uniforms>(
   name: string,
   fragment: string,
   atlas: TextureSource,
   uniforms: T,
-  common?: Readonly<Record<string, UniformGroup>>,
+  common?: Readonly<Record<string, UniformGroup | TextureSource>>,
 ) {
   const own = {
     uSize: { ...shared.uSize, value: new Float32Array(2) },

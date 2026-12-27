@@ -364,6 +364,8 @@ const FACTS: AlertFacts = {
   fever: null,
   edge: null,
   hosts: false,
+  deep: null,
+  swims: null,
   brief: false,
 };
 
@@ -403,7 +405,7 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
       people: { jobs: [] },
       beast: { wish: null },
       route: { sites: [], marks: [] },
-      war: { wounded: 0 },
+      war: { wounded: 0, here: [] },
       sky: { part: 'day', weather: null },
     }) as unknown as Hud;
   const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
@@ -424,7 +426,7 @@ test('whoever has no room but wood is told what can be done with it, once the ne
         people: { jobs: [], next_bed },
         beast: { wish: null },
         route: { sites: [], marks: [] },
-        war: { wounded: 0 },
+        war: { wounded: 0, here: [] },
         sky: { part: 'day', weather: null },
       } as unknown as Hud,
       false,

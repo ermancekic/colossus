@@ -35,8 +35,8 @@ describe.each(FOE_KIND)('the pictures of the %s', (kind) => {
     // Whoever of the Dry has drunk does not lie down in the sand again.
     const first = tagsOf(art[0]).filter((tag) => kind !== 'dry' || tag !== 'rise');
     for (const look of art.slice(1)) expect(tagsOf(look)).toEqual(first);
-    const ends = tagsOf(art[0]).filter((tag) => ['die', 'wreck', 'crushed'].includes(tag));
-    expect(ends, `${art[0].file} has no tag "die" or "wreck"`).toHaveLength(1);
+    const ends = tagsOf(art[0]).filter((tag) => ['die', 'wreck', 'crushed', 'topple'].includes(tag));
+    expect(ends, `${art[0].file} has no tag "die", "wreck" or "topple"`).toHaveLength(1);
   });
 
   const figure = figureOf(kind);

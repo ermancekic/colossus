@@ -184,6 +184,9 @@ slots! {
         EdgeCalls,
         /// Ticks until the next wave goes over us in a deep, -1 if none comes.
         Wave,
+        /// 1 while a very good chair stands by our fire, 2 while whoever has brought it sits
+        /// in it.
+        Chair,
         MarksAt,
         MarksLen,
     }
