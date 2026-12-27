@@ -18,6 +18,11 @@ export const isDry = ({ war }: Pick<Hud, 'war'>): boolean =>
 /** Some of them are up, whoever else is here. */
 export const areUp = ({ war }: Pick<Hud, 'war'>): boolean => war.here.some(({ kind }) => kind === 'dry');
 
+/** Nobody lies in the next shade any more, because they stand there and wait for us. */
+export const areUpAhead = (hud: Pick<Hud, 'route' | 'war'>): boolean =>
+  areUp(hud) &&
+  hud.route.marks.find(({ kind, ahead, width }) => kind === 'ribs' && 2 * ahead > width)?.state === 'active';
+
 /** At night and in flying sand nothing turns them to dust. */
 export const isDark = ({ land, sky }: Pick<Hud, 'land' | 'sky'>): boolean =>
   land?.light !== 0 || (sky.weather?.kind === 'sandstorm' && sky.weather.begins === 0);
@@ -78,8 +83,10 @@ const NEXT_ICONS: Record<Exclude<Next, 'shade'>, IconName> = {
   border: 'fork',
   gate: 'goal',
 };
-export const iconOf = (what: Next, { shade }: Pick<NonNullable<Hud['land']>, 'shade'>): IconName =>
-  what === 'shade' ? signOf(shade?.sleepers ?? null) : NEXT_ICONS[what];
+export const iconOf = (what: Next, hud: Pick<Hud, 'land' | 'route' | 'war'>): IconName => {
+  if (what !== 'shade') return NEXT_ICONS[what];
+  return areUpAhead(hud) ? 'dry' : signOf(hud.land?.shade?.sleepers ?? null);
+};
 
 /** What the advice against the heat depends on. */
 export function factsOf(hud: Heated): DuneFacts {
@@ -156,18 +163,20 @@ const tarries = (beast: Hud['beast']): boolean => isStill(beast) || beast.pace =
 
 interface Against {
   advice: string;
-  /** What the time that is left runs to. In the dark the number above it says the same. */
+  /** What the time that is left runs to. */
   until: string;
-  dark: boolean;
   left: string | null;
-  /** Walking helps, and we do not do it yet. */
-  walk: boolean;
-  calls: boolean;
+  /** The number of the land above it tells the same time. */
+  twice: boolean;
+  /** Something is better than to strike them: the light, or our legs. */
+  spared: boolean;
+  /** What is still to be done for that. */
+  call: 'steady' | 'horn' | null;
 }
 
 /** What helps against those who are up. */
-export function againstDry(hud: Heated): Against {
-  const { land, war, beast } = hud;
+export function againstDry(hud: Heated & Pick<Hud, 'people'>): Against {
+  const { land, war, beast, people } = hud;
   const dark = isDark(hud);
   const shaded = land?.out != null;
   // The night is over at a certain time, the sand once it is behind us. The last night has no end of its own.
@@ -181,16 +190,20 @@ export function againstDry(hud: Heated): Against {
     light: light ? span(light) : null,
     shaded,
     aboard: war.aboard + war.climbing > 0,
+    down: people.on_ground > 0,
     armed: war.arms,
   };
+  const { lies, spent, still, aboard, down } = facts;
+  // Out in the sun nobody comes near us, and whoever is up here already is done for.
+  const sunny = !dark && !shaded;
   // Whoever is up here already does not mind whether we walk in the dark.
-  const walk = !facts.lies && (dark ? !facts.aboard : shaded && !facts.spent);
+  const walk = !lies && (dark || sunny ? !aboard : true) && (dark || !spent);
   return {
     advice: t.war.thirst(facts),
     until: dark ? t.war.lightIn : t.war.outIn,
-    dark,
-    left: walk ? (dark ? facts.light : span(land!.out!)) : null,
-    walk,
-    calls: walk && facts.still,
+    left: walk && !sunny ? (dark ? facts.light : span(land!.out!)) : null,
+    twice: land?.light !== 0,
+    spared: walk || sunny,
+    call: sunny && down && !aboard ? 'horn' : walk && still ? 'steady' : null,
   };
 }

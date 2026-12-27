@@ -2,7 +2,16 @@
 import { beforeAll, expect, test } from 'vitest';
 import type { Hud } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
-import { againstDry, comeAtNight, factsOf, isDry, nextOf, placeOf, signAt } from '../../web/src/ui/play/dunes';
+import {
+  againstDry,
+  comeAtNight,
+  factsOf,
+  isDry,
+  isRestful,
+  nextOf,
+  placeOf,
+  signAt,
+} from '../../web/src/ui/play/dunes';
 import { sleepLine } from '../../web/src/ui/play/hour';
 import { callsOf } from '../../web/src/ui/play/Hush';
 import type { GameSession } from '../../web/src/sim/contract';
@@ -87,6 +96,30 @@ test('whoever rests in the sun hears that this is no place for it, in the shade 
   expect(at(3, 20, true)).toMatchObject({ icon: 'dry', wrong: true });
 });
 
+test('nobody is asked to sit down by the fire where a rest is a mistake', () => {
+  const EVENING = 2_150;
+  const at = (ahead: number, lie: number, time: number) => {
+    const session = dunes({ time, ribs: [[ahead, lie]] });
+    return isRestful(pass(session, 5));
+  };
+  expect(at(900, 4, EVENING)).toBe(false);
+  expect(at(20, 4, EVENING)).toBe(false);
+  expect(at(20, 0, EVENING)).toBe(true);
+  expect(at(900, 4, MIDNIGHT)).toBe(false);
+  // Nobody is left who could come.
+  expect(at(900, 0, MIDNIGHT)).toBe(true);
+});
+
+test('whoever is woken far ahead stays in the shade: we call our people back and walk on', () => {
+  const seen = { lies: false, dark: false, shaded: false, armed: false, aboard: false };
+  expect(t.war.thirst({ ...seen, still: false, down: true })).toBe('Call our people back (H).');
+  expect(t.war.thirst({ ...seen, still: true })).toBe('Walk on (E). They are too slow.');
+  // A beast that is too tired to get past them does not go there.
+  expect(t.war.thirst({ ...seen, still: false, spent: true })).toContain('(Q)');
+  expect(t.war.thirst({ ...seen, still: true, spent: true })).not.toContain('(E)');
+  expect(t.war.thirst({ ...seen, still: false, aboard: true, down: true })).toBe('Stay out here. The sun gets them.');
+});
+
 /** Nobody is down there any more, and nobody stands guard. */
 const atHome = (session: GameSession) => {
   session.send({ do: 'recall' });
@@ -110,7 +143,7 @@ test('whoever walks on into the light as advised loses less than whoever stays',
     go(session, 'rest');
     until(session, isDry);
     expect(callsOf(session.hud.get())).toEqual(['steady']);
-    expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk on (E), into the light.', walk: true });
+    expect(againstDry(session.hud.get())).toMatchObject({ advice: 'Walk on (E), into the light.', spared: true });
     if (follows) {
       go(session, 'steady');
       pass(session, 10);
@@ -133,6 +166,11 @@ test('a beast whose strength ends in such a shade is told so while it can still 
     until(session, (hud) => trapped(hud) > 0 || hud.beast.motion === 'exhausted' || hud.land?.out !== null);
     if (trapped(session.hud.get()) !== 2) continue;
     told++;
+    // Nobody who follows that advice hears at once that it was wrong.
+    go(session, 'rest');
+    until(session, ({ beast }) => beast.motion === 'resting');
+    if (trapped(session.hud.get()) > 0) expect(placeOf(session.hud.get())).toBeNull();
+    go(session, 'steady');
     // Whoever does not listen lies there, right beside them.
     until(session, ({ beast }) => beast.motion === 'exhausted');
     // The shade ends 120 units from its middle, and the beast is far longer than what is missing.
@@ -147,7 +185,7 @@ test('a beast whose strength ends in such a shade is told so while it can still 
 test('the advice against the heat never sends anybody to a rest in the sun', () => {
   const facts = { shade: null, cools: false, still: false, next: '0:24', border: null, hurries: true };
   const { remedy } = t.gauges.heat;
-  expect(remedy(facts)).toBe('Do not stop here. Shade in 0:24, sooner in a hurry (R).');
+  expect(remedy(facts)).toBe('Do not stop here. Shade in 0:24, sooner in a hurry\xa0(R).');
   expect(remedy({ ...facts, hurries: false })).not.toContain('(R)');
   expect(remedy({ ...facts, next: null, border: '0:31' })).toContain('We are through in 0:31');
   expect(remedy({ ...facts, shade: 0 })).toContain('(Q)');
@@ -161,13 +199,13 @@ test('the advice against the heat never sends anybody to a rest in the sun', () 
 test('every line about the dry fits below the belt of a small laptop', () => {
   const both = [true, false];
   const facts = (bits: number) => {
-    const [lies, feeds, spent, still, dark, shaded, aboard, armed] = Array.from(
-      { length: 8 },
+    const [lies, feeds, spent, still, dark, shaded, aboard, down, armed] = Array.from(
+      { length: 9 },
       (_, i) => ((bits >> i) & 1) === 1,
-    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
-    return { lies, feeds, spent, still, dark, shaded, aboard, armed, light: dark ? '1:24' : null };
+    ) as [boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean];
+    return { lies, feeds, spent, still, dark, shaded, aboard, down, armed, light: dark ? '1:24' : null };
   };
-  for (let bits = 0; bits < 1 << 8; bits++) {
+  for (let bits = 0; bits < 1 << 9; bits++) {
     const { armed, lies, ...others } = facts(bits);
     const advice = t.war.thirst({ armed, lies, ...others });
     expect(advice.length, advice).toBeLessThanOrEqual(36);

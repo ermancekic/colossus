@@ -206,12 +206,13 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   /**
    * On small screens the wide cards would lie on the town, so they lie on the
-   * road. So do a demand and a shaking once there are foes among the houses,
-   * and there they stay, however quickly the foes come and go.
+   * road. So do a demand and a shaking once there are foes among the houses, or
+   * the two rows about whom nobody should fight have the room below the belt.
+   * There they stay, however quickly the foes come and go.
    */
   const invaded = useSelect(session.hud, (hud) => hud.war.aboard > 0);
   const lowered = useRef<Claim | null>(null);
-  if (invaded && (card === 'demand' || card === 'shaking')) lowered.current = card;
+  if ((invaded || unfought) && (card === 'demand' || card === 'shaking')) lowered.current = card;
   else if (lowered.current !== card) lowered.current = null;
   const atTheRoad =
     low &&

@@ -202,6 +202,8 @@ interface HeatWords extends GaugeWords {
   border: (time: string, heat: string, last: boolean) => string;
   /** `null`: nobody can tell yet. */
   sleepers: (count: number | null) => string;
+  /** They are not lying there any more. */
+  up: string;
   /** Of those beside whom we are. */
   beside: (count: number) => string;
   /** Until we are out of the one we are in, and until we have cooled down in it. */
@@ -294,7 +296,8 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
       if (shade === 0) return still ? 'Good. The shade cools us.' : 'Rest here (Q), in the shade.';
       if (shade !== null) return `${still ? 'Good, but' : 'Rest (Q), but'} walk on (E) as soon as they stir.`;
       if (cools) return 'Walk on. It is getting cooler.';
-      const sooner = hurries ? ', sooner in a hurry (R)' : '';
+      // Bound together, so that no line consists of a key.
+      const sooner = hurries ? ', sooner in a hurry\xa0(R)' : '';
       if (next) return `Do not stop here. Shade in ${next}${sooner}.`;
       return `No more shade ahead. We are through in ${border}${sooner}.`;
     },
@@ -326,6 +329,7 @@ export const gauges: { readonly stir: StirWords; readonly heat: HeatWords } = {
         : count === 0
           ? 'Nobody lies there.'
           : `${capital(f.words(count))} ${count === 1 ? 'mound' : 'mounds'} in the sand.`,
+    up: 'Those who lay there are up.',
     beside: (count) =>
       count === 0
         ? 'Nobody lies here.'
