@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import type { Event } from '../../web/src/generated/types.ts';
 import { expect, hurryUntil, test } from './player.ts';
 import { playFile } from '../support/game.ts';
-import { asItIs, firstOf, isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
+import { asItIs, firstOf, isPeaceful, sceneAfter, visited } from '../support/scenes.ts';
 import { changed, read, underSky } from '../support/states.ts';
 
 const turns = (events: readonly Event[], to: string) =>
@@ -30,9 +30,10 @@ test('a storm comes down the belt, counts down to its gusts and calls for the ke
 });
 
 test('the sign beside the time tells when the night falls, and then our lamps are counted', async ({ page }) => {
-  const dusk = scene('nightfall', 40, (events, hud) => {
-    const { encounter } = hud();
-    return turns(events, 'night') && isPeaceful(events, hud()) && encounter === null;
+  // Where no land has a night of its own, and nothing else is told in the sky.
+  const dusk = visited('meadow', 'night', 'nightfall', 40, (events, hud) => {
+    const { encounter, route } = hud();
+    return turns(events, 'night') && isPeaceful(events, hud()) && encounter === null && route.leg_left > 600;
   });
   await playFile(page, dusk);
   await page.locator('.time .caption').hover();
