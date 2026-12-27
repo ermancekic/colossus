@@ -52,7 +52,10 @@ const DUE: Record<CardHint, Due> = {
     icon: 'dry',
     when: ({ route }) => route.marks.some(({ ahead, sleepers }) => ahead > 0 && ahead < SHADE_AHEAD && !!sleepers),
   },
-  heat: { icon: 'heat', when: (hud) => isHot(hud) && !hud.land?.awake && hud.land?.light === 0 },
+  heat: {
+    icon: 'heat',
+    when: (hud) => isHot(hud) && !hud.land?.awake && hud.land?.light === 0 && hud.land.out === null,
+  },
   dunes: {
     icon: 'night',
     when: (hud) => isDusk(hud) && comeAtNight(hud),

@@ -96,6 +96,15 @@ test('whoever rests in the sun hears that this is no place for it, in the shade 
   expect(at(3, 20, true)).toMatchObject({ icon: 'dry', wrong: true });
 });
 
+test('a beast that is too tired to get out again is not asked to wake them with a stomp', () => {
+  const at = (stamina: number) => {
+    const session = dunes({ heat: 500_000, ribs: [[60, 6]] }, ({ beast }) => (beast.stamina = stamina));
+    return placeOf(pass(session, 10));
+  };
+  expect(at(800_000)).toMatchObject({ icon: 'stomp' });
+  expect(at(62_000)).toMatchObject({ icon: 'dry' });
+});
+
 test('nobody is asked to sit down by the fire where a rest is a mistake', () => {
   const EVENING = 2_150;
   const at = (ahead: number, lie: number, time: number) => {

@@ -138,7 +138,8 @@ export function placeOf(hud: Heated): Place | null {
     const { under_hooves: under, stomp } = hud.war.blows;
     if (land.stirs !== null)
       return { icon: 'dry', text: words.stirs(span(land.stirs)), about: words.takenAbout, wrong: true };
-    if (under > 0 && stomp === 0)
+    // Whoever is too tired to get out again wakes nobody.
+    if (under > 0 && stomp === 0 && !hud.alerts.some(({ code }) => code === 'trapped'))
       return { icon: 'stomp', text: words.stomp(under), about: words.takenAbout, does: { do: 'stomp' } };
     return { icon: 'dry', text: words.taken, about: words.takenAbout, wrong: isStill(beast) };
   }
