@@ -2,7 +2,7 @@ import type { Texture } from 'pixi.js';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
 
 /** So many pieces can be missing at most. */
-const PIECES = 4;
+const PIECES = 5;
 
 /**
  * A tall picture that bends: its foot stays, every row above it slides

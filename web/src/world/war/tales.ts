@@ -158,8 +158,14 @@ export const REMAINS: Readonly<Record<Ending, 'all' | 'place' | 'nothing' | 'lea
 /** The red sail of the ship before the mast, and the large one with the sun on it. */
 const JIB: Piece = [187, 33, 244, 109];
 const SAIL: Piece = [82, 31, 187, 114];
-/** The upper corner of the red one, which reaches over the other. */
-const TIP: Piece = [178, 33, 187, 50];
+/** The house of its captain down to the sill, and the line of whoever fishes on the roof. */
+const HOUSE: readonly Piece[] = [
+  [0, 50, 86, 111],
+  [35, 111, 74, 115],
+  [47, 115, 74, 118],
+  [59, 118, 74, 121],
+  [0, 111, 14, 188],
+];
 
 /** Pieces of the picture that come down in the end. */
 export const FALLS: Readonly<Partial<Record<Ending, readonly Piece[]>>> = {
@@ -168,10 +174,8 @@ export const FALLS: Readonly<Partial<Record<Ending, readonly Piece[]>>> = {
     [29, 25, 44, 36],
     [24, 36, 49, 45],
   ],
-  // The jib. For more there was no time.
-  ship_stirred: [JIB, TIP],
-  // The jib, the house of the captain, and the rod of whoever fishes on its roof.
-  ship_stripped: [JIB, TIP, [0, 50, 80, 117], [0, 117, 14, 188]],
+  ship_stirred: HOUSE,
+  ship_stripped: HOUSE,
   // The old one does not have to pull any more.
   sled_turned: [[0, 20, 20, 46]],
 };
