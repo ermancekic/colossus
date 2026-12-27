@@ -5,6 +5,7 @@ mod fever;
 mod fungal;
 mod night;
 mod ruins;
+mod sea;
 mod sky;
 mod town;
 mod upgrades;
@@ -1100,6 +1101,8 @@ fn red_stages_begin_and_end_a_little_apart() {
     let care = |sim: &mut Sim, ticks: u32| {
         for _ in 0..ticks {
             (sim.beast.satiety, sim.beast.stamina, sim.beast.soothed) = (FULL, FULL, 100_000);
+            // On dry land: salt water would wash it off much faster.
+            sim.route.leg.biome = Biome::Meadow;
             sim.step();
         }
     };

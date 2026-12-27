@@ -4,8 +4,8 @@
 
 use crate::Sim;
 use crate::api::{
-    BeastMotion, Catch, Doing, Event, FoeKind, Gauge, LandCause, LandHud, LandReason, MarkKind, Pace, Place, ShadeHud,
-    SiteKind, Weather,
+    BeastMotion, Catch, Doing, Event, FoeKind, Gauge, Hindrance, LandCause, LandHud, LandReason, MarkKind, Pace, Place,
+    ShadeHud, SiteKind, Weather,
 };
 use crate::beast::{share, way};
 use crate::climate::Climate;
@@ -262,9 +262,10 @@ impl Sim {
         (self.lands.desert.heat, self.lands.desert.quenched) = (0, true);
     }
 
-    /// Too hot for anybody to climb down into it.
-    pub(crate) fn keeps_us_up(&self) -> bool {
-        self.lands.desert.heat >= HEAT_KEEPS
+    /// Too hot for anybody to climb down into it, or too deep.
+    pub(crate) fn keeps_us_up(&self) -> Option<Hindrance> {
+        let hot = self.lands.desert.heat >= HEAT_KEEPS;
+        hot.then_some(Hindrance::Heat).or_else(|| self.sea_keeps_us_up())
     }
 
     // ---------------------------------------------------------- what is there
@@ -436,6 +437,7 @@ impl Sim {
             tonight: self.dry_tonight(),
             caps: None,
             edge: None,
+            deep: None,
         }
     }
 

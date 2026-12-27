@@ -170,7 +170,21 @@ impl Sim {
 
     /// Whom a stomp would hit, or a kick from where it lies.
     pub(crate) fn under_hooves(&self) -> Vec<u32> {
-        self.on_the_road(hooves_reach(self.lies_worn_out()))
+        self.trampled(self.lies_worn_out())
+    }
+
+    /// In the water the same stomp makes a wave, and it reaches everybody on stilts.
+    fn trampled(&self, lying: bool) -> Vec<u32> {
+        let mut there = self.on_the_road(hooves_reach(lying));
+        if self.at_sea() && !lying {
+            let from = self.beast.x + FORE_FEET;
+            let falls = |foe: &&Foe| {
+                foe.kind.spec().stilts && foe.hp > 0 && !there.contains(&foe.id) && (foe.x - from).abs() < STOMP_WAVE
+            };
+            let wave: Vec<u32> = self.war.foes.iter().filter(falls).map(|foe| foe.id).collect();
+            there.extend(wave);
+        }
+        there
     }
 
     /// There is only so much room between two horns: the nearest ones fly.
@@ -263,7 +277,7 @@ impl Sim {
         let (reach, harm) = (hooves_reach(aimed.lying), if aimed.lying { KICK_HARM } else { STOMP_HARM });
         let mut foes = u32::from(self.hooves_meet_wyrm(aimed.wyrm, aimed.lying));
         let mut hounds = 0;
-        let there = self.on_the_road(reach);
+        let there = self.trampled(aimed.lying);
         for id in aimed.with(there) {
             if id >= HOUND_IDS {
                 hounds += self.crush_hound(id);

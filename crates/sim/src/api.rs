@@ -48,14 +48,15 @@ kinds! {
 }
 
 kinds! {
-    Biome { Meadow, Highland, Ruins, Desert, Fungal }
+    Biome { Meadow, Highland, Ruins, Desert, Fungal, Sea }
 }
 
 kinds! {
     /// The one number a land has of its own. `Stir`: how much those who sleep in
     /// the Fallen City have heard of us. `Heat`: how hot the Dune Sea has made us.
-    /// `Bloom`: so many of us are in bloom, and so many can hold somebody.
-    Gauge { Stir, Heat, Bloom }
+    /// `Bloom`: so many of us are in bloom, and so many can hold somebody. `Draft`: our
+    /// load, and how much of it the next deep of the Shallow Sea lets pass dry.
+    Gauge { Stir, Heat, Bloom, Draft }
 }
 
 kinds! {
@@ -74,8 +75,9 @@ kinds! {
 
 kinds! {
     /// Places along the way that are no sites. `Bell`: here the Ringer stands.
-    /// `Ribs`: what is left of a colossus, and the only shade in the Dune Sea.
-    MarkKind { Bell, Ribs }
+    /// `Ribs`: what is left of a colossus, and the only shade in the Dune Sea. `Deep`:
+    /// here the water comes up to our planks.
+    MarkKind { Bell, Ribs, Deep }
 }
 
 kinds! {
@@ -187,6 +189,8 @@ kinds! {
         Hold,
         /// In bloom: stands still and listens to the wood.
         Listen,
+        /// Without a boat.
+        Swim,
     }
 }
 
@@ -253,11 +257,15 @@ kinds! {
         /// House. `CameInSpring`: one of these two who came after us, as we know at the end.
         WentAlone, Nursed, CameInSpring,
         Stayed,
+        /// In the Shallow Sea: nobody came for them in time, or the Herons did.
+        Drowned, Taken,
     }
 }
 
 kinds! {
-    FoeKind { Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer, Dry, Host }
+    FoeKind {
+        Hound, Reaver, Archer, Butcher, Cart, Crow, Troll, Wyrm, Hushed, Ringer, Dry, Host, Heron, OldHeron,
+    }
 }
 
 kinds! {
@@ -303,6 +311,8 @@ kinds! {
         /// The Hosts: sits there and hums, and puts an arm around somebody. Whoever of
         /// them dies up here goes up in a cloud, which is `Burst`.
         Hum, Embrace,
+        /// The Herons: the long hook goes out over our decks, and comes back with something.
+        Reach, Haul,
     }
 }
 
@@ -325,6 +335,7 @@ kinds! {
         LazarHouse,
         SomebodyWeKnow, WaterSeller, WrongDirection, TheShip,
         LaidTable, NobodyDiesHere, GapInTheRing, RedCaps,
+        EverythingTheyHad, GoodChair, KeepsTheLight, ItPasses,
     }
 }
 
@@ -397,6 +408,16 @@ kinds! {
         /// The beast dreams and walks where it likes.
         CapsDreamt,
         CapsPicked, CapsPassed,
+        SunkRaised,
+        /// Whoever dived for it has not come up again.
+        SunkKept,
+        SunkGiven, SunkPassed,
+        ChairTaken, ChairLeft, ChairPassed,
+        LightFed, LightTaken, LightPassed,
+        GreatHushed,
+        /// It took us along for a while, or came up to see who was calling.
+        GreatCarried, GreatRose,
+        GreatPassed,
     }
 }
 
@@ -416,6 +437,10 @@ kinds! {
         ForgeHot,
         /// Whoever has climbed up is called Ida, as the card at the table said.
         IdaComes,
+        /// Three travellers have found us, because somebody kept a light burning.
+        LightSeen,
+        /// There was no wood for the road, so the old woman has burnt her chair.
+        ChairBurnt,
         CalfHurt, CalfDies,
         /// The beast is too fast for it, and then it is gone.
         CalfFallsBehind, CalfLost,
@@ -462,6 +487,12 @@ kinds! {
         Bloom, Feast, Healed,
         /// The beast has eaten its fill, or dreams and walks where it likes.
         BeastFed, Dream,
+        /// Every deep of this leg lets more of us pass.
+        Tide,
+        /// It stands by our fire from now on, and weighs so much.
+        Chair,
+        /// It goes over our planks, as in a deep.
+        Swell,
     }
 }
 
@@ -947,6 +978,23 @@ border! {
         FriendAmongThem { name: String },
         /// The beast dreams: for so many ticks it walks as it likes.
         BeastDreams { ticks: u32 },
+        /// We wade into a deep and are so much too heavy for it, permille of the comfortable
+        /// load. 0: it will not touch us.
+        DeepBegins { over: i32 },
+        /// A wave has gone over us, counting from 1: the goods it has taken, how many
+        /// buildings are the worse for it, and who is in the water now.
+        Wave { number: u32, goods: Goods, hurt: u32, names: Vec<String> },
+        /// The water runs off the planks. `goods`: all that this deep has kept.
+        DeepEnds { dry: bool, goods: Goods },
+        /// Somebody has fallen into the water and can swim for so long.
+        Swims { resident: u32, name: String, ticks: u32 },
+        /// The Herons do not follow us into a deep.
+        HeronsStay { count: u32 },
+        /// One of them has got somebody with its hook, and puts them into its basket.
+        Hooked { resident: u32, name: String, x: i32 },
+        /// A Heron has fallen, and so has everybody in its basket. `found`: somebody we
+        /// believed lost sat there, too.
+        BasketSpills { names: Vec<String>, found: Option<String>, x: i32 },
     }
 }
 
@@ -1464,6 +1512,35 @@ border! {
         pub caps: Option<CapsHud>,
         /// `Bloom`: the edge of the wood, as soon as it is worth a thought.
         pub edge: Option<EdgeHud>,
+        /// `Draft`: the deep we are in, or else the next one.
+        pub deep: Option<DeepHud>,
+    }
+}
+
+border! {
+    /// A deep of the Shallow Sea, reckoned for the moment we get there and with all that
+    /// is on the beast now.
+    pub struct DeepHud {
+        /// Ticks until then, at the pace the beast keeps or at the steady one while it
+        /// stands. 0 once we are in it.
+        pub ticks: u32,
+        /// Once we are: ticks until we are out again, `None` while the beast stands.
+        pub out: Option<u32>,
+        /// So much it lets pass dry, permille of the comfortable load, and so much we are
+        /// too heavy for that.
+        pub holds: i32,
+        pub over: i32,
+        /// What its waves will take, how many buildings will be the worse for it, and which
+        /// one they will tear off.
+        pub takes: Goods,
+        pub hurt: u32,
+        pub tears: Option<u32>,
+        /// Waves still to come if we do not stop in there, and ticks until the next one,
+        /// `None` before we are in it and after the last one.
+        pub waves: u32,
+        pub next: Option<u32>,
+        /// Ticks we would have to wait before it, until the ebb lets us pass dry.
+        pub waits: u32,
     }
 }
 
@@ -1588,6 +1665,9 @@ border! {
         pub width: i32,
         /// As in [`ShadeHud::sleepers`].
         pub sleepers: Option<u32>,
+        /// Of a deep: as in [`DeepHud`].
+        pub holds: Option<i32>,
+        pub over: Option<i32>,
     }
 }
 
@@ -1792,6 +1872,10 @@ kinds! {
         Caps,
         /// Those in bloom hear the edge of the wood call them, or will do so soon.
         Edge,
+        /// We are too heavy for the next deep, or its waves come over us.
+        Deep,
+        /// Somebody is in the water and will not hold out for long.
+        Swims,
     }
 }
 
@@ -2280,7 +2364,7 @@ kinds! {
     /// `Plenty`: the stores are nearly full, and more than half of it is this.
     /// `Rag`: nobody climbs up to a town where the yellow rag hangs.
     /// `Heat`: nobody climbs down into it any more.
-    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag, Heat }
+    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag, Heat, Deep }
 }
 
 border! {

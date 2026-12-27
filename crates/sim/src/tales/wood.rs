@@ -1,9 +1,9 @@
 //! What becomes of us at the places in the Sporewood.
 
 use crate::Sim;
-use crate::api::{Aftermath, BloomSource, Ending, Event, Gift, GiftHud, Loss, Place, Reject};
+use crate::api::{Aftermath, BloomSource, Ending, Event, Gift, GiftHud, Reject};
 use crate::names;
-use crate::people::{Act, Resident};
+use crate::people::Resident;
 use crate::tuning::*;
 
 impl Resident {
@@ -63,14 +63,6 @@ impl Sim {
         let Some(name) = self.make_bloom(id, source) else { return };
         let x = self.person(id).map_or(0, |person| person.x);
         self.events.push(Event::Blooms { resident: id, name, source, x });
-    }
-
-    /// One of those who went down has taken the empty place.
-    pub(super) fn close_ring(&mut self) -> Option<String> {
-        let below = |person: &&mut Resident| matches!(person.act, Act::Errand { .. }) && person.gone.is_none();
-        let person = self.people.iter_mut().filter(below).max_by_key(|p| (p.place == Place::Ground, p.id))?;
-        person.gone = Some(Loss::Stayed);
-        Some(person.name())
     }
 
     pub(super) fn feed_beast_on_caps(&mut self, dreams: bool) {

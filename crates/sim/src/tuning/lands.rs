@@ -33,6 +33,9 @@ pub struct LandSpec {
     pub weathers: &'static [(Weather, i32)],
     /// The frost goes around it, and loses so much way when we go in, milli-units.
     pub delay: i32,
+    /// Water as far as one can see: we row instead of walking, whoever falls swims, the
+    /// beast floats a little, and salt washes the red off.
+    pub water: bool,
     /// Chance that a lone light at night, where nobody camps, is a tree full of
     /// fireflies, permille. Otherwise it is nothing.
     pub fireflies: i32,
@@ -86,6 +89,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         raiders: CLAN,
         weathers: &[(Weather::Rain, 350), (Weather::Storm, 250)],
         delay: 0,
+        water: false,
         fireflies: 700,
     },
     // The High Fells: hard, but short.
@@ -114,6 +118,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         weathers: &[(Weather::Rain, 200), (Weather::Storm, 200), (Weather::Fog, 250)],
         delay: 0,
+        water: false,
         fireflies: 300,
     },
     // The Fallen City: neither clan nor hounds go in there.
@@ -141,6 +146,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         // No storm: there is one clock too many already.
         weathers: &[(Weather::Rain, 300), (Weather::Fog, 200)],
         delay: 0,
+        water: false,
         // Behind a curtain, until we look.
         fireflies: 0,
     },
@@ -172,6 +178,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         weathers: &[(Weather::Sandstorm, 350)],
         delay: 520_000,
+        water: false,
         // Whatever shines out there at night is no camp.
         fireflies: 0,
     },
@@ -202,7 +209,38 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         },
         weathers: &[],
         delay: 0,
+        water: false,
         fireflies: 1_000,
+    },
+    // The Shallow Sea: nothing grows there, but everything drifts by.
+    LandSpec {
+        length: (2_400, 3_000),
+        steep: (0, 0),
+        richness: [(0, 1), (0, 0), (2, 3), (0, 1)],
+        sites: WOODLAND,
+        gap: (280, 440),
+        // Nobody camps in the water.
+        travellers: 0,
+        camps: (0, 0),
+        grass: 0,
+        early: false,
+        gauge: Some(Gauge::Draft),
+        // With 250 units and more to breathe before, between and behind them.
+        marks: &[(MarkKind::Deep, (215, 230), 0), (MarkKind::Deep, (490, 510), 0), (MarkKind::Deep, (765, 780), 0)],
+        // They lose the scent.
+        hounds: false,
+        raiders: Raiders {
+            roaming: 1_000,
+            leaders: &[(FoeKind::OldHeron, 10, 3)],
+            gate: Some(FoeKind::OldHeron),
+            band: (FoeKind::Heron, FoeKind::Heron, 0),
+            reserve: &[],
+            ahead: 500,
+        },
+        weathers: &[(Weather::Rain, 250), (Weather::Fog, 250)],
+        delay: 0,
+        water: true,
+        fireflies: 0,
     },
 ];
 

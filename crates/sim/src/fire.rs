@@ -28,6 +28,7 @@ impl Sim {
             let (id, kind, fire) = (building.id, building.kind, building.fire);
             // Wood in the stores is what a fire likes best, unless the rain puts it out.
             let fuel = if building.storage() > 0 && damp > 0 { 1_000 + 2 * wood } else { 1_000 };
+            let fuel = if kind == BuildingKind::Store && building.improved() { share(fuel, TAR_BURNS) } else { fuel };
             let grown = (fire + share(share(FIRE_GROWS, fuel), damp)).clamp(0, FULL);
             self.town.buildings[index].fire = grown;
             if fire < FIRE_ROARS && grown >= FIRE_ROARS {

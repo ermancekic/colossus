@@ -874,6 +874,7 @@ impl Sim {
             tonight: 0,
             caps: None,
             edge: None,
+            deep: None,
         }
     }
 

@@ -7,8 +7,10 @@
 mod desert;
 mod dry;
 mod fungal;
+mod herons;
 mod hosts;
 mod ruins;
+mod sea;
 mod street;
 
 use crate::Sim;
@@ -17,6 +19,7 @@ use crate::route::Leg;
 use desert::Desert;
 use fungal::Fungal;
 use ruins::Ruins;
+use sea::Sea;
 use serde::{Deserialize, Serialize};
 
 pub use fungal::Bloom;
@@ -34,6 +37,7 @@ pub struct Lands {
     pub ruins: Ruins,
     pub desert: Desert,
     pub fungal: Fungal,
+    pub sea: Sea,
 }
 
 impl Sim {
@@ -46,11 +50,13 @@ impl Sim {
         self.phase_ruins();
         self.phase_desert();
         self.phase_fungal();
+        self.phase_sea();
     }
 
     /// The number of this leg has never been at its limit because of us.
-    fn is_clean(&self) -> bool {
-        !self.lands.ruins.woken && !self.lands.desert.sunk && !self.lands.fungal.kept
+    pub(crate) fn is_clean(&self) -> bool {
+        let Lands { ruins, desert, fungal, sea, .. } = &self.lands;
+        !ruins.woken && !desert.sunk && !fungal.kept && !sea.soaked
     }
 
     fn cross_border(&mut self) {
@@ -66,6 +72,8 @@ impl Sim {
         self.enter_ruins();
         self.enter_desert();
         self.enter_fungal();
+        self.enter_sea();
+        self.meet_who_saw_light();
         let land = self.route.leg.biome.spec();
         if land.delay > 0 {
             let ticks = self.route.frost_ticks(land.delay);
@@ -100,6 +108,7 @@ impl Sim {
             Some(Gauge::Stir) => (!self.is_out()).then(|| self.stir_hud()),
             Some(Gauge::Heat) => Some(self.heat_hud()),
             Some(Gauge::Bloom) => Some(self.bloom_hud()),
+            Some(Gauge::Draft) => Some(self.draft_hud()),
             // Beyond the wood it takes a while to fall off.
             None if self.wood_lingers() => Some(self.bloom_hud()),
             // Beyond the dunes it takes us a while to cool down, and whoever has climbed up
@@ -114,6 +123,7 @@ impl Sim {
             Gauge::Stir => Some(self.stir_catch(leg)),
             Gauge::Heat => Some(self.heat_catch(leg)),
             Gauge::Bloom => Some(self.bloom_catch(leg)),
+            Gauge::Draft => Some(self.draft_catch(leg)),
         }
     }
 }

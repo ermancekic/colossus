@@ -230,6 +230,7 @@ impl Sim {
                     FoeKind::Ringer => self.ringer(&mut foe),
                     FoeKind::Dry => self.dry(&mut foe),
                     FoeKind::Host => self.host(&mut foe),
+                    FoeKind::Heron | FoeKind::OldHeron => self.heron(&mut foe),
                     // Hounds live in `hounds.rs`.
                     FoeKind::Hound => {}
                 }
@@ -310,6 +311,7 @@ impl Sim {
             raid.stolen += stolen;
         }
         self.go_to_bed_again(sleepers);
+        self.carried_off();
         if told {
             // The others will come in greater number.
             self.war.mercy -= SCOUT_TELLS;

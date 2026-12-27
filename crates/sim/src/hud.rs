@@ -290,7 +290,7 @@ impl Sim {
             lean: balance.lean(comfort),
             sway: self.sway(),
             weakness: 1_000 - comfort * 1_000 / COMFORT,
-            tires: tires(balance.load(comfort)),
+            tires: tires(self.felt(balance.load(comfort))),
         }
     }
 
@@ -367,14 +367,17 @@ impl Sim {
                 .marks
                 .iter()
                 // Bones as large as cathedrals can be seen from the border.
-                .filter(|mark| mark.kind == MarkKind::Ribs && mark.x < route.leg.end() || mark.x <= seen)
+                .filter(|mark| mark.kind != MarkKind::Bell && mark.x < route.leg.end() || mark.x <= seen)
                 .filter(|mark| mark.x >= x - SITE_PASSED)
-                .map(|mark| MarkHud {
+                .map(|mark| (mark, self.mark_shows(mark)))
+                .map(|(mark, shows)| MarkHud {
                     kind: mark.kind,
                     ahead: (mark.x - x) / 1_000,
                     state: mark.state,
                     width: 2 * mark.half() / 1_000,
                     sleepers: self.known_sleepers(mark),
+                    holds: shows.map(|(holds, _)| holds),
+                    over: shows.map(|(_, over)| over),
                 })
                 .collect(),
             fork: fork.then(|| self.fork_hud(ahead)),
@@ -478,6 +481,9 @@ impl Sim {
         tell(AlertCode::Heat, self.heat_worry(), None);
         tell(AlertCode::Trapped, self.trap_worry(), None);
         tell(AlertCode::Edge, self.edge_worry(), None);
+        tell(AlertCode::Deep, self.deep_worry(), None);
+        let (worry, swimmer) = self.swim_worry().unzip();
+        tell(AlertCode::Swims, worry.unwrap_or(0), swimmer);
         let (worry, house) = self.caps_worry().unzip();
         tell(AlertCode::Caps, worry.unwrap_or(0), house);
         if !self.route.options.is_empty() && self.route.choice.is_none() {

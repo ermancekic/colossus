@@ -23,7 +23,7 @@ macro_rules! slots {
     };
 }
 
-pub const FRAME_VERSION: i32 = 11;
+pub const FRAME_VERSION: i32 = 12;
 
 /// Ticks between the command to stomp and the blow, see `Head::Stomp`.
 pub const STOMP_HITS: i32 = crate::tuning::STOMP_RISE;
@@ -182,6 +182,8 @@ slots! {
         Dawn,
         /// 1 while the edge of the Sporewood calls those who are in bloom.
         EdgeCalls,
+        /// Ticks until the next wave goes over us in a deep, -1 if none comes.
+        Wave,
         MarksAt,
         MarksLen,
     }
@@ -221,6 +223,8 @@ slots! {
         Severity,
         /// Permille: 1000 in bloom, less while it falls off.
         Bloom,
+        /// Permille of the strength that is left for swimming, 0 for whoever does not have to.
+        Swims,
     }
 }
 
@@ -430,5 +434,9 @@ slots! {
         Width,
         /// `MarkState`.
         State,
+        /// Of a deep: what it lets pass once we are there, and so much we are too heavy for
+        /// it, permille of the comfortable load.
+        Holds,
+        Over,
     }
 }

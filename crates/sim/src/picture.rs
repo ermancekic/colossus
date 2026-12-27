@@ -105,6 +105,7 @@ impl Sim {
         set(Head::Heat, self.heat_shown());
         set(Head::Dawn, self.first_light().unwrap_or(0));
         set(Head::EdgeCalls, self.wood_calls().into());
+        set(Head::Wave, self.next_wave().map_or(-1, u32::cast_signed));
         if let Some(light) = self.lone_light() {
             set(Head::Light, 1 + light.kind as i32);
             set(Head::LightX, light.x);
@@ -136,6 +137,7 @@ impl Sim {
                 person.bloom.map_or(0, |bloom| {
                     bloom.falls.map_or(1_000, |left| left.cast_signed() * 1_000 / BLOOM_FALLS.1).max(1)
                 }),
+                if person.swims > 0 { (1_000 - (person.swims * 1_000 / SWIM_TICKS).cast_signed()).max(1) } else { 0 },
             ]);
         }
         let near = SITE_FORGOTTEN;
@@ -166,6 +168,7 @@ impl Sim {
                 if guest.ill { 1 + Ailment::Fever as i32 } else { 0 },
                 if guest.ill { FEVER_ABOARD / 1_000 } else { 0 },
                 if guest.blooms { 1_000 } else { 0 },
+                0,
             ]);
         }
     }
@@ -343,7 +346,8 @@ impl Sim {
 
     fn draw_marks(&self, frame: &mut Vec<i32>) {
         for mark in &self.route.marks {
-            frame.extend([mark.kind as i32, mark.x, 2 * mark.half(), mark.state as i32]);
+            let (holds, over) = self.mark_shows(mark).unwrap_or_default();
+            frame.extend([mark.kind as i32, mark.x, 2 * mark.half(), mark.state as i32, holds, over]);
         }
     }
 

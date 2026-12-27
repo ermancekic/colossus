@@ -10,6 +10,7 @@ const KINDS: [BuildingKind; IMPROVED.len()] = [
     BuildingKind::Garden,
     BuildingKind::Deck,
     BuildingKind::Lodge,
+    BuildingKind::Store,
 ];
 
 /// Goods for anything, and a beast that minds nothing.
@@ -87,6 +88,8 @@ fn an_improved_building_costs_what_was_said_and_does_more() {
         let improved = |event: &Event| matches!(event, Event::BuildingImproved { id: done, .. } if *done == id);
         assert_eq!(events.iter().filter(|event| improved(event)).count(), 1, "{events:?}");
         assert!(!events.iter().any(|event| matches!(event, Event::BuildingDone { .. })), "{events:?}");
+        // What stands in a store has a weight of its own.
+        sim.stores.amounts = [0; 4];
         let info = sim.building(id).unwrap();
         assert_eq!((info.grade, info.improvable, info.improving, info.progress), (1, false, false, 1_000));
         assert!(info.weight == told.spec.weight && info.slots == told.spec.slots && info.name.is_some(), "{info:?}");

@@ -214,12 +214,16 @@ fn every_answer_of_every_encounter_does_what_the_card_says() {
                 for good in 0..4 {
                     assert_eq!(end.goods[good], deal.goods[good] - offer.cost[good], "{kind:?} {choice}");
                     let eaten = goods[good] + end.goods[good] - sim.stores.amounts[good];
-                    assert!((0..=if good == 2 { 24 } else { 0 }).contains(&eaten), "{kind:?} {choice}: {eaten}");
+                    // And a wave takes what it can get.
+                    let washed = if end.ending == Ending::GreatRose { goods[good] / 2 } else { 0 };
+                    let most = washed + if good == 2 { 24 } else { 0 };
+                    assert!((0..=most).contains(&eaten), "{kind:?} {choice}: {eaten}");
                 }
                 let count = end.joined.len() as i32;
                 let (fewest, most) = (deal.people.0.max(0), deal.people.1.max(0));
                 assert!((fewest..=most).contains(&count), "{kind:?} {choice}: {count}");
-                let goes = [Ending::WellRopeTorn, Ending::DuneStayed, Ending::RingClosed].contains(&end.ending);
+                let goes = [Ending::WellRopeTorn, Ending::DuneStayed, Ending::RingClosed, Ending::SunkKept];
+                let goes = goes.contains(&end.ending);
                 let leaves = goes || offer.whom == Whom::Weakest || deal.people.0 < 0;
                 let lost = if end.ending == Ending::LazarLeft { SICK } else { usize::from(leaves) };
                 assert_eq!(end.lost.len(), lost, "{kind:?} {choice}");

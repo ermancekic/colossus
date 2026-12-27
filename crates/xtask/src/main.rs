@@ -125,6 +125,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         FeverHud,
         CapsHud,
         EdgeHud,
+        DeepHud,
         JobHud,
         EncounterHud,
         ChoiceHud,

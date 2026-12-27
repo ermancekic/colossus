@@ -257,6 +257,9 @@ pub struct Resident {
     /// Wants for nothing, see `lands/fungal.rs`.
     #[serde(default)]
     pub bloom: Option<Bloom>,
+    /// Ticks in the water without a boat, 0 on dry land.
+    #[serde(default)]
+    pub swims: u32,
     /// Set when they are lost; removed at the end of the tick.
     pub gone: Option<Loss>,
 }
@@ -296,6 +299,7 @@ impl Resident {
             ill: None,
             immune: 0,
             bloom: None,
+            swims: 0,
             gone: None,
         }
     }
@@ -661,7 +665,10 @@ impl Sim {
                 person.x += vx;
                 person.h += vy;
                 person.act = Act::Fall { vx, vy: vy - 1_500 };
-                if person.h <= 0 {
+                if person.h <= 0 && self.wet_at(person.x) {
+                    (person.h, person.place) = (0, Place::Ground);
+                    self.begins_to_swim(person);
+                } else if person.h <= 0 {
                     (person.h, person.place) = (0, Place::Ground);
                     person.act = Act::Dazed { left: 15 };
                     let harm = self.rng.range(FALL_HURTS);

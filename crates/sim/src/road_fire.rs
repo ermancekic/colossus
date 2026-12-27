@@ -62,7 +62,7 @@ impl Sim {
             return Err(Reject::NotYet { ticks: self.road_fire.wait });
         }
         let missing = self.stores.missing([self.burn_price(), 0, 0, 0]);
-        if missing == [0; 4] { Ok(()) } else { Err(Reject::NotEnough { missing }) }
+        if missing == [0; 4] || self.tales.legacy.chair.is_some() { Ok(()) } else { Err(Reject::NotEnough { missing }) }
     }
 
     /// What could go into the fire instead of wood that is not there: whatever
@@ -108,9 +108,11 @@ impl Sim {
             .zip(self.burn_fuel())
             .map(|(id, fuel)| if id == fuel.id { Ok(fuel) } else { Err(Reject::CannotRemove) });
         match (self.may_burn(), fuel) {
-            (Ok(()), _) => {
+            (Ok(()), _) if self.stores.get(Good::Wood) >= self.burn_price() => {
                 self.stores.take(Good::Wood, self.burn_price());
             }
+            // It burns longer than anything we have ever built.
+            (Ok(()), _) => self.burn_chair(),
             (Err(_), Some(fuel)) => self.feed_to_fire(fuel?),
             (Err(why), None) => return Err(why),
         }

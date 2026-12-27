@@ -38,9 +38,9 @@ impl Sim {
             return false;
         }
         let gap = ahead - speed * (1_000 / self.on_rope(tackle.down));
-        let done = ticks(gap.abs(), RUN) + work;
+        let done = ticks(gap.abs(), self.rowed(RUN)) + work;
         let behind = speed * done - gap;
-        behind <= 0 || ticks(behind, RUN_LOADED - speed) <= TURN_BACK
+        behind <= 0 || ticks(behind, self.rowed(RUN_LOADED) - speed) <= TURN_BACK
     }
 
     pub(crate) fn stores_full(&self) -> bool {
@@ -227,8 +227,8 @@ impl Sim {
             Some(Hindrance::Plenty)
         } else if !company && self.hunted(site.kind.spec().good) {
             Some(Hindrance::Danger)
-        } else if !company && self.keeps_us_up() {
-            Some(Hindrance::Heat)
+        } else if let Some(why) = self.keeps_us_up().filter(|_| !company) {
+            Some(why)
         } else if !self.someone_keeps_up(site.work()) {
             Some(Hindrance::TooFast)
         } else if !company && self.hands_for(site) == 0 && self.crew(site.id).next().is_none() {
@@ -326,7 +326,7 @@ impl Sim {
     // ------------------------------------------------------ assignment
 
     pub(crate) fn assign_trips(&mut self) {
-        if self.stores_full() || self.keeps_us_up() || !self.site_coming() {
+        if self.stores_full() || self.keeps_us_up().is_some() || !self.site_coming() {
             return;
         }
         let ropes: Vec<(u32, i32)> = self.town.ropes().collect();
@@ -450,7 +450,7 @@ impl Sim {
         person.doing = Doing::Idle;
         person.dir = 1;
         let place = self.route.site(site).filter(|site| site.amount > 0);
-        if self.hunted(place.and_then(|site| site.kind.spec().good)) || self.keeps_us_up() {
+        if self.hunted(place.and_then(|site| site.kind.spec().good)) || self.keeps_us_up().is_some() {
             person.act = Act::Stand { left: 10 };
             return;
         }
@@ -476,6 +476,7 @@ impl Sim {
         if person.behind || person.fallen.is_some() {
             person.behind = false;
             person.fallen = None;
+            person.swims = 0;
             self.events.push(Event::CaughtUp { name: person.name() });
         }
         if person.h >= 1_000 {
@@ -496,9 +497,13 @@ impl Sim {
             person.gone = Some(person.fallen.unwrap_or(Loss::LeftBehind));
             return;
         }
+        if !self.keeps_swimming(person) {
+            return;
+        }
         let loaded = person.carry.is_some();
         // Turns back as soon as catching up would take too long.
-        let must_go = self.best_rope(person.x, RUN_LOADED).is_none_or(|(_, gap, time)| gap > 0 && time >= TURN_BACK);
+        let must_go =
+            self.best_rope(person.x, self.rowed(RUN_LOADED)).is_none_or(|(_, gap, time)| gap > 0 && time >= TURN_BACK);
         let after = match person.act {
             Act::ToSite { site } | Act::Gather { site, .. } => self.route.site(site).and_then(|s| s.kind.spec().good),
             _ => None,
@@ -601,24 +606,29 @@ impl Sim {
     }
 
     fn ground_speed(&self, person: &Resident, loaded: bool) -> i32 {
-        if person.life < LIMPS_BELOW {
-            RUN_LIMPING
-        } else if person.breath == 0 {
-            RUN_WINDED
-        } else if loaded {
-            RUN_LOADED
-        } else {
-            RUN
+        if person.swims > 0 {
+            return SWIMS;
         }
+        self.rowed(match () {
+            () if person.life < LIMPS_BELOW => RUN_LIMPING,
+            // Rowing takes the breath away from nobody.
+            () if person.breath == 0 && !self.at_sea() => RUN_WINDED,
+            () if loaded => RUN_LOADED,
+            () => RUN,
+        })
     }
 
     /// One step on the ground. True once there.
     pub(crate) fn run(&mut self, person: &mut Resident, x: i32, loaded: bool) -> bool {
         let hurry = self.beast.speed > 500;
-        let speed = if hurry { self.ground_speed(person, loaded) } else { AMBLE };
+        let speed = if hurry || person.swims > 0 { self.ground_speed(person, loaded) } else { AMBLE };
         person.breath = if hurry { (person.breath - 1).max(0) } else { (person.breath + 2).min(BREATH) };
         let there = person.step_to(x, speed);
-        person.doing = if hurry && person.life >= LIMPS_BELOW { Doing::Run } else { person.gait() };
+        person.doing = match () {
+            () if person.swims > 0 => Doing::Swim,
+            () if hurry && person.life >= LIMPS_BELOW => Doing::Run,
+            () => person.gait(),
+        };
         there
     }
 }

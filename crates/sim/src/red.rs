@@ -327,7 +327,7 @@ impl Sim {
         let beast = &self.beast;
         let cared = beast.satiety >= RED_FED && beast.stamina >= RED_RESTED && beast.soothed >= RED_TENDED * 1_000;
         if self.red.level > 0 && self.red.since_deed > RED_FADES_AFTER && cared {
-            self.redden(-RED_FADES);
+            self.redden(if self.at_sea() { -share(RED_FADES, SALT) } else { -RED_FADES });
         }
     }
 

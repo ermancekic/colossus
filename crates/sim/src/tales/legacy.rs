@@ -47,6 +47,12 @@ pub struct Legacy {
     /// Our dead, in the order in which they have died.
     #[serde(default)]
     pub graves: Vec<Grave>,
+    /// Who has brought the chair that stands by our fire.
+    #[serde(default)]
+    pub chair: Option<u32>,
+    /// Somebody keeps a light burning with our wood, and others will see it.
+    #[serde(default)]
+    pub light: bool,
     /// Comes along on the sled we have turned around.
     #[serde(default)]
     pub sled: Option<Rider>,
@@ -72,7 +78,8 @@ impl Sim {
 
     /// Extra weight that stands by the hearth.
     pub(crate) fn forge_weight(&self) -> i32 {
-        if self.tales.legacy.forge.is_some() { FORGE_WEIGHT } else { 0 }
+        let legacy = &self.tales.legacy;
+        legacy.forge.map_or(0, |_| FORGE_WEIGHT) + legacy.chair.map_or(0, |_| CHAIR_WEIGHT)
     }
 
     pub(super) fn phase_legacy(&mut self) {

@@ -19,6 +19,7 @@ const MARKS: u32 = 4;
 const SKIES: u32 = 5;
 const CAMPS: u32 = 6;
 const DUNES: u32 = 7;
+const FLOTSAM_STREAM: u32 = 8;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Leg {
@@ -152,11 +153,21 @@ pub struct Landmark {
     pub sleepers: u32,
     #[serde(default)]
     pub laid: bool,
+    /// What a deep lets pass dry when we set foot in its land, permille of the comfortable
+    /// load. See `lands/sea.rs`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub holds: i32,
+}
+
+/// Left out of a save, so that those from before the field stay as they are.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde asks for it")]
+fn is_zero(holds: &i32) -> bool {
+    *holds == 0
 }
 
 impl Landmark {
     pub fn new(kind: MarkKind, x: i32) -> Self {
-        Landmark { kind, x, state: MarkState::Idle, sleepers: 0, laid: false }
+        Landmark { kind, x, state: MarkState::Idle, sleepers: 0, laid: false, holds: 0 }
     }
 
     /// From its middle to both ends.
@@ -164,6 +175,7 @@ impl Landmark {
         match self.kind {
             MarkKind::Bell => 0,
             MarkKind::Ribs => RIBS_HALF,
+            MarkKind::Deep => DEEP_HALF,
         }
     }
 
@@ -174,6 +186,7 @@ impl Landmark {
         match self.kind {
             MarkKind::Bell => behind.abs() >= TALE_FROM_MARK,
             MarkKind::Ribs => behind >= TALE_FROM_RIBS || -behind >= self.half() + TALE_TAKES,
+            MarkKind::Deep => behind >= self.half() + TALE_AFTER_DEEP || -behind >= self.half() + TALE_TAKES,
         }
     }
 }
@@ -314,6 +327,9 @@ impl Route {
         self.next = Some(leg);
         self.scatter_sites(&leg, &[]);
         self.set_marks(&leg);
+        if leg.biome.spec().water {
+            self.scatter_flotsam(&leg);
+        }
     }
 
     fn enter_next(&mut self) -> bool {
@@ -420,9 +436,16 @@ impl Route {
                         self.room_near((leg.start + share(leg.length, part)).min(leg.end() - last), leg.start)
                     }
                     // Large enough to stand over whatever else is there.
-                    MarkKind::Ribs => leg.start + share(leg.length - last, part),
+                    MarkKind::Ribs | MarkKind::Deep => leg.start + share(leg.length - last, part),
                 };
-                self.marks.push(Landmark::new(*kind, x));
+                let mut mark = Landmark::new(*kind, x);
+                if *kind == MarkKind::Deep {
+                    // Whoever keeps the steady pace finds it like this.
+                    let steady = leg.climbs(PACE_SPEED[Pace::Steady.index()]);
+                    let ebb = (x - mark.half() - leg.start) / steady / EBB_TICKS.cast_signed();
+                    mark.holds = rng.range(DEEP_HOLDS) - ebb;
+                }
+                self.marks.push(mark);
             }
         }
     }
@@ -433,6 +456,19 @@ impl Route {
         let x = self.room_near(x, x - TALE_ROOM);
         let (_, most) = SiteKind::Travellers.spec().amount;
         self.add_site(x, SiteKind::Travellers, leg.biome, most).variant = 0;
+    }
+
+    /// Things that drift by between the other places.
+    fn scatter_flotsam(&mut self, leg: &Leg) {
+        let mut rng = self.stream(FLOTSAM_STREAM);
+        let mut x = leg.start / 1_000 + rng.range(FLOTSAM_GAP) / 2;
+        while x < leg.end() / 1_000 - SITE_MARGIN {
+            let kind = [SiteKind::Grove, SiteKind::Berries, SiteKind::Herbs, SiteKind::Grove][rng.below(4) as usize];
+            let (amount, variant) = (rng.range(FLOTSAM), rng.below(2) as u8);
+            let site = self.add_site(self.room_near(x * 1_000, leg.start), kind, leg.biome, amount);
+            (site.find, site.variant) = (true, variant);
+            x += rng.range(FLOTSAM_GAP);
+        }
     }
 
     /// Something good that has not been there before.

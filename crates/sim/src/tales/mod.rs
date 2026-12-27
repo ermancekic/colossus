@@ -9,6 +9,7 @@ mod calf;
 mod dunes;
 mod errand;
 mod legacy;
+mod sea;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -18,7 +19,7 @@ mod wood;
 
 use crate::Sim;
 use crate::api::{
-    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Luck, Pace, Place, Reject,
+    Downfall, Encounter, Ending, Event, FoeCount, FoeKind, Gift, GiftHud, Good, Goods, Loss, Luck, Pace, Place, Reject,
     WaysideState,
 };
 use crate::beast::share;
@@ -169,6 +170,9 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
         Ending::LazarLeft => (Gift::Relief, 0),
         Ending::SellerPaid => (Gift::Cool, 0),
         Ending::CapsEaten => (Gift::BeastFed, 0),
+        Ending::SunkGiven => (Gift::Tide, 0),
+        Ending::ChairTaken => (Gift::Chair, 0),
+        Ending::GreatRose => (Gift::Swell, 0),
         _ => return Vec::new(),
     };
     vec![GiftHud { gift: gift.0, ticks: gift.1, count: 0 }]
@@ -595,7 +599,13 @@ impl Sim {
                 }
             }
             Ending::BedsTreated => self.nurse_all(),
-            Ending::RingClosed => spoils.lost.extend(self.close_ring()),
+            Ending::RingClosed => spoils.lost.extend(self.keeps_one(Loss::Stayed)),
+            Ending::SunkKept => spoils.lost.extend(self.keeps_one(Loss::Drowned)),
+            Ending::SunkGiven => self.give_to_sea(),
+            Ending::ChairTaken => self.tales.legacy.chair = Some(newest),
+            Ending::LightFed => self.tales.legacy.light = true,
+            Ending::LightTaken => self.put_out_light(),
+            Ending::GreatRose => self.great_rises(),
             Ending::CapsEaten | Ending::CapsDreamt => self.feed_beast_on_caps(ending == Ending::CapsDreamt),
             _ => {}
         }

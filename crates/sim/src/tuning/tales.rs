@@ -80,6 +80,7 @@ const HIGHLAND: &[Biome] = &[Biome::Highland];
 const RUINS: &[Biome] = &[Biome::Ruins];
 const DESERT: &[Biome] = &[Biome::Desert];
 const WOOD: &[Biome] = &[Biome::Fungal];
+const SEA: &[Biome] = &[Biome::Sea];
 
 /// In the order of [`Encounter::ALL`].
 pub static OMENS: [Omen; Encounter::ALL.len()] = [
@@ -123,6 +124,11 @@ pub static OMENS: [Omen; Encounter::ALL.len()] = [
     omen(WOOD, 2, 24),
     omen(WOOD, 1, 20),
     omen(WOOD, 1, 20),
+    // The drowned town, the chair, the light, and somebody very large.
+    omen(SEA, 2, 24),
+    omen(SEA, 2, 20),
+    omen(SEA, 2, 20),
+    omen(SEA, 3, 24),
 ];
 
 // --------------------------------------------------------------- the answers
@@ -246,6 +252,10 @@ pub fn choices(kind: Encounter) -> &'static [Choice] {
         Encounter::NobodyDiesHere => &NOBODY_DIES_HERE,
         Encounter::GapInTheRing => &GAP_IN_THE_RING,
         Encounter::RedCaps => &RED_CAPS,
+        Encounter::EverythingTheyHad => &EVERYTHING_THEY_HAD,
+        Encounter::GoodChair => &GOOD_CHAIR,
+        Encounter::KeepsTheLight => &KEEPS_THE_LIGHT,
+        Encounter::ItPasses => &IT_PASSES,
     }
 }
 
@@ -684,4 +694,39 @@ static RED_CAPS: [Choice; 3] = [
     },
     Choice { stand: 140, hands: 3, ..answer(Ending::CapsPicked, Deal { goods: [0, 0, 36, 0], mood: -80, ..NOTHING }) },
     answer(Ending::CapsPassed, Deal { mood: -30, ..NOTHING }),
+];
+
+static EVERYTHING_THEY_HAD: [Choice; 3] = [
+    Choice {
+        stand: 140,
+        hands: 1,
+        odds: 650,
+        bad: Some((Ending::SunkKept, NOTHING)),
+        ..answer(Ending::SunkRaised, Deal { goods: [0, 22, 0, 0], ..NOTHING })
+    },
+    Choice { cost: [15, 0, 0, 0], stand: 40, ..answer(Ending::SunkGiven, Deal { spirit: 100, ..NOTHING }) },
+    pass(Ending::SunkPassed),
+];
+
+static GOOD_CHAIR: [Choice; 3] = [
+    Choice { stand: 80, hands: 3, ..answer(Ending::ChairTaken, Deal { people: (1, 1), spirit: 60, ..NOTHING }) },
+    Choice { stand: 60, ..answer(Ending::ChairLeft, Deal { people: (1, 1), spirit: -50, ..NOTHING }) },
+    pass(Ending::ChairPassed),
+];
+
+static KEEPS_THE_LIGHT: [Choice; 3] = [
+    Choice { cost: [14, 0, 0, 0], stand: 60, ..answer(Ending::LightFed, Deal { spirit: 60, ..NOTHING }) },
+    Choice { stand: 60, ..answer(Ending::LightTaken, Deal { people: (1, 1), spirit: -30, ..NOTHING }) },
+    answer(Ending::LightPassed, Deal { spirit: -40, ..NOTHING }),
+];
+
+static IT_PASSES: [Choice; 3] = [
+    Choice { stand: 140, ..answer(Ending::GreatHushed, Deal { spirit: 160, mood: 80, ..NOTHING }) },
+    Choice {
+        stand: 60,
+        odds: 550,
+        bad: Some((Ending::GreatRose, NOTHING)),
+        ..answer(Ending::GreatCarried, Deal { frost: 700, ..NOTHING })
+    },
+    pass(Ending::GreatPassed),
 ];

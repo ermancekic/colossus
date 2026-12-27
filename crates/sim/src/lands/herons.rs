@@ -1,0 +1,163 @@
+//! The Herons walk beside us on stilts as high as masts and reach for whatever is
+//! dry. No spear and no pitch gets at them up there. But a stomp makes a wave, and
+//! they do not follow anybody into a deep.
+
+use crate::Sim;
+use crate::api::{Doing, Event, FoeAct, FoeKind, Good, Loss, Place};
+use crate::foes::{Aim, Foe};
+use crate::people::{Act, Resident};
+use crate::town::Building;
+use crate::tuning::*;
+
+impl Sim {
+    /// Where the next one of them turns in: beside something that stands high, as long as
+    /// there is anything.
+    pub(crate) fn heron_post(&self, turn: i32) -> i32 {
+        let highest = self.reach_level();
+        let there = self.town.buildings.iter().filter(|building| building.level == highest);
+        let places: Vec<i32> = there.map(Building::center).collect();
+        places.get(turn.unsigned_abs() as usize % places.len().max(1)).copied().unwrap_or_default() + HERON_ARM
+    }
+
+    /// The hook goes as high as we have built.
+    fn reach_level(&self) -> u8 {
+        self.town.buildings.iter().map(|building| building.level).max().unwrap_or(0)
+    }
+
+    pub(crate) fn heron(&mut self, foe: &mut Foe) {
+        match foe.act {
+            FoeAct::Reach => {
+                foe.x += self.beast.speed;
+                if foe.age == HERON_HOOKS {
+                    self.hook(foe);
+                }
+                if foe.age >= HERON_REACHES {
+                    foe.begin(FoeAct::Haul);
+                }
+            }
+            FoeAct::Haul => {
+                foe.x += self.beast.speed;
+                if foe.age >= HERON_HAULS {
+                    foe.deeds += 1;
+                    foe.wait = self.rng.range(HERON_WAIT);
+                    foe.set(FoeAct::Walk);
+                    // With somebody in the basket it is time to go home.
+                    let full = foe.kind == FoeKind::Heron && self.lands.sea.baskets.iter().any(|(id, _)| *id == foe.id);
+                    if full || foe.deeds >= HERON_PULLS {
+                        foe.aim = Aim::Flee;
+                    }
+                }
+            }
+            FoeAct::Hurt if foe.age < HERON_HAULS => {}
+            _ => {
+                foe.set(FoeAct::Walk);
+                if foe.step_to(self.beast.x + foe.post, foe.kind.spec().pace) && foe.wait == 0 {
+                    foe.dir = -1;
+                    foe.begin(FoeAct::Reach);
+                }
+            }
+        }
+    }
+
+    /// The hook comes down among us, on somebody who stands there or else on the stores.
+    fn hook(&mut self, foe: &mut Foe) {
+        let x = foe.x - self.beast.x - HERON_ARM;
+        let level = self.reach_level();
+        let near = |person: &Resident| {
+            let there = person.stands_outside() && person.level == level && person.gone.is_none();
+            there && (person.x - x).abs() < HERON_GRABS
+        };
+        let victim = self.people.iter().position(near).filter(|_| !self.beast.bracing);
+        if let Some(index) = victim
+            && self.rng.chance(HERON_CATCHES)
+        {
+            let mut person = self.people.remove(index);
+            person.carry = None;
+            self.events.push(Event::Hooked { resident: person.id, name: person.name(), x: person.x });
+            self.lands.sea.baskets.push((foe.id, person));
+            return;
+        }
+        let up_there = |building: &Building| building.level == level && building.storage() > 0;
+        if !self.town.buildings.iter().any(up_there) {
+            return;
+        }
+        let most = Good::ALL.iter().copied().max_by_key(|good| self.stores.get(*good));
+        let Some(good) = foe.carry.map(|(good, _)| good).or(most) else { return };
+        let had = foe.carry.map_or(0, |(_, amount)| amount);
+        let amount = self.stores.take(good, HERON_LOOT);
+        if had + amount > 0 {
+            foe.carry = Some((good, had + amount));
+        }
+    }
+
+    /// We go where no stilts are long enough.
+    pub(super) fn herons_stay(&mut self) {
+        let mut count = 0;
+        for foe in self.war.foes.iter_mut().filter(|foe| foe.kind.spec().stilts && foe.hostile()) {
+            foe.aim = Aim::Flee;
+            count += 1;
+        }
+        if count > 0 {
+            self.events.push(Event::HeronsStay { count });
+        }
+    }
+
+    /// One of them has fallen, and everybody in its basket swims.
+    pub(crate) fn spill_basket(&mut self, foe: &Foe) {
+        let all = std::mem::take(&mut self.lands.sea.baskets);
+        let (there, others): (Vec<_>, Vec<_>) = all.into_iter().partition(|(id, _)| *id == foe.id);
+        self.lands.sea.baskets = others;
+        let x = foe.world(self.beast.x);
+        let mut names = Vec::new();
+        for (_, person) in there {
+            names.push(person.name());
+            self.falls_out(person, x);
+        }
+        let old = foe.kind.spec().role == Role::Leader;
+        let found = if old && self.rng.chance(BASKET_FINDS) { self.find_lost(x) } else { None };
+        if !names.is_empty() || found.is_some() {
+            self.events.push(Event::BasketSpills { names, found, x: x - self.beast.x });
+        }
+    }
+
+    /// From the height of the masts into the water.
+    fn falls_out(&mut self, mut person: Resident, x: i32) {
+        (person.place, person.x, person.h, person.level) = (Place::Air, x, HERON_HEIGHT, 0);
+        (person.act, person.doing) = (Act::Fall { vx: self.beast.speed, vy: 0 }, Doing::Fall);
+        person.fallen = Some(Loss::Drowned);
+        self.people.push(person);
+    }
+
+    /// Somebody of whom nobody knows what became of them has been sitting there all along.
+    fn find_lost(&mut self, x: i32) -> Option<String> {
+        let lost =
+            |loss: Loss| matches!(loss, Loss::Shaken | Loss::LeftBehind | Loss::GaveUp | Loss::Drowned | Loss::Taken);
+        let known = |id: u32| crate::names::person(self.names.nth(id));
+        let entry = self
+            .record
+            .book
+            .iter()
+            .rev()
+            .find(|entry| entry.fate.is_some_and(lost) && !entry.sold && entry.name == known(entry.id))?;
+        let person = Resident::new(entry.id, self.names.nth(entry.id), entry.look, x);
+        let (id, number, name) = (person.id, person.name, person.name());
+        self.enroll(person);
+        self.record.people_lost = self.record.people_lost.saturating_sub(1);
+        self.town.owed.retain(|owed| *owed != number);
+        let index = self.people.iter().position(|person| person.id == id)?;
+        let person = self.people.remove(index);
+        self.falls_out(person, x);
+        Some(name)
+    }
+
+    /// Whoever sat in the basket of one that has got away.
+    pub(crate) fn carried_off(&mut self) {
+        let all = std::mem::take(&mut self.lands.sea.baskets);
+        let (kept, gone): (Vec<_>, Vec<_>) = all.into_iter().partition(|(id, _)| self.war.foe(*id).is_some());
+        self.lands.sea.baskets = kept;
+        for (_, mut person) in gone {
+            (person.place, person.x, person.gone) = (Place::Ground, self.beast.x + FOE_GONE, Some(Loss::Taken));
+            self.people.push(person);
+        }
+    }
+}

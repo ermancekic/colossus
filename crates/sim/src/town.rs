@@ -399,6 +399,13 @@ impl Sim {
         balance
     }
 
+    /// Permille of the comfortable load if we had just these goods.
+    pub(crate) fn load_with(&self, goods: Goods) -> i32 {
+        let mut balance = self.people_balance();
+        self.town.weigh(goods, &mut balance);
+        balance.load(self.comfort())
+    }
+
     pub(crate) fn balance(&self) -> Balance {
         let mut balance = self.people_balance();
         self.town.weigh(self.stores.amounts, &mut balance);
@@ -444,7 +451,7 @@ impl Sim {
                     blocked: self.may_place(kind, col, level, moving).err(),
                     lean: balance.lean(comfort),
                     load: balance.load(comfort),
-                    tires: crate::beast::tires(balance.load(comfort)),
+                    tires: crate::beast::tires(self.felt(balance.load(comfort))),
                     reach: town.get(id).and_then(Building::reach),
                 });
             }

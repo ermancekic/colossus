@@ -593,6 +593,7 @@ impl Sim {
             tonight: 0,
             caps: Some(caps),
             edge: self.edge_hud(),
+            deep: None,
         }
     }
 

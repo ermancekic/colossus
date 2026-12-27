@@ -217,6 +217,9 @@ impl Sim {
                 }
                 count += 1;
                 last = foe.world(self.beast.x) - self.beast.x;
+                if foe.kind.spec().stilts {
+                    self.spill_basket(&foe);
+                }
                 if foe.kind == FoeKind::Host && foe.aboard() {
                     self.host_bursts(&foe);
                 } else {

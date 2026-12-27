@@ -7,7 +7,7 @@ const IMPROVE_TICKS: u32 = 300;
 
 /// All values of the better grade, only `cost` is what comes on top of the price
 /// of the first one. The place it takes stays the same.
-pub static IMPROVED: [BuildingSpec; 6] = [
+pub static IMPROVED: [BuildingSpec; 7] = [
     // The Cabin.
     BuildingSpec { beds: 3, ..improved(BuildingKind::Tent, [14, 0, 0, 0], 10) },
     // The Longhouse.
@@ -20,6 +20,8 @@ pub static IMPROVED: [BuildingSpec; 6] = [
     improved(BuildingKind::Deck, [14, 0, 0, 0], 6),
     // The Infirmary, see [`WARD_BEDS`].
     improved(BuildingKind::Lodge, [18, 0, 0, 4], 12),
+    // The Tarred Store: no wave gets in, see `lands/sea.rs`, but see [`TAR_BURNS`].
+    improved(BuildingKind::Store, [18, 2, 0, 0], 12),
 ];
 
 const fn improved(kind: BuildingKind, cost: Goods, heavier: i32) -> BuildingSpec {
@@ -42,6 +44,9 @@ pub struct Tackle {
 /// By grade. The Windlass takes a third off all three.
 pub static TACKLE: [Tackle; 2] =
     [Tackle { down: ROPE_DOWN, up: ROPE_UP, gap: ROPE_GAP }, Tackle { down: 51, up: 38, gap: 6 }];
+
+/// Tar burns so much better, permille.
+pub const TAR_BURNS: i32 = 2_000;
 
 /// Under glass no cold stops a garden, and it grows so much faster, permille.
 pub const GLASS_GROWS: i32 = 1_500;

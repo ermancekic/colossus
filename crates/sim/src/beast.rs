@@ -271,6 +271,7 @@ impl Sim {
         let strain = self.strain(self.beast.pace);
         let recovery = self.recovery();
         let climate = self.climate();
+        let load = self.felt(self.beast.load.min(1_500));
         let grass = share(grass, self.food_value() * 1_000 / FOOD_VALUE);
         let beast = &mut self.beast;
         beast.feed_wait = beast.feed_wait.saturating_sub(1);
@@ -281,7 +282,6 @@ impl Sim {
         // Before the wyrm it stands and gets its breath back.
         let walking = beast.motion == BeastMotion::Walking && !blocked;
         let effort = if walking { beast.pace.index() } else { 0 };
-        let load = beast.load.min(1_500);
         let hunger = climate.of(SkyPower::Hunger, HUNGER[effort]);
         beast.satiety = (beast.satiety - share(hunger, 800 + load * 4 / 10 + heavy(load) / 2)).max(0);
         if walking {
@@ -311,7 +311,7 @@ impl Sim {
             - relief;
         let step = if pace == Pace::Fast { share(STRAIN[3], self.haste_costs()) } else { STRAIN[pace.index()] };
         let step = self.climate().of(SkyPower::Strain, step);
-        share(share(step, laden(beast.load.min(1_500))), strain)
+        share(share(step, laden(self.felt(beast.load.min(1_500)))), strain)
     }
 
     /// Ticks it could hurry from here on before weariness begins to hurt it.
@@ -709,10 +709,10 @@ impl Sim {
         let attacked = self.war.raid.is_some() || self.hounds.hunting().next().is_some();
         let afraid = attacked || self.route.frost != FrostStage::Far;
         let grazes = grass && !afraid && !goaded && pace != Pace::Rest;
-        let calls = self.wood_calls();
+        let calls = self.wood_calls() || self.in_deep();
         let reason = self.war.raid.is_some() && !self.goes_to_bed() || self.is_overheard() || self.storms() || calls;
         // A storm is one long reason: whoever holds on may do so to its end. Nor does
-        // anybody let go of a friend at the edge of the wood.
+        // anybody let go of a friend at the edge of the wood, or of anything in a deep.
         let tires = !self.dares_not_let_go() && !self.storms() && !calls;
         let sunk = self.lands.desert.lies;
         let beast = &mut self.beast;

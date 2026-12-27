@@ -45,7 +45,7 @@ impl Sim {
             Some(front) => climate.with(WEATHERS[front.kind.index()], self.weather_power()),
             None => climate,
         };
-        self.under_hats(self.swelter(climate))
+        self.afloat(self.under_hats(self.swelter(climate)))
     }
 
     /// Whatever burns gives everybody light to aim by.

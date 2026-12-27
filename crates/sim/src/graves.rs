@@ -112,6 +112,8 @@ impl Sim {
                 | Loss::Swallowed
                 | Loss::Shaken
                 | Loss::Stayed
+                | Loss::Drowned
+                | Loss::Taken
         );
         if vanishes {
             return;

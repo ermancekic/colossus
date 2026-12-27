@@ -16,7 +16,7 @@ impl Loss {
     /// Everybody else went away, of their own will or with the clan.
     pub(crate) fn kills(self) -> bool {
         use Loss::*;
-        !matches!(self, GaveUp | Given | Turned | WentAlone | Nursed | CameInSpring | Stayed)
+        !matches!(self, GaveUp | Given | Turned | WentAlone | Nursed | CameInSpring | Stayed | Taken)
     }
 }
 
@@ -126,7 +126,7 @@ impl Sim {
             missing: self.stores.missing(spec.cost),
             lean: balance.lean(comfort),
             load,
-            tires: tires(load),
+            tires: tires(self.felt(load)),
             ticks: then.town.get(id).and_then(|site| then.ready_in(site)),
             spare_wood: then.stores.get(Good::Wood) - then.burn_price(),
             blocked: self.may_improve(id).err(),

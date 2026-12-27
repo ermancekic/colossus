@@ -188,7 +188,7 @@ impl Sim {
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
             return;
         }
-        if !plan.wyrm && (self.only_the_dry_walk() || self.nears_edge()) {
+        if !plan.wyrm && (self.only_the_dry_walk() || self.nears_edge() || self.nears_deep()) {
             return;
         }
         self.war.plans.remove(0);
@@ -494,13 +494,15 @@ impl Sim {
             FoeKind::Crow => self.rng.range((-90, 90)) * 1_000,
             // One beside the other, up the foreleg.
             FoeKind::Host => CLIMBS.1 * 1_000 - (turn % 5) * HOST_APART,
+            FoeKind::Heron | FoeKind::OldHeron => self.heron_post(turn),
             // Where they come up depends on their door or their mound, see `lands/`.
             FoeKind::Hushed | FoeKind::Dry | FoeKind::Hound | FoeKind::Troll | FoeKind::Ringer => 0,
         };
         let id = self.war.next_id();
         let mut foe = Foe::new(id, kind, self.rng.below(2) as u8, from, post);
         foe.dir = -side;
-        foe.wait = 10 + file * 7;
+        // On stilts they come one after the other.
+        foe.wait = if kind.spec().stilts { turn * HERON_APART } else { 10 + file * 7 };
         match kind.spec().moves {
             FoeAct::Fly => (foe.place, foe.h) = (Place::Air, CROW_HEIGHT + 40_000),
             // Under the earth nobody sees it come.
