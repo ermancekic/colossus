@@ -123,7 +123,7 @@ impl Sim {
         danger || (self.route.index > 0 && self.tick.is_multiple_of(roams))
     }
 
-    /// The gate is so near that no pack would get here before.
+    /// The gate is so near that a pack would hardly be here before the journey ends.
     fn is_nearly_home(&self) -> bool {
         self.route.index % LEGS == LEGS - 1 && self.route.land_ends() - self.beast.x < GATE_LAST_HOWL
     }

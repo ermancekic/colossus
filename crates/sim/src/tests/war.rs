@@ -155,6 +155,11 @@ fn no_pack_howls_any_more_where_the_gate_is_nearer_than_its_legs() {
     };
     assert!(howls(GATE_LAST_HOWL + 50_000, LEGS - 1) && howls(GATE_LAST_HOWL / 2, 3));
     assert!(!howls(GATE_LAST_HOWL - 1_000, LEGS - 1));
+    // The last one that howls is at our legs before the journey ends.
+    let mut sim = town();
+    sim.call_pack(4);
+    let way = sim.hounds_arrive().unwrap().cast_signed() * PACE_SPEED[Pace::Steady.index()];
+    assert!((GATE_LAST_HOWL..GATE_LAST_HOWL + GATE_BEFORE_END).contains(&way), "{way}");
 }
 
 #[test]
