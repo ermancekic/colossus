@@ -70,9 +70,16 @@ export function Tips() {
     // What stands below in a panel or a list of answers belongs to the choice, so the sign keeps off it.
     const panel = target.closest('.detail')?.getBoundingClientRect();
     const answers = target.closest('.answers')?.getBoundingClientRect();
+    // Nor does it lie on what somebody is just being told about this.
+    const words = document.querySelector('.hint')?.getBoundingClientRect();
     // Balance and load in the lower bar show what the sign beside a panel talks about.
     if (panel) [x, y] = [panel.left / scale - w - GAP, Math.min(at.top / scale, height - bar / scale - h - GAP)];
     else if (answers && answers.top / scale > h + GAP) y = answers.top / scale - h - GAP;
+    else if (words && !target.closest('.hint') && x * scale < words.right && (x + w) * scale > words.left) {
+      if (y * scale < words.bottom && (y + h) * scale > words.top) {
+        y = at.top < words.top ? words.bottom / scale + GAP : words.top / scale - h - GAP;
+      }
+    }
     sign.current.style.left = `${Math.round(Math.min(width - w - GAP, Math.max(GAP, x)))}px`;
     sign.current.style.top = `${Math.round(Math.min(height - h - GAP, Math.max(GAP, y)))}px`;
   }, [target, text]);

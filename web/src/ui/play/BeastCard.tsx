@@ -123,6 +123,7 @@ export function Care() {
       </Button>
       <Button
         icon="scratch"
+        data-teach="scratch"
         calls={(wish === 'scratch' || helps.includes('scratch')) && 'S'}
         off={petWait > 0}
         tip={`${t.beast.pet} (S)\n${wait(petWait, t.beast.petAbout)}`}

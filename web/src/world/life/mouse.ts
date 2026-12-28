@@ -101,7 +101,7 @@ export class Mouse {
     this.#hovered.follow(cap ? cap.shape : same(hovered, selected) ? null : this.#shape(hovered));
     this.#selected.follow(this.#shape(selected));
     this.#ring.show(hovered?.type === 'foe' ? this.#war.foe(hovered.id) : null, realDt);
-    this.#reach.show(placing || selected?.type !== 'building' ? null : this.#reachOf(selected.id), realDt);
+    this.#reach.show(placing || selected?.type !== 'building' ? null : this.#reachOf(selected.id), [], realDt);
   }
 
   #reachOf(id: number): readonly [number, number] | null {

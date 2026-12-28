@@ -318,6 +318,7 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       type="button"
       className={`token ${look} ${site.mirage ? 'mirage' : ''}`}
       style={{ left: left - 11 }}
+      data-teach={`site-${site.id}`}
       aria-pressed={site.marked}
       aria-label={`${t.siteName(site)}: ${facts.join(', ')}`}
       data-tip={[t.siteName(site), ...facts, t.site.byToken(site.marked, isRisky(site))].join('\n')}

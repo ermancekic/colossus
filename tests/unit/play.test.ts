@@ -91,6 +91,7 @@ const FREE: Hands = {
   parade: false,
   lesson: false,
   moment: false,
+  teaching: false,
 };
 
 test('what the picture tells comes before the cards, and what the city demands before the fork', () => {

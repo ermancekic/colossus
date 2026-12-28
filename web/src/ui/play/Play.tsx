@@ -47,6 +47,8 @@ import {
   type Claim,
   type Claims,
 } from './slot';
+import { Pointer, Step } from './Step';
+import { useStep } from './steps';
 import { StoresCard } from './StoresCard';
 import { isWading } from './tide';
 import { Time } from './Time';
@@ -144,6 +146,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const parade = useReadable(view.parade);
   const [ended, setEnded] = useEnded(session);
   const hint = useHint(session, view);
+  const busy = useSame({ building, placing });
+  const step = useStep(session, busy);
   /** The last hint that has been there for long enough to be read. */
   const [readHint, setReadHint] = useState<typeof hint>(null);
 
@@ -171,7 +175,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     fork: fork !== null,
     ending: ended !== null,
     // Behind the opening nobody could read it.
-    hint: hint !== null && !away,
+    hint: (hint !== null || step !== null) && !away,
   });
   const [asked, setAsked] = useState<Claim | null>(null);
   const words = useReadable(sky.words);
@@ -181,7 +185,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const [reading, setReading] = useState(false);
   const lesson = hint !== null && isLesson(hint) && readHint !== hint;
   // Below the town the fork would take the picture of a storm as well.
-  const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson || (low && isStormy(hud))));
+  // Nor does anybody compare two roads while there is fighting.
+  const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson || danger || (low && isStormy(hud))));
   const moment = useSelect(session.hud, (hud) => isWading(hud) || isCalled(hud));
   const folded = foldedOf({
     low,
@@ -196,6 +201,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     parade,
     lesson,
     moment,
+    teaching: hint === null && step !== null && !compact,
   });
   /** An encounter and what the player looks at share the right edge. Whatever was opened last has it. */
   const looking = !low && (selected || detail !== null);
@@ -222,6 +228,14 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   useEffect(() => {
     if (awake) setBuilding(false);
   }, [awake]);
+  // Whoever takes the first steps wants to see them at it.
+  const learning = step !== null;
+  useEffect(() => {
+    if (!learning) return;
+    return session.onEvents((events) => {
+      if (events.some(({ ev }) => ev === 'building_placed')) setBuilding(false);
+    });
+  }, [session, learning]);
   const bring = (claim: Claim) => {
     if (!there[claim]) return;
     setBuilding(false);
@@ -248,9 +262,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   else if (lowered.current !== card) lowered.current = null;
   const atTheRoad =
     low &&
-    // Whoever walks in his sleep does so on the road, and there he is to be seen.
+    // Whoever walks in his sleep does so on the road, and there he is to be seen. So are those
+    // of whom the first steps speak, as long as there is any sky for the words.
     (card === 'fork' ||
-      (card === 'hint' && hint !== 'walker') ||
+      (card === 'hint' && (hint ? hint !== 'walker' : compact)) ||
       isStory(card) ||
       (card !== null && lowered.current === card));
   const urgentCard = card !== null && isUrgent(card);
@@ -349,9 +364,12 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     tale: () => encounter && <Question key={encounter.kind} encounter={encounter} asked={question} />,
     fork: () => <Fork onFold={foldTheFork} />,
     ending: () => ended && <EncounterEnding ended={ended} onClose={closeEnding} />,
-    hint: () => hint && <Hint key={hint} id={hint} onRead={setReadHint} />,
+    hint: () =>
+      hint ? <Hint key={hint} id={hint} onRead={setReadHint} /> : step && <Step key={step.id} {...step} busy={busy} />,
   };
   const shown = card && !silence && cards[card]();
+  /** The arrow goes with the words, and stays where these had to make room for what is being done. */
+  const pointing = !hint && !silence && !covered && (card === 'hint' || (card === null && (building || placing)));
   const kept = useSelect(session.hud, roomForFight);
   /** On a small screen the roofs begin right below. Then the line about those whom nobody should fight says it. */
   const told = compact && unfought && words && !words.title && words.line!.length <= FITS_THERE ? words : null;
@@ -413,6 +431,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
                 <Button
                   icon="build"
                   className="build-button"
+                  data-teach="build"
                   aria-pressed={building}
                   tip={`${t.build.open} (B)`}
                   onClick={() => setBuilding(!building)}
@@ -435,6 +454,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
             )}
           </div>
         </div>
+        {step && !step.done && pointing && <Pointer {...step} busy={busy} />}
       </div>
     </Game>
   );
@@ -469,8 +489,12 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
       }),
     [session],
   );
+  useEffect(() => (ended ? afterRunning(session, OLD_NEWS_MS, () => setEnded(null)) : undefined), [session, ended]);
   return [ended, setEnded];
 }
+
+/** Whoever has not looked at it by then has other worries, and does not want to be torn from them. The book knows it. */
+const OLD_NEWS_MS = 90_000;
 
 /** So long it takes until belt and cards are back after an arrival. */
 const RETURNS_MS = 2_000;

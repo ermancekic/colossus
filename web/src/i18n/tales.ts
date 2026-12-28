@@ -344,7 +344,7 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   horn_blown: () =>
     'It took all of us and one breath. First came a family of foxes, very fast. Then the ground hummed, and from three horizons, one after the other, something answered.',
   horn_sawn: ({ beast }) =>
-    `It came apart in clean white blocks, ringed like a tree. We counted the years to nine hundred and stopped. ${beast} had turned its ears away.`,
+    `It came apart in clean white blocks, ringed like a tree. We counted the years to nine hundred and stopped. The dust is said to help against fever, so we swept it up as well. ${beast} had turned its ears away.`,
   horn_passed: ({ beast }) =>
     `We left it to the heather. For a moment ${beast} stood beside it, and it was the first time that we ever saw it look small.`,
 
@@ -365,13 +365,13 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   bell_rung: () =>
     'The whole city got up, formed rows and walked past us to the north, as it had been taught. It took a long time. Then the white stopped.',
   bell_cut: () =>
-    'It fell more slowly than we had feared and more loudly than we had hoped. We took the stones it had broken out of the wall, and tried to whisper while we did it.',
+    'It fell more slowly than we had feared and more loudly than we had hoped. We took the beam it had hung from and the stones it had broken out of the wall, and tried to whisper while we did it.',
   bell_passed: () => 'Somebody tied the rope up higher, out of reach of children. There are no children here.',
 
   stable_slept: ({ beast }) =>
     `${beast} slept as it has never slept with us. Twice its legs ran off somewhere without it. We swept the straw together afterward, for whoever comes next.`,
   stable_stripped: () =>
-    'They were open. They had always been open. We broke them out of the wall all the same, and took the stones along.',
+    'They were open. They had always been open. We broke them out of the wall all the same, and took the stones along, and then the trough.',
   stable_left: ({ beast }) =>
     `We called, and in the end it came. ${beast} looked back at the gate for as long as there was a gate.`,
 
@@ -459,7 +459,7 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   chair_passed: () => 'She sat down in it again and wished us less luggage.',
 
   light_fed: () =>
-    'We stacked the wood under the stairs. She counted it twice and wrote the number on the wall, below all the others.',
+    'We stacked the wood under the stairs. She counted it twice and wrote the number on the wall, below all the others. For a long while we saw the light behind us, and in it the Frost, standing still.',
   light_taken: ({ joined }) =>
     `${all(joined)} blew out the lamp alone, and then stood there for a while, with one hand on the glass. “I am used to staying awake,” said the child.`,
   light_passed: () => 'The light followed us for a long time, one sweep after the other.',

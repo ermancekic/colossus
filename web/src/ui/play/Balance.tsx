@@ -88,7 +88,7 @@ export function Balance({ small = false }: { small?: boolean }) {
     );
   }
   return (
-    <div className="balance">
+    <div className="balance" data-teach="balance">
       <div
         className="gauge"
         data-tip={`${t.load.balance}\n${t.load.about}`}

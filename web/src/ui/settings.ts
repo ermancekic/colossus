@@ -13,6 +13,9 @@ export type HintId =
   | 'hands'
   | 'tilt'
   | 'lookout'
+  | 'worn'
+  | 'close'
+  | 'laden'
   | 'weak'
   | 'hunger'
   | 'herbs'
@@ -34,6 +37,10 @@ export type HintId =
   | 'mirage'
   | 'dunes';
 
+/** The first steps, in the order in which somebody usually comes to them. */
+export const STEPS = ['gather', 'rest', 'on', 'tent', 'beast', 'people', 'watch', 'end'] as const;
+export type StepId = (typeof STEPS)[number];
+
 export const motion = persistent<Motion>('colossus-motion', 'system');
 /** Slow down to normal speed when danger comes. */
 export const caution = persistent('colossus-caution', true);
@@ -42,6 +49,14 @@ const zoom = persistent<ZoomStep>('colossus-zoom', 0);
 export const volumes = persistent<Volumes>('colossus-sound', { music: 6, world: 8, ui: 6, on: true });
 /** Hints that have been read. */
 export const seenHints = persistent<readonly HintId[]>('colossus-hints', []);
+
+/** So many hints somebody has read who does not have to be shown the first steps any more. */
+const NO_BEGINNER = 3;
+/** What of the first steps this player has done, on whatever journey. */
+export const learnedSteps = persistent<readonly StepId[]>(
+  'colossus-steps',
+  seenHints.get().length >= NO_BEGINNER ? STEPS : [],
+);
 
 /** Encounters this player has met, on whatever journey. A new one begins with others. */
 export const knownTales = persistent<readonly Encounter[]>('colossus-tales', []);

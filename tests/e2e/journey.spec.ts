@@ -11,13 +11,25 @@ test('the flight down from the clouds ends by itself', async ({ page }) => {
   await expect(page.getByText('The Meadowlands')).toBeVisible();
 
   // Only now somebody can read what to do first, and it stays until it has been done.
-  const hint = page.getByRole('status').filter({ hasText: 'Something lies ahead' });
-  await expect(hint).toBeVisible();
+  const step = page.getByRole('status').filter({ hasText: 'First steps, 1 of 8' });
+  await expect(step).toContainText('Something for tonight');
+  await page.locator('.pointer').waitFor();
   await page.getByRole('navigation', { name: 'The way ahead' }).getByRole('button').last().click();
-  await expect(hint).toBeHidden();
+  await expect(step).toContainText('They are on their way.');
+  await expect(step).toBeHidden();
   await button(page, 'Close').click();
   await expect(page.getByRole('region', { name: 'Berries' })).toBeHidden();
-  await expect(hint).toBeHidden();
+
+  // One after the other, or none of them any more. The settings bring them back.
+  await expect(page.getByText('First steps, 2 of 8')).toBeVisible();
+  await button(page, 'I know the way').click();
+  await expect(page.getByText(/^First steps/)).toBeHidden();
+  await button(page, /^Menu/).click();
+  await button(page, 'Settings').click();
+  await button(page, 'Show them again').click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('First steps, 1 of 8')).toBeVisible();
 });
 
 test('a click skips the flight and does nothing else', async ({ page }) => {

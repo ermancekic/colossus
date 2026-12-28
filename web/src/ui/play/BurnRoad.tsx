@@ -11,10 +11,11 @@ export function useBurn() {
   return useHud(({ deeds: { burn }, stores, sky }) => ({
     wood: burn.wood,
     has: stores.amounts[WOOD]!,
-    gain: burn.gain,
+    gain: burn.chair ? burn.gain : (burn.fuel?.gain ?? burn.gain),
     holds: burn.holds,
     wait: Math.ceil(burn.wait / 10) * 10,
     fuel: fuelOf(burn),
+    small: !burn.chair && burn.fuel !== null && burn.fuel.gain < burn.gain,
     ready: canBurn(burn),
     wet: sky.weather?.kind === 'rain' && sky.weather.power > 0,
   }));
@@ -37,7 +38,7 @@ export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null
  */
 export function BurnRoad({ narrow }: { narrow?: boolean }) {
   const { session, act } = useGame();
-  const { wood, has, gain, holds, wait, fuel, ready, wet } = useBurn();
+  const { wood, has, gain, holds, wait, fuel, small, ready, wet } = useBurn();
   const name = fuel ? t.burn.with(fuel) : t.burn.name;
   const missing = Math.max(0, wood - has);
   const { number, signed, span, duration } = t.format;
@@ -46,6 +47,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
     t.burn.about,
     wet && t.burn.wet,
     fuel && t.burn.instead(fuel),
+    small && t.burn.small,
     holds > 0 && t.burn.holds(holds),
     t.burn.dearer(session.catalog.deeds.burn_more),
     wait > 0 && t.beast.waits(duration(wait)),

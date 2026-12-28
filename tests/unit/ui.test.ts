@@ -59,7 +59,9 @@ test('what was improved is called by its name, and is the first to be named when
   expect(t.events.building_damaged(many, 'Bramble')).toBe('Damaged: 4 buildings, Lowell’s Longhouse among them.');
   const fuel = { id: 1, kind: 'house' } as const;
   expect(t.burn.with({ ...fuel, name: null })).toBe('Burn the road: the House');
-  expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain('Lowell’s Longhouse goes into the fire.');
+  expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain(
+    'Lowell’s Longhouse goes into the fire: it stands nearest to the tail.',
+  );
   // A very good chair burns before any house, and says so, too.
   expect(fuelOf({ fuel, chair: true } as unknown as BurnHud)).toBe('chair');
   expect(t.burn.with('chair')).toBe('Burn the road: the good chair');
@@ -407,10 +409,10 @@ test('a load is seen to cost from the point where it does', () => {
 
 test('whatever cannot stand on a deck is not told to build one', () => {
   expect(`${t.build.noRoom(2, true)} ${t.build.makeRoom(true)}`).toBe(
-    'No two places in a row on the back. Move something up to a High Deck.',
+    'It needs two free places side by side on the back, and there are none. Move something up to a High Deck.',
   );
   expect(`${t.build.noRoom(2, false)} ${t.build.makeRoom(false)}`).toBe(
-    'No two places in a row. Move something, or build a High Deck.',
+    'It needs two free places side by side, and there are none. Build a High Deck, or move something.',
   );
 });
 
@@ -439,9 +441,13 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
       war: { wounded: 0, here: [] },
       sky: { part: 'day', weather: null },
     }) as unknown as Hud;
-  const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
-  expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);
-  expect(due(700, ['burn'])).toBe('tilt');
+  const due = (lead: number, seen: Parameters<typeof dueHint>[2] = [], beginner = false) =>
+    dueHint(hud(lead), false, seen, beginner);
+  expect([due(2_000), due(900), due(700), due(440), due(0)]).toEqual(['tilt', 'close', 'burn', null, null]);
+  expect([due(900, ['close']), due(700, ['burn'])]).toEqual(['tilt', 'close']);
+  expect(due(700, ['close', 'burn'])).toBe('tilt');
+  // The first steps speak of the beam themselves, but never of the fire.
+  expect([due(2_000, [], true), due(700, [], true)]).toEqual([null, 'burn']);
 });
 
 test('whoever is short of hands is told how to send some, but not in the middle of a fight', () => {

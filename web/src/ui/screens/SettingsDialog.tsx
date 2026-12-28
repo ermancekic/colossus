@@ -6,7 +6,7 @@ import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Slider } from '../parts/Slider';
-import { caution, motion, seenHints, toggleSound, volumes, type Motion } from '../settings';
+import { caution, learnedSteps, motion, seenHints, toggleSound, volumes, type Motion } from '../settings';
 
 const ZOOMS = [
   { value: -1, text: t.settings.zooms.far },
@@ -57,6 +57,7 @@ export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: ()
           <Button
             onClick={() => {
               seenHints.set([]);
+              learnedSteps.set([]);
               setReset(true);
             }}
           >

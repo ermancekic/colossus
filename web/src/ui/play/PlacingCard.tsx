@@ -64,6 +64,7 @@ export function PlacingCard() {
     return [
       t.build.fits,
       spot.reach && t.build.covers(coverOf(spot.reach, session.catalog)),
+      spot.reach && placement.weak_spots.length > 0 && t.build.hooks,
       spot.tires >= now + NOTABLE_TOLL && t.build.tires(spot.tires, now),
     ]
       .filter(Boolean)

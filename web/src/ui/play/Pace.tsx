@@ -44,6 +44,7 @@ export function Pace() {
         {PACES.map((entry) => (
           <Button
             key={entry.pace}
+            data-teach={`pace-${entry.pace}`}
             icon={entry.pace}
             calls={(wanted === entry.pace || calls.some((call) => call === entry.pace)) && entry.key}
             aria-pressed={pace === entry.pace}

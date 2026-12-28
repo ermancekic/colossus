@@ -75,7 +75,13 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
     >
       <div className="groups">
         {(['live', 'fight'] as const).map((name) => (
-          <Button key={name} className="small" aria-pressed={group === name} onClick={() => open(name)}>
+          <Button
+            key={name}
+            className="small"
+            data-teach={`group-${name}`}
+            aria-pressed={group === name}
+            onClick={() => open(name)}
+          >
             {t.build.groups[name]}
           </Button>
         ))}
@@ -132,6 +138,7 @@ function Card({ spec, stock, first, onShow }: CardProps) {
       type="button"
       className={`card building ${kind} ${lacks ? 'off' : ''}`}
       data-first={first || undefined}
+      data-teach={`card-${kind}`}
       aria-disabled={lacks !== null || undefined}
       aria-label={`${t.buildings[kind]}. ${t.effects[kind](spec)} ${t.format.goods(spec.cost, t.goods)}. ${t.build.weighs(spec.weight)}`}
       onPointerEnter={() => onShow(kind)}

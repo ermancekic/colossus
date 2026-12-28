@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Readable } from '../sim/contract';
-import { sounds } from '../sound';
+import { sounds, type SoundName } from '../sound';
 
 /** Deep comparison of plain data as it comes out of the simulation. */
 export function same(a: unknown, b: unknown): boolean {
@@ -88,6 +88,16 @@ export function useUnfolding(): void {
     sounds.play('ui/open');
     return () => sounds.play('ui/close');
   }, []);
+}
+
+let news = '';
+/** A card says that it is there. One that only had to make room for a moment is no news when it comes back. */
+export function useNews(what: string, sound: SoundName): void {
+  useEffect(() => {
+    if (news === what) return;
+    news = what;
+    sounds.play(sound);
+  }, [what, sound]);
 }
 
 /** Window event listener that always sees the latest render. */

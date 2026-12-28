@@ -1678,6 +1678,15 @@ export const ui = spec({
     fill: '#c46d3c',
     note: 'Tiny woven beast that walks along the belt.',
   },
+  pointer: {
+    file: 'ui/pointer',
+    w: 16,
+    h: 16,
+    at: [8, 8],
+    tags: { down: 1, up: 1 },
+    fill: '#f7b733',
+    note: 'Golden arrow that hops beside whatever one of the first steps speaks of, from above and from below.',
+  },
   scale: {
     file: 'ui/scale',
     w: 96,

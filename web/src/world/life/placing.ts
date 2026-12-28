@@ -105,7 +105,7 @@ export class PlacingGhost {
     this.#box.visible = placing !== null;
     if (!placing) {
       this.#placement = null;
-      this.#reach.show(null, 0);
+      this.#reach.show(null, [], 0);
       return;
     }
     this.#refresh(placing);
@@ -117,7 +117,7 @@ export class PlacingGhost {
     this.#pulse = this.#scene.calm ? 0 : (this.#pulse + moment.realDt / PULSE_MS) % 1;
     this.#mark(spot);
     this.#show(spot, moment);
-    this.#reach.show(spot?.reach ?? null, moment.realDt);
+    this.#reach.show(spot?.reach ?? null, this.#placement!.weak_spots, moment.realDt);
   }
 
   /** Builds or moves at the chosen spot. */

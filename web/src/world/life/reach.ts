@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { fx } from '../../assets/manifest';
+import { foes, fx } from '../../assets/manifest';
 import type { Scene } from '../scene';
 import { clamp } from './rows';
 
@@ -14,16 +14,25 @@ const BELOW = 13;
 /** An end beyond the picture is shown at its edge. */
 const INSET = 20;
 const APPEARS_MS = 140;
+/** Where they like to climb one hook hangs beside the other, each with a piece of rope. */
+const HOOK = 0xff9d7a;
+const ROPE = 0xe6cf93;
+const INK = 0x231a2b;
+/** From one hook to the next, how long the rope is, and how far below the edge the hook has bitten. */
+const EVERY = 30;
+const HANGS = 34;
+const BITES = 3;
 
 type Ends = readonly [from: number, to: number];
 
-/** Marks how far a post can fight: a line of chalk over the flank, and a peg at both ends. */
+/** Marks how far a post can fight: a line of chalk over the flank, and a peg at both ends. And where it is needed. */
 export class Reach {
   readonly #scene: Scene;
   /** Whatever lies on the beast is drawn with it, the rest stands on the road. */
   readonly #onBack = new Container({ visible: false });
   readonly #onRoad = new Container({ visible: false });
   readonly #dashes: Sprite[] = [];
+  readonly #hooks: Container[] = [];
   readonly #chalk: readonly Sprite[];
   readonly #pegs: readonly Sprite[];
   #shown = 0;
@@ -43,8 +52,8 @@ export class Reach {
     layers.front.addChild(this.#onRoad);
   }
 
-  /** `ends`: units from the beast's centre, `null` for nothing. */
-  show(ends: Ends | null, realDt: number): void {
+  /** `ends`: units from the beast's centre, `null` for nothing. `weak`: the same for every stretch they like to climb. */
+  show(ends: Ends | null, weak: readonly Ends[], realDt: number): void {
     this.#shown = ends ? Math.min(1, this.#shown + realDt / APPEARS_MS) : 0;
     this.#onBack.visible = this.#onRoad.visible = ends !== null;
     if (!ends) return;
@@ -70,6 +79,31 @@ export class Reach {
       dash.position.set(Math.round(x), back.surface(x) + BELOW);
     }
     for (let i = used; i < this.#dashes.length; i++) this.#dashes[i]!.visible = false;
+    let hung = 0;
+    for (const [left, right] of weak) {
+      const count = Math.max(1, Math.round((right - left) / EVERY));
+      for (let i = 0; i < count; i++) {
+        const x = left + ((i + 0.5) * (right - left)) / count;
+        const hook = (this.#hooks[hung++] ??= this.#hang());
+        hook.position.set(Math.round(x), back.surface(x) + BITES);
+        hook.visible = true;
+      }
+    }
+    for (let i = hung; i < this.#hooks.length; i++) this.#hooks[i]!.visible = false;
+  }
+
+  #hang(): Container {
+    const box = this.#onBack.addChildAt(new Container(), 0);
+    for (const [tint, width] of [
+      [INK, 3],
+      [ROPE, 1],
+    ] as const) {
+      const rope = box.addChild(new Sprite({ texture: Texture.WHITE, tint }));
+      rope.setSize(width, HANGS);
+      rope.position.set(-(width >> 1), 4);
+    }
+    box.addChild(new Sprite({ texture: this.#scene.textures.one(foes.hook), tint: HOOK }));
+    return box;
   }
 
   destroy(): void {

@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import type { Event, Hud } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
 import { GOODS, t } from '../../i18n';
-import { sounds } from '../../sound';
 import type { GameSession } from '../../sim/contract';
 import type { ViewState } from '../../game/view-state';
 import { useGame } from '../game';
-import { useReadable, useSelect } from '../hooks';
+import { useNews, useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
-import { learn, seenHints, type HintId } from '../settings';
+import { learn, learnedSteps, seenHints, STEPS, type HintId } from '../settings';
 import { inDanger } from './danger';
 import { comeAtNight, isHot } from './dunes';
 import { isWading } from './tide';
@@ -28,7 +27,11 @@ const TILTED = 100;
 /** So much less than usual that it can be felt. Permille. */
 const WEAK = 80;
 
-const WOOD = GOODS.indexOf('wood');
+const [WOOD, STONE, FOOD] = (['wood', 'stone', 'food'] as const).map((good) => GOODS.indexOf(good)) as [
+  number,
+  number,
+  number,
+];
 /** Wood beyond what the next fire on the road takes: any Tent or House can be improved, and that fire is still paid for. */
 const SPARE = 16;
 /** No room for another bed, but wood that lies about. */
@@ -38,6 +41,13 @@ const isCrowded = ({ people, stores, deeds }: Hud) =>
 /** Ticks the Frost needs to reach the tail: closer than the first nobody reads any more, and below the second it is time to hear of the fire. */
 const TOO_LATE = 450;
 const CHASED = 750;
+/** Every rest has to be paid for from now on, in ticks as well. */
+const CLOSE = 950;
+/** Permille by which it tires faster, and stones, from which on some of these had better stay behind. */
+const TIRING = 250;
+const HEAVY = 14;
+/** Food for once. */
+const PORTION = 6;
 
 /** Ticks of the evening in which the night comes near, and there is still time to read of it. */
 const DUSK = 250;
@@ -56,6 +66,7 @@ interface Due {
 /** When each hint is due, the most urgent first. */
 const DUE: Record<CardHint, Due> = {
   behind: { icon: 'people', when: (hud) => alerted(hud, 'falling_behind') },
+  worn: { icon: 'stamina', when: ({ beast }) => beast.motion === 'exhausted' },
   walker: { icon: 'hushed', when: ({ land }) => !!land?.walker },
   // Not where nobody else gets up anyway.
   hush: { icon: 'hushed', when: (hud) => alerted(hud, 'stirring') && !hud.land?.awake && !hud.land?.lull },
@@ -77,6 +88,8 @@ const DUE: Record<CardHint, Due> = {
     when: (hud) => hud.sky.weather?.kind === 'storm' && isExposed(hud),
   },
   burn: { icon: 'burn_road', when: ({ frost, deeds }) => frost.lead < CHASED && deeds.burn.blocked === null },
+  // What it means comes first, but what helps is worth more once there is little time.
+  close: { icon: 'frost', when: ({ frost }) => frost.lead < CLOSE },
   night: {
     icon: 'night',
     when: (hud) => isDusk(hud) && isQuiet(hud) && !comeAtNight(hud),
@@ -88,7 +101,11 @@ const DUE: Record<CardHint, Due> = {
   // At the edge there is something else to do.
   caps: { icon: 'fungal', when: ({ land }) => (land?.caps?.ripe ?? 0) > 0 && !land?.edge },
   fever: { icon: 'ill', when: ({ fever }) => fever !== null && fever.ill > 0 },
-  hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
+  // Of no use to anybody who has nothing to feed it with.
+  hunger: {
+    icon: 'satiety',
+    when: (hud) => alerted(hud, 'beast_hungry') && hud.stores.amounts[FOOD]! >= PORTION,
+  },
   ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },
   herbs: { icon: 'herbs', when: ({ war }) => war.wounded > 0 },
   row: { icon: 'build', when: (_, building) => building },
@@ -97,6 +114,7 @@ const DUE: Record<CardHint, Due> = {
   hands: { icon: 'people', when: (hud) => (alerted(hud, 'no_builders') || alerted(hud, 'idle')) && !inDanger(hud) },
   lookout: { icon: 'scout', when: ({ people }) => isDeserted(people) },
   weak: { icon: 'weight', when: ({ load }) => load.weakness >= WEAK },
+  laden: { icon: 'weight', when: ({ load, stores }) => load.tires >= TIRING && stores.amounts[STONE]! >= HEAVY },
   mirage: { icon: 'heat', when: ({ route }) => route.sites.some(({ mirage }) => mirage) },
   wish: { icon: 'mood', when: (hud) => hud.beast.wish !== null },
   site: {
@@ -106,11 +124,14 @@ const DUE: Record<CardHint, Due> = {
 };
 const HINTS = Object.keys(DUE) as CardHint[];
 
-/** The most urgent one that has not been read yet. */
-export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[]): CardHint | null =>
+/** The first steps speak of these themselves, and nobody learns two things at once. */
+const COVERED: ReadonlySet<CardHint> = new Set<CardHint>(['site', 'row', 'tilt', 'improve', 'wish', 'lookout']);
+
+/** The most urgent one that has not been read yet. `beginner`: somebody still takes the first steps. */
+export const dueHint = (hud: Hud, building: boolean, seen: readonly HintId[], beginner = false): CardHint | null =>
   hud.frost.lead < TOO_LATE || isCalled(hud) || isWading(hud)
     ? null
-    : (HINTS.find((id) => !seen.includes(id) && DUE[id].when(hud, building)) ?? null);
+    : (HINTS.find((id) => !seen.includes(id) && !(beginner && COVERED.has(id)) && DUE[id].when(hud, building)) ?? null);
 
 /** Whoever has not read these gets somebody out of bed, or out of the sand. So the fork waits for them, until they could be read. */
 const LESSONS: ReadonlySet<CardHint> = new Set<CardHint>(['ear', 'hush', 'walker', 'heat', 'shade']);
@@ -132,6 +153,7 @@ const FIRST: HintId = 'site';
 /** One short explanation when something happens for the first time. */
 export function useHint(session: GameSession, view: ViewState): CardHint | null {
   const seen = useReadable(seenHints);
+  const beginner = useReadable(learnedSteps).length < STEPS.length;
   const [building, setBuilding] = useState(false);
   useEffect(
     () =>
@@ -155,7 +177,7 @@ export function useHint(session: GameSession, view: ViewState): CardHint | null 
   useEffect(() => {
     if (opened || sent) learn(FIRST);
   }, [opened, sent]);
-  const due = useSelect(session.hud, (hud) => dueHint(hud, building, seen));
+  const due = useSelect(session.hud, (hud) => dueHint(hud, building, seen, beginner));
   // The button is on the card of the house, where this hint might lie on it.
   const found = selection?.type === 'building' && !!session.building(selection.id)?.improvable;
   useEffect(() => {
@@ -182,7 +204,7 @@ export function useLearning(id: HintId | null): void {
 export function Hint({ id, onRead }: { id: CardHint; onRead: (id: CardHint) => void }) {
   const { session } = useGame();
   useLearning(id);
-  useEffect(() => sounds.play('ui/hint'), [id]);
+  useNews(id, 'ui/hint');
   useEffect(() => afterRunning(session, LESSON_MS, () => onRead(id)), [session, id, onRead]);
   const { title, text } = t.hints[id];
   return (

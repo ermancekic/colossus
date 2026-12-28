@@ -534,6 +534,10 @@
 .walker.still::before {
   animation-play-state: paused;
 }
+/* What somebody is just being shown is not hidden behind it. */
+.token[data-taught] {
+  z-index: 2;
+}
 .token {
   position: absolute;
   top: 3px;
@@ -827,16 +831,22 @@
   margin-top: 4px;
 }
 .deed-row .button {
+  flex: none;
   height: 28px;
   font-weight: 700;
 }
 .anger {
   flex: 1;
+  min-width: 0;
   white-space: nowrap;
 }
+.low .anger .spare {
+  display: none;
+}
 .anger .bar {
-  flex: 1;
-  min-width: 110px;
+  flex: 1 1 auto;
+  width: 110px;
+  min-width: 40px;
 }
 .compact .threat {
   min-width: 100%;
@@ -891,8 +901,16 @@
 .compact .threat .burn .button > span {
   display: none;
 }
-.compact .anger .bar {
-  min-width: 24px;
+/* The card of the beast shows how angry it is as well. What helps has to fit in here. */
+.compact .anger {
+  flex: 1 0 auto;
+}
+.compact .anger .bar,
+.compact .deed-row .button > .sprite {
+  display: none;
+}
+.compact .deed-row {
+  flex-wrap: wrap;
 }
 /* While there are foes among the houses it lies on the road, as flat as it gets. */
 .bottom .threat {
@@ -947,8 +965,27 @@
   justify-content: flex-end;
   gap: 4px;
   width: 100%;
+  container-type: inline-size;
+}
+.controls {
+  gap: 10px;
+}
+/* Where there is little room the gaps give way first, and then the word: the hammer says it as well. */
+@container (max-width: 660px) {
+  .controls {
+    gap: 4px;
+  }
+  .gauge:not(.narrow, .small) {
+    width: 126px;
+  }
+}
+@container (max-width: 620px) {
+  .build-button > span {
+    display: none;
+  }
 }
 .build-button {
+  flex: none;
   margin-right: auto;
   height: 34px;
   padding: 4px 8px 6px;
@@ -983,7 +1020,6 @@
 }
 .controls {
   display: flex;
-  gap: 10px;
 }
 /* Low enough for the feet of the beast to be seen above: 110 screen pixels at 1080p. */
 .controls,
@@ -1272,6 +1308,41 @@
 }
 .hint strong {
   display: block;
+}
+/* The first steps stand in the sky, wherever there is any. */
+.surface:not(.compact) .step {
+  width: min(100%, 460px);
+  padding: 12px;
+}
+.step p > .soft {
+  display: block;
+}
+/* An arrow above or below whatever one of the first steps speaks of, or beside it. */
+.pointer {
+  position: absolute;
+  z-index: 2;
+  margin: -18px 0 0 -8px;
+  pointer-events: none;
+}
+.pointer[data-from='below'] {
+  margin-top: 2px;
+}
+.pointer[data-from='right'] {
+  margin: -8px 0 0 2px;
+  rotate: 90deg;
+}
+.pointer > * {
+  display: block;
+  animation: points 0.4s steps(4, jump-none) infinite alternate;
+}
+.pointer[data-from='below'] > :first-child,
+.pointer:not([data-from='below']) > :last-child {
+  display: none;
+}
+@keyframes points {
+  to {
+    transform: translateY(-4px);
+  }
 }
 /* Above the lower bar there is width, but no height. */
 .low .hint {

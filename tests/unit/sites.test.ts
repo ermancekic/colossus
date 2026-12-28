@@ -121,7 +121,9 @@ test('whoever waits by the road says who it is and when, and what we lack for it
       ...changes,
     }) as unknown as EncounterHud;
   const poor = [lacks([0, 2, 0, 0]), lacks([8, 0, 0, 0])];
-  expect(awaits(scales(poor), false)).toBe('The Weighing House. We are short of 2 stone, or of 8 wood.');
+  expect(awaits(scales(poor), false)).toBe(
+    'The Weighing House. Whoever stops there needs something to give. We are short of 2 stone, or of 8 wood.',
+  );
   expect(awaits(scales(poor), true)).toContain('until the fight is over');
   expect(awaits(scales(poor, { arrives: 200 }), false)).toBe('The Weighing House. We are there in 0:20.');
   expect(awaits(scales([{ why: 'no_beds' }]), false)).toContain('nothing we could do');

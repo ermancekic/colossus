@@ -174,7 +174,7 @@ test('whoever is woken far ahead stays in the shade, and we walk past them', () 
   // A beast that is too tired to get past them does not go there.
   expect(t.war.thirst({ ...seen, still: false, spent: true })).toContain('(Q)');
   expect(t.war.thirst({ ...seen, still: true, spent: true })).not.toContain('(E)');
-  expect(t.war.thirst({ ...seen, still: false, aboard: true })).toBe('Stay out here. The sun gets them.');
+  expect(t.war.thirst({ ...seen, still: false, aboard: true })).toBe('Stop (Q) here. The light gets them.');
 });
 
 /** Nobody is down there any more, and nobody stands guard. */
