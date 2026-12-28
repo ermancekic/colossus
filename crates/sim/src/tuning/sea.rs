@@ -18,7 +18,7 @@ pub const ROWS: i32 = 740;
 pub const DEEP_HALF: i32 = 210_000;
 /// What each deep of a leg lets pass dry when we get there at the steady pace, permille of
 /// the comfortable load: less every time.
-pub const DEEP_HOLDS: [(i32, i32); 2] = [(700, 760), (580, 640)];
+pub const DEEP_HOLDS: [(i32, i32); 2] = [(650, 710), (520, 580)];
 /// It is ebb tide: that rises by one permille in so many ticks.
 pub const EBB_TICKS: u32 = 5;
 /// Where in a deep the waves come, permille of the way through it.
