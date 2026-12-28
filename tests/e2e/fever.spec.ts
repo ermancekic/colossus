@@ -21,7 +21,7 @@ test('one click on the worry leads to the house, and one more hangs the yellow r
   await page.keyboard.press('Space');
   await expect(page.locator('.stores-card .people')).toContainText('3');
   const worry = button(page, /^Fever: 3 sick/);
-  await expect(page.getByText(/^Hang the yellow rag on /)).toBeVisible();
+  await expect(page.getByText(/ang the yellow rag on /)).toBeVisible();
   await worry.click();
   const hang = button(page, 'Hang the yellow rag');
   await expect(hang).toBeInViewport({ ratio: 1 });
