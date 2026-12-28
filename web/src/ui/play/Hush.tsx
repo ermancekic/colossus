@@ -28,9 +28,15 @@ const isAlmostOut = (hud: Pick<Hud, 'land' | 'beast' | 'war'>) =>
 const isBeyond = ({ land, route }: Pick<Hud, 'land' | 'route'>) =>
   land?.lull === 'border' && route.leg_left > route.leg_length / 2;
 
-/** Ticks. With the Frost this close it would be here before they lose us, and it finds everybody. */
-const TOO_COLD = 250;
-export const isTooCold = ({ frost }: Pick<Hud, 'frost'>): boolean => frost.lead < TOO_COLD;
+/** Ticks until they lose somebody who begins to stand still now, and what we need to get away after that. */
+const TAKES = 250;
+const GETS_AWAY = 60;
+/** The Frost would be here before they lose us, and it finds everybody. Whoever has almost done it goes on standing. */
+export function isTooCold(hud: Hud): boolean {
+  const { frost, beast } = hud;
+  const left = isStill(beast) && beast.bracing ? losesUsIn(hud, true) : null;
+  return frost.lead < (left === null ? TAKES : left + GETS_AWAY);
+}
 
 export type Call = 'rest' | 'slow' | 'steady' | 'brace' | 'horn';
 
@@ -159,7 +165,8 @@ export function Hush({ told }: { told: Words | null }) {
       rings: countOf(hud, 'ringer') > 0,
       aboard: war.aboard,
       climbing: war.climbing,
-      left: ticks === null ? null : t.format.span(ticks),
+      // Whoever is told to walk on does not wait for that.
+      left: ticks === null || isTooCold(hud) ? null : t.format.span(ticks),
       awake: land?.awake ?? false,
       advice: adviceOf(hud),
     };

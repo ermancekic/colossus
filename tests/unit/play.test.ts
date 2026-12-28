@@ -159,12 +159,25 @@ const listening = (here: Hud['war']['here'], beast: object = {}, war: object = {
     war: { ...PEACE.war, here, arms: false, ...war },
     beast: { motion: 'walking', pace: 'steady', bracing: false, wish: null, ...beast },
     people: { on_ground: 0 },
-    land: { gauge: 'stir', awake: true },
+    land: { gauge: 'stir', awake: true, ticks: null, causes: [] },
     frost: { lead: 2_000 },
     ...rest,
   }) as unknown as Hud;
 const HUSHED = { kind: 'hushed', count: 3 } as const;
 const RINGER = { kind: 'ringer', count: 1 } as const;
+
+test('with the Frost behind us nobody begins to stand still, but whoever has almost done it goes on', () => {
+  const near = (lead: number, beast: object = {}, ticks = 30) =>
+    listening([HUSHED], beast, {}, { frost: { lead }, land: { gauge: 'stir', awake: true, ticks, causes: [] } });
+  const walkOn = 'The Frost is close. Walk on (E)!';
+  expect(adviceOf(near(260))).toBe('Stand still (Q) and hold on (X).');
+  expect(adviceOf(near(240))).toBe(walkOn);
+  const waits = { pace: 'rest', motion: 'resting', bracing: true };
+  expect(adviceOf(near(240, waits))).not.toBe(walkOn);
+  expect(callsOf(near(240, waits))).toEqual([]);
+  expect(adviceOf(near(80, waits))).toBe(walkOn);
+  expect(adviceOf(near(240, waits, 200))).toBe(walkOn);
+});
 
 test('against those who only listen one thing calls after the other, and the advice names all of it', () => {
   const both = [HUSHED, RINGER];
@@ -195,7 +208,7 @@ test('how long until they lose us is only told once that is certain', () => {
 });
 
 test('right before the border nobody is told to stand still any more', () => {
-  const land = { gauge: 'stir', awake: true, lull: 'border' };
+  const land = { gauge: 'stir', awake: true, lull: 'border', ticks: null, causes: [] };
   const close = { land, route: { leg_left: 180, leg_length: 2_400 } };
   expect(adviceOf(listening([HUSHED], {}, {}, close))).toBe('Almost out.');
   expect(callsOf(listening([HUSHED], {}, {}, close))).toEqual([]);

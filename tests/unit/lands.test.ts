@@ -60,7 +60,7 @@ const hud = (here: Foes, beast: object = {}, war: object = {}, awake = true) =>
   ({
     war: { here, coming: null, arms: false, ...war },
     beast: { pace: 'steady', motion: 'walking', bracing: false, ...beast },
-    land: { gauge: 'stir', awake },
+    land: { gauge: 'stir', awake, ticks: null, causes: [] },
     sky: { weather: null },
     load: { sway: 0 },
     people: { on_ground: 0 },

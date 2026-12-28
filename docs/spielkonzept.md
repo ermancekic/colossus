@@ -105,7 +105,7 @@ Am Weg lagern außerdem **Reisende**. Sie steigen zu, wenn es freie Schlafplätz
 
 ## Landschaften
 
-Eine Reise führt durch sechs Landschaften, und jede verlangt etwas anderes. Beim Betreten steht groß im Himmel, woran die gestorben sind, die vor uns dort waren. Das ist zugleich ihre Regel.
+**Vor uns sind schon andere gegangen** (Entscheidung vom 25.12.2026). Jede Landschaft ist das Grab einer Stadt wie unserer. Jede starb an einem Fehler, und genau den verbietet ihre Regel. Der Satz, der beim Betreten groß im Himmel steht, ist darum Geschichte und Spielanleitung zugleich.
 
 | Landschaft | Im Himmel steht | Was sie verlangt |
 | --- | --- | --- |
@@ -116,13 +116,54 @@ Eine Reise führt durch sechs Landschaften, und jede verlangt etwas anderes. Bei
 | Pilzwald | They were happy here. | die eigenen Dächer sauber halten und am Waldrand jeden festhalten, der bleiben will. Es ist die einzige Landschaft, in der Stehenbleiben am Ende der Fehler ist |
 | Flaches Meer | They kept everything. | loslassen können: Jede Tiefe lässt nur so viel durch, wie wir wiegen dürfen. Und nichts Kostbares zu hoch bauen |
 
-Zwei gleiche Wege stehen an keiner Gabelung, und drei Wegstücke hintereinander sind immer drei verschiedene Landschaften. Dazu kommen Tag und Nacht, Wetter, das graue Fieber und gut dreißig Begegnungen am Weg. Einzelheiten: [gefahren.md](gefahren.md) und [simulation.md](simulation.md).
+- Jede der vier neuen dreht ein System um, das man schon kennt, und hat genau **eine** eigene Zahl, immer am selben Platz unter dem Wegband.
+- An der Gabelung steht der Kniff, gerechnet mit der eigenen Stadt. Angeboten werden zwei verschiedene Landschaften, nie die, durch die man gerade geht, und drei Wegstücke hintereinander sind immer drei verschiedene.
+- Die ersten 400 Einheiten geschieht nichts Böses, man soll schauen dürfen. Nur eine Uhr verlangt zur selben Zeit etwas.
+
+Dazu kommen Tag und Nacht, Wetter, das graue Fieber und 34 Begegnungen am Weg. Einzelheiten: [gefahren.md](gefahren.md) und [simulation.md](simulation.md).
+
+### Weideland und Felsenhöhen
+
+- **Weideland:** Beeren, Haine, gutes Gras. Flach, aber der längere Weg. Kaum Stein.
+- **Felsenhöhen:** Stein und Kräuter, wenig Essen, kein Gras. Steil und anstrengend, dafür kürzer, und Trolle werfen mit Felsen.
+
+### The Fallen City (Ruinen): „They were too loud.“
+
+Die Stadt der Vorfahren ist nicht leer, sie schläft, und jeder Laut von uns weckt sie ein Stück: Hufe, Hammer, Trommel, Horn. Kein Angriff wird angesagt, der eigene Lärm löst ihn aus. Rast ist hier Stille, und „Hold on!“ heißt Luft anhalten.
+
+- **The Hushed** sind blind und gehen dem Lärm nach. Man besiegt sie, indem man nicht kämpft: stehen bleiben, festhalten, bis sie uns verlieren und sich wieder hinlegen. Wer stark genug ist, darf laut sein und kämpfen, bis niemand mehr da ist, den man wecken könnte.
+- **The Ringer**, der letzte Nachtwächter, läutet, wenn wir zu laut kommen. Er schlägt nie zu. Das eigene Horn ist das alte Zeichen der Ablösung.
+- Gibt Stein, Balken und immer Menschen. Nimmt Zeit oder Blut. Die Stadt dafür ist fertig gebaut, flach und ohne Trommel.
+
+### The Dune Sea (Wüste): „They rested in the wrong place.“
+
+Am Tag ist die Sonne der Feind. Jeder Schritt macht das Tier heißer, bis es sich hinlegt, wo es gerade steht. Kühl ist es nur unter drei alten Gerippen, und unter zweien liegt schon jemand.
+
+- **The Dry** haben dort gerastet und sind einen Tag zu lange geblieben. Rasten wir neben ihnen, stehen sie auf, klettern herauf und trinken das Lager leer. Man besiegt sie, indem man weitergeht: Im Licht zerfallen sie zu Staub.
+- Drei Wege führen hindurch: eilig von Schatten zu Schatten, ruhig mit Rast und Kampf, oder nachts, wenn der Weg leicht ist und niemand rasten darf.
+- Gibt Stein und Wracks. Nimmt Kraft. Die Stadt dafür hat ein ausgeruhtes Tier und genug Wachen für eine Rast.
+
+### The Sporewood (Pilzwald): „They were happy here.“
+
+Hier tut nichts weh. Auf unseren eigenen Dächern wachsen Kappen. Rechtzeitig geschnitten sind sie eine Mahlzeit, sonst platzen sie, und wer das einatmet, ist glücklich: Er arbeitet schneller, isst nicht, schläft nicht und kämpft nicht. Am Waldrand will er bleiben.
+
+- Dort hält jeder Gesunde einen fest, der blüht, und das Tier muss weitergehen. Es ist die einzige Landschaft, in der Stehenbleiben am Ende der Fehler ist.
+- **The Hosts** waren glücklich und sind geblieben. Sie setzen sich neben jemanden und legen den Arm um ihn. Niemand läuft vor ihnen weg.
+- Gibt Nahrung und Kräuter. Nimmt Leute. Die Stadt dafür hat freie Hände und wenige Dächer.
+
+### The Shallow Sea (flaches Meer): „They kept everything.“
+
+Das Tier watet, und in zwei Tiefen schwimmt es. Vor jeder steht ein Pfahl mit einem roten Ring: So viel dürfen wir wiegen. Was darüber liegt, holen sich drei Wellen, samt den Leuten, die im Weg stehen und dann um ihr Leben schwimmen.
+
+- Drei Wege führen hindurch: etwas über Bord werfen, auf die Ebbe warten, während der Frost aufholt, oder alles auf die Hochdecks stellen.
+- **The Herons** gehen auf Stelzen neben uns her und angeln mit langen Haken nach dem, was hoch steht. Ganz sicher ist es also auch dort nicht.
+- Gibt Fisch und Treibgut. Nimmt, was wir zu viel haben. Die Stadt dafür ist leicht.
 
 ## Bewohner
 
-Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in ihrer Hütte, arbeiten, tragen Lasten und sitzen am Feuer. Berufe: Sammler, Gärtner, Koch, Pfleger, Trommler, Späher. Wer keinen Beruf hat, baut und repariert. Hunger, Obdachlosigkeit, Kälte und Verluste drücken die Stimmung. Wer keine Hoffnung mehr hat, geht.
+Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in ihrer Hütte, arbeiten, tragen Lasten und sitzen am Feuer. Berufe: Sammler, Gärtner, Koch, Pfleger, Trommler, Späher, Wachen und Schützen. Wer keinen Beruf hat, baut und repariert. Hunger, Obdachlosigkeit, Kälte und Verluste drücken die Stimmung. Wer keine Hoffnung mehr hat, geht.
 
-## Gebäude in Etappe 1
+## Gebäude
 
 | Gebäude | Wirkung |
 | --- | --- |
@@ -138,39 +179,13 @@ Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in i
 | Ausguck | zeigt Fundstellen und Gabelungen früher und genauer |
 | Hochdeck | zweite Ebene |
 
-### Ausbau (Entscheidung vom 26.12.2026 für Etappe 2)
+Dazu kommen der Blutaltar ([Der rote Weg](#der-rote-weg)) und vier Gebäude zur Verteidigung: Wachhaus, Schützennest, Balliste und Pechkessel ([gefahren.md](gefahren.md)).
 
-Ist der Rücken voll, liegt Holz herum und fehlen Betten, lässt sich ausbauen, was schon steht, jedes Gebäude einmal: Zelt zur Cabin, Haus zum Longhouse, Seilaufzug zur Windlass, Moosgarten zum Covered Garden, Hochdeck zum Braced Deck. Das gibt mehr Wirkung auf demselben Platz und kostet Holz, das im nächsten Straßenfeuer fehlt, und auf Dauer Gewicht. Wer ausbaut, solange das Tier leicht geht und der Frost fern ist, gewinnt. Wer es unter voller Last tut, verliert.
+### Ausbau
+
+Entscheidung vom 26.12.2026: Ist der Rücken voll, liegt Holz herum und fehlen Betten, lässt sich ausbauen, was schon steht, jedes Gebäude einmal. Zelt zur Cabin, Haus zum Longhouse, Seilaufzug zur Windlass, Moosgarten zum Covered Garden, Hochdeck zum Braced Deck, Pflegerhütte zur Infirmary, Lager zum Tarred Store. Das gibt mehr Wirkung auf demselben Platz und kostet Holz, das im nächsten Straßenfeuer fehlt, und auf Dauer Gewicht. Wer ausbaut, solange das Tier leicht geht und der Frost fern ist, gewinnt. Wer es unter voller Last tut, verliert.
 
 **Jedes ausgebaute Gebäude trägt einen Namen**, den des letzten Toten, nach dem noch keines heißt: „Lowell’s Longhouse“. So bleiben die Toten in der Stadt, und wer das Haus verliert, verliert sie noch einmal.
-
-## Landschaften
-
-**Vor uns sind schon andere gegangen** (Entscheidung vom 25.12.2026 für Etappe 2). Jede Landschaft ist das Grab einer Stadt wie unserer. Jede starb an einem Fehler, und genau den verbietet die Regel der Landschaft. Der Satz beim Betreten ist Geschichte und Spielanleitung zugleich.
-
-- Jede Landschaft dreht ein System um, das man schon kennt, und hat genau **eine** eigene Zahl, immer am selben Platz unter dem Wegband.
-- An der Gabelung steht der Kniff, gerechnet mit der eigenen Stadt. Angeboten werden zwei verschiedene Landschaften, nie die, durch die man gerade geht.
-- Die ersten 400 Einheiten geschieht nichts Böses, man soll schauen dürfen. Nur eine Uhr verlangt zur selben Zeit etwas.
-
-### The Fallen City (Ruinen): „They were too loud.“
-
-Die Stadt der Vorfahren ist nicht leer, sie schläft, und jeder Laut von uns weckt sie ein Stück: Hufe, Hammer, Trommel, Horn. Kein Angriff wird angesagt, der eigene Lärm löst ihn aus. Rast ist hier Stille, und „Hold on!“ heißt Luft anhalten.
-
-- **The Hushed** sind blind und gehen dem Lärm nach. Man besiegt sie, indem man nicht kämpft: stehen bleiben, festhalten, bis sie uns verlieren und sich wieder hinlegen. Wer stark genug ist, darf laut sein und kämpfen, bis niemand mehr da ist, den man wecken könnte.
-- **The Ringer**, der letzte Nachtwächter, läutet, wenn wir zu laut kommen. Er schlägt nie zu. Das eigene Horn ist das alte Zeichen der Ablösung.
-- Gibt Stein, Balken und immer Menschen. Nimmt Zeit oder Blut. Die Stadt dafür ist fertig gebaut, flach und ohne Trommel.
-
-### Landschaften aus Etappe 1
-
-
-- **Weideland:** Beeren, Haine, gutes Gras. Flach, aber der längere Weg. Kaum Stein.
-- **Felsenhöhen:** Stein und Kräuter, wenig Essen, kein Gras. Steil und anstrengend, dafür kürzer.
-
-## Landschaften in Etappe 2
-
-Jede neue Landschaft ist das Grab einer Stadt wie unserer. Sie starb an einem Fehler, und genau den verbietet ihre Regel. Jede hat eine einzige eigene Zahl, sagt schon an der Gabelung, ob sie zu unserer Stadt passt, und lässt uns die ersten 400 Einheiten in Ruhe schauen.
-
-- **The Fallen City:** Die Stadt der Vorfahren schläft, und unser Lärm weckt sie. Horn, Hammer, Trommel und Eile sind Gefahr, eine Rast ist Stille. Niemand greift von sich aus an, wir bestimmen, wann es beginnt. Die Hushed besiegt man, indem man stillsteht und sich festhält, oder man ist laut, bis niemand mehr zu wecken ist. Den Ringer schickt das Horn in den Feierabend.
 
 ## Ziel, Wertung und Niederlage
 
@@ -192,6 +207,6 @@ Jede neue Landschaft ist das Grab einer Stadt wie unserer. Sie starb an einem Fe
 - Rauch, Fahnen, Laternen, Vögel, fallende Blätter, kleine Gespräche über den Köpfen.
 - Ereignisse nennen Menschen beim Namen.
 
-## Bewusst nicht in Etappe 1
+## Was noch fehlt
 
-Tag und Nacht, Wetter außer dem Frost, Krankheiten, weitere Landschaften, Ausbaustufen, andere Kolosse, Ton und eine geführte Einführung. Was davon wann kommt und wo es andockt, steht in [etappen.md](etappen.md). Eine Kurzanleitung gibt es schon jetzt.
+Andere Kolosse mit eigenen Städten, Ton und eine geführte Einführung. Was davon wann kommt und wo es andockt, steht in [etappen.md](etappen.md). Eine Kurzanleitung gibt es schon jetzt.
