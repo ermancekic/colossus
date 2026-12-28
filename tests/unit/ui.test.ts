@@ -157,6 +157,7 @@ test('numbers, times and goods', () => {
   expect([span(1), span(250), span(1859)]).toEqual(['0:01', '0:25', '3:06']);
   expect([duration(251), duration(1859)]).toEqual(['26\u00a0s', '3\u00a0min']);
   expect(goods([10, 0, 0, 4], t.goods)).toBe('10 wood and 4 herbs');
+  expect(goods([1, 0, 0, 1], t.goods)).toBe('1 wood and 1 herb');
 });
 
 const ANGRY: Alert[] = [

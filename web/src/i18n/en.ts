@@ -357,7 +357,7 @@ const events: EventTexts = {
   delivered: (list) => {
     const sums = new Map<Good, number>();
     for (const e of list) sums.set(e.good, (sums.get(e.good) ?? 0) + e.amount);
-    return `Brought in: ${f.list([...sums].map(([good, amount]) => `${f.number(amount)} ${goods[good]}`))}.`;
+    return `Brought in: ${f.list([...sums].map(([good, amount]) => f.amount(amount, goods[good])))}.`;
   },
   stores_full: () => 'The stores are full. The rest stays by the road.',
   site_empty: () => 'Nothing left to gather there.',
@@ -1381,7 +1381,7 @@ export const t = {
     short: 'Space',
     lasts: (ticks: number) => `Lasts the people for ${f.clock(ticks)}.`,
     spaceAbout: 'What does not fit stays by the road. Goods weigh on the beast.',
-    amount: (amount: number, good: Good) => `${f.number(amount)} ${goods[good]}`,
+    amount: (amount: number, good: Good) => f.amount(amount, goods[good]),
     about: {
       wood: 'Builds nearly everything, and mends it.',
       stone: 'For whatever has to last.',
@@ -1390,7 +1390,7 @@ export const t = {
     } satisfies Record<Good, string>,
     perMinute: (amount: string) => `${amount}/min`,
     weighs: (weight: number) => `weighs ${f.number(weight)}`,
-    discard: (amount: number, good: Good) => `Throw ${f.number(amount)} ${goods[good]} overboard`,
+    discard: (amount: number, good: Good) => `Throw ${f.amount(amount, goods[good])} overboard`,
     reserve: 'Keep food back for the people',
     reserveAbout: 'The keepers feed the beast only from what is above this.',
   },
@@ -1428,7 +1428,7 @@ export const t = {
           built > 0 && `helped to build ${many(built, 'thing', 'things')}`,
         ].filter((part) => part !== false),
       ),
-    carrying: (amount: number, good: Good) => `carrying ${f.number(amount)} ${goods[good]}`,
+    carrying: (amount: number, good: Good) => `carrying ${f.amount(amount, goods[good])}`,
     health: 'Health',
     friend: 'Closest to',
     joined: (leg: number) => `With us since stretch ${f.number(leg + 1)}`,

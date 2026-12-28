@@ -14,6 +14,8 @@ const moment = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle
 const minus = (text: string) => text.replace('-', '\u2212');
 
 const number = (value: number) => minus(plain.format(value));
+/** An amount of one good. Herbs are the only ones that anybody can count: 1 herb, 1 wood. */
+const amount = (count: number, name: string) => `${number(count)} ${count === 1 ? name.replace(/s$/, '') : name}`;
 const WORDS =
   'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(
     ' ',
@@ -22,6 +24,7 @@ const WORDS =
 /** Numbers, times and lists the way the game writes them. */
 export const format = {
   number,
+  amount,
   /** Small numbers the way they are spoken. */
   words: (value: number) => WORDS[value] ?? number(value),
   /** With + or − in front, zero without. */
@@ -45,7 +48,7 @@ export const format = {
   list: (parts: readonly string[]) => listing.format(parts),
   /** All goods that are not zero: 10 wood and 4 stone. */
   goods: (amounts: Goods, names: Record<Good, string>) =>
-    listing.format(GOODS.flatMap((good, i) => (amounts[i] ? [`${number(amounts[i])} ${names[good]}`] : []))),
+    listing.format(GOODS.flatMap((good, i) => (amounts[i] ? [amount(amounts[i], names[good])] : []))),
   /** Names with how often they occur: 3× tent, house. */
   counted: (names: readonly string[]): string[] => {
     const counts = new Map<string, number>();
