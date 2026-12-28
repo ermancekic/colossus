@@ -19,7 +19,8 @@ type Raid = NonNullable<Hud['war']['coming']>;
 const RAID: Raid = { foes: [{ kind: 'reaver', count: 3 }], ahead: false, scout: false, ticks: 200, known: true };
 const PEACE = {
   beast: { motion: 'walking', demand: null, stage: 0 },
-  people: { count: 6, beds: 6, idle: 0 },
+  people: { count: 6, beds: 6, idle: 0, taken: [] },
+  alerts: [],
   hounds: { count: 0, coming: null },
   war: { coming: null, here: [], wyrm: null, aboard: 0, climbing: 0, on_ground: 0 },
   encounter: null,
@@ -722,6 +723,20 @@ test('nobody is said to be there who has stayed in the wood meanwhile', () => {
   emit({ ev: 'raid_ends', slain: 2, killed: 0, stolen: 0 });
   vi.advanceTimersByTime(100);
   expect(sky.words.get()).toMatchObject({ title: 'They are gone', line: '2 of them are dead.' });
+});
+
+test('nobody is said to be there who still sits in a basket or swims', () => {
+  const line = (changes: object) => {
+    const { sky, emit, tell } = skyOf();
+    emit({ ev: 'raid_begins', foes: [{ kind: 'heron', count: 3 }], ahead: true });
+    tell(changes);
+    emit({ ev: 'raid_ends', slain: 1, killed: 0, stolen: 0 });
+    vi.advanceTimersByTime(100);
+    return sky.words.get()?.line;
+  };
+  expect(line({})).toContain('We are all still here.');
+  expect(line({ people: { ...PEACE.people, taken: [{ id: 1, name: 'Maud' }] } })).toBe('1 of them is dead.');
+  expect(line({ alerts: [{ code: 'swims', level: 2 }] })).toBe('1 of them is dead.');
 });
 
 test('nobody is said to be there who has died beside the fight', () => {

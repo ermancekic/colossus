@@ -8,7 +8,7 @@ use crate::api::SkyPower;
 /// The water carries so much of what is on the beast, permille, and a rest gives more
 /// strength there.
 pub const BUOYANCY: i32 = 600;
-pub const FLOATS: Changes = &[(SkyPower::Recovery, 300)];
+pub const FLOATS: Changes = &[(SkyPower::Recovery, 100)];
 /// Red fades so much faster in salt water, permille.
 pub const SALT: i32 = 3_000;
 /// What is left of a speed on the ground where one has to row, permille.
@@ -18,7 +18,7 @@ pub const ROWS: i32 = 740;
 pub const DEEP_HALF: i32 = 210_000;
 /// What each deep of a leg lets pass dry when we get there at the steady pace, permille of
 /// the comfortable load: less every time.
-pub const DEEP_HOLDS: [(i32, i32); 2] = [(750, 810), (630, 690)];
+pub const DEEP_HOLDS: [(i32, i32); 2] = [(700, 760), (580, 640)];
 /// It is ebb tide: that rises by one permille in so many ticks.
 pub const EBB_TICKS: u32 = 5;
 /// Where in a deep the waves come, permille of the way through it.
@@ -56,8 +56,9 @@ pub const WASHED_FROM: i32 = 12_000;
 /// permille that we are too heavy, permille.
 pub const WAVE_CHOKES: i32 = 180;
 
-/// How fast somebody swims, for how many ticks, and how far they are warned before that.
-pub const SWIMS: i32 = 2_400;
+/// How fast somebody swims, so that nobody gets back to a beast that just walks on, for how
+/// many ticks, and how far they are warned before that.
+pub const SWIMS: i32 = 1_900;
 pub const SWIM_TICKS: u32 = 400;
 pub const SWIM_WARNS: u32 = 150;
 
@@ -67,7 +68,10 @@ pub const FLOTSAM: (i32, i32) = (3, 6);
 
 /// Units they need before the next deep or the shore, or they would hardly be here before
 /// they have to stop again. And so much water ahead for the first of them to stand in.
-pub const HERONS_NEED: i32 = 700_000;
+pub const HERONS_NEED: i32 = 750_000;
+/// As high as masts they are seen sooner than anybody else would tell us, and are here so many
+/// ticks after that.
+pub const HERONS_COME: (i32, i32) = (100, 130);
 pub const HERONS_STAND: i32 = 200_000;
 /// Tempo of a Heron, and how far from us one of them turns in.
 pub const HERON_WALK: i32 = 3_400;

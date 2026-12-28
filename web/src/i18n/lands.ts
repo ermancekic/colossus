@@ -402,7 +402,8 @@ interface DraftWords extends GaugeWords {
   /** On the card of whatever drifts by. */
   drifts: { name: string; about: string };
   /** While Herons are here. */
-  basket: (names: string, count: number) => string;
+  /** `reach`: a stomp would get them out now. */
+  basket: (names: string, count: number, reach: boolean) => string;
 }
 
 const heatFrom = (step: number) => f.percent(HEAT_STEPS[step]!);
@@ -754,8 +755,10 @@ export const gauges: {
       about: 'Something drifts by. A boat fetches it if somebody has time.',
     },
     // One line in the middle of a fight.
-    basket: (names, count) =>
-      count === 1 ? `In a basket: ${names}. Stomp (C)!` : `${capital(f.words(count))} of us in baskets: stomp (C)!`,
+    basket: (names, count, reach) => {
+      const who = count === 1 ? `In a basket: ${names}` : `${capital(f.words(count))} of us in baskets`;
+      return `${who}.${reach ? ' Stomp (C)!' : ''}`;
+    },
   },
 };
 

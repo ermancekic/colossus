@@ -277,9 +277,9 @@ fn overboard(sim: &mut Sim, index: usize) -> u32 {
 
 #[test]
 fn whoever_swims_comes_home_if_we_wait_and_not_otherwise() {
-    for (pace, saved) in [(Pace::Rest, true), (Pace::Slow, true), (Pace::Fast, false)] {
+    for (pace, saved) in [(Pace::Rest, true), (Pace::Slow, true), (Pace::Steady, false), (Pace::Fast, false)] {
         let mut sim = sea(5_000, 0);
-        sim.apply(&Command::SetPace { pace }).unwrap();
+        sim.beast.pace = pace;
         pass(&mut sim, 40);
         let id = overboard(&mut sim, 0);
         let worry = |sim: &Sim| sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::Swims);
@@ -437,6 +437,38 @@ fn herons_do_not_follow_us_into_a_deep() {
     let events = until(&mut sim, |event| matches!(event, Event::HeronsStay { .. }));
     assert!(sim.in_deep() && events.contains(&Event::HeronsStay { count: 1, ashore: false }));
     assert!(sim.war.foe(id).is_none_or(|foe| foe.aim == Aim::Flee));
+}
+
+#[test]
+fn herons_let_go_of_a_basket_at_the_edge_of_a_deep() {
+    let mut sim = sea(60, 2_000);
+    let id = heron(&mut sim, FoeKind::Heron, 60);
+    let person = sim.people.remove(0);
+    let count = sim.people.len();
+    sim.lands.sea.catch_for_test(id, person);
+    // It is on its way home already.
+    sim.war.foe_mut(id).unwrap().aim = Aim::Flee;
+    let events = until(&mut sim, |event| matches!(event, Event::HeronsStay { .. }));
+    let spills = |event: &Event| matches!(event, Event::BasketSpills { names, found: None, .. } if names.len() == 1);
+    assert!(events.iter().any(spills), "{events:?}");
+    pass(&mut sim, 20);
+    assert!(sim.people.len() == count + 1 && sim.person(person.id).unwrap().swims > 0);
+}
+
+#[test]
+fn the_countdown_to_a_deep_does_not_jump_while_the_beast_changes_its_pace() {
+    let mut sim = sea(1_500, 700);
+    let told = |sim: &Sim| sim.hud().land.unwrap().deep.unwrap().ticks;
+    let mut last = told(&sim);
+    for pace in [Pace::Rest, Pace::Steady] {
+        sim.apply(&Command::SetPace { pace }).unwrap();
+        for _ in 0..60 {
+            pass(&mut sim, 1);
+            let now = told(&sim);
+            assert!(now.abs_diff(last) < 40, "{last} and then {now}");
+            last = now;
+        }
+    }
 }
 
 #[test]

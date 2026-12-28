@@ -4,7 +4,7 @@
 
 use crate::Sim;
 use crate::api::{
-    BuildingKind, Catch, DeepHud, Downfall, Event, Gauge, Goods, Hindrance, LandHud, Loss, MarkKind, Pace, Place,
+    BuildingKind, Catch, DeepHud, Downfall, Event, Gauge, Goods, Hindrance, LandHud, Loss, MarkKind, Place,
 };
 use crate::beast::share;
 use crate::climate::Climate;
@@ -153,12 +153,10 @@ impl Sim {
         (self.load_with(self.stores.amounts) - holds).max(0)
     }
 
-    /// Ticks to a place ahead, at the pace the beast keeps or at the steady one while it
-    /// stands.
+    /// Ticks to a place ahead, at the pace the beast is to keep or at the steady one while it
+    /// is to stand.
     fn ticks_to(&self, x: i32) -> u32 {
-        let steady = self.route.leg.climbs(PACE_SPEED[Pace::Steady.index()]);
-        let speed = if self.beast.speed > 0 { self.beast.speed } else { steady };
-        ((x - self.beast.x).max(0) / speed.max(1)).cast_unsigned()
+        ((x - self.beast.x).max(0) / self.stride_ahead().1).cast_unsigned()
     }
 
     /// What the mark before a deep shows us: what it lets pass once we are there, and so

@@ -560,7 +560,8 @@ impl Sim {
 
     /// Ticks at the pace the beast keeps, `None` while it stands.
     fn ticks_to_edge(&self) -> Option<u32> {
-        (self.beast.speed > 0).then(|| (self.to_edge().max(0) / self.beast.speed).cast_unsigned())
+        let walks = self.beast.speed > 0 && self.wanted_pace() != Pace::Rest;
+        walks.then(|| (self.to_edge().max(0) / self.stride_ahead().1).cast_unsigned())
     }
 
     fn edge_hud(&self) -> Option<EdgeHud> {
@@ -569,9 +570,7 @@ impl Sim {
             return None;
         }
         let out_in = self.ticks_to_edge();
-        // At the pace it keeps, and while it stands, at the one it usually takes up.
-        let pace = if self.beast.speed > 0 { self.beast.speed } else { PACE_SPEED[Pace::Steady.index()] };
-        let before = (self.to_edge() - EDGE_CALLS).max(0) / pace;
+        let before = (self.to_edge() - EDGE_CALLS).max(0) / self.stride_ahead().1;
         let calls_in = if self.wood_calls() { 0 } else { before.cast_unsigned() };
         let tears_in = calls_in + EDGE_HOLDS.saturating_sub(self.lands.fungal.called);
         let held =

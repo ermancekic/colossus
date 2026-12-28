@@ -229,8 +229,8 @@ impl Sim {
         if foes.iter().any(|party| party.kind == FoeKind::Host) {
             self.friend_among_them();
         }
-        let ticks = self.rng.range(RAID_WARNING).cast_unsigned();
         let stilts = foes.iter().any(|party| party.kind.spec().stilts);
+        let ticks = self.rng.range(if stilts { HERONS_COME } else { RAID_WARNING }).cast_unsigned();
         let ahead = if stilts { self.wet_side(ahead, ticks) } else { ahead };
         let dark = !self.sees_foes() && !foes.iter().any(|party| unmistakable(party.kind));
         let told = if dark { Vec::new() } else { foes.clone() };

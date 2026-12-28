@@ -188,7 +188,11 @@ export class Sky {
   }
 
   /** Nobody has died since it began, in the fight or beside it. */
-  #whole = (): boolean => !this.#left && this.#fallen.length === 0 && (this.#begun || this.#deadHere().length === 0);
+  #whole = (): boolean => {
+    const { people, alerts } = this.#session.hud.get();
+    const away = people.taken.length > 0 || alerts.some(({ code }) => code === 'swims');
+    return !away && !this.#left && this.#fallen.length === 0 && (this.#begun || this.#deadHere().length === 0);
+  };
 
   /** It is not over after all, or not for long. */
   #takeBack(): void {

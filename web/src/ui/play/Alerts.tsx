@@ -130,6 +130,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     wades,
     swims,
     taken,
+    reaches,
     restful,
   } = useHud((hud) => {
     const { load, war, beast, route, land, people, stores } = hud;
@@ -165,6 +166,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       wades: isWading(hud),
       swims: people.swims === null ? null : t.format.span(people.swims),
       taken: people.taken.map(({ name }) => name),
+      reaches: war.blows.under_hooves > 0 && war.blows.stomp === 0,
       restful: isRestful(hud),
     };
   });
@@ -277,7 +279,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       {taken.length > 0 && (
         <li className="alert level-2">
           <Icon name="old_heron" />
-          <span>{t.gauges.draft.basket(t.format.list(taken), taken.length)}</span>
+          <span>{t.gauges.draft.basket(t.format.list(taken), taken.length, reaches)}</span>
         </li>
       )}
       {!brief && <Here wrong />}

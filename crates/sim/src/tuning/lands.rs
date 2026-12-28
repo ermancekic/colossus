@@ -219,7 +219,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         steep: (120, 220),
         richness: [(0, 1), (0, 0), (2, 3), (0, 1)],
         sites: WOODLAND,
-        gap: (280, 440),
+        gap: (380, 560),
         // Nobody camps in the water.
         travellers: 0,
         camps: (0, 0),
@@ -232,7 +232,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         // They lose the scent.
         hounds: false,
         raiders: Raiders {
-            roaming: 1_000,
+            roaming: 1_400,
             leaders: &[(FoeKind::OldHeron, 10, 3)],
             gate: Some(FoeKind::OldHeron),
             band: (FoeKind::Heron, FoeKind::Heron, 0),

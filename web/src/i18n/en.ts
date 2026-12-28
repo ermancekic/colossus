@@ -272,7 +272,7 @@ const losses: Record<Loss, (names: string, several: boolean, beast: string) => s
   nursed: (names, several) => `${names} ${several ? 'stay' : 'stays'} with the sister.`,
   came_in_spring: (names) => `${names} came after us in spring.`,
   stayed: (names) => `${names} stayed behind, and looked happy.`,
-  drowned: (names, several) => `The sea has ${names}. ${several ? 'They were' : 'It was'} too far from the rope.`,
+  drowned: (names) => `The sea has ${names}.`,
   taken: (names, several) =>
     `The Herons have ${names}. ${several ? 'They' : 'Somebody'} waved until the haze took them.`,
 };

@@ -132,18 +132,25 @@ impl Sim {
 
     /// We go where no stilts are long enough, or `ashore`, where nobody needs any.
     pub(super) fn herons_stay(&mut self, ashore: bool) {
-        let mut count = 0;
-        for foe in self.war.foes.iter_mut().filter(|foe| foe.kind.spec().stilts && foe.hostile()) {
+        let mut stay = Vec::new();
+        for foe in self.war.foes.iter_mut().filter(|foe| foe.kind.spec().stilts && foe.hp > 0) {
+            if foe.aim != Aim::Flee || self.lands.sea.baskets.iter().any(|(id, _)| *id == foe.id) {
+                stay.push(*foe);
+            }
             foe.aim = Aim::Flee;
-            count += 1;
         }
-        if count > 0 {
-            self.events.push(Event::HeronsStay { count, ashore });
+        if stay.is_empty() {
+            return;
+        }
+        self.events.push(Event::HeronsStay { count: stay.len() as u32, ashore });
+        // Where they lose their footing nobody holds on to a basket.
+        for foe in stay {
+            self.spill_basket(&foe, false);
         }
     }
 
-    /// One of them has fallen, and everybody in its basket swims.
-    pub(crate) fn spill_basket(&mut self, foe: &Foe) {
+    /// One of them has fallen or let go, and everybody in its basket swims.
+    pub(crate) fn spill_basket(&mut self, foe: &Foe, falls: bool) {
         let all = std::mem::take(&mut self.lands.sea.baskets);
         let (there, others): (Vec<_>, Vec<_>) = all.into_iter().partition(|(id, _)| *id == foe.id);
         self.lands.sea.baskets = others;
@@ -154,7 +161,7 @@ impl Sim {
             self.falls_out(person, x);
         }
         let old = foe.kind.spec().role == Role::Leader;
-        let found = if old && self.rng.chance(BASKET_FINDS) { self.find_lost(x) } else { None };
+        let found = if falls && old && self.rng.chance(BASKET_FINDS) { self.find_lost(x) } else { None };
         if !names.is_empty() || found.is_some() {
             self.events.push(Event::BasketSpills { names, found, x: x - self.beast.x });
         }
