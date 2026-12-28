@@ -333,6 +333,11 @@ export class Beast implements Back, BeastPose {
     return this.#temper.asleep;
   }
 
+  /** On its belly, with the head on the road. */
+  get lies(): boolean {
+    return this.#strain.lying;
+  }
+
   get strides(): number {
     return this.#gait.phase;
   }

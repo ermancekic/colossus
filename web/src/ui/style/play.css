@@ -1285,8 +1285,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  /* Down to the lower bar, below the stores. */
-  max-height: calc(var(--height) - 176px);
+  /* Down to the lower bar or the card above it, below the stores. */
+  max-height: calc(var(--height) - max(176px, var(--floor) + 122px));
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--wood-mid) transparent;

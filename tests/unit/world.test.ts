@@ -76,17 +76,20 @@ describe('camera', () => {
     const camera = new Camera();
     const card = 376;
     camera.fit(1366, 768, 0, 108);
-    expect([0, 108].map((hidden) => camera.over(hidden))).toEqual([0, 0]);
-    camera.move(0, -camera.over(card), 0);
+    expect([0, 108].map((hidden) => camera.over(hidden, false))).toEqual([0, 0]);
+    // Lying it has its head on the road, and the picture rises further.
+    camera.move(0, -camera.over(card, true), 0);
+    expect(768 - camera.groundY + 20).toBeGreaterThan(card);
+    camera.move(0, -camera.over(card, false), 0);
     // The muzzle hangs 90 units above the walking line, the highest roofs stand at 290.
     expect(768 - camera.groundY + 90).toBeGreaterThan(card);
     expect(camera.groundY - 290).toBeGreaterThan(100);
     // From nearby there is less sky, and a town above the edge would be worse.
     camera.fit(1366, 768, 1, 108);
-    camera.move(0, -camera.over(card), 0);
+    camera.move(0, -camera.over(card, false), 0);
     expect(camera.groundY - 2 * 290).toBeGreaterThan(0);
     camera.fit(1366, 700, 1, 108);
-    expect(camera.over(card)).toBe(0);
+    expect(camera.over(card, false)).toBe(0);
   });
 });
 
