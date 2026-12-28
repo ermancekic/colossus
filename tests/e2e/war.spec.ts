@@ -7,24 +7,31 @@ const blow = (page: Page, name: string) => page.getByRole('button', { name, exac
 /** A blow that has been struck has to be waited for. */
 const struck = (page: Page, name: string) => page.getByRole('button', { name, exact: true, disabled: true });
 
+/** By day we see them from behind or on the road ahead, at night only their torches. */
+const warned = (page: Page) => page.getByRole('alert').filter({ hasText: /behind|ahead/ });
+
 test('meet a raid with all four blows and call to arms', async ({ page }) => {
-  const raid = scene(
-    'raid',
-    50,
-    (events, hud) =>
-      events.some((event) => event.ev === 'raid_coming' && event.foes.some((foe) => foe.kind === 'reaver')) &&
-      hud().encounter === null &&
-      hud().hounds.count === 0 &&
-      hud().beast.stamina > STURDY &&
-      // They have to last until the fourth blow.
-      hud().beast.stage === 0 &&
-      hud().people.count >= 8,
+  const comes: Parameters<typeof scene>[2] = (events, hud) =>
+    events.some((event) => event.ev === 'raid_coming' && event.foes.some((foe) => foe.kind === 'reaver')) &&
+    hud().encounter === null &&
+    hud().hounds.count === 0 &&
+    hud().beast.stamina > STURDY &&
+    // They have to last until the fourth blow.
+    hud().beast.stage === 0 &&
+    hud().people.count >= 8;
+  // The few journeys of the trace may miss it.
+  const finds = [
+    () => scene('raid', 50, comes),
+    () => visited('meadow', 'raid', 'raid', 50, comes),
+    () => visited('highland', 'raid', 'raid', 50, comes),
+  ];
+  await playFile(
+    page,
+    firstOf(finds, (find) => find()),
   );
-  await playFile(page, raid);
   // At triple speed until they are announced, then slowly by itself.
   await page.keyboard.press('3');
-  const warning = page.getByRole('alert').filter({ hasText: /From behind|On the road ahead/ });
-  await expect(warning).toBeVisible();
+  await expect(warned(page)).toBeVisible();
   await expect(pressed(page, /^1× speed/)).toBeVisible();
 
   await button(page, 'To arms!').click();
@@ -109,7 +116,7 @@ test('choose the way while attackers are on their way', async ({ page }) => {
     return soon && route.fork !== null && route.fork.choice === null && route.fork.ahead > 400;
   });
   await playFile(page, both);
-  await expect(page.getByRole('alert').filter({ hasText: /From behind|On the road ahead/ })).toBeVisible();
+  await expect(warned(page)).toBeVisible();
   // The warning has the place, the fork waits below it with its time.
   const ways = page.getByRole('region', { name: 'Which way?' });
   await expect(ways).toBeHidden();
