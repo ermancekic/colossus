@@ -63,7 +63,7 @@ export class Airs {
     source.loopStart = start;
     source.loopEnd = start + length;
     gain.gain.value = 0;
-    source.connect(gain).connect(this.#desk.input('world'));
+    source.connect(gain).connect(this.#desk.air);
     // Two journeys do not begin with the same breath of wind.
     source.start(0, start + Math.random() * length);
     this.#airs.set(name, { source, gain, level: 0, since: context.currentTime });

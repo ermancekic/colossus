@@ -10,7 +10,7 @@ import {
 import { BEAST_MOTION, BIOME, FOE_KIND, PLACE, type Biome } from '../../generated/types';
 import type { Levels, SoundName } from '../../sound';
 import type { ActName } from '../beast/acts';
-import { clamp, smoothstep } from '../math';
+import { clamp, lerp, smoothstep } from '../math';
 import type { Moment, Scene } from '../scene';
 import { between } from './rows';
 
@@ -32,6 +32,18 @@ const LANDS: Readonly<Record<Biome, { day: keyof Levels; night: Levels; left: nu
   fungal: { day: 'air/fungal', night: { 'air/night': 0.3 }, left: 0.9 },
   sea: { day: 'air/sea', night: { 'air/dark': 0.3 }, left: 0.9 },
 };
+/** What lives there and is heard now and then, by day and by night. On a round it would be a clock. */
+const CALLS: Readonly<Record<Biome, readonly [day: SoundName, night: SoundName | null]>> = {
+  meadow: ['life/lark', 'life/owl'],
+  highland: ['life/hawk', 'life/owl'],
+  ruins: ['life/shutter', 'life/drip'],
+  desert: ['life/dune', 'life/dune'],
+  fungal: ['life/spore', 'life/spore'],
+  sea: ['life/gull', null],
+};
+const CALLS_MS = [6_000, 21_000] as const;
+/** How much is left of the wind and the crickets when nobody calls any more. */
+const SHY = 0.45;
 /** Units before and behind a border in which one land goes over into the other. */
 const BORDER = 260;
 /** People from which on the town sounds as busy as it gets. */
@@ -51,6 +63,10 @@ const HOT = 520;
 /** Units within which a cart, a fire on the road can be heard. */
 const CART_REACH = 700;
 const FIRE_REACH = 520;
+/** The first steps after a rest are heavy. Whoever has walked for a while does not hear them any more. */
+const STEPS = { first: 1.35, later: 0.72, fades: 45_000, heavy: 4 } as const;
+/** How often what hangs in the town answers a step. */
+const SWAYS = 0.16;
 /** Permille of lean and of load at which the timbers groan as much as they can. */
 const GROANS = { lean: 320, load: 420 } as const;
 
@@ -68,6 +84,10 @@ export class Soundscape {
   #snort: number = SNORTS[0];
   #grumble = 0;
   #circle = 0;
+  #call: number = CALLS_MS[0];
+  /** Milliseconds and steps since the beast has stood still. */
+  #walked = 0;
+  #steps = 0;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -91,6 +111,8 @@ export class Soundscape {
 
   /** `step`: milliseconds of game time. */
   update(moment: Moment, step: number): void {
+    this.#walked = moment.speed < 1 ? 0 : this.#walked + step;
+    if (this.#walked === 0) this.#steps = 0;
     this.#walk(moment);
     this.#thunder();
     if (moment.frame.current[Head.Outcome] === 0) this.#breathe(moment, step);
@@ -98,7 +120,7 @@ export class Soundscape {
     this.#wait -= moment.realDt;
     if (this.#wait > 0) return;
     this.#wait = EVERY_MS;
-    this.#scene.airs(this.#levels(moment));
+    this.#scene.airs(this.#levels(moment, step));
   }
 
   destroy(): void {
@@ -116,8 +138,11 @@ export class Soundscape {
     // Nothing lies behind the very first stretch.
     const behind = worldX * 1000 < current[Head.LegStart]! && current[Head.PrevBiome]! >= 0;
     const land = goal !== null && worldX > goal ? 'meadow' : BIOME[current[behind ? Head.PrevBiome : Head.Biome]!]!;
-    const heavy = 0.5 + 0.5 * clamp(force, 0, 1);
-    this.#scene.sound(water.wet(x) ? 'beast/step-water' : GROUND[land], x, { gain: heavy });
+    const { first, later, fades, heavy } = STEPS;
+    const habit = this.#steps++ < heavy ? first : lerp(1, later, clamp(this.#walked / fades, 0, 1));
+    const gain = habit * (0.5 + 0.5 * clamp(force, 0, 1));
+    this.#scene.sound(water.wet(x) ? 'beast/step-water' : GROUND[land], x, { gain });
+    if (Math.random() < SWAYS) this.#scene.sound('town/sway', between(-130, 130), { after: between(0.08, 0.3) });
     // How it groans tells how crooked and how heavy the town sits.
     const lean = Math.abs(current[Head.Lean]!) / GROANS.lean;
     const load = (current[Head.Load]! - 700) / GROANS.load;
@@ -169,7 +194,7 @@ export class Soundscape {
     this.#scene.sound('beast/grumble', x, { gain: 0.5 + current[Head.Anger]! / 1600 });
   }
 
-  #levels({ frame: { current }, beastX, goal }: Moment): Levels {
+  #levels({ frame: { current }, beastX, goal }: Moment, step: number): Levels {
     const { hours, weather, chill, tide, breath, hushed, view } = this.#scene;
     const levels: Levels = {};
     const add = (name: keyof Levels, level: number) => {
@@ -194,6 +219,13 @@ export class Soundscape {
     speak(BIOME[current[Head.PrevBiome]!] ?? here, (1 - come) * (1 - valley));
     speak(here, come * (1 - valley));
     add('air/valley', valley);
+    this.#answer(
+      CALLS[come > 0.5 ? here : (BIOME[current[Head.PrevBiome]!] ?? here)],
+      night,
+      open * (1 - valley),
+      current[Head.FoesLen]! > 0 || current[Head.Wyrm]! > 0,
+      step,
+    );
 
     if (kind === 'rain') add('air/rain', felt);
     if (kind === 'storm') {
@@ -216,6 +248,16 @@ export class Soundscape {
     const behindMenu = view.shot.get() === 'title' ? 0.6 : 1;
     for (const name of Object.keys(levels) as (keyof Levels)[]) levels[name]! *= still * behindMenu;
     return levels;
+  }
+
+  /** Something calls, from somewhere, unless it hides from whoever is on the road. */
+  #answer([day, dark]: (typeof CALLS)[Biome], night: number, open: number, feared: boolean, step: number): void {
+    // Looked at so seldom that every look stands for all the pictures since the last one.
+    this.#call -= Math.max(step, step > 0 ? EVERY_MS : 0);
+    if (this.#call > 0) return;
+    this.#call = between(...CALLS_MS);
+    const who = night > 0.5 ? dark : day;
+    if (who && open > SHY && !feared) this.#scene.sound(who, between(-560, 560), { gain: open * between(0.5, 1) });
   }
 
   #aboard(current: Int32Array): number {

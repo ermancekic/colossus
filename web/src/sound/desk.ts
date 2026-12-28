@@ -37,6 +37,8 @@ export class Desk {
   readonly #out: GainNode;
   readonly #channels: Readonly<Record<Bus, Channel>>;
   readonly #duck: GainNode;
+  /** Wind, rain and fire: under a great sound they step back a little. */
+  readonly air: GainNode;
   #volumes: Volumes;
   #stillness: Stillness = 'none';
 
@@ -64,6 +66,8 @@ export class Desk {
       return { input, muffle, level };
     };
     this.#channels = { music: channel(this.#duck), world: channel(limiter), ui: channel(limiter) };
+    this.air = context.createGain();
+    this.air.connect(this.#channels.world.input);
     this.#set();
   }
 
@@ -82,13 +86,17 @@ export class Desk {
     this.#set();
   }
 
-  /** The music steps back for so many seconds. */
+  /** Something great has the word for so many seconds: the music makes room for it, and so do wind and fire. */
   duck(seconds: number): void {
-    const { gain } = this.#duck;
     const now = this.context.currentTime;
-    gain.cancelScheduledValues(now);
-    gain.setTargetAtTime(0.35, now, 0.06);
-    gain.setTargetAtTime(1, now + seconds, 0.7);
+    for (const [{ gain }, left] of [
+      [this.#duck, 0.4],
+      [this.air, 0.55],
+    ] as const) {
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(left, now, 0.06);
+      gain.setTargetAtTime(1, now + seconds, 0.6);
+    }
   }
 
   #set(): void {

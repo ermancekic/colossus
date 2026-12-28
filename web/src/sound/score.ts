@@ -39,18 +39,34 @@ export function urgentPiece(plot: Plot, now: Piece | null): Piece | null {
   return plot.frost < limit ? 'music/frost' : null;
 }
 
-/** What goes with the way while nothing happens. `before`: the one that was played last. */
-export function calmPiece(plot: Plot, before: Piece | null): Piece {
+/** Where one is for longest there are two pieces, and they take turns. */
+const SECOND: Partial<Record<Piece, Piece>> = {
+  'music/meadow': 'music/meadow-2',
+  'music/highland': 'music/highland-2',
+  'music/night': 'music/night-2',
+  'music/battle': 'music/battle-2',
+};
+/** `played`: everything on this journey so far. */
+export function inTurn(piece: Piece, played: readonly Piece[]): Piece {
+  const second = SECOND[piece];
+  return second && played.findLast((one) => one === piece || one === second) === piece ? second : piece;
+}
+
+const NIGHTS: readonly (Piece | undefined)[] = ['music/night', 'music/night-2'];
+
+/** What goes with the way while nothing happens. `played`: as above. */
+export function calmPiece(plot: Plot, played: readonly Piece[]): Piece {
+  const before = played.at(-1);
   if (plot.shot === 'title') return 'music/title';
   if (plot.stage > 0) return `music/red-${Math.min(3, plot.stage) as 1 | 2 | 3}`;
   if (plot.last && before !== 'music/last') return 'music/last';
   // By night the lands sound less like themselves, and more like a town with its lamps lit.
-  const land: Piece = `music/${plot.biome}`;
-  return plot.night && before !== 'music/night' ? 'music/night' : land;
+  const night = plot.night && !NIGHTS.includes(before);
+  return inTurn(night ? 'music/night' : `music/${plot.biome}`, played);
 }
 
 /** Seconds of rest between two calm pieces, in which only the land is heard. */
-const REST = { least: 34, more: 26, title: 7, first: 1.5, begun: 3, after: 13 } as const;
+const REST = { least: 50, more: 45, title: 7, first: 1.5, begun: 12, after: 13 } as const;
 /** Seconds an urgent piece goes on when its reason is gone: often the next one is already on the rope. */
 const LINGERS = 4;
 /** The frost can be close for minutes. Its music may not. */
@@ -60,8 +76,8 @@ const CHASE_AGAIN = 80;
 export class Conductor {
   readonly #deck: Pick<Deck, 'piece' | 'play' | 'stop' | 'expect'>;
   readonly #random: () => number;
-  /** The last calm piece, and what it was chosen for. */
-  #before: Piece | null = null;
+  /** Everything on this journey, and what the last calm piece was chosen for. */
+  readonly #played: Piece[] = [];
   #place = '';
   #rest: number = REST.first;
   #lingers = 0;
@@ -92,13 +108,14 @@ export class Conductor {
     const urgent = this.#allowed(urgentPiece(plot, now), seconds);
     if (urgent) {
       this.#lingers = LINGERS;
-      if (now !== urgent) void deck.play(urgent, urgent === 'music/frost' ? 3 : 1);
-      return;
+      // One fight has one piece, however long it lasts.
+      if (now === urgent || (now && now === SECOND[urgent])) return;
+      return this.#play(inTurn(urgent, this.#played), urgent === 'music/frost' ? 3 : 1);
     }
     if (now && goesRound(now)) {
       this.#lingers -= seconds;
       if (this.#lingers > 0) return;
-      deck.stop(4);
+      deck.stop(6);
       this.#rest = REST.after;
       return;
     }
@@ -108,7 +125,7 @@ export class Conductor {
   /** Nothing of the last journey goes on. */
   reset(): void {
     this.#deck.stop(1.6);
-    this.#before = null;
+    this.#played.length = 0;
     this.#place = '';
     this.#rest = REST.first;
     this.#told = null;
@@ -139,8 +156,12 @@ export class Conductor {
     }
     this.#rest -= seconds;
     if (this.#rest > 0) return;
-    this.#before = calmPiece(plot, this.#before);
-    void deck.play(this.#before, 2);
+    this.#play(calmPiece(plot, this.#played), 2);
+  }
+
+  #play(piece: Piece, over: number): void {
+    this.#played.push(piece);
+    void this.#deck.play(piece, over);
   }
 
   #allowed(piece: Piece | null, seconds: number): Piece | null {

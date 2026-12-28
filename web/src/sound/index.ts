@@ -25,7 +25,7 @@ const TOO_LATE = 350;
 /** Whatever is longer than this may come a little later. */
 const LONG = 2.5;
 /** So much of the way to one ear a sound at the edge of the picture goes. */
-const WIDTH = 0.65;
+const WIDTH = 0.45;
 
 interface Heard {
   last: number;
@@ -115,12 +115,12 @@ class Sounds {
     const step = cuts.length > 1 ? 1 + Math.floor(Math.random() * (cuts.length - 1)) : 0;
     heard.take = (Math.max(0, heard.take) + step) % cuts.length;
     const [start, length] = cuts[heard.take]!;
-    const { bus, varies, ducks, gain: level } = MIX[name];
+    const { bus, varies, ducks, gain: level, rate: pitch } = MIX[name];
     const [source, volume, pan] = [context.createBufferSource(), context.createGain(), context.createStereoPanner()];
     source.buffer = buffer;
-    source.playbackRate.value = rate * (1 + varies * (2 * Math.random() - 1));
+    source.playbackRate.value = rate * pitch * (1 + varies * (2 * Math.random() - 1));
     const beyond = Math.max(0, Math.abs(side) - 1);
-    volume.gain.value = (gain * level * (0.88 + 0.24 * Math.random())) / (1 + 1.6 * beyond);
+    volume.gain.value = (gain * level * (0.85 + 0.33 * Math.random())) / (1 + 1.6 * beyond);
     pan.pan.value = WIDTH * Math.max(-1, Math.min(1, side));
     source.connect(volume).connect(pan).connect(desk.input(bus));
     source.start(context.currentTime + after, start, length);

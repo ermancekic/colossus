@@ -17,6 +17,10 @@ export interface Order {
   readonly wide?: boolean;
   /** Beats a minute, for whatever goes round. */
   readonly tempo?: number;
+  /** What is made louder or quieter in it: a range of pitch around so many hertz, and decibels. */
+  readonly tone?: readonly Tone[];
+  /** Seconds that are left out at the beginning. */
+  readonly from?: number;
   /** Exactly what the tool generate_audio is called with. */
   readonly args: {
     readonly seconds: number;
@@ -26,9 +30,14 @@ export interface Order {
   };
 }
 
+/** `low` and `high` are everything below and above it. */
+export type Tone = readonly [range: 'low' | 'around' | 'high', hertz: number, decibels: number];
+
 interface More {
   readonly again?: number;
   readonly wide?: boolean;
+  readonly tone?: readonly Tone[];
+  readonly from?: number;
 }
 
 const DRY =
@@ -51,6 +60,7 @@ function takes(name: string, count: number, length: number, what: string, each: 
     name,
     kind: 'takes',
     wide: more.wide,
+    tone: more.tone,
     args: {
       seconds: count * every,
       seed: seedOf(name, more.again),
@@ -76,6 +86,7 @@ function one(
     name,
     kind: 'one',
     wide: more.wide,
+    tone: more.tone,
     args: {
       seconds,
       seed: seedOf(name, more.again),
@@ -92,6 +103,7 @@ function air(name: string, seconds: number, what: string, more: More = {}): Orde
     name,
     kind: 'air',
     wide: true,
+    tone: more.tone,
     args: {
       seconds,
       seed: seedOf(name, more.again),
@@ -137,6 +149,8 @@ function music(
     kind: 'music',
     wide: true,
     tempo,
+    tone: more.tone,
+    from: more.from,
     args: {
       seconds,
       seed: seedOf(name, more.again),
@@ -152,6 +166,15 @@ const roundAndRound = (...order: Parameters<typeof music>): Order => {
   return { ...piece, kind: 'round', args: { ...piece.args, caption: { ...caption, description } } };
 };
 
+/** Less of what only shakes the table, more of what a small loudspeaker can say. */
+const STEPS: More = {
+  tone: [
+    ['low', 45, -7],
+    ['around', 190, 3.5],
+  ],
+};
+/** What is felt more than heard has the whole wall shaking behind a big loudspeaker, and is not there on a small one. */
+const RUMBLE: Tone[] = [['low', 45, -6]];
 const STEP = 'one single footfall, the impact right at the start of this section, gone before its end.';
 const GIANT = 'a single footfall of a creature as big as a hill, heard from the wooden town on its back:';
 
@@ -163,6 +186,7 @@ export const ORDERS: readonly Order[] = [
     1.7,
     `${GIANT} a deep, heavy, soft-edged thump with real weight, at the same moment the wet crunch of soil, roots and grass pressed flat under a huge pad, a few small stones rolling away, then a short low rumble.`,
     STEP,
+    STEPS,
   ),
   takes(
     'beast/step-gravel',
@@ -170,6 +194,7 @@ export const ORDERS: readonly Order[] = [
     1.7,
     `${GIANT} a deep, heavy thump on stony, half frozen mountain ground, at the same moment the hard crunch of gravel, some scree sliding and small rocks knocking against each other, then a short low rumble.`,
     STEP,
+    STEPS,
   ),
   takes(
     'beast/step-stone',
@@ -177,6 +202,7 @@ export const ORDERS: readonly Order[] = [
     1.7,
     `${GIANT} a deep, heavy thump on old cobblestones and paving slabs of a deserted city, at the same moment the grinding crack of a flagstone, grit and bits of rubble trickling, then a short hollow rumble.`,
     STEP,
+    STEPS,
   ),
   takes(
     'beast/step-sand',
@@ -184,6 +210,7 @@ export const ORDERS: readonly Order[] = [
     1.9,
     `${GIANT} a soft, muffled, very deep thump into dry dune sand, then the long fine hiss of sand running back into the huge footprint.`,
     STEP,
+    STEPS,
   ),
   takes(
     'beast/step-moss',
@@ -191,6 +218,7 @@ export const ORDERS: readonly Order[] = [
     1.7,
     `${GIANT} a deep, soft thud into a thick wet carpet of moss, mud and mushrooms, a fat squelch, a tiny squeak of fungus being crushed, a few drops falling.`,
     STEP,
+    STEPS,
   ),
   takes(
     'beast/step-water',
@@ -247,12 +275,20 @@ export const ORDERS: readonly Order[] = [
     2.2,
     'a gigantic animal is displeased: one low, short growl through its closed mouth, more grumpy than dangerous, felt more than heard.',
     'one displeased grumble.',
+    { tone: RUMBLE },
   ),
   one(
     'beast/bristle',
     8,
-    'A gigantic animal is about to lose its temper: a growl deep in its throat that begins almost silently and rises steadily for seven seconds, rougher and louder, its hide shivers, ropes and planks on its back begin to rattle and tremble. It breaks off at the highest point.',
-    { wide: true },
+    'A gigantic animal is about to lose its temper: a hoarse, raspy growl through clenched teeth that begins quietly and rises steadily for seven seconds, louder and rougher, with snorting breath in it, clearly audible in the middle range and not only deep. Its hide shivers, ropes, planks, pots and chains on its back begin to rattle and tremble faster and faster. It breaks off at the highest point.',
+    {
+      wide: true,
+      again: 1,
+      tone: [
+        ['low', 90, -4],
+        ['around', 900, 3],
+      ],
+    },
   ),
   one(
     'beast/shake',
@@ -274,11 +310,18 @@ export const ORDERS: readonly Order[] = [
   ),
   takes(
     'beast/roar',
-    2,
-    5.4,
-    'the roar of a colossal, ancient four-legged beast as big as a mountain, close to its head: it draws a deep breath, then an enormous low bellow from chest and throat, rough and warm, a mix of elephant, bull and bear pitched far down, that shakes the air and falls into a long growling breath out. A living animal, not a dragon and not a machine, nothing metallic.',
+    3,
+    4.6,
+    'the roar of a colossal, ancient four-legged beast, close to its head: it draws a hoarse, rattling breath, then it bellows from a wide open throat, raw, raspy and breathy, like an angry bull elephant and a bear at once, with a deep chest under it, and ends in a growling breath out. Throat, spit and air can be heard clearly in the middle range, it is not only bass. A living animal, not a dragon and not a machine, nothing metallic.',
     'one roar with its breath before and after.',
-    { wide: true },
+    {
+      wide: true,
+      again: 1,
+      tone: [
+        ['low', 90, -5],
+        ['around', 700, 3],
+      ],
+    },
   ),
   one(
     'beast/roar-red',
@@ -321,6 +364,7 @@ export const ORDERS: readonly Order[] = [
     1.2,
     'the jaws of a gigantic beast snap shut: a rush of breath and one heavy, wet, hollow clap of teeth.',
     'one snap of the jaws.',
+    { tone: RUMBLE },
   ),
   takes(
     'beast/heart',
@@ -328,6 +372,12 @@ export const ORDERS: readonly Order[] = [
     1.3,
     'the heart of a creature as big as a mountain, heard through its body: one slow, enormous double beat, lub-dub, muffled, more felt than heard.',
     'one double beat.',
+    {
+      tone: [
+        ['low', 50, -14],
+        ['around', 95, 3],
+      ],
+    },
   ),
   one(
     'beast/last-breath',
@@ -563,6 +613,14 @@ export const ORDERS: readonly Order[] = [
   ),
   takes('town/cloth', 3, 1.2, 'a piece of cloth is hung over a door and flaps once in the wind.', 'one flap of cloth.'),
 
+  takes(
+    'town/sway',
+    8,
+    1.3,
+    'things that hang in a small wooden town sway at a heavy step: tin cups, a lantern, a wooden spoon, a string of shells and small wooden chimes touch each other softly, once.',
+    'a few hanging things touch each other softly.',
+  ),
+
   // ------------------------------------------------- the frost, and fire
   takes(
     'frost/crack',
@@ -749,6 +807,7 @@ export const ORDERS: readonly Order[] = [
     2.6,
     'a stupid, hungry giant as tall as a house bellows: one hoarse, throaty, drawn-out grunt, half annoyed, half greedy.',
     'one bellow.',
+    { tone: RUMBLE },
   ),
   takes(
     'war/butcher',
@@ -776,7 +835,7 @@ export const ORDERS: readonly Order[] = [
     'war/wyrm-below',
     8,
     'Something enormous tunnels through the earth below us and comes closer: a deep, uneven, grinding rumble that swells, stones dance and knock on the ground, soil trickles, then for a moment it is suddenly quiet.',
-    { wide: true },
+    { wide: true, tone: [['around', 62, -3.5]] },
   ),
   one(
     'war/wyrm-rises',
@@ -1022,6 +1081,58 @@ export const ORDERS: readonly Order[] = [
     { wide: true },
   ),
 
+  // ------------------------------------ what lives there, now and then
+  takes(
+    'life/lark',
+    5,
+    2.4,
+    'a small songbird high above a wide meadow sings one short, sweet, warbling phrase, some way off.',
+    'one short phrase of a bird, a different one every time.',
+  ),
+  takes(
+    'life/hawk',
+    3,
+    2.4,
+    'a bird of prey circles high above bare mountains and calls once: a long, thin, falling cry, very far away.',
+    'one distant cry.',
+  ),
+  takes('life/owl', 4, 2.2, 'an owl calls twice in the dark, soft, round and far away.', 'one distant call of an owl.'),
+  takes(
+    'life/gull',
+    4,
+    1.8,
+    'a lonely gull cries once or twice far out over a calm sea.',
+    'one distant cry of a gull.',
+  ),
+  takes(
+    'life/drip',
+    6,
+    1.2,
+    'one single drop of water falls into a puddle in a big, empty stone vault and rings for a moment.',
+    'exactly one drop.',
+  ),
+  takes(
+    'life/shutter',
+    4,
+    1.6,
+    'an old wooden shutter in a deserted street moves in the draught, creaks and knocks softly, once.',
+    'one soft creak and knock.',
+  ),
+  takes(
+    'life/spore',
+    6,
+    1.4,
+    'something small lives in a damp forest of giant mushrooms: a soft wet click, a tiny puff or one slow, low chirp of an unknown insect.',
+    'one small, unknown noise, a different one every time.',
+  ),
+  takes(
+    'life/dune',
+    3,
+    2.6,
+    'a crest of a high dune gives way a little: a soft slide of dry sand and one low, faint hum of the dune itself.',
+    'one small slide of sand.',
+  ),
+
   // ------------------------------------------------- what happens on the way
   sting(
     'tale/sight',
@@ -1155,6 +1266,11 @@ export const ORDERS: readonly Order[] = [
     'a wooden stamp is pressed firmly into wax on parchment: a soft, dull thud with a tiny creak.',
     'one stamp pressed down.',
   ),
+  sting(
+    'ui/learned',
+    3,
+    'Two quick, warm notes of a plucked lyre, the second one higher, and a soft tap on a frame drum: well done, somebody by the fire nods.',
+  ),
   takes(
     'ui/road',
     2,
@@ -1167,17 +1283,20 @@ export const ORDERS: readonly Order[] = [
   air(
     'air/meadow',
     48,
-    'A vast green meadow by day, heard from high above the grass: steady soft wind through long grass, a few crickets, now and then a distant skylark.',
+    'A vast green meadow by day, heard from high above the grass: steady, soft wind through long grass and the even, distant shimmer of many crickets. No birds and nothing single.',
+    { again: 1 },
   ),
   air(
     'air/highland',
     48,
-    'High bare mountains by day: a thin, cold, steady wind over rock and dry heather, a faint whistle in a crevice, very far away the cry of a bird of prey.',
+    'High bare mountains by day: a thin, cold, steady wind over rock and dry heather with a faint, hollow whistle in it. No animals and nothing single.',
+    { again: 1 },
   ),
   air(
     'air/ruins',
     48,
-    'A huge deserted stone city in which everybody sleeps: a hollow, very quiet draught through empty streets and archways, a loose shutter that hardly moves, a drop of water in a cellar now and then, and a deep breath of silence over everything.',
+    'A huge deserted stone city in which everybody sleeps: a hollow, very quiet draught through empty streets and archways, almost silence, a deep breath over everything. Nothing knocks and nothing drips.',
+    { again: 1 },
   ),
   air(
     'air/desert',
@@ -1187,12 +1306,14 @@ export const ORDERS: readonly Order[] = [
   air(
     'air/fungal',
     48,
-    'A warm, damp forest of giant mushrooms: slow drips on soft ground, tiny clicks and soft puffs near and far, a gentle breathing of the whole forest, a few unknown insects that chirp too slowly.',
+    'A warm, damp forest of giant mushrooms: the whole forest breathes very slowly and gently, a low warm hum, soft moisture in the air. No single clicks or drops.',
+    { again: 1 },
   ),
   air(
     'air/sea',
     48,
-    'A wide, shallow, calm sea far from any coast: small waves lap and slap against something big and wooden that wades through them, a light steady wind, a gull very far away.',
+    'A wide, shallow, calm sea far from any coast: small, even waves lap softly against something big and wooden that wades through them, a light steady wind. No birds.',
+    { again: 1 },
   ),
   air(
     'air/valley',
@@ -1202,12 +1323,14 @@ export const ORDERS: readonly Order[] = [
   air(
     'air/night',
     48,
-    'A mild, clear night over open land: many crickets near and far in a calm rhythm, a soft night wind, once in a while an owl far away.',
+    'A mild, clear night over open land: many crickets near and far in an even, calm rhythm and a soft night wind. No owl and no other animal.',
+    { again: 1 },
   ),
   air(
     'air/dark',
     48,
     'A cold, empty night in a land without animals: a low, slow, dark wind that breathes in and out, dry grass or sand that rustles faintly, a feeling of being watched.',
+    { tone: RUMBLE },
   ),
   air(
     'air/rain',
@@ -1228,6 +1351,7 @@ export const ORDERS: readonly Order[] = [
     'air/frost',
     48,
     'A wall of living cold follows close behind: a deep, slow, icy wind with a hollow howl, fine ice crystals that tinkle and hiss, now and then the groan of distant ice.',
+    { tone: RUMBLE },
   ),
   air(
     'air/hearth',
@@ -1242,7 +1366,8 @@ export const ORDERS: readonly Order[] = [
   air(
     'air/town',
     48,
-    'A small, busy wooden village by day, heard from its middle: footsteps on planks, a bucket set down, somebody sweeping, low friendly wordless murmuring of a few people, a pot being stirred. No hammering, no animals, nothing loud.',
+    'A small, busy wooden village by day, heard from some distance: soft footsteps on planks and the low, friendly, wordless murmuring of a few people, even and calm. No hammering, no animals, no single noise that stands out.',
+    { again: 1 },
   ),
   air(
     'air/circle',
@@ -1258,6 +1383,13 @@ export const ORDERS: readonly Order[] = [
     'air/red',
     40,
     'Something evil and enormous is near: a very low, slow, throbbing drone, felt more than heard, with a hoarse breath in it and a faint buzzing of flies.',
+    {
+      tone: [
+        ['low', 60, -14],
+        ['low', 42, -14],
+        ['around', 110, 4],
+      ],
+    },
   ),
 
   // --------------------------------------------------------------- music
@@ -1267,6 +1399,7 @@ export const ORDERS: readonly Order[] = [
     72,
     ['lyre', 'bowed lyre', 'wooden flute', 'low strings', 'frame drum'],
     `The theme of the whole story: a small town on the back of a giant beast that walks through a vast, sombre world. A low string drone and a big, slow, distant drum like the steps of a giant. A lyre alone plays ${MOTIF}. A bowed lyre and a wooden flute take it up one after the other, low strings and an old horn carry it to a wide, majestic, melancholy swell in the middle, then everything sinks back until only the lyre is left with the first phrase. D dorian.`,
+    { from: 4.4 },
   ),
   music(
     'music/begin',
@@ -1281,6 +1414,14 @@ export const ORDERS: readonly Order[] = [
     72,
     ['lyre', 'wooden flute', 'low bowed strings', 'frame drum'],
     `Wide green grassland by day, walking calmly. A lyre plays ${MOTIF}, plain and memorable, a wooden flute answers with a simple melody of its own, a low bowed drone, a soft frame drum far away in the rhythm of slow giant steps. Sparse, warm, a little melancholy, with long rests between the phrases. In the second half a second lyre joins. At the end it dies away softly. D dorian.`,
+    { tone: [['around', 1_050, -2.5]] },
+  ),
+  music(
+    'music/meadow-2',
+    116,
+    72,
+    ['wooden flute', 'bowed lyre', 'lyre', 'low bowed strings'],
+    `Wide green grassland by day, a little later on the way and a little more tired. A wooden flute has the word this time, with a long, simple, wandering melody that ends every time with ${MOTIF}. A bowed lyre holds quiet long notes under it, a lyre with audible gut strings and uneven fingers plucks a few low notes. No drum. Sparse, warm, with long rests. It dies away softly. D dorian.`,
   ),
   music(
     'music/highland',
@@ -1288,6 +1429,13 @@ export const ORDERS: readonly Order[] = [
     66,
     ['bowed lyre', 'low wooden flute', 'low strings', 'frame drum'],
     `High, bare, cold mountains, thin air and a long view. A bowed lyre plays slow, lonely, long notes with a rough edge, ${MOTIF} only in fragments, a low wooden flute answers from far away, a few deep plucked strings, a drum that beats once in a while. Austere, proud, very sparse, with long rests. At the end it dies away in one thin high note. D aeolian.`,
+  ),
+  music(
+    'music/highland-2',
+    116,
+    66,
+    ['old horn', 'low strings', 'lyre'],
+    `High, bare, cold mountains, and somebody far away blows an old horn. The horn plays ${MOTIF} slowly and very softly, every phrase is answered by its echo, low strings hold a cold open fifth, a lyre adds a few single notes. Vast, solemn, very sparse, with long rests. It dies away in the distance. D aeolian.`,
   ),
   music(
     'music/ruins',
@@ -1325,6 +1473,13 @@ export const ORDERS: readonly Order[] = [
     `Night. A small town with its lamps lit on the back of a giant beast, and most of them asleep. One lyre alone, played very softly and slowly like a lullaby, ${MOTIF} with long rests after it, low strings that breathe in and out underneath, a wooden flute for only one phrase in the middle. Intimate, starry, a little sad, safe for now. It dies away. D dorian.`,
   ),
   music(
+    'music/night-2',
+    112,
+    56,
+    ['bowed lyre', 'low strings', 'lyre'],
+    `Deep night, and the way goes on. Low strings breathe in and out very softly, a bowed lyre sings ${MOTIF} like somebody who hums to stay awake, a plucked lyre answers with two notes from time to time. Dark blue, calm, lonely, tender. Very sparse, with long rests. It dies away. D aeolian.`,
+  ),
+  music(
     'music/fire',
     80,
     84,
@@ -1351,6 +1506,7 @@ export const ORDERS: readonly Order[] = [
     60,
     ['war drums', 'war horns', 'low strings', 'struck iron'],
     `The Red Colossus: the gentle giant beast has become a god of blood, and the sky is red. Enormous war drums in a slow, crushing rhythm, struck iron, howling war horns that drag ${MOTIF} down into the depth, low strings that grind against each other. Terrible, majestic, no hope and no hurry. It breaks off. D phrygian.`,
+    { tone: [['low', 40, -5]] },
   ),
   roundAndRound(
     'music/battle',
@@ -1358,6 +1514,13 @@ export const ORDERS: readonly Order[] = [
     144,
     ['frame drums', 'low drums', 'bowed lyre', 'old horns', 'low strings'],
     `Raiders attack the town. Fast, driving frame drums and low drums, a bowed lyre saws a restless pattern of short notes, low strings hammer along, old horns shout ${MOTIF} over it. Desperate, brave, rough, breathless. D minor.`,
+  ),
+  roundAndRound(
+    'music/battle-2',
+    84,
+    132,
+    ['low drums', 'frame drums', 'hurdy-gurdy', 'old horns', 'low strings'],
+    `Raiders attack the town again, and it knows them by now. A stamping, angry rhythm of low drums and frame drums, a hurdy-gurdy grinds a rough drone and a short stubborn tune made of ${MOTIF}, low strings strike hard chords, old horns answer in short calls. Grim, stubborn, heavy, full of rage. D minor.`,
   ),
   roundAndRound(
     'music/wyrm',

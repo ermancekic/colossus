@@ -6,7 +6,7 @@ import { MIX } from './mix';
 export type Piece = Extract<SoundName, `music/${string}`>;
 
 /** They go round for as long as their reason does. */
-const ROUNDS: ReadonlySet<Piece> = new Set<Piece>(['music/battle', 'music/wyrm', 'music/frost']);
+const ROUNDS: ReadonlySet<Piece> = new Set<Piece>(['music/battle', 'music/battle-2', 'music/wyrm', 'music/frost']);
 export const goesRound = (piece: Piece): boolean => ROUNDS.has(piece);
 
 interface Playing {

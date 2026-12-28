@@ -9,7 +9,7 @@ import { CUTS, type SoundName } from '../../web/src/sound/cuts';
 import { goesRound, type Piece } from '../../web/src/sound/deck';
 import { gainOf, LOUDEST } from '../../web/src/sound/desk';
 import { MIX } from '../../web/src/sound/mix';
-import { calmPiece, Conductor, urgentPiece, type Plot } from '../../web/src/sound/score';
+import { calmPiece, Conductor, inTurn, urgentPiece, type Plot } from '../../web/src/sound/score';
 import { edited, read } from '../support/journeys';
 import { loadSimulation } from '../support/simulation';
 
@@ -34,7 +34,7 @@ test('the recordings are all there, and nothing else is', () => {
 });
 
 test('no recording was made for nothing', () => {
-  const lands = new Set(BIOME.map((biome) => `music/${biome}`));
+  const lands = new Set<string>(BIOME.map((biome) => `music/${biome}`));
   const unused = names.filter(
     (name) => !lands.has(name) && !/^music\/red-\d$/.test(name) && !RegExp(`['"]${name}['"]`).test(sources),
   );
@@ -111,13 +111,20 @@ test('the music fits the worst that happens', () => {
 });
 
 test('in peace it goes with the land, the hour and what the beast has become', () => {
-  for (const biome of BIOME) expect(calmPiece({ ...WALK, biome }, null)).toBe(`music/${biome}`);
-  expect(calmPiece({ ...WALK, night: true }, null)).toBe('music/night');
-  expect(calmPiece({ ...WALK, night: true }, 'music/night')).toBe('music/highland');
-  expect(calmPiece({ ...WALK, stage: 2, night: true }, null)).toBe('music/red-2');
-  expect(calmPiece({ ...WALK, last: true }, null)).toBe('music/last');
-  expect(calmPiece({ ...WALK, last: true }, 'music/last')).toBe('music/highland');
-  expect(calmPiece({ ...WALK, shot: 'title' }, 'music/title')).toBe('music/title');
+  for (const biome of BIOME) expect(calmPiece({ ...WALK, biome }, [])).toBe(`music/${biome}`);
+  expect(calmPiece({ ...WALK, night: true }, [])).toBe('music/night');
+  expect(calmPiece({ ...WALK, night: true }, ['music/night'])).toBe('music/highland');
+  expect(calmPiece({ ...WALK, stage: 2, night: true }, [])).toBe('music/red-2');
+  expect(calmPiece({ ...WALK, last: true }, [])).toBe('music/last');
+  expect(calmPiece({ ...WALK, last: true }, ['music/last'])).toBe('music/highland');
+  expect(calmPiece({ ...WALK, shot: 'title' }, ['music/title'])).toBe('music/title');
+});
+
+test('where there are two pieces they take turns', () => {
+  expect(inTurn('music/meadow', [])).toBe('music/meadow');
+  expect(inTurn('music/meadow', ['music/meadow', 'music/night'])).toBe('music/meadow-2');
+  expect(inTurn('music/meadow', ['music/meadow', 'music/meadow-2', 'music/battle'])).toBe('music/meadow');
+  expect(inTurn('music/ruins', ['music/ruins'])).toBe('music/ruins');
 });
 
 /** A deck that plays whatever is asked for, until somebody lifts the needle. */
@@ -152,7 +159,7 @@ test('it leaves room for the land between two pieces', () => {
   pass(conductor, WALK, 20);
   expect(record.played).toHaveLength(1);
   pass(conductor, WALK, 60);
-  expect(record.played).toEqual(['music/highland', 'music/highland']);
+  expect(record.played).toEqual(['music/highland', 'music/highland-2']);
 });
 
 test('it breaks off for a fight, and comes back only after a while', () => {
@@ -171,7 +178,10 @@ test('it breaks off for a fight, and comes back only after a while', () => {
   pass(conductor, WALK, 6);
   expect(record.piece).toBeNull();
   pass(conductor, WALK, 20);
-  expect(record.played.at(-1)).toBe('music/highland');
+  expect(record.played.at(-1)).toBe('music/highland-2');
+  // The next fight does not sound like the last one.
+  pass(conductor, { ...WALK, fight: true }, 5);
+  expect(record.played.at(-1)).toBe('music/battle-2');
 });
 
 test('it does not run from the frost for minutes', () => {
@@ -193,7 +203,7 @@ test('it tells beginning and end once', () => {
   pass(conductor, WALK, 5);
   expect(record.played).toEqual(['music/begin']);
   record.piece = null;
-  pass(conductor, WALK, 5);
+  pass(conductor, WALK, 15);
   expect(record.played).toEqual(['music/begin', 'music/highland']);
   pass(conductor, { ...WALK, outcome: 'arrived' }, 5);
   record.piece = null;

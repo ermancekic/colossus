@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { RAW } from './order.ts';
-import { ORDERS, type Order } from './orders.ts';
+import { ORDERS, type Order, type Tone } from './orders.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
 const OUT = join(ROOT, 'web/public/sound');
@@ -116,6 +116,44 @@ function cutLow(channel: Float32Array): Float32Array {
   const [cos, alpha] = [Math.cos(w), Math.sin(w) / Math.SQRT2];
   const stage = [(1 + cos) / 2, -1 - cos, (1 + cos) / 2, -2 * cos, 1 - alpha].map((x) => x / (1 + alpha));
   return filter(filter(channel, stage), stage);
+}
+
+/** Louder or quieter below, above or around a pitch. After the Audio EQ Cookbook by R. Bristow-Johnson. */
+function colored(sound: Sound, tones: readonly Tone[]): Sound {
+  return tones.reduce<Sound>((all, [range, hertz, decibels]) => {
+    const w = (2 * Math.PI * hertz) / RATE;
+    const [cos, a] = [Math.cos(w), 10 ** (decibels / 40)];
+    // A shelf is as steep as it can be without a bump, a hill is an octave and a half wide.
+    const alpha = Math.sin(w) / (range === 'around' ? 1.9 : Math.SQRT2);
+    const root = 2 * Math.sqrt(a) * alpha;
+    const side = range === 'low' ? 1 : -1;
+    const [b0, b1, b2, a0, a1, a2] =
+      range === 'around'
+        ? [1 + alpha * a, -2 * cos, 1 - alpha * a, 1 + alpha / a, -2 * cos, 1 - alpha / a]
+        : [
+            a * (a + 1 - side * (a - 1) * cos + root),
+            2 * side * a * (a - 1 - side * (a + 1) * cos),
+            a * (a + 1 - side * (a - 1) * cos - root),
+            a + 1 + side * (a - 1) * cos + root,
+            -2 * side * (a - 1 + side * (a + 1) * cos),
+            a + 1 + side * (a - 1) * cos - root,
+          ];
+    return all.map((channel) => filter(channel, [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0]));
+  }, sound);
+}
+
+/** Holds back the loudest strokes of a piece by half, so that none of them jumps out of a quiet hour. */
+function evened(sound: Sound): Sound {
+  const loud = factor(average(sound) + 5);
+  const [quick, slow] = [Math.exp(-1 / samples(0.004)), Math.exp(-1 / samples(0.25))];
+  const gain = new Float32Array(sound[0]!.length);
+  let level = 0;
+  for (let i = 0; i < gain.length; i++) {
+    const now = sound.reduce((most, channel) => Math.max(most, Math.abs(channel[i]!)), 0);
+    level = now + (level - now) * (now > level ? quick : slow);
+    gain[i] = level > loud ? Math.sqrt(loud / level) : 1;
+  }
+  return sound.map((channel) => channel.map((x, i) => x * gain[i]!));
 }
 
 const loudest = (sound: Sound) => Math.max(...loudness(sound, 0.1, 0.02));
@@ -336,8 +374,9 @@ function rolled(round: Sound): { sound: Sound; cuts: Cut[] } {
 
 // --------------------------------------------------------------- one by one
 
-function prepare(order: Order, sound: Sound): { sound: Sound; cuts: Cut[] } {
+function prepare(order: Order, recording: Sound): { sound: Sound; cuts: Cut[] } {
   const loud = LOUD[order.kind];
+  const sound = order.tone ? colored(recording, order.tone) : recording;
   switch (order.kind) {
     case 'takes':
     case 'one': {
@@ -362,14 +401,15 @@ function prepare(order: Order, sound: Sound): { sound: Sound; cuts: Cut[] } {
     }
     case 'round': {
       const { from, to, alike } = seam(sound, order.tempo!);
-      const round = close(sound, from, to, 0.2, alike);
+      const round = evened(close(sound, from, to, 0.2, alike));
       return rolled(louder(round, loud - average(round)));
     }
     case 'music': {
       const level = levels(sound);
-      const first = level.findIndex((x) => x > -56);
+      const begins = Math.floor((order.from ?? 0) / 0.005);
+      const first = begins + level.slice(begins).findIndex((x) => x > -56);
       const last = level.findLastIndex((x) => x > -60);
-      const piece = slice(sound, first * STEP - samples(0.05), (last + 1) * STEP);
+      const piece = evened(slice(sound, first * STEP - samples(0.05), (last + 1) * STEP));
       // Some end by themselves, others are led away.
       const tail = Math.max(...levels(slice(piece, piece[0]!.length - samples(0.6), piece[0]!.length)));
       const whole = fade(piece, 0.02, tail > -46 ? 5 : 1.5);
