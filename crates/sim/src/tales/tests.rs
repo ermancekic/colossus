@@ -378,6 +378,9 @@ fn a_card_tells_what_the_stores_cannot_hold_and_what_no_number_says() {
         risks(meet_in_the_city(1, Encounter::IndoorVoices)),
         [GiftHud { gift: Gift::Noise, ticks: 0, count: 0 }]
     );
+    for kind in [Encounter::Well, Encounter::GapInTheRing, Encounter::EverythingTheyHad] {
+        assert_eq!(risks(meet(1, kind)), [GiftHud { gift: Gift::Lost, ticks: 0, count: 0 }], "{kind:?}");
+    }
     assert_eq!(risks(meet(1, Encounter::IndoorVoices)), [], "nobody hears it where nobody sleeps");
     assert_eq!(risks(meet(1, Encounter::Spears)), []);
 }
@@ -591,6 +594,46 @@ fn four_of_us_sit_down_at_the_laid_table_and_get_up_with_a_smile() {
     assert!(sat.iter().all(|(id, _)| sim.person(*id).unwrap().blooms()));
     run(&mut sim, 400);
     assert!(sat.iter().all(|(id, _)| sim.person(*id).is_some_and(Resident::on_back)), "they come back up");
+}
+
+#[test]
+fn from_a_rope_at_the_tail_they_get_there_as_well() {
+    let mut tried = 0;
+    for kind in Encounter::ALL {
+        let Some(choice) = choices(*kind).iter().position(|answer| answer.hands > 0 && answer.stand > 0) else {
+            continue;
+        };
+        let mut sim = meet(4, *kind);
+        sim.town.buildings.iter_mut().find(|house| house.kind == BuildingKind::Lift).unwrap().col = 0;
+        if sim.apply(&Command::Decide { choice: choice as u8 }).is_err() {
+            continue;
+        }
+        tried += 1;
+        let below = |sim: &Sim| {
+            let there = |person: &Resident| matches!(person.act, Act::Errand { .. }) && person.place == Place::Ground;
+            sim.people.iter().any(there)
+        };
+        while !below(&sim) {
+            assert!(sim.tales.wayside.is_some_and(|wayside| wayside.ending.is_none()), "nobody gets to {kind:?}");
+            run(&mut sim, 1);
+        }
+    }
+    assert!(tried > 8, "only {tried}");
+}
+
+#[test]
+fn whoever_dives_for_the_lions_leaves_the_boat() {
+    let mut sim = meet(4, Encounter::EverythingTheyHad);
+    // Behind a deep everybody still holds on. That would keep them all up here.
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    run(&mut sim, 5);
+    sim.apply(&Command::Decide { choice: 0 }).unwrap();
+    let mut dives = 0;
+    while sim.tales.wayside.is_some_and(|wayside| wayside.ending.is_none()) {
+        run(&mut sim, 1);
+        dives = dives.max(sim.people.iter().filter(|person| person.doing == Doing::Swim).count());
+    }
+    assert_eq!(dives, 1);
 }
 
 // --------------------------------------------------------- what comes later

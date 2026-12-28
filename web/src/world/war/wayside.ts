@@ -68,6 +68,8 @@ const TURNS_S = 1;
 const CALF_STEPS = 420;
 /** Where the bell of the tower hangs, how deep it falls, and milliseconds between two strokes while somebody pulls. */
 const BELL = { x: 0, y: -140, falls: 132, every: 3400 } as const;
+/** What comes up from a diver: where, see DIVES_AT in the simulation, milliseconds between two breaths, bubbles in one, and how far they are apart. */
+const BREATHS = { at: -100, every: [260, 900], count: 5, wide: 26, deep: 4 } as const;
 /** Units per second squared at which it comes down when it is cut. */
 const GRAVITY = 300;
 
@@ -201,6 +203,8 @@ export class Wayside {
     this.#attend(this.#stage, state === BUSY, moment);
     if (state === BUSY && kind === 'bell_rope')
       this.#pull(this.#stage, current[row + WaysideSlot.Choice]!, moment, step);
+    if (state === BUSY && kind === 'everything_they_had')
+      this.#dive(this.#stage, current[row + WaysideSlot.Choice]!, moment, step);
     const over = state === OVER;
     this.#fill(this.#stage, state === BUSY ? current[row + WaysideSlot.Choice]! - 1 : -1, moment, step);
     const ending = over ? ENDING[current[row + WaysideSlot.Ending]! - 1]! : null;
@@ -221,6 +225,16 @@ export class Wayside {
     stage.strikes = BELL.every;
     this.#noises.toll(stage.x - beastX + BELL.x, BELL.y);
     this.#scene.jolt(0.25);
+  }
+
+  /** The first answer is to dive for the lions, and now and then somebody breathes out down there. */
+  #dive(stage: Stage, choice: number, { beastX, speed }: Moment, step: number): void {
+    if (choice !== 1 || speed > 0) return;
+    stage.strikes -= step;
+    if (stage.strikes > 0) return;
+    stage.strikes = between(...BREATHS.every);
+    const at = stage.x - beastX + BREATHS.at;
+    this.#bursts.bubbles(at, BREATHS.deep - this.#scene.water.surface(at, true), BREATHS.wide, BREATHS.count);
   }
 
   destroy(): void {

@@ -1,6 +1,6 @@
 //! What the interface and the picture get to know about encounters.
 
-use super::{Wayside, halt};
+use super::{Wayside, costs_one, halt};
 use crate::Sim;
 use crate::api::*;
 use crate::frame::{CompanionSlot, WaysideSlot};
@@ -78,7 +78,13 @@ impl Sim {
             gifts: self.gifts_at(answer.good.0, wayside.x),
             risks: answer.bad.map_or_else(Vec::new, |(ending, _)| {
                 let promised = self.gifts_at(answer.good.0, wayside.x);
-                self.gifts_at(ending, wayside.x).into_iter().filter(|gift| !promised.contains(gift)).collect()
+                let more = self.gifts_at(ending, wayside.x).into_iter().filter(|gift| !promised.contains(gift));
+                // How it ended names them, but before that nobody knows whom it will be.
+                costs_one(ending)
+                    .then_some(GiftHud { gift: Gift::Lost, ticks: 0, count: 0 })
+                    .into_iter()
+                    .chain(more)
+                    .collect()
             }),
             wasted: (deal.goods.iter().sum::<i32>() - room).max(0),
             peril: self.peril(deal),

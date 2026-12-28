@@ -493,6 +493,8 @@ kinds! {
         Chair,
         /// It goes over our planks, as in a deep.
         Swell,
+        /// Whoever has gone there for it does not come back.
+        Lost,
     }
 }
 

@@ -77,7 +77,8 @@ impl Sim {
     /// Down the rope, to the wayside and to work there, until it is settled.
     pub(crate) fn run_errand(&mut self, person: &mut Resident, lift: u32) {
         let there = self.tales.wayside.filter(|wayside| wayside.left > 0);
-        let sits = there.is_some_and(|wayside| wayside.kind == Encounter::LaidTable && wayside.choice == Some(0));
+        let first = |kind| there.is_some_and(|wayside| wayside.kind == kind && wayside.choice == Some(0));
+        let (sits, dives) = (first(Encounter::LaidTable), first(Encounter::EverythingTheyHad));
         let Some(target) = there.map(|wayside| wayside.x) else {
             person.act = person.way_home(lift);
             return;
@@ -97,13 +98,21 @@ impl Sim {
                 // At the table nobody sits on somebody else's knees.
                 let before = |other: &&Resident| matches!(other.act, Act::Errand { .. }) && other.id < person.id;
                 let seat = if sits { self.people.iter().filter(before).count() } else { person.id as usize } % 5;
-                let spot =
-                    target + if sits { TABLE_SEATS[seat] } else { [-14_000, 12_000, -3_000, 21_000, -25_000][seat] };
+                let spot = target
+                    + match () {
+                        () if sits => TABLE_SEATS[seat],
+                        () if dives => DIVES_AT,
+                        () => [-14_000, 12_000, -3_000, 21_000, -25_000][seat],
+                    };
                 // Ahead they run before the beast, back they can take their time.
                 let there = if spot < person.x { person.step_to(spot, AMBLE) } else { self.run(person, spot, false) };
                 if there {
                     person.face(target);
-                    person.doing = if sits { Doing::Eat } else { Doing::Gather };
+                    person.doing = match () {
+                        () if sits => Doing::Eat,
+                        () if dives => Doing::Swim,
+                        () => Doing::Gather,
+                    };
                 }
             }
             _ => {
@@ -116,7 +125,8 @@ impl Sim {
                 }
                 person.doing = Doing::Idle;
                 person.dir = 1;
-                let near = target - self.beast.x - rope <= REACH_AHEAD;
+                // From a rope far behind it is a long way, but the beast stands for it.
+                let near = self.beast.speed == 0 || target - self.beast.x - rope <= REACH_AHEAD;
                 if near && self.grab_rope(lift) {
                     (person.place, person.h) = (Place::Rope, 1_000);
                 }

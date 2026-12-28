@@ -182,6 +182,11 @@ pub(crate) fn gifts(ending: Ending) -> Vec<GiftHud> {
     vec![GiftHud { gift: gift.0, ticks: gift.1, count: 0 }]
 }
 
+/// Whoever went there for it stays there.
+fn costs_one(ending: Ending) -> bool {
+    matches!(ending, Ending::WellRopeTorn | Ending::DuneStayed | Ending::RingClosed | Ending::SunkKept)
+}
+
 impl Sim {
     /// The same, without what makes no difference where nobody listens any more.
     pub(crate) fn gifts_at(&self, ending: Ending, x: i32) -> Vec<GiftHud> {
@@ -393,6 +398,10 @@ impl Sim {
         if let Some(wayside) = &mut self.tales.wayside {
             wayside.set(WaysideState::Busy);
             (wayside.choice, wayside.left) = (Some(choice), answer.stand);
+        }
+        if answer.hands > 0 || goes.is_some() {
+            // Nobody who holds on can go anywhere.
+            self.beast.bracing = false;
         }
         self.send_hands(answer.hands);
         if let Some(friend) = goes {

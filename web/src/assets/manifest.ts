@@ -2706,10 +2706,10 @@ export const wayside = spec({
     file: 'wayside/great-back',
     w: 300,
     h: 80,
-    at: [150, 60],
+    at: [58, 60],
     tags: { rise: 4 },
     fill: '#1f4b60',
-    note: 'An eye and an endless back in the water. The anchor is the waterline at its head.',
+    note: 'An eye and an endless back in the water. The anchor is the waterline below its eye.',
   },
 });
 

@@ -196,6 +196,20 @@ export class Bursts {
     }
   }
 
+  /** The breath of somebody who is below the water, just under its surface. */
+  bubbles(x: number, y: number, width: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const bubble = this.#air.emit(
+        this.#kinds.spark,
+        x + between(-0.5, 0.5) * width,
+        y,
+        between(-3, 3),
+        between(-26, -12),
+      );
+      if (bubble) bubble.sprite.tint = 0xdfe5d8;
+    }
+  }
+
   spittle(x: number, y: number, count: number): void {
     for (let i = 0; i < count; i++) {
       const drop = this.#air.emit(this.#kinds.spark, x, y + between(-6, 6), between(120, 260), between(-60, 50));

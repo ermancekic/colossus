@@ -34,7 +34,9 @@ pub const TALE_HALT_WIDE: i32 = 320_000;
 pub const TALE_HALT_TABLE: i32 = 370_000;
 /// Where they sit, from its middle: at every place with a lamp.
 pub const TABLE_SEATS: [i32; 5] = [-39_000, -21_000, -3_000, 49_000, 68_000];
-pub const WIDE: [Encounter; 15] = [
+/// Where somebody dives for the lions, from the middle of the drowned town: beside the mill.
+pub const DIVES_AT: i32 = -100_000;
+pub const WIDE: [Encounter; 18] = [
     Encounter::DeadGiant,
     Encounter::BurningVillage,
     Encounter::GreatHorn,
@@ -50,6 +52,10 @@ pub const WIDE: [Encounter; 15] = [
     Encounter::NobodyDiesHere,
     Encounter::GapInTheRing,
     Encounter::RedCaps,
+    // The roofs, the lamp and the eye are to be seen beyond the head of our beast.
+    Encounter::EverythingTheyHad,
+    Encounter::KeepsTheLight,
+    Encounter::ItPasses,
 ];
 /// Nothing hostile is announced when one is this close ahead, nor for so many
 /// ticks after the answer: at least, and up to so many more. If it were always
@@ -703,7 +709,8 @@ static RED_CAPS: [Choice; 3] = [
 
 static EVERYTHING_THEY_HAD: [Choice; 3] = [
     Choice {
-        stand: 140,
+        // Somebody has to row there first.
+        stand: 210,
         hands: 1,
         odds: 650,
         bad: Some((Ending::SunkKept, NOTHING)),

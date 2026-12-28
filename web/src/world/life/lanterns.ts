@@ -1,7 +1,7 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { city } from '../../assets/manifest';
-import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
-import type { Place } from '../../generated/types';
+import { Head, RESIDENTSLOT_STRIDE, ResidentSlot, WaysideSlot } from '../../generated/layout';
+import { ENCOUNTER, WAYSIDE_STATE, type Place } from '../../generated/types';
 import { lerp, mixColor } from '../math';
 import type { Moment, Point, Scene } from '../scene';
 import type { Building } from './building';
@@ -33,6 +33,20 @@ const STANDING = { from: 24, every: 13, count: 9 } as const;
 const HAND: Point = { x: 6, y: -9 };
 /** While everybody sits around it the fire burns higher, for so long, and shines so much further. */
 const CIRCLE = { lasts: 24_000, comes: 1200, reach: 0.55 } as const;
+/** So long it takes until all of them are out for something very large below us, and as long until they burn again. */
+const HUSHES_MS = 2400;
+/** What is left of the fire then: its embers. */
+const EMBERS = 0.15;
+const IT_PASSES = ENCOUNTER.indexOf('it_passes');
+const BUSY = WAYSIDE_STATE.indexOf('busy');
+
+/** Something very large passes below us, and we have chosen the first answer: to put out the lamps. */
+function areToBeOut({ frame: { current } }: Moment): boolean {
+  const row = current[Head.WaysideAt]!;
+  const passes = current[Head.WaysideLen]! > 0 && current[row + WaysideSlot.Kind] === IT_PASSES;
+  return passes && current[row + WaysideSlot.State] === BUSY && current[row + WaysideSlot.Choice] === 1;
+}
+
 const LARGE = 'large';
 const AWAY: readonly Place[] = ['rope', 'ground', 'air'];
 
@@ -90,6 +104,8 @@ export class Lanterns {
   #fresh = true;
   /** Milliseconds the evening circle still lasts. */
   #circle = 0;
+  /** How many of them are put out, 0..1: those furthest from the fire first. */
+  #hushed = 0;
 
   constructor(scene: Scene, parts: { town: Town; garlands: Garlands; people: People; effects: Effects }) {
     this.#scene = scene;
@@ -110,6 +126,7 @@ export class Lanterns {
     else if (changed) this.#share();
     const { hours, breath, calm, back } = this.#scene;
     const dusk = Math.min(1, hours.dark * 10);
+    this.#hushed = approach(this.#hushed, areToBeOut(moment) ? 1 : 0, step / HUSHES_MS);
     for (const { sprite, large, building, place } of this.#spots) {
       if (!large) sprite.visible = false;
       else {
@@ -221,7 +238,7 @@ export class Lanterns {
     const { spot, carried, id } = lamp;
     if (lamp.dying >= 0) this.#die(lamp, step);
     else {
-      const goal = hours.dark > lamp.turn ? 1 : 0;
+      const goal = hours.dark > lamp.turn && 1 - this.#hushed > lamp.turn ? 1 : 0;
       lamp.lit = this.#fresh ? goal : approach(lamp.lit, goal, step / (goal ? KINDLES_MS : GOES_OUT_MS));
     }
     const flicker = calm ? 1 : 0.92 + 0.05 * Math.sin(clock * 0.0091 + id * 7) + 0.03 * Math.sin(clock * 0.0037 * id);
@@ -285,7 +302,8 @@ export class Lanterns {
       const [x, y] = [building.x(light), building.y(light)];
       const flicker = calm ? 1 : 0.9 + 0.06 * Math.sin(clock * 0.013 + id * 5) + 0.04 * Math.sin(clock * 0.0051);
       const radius = light.radius * (kind === 'hearth' ? 1 + higher : 1);
-      lamps.shine(x + back.thrust, y, radius, light.color, flicker);
+      const left = lerp(1, kind === 'hearth' ? EMBERS : 0, this.#hushed);
+      lamps.shine(x + back.thrust, y, radius, light.color, flicker * left);
       if (kind === 'hearth' && Math.random() < higher * step * 0.02) this.#effects.ember(x, y - 8);
     }
   }

@@ -1295,6 +1295,7 @@ export const t = {
       tide: () => 'every deep lets 10% more pass',
       chair: () => 'a very heavy chair',
       swell: () => 'a wave goes over us',
+      lost: () => 'one of us stays there',
     } satisfies Record<Gift, (time: string, count: number) => string>,
     /** The beast pays with what it does not have. */
     perils: {
