@@ -149,3 +149,16 @@ Für Etappe 2 hat er dieselbe Liste verlangt, und sie gilt vermutlich für jede 
 - Spielstände der Vorversionen lassen sich laden.
 - `npm run measure` hat Szenen für das Neue.
 - Unabhängige Tester haben ganze Reisen gespielt, und ihre schweren Befunde sind behoben.
+
+So stand es bei Etappe 2 am 28.12.2026:
+
+| Punkt | Ergebnis |
+| --- | --- |
+| Ein Befehl | `npm start` in einem frischen Klon: zwei bis drei Minuten bis zum Titelbild, danach Sekunden |
+| Dauer | angekommene Reisen dauern bei den Bots im Mittel 25 Minuten, bei den Testern 26 bis 29 |
+| nativ gleich WebAssembly | `trace.test.ts` und `trace.spec.ts`, beide in `npm run check` |
+| 1.000 Partien | ohne Absturz, [bot-bericht.md](bot-bericht.md) |
+| Bildrate | auf seinem PC alle 16 Szenen über 140, **auf dem Laptop noch offen**: Das kann nur er messen |
+| Grafiken | nichts fehlt, kein Platzhalter (`assets.test.ts`, in `npm run check` streng) |
+| Alte Stände | jede Version seit der ersten lädt (`saves.test.ts`) |
+| Tester | vier unabhängige Testagenten haben ganze Reisen gespielt, Noten 7,5 bis 8 von 10, kein schwerer Befund offen |

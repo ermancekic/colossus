@@ -356,6 +356,17 @@ test('who is on the way to the altar is told before all other news', () => {
   expect(news.map(({ text }) => text)[0]).toContain('Oswin');
 });
 
+test('the wood calls nobody any more once we are out of it', () => {
+  const { messages, emit, tell } = messagesOf();
+  const edge = (there: boolean) => tell({ people: { swims: null }, land: { edge: there ? {} : null } });
+  edge(true);
+  emit({ ev: 'wood_calls', count: 2, hold: 9 });
+  edge(true);
+  expect(texts(messages)).toHaveLength(1);
+  edge(false);
+  expect(texts(messages)).toEqual([]);
+});
+
 test('whoever is out of the water again is no longer said to swim', () => {
   const { messages, emit, tell } = messagesOf();
   const swims = (ticks: number | null) => tell({ people: { swims: ticks } });

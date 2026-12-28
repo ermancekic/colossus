@@ -265,6 +265,7 @@ export class Messages {
         // Nobody is told to build a tent beside the news that it stands.
         if (this.#isOver?.(hud)) this.forgetAnswer();
         if (hud.people.swims === null) this.#forget('swims');
+        if (!hud.land?.edge) this.#forget('wood_calls');
       }),
     ];
   }
