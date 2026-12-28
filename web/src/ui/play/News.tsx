@@ -1,7 +1,7 @@
 import type { SaveError } from '../../save';
 import { useHud } from '../game';
 import { useReadable } from '../hooks';
-import { Alerts, useAlerts } from './Alerts';
+import { Alerts, Asides, useAlerts } from './Alerts';
 import { inDanger } from './danger';
 import type { Detail } from './details';
 import { MessageList } from './MessageList';
@@ -25,6 +25,7 @@ export function News({ messages, most, saveError, burning, onOpen }: NewsProps) 
     <div className={danger ? 'news brief' : 'news'}>
       <Alerts alerts={told.alerts} brief={danger} saveError={saveError} burning={burning} onOpen={onOpen} />
       <MessageList messages={told.messages} brief={danger} />
+      {!danger && <Asides />}
     </div>
   );
 }

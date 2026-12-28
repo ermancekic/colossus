@@ -335,6 +335,16 @@ test('different fates are not told in one sentence', () => {
   expect(messages.list.get()).toHaveLength(2);
 });
 
+test('whoever is out of the water again is no longer said to swim', () => {
+  const { messages, emit, tell } = messagesOf();
+  const swims = (ticks: number | null) => tell({ people: { swims: ticks } });
+  emit({ ev: 'swims', resident: 1, name: 'Ottilie', ticks: 400 }, { ev: 'joined', names: ['Wren'] });
+  swims(300);
+  expect(texts(messages)).toHaveLength(2);
+  swims(null);
+  expect(texts(messages)).toEqual(['Wren climbs up and stays.']);
+});
+
 test('only the latest messages stay, and not forever', () => {
   const { messages, emit } = messagesOf();
   for (let id = 0; id < 9; id++) {

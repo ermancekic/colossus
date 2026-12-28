@@ -126,6 +126,7 @@ test('the advice at the edge changes with what we do', () => {
   expect(told({ out: null, tears: '0:05' })).toBe('Walk (E)! They tear away in 0:05.');
   expect(told({ out: null, tears: '0:05', lies: true })).toBe('It cannot get up yet. Hold on (X), and feed it (F).');
   expect(told({ holds: true, loose: 0, tears: '0:05' })).toContain('We are too slow.');
+  expect(told({ holds: true, loose: 0, tears: '0:00' })).toBe('We are too slow. They tear away now.');
 });
 
 test('against the Hosts everybody holds on first, then the beast shakes, and nobody is called to arms', () => {

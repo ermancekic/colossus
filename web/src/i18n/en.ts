@@ -927,8 +927,7 @@ export const t = {
     nothingToFeed: 'There is no food left.',
     petAbout: 'Behind the ear. Calms it and lifts its mood.',
     braceAbout: 'Everyone holds on. Shaking does far less harm, but all work stops.',
-    allHold: 'Everyone is holding on. Nobody works. (X)',
-    allHoldBriefly: 'Everyone is holding on (X)',
+    allHold: 'All hold on, nobody works (X)',
     waits: (time: string) => `Ready again in ${time}.`,
     details: (name: string) => `Look at ${name}`,
   },
@@ -1010,9 +1009,9 @@ export const t = {
     /** Where there is no wood left. */
     with: (fuel: Fuel) => `Burn the road: ${theFuel(fuel)}`,
     fuel: (fuel: Fuel) => (fuel === 'chair' ? 'Good chair' : called(fuel)),
-    instead: (fuel: Fuel) => `There is no wood for it. ${capital(theFuel(fuel))} goes into the fire.`,
+    instead: (fuel: Fuel) => `Not enough wood. ${capital(theFuel(fuel))} goes into the fire.`,
     /** The key asks first. */
-    again: (fuel: Fuel) => `There is no wood for it. L again, and ${theFuel(fuel)} goes into the fire.`,
+    again: (fuel: Fuel) => `Not enough wood. L again, and ${theFuel(fuel)} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
     wet: 'In the rain the Frost does not shy back as far.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
@@ -1170,7 +1169,7 @@ export const t = {
     },
     /** The time follows. */
     shakesIn: 'Shake off in',
-    tooCold: 'No time to stand still, the Frost is close. Walk on (E).',
+    tooCold: 'The Frost is close. Walk on (E)!',
     /** Those who only listen lose us once nobody moves. What is still missing for that. */
     hush: ({ still, holds, armed }: { still: boolean; holds: boolean; armed: boolean }): string => {
       if (armed) return 'It ends when nobody is left to wake.';

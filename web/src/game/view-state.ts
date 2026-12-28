@@ -52,8 +52,13 @@ export interface ViewState {
   readonly calm: Observable<boolean>;
   /** CSS pixels at the lower edge that the bar of the interface hides, written by the interface: the road stands above. */
   readonly bar: Observable<number>;
-  /** Units the picture stands higher while a wide card lies on the road, so that the face looks over it. */
-  readonly lift: Observable<number>;
+  /**
+   * CSS pixels at the lower edge that a wide card on the road hides together with
+   * the bar, written by the interface: the face looks over it. 0 without one.
+   */
+  readonly road: Observable<number>;
+  /** Units the picture lies lower, so that a card beside the town does not lie on the head. */
+  readonly sunk: Observable<number>;
   /** The picture tells something terrible on its own and the game waits, written by the world: nothing may lie over it. */
   readonly hushed: Observable<boolean>;
   /** The whole city walks past us, written by the world: what tells of it waits until they are gone. */
@@ -74,7 +79,8 @@ export function createViewState(): ViewState {
     shot: new Observable<Shot>('play'),
     calm: new Observable(false),
     bar: new Observable(0),
-    lift: new Observable(0),
+    road: new Observable(0),
+    sunk: new Observable(0),
     hushed: new Observable(false),
     parade: new Observable(false),
     broken: new Observable(false),

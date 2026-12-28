@@ -14,6 +14,9 @@ import { clamp } from './math';
 const FOOTROOM = 56;
 /** So much of the road before the walking line has to be seen: the nearest lane, where hounds and raiders run. */
 const LANES = 12;
+/** Units from the walking line up to its chin, and to the roofs on the highest deck. */
+const CHIN = 72;
+const ROOFS = 292;
 /** The beast's centre as a part of the screen width: more room ahead than behind. */
 const CENTER = 0.4;
 /** On small screens it moves over, so that the corner of the interface does not hide half of the town. */
@@ -104,6 +107,15 @@ export class Camera {
     this.groundY = this.homeY + this.sink(1, 1);
     this.left = -this.centerX / zoom;
     this.right = (this.width - this.centerX) / zoom;
+  }
+
+  /**
+   * Units the picture has to rise so that the beast looks over whatever hides so many
+   * device pixels at the lower edge, as far as the sky above the town allows.
+   */
+  over(hidden: number): number {
+    const { zoom, height, homeY } = this;
+    return Math.max(0, Math.min(homeY / zoom - ROOFS, (hidden - height + homeY) / zoom - CHIN));
   }
 
   /** Screen pixels a plane has moved to the left because the camera looks ahead. */

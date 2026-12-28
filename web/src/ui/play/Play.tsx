@@ -72,17 +72,14 @@ const FITS_THERE = 36;
 /** So long after the building is done Esc still means that, and not the menu. */
 const HABIT_MS = 500;
 
-/** Units the beast rises at most to look over a wide card on the road, as far as the sky above the town allows. */
-const MOST_LIFT = 56;
-const HEIGHT_LEFT = 358;
-/** And so many it lies lower at sea while a card stands beside the town. */
+/** Units the picture lies lower at sea while a card stands beside the town. */
 const SINKS = 34;
 /** So long an encounter has to be open before somebody reads it. */
 const BEGINS_TO_READ_MS = 1_200;
 
 /** Everything around the beast while the journey goes on. */
 export function Play({ session, view, covered, away, saveError, onMenu, onGuide, onOffer }: PlayProps) {
-  const { compact, low, height } = useReadable(layout);
+  const { compact, low, scale } = useReadable(layout);
   const { messages, sky, tempo } = useMemo(
     () => ({
       messages: new Messages(session),
@@ -262,10 +259,15 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
   /** Out there the beast stands higher, and a card beside the town would lie on its head. */
   const wading = useSelect(session.hud, (hud) => hud.land?.gauge === 'draft') && beside;
+  const [ground, floor] = useHeight();
   useEffect(() => {
-    view.lift.set(atTheRoad ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : wading ? -SINKS : 0);
-    return () => view.lift.set(0);
-  }, [view, atTheRoad, height, wading]);
+    view.road.set(atTheRoad ? floor * scale : 0);
+    view.sunk.set(wading ? SINKS : 0);
+    return () => {
+      view.road.set(0);
+      view.sunk.set(0);
+    };
+  }, [view, atTheRoad, floor, scale, wading]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
     // Triumph and death are not to be rushed either.
@@ -346,7 +348,6 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const told = compact && unfought && words && !words.title && words.line!.length <= FITS_THERE ? words : null;
   const token = useSelect(session.hud, (hud) => tokenIsEnough(hud, low, isFirstLight(session)));
   const spoken = words && !told && <BigWords key={words.key} words={words} thin={compact} />;
-  const [ground, floor] = useHeight();
   /** The words have the only line of sky for as long as they are there. Nothing is pushed around for that. */
   const hidden = compact && !!spoken && !atTheRoad;
   const planks = chips.filter((claim) => (claim !== 'fork' || !token) && (!hidden || isUrgent(claim)));

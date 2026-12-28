@@ -65,6 +65,10 @@ describe('a storm among the worries', () => {
       [...alerts, ...weatherWorry(under(weather))].sort(byWeight).map(({ code }) => code);
     expect(order({ gust: 60 })).toEqual(['frost_near', 'fire', 'weather', 'food_low', 'stores_full']);
     expect(order({ gust: 20 })).toEqual(order({ gust: 60 }));
+    // Somebody in the water has less than a minute, and a small screen room for two lines.
+    alerts.push(alert('swims', 3));
+    expect(order({ gust: 60 }).slice(0, 3)).toEqual(['frost_near', 'swims', 'fire']);
+    alerts.pop();
     // Full stores do not hide the fog.
     expect(order({ kind: 'fog', gust: null })).toEqual(['frost_near', 'fire', 'food_low', 'weather', 'stores_full']);
   });

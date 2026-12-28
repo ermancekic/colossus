@@ -465,7 +465,8 @@ export async function createWorld(
       };
       watch.update(moment.realDt, seen, hud, camera.home, free, calm);
     }
-    const lifted = calm ? view.lift.get() : lift.follow(view.lift.get(), moment.realDt);
+    const higher = camera.over(view.road.get() * devicePixelRatio) - view.sunk.get();
+    const lifted = calm ? higher : lift.follow(higher, moment.realDt);
     camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);

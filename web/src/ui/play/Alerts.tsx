@@ -268,7 +268,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
         <li>
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />
-            <span>{brief ? t.beast.allHoldBriefly : t.beast.allHold}</span>
+            <span>{t.beast.allHold}</span>
           </button>
         </li>
       )}
@@ -344,14 +344,6 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           </Fragment>
         );
       })}
-      {/* Good to know, and no worry. */}
-      {!brief && (
-        <>
-          <Here />
-          <Circle />
-          <Sleep />
-        </>
-      )}
       {saveError && (
         <li className="alert level-2">
           <Icon name="save" />
@@ -361,3 +353,12 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     </ul>
   );
 }
+
+/** Good to know, and no worry: it stands below everything that has just happened. */
+export const Asides = () => (
+  <ul className="alerts">
+    <Here />
+    <Circle />
+    <Sleep />
+  </ul>
+);

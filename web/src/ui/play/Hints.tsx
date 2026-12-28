@@ -84,7 +84,8 @@ const DUE: Record<CardHint, Due> = {
   // Early enough to do something about it.
   deep: { icon: 'draft', when: (hud) => alerted(hud, 'deep') && !hud.land?.awake },
   heron: { icon: 'heron', when: ({ war }) => war.here.some(({ kind }) => kind === 'heron' || kind === 'old_heron') },
-  caps: { icon: 'fungal', when: ({ land }) => (land?.caps?.ripe ?? 0) > 0 },
+  // At the edge there is something else to do.
+  caps: { icon: 'fungal', when: ({ land }) => (land?.caps?.ripe ?? 0) > 0 && !land?.edge },
   fever: { icon: 'ill', when: ({ fever }) => fever !== null && fever.ill > 0 },
   hunger: { icon: 'satiety', when: (hud) => alerted(hud, 'beast_hungry') },
   ear: { icon: 'stir', when: ({ land }) => land?.gauge === 'stir' && !land.awake && !land.over },

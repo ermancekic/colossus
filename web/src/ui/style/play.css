@@ -80,6 +80,10 @@
   display: flex;
   flex-direction: column;
 }
+/* On a small screen the beast is small as well, and there is nothing beside its tail. */
+.compact .top-left {
+  bottom: max(62px, var(--floor) + 4px);
+}
 .top-left > * {
   flex: none;
 }
@@ -927,8 +931,9 @@
 .ground {
   justify-self: stretch;
 }
-/* They keep off the warnings, which reach down to the card below. */
+/* They keep off the warnings, which reach down to the card below, and off the face, which looks over it. */
 .bottom > .chips {
+  justify-content: flex-end;
   margin-left: 198px;
 }
 .bottom-row {

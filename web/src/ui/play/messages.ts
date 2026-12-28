@@ -260,8 +260,12 @@ export class Messages {
         const gust = events.findIndex(({ ev }) => ev === 'gust');
         events.filter(({ ev }, i) => i > gust || ev !== 'building_damaged').forEach(this.#take);
       }),
-      // Nobody is told to build a tent beside the news that it stands.
-      session.hud.subscribe(() => this.#isOver?.(session.hud.get()) && this.forgetAnswer()),
+      session.hud.subscribe(() => {
+        const hud = session.hud.get();
+        // Nobody is told to build a tent beside the news that it stands.
+        if (this.#isOver?.(hud)) this.forgetAnswer();
+        if (hud.people.swims === null) this.#forget('swims');
+      }),
     ];
   }
 
@@ -401,7 +405,8 @@ export class Messages {
   }
 
   #forget(kind: Kind): void {
-    this.list.update((list) => list.filter(({ events: [first] }) => first?.ev !== kind));
+    const isOld = ({ events: [first] }: Message) => first?.ev === kind;
+    if (this.list.get().some(isOld)) this.list.update((list) => list.filter((message) => !isOld(message)));
   }
 
   /** Three buttons are gone with it. That is not to be found out in the moment they are needed. */

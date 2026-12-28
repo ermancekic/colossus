@@ -630,11 +630,12 @@ export const gauges: {
         if (calls) return 'Then hold on (X), and do not stop.';
         if (lies)
           return `It cannot get up yet. ${holds ? 'Feed it (F), and scratch it (S).' : 'Hold on (X), and feed it (F).'}`;
-        if (!out) return tears ? `Walk (E)! They tear away in ${tears}.` : 'Walk on (E)!';
+        const tearing = tears === '0:00' ? 'They tear away now.' : `They tear away in ${tears}.`;
+        if (!out) return tears ? `Walk (E)! ${tearing}` : 'Walk on (E)!';
         const way = `Out of the wood in ${out}.`;
         if (!holds) return `Hold on (X), and do not stop. ${way}`;
         if (drops) return `Slow down (E), or it drops on the way. ${way}`;
-        if (tears) return `We are too slow. They tear away in ${tears}.`;
+        if (tears) return `We are too slow. ${tearing}`;
         return loose > 0
           ? `Nobody is left to hold ${loose === 1 ? 'the last one' : 'the others'}. ${way}`
           : `Good. Do not stop. ${way}`;
