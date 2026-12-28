@@ -219,7 +219,7 @@ pub static LANDS: [LandSpec; Biome::ALL.len()] = [
         steep: (120, 220),
         richness: [(0, 1), (0, 0), (2, 3), (0, 1)],
         sites: WOODLAND,
-        gap: (380, 560),
+        gap: (280, 440),
         // Nobody camps in the water.
         travellers: 0,
         camps: (0, 0),

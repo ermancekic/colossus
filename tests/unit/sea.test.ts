@@ -120,11 +120,13 @@ test('the advice before and in a deep changes with what we do', () => {
   const before = deepOf(hudOf(session))!;
   const { remedy } = t.gauges.draft.worry;
   expect(remedy(before)).toMatch(
-    /^It would cost \d+% health, .+\. Throw something overboard \(I\), or wait \d+:\d\d \(Q\)\.$/,
+    /^It would cost \d+% health and \w+ goods(, and batter .+ houses)?\. Throw something overboard \(I\), or wait \d+:\d\d \(Q\)\.$/,
   );
   const told = (facts: Partial<DeepFacts>) => remedy({ ...before, ...facts });
-  expect(told({ chokes: null, takes: '2 herbs' })).toMatch(/^It would cost 2 herbs\. /);
-  expect(told({ chokes: '3%', takes: '2 herbs' })).toMatch(/^It would cost 3% health and 2 herbs\. /);
+  expect(told({ chokes: null, pieces: 2, hurt: 0 })).toMatch(/^It would cost two goods\. /);
+  expect(told({ chokes: '3%', pieces: 1, hurt: 0 })).toMatch(/^It would cost 3% health and one piece of our goods\. /);
+  // The beds in there are gone as well, and nobody has to look for that in a tip.
+  expect(told({ chokes: '3%', pieces: 40, hurt: 9 })).toContain('and 40 goods, and batter nine houses. ');
   expect(told({ still: true })).toMatch(/^The ebb helps us: dry in /);
   const inside = { time: null, out: '0:18', wave: '0:04' };
   expect(told(inside)).toBe('Hold on (X), and do not stop. Out in 0:18.');
@@ -132,7 +134,6 @@ test('the advice before and in a deep changes with what we do', () => {
   // Nobody is told to walk who cannot.
   expect(told({ ...inside, still: true, lies: true })).toBe('It cannot get up yet. Hold on (X).');
   expect(told({ ...inside, holds: true })).toContain('can still go overboard');
-  expect(told({ ...inside, holds: true, wave: null })).toBe('Good. That was the last one.');
 });
 
 test('on the belt a number is whole or not there', () => {

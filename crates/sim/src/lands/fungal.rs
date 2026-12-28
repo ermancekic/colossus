@@ -9,7 +9,7 @@ use crate::api::{
 };
 use crate::climate::Climate;
 use crate::people::{Act, Resident};
-use crate::route::{Leg, Site};
+use crate::route::Site;
 use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -96,15 +96,9 @@ impl Sim {
         self.route.leg.biome.spec().gauge == Some(Gauge::Bloom) && self.to_edge() > 0
     }
 
-    /// Where the wood of this leg ends: at the end of the journey the valley begins right
-    /// behind its gate.
-    pub(crate) fn wood_ends(&self) -> i32 {
-        self.route.leg.end() - if self.route.last_leg() { GATE_BEFORE_END } else { 0 }
-    }
-
     /// Units until we are out of it.
     fn to_edge(&self) -> i32 {
-        self.wood_ends() - self.beast.x
+        self.route.land_ends() - self.beast.x
     }
 
     /// The edge calls somebody, or will before so many ticks have passed.
@@ -125,8 +119,8 @@ impl Sim {
 
     /// The same for a place in the world ahead.
     pub(crate) fn is_by_the_edge(&self, x: i32) -> bool {
-        let Some((leg, _)) = self.route.leg_at(x) else { return false };
-        leg.biome.spec().gauge == Some(Gauge::Bloom) && leg.end() - x <= EDGE_NEAR
+        let Some((leg, number)) = self.route.leg_at(x) else { return false };
+        leg.biome.spec().gauge == Some(Gauge::Bloom) && leg.land_ends(number) - x <= EDGE_NEAR
     }
 
     /// The beast has eaten of the red caps: its eyes are wide open, and it hears nobody.
@@ -150,6 +144,10 @@ impl Sim {
     pub(super) fn enter_fungal(&mut self) {
         let Fungal { dream, ida, .. } = self.lands.fungal;
         self.lands.fungal = Fungal { dream, ida, ..Fungal::default() };
+        // Whoever wants it again in the next wood says so again.
+        for house in &mut self.town.buildings {
+            house.grows = false;
+        }
     }
 
     pub(super) fn phase_fungal(&mut self) {
@@ -413,6 +411,12 @@ impl Sim {
         }
         for index in 0..self.people.len() {
             let Some(bloom) = self.people[index].bloom else { continue };
+            // Out here nothing calls anybody away any more, also if they are halfway down.
+            self.people[index].act = match self.people[index].act {
+                Act::Leave => Act::Stand { left: 0 },
+                Act::LeaveByRope { lift } => Act::Ascend { lift },
+                act => act,
+            };
             let left = match bloom.falls {
                 Some(left) => left,
                 None => self.rng.range(BLOOM_FALLS).cast_unsigned(),
@@ -616,28 +620,14 @@ impl Sim {
             .take(super::CAUSES_SHOWN)
             .collect();
         LandHud {
-            gauge: Gauge::Bloom,
             value: self.blooming().count() as i32,
             limit: self.holders() as i32,
             awake: self.wood_calls(),
-            trend: 0,
-            ticks: None,
             causes,
             over: !self.in_wood(),
-            still: false,
-            lull: None,
-            walker: None,
-            ringer: None,
-            shade: None,
-            out: None,
-            border: None,
-            cools: None,
-            light: None,
-            stirs: None,
-            tonight: 0,
             caps: Some(caps),
             edge: self.edge_hud(),
-            deep: None,
+            ..LandHud::quiet(Gauge::Bloom)
         }
     }
 
@@ -647,25 +637,11 @@ impl Sim {
     }
 
     /// Our roofs, and who has nothing better to do than to keep them clean.
-    pub(super) fn bloom_catch(&self, _: &Leg) -> Catch {
+    pub(crate) fn bloom_catch(&self) -> Catch {
         let roofs = self.town.buildings.iter().filter(|house| house.roofed()).count() as i32;
         let hands = self.people.iter().filter(|person| person.job.is_none() && !person.lies()).count() as i32;
-        Catch {
-            gauge: Gauge::Bloom,
-            amount: roofs,
-            causes: Vec::new(),
-            stops: 0,
-            ticks: 0,
-            rest: 0,
-            gain: 0,
-            hands: hands.cast_unsigned(),
-            suits: hands * ROOFS_PER_HAND >= roofs,
-        }
-    }
-
-    #[cfg(test)]
-    pub(crate) fn bloom_catch_for_test(&self) -> Catch {
-        self.bloom_catch(&self.route.leg)
+        let suits = hands * ROOFS_PER_HAND >= roofs;
+        Catch { amount: roofs, hands: hands.cast_unsigned(), suits, ..Catch::none(Gauge::Bloom) }
     }
 
     pub(crate) fn cap_info(&self, house: &Building) -> Option<CapInfo> {

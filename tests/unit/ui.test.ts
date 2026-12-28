@@ -7,6 +7,7 @@ import {
   type AlertCode,
   type BeastHud,
   type BuildingKind,
+  type BurnHud,
   type NextBed,
   type Hud,
   type Lull,
@@ -15,6 +16,7 @@ import {
 import { t, type AlertFacts } from '../../web/src/i18n';
 import { endsMoment, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
+import { burnWith, fuelOf } from '../../web/src/ui/play/BurnRoad';
 import { dueHint } from '../../web/src/ui/play/Hints';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
 import { toneOfLoad } from '../../web/src/ui/play/tables';
@@ -58,6 +60,11 @@ test('what was improved is called by its name, and is the first to be named when
   const fuel = { id: 1, kind: 'house' } as const;
   expect(t.burn.with({ ...fuel, name: null })).toBe('Burn the road: the House');
   expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain('Lowell’s Longhouse goes into the fire.');
+  // A very good chair burns before any house, and says so, too.
+  expect(fuelOf({ fuel, chair: true } as unknown as BurnHud)).toBe('chair');
+  expect(t.burn.with('chair')).toBe('Burn the road: the good chair');
+  expect(t.burn.again('chair')).toContain('L again, and the good chair goes into the fire.');
+  expect(burnWith('chair')).toEqual({ do: 'burn_road', building: null });
 });
 
 test('whoever loses a house with a name loses the sign as well', () => {
@@ -357,6 +364,7 @@ const DEEP: NonNullable<AlertFacts['deep']> = {
   time: '0:30',
   waits: '0:31',
   takes: '4 wood',
+  pieces: 4,
   hurt: 0,
   tears: null,
   chokes: '2%',

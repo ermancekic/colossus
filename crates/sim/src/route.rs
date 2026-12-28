@@ -77,6 +77,12 @@ impl Leg {
         self.start + self.length
     }
 
+    /// Where its land ends. `number`: of this leg. Behind the last one of a journey the
+    /// valley begins, and that right behind its gate.
+    pub fn land_ends(&self, number: u32) -> i32 {
+        self.end() - if number % LEGS == LEGS - 1 { GATE_BEFORE_END } else { 0 }
+    }
+
     /// Ticks the beast needs for it at the steady pace.
     pub fn ticks(&self) -> u32 {
         (self.length / self.climbs(PACE_SPEED[Pace::Steady.index()])).cast_unsigned()
@@ -681,6 +687,11 @@ impl Route {
         self.sites.retain(|site| site.x <= end);
         self.marks.retain(|mark| mark.x <= end);
         gone
+    }
+
+    /// Where the land around us ends. Whoever travels on still lies in the valley at first.
+    pub fn land_ends(&self) -> i32 {
+        self.leg.land_ends(self.index)
     }
 
     pub fn last_leg(&self) -> bool {

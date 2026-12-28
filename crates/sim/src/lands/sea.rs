@@ -9,7 +9,7 @@ use crate::api::{
 use crate::beast::share;
 use crate::climate::Climate;
 use crate::people::{Act, Resident};
-use crate::route::{Landmark, Leg, Site};
+use crate::route::{Landmark, Site};
 use crate::town::Building;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
@@ -27,7 +27,7 @@ pub struct Sea {
     /// Nobody keeps the light any more.
     pub dark: bool,
     /// Who sits in the basket of which Heron.
-    pub(super) baskets: Vec<(u32, Resident)>,
+    pub(crate) baskets: Vec<(u32, Resident)>,
 }
 
 /// Our way through a deep.
@@ -53,13 +53,6 @@ struct Surge {
     tears: Option<u32>,
 }
 
-#[cfg(test)]
-impl Sea {
-    pub(crate) fn catch_for_test(&mut self, heron: u32, person: Resident) {
-        self.baskets.push((heron, person));
-    }
-}
-
 impl Site {
     /// A single thing in the water, and no place of its own.
     pub(crate) fn drifts(&self) -> bool {
@@ -77,7 +70,7 @@ impl Building {
 impl Sim {
     /// Nothing but water where we are.
     pub(crate) fn at_sea(&self) -> bool {
-        self.route.leg.biome.spec().water
+        self.route.leg.biome.spec().water && self.beast.x < self.route.land_ends()
     }
 
     /// What the beast feels of a load, permille: the water carries some of it.
@@ -87,7 +80,8 @@ impl Sim {
 
     /// Whoever falls there gets wet instead of hurt.
     pub(crate) fn wet_at(&self, x: i32) -> bool {
-        self.route.land_at(x).is_some_and(|land| land.spec().water)
+        let valley = self.route.land_ends()..self.route.leg.end();
+        !valley.contains(&x) && self.route.land_at(x).is_some_and(|land| land.spec().water)
     }
 
     /// What is left of a speed on the ground where one has to row.
@@ -107,6 +101,10 @@ impl Sim {
 
     pub(super) fn phase_sea(&mut self) {
         if !self.at_sea() {
+            // Before the last gate the shore lies in the middle of the leg.
+            if self.route.leg.biome.spec().water {
+                self.herons_stay(true);
+            }
             return;
         }
         self.lands.sea.ebb += 1;
@@ -134,9 +132,15 @@ impl Sim {
         self.route.marks.iter().filter(ahead).min_by_key(|mark| mark.x)
     }
 
+    /// A deep lies between two places in the world.
+    pub(crate) fn wades_behind(&self, x: i32, end: i32) -> bool {
+        let there = |mark: &Landmark| mark.kind == MarkKind::Deep && (x..end).contains(&(mark.x - mark.half()));
+        self.route.marks.iter().any(there)
+    }
+
     /// We are in a deep, or as good as in it.
     pub(crate) fn nears_deep(&self) -> bool {
-        self.in_deep() || self.deep_ahead().is_some_and(|deep| deep.x - deep.half() - self.beast.x < DEEP_NEAR)
+        self.wades_within(DEEP_NEAR)
     }
 
     /// In a deep, or less than so many units before one.
@@ -287,8 +291,12 @@ impl Sim {
         self.events.push(Event::Swims { resident: person.id, name: person.name(), ticks: SWIM_TICKS });
     }
 
-    /// One more tick in the water. False once somebody has no strength left.
+    /// One more tick in the water. False once somebody has no strength left. Whoever gets
+    /// to the shore has ground under their feet.
     pub(crate) fn keeps_swimming(&self, person: &mut Resident) -> bool {
+        if person.swims > 0 && !self.wet_at(person.x) {
+            (person.swims, person.fallen) = (0, None);
+        }
         if person.swims > 0 {
             person.swims += 1;
         }
@@ -318,13 +326,15 @@ impl Sim {
     /// Ticks until the next wave, if we go on like this.
     pub(crate) fn next_wave(&self) -> Option<u32> {
         let crossing = self.lands.sea.crossing?;
+        // Whoever stands or dawdles gets one after the other.
         let again = WAVE_AGAIN - crossing.since.min(WAVE_AGAIN);
         if self.beast.speed == 0 {
             return Some(again);
         }
-        let way = WAVES_AT.get(crossing.waves as usize)?;
-        let place = crossing.x - DEEP_HALF + way * (2 * DEEP_HALF / 1_000);
-        Some(self.ticks_to(place).min(again))
+        let place = |way: &i32| crossing.x - DEEP_HALF + way * (2 * DEEP_HALF / 1_000);
+        let due = WAVES_AT.get(crossing.waves as usize).map(|way| self.ticks_to(place(way)));
+        let out = self.ticks_to(crossing.x + DEEP_HALF);
+        due.map(|ticks| ticks.min(again)).or((again < out).then_some(again))
     }
 
     /// 1: a little too heavy for what comes, 2: far too heavy, or in it and holding on,
@@ -350,7 +360,9 @@ impl Sim {
         let over = self.too_heavy(holds);
         let mut left = self.stores.clone();
         let (mut hurt, mut tears, mut chokes) = (0, None, 0);
-        for number in first..WAVES_AT.len() as u32 {
+        let next = self.next_wave();
+        let last = (WAVES_AT.len() as u32).max(first + u32::from(next.is_some()));
+        for number in first..last {
             let over = (self.load_with(left.amounts) - holds).max(0);
             let surge = self.surge(number, over, left.amounts);
             chokes += share(over, WAVE_CHOKES);
@@ -365,54 +377,29 @@ impl Sim {
             }
         }
         let takes = std::array::from_fn(|good| self.stores.amounts[good] - left.amounts[good]);
-        let waves = (WAVES_AT.len() as u32).saturating_sub(first);
-        let (next, waits) = (self.next_wave(), over.cast_unsigned() * EBB_TICKS);
+        let (waves, waits) = (last - first, over.cast_unsigned() * EBB_TICKS);
         Some(DeepHud { ticks, out, holds, over, takes, hurt, tears, chokes, waves, next, waits })
     }
 
     pub(super) fn draft_hud(&self) -> LandHud {
         let deep = self.deep_hud();
         LandHud {
-            gauge: Gauge::Draft,
             value: self.beast.load,
             limit: deep.as_ref().map_or(1_000, |deep| deep.holds),
             awake: self.in_deep(),
-            trend: 0,
             ticks: deep.as_ref().map(|deep| deep.ticks),
-            causes: Vec::new(),
             over: deep.is_none(),
-            still: false,
-            lull: None,
-            walker: None,
-            ringer: None,
-            shade: None,
-            out: None,
-            border: None,
-            cools: None,
-            light: None,
-            stirs: None,
-            tonight: 0,
-            caps: None,
-            edge: None,
             deep,
+            ..LandHud::quiet(Gauge::Draft)
         }
     }
 
     /// So much we are too heavy for the second of the two deeps of that leg, as we are now,
     /// and how long we would have to wait there.
-    pub(super) fn draft_catch(&self, _: &Leg) -> Catch {
+    pub(super) fn draft_catch(&self) -> Catch {
         let (least, most) = DEEP_HOLDS[DEEP_HOLDS.len() / 2];
         let over = self.too_heavy(i32::midpoint(least, most));
-        Catch {
-            gauge: Gauge::Draft,
-            amount: over,
-            causes: Vec::new(),
-            stops: 0,
-            ticks: over.cast_unsigned() * EBB_TICKS,
-            rest: 0,
-            gain: 0,
-            hands: 0,
-            suits: over == 0,
-        }
+        let ticks = over.cast_unsigned() * EBB_TICKS;
+        Catch { amount: over, ticks, suits: over == 0, ..Catch::none(Gauge::Draft) }
     }
 }

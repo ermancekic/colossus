@@ -54,6 +54,8 @@ pub const EDGE_LISTENS: u32 = 30;
 /// So far before it the Hosts still come: they climb slowly, sit down, and want to stay a
 /// while, and once the wood calls they go home.
 pub const HOSTS_NEED: i32 = 1_500_000;
+/// And so much earlier they set out, because something else may still ask for an answer then.
+pub const HOSTS_SLACK: i32 = 400_000;
 /// Ticks for which an arm around somebody is enough. After that one of them tears away
 /// every so many ticks.
 pub const EDGE_HOLDS: u32 = 220;

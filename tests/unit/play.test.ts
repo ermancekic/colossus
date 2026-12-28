@@ -90,6 +90,7 @@ const FREE: Hands = {
   working: false,
   parade: false,
   lesson: false,
+  moment: false,
 };
 
 test('what the picture tells comes before the cards, and what the city demands before the fork', () => {
@@ -101,6 +102,8 @@ test('what the picture tells comes before the cards, and what the city demands b
   // The whole city walks past: nothing lies on that, not even the words about it.
   expect(card({ parade: true, forkWaits: true })).toBeNull();
   expect(card({ working: true, forkWaits: true })).toBe('ending');
+  // What came of an encounter does not open between two waves.
+  expect(share({ ending: true, hint: true }, foldedOf({ ...FREE, moment: true }), null).card).toBeNull();
   expect(share({ fork: true, hint: true }, foldedOf({ ...FREE, working: true, forkWaits: true }), null)).toEqual({
     card: null,
     chips: ['fork'],
@@ -853,7 +856,7 @@ test('fire on the road is offered in one place only', () => {
     ({
       war: { ...PEACE.war, ...war },
       hounds: { ...PEACE.hounds, ...hounds },
-      deeds: { burn: { blocked: null, fuel: null, holds: 2, ...burn } },
+      deeds: { burn: { blocked: null, fuel: null, chair: false, holds: 2, ...burn } },
     }) as unknown as Hud;
   expect(fireAt(hud({ coming: RAID }), true)).toBe('card');
   // The card of the raid waits as a chip, or they come from ahead: then the warning has the button.

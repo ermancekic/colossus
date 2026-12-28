@@ -43,7 +43,7 @@ const SILENCE_MS = 2_000;
 const STALE_MS = 9_000;
 
 /** Whether somebody who is gone in this way is counted with the dead of an attack, or has only left us. */
-const FALLEN: Record<Loss, boolean> = {
+export const FALLEN: Record<Loss, boolean> = {
   shaken: true,
   left_behind: true,
   starved: true,

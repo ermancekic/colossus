@@ -65,18 +65,20 @@ export interface Hands {
   parade: boolean;
   /** A hint that has to be known before the city gets up, and could not be read yet. */
   lesson: boolean;
+  /** We are in a deep, or the wood calls some of us. */
+  moment: boolean;
 }
 
 /** What may only be a chip for now, because the player has the hands full or something else is being told. */
 export function foldedOf(hands: Hands): Claims {
-  const { low, placing, building, danger, forkFolded, speaking, reading, working, parade, lesson } = hands;
+  const { low, placing, building, danger, forkFolded, speaking, reading, working, parade, lesson, moment } = hands;
   return {
     tale: placing || building || (speaking && !reading),
     // On the road it would lie on the fight.
     fork: forkFolded || hands.forkWaits || placing || (low && (building || danger)) || speaking,
     // Nobody reads while there is danger.
-    ending: placing || building || danger || speaking || parade || lesson,
-    hint: placing || (low && building) || danger || speaking || parade || working,
+    ending: placing || building || danger || speaking || parade || lesson || moment,
+    hint: placing || (low && building) || danger || speaking || parade || working || moment,
   };
 }
 

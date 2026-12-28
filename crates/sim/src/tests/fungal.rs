@@ -286,6 +286,47 @@ fn beyond_the_border_it_falls_off_one_after_the_other_and_the_bill_comes() {
     }
 }
 
+#[test]
+fn beyond_the_border_nobody_goes_away_any_more_who_was_called() {
+    let mut sim = wood(395);
+    let ids = blooming(&mut sim, 3);
+    steady(&mut sim);
+    while !ids.iter().any(|id| sim.person(*id).is_some_and(|person| person.place == Place::Rope)) {
+        pass(&mut sim, 1);
+    }
+    let left = sim.people.len();
+    sim.route.leg.length = sim.beast.x - sim.route.leg.start;
+    (sim.route.leg, sim.route.before) = (Leg { biome: Biome::Meadow, ..sim.route.leg }, Some(Biome::Fungal));
+    let events = pass(&mut sim, 200);
+    assert_eq!((stayed(&events), sim.people.len()), (0, left));
+    assert!(sim.people.iter().all(|person| person.on_back()));
+}
+
+#[test]
+fn whoever_plans_to_visit_us_finds_the_time_for_it() {
+    let (mut planned, mut came) = (0, 0);
+    for luck in 0..40 {
+        let mut sim = wood(2_600);
+        sim.route.leg.start = sim.beast.x - 1_000;
+        sim.route.leg.length = 2_600_000;
+        for _ in 0..luck {
+            sim.rng.below(7);
+        }
+        (sim.war.planned_for, sim.route.index) = (u32::MAX, 5);
+        pass(&mut sim, 1);
+        // For a second one there is no time.
+        assert!(sim.war.plans.len() < 2);
+        planned += sim.war.plans.len();
+        while sim.beast.x < sim.route.leg.end() - 1_000_000 {
+            pass(&mut sim, 1);
+            // Whoever comes turns around at once, and nobody needs a breath after that.
+            came += usize::from(sim.war.coming.take().is_some());
+            sim.war.quiet = u32::MAX / 2;
+        }
+    }
+    assert!(planned > 25 && came == planned, "{came} of {planned} came");
+}
+
 // ----------------------------------------------------------------- edge
 
 /// Lets it come to the edge at the steady pace, holding on from the first call or not.
@@ -368,7 +409,48 @@ fn on_the_last_leg_the_wood_ends_at_the_gate_and_calls_before_it() {
         events.extend(pass(&mut sim, 1));
     }
     assert_eq!((count(&events, |event| matches!(event, Event::WoodCalls { .. })), stayed(&events)), (1, 3));
-    assert!(land(&sim).over && !sim.wood_calls());
+    assert!(sim.hud().land.is_none_or(|land| land.over) && !sim.wood_calls());
+}
+
+#[test]
+fn nobody_is_called_in_the_valley_and_the_winter_makes_everybody_well() {
+    let mut sim = wood(1_300);
+    (sim.route.index, sim.route.next, sim.war.planned_for) = (LEGS - 1, None, LEGS - 1);
+    let ids = blooming(&mut sim, 3);
+    steady(&mut sim);
+    while sim.outcome().is_none() {
+        if pass(&mut sim, 1).iter().any(|event| matches!(event, Event::WoodCalls { .. })) {
+            sim.apply(&Command::Brace { on: true }).unwrap();
+        }
+    }
+    // One at least is still in bloom when we get there, and something grows on a roof.
+    let _ = sim.make_bloom(ids[0], BloomSource::Cap);
+    let house = tent(&sim);
+    cap_on(&mut sim, house, CAP_BURSTS - 5);
+    sim.apply(&Command::TravelOn).unwrap();
+    assert!(sim.blooming().next().is_none() && sim.town.buildings.iter().all(|house| house.cap == 0));
+    steady(&mut sim);
+    let mut events = Vec::new();
+    while sim.route.leg.biome == Biome::Fungal {
+        assert!(!sim.in_wood() && sim.hud().land.is_none());
+        events.extend(run(&mut sim, 1));
+    }
+    let wood = |event: &Event| matches!(event, Event::WoodCalls { .. } | Event::BloomFalls { .. });
+    assert_eq!(count(&events, wood), 0);
+    assert!(sim.people.iter().all(|person| person.fed > FULL / 2 && person.rest > FULL / 2));
+}
+
+#[test]
+fn what_may_grow_in_one_wood_is_asked_again_in_the_next() {
+    let mut sim = wood(20);
+    let house = tent(&sim);
+    sim.apply(&Command::LetGrow { building: house, on: true }).unwrap();
+    sim.route.next = Some(Leg { biome: Biome::Meadow, start: sim.route.leg.end(), ..sim.route.leg });
+    while sim.route.leg.biome == Biome::Fungal {
+        pass(&mut sim, 1);
+    }
+    pass(&mut sim, 1);
+    assert!(sim.town.buildings.iter().all(|house| !house.grows));
 }
 
 #[test]
@@ -620,7 +702,7 @@ fn whoever_of_ours_lies_there_for_too_long_gets_up_and_smiles() {
 #[test]
 fn the_fork_counts_our_roofs_and_our_free_hands() {
     let sim = wood(90_000);
-    let catch = sim.bloom_catch_for_test();
+    let catch = sim.bloom_catch();
     let roofs = sim.town.buildings.iter().filter(|house| house.roofed()).count() as i32;
     let hands = sim.people.iter().filter(|person| person.job.is_none()).count() as u32;
     assert_eq!((catch.amount, catch.hands), (roofs, hands));

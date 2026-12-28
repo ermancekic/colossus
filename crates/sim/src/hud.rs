@@ -320,7 +320,7 @@ impl Sim {
             idle: count(|person| person.job.is_none()),
             on_ground: count(|person| !person.on_back()),
             spirit: self.spirit(),
-            hungry: count(|person| person.fed < TOO_HUNGRY),
+            hungry: count(|person| person.fed < TOO_HUNGRY && !person.blooms()),
             starving: count(|person| person.fed == 0 && !person.blooms()),
             swims: self.swims_for(),
             taken: self.in_baskets(),

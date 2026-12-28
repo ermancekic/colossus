@@ -5,7 +5,7 @@ import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { beyond } from '../../web/src/world/edge-marks';
 import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind, type Place } from '../../web/src/generated/types';
-import { borderNear } from '../../web/src/world/land/border';
+import { borderNear, landEnds } from '../../web/src/world/land/border';
 import { LANDS } from '../../web/src/world/land/lands';
 import { gateBefore, goalOf } from '../../web/src/world/land/valley';
 import { chillOf } from '../../web/src/world/light/chill';
@@ -97,6 +97,8 @@ describe('the border between two landscapes', () => {
     expect(goal).toBe(9000);
     const { here, ahead, at } = borderNear(last, 8600, goal);
     expect([here, ahead]).toEqual([ruins, meadow]);
+    // The water ends there as well.
+    expect([landEnds(9000, goal), landEnds(7000, goal), landEnds(9000, null)]).toEqual([at, 7000, 9000]);
     expect(Math.abs(at - gateBefore(9000))).toBeLessThan(60);
     // The one who travels on has another goal at once, but nothing changes under the feet of the beast.
     last[Head.GoalX] = 17_000_000;

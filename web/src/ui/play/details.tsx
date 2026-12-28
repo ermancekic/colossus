@@ -413,7 +413,7 @@ function ResidentDetail({ info }: { info: ResidentInfo }) {
   );
 }
 
-/** How bad it is, from whom they have it, and how it goes on. */
+/** Where it comes from, who holds them, and when it is over. */
 function InBloom({ bloom: { source, falls_in, held_by } }: { bloom: BloomInfo }) {
   const words = t.gauges.bloom.person;
   const lines = [
@@ -431,6 +431,7 @@ function InBloom({ bloom: { source, falls_in, held_by } }: { bloom: BloomInfo })
   );
 }
 
+/** How bad it is, from whom they have it, and how it goes on. */
 function Fever({ ill }: { ill: IllInfo }) {
   const { person } = t.fever;
   return (

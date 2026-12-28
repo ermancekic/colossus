@@ -153,6 +153,9 @@ const called = ({ kind, name }: House) => (name ? `${name}’s ${improved[kind]!
 /** The same within a sentence, and at its beginning. */
 const theHouse = (house: House) => (house.name ? called(house) : `the ${called(house)}`);
 const TheHouse = (house: House) => (house.name ? called(house) : `The ${called(house)}`);
+/** What burns behind us where there is no wood. */
+type Fuel = House | 'chair';
+const theFuel = (fuel: Fuel) => (fuel === 'chair' ? 'the good chair' : theHouse(fuel));
 
 const jobs = {
   gatherer: { task: 'Gatherer', plural: 'Gatherers' },
@@ -1000,10 +1003,11 @@ export const t = {
   burn: {
     name: 'Burn the road',
     /** Where there is no wood left. */
-    with: (house: House) => `Burn the road: ${theHouse(house)}`,
-    instead: (house: House) => `There is no wood for it. ${TheHouse(house)} goes into the fire.`,
+    with: (fuel: Fuel) => `Burn the road: ${theFuel(fuel)}`,
+    fuel: (fuel: Fuel) => (fuel === 'chair' ? 'Good chair' : called(fuel)),
+    instead: (fuel: Fuel) => `There is no wood for it. ${capital(theFuel(fuel))} goes into the fire.`,
     /** The key asks first. */
-    again: (house: House) => `There is no wood for it. L again, and ${theHouse(house)} goes into the fire.`,
+    again: (fuel: Fuel) => `There is no wood for it. L again, and ${theFuel(fuel)} goes into the fire.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
     wet: 'In the rain the Frost does not shy back as far.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,

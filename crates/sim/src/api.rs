@@ -64,7 +64,7 @@ kinds! {
     /// walk. `Breaking`: gatherers at wood and stone. `Growling`: a crimson or a
     /// goaded beast. `Ringing`: the bell of the Ringer. `Rain`: what it swallows of
     /// all the others. `Shade`: of the ribs. `FrostNear`: its clouds are a shade, too.
-    /// `Resting`: while the beast stands our roofs sprout twice as fast. `Ripe`: caps on
+    /// `Resting`: while the beast stands our roofs sprout much faster. `Ripe`: caps on
     /// them that nobody has cut. `Hosts`: among us. `Dead`: ours, who will get up again.
     LandCause {
         Pace, Drum, Building, Creaking, Breaking, Fighting, Growling, Ringing, Rain,
@@ -1121,6 +1121,8 @@ border! {
         /// In real need, when there is not enough wood: the building that could go
         /// into the fire instead. Its id has to come with the command.
         pub fuel: Option<BurnFuel>,
+        /// There is not enough wood, and before any building a very good chair goes into it.
+        pub chair: bool,
     }
 }
 

@@ -273,6 +273,8 @@ impl Sim {
                 Encounter::LazarHouse => self.coughing().next().is_some(),
                 // Only those whom we have buried ourselves.
                 Encounter::SomebodyWeKnow => self.about(kind).is_some(),
+                // What the sea gives back for it helps in the next deep.
+                Encounter::EverythingTheyHad => self.wades_behind(x, leg.end()),
                 _ => true,
             }
             && self.can_answer(kind)

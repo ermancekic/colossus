@@ -28,10 +28,12 @@ export function deepOf(
   if (!deep) return null;
   const { span, goods } = t.format;
   return {
-    over: deep.over,
+    // Nobody is nothing at all too heavy.
+    over: deep.over === 0 ? 0 : Math.max(deep.over, 10),
     time: deep.ticks > 0 ? span(deep.ticks) : null,
     waits: span(deep.waits),
     takes: deep.takes.some((amount) => amount > 0) ? goods(deep.takes, t.goods) : '',
+    pieces: deep.takes.reduce((sum, amount) => sum + amount, 0),
     hurt: deep.hurt,
     tears: deep.tears === null ? null : nameOf(deep.tears),
     chokes: deep.chokes < TELLS ? null : t.format.percent(deep.chokes),

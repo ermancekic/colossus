@@ -6,6 +6,7 @@ use crate::foes::Foe;
 use crate::names;
 use crate::people::{Act, Resident};
 use crate::raids::Raid;
+use crate::route::Landmark;
 
 fn game(seed: u32) -> Sim {
     let mut sim = Sim::new(&NewGame { seed: format!("tale {seed}"), beast_name: "Shaggs".into(), known: vec![] });
@@ -984,11 +985,19 @@ fn every_encounter_comes_up_in_each_of_its_lands() {
                 bury_one(&mut sim);
             }
             (sim.route.leg.biome, sim.route.index, sim.red.stage) = (*land, omen.leg, omen.red.0);
-            // With room for the stag.
+            // With room for the stag, and a deep that is still ahead.
             sim.route.leg.length += STAG_ROOM;
+            sim.route.marks = vec![Landmark::new(MarkKind::Deep, sim.route.leg.end() - 400_000)];
             with_sick(&mut sim, *kind);
             sim.place_wayside();
             assert_eq!(sim.tales.wayside.map(|wayside| wayside.kind), Some(*kind), "{kind:?} in {land:?}");
+            if *kind == Encounter::EverythingTheyHad {
+                // Behind the last deep nothing is left that the sea could give back.
+                sim.route.marks.clear();
+                sim.tales = Tales::new(0, &others);
+                sim.place_wayside();
+                assert_ne!(sim.tales.wayside.map(|wayside| wayside.kind), Some(*kind));
+            }
         }
     }
 }

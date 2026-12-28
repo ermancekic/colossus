@@ -216,8 +216,8 @@ export const tales: Record<Encounter, Tale> = {
   keeps_the_light: {
     title: 'Somebody Keeps the Light',
     text: () =>
-      'A lighthouse stands in the water up to its door. A girl of nine keeps the lamp. Her father went to look for the others and told her not to let it go out. That was when her hair was short. She has oil for two more nights, and asks what time it is.',
-    choices: ['Bring her wood', 'Take her along', 'Walk on'],
+      'A lighthouse stands in the water up to its door. A child of nine keeps the lamp. The father went to look for the others and said not to let it go out. The child’s hair was short then, and now it is long. There is oil for two more nights, and the child asks what time it is.',
+    choices: ['Bring wood', 'Take the child along', 'Walk on'],
   },
   it_passes: {
     title: 'It Passes',
@@ -461,7 +461,7 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   light_fed: () =>
     'We stacked the wood under the stairs. She counted it twice and wrote the number on the wall, below all the others.',
   light_taken: ({ joined }) =>
-    `${all(joined)} blew out the lamp herself, and then stood there for a while with her hand on the glass. She says she is used to staying awake.`,
+    `${all(joined)} blew out the lamp alone, and then stood there for a while, with one hand on the glass. “I am used to staying awake,” said the child.`,
   light_passed: () => 'The light followed us for a long time, one sweep after the other.',
 
   great_hushed: () =>
@@ -583,9 +583,9 @@ export const deedsOfTheRoad: Record<Ending, string> = {
   chair_taken: 'We carried a chair that was heavier than all of us.',
   chair_left: 'We talked an old woman out of her chair.',
   chair_passed: 'We passed a raft with a very good chair.',
-  light_fed: 'We brought wood to a girl who keeps a light.',
-  light_taken: 'We took a girl along, and her light went out.',
-  light_passed: 'We passed a girl who keeps a light.',
+  light_fed: 'We brought wood to a child who keeps a light.',
+  light_taken: 'We took a child along, and the light went out.',
+  light_passed: 'We passed a child who keeps a light.',
   great_hushed: 'We put out our lamps for something large.',
   great_carried: 'We blew the horn, and something large gave us a ride.',
   great_rose: 'We blew the horn, and something large came to look.',

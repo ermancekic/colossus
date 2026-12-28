@@ -60,7 +60,7 @@ impl Sim {
     /// Nothing threatens us, nothing asks for an answer, and most of us have eaten.
     fn at_ease(&self) -> bool {
         let upset = matches!(self.beast.motion, BeastMotion::Bristling | BeastMotion::Shaking);
-        let starving = self.people.iter().filter(|person| person.fed == 0).count();
+        let starving = self.people.iter().filter(|person| person.fed == 0 && !person.blooms()).count();
         let hungry = starving * CIRCLE_STARVES > self.people.len();
         let busy = upset || hungry || self.in_danger() || self.tales.asks() || self.storms();
         !busy && self.sky_may_speak() && self.route.frost == FrostStage::Far && self.people.len() > 1

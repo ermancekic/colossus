@@ -79,7 +79,7 @@ struct Crossing {
 impl Sim {
     /// Where we are nothing counts but the sun.
     pub(super) fn swelters(&self) -> bool {
-        self.route.leg.biome.spec().gauge == Some(Gauge::Heat)
+        self.route.leg.biome.spec().gauge == Some(Gauge::Heat) && self.beast.x < self.route.land_ends()
     }
 
     /// The ribs at a place in the world.
@@ -463,10 +463,9 @@ impl Sim {
         Some(self.reaches(mark.x - mark.half(), self.known_sleepers(mark)))
     }
 
-    /// The next land, or the gate at which the beast stops.
+    /// The next land, or the valley.
     fn end_of_dunes(&self) -> ShadeHud {
-        let gate = if self.route.last_leg() { GOAL_STOP } else { 0 };
-        self.reaches((self.route.leg.end() - gate).max(self.beast.x), None)
+        self.reaches(self.route.land_ends(), None)
     }
 
     fn reaches(&self, x: i32, sleepers: Option<u32>) -> ShadeHud {
@@ -495,7 +494,6 @@ impl Sim {
         causes.truncate(super::CAUSES_SHOWN);
         let shade = self.next_shade().filter(|_| self.swelters());
         LandHud {
-            gauge: Gauge::Heat,
             value: heat / 1_000,
             limit: if awake { HEAT_RISES } else { FULL } / 1_000,
             awake,
@@ -509,10 +507,6 @@ impl Sim {
             },
             causes,
             over,
-            still: false,
-            lull: None,
-            walker: None,
-            ringer: None,
             border: (self.swelters() && shade.is_none()).then(|| self.end_of_dunes()),
             shade,
             cools: (now.pace.is_none() && heat >= 1_000 && heating < 0)
@@ -523,9 +517,7 @@ impl Sim {
                 .map(|mark| ((mark.x + mark.half() - self.beast.x) / self.stride_ahead().1).cast_unsigned()),
             stirs: self.they_stir_in(),
             tonight: self.dry_tonight(),
-            caps: None,
-            edge: None,
-            deep: None,
+            ..LandHud::quiet(Gauge::Heat)
         }
     }
 
@@ -551,15 +543,13 @@ impl Sim {
         let more = ((then.lacks - room).max(0) / RECOVERY).cast_unsigned();
         let stops = then.stops.max(more.min(1));
         Catch {
-            gauge: Gauge::Heat,
             amount: then.highest.min(FULL) / 1_000,
-            causes: Vec::new(),
             stops,
             ticks: then.stands + more,
             rest,
             gain: self.route.frost_ticks(leg.biome.spec().delay),
-            hands: 0,
             suits: stops == 0 && rest == 0,
+            ..Catch::none(Gauge::Heat)
         }
     }
 

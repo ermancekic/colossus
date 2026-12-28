@@ -16,6 +16,7 @@ import { Belt } from './Belt';
 import { BigWords } from './BigWords';
 import { Bristling } from './Bristling';
 import { BuildBar } from './BuildBar';
+import { burnWith, fuelOf } from './BurnRoad';
 import { Tempo } from './caution';
 import { Chips } from './Chips';
 import { inDanger } from './danger';
@@ -45,8 +46,10 @@ import {
   type Claims,
 } from './slot';
 import { StoresCard } from './StoresCard';
+import { isWading } from './tide';
 import { Time } from './Time';
 import { Blows, comingOf, Coming, Fight, fireAt, isFight, isUnfought, roomForFight } from './War';
+import { isCalled } from './wood';
 
 interface PlayProps {
   session: GameSession;
@@ -171,6 +174,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const [reading, setReading] = useState(false);
   const lesson = hint !== null && isLesson(hint) && readHint !== hint;
   const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson));
+  const moment = useSelect(session.hud, (hud) => isWading(hud) || isCalled(hud));
   const folded = foldedOf({
     low,
     placing,
@@ -183,6 +187,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     working,
     parade,
     lesson,
+    moment,
   });
   /** An encounter and what the player looks at share the right edge. Whatever was opened last has it. */
   const looking = !low && (selected || detail !== null);
@@ -263,9 +268,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     if (placing || building) return () => void (built.current = performance.now());
   }, [placing, building]);
   const burn = () => {
-    const { fuel } = session.hud.get().deeds.burn;
-    if (fuel && !messages.means(`burn ${fuel.id}`, t.burn.again(fuel))) return;
-    if (game.act({ do: 'burn_road', building: fuel?.id ?? null })) messages.forgetAnswer();
+    const { burn } = session.hud.get().deeds;
+    const fuel = burn.wait === 0 ? fuelOf(burn) : null;
+    if (fuel && !messages.means(`burn ${fuel === 'chair' ? fuel : fuel.id}`, t.burn.again(fuel))) return;
+    if (game.act(burnWith(fuel))) messages.forgetAnswer();
   };
   /** The sign on the belt brings the card, or says why there is none. */
   const askTale = () => {

@@ -8,6 +8,7 @@ import { tide } from '../../assets/manifest';
 import { Head, MARKSLOT_STRIDE, MarkSlot } from '../../generated/layout';
 import { BIOME, MARK_KIND } from '../../generated/types';
 import { onGround, type Camera } from '../camera';
+import { landEnds } from '../land/border';
 import { DITHER } from '../land/paint';
 import { lerp, smoothstep } from '../math';
 import { pixelMesh, writeFrame, type PixelMesh } from '../pixels';
@@ -215,9 +216,8 @@ export class Water {
     feet: readonly number[],
     calm: boolean,
   ): void {
-    const { current } = moment.frame;
     this.#clock += moment.dt / 1000;
-    this.#shores(current, moment.beastX);
+    this.#shores(moment);
     const shown = this.level > 0 && this.#from < camera.right && this.#to > camera.left;
     this.view.visible = shown;
     this.#roll(moment);
@@ -252,8 +252,9 @@ export class Water {
   #ahead = 0;
 
   /** From where to where there is water, and how high it comes up. */
-  #shores(current: Int32Array, beastX: number): void {
-    const [start, end] = [current[Head.LegStart]! / 1000 - beastX, current[Head.LegEnd]! / 1000 - beastX];
+  #shores({ frame: { current }, beastX, goal }: Moment): void {
+    const shore = (slot: number) => landEnds(current[slot]! / 1000, goal) - beastX;
+    const [start, end] = [shore(Head.LegStart), shore(Head.LegEnd)];
     const at = (slot: number) => current[slot] === SEA;
     this.#from = at(Head.Biome) ? start : at(Head.NextBiome) ? end : -Infinity;
     this.#to = at(Head.Biome) ? end : at(Head.PrevBiome) && !at(Head.NextBiome) ? start : Infinity;

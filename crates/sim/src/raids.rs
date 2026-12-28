@@ -170,7 +170,8 @@ impl Sim {
         }
         let gauge = leg.biome.spec().gauge;
         // In the wood they need some time with us before it calls.
-        let latest = if gauge == Some(Gauge::Bloom) { self.wood_ends() - HOSTS_NEED } else { leg.end() };
+        let latest =
+            if gauge == Some(Gauge::Bloom) { self.route.land_ends() - HOSTS_NEED - HOSTS_SLACK } else { leg.end() };
         let at = |part: i32| latest.min(leg.start + share(leg.length, part));
         let hunts = missed || index == self.war.wyrm_leg;
         // It does not dig where the sea would run in behind it.
@@ -180,7 +181,11 @@ impl Sim {
         }
         let wyrm = hunts && !water;
         let roams = raiders.roam();
-        let twice = roams && !wyrm && self.rng.chance(SECOND_RAID[stage]);
+        // In both shallows of the sea somebody waits, more of them in the second. In the wood
+        // there is only time for one visit.
+        let often = gauge != Some(Gauge::Bloom) && (water || self.rng.chance(SECOND_RAID[stage]));
+        let twice = roams && !wyrm && often;
+        let (one, other) = if water { (SECOND_DANGER, 1_000) } else { (1_000, SECOND_DANGER) };
         // Everybody gets to know a band in the first half of a journey.
         let due = stage >= BAND_BY && !self.war.reavers;
         let first = if twice || wyrm || due { FIRST_RAID } else { ONLY_RAID };
@@ -192,12 +197,13 @@ impl Sim {
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
             // At sea the shallows between two deeps are the place for it.
             let x = self.route.behind_deep(last && !twice).unwrap_or(at(place));
+            let danger = if twice { share(danger, one) } else { danger };
             self.war.plans.push(Plan { x, danger, wyrm: false, scout });
         }
         if twice || wyrm {
             let place = self.rng.range(LATE_RAID);
             let x = self.route.behind_deep(true).unwrap_or(at(place));
-            self.war.plans.push(Plan { x, danger: share(danger, SECOND_DANGER), wyrm, scout: false });
+            self.war.plans.push(Plan { x, danger: share(danger, other), wyrm, scout: false });
         }
     }
 

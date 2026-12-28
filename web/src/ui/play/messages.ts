@@ -1,12 +1,13 @@
 import { afterRunning } from '../../game/countdown';
 import { Observable } from '../../game/observable';
-import type { Aftermath, AlertCode, Event, Gauge, Hud, Loss, Reject } from '../../generated/types';
+import type { Aftermath, AlertCode, Event, Gauge, Hud, Reject } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import type { IconName } from '../parts/Sprite';
 import { inDanger } from './danger';
 import { WARNS } from './Land';
+import { FALLEN } from './sky';
 import type { Worry } from './worries';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'urgent';
@@ -432,11 +433,8 @@ export class Messages {
   }
 }
 
-/** Whoever leaves us alive. */
-const ALIVE: ReadonlySet<Loss> = new Set<Loss>(['gave_up', 'stayed', 'nursed', 'went_alone', 'taken']);
-
 const iconOf = (event: Event, { icon }: Look): IconName =>
-  event.ev === 'person_lost' && ALIVE.has(event.loss) ? 'people' : icon;
+  event.ev === 'person_lost' && !FALLEN[event.loss] ? 'people' : icon;
 
 function toneOf(event: Event, { tone }: Look): Tone {
   // One that has passed below us, or a deep that has let us pass.

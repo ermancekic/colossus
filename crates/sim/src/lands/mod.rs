@@ -41,6 +41,43 @@ pub struct Lands {
     pub sea: Sea,
 }
 
+impl LandHud {
+    /// Nothing is the matter. What a land has to say about itself it says on top of this.
+    fn quiet(gauge: Gauge) -> Self {
+        LandHud {
+            gauge,
+            value: 0,
+            limit: 0,
+            awake: false,
+            trend: 0,
+            ticks: None,
+            causes: Vec::new(),
+            over: false,
+            still: false,
+            lull: None,
+            walker: None,
+            ringer: None,
+            shade: None,
+            out: None,
+            border: None,
+            cools: None,
+            light: None,
+            stirs: None,
+            tonight: 0,
+            caps: None,
+            edge: None,
+            deep: None,
+        }
+    }
+}
+
+impl Catch {
+    /// The same before we go in.
+    fn none(gauge: Gauge) -> Self {
+        Catch { gauge, amount: 0, causes: Vec::new(), stops: 0, ticks: 0, rest: 0, gain: 0, hands: 0, suits: true }
+    }
+}
+
 impl Sim {
     /// Every land has its turn, wherever we are: what it leaves in us goes on
     /// beyond its border.
@@ -110,14 +147,14 @@ impl Sim {
         }
         match self.route.leg.biome.spec().gauge {
             Some(Gauge::Stir) => (!self.is_out()).then(|| self.stir_hud()),
-            Some(Gauge::Heat) => Some(self.heat_hud()),
-            Some(Gauge::Bloom) => Some(self.bloom_hud()),
-            Some(Gauge::Draft) => Some(self.draft_hud()),
+            Some(Gauge::Heat) if self.swelters() => Some(self.heat_hud()),
+            Some(Gauge::Bloom) if self.in_wood() => Some(self.bloom_hud()),
+            Some(Gauge::Draft) if self.at_sea() => Some(self.draft_hud()),
             // Beyond the wood it takes a while to fall off.
-            None if self.wood_lingers() => Some(self.bloom_hud()),
+            _ if self.wood_lingers() => Some(self.bloom_hud()),
             // Beyond the dunes it takes us a while to cool down, and whoever has climbed up
             // comes along.
-            None => (self.lands.desert.heat > 0 || self.dry_are_up()).then(|| self.heat_hud()),
+            _ => (self.lands.desert.heat > 0 || self.dry_are_up()).then(|| self.heat_hud()),
         }
     }
 
@@ -139,8 +176,8 @@ impl Sim {
         match leg.biome.spec().gauge? {
             Gauge::Stir => Some(self.stir_catch(leg)),
             Gauge::Heat => Some(self.heat_catch(leg)),
-            Gauge::Bloom => Some(self.bloom_catch(leg)),
-            Gauge::Draft => Some(self.draft_catch(leg)),
+            Gauge::Bloom => Some(self.bloom_catch()),
+            Gauge::Draft => Some(self.draft_catch()),
         }
     }
 }

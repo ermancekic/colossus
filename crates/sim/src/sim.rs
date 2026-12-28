@@ -278,6 +278,7 @@ impl Sim {
         }
         self.end_war(kind);
         if kind.arrived() {
+            self.come_ashore();
             self.leave_land(self.route.leg.biome, self.route.index + 1);
             self.wait_for_spring();
         }
@@ -388,6 +389,10 @@ impl Sim {
         }
         for person in &mut self.people {
             (person.fed, person.rest, person.life, person.starving) = (FULL, FULL, FULL, 0);
+            person.bloom = None;
+        }
+        for house in &mut self.town.buildings {
+            house.cap = 0;
         }
         let beast = &mut self.beast;
         (beast.satiety, beast.stamina) = (FULL, FULL);

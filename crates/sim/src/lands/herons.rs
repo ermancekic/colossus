@@ -30,13 +30,14 @@ impl Sim {
     /// As far out as this, but not on the shore.
     pub(crate) fn in_the_water(&self, x: i32) -> i32 {
         let leg = self.route.leg;
-        if self.wet_at(x) || !leg.biome.spec().water { x } else { x.clamp(leg.start, leg.end() - 1_000) }
+        if self.wet_at(x) || !leg.biome.spec().water { x } else { x.clamp(leg.start, self.route.land_ends() - 1_000) }
     }
 
     /// There is some way for them to walk beside us before the next deep or the shore.
     pub(crate) fn room_to_wade(&self) -> bool {
         let leg = self.route.leg;
-        let ends = self.deep_ahead().map_or(leg.end(), |deep| leg.end().min(deep.x - deep.half()));
+        let shore = self.route.land_ends();
+        let ends = self.deep_ahead().map_or(shore, |deep| shore.min(deep.x - deep.half()));
         !leg.biome.spec().water || !self.in_deep() && ends - self.beast.x >= HERONS_NEED
     }
 
@@ -169,6 +170,12 @@ impl Sim {
 
     /// From the height of the masts into the water.
     fn falls_out(&mut self, mut person: Resident, x: i32) {
+        // On the shore it is set down, for it is high up there.
+        if !self.wet_at(x) {
+            (person.place, person.x, person.h, person.level, person.act) = (Place::Ground, x, 0, 0, Act::Home);
+            self.people.push(person);
+            return;
+        }
         (person.place, person.x, person.h, person.level) = (Place::Air, x, HERON_HEIGHT, 0);
         (person.act, person.doing) = (Act::Fall { vx: self.beast.speed, vy: 0 }, Doing::Fall);
         person.fallen = Some(Loss::Drowned);
@@ -200,6 +207,19 @@ impl Sim {
     pub(crate) fn in_baskets(&self) -> Vec<Person> {
         let all = self.lands.sea.baskets.iter();
         all.map(|(_, person)| Person { id: person.id, name: person.name() }).collect()
+    }
+
+    /// At the end of the journey everybody stands on dry land, whether they have been swimming
+    /// or in a basket until now.
+    pub(crate) fn come_ashore(&mut self) {
+        let baskets = std::mem::take(&mut self.lands.sea.baskets);
+        for (_, mut person) in baskets {
+            (person.place, person.x, person.act) = (Place::Ground, self.beast.x, Act::Home);
+            self.people.push(person);
+        }
+        for person in self.people.iter_mut().filter(|person| person.swims > 0) {
+            (person.swims, person.fallen) = (0, None);
+        }
     }
 
     /// Nobody is here any more, and nobody sits in a basket who could still come back.

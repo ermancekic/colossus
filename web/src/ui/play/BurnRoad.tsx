@@ -1,4 +1,4 @@
-import type { BurnHud } from '../../generated/types';
+import type { BurnFuel, BurnHud } from '../../generated/types';
 import { GOODS, t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
@@ -14,12 +14,18 @@ export function useBurn() {
     gain: burn.gain,
     holds: burn.holds,
     wait: Math.ceil(burn.wait / 10) * 10,
-    /** What goes into the fire where there is no wood left. */
-    fuel: burn.fuel,
+    fuel: fuelOf(burn),
     ready: canBurn(burn),
     wet: sky.weather?.kind === 'rain' && sky.weather.power > 0,
   }));
 }
+
+/** What goes into the fire where there is no wood left: a very good chair, or else one of our houses. */
+export const fuelOf = ({ chair, fuel }: BurnHud): BurnFuel | 'chair' | null => (chair ? 'chair' : fuel);
+
+/** The command for it. */
+export const burnWith = (fuel: BurnFuel | 'chair' | null) =>
+  ({ do: 'burn_road', building: fuel === null || fuel === 'chair' ? null : fuel.id }) as const;
 
 /** With wood, or in real need with one of our houses. */
 export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null || fuel !== null;
@@ -27,7 +33,7 @@ export const canBurn = ({ blocked, fuel }: BurnHud): boolean => blocked === null
 /**
  * The last thing that helps when food, strength and lead all go down together:
  * the button with price and gain in one line. Without wood the price is a
- * house, and the button says which one. `narrow`: only the tip names the key.
+ * house or a chair, and the button says which one. `narrow`: only the tip names the key.
  */
 export function BurnRoad({ narrow }: { narrow?: boolean }) {
   const { session, act } = useGame();
@@ -52,7 +58,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
         off={!ready}
         tip={about.filter(Boolean).join('\n')}
         aria-label={name}
-        onClick={() => act({ do: 'burn_road', building: fuel?.id ?? null })}
+        onClick={() => act(burnWith(fuel))}
       >
         {wait > 0 && <b className="seconds">{number(wait / 10)}</b>}
         <span>{narrow ? name : `${name} (L)`}</span>
@@ -62,7 +68,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
         {fuel ? (
           <span className="bad house">
             <Icon name="demolish" />
-            <b>{t.called(fuel)}</b>
+            <b>{t.burn.fuel(fuel)}</b>
           </span>
         ) : (
           <span className="bad" data-tip={t.goods.wood}>

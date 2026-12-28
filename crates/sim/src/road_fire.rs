@@ -62,7 +62,12 @@ impl Sim {
             return Err(Reject::NotYet { ticks: self.road_fire.wait });
         }
         let missing = self.stores.missing([self.burn_price(), 0, 0, 0]);
-        if missing == [0; 4] || self.tales.legacy.chair.is_some() { Ok(()) } else { Err(Reject::NotEnough { missing }) }
+        if missing == [0; 4] || self.takes_chair() { Ok(()) } else { Err(Reject::NotEnough { missing }) }
+    }
+
+    /// There is not enough wood, but there is a chair.
+    fn takes_chair(&self) -> bool {
+        self.tales.legacy.chair.is_some() && self.stores.get(Good::Wood) < self.burn_price()
     }
 
     /// What could go into the fire instead of wood that is not there: whatever
@@ -90,6 +95,7 @@ impl Sim {
             holds: self.before_fire(),
             blocked: self.may_burn().err(),
             fuel: self.burn_fuel(),
+            chair: self.takes_chair(),
         }
     }
 

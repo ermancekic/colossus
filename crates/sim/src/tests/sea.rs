@@ -250,6 +250,54 @@ fn whoever_stands_in_a_deep_gets_one_wave_after_the_other() {
 }
 
 #[test]
+fn whoever_dawdles_is_told_of_every_wave() {
+    for pace in [Pace::Slow, Pace::Steady] {
+        let mut sim = sea(20, 0);
+        sim.beast.pace = pace;
+        until(&mut sim, |event| matches!(event, Event::DeepBegins { .. }));
+        let mut count = 0;
+        while sim.in_deep() {
+            let (told, more) = (deep(&sim).next, deep(&sim).waves);
+            if !waves(&pass(&mut sim, 1)).is_empty() {
+                count += 1;
+                assert!(told.is_some_and(|ticks| ticks <= 2) && more > 0, "{pace:?}: wave {count}, told {told:?}");
+            }
+        }
+        assert!(if pace == Pace::Slow { count > 3 } else { count == 3 }, "{pace:?}: {count}");
+    }
+}
+
+#[test]
+fn the_sea_ends_at_the_last_gate_also_when_we_travel_on() {
+    let mut sim = sea(5_000, 0);
+    sim.route.marks.clear();
+    (sim.route.index, sim.war.planned_for) = (LEGS - 1, LEGS - 1);
+    sim.route.leg.length = sim.beast.x - sim.route.leg.start + GATE_BEFORE_END + 60_000;
+    let gate = sim.route.land_ends();
+    while sim.outcome().is_none() {
+        assert_eq!((sim.at_sea(), sim.hud().land.is_some()), (sim.beast.x < gate, sim.beast.x < gate));
+        pass(&mut sim, 1);
+    }
+    sim.apply(&Command::TravelOn).unwrap();
+    pass(&mut sim, 20);
+    assert!(!sim.at_sea() && !sim.wet_at(sim.beast.x) && sim.hud().land.is_none());
+}
+
+#[test]
+fn whoever_swims_to_the_shore_has_ground_below_the_feet() {
+    let mut sim = sea(5_000, 0);
+    sim.route.marks.clear();
+    let id = overboard(&mut sim, 0);
+    // The border lies behind us, and between them and us.
+    let border = sim.beast.x - 100_000;
+    sim.route.leg.start = border;
+    (sim.route.leg.biome, sim.route.before) = (Biome::Meadow, Some(Biome::Sea));
+    let events = pass(&mut sim, SWIM_TICKS + 60);
+    assert!(!events.iter().any(|event| matches!(event, Event::PersonLost { .. })), "{events:?}");
+    assert_eq!(sim.person(id).unwrap().swims, 0);
+}
+
+#[test]
 fn the_next_wave_comes_when_it_was_said_to_come() {
     let mut sim = sea(20, 0);
     until(&mut sim, |event| matches!(event, Event::DeepBegins { .. }));
@@ -372,7 +420,7 @@ fn whoever_is_hooked_comes_back_when_the_heron_falls_and_is_gone_when_it_gets_aw
         let id = heron(&mut sim, FoeKind::Heron, 60);
         let person = sim.people.remove(0);
         let count = sim.people.len();
-        sim.lands.sea.catch_for_test(id, person);
+        sim.lands.sea.baskets.push((id, person));
         if falls {
             sim.strike(id, 99, None);
             let events = pass(&mut sim, 1);
@@ -397,7 +445,7 @@ fn it_is_not_over_while_the_last_of_us_sits_in_a_basket() {
         let id = heron(&mut sim, FoeKind::Heron, 60);
         let last = sim.people.remove(0);
         sim.people.clear();
-        sim.lands.sea.catch_for_test(id, last);
+        sim.lands.sea.baskets.push((id, last));
         pass(&mut sim, 40);
         assert!(sim.outcome.is_none() && sim.war.foe(id).is_some());
         if falls {
@@ -440,12 +488,30 @@ fn herons_do_not_follow_us_into_a_deep() {
 }
 
 #[test]
+fn nobody_is_forgotten_in_a_basket_at_the_last_gate() {
+    let mut sim = sea(5_000, 0);
+    sim.route.marks.clear();
+    (sim.route.index, sim.route.next, sim.war.planned_for) = (LEGS - 1, None, LEGS - 1);
+    sim.route.leg.length = sim.beast.x - sim.route.leg.start + GATE_BEFORE_END + 60_000;
+    let id = heron(&mut sim, FoeKind::Heron, 60);
+    let person = sim.people.remove(0);
+    let count = sim.people.len();
+    sim.lands.sea.baskets.push((id, person));
+    let mut events = until(&mut sim, |event| matches!(event, Event::Ended { .. }));
+    assert!(events.iter().any(|event| matches!(event, Event::BasketSpills { .. })), "{events:?}");
+    let outcome = sim.outcome.clone().unwrap();
+    assert_eq!((outcome.kind, outcome.people as usize), (OutcomeKind::Arrived, count + 1));
+    events.extend(pass(&mut sim, 300));
+    assert!(!events.iter().any(|event| matches!(event, Event::PersonLost { .. })), "{events:?}");
+}
+
+#[test]
 fn herons_let_go_of_a_basket_at_the_edge_of_a_deep() {
     let mut sim = sea(60, 2_000);
     let id = heron(&mut sim, FoeKind::Heron, 60);
     let person = sim.people.remove(0);
     let count = sim.people.len();
-    sim.lands.sea.catch_for_test(id, person);
+    sim.lands.sea.baskets.push((id, person));
     // It is on its way home already.
     sim.war.foe_mut(id).unwrap().aim = Aim::Flee;
     let events = until(&mut sim, |event| matches!(event, Event::HeronsStay { .. }));
@@ -638,7 +704,7 @@ fn saving_in_the_middle_of_a_deep_changes_nothing() {
     overboard(&mut sim, 1);
     let id = heron(&mut sim, FoeKind::OldHeron, 80);
     let person = sim.people.remove(3);
-    sim.lands.sea.catch_for_test(id, person);
+    sim.lands.sea.baskets.push((id, person));
     let mut again = Sim::load(&sim.save()).unwrap();
     assert_eq!(again.hash(), sim.hash());
     run(&mut sim, 200);
@@ -665,10 +731,13 @@ fn the_chair_weighs_on_us_until_the_road_has_to_burn() {
     assert_eq!(sim.balance().weight, before + CHAIR_WEIGHT);
     // With wood it stays where it is.
     sim.stores.amounts = [60, 0, 30, 0];
+    assert!(!sim.hud().deeds.burn.chair);
     sim.apply(&Command::BurnRoad { building: None }).unwrap();
     assert!(sim.tales.legacy.chair.is_some());
     sim.road_fire.wait = 0;
     sim.stores.amounts = [0, 0, 30, 0];
+    // Without, the button says what will burn.
+    assert!(sim.hud().deeds.burn.chair);
     sim.apply(&Command::BurnRoad { building: None }).unwrap();
     let events = sim.take_events();
     assert!(events.iter().any(|event| matches!(event, Event::Aftermath { what: Aftermath::ChairBurnt, .. })));

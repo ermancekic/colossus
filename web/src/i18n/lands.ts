@@ -291,10 +291,10 @@ interface HeatWords extends GaugeWords {
   };
 }
 
-/** What the edge of the wood is about. Whatever is `null` is not so. */
 /** As long as a line may be in the middle of a fight. */
 const HOLD_AND_WALK = 'Hold on (X), keep walking';
 
+/** What the edge of the wood is about. Whatever is `null` is not so. */
 interface EdgeFacts {
   /** Until it calls. `null` while it does. */
   calls: string | null;
@@ -366,6 +366,8 @@ export interface DeepFacts {
   waits: string;
   /** What the waves take: goods in words, how many buildings, and the one they tear off. */
   takes: string;
+  /** All those goods together. */
+  pieces: number;
   hurt: number;
   tears: string | null;
   /** What they cost the beast, as a share of its health. */
@@ -723,24 +725,26 @@ export const gauges: {
     },
     worry: {
       ahead: ({ over, time }) => `${f.percent(over)} too heavy for the deep: ${time}`,
-      inside: ({ wave }) => (wave ? `A wave comes over us: ${wave}` : 'The sea takes what is too much'),
+      inside: ({ wave }) => `A wave comes over us: ${wave}`,
       briefly: (deep) => {
         if (!deep || deep.time) return 'Too heavy for the deep';
         if (!deep.holds) return HOLD_AND_WALK;
-        return deep.wave ? `Next wave: ${deep.wave}` : 'Good. Keep walking.';
+        return `Next wave: ${deep.wave}`;
       },
-      remedy: ({ time, waits, takes, chokes, wave, out, holds, still, lies }) => {
+      remedy: ({ time, waits, pieces, hurt, chokes, out, holds, still, lies }) => {
         if (time) {
           if (still) return `The ebb helps us: dry in ${waits}. Or throw something overboard (I).`;
-          const health = chokes && `${chokes} health`;
-          const price = [health, takes].filter(Boolean).join(takes.includes(' and ') ? ', ' : ' and ');
-          return `It would cost ${price || 'nothing'}. Throw something overboard (I), or wait ${waits} (Q).`;
+          // The tip counts every sack. Here stands the sum, and the houses, because their beds are gone as well.
+          const goods = pieces > 0 && some(pieces, 'one piece of our goods', 'goods');
+          const price = [chokes && `${chokes} health`, goods].filter(Boolean).join(' and ') || 'nothing';
+          const houses = hurt > 0 ? `, and batter ${some(hurt, 'a house', 'houses')}` : '';
+          return `It would cost ${price}${houses}. Throw something overboard (I), or wait ${waits} (Q).`;
         }
         if (lies)
           return `It cannot get up yet. ${holds ? 'Throw something overboard (I), and feed it (F).' : 'Hold on (X).'}`;
         if (still) return 'Walk on (E), or one wave follows the other.';
         if (!holds) return `Hold on (X), and do not stop.${out ? ` Out in ${out}.` : ''}`;
-        return wave ? 'Good. What is too heavy can still go overboard.' : 'Good. That was the last one.';
+        return 'Good. What is too heavy can still go overboard.';
       },
     },
     swims: {
