@@ -81,7 +81,7 @@ pub struct Foe {
 
 /// Left out of a save, so that those from before the field stay as they are.
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde asks for it")]
-fn is_zero(ticks: &u32) -> bool {
+pub(crate) fn is_zero(ticks: &u32) -> bool {
     *ticks == 0
 }
 

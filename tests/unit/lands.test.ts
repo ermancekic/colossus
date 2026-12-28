@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Hud, LandCause, LandReason, Named, Outcome } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
-import { callsOf, isHush } from '../../web/src/ui/play/Hush';
+import { adviceOf, callsOf, isHush } from '../../web/src/ui/play/Hush';
 
 const reason = (cause: LandCause, count: number, change: number): LandReason => ({ cause, count, change });
 
@@ -64,6 +64,7 @@ const hud = (here: Foes, beast: object = {}, war: object = {}, awake = true) =>
     sky: { weather: null },
     load: { sway: 0 },
     people: { on_ground: 0 },
+    frost: { lead: 2_000 },
   }) as unknown as Hud;
 
 test('against those who only listen the quiet buttons call, until it is done', () => {
@@ -74,6 +75,11 @@ test('against those who only listen the quiet buttons call, until it is done', (
   expect(callsOf(hud(HUSHED, {}, {}, false))).toEqual([]);
   expect(callsOf(hud(HUSHED, {}, { arms: true }))).toEqual([]);
   expect(callsOf(hud([...HUSHED, ...RINGER], { pace: 'rest', bracing: true }))).toEqual(['horn']);
+  // With the Frost at the tail nobody has the time to stand still.
+  const cold = { frost: { lead: 130 } };
+  expect(callsOf({ ...hud(HUSHED), ...cold } as Hud)).toEqual([]);
+  expect(callsOf({ ...hud(HUSHED, { pace: 'rest' }), ...cold } as Hud)).toEqual(['steady']);
+  expect(adviceOf({ ...hud(HUSHED), ...cold } as Hud)).toContain('Walk on (E)');
   expect(callsOf(hud(RINGER, {}, {}, false))).toEqual(['horn']);
   const mixed: Foes = [...HUSHED, { kind: 'crow', count: 2 }];
   expect([isHush(hud(mixed)), callsOf(hud(mixed))]).toEqual([false, []]);

@@ -28,12 +28,14 @@ export const fever = {
   /**
    * The one thing that helps most now. `house`: where the yellow rag costs least
    * and helps most. There are many tents, so it is known by the `sick` who sleep there.
+   * `cured`: a keeper is at work, and there are herbs for all of them.
    */
-  remedy: (fever: FeverHud, house: string | null, sick: readonly string[]): string => {
+  remedy: (fever: FeverHud, house: string | null, sick: readonly string[], cured: boolean): string => {
     const { ill, apart, room, dies_in, leaves_in } = fever;
     if (house !== null) {
       const there = sick.length > 0 ? ` where ${f.list(sick)} ${sick.length === 1 ? 'sleeps' : 'sleep'}` : '';
-      return `Hang ${apart > 0 ? 'another' : 'the'} yellow rag on ${house}${there}.`;
+      const rag = `ang ${apart > 0 ? 'another' : 'the'} yellow rag on ${house}${there}.`;
+      return cured ? `Our keepers have herbs for it. If it spreads, h${rag}` : `H${rag}`;
     }
     if (leaves_in !== null) return 'Herbs or a bed under a yellow rag would change that.';
     if (dies_in !== null) return 'Only a keeper with herbs can still help.';

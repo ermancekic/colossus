@@ -67,6 +67,9 @@ const LISTS: Partial<Record<AlertCode, Detail>> = {
   deep: 'stores',
 };
 
+/** Herbs for one who coughs, at most. */
+const CURE = 4;
+
 /** Nobody guesses what tears a chain, or that nothing helps so well as doing nothing. */
 const ADVISED: ReadonlySet<AlertCode> = new Set(['chained', 'stirring', 'heat', 'trapped', 'edge', 'deep', 'swims']);
 /** The yellow rag is one of these, as long as there is something to do about the fever. */
@@ -122,6 +125,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     listening,
     lull,
     fever,
+    cured,
     dunes,
     dark,
     edge,
@@ -156,6 +160,9 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       // At the edge they sleep on for now, but the noise is not forgotten when we leave it.
       lull: land?.lull && land.lull !== 'edge' ? t.gauges.stir.lulls[land.lull] : null,
       fever: hud.fever,
+      cured:
+        people.jobs.some(({ job, filled }) => job === 'keeper' && filled > 0) &&
+        stores.amounts[GOODS.indexOf('herbs')]! >= CURE * (hud.fever?.ill ?? 0),
       dunes: land?.gauge === 'heat' ? { ...factsOf(hud), limit: t.format.percent(land.limit) } : null,
       dark: isDark(hud),
       edge: edgeOf(hud),
@@ -218,7 +225,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'caps') return t.gauges.bloom.worry.capsRemedy;
     if (code === 'edge') return edge && t.gauges.bloom.edge.remedy(edge);
     if (code === 'deep') return deep && t.gauges.draft.worry.remedy(deep);
-    if (code === 'swims') return t.gauges.draft.swims.remedy({ wades, rope });
+    if (code === 'swims') return t.gauges.draft.swims.remedy({ wades, rope, holds: bracing });
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     // Nobody stops for a mouthful of grass while the wood calls somebody.
     if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 && edge?.calls !== null });
@@ -235,7 +242,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       // One that bears a name needs no other mark.
       const known = !house || house.name !== null;
       const sick = known ? [] : house.sleepers.filter(({ id }) => session.resident(id)?.ill).map(({ name }) => name);
-      return fever && t.fever.remedy(fever, house && t.theHouse(house), sick);
+      return fever && t.fever.remedy(fever, house && t.theHouse(house), sick, cured);
     }
     if (code === 'chained')
       return [rises === 0 && t.unchain({ lasts, tears }), !brief && t.unchainHands].filter(Boolean).join(' ');

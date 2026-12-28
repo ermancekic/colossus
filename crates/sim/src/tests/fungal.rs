@@ -532,6 +532,31 @@ fn two_herbs_call_somebody_back_from_the_rope() {
 }
 
 #[test]
+fn each_one_who_is_fetched_back_costs_more_and_does_not_bloom_again_at_once() {
+    let mut sim = wood(395);
+    let ids = blooming(&mut sim, 4);
+    for person in sim.people.iter_mut().filter(|person| ids.contains(&person.id)) {
+        person.carry = Some((Good::Wood, 1));
+    }
+    sim.stores.amounts[3] = 40;
+    while !sim.wood_calls() {
+        pass(&mut sim, 1);
+    }
+    sim.apply(&Command::Brace { on: true }).unwrap();
+    sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+    let mut herbs = Vec::new();
+    for event in pass(&mut sim, EDGE_HOLDS + 300) {
+        match event {
+            Event::CalledBack { herbs: cost, .. } => herbs.push(cost),
+            Event::Blooms { .. } => panic!("again"),
+            _ => {}
+        }
+    }
+    assert_eq!(herbs, [BLOOM_HERBS, BLOOM_HERBS + 1, BLOOM_HERBS + 2, BLOOM_HERBS + 3]);
+    assert_eq!(sim.stores.amounts[3], 40 - herbs.iter().sum::<i32>());
+}
+
+#[test]
 fn keepers_bring_back_only_whom_nobody_could_hold() {
     let mut sim = wood(90_000);
     put(&mut sim, BuildingKind::Lodge, 14, 0);

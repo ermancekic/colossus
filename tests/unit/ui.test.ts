@@ -363,6 +363,7 @@ test('an icon is found by its name, whatever sheet it is on', () => {
 const DEEP: NonNullable<AlertFacts['deep']> = {
   over: 60,
   time: '0:30',
+  patient: false,
   waits: '0:31',
   takes: '4 wood',
   pieces: 4,

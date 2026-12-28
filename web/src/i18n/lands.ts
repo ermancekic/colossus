@@ -307,6 +307,8 @@ interface EdgeFacts {
   holds: boolean;
   /** The beast is worn out, and no command gets it to its feet. */
   lies: boolean;
+  /** It hurries, and will be before we are out. */
+  drops: boolean;
 }
 
 interface BloomWords extends GaugeWords {
@@ -362,8 +364,9 @@ export interface DeepFacts {
   over: number;
   /** Until we are in it, `null` once we are. */
   time: string | null;
-  /** How long the ebb takes until we get across dry. */
+  /** How long the ebb takes until we get across dry, and whether the Frost leaves us that time. */
   waits: string;
+  patient: boolean;
   /** What the waves take: goods in words, how many buildings, and the one they tear off. */
   takes: string;
   /** All those goods together. */
@@ -398,11 +401,11 @@ interface DraftWords extends GaugeWords {
     briefly: (deep: DeepFacts | null) => string;
     remedy: (facts: DeepFacts) => string;
   };
-  /** `wades`: we are in a deep. `rope`: one that holds. */
+  /** `wades`: we are in a deep. `rope`: one that holds. `holds`: everybody holds on, and nobody works. */
   swims: {
     worry: (name: string, time: string) => string;
     briefly: string;
-    remedy: (facts: { wades: boolean; rope: boolean }) => string;
+    remedy: (facts: { wades: boolean; rope: boolean; holds: boolean }) => string;
   };
   /** On the belt. */
   mark: (holds: string, over: number) => string;
@@ -623,13 +626,14 @@ export const gauges: {
         if (!edge || edge.calls) return 'The wood will call us';
         return edge.holds ? 'Good. Keep walking.' : HOLD_AND_WALK;
       },
-      remedy: ({ calls, out, tears, loose, holds, lies }) => {
+      remedy: ({ calls, out, tears, loose, holds, lies, drops }) => {
         if (calls) return 'Then hold on (X), and do not stop.';
         if (lies)
           return `It cannot get up yet. ${holds ? 'Feed it (F), and scratch it (S).' : 'Hold on (X), and feed it (F).'}`;
         if (!out) return tears ? `Walk (E)! They tear away in ${tears}.` : 'Walk on (E)!';
         const way = `Out of the wood in ${out}.`;
         if (!holds) return `Hold on (X), and do not stop. ${way}`;
+        if (drops) return `Slow down (E), or it drops on the way. ${way}`;
         if (tears) return `We are too slow. They tear away in ${tears}.`;
         return loose > 0
           ? `Nobody is left to hold ${loose === 1 ? 'the last one' : 'the others'}. ${way}`
@@ -736,14 +740,17 @@ export const gauges: {
         if (!deep.holds) return HOLD_AND_WALK;
         return `Next wave: ${deep.wave}`;
       },
-      remedy: ({ time, waits, pieces, hurt, chokes, out, holds, still, lies }) => {
+      remedy: ({ time, waits, patient, pieces, hurt, chokes, out, holds, still, lies }) => {
         if (time) {
           if (still) return `The ebb helps us: dry in ${waits}. Or throw something overboard (I).`;
           // The tip counts every sack. Here stands the sum, and the houses, because their beds are gone as well.
           const goods = pieces > 0 && some(pieces, 'one piece of our goods', 'goods');
           const price = [chokes && `${chokes} health`, goods].filter(Boolean).join(' and ') || 'nothing';
           const houses = hurt > 0 ? `, and batter ${some(hurt, 'a house', 'houses')}` : '';
-          return `It would cost ${price}${houses}. Throw something overboard (I), or wait ${waits} (Q).`;
+          const ways = patient
+            ? `Wait ${waits} (Q), or throw something overboard (I).`
+            : `Throw something overboard (I), or wait ${waits} (Q).`;
+          return `It would cost ${price}${houses}. ${ways}`;
         }
         if (lies)
           return `It cannot get up yet. ${holds ? 'Throw something overboard (I), and feed it (F).' : 'Hold on (X).'}`;
@@ -755,9 +762,13 @@ export const gauges: {
     swims: {
       worry: (name, time) => `${name} swims, for ${time} at most`,
       briefly: 'Somebody is in the water',
-      remedy: ({ wades, rope }) => {
+      remedy: ({ wades, rope, holds }) => {
         if (wades) return 'Out of the deep first (E). Then stop (Q).';
-        return rope ? 'Stop (Q), and they reach the rope.' : 'Stop (Q). They need the rope, and it is broken.';
+        if (rope) return 'Stop (Q), and they reach the rope.';
+        // Nobody mends it with both hands on a pole.
+        return holds
+          ? 'The rope is broken. Let go (X), so that somebody can mend it.'
+          : 'Stop (Q). The rope is broken, but it is being mended.';
       },
     },
     mark: (holds, over) =>

@@ -582,8 +582,11 @@ const events: EventTexts = {
   caps_die: ([e]) => (e!.frost ? 'The cold gets every cap on our roofs.' : 'The smoke gets every cap on our roofs.'),
   wood_calls: ([e]) => `The wood calls ${f.words(e!.count)} of us. ${capital(f.words(e!.hold))} can hold somebody.`,
   torn_away: (list) => `${f.list(list.map((e) => e.name))} tore away.`,
-  called_back: (list) =>
-    `${capital(f.words(2 * list.length))} herbs, and ${f.list(list.map((e) => e.name))} ${list.length > 1 ? 'know' : 'knows'} us again.`,
+  called_back: (list) => {
+    const names = [...new Set(list.map((e) => e.name))];
+    const herbs = list.reduce((sum, e) => sum + e.herbs, 0);
+    return `${capital(f.words(herbs))} herbs, and ${f.list(names)} ${names.length > 1 ? 'know' : 'knows'} us again.`;
+  },
   bloom_falls: (list) =>
     list.length > 1
       ? `It falls off ${f.list(list.map((e) => e.name))}. They are hungry, tired and in tears.`
@@ -1166,6 +1169,7 @@ export const t = {
     },
     /** The time follows. */
     shakesIn: 'Shake off in',
+    tooCold: 'No time to stand still, the Frost is close. Walk on (E).',
     /** Those who only listen lose us once nobody moves. What is still missing for that. */
     hush: ({ still, holds, armed }: { still: boolean; holds: boolean; armed: boolean }): string => {
       if (armed) return 'It ends when nobody is left to wake.';

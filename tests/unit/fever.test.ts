@@ -117,8 +117,11 @@ test('the worry says how many it will be soon, or who is in danger, and never bo
 });
 
 test('the advice names one house, by those who sleep there, and nothing that does not help', () => {
-  const told = (changes: Partial<FeverHud>, house: string | null = null, names: string[] = []) =>
-    t.fever.remedy({ ...FEVER, ...changes }, house, names);
+  const told = (changes: Partial<FeverHud>, house: string | null = null, names: string[] = [], cured = false) =>
+    t.fever.remedy({ ...FEVER, ...changes }, house, names, cured);
+  expect(told({}, 'the House', [], true)).toBe(
+    'Our keepers have herbs for it. If it spreads, hang the yellow rag on the House.',
+  );
   expect(told({}, 'the Tent', ['Hob', 'Nell'])).toBe('Hang the yellow rag on the Tent where Hob and Nell sleep.');
   expect(told({}, 'the House', ['Hob'])).toBe('Hang the yellow rag on the House where Hob sleeps.');
   expect(told({}, 'Lowell’s Cabin')).toBe('Hang the yellow rag on Lowell’s Cabin.');

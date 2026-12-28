@@ -24,6 +24,9 @@ pub struct Fungal {
     pub kept: bool,
     /// Ticks for which its edge has called those in bloom, 0 before that.
     pub called: u32,
+    /// So many have been fetched back from the rope with herbs.
+    #[serde(skip_serializing_if = "crate::foes::is_zero")]
+    fetched: u32,
     /// Ticks the beast still dreams and walks as it likes.
     pub dream: u32,
     /// There was a place too many at the table, and the card said Ida. Whoever climbs up
@@ -394,7 +397,7 @@ impl Sim {
         if self.stores.get(Good::Herbs) >= BLOOM_HERBS {
             self.stores.take(Good::Herbs, BLOOM_HERBS);
             person.bloom = None;
-            self.events.push(Event::CalledBack { resident: id, name: person.name() });
+            self.events.push(Event::CalledBack { resident: id, name: person.name(), herbs: BLOOM_HERBS });
         }
         true
     }
@@ -542,15 +545,18 @@ impl Sim {
         middle.clamp(-room, room) + apart * (2 * before - count + 1) / 2
     }
 
-    /// Whoever is on the rope already comes back for two herbs, if we hold on.
+    /// Whoever is on the rope already comes back for herbs, if we hold on: two for the first
+    /// of them, and for each one after that one more. Nobody can afford to stand there.
     pub(crate) fn calls_back(&mut self, person: &mut Resident, lift: u32) -> bool {
         let may = person.blooms() && self.wood_calls() && self.beast.bracing;
-        if !may || self.stores.get(Good::Herbs) < BLOOM_HERBS {
+        let herbs = BLOOM_HERBS + self.lands.fungal.fetched.cast_signed();
+        if !may || self.stores.get(Good::Herbs) < herbs {
             return false;
         }
-        self.stores.take(Good::Herbs, BLOOM_HERBS);
+        self.stores.take(Good::Herbs, herbs);
+        self.lands.fungal.fetched += 1;
         (person.bloom, person.act) = (None, Act::Ascend { lift });
-        self.events.push(Event::CalledBack { resident: person.id, name: person.name() });
+        self.events.push(Event::CalledBack { resident: person.id, name: person.name(), herbs });
         true
     }
 

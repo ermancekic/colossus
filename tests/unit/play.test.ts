@@ -160,6 +160,7 @@ const listening = (here: Hud['war']['here'], beast: object = {}, war: object = {
     beast: { motion: 'walking', pace: 'steady', bracing: false, wish: null, ...beast },
     people: { on_ground: 0 },
     land: { gauge: 'stir', awake: true },
+    frost: { lead: 2_000 },
     ...rest,
   }) as unknown as Hud;
 const HUSHED = { kind: 'hushed', count: 3 } as const;
@@ -752,6 +753,17 @@ test('nobody is said to be there who still sits in a basket or swims', () => {
   expect(line({})).toContain('We are all still here.');
   expect(line({ people: { ...PEACE.people, taken: [{ id: 1, name: 'Maud' }] } })).toBe('1 of them is dead.');
   expect(line({ alerts: [{ code: 'swims', level: 2 }] })).toBe('1 of them is dead.');
+});
+
+test('whoever is still hit when the last of them runs is not said to be there', () => {
+  const { sky, emit } = skyOf();
+  emit({ ev: 'raid_begins', foes: RAID.foes, ahead: false });
+  emit({ ev: 'raid_ends', slain: 10, stolen: 0, killed: 0 });
+  vi.advanceTimersByTime(100);
+  expect(sky.words.get()?.line).toContain('We are all still here.');
+  emit({ ev: 'person_lost', name: 'Tansy', loss: 'shot', to: null, x: 0 });
+  vi.advanceTimersByTime(100);
+  expect(sky.words.get()).toMatchObject({ title: 'They are gone', line: 'Tansy is dead, and 10 of them.' });
 });
 
 test('nobody is said to be there who has died beside the fight', () => {

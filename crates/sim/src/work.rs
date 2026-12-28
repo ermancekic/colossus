@@ -152,6 +152,7 @@ impl Sim {
         }
         if self.tick.is_multiple_of(5) && self.beast.motion != BeastMotion::Shaking && !self.beast.bracing {
             self.assign_alarm();
+            self.tie_rope();
             self.assign_builders();
             self.assign_trips();
         }
@@ -364,6 +365,35 @@ impl Sim {
         (person.job, person.kept_free) = (None, KEPT_FREE);
         person.act = Act::Build { at: id, x };
         Ok(())
+    }
+
+    /// The lift that is mended before anything else, because no other has a rope that holds.
+    pub(crate) fn torn_rope(&self) -> Option<&Building> {
+        let torn = |lift: &&Building| lift.is_tied_up() && lift.done() && lift.fire == 0;
+        let holds = self.town.ropes().next().is_some();
+        self.town.buildings.iter().filter(torn).max_by_key(|lift| (lift.hp, lift.id)).filter(|_| !holds)
+    }
+
+    /// Without a rope nobody comes up any more. Two tie the broken one together, whatever
+    /// else they have to do, unless they bear arms.
+    fn tie_rope(&mut self) {
+        let Some((id, x)) = self.torn_rope().map(|lift| (lift.id, lift.center())) else { return };
+        let crew = self.people.iter().filter(|person| person.builds() == Some(id)).count();
+        for _ in crew..ROPE_CREW {
+            let looks_up = |person: &Resident| {
+                let drops = matches!(person.act, Act::Work { .. } | Act::Build { .. } | Act::Hide { .. });
+                (person.available() || drops) && person.builds() != Some(id)
+            };
+            let fit = |person: &Resident| {
+                person.on_back() && person.gone.is_none() && person.life >= DOWN_BELOW && !person.blooms()
+            };
+            let hands = (self.people.iter().enumerate())
+                .filter(|(_, person)| looks_up(person) && fit(person) && !self.bears_arms(person))
+                .min_by_key(|(_, person)| (person.job.is_some(), (person.x - x).abs(), person.id))
+                .map(|(index, _)| index);
+            let Some(index) = hands else { return };
+            self.people[index].act = Act::Build { at: id, x };
+        }
     }
 
     /// Free hands first, then those whose own work can wait.

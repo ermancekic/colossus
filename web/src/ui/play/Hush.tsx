@@ -28,6 +28,10 @@ const isAlmostOut = (hud: Pick<Hud, 'land' | 'beast' | 'war'>) =>
 const isBeyond = ({ land, route }: Pick<Hud, 'land' | 'route'>) =>
   land?.lull === 'border' && route.leg_left > route.leg_length / 2;
 
+/** Ticks. With the Frost this close it would be here before they lose us, and it finds everybody. */
+const TOO_COLD = 250;
+export const isTooCold = ({ frost }: Pick<Hud, 'frost'>): boolean => frost.lead < TOO_COLD;
+
 export type Call = 'rest' | 'slow' | 'steady' | 'brace' | 'horn';
 
 /**
@@ -51,10 +55,11 @@ export function callsOf(hud: Hud): Call[] {
     }
     if (isDry(hud)) return againstDry(hud).calls ? ['steady'] : [];
     if (isHosted(hud)) return againstHosts(hud).calls ? ['brace'] : [];
-    return land?.walker?.wakes && !war.coming && war.here.length === 0 ? ['slow'] : [];
+    return land?.walker?.wakes && !war.coming && war.here.length === 0 && !isTooCold(hud) ? ['slow'] : [];
   }
   if (countOf(hud, 'ringer') > 0) return ['horn'];
   if (!land?.awake || isFight(hud) || isAlmostOut(hud)) return [];
+  if (isTooCold(hud)) return isStill(beast) ? ['steady'] : [];
   const calls: [Call, boolean][] = [
     ['rest', !isStill(beast)],
     ['brace', !beast.bracing],
@@ -79,7 +84,7 @@ export function adviceOf(hud: Hud): string {
   const { beast } = hud;
   const facts = { still: isStill(beast), holds: beast.bracing, armed: isFight(hud) };
   if (countOf(hud, 'ringer') > 0) return t.war.answer(countOf(hud, 'hushed') > 0 ? facts : null);
-  if (!isAlmostOut(hud)) return t.war.hush(facts);
+  if (!isAlmostOut(hud)) return isTooCold(hud) && !facts.armed ? t.war.tooCold : t.war.hush(facts);
   return isBeyond(hud) ? t.war.beyond : t.war.almostOut;
 }
 

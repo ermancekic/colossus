@@ -133,7 +133,7 @@ impl Building {
     }
 
     /// A rope that holds nobody is tied together again without any wood.
-    fn is_tied_up(&self) -> bool {
+    pub fn is_tied_up(&self) -> bool {
         self.kind == BuildingKind::Lift && self.broken()
     }
 }

@@ -970,8 +970,8 @@ border! {
         WoodCalls { count: u32, hold: u32 },
         /// Somebody has torn away from whoever held them.
         TornAway { resident: u32, name: String },
-        /// Two herbs, and somebody climbs up the rope again.
-        CalledBack { resident: u32, name: String },
+        /// So many herbs, and somebody climbs up the rope again.
+        CalledBack { resident: u32, name: String, herbs: i32 },
         /// The bloom has fallen off somebody, and they feel all they have not felt.
         BloomFalls { resident: u32, name: String },
         /// One of our dead has got up, and smiles.

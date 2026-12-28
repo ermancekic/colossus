@@ -100,6 +100,8 @@ export class Sky {
   #fallen: string[] = [];
   /** Somebody has left us alive since then. */
   #left = false;
+  /** What the last attack has cost them, and us in goods. */
+  #sum = { slain: 0, stolen: 0 };
   /** We have seen it begin. */
   #begun = false;
   /** The Wyrm was in it, and it is dead. */
@@ -311,6 +313,12 @@ export class Sky {
         }
         this.#fallen.push(event.name);
         this.#night?.dead.push(event.name);
+        // An arrow was still in the air when the last of them ran.
+        const over = [this.words.get(), ...this.#queue.map(({ words }) => words)].find((words) => words?.clear);
+        if (over && event.loss !== 'devoured') {
+          this.#takeBack();
+          return this.say({ title: over.title, line: t.sky.toll(this.#sum, [event.name], false) });
+        }
         const more = this.#session.hud.get().sky.part === 'night' ? t.hours.lampOut : undefined;
         // Whom the beast takes is told in big words.
         if (event.loss !== 'devoured')
@@ -355,7 +363,8 @@ export class Sky {
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
         if (this.#swept)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
-        const toll = t.sky.toll({ slain: event.slain - this.#dust, stolen: event.stolen }, lost, this.#whole());
+        this.#sum = { slain: event.slain - this.#dust, stolen: event.stolen };
+        const toll = t.sky.toll(this.#sum, lost, this.#whole());
         return this.say({
           title: this.#lostUs ? t.sky.asleep : t.sky.raidOver,
           line: [this.#dust > 0 && t.sky.sand, toll].filter(Boolean).join(' ') || undefined,

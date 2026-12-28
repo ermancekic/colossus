@@ -342,6 +342,44 @@ fn whoever_swims_comes_home_if_we_wait_and_not_otherwise() {
 }
 
 #[test]
+fn a_broken_rope_is_tied_together_for_whoever_swims_whatever_else_goes_on() {
+    let mut sim = sea(5_000, 0);
+    sim.beast.pace = Pace::Rest;
+    pass(&mut sim, 40);
+    let lift = sim.town.ropes().next().unwrap().0;
+    let id = overboard(&mut sim, 0);
+    sim.town.get_mut(lift).unwrap().hp = 290_000;
+    // Nobody has a free hand, somebody is announced, and there is no wood.
+    let post = sim.town.buildings.iter().find(|house| house.kind == BuildingKind::Hearth).unwrap().id;
+    for person in sim.people.iter_mut().filter(|person| person.id != id) {
+        person.job = Some(post);
+    }
+    sim.stores.amounts = [0, 0, 60, 0];
+    sim.announce(vec![FoeCount { kind: FoeKind::OldHeron, count: 1 }], true);
+    let events = until(&mut sim, |event| matches!(event, Event::CaughtUp { .. } | Event::PersonLost { .. }));
+    assert!(events.iter().any(|event| matches!(event, Event::CaughtUp { .. })), "{events:?}");
+}
+
+#[test]
+fn no_wave_takes_the_last_rope_that_holds() {
+    let mut tried = 0;
+    for col in 0..20 {
+        let mut sim = sea(5_000, 0);
+        if sim.town.fits(BuildingKind::Lift, col, 0, None).is_err() {
+            continue;
+        }
+        tried += 1;
+        let second = super::put(&mut sim, BuildingKind::Lift, col, 0);
+        assert_eq!(sim.town.ropes().count(), 2);
+        for number in 0..3 {
+            sim.roll_over(number, 900);
+        }
+        assert!(sim.town.ropes().next().is_some() && sim.town.get(second).is_some(), "in column {col}");
+    }
+    assert!(tried > 3);
+}
+
+#[test]
 fn water_breaks_no_bones() {
     let mut sim = sea(5_000, 0);
     let life = sim.people[0].life;

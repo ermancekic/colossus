@@ -756,6 +756,7 @@ impl Sim {
             Some(building) if posted => match person.act {
                 Act::Work { at, .. } if at == building.id => None,
                 Act::Build { .. } if self.may_help_out(person) => None,
+                Act::Build { at, .. } if self.torn_rope().is_some_and(|lift| lift.id == at) => None,
                 _ => Some(Act::Work { at: building.id, x: building.center(), left: KEEPER_TICKS * 1_000 }),
             },
             // A chosen site comes up: back to the rope.

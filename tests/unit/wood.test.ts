@@ -113,8 +113,12 @@ test('the advice at the edge changes with what we do', () => {
       loose: 3,
       holds: false,
       lies: false,
+      drops: false,
       ...facts,
     });
+  expect(told({ holds: true, loose: 0, drops: true })).toBe(
+    'Slow down (E), or it drops on the way. Out of the wood in 0:18.',
+  );
   expect(told({ calls: '0:12' })).toBe('Then hold on (X), and do not stop.');
   expect(told({})).toBe('Hold on (X), and do not stop. Out of the wood in 0:18.');
   expect(told({ holds: true, loose: 0 })).toBe('Good. Do not stop. Out of the wood in 0:18.');

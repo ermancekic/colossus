@@ -220,7 +220,8 @@ impl Sim {
         };
         let breaks = self.town.buildings.iter().filter(there).map(|building| (building.id, harm(building)));
         let breaks = breaks.filter(|(_, harm)| *harm > 0).collect();
-        let stays = |building: &&Building| building.kind == BuildingKind::Hearth || self.is_last_rope(building);
+        // The fire is dug in, and the lifts are tied to the horns.
+        let stays = |building: &&Building| matches!(building.kind, BuildingKind::Hearth | BuildingKind::Lift);
         let loose = self.town.buildings.iter().filter(there).filter(|building| !stays(building));
         let outermost = loose.max_by_key(|building| (building.center().abs(), building.id));
         let tears = outermost.filter(|_| number + 1 == WAVES_AT.len() as u32 && over >= WAVE_TEARS);

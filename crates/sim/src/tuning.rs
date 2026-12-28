@@ -358,6 +358,8 @@ pub const LIFT_HOLDS: i32 = BROKEN_BELOW;
 /// Enemies may break it, but whatever happens it does not come off: without a rope there is
 /// no wood, and without wood no rope.
 pub const LIFT_STAYS: i32 = 50;
+/// So many tie it together again then.
+pub const ROPE_CREW: usize = 2;
 
 /// Food per harvest, and growth per tick and gardener at full effort.
 pub const GARDEN_HARVEST: i32 = 10;
