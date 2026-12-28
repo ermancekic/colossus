@@ -1214,6 +1214,9 @@ fn the_wyrm_has_had_enough_after_a_while_and_says_so() {
             person.life = FULL;
         }
         events.extend(run(&mut sim, 1));
+        // From then on nothing asks anybody to fight it.
+        let left = events.iter().any(|event| matches!(event, Event::WyrmLeaves));
+        assert_eq!(sim.hud().war.wyrm.is_none(), left);
     }
     assert_eq!(events.iter().filter(|event| matches!(event, Event::WyrmLeaves)).count(), 1);
     assert_eq!(slain(&events, FoeKind::Wyrm), 0);

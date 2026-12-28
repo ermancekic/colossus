@@ -392,6 +392,7 @@ export class Messages {
         tone: toneOf(event, look),
         events: [event],
         text: this.#write([event]),
+        ...(event.ev === 'more_coming' && { brief: t.moreBriefly(event.foes) }),
       });
   };
 

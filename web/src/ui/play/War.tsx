@@ -19,6 +19,8 @@ import { againstHosts, isHosted } from './wood';
 /** So long it has to be able to hurry before haste is any advice, in ticks. Once a chain holds, that pulls at it besides. */
 const HURRIES = 150;
 const HURRIES_CHAINED = 200;
+/** Whoever rests until they are here still needs so much of a lead after that, in ticks. */
+const LEFT_FOR_IT = 300;
 
 /** The worst first: it gives the attack its name. */
 const worstFirst = (foes: readonly FoeCount[]) => foes.toSorted((a, b) => byMenace(a.kind, b.kind));
@@ -93,6 +95,7 @@ export function Coming({ fire }: { fire: boolean }) {
       lies: beast.motion === 'exhausted',
       strong: beast.haste > (worst === 'cart' ? HURRIES_CHAINED : HURRIES),
       dark: isDark(hud),
+      chased: hud.frost.lead < raid.ticks + LEFT_FOR_IT,
     });
   });
   const share = useShare(raid?.ticks ?? 0);

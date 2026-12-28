@@ -1104,13 +1104,14 @@ export const t = {
      * The one thing that helps now, with its key, because nobody looks for that
      * now. One line, also on small screens. `lies`: the beast is worn out. It does
      * not walk, and all it can do is kick and roar. `strong`: it could hurry for a
-     * while without breaking down. `dark`: nothing turns anybody to dust.
+     * while without breaking down. `dark`: nothing turns anybody to dust. `chased`:
+     * the Frost would be here if we rested until they are.
      */
     advice: (
       kind: FoeKind,
-      facts: { armed: boolean; ahead: boolean; lies: boolean; strong: boolean; dark?: boolean },
+      facts: { armed: boolean; ahead: boolean; lies: boolean; strong: boolean; dark?: boolean; chased?: boolean },
     ): string => {
-      const { armed, ahead, lies, strong, dark = false } = facts;
+      const { armed, ahead, lies, strong, dark = false, chased = false } = facts;
       const kick = 'Kick (C) when they are at the forelegs.';
       // Nobody should fight these two.
       if (kind === 'hushed') return t.war.hush({ still: lies, holds: false, armed: false });
@@ -1133,7 +1134,8 @@ export const t = {
           if (ahead) return 'Toss it (V) before its chains hold.';
           // Haste tears what holds already. Before that it only tires the beast.
           if (!armed) return 'It throws chains. Call to arms (M).';
-          return strong ? 'Once a chain holds, hurry (R).' : 'Let it rest (Q) until they are here.';
+          if (strong) return 'Once a chain holds, hurry (R).';
+          return chased ? 'The Frost is close: walk on (E).' : 'Let it rest (Q) until they are here.';
         case 'crow':
           return 'Roar (T) when they are close.';
         case 'troll':
@@ -1818,6 +1820,8 @@ export const t = {
   },
 
   /** The same while there is danger, when one short line is all there is room for. */
+  moreBriefly: (foes: readonly FoeCount[]): string =>
+    `The others are here: ${f.number(foes.reduce((sum, { count }) => sum + count, 0))}`,
   shakenBriefly: (lost: number, thrown: number, damaged: number | null): string => {
     const cracked = damaged ? `, ${f.number(damaged)} damaged` : '';
     if (thrown > 0 && lost > 0) return `${f.number(thrown)} of us, ${many(lost, 'house', 'houses')} gone`;

@@ -3,7 +3,7 @@
 use crate::Sim;
 use crate::api::*;
 use crate::beast::{share, tires};
-use crate::foes::Foe;
+use crate::foes::{Aim, Foe};
 use crate::names;
 use crate::people::{Act, Resident};
 use crate::route::{FrostStage, Leg};
@@ -195,9 +195,11 @@ impl Sim {
         }
     }
 
+    /// `None` as soon as it has had enough: nobody has to fight it any more.
     pub(crate) fn wyrm_strength(&self) -> Option<i32> {
         let full = FoeKind::Wyrm.spec().hp;
-        let wyrm = self.war.foes.iter().find(|foe| foe.kind == FoeKind::Wyrm && foe.hp > 0)?;
+        let fights = |foe: &&Foe| foe.kind == FoeKind::Wyrm && foe.hp > 0 && foe.aim != Aim::Flee;
+        let wyrm = self.war.foes.iter().find(fights)?;
         Some((wyrm.hp * 1_000 / full).max(1))
     }
 

@@ -330,6 +330,10 @@ test('advice in a warning is one short line and names the key', () => {
   const cart = { ahead: false, lies: false, strong: true };
   expect(t.war.advice('cart', { ...cart, armed: false })).toBe('It throws chains. Call to arms (M).');
   expect(t.war.advice('cart', { ...cart, armed: true })).toBe('Once a chain holds, hurry (R).');
+  // Nobody is told to rest until the Frost is here as well.
+  const tired = { ...cart, armed: true, strong: false };
+  expect(t.war.advice('cart', tired)).toContain('rest (Q)');
+  expect(t.war.advice('cart', { ...tired, chased: true })).toBe('The Frost is close: walk on (E).');
   expect(t.unchain({ lasts: true, tears: false })).toContain('(R)');
   for (const tears of both) expect(t.unchain({ lasts: false, tears })).not.toContain('(R)');
   expect([t.war.remedy(false, true), t.war.remedy(true, true), t.war.remedy(true, false)]).toEqual([
