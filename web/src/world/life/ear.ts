@@ -134,7 +134,7 @@ const HEARD: { readonly [K in Event['ev']]: Heard<OfKind<K>> | null } = {
 
   // ------------------------------------------------------------- the town
   horn: everywhere('town/horn'),
-  delivered: ({ good, x }, { scene }) => scene.sound(GOODS[good], x),
+  delivered: ({ good, x }, { scene }) => scene.sound(GOODS[good], thousandth(x)),
   stores_full: SILENT,
   site_empty: SILENT,
   building_placed: there('town/place'),
@@ -142,7 +142,7 @@ const HEARD: { readonly [K in Event['ev']]: Heard<OfKind<K>> | null } = {
   building_improved: there('town/sign'),
   building_damaged: there('town/crack'),
   building_repaired: SILENT,
-  building_lost: ({ x, thrown }, { scene }) => scene.sound(thrown ? 'town/crash' : 'town/dismantle', x),
+  building_lost: ({ x, thrown }, here) => at(thrown ? 'town/crash' : 'town/dismantle')({ x }, here),
   joined: everywhere('town/greet'),
   turned_away: SILENT,
   falling_behind: (_, { scene }) => scene.sound('town/shout', -FAR),
@@ -186,7 +186,7 @@ const HEARD: { readonly [K in Event['ev']]: Heard<OfKind<K>> | null } = {
   frost_goes_around: SILENT,
   frost_shies: (_, { scene }) => scene.sound('frost/shies', -FAR, { after: 0.6 }),
   road_lit: SHOWN,
-  burnt_for_road: ({ x }, { scene }) => scene.sound('town/crash', x),
+  burnt_for_road: at('town/crash'),
   foes_burnt: at('war/flee'),
   fire_breaks_out: at('fire/ignite'),
   fire_out: there('fire/douse'),

@@ -156,9 +156,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   const react = (event: Event): void => {
     const { crown } = moods;
     switch (event.ev) {
-      case 'delivered':
-        arrivals.show(event.good, event.amount, event.x, scene.back.surface(event.x) - 40);
+      case 'delivered': {
+        const x = event.x / 1000;
+        arrivals.show(event.good, event.amount, x, scene.back.surface(x) - 40);
         break;
+      }
       case 'petted':
         effects.hearts(crown.x, crown.y + 10, 60, 7);
         break;

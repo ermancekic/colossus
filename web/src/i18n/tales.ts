@@ -326,8 +326,8 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
     `We lit fires in a ring. ${all(joined)} breathed in, at the same moment, and sang the next word. The others only dripped.`,
   choir_silent: () =>
     'We lit fires in a ring. They thawed into what they were. The note went on for a moment without them.',
-  choir_heard: () =>
-    'We stood with our ears against the cold, and it was the best music any of us had ever heard. Nobody noticed how white the light had become.',
+  choir_heard: ({ beast }) =>
+    `We stood with our ears against the cold, and it was the best music any of us had ever heard. One note below them, ${beast} was humming along.`,
   choir_passed: () => 'Somebody in the last tent finished the verse, very quietly. Nobody told them to stop.',
 
   smith_paid: () =>

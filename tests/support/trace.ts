@@ -40,9 +40,9 @@ export interface Replay {
 /**
  * Plays the games of a trace again. Halfway through it saves, throws the game
  * away and goes on from the save. Also runs inside the browser, so it must not
- * use anything but its arguments.
+ * use anything but its arguments. `listen` is told everything that happens.
  */
-export function replay(Simulation: typeof Game, { every, games }: Trace): Replay {
+export function replay(Simulation: typeof Game, { every, games }: Trace, listen?: (event: Event) => void): Replay {
   const seen = new Set<string>();
   const hashes = games.map(({ options, commands, hashes: expected }) => {
     let game = new Simulation(JSON.stringify(options));
@@ -67,6 +67,7 @@ export function replay(Simulation: typeof Game, { every, games }: Trace): Replay
         tick = until;
         for (const event of JSON.parse(game.take_events() || '[]') as Event[]) {
           seen.add(event.ev);
+          listen?.(event);
           if (event.ev === 'raid_begins') for (const { kind } of event.foes) seen.add(kind);
           if (event.ev === 'leg_begins') seen.add(event.biome);
         }

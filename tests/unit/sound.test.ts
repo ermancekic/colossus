@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { ORDERS } from '../../scripts/sound/orders';
 import { BIOME } from '../../web/src/generated/types';
+import { sounds, type Volumes } from '../../web/src/sound';
 import { plotOf } from '../../web/src/sound/accompany';
 import { CUTS, type SoundName } from '../../web/src/sound/cuts';
 import { goesRound, type Piece } from '../../web/src/sound/deck';
@@ -80,6 +81,15 @@ test('a slider is silent at its left end and as loud as recorded at the right on
   for (let step = 1; step <= LOUDEST; step++) expect(gainOf(step)).toBeGreaterThan(gainOf(step - 1));
 });
 
+test('what cannot be heard is known beforehand', () => {
+  const hears = (volumes: Volumes) => {
+    sounds.volumes = volumes;
+    return (['music', 'world', 'ui'] as const).filter((bus) => sounds.hears(bus));
+  };
+  expect(hears({ music: 0, world: 5, ui: 5, on: true })).toEqual(['world', 'ui']);
+  expect(hears({ music: 5, world: 5, ui: 5, on: false })).toEqual([]);
+});
+
 const WALK: Plot = {
   shot: 'play',
   outcome: null,
@@ -133,10 +143,13 @@ const deck = () => {
   const self = {
     piece: null as Piece | null,
     play: vi.fn((piece: Piece) => {
+      if (self.torn) return Promise.resolve(false);
       self.piece = piece;
       played.push(piece);
-      return Promise.resolve();
+      return Promise.resolve(true);
     }),
+    /** Nothing can be fetched. */
+    torn: false,
     stop: vi.fn(() => void (self.piece = null)),
     expect: vi.fn(),
     played,
@@ -179,9 +192,26 @@ test('it breaks off for a fight, and comes back only after a while', () => {
   expect(record.piece).toBeNull();
   pass(conductor, WALK, 20);
   expect(record.played.at(-1)).toBe('music/highland-2');
-  // The next fight does not sound like the last one.
+  // The next fight does not sound like the last one, and what is fetched for it is what is played.
+  pass(conductor, { ...WALK, coming: 'fight' }, 5);
+  expect(record.expect).toHaveBeenLastCalledWith('music/battle-2');
   pass(conductor, { ...WALK, fight: true }, 5);
   expect(record.played.at(-1)).toBe('music/battle-2');
+});
+
+test('a piece that cannot be fetched is left alone for a while, and is still to come', async () => {
+  const record = deck();
+  record.torn = true;
+  const conductor = new Conductor(record, () => 0);
+  for (let i = 0; i < 60 * 4; i++) {
+    conductor.update(WALK, 0.25);
+    await Promise.resolve();
+  }
+  expect(record.play.mock.calls.length).toBeGreaterThan(1);
+  expect(record.play.mock.calls.length).toBeLessThan(5);
+  record.torn = false;
+  pass(conductor, WALK, 30);
+  expect(record.played).toEqual(['music/highland']);
 });
 
 test('it does not run from the frost for minutes', () => {

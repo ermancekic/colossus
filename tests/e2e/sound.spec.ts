@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { button, expect, setOut, test as base } from './player.ts';
+import { button, expect, leave, setOut, test as base } from './player.ts';
 
 /** How loud it is right now, as a player would hear it: measured where everything goes to the loudspeakers. */
 const loudness = (page: Page) => page.evaluate(() => (window as unknown as { loudness: () => number }).loudness());
@@ -74,4 +74,27 @@ test('the beast can be heard walking, and a pause holds its breath', async ({ pa
   await button(page, 'Sound off').click();
   await expect(button(page, 'Sound on')).toBeVisible();
   await expect.poll(() => loudness(page)).toBeLessThan(0.0002);
+});
+
+test('whoever wants no sound fetches none, and silence ends no flight', async ({ page }) => {
+  await leave(page, 'Bramble');
+  await expect(page.getByText('Any key to begin')).toBeVisible();
+  await page.keyboard.press('n');
+  await page.waitForTimeout(400);
+  await expect(page.getByText('Any key to begin')).toBeVisible({ timeout: 1 });
+  await expect.poll(() => loudness(page)).toBeLessThan(0.0002);
+
+  await page.reload();
+  const fetched: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('.mp3')) fetched.push(request.url());
+  });
+  await setOut(page, 'Bramble');
+  await expect(button(page, 'Sound on')).toBeVisible();
+  await page.keyboard.press('3');
+  await page.waitForTimeout(4_000);
+  expect(fetched).toEqual([]);
+  // It begins as soon as somebody wants it.
+  await page.keyboard.press('n');
+  await expect.poll(() => fetched.some((url) => url.includes('/music/')), { timeout: 60_000 }).toBe(true);
 });

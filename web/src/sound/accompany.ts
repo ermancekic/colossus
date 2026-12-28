@@ -75,9 +75,14 @@ export function accompany(session: GameSession, view: ViewState): () => void {
     conductor ??= new Conductor(deck);
     conductor.reset();
     let last = performance.now();
+    let silent = false;
     timer = setInterval(() => {
       const now = performance.now();
-      conductor!.update(plotOf(session.hud.get(), view.shot.get(), now < circle), (now - last) / 1000);
+      if (sounds.hears('music'))
+        conductor!.update(plotOf(session.hud.get(), view.shot.get(), now < circle), (now - last) / 1000);
+      // Whoever wants none gets none, and it begins anew once somebody wants it again.
+      else if (!silent) conductor!.reset();
+      silent = !sounds.hears('music');
       last = now;
     }, EVERY_MS);
   });

@@ -1010,7 +1010,7 @@ export const t = {
     with: (fuel: Fuel) => `Burn the road: ${theFuel(fuel)}`,
     fuel: (fuel: Fuel) => (fuel === 'chair' ? 'Good chair' : called(fuel)),
     instead: (fuel: Fuel) =>
-      `Not enough wood. ${capital(theFuel(fuel))} goes into the fire${fuel === 'chair' ? '' : ': it stands nearest to the tail'}.`,
+      `Not enough wood. ${capital(theFuel(fuel))} goes into the fire${fuel === 'chair' ? '' : ': nothing we can spare stands nearer to the tail'}.`,
     /** The key asks first. */
     again: (fuel: Fuel) => `Not enough wood. L again, and ${theFuel(fuel)} goes into the fire.`,
     small: 'A small house is a small fire: the Frost does not fall back as far as from wood.',

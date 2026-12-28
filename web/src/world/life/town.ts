@@ -260,7 +260,7 @@ export class Town {
         return building.show(frameAt(burning ? offer : building.clip('idle'), burning ? this.altarFlare : clock));
       }
       case 'drum':
-        return this.#drum(building, working);
+        return this.#drum(building, working, step);
       default:
         return building.show(null);
     }
@@ -274,10 +274,11 @@ export class Town {
     this.#sinceBeat = struck ? 0 : this.#sinceBeat + step;
   }
 
-  #drum(building: Building, working: boolean): void {
+  #drum(building: Building, working: boolean, step: number): void {
     const beat = building.clip('beat');
     const sounding = working && this.#sinceBeat < beat.length;
-    if (sounding && this.#sinceBeat === 0) {
+    // While the game is paused a stroke that has just been struck stays where it is.
+    if (sounding && step > 0 && this.#sinceBeat === 0) {
       this.#effects.note(building.root.x, building.root.y - building.height + 14);
       this.onBeat(building);
     }

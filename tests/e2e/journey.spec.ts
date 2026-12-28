@@ -29,7 +29,8 @@ test('the flight down from the clouds ends by itself', async ({ page }) => {
   await button(page, 'Show them again').click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await expect(page.getByText('First steps, 1 of 8')).toBeVisible();
+  // Somebody is down there already, so the first one may be done as soon as it is told.
+  await expect(page.getByText(/^First steps, [12] of 8/)).toBeVisible();
 });
 
 test('a click skips the flight and does nothing else', async ({ page }) => {

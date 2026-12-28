@@ -233,7 +233,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | An idea, not planned |
 | **4. Polish** | A guided first journey, sound and music, fine balance | In progress |
 
-Sound and music are in. The guided first journey and the last round of balancing are being built.
+Sound, music and the first steps for somebody who has never played are in. The last round of balancing is being played.
 
 ## License and credits
 

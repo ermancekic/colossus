@@ -7,7 +7,7 @@ import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
 import { learnedSteps, STEPS } from '../settings';
-import { learnAll, STEP_ICONS, targetsOf, type Busy, type Told } from './steps';
+import { learnAll, STEP_ICONS, targetsOf, wordsOf, type Busy, type Told } from './steps';
 
 /** One of the first steps: what to do now, and why. Once it has been done there is a kind word for it. */
 export function Step({ id, done, asks, busy }: Told & { busy: Busy }) {
@@ -15,13 +15,7 @@ export function Step({ id, done, asks, busy }: Told & { busy: Busy }) {
   const homeless = useHud(({ people }) => Math.max(0, people.count - people.beds));
   const known = useReadable(learnedSteps);
   useNews(`${id} ${done}`, done ? 'ui/learned' : 'ui/hint');
-  const [title, text] = {
-    ...t.steps,
-    tent: t.steps.tent(homeless, busy),
-    beast: t.steps.beast(session.beastName),
-    people: t.steps.people(asks !== null, busy),
-    watch: t.steps.watch(busy),
-  }[id];
+  const [title, text] = wordsOf({ id, done, asks }, busy, { homeless, beast: session.beastName });
   return (
     <aside className={`cloth-panel hint step ${done ? 'done' : ''}`} role="status">
       <Icon name={done ? 'check' : STEP_ICONS[id]} />
@@ -30,7 +24,7 @@ export function Step({ id, done, asks, busy }: Told & { busy: Busy }) {
           {t.steps.count(Math.min(known.length + (done ? 0 : 1), STEPS.length), STEPS.length)}
         </span>
         <strong>{title}</strong>
-        {done && id !== 'end' ? t.steps.done[id] : asks === 'deck' ? t.steps.deck(busy) : text}
+        {text}
       </p>
       {id === 'end' ? (
         <Button onClick={learnAll}>{t.understood}</Button>

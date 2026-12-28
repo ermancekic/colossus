@@ -72,6 +72,8 @@ const LINGERS = 4;
 /** The frost can be close for minutes. Its music may not. */
 const LONGEST_CHASE = 75;
 const CHASE_AGAIN = 80;
+/** Seconds of silence after a piece that could not be fetched. */
+const GIVES_UP = 20;
 
 export class Conductor {
   readonly #deck: Pick<Deck, 'piece' | 'play' | 'stop' | 'expect'>;
@@ -85,6 +87,8 @@ export class Conductor {
   #circle = false;
   /** Seconds the music of the frost has lasted, negative while it has to be silent. */
   #chase = 0;
+  /** Seconds until it is worth asking again: something could not be fetched. */
+  #lost = 0;
 
   constructor(deck: Pick<Deck, 'piece' | 'play' | 'stop' | 'expect'>, random: () => number = Math.random) {
     this.#deck = deck;
@@ -94,15 +98,17 @@ export class Conductor {
   /** Call a few times a second. */
   update(plot: Plot, seconds: number): void {
     const deck = this.#deck;
+    this.#lost = Math.max(0, this.#lost - seconds);
+    if (this.#lost > 0) return;
     if (plot.outcome) return this.#end(plot.outcome);
     if (this.#told !== 'begin') this.#told = null;
     if (plot.shot === 'opening') {
-      if (this.#told !== 'begin') void deck.play('music/begin', 1.2);
+      if (this.#told !== 'begin') this.#ask('music/begin', 1.2);
       this.#told = 'begin';
       this.#rest = REST.first;
       return;
     }
-    if (plot.coming) deck.expect(plot.coming === 'wyrm' ? 'music/wyrm' : 'music/battle');
+    if (plot.coming) deck.expect(plot.coming === 'wyrm' ? 'music/wyrm' : inTurn('music/battle', this.#played));
 
     const now = deck.piece;
     const urgent = this.#allowed(urgentPiece(plot, now), seconds);
@@ -130,7 +136,7 @@ export class Conductor {
     this.#rest = REST.first;
     this.#told = null;
     this.#circle = false;
-    this.#chase = this.#lingers = 0;
+    this.#chase = this.#lingers = this.#lost = 0;
   }
 
   #calm(plot: Plot, seconds: number): void {
@@ -144,7 +150,7 @@ export class Conductor {
       if (!first) this.#rest = REST.first + 2;
     }
     if (plot.circle && !this.#circle && plot.stage === 0) {
-      void deck.play('music/fire', 3);
+      this.#ask('music/fire', 3);
       this.#circle = true;
       return;
     }
@@ -161,7 +167,17 @@ export class Conductor {
 
   #play(piece: Piece, over: number): void {
     this.#played.push(piece);
-    void this.#deck.play(piece, over);
+    this.#ask(piece, over);
+  }
+
+  /** What cannot be fetched has not been played either, and is left alone for a while. */
+  #ask(piece: Piece, over: number): void {
+    void this.#deck.play(piece, over).then((begins) => {
+      if (begins) return;
+      const last = this.#played.lastIndexOf(piece);
+      if (last >= 0) this.#played.splice(last, 1);
+      this.#lost = GIVES_UP;
+    });
   }
 
   #allowed(piece: Piece | null, seconds: number): Piece | null {
@@ -177,6 +193,6 @@ export class Conductor {
   #end(outcome: 'arrived' | 'lost'): void {
     if (this.#told === outcome) return;
     this.#told = outcome;
-    void this.#deck.play(outcome === 'arrived' ? 'music/arrival' : 'music/defeat', 2.5);
+    this.#ask(outcome === 'arrived' ? 'music/arrival' : 'music/defeat', 2.5);
   }
 }

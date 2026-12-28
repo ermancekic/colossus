@@ -36,8 +36,6 @@ Offen geblieben:
 - Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
 - Die Bildrate auf dem Laptop des Auftraggebers ist nicht gemessen. Auf seinem PC (RTX 5070, ohne sichtbares Fenster) laufen alle 16 Szenen mit mehr als 140 Bildern je Sekunde. Am Laptop: andere Programme schließen, `npm run measure -- --headed`, der Bildschirm muss an sein.
 - Gespielt und geprüft in Chrome. In Firefox laden die neuen Landschaften und liefen einige Minuten ohne Fehler, eine ganze Reise hat dort niemand gespielt. Safari ist nie geprüft worden.
-- `Placement.weak_spots` sagt, wo Angreifer gern hochklettern. Beim Bauen zeichnet das noch niemand ein.
-- Zwei Tabellen in [simulation.md](simulation.md) stammen aus der Zeit vor der letzten Abstimmung: die Antworten der Begegnungen und das Fieber.
 - Der Pflegerin fehlt ein Tuch vor dem Mund, solange das Fieber umgeht. Das wären sechs neue Bögen, eine Tracht mit drei Gesichtern.
 - Die Tiefe im Meer sieht von Weitem noch wie ein Hügel aus Wasser aus.
 
@@ -115,18 +113,13 @@ Vorschlag für den Aufbau:
 
 ### Einführung ins Spiel
 
-Schon da: Tipps, die einmal erscheinen (`web/src/ui/play/Hints.tsx`), eine Kurzanleitung (`web/src/ui/screens/Guide.tsx`), Gründe an jeder Anzeige. Es fehlt eine geführte erste Reise. Aus den Tests: Neulinge lernen am besten an der Vorschau beim Bauen und an den Zahlen auf den Schlägen, und sie übersehen, was nur in der Anleitung steht.
+Fertig. Acht erste Schritte (`web/src/ui/play/steps.ts`) begleiten die erste Reise, immer nur einer zugleich und mit einem Pfeil auf das, was zu drücken ist: sammeln, rasten, weitergehen, ein Zelt, das Tier kraulen, Reisende aufnehmen, eine Wache. Wer etwas von selbst tut, hat es gelernt, und wer den Weg kennt, schickt sie mit einem Klick fort. Dazu kommen Tipps, wenn es so weit ist (`Hints.tsx`), die Kurzanleitung (`Guide.tsx`) und Gründe an jeder Anzeige. Regeln dafür in [oberflaeche.md](oberflaeche.md).
+
+Aus den Tests: Neulinge lernen am besten an der Vorschau beim Bauen und an den Zahlen auf den Schlägen, und sie übersehen, was nur in der Anleitung steht. Zwei Tests spielen Schüler, die nur tun, was die Karten sagen, einer sofort und einer mit viel Zeit.
 
 ### Sound und Musik
 
-Nur über Codex, siehe [mitarbeit.md](mitarbeit.md). Hängt an keiner anderen Etappe und lässt sich vorziehen, wenn der Auftraggeber das will.
-
-- Zuerst wenige Probestücke zum Anhören, erst danach alles.
-- Musik: weit und ruhig für die Meadowlands, karger für die High Fells, düster in drei Stufen für den roten Weg, dazu Kampf, Wurm, naher Frost, Ankunft, Niederlage. Sie soll ineinander übergehen, nicht umschalten.
-- Der Koloss klingt groß: Schritte, Schnauben, Brüllen, Schütteln, zufriedenes Brummen beim Kraulen.
-- Auslöser sind die Ereignisse der Simulation (`Event` in `api.rs`). Schritte und Trommelschlag kennt nur das Bild: `beast.footfall` in `web/src/world/scene.ts`, der Takt in `web/src/world/life/town.ts`.
-- Lautstärke für Musik, Welt und Oberfläche in die Einstellungen. Browser erlauben Ton erst nach dem ersten Klick.
-- Dateien ins Repo unter `web/public/sound`, nicht unter `web/public/assets`: Dort lässt `tests/unit/assets.test.ts` nur Bilder aus dem Manifest zu. Dazu eine eigene Liste mit Test.
+Fertig: 202 Aufnahmen aus Codex, 23 davon Musik. Was wann klingt, wie laut es ist und wie man etwas ändert, steht in [ton.md](ton.md). Eigene Regler für Musik, Welt und Oberfläche, die Taste N macht alles still, und wer keinen Ton will, lädt auch keinen.
 
 ### Balancing
 

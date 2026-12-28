@@ -1,14 +1,30 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, expect, test } from 'vitest';
 import { createSession } from '../../web/src/game/session';
-import type { BuildingKind, Hud, Pace } from '../../web/src/generated/types';
+import type { BuildingKind, Hud, Pace, SiteHud } from '../../web/src/generated/types';
+import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
 import { STEPS, type StepId } from '../../web/src/ui/settings';
-import { asksFor, doneOf, stepOf, targetsOf, toldBy, type Busy } from '../../web/src/ui/play/steps';
+import {
+  asksFor,
+  doneOf,
+  stepOf,
+  type Survey,
+  surveyOf,
+  targetsOf,
+  toldBy,
+  wordsOf,
+  type Busy,
+} from '../../web/src/ui/play/steps';
 import { loadSimulation } from '../support/simulation';
 
 beforeAll(loadSimulation);
 
 const FREE: Busy = { building: false, placing: false };
+const CHOOSING: Busy = { building: true, placing: false };
+const PLACING: Busy = { building: true, placing: true };
 /** Ticks until somebody has read a card and does what it says. */
 const READS = 50;
 
@@ -37,8 +53,11 @@ interface Pupil {
   readonly hud: Hud;
 }
 
-/** Somebody who has never played: does what the cards say, takes the first way and the first answer, and nothing else. */
-function follow(seed: string, ticks: number): Pupil {
+/**
+ * Somebody who has never played: does what the cards say, takes the first way and the first answer,
+ * and nothing else but to gather once they know how. `reads`: ticks until then.
+ */
+function follow(seed: string, ticks: number, reads = READS): Pupil {
   const session = createSession({ seed, beast_name: 'Heather', known: [] });
   const known = new Set<StepId>();
   const told: StepId[] = [];
@@ -57,20 +76,25 @@ function follow(seed: string, ticks: number): Pupil {
     const hud = session.hud.get();
     least = Math.min(least, hud.frost.lead);
     for (const step of doneOf(hud, [...known])) known.add(step);
+    const next = hud.route.sites.find(
+      ({ chance, marked, kind }) => chance === 'now' && !marked && kind !== 'travellers',
+    );
+    if (known.has('on') === false && known.has('gather') && next && reads > READS)
+      session.send({ do: 'mark_site', site: next.id, on: true });
     if (hud.route.fork?.choice === null) session.send({ do: 'choose_route', option: 0 });
     if (hud.encounter?.state === 'open') {
       const { choices } = hud.encounter;
       session.send({ do: 'decide', choice: choices.findIndex(({ blocked }) => !blocked) });
     }
-    const step = stepOf(hud, FREE, [...known]);
+    const survey = surveyOf(session);
+    const step = stepOf(hud, FREE, [...known], survey, told);
     if (step !== (told.at(-1) ?? null)) since = hud.tick;
     if (step === null) continue;
     if (step !== told.at(-1)) told.push(step);
-    if (hud.tick - since < READS) continue;
+    if (hud.tick - since < reads) continue;
     // Whoever has not managed it reads the card again.
     since = hud.tick;
-    const asks = asksFor(step, hud, (kind) => roomFor(session, kind).length > 0);
-    const [target] = targetsOf(step, hud, FREE, asks);
+    const [target] = targetsOf(step, hud, FREE, asksFor(step, hud, survey));
     if (target) press(session, target);
     else STEPS.forEach((id) => known.add(id));
   }
@@ -92,16 +116,106 @@ test('whoever only does what the first steps say gets a town that lives, whateve
   }
 }, 30_000);
 
-test('where the back is full the first steps ask for a High Deck, and then for what they meant', () => {
-  const session = createSession({ seed: 'full', beast_name: 'Heather', known: [] });
-  const hud = session.hud.get();
-  const armed = { ...hud, stores: { ...hud.stores, amounts: [40, 10, 40, 4] } } as Hud;
-  expect(asksFor('watch', armed, () => true)).toBe('guardhouse');
-  expect(asksFor('watch', armed, (kind) => kind === 'nest')).toBe('nest');
-  expect(asksFor('watch', armed, () => false)).toBe('deck');
-  expect(targetsOf('watch', armed, FREE, 'deck')).toEqual(['card-deck', 'group-live', 'build']);
-  expect(targetsOf('watch', armed, { building: true, placing: true }, 'deck')).toEqual(['balance']);
-  // Without stone nobody is sent to a building that cannot be paid.
-  expect(asksFor('watch', { ...armed, stores: { ...armed.stores, amounts: [40, 0, 40, 4] } }, () => true)).toBe('nest');
-  expect(asksFor('rest', armed, () => false)).toBeNull();
+test('whoever takes their time, or minds none of it, is not told something else all the time', () => {
+  for (let i = 0; i < 10; i++) {
+    const slow = follow(`slow ${i}`, 6_000, 3 * READS);
+    expect(new Set(slow.told).size, slow.told.join(' ')).toBeGreaterThanOrEqual(STEPS.length - 1);
+    expect(slow.told.length, slow.told.join(' ')).toBeLessThanOrEqual(STEPS.length + 4);
+    const deaf = follow(`deaf ${i}`, 6_000, Infinity);
+    expect(deaf.told.length, deaf.told.join(' ')).toBeLessThanOrEqual(STEPS.length + 1);
+  }
+}, 30_000);
+
+/** What the back has room for, and what can be paid. */
+const survey =
+  (room: readonly BuildingKind[], paid: readonly BuildingKind[]): Survey =>
+  (kind) => ({ room: room.includes(kind), paid: paid.includes(kind) });
+const FIGHT: readonly BuildingKind[] = ['guardhouse', 'nest'];
+const ALL: readonly BuildingKind[] = [...FIGHT, 'tent', 'deck'];
+
+const begun = () => createSession({ seed: 'steps', beast_name: 'Heather', known: [] }).hud.get();
+/** Somebody waits by the road. */
+const met = (hud: Hud, room: boolean): Hud => {
+  const camp: SiteHud = {
+    ...hud.route.sites[0]!,
+    id: 77,
+    kind: 'travellers',
+    ahead: 900,
+    chance: 'now',
+    marked: false,
+  };
+  return { ...hud, people: { ...hud.people, room }, route: { ...hud.route, sites: [camp] } };
+};
+
+test('a building is asked for only where it can be put up now, and a High Deck where there is no room', () => {
+  const hud = begun();
+  expect(asksFor('watch', hud, survey(ALL, ALL))).toBe('guardhouse');
+  expect(asksFor('watch', hud, survey(ALL, ['nest', 'deck']))).toBe('nest');
+  expect(asksFor('watch', hud, survey(['nest', 'deck'], ALL))).toBe('nest');
+  expect(asksFor('watch', hud, survey(['deck'], ALL))).toBe('deck');
+  // Nobody is sent for something that cannot be paid yet, and not for a deck either while there is room.
+  expect(asksFor('watch', hud, survey(ALL, ['deck']))).toBeNull();
+  expect(asksFor('watch', hud, survey(['deck'], FIGHT))).toBeNull();
+  expect(asksFor('watch', hud, survey([], ALL))).toBeNull();
+  expect(asksFor('rest', hud, survey([], []))).toBeNull();
+  const known: StepId[] = ['gather', 'rest', 'on'];
+  expect(stepOf(hud, FREE, known, survey(ALL, ALL))).toBe('tent');
+  expect(stepOf(hud, FREE, known, survey(ALL, []))).toBeNull();
+  expect(stepOf(met(hud, false), FREE, [...known, 'tent', 'beast'], survey(ALL, []))).toBeNull();
+  expect(stepOf(met(hud, true), FREE, [...known, 'tent', 'beast'], survey(ALL, []))).toBe('people');
+});
+
+test('the card speaks of what the arrow shows', () => {
+  const says = (id: StepId, hud: Hud, busy: Busy, can: Survey) => {
+    const asks = asksFor(id, hud, can);
+    const words = wordsOf({ id, done: false, asks }, busy, { homeless: 0, beast: 'Heather' });
+    return { asks, words: words.join(' '), first: targetsOf(id, hud, busy, asks)[0]! };
+  };
+  const [waits, crowded] = [met(begun(), true), met(begun(), false)];
+  for (const busy of [FREE, CHOOSING]) {
+    const { words, first } = says('people', waits, busy, survey(ALL, ALL));
+    expect([words, first]).toEqual([expect.stringMatching(/There is a bed .* Click them/), 'site-77']);
+  }
+  expect(says('people', crowded, FREE, survey(ALL, ALL)).words).toMatch(/has no bed .*Open the buildings/);
+  for (const [id, hud] of [
+    ['tent', waits],
+    ['people', crowded],
+    ['watch', waits],
+  ] as const)
+    for (const room of [ALL, ['nest', 'deck'], ['deck']] as const) {
+      const { asks, words, first } = says(id, hud, CHOOSING, survey(room, ALL));
+      expect(first).toBe(`card-${asks}`);
+      expect(words, first).toContain(t.buildings[asks!]);
+      expect(says(id, hud, PLACING, survey(room, ALL)).first).toBe('balance');
+    }
+});
+
+test('whatever the arrow points at is there', () => {
+  const ui = fileURLToPath(new URL('../../web/src/ui', import.meta.url));
+  const source = readdirSync(ui, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.tsx'))
+    .map((file) => readFileSync(join(ui, file), 'utf8'))
+    .join('\n');
+  // Some carry a number or a kind in their name.
+  const marks = [...source.matchAll(/data-teach=(?:"([\w-]+)"|\{`([\w-]+)\$\{)/g)].map(
+    ([, whole, begins]) => whole ?? begins!,
+  );
+  const targets = STEPS.flatMap((id) =>
+    [FREE, PLACING].flatMap((busy) =>
+      targetsOf(id, met(begun(), false), busy, asksFor(id, met(begun(), false), survey(ALL, ALL))),
+    ),
+  );
+  expect(new Set(targets).size).toBeGreaterThan(8);
+  for (const target of targets)
+    expect(
+      marks.some((mark) => (mark.endsWith('-') ? target.startsWith(mark) : target === mark)),
+      target,
+    ).toBe(true);
+});
+
+test('whoever has come far already is only told how to go on', () => {
+  const hud = begun();
+  const far = { ...hud, route: { ...hud.route, leg: 3 } };
+  expect(stepOf(far, FREE, [], survey(ALL, ALL))).toBe('end');
+  expect(stepOf(far, FREE, ['end'], survey(ALL, ALL))).toBeNull();
 });

@@ -46,7 +46,7 @@ Von oben nach unten: Das Obere verdrängt das Untere. `battle`, `wyrm` und `fros
 - Musik wird leicht verdichtet: Was gezupft wird, steht sonst weit über allem, was man daneben hören will.
 - **Was immer wiederkommt, macht müde.** Darum sind die Schritte nach einer Rast schwer und werden leiser, je länger man geht. Dauergeräusche enthalten keine Rufe, sonst kommt derselbe Vogel alle vierzig Sekunden: Lerche, Falke, Eule und Möwe rufen einzeln, aus einer zufälligen Richtung (`CALLS` in `soundscape.ts`).
 - `every` und `most` in `mix.ts` verhindern, dass bei dreifacher Geschwindigkeit alles auf einmal klingt.
-- Geladen wird erst, was gebraucht wird, und nichts vor dem ersten Klick: Vorher erlaubt kein Browser Ton. Was zu spät kommt, bleibt weg. Höchstens rund 170 MB Ton liegen entpackt im Speicher (`library.ts`).
+- Geladen wird erst, was gebraucht wird, und nichts vor dem ersten Klick: Vorher erlaubt kein Browser Ton. Wer den Ton oder einen Regler ganz abstellt, lädt davon nichts (`hears` in `sound/index.ts`). Ein Musikstück, das sich nicht laden lässt, wird nach 20 Sekunden wieder versucht. Was zu spät kommt, bleibt weg. Höchstens rund 170 MB Ton liegen entpackt im Speicher (`library.ts`).
 - **MP3, weil es jeder Browser kann.** Opus wäre kleiner, aber Safari ist damit unzuverlässig.
 
 ## Einen Klang dazustellen

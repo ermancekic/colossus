@@ -1,7 +1,7 @@
 import { Airs, type Levels } from './airs';
 import { CUTS, type SoundName } from './cuts';
 import { Deck } from './deck';
-import { Desk, type Stillness, type Volumes } from './desk';
+import { type Bus, Desk, type Stillness, type Volumes } from './desk';
 import { Library } from './library';
 import { MIX } from './mix';
 
@@ -59,9 +59,8 @@ class Sounds {
 
   /** One sound, once. Does nothing while it is switched off, or has been heard too often just now. */
   play(name: SoundName, how: How = {}): void {
-    if (!this.#stage || !this.#volumes.on || document.hidden) return;
     const { bus, every, most } = MIX[name];
-    if (this.#volumes[bus] === 0) return;
+    if (!this.#stage || !this.hears(bus) || document.hidden) return;
     const now = performance.now();
     const heard = this.#heard.get(name) ?? { last: -Infinity, take: -1, sounding: 0 };
     this.#heard.set(name, heard);
@@ -76,14 +75,19 @@ class Sounds {
     });
   }
 
+  /** Whether anything on this way can be heard at all. What cannot is neither fetched nor played. */
+  hears(bus: Bus): boolean {
+    return this.#volumes.on && this.#volumes[bus] > 0;
+  }
+
   /** What is to be heard all the time right now, 0..1 each. Whatever is not named falls silent. */
   airs(levels: Levels, softly?: number): void {
-    this.#stage?.airs.set(levels, softly);
+    this.#stage?.airs.set(this.hears('world') ? levels : {}, softly);
   }
 
   /** Fetches what is going to be needed soon. */
   expect(...names: readonly SoundName[]): void {
-    for (const name of names) void this.#stage?.library.load(name);
+    for (const name of names) if (this.hears(MIX[name].bus)) void this.#stage?.library.load(name);
   }
 
   /** The music, once there can be any. Returns what takes the wish back. */

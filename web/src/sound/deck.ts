@@ -32,15 +32,18 @@ export class Deck {
     return this.#piece;
   }
 
-  /** `over`: seconds until the one before has gone. */
-  async play(piece: Piece, over: number): Promise<void> {
-    if (piece === this.#piece) return;
+  /** `over`: seconds until the one before has gone. False if the piece could not be fetched. */
+  async play(piece: Piece, over: number): Promise<boolean> {
+    if (piece === this.#piece) return true;
     this.#piece = piece;
     const buffer = await this.#library.load(piece);
     // Meanwhile something else may have been wanted.
-    if (this.#piece !== piece) return;
+    if (this.#piece !== piece) return true;
     this.#leave(over);
-    if (!buffer) return void (this.#piece = null);
+    if (!buffer) {
+      this.#piece = null;
+      return false;
+    }
     const { context } = this.#desk;
     const [[start, length]] = CUTS[piece];
     const [source, gain] = [context.createBufferSource(), context.createGain()];
@@ -62,6 +65,7 @@ export class Deck {
       this.#playing = null;
       if (this.#piece === piece) this.#piece = null;
     };
+    return true;
   }
 
   stop(over: number): void {

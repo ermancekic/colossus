@@ -43,8 +43,8 @@ export function useHeight(): [React.RefObject<HTMLDivElement | null>, number] {
   return [element, height];
 }
 
-/** Keys that are held for something else than an answer. */
-const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F5', 'F11', 'F12']);
+/** Keys that are pressed for something else than an answer. N is for silence. */
+const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'PrintScreen', 'F5', 'F11', 'F12', 'n', 'N']);
 /** Nobody commands the beast with these: whoever presses one means the picture. */
 const DELIBERATE = new Set([' ', 'Enter', 'Escape']);
 
@@ -90,12 +90,12 @@ export function useUnfolding(): void {
   }, []);
 }
 
-let news = '';
-/** A card says that it is there. One that only had to make room for a moment is no news when it comes back. */
+const told = new Set<string>();
+/** A card says that it is there, once. When it had to make room and comes back that is no news. */
 export function useNews(what: string, sound: SoundName): void {
   useEffect(() => {
-    if (news === what) return;
-    news = what;
+    if (told.has(what)) return;
+    told.add(what);
     sounds.play(sound);
   }, [what, sound]);
 }

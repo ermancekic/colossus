@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildingKind, Event, Hud, JobHud, SiteHud } from '../../generated/types';
-import { GOODS } from '../../i18n';
+import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import { useReadable, useSelect } from '../hooks';
 import type { IconName } from '../parts/Sprite';
@@ -23,12 +23,6 @@ export interface Busy {
 /** What keeps others off, and the jobs of those who stand on it. */
 const WATCHES: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['guardhouse', 'nest', 'ballista', 'kettle']);
 const KEEPS_WATCH: ReadonlySet<JobHud['job']> = new Set<JobHud['job']>(['guard', 'bowman']);
-const WOOD = GOODS.indexOf('wood');
-const STONE = GOODS.indexOf('stone');
-/** Wood for a Tent and for whatever keeps watch, and stone for a Guardhouse. */
-const TENT = 10;
-const WATCH = 16;
-const GUARDHOUSE = 4;
 /** Units ahead from which on a token is no longer hidden behind the little beast on the belt. */
 const CLEAR = 200;
 /** Ticks of lead that somebody who has just begun can spare for a rest. */
@@ -58,6 +52,25 @@ const isGathering = ({ route, people, stores: { used, capacity } }: Hud) =>
 /** Somebody waits ahead, and we have no bed for them. */
 const lacksBed = (hud: Hud) => camp(hud) !== undefined && !hud.people.room;
 
+/** Whether the back has room for a building, and whether it can be paid now. */
+export type Survey = (kind: BuildingKind) => { readonly room: boolean; readonly paid: boolean };
+
+/** The buildings a step is about, the best one first. */
+const wantedBy = (id: StepId, hud: Hud): readonly BuildingKind[] =>
+  id === 'tent' || (id === 'people' && lacksBed(hud)) ? ['tent'] : id === 'watch' ? ['guardhouse', 'nest'] : [];
+
+/**
+ * The building somebody is asked to take now, `null` if it is about something else or
+ * if there is none. Where the back has no room for any of them a High Deck comes first.
+ */
+export function asksFor(id: StepId, hud: Hud, survey: Survey): BuildingKind | null {
+  const wanted = wantedBy(id, hud).map((kind) => ({ kind, ...survey(kind) }));
+  const now = wanted.find(({ room, paid }) => room && paid);
+  if (now || wanted.length === 0 || wanted.some(({ room }) => room)) return now?.kind ?? null;
+  const deck = survey('deck');
+  return deck.room && deck.paid ? 'deck' : null;
+}
+
 type Known = readonly StepId[];
 
 /** When there is something to learn it from. */
@@ -66,14 +79,12 @@ const WHEN: Readonly<Record<StepId, (hud: Hud, known: Known) => boolean>> = {
   rest: ({ people, beast, frost }) => people.on_ground > 0 && beast.pace !== 'rest' && frost.lead > LEAD,
   on: (hud, known) =>
     known.includes('rest') && hud.beast.pace === 'rest' && (!isGathering(hud) || hud.frost.lead < LEAD),
-  tent: ({ stores }) => stores.amounts[WOOD]! >= TENT,
+  tent: () => true,
   beast: ({ beast }, known) => known.includes('tent') && beast.pet_wait === 0,
-  people: (hud, known) =>
-    known.includes('tent') && (lacksBed(hud) ? hud.stores.amounts[WOOD]! >= TENT : camp(hud) !== undefined),
-  watch: ({ route, stores }) => route.leg >= WATCHFUL && stores.amounts[WOOD]! >= WATCH,
+  people: (hud, known) => known.includes('tent') && camp(hud) !== undefined,
+  watch: ({ route }) => route.leg >= WATCHFUL,
   // Not on every road somebody waits.
-  end: ({ route }, known) =>
-    route.leg >= EXPERIENCED || STEPS.every((id) => id === 'end' || id === 'people' || known.includes(id)),
+  end: (_, known) => STEPS.every((id) => id === 'end' || id === 'people' || known.includes(id)),
 };
 /** What cannot wait comes first: somebody is down there, or stands by the road. */
 const URGENCY: readonly StepId[] = ['on', 'rest', 'people', 'gather', 'tent', 'beast', 'watch', 'end'];
@@ -100,34 +111,34 @@ export function toldBy(event: Event): StepId | null {
   }
 }
 
-/** What to do now, `null` if everything has been done or nothing of it can be. */
-export function stepOf(hud: Hud, { building, placing }: Busy, known: Known): StepId | null {
+/**
+ * What to do now, `null` if everything has been done or nothing of it can be.
+ * `told`: what has been told already, the last one last.
+ */
+export function stepOf(
+  hud: Hud,
+  { building, placing }: Busy,
+  known: Known,
+  survey: Survey,
+  told: readonly StepId[] = [],
+): StepId | null {
   if (inDanger(hud)) return null;
-  const due = URGENCY.filter((id) => !known.includes(id) && WHEN[id](hud, known));
+  if (hud.route.leg >= EXPERIENCED) return known.includes('end') ? null : 'end';
+  const can = (id: StepId) => wantedBy(id, hud).length === 0 || asksFor(id, hud, survey) !== null;
+  const due = URGENCY.filter((id) => !known.includes(id) && WHEN[id](hud, known) && can(id));
   // Whoever has begun to build is not called away from it.
-  const built = (id: StepId) => id === 'tent' || id === 'watch' || (id === 'people' && lacksBed(hud));
-  return ((building || placing) && due.find(built)) || (due[0] ?? null);
+  const builds = building || placing ? due.find((id) => wantedBy(id, hud).length > 0) : undefined;
+  if (builds) return builds;
+  // What is urgent breaks in, but once only: whoever lets it be does not want to hear of it every minute.
+  const fresh = due.find((id) => !told.includes(id));
+  const now = due.find((id) => id === told.at(-1));
+  if (now && !(fresh && URGENCY.indexOf(fresh) < URGENCY.indexOf(now))) return now;
+  return fresh ?? due[0] ?? null;
 }
 
 /** What can be seen to have been done. */
 export const doneOf = (hud: Hud, known: Known): readonly StepId[] =>
   STEPS.filter((id) => !known.includes(id) && DONE[id]?.(hud, known));
-
-/**
- * The building somebody is asked to take now, `null` if it is about something else.
- * Where the back has no room for it any more a High Deck comes first.
- */
-export function asksFor(id: StepId, hud: Hud, fits: (kind: BuildingKind) => boolean): BuildingKind | null {
-  const wanted: BuildingKind[] =
-    id === 'tent' || (id === 'people' && lacksBed(hud))
-      ? ['tent']
-      : id === 'watch'
-        ? hud.stores.amounts[STONE]! < GUARDHOUSE
-          ? ['nest']
-          : ['guardhouse', 'nest']
-        : [];
-  return wanted.length > 0 ? (wanted.find(fits) ?? 'deck') : null;
-}
 
 /** What the arrow points at, `data-teach` of something in the interface: the first of them that is there. */
 export function targetsOf(id: StepId, hud: Hud, { placing }: Busy, asks: BuildingKind | null): readonly string[] {
@@ -178,8 +189,29 @@ export interface Told {
   readonly asks: BuildingKind | null;
 }
 
-const hasRoom = (session: GameSession) => (kind: BuildingKind) =>
-  session.placement(kind).spots.some(({ blocked }) => blocked === null);
+/** What the card says: never something else than what the arrow shows. */
+export function wordsOf(
+  { id, done, asks }: Told,
+  busy: Busy,
+  { homeless, beast }: { readonly homeless: number; readonly beast: string },
+): readonly [title: string, text: string] {
+  const [title = '', text = ''] = {
+    ...t.steps,
+    tent: t.steps.tent(homeless, busy),
+    beast: t.steps.beast(beast),
+    people: t.steps.people(asks === null, busy),
+    watch: t.steps.watch(busy),
+  }[id];
+  if (done && id !== 'end') return [title, t.steps.done[id]];
+  return [title, asks === 'deck' ? t.steps.deck(busy) : text];
+}
+
+export const surveyOf =
+  (session: Pick<GameSession, 'placement'>): Survey =>
+  (kind) => {
+    const { spots, missing } = session.placement(kind);
+    return { room: spots.some(({ blocked }) => blocked === null), paid: missing.every((lack) => lack === 0) };
+  };
 
 /** What is told right now, and an eye on everything that is done meanwhile. */
 export function useStep(session: GameSession, busy: Busy): Told | null {
@@ -187,7 +219,12 @@ export function useStep(session: GameSession, busy: Busy): Told | null {
   const seen = useSelect(session.hud, (hud) => doneOf(hud, known));
   useEffect(() => learn(seen), [seen]);
   useEffect(() => session.onEvents((events) => learn(events.flatMap((event) => toldBy(event) ?? []))), [session]);
-  const step = useSelect(session.hud, (hud) => stepOf(hud, busy, known));
+  const survey = useMemo(() => surveyOf(session), [session]);
+  const [told, tell] = useState<readonly StepId[]>([]);
+  const step = useSelect(session.hud, (hud) => stepOf(hud, busy, known, survey, told));
+  useEffect(() => {
+    if (step) tell((all) => (all.at(-1) === step ? all : [...all.filter((id) => id !== step), step]));
+  }, [step]);
   const [praised, praise] = useState<StepId | null>(null);
   const before = useRef(step);
   useEffect(() => {
@@ -203,7 +240,7 @@ export function useStep(session: GameSession, busy: Busy): Told | null {
     const timer = setTimeout(() => praise(null), PRAISE_MS);
     return () => clearTimeout(timer);
   }, [praised]);
-  const asks = useSelect(session.hud, (hud) => step && asksFor(step, hud, hasRoom(session)));
+  const asks = useSelect(session.hud, (hud) => step && asksFor(step, hud, survey));
   return useMemo(() => {
     const id = praised ?? step;
     return id && { id, done: praised !== null, asks };

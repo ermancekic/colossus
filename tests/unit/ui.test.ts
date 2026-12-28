@@ -60,7 +60,7 @@ test('what was improved is called by its name, and is the first to be named when
   const fuel = { id: 1, kind: 'house' } as const;
   expect(t.burn.with({ ...fuel, name: null })).toBe('Burn the road: the House');
   expect(t.burn.instead({ ...fuel, name: 'Lowell' })).toContain(
-    'Lowell’s Longhouse goes into the fire: it stands nearest to the tail.',
+    'Lowell’s Longhouse goes into the fire: nothing we can spare stands nearer to the tail.',
   );
   // A very good chair burns before any house, and says so, too.
   expect(fuelOf({ fuel, chair: true } as unknown as BurnHud)).toBe('chair');
