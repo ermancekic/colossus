@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/ermancekic/colossus/actions/workflows/pages.yml"><img alt="State of main" src="https://img.shields.io/github/actions/workflow/status/ermancekic/colossus/pages.yml?branch=main&label=main"></a>
-  <a href="#where-it-stands"><img alt="In development: stage 2 of 4" src="https://img.shields.io/badge/in%20development-stage%202%20of%204-d9a441"></a>
+  <a href="#where-it-stands"><img alt="In development: 2 of 4 stages done" src="https://img.shields.io/badge/in%20development-2%20of%204%20stages%20done-d9a441"></a>
   <a href="LICENSE"><img alt="License: MIT with attribution" src="https://img.shields.io/badge/license-MIT%20with%20attribution-3d7cc9"></a>
   <a href="https://github.com/ermancekic/colossus/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ermancekic/colossus?color=8a8f98"></a>
 </p>
@@ -227,7 +227,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | Stage | | |
 | --- | --- | --- |
 | **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
-| **2. The whole world** | Four more lands, night and weather, better buildings and the Gray Fever | All in, being tested |
+| **2. The whole world** | Four more lands, night and weather, better buildings and the Gray Fever | Done |
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | Planned |
 | **4. Polish** | A guided first journey, sound and music, fine balance | Planned |
 
