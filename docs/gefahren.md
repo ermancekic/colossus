@@ -42,7 +42,7 @@ Vier bis fünf Nächte je Reise, und auf etwa jedem zweiten Wegstück zieht etwa
 | --- | --- | --- |
 | **Nacht** | Wir sehen kaum noch etwas, und Angreifer sind nur Fackeln: Wer es ist und wie viele, zeigt erst die Nähe. Pfeile gehen daneben, unsere wie ihre. Mehr Hunde. Ein Tier, das die Nacht durchgeht, ist am Morgen müde, und jede weitere Nacht kostet mehr | in der Nacht rasten, dann bringt die Rast am meisten. Ein Späher im Ausguck erkennt, wer die Fackeln trägt |
 | **Rain** | Seile sind langsam, die brennende Straße hält den Frost nur halb so lange auf | vorher ernten. Er löscht Brände, tränkt die Gärten, wäscht die Blutspur ab, und in der Fallen City übertönt er uns |
-| **Storm** | Alle neun Sekunden reißt eine Böe an allem, was auf Hochdecks steht, und an jedem, der am Seil hängt. Jeder Sturm ist schlimmer als der vorige | Hold on! kurz vor der Böe, oder hindurcheilen. Rasten im Sturm heißt dreimal so viele Böen |
+| **Storm** | Alle vierzehn Sekunden reißt eine Böe an allem, was auf Hochdecks steht, und an jedem, der am Seil hängt. Jeder Sturm ist schlimmer als der vorige | Hold on! kurz vor der Böe, oder hindurcheilen. Rasten im Sturm heißt dreimal so viele Böen |
 | **Fog** | Niemand sieht weit, das Tier tastet sich vor | Es findet uns auch niemand: der beste Ort für eine Rast. Roar reißt ihn für zehn Sekunden auf |
 | **Sandstorm** | nur in der Dune Sea. Gärten ruhen, und wer am Boden ist, wird wund geschliffen | das Horn, bevor er da ist. Er nimmt die Hitze und jeden Schuss, und danach liegt ein Wrack frei |
 

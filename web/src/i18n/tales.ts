@@ -405,7 +405,7 @@ export const endings: Record<Ending, (facts: EndingFacts) => string> = {
   sled_asked: () =>
     'So the old one told us who waits on the road, and where it splits. And then, because we had asked, what it is like in the valley. Nobody sang that evening.',
   sled_turned: ({ joined }) =>
-    `${all(joined)} sat on the sled, looking back the way we had come, and let us pull. “If it is all the same to you, I will walk again tomorrow,” the old one said.`,
+    `${all(joined)} sat on the sled, looking back the way we had come, and let us pull. “If it is all the same to you, I will walk again tomorrow,” the old one said. Until this land ends the sled goes beside us.`,
   sled_passed: () => 'We looked back three times. The sled did not.',
 
   ship_stripped: () =>
@@ -603,7 +603,7 @@ export const aftermath: Record<Aftermath, (names: readonly string[], beast: stri
   light_seen: () => 'Three travelers wait by the road ahead. “We saw a light,” they say.',
   chair_burnt: (names) =>
     `There was no wood left. ${names.length > 0 ? `${all(names)} carried the chair down herself` : 'We carried the chair down'}. It burned longer than anything we ever built.`,
-  ida_comes: (names) => `${names[0]!} climbs up and stays. Nobody says anything about the card.`,
+  ida_comes: () => 'Nobody says anything about the card that lay before the empty chair.',
   giants_answer: () => 'Far away the giants call back. The attackers hear it, too, and run.',
   calf_hurt: (_, beast) => `The calf is hurt. It hides behind ${beast}’s leg.`,
   calf_dies: (_, beast) => `The calf is dead. ${beast} tried twice to lift it.`,

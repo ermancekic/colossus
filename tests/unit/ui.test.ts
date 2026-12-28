@@ -34,6 +34,13 @@ test('sentences fit one and several people', () => {
   );
   expect(t.events.building_done(done, 'Bramble')).toBe('Finished: 2×\u00a0Tent and House.');
   const flees = (...counts: number[]) => counts.map((count) => ({ ev: 'foes_flee', count, dread: false }) as const);
+  const hounds = (...shots: boolean[]) => shots.map((shot) => ({ ev: 'hound_crushed', x: 0, shot }) as const);
+  expect(t.events.hound_crushed(hounds(false, false), 'Bramble')).toBe('2 hounds under the hooves.');
+  expect(t.events.hound_crushed(hounds(true, false, true), 'Bramble')).toBe(
+    '1 hound under the hooves, 2 shot from above.',
+  );
+  // An arrow is no hoof: whoever has only a Nest does not learn that the hooves strike by themselves.
+  expect(t.events.hound_crushed(hounds(true), 'Bramble')).toBe('1 hound shot from above.');
   expect(t.events.foes_flee(flees(1), 'Bramble')).toBe('They have had enough. One of them runs.');
   expect(t.events.foes_flee(flees(1, 2), 'Bramble')).toBe('They have had enough. 3 of them run.');
   expect(t.events.foes_flee([{ ev: 'foes_flee', count: 4, dread: true }], 'Bramble')).toContain(

@@ -835,10 +835,10 @@ pub const FIRE_HURTS: (i32, i32) = (120_000, 260_000);
 pub const DOUSE: i32 = 3_600;
 pub const DOUSERS: usize = 4;
 
-/// Burning the road: wood for the first time on a leg, more for every further
+/// Burning the road: wood for the first time on a journey, more for every further
 /// time, pause, and by how many ticks the frost falls back, in how many ticks.
 pub const BURN_WOOD: i32 = 25;
-pub const BURN_WOOD_MORE: i32 = 10;
+pub const BURN_WOOD_MORE: i32 = 6;
 pub const BURN_WAIT: u32 = 900;
 pub const BURN_GAIN: u32 = 250;
 pub const FROST_SHIES: i32 = 40;
@@ -852,13 +852,14 @@ pub const KEEPS_FIRE_WOOD: u32 = 900;
 /// beast lies worn out, or the frost needs less than so many ticks. Grief for it.
 pub const BURN_NEED: u32 = 450;
 pub const GRIEF_PER_HOME: i32 = 60;
-/// It burns like so many times the wood one would get back for it, which is twice the wood
-/// that is in it: it costs a bed and grief as well. If that is less than the fire takes by
-/// now, the frost falls back less far, or a Tent would do as much as the largest house.
-pub const BURN_TIMBER: i32 = 4;
-/// The wall of fire: how long it stands, how far behind the tail its middle is,
-/// and from there to its ends.
+/// It burns like the wood that is in it, which is so many times what one would get back.
+/// If that is less than the fire takes by now, the frost falls back less far and the wall
+/// is down sooner: nobody lives on burning Tents.
+pub const BURN_TIMBER: i32 = 2;
+/// The wall of fire: how long it stands, and at least if it is a small one, how far
+/// behind the tail its middle is, and from there to its ends.
 pub const ROAD_FIRE_TICKS: u32 = 200;
+pub const ROAD_FIRE_LEAST: u32 = 60;
 pub const ROAD_FIRE_BEHIND: i32 = 95_000;
 pub const ROAD_FIRE_HALF: i32 = 65_000;
 /// Harm to everybody hostile in it, every so many ticks, and the room between
@@ -869,8 +870,9 @@ pub const ROAD_FIRE_ROOM: i32 = 9_000;
 
 // ------------------------------------------------------------- attackers
 
-/// Danger per leg of a journey. The first one is peaceful.
-pub const DANGER: [i32; 8] = [0, 12, 25, 44, 68, 96, 131, 162];
+/// Danger per leg of a journey. The first one is peaceful, and the last one is fought out
+/// before the gate.
+pub const DANGER: [i32; 8] = [0, 12, 25, 44, 68, 96, 131, 142];
 /// More on every further journey.
 pub const DANGER_HARDER: i32 = 6;
 /// And none of its legs is quieter than this one was, counting from 0.
@@ -938,8 +940,13 @@ pub const GROUP_GAP_AHEAD: (i32, i32) = (75, 110);
 pub const PRIDE: i32 = 90;
 /// Nobody shoots before this leg, counting from 0.
 pub const SHOOTERS_FROM: u32 = 2;
-/// Legs on which the wyrm may wait, counting from 0.
+/// Legs on which the wyrm may wait, counting from 0. Whoever has missed it meets it on a later one.
 pub const WYRM_LEGS: (i32, i32) = (4, 6);
+/// On the last leg whoever attacks has to be announced at least so far before the gate, or
+/// there is no road left to fight on. From further before it on they wait for no more than
+/// the end of another fight.
+pub const GATE_LAST_CALL: i32 = 850_000;
+pub const GATE_IN_TIME: i32 = 1_500_000;
 /// On this leg a band comes for certain, unless one has been here before.
 pub const BAND_BY: usize = 3;
 

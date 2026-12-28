@@ -192,7 +192,7 @@ impl Sim {
     /// Hits a foe. `by`: who of us, if it can strike back.
     pub(crate) fn strike(&mut self, id: u32, harm: i32, by: Option<u32>) {
         if id >= HOUND_IDS {
-            self.crush_hound(id);
+            self.crush_hound(id, true);
             return;
         }
         let Some(foe) = self.war.foe_mut(id) else { return };

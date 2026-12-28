@@ -100,6 +100,7 @@ impl Leg {
             there(RoadSign::Smoke, self.travellers),
             there(RoadSign::Calm, self.danger < 1_000),
             there(RoadSign::Crows, self.danger > 1_000),
+            there(RoadSign::NoHounds, !self.biome.spec().hounds),
         ]
         .into_iter()
         .flatten()

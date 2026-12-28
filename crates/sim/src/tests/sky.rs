@@ -141,7 +141,7 @@ fn what_is_told_about_the_weather_comes_true_at_every_pace() {
             gusts += 1;
         }
         let after = until(&mut sim, |event| matches!(event, Event::WeatherEnds { .. }));
-        assert!(after <= GUST_EVERY && gusts >= 3, "{pace:?}: {gusts} gusts, and {after} ticks without any");
+        assert!(after <= GUST_EVERY && gusts >= 2, "{pace:?}: {gusts} gusts, and {after} ticks without any");
         let ends = begins + gusts * GUST_EVERY + after;
         assert!(ends.abs_diff(told.ends) <= 6, "{pace:?}: {ends} instead of {}", told.ends);
     }

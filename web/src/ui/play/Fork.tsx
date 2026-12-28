@@ -54,7 +54,13 @@ export function Fork({ onFold }: { onFold: () => void }) {
   );
 }
 
-const SIGNS: Record<RoadSign, IconName> = { smoke: 'people', calm: 'reaver', crows: 'reaver', clouds: 'rain' };
+const SIGNS: Record<RoadSign, IconName> = {
+  smoke: 'people',
+  calm: 'reaver',
+  crows: 'reaver',
+  clouds: 'rain',
+  no_hounds: 'hound',
+};
 /** Who lives in a land instead of those who attack us elsewhere, and what else comes from the sky there. */
 const OWN_SIGNS: Partial<Record<Biome, Partial<Record<RoadSign, IconName>>>> = {
   ruins: { calm: 'hushed', crows: 'hushed' },

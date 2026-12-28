@@ -9,7 +9,7 @@
 use crate::Sim;
 use crate::api::{BeastMotion, BuildingKind, BurnFuel, BurnHud, Event, Good, Place, Reject};
 use crate::beast::share;
-use crate::foes::Foe;
+use crate::foes::{Foe, is_zero};
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -20,16 +20,24 @@ pub struct RoadFire {
     pub x: i32,
     /// Ticks it still burns, 0 if there is none.
     pub left: u32,
+    /// Ticks by which it is shorter than one of wood: a small house is a small fire.
+    #[serde(skip_serializing_if = "is_zero")]
+    short: u32,
     /// Ticks until the next one can be lit.
     pub wait: u32,
     /// Ticks by which the frost shies back from it.
     pub gain: u32,
-    /// How many have been lit on this leg.
+    /// How many have been lit on this journey, and on which leg the last one.
     lit: i32,
     leg: u32,
 }
 
 impl RoadFire {
+    /// Ticks since it was lit.
+    pub fn age(&self) -> u32 {
+        ROAD_FIRE_TICKS.saturating_sub(self.short + self.left)
+    }
+
     /// The side on which everybody waits who comes from behind.
     pub fn edge(&self) -> i32 {
         self.x - ROAD_FIRE_HALF
@@ -47,9 +55,13 @@ impl RoadFire {
 
 impl Sim {
     pub(crate) fn burn_price(&self) -> i32 {
+        BURN_WOOD + self.lit_before() * BURN_WOOD_MORE
+    }
+
+    /// Fires on this journey so far. The frost gets used to them.
+    fn lit_before(&self) -> i32 {
         let fire = &self.road_fire;
-        let before = if fire.leg == self.route.index { fire.lit } else { 0 };
-        BURN_WOOD + before * BURN_WOOD_MORE
+        if fire.leg / LEGS == self.route.index / LEGS { fire.lit } else { 0 }
     }
 
     /// Ticks the frost would fall back. A fire in the rain is a poor one.
@@ -85,8 +97,9 @@ impl Sim {
         let next = burnable.min_by_key(|building| (building.grade, building.left(), building.id))?;
         let logs = next.refund()[Good::Wood.index()] * BURN_TIMBER;
         let part = (logs * 1_000 / self.burn_price()).min(1_000);
-        let gain = share(self.burn_gain().cast_signed(), part).cast_unsigned();
-        Some(BurnFuel { id: next.id, kind: next.kind, name: next.title(), gain })
+        let of = |whole: u32| share(whole.cast_signed(), part).cast_unsigned();
+        let (gain, ticks) = (of(self.burn_gain()), of(ROAD_FIRE_TICKS).max(ROAD_FIRE_LEAST));
+        Some(BurnFuel { id: next.id, kind: next.kind, name: next.title(), gain, ticks })
     }
 
     pub(crate) fn burn_hud(&self) -> BurnHud {
@@ -116,7 +129,7 @@ impl Sim {
         let fuel = building
             .zip(self.burn_fuel())
             .map(|(id, fuel)| if id == fuel.id { Ok(fuel) } else { Err(Reject::CannotRemove) });
-        let mut gain = self.burn_gain();
+        let (mut gain, mut lasts) = (self.burn_gain(), ROAD_FIRE_TICKS);
         match (self.may_burn(), fuel) {
             (Ok(()), _) if self.stores.get(Good::Wood) >= self.burn_price() => {
                 self.stores.take(Good::Wood, self.burn_price());
@@ -125,17 +138,18 @@ impl Sim {
             (Ok(()), _) => self.burn_chair(),
             (Err(_), Some(fuel)) => {
                 let fuel = fuel?;
-                gain = fuel.gain;
+                (gain, lasts) = (fuel.gain, fuel.ticks);
                 self.feed_to_fire(fuel);
             }
             (Err(why), None) => return Err(why),
         }
         let leg = self.route.index;
-        let lit = 1 + if self.road_fire.leg == leg { self.road_fire.lit } else { 0 };
+        let lit = 1 + self.lit_before();
         let x = TAIL - ROAD_FIRE_BEHIND;
-        self.road_fire = RoadFire { x: self.beast.x + x, left: ROAD_FIRE_TICKS, wait: BURN_WAIT, gain, lit, leg };
+        let short = ROAD_FIRE_TICKS - lasts;
+        self.road_fire = RoadFire { x: self.beast.x + x, left: lasts, short, wait: BURN_WAIT, gain, lit, leg };
         self.route.scare_frost(gain);
-        self.events.push(Event::RoadLit { x, ticks: ROAD_FIRE_TICKS });
+        self.events.push(Event::RoadLit { x, ticks: lasts });
         // Its smoke goes over all our roofs.
         self.kill_caps(false);
         Ok(())
@@ -160,12 +174,15 @@ impl Sim {
         if self.road_fire.left == 0 {
             return;
         }
-        if (ROAD_FIRE_TICKS - self.road_fire.left).is_multiple_of(ROAD_FIRE_BITES) {
+        if self.road_fire.age().is_multiple_of(ROAD_FIRE_BITES) {
             self.scorch();
         }
         self.road_fire.left -= 1;
-        if ROAD_FIRE_TICKS - self.road_fire.left == FROST_SHIES.cast_unsigned() {
+        if self.road_fire.age() == FROST_SHIES.cast_unsigned() {
             self.events.push(Event::FrostShies { ticks: self.road_fire.gain, blood: false });
+        }
+        if self.road_fire.left == 0 {
+            self.road_fire.short = 0;
         }
     }
 

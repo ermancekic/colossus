@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Texture, type Particle } from 'pixi.js';
 import { foes as foeArt, peopleExtras, war } from '../../assets/manifest';
-import { Head, ROAD_FIRE_HALF, ROAD_FIRE_LASTS } from '../../generated/layout';
+import { Head, ROAD_FIRE_HALF } from '../../generated/layout';
 import type { Effects } from '../life/effects';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import { approach, between, scatter } from '../life/rows';
@@ -217,7 +217,7 @@ export class RoadFire {
         this.#frost = frost;
       }
       this.#left = Math.max(0, (ticks - alpha) * TICK_MS);
-      this.#age = ROAD_FIRE_LASTS * TICK_MS - this.#left;
+      this.#age = (current[Head.RoadFireAge]! + alpha) * TICK_MS;
       this.#out = 0;
     } else if (!Number.isNaN(this.#x)) {
       this.#left = 0;

@@ -19,6 +19,12 @@ import {
 } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 
+/** Whether there is any building left that we could pay now. The hearth is a gift. */
+export const paysAny = ({ catalog, hud }: GameSession): boolean =>
+  catalog.buildings.some(
+    ({ kind, cost }) => kind !== 'hearth' && cost.every((price, i) => price <= hud.get().stores.amounts[i]!),
+  );
+
 /** Ids of everyone in the town, in a steady order. */
 export function residentIds({ frame }: GameSession): number[] {
   const data = frame.current;

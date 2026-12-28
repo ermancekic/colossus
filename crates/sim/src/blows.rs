@@ -221,7 +221,7 @@ impl Sim {
         let mut hits = u32::from(self.horns_meet_wyrm(aimed.wyrm));
         for id in aimed.with(self.before_horns()).into_iter().take(TOSS_MOST) {
             if id >= HOUND_IDS {
-                hits += self.crush_hound(id);
+                hits += self.crush_hound(id, false);
                 continue;
             }
             let there = |foe: &&mut Foe| foe.place == Place::Ground && !foe.spared();
@@ -280,7 +280,7 @@ impl Sim {
         let there = self.trampled(aimed.lying);
         for id in aimed.with(there) {
             if id >= HOUND_IDS {
-                hounds += self.crush_hound(id);
+                hounds += self.crush_hound(id, false);
             } else if self.war.foe(id).is_some_and(|foe| !foe.aboard() && !foe.spared()) {
                 self.strike(id, harm, None);
                 foes += 1;

@@ -713,7 +713,8 @@ export const gauges: {
       steady: 'Every mark rises a little while we walk.',
       fast: 'We are there before the ebb has done much for us.',
     },
-    meets: ({ amount }) => (amount === 0 ? 'Light enough for its deeps' : `Deep water: ${f.percent(amount)} too heavy`),
+    meets: ({ amount, ticks }) =>
+      amount === 0 ? 'Light enough for its deeps' : `Deeps: ${f.percent(amount)} too heavy, or wait ${f.span(ticks)}`,
     meetsAbout: ({ amount, ticks }) =>
       amount === 0
         ? 'As we are now we get through dry, most likely.'

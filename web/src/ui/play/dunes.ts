@@ -7,7 +7,7 @@ import { isStill } from './danger';
 
 const { span } = t.format;
 
-type Heated = Pick<Hud, 'land' | 'war' | 'beast' | 'route' | 'sky' | 'encounter' | 'alerts'>;
+type Heated = Pick<Hud, 'land' | 'war' | 'beast' | 'route' | 'sky' | 'encounter' | 'alerts' | 'frost'>;
 
 /** We are in the dunes, and nobody has given us anything against the sun. Beyond them the heat only fades. */
 export const isHot = ({ land }: Pick<Hud, 'land'>): boolean =>
@@ -185,6 +185,9 @@ export const hasteAbout = (hud: Heated): string | null =>
 /** Whoever is up keeps up with a beast that stands or walks slowly, and with no other. */
 const tarries = (beast: Hud['beast']): boolean => isStill(beast) || beast.pace === 'slow';
 
+/** With less of a lead nobody stops only to let the light do its work, in ticks. */
+const SPARES = 450;
+
 interface Against {
   advice: string;
   /** What the time that is left runs to. */
@@ -215,6 +218,7 @@ export function againstDry(hud: Heated): Against {
     shaded,
     aboard: war.aboard + war.climbing > 0,
     armed: war.arms,
+    chased: hud.frost.lead < SPARES,
     // Out in the sun whoever is behind us is no matter.
     runs: isRunning(beast) && (war.climbing > 0 || areUpAhead(hud) || ((dark || shaded) && war.on_ground > 0)),
   };

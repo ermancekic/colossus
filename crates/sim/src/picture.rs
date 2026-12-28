@@ -86,6 +86,7 @@ impl Sim {
         set(Head::Arms, self.war.arms.into());
         set(Head::Wyrm, self.wyrm_strength().unwrap_or(0));
         set(Head::RoadFire, self.road_fire.left.cast_signed());
+        set(Head::RoadFireAge, self.road_fire.age().cast_signed());
         set(Head::RoadFireX, self.road_fire.x);
         set(Head::Stir, if self.is_heard() { self.stir_shown() } else { -1 });
         set(Head::Breath, self.holds_breath().into());

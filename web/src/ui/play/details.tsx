@@ -676,16 +676,18 @@ function troubleOf({ health, fed, thought, ill }: ResidentInfo): { rank: number;
   return thought === 'hungry' ? { rank: 2, icon: 'food', text: t.people.hungry } : null;
 }
 
-/** Every kind of work the town has a place for. Where somebody is missing, one click sends a free hand. */
+/** Every kind of work the town has a place for. One click sends a free hand there, and another one takes it off again. */
 function Posts() {
   const { session, act } = useGame();
   const { jobs, idle } = useHud((hud) => hud.people);
-  const send = (job: Job) => {
+  /** One more, where a place is free, or one less, where somebody works. */
+  const change = (job: Job, by: 1 | -1) => {
     const works = new Set(session.catalog.buildings.filter((spec) => spec.job === job).map((spec) => spec.kind));
+    const fits = ({ workers, slots }: BuildingInfo) => (by > 0 ? workers.length < slots : workers.length > 0);
     const post = buildingIds(session)
       .map((id) => session.building(id))
-      .find((info) => info && works.has(info.kind) && info.progress >= 1000 && info.workers.length < info.slots);
-    if (post) act({ do: 'set_workers', building: post.id, count: post.workers.length + 1 });
+      .find((info) => info && works.has(info.kind) && info.progress >= 1000 && fits(info));
+    if (post) act({ do: 'set_workers', building: post.id, count: post.workers.length + by });
   };
   return (
     <ul className="jobs">
@@ -698,15 +700,21 @@ function Posts() {
               {t.jobs[job].plural} {filled}/{slots}
               {filled === 0 && `: ${t.idlePosts[job]}`}
             </span>
-            {filled < slots && (
+            {filled > 0 && (
               <Button
-                icon="plus"
+                icon="minus"
                 className="small"
-                off={idle === 0}
-                tip={`${t.people.send}\n${idle > 0 ? t.people.sendAbout : t.people.nobodyFree}`}
-                onClick={() => send(job)}
+                tip={`${t.people.recall}\n${t.people.recallAbout}`}
+                onClick={() => change(job, -1)}
               />
             )}
+            <Button
+              icon="plus"
+              className="small"
+              off={idle === 0 || filled === slots}
+              tip={`${t.people.send}\n${filled === slots ? t.people.allThere : idle > 0 ? t.people.sendAbout : t.people.nobodyFree}`}
+              onClick={() => change(job, 1)}
+            />
           </li>
         ))}
     </ul>

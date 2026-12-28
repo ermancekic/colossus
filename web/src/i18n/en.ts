@@ -155,6 +155,9 @@ const theHouse = (house: House) => (house.name ? called(house) : `the ${called(h
 const TheHouse = (house: House) => (house.name ? called(house) : `The ${called(house)}`);
 /** What burns behind us where there is no wood. */
 type Fuel = House | 'chair';
+/** The building that gets a bed ready, and in what time. */
+const houseToCome = ({ kind, grade, ticks }: BedToCome) =>
+  `${grade > 0 ? improved[kind]!.name : buildings[kind]}${ticks === null ? '' : `, ${f.span(ticks)}`}`;
 const theFuel = (fuel: Fuel) => (fuel === 'chair' ? 'the good chair' : theHouse(fuel));
 
 const jobs = {
@@ -448,7 +451,16 @@ const events: EventTexts = {
     `The hounds were faster than us. ${f.list(e!.names)} ${e!.names.length > 1 ? 'were' : 'was'} waiting by the road.`,
   scout_gone: ([e]) =>
     e!.told ? 'The scout got away. He will tell the others how well we live.' : 'The scout will tell nobody anything.',
-  hound_crushed: (list) => `${many(list.length, 'hound', 'hounds')} under the hooves.`,
+  hound_crushed: (list) => {
+    const shot = list.filter((e) => e.shot).length;
+    const under = list.length - shot;
+    const above = under > 0 ? f.number(shot) : many(shot, 'hound', 'hounds');
+    const told = [
+      under > 0 && `${many(under, 'hound', 'hounds')} under the hooves`,
+      shot > 0 && `${above} shot from above`,
+    ];
+    return `${told.filter(Boolean).join(', ')}.`;
+  },
   bitten: (list) => `Bitten: ${f.list([...new Set(list.map((e) => e.name))])}.`,
   stomped: (list, beast) => {
     const crushed = list.reduce((sum, e) => sum + e.crushed, 0);
@@ -824,6 +836,8 @@ interface ThirstFacts {
   armed: boolean;
   /** It runs, and right into them. */
   runs?: boolean;
+  /** The Frost is too close to stop for anybody. */
+  chased?: boolean;
 }
 
 export const t = {
@@ -1013,11 +1027,13 @@ export const t = {
       `Not enough wood. ${capital(theFuel(fuel))} goes into the fire${fuel === 'chair' ? '' : ': nothing we can spare stands nearer to the tail'}.`,
     /** The key asks first. */
     again: (fuel: Fuel) => `Not enough wood. L again, and ${theFuel(fuel)} goes into the fire.`,
-    small: 'A small house is a small fire: the Frost does not fall back as far as from wood.',
+    small: (ticks: number) =>
+      `A small house is a small fire: it is down after ${f.duration(ticks)}, and the Frost does not fall back as far as from wood.`,
     about: 'A wall of fire behind us. The Frost shies back from it, and nobody comes through from behind.',
     wet: 'In the rain the Frost does not shy back as far.',
     holds: (count: number) => `It would hold up ${f.number(count)} of them now.`,
-    dearer: (more: number) => `Each fire on this stretch costs ${f.number(more)} more. The next stretch begins anew.`,
+    dearer: (more: number) =>
+      `The Frost gets used to it: every fire takes ${f.number(more)} more wood than the last one.`,
   },
 
   offering: {
@@ -1034,6 +1050,8 @@ export const t = {
     away: 'Down on the road.',
     /** What sets somebody apart. */
     traits: {
+      bloom: 'In bloom, and would go to the wood in any case.',
+      ill: 'Has the fever.',
       hurt: 'Wounded.',
       hopeless: 'Has no hope left.',
       friend: (name: string) => `Closest to ${name}.`,
@@ -1186,9 +1204,10 @@ export const t = {
      * on their way up.
      */
     thirst: (facts: ThirstFacts): string => {
-      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed, runs } = facts;
+      const { lies, feeds, spent, still, dark, light, shaded, aboard, armed, runs, chased } = facts;
       if (runs) return 'Walk (E). They catch whoever runs.';
       if (!dark && !shaded) {
+        if (aboard && chased && !lies) return `${still ? 'Walk (E)' : 'Walk on'}. The light gets them.`;
         if (aboard) return `${still || lies ? 'Stay' : 'Stop (Q)'} here. The light gets them.`;
         if (lies || (spent && still)) return 'The sun keeps them in the shade.';
         if (spent) return 'Rest (Q) before that shade.';
@@ -1330,8 +1349,8 @@ export const t = {
       open: 'How it ends, nobody knows yet.',
     } satisfies Record<Luck, string>,
     /** Why an answer cannot be given. On the card there is room for a short line only. */
-    blocked: (reject: Reject): string => {
-      if (reject.why === 'no_beds') return 'No free bed.';
+    blocked: (reject: Reject, bed: BedToCome | null): string => {
+      if (reject.why === 'no_beds') return bed ? `A bed is free soon: ${houseToCome(bed)}.` : 'No free bed.';
       if (reject.why === 'no_hands') return 'Nobody is free.';
       if (reject.why === 'no_lift') return 'No Rope Lift.';
       if (reject.why === 'nobody_to_offer') return 'Hardly anybody would be left.';
@@ -1423,6 +1442,9 @@ export const t = {
     send: 'Send somebody',
     sendAbout: 'One of the builders goes there.',
     nobodyFree: 'Everyone has a task. Take somebody off another post.',
+    allThere: 'Nobody else has room there.',
+    recall: 'Take somebody off',
+    recallAbout: 'One of them becomes a builder again.',
     where: {
       ground: 'down on the road',
       rope: 'on the rope',
@@ -1503,6 +1525,7 @@ export const t = {
     nobody: 'Nobody yet',
     more: 'More people',
     fewer: 'Fewer people',
+    stands: 'It stands already. One is enough.',
     sleepers: 'Sleeping here',
     builders: 'Building it',
     menders: 'Mending it',
@@ -1563,6 +1586,7 @@ export const t = {
     bracing: 'Stands still: everyone is holding on',
     afraid: 'Stands still: the keepers do not dare to go near it',
     ill: 'Stands still: everybody who works here is ill',
+    worn: 'Nobody mends it: no wood to spare. What the next fire on the road needs is left alone',
   } satisfies Record<Trouble, string>,
 
   site: {
@@ -1586,9 +1610,7 @@ export const t = {
           : `${who} goes down when we get there.`;
     },
     climb: (when: string | null, beds: number, count: number, bed: BedToCome | null) => {
-      const ready =
-        bed &&
-        `the ${bed.grade > 0 ? improved[bed.kind]!.name : buildings[bed.kind]}${bed.ticks === null ? '' : `, ${f.span(bed.ticks)}`}`;
+      const ready = bed && `the ${houseToCome(bed)}`;
       if (beds === 0 && ready) return `They wait for ${ready}.`;
       const who = beds < count ? `${f.number(beds)} of them` : 'They';
       const more = beds < count ? (ready ? ` More wait for ${ready}.` : ' There is no bed for more.') : '';
@@ -1677,6 +1699,7 @@ export const t = {
       calm: 'Weaker attacks',
       crows: 'Stronger attacks',
       clouds: 'Clouds',
+      no_hounds: 'No hounds',
     } satisfies Record<RoadSign, string>,
     /** What we see there, and what it means for us. */
     signsAbout: {
@@ -1684,6 +1707,7 @@ export const t = {
       calm: 'We see no tracks and no crows. Whoever attacks us there is weaker than elsewhere.',
       crows: 'Crows circle over the road. Whoever attacks us there is stronger than elsewhere.',
       clouds: 'Clouds gather over that road. Somewhere on it the sky comes down to us.',
+      no_hounds: 'The pack loses our scent there and turns back.',
     } satisfies Record<RoadSign, string>,
     yields: ['nothing', 'little', 'some', 'plenty'],
     unknown: 'A lookout would see more.',

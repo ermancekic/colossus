@@ -600,6 +600,51 @@ fn keepers_bring_back_only_whom_nobody_could_hold() {
 }
 
 #[test]
+fn nobody_in_bloom_becomes_a_keeper_and_nobody_looks_for_one_forever() {
+    let mut sim = wood(90_000);
+    pass(&mut sim, 30);
+    for id in sim.people.iter().map(|person| person.id).collect::<Vec<_>>() {
+        sim.make_bloom(id, BloomSource::Cap).unwrap();
+    }
+    let lodge = put(&mut sim, BuildingKind::Lodge, 14, 0);
+    pass(&mut sim, 60);
+    let keepers = |sim: &Sim| sim.building(lodge).unwrap().workers.len();
+    let more = Command::SetWorkers { building: lodge, count: 1 };
+    assert_eq!((keepers(&sim), sim.apply(&more)), (0, Err(Reject::NoHands)));
+    // Somebody with a clear head is sent there at once.
+    sim.people.iter_mut().find(|person| person.job.is_none()).unwrap().bloom = None;
+    pass(&mut sim, 11);
+    assert_eq!(keepers(&sim), 1);
+}
+
+#[test]
+fn the_herbs_for_those_whom_nobody_could_hold_are_not_for_the_beast() {
+    let left = |blooming: usize| {
+        let mut sim = wood(90_000);
+        put(&mut sim, BuildingKind::Lodge, 14, 0);
+        pass(&mut sim, 30);
+        let lodge = sim.town.buildings.last().unwrap().id;
+        // They are down there, where no keeper reaches them.
+        let others: Vec<u32> = sim.people.iter().filter(|p| p.job != Some(lodge)).map(|person| person.id).collect();
+        for id in &others[..blooming] {
+            sim.make_bloom(*id, BloomSource::Cap).unwrap();
+            let person = sim.people.iter_mut().find(|person| person.id == *id).unwrap();
+            (person.place, person.act) = (Place::Ground, Act::Down { left: 9_999 });
+        }
+        let many = sim.blooming().count().saturating_sub(sim.people.iter().filter(|p| p.can_hold()).count());
+        sim.stores.amounts[3] = many as i32 * BLOOM_HERBS + 3;
+        for _ in 0..1_200 {
+            sim.beast.health = FULL / 2;
+            pass(&mut sim, 1);
+        }
+        (sim.stores.amounts[3], many as i32 * BLOOM_HERBS)
+    };
+    assert_eq!(left(0), (0, 0));
+    let (herbs, kept) = left(8);
+    assert!(kept > 0 && herbs == kept, "{herbs} of {kept}");
+}
+
+#[test]
 fn whoever_gathers_there_breathes_as_much_as_the_place_promises_up_to_the_last_step() {
     for ahead in [2_000, 500, 100] {
         let mut sim = wood(ahead);

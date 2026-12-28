@@ -160,10 +160,12 @@ const HURT = 600;
 const HOPELESS = 250;
 
 /** What sets somebody apart from the others, the two most telling things. */
-function knownFor({ health, spirit, friend }: ResidentInfo, named: Named | undefined): string {
+function knownFor({ health, spirit, friend, bloom, ill }: ResidentInfo, named: Named | undefined): string {
   const { traits } = t.offering;
   const { brought = 0, built = 0, joined = 0 } = named ?? {};
   const told = [
+    bloom && traits.bloom,
+    ill && traits.ill,
     health < HURT && traits.hurt,
     spirit < HOPELESS && traits.hopeless,
     friend && traits.friend(friend.name),

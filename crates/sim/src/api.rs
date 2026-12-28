@@ -506,8 +506,8 @@ kinds! {
 kinds! {
     /// What anybody can see of a road from the signpost.
     /// `Smoke`: people camp there. `Calm`: fewer attackers. `Crows`: more of them.
-    /// `Clouds`: weather gathers over it.
-    RoadSign { Smoke, Calm, Crows, Clouds }
+    /// `Clouds`: weather gathers over it. `NoHounds`: there the pack loses our scent.
+    RoadSign { Smoke, Calm, Crows, Clouds, NoHounds }
 }
 
 kinds! {
@@ -784,7 +784,8 @@ border! {
         HoundsComing { count: u32, ticks: u32 },
         /// The pack gives up. `barred`: it does not follow us into this land.
         HoundsGone { crushed: u32, barred: bool },
-        HoundCrushed { x: i32 },
+        /// Under the hooves or on the horns, or `shot` by one of us.
+        HoundCrushed { x: i32, shot: bool },
         /// A hound has bitten somebody. `health` is permille; the second bite kills.
         Bitten { resident: u32, name: String, health: i32, x: i32 },
         /// The pack was at a camp by the road, and nobody has stopped it.
@@ -1136,8 +1137,10 @@ border! {
         pub kind: BuildingKind,
         /// See [`BuildingInfo::name`].
         pub name: Option<String>,
-        /// Ticks by which the frost shies back from it: a small house is a small fire.
+        /// Ticks by which the frost shies back from it, and how long the fire stands:
+        /// a small house is a small fire.
         pub gain: u32,
+        pub ticks: u32,
     }
 }
 
@@ -1319,8 +1322,9 @@ border! {
     pub struct PeopleHud {
         pub count: u32,
         pub beds: u32,
-        /// Travellers can be called: a bed is free, or will be.
+        /// Travellers can be called: a bed is free, or will be, and which one is ready next.
         pub room: bool,
+        pub bed: Option<BedToCome>,
         pub next_bed: NextBed,
         pub idle: u32,
         pub on_ground: u32,
@@ -2215,7 +2219,7 @@ kinds! {
     /// Why a building does not do its work.
     /// `Afraid`: the keepers do not dare to go near the Red Colossus. `Ill`: all who
     /// work there lie ill. `Barren`: nothing grows in the heat, nor in flying sand.
-    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Barren, Bracing, Afraid, Ill }
+    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Barren, Bracing, Afraid, Ill, Worn }
 }
 
 border! {

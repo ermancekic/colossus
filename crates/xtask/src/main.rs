@@ -225,8 +225,7 @@ fn types() -> Result<(), Box<dyn Error>> {
     writeln!(layout, "/** The same for a toss of the horns, and how long a roar lasts. */")?;
     writeln!(layout, "export const TOSS_HITS = {};", frame::TOSS_HITS)?;
     writeln!(layout, "export const ROAR_LASTS = {};", frame::ROAR_LASTS)?;
-    writeln!(layout, "/** Ticks a fire on the road stands, and milli-units from its middle to its ends. */")?;
-    writeln!(layout, "export const ROAD_FIRE_LASTS = {};", frame::ROAD_FIRE_LASTS)?;
+    writeln!(layout, "/** Milli-units from the middle of a fire on the road to its ends. */")?;
     writeln!(layout, "export const ROAD_FIRE_HALF = {};", frame::ROAD_FIRE_HALF)?;
     writeln!(
         layout,

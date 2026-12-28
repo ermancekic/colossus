@@ -175,6 +175,9 @@ test('whoever is woken far ahead stays in the shade, and we walk past them', () 
   expect(t.war.thirst({ ...seen, still: false, spent: true })).toContain('(Q)');
   expect(t.war.thirst({ ...seen, still: true, spent: true })).not.toContain('(E)');
   expect(t.war.thirst({ ...seen, still: false, aboard: true })).toBe('Stop (Q) here. The light gets them.');
+  // With the Frost behind us the light has to do it while we walk.
+  expect(t.war.thirst({ ...seen, still: false, aboard: true, chased: true })).toBe('Walk on. The light gets them.');
+  expect(t.war.thirst({ ...seen, still: true, aboard: true, chased: true })).toBe('Walk (E). The light gets them.');
 });
 
 /** Nobody is down there any more, and nobody stands guard. */

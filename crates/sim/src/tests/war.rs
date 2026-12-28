@@ -99,6 +99,48 @@ fn a_wyrm_that_was_missed_waits_on_the_next_leg() {
     assert_eq!(waits(&mut sim, 6), 0, "once is enough");
 }
 
+/// Whatever land lies before the gate, however short it is, and if nobody ever catches their breath.
+#[test]
+fn the_last_fight_begins_before_the_gate_or_is_never_announced() {
+    let lands = Biome::ALL.iter().filter(|land| !land.spec().water && land.spec().gauge != Some(Gauge::Bloom));
+    for (land, wyrm) in lands.flat_map(|land| [(land, true), (land, false)]) {
+        if !wyrm && !land.spec().raiders.roam() {
+            continue;
+        }
+        for restless in [false, true] {
+            let mut sim = town();
+            sim.stores.amounts = [0, 0, 90, 0];
+            (sim.route.index, sim.war.planned_for) = (LEGS - 1, 0);
+            sim.war.wyrm_leg = if wyrm { LEGS - 1 } else { 99 };
+            sim.route.leg =
+                Leg { biome: *land, start: sim.beast.x, length: land.spec().length.0 * 1_000, ..sim.route.leg };
+            sim.route.frost_x = sim.beast.x - 3_000_000;
+            let (gate, case) = (sim.route.land_ends(), format!("{land:?}, wyrm: {wyrm}, restless: {restless}"));
+            let mut told = false;
+            while !told {
+                sim.war.quiet = if restless { 0 } else { sim.war.quiet };
+                told = run(&mut sim, 1).iter().any(|event| matches!(event, Event::RaidComing { .. }));
+                assert!(sim.beast.x < gate, "{case}: nobody came");
+            }
+            while sim.war.coming.is_some() {
+                run(&mut sim, 1);
+            }
+            let room = if wyrm { WYRM_POST } else { 300_000 };
+            assert!(sim.beast.x + room <= gate, "{case}: {} too late", sim.beast.x + room - gate);
+        }
+    }
+    // Whoever has fought until here meets nobody any more, and is not promised anybody.
+    for wyrm in [true, false] {
+        let mut sim = town();
+        (sim.route.index, sim.war.planned_for, sim.war.quiet) = (LEGS - 1, LEGS - 1, 9_999);
+        sim.route.leg.length = sim.beast.x + GATE_LAST_CALL + GATE_BEFORE_END - 1_000 - sim.route.leg.start;
+        sim.war.plans = vec![Plan { x: 0, danger: 60, wyrm, scout: false }];
+        let events = run(&mut sim, 60);
+        assert!(!events.iter().any(|event| matches!(event, Event::RaidComing { .. })), "{events:?}");
+        assert!(sim.war.plans.is_empty());
+    }
+}
+
 #[test]
 fn after_two_packs_in_a_row_somebody_else_comes() {
     let mut sim = town();
@@ -1663,7 +1705,9 @@ fn burning_the_road_buys_time_for_wood_while_the_beast_lies_there() {
     let missing = [BURN_WOOD_MORE, 0, 0, 0];
     assert_eq!(sim.apply(&Command::BurnRoad { building: None }), Err(Reject::NotEnough { missing }));
     sim.route.index += 1;
-    assert_eq!(sim.hud().deeds.burn.wood, BURN_WOOD, "a new stretch, a new price");
+    assert_eq!(sim.hud().deeds.burn.wood, BURN_WOOD + BURN_WOOD_MORE, "the frost does not forget at a border");
+    (sim.route.index, sim.route.legs) = (sim.route.index + LEGS, sim.route.legs + LEGS);
+    assert_eq!(sim.hud().deeds.burn.wood, BURN_WOOD, "a new winter, a new price");
 }
 
 #[test]
@@ -1859,7 +1903,11 @@ fn in_real_need_a_building_can_go_into_the_fire() {
 
     sim.route.frost_x = sim.beast.x + TAIL - 200_000;
     let fuel = sim.hud().deeds.burn.fuel.expect("what stands closest to the tail, but never a lift");
-    assert_eq!((fuel.id, fuel.kind, fuel.gain), (house, BuildingKind::House, BURN_GAIN));
+    // Any house is worth its wood and no more.
+    let worth = |kind: BuildingKind, price: i32| {
+        BURN_GAIN * spec_of(kind).cost[Good::Wood.index()].cast_unsigned() / price.cast_unsigned()
+    };
+    assert_eq!((fuel.id, fuel.kind, fuel.gain), (house, BuildingKind::House, worth(BuildingKind::House, BURN_WOOD)));
     let missing = [1, 0, 0, 0];
     assert_eq!(sim.apply(&Command::BurnRoad { building: None }), Err(Reject::NotEnough { missing }), "never unasked");
     assert_eq!(sim.apply(&Command::BurnRoad { building: Some(tent) }), Err(Reject::CannotRemove));
@@ -1872,14 +1920,17 @@ fn in_real_need_a_building_can_go_into_the_fire() {
     assert_eq!((sim.stores.get(Good::Wood), sim.record.buildings_lost), (BURN_WOOD - 1, 0));
     assert!(sim.hud().frost.lead > lead + BURN_GAIN / 2 && sim.grief > 0);
 
-    // A Tent is a small fire, and on the same stretch a smaller one every time.
+    // It is less every time, until the journey is over.
     sim.road_fire.wait = 0;
     sim.route.frost_x = sim.beast.x + TAIL - 200_000;
-    let small = sim.hud().deeds.burn.fuel.expect("the Tent").gain;
-    assert!((BURN_GAIN / 3..BURN_GAIN * 2 / 3).contains(&small), "{small}");
-    sim.route.index += 1;
-    let first = sim.hud().deeds.burn.fuel.expect("the Tent").gain;
-    assert!((small + 1..BURN_GAIN).contains(&first), "{first}");
+    let again = sim.hud().deeds.burn.fuel.expect("the Tent");
+    let dear = worth(BuildingKind::Tent, BURN_WOOD + BURN_WOOD_MORE);
+    assert!(again.gain.abs_diff(dear) <= 1, "{again:?}");
+    (sim.route.index, sim.route.legs) = (sim.route.index + LEGS, sim.route.legs + LEGS);
+    let fuel = sim.hud().deeds.burn.fuel.expect("the Tent");
+    let first = fuel.gain;
+    assert_eq!(first, worth(BuildingKind::Tent, BURN_WOOD));
+    assert!(ROAD_FIRE_LEAST <= again.ticks && again.ticks < fuel.ticks && fuel.ticks < ASTRAY_TICKS, "{fuel:?}");
     // The frost falls back as far as was said, and not as far as from wood.
     let lead_after = |burns: Option<u32>| {
         let mut other = Sim::load(&sim.save()).unwrap();
@@ -1887,8 +1938,12 @@ fn in_real_need_a_building_can_go_into_the_fire() {
             other.apply(&Command::BurnRoad { building: burns }).unwrap();
             assert!(other.building(tent).is_none());
         }
-        run(&mut other, FROST_SHIES as u32);
-        other.hud().frost.lead
+        let events = run(&mut other, FROST_SHIES as u32);
+        assert_eq!(events.iter().any(|event| matches!(event, Event::FrostShies { .. })), burns.is_some());
+        let lead = other.hud().frost.lead;
+        run(&mut other, fuel.ticks - FROST_SHIES as u32);
+        assert!(burns.is_none() || other.road_fire.left == 0, "it is down");
+        lead
     };
     let gained = lead_after(Some(tent)) - lead_after(None);
     assert!(gained.abs_diff(first) < BURN_GAIN / 5, "{gained} instead of {first}");
@@ -1912,6 +1967,7 @@ fn repairs_leave_the_wood_for_the_next_fire() {
         run(&mut sim, 1);
     }
     assert_eq!(sim.stores.get(Good::Wood), BURN_WOOD, "one log is spare, the others are for the fire");
+    assert_eq!(sim.building(tent).unwrap().trouble, Some(Trouble::Worn), "and the Tent says so");
     sim.route.frost_x = sim.beast.x - 5_000_000;
     run(&mut sim, 300);
     assert!(sim.stores.get(Good::Wood) < BURN_WOOD);

@@ -61,7 +61,9 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
   }, [session, shown, spec, serial]);
   const bar = usePanelFocus<HTMLElement>();
   const cards = specs.filter(({ kind }) => kind !== 'altar' && GROUPS[kind] === group);
-  const altar = specs.find(({ kind }) => kind === 'altar');
+  // It keeps its place once it stands, or all the others would move under the hand.
+  const altar = session.catalog.buildings.find(({ kind }) => kind === 'altar')!;
+  const stands = !specs.includes(altar);
   const open = (next: Group) => {
     setGroup(next);
     setShown(specs.find(({ kind }) => GROUPS[kind] === next)!.kind);
@@ -90,7 +92,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
         {cards.map((s, i) => (
           <Card key={s.kind} spec={s} stock={stock} first={i === 0} onShow={setShown} />
         ))}
-        {altar && <Card spec={altar} stock={stock} onShow={setShown} />}
+        <Card spec={altar} stock={stock} stands={stands} onShow={setShown} />
       </div>
       <div className="about">
         <p className="name">
@@ -106,15 +108,19 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
         </p>
         <p className="effect">{t.effects[shown](spec)}</p>
         {covers !== null && <p className="covers">{t.build.covers(covers)}</p>}
-        {(missing || !room) && (
-          <p className="lacking">
-            <Icon name="warning" />
-            <span>
-              {missing
-                ? t.build.missing(t.format.goods(missing, t.goods))
-                : t.build.noRoom(spec.width, spec.ground_only)}
-            </span>
-          </p>
+        {shown === 'altar' && stands ? (
+          <p className="soft">{t.building.stands}</p>
+        ) : (
+          (missing || !room) && (
+            <p className="lacking">
+              <Icon name="warning" />
+              <span>
+                {missing
+                  ? t.build.missing(t.format.goods(missing, t.goods))
+                  : t.build.noRoom(spec.width, spec.ground_only)}
+              </span>
+            </p>
+          )
         )}
       </div>
       <Button icon="close" className="small corner" tip={`${t.common.close} (B)`} onClick={onClose} />
@@ -126,24 +132,27 @@ interface CardProps {
   spec: BuildingSpec;
   stock: Goods;
   first?: boolean;
+  /** There is only one of it, and it is there. */
+  stands?: boolean;
   onShow: (kind: BuildingKind) => void;
 }
 
-function Card({ spec, stock, first, onShow }: CardProps) {
+function Card({ spec, stock, first, stands, onShow }: CardProps) {
   const { view } = useGame();
   const { kind } = spec;
-  const lacks = missingFor(spec, stock);
+  const lacks = stands ? null : missingFor(spec, stock);
+  const off = lacks !== null || stands;
   return (
     <button
       type="button"
-      className={`card building ${kind} ${lacks ? 'off' : ''}`}
+      className={`card building ${kind} ${off ? 'off' : ''}`}
       data-first={first || undefined}
       data-teach={`card-${kind}`}
-      aria-disabled={lacks !== null || undefined}
+      aria-disabled={off || undefined}
       aria-label={`${t.buildings[kind]}. ${t.effects[kind](spec)} ${t.format.goods(spec.cost, t.goods)}. ${t.build.weighs(spec.weight)}`}
       onPointerEnter={() => onShow(kind)}
       onFocus={() => onShow(kind)}
-      onClick={() => !lacks && view.placing.set({ kind, col: null, level: 0 })}
+      onClick={() => !off && view.placing.set({ kind, col: null, level: 0 })}
     >
       <span className="picture">
         <BuildingPicture kind={kind} />

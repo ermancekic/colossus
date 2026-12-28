@@ -65,7 +65,7 @@ const LOOKS: Record<Kind, Look | null> = {
   red_falls: { icon: 'red', tone: 'good', own: true },
   hounds_coming: { icon: 'hound', tone: 'urgent' },
   hounds_gone: { icon: 'hound', tone: 'good' },
-  hound_crushed: { icon: 'stomp', tone: 'good' },
+  hound_crushed: { icon: 'hound', tone: 'good' },
   travellers_torn: { icon: 'skull', tone: 'bad' },
   scout_gone: { icon: 'reaver', tone: 'plain' },
   bitten: { icon: 'wound', tone: 'bad' },

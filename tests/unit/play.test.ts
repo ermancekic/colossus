@@ -119,7 +119,7 @@ test('while the light gets those from the shade no plank tells of the fork, unti
       ...{ war: { coming: null, here, wyrm: null }, beast: { motion: 'walking', pace: 'steady', demand: null } },
     } as unknown as Hud;
   };
-  const dry = [500, 151, 150].map((ticks) => tokenIsEnough(hud(ticks, ['dry']), false, false));
+  const dry = [500, 251, 250].map((ticks) => tokenIsEnough(hud(ticks, ['dry']), false, false));
   expect(dry).toEqual([true, true, false]);
   // The last of them has just turned to dust.
   expect([true, false].map((dawn) => tokenIsEnough(hud(500, []), true, dawn))).toEqual([true, false]);
@@ -143,7 +143,7 @@ test('the fork waits as long as it can for whatever is worth looking at', () => 
   expect(forkWaits(hud(500), false)).toBe(false);
   // Something we stand for.
   const busy = { encounter: { state: 'busy' } };
-  expect([500, 151, 150].map((ticks) => forkWaits(hud(ticks, busy), false))).toEqual([true, true, false]);
+  expect([500, 251, 250].map((ticks) => forkWaits(hud(ticks, busy), false))).toEqual([true, true, false]);
   // As long as the beast stands the fork comes no closer.
   expect(forkWaits(hud(100, { ...busy, beast: { motion: 'resting', pace: 'steady' } }), false)).toBe(true);
   expect([forkWaits(hud(500), true), forkWaits(hud(100), true)]).toEqual([true, false]);

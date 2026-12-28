@@ -362,7 +362,14 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         )?;
     }
     let met = all.iter().filter(|story| story.wyrm).count();
-    writeln!(text, "- **Der Wurm** kommt in {} von {} Partien.\n", met, all.len())
+    let arrived: Vec<_> = all.iter().filter(|story| story.arrived()).collect();
+    let seen = arrived.iter().filter(|story| story.wyrm).count();
+    writeln!(
+        text,
+        "- **Der Wurm** kommt in {met} von {} Partien, und auf {} von 100 Reisen, die das Tal erreichen.\n",
+        all.len(),
+        100 * seen / arrived.len().max(1),
+    )
 }
 
 fn second(text: &mut String, styles: &[Group]) -> std::fmt::Result {

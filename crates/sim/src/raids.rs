@@ -149,6 +149,19 @@ impl Sim {
         quiet && calm && self.tales.lets_fight(self.beast.x)
     }
 
+    /// Where the last stretch of a journey ends for everybody who wants to fight. In the wood and
+    /// in the sea they have places of their own.
+    fn gate_for_fights(&self) -> Option<i32> {
+        let land = self.route.leg.biome.spec();
+        let open = !land.water && land.gauge != Some(Gauge::Bloom);
+        (open && self.route.index % LEGS == LEGS - 1).then(|| self.route.land_ends())
+    }
+
+    /// Nobody is here or on the way, the beast can stand up to somebody, and nothing asks for an answer.
+    fn has_hands_free(&self) -> bool {
+        !self.in_danger() && !self.helpless() && !self.tales.asks()
+    }
+
     // -------------------------------------------------------- planning
 
     /// The danger of the leg we are on, whoever it belongs to.
@@ -192,24 +205,34 @@ impl Sim {
         // Now and then a leg stays quiet, and the wyrm needs nobody beside it. But
         // no journey ends with a stroll: before the gate something big waits.
         let last = stage as u32 == LEGS - 1;
+        // A fight before the gate takes all the road that is left, and before it we catch our breath.
+        let gate = self.gate_for_fights();
+        let in_time = |x: i32| gate.map_or(x, |gate| x.min(gate - GATE_IN_TIME));
         if roams && !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
             // At sea the shallows between two deeps are the place for it.
-            let x = self.route.behind_deep(last && !twice).unwrap_or(at(place));
+            let x = in_time(self.route.behind_deep(last && !twice).unwrap_or(at(place)));
             let danger = if twice { share(danger, one) } else { danger };
             self.war.plans.push(Plan { x, danger, wyrm: false, scout });
         }
         if twice || wyrm {
             let place = self.rng.range(LATE_RAID);
-            let x = self.route.behind_deep(true).unwrap_or(at(place));
+            let x = in_time(self.route.behind_deep(true).unwrap_or(at(place)));
             self.war.plans.push(Plan { x, danger: share(danger, other), wyrm, scout: false });
         }
     }
 
     fn await_raid(&mut self) {
         let Some(plan) = self.war.plans.first().copied() else { return };
-        if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !self.at_peace() {
+        let before_gate = self.gate_for_fights().map(|gate| gate - self.beast.x);
+        // Nobody follows us into the valley. Whoever would not get here before never says that they come.
+        if before_gate.is_some_and(|left| left < GATE_LAST_CALL) {
+            self.war.plans.clear();
+            return;
+        }
+        let now_or_never = before_gate.is_some_and(|left| left < GATE_IN_TIME) && self.has_hands_free();
+        if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !(self.at_peace() || now_or_never) {
             return;
         }
         if !plan.wyrm && (self.only_the_dry_walk() || !self.room_to_visit() || !self.room_to_wade()) {

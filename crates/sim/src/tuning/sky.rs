@@ -106,18 +106,18 @@ pub const RAIN_LEAVES: i32 = 500;
 /// Which weather comes in gusts, and how many ticks lie between two of them. After
 /// something else has asked for us there are at least so many until the next.
 pub const GUSTY: Weather = Weather::Storm;
-pub const GUST_EVERY: u32 = 90;
+pub const GUST_EVERY: u32 = 140;
 pub const GUST_WARNS: u32 = 50;
 /// Condition a gust costs everything on decks that stands firm, permille, and more
 /// with every leg. The more they sway the more it is, up to twice as much, and
 /// while all hold on only this part of it. Nothing breaks from it.
-pub const GUST_HARMS: i32 = 60;
-pub const GUST_HARDER: i32 = 12;
+pub const GUST_HARMS: i32 = 90;
+pub const GUST_HARDER: i32 = 18;
 pub const GUST_BRACED: i32 = 300;
 pub const GUST_LEAVES: i32 = BROKEN_BELOW;
 /// Chance that it throws somebody down who is out on a deck or on a rope and does
 /// not hold on, permille.
-pub const GUST_THROWS: i32 = 60;
+pub const GUST_THROWS: i32 = 90;
 
 /// A roar tears the fog open for so long, and it closes again in the last ticks.
 pub const FOG_TORN: u32 = 100;

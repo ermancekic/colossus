@@ -4,7 +4,7 @@
  * comes closer, the camera goes home with it. It also looks back at the road
  * when we have set it on fire.
  */
-import { FOESLOT_STRIDE, FoeSlot, Head, ROAD_FIRE_LASTS } from '../generated/layout';
+import { FOESLOT_STRIDE, FoeSlot, Head } from '../generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeKind, type Hud } from '../generated/types';
 import { Spring } from './beast/spring';
 import type { Moment } from './scene';
@@ -64,8 +64,8 @@ const FIRE_LONG = 105;
 const QUICKLY = 0.4;
 
 export function fireOf({ frame: { current }, beastX }: Moment): Blaze | null {
-  const left = current[Head.RoadFire]!;
-  return left > 0 ? { x: current[Head.RoadFireX]! / 1000 - beastX, ticks: ROAD_FIRE_LASTS - left } : null;
+  if (current[Head.RoadFire] === 0) return null;
+  return { x: current[Head.RoadFireX]! / 1000 - beastX, ticks: current[Head.RoadFireAge]! };
 }
 
 /** Units the camera goes back so that the whole fire is in the picture, and what comes behind it. */

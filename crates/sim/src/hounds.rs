@@ -438,9 +438,9 @@ impl Sim {
 
     /// Hooves, horns or an arrow have met one, `id` as among all foes. Returns
     /// how many that were.
-    pub(crate) fn crush_hound(&mut self, id: u32) -> u32 {
+    pub(crate) fn crush_hound(&mut self, id: u32, shot: bool) -> u32 {
         let Some(x) = self.slay_hound(id) else { return 0 };
-        self.events.push(Event::HoundCrushed { x: x - self.beast.x });
+        self.events.push(Event::HoundCrushed { x: x - self.beast.x, shot });
         self.quench(1);
         if self.stage() >= 2 {
             self.beast.satiety = (self.beast.satiety + HOUND_MEAL).min(FULL);

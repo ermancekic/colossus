@@ -15,7 +15,8 @@ export function useBurn() {
     holds: burn.holds,
     wait: Math.ceil(burn.wait / 10) * 10,
     fuel: fuelOf(burn),
-    small: !burn.chair && burn.fuel !== null && burn.fuel.gain < burn.gain,
+    /** Ticks after which the fire of a small house is down, 0 if it is as large as any. */
+    small: !burn.chair && burn.fuel && burn.fuel.gain < burn.gain ? burn.fuel.ticks : 0,
     ready: canBurn(burn),
     wet: sky.weather?.kind === 'rain' && sky.weather.power > 0,
   }));
@@ -47,7 +48,7 @@ export function BurnRoad({ narrow }: { narrow?: boolean }) {
     t.burn.about,
     wet && t.burn.wet,
     fuel && t.burn.instead(fuel),
-    small && t.burn.small,
+    small > 0 && t.burn.small(small),
     holds > 0 && t.burn.holds(holds),
     t.burn.dearer(session.catalog.deeds.burn_more),
     wait > 0 && t.beast.waits(duration(wait)),

@@ -49,6 +49,7 @@ import {
 } from './slot';
 import { Pointer, Step } from './Step';
 import { useStep } from './steps';
+import { paysAny } from './tables';
 import { StoresCard } from './StoresCard';
 import { isWading } from './tide';
 import { Time } from './Time';
@@ -228,14 +229,15 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   useEffect(() => {
     if (awake) setBuilding(false);
   }, [awake]);
-  // Whoever takes the first steps wants to see them at it.
+  // Whoever takes the first steps wants to see them at it, and where nothing more can be paid the cards are only in the way.
   const learning = step !== null;
-  useEffect(() => {
-    if (!learning) return;
-    return session.onEvents((events) => {
-      if (events.some(({ ev }) => ev === 'building_placed')) setBuilding(false);
-    });
-  }, [session, learning]);
+  useEffect(
+    () =>
+      session.onEvents((events) => {
+        if (events.some(({ ev }) => ev === 'building_placed') && (learning || !paysAny(session))) setBuilding(false);
+      }),
+    [session, learning],
+  );
   const bring = (claim: Claim) => {
     if (!there[claim]) return;
     setBuilding(false);

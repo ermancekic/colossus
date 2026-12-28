@@ -36,6 +36,7 @@ export function Question({ encounter: { kind, choices, dead, window: way, left }
   const { session, view, act } = useGame();
   const since = useRef(0);
   const list = useRef<HTMLOListElement>(null);
+  const bed = useHud(({ people }) => people.bed);
   /** The digits do not count yet. Their numbers are dim for so long. */
   const [deaf, setDeaf] = useState(true);
   useEffect(() => {
@@ -98,7 +99,7 @@ export function Question({ encounter: { kind, choices, dead, window: way, left }
               <kbd>{i + 1}</kbd>
               <strong>{labelOf(tale.choices[i]!, choice, whom)}</strong>
               {choice.blocked ? (
-                <span className="lacking">{t.tale.blocked(choice.blocked)}</span>
+                <span className="lacking">{t.tale.blocked(choice.blocked, bed)}</span>
               ) : (
                 <Terms choice={choice} beast={session.beastName} last={i === choices.length - 1} />
               )}

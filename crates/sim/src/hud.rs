@@ -319,6 +319,7 @@ impl Sim {
             count: people.len() as u32,
             beds: self.town.beds(),
             room: self.has_room(),
+            bed: self.bed_to_come(),
             next_bed: self.town.next_bed(),
             idle: count(|person| person.job.is_none()),
             on_ground: count(|person| !person.on_back()),

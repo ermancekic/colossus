@@ -123,7 +123,7 @@ impl Sim {
         if self.stage() >= 3 {
             return;
         }
-        let herbs = self.stores.get(Good::Herbs) > 0;
+        let herbs = self.stores.get(Good::Herbs) > self.herbs_for_bloom();
         let spare = self.stores.get(Good::Food) - i32::from(self.stores.reserve);
         let upset = self.beast_is_upset();
         if !upset && self.beast.satiety < KEEPER_FEEDS_BELOW && spare > 0 {
@@ -216,10 +216,11 @@ impl Sim {
         let Some(x) = self.town.get(building).map(Building::center) else { return false };
         // Somebody in the middle of building something is the last choice.
         let busy = |person: &Resident| matches!(person.act, Act::Build { .. });
+        let Some(kind) = self.town.get(building).map(|building| building.kind) else { return false };
         let nearest = self
             .people
             .iter_mut()
-            .filter(|p| p.job.is_none())
+            .filter(|p| p.fits(kind))
             .min_by_key(|p| (p.kept_free > 0, busy(p), (p.x - x).abs(), p.id));
         let Some(person) = nearest else { return false };
         (person.job, person.kept_free) = (Some(building), 0);
@@ -241,10 +242,9 @@ impl Sim {
         while let Some((rank, id)) = self.vacancy() {
             // A weapon that nobody stands at is worth the last pair of hands.
             let stay = if rank == WEAPONS && !builds { kept } else { stay.max(kept) };
-            if self.free_hands() <= stay {
+            if self.free_hands() <= stay || !self.hire(id) {
                 return;
             }
-            self.hire(id);
         }
     }
 
@@ -254,7 +254,8 @@ impl Sim {
     fn vacancy(&self) -> Option<(u8, u32)> {
         let open = |building: &Building| {
             let workers = self.workers(building.id);
-            if !building.usable() || workers >= usize::from(building.wanted) {
+            let taken = !building.usable() || workers >= usize::from(building.wanted);
+            if taken || !self.people.iter().any(|person| person.fits(building.kind)) {
                 return None;
             }
             let first_rope = building.kind == BuildingKind::Lift
@@ -282,7 +283,8 @@ impl Sim {
         if building.wanted == count && settled {
             return Err(Reject::NoEffect);
         }
-        if ready && usize::from(count) > now && self.free_hands() == 0 {
+        let kind = building.kind;
+        if ready && usize::from(count) > now && !self.people.iter().any(|person| person.fits(kind)) {
             return Err(Reject::NoHands);
         }
         if let Some(building) = self.town.get_mut(id) {
@@ -447,6 +449,11 @@ impl Sim {
         self.town.buildings.iter().filter(empty).map(|building| building.id).collect()
     }
 
+    /// It should be mended, and nobody does it: what wood there is belongs to the next fire.
+    fn wears_on(&self, building: &Building) -> bool {
+        building.hp < REPAIR_BELOW * 1_000 && building.fire == 0 && !building.needs_hands(self.spare_wood())
+    }
+
     pub(crate) fn trouble(&self, building: &Building) -> Option<Trouble> {
         let slots = building.spec().slots;
         if !building.done() {
@@ -473,7 +480,7 @@ impl Sim {
                 }
                 BuildingKind::Lodge if self.stage() >= 3 => Some(Trouble::Afraid),
                 BuildingKind::Lodge if self.stores.get(Good::Herbs) == 0 => Some(Trouble::NoHerbs),
-                _ => None,
+                _ => self.wears_on(building).then_some(Trouble::Worn),
             }
         }
     }

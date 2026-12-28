@@ -50,6 +50,11 @@ impl Resident {
         self.bloom.is_some()
     }
 
+    /// Has no task, and could take one there: whoever is in bloom sees nobody who needs anything.
+    pub(crate) fn fits(&self, post: BuildingKind) -> bool {
+        self.job.is_none() && !(post == BuildingKind::Lodge && self.blooms())
+    }
+
     /// Can hold somebody at the edge of the wood.
     pub(crate) fn can_hold(&self) -> bool {
         self.on_back() && !self.blooms() && !self.lies() && self.severity() < LIES_FROM && self.gone.is_none()
@@ -380,6 +385,14 @@ impl Sim {
     /// More are in bloom than the healthy could hold.
     pub(crate) fn too_many_bloom(&self) -> bool {
         self.in_wood() && self.blooming().count() > self.holders()
+    }
+
+    /// Herbs that are not for the beast: they are for those whom nobody could hold at the edge.
+    pub(crate) fn herbs_for_bloom(&self) -> i32 {
+        if !self.in_wood() {
+            return 0;
+        }
+        self.blooming().count().saturating_sub(self.holders()) as i32 * BLOOM_HERBS
     }
 
     /// Whom a keeper brings back: as many as nobody could hold at the edge.

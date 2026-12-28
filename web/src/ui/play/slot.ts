@@ -85,8 +85,8 @@ export function foldedOf(hands: Hands): Claims {
   };
 }
 
-/** The fork is so near, in ticks, that it no longer waits for anybody. */
-const FORK_PRESSES = 150;
+/** The fork is so near, in ticks, that it no longer waits for anybody. Whoever has to choose between two lands reads for a while. */
+const FORK_PRESSES = 250;
 /** In a land that wants to be looked at its card opens only this shortly before, in ticks. */
 const FORK_OPENS = 350;
 

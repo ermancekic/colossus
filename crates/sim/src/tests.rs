@@ -1292,7 +1292,7 @@ fn a_stomp_at_the_right_moment_crushes_the_pack() {
     assert_eq!(sim.apply(&Command::Stomp), Err(Reject::NotYet { ticks: STOMP_WAIT }));
     let events = run(&mut sim, STOMP_RISE.cast_unsigned());
     assert!(events.contains(&Event::Stomped { x: FORE_FEET, crushed: 5 }), "{events:?}");
-    assert_eq!(events.iter().filter(|e| matches!(e, Event::HoundCrushed { .. })).count(), 5);
+    assert_eq!(events.iter().filter(|e| matches!(e, Event::HoundCrushed { shot: false, .. })).count(), 5);
     assert!(events.contains(&Event::HoundsGone { crushed: 5, barred: false }));
     assert!(sim.beast.stamina < stamina - STOMP_STRAIN);
     // Our own are thrown down, keep the load and get up again.
