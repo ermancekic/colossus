@@ -230,7 +230,7 @@ pub const THROWN_BRACED: i32 = 10;
 
 // ------------------------------------------------------ weight and stores
 
-pub const GOODS_WEIGHT: Goods = [2, 5, 1, 1];
+pub const GOODS_WEIGHT: Goods = [2, 3, 1, 1];
 pub const PERSON_WEIGHT: i32 = 3;
 /// What a healthy beast carries without trouble, and the part of it, permille,
 /// that is left to a dying one.
@@ -852,6 +852,9 @@ pub const KEEPS_FIRE_WOOD: u32 = 900;
 /// beast lies worn out, or the frost needs less than so many ticks. Grief for it.
 pub const BURN_NEED: u32 = 450;
 pub const GRIEF_PER_HOME: i32 = 60;
+/// It burns like so many times the wood one would get back for it. If that is less than
+/// the fire takes by now, the frost falls back less far: nobody lives on burning Tents.
+pub const BURN_TIMBER: i32 = 4;
 /// The wall of fire: how long it stands, how far behind the tail its middle is,
 /// and from there to its ends.
 pub const ROAD_FIRE_TICKS: u32 = 200;

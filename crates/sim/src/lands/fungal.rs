@@ -518,9 +518,8 @@ impl Sim {
         let Some(whom) = self.people.iter().find(|other| other.holds_still_for(person.id)).copied() else {
             return false;
         };
-        let side = if person.x < whom.x { -HOLD_SIDE } else { HOLD_SIDE };
         person.act = Act::Stand { left: 5 };
-        self.go(person, (whom.x + side).clamp(-BACK_END, BACK_END), whom.level, GUARD_RUN);
+        self.go(person, self.at_side(whom.x, person.x, whom.level, HOLD_SIDE), whom.level, GUARD_RUN);
         if person.level == whom.level && (person.x - whom.x).abs() <= HOLD_REACH {
             person.doing = Doing::Hold;
             person.face(whom.x);

@@ -259,12 +259,13 @@ pub const CAREFUL: Habits = Habits {
         plan: &[
             (Tent, 3),
             (Nest, 1),
+            // Something has to grow before everybody stands guard, or there is no hand left for it.
+            (Garden, 1),
             (Lift, 2),
             (Guardhouse, 1),
             (Lift, 3),
             (Drum, 1),
             (Lodge, 1),
-            (Garden, 1),
             (House, 1),
             (Kettle, 1),
             (Kitchen, 1),

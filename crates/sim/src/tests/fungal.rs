@@ -384,6 +384,32 @@ fn each_pair_stands_for_itself_and_a_hungry_beast_does_not_stop_for_grass() {
 }
 
 #[test]
+fn a_friend_at_the_end_of_a_deck_is_held_from_the_other_side() {
+    for side in [-1, 1] {
+        let mut sim = wood(900);
+        sim.stores.amounts[3] = 0;
+        sim.people.truncate(2);
+        let deck = put(&mut sim, BuildingKind::Deck, 12, 0);
+        let deck = sim.town.get(deck).unwrap().clone();
+        let end = (0..).map(|step| deck.center() + side * step * 500).take_while(|x| deck.spans(*x)).last().unwrap();
+        let blooms = blooming(&mut sim, 1)[0];
+        steady(&mut sim);
+        while !sim.wood_calls() {
+            pass(&mut sim, 1);
+        }
+        for person in &mut sim.people {
+            let (x, level, place) =
+                if person.id == blooms { (end, 1, Place::Deck) } else { (side * BACK_END, 0, Place::Back) };
+            (person.x, person.level, person.place, person.act) = (x, level, place, Act::Stand { left: 5 });
+        }
+        sim.apply(&Command::Brace { on: true }).unwrap();
+        pass(&mut sim, 120);
+        let holds = sim.people.iter().find(|person| person.id != blooms).unwrap();
+        assert_eq!((holds.level, holds.doing), (1, Doing::Hold), "at the end {end} of the deck");
+    }
+}
+
+#[test]
 fn whoever_does_nothing_loses_all_of_them() {
     let mut sim = wood(900);
     blooming(&mut sim, 3);

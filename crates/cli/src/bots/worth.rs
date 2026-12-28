@@ -35,7 +35,8 @@ fn told(name: &str, group: &Group) {
 /// The careful player without one kind of building, and with one more of it
 /// right from the start. Then the same who improves nothing, one kind of it only,
 /// or everything else.
-pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
+/// `only`: a single kind, and whether it is the early start or the greater number that counts.
+pub fn buildings(games: usize, only: Option<&str>) -> Result<(), Box<dyn Error>> {
     let mut styles = vec![("as usual".to_string(), CAREFUL)];
     for kind in &BuildingKind::ALL[1..] {
         if matches!(kind, BuildingKind::Deck | BuildingKind::Altar | BuildingKind::Tent) {
@@ -46,8 +47,13 @@ pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
         let usual = CAREFUL.town.plan;
         styles.push((format!("no {kind:?}"), plan(usual.iter().copied().filter(|(k, _)| k != kind).collect())));
         let first = usual.iter().filter(|(k, _)| k == kind).map(|(_, count)| *count).min().unwrap_or(1);
-        let more = usual.iter().map(|(k, count)| (*k, count + usize::from(k == kind)));
-        styles.push((format!("{kind:?} first, one more"), plan([(*kind, first)].into_iter().chain(more).collect())));
+        let more = || usual.iter().map(|(k, count)| (*k, count + usize::from(k == kind)));
+        styles.push((format!("{kind:?} first, one more"), plan([(*kind, first)].into_iter().chain(more()).collect())));
+        if only.is_some() {
+            let begins = [(*kind, first)].into_iter().chain(usual.iter().copied());
+            styles.push((format!("{kind:?} first"), plan(begins.collect())));
+            styles.push((format!("one more {kind:?}"), plan(more().collect())));
+        }
     }
     let better =
         |improves: Vec<BuildingKind>| Habits { town: Town { improves: improves.leak(), ..CAREFUL.town }, ..CAREFUL };
@@ -56,6 +62,9 @@ pub fn buildings(games: usize) -> Result<(), Box<dyn Error>> {
     for kind in usual {
         styles.push((format!("only {kind:?} better"), better(vec![*kind])));
         styles.push((format!("no {kind:?} better"), better(usual.iter().copied().filter(|k| k != kind).collect())));
+    }
+    if let Some(only) = only {
+        styles.retain(|(name, _)| name == "as usual" || name.contains(only));
     }
     let players: Vec<Style> = styles.iter().map(|(_, habits)| Style::Planned(*habits)).collect();
     for ((name, _), group) in styles.iter().zip(play(&players, games, false)?) {

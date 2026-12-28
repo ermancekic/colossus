@@ -431,7 +431,7 @@ static FROZEN_CHOIR: [Choice; 3] = [
         bad: Some((Ending::ChoirSilent, Deal { spirit: -50, ..NOTHING })),
         ..answer(Ending::ChoirThawed, Deal { people: (2, 3), spirit: 50, ..NOTHING })
     },
-    Choice { stand: 80, ..answer(Ending::ChoirHeard, Deal { spirit: 200, mood: 120, frost: -150, ..NOTHING }) },
+    Choice { stand: 60, ..answer(Ending::ChoirHeard, Deal { spirit: 260, mood: 180, ..NOTHING }) },
     pass(Ending::ChoirPassed),
 ];
 
@@ -448,7 +448,7 @@ static DREAM: [Choice; 2] = [
 
 static GREAT_HORN: [Choice; 3] = [
     Choice { stand: 70, ..answer(Ending::HornBlown, Deal { spirit: 80, mood: 100, stamina: -120, ..NOTHING }) },
-    Choice { stand: 160, hands: 3, ..answer(Ending::HornSawn, Deal { goods: [0, 18, 0, 0], mood: -100, ..NOTHING }) },
+    Choice { stand: 110, hands: 3, ..answer(Ending::HornSawn, Deal { goods: [0, 20, 0, 5], mood: -100, ..NOTHING }) },
     pass(Ending::HornPassed),
 ];
 
@@ -481,16 +481,16 @@ static BOOK_LIKE_OURS: [Choice; 3] = [
 
 static BELL_ROPE: [Choice; 3] = [
     Choice { stand: 240, ..answer(Ending::BellRung, Deal { spirit: -120, frost: 900, ..NOTHING }) },
-    Choice { stand: 120, hands: 3, ..answer(Ending::BellCut, Deal { goods: [0, 18, 0, 0], noise: 400, ..NOTHING }) },
+    Choice { stand: 70, hands: 3, ..answer(Ending::BellCut, Deal { goods: [12, 20, 0, 0], noise: 400, ..NOTHING }) },
     pass(Ending::BellPassed),
 ];
 
 static STABLE: [Choice; 3] = [
     Choice { stand: 240, ..answer(Ending::StableSlept, Deal { stamina: 350, mood: 200, ..NOTHING }) },
     Choice {
-        stand: 100,
+        stand: 60,
         hands: 3,
-        ..answer(Ending::StableStripped, Deal { goods: [0, 14, 0, 0], mood: -120, ..NOTHING })
+        ..answer(Ending::StableStripped, Deal { goods: [14, 16, 0, 0], mood: -120, ..NOTHING })
     },
     answer(Ending::StableLeft, Deal { mood: -40, ..NOTHING }),
 ];
@@ -727,7 +727,7 @@ static GOOD_CHAIR: [Choice; 3] = [
 ];
 
 static KEEPS_THE_LIGHT: [Choice; 3] = [
-    Choice { cost: [8, 0, 0, 0], stand: 60, ..answer(Ending::LightFed, Deal { spirit: 60, ..NOTHING }) },
+    Choice { cost: [8, 0, 0, 0], stand: 40, ..answer(Ending::LightFed, Deal { spirit: 120, frost: 300, ..NOTHING }) },
     Choice { stand: 60, ..answer(Ending::LightTaken, Deal { people: (1, 1), spirit: -30, ..NOTHING }) },
     answer(Ending::LightPassed, Deal { spirit: -40, ..NOTHING }),
 ];

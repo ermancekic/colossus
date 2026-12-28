@@ -31,7 +31,8 @@ const USAGE: &str = "usage: colossus <command>
                                      n is the first world to look in
   worth <buildings | improvements | partings | answers | lands | manners | dunes | woods | tides
         | nursing> [games]
-                                     what single parts of the game are worth
+                                     what single parts of the game are worth; for buildings also
+                                     <games> <kind>, for example 300 Garden
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";
@@ -56,7 +57,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             bots::report(games, out)?;
         }
         ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
-        ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?)?,
+        ["worth", "buildings", games, kind] => bots::worth::buildings(games.parse()?, Some(kind))?,
+        ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?, None)?,
         ["worth", "improvements", ref games @ ..] => bots::parting::improvements(number(games, 100)?)?,
         ["worth", "partings", ref games @ ..] => bots::parting::partings(number(games, 100)?)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,

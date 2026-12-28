@@ -1136,6 +1136,8 @@ border! {
         pub kind: BuildingKind,
         /// See [`BuildingInfo::name`].
         pub name: Option<String>,
+        /// Ticks by which the frost shies back from it: a small house is a small fire.
+        pub gain: u32,
     }
 }
 
@@ -1317,6 +1319,8 @@ border! {
     pub struct PeopleHud {
         pub count: u32,
         pub beds: u32,
+        /// Travellers can be called: a bed is free, or will be.
+        pub room: bool,
         pub next_bed: NextBed,
         pub idle: u32,
         pub on_ground: u32,

@@ -187,12 +187,11 @@ impl Sim {
         let lost =
             |loss: Loss| matches!(loss, Loss::Shaken | Loss::LeftBehind | Loss::GaveUp | Loss::Drowned | Loss::Taken);
         let known = |id: u32| crate::names::person(self.names.nth(id));
-        let entry = self
-            .record
-            .book
-            .iter()
-            .rev()
-            .find(|entry| entry.fate.is_some_and(lost) && !entry.sold && entry.name == known(entry.id))?;
+        // Whoever is still to be seen walking away down there does not sit up here.
+        let away = |id: u32| self.guests.iter().all(|guest| guest.id != id);
+        let entry = self.record.book.iter().rev().find(|entry| {
+            entry.fate.is_some_and(lost) && !entry.sold && entry.name == known(entry.id) && away(entry.id)
+        })?;
         let person = Resident::new(entry.id, self.names.nth(entry.id), entry.look, x);
         let (id, number, name) = (person.id, person.name, person.name());
         self.enroll(person);

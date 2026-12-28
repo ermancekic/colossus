@@ -83,7 +83,10 @@ impl Sim {
             building.done() && building.fire == 0 && spared(building.kind) && self.may_remove(building.id).is_ok()
         });
         let next = burnable.min_by_key(|building| (building.grade, building.left(), building.id))?;
-        Some(BurnFuel { id: next.id, kind: next.kind, name: next.title() })
+        let logs = next.refund()[Good::Wood.index()] * BURN_TIMBER;
+        let part = (logs * 1_000 / self.burn_price()).min(1_000);
+        let gain = share(self.burn_gain().cast_signed(), part).cast_unsigned();
+        Some(BurnFuel { id: next.id, kind: next.kind, name: next.title(), gain })
     }
 
     pub(crate) fn burn_hud(&self) -> BurnHud {
@@ -113,18 +116,23 @@ impl Sim {
         let fuel = building
             .zip(self.burn_fuel())
             .map(|(id, fuel)| if id == fuel.id { Ok(fuel) } else { Err(Reject::CannotRemove) });
+        let mut gain = self.burn_gain();
         match (self.may_burn(), fuel) {
             (Ok(()), _) if self.stores.get(Good::Wood) >= self.burn_price() => {
                 self.stores.take(Good::Wood, self.burn_price());
             }
             // It burns longer than anything we have ever built.
             (Ok(()), _) => self.burn_chair(),
-            (Err(_), Some(fuel)) => self.feed_to_fire(fuel?),
+            (Err(_), Some(fuel)) => {
+                let fuel = fuel?;
+                gain = fuel.gain;
+                self.feed_to_fire(fuel);
+            }
             (Err(why), None) => return Err(why),
         }
         let leg = self.route.index;
         let lit = 1 + if self.road_fire.leg == leg { self.road_fire.lit } else { 0 };
-        let (x, gain) = (TAIL - ROAD_FIRE_BEHIND, self.burn_gain());
+        let x = TAIL - ROAD_FIRE_BEHIND;
         self.road_fire = RoadFire { x: self.beast.x + x, left: ROAD_FIRE_TICKS, wait: BURN_WAIT, gain, lit, leg };
         self.route.scare_frost(gain);
         self.events.push(Event::RoadLit { x, ticks: ROAD_FIRE_TICKS });

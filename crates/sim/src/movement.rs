@@ -102,10 +102,15 @@ impl Sim {
         stride == Stride::There
     }
 
-    /// Where to stand to strike somebody at `x`: on the side one comes from, unless
-    /// the deck ends there.
+    /// Where to stand to strike somebody at `x`.
     pub(crate) fn beside(&self, x: i32, from: i32, level: u8) -> i32 {
-        let side = if from < x { -ARM * 2 / 3 } else { ARM * 2 / 3 };
+        self.at_side(x, from, level, ARM * 2 / 3)
+    }
+
+    /// Where to stand so far `apart` from somebody at `x`: on the side one comes from,
+    /// unless the deck ends there.
+    pub(crate) fn at_side(&self, x: i32, from: i32, level: u8, apart: i32) -> i32 {
+        let side = if from < x { -apart } else { apart };
         let holds = |spot: &i32| level == 0 || self.town.deck_over(*spot).is_some();
         let spot = [x + side, x - side].into_iter().find(holds).unwrap_or(x);
         spot.clamp(-BACK_END, BACK_END)

@@ -1859,7 +1859,7 @@ fn in_real_need_a_building_can_go_into_the_fire() {
 
     sim.route.frost_x = sim.beast.x + TAIL - 200_000;
     let fuel = sim.hud().deeds.burn.fuel.expect("what stands closest to the tail, but never a lift");
-    assert_eq!((fuel.id, fuel.kind), (house, BuildingKind::House));
+    assert_eq!((fuel.id, fuel.kind, fuel.gain), (house, BuildingKind::House, BURN_GAIN));
     let missing = [1, 0, 0, 0];
     assert_eq!(sim.apply(&Command::BurnRoad { building: None }), Err(Reject::NotEnough { missing }), "never unasked");
     assert_eq!(sim.apply(&Command::BurnRoad { building: Some(tent) }), Err(Reject::CannotRemove));
@@ -1872,9 +1872,16 @@ fn in_real_need_a_building_can_go_into_the_fire() {
     assert_eq!((sim.stores.get(Good::Wood), sim.record.buildings_lost), (BURN_WOOD - 1, 0));
     assert!(sim.hud().frost.lead > lead + BURN_GAIN / 2 && sim.grief > 0);
 
-    // With enough wood the building is spared.
+    // A Tent is a small fire, and on the same stretch a smaller one every time.
     sim.road_fire.wait = 0;
+    sim.route.frost_x = sim.beast.x + TAIL - 200_000;
+    let small = sim.hud().deeds.burn.fuel.expect("the Tent").gain;
+    assert!((BURN_GAIN / 3..BURN_GAIN * 2 / 3).contains(&small), "{small}");
     sim.route.index += 1;
+    let first = sim.hud().deeds.burn.fuel.expect("the Tent").gain;
+    assert!((small + 1..BURN_GAIN).contains(&first), "{first}");
+
+    // With enough wood the building is spared.
     sim.stores.amounts[0] = BURN_WOOD;
     sim.apply(&Command::BurnRoad { building: Some(tent) }).unwrap();
     assert!(sim.building(tent).is_some() && sim.stores.get(Good::Wood) == 0);

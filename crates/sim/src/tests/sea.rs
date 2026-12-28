@@ -164,7 +164,9 @@ fn what_goes_overboard_gets_us_across() {
     let before = deep(&sim).over;
     assert!(before > 50);
     sim.apply(&Command::Discard { good: Good::Stone, amount: 20 }).unwrap();
-    assert_eq!(deep(&sim).over, 0.max(before - (20 * GOODS_WEIGHT[1] * 1_000 / sim.comfort())));
+    let lighter = 20 * GOODS_WEIGHT[1] * 1_000 / sim.comfort();
+    // Both are rounded.
+    assert!((deep(&sim).over - (before - lighter).max(0)).abs() <= 1, "{} after {before} - {lighter}", deep(&sim).over);
 }
 
 // ------------------------------------------------------------------ the waves
@@ -681,6 +683,22 @@ fn somebody_we_believed_lost_may_sit_in_the_basket_of_the_old_one() {
         }
     }
     assert!((4..=20).contains(&found), "{found}");
+}
+
+#[test]
+fn whoever_still_walks_away_down_there_does_not_sit_in_a_basket() {
+    for turn in 0..12 {
+        let mut sim = sea(5_000, 0);
+        let id = sim.people[2].id;
+        let road = sim.beast.x - 100_000;
+        (sim.people[2].place, sim.people[2].x, sim.people[2].gone) = (Place::Ground, road, Some(Loss::GaveUp));
+        pass(&mut sim, 1 + 3 * turn);
+        assert!(sim.guests.iter().any(|guest| guest.id == id));
+        let old = heron(&mut sim, FoeKind::OldHeron, 80);
+        sim.strike(old, 99, None);
+        pass(&mut sim, 1);
+        assert!(sim.person(id).is_none(), "twice in the picture");
+    }
 }
 
 // ------------------------------------------------------------- the land itself
