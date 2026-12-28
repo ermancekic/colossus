@@ -41,7 +41,7 @@ Left open:
 
 - No human has played a whole journey yet, only test agents and bots. For the test agents time stood still while they were thinking, so in reality fights are more hectic.
 - No human has listened yet. A model that can hear judged the sound and the mix (“ready to play”), that does not replace taste.
-- The frame rate on the owner's laptop has not been measured. On their PC (RTX 5070, without a visible window) all 16 scenes run at more than 140 frames per second. On the laptop: close other programs, `npm run measure -- --headed`, the screen has to be on.
+- The frame rate on the owner's laptop has not been measured. On their PC (RTX 5070, without a visible window) all 16 scenes ran at 178 frames per second and more on 28 December 2026, although other programs kept two thirds of the processors busy. The tool gives no verdict of its own then. On the laptop: close other programs, `npm run measure -- --headed`, the screen has to be on.
 - Played and checked in Chrome. In Firefox the title, all six lands, a battle and the Wyrm ran with sound and without errors, 15 seconds each. Nobody has played a whole journey there. Safari has never been checked.
 - The keeper has no cloth over the mouth yet while the fever goes around. That would be six new sheets, one costume with three faces.
 - From afar the deep in the sea still looks like a hill of water.
