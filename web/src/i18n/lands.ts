@@ -398,7 +398,12 @@ interface DraftWords extends GaugeWords {
     briefly: (deep: DeepFacts | null) => string;
     remedy: (facts: DeepFacts) => string;
   };
-  swims: { worry: (name: string, time: string) => string; briefly: string; remedy: (wades: boolean) => string };
+  /** `wades`: we are in a deep. `rope`: one that holds. */
+  swims: {
+    worry: (name: string, time: string) => string;
+    briefly: string;
+    remedy: (facts: { wades: boolean; rope: boolean }) => string;
+  };
   /** On the belt. */
   mark: (holds: string, over: number) => string;
   /** On the card of whatever drifts by. */
@@ -750,7 +755,10 @@ export const gauges: {
     swims: {
       worry: (name, time) => `${name} swims, for ${time} at most`,
       briefly: 'Somebody is in the water',
-      remedy: (wades) => (wades ? 'Out of the deep first (E). Then stop (Q).' : 'Stop (Q), and they reach the rope.'),
+      remedy: ({ wades, rope }) => {
+        if (wades) return 'Out of the deep first (E). Then stop (Q).';
+        return rope ? 'Stop (Q), and they reach the rope.' : 'Stop (Q). They need the rope, and it is broken.';
+      },
     },
     mark: (holds, over) =>
       `The water comes up to our planks there. It lets ${holds} pass, and ${over > 0 ? `we are ${f.percent(over)} too heavy` : 'we are light enough'}.`,

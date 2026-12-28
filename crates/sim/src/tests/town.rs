@@ -471,6 +471,59 @@ fn the_last_rope_outlasts_every_shake_but_not_a_fire() {
     assert!(sim.town.ropes().next().is_some());
 }
 
+#[test]
+fn a_rope_that_holds_nobody_is_tied_together_even_without_wood() {
+    let mut sim = rich_game();
+    let lift = sim.town.ropes().next().unwrap().0;
+    sim.stores.amounts = [0, 0, 60, 0];
+    for _ in 0..30 {
+        sim.batter(lift, 400);
+    }
+    assert!(sim.town.ropes().next().is_none(), "they have broken it");
+    assert!(sim.town.get(lift).is_some_and(Building::broken), "but it is still there");
+    for person in &mut sim.people {
+        (person.fed, person.rest, person.job) = (FULL, FULL, None);
+    }
+    run(&mut sim, 400);
+    assert!(sim.town.rope(lift).is_some());
+    // For everything else it takes wood.
+    let hp = sim.town.get(lift).unwrap().hp;
+    run(&mut sim, 200);
+    assert_eq!(sim.town.get(lift).unwrap().hp, hp);
+}
+
+#[test]
+fn nobody_climbs_down_into_the_frost_and_whoever_is_there_runs_home() {
+    let near = |lead: u32| {
+        let mut sim = rich_game();
+        newcomers(&mut sim, 4);
+        sim.apply(&Command::SetPace { pace: Pace::Rest }).unwrap();
+        let site = only_site(&mut sim, SiteKind::Rock, 120);
+        // Until everybody has found their work.
+        run(&mut sim, 40);
+        sim.apply(&Command::MarkSite { site, on: true }).unwrap();
+        sim.route.frost_x = sim.beast.x + TAIL - sim.route.frost_speed() * lead.cast_signed();
+        sim
+    };
+    let mut sim = near(FROST_KEEPS / 2);
+    for _ in 0..FROST_KEEPS {
+        run(&mut sim, 1);
+        assert_eq!(sim.hindrance(&sim.route.sites[0]), Some(Hindrance::Frost));
+        assert!(sim.people.iter().all(|person| person.on_back()));
+    }
+    // Those who are down already do not finish their work first.
+    let mut sim = near(FROST_KEEPS + 260);
+    let mut below = 0;
+    while !sim.freezes_below() {
+        run(&mut sim, 1);
+        below = below.max(sim.people.iter().filter(|person| person.place == Place::Ground).count());
+    }
+    assert!(below > 0);
+    let events = run(&mut sim, 60);
+    assert!(sim.people.iter().all(|person| person.place != Place::Ground), "{events:?}");
+    assert!(!events.iter().any(|event| matches!(event, Event::PersonLost { .. })));
+}
+
 // -------------------------------------------------------------- the beast
 
 #[test]

@@ -993,6 +993,8 @@ border! {
         Swims { resident: u32, name: String, ticks: u32 },
         /// The Herons do not follow us into a deep, and not `ashore` either.
         HeronsStay { count: u32, ashore: bool },
+        /// It has had enough of us and goes back into the earth, alive.
+        WyrmLeaves,
         /// One of them has got somebody with its hook, and puts them into its basket.
         Hooked { resident: u32, name: String, x: i32 },
         /// A Heron has fallen, and so has everybody in its basket. `found`: somebody we
@@ -2383,8 +2385,8 @@ kinds! {
     /// `TooFast`: nobody could catch up with the beast at this pace.
     /// `Plenty`: the stores are nearly full, and more than half of it is this.
     /// `Rag`: nobody climbs up to a town where the yellow rag hangs.
-    /// `Heat`: nobody climbs down into it any more.
-    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag, Heat, Deep }
+    /// `Heat`, `Frost`: nobody climbs down into it any more.
+    Hindrance { NoLift, NoGatherers, NoHands, StoresFull, Plenty, NoBeds, Feared, Danger, TooFast, Rag, Heat, Deep, Frost }
 }
 
 border! {

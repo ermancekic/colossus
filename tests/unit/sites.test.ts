@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Absence, EncounterHud, Reject, SiteInfo } from '../../web/src/generated/types';
+import { isRisky } from '../../web/src/game/risk';
+import { t } from '../../web/src/i18n';
 import { awaits, isBeyondUs, lookOf, prospectOf } from '../../web/src/ui/play/prospect';
 
 /** Berries that nobody has asked for yet, close by. */
@@ -126,4 +128,18 @@ test('whoever waits by the road says who it is and when, and what we lack for it
   // With one answer left the card comes and speaks for itself.
   expect([poor, [null, poor[1]!]].map((blocked) => isBeyondUs(scales(blocked)))).toEqual([true, false]);
   expect(isBeyondUs(scales(poor, { arrives: 1 }))).toBe(false);
+});
+
+test('a click on a place where somebody lies in the sand, or coughs, only looks at it', () => {
+  expect([{}, { wakes: 3 }, { ill: 1 }, { wakes: null }].map((facts) => isRisky(site(facts)))).toEqual([
+    false,
+    true,
+    true,
+    false,
+  ]);
+  expect(t.site.byToken(false, true)).not.toBe(t.site.byToken(false, false));
+});
+
+test('nobody is sent down into the Frost', () => {
+  expect(told({ hindrance: 'frost' })).toBe('Nobody climbs down into the Frost.');
 });

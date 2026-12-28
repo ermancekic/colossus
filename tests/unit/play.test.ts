@@ -719,6 +719,18 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBeUndefined();
 });
 
+test('a Wyrm that has had enough is not dead, and says so once', () => {
+  const { emit, title } = skyOf();
+  emit(
+    { ev: 'raid_begins', foes: [{ kind: 'wyrm', count: 1 }], ahead: true },
+    { ev: 'wyrm_leaves' },
+    { ev: 'raid_ends', slain: 0, stolen: 0, killed: 0 },
+  );
+  expect(title()).toBe('The Wyrm is gone');
+  vi.advanceTimersByTime(7_000);
+  expect(title()).toBeUndefined();
+});
+
 test('nobody is said to be there who has stayed in the wood meanwhile', () => {
   const { sky, emit } = skyOf();
   emit({ ev: 'raid_begins', foes: [{ kind: 'host', count: 5 }], ahead: true });

@@ -128,7 +128,13 @@ impl Building {
     }
 
     pub fn needs_hands(&self, wood: i32) -> bool {
-        self.fire == 0 && (!self.done() || (self.hp < REPAIR_BELOW * 1_000 && (wood > 0 || self.mending > 0)))
+        let mends = wood > 0 || self.mending > 0 || self.is_tied_up();
+        self.fire == 0 && (!self.done() || (self.hp < REPAIR_BELOW * 1_000 && mends))
+    }
+
+    /// A rope that holds nobody is tied together again without any wood.
+    fn is_tied_up(&self) -> bool {
+        self.kind == BuildingKind::Lift && self.broken()
     }
 }
 
@@ -246,6 +252,12 @@ impl Town {
     /// Lifts in use, with the rope seen from the beast's centre.
     pub fn ropes(&self) -> impl Iterator<Item = (u32, i32)> {
         self.usable(BuildingKind::Lift).map(|lift| (lift.id, lift.left() + ROPE_OFFSET))
+    }
+
+    /// There is no other lift, not even a broken one.
+    pub fn is_only_lift(&self, id: u32) -> bool {
+        let mut lifts = self.buildings.iter().filter(|building| building.kind == BuildingKind::Lift && building.done());
+        lifts.next().is_some_and(|lift| lift.id == id) && lifts.next().is_none()
     }
 
     pub fn rope(&self, id: u32) -> Option<i32> {
@@ -577,10 +589,12 @@ impl Sim {
             return true;
         }
         if building.mending == 0 {
-            if wood == 0 {
-                return true;
+            if !building.is_tied_up() {
+                if wood == 0 {
+                    return true;
+                }
+                self.stores.take(Good::Wood, 1);
             }
-            self.stores.take(Good::Wood, 1);
             building.mending = REPAIR_TICKS * 1_000;
         }
         let work = effort.min(building.mending);

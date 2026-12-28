@@ -84,6 +84,7 @@ impl Sim {
         let floor = match kind {
             BuildingKind::Hearth => HEARTH_HOLDS * 1_000,
             BuildingKind::Lift if last_rope => LIFT_HOLDS * 1_000,
+            BuildingKind::Lift if self.town.is_only_lift(id) => LIFT_STAYS * 1_000,
             _ => 0,
         };
         let hp = (building.hp - damage * 1_000).max(floor);

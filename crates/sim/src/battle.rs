@@ -172,8 +172,13 @@ impl Sim {
     pub(crate) fn batter(&mut self, id: u32, damage: i32) {
         let braced = self.town.get(id).is_some_and(|building| self.town.on_braced_deck(building));
         let damage = if braced { share(damage, BRACED_HARM) } else { damage };
+        let only_lift = self.town.is_only_lift(id);
         let Some(building) = self.town.get_mut(id) else { return };
-        let floor = if building.kind == crate::api::BuildingKind::Hearth { HEARTH_HOLDS * 1_000 } else { 0 };
+        let floor = match building.kind {
+            crate::api::BuildingKind::Hearth => HEARTH_HOLDS * 1_000,
+            _ if only_lift => LIFT_STAYS * 1_000,
+            _ => 0,
+        };
         let hp = (building.hp - damage * 1_000).max(floor);
         let (kind, name) = (building.kind, building.title());
         if hp < 1_000 {

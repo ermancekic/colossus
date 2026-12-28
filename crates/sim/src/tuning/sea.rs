@@ -56,11 +56,10 @@ pub const WASHED_FROM: i32 = 12_000;
 /// permille that we are too heavy, permille.
 pub const WAVE_CHOKES: i32 = 180;
 
-/// How fast somebody swims, so that nobody gets back to a beast that just walks on, for how
-/// many ticks, and how far they are warned before that.
+/// How fast somebody swims, so that nobody gets back to a beast that just walks on, and for
+/// how many ticks.
 pub const SWIMS: i32 = 1_900;
 pub const SWIM_TICKS: u32 = 400;
-pub const SWIM_WARNS: u32 = 150;
 
 /// Units between two things that drift by, and what is in them.
 pub const FLOTSAM_GAP: (i32, i32) = (330, 520);

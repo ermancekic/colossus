@@ -315,10 +315,9 @@ impl Sim {
         self.tired_swimmer().map(|person| SWIM_TICKS.saturating_sub(person.swims))
     }
 
-    /// Who has the least time left in the water, and how bad that is.
+    /// Who has the least time left in the water. Nothing is worse as long as it lasts.
     pub(crate) fn swim_worry(&self) -> Option<(u8, u32)> {
-        let left = self.swims_for()?;
-        Some((if left < SWIM_WARNS { 3 } else { 2 }, self.tired_swimmer()?.id))
+        self.tired_swimmer().map(|person| (3, person.id))
     }
 
     // ---------------------------------------------------------------- views

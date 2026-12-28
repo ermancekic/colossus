@@ -9,6 +9,7 @@ export type HintId =
   | 'look'
   | 'row'
   | 'improve'
+  | 'hands'
   | 'tilt'
   | 'lookout'
   | 'weak'

@@ -5,7 +5,7 @@
 //! Rearing is the moment for a toss of the horns, below is the moment to stomp.
 
 use crate::Sim;
-use crate::api::{FoeAct, FoeKind, Loss};
+use crate::api::{Event, FoeAct, FoeKind, Loss};
 use crate::foes::{Aim, Foe};
 use crate::tuning::*;
 
@@ -47,6 +47,7 @@ impl Sim {
                     if foe.deeds >= WYRM_ENOUGH {
                         foe.aim = Aim::Flee;
                         foe.begin(FoeAct::Dive);
+                        self.events.push(Event::WyrmLeaves);
                     } else if foe.deeds.is_multiple_of(WYRM_ROUND) {
                         foe.begin(FoeAct::Dive);
                     } else {

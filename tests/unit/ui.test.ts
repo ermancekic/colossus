@@ -416,7 +416,7 @@ test('a warning about the Frost and one about the lift say how bad it is', () =>
   ]);
   expect(t.alerts.no_lift({ ...FACTS, missing: [4, 0, 0, 0] })).toBe('No Rope Lift, and 4 wood missing');
   expect(t.alerts.no_lift({ ...FACTS, lift: 'broken' })).toBe('The Rope Lift is broken');
-  expect(t.remediesLift.broken).toContain('mends');
+  expect(t.remediesLift.broken).toContain('even without wood');
   for (const text of Object.values(t.remediesLying)) expect(text).not.toMatch(/\([QWR]\)/);
 });
 
@@ -437,6 +437,30 @@ test('a hint never comes while the Frost is close, and the one about fire comes 
   const due = (lead: number, seen: Parameters<typeof dueHint>[2] = []) => dueHint(hud(lead), false, seen);
   expect([due(2_000), due(700), due(440), due(0)]).toEqual(['tilt', 'burn', null, null]);
   expect(due(700, ['burn'])).toBe('tilt');
+});
+
+test('whoever is short of hands is told how to send some, but not in the middle of a fight', () => {
+  const due = (code: string, armed = false) =>
+    dueHint(
+      {
+        frost: { lead: 2_000 },
+        fever: null,
+        deeds: { burn: { blocked: null, wood: 25 } },
+        stores: { amounts: [0, 0, 0, 0] },
+        alerts: [{ code, level: 2 }],
+        load: { lean: 0, weakness: 0 },
+        people: { jobs: [], next_bed: 'tent' },
+        beast: { wish: null, demand: null, motion: 'walking' },
+        route: { sites: [], marks: [] },
+        war: { wounded: 0, here: armed ? [{ kind: 'reaver', count: 2 }] : [], coming: null, wyrm: null },
+        hounds: { count: 0, coming: null },
+        sky: { part: 'day', weather: null },
+      } as unknown as Hud,
+      false,
+      [],
+    );
+  expect([due('no_builders'), due('idle'), due('leaning')]).toEqual(['hands', 'hands', null]);
+  expect(due('idle', true)).toBeNull();
 });
 
 test('whoever has no room but wood is told what can be done with it, once the next fire is paid for', () => {

@@ -215,6 +215,10 @@ impl Sim {
         if !plan.wyrm && (self.only_the_dry_walk() || !self.room_to_visit() || !self.room_to_wade()) {
             return;
         }
+        // It holds us up for a long time, and keeps away from the cold itself.
+        if plan.wyrm && self.route.frost != FrostStage::Far {
+            return;
+        }
         self.war.plans.remove(0);
         if plan.wyrm {
             self.announce(vec![FoeCount { kind: FoeKind::Wyrm, count: 1 }], true);

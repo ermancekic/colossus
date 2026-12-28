@@ -1,6 +1,7 @@
 import { city, sites, ui, uiWar } from '../../assets/manifest';
 import type { ForkHud, MarkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
+import { isRisky } from '../../game/risk';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
@@ -323,7 +324,7 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       style={{ left: left - 11 }}
       aria-pressed={site.marked}
       aria-label={`${t.siteName(site)}: ${facts.join(', ')}`}
-      data-tip={[t.siteName(site), ...facts, t.site.byToken(site.marked)].join('\n')}
+      data-tip={[t.siteName(site), ...facts, t.site.byToken(site.marked, isRisky(site))].join('\n')}
       onPointerEnter={point(true)}
       onPointerLeave={point(false)}
       onFocus={point(true)}
@@ -331,7 +332,7 @@ function Site({ site, left }: { site: SiteHud; left: number }) {
       // Looking at a place never calls anybody off.
       onClick={() => {
         view.selection.set({ type: 'site', id: site.id });
-        if (!site.marked && look !== 'spent') mark(true);
+        if (!site.marked && look !== 'spent' && !isRisky(site)) mark(true);
       }}
       onContextMenu={(event) => {
         event.preventDefault();

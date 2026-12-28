@@ -355,6 +355,9 @@ pub const BROKEN_BELOW: i32 = 300;
 /// lift is tied to the horns and stays in use.
 pub const HEARTH_HOLDS: i32 = 100;
 pub const LIFT_HOLDS: i32 = BROKEN_BELOW;
+/// Enemies may break it, but whatever happens it does not come off: without a rope there is
+/// no wood, and without wood no rope.
+pub const LIFT_STAYS: i32 = 50;
 
 /// Food per harvest, and growth per tick and gardener at full effort.
 pub const GARDEN_HARVEST: i32 = 10;
@@ -487,6 +490,8 @@ impl SiteKind {
     }
 }
 
+/// Nobody climbs down any more when the frost needs no longer than this to the tail, ticks.
+pub const FROST_KEEPS: u32 = 60;
 /// Gatherers climb down when a site is this close ahead of their rope.
 pub const REACH_AHEAD: i32 = 340_000;
 /// A building site that waits so long for hands is told.

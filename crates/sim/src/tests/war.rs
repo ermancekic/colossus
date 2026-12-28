@@ -1205,6 +1205,38 @@ fn the_wyrm_blocks_the_way_and_strikes_in_a_rhythm() {
 }
 
 #[test]
+fn the_wyrm_has_had_enough_after_a_while_and_says_so() {
+    let mut sim = wyrm();
+    let mut events = Vec::new();
+    while !sim.war.foes.is_empty() {
+        (sim.beast.health, sim.beast.stamina) = (FULL, FULL);
+        for person in &mut sim.people {
+            person.life = FULL;
+        }
+        events.extend(run(&mut sim, 1));
+    }
+    assert_eq!(events.iter().filter(|event| matches!(event, Event::WyrmLeaves)).count(), 1);
+    assert_eq!(slain(&events, FoeKind::Wyrm), 0);
+}
+
+#[test]
+fn the_wyrm_does_not_come_while_the_frost_is_near() {
+    let mut sim = town();
+    sim.route.index = 5;
+    sim.war.plans = vec![Plan { x: 0, danger: 0, wyrm: true, scout: false }];
+    (sim.war.planned_for, sim.war.quiet, sim.hounds.pause) = (5, PEACE, u32::MAX);
+    let comes = |sim: &mut Sim, lead: i32| {
+        for _ in 0..200 {
+            sim.route.frost_x = sim.beast.x + TAIL - sim.route.frost_speed() * lead;
+            sim.step();
+        }
+        sim.war.coming.is_some() || !sim.war.foes.is_empty()
+    };
+    assert!(!comes(&mut sim, FROST_NEAR - 50));
+    assert!(comes(&mut sim, 3_000));
+}
+
+#[test]
 fn a_toss_at_the_right_moment_counters_the_wyrm() {
     let harm = |right: bool| {
         let mut sim = wyrm();

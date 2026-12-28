@@ -213,7 +213,8 @@ const silences: Record<Loss, string> = {
 
 /** Told in the evening circle. */
 export function fireside(tale: FireTale): string {
-  if (tale.of === 'road') return 'They sit by the fire. Nobody has a story yet.';
+  // On the first evening nothing has happened yet that is worth a story.
+  if (tale.of === 'road') return 'They tell how each of them came aboard. No two of the stories agree.';
   if (tale.of === 'choice') return `They tell it once more: ${deedsOfTheRoad[tale.ending]}`;
   const letters = [...tale.name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
   return `They tell ${stories[letters % stories.length]!(tale.name)}. ${silences[tale.loss]}`;

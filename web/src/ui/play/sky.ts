@@ -103,7 +103,7 @@ export class Sky {
   /** We have seen it begin. */
   #begun = false;
   /** The Wyrm was in it, and it is dead. */
-  #wyrmSlain = false;
+  #wyrmOver = false;
   /** They have lost us, and nobody had to win. */
   #lostUs = false;
   /** So many of them the sun has turned to dust. */
@@ -235,11 +235,14 @@ export class Sky {
       }
       case 'foes_slain':
         if (event.kind === 'wyrm') {
-          this.#wyrmSlain = true;
+          this.#wyrmOver = true;
           this.say(t.sky.wyrm);
         }
         if (event.kind === 'ringer') this.say({ line: t.events.foes_slain([event], beast), dark: true });
         return;
+      case 'wyrm_leaves':
+        this.#wyrmOver = true;
+        return this.say(t.sky.wyrmLeaves);
       case 'clan_stays_behind':
         // First the land has its name.
         this.#later = afterRunning(this.#session, SILENCE_MS, () =>
@@ -295,7 +298,7 @@ export class Sky {
         this.#begun = true;
         this.#fallen = [];
         this.#left = false;
-        this.#wyrmSlain = false;
+        this.#wyrmOver = false;
         this.#lostUs = false;
         this.#dust = 0;
         this.#swept = false;
@@ -347,8 +350,8 @@ export class Sky {
         // The sum has all the names of ours who have not been told yet.
         this.#queue = this.#queue.filter(({ words, until }) => words.title || !words.dark || until === Infinity);
         const lost = this.#namesOf(event.killed);
-        // Nothing is bigger than the end of the Wyrm. Only our dead are still to be named.
-        if (this.#wyrmSlain)
+        // Nothing is bigger than the end of the Wyrm, or that it leaves. Only our dead are still to be named.
+        if (this.#wyrmOver)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;
         if (this.#swept)
           return event.killed > 0 ? this.say({ line: t.sky.toll({ slain: 0, stolen: 0 }, lost, false) }) : undefined;

@@ -129,6 +129,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     deep,
     wades,
     swims,
+    rope,
     taken,
     reaches,
     restful,
@@ -165,6 +166,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       }),
       wades: isWading(hud),
       swims: people.swims === null ? null : t.format.span(people.swims),
+      rope: !hud.alerts.some(({ code }) => code === 'no_lift'),
       taken: people.taken.map(({ name }) => name),
       reaches: war.blows.under_hooves > 0 && war.blows.stomp === 0,
       restful: isRestful(hud),
@@ -216,7 +218,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'caps') return t.gauges.bloom.worry.capsRemedy;
     if (code === 'edge') return edge && t.gauges.bloom.edge.remedy(edge);
     if (code === 'deep') return deep && t.gauges.draft.worry.remedy(deep);
-    if (code === 'swims') return t.gauges.draft.swims.remedy(wades);
+    if (code === 'swims') return t.gauges.draft.swims.remedy({ wades, rope });
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     // Nobody stops for a mouthful of grass while the wood calls somebody.
     if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 && edge?.calls !== null });

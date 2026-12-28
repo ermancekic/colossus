@@ -296,10 +296,13 @@ impl Sim {
         (self.lands.desert.heat, self.lands.desert.quenched) = (0, true);
     }
 
-    /// Too hot for anybody to climb down into it, or too deep.
+    /// Too hot for anybody to climb down into it, too deep, or too close to the frost.
     pub(crate) fn keeps_us_up(&self) -> Option<Hindrance> {
-        let hot = self.lands.desert.heat >= HEAT_KEEPS;
-        hot.then_some(Hindrance::Heat).or_else(|| self.sea_keeps_us_up())
+        match () {
+            () if self.lands.desert.heat >= HEAT_KEEPS => Some(Hindrance::Heat),
+            () if self.freezes_below() => Some(Hindrance::Frost),
+            () => self.sea_keeps_us_up(),
+        }
     }
 
     // ---------------------------------------------------------- what is there

@@ -6,7 +6,7 @@ use crate::api::{
 };
 use crate::foes::Foe;
 use crate::people::{Act, Resident};
-use crate::route::Site;
+use crate::route::{FrostStage, Site};
 use crate::tuning::*;
 
 /// Ticks to cover a distance; "never" if the speed is not enough.
@@ -206,6 +206,11 @@ impl Sim {
             };
             (person, why)
         })
+    }
+
+    /// Whoever is on the ground now would not come up again.
+    pub(crate) fn freezes_below(&self) -> bool {
+        self.route.frost == FrostStage::Here || self.route.lead(self.beast.x) < FROST_KEEPS
     }
 
     /// What keeps everybody from a site for which nobody is on the way yet.
@@ -508,7 +513,7 @@ impl Sim {
             Act::ToSite { site } | Act::Gather { site, .. } => self.route.site(site).and_then(|s| s.kind.spec().good),
             _ => None,
         };
-        let flees = self.hunted(after) || self.turns_back_from_sand(person.life);
+        let flees = self.hunted(after) || self.turns_back_from_sand(person.life) || self.freezes_below();
         match person.act {
             Act::ToSite { site } if !must_go && !flees => {
                 let Some((x, open)) = self.route.site(site).map(|s| (s.x, s.amount > 0 && s.marked)) else {

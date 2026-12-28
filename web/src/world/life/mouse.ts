@@ -1,4 +1,5 @@
 import type { Sprite } from 'pixi.js';
+import { isRisky } from '../../game/risk';
 import type { Pointed, Selection } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
 import { HAND, NO } from '../cursors';
@@ -207,7 +208,8 @@ export class Mouse {
     this.#clicked = { x: pointer.x, y: pointer.y, at: performance.now() };
     if (target?.type === 'site') {
       // Looking marks it, but never takes a mark away.
-      if (!this.#sites.get(target.id)!.marked) this.#mark(target.id, true);
+      const site = this.#session.site(target.id);
+      if (site && !site.marked && !isRisky(site)) this.#mark(target.id, true);
     } else if (target?.type === 'beast' && this.#scene.beast.partAt(pointer.x, pointer.y) === 'head') {
       this.#session.send({ do: 'pet' });
     }

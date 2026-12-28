@@ -134,7 +134,8 @@ export function createSaves(): Saves {
       ...own,
       savedAt: Date.now(),
       beastName: session.beastName,
-      tick: hud.tick,
+      // Time goes on in the valley, but the journey was over when it was over.
+      tick: hud.outcome?.ticks ?? hud.tick,
       leg: hud.route.leg,
       people: hud.people.count,
       outcome: hud.outcome?.kind ?? null,

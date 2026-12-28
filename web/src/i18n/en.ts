@@ -459,6 +459,7 @@ const events: EventTexts = {
   raid_coming: ([e]) =>
     e!.known ? `${counted(e!.foes)} ${e!.ahead ? 'on the road ahead' : 'behind us'}.` : t.war.torches(e!.ahead),
   raid_begins: ([e]) => `${counted(e!.foes)}. They are here.`,
+  wyrm_leaves: () => 'The Carrion Wyrm has had enough of us, and digs on.',
   foes_flee: (list) => {
     if (list.some((e) => e.dread)) return 'They see what we have made of it, and run.';
     const count = list.reduce((sum, e) => sum + e.count, 0);
@@ -1595,6 +1596,7 @@ export const t = {
       rag: 'They see the yellow rag, and nobody climbs up.',
       heat: `It is too hot. Nobody climbs down above ${f.percent(HEAT_STEPS[3])}.`,
       deep: 'Nobody pushes off so close to a deep.',
+      frost: 'Nobody climbs down into the Frost.',
     } satisfies Record<Exclude<Hindrance, 'no_hands'>, string>,
     /** What all the gatherers are doing instead. */
     absent: (list: readonly Absent[]) => {
@@ -1619,7 +1621,11 @@ export const t = {
       count === 1
         ? 'One of them lies beside it. Whoever gathers there wakes it.'
         : `${f.number(count)} of them lie beside it. Whoever gathers there wakes them.`,
-    byToken: (marked: boolean) => (marked ? 'Right click: call it off' : 'Click: send for it'),
+    /** `risky`: the order is on its card. */
+    byToken: (marked: boolean, risky: boolean) => {
+      if (marked) return 'Right click: call it off';
+      return risky ? 'Click: look at it first' : 'Click: send for it';
+    },
   },
 
   belt: {
@@ -1833,6 +1839,10 @@ export const t = {
     /** Of the clan, which stays outside. */
     omen: 'That should have told us something.',
     wyrm: { title: 'The Carrion Wyrm is dead', line: 'It takes everybody a while to believe it.' },
+    wyrmLeaves: {
+      title: 'The Wyrm is gone',
+      line: 'It has had enough of us, and digs on. Nobody believes that it is dead.',
+    },
     /** After the arrival, back on the road. */
     onAgain: { title: 'Spring is gone.', line: 'Something white stands at the gate.' },
     /** After a burial. */
@@ -1985,7 +1995,7 @@ export const t = {
   } as Partial<Record<AlertCode, string>>,
   remediesLift: {
     gone: 'Build a new one. If wood is missing, take something down.',
-    broken: 'A little wood mends it. If there is none, take something down.',
+    broken: 'Builders tie it together, even without wood.',
     unfinished: 'Nobody can climb down before that. Builders see to it.',
     improving: 'Builders are at it. Nobody can climb down before that.',
   } satisfies Record<LiftState, string>,
@@ -2016,6 +2026,10 @@ export const t = {
     improve: {
       title: 'No room, but wood',
       text: 'Click a Tent or a House and improve it. More beds on the same ground, and a name above the door.',
+    },
+    hands: {
+      title: 'Not enough hands',
+      text: 'Whoever has a job does not build, and a new house stands empty until somebody is sent there. The line on the left leads to it: click it, and send hands with +, or take them off elsewhere with −.',
     },
     lookout: {
       title: 'Your lookout stands empty',

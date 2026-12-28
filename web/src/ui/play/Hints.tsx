@@ -9,6 +9,7 @@ import { useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, seenHints, type HintId } from '../settings';
+import { inDanger } from './danger';
 import { comeAtNight, isHot } from './dunes';
 import { isWading } from './tide';
 import { isCalled } from './wood';
@@ -91,6 +92,7 @@ const DUE: Record<CardHint, Due> = {
   row: { icon: 'build', when: (_, building) => building },
   tilt: { icon: 'weight', when: ({ load }) => Math.abs(load.lean) >= TILTED },
   improve: { icon: 'bed', when: isCrowded },
+  hands: { icon: 'people', when: (hud) => (alerted(hud, 'no_builders') || alerted(hud, 'idle')) && !inDanger(hud) },
   lookout: { icon: 'scout', when: ({ people }) => isDeserted(people) },
   weak: { icon: 'weight', when: ({ load }) => load.weakness >= WEAK },
   mirage: { icon: 'heat', when: ({ route }) => route.sites.some(({ mirage }) => mirage) },

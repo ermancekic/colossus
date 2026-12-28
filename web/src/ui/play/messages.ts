@@ -66,6 +66,8 @@ const LOOKS: Record<Kind, Look | null> = {
   scout_gone: { icon: 'reaver', tone: 'plain' },
   bitten: { icon: 'wound', tone: 'bad' },
   foes_flee: { icon: 'fast', tone: 'good' },
+  // The sky says so.
+  wyrm_leaves: null,
   loot_won: { icon: 'loot', tone: 'good', own: true },
   robbed: { icon: 'loot', tone: 'bad' },
   wounded: { icon: 'wounded', tone: 'bad', alert: 'wounded' },

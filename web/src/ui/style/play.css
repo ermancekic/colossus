@@ -243,11 +243,18 @@
   }
 }
 /* So in a fight, because the town burns behind them. */
-.news.brief :is(.alert, .message) > span,
-.news.brief .message > button > span {
+.news.brief .alert > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* What has happened may take two lines: half a sentence says nothing. */
+.news.brief .message > span,
+.news.brief .message > button > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .alert {
   display: grid;
