@@ -5,7 +5,8 @@
 use super::FULL;
 use crate::api::{Goods, SiteKind};
 
-/// From here on nobody mends anything of their own accord, from the second on
+/// From here on nobody mends anything of their own accord, until it is quieter than
+/// [`STIR_LOSES`], from the second on
 /// they turn over in their beds, from the third on it is nearly too late. At
 /// [`FULL`] they get up.
 pub const STIR_CREEPS: i32 = 400_000;

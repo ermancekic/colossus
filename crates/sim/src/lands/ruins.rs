@@ -128,9 +128,10 @@ impl Sim {
         }
     }
 
-    /// Nobody picks up a hammer without being told to while somebody listens.
-    pub(crate) fn lets_repairs_rest(&self) -> bool {
-        self.lands.ruins.stir >= STIR_CREEPS
+    /// Nobody picks up a hammer without being told to while somebody listens. Whoever has
+    /// laid it down waits for longer than `going_on` takes: the next blow would be too loud again.
+    pub(crate) fn lets_repairs_rest(&self, going_on: bool) -> bool {
+        self.lands.ruins.stir >= if going_on { STIR_CREEPS } else { STIR_LOSES }
     }
 
     /// Everybody has reason to hold on while somebody is about to hear us.

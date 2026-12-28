@@ -401,7 +401,7 @@ impl Sim {
         let wood = self.spare_wood();
         // The rope first, then new buildings, then repairs, in the order they were
         // asked for.
-        let quiet = self.lets_repairs_rest();
+        let quiet = self.lets_repairs_rest(false);
         let mut sites: Vec<(bool, bool, usize)> = (self.town.buildings.iter().enumerate())
             .filter(|(_, site)| site.needs_hands(wood) && !(quiet && site.done()))
             .map(|(index, site)| (site.kind != BuildingKind::Lift || site.usable(), site.done(), index))
@@ -410,8 +410,15 @@ impl Sim {
         for (_, _, index) in sites {
             let site = &self.town.buildings[index];
             let (id, x, level, reach) = (site.id, site.center(), site.level, site.width() / 2 - 5_000);
-            let crew = self.people.iter().filter(|person| person.builds() == Some(id)).count();
-            for turn in crew..BUILDERS {
+            let crew: Vec<i32> = (self.people.iter())
+                .filter_map(|person| match person.act {
+                    Act::Build { at, x } if at == id => Some(x),
+                    _ => None,
+                })
+                .collect();
+            let spots = [-reach, reach, 4_000].map(|side| x + side);
+            let mut spots: Vec<i32> = spots.into_iter().filter(|spot| !crew.contains(spot)).collect();
+            for _ in crew.len()..BUILDERS {
                 let near = |p: &Resident| (p.x - x).abs() + i32::from(p.level.abs_diff(level)) * LADDER_WAY;
                 let hands = (self.people.iter().enumerate())
                     .filter(|(_, person)| match person.act {
@@ -422,7 +429,10 @@ impl Sim {
                     .min_by_key(|(_, person)| (person.job.is_some(), near(person), person.id))
                     .map(|(index, _)| index);
                 let Some(index) = hands else { return };
-                self.people[index].act = Act::Build { at: id, x: x + [-reach, reach, 4_000][turn] };
+                let person = &mut self.people[index];
+                // Whoever stands there already stays there, and nobody has to get past somebody else.
+                spots.sort_by_key(|spot| (spot - person.x).abs());
+                person.act = Act::Build { at: id, x: spots.remove(0) };
             }
         }
     }

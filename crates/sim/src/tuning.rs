@@ -852,8 +852,9 @@ pub const KEEPS_FIRE_WOOD: u32 = 900;
 /// beast lies worn out, or the frost needs less than so many ticks. Grief for it.
 pub const BURN_NEED: u32 = 450;
 pub const GRIEF_PER_HOME: i32 = 60;
-/// It burns like so many times the wood one would get back for it. If that is less than
-/// the fire takes by now, the frost falls back less far: nobody lives on burning Tents.
+/// It burns like so many times the wood one would get back for it, which is twice the wood
+/// that is in it: it costs a bed and grief as well. If that is less than the fire takes by
+/// now, the frost falls back less far, or a Tent would do as much as the largest house.
 pub const BURN_TIMBER: i32 = 4;
 /// The wall of fire: how long it stands, how far behind the tail its middle is,
 /// and from there to its ends.

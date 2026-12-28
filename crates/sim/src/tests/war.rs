@@ -1880,6 +1880,18 @@ fn in_real_need_a_building_can_go_into_the_fire() {
     sim.route.index += 1;
     let first = sim.hud().deeds.burn.fuel.expect("the Tent").gain;
     assert!((small + 1..BURN_GAIN).contains(&first), "{first}");
+    // The frost falls back as far as was said, and not as far as from wood.
+    let lead_after = |burns: Option<u32>| {
+        let mut other = Sim::load(&sim.save()).unwrap();
+        if burns.is_some() {
+            other.apply(&Command::BurnRoad { building: burns }).unwrap();
+            assert!(other.building(tent).is_none());
+        }
+        run(&mut other, FROST_SHIES as u32);
+        other.hud().frost.lead
+    };
+    let gained = lead_after(Some(tent)) - lead_after(None);
+    assert!(gained.abs_diff(first) < BURN_GAIN / 5, "{gained} instead of {first}");
 
     // With enough wood the building is spared.
     sim.stores.amounts[0] = BURN_WOOD;

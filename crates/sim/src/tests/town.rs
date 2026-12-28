@@ -206,6 +206,28 @@ fn whoever_has_time_helps_to_build_and_goes_back_in_time() {
 }
 
 #[test]
+fn a_crew_that_takes_up_its_work_again_does_not_change_places() {
+    let mut sim = rich_game();
+    let house = put(&mut sim, BuildingKind::House, 14, 0);
+    sim.town.get_mut(house).unwrap().hp = 1_000;
+    run(&mut sim, 104);
+    let crew: Vec<(u32, i32)> =
+        sim.people.iter().filter(|person| person.builds() == Some(house)).map(|person| (person.id, person.x)).collect();
+    assert_eq!((crew.len(), sim.tick % 5), (BUILDERS, 4));
+    // Something calls them away, right before the next ones are sent there. Whoever was
+    // the last to come is the first to be asked now.
+    sim.people.reverse();
+    for person in &mut sim.people {
+        person.act = Act::Stand { left: 0 };
+    }
+    run(&mut sim, 1);
+    for (id, stood) in crew {
+        let person = sim.person(id).unwrap();
+        assert!(matches!(person.act, Act::Build { x, .. } if (x - stood).abs() < 5_000), "{person:?} stood at {stood}");
+    }
+}
+
+#[test]
 fn a_weapon_gets_the_last_pair_of_hands_and_before_other_posts() {
     let mut sim = rich_game();
     run(&mut sim, 11);

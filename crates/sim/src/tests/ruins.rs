@@ -605,6 +605,25 @@ fn repairs_rest_as_soon_as_they_creep_about_but_what_was_ordered_goes_on() {
     }
 }
 
+/// It gets louder while they hammer, and quieter while they do not.
+#[test]
+fn a_hammer_is_not_taken_up_and_laid_down_all_the_time() {
+    let mut sim = standing(1);
+    let hut = put(&mut sim, BuildingKind::Tent, 0, 0);
+    let (mut stir, mut hammered, mut changes) = (STIR_CREEPS - 10_000, false, 0);
+    for _ in 0..600 {
+        sim.town.get_mut(hut).unwrap().hp = FULL / 2;
+        sim.stores.amounts[Good::Wood.index()] = 40;
+        sim.lands.ruins.stir = stir;
+        run(&mut sim, 1);
+        let hammers = sim.people.iter().any(|person| person.doing == Doing::Build);
+        stir += if hammers { 2_500 } else { -2_500 };
+        changes += u32::from(hammers != hammered);
+        hammered = hammers;
+    }
+    assert!((4..20).contains(&changes), "{changes}");
+}
+
 #[test]
 fn there_is_one_warning_until_it_has_been_quiet_again() {
     let mut sim = standing(1);
