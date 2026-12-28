@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Event, Hud } from '../../generated/types';
 import { afterRunning } from '../../game/countdown';
 import { GOODS, t } from '../../i18n';
+import { sounds } from '../../sound';
 import type { GameSession } from '../../sim/contract';
 import type { ViewState } from '../../game/view-state';
 import { useGame } from '../game';
@@ -181,6 +182,7 @@ export function useLearning(id: HintId | null): void {
 export function Hint({ id, onRead }: { id: CardHint; onRead: (id: CardHint) => void }) {
   const { session } = useGame();
   useLearning(id);
+  useEffect(() => sounds.play('ui/hint'), [id]);
   useEffect(() => afterRunning(session, LESSON_MS, () => onRead(id)), [session, id, onRead]);
   const { title, text } = t.hints[id];
   return (

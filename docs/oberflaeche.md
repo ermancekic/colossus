@@ -133,6 +133,7 @@ Im Repo liegt ein Auszug mit lateinischen Zeichen als „Colossus Pixel“, zusa
 | B, I, P | Bauen, Vorräte, Leute |
 | Pfeile | Gebäude der Reihe nach. In den Karten: nächste Karte. Beim Setzen: Platz verschieben, Eingabe baut |
 | Tab, Eingabe | alle Bedienelemente, auch die Marken auf dem Wegband. In Menüs und Dialogen gehen auch die Pfeile von Knopf zu Knopf |
+| N | Ton an oder aus, auch über einem Dialog |
 | Esc, F1 | zurück oder Menü, Kurzanleitung. In der halben Sekunde, nachdem das Bauen zu Ende ging, öffnet Esc das Menü nicht |
 
 Öffnet sich mit der Tastatur ein Feld neben dem Spiel, geht der Fokus hinein und danach dorthin zurück, wo er war. Nach einem Mausklick bleibt kein Fokus auf dem Knopf.
@@ -157,7 +158,7 @@ Die untere Leiste ist mit ihrem Abstand 54 Oberflächenpixel hoch (`BAR` in `sca
 
 ## Bildschirme
 
-Start (Koloss läuft vor den Bergen, Logo und Menü im Himmel darüber) · Neue Reise (Name des Tiers, Startwert) · Flug aus den Wolken mit dem Namen der Reise · Spiel · Pausenmenü · Spielstände (jede Reise mit den Anfängen ihrer letzten zwei Wegstücke; laden, benennen, exportieren, importieren, löschen) · Einstellungen (Zoom mit den Stufen, die es auf diesem Bildschirm gibt, Vorsicht, Bewegung, Tipps) · Kurzanleitung · Ein Leben geben · Ende.
+Start (Koloss läuft vor den Bergen, Logo und Menü im Himmel darüber) · Neue Reise (Name des Tiers, Startwert) · Flug aus den Wolken mit dem Namen der Reise · Spiel · Pausenmenü · Spielstände (jede Reise mit den Anfängen ihrer letzten zwei Wegstücke; laden, benennen, exportieren, importieren, löschen) · Einstellungen (Ton mit drei Reglern, Zoom mit den Stufen, die es auf diesem Bildschirm gibt, Vorsicht, Bewegung, Tipps) · Kurzanleitung · Ein Leben geben · Ende.
 
 **Das Ende** erzählt in zwei, drei Sätzen, wie es dazu kam, und nennt nach einer verlorenen Reise einen ehrlichen Satz, was geholfen hätte. Punkte gibt es für jede Reise, eine Tabelle sagt, was wie viele brachte, und wie viele zum nächsten Blatt fehlen. Ein Absatz antwortet auf die Lehre jeder durchquerten Landschaft, mit dem Satz, der stimmt: „We were quieter than they were.“ nur, wenn dort nie jemand aufgewacht ist. Wer nicht ankam, liest ihn ohne Augenzwinkern (`lost` in `lands.ts`). Daneben das **Buch der Namen**: alle, die mitgezogen sind, wer ankam und wie die anderen starben („went to Lowell“, wer zu einem unserer Toten ging, und „a name that we sold“, wo ein Name war), darunter die Namen, die wir aus einem fremden Buch mittragen, und in einem Satz jede Begegnung, beim Kalb auch, was aus ihm wurde. Eine verlorene Reise trägt ein ausgewaschenes, zerrissenes Tuch ohne Gold und bietet an, die Spur am Anfang der letzten zwei Wegstücke wieder aufzunehmen. War das Tier am Ende rot, ist die Seite dunkel, wie immer es ausging.
 

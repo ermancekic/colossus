@@ -4,6 +4,7 @@ import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, type IconName } from '../parts/Sprite';
+import { toggleSound, volumes } from '../settings';
 import { hourTip } from './hour';
 
 const SPEEDS: readonly { speed: Speed; icon: IconName }[] = [
@@ -24,10 +25,17 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
   const elapsed = useHud((hud) => t.format.clock(hud.tick));
   const part = useHud(({ sky }) => sky.part);
   const tip = useHud(({ sky }) => hourTip(sky, session.beastName));
+  const { on } = useReadable(volumes);
   return (
     <section className="panel time">
       <div className="row">
-        <Button icon="pause" aria-pressed={speed === 0} tip={`${t.time.pause} (${t.common.space})`} onClick={onPause} />
+        <Button
+          icon="pause"
+          aria-pressed={speed === 0}
+          data-sound=""
+          tip={`${t.time.pause} (${t.common.space})`}
+          onClick={onPause}
+        />
         {SPEEDS.map((entry) => (
           <Button
             key={entry.speed}
@@ -37,7 +45,13 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
             onClick={() => onSpeed(entry.speed)}
           />
         ))}
-        <Button icon="menu" className="apart" tip={`${t.time.menu} (Esc)`} onClick={onMenu} />
+        <Button
+          icon={on ? 'sound' : 'silent'}
+          className="apart"
+          tip={`${on ? t.time.silence : t.time.sound} (N)`}
+          onClick={toggleSound}
+        />
+        <Button icon="menu" tip={`${t.time.menu} (Esc)`} onClick={onMenu} />
       </div>
       <span className="caption" data-tip={tip}>
         <Icon name={part} />

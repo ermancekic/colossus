@@ -6,6 +6,7 @@ import type { Aftermath, Command, Hud } from '../../generated/types';
 import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
+import { sounds } from '../../sound';
 import { Game, type GameContext } from '../game';
 import { useHeight, useReadable, useSame, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
@@ -107,7 +108,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         const { ok, reject } = session.send(command);
         if (fatal && ok) messages.forgetAnswer();
         // Pressing a key twice is no mistake worth a message.
-        if (reject && reject.why !== 'no_effect') messages.refuse(reject);
+        if (reject && reject.why !== 'no_effect') {
+          messages.refuse(reject);
+          sounds.play('ui/refuse');
+        }
         return ok;
       },
       askForLife: onOffer,
@@ -278,7 +282,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
 
   // --------------------------------------------------------------- keys
 
-  const togglePause = useCallback(() => tempo.togglePause(), [tempo]);
+  const togglePause = useCallback(() => {
+    sounds.play(session.speed.get() === 0 ? 'ui/on' : 'ui/halt');
+    tempo.togglePause();
+  }, [session, tempo]);
   const question = useRef<Asked | null>(null);
   const built = useRef(-Infinity);
   useEffect(() => {

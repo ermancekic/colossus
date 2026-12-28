@@ -104,6 +104,13 @@ progress::-moz-progress-bar {
   align-items: center;
   margin-bottom: 6px;
 }
+/* Three grooves side by side, under the switch they belong to. */
+.loudness {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0 4px 10px;
+}
 /* It speaks of the choice above it. */
 .settings-dialog .soft {
   margin-bottom: 8px;

@@ -8,11 +8,13 @@ crates/xtask   baut das wasm-Paket und die TypeScript-Typen
 web/src/sim    was Welt und Oberfläche vom laufenden Spiel erwarten dürfen
 web/src/game   lädt wasm, Zeitschritte, Ereignisse; Auswahl, Bauen, Zoom, Kamera
 web/src/world  Spielwelt mit PixiJS 8
+web/src/sound  Klangmaschine mit Web Audio, siehe ton.md
 web/src/ui     Menüs und Anzeigen mit React 19
 web/src/save   Spielstände in IndexedDB, Export und Import
 web/src/i18n   alle Texte des Spiels
 web/src/assets Liste aller Bilder mit Größe, Ankerpunkt und Animationen
 web/public/assets  aus Pixelator exportierte Bilder
+web/public/sound   Klänge und Musik
 ```
 
 Im Frontend liegen keine Spielregeln. Was erlaubt ist, was es kostet und was es bewirkt, fragt es bei der Simulation ab.

@@ -4,6 +4,7 @@ import type { Aftermath, AlertCode, Event, Gauge, Hud, Reject } from '../../gene
 import type { Selection } from '../../game/view-state';
 import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
+import { sounds } from '../../sound';
 import type { IconName } from '../parts/Sprite';
 import { inDanger } from './danger';
 import { WARNS } from './Land';
@@ -430,6 +431,7 @@ export class Messages {
   }
 
   #add(message: Message): void {
+    if (message.tone === 'urgent') sounds.play('ui/notice');
     this.list.update((list) => {
       if (list.length < KEPT) return [message, ...list];
       const least = Math.min(...list.map(weightOf));

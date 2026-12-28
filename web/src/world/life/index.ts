@@ -9,6 +9,7 @@ import { Arrivals } from './arrivals';
 import { BeastMoods } from './beast-moods';
 import { Birds } from './birds';
 import { Daybreak } from './daybreak';
+import { Ear } from './ear';
 import { Effects } from './effects';
 import { Fireflies } from './fireflies';
 import { Garlands } from './garlands';
@@ -28,6 +29,7 @@ import { Tides } from './tides';
 import { Sickness } from './sickness';
 import { Signs } from './signs';
 import { Sites } from './sites';
+import { Soundscape } from './soundscape';
 import { Streamers } from './streamers';
 import { Street } from './street';
 import { Town } from './town';
@@ -83,7 +85,11 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   war.meet({ people, birds, arrivals });
   const placing = new PlacingGhost(scene, session, town);
   const mouse = new Mouse(scene, session, { town, people, sites, placing, moods, war, grove });
+  const ear = new Ear(scene, { town, people, land: () => session.hud.get().route.biome });
+  const soundscape = new Soundscape(scene);
+  scene.beast.onPerform = (act) => soundscape.perform(act);
   const parts = [
+    soundscape,
     mouse,
     placing,
     arrivals,
@@ -120,7 +126,9 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   people.onStroke = ({ doing, x, y, direction }: Person) => {
     if (doing === 'gather') {
       const site = sites.strike(x, y, direction);
-      if (site && RINGS.includes(site)) noises.make('pick', x + direction * 7, y - 6);
+      if (!site) return;
+      if (RINGS.includes(site)) noises.make('pick', x + direction * 7, y - 6);
+      scene.sound(site === 'grove' ? 'town/axe' : site === 'rock' ? 'town/pick' : 'town/pluck', x);
     } else if (doing === 'build') {
       effects.crumbs('wood', x + direction * 6, y - 6, direction, 2);
       // Now and then, or nobody could see who is at work.
@@ -192,6 +200,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
         break;
       case 'evening_circle':
         lanterns.gather();
+        soundscape.gather();
         break;
       case 'wounded': {
         const victim = people.get(event.resident);
@@ -264,6 +273,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
 
   const listeners: readonly [part: string, hear: (event: Event) => void][] = [
     ['life', react],
+    ['ear', (event) => ear.hear(event)],
     ['red', (event) => red.hear(event)],
     ['war', (event) => war.hear(event)],
   ];
@@ -288,6 +298,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['daybreak', (moment) => daybreak.update(moment)],
     ['war', (moment, step) => war.update(moment, step)],
     ['noises', (moment, step) => noises.update(moment, step)],
+    ['soundscape', (moment, step) => soundscape.update(moment, step)],
     ['wrecks', (_, step) => wrecks.update(step)],
     ['signs', (moment) => signs.update(moment.dt)],
     ['birds', (moment, step) => birds.update(moment, step)],

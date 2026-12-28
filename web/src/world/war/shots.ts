@@ -2,6 +2,7 @@ import { Container, Sprite } from 'pixi.js';
 import { foes as art } from '../../assets/manifest';
 import { SHOTSLOT_STRIDE, ShotSlot } from '../../generated/layout';
 import { SHOT_KIND, type ShotKind } from '../../generated/types';
+import type { SoundName } from '../../sound';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Town } from '../life/town';
 import type { Blood } from '../red/blood';
@@ -40,6 +41,24 @@ interface Shot {
   age: number;
   seen: number;
 }
+
+/** As it leaves the string, the hand or the cart, and as it comes down. A hook is heard once it holds. */
+const LOOSED: Readonly<Record<ShotKind, readonly [name: SoundName, gain: number] | null>> = {
+  arrow: ['war/arrow', 1],
+  bolt: ['war/ballista', 1],
+  boulder: ['beast/swing', 0.5],
+  harpoon: ['war/harpoon', 1],
+  torch: ['fire/ignite', 0.3],
+  hook: null,
+};
+const LANDS: Readonly<Record<ShotKind, readonly [name: SoundName, gain: number] | null>> = {
+  arrow: ['war/arrow-wood', 1],
+  bolt: ['war/bolt', 0.7],
+  boulder: ['war/boulder', 0.8],
+  torch: ['fire/ignite', 0.4],
+  harpoon: null,
+  hook: null,
+};
 
 const isSharp = (kind: ShotKind): kind is Sharp => kind === 'arrow' || kind === 'bolt';
 
@@ -104,6 +123,7 @@ export class Shots {
       if (!shot.age) {
         shot.from = current[row + ShotSlot.From]!;
         this.onLoose(shot.kind, shot.from);
+        this.#sound(LOOSED[shot.kind], x - moment.beastX);
       }
       // Drawn ahead of the last tick: when it is gone from the table, it has just arrived.
       shot.x = x + (shot.vx * alpha) / TICKS_PER_SECOND;
@@ -164,6 +184,7 @@ export class Shots {
     const x = shot.x - this.#beastX;
     const foe = this.#foes.near(x, shot.y, shot.kind === 'bolt' ? 30 : HIT_ROOM);
     if (foe) {
+      this.#scene.sound(shot.kind === 'bolt' ? 'war/bolt' : 'war/arrow-flesh', x);
       this.#blood.splash(x, shot.y, shot.kind === 'bolt' ? 0.8 : 0.25, Math.sign(shot.vx));
       shot.sprite.destroy();
     } else if (this.#meets(shot)) this.#end(shot);
@@ -187,7 +208,11 @@ export class Shots {
     const x = worldX - this.#beastX;
     const { water } = this.#scene;
     // What falls into the water sticks nowhere, and goes out.
-    if (water.wet(x) && y > -4 - water.surface(x)) return this.#bursts.dust(x, 0, 10, kind === 'boulder' ? 24 : 4);
+    if (water.wet(x) && y > -4 - water.surface(x)) {
+      if (kind === 'boulder') this.#scene.sound('beast/step-water', x);
+      return this.#bursts.dust(x, 0, 10, kind === 'boulder' ? 24 : 4);
+    }
+    this.#sound(LANDS[kind], x, y > -6 && isSharp(kind) ? 0.4 : 1);
     switch (kind) {
       case 'boulder':
         this.#bursts.rubble('rock', x, y, 18, 16, 170);
@@ -205,6 +230,11 @@ export class Shots {
         if (y > -6) this.#bursts.rubble('earth', x, 2, 4, kind === 'bolt' ? 9 : 3, 70);
         break;
     }
+  }
+
+  /** `soft`: earth swallows most of it. */
+  #sound(sound: readonly [name: SoundName, gain: number] | null, x: number, soft = 1): void {
+    if (sound) this.#scene.sound(sound[0], x, { gain: soft * sound[1] });
   }
 
   #make(kind: ShotKind): Shot {

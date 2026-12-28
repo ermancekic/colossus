@@ -8,6 +8,7 @@ import type { Noises } from '../life/noises';
 import { approach, mix, scatter } from '../life/rows';
 import { atDoor } from '../life/street';
 import type { Town } from '../life/town';
+import type { SoundName } from '../../sound';
 import { mixColor, smoothstep } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene, TextureStore } from '../scene';
@@ -77,6 +78,20 @@ const WHITE_HOT = 0xfff6d8;
 const GLEAM = 0xffe9a0;
 /** Milliseconds for which the last watchman lifts his lamp to those he lets pass. */
 const GREETS_MS = 2600;
+/** What can be heard when one of them begins with something. How they come and how they die is told in life/ear.ts. */
+const VOICES: Partial<Record<FoeKind, Partial<Record<FoeAct, SoundName>>>> = {
+  hound: { fight: 'war/snarl', leap: 'war/snarl', bite: 'war/snarl' },
+  reaver: { climb: 'war/hook' },
+  butcher: { climb: 'war/hook', fight: 'war/butcher' },
+  crow: { dive: 'war/crow' },
+  troll: { lift: 'war/troll', eat: 'beast/munch', hurt: 'war/troll' },
+  hushed: { wake: 'ruins/stir', climb: 'ruins/moan', fight: 'ruins/moan' },
+  ringer: { wake: 'ruins/stir' },
+  dry: { rise: 'desert/rise', climb: 'desert/rasp', fight: 'desert/rasp' },
+  host: { hum: 'wood/hum', climb: 'wood/hum', embrace: 'wood/hum' },
+  heron: { reach: 'sea/heron' },
+  old_heron: { reach: 'sea/heron' },
+};
 /** What flies off under a blow: how far around, how much and how hard. */
 const SPLINTERS: Record<'wood' | 'rock', readonly [width: number, count: number, power: number]> = {
   wood: [30, 12, 120],
@@ -543,6 +558,9 @@ export class Foes {
   }
 
   #begin(view: View, act: FoeAct): void {
+    // A loaded journey shows them as they are.
+    const voice = view.tag && VOICES[view.kind]?.[act];
+    if (voice) this.#scene.sound(voice, view.x);
     if (act === 'fall' && view.tag) this.#blood.splash(view.x, view.y - 8, 0.4, view.direction);
     view.act = act;
     // Relieved in his sleep he sits down where he is.
@@ -673,6 +691,7 @@ export class Foes {
 
   #frame(view: View, clip: Clip, clock: number): Texture {
     const { frames } = clip;
+    const before = view.step;
     view.step = 0;
     if (view.greets > 0 && (view.tag === 'sleep' || view.tag === 'wake')) {
       const salute = view.clips.get('salute')!;
@@ -682,6 +701,7 @@ export class Foes {
       case 'step': {
         const stride = view.place === 'rope' ? 6 : view.look.stride;
         view.step = Math.floor(view.way / stride) % frames.length;
+        if (view.look.stilts && view.step !== before && view.step % 2 === 0) this.#scene.sound('sea/stilt', view.x);
         return frames[view.step]!;
       }
       case 'once':

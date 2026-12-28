@@ -291,6 +291,63 @@ input {
   cursor: text;
   user-select: text;
 }
+/* A groove with a peg in it, drawn in whole pixels. */
+input[type='range'] {
+  --groove: 6px;
+  appearance: none;
+  height: 18px;
+  padding: 0 !important;
+  border-image-source: none;
+  background: none;
+  cursor: inherit;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: var(--groove);
+  background: linear-gradient(to right, var(--straw) calc(100% * var(--part)), var(--ink) 0);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 2px 0 var(--wood-shadow);
+}
+input[type='range']::-moz-range-track {
+  height: var(--groove);
+  background: linear-gradient(to right, var(--straw) calc(100% * var(--part)), var(--ink) 0);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 2px 0 var(--wood-shadow);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 16px;
+  margin-top: -5px;
+  background: var(--wood-light);
+  box-shadow:
+    inset 1px 1px 0 var(--cream),
+    inset -1px -1px 0 var(--wood-mid),
+    0 0 0 1px var(--ink);
+}
+input[type='range']::-moz-range-thumb {
+  width: 8px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--wood-light);
+  box-shadow:
+    inset 1px 1px 0 var(--cream),
+    inset -1px -1px 0 var(--wood-mid),
+    0 0 0 1px var(--ink);
+}
+input[type='range']:focus-visible {
+  outline-offset: 2px;
+}
+.slider.off input {
+  --straw: var(--wood-mid);
+  --wood-light: var(--wood-mid);
+}
+.slider.off span {
+  color: var(--wood-light);
+}
+
 label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

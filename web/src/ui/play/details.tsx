@@ -15,7 +15,7 @@ import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
 import { clothesOf } from '../art';
 import { useGame, useHud } from '../game';
-import { useReadable } from '../hooks';
+import { useReadable, useUnfolding } from '../hooks';
 import { Bar } from '../parts/Bar';
 import { Button } from '../parts/Button';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
@@ -83,6 +83,7 @@ export function DetailPanel({ detail, onClose }: DetailPanelProps) {
 }
 
 function Frame({ what, onClose, children }: { what: string | null; onClose: () => void; children: ReactNode }) {
+  useUnfolding();
   const panel = usePanelFocus<HTMLElement>(what);
   return (
     <aside className="panel detail" ref={panel} tabIndex={-1}>

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { ViewState } from '../../game/view-state';
 import { t } from '../../i18n';
+import { LOUDEST, sounds, type Bus, type SoundName } from '../../sound';
 import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
-import { caution, motion, seenHints, type Motion } from '../settings';
+import { Slider } from '../parts/Slider';
+import { caution, motion, seenHints, toggleSound, volumes, type Motion } from '../settings';
 
 const ZOOMS = [
   { value: -1, text: t.settings.zooms.far },
@@ -12,6 +14,12 @@ const ZOOMS = [
   { value: 1, text: t.settings.zooms.near },
 ] as const;
 const MOTIONS: readonly Motion[] = ['system', 'full', 'calm'];
+/** Each slider lets hear what it is about. The music is there already. */
+const BUSES: readonly (readonly [Bus, SoundName | null])[] = [
+  ['music', null],
+  ['world', 'town/hammer'],
+  ['ui', 'ui/tap'],
+];
 
 /** Everything takes effect at once, visible behind the dialog. */
 export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: () => void }) {
@@ -20,6 +28,7 @@ export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: ()
   const steps = useReadable(view.zooms);
   return (
     <Dialog title={t.settings.title} onClose={onClose} className="settings-dialog">
+      <Loudness />
       <Choice
         name={t.settings.zoom}
         options={ZOOMS.filter(({ value }) => steps.includes(value))}
@@ -57,6 +66,40 @@ export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: ()
         </div>
       </div>
     </Dialog>
+  );
+}
+
+function Loudness() {
+  const now = useReadable(volumes);
+  return (
+    <>
+      <Choice
+        name={t.settings.sound}
+        options={[
+          { value: 'on', text: t.settings.sounds.on },
+          { value: 'off', text: t.settings.sounds.off },
+        ]}
+        chosen={now.on ? 'on' : 'off'}
+        onChoose={(value) => (value === 'on') !== now.on && toggleSound()}
+      />
+      <div className="loudness">
+        {BUSES.map(([bus, sample]) => (
+          <Slider
+            key={bus}
+            name={t.settings.buses[bus]}
+            value={now[bus]}
+            most={LOUDEST}
+            text={t.format.percent((1000 * now[bus]) / LOUDEST)}
+            off={!now.on}
+            onChange={(value) => {
+              // Whoever moves a slider wants to hear something.
+              volumes.set({ ...now, on: true, [bus]: value });
+              if (sample) sounds.play(sample);
+            }}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 

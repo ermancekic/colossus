@@ -63,7 +63,7 @@ export function NewJourney({ catalog, onStart, onClose }: NewJourneyProps) {
           <span className="soft">{t.newJourney.seedAbout}</span>
         </label>
         <div className="row end">
-          <Button type="submit" icon="goal" className="large main" off={!beastName}>
+          <Button type="submit" icon="goal" className="large main" data-sound="ui/seal" off={!beastName}>
             {t.newJourney.start}
           </Button>
         </div>

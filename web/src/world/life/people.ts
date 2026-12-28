@@ -420,6 +420,7 @@ export class People {
   }
 
   #enter(view: View, place: Place): void {
+    if (place === 'rope' && view.place !== 'rope') this.#scene.sound('town/rope', view.x);
     view.place = place;
     view.swims = view.doing === 'swim';
     const road = view.swims ? this.#inWater : this.#onGround;

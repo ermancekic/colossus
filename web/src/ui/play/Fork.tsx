@@ -74,7 +74,7 @@ function Way({ option, longer, wanted, chosen, onPick }: WayProps) {
   const { biome, ticks, steep, grass, known, signs, yields } = option;
   const gain = option.catch?.gain ?? 0;
   return (
-    <button type="button" className="card way" aria-pressed={chosen} onClick={onPick}>
+    <button type="button" className="card way" aria-pressed={chosen} data-sound="ui/road" onClick={onPick}>
       <span className="way-name">
         <Icon name={biome} />
         <strong>{t.lands[biome].name}</strong>

@@ -239,6 +239,7 @@ export class Lanterns {
     if (lamp.dying >= 0) this.#die(lamp, step);
     else {
       const goal = hours.dark > lamp.turn && 1 - this.#hushed > lamp.turn ? 1 : 0;
+      if (goal && lamp.lit === 0 && !this.#fresh) this.#scene.sound('town/lamp', spot?.place().x);
       lamp.lit = this.#fresh ? goal : approach(lamp.lit, goal, step / (goal ? KINDLES_MS : GOES_OUT_MS));
     }
     const flicker = calm ? 1 : 0.92 + 0.05 * Math.sin(clock * 0.0091 + id * 7) + 0.03 * Math.sin(clock * 0.0037 * id);

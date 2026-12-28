@@ -41,7 +41,12 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
     if (result.ok) onTakeUp(result.value);
   };
   return (
-    <Dialog title={headline(outcome, beast)} className={`end-dialog ${dark ? 'dark' : arrived ? '' : 'lost'}`} unasked>
+    <Dialog
+      title={headline(outcome, beast)}
+      className={`end-dialog ${dark ? 'dark' : arrived ? '' : 'lost'}`}
+      sound="ui/page"
+      unasked
+    >
       <div className="pages">
         <div className="numbers">
           <div className="verdict-row">

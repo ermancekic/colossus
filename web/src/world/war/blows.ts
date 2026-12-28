@@ -71,6 +71,7 @@ export class Blows {
   }
 
   #stomps(): void {
+    this.#scene.sound('beast/stomp', FOREFEET);
     this.#scene.freeze(HOLD_MS.stomp);
     this.#scene.quake(FOREFEET, 2.1);
     this.#shock.strike(FOREFEET, 1);
@@ -82,6 +83,7 @@ export class Blows {
 
   /** One hoof from under a beast that lies there worn out. */
   #kicks(): void {
+    this.#scene.sound('beast/step-earth', FOREFEET, { gain: 1.4 });
     this.#scene.quake(FOREFEET, 0.7);
     this.#shock.strike(FOREFEET + 20, 0.35);
     this.#bursts.rubble('earth', FOREFEET + 24, 2, 40, 22, 210);

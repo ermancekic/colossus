@@ -2734,6 +2734,7 @@ const ICONS_LANDS = [
 ] as const;
 const ICONS_FOES = ['hushed', 'ringer', 'dry', 'host', 'heron', 'old_heron'] as const;
 const ICONS_ILL = ['ill'] as const;
+const ICONS_SOUND = ['sound', 'silent'] as const;
 
 const ICONS_WAR = [
   'guardhouse',
@@ -2835,6 +2836,12 @@ export const iconSheets = spec({
     'Foes of single landscapes. hushed: a pale face without eyes, a finger on the lips. ringer: a bell with two tired eyes below it. dry: a withered face in a headscarf. host: a friendly face below a hat that has grown there. heron: the mask of a bird. old_heron: the same with a basket.',
   ),
   ill: iconSheet('ui/icons-ill', ICONS_ILL, '#7f8c9c', 'The Gray Fever: a grey face that coughs into a cloth.'),
+  sound: iconSheet(
+    'ui/icons-sound',
+    ICONS_SOUND,
+    '#c2a06c',
+    'A wooden loudspeaker with two cream waves, and the same one with a red cross.',
+  ),
 });
 
 type Sheets = typeof iconSheets;

@@ -3,7 +3,7 @@ import { artOf } from '../../assets/manifest';
 import type { BuildingKind, BuildingSpec } from '../../generated/types';
 import { GOODS, t, type Goods } from '../../i18n';
 import { useGame, useHud } from '../game';
-import { useReadable } from '../hooks';
+import { useReadable, useUnfolding } from '../hooks';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
@@ -38,6 +38,7 @@ const ROOM_BESIDE = 930;
 /** Cards of everything that can be built, and what the card under the mouse does. */
 export function BuildBar({ onClose }: { onClose: () => void }) {
   const { session } = useGame();
+  useUnfolding();
   const beside = useReadable(layout).width >= ROOM_BESIDE;
   const stock = useHud((hud) => hud.stores.amounts);
   const serial = useHud((hud) => hud.tick);

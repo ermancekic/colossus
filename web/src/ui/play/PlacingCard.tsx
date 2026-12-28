@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
 import type { Placing } from '../../game/view-state';
 import type { Placement } from '../../generated/types';
+import { sounds } from '../../sound';
 import { useGame, useHud } from '../game';
 import { useReadable, useWindowEvent } from '../hooks';
 import { Button } from '../parts/Button';
@@ -29,6 +30,12 @@ export function PlacingCard() {
   });
   useWindowEvent('pointermove', () => setByKeys(false));
   useEffect(() => () => setByKeys(false), []);
+
+  // It goes from peg to peg, and that can be felt.
+  const at = answer?.spot && `${answer.spot.col} ${answer.spot.level}`;
+  useEffect(() => {
+    if (at) sounds.play('ui/peg');
+  }, [at]);
 
   function place(): void {
     if (!placing || !answer?.spot) return;

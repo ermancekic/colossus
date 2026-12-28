@@ -2,6 +2,7 @@ import { MeshGeometry } from 'pixi.js';
 import { fx } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import { PACE, type Pace } from '../../generated/types';
+import type { SoundName } from '../../sound';
 import { DITHER } from '../land/paint';
 import { pixelMesh, type PixelMesh } from '../pixels';
 import type { Moment, Scene } from '../scene';
@@ -46,6 +47,13 @@ const LOOKS = {
   bell: { ...GREAT, ms: 2500, gap: 34, radius: 640 },
 } as const satisfies Record<string, Look>;
 export type Noise = keyof typeof LOOKS;
+
+/** We hear them, too, whether anybody sleeps there or not. The others have their sound elsewhere, ear.ts for example. */
+const VOICES: Partial<Record<Noise, SoundName>> = {
+  hammer: 'town/hammer',
+  drum: 'town/drum',
+  blow: 'war/clash',
+};
 
 const HOOVES: Partial<Record<Pace, Noise>> = { steady: 'step', fast: 'gallop' };
 
@@ -139,6 +147,8 @@ export class Noises {
 
   /** Units from the beast's centre and the walking line. */
   make(noise: Noise, x: number, y: number): void {
+    const voice = VOICES[noise];
+    if (voice) this.#scene.sound(voice, x);
     if (!this.#heard || (this.#waits.get(noise) ?? 0) > 0) return;
     this.#waits.set(noise, LOOKS[noise].every);
     this.#send(noise, x, y);
@@ -146,6 +156,7 @@ export class Noises {
 
   /** A bell sounds, whether anybody is left to hear it or not. */
   toll(x: number, y: number): void {
+    this.#scene.sound('ruins/bell', x);
     this.#send('bell', x, y);
     this.onToll();
   }

@@ -33,7 +33,6 @@ Einzelheiten: [spielkonzept.md](spielkonzept.md), [gefahren.md](gefahren.md), [s
 
 Offen geblieben:
 
-- Kein Ton, kein Code dafür.
 - Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
 - Die Bildrate auf dem Laptop des Auftraggebers ist nicht gemessen. Auf seinem PC (RTX 5070, ohne sichtbares Fenster) laufen alle 16 Szenen mit mehr als 140 Bildern je Sekunde. Am Laptop: andere Programme schließen, `npm run measure -- --headed`, der Bildschirm muss an sein.
 - Gespielt und geprüft in Chrome. In Firefox laden die neuen Landschaften und liefen einige Minuten ohne Fehler, eine ganze Reise hat dort niemand gespielt. Safari ist nie geprüft worden.

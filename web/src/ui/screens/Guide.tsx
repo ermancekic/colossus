@@ -40,10 +40,11 @@ export function Guide({ catalog, onClose }: { catalog: Catalog; onClose: () => v
     ['I P', keys.lists],
     [t.guide.arrows, keys.walk],
     ['Esc', keys.back],
+    ['N', keys.sound],
     ['F1', keys.guide],
   ];
   return (
-    <Dialog title={t.guide.title} onClose={onClose} className="guide-dialog">
+    <Dialog title={t.guide.title} onClose={onClose} sound="ui/page" className="guide-dialog">
       <div className="columns">
         <dl>
           {(Object.keys(PICTURES) as Part[]).map((part) => {

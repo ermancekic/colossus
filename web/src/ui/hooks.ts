@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Readable } from '../sim/contract';
+import { sounds } from '../sound';
 
 /** Deep comparison of plain data as it comes out of the simulation. */
 export function same(a: unknown, b: unknown): boolean {
@@ -79,6 +80,14 @@ export function useSkip(active: boolean, skip: () => void, firstMs: number | nul
       window.removeEventListener('pointerdown', end, { capture: true });
     };
   }, [active, firstMs]);
+}
+
+/** A panel that opens and closes can be heard. */
+export function useUnfolding(): void {
+  useEffect(() => {
+    sounds.play('ui/open');
+    return () => sounds.play('ui/close');
+  }, []);
 }
 
 /** Window event listener that always sees the latest render. */

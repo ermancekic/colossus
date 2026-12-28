@@ -272,6 +272,7 @@ export class RoadFire {
   /** The wood has caught, and the flames leap up all at once. */
   #leap(x: number): void {
     this.#leapt = true;
+    this.#scene.sound('fire/road', x);
     const { omens } = this.#scene;
     omens.wave.start('warmth', x, -LIGHT_HEIGHT - this.#up);
     this.#scene.jolt(0.7);

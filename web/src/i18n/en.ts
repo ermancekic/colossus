@@ -2135,6 +2135,8 @@ export const t = {
     speed: (speed: number) => `${f.number(speed)}× speed`,
     elapsed: (time: string) => `${time} on the way`,
     menu: 'Menu',
+    sound: 'Sound on',
+    silence: 'Sound off',
   },
   horn: 'Blow the horn',
   hornAbout: 'Calls everyone on the ground home at once.',
@@ -2252,6 +2254,9 @@ export const t = {
 
   settings: {
     title: 'Settings',
+    sound: 'Sound',
+    sounds: { on: 'On', off: 'Off' },
+    buses: { music: 'Music', world: 'World', ui: 'Interface' },
     danger: 'When danger comes',
     dangers: { slow: 'Slow down to 1×', keep: 'Keep the speed' },
     motion: 'Motion',
@@ -2345,6 +2350,7 @@ export const t = {
       walk: 'Buildings one by one',
       back: 'Back or menu',
       guide: 'This guide',
+      sound: 'Sound on or off',
     },
     arrows: 'Arrows',
   },

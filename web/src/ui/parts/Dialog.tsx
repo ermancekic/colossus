@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { t } from '../../i18n';
+import { sounds, type SoundName } from '../../sound';
 import { useWindowEvent } from '../hooks';
 import { Button } from './Button';
 import { walkButtons } from './walk';
@@ -15,6 +16,8 @@ interface DialogProps {
    * press anything in it: no button has the focus, and Enter waits a moment.
    */
   unasked?: boolean;
+  /** What can be heard when it opens. */
+  sound?: SoundName;
   className?: string;
   children: ReactNode;
 }
@@ -27,7 +30,15 @@ const stack: HTMLDialogElement[] = [];
 const types = (target: EventTarget | null) => target instanceof HTMLInputElement;
 
 /** The browser keeps the focus inside and hands it back to where it was afterwards. */
-export function Dialog({ title, onClose, onEscape = onClose, unasked = false, className = '', children }: DialogProps) {
+export function Dialog({
+  title,
+  onClose,
+  onEscape = onClose,
+  unasked = false,
+  sound = 'ui/open',
+  className = '',
+  children,
+}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const since = useRef(0);
   // A layout effect, because the focus can only go back while the dialog is still in the page.
@@ -44,12 +55,14 @@ export function Dialog({ title, onClose, onEscape = onClose, unasked = false, cl
     stack.push(element);
     since.current = performance.now();
     show();
+    sounds.play(sound);
     return () => {
+      sounds.play('ui/close');
       element.removeEventListener('close', show);
       stack.splice(stack.indexOf(element), 1);
       element.close();
     };
-  }, [unasked]);
+  }, [unasked, sound]);
 
   // Before everything else in the page: what lies behind a dialog hears no key.
   useWindowEvent(

@@ -285,7 +285,9 @@ export class Beast implements Back, BeastPose {
     for (const event of events) this.#temper.hear(event);
   };
 
+  onPerform: (act: ActName) => void = () => {};
   perform(act: ActName, power?: number): void {
+    this.onPerform(act);
     this.#acting.start(act, power);
     if (act === 'hurt') this.#trunk.fore.kick(-34);
   }

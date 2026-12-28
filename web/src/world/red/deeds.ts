@@ -177,6 +177,7 @@ export class Deeds {
     this.#butchers.cut(x, y, cut.age, CUT.strike, CUT.end);
     if (cut.passes(CUT.strike)) {
       this.spared = -1;
+      this.#scene.sound('war/stab', x);
       blood.splash(x, y, 0.8, 0.3);
       beast.perform('hurt');
       this.#scene.jolt(0.45);
@@ -208,6 +209,7 @@ export class Deeds {
       for (const [i, time] of [GOAD.strike, GOAD.strike + GOAD.gap].entries()) {
         if (!goad.passes(time)) continue;
         const x = this.#goadX + 15 - 17 * i;
+        this.#scene.sound('war/stab', x);
         blood.splash(x, back.surface(x) + 22, 0.55, 0.4);
         beast.perform('hurt');
         this.#scene.jolt(0.35);
@@ -299,14 +301,20 @@ export class Deeds {
       );
     }
     if (devour.passes(grab)) {
+      this.#scene.sound('beast/jaws', mouth.x);
       blood.splash(mouth.x, mouth.y, 0.3);
       this.#scene.jolt(0.4);
       scare();
     }
-    for (const time of BEATS) if (devour.passes(time)) this.#flash(0.5);
+    for (const time of BEATS) {
+      if (!devour.passes(time)) continue;
+      this.#flash(0.5);
+      this.#scene.sound('beast/heart');
+    }
     if (devour.age > grab && devour.age < bite && devour.passes(grab, 170)) blood.drip(mouth.x, mouth.y + 6);
     if (devour.passes(bite)) {
       const back = Math.sign(mouth.x - this.#scene.beast.horn.x);
+      this.#scene.sound('beast/jaws', mouth.x, { rate: 0.75, gain: 1.3 });
       blood.splash(mouth.x, mouth.y, 1, 0.5 * back);
       blood.spurt(mouth.x, mouth.y, 80 * back, -70, 22);
       blood.spurt(mouth.x, mouth.y, 20 * back, -20, 16);
@@ -340,6 +348,7 @@ export class Deeds {
     this.#patience = Math.max(this.#patience, demand);
     if (this.#sinceHeart < lerp(HEART[0], HEART[1], clamp(demand / this.#patience, 0, 1))) return;
     this.#sinceHeart = 0;
+    this.#scene.sound('beast/heart');
     this.#flash(0.62);
     this.#scene.jolt(0.16);
   }

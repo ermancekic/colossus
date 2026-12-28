@@ -11,6 +11,7 @@ import type { Container, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
 import type { FrameView, GameSession } from '../sim/contract';
+import type { How, Levels, SoundName } from '../sound';
 import type { ActName } from './beast/acts';
 import type { Breath } from './light/breath';
 import type { FirstLight } from './light/first-light';
@@ -82,6 +83,8 @@ export interface BeastPose {
   partAt(x: number, y: number): 'head' | 'body' | null;
   /** Lets the head play a short scene, e.g. a roar. `power`: how much weight it puts into a lunge, usually 1. */
   perform(act: ActName, power?: number): void;
+  /** Called with every scene of the head that begins: some of them can be heard. */
+  onPerform: (act: ActName) => void;
 }
 
 export interface TextureStore {
@@ -163,6 +166,10 @@ export interface Scene {
   quake(x: number, strength: number): void;
   /** Holds the whole picture for a moment, so that a blow can be felt. */
   freeze(milliseconds: number): void;
+  /** Something can be heard `x` units from the beast's centre, without one in the middle of the picture. */
+  sound(name: SoundName, x?: number, how?: Omit<How, 'side'>): void;
+  /** What can be heard all the time from now on, 0..1 each. */
+  airs(levels: Levels): void;
   /** Asks the camera to have an eye on what is `x` units from the beast's centre, for this picture. */
   attend(x: number): void;
   /** Lets the game wait while the picture tells something on its own: everybody stands where they are. */

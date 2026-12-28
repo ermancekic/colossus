@@ -2,6 +2,7 @@ import { Container, Sprite } from 'pixi.js';
 import { foes } from '../../assets/manifest';
 import { FoeSlot } from '../../generated/layout';
 import { FOE_ACT, type FoeAct } from '../../generated/types';
+import type { SoundName } from '../../sound';
 import { clipOf, frameAt, indexAt, type Clip } from '../life/clips';
 import { approach, between, clamp, mix } from '../life/rows';
 import type { Blood } from '../red/blood';
@@ -57,6 +58,15 @@ type Upheaval = 'burst' | 'dive';
  */
 const STRIKES = [390, 500, 820, 1400] as const;
 const SINKS = [240, 460, 720, 1150] as const;
+
+/** What can be heard when it begins with something, and after how many seconds: its bite lands late. */
+const VOICES: Partial<Record<FoeAct, readonly [name: SoundName, after: number]>> = {
+  below: ['war/wyrm-below', 0],
+  burst: ['war/wyrm-rises', 0],
+  rear: ['war/wyrm-cry', 0],
+  strike: ['war/wyrm-strikes', 0.42],
+  hurt: ['war/wyrm-cry', 0.1],
+};
 
 /** What stays where it has burst out. The beast walks through between both halves. */
 interface Crater {
@@ -272,6 +282,8 @@ export class Wyrm {
   #turn(act: FoeAct, x: number, first: boolean): void {
     // A loaded journey shows it as it is.
     if (first && act !== 'below') return;
+    const voice = VOICES[act];
+    if (voice) this.#scene.sound(voice[0], x, { after: voice[1] });
     const [mawX, mawY] = STRUCK;
     switch (act) {
       case 'burst':

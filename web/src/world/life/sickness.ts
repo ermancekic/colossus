@@ -69,6 +69,7 @@ export class Sickness {
       const [least, most] = fit ? AGAIN_MS.fit : AGAIN_MS.quiet;
       this.#due.set(id, between(least, most));
       const up = person.doing === 'down' ? MOUTH.lying : MOUTH.ducked;
+      this.#scene.sound('town/cough', person.x, { gain: fit ? 1 : 0.6 });
       this.#effects.cough(person.x + 5 * person.direction, person.y - up, person.direction);
     }
   }

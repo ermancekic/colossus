@@ -190,6 +190,7 @@ flowchart LR
 - **Bots judge the balance.** Eleven kinds of player walk a thousand journeys. The careful one usually arrives, the greedy one usually does not, and the one who does nothing never does. The [bot report](docs/bot-bericht.md) says when and why.
 - **Old journeys go on.** The tests keep a real save of every earlier version, and each has to load.
 - **Every picture is drawn, not generated.** Sprites, tiles and icons come from [Pixelator](https://github.com/ermancekic/Pixelator), a pixel art editor that AI agents draw with, stroke by stroke. A test reads every pixel and allows only the colours of its palette. Light, weather and smoke are code.
+- **Every sound has its moment.** Hooves on six kinds of ground, a town that creaks louder the more crooked it sits, 19 pieces of music around one phrase of five notes. They were made with the sound model of [OpenAI Codex](https://openai.com/codex/) from a [list of orders](scripts/sound/orders.ts), then cut and mixed by scripts. The compiler asks of every event in the simulation what it sounds like.
 
 <details>
 <summary><b>Commands for development</b></summary>
@@ -219,6 +220,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 - [Architecture](docs/architektur.md)
 - [Interface](docs/oberflaeche.md)
 - [Art style](docs/grafikstil.md)
+- [Sound and music](docs/ton.md)
 
 </details>
 
@@ -231,11 +233,11 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | An idea, not planned |
 | **4. Polish** | A guided first journey, sound and music, fine balance | In progress |
 
-There is no sound yet.
+Sound and music are in. The guided first journey and the last round of balancing are being built.
 
 ## License and credits
 
-Colossus is under the [MIT License with attribution](LICENSE), code and pictures alike. Do anything you like with it, but you must name its author with this line, in a place where people can see it:
+Colossus is under the [MIT License with attribution](LICENSE), code, pictures, sounds and music alike. Do anything you like with it, but you must name its author with this line, in a place where people can see it:
 
 ```text
 Copyright (c) 2026 Erman Cekic

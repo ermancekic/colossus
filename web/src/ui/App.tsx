@@ -4,6 +4,7 @@ import type { ViewState } from '../game/view-state';
 import type { NewGame } from '../generated/types';
 import { keepSaved, saves, type SaveError } from '../save';
 import type { GameSession, Speed } from '../sim/contract';
+import { accompany } from '../sound/accompany';
 import type { World } from '../world';
 import { t } from '../i18n';
 import { useReadable, useSelect, useSkip, useWindowEvent } from './hooks';
@@ -11,7 +12,7 @@ import { Dialog } from './parts/Dialog';
 import { Tips } from './parts/Tips';
 import { Play } from './play/Play';
 import { layout } from './scale';
-import { knownTales } from './settings';
+import { knownTales, toggleSound } from './settings';
 import { Broken } from './screens/Broken';
 import { End } from './screens/End';
 import { Finale } from './screens/Finale';
@@ -75,6 +76,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
     };
   }, [world, view, session, kind, played]);
 
+  useEffect(() => accompany(session, view), [session, view]);
+
   useEffect(() => {
     if (!played) return;
     return session.onEvents((events) => {
@@ -134,6 +137,16 @@ export function App({ world, view }: { world: World; view: ViewState }) {
     event.preventDefault();
     open('guide');
   });
+
+  // Everywhere, also above a dialog, but not while somebody writes a name.
+  useWindowEvent(
+    'keydown',
+    (event) => {
+      if (event.key.toLowerCase() !== 'n' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!(event.target instanceof HTMLInputElement) || event.target.type === 'range') toggleSound();
+    },
+    { capture: true },
+  );
 
   // Space pauses and nothing else. The browser would press the button in focus once the key comes up.
   useWindowEvent('keyup', (event) => {

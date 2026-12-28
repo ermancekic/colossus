@@ -3,6 +3,7 @@ import { ALL_SPRITES, fx } from '../assets/manifest';
 import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
+import { sounds } from '../sound';
 import { Beast } from './beast/beast';
 import { Spring } from './beast/spring';
 import { Camera, onGround, zoomSteps } from './camera';
@@ -70,6 +71,9 @@ const WHEEL_NOTCH = 80;
 /** Pixels by which hot air moves what is seen through it, and how much light it adds. */
 const SWIMS = 2;
 const GLARE = 0.045;
+
+/** Behind the menu the walk is a picture with a little sound. */
+const BEHIND_MENU = 0.4;
 
 /** How cold sky and air become before the frost is here, as a part of what it is like within it. */
 const COLDEST = 0.62;
@@ -324,6 +328,12 @@ export async function createWorld(
     jolt,
     quake,
     freeze,
+    sound: (name, x, how = {}) => {
+      const [middle, half] = [(camera.left + camera.right) / 2, (camera.right - camera.left) / 2];
+      const gain = (how.gain ?? 1) * (view.shot.get() === 'title' ? BEHIND_MENU : 1);
+      sounds.play(name, { ...how, gain, side: x === undefined ? 0 : (x - middle) / half });
+    },
+    airs: (levels) => sounds.airs(levels),
     attend: (x) => (watch.attention = x),
     hush,
     get hushed() {
