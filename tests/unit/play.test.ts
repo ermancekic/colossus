@@ -335,6 +335,14 @@ test('different fates are not told in one sentence', () => {
   expect(messages.list.get()).toHaveLength(2);
 });
 
+test('who is on the way to the altar is told before all other news', () => {
+  const { messages, emit } = messagesOf();
+  emit({ ev: 'offering_begins', resident: 1, name: 'Oswin', boon: 'calm' }, { ev: 'joined', names: ['Wren'] });
+  expect(texts(messages)[0]).toContain('Wren');
+  const { messages: news } = digestOf([], messages.list.get(), { danger: false, most: 2, button: false });
+  expect(news.map(({ text }) => text)[0]).toContain('Oswin');
+});
+
 test('whoever is out of the water again is no longer said to swim', () => {
   const { messages, emit, tell } = messagesOf();
   const swims = (ticks: number | null) => tell({ people: { swims: ticks } });

@@ -352,6 +352,7 @@ export class Messages {
         this.#forget('harpooned');
         break;
       case 'offering_made':
+      case 'offering_broken':
         this.#forget('offering_begins');
         break;
       case 'hounds_gone':
@@ -508,6 +509,8 @@ const NEVER_FORGOTTEN: ReadonlySet<Worry['code']> = new Set(['frost_near', 'chai
 /** Why the last command has done nothing, or what the shaking has cost: whoever has ordered it waits for that. */
 const isAnswer = ({ events: [first] }: Message) => !first || first.ev === 'shake_ends';
 
+const goesOn = ({ stays }: Message) => stays !== undefined;
+
 /** What there is to read: warnings, the worst first, and messages, the newest first. */
 export interface Digest {
   readonly alerts: readonly Worry[];
@@ -515,7 +518,8 @@ export interface Digest {
 }
 
 /**
- * In peace up to `most` warnings and every message that says something new. In
+ * In peace up to `most` warnings and every message that says something new, first
+ * of all what is still going on. In
  * danger a few lines only, about the worst, and what has become of the last
  * command. `button`: below the warning of the Frost stands one more line.
  */
@@ -526,7 +530,8 @@ export function digestOf(
 ): Digest {
   if (!danger) {
     const shown = alerts.slice(0, most);
-    return { alerts: shown, messages: messages.filter((message) => !isWarnedOf(message, shown)) };
+    const news = messages.filter((message) => !isWarnedOf(message, shown));
+    return { alerts: shown, messages: [...news.filter(goesOn), ...news.filter((message) => !goesOn(message))] };
   }
   const worst = alerts.filter(({ code, level }) => level > 2 || NEVER_FORGOTTEN.has(code));
   const news = messages.filter(

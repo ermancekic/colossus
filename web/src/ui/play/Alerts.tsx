@@ -225,7 +225,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     if (code === 'caps') return t.gauges.bloom.worry.capsRemedy;
     if (code === 'edge') return edge && t.gauges.bloom.edge.remedy(edge);
     if (code === 'deep') return deep && t.gauges.draft.worry.remedy(deep);
-    if (code === 'swims') return t.gauges.draft.swims.remedy({ wades, rope, holds: bracing });
+    if (code === 'swims') return t.gauges.draft.swims.remedy({ wades, lies: rises > 0, rope, holds: bracing });
     if (code === 'no_lift') return t.remediesLift[liftOf(subject)];
     // Nobody stops for a mouthful of grass while the wood calls somebody.
     if (code === 'beast_hungry') return t.feedIt({ larder, grazes: grazes && rises === 0 && edge?.calls !== null });
@@ -261,17 +261,20 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
     advised.add(remedy);
     return true;
   };
+  /** On a small screen there is room for one line above an encounter. */
+  const urgent = (alerts[0]?.level ?? 0) > 2;
+  // In a storm and at the edge of the wood a line of their own says so.
+  const held = bracing && !stormy && !brief && !wades && !(edge && edge.calls === null) && (
+    <li>
+      <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
+        <Icon name="brace" />
+        <span>{t.beast.allHold}</span>
+      </button>
+    </li>
+  );
   return (
     <ul className="alerts">
-      {/* In a storm and at the edge of the wood a line of their own says so. */}
-      {bracing && !stormy && !brief && !wades && !(edge && edge.calls === null) && (
-        <li>
-          <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
-            <Icon name="brace" />
-            <span>{t.beast.allHold}</span>
-          </button>
-        </li>
-      )}
+      {!urgent && held}
       {wish && (
         <li className="alert wish" data-tip={`${t.wishes[wish.kind]}\n${t.wishHelp[wish.kind]}`}>
           <Icon name="mood" />
@@ -344,6 +347,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
           </Fragment>
         );
       })}
+      {urgent && held}
       {saveError && (
         <li className="alert level-2">
           <Icon name="save" />
