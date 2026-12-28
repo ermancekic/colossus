@@ -9,6 +9,7 @@ import { LAMP_HOOKS, LANTERNS, LIGHTS, type PicturePoint } from './building-poin
 import type { Effects } from './effects';
 import { along, type Garlands } from './garlands';
 import type { People, Person } from './people';
+import { Flame } from './pulse';
 import { approach, scatter } from './rows';
 import type { Town } from './town';
 
@@ -19,8 +20,6 @@ const WHITE = 0xffffff;
 const COLD_GLASS = 0x5f5468;
 /** How dark it is when the first and when the last of them is lit, 0..1. */
 const TURNS = [0.08, 0.94] as const;
-const KINDLES_MS = 420;
-const GOES_OUT_MS = 180;
 /** So long the lamp of somebody who has died still flickers. */
 const DIES_MS = 1700;
 /** Two lamps nearer to each other than this would look like one. */
@@ -64,13 +63,12 @@ interface Spot {
 }
 
 /** One for each of us. */
-class Lamp {
+class Lamp extends Flame {
   spot: Spot | null = null;
   /** In the hand of its owner, who is not on board. */
   readonly carried: Sprite;
   /** How dark it has to be until it is lit. */
   turn = 1;
-  lit = 0;
   /** Milliseconds since its owner has died, -1 as long as they live. */
   dying = -1;
 
@@ -78,6 +76,7 @@ class Lamp {
     readonly id: number,
     picture: Texture,
   ) {
+    super();
     this.carried = new Sprite({ texture: picture, visible: false });
   }
 }
@@ -238,9 +237,9 @@ export class Lanterns {
     const { spot, carried, id } = lamp;
     if (lamp.dying >= 0) this.#die(lamp, step);
     else {
-      const goal = hours.dark > lamp.turn && 1 - this.#hushed > lamp.turn ? 1 : 0;
-      if (goal && step > 0 && lamp.lit === 0 && !this.#fresh) this.#scene.sound('town/lamp', spot?.place().x);
-      lamp.lit = this.#fresh ? goal : approach(lamp.lit, goal, step / (goal ? KINDLES_MS : GOES_OUT_MS));
+      const on = hours.dark > lamp.turn && 1 - this.#hushed > lamp.turn;
+      if (this.#fresh) lamp.lit = on ? 1 : 0;
+      else if (lamp.burn(on, step)) this.#scene.sound('town/lamp', spot?.place().x);
     }
     const flicker = calm ? 1 : 0.92 + 0.05 * Math.sin(clock * 0.0091 + id * 7) + 0.03 * Math.sin(clock * 0.0037 * id);
     // It flares up when it is lit.

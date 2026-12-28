@@ -8,12 +8,11 @@ import { Building, ROPE_DOWN, WORKING } from './building';
 import { CHIMNEYS, EMBERS, PERCHES } from './building-points';
 import { frameAt } from './clips';
 import type { Effects } from './effects';
+import { Pulse } from './pulse';
 
 const DECK = BUILDING_KIND.indexOf('deck');
 const SHAKING = BEAST_MOTION.indexOf('shaking');
 const BRISTLING = BEAST_MOTION.indexOf('bristling');
-/** Milliseconds between two taps of the drum while no foot lands. */
-const SLOW_BEAT_MS = 2400;
 
 /** Pixels by which a gust bends a house at the top, on the back and on a deck. Tents bend further, and blow up by this part of their width. */
 const BENDS = [1.2, 3] as const;
@@ -42,9 +41,9 @@ export class Town {
   #pass = 0;
   /** Runs with the wind: faster when the beast is faster. */
   #wind = 0;
-  /** Footfalls of the beast so far, and milliseconds since the drum was last struck. */
-  #footfalls = 0;
-  #sinceBeat = 0;
+  readonly #pulse = new Pulse();
+  /** The drums are struck right now. */
+  #struck = false;
 
   constructor(scene: Scene, effects: Effects, catalog: Catalog) {
     this.#scene = scene;
@@ -64,7 +63,7 @@ export class Town {
     this.#pass++;
     this.#wind += step * (0.6 + moment.speed / 25 + 2.6 * this.#scene.weather.taut);
     this.altarFlare += step;
-    this.#keepTime(step);
+    this.#struck = this.#pulse.keep(Math.floor(this.#scene.beast.strides * 4), step);
     // Decks first, because the others may stand on them.
     this.#floors.fill(NaN);
     for (const decks of [true, false]) {
@@ -260,29 +259,20 @@ export class Town {
         return building.show(frameAt(burning ? offer : building.clip('idle'), burning ? this.altarFlare : clock));
       }
       case 'drum':
-        return this.#drum(building, working, step);
+        return this.#drum(building, working);
       default:
         return building.show(null);
     }
   }
 
-  /** The drum sounds with every foot that lands. While the beast rests it taps slowly. */
-  #keepTime(step: number): void {
-    const footfalls = Math.floor(this.#scene.beast.strides * 4);
-    const struck = footfalls !== this.#footfalls || this.#sinceBeat > SLOW_BEAT_MS;
-    this.#footfalls = footfalls;
-    this.#sinceBeat = struck ? 0 : this.#sinceBeat + step;
-  }
-
-  #drum(building: Building, working: boolean, step: number): void {
+  #drum(building: Building, working: boolean): void {
     const beat = building.clip('beat');
-    const sounding = working && this.#sinceBeat < beat.length;
-    // While the game is paused a stroke that has just been struck stays where it is.
-    if (sounding && step > 0 && this.#sinceBeat === 0) {
+    if (working && this.#struck) {
       this.#effects.note(building.root.x, building.root.y - building.height + 14);
       this.onBeat(building);
     }
-    building.show(sounding ? frameAt(beat, this.#sinceBeat) : building.still('rest'));
+    const { since } = this.#pulse;
+    building.show(working && since < beat.length ? frameAt(beat, since) : building.still('rest'));
   }
 
   #smoke(building: Building, step: number, cold: number): void {

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Spot } from '../../web/src/generated/types';
 import { frameAt, type Clip } from '../../web/src/world/life/clips';
 import { freeColumns, nearest, snug, wasted } from '../../web/src/world/life/plots';
+import { Flame, Pulse } from '../../web/src/world/life/pulse';
 import { approach, findRow, scatter } from '../../web/src/world/life/rows';
 
 test('finds rows by id, wherever they moved', () => {
@@ -22,6 +23,28 @@ test('approaches without overshooting', () => {
   expect(approach(0, 1, 0.4)).toBe(0.4);
   expect(approach(0.9, 1, 0.4)).toBe(1);
   expect(approach(0.2, 0, 0.4)).toBe(0);
+});
+
+test('a drum is struck with every foot, slowly while the beast rests, and not at all while the game is paused', () => {
+  const pulse = new Pulse();
+  // A journey that was saved while it stood still.
+  expect([pulse.keep(1, 0), pulse.keep(1, 16)]).toEqual([false, true]);
+  // Paused right on the stroke: the picture is drawn again and again.
+  for (let i = 0; i < 100; i++) expect(pulse.keep(1, 0)).toBe(false);
+  expect(pulse.since).toBe(0);
+  expect([pulse.keep(1, 16), pulse.keep(2, 16)]).toEqual([false, true]);
+  const taps = Array.from({ length: 600 }, () => pulse.keep(2, 16)).filter(Boolean);
+  expect(taps).toHaveLength(3);
+});
+
+test('a lamp is lit once, also if the game is paused right then', () => {
+  const flame = new Flame();
+  for (let i = 0; i < 100; i++) expect(flame.burn(true, 0)).toBe(false);
+  expect([flame.burn(true, 16), flame.burn(true, 16)]).toEqual([true, false]);
+  for (let i = 0; i < 60; i++) expect(flame.burn(true, 16)).toBe(false);
+  expect(flame.lit).toBe(1);
+  for (let i = 0; i < 60; i++) expect(flame.burn(false, 16)).toBe(false);
+  expect([flame.lit, flame.burn(true, 16)]).toEqual([0, true]);
 });
 
 test('scatters ids evenly and always the same way', () => {

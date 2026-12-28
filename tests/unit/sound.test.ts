@@ -214,6 +214,19 @@ test('a piece that cannot be fetched is left alone for a while, and is still to 
   expect(record.played).toEqual(['music/highland']);
 });
 
+test('whoever switches it off hears nothing any more, and it begins anew once it is switched on', () => {
+  const record = deck();
+  const conductor = new Conductor(record, () => 0);
+  pass(conductor, WALK, 5);
+  expect(record.piece).toBe('music/highland');
+  for (let i = 0; i < 40; i++) conductor.update(null, 0.25);
+  expect(record.piece).toBeNull();
+  expect(record.stop).toHaveBeenCalledTimes(1);
+  expect(record.played).toEqual(['music/highland']);
+  pass(conductor, WALK, 5);
+  expect(record.played).toEqual(['music/highland', 'music/highland']);
+});
+
 test('it does not run from the frost for minutes', () => {
   const record = deck();
   const conductor = new Conductor(record, () => 0);

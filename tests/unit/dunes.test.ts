@@ -180,6 +180,33 @@ test('whoever is woken far ahead stays in the shade, and we walk past them', () 
   expect(t.war.thirst({ ...seen, still: true, aboard: true, chased: true })).toBe('Walk (E). The light gets them.');
 });
 
+test('whenever the words against them name the key to walk, that key hops, and never without them', () => {
+  const session = dunes({ ribs: [[60, 6]] });
+  const hud = until0(session, isDry);
+  const words = new Map<string, boolean>();
+  for (let i = 0; i < 1 << 9; i++) {
+    const [dark, shaded, aboard, still, lies, spent, near, fast, comes] = Array.from({ length: 9 }, (_, bit) =>
+      Boolean((i >> bit) & 1),
+    );
+    const { advice, calls } = againstDry({
+      ...hud,
+      land: { ...hud.land!, light: dark ? 300 : 0, out: shaded ? 80 : null },
+      war: { ...hud.war, aboard: aboard ? 2 : 0, climbing: comes ? 1 : 0, on_ground: 1 },
+      beast: { ...hud.beast, pace: still ? 'rest' : fast ? 'fast' : 'steady', motion: lies ? 'exhausted' : 'walking' },
+      alerts: spent
+        ? [{ code: 'trapped', level: 2, subject: null, people: [], buildings: [], missing: [0, 0, 0, 0] }]
+        : [],
+      frost: { ...hud.frost, lead: near ? 200 : 2_000 },
+    });
+    expect(calls, advice).toBe(advice.includes('(E)'));
+    words.set(advice, calls);
+  }
+  // With the frost at our heels nobody waits for the light to do its work.
+  expect(words.get('Walk (E). The light gets them.')).toBe(true);
+  expect(words.get('Walk on. The light gets them.')).toBe(false);
+  expect(words.get('Stop (Q) here. The light gets them.')).toBe(false);
+});
+
 /** Nobody is down there any more, and nobody stands guard. */
 const atHome = (session: GameSession) => {
   session.send({ do: 'recall' });

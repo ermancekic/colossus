@@ -222,7 +222,7 @@ export function againstDry(hud: Heated): Against {
     // Out in the sun whoever is behind us is no matter.
     runs: isRunning(beast) && (war.climbing > 0 || areUpAhead(hud) || ((dark || shaded) && war.on_ground > 0)),
   };
-  const { lies, spent, still, aboard, runs } = facts;
+  const { lies, spent, still, aboard, runs, chased } = facts;
   // Out in the sun nobody comes near us, and whoever is up here already is done for.
   const sunny = !dark && !shaded;
   // Whoever is up here already does not mind whether we walk in the dark.
@@ -233,6 +233,6 @@ export function againstDry(hud: Heated): Against {
     left: walk && !sunny ? (dark ? facts.light : span(land!.out!)) : null,
     twice: land?.light !== 0,
     spared: walk || sunny || runs,
-    calls: runs || (walk && still),
+    calls: runs || (still && (walk || (sunny && aboard && chased && !lies))),
   };
 }

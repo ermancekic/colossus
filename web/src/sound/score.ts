@@ -89,14 +89,18 @@ export class Conductor {
   #chase = 0;
   /** Seconds until it is worth asking again: something could not be fetched. */
   #lost = 0;
+  #silent = false;
 
   constructor(deck: Pick<Deck, 'piece' | 'play' | 'stop' | 'expect'>, random: () => number = Math.random) {
     this.#deck = deck;
     this.#random = random;
   }
 
-  /** Call a few times a second. */
-  update(plot: Plot, seconds: number): void {
+  /** Call a few times a second. `null`: nobody wants to hear any. It begins anew once somebody does. */
+  update(plot: Plot | null, seconds: number): void {
+    if (!plot && !this.#silent) this.reset();
+    this.#silent = !plot;
+    if (!plot) return;
     const deck = this.#deck;
     this.#lost = Math.max(0, this.#lost - seconds);
     if (this.#lost > 0) return;

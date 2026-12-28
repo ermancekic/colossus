@@ -9,7 +9,8 @@ import { borderNear, landEnds } from '../../web/src/world/land/border';
 import { LANDS } from '../../web/src/world/land/lands';
 import { gateBefore, goalOf } from '../../web/src/world/land/valley';
 import { chillOf } from '../../web/src/world/light/chill';
-import { leanTo, leanToFire, threatsOf, type Threat } from '../../web/src/world/watch';
+import type { Moment } from '../../web/src/world/scene';
+import { fireOf, leanTo, leanToFire, threatsOf, type Threat } from '../../web/src/world/watch';
 import { readPng } from '../support/png';
 
 describe('atlas', () => {
@@ -190,6 +191,15 @@ describe('leaning towards danger', () => {
     expect(home.right + lean).toBeGreaterThanOrEqual(186);
     // The fire stands still while the beast walks on, and is never farther in than when it was lit.
     expect(leanToFire(-360, -5000, home)).toBeLessThanOrEqual(lean);
+  });
+
+  it('knows how long the road burns already, however soon the fire is out', () => {
+    const current = new Int32Array(HEAD_STRIDE);
+    const seen = () => fireOf({ frame: { current }, beastX: 500 } as unknown as Moment);
+    expect(seen()).toBeNull();
+    // A small one, made of a tent.
+    [current[Head.RoadFire], current[Head.RoadFireAge], current[Head.RoadFireX]] = [30, 12, 205_000];
+    expect(seen()).toEqual({ x: -295, ticks: 12 });
   });
 
   it('shows the wall of the frost that comes behind the fire, too', () => {
