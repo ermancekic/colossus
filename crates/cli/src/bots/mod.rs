@@ -40,8 +40,8 @@ impl Style {
     pub fn name(&self) -> &'static str {
         match self {
             Style::Planned(habits) => habits.name,
-            Style::Random => "planlos",
-            Style::Idle => "tut nichts",
+            Style::Random => "aimless",
+            Style::Idle => "does nothing",
         }
     }
 }
@@ -144,7 +144,7 @@ fn style(name: &str) -> Result<Style, String> {
     let manners = manners().into_iter().chain(crossings());
     let all = STYLES.into_iter().chain(DECISIONS).chain(travellers()).chain(manners).map(Style::Planned);
     let found = all.chain([Style::Random, Style::Idle]).find(|style| style.name() == name);
-    found.ok_or_else(|| format!("nobody plays »{name}«"))
+    found.ok_or_else(|| format!("nobody plays “{name}”"))
 }
 
 /// One line per game of one style, for looking closer.

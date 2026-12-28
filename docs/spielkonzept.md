@@ -1,212 +1,212 @@
-# Spielkonzept
+# Game concept
 
-Arbeitstitel: **Colossus**. Aufbauspiel in Seitenansicht. Eine kleine Gemeinschaft lebt auf dem Rücken eines riesigen, zotteligen Wandertiers und zieht mit ihm vor dem Winter her.
+Working title: **Colossus**. A building game seen from the side. A small community lives on the back of a huge, shaggy wandering beast and moves with it ahead of the winter.
 
-## Sprache
+## Language
 
-Das Spiel ist **vollständig auf Englisch** (Entscheidung vom 25.12.2026, ersetzt die ursprünglich geplante Zweisprachigkeit). Kein deutsches Wort im Spiel, auch nicht in Namen. Die Dokumente hier bleiben deutsch.
+The game is **entirely in English** (decision of 25 December 2026, replaces the two languages planned at first). Not one German word in the game, not even in names. The documents here are in English, too.
 
-| Hier | Im Spiel |
+| Here | In the game |
 | --- | --- |
-| Sonnensenke | the Sunvale |
-| Weideland, Felsenhöhen, Ruinen | the Meadowlands, the High Fells, the Fallen City |
-| Wüste, Pilzwald, flaches Meer | the Dune Sea, the Sporewood, the Shallow Sea |
-| Frost | the Frost |
-| Feuerstelle, Zelt, Haus, Lager | Hearth, Tent, House, Storehouse |
-| Seilaufzug, Moosgarten, Küche | Rope Lift, Moss Garden, Cookhouse |
-| Pflegerhütte, Trommelturm, Ausguck, Hochdeck | Keepers' Lodge, Drum Tower, Lookout, High Deck |
-| Sammler, Gärtner, Koch, Pfleger, Trommler, Späher | Gatherer, Gardener, Cook, Keeper, Drummer, Scout |
-| Rast, langsam, normal, Eile | Rest, Slow, Steady, Hurry |
-| Sattheit, Kraft, Gesundheit, Laune | Fed, Strength, Health, Mood |
-| Füttern, Kraulen, „Festhalten!“, Horn | Feed, Scratch, Hold on!, Horn |
-| Blutaltar, Zur Ader lassen, Anstacheln, Ein Leben geben, Stampfen | Blood Altar, Let blood, Goad, Offer a life, Stomp |
-| Eishunde, der rote Weg | Pale Hounds, the Red Way |
-| Lärm in den Ruinen, die Schläfer, der Nachtwächter | Stir, the Hushed, the Ringer |
-| Hitze in der Wüste, die Vertrockneten | Heat, the Dry |
-| Blüte im Pilzwald, Kappen, die Gastgeber | Bloom, caps, the Hosts |
-| Tiefen im Meer, die Reiherinnen | deeps, the Herons |
-| das graue Fieber, der gelbe Lappen | the Gray Fever, the yellow rag |
-| Namen für das Tier | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
+| sun valley | the Sunvale |
+| Meadowlands, High Fells, ruins | the Meadowlands, the High Fells, the Fallen City |
+| desert, mushroom wood, shallow sea | the Dune Sea, the Sporewood, the Shallow Sea |
+| frost | the Frost |
+| hearth, tent, house, storehouse | Hearth, Tent, House, Storehouse |
+| rope lift, moss garden, kitchen | Rope Lift, Moss Garden, Cookhouse |
+| keepers' hut, drum tower, lookout, high deck | Keepers' Lodge, Drum Tower, Lookout, High Deck |
+| gatherer, gardener, cook, keeper, drummer, scout | Gatherer, Gardener, Cook, Keeper, Drummer, Scout |
+| rest, slow, normal, hurry | Rest, Slow, Steady, Hurry |
+| satiety, strength, health, mood | Fed, Strength, Health, Mood |
+| feeding, scratching, “hold on!”, horn | Feed, Scratch, Hold on!, Horn |
+| blood altar, bloodletting, goading, giving a life, stomping | Blood Altar, Let blood, Goad, Offer a life, Stomp |
+| ice hounds, the red way | Pale Hounds, the Red Way |
+| noise in the ruins, the sleepers, the night watchman | Stir, the Hushed, the Ringer |
+| heat in the desert, the dried-up | Heat, the Dry |
+| bloom in the mushroom wood, caps, the hosts | Bloom, caps, the Hosts |
+| deeps in the sea, the heron women | deeps, the Herons |
+| the gray fever, the yellow rag | the Gray Fever, the yellow rag |
+| names for the beast | Shaggs, Bramble, Mossback, Bracken, Thistle, Rumble, Heather, Old Tam |
 
-## Worum es geht
+## What it is about
 
-Jeden Herbst wandert der Koloss in die **Sonnensenke**, das warme Tal. Hinter ihm rollt der **Frost** heran. Wer zu lange trödelt, wird eingeholt. Wer hetzt, macht das Tier kaputt. Dazwischen liegt das Spiel.
+Every autumn the colossus walks to the **Sunvale**, the warm valley. Behind it the **Frost** comes rolling. Whoever dawdles too long is caught. Whoever rushes breaks the beast. The game lies in between.
 
-Der Koloss ist kein Fahrzeug, sondern die Hauptfigur: ein Hochlandrind in Berggröße mit Moos auf dem Rücken. Es hat Launen, Wünsche und einen eigenen Willen.
+The colossus is not a vehicle but the main character: a Highland cow the size of a mountain, with moss on its back. It has moods, wishes and a will of its own.
 
-## Was ich in einer Partie tue
+## What I do in a game
 
-| Rhythmus | Entscheidung |
+| Rhythm | Decision |
 | --- | --- |
-| alle 15 Sekunden | Eine Fundstelle zieht vorbei: Trupp hinunterschicken oder lassen? Noch eine Ladung oder zurückrufen? |
-| jede Minute | Was baue ich, und wo auf dem Rücken? Wer bekommt das Essen: die Leute oder das Tier? |
-| alle drei bis vier Minuten | Eine Weggabelung zwischen zwei von sechs Landschaften: der lange, milde Weg oder der kurze, harte? Womit kann diese Stadt am besten umgehen? |
-| einmal je Wegstück | Rasten, damit das Tier Kraft schöpft, während der Frost aufholt |
+| every 15 seconds | A site goes by: send a crew down or let it pass? One more load, or call them back? |
+| every minute | What do I build, and where on the back? Who gets the food: the people or the beast? |
+| every three to four minutes | A fork between two of six lands: the long, mild way or the short, hard one? What can this town cope with best? |
+| once per stretch | Rest, so that the beast regains strength while the Frost catches up |
 
-Eine Partie hat acht Wegstücke und dauert bei normaler Geschwindigkeit 25 bis 30 Minuten. Pause, 2× und 3× gibt es immer.
+A game has eight stretches and takes 25 to 30 minutes at normal speed. Pause, 2× and 3× are always there.
 
-## Der Koloss
+## The colossus
 
-Vier Werte, bei allen gilt: voll ist gut.
+Four values, and for all of them full is good.
 
-- **Sattheit** sinkt mit Zeit, Tempo und Last. Ich füttere aus den Vorräten, oder das Tier grast bei der Rast im Weideland selbst.
-- **Kraft** sinkt beim Gehen, schneller bei Eile, Steigung, Überlast und Schieflage. Rast füllt sie auf.
-- **Gesundheit** leidet unter Hunger, Erschöpfung, Überlast und Kälte. Bei null stirbt das Tier, und die Partie ist verloren.
-- **Laune** folgt aus allem anderen und aus der Behandlung.
+- **Satiety** falls with time, pace and load. I feed it from the stores, or the beast grazes by itself when it rests in the Meadowlands.
+- **Strength** falls while walking, faster when hurrying, climbing, overloaded or leaning. Rest fills it up.
+- **Health** suffers from hunger, exhaustion, overload and cold. At zero the beast dies, and the game is lost.
+- **Mood** follows from everything else and from how it is treated.
 
-Eigener Wille:
+A will of its own:
 
-- Sehr hungrig bleibt es im Weideland stehen und frisst. Völlig erschöpft legt es sich hin. Beides, ohne zu fragen.
-- Ab und zu hat es einen **Wunsch** (Rast, ein Leckerbissen, Kraulen). Wer ihn erfüllt, gewinnt Laune.
-- Ist die Laune im Keller, wächst der **Zorn**. Erst Warnzeichen, dann ein paar Sekunden Anlauf, dann **schüttelt es sich** und wirft Gebäude ab, die oberen und äußeren zuerst. Im Anlauf kann ich es noch beruhigen oder „Festhalten!“ rufen: Dann ruht alle Arbeit, aber der Schaden ist viel kleiner.
-- Entscheide ich an einer Gabelung nichts, geht es dorthin, wo es selbst hinwill.
+- When very hungry it stops in the Meadowlands and eats. When completely exhausted it lies down. Both without asking.
+- Now and then it has a **wish** (a rest, a treat, a scratch). Whoever grants it gains mood.
+- When its mood is at rock bottom, its **anger** grows. First warning signs, then a few seconds of winding up, then it **shakes itself** and throws off buildings, the upper and outer ones first. While it winds up I can still calm it or shout “Hold on!”: then all work rests, but the damage is much smaller.
+- If I decide nothing at a fork, it goes where it wants to go itself.
 
-## Der rote Weg
+## The Red Way
 
-Das Spiel kann dunkel und blutig werden (Wunsch vom 25.12.2026). Es wird es nicht von selbst, sondern weil ich mich dafür entscheide, meist in der Not: Der Koloss lebt, also hat er Blut. Man kann **mit** ihm leben oder **von** ihm.
+The game can get dark and bloody (wish of 25 December 2026). It does not get that way by itself but because I decide for it, mostly in need: the colossus lives, so it has blood. You can live **with** it or **off** it.
 
-Wer einen **Blutaltar** (Blood Altar) baut, bekommt drei Taten. Jede hilft sofort und kostet später:
+Whoever builds a **Blood Altar** gets three deeds. Each helps at once and costs later:
 
-| Tat | Hilft | Kostet |
+| Deed | Helps | Costs |
 | --- | --- | --- |
-| Zur Ader lassen (Let blood) | viel Nahrung auf einen Schlag | Gesundheit, eine blutende Wunde, eine Blutspur auf dem Weg |
-| Anstacheln (Goad) | eine Weile viel schneller, egal wie müde | Gesundheit, Laune |
-| Ein Leben geben (Offer a life) | beruhigt das Tier, **oder** treibt den Frost zurück, **oder** heilt und sättigt das Tier | ein Mensch mit Namen, die Stimmung der anderen |
+| Let blood | a lot of food at one stroke | health, a bleeding wound, a trail of blood on the road |
+| Goad | much faster for a while, however tired | health, mood |
+| Offer a life | calms the beast, **or** drives the Frost back, **or** heals the beast and fills it up | a person with a name, the spirits of the others |
 
-Jede Tat färbt den Koloss **röter**. Das verfliegt nur langsam und nur mit guter Pflege. Drei Stufen:
+Every deed makes the colossus **redder**. That fades only slowly and only with good care. Three levels:
 
-1. **Stained:** Die Blutspur lockt die **Pale Hounds** an. Krähen verdrängen die Schwalben. Die Wunden bleiben sichtbar. Die Leute arbeiten aus Angst schneller.
-2. **Crimson:** Rotes Auge, blutige Zotteln, Handabdrücke im Fell, Knochenschmuck in der Stadt, der Himmel wird rostrot. Das Tier ist schneller, verschmäht Beeren und will Fleisch: zertretene Hunde machen es satt.
-3. **The Red Colossus:** Roter Mond, schwarzer Himmel. Kälte und Müdigkeit bremsen es kaum noch. Aber es verlangt regelmäßig ein Leben, und wenn niemand eines gibt, nimmt es sich selbst eins.
+1. **Stained:** The trail of blood draws the **Pale Hounds**. Crows drive out the swallows. The wounds stay visible. The people work faster out of fear.
+2. **Crimson:** A red eye, bloody shag, handprints in the fur, bone ornaments in the town, the sky turns rust red. The beast is faster, scorns berries and wants meat: trampled hounds fill it up.
+3. **The Red Colossus:** Red moon, black sky. Cold and tiredness hardly slow it any more. But it regularly demands a life, and if nobody gives one, it takes one itself.
 
-Auch der rote Weg führt ins Ziel, aber zu einem anderen Ende: Was in der Sunvale ankommt, ist kein Freund mehr. Er ist kein Knopf für „böse“, sondern eine Versuchung mit eigenem Reiz: schneller, mächtiger, einsamer.
+The red way also leads to the goal, but to another ending: what arrives in the Sunvale is no longer a friend. It is not a button for “evil” but a temptation with an appeal of its own: faster, mightier, lonelier.
 
-**Pale Hounds** sind Eishunde, die vor dem Frost herlaufen. Sie kommen in Rudeln, wenn der Frost nah ist oder Blut auf dem Weg liegt. Sie reißen Sammler und schnappen nach den Beinen. Wer sie unter die Hufe laufen lässt und im richtigen Moment **stampft** (Stomp), macht sie platt. So fließt auch auf dem guten Weg ab und zu Blut.
+**Pale Hounds** are ice hounds that run ahead of the Frost. They come in packs when the Frost is near or there is blood on the road. They bring down gatherers and snap at the legs. Whoever lets them run under the hooves and **stomps** at the right moment flattens them. So blood flows now and then on the good way, too.
 
-## Rücken, Gewicht und Balance
+## Back, weight and balance
 
-- Der Rücken hat 20 Spalten. Gebäude sind 2 bis 4 Spalten breit. Mit einem **Hochdeck** entsteht darüber eine zweite Ebene: mehr Platz, aber sie schwankt stärker und fliegt beim Schütteln zuerst weg.
-- Jedes Gebäude, jeder Mensch und jeder gelagerte Rohstoff wiegt etwas. Stein ist schwer. Vorräte liegen anteilig in allen Lagern, also verschiebt auch ein volles Lager den Schwerpunkt.
-- **Schieflage** (vorn oder hinten zu schwer) kostet Tempo, Kraft und Laune. **Überlast** kostet zusätzlich Gesundheit. Das Tier neigt sich sichtbar.
-- Beim Bauen zeigt die Vorschau, wie sich die Balance ändert. Gebäude lassen sich versetzen.
+- The back has 20 columns. Buildings are 2 to 4 columns wide. A **High Deck** makes a second level above: more room, but it sways more and is the first to fly off in a shake.
+- Every building, every person and every stored resource weighs something. Stone is heavy. The stores are spread in proportion over all storehouses, so a full storehouse shifts the center of gravity, too.
+- **Lean** (too heavy at the front or the back) costs pace, strength and mood. **Overload** costs health on top. The beast tilts visibly.
+- While building, the preview shows how the balance changes. Buildings can be moved.
 
-## Rohstoffe und Fundstellen
+## Resources and sites
 
-| Rohstoff | Wofür | Gewicht |
+| Resource | What for | Weight |
 | --- | --- | --- |
-| Holz | Bauen und Reparieren | mittel |
-| Stein | feste Gebäude | schwer |
-| Nahrung | Leute **und** Koloss essen dasselbe | leicht |
-| Kräuter | Pfleger heilen und beruhigen damit das Tier | sehr leicht |
+| Wood | building and repairing | medium |
+| Stone | solid buildings | heavy |
+| Food | people **and** colossus eat the same | light |
+| Herbs | keepers heal and calm the beast with them | very light |
 
-Ich markiere eine Fundstelle, und freie Sammler steigen am nächsten **Seilaufzug** hinunter, ernten und laufen zurück. Sie kehren von selbst um, solange sie das Tier noch einholen können. Wer das Tempo erhöht, während Leute unten sind, riskiert, dass sie zurückbleiben. Langsamer gehen oder anhalten rettet sie. Das **Horn** ruft alle sofort zurück.
+I mark a site, and free gatherers climb down at the nearest **Rope Lift**, harvest and walk back. They turn around by themselves while they can still catch up with the beast. Whoever raises the pace while people are down there risks that they are left behind. Walking slower or stopping saves them. The **horn** calls everybody back at once.
 
-Am Weg lagern außerdem **Reisende**. Sie steigen zu, wenn es freie Schlafplätze gibt. So wächst die Stadt.
+**Travelers** also camp by the road. They come aboard if there are free beds. That is how the town grows.
 
-## Landschaften
+## Lands
 
-**Vor uns sind schon andere gegangen** (Entscheidung vom 25.12.2026). Jede Landschaft ist das Grab einer Stadt wie unserer. Jede starb an einem Fehler, und genau den verbietet ihre Regel. Der Satz, der beim Betreten groß im Himmel steht, ist darum Geschichte und Spielanleitung zugleich.
+**Others have gone before us** (decision of 25 December 2026). Every land is the grave of a town like ours. Each one died of a mistake, and its rule forbids exactly that. The sentence that stands large in the sky when you enter is therefore story and instructions at once.
 
-| Landschaft | Im Himmel steht | Was sie verlangt |
+| Land | In the sky it says | What it demands |
 | --- | --- | --- |
-| Weideland | They thought there was time. | nichts, außer nicht zu trödeln: Holz, Beeren, Gras |
-| Felsenhöhen | They took the short way. | Kraft: kurz, steil, kein Gras, Trolle |
-| Ruinen | They were too loud. | leise sein. Wer hämmert, trommelt oder eilt, weckt eine ganze Stadt, und dagegen hilft Stillstehen besser als Kämpfen |
-| Wüste | They rested in the wrong place. | Schatten finden und wissen, wer schon darin liegt. Am Tag tötet die Sonne auch die Feinde, nachts gibt es keine Rast |
-| Pilzwald | They were happy here. | die eigenen Dächer sauber halten und am Waldrand jeden festhalten, der bleiben will. Es ist die einzige Landschaft, in der Stehenbleiben am Ende der Fehler ist |
-| Flaches Meer | They kept everything. | loslassen können: Jede Tiefe lässt nur so viel durch, wie wir wiegen dürfen. Und nichts Kostbares zu hoch bauen |
+| Meadowlands | They thought there was time. | nothing, except not to dawdle: wood, berries, grass |
+| High Fells | They took the short way. | strength: short, steep, no grass, trolls |
+| Ruins | They were too loud. | being quiet. Whoever hammers, drums or hurries wakes a whole city, and against that standing still helps more than fighting |
+| Desert | They rested in the wrong place. | finding shade and knowing who already lies in it. By day the sun kills the foes too, at night there is no rest |
+| Mushroom wood | They were happy here. | keeping your own roofs clean, and at the edge of the wood holding on to everybody who wants to stay. It is the only land where stopping is the mistake in the end |
+| Shallow sea | They kept everything. | being able to let go: every deep lets through only as much as we are allowed to weigh. And building nothing precious too high |
 
-- Jede der vier neuen dreht ein System um, das man schon kennt, und hat genau **eine** eigene Zahl, immer am selben Platz unter dem Wegband.
-- An der Gabelung steht der Kniff, gerechnet mit der eigenen Stadt. Angeboten werden zwei verschiedene Landschaften, nie die, durch die man gerade geht, und drei Wegstücke hintereinander sind immer drei verschiedene.
-- Die ersten 400 Einheiten geschieht nichts Böses, man soll schauen dürfen. Nur eine Uhr verlangt zur selben Zeit etwas.
+- Each of the four new ones turns a system you already know on its head, and has exactly **one** number of its own, always in the same place below the belt.
+- The fork shows the catch, reckoned with your own town. Two different lands are on offer, never the one you are walking through, and three stretches in a row are always three different ones.
+- For the first 400 units nothing bad happens, you are meant to be able to look. Only one clock at a time demands something.
 
-Dazu kommen Tag und Nacht, Wetter, das graue Fieber und 34 Begegnungen am Weg. Einzelheiten: [gefahren.md](gefahren.md) und [simulation.md](simulation.md).
+On top of that come day and night, weather, the Gray Fever and 34 encounters on the road. Details: [gefahren.md](gefahren.md) and [simulation.md](simulation.md).
 
-### Weideland und Felsenhöhen
+### Meadowlands and High Fells
 
-- **Weideland:** Beeren, Haine, gutes Gras. Flach, aber der längere Weg. Kaum Stein.
-- **Felsenhöhen:** Stein und Kräuter, wenig Essen, kein Gras. Steil und anstrengend, dafür kürzer, und Trolle werfen mit Felsen.
+- **Meadowlands:** Berries, groves, good grass. Flat, but the longer way. Hardly any stone.
+- **High Fells:** Stone and herbs, little food, no grass. Steep and tiring, but shorter, and trolls throw rocks.
 
-### The Fallen City (Ruinen): „They were too loud.“
+### The Fallen City (ruins): “They were too loud.”
 
-Die Stadt der Vorfahren ist nicht leer, sie schläft, und jeder Laut von uns weckt sie ein Stück: Hufe, Hammer, Trommel, Horn. Kein Angriff wird angesagt, der eigene Lärm löst ihn aus. Rast ist hier Stille, und „Hold on!“ heißt Luft anhalten.
+The city of the ancestors is not empty, it is asleep, and every sound of ours wakes it a little: hooves, hammer, drum, horn. No attack is announced, our own noise sets it off. Rest here means silence, and “Hold on!” means holding your breath.
 
-- **The Hushed** sind blind und gehen dem Lärm nach. Man besiegt sie, indem man nicht kämpft: stehen bleiben, festhalten, bis sie uns verlieren und sich wieder hinlegen. Wer stark genug ist, darf laut sein und kämpfen, bis niemand mehr da ist, den man wecken könnte.
-- **The Ringer**, der letzte Nachtwächter, läutet, wenn wir zu laut kommen. Er schlägt nie zu. Das eigene Horn ist das alte Zeichen der Ablösung.
-- Gibt Stein, Balken und immer Menschen. Nimmt Zeit oder Blut. Die Stadt dafür ist fertig gebaut, flach und ohne Trommel.
+- **The Hushed** are blind and follow the noise. You beat them by not fighting: stand still, hold on, until they lose us and lie down again. Whoever is strong enough may be loud and fight until there is nobody left to wake.
+- **The Ringer**, the last night watchman, rings when we come too loud. He never strikes. Our own horn is the old signal that the watch is relieved.
+- Gives stone, beams and always people. Takes time or blood. The town for it is done building, flat and without a drum.
 
-### The Dune Sea (Wüste): „They rested in the wrong place.“
+### The Dune Sea (desert): “They rested in the wrong place.”
 
-Am Tag ist die Sonne der Feind. Jeder Schritt macht das Tier heißer, bis es sich hinlegt, wo es gerade steht. Kühl ist es nur unter drei alten Gerippen, und unter zweien liegt schon jemand.
+By day the sun is the enemy. Every step makes the beast hotter, until it lies down wherever it happens to be. It is cool only under three old skeletons, and under two of them somebody is lying already.
 
-- **The Dry** haben dort gerastet und sind einen Tag zu lange geblieben. Rasten wir neben ihnen, stehen sie auf, klettern herauf und trinken das Lager leer. Man besiegt sie, indem man weitergeht: Im Licht zerfallen sie zu Staub.
-- Drei Wege führen hindurch: eilig von Schatten zu Schatten, ruhig mit Rast und Kampf, oder nachts, wenn der Weg leicht ist und niemand rasten darf.
-- Gibt Stein und Wracks. Nimmt Kraft. Die Stadt dafür hat ein ausgeruhtes Tier und genug Wachen für eine Rast.
+- **The Dry** rested there and stayed one day too long. If we rest beside them, they get up, climb aboard and drink the stores dry. You beat them by walking on: in the light they crumble to dust.
+- Three ways lead through: hurrying from shade to shade, calmly with rest and fighting, or at night, when the walking is easy and nobody may rest.
+- Gives stone and wrecks. Takes strength. The town for it has a rested beast and enough guards for a rest.
 
-### The Sporewood (Pilzwald): „They were happy here.“
+### The Sporewood (mushroom wood): “They were happy here.”
 
-Hier tut nichts weh. Auf unseren eigenen Dächern wachsen Kappen. Rechtzeitig geschnitten sind sie eine Mahlzeit, sonst platzen sie, und wer das einatmet, ist glücklich: Er arbeitet schneller, isst nicht, schläft nicht und kämpft nicht. Am Waldrand will er bleiben.
+Nothing hurts here. Caps grow on our own roofs. Cut in time they are a meal, otherwise they burst, and whoever breathes that in is happy: they work faster, do not eat, do not sleep and do not fight. At the edge of the wood they want to stay.
 
-- Dort hält jeder Gesunde einen fest, der blüht, und das Tier muss weitergehen. Es ist die einzige Landschaft, in der Stehenbleiben am Ende der Fehler ist.
-- **The Hosts** waren glücklich und sind geblieben. Sie setzen sich neben jemanden und legen den Arm um ihn. Niemand läuft vor ihnen weg.
-- Gibt Nahrung und Kräuter. Nimmt Leute. Die Stadt dafür hat freie Hände und wenige Dächer.
+- There every healthy person holds on to one who is in bloom, and the beast has to walk on. It is the only land where stopping is the mistake in the end.
+- **The Hosts** were happy and stayed. They sit down beside somebody and put an arm around them. Nobody runs away from them.
+- Gives food and herbs. Takes people. The town for it has free hands and few roofs.
 
-### The Shallow Sea (flaches Meer): „They kept everything.“
+### The Shallow Sea: “They kept everything.”
 
-Das Tier watet, und in zwei Tiefen schwimmt es. Vor jeder steht ein Pfahl mit einem roten Ring: So viel dürfen wir wiegen. Was darüber liegt, holen sich drei Wellen, samt den Leuten, die im Weg stehen und dann um ihr Leben schwimmen.
+The beast wades, and in two deeps it swims. Before each stands a post with a red ring: that is how much we may weigh. Whatever is above that, three waves take, together with the people who are in the way and then swim for their lives.
 
-- Drei Wege führen hindurch: etwas über Bord werfen, auf die Ebbe warten, während der Frost aufholt, oder alles auf die Hochdecks stellen.
-- **The Herons** gehen auf Stelzen neben uns her und angeln mit langen Haken nach dem, was hoch steht. Ganz sicher ist es also auch dort nicht.
-- Gibt Fisch und Treibgut. Nimmt, was wir zu viel haben. Die Stadt dafür ist leicht.
+- Three ways lead through: throwing something overboard, waiting for the ebb while the Frost catches up, or putting everything on the High Decks.
+- **The Herons** walk beside us on stilts and fish with long hooks for whatever stands high. So it is not entirely safe there either.
+- Gives fish and flotsam. Takes what we have too much of. The town for it is light.
 
-## Bewohner
+## Residents
 
-Jeder hat Namen, Hunger, Müdigkeit und Stimmung. Sie gehen essen, schlafen in ihrer Hütte, arbeiten, tragen Lasten und sitzen am Feuer. Berufe: Sammler, Gärtner, Koch, Pfleger, Trommler, Späher, Wachen und Schützen. Wer keinen Beruf hat, baut und repariert. Hunger, Obdachlosigkeit, Kälte und Verluste drücken die Stimmung. Wer keine Hoffnung mehr hat, geht.
+Everybody has a name, hunger, tiredness and spirits. They go to eat, sleep in their hut, work, carry loads and sit by the fire. Jobs: gatherer, gardener, cook, keeper, drummer, scout, guards and archers. Whoever has no job builds and repairs. Hunger, homelessness, cold and losses weigh on their spirits. Whoever has no hope left goes.
 
-## Gebäude
+## Buildings
 
-| Gebäude | Wirkung |
+| Building | Effect |
 | --- | --- |
-| Feuerstelle | Mittelpunkt, kleines Lager, Essen, Geselligkeit. Steht von Anfang an |
-| Zelt | 2 Schlafplätze, leicht und billig |
-| Haus | 5 Schlafplätze, schwer, braucht Stein |
-| Lager | mehr Vorrat, wird mit jedem Sack schwerer |
-| Seilaufzug | 3 Sammler steigen hier hinab. Vorn sind sie früher dran, hinten länger |
-| Moosgarten | liefert langsam, aber überall Nahrung |
-| Küche | Mahlzeiten sättigen länger und heben die Stimmung |
-| Pflegerhütte | Pfleger füttern, heilen und beruhigen das Tier |
-| Trommelturm | Der Takt schont die Kraft, Eile ärgert weniger |
-| Ausguck | zeigt Fundstellen und Gabelungen früher und genauer |
-| Hochdeck | zweite Ebene |
+| Hearth | center, small store, food, company. Stands from the start |
+| Tent | 2 beds, light and cheap |
+| House | 5 beds, heavy, needs stone |
+| Storehouse | more storage, gets heavier with every sack |
+| Rope Lift | 3 gatherers climb down here. At the front they get there earlier, at the back they have longer |
+| Moss Garden | gives food slowly, but everywhere |
+| Cookhouse | meals last longer and lift the spirits |
+| Keepers' Lodge | keepers feed, heal and calm the beast |
+| Drum Tower | the beat spares its strength, hurrying annoys it less |
+| Lookout | shows sites and forks earlier and more precisely |
+| High Deck | second level |
 
-Dazu kommen der Blutaltar ([Der rote Weg](#der-rote-weg)) und vier Gebäude zur Verteidigung: Wachhaus, Schützennest, Balliste und Pechkessel ([gefahren.md](gefahren.md)).
+On top of that come the Blood Altar ([The Red Way](#the-red-way)) and four buildings for defense: Guardhouse, Archers' Nest, Ballista and Pitch Kettle ([gefahren.md](gefahren.md)).
 
-### Ausbau
+### Improvements
 
-Entscheidung vom 26.12.2026: Ist der Rücken voll, liegt Holz herum und fehlen Betten, lässt sich ausbauen, was schon steht, jedes Gebäude einmal. Zelt zur Cabin, Haus zum Longhouse, Seilaufzug zur Windlass, Moosgarten zum Covered Garden, Hochdeck zum Braced Deck, Pflegerhütte zur Infirmary, Lager zum Tarred Store. Das gibt mehr Wirkung auf demselben Platz und kostet Holz, das im nächsten Straßenfeuer fehlt, und auf Dauer Gewicht. Wer ausbaut, solange das Tier leicht geht und der Frost fern ist, gewinnt. Wer es unter voller Last tut, verliert.
+Decision of 26 December 2026: when the back is full, wood lies around and beds are missing, what already stands can be improved, each building once. Tent to Cabin, House to Longhouse, Rope Lift to Windlass, Moss Garden to Covered Garden, High Deck to Braced Deck, Keepers' Lodge to Infirmary, Storehouse to Tarred Store. That gives more effect on the same ground and costs wood, which is then missing for the next road fire, and in the long run weight. Whoever improves while the beast walks light and the Frost is far wins. Whoever does it under a full load loses.
 
-**Jedes ausgebaute Gebäude trägt einen Namen**, den des letzten Toten, nach dem noch keines heißt: „Lowell’s Longhouse“. So bleiben die Toten in der Stadt, und wer das Haus verliert, verliert sie noch einmal.
+**Every improved building carries a name**, that of the latest of our dead after whom none is named yet: “Lowell’s Longhouse”. That way the dead stay in the town, and whoever loses the house loses them once more.
 
-## Ziel, Wertung und Niederlage
+## Goal, score and defeat
 
-- **Ziel:** die Sonnensenke erreichen. Bewertet werden Menschen, Zustand des Tiers, Stadt und Vorsprung vor dem Frost.
-- **Niederlage:** Der Koloss stirbt, oder niemand ist mehr da. Der Frost tötet nicht sofort, er zehrt an beiden.
+- **Goal:** reach the Sunvale. What is scored: people, the state of the beast, the town and the lead over the Frost.
+- **Defeat:** The colossus dies, or nobody is left. The Frost does not kill at once, it gnaws at both.
 
-## Damit es groß wirkt
+## So that it feels big
 
-- Weiter Blick: Der Koloss füllt die Hälfte der Bildbreite, darüber türmen sich Berge und Wolken.
-- Viel Tiefe: zwölf Ebenen mit deutlich verschiedenem Tempo. Wer mit A und D zurück- oder vorausschaut oder die Landschaft zieht, sieht, wie sich die Ebenen gegeneinander schieben.
-- Jeder Schritt hat Masse: Staub, Zittern, aufgescheuchte Vögel, Laub, das aus den Bäumen fällt.
-- Kamerafahrten an besonderen Stellen: Am Anfang gleitet der Blick aus den Wolken hinab zum Tier, am Ziel hebt er sich über das Tal. Jede lässt sich überspringen.
-- Am Horizont wandern andere Kolosse. Noch unerreichbar, aber da.
+- A wide view: the colossus fills half the width of the picture, above it mountains and clouds tower.
+- Lots of depth: twelve layers moving at clearly different speeds. Whoever looks back or ahead with A and D, or drags the landscape, sees the layers slide against each other.
+- Every step has mass: dust, trembling, startled birds, leaves falling from the trees.
+- Camera moves at special moments: at the start the view glides down from the clouds to the beast, at the goal it rises over the valley. Each can be skipped.
+- Other colossi wander on the horizon. Still out of reach, but there.
 
-## Damit es lebt
+## So that it lives
 
-- Der Koloss blinzelt, schnaubt, wackelt mit den Ohren, schaut Sammlern nach. Sein Gesicht zeigt die Laune.
-- Sein Gang läuft als Welle durch den Rücken, und die Stadt schaukelt mit. Jeder Tritt staubt.
-- Rauch, Fahnen, Laternen, Vögel, fallende Blätter, kleine Gespräche über den Köpfen.
-- Ereignisse nennen Menschen beim Namen.
+- The colossus blinks, snorts, wiggles its ears, watches the gatherers go. Its face shows its mood.
+- Its gait runs through the back as a wave, and the town rocks along. Every footfall raises dust.
+- Smoke, flags, lanterns, birds, falling leaves, little conversations above people's heads.
+- Events call people by name.
 
-## Was noch fehlt
+## What is still missing
 
-Andere Kolosse mit eigenen Städten, Ton und eine geführte Einführung. Was davon wann kommt und wo es andockt, steht in [etappen.md](etappen.md). Eine Kurzanleitung gibt es schon jetzt.
+Other colossi with towns of their own. For now that is only an idea, and where it would plug in is in [etappen.md](etappen.md). Sound, a guided first journey and a short guide are in the game.

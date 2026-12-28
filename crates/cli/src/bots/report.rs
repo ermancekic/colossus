@@ -31,37 +31,37 @@ pub fn mean(values: impl Iterator<Item = f64>) -> f64 {
     if count == 0 { 0.0 } else { sum / f64::from(count) }
 }
 
-/// With a German comma.
+/// With one decimal.
 pub fn number(value: f64) -> String {
-    format!("{value:.1}").replace('.', ",")
+    format!("{value:.1}")
 }
 
 fn cause(loss: Loss) -> &'static str {
     match loss {
-        Loss::Shaken => "abgeschüttelt",
-        Loss::LeftBehind => "zurückgelassen",
-        Loss::Starved => "verhungert",
-        Loss::Frozen => "erfroren",
-        Loss::GaveUp => "fortgegangen",
-        Loss::Fell => "gestürzt",
-        Loss::Offered => "geopfert",
-        Loss::Devoured => "verschlungen",
-        Loss::Torn => "Hunde",
-        Loss::Slain => "erschlagen",
-        Loss::Shot => "erschossen",
-        Loss::Crushed => "Felsbrocken",
-        Loss::Burnt => "verbrannt",
-        Loss::Pecked => "Krähen",
-        Loss::Swallowed => "Wurm",
-        Loss::Given => "ausgeliefert",
-        Loss::Turned => "Verrat",
-        Loss::Fever => "Fieber",
-        Loss::WentAlone => "allein gegangen",
-        Loss::Nursed => "im Siechenhaus geblieben",
-        Loss::CameInSpring => "kam im Frühjahr nach",
-        Loss::Stayed => "geblieben",
-        Loss::Drowned => "ertrunken",
-        Loss::Taken => "Reiher",
+        Loss::Shaken => "shaken off",
+        Loss::LeftBehind => "left behind",
+        Loss::Starved => "starved",
+        Loss::Frozen => "frozen",
+        Loss::GaveUp => "walked away",
+        Loss::Fell => "fell",
+        Loss::Offered => "given to the altar",
+        Loss::Devoured => "devoured",
+        Loss::Torn => "hounds",
+        Loss::Slain => "slain",
+        Loss::Shot => "shot",
+        Loss::Crushed => "boulders",
+        Loss::Burnt => "burnt",
+        Loss::Pecked => "crows",
+        Loss::Swallowed => "the Wyrm",
+        Loss::Given => "handed over",
+        Loss::Turned => "betrayed",
+        Loss::Fever => "fever",
+        Loss::WentAlone => "went alone",
+        Loss::Nursed => "stayed in the lazar house",
+        Loss::CameInSpring => "came in spring",
+        Loss::Stayed => "stayed behind",
+        Loss::Drowned => "drowned",
+        Loss::Taken => "herons",
     }
 }
 
@@ -112,17 +112,17 @@ pub fn write(games: usize, played: &Played) -> String {
 
 fn fill(text: &mut String, games: usize, played: &Played) -> std::fmt::Result {
     let Played { styles, decisions, travellers, manners, crossings, forks } = played;
-    writeln!(text, "# Bot-Bericht\n")?;
+    writeln!(text, "# Bot report\n")?;
     writeln!(
         text,
-        "Geschrieben von `cargo run --profile bots -p colossus-cli -- bots --games {games} --out docs/bot-bericht.md`. Nicht von Hand ändern. Jede Spielweise bekommt dieselben Welten. Die Spieler sehen nur, was die Oberfläche zeigt, schauen alle ein bis sieben Sekunden hin, übersehen manches und brauchen für jeden Klick einen Moment (`crates/cli/src/player`).\n"
+        "Written by `cargo run --profile bots -p colossus-cli -- bots --games {games} --out docs/bot-bericht.md`. Do not change it by hand. Every style of play gets the same worlds. The players see only what the interface shows, look at it every one to seven seconds, miss some of it, and need a moment for every click (`crates/cli/src/player`).\n"
     )?;
     says(text, styles, decisions)?;
     overview(text, styles)?;
     histogram(text, styles)?;
     losses(text, styles)?;
     single(text, decisions)?;
-    writeln!(text, "## Landschaften\n")?;
+    writeln!(text, "## Lands\n")?;
     lands::always(text, &decisions[0], travellers)?;
     lands::manners(text, manners)?;
     lands::crossings(text, crossings)?;
@@ -139,15 +139,15 @@ fn says(text: &mut String, styles: &[Group], decisions: &[Group]) -> std::fmt::R
     let mut ranks: Vec<&Group> = styles.iter().collect();
     ranks.sort_by_key(|group| std::cmp::Reverse(group.arrivals()));
     let list: Vec<String> = ranks.iter().map(|group| format!("{} {}", group.style.name(), group.arrivals())).collect();
-    writeln!(text, "## Was die Zahlen sagen\n")?;
-    writeln!(text, "Von 100 Partien kommen an: {}.", list.join(", "))?;
+    writeln!(text, "## What the numbers say\n")?;
+    writeln!(text, "Of 100 games, so many arrive: {}.", list.join(", "))?;
     let dead = |group: &Group| mean(group.stories.iter().map(|story| story.deaths.len() as f64));
     let habits = decisions.iter().skip(1);
     let (mildest, worst) = (habits.clone().max_by_key(|g| g.arrivals()), habits.min_by_key(|g| g.arrivals()));
     if let (Some(careful), Some(mildest), Some(worst)) = (decisions.first(), mildest, worst) {
         writeln!(
             text,
-            "Eine einzige schlechte Angewohnheit bringt den sorgfältigen Spieler von {} auf bis zu {} (»{}«). Am ehesten verzeiht das Spiel »{}«: {} kommen an, mit {} statt {} Toten.",
+            "A single bad habit takes the careful player from {} down to {} at worst (“{}”). The game forgives “{}” most easily: {} arrive, with {} dead instead of {}.",
             careful.arrivals(),
             worst.arrivals(),
             worst.style.name(),
@@ -162,21 +162,21 @@ fn says(text: &mut String, styles: &[Group], decisions: &[Group]) -> std::fmt::R
     let chain = quantile(lost.iter().map(|story| story.setbacks.len() as f64).collect(), 50);
     writeln!(
         text,
-        "Verlieren der sorgfältige Spieler oder der Neuling, dann zu {} % nach Minute 12 und nach im Mittel {} Rückschlägen, nicht durch einen einzigen Schlag.\n",
+        "When the careful player or the newcomer loses, {}% of the time it is after minute 12, and after {} setbacks in the median, not because of a single blow.\n",
         percent(late, lost.len()),
         chain,
     )
 }
 
 fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
-    writeln!(text, "## Spielweisen\n")?;
+    writeln!(text, "## Styles of play\n")?;
     writeln!(
         text,
-        "Anteile in Prozent, sonst Mediane. »Leute«, »Tote« und »Zustand« (Gesundheit des Tiers) gelten für angekommene Partien, in Klammern über alle. »Fast« zählt, wie oft der Zorn über 70 % stand und wieder verflog.\n"
+        "Shares in percent, everything else medians. “People”, “Dead” and “Health” (of the beast) are for the games that arrived, in brackets for all of them. “Near” counts how often its anger stood above 70% and passed again.\n"
     )?;
     writeln!(
         text,
-        "| Spielweise | Partien | Ankunft | rot | Tier tot | verlassen | Minuten | Leute | Tote | Zustand | Gebäude | Ausbau | Kämpfe | Schütteln + fast |"
+        "| Style | Games | Arrived | red | Beast dead | abandoned | Minutes | People | Dead | Health | Buildings | Improved | Fights | Shakes + near |"
     )?;
     writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")?;
     for group in styles {
@@ -201,7 +201,7 @@ fn overview(text: &mut String, styles: &[Group]) -> std::fmt::Result {
             both(|story| story.deaths.len() as f64),
             match arrived.len() {
                 0 => "–".into(),
-                _ => format!("{:.0} %", middle(|story| f64::from(story.health) / 10.0)),
+                _ => format!("{:.0}%", middle(|story| f64::from(story.health) / 10.0)),
             },
             group.middle(|story| f64::from(story.buildings)),
             number(mean(group.stories.iter().map(|story| story.improved.len() as f64))),
@@ -228,8 +228,8 @@ fn bars(stories: &[&Story]) -> String {
 }
 
 fn histogram(text: &mut String, styles: &[Group]) -> std::fmt::Result {
-    writeln!(text, "## Wann Partien enden\n")?;
-    writeln!(text, "Je Säule {BAR} Minuten, obere Zeile Ankunft, untere Zeile Niederlage.\n\n```")?;
+    writeln!(text, "## When games end\n")?;
+    writeln!(text, "{BAR} minutes per bar, the upper line arrivals, the lower line defeats.\n\n```")?;
     let scale: String = (0..BARS as u32).map(|bar| format!("{:>2} ", bar * BAR)).collect();
     writeln!(text, "{:<15}{}", "Minute", scale.trim_end())?;
     for group in styles {
@@ -241,9 +241,9 @@ fn histogram(text: &mut String, styles: &[Group]) -> std::fmt::Result {
 }
 
 fn losses(text: &mut String, styles: &[Group]) -> std::fmt::Result {
-    writeln!(text, "## Woran Menschen sterben\n")?;
-    writeln!(text, "Verluste je Partie und ihre häufigsten Gründe.\n")?;
-    writeln!(text, "| Spielweise | je Partie | Gründe |\n| --- | --- | --- |")?;
+    writeln!(text, "## What people die of\n")?;
+    writeln!(text, "Losses per game and their most frequent causes.\n")?;
+    writeln!(text, "| Style | per game | Causes |\n| --- | --- | --- |")?;
     for group in styles {
         let deaths: Vec<Loss> = group.stories.iter().flat_map(|story| story.deaths.clone()).collect();
         let mut causes: Vec<(usize, Loss)> =
@@ -253,7 +253,7 @@ fn losses(text: &mut String, styles: &[Group]) -> std::fmt::Result {
             .iter()
             .take(5)
             .filter(|(count, _)| *count > 0)
-            .map(|(count, loss)| format!("{} {} %", cause(*loss), percent(*count, deaths.len())))
+            .map(|(count, loss)| format!("{} {}%", cause(*loss), percent(*count, deaths.len())))
             .collect();
         writeln!(
             text,
@@ -267,19 +267,15 @@ fn losses(text: &mut String, styles: &[Group]) -> std::fmt::Result {
 }
 
 fn single(text: &mut String, decisions: &[Group]) -> std::fmt::Result {
-    writeln!(text, "## Einzelne Entscheidungen\n")?;
-    writeln!(
-        text,
-        "Der sorgfältige Spieler mit genau einer geänderten Gewohnheit, in denselben {} Welten.\n",
-        decisions[0].size()
-    )?;
-    writeln!(text, "| Er … | Ankunft | Minuten | Leute | Tote | Zustand | Schütteln |")?;
+    writeln!(text, "## Single decisions\n")?;
+    writeln!(text, "The careful player with exactly one habit changed, in the same {} worlds.\n", decisions[0].size())?;
+    writeln!(text, "| This player … | Arrived | Minutes | People | Dead | Health | Shakes |")?;
     writeln!(text, "| --- | --- | --- | --- | --- | --- | --- |")?;
     for (index, group) in decisions.iter().enumerate() {
         writeln!(
             text,
-            "| {} | {} % | {} | {} | {} | {:.0} % | {} |",
-            if index == 0 { "ändert nichts" } else { group.style.name() },
+            "| {} | {}% | {} | {} | {} | {:.0}% | {} |",
+            if index == 0 { "changes nothing" } else { group.style.name() },
             group.arrivals(),
             number(group.middle(Story::minutes)),
             number(mean(group.stories.iter().map(|story| f64::from(story.people)))),
@@ -299,16 +295,16 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
     let longest: Vec<f64> =
         planned.iter().map(|story| f64::from(story.longest_dull) / f64::from(TICKS_PER_SECOND)).collect();
     let early = all.iter().filter(|story| story.early > 0).count();
-    writeln!(text, "## Spannung\n")?;
+    writeln!(text, "## Tension\n")?;
     writeln!(
         text,
-        "- **Leerlauf** bei sorgfältigem Spieler und Neuling: Länger als 40 Sekunden passiert nichts, was man entscheiden oder ansehen müsste, {} Mal in zehn Minuten. Die längste Lücke einer Partie dauert im Mittel {:.0} Sekunden. Fundstellen, die alle 15 Sekunden kommen, sind dabei nicht mitgezählt.",
+        "- **Idle time** of the careful player and the newcomer: {} times in ten minutes nothing happens for longer than 40 seconds that one would have to decide or look at. The longest gap of a game lasts {:.0} seconds in the median. Sites, which come every 15 seconds, are not counted.",
         number(f64::from(dull) * 10.0 / minutes.max(1.0)),
         quantile(longest, 50),
     )?;
     writeln!(
         text,
-        "- **Die ersten drei Minuten:** In {} von {} Partien verliert man dort jemanden, Opfer am Blutaltar nicht mitgezählt.",
+        "- **The first three minutes:** In {} of {} games somebody is lost there, not counting lives given at the Blood Altar.",
         early,
         all.len()
     )?;
@@ -324,19 +320,19 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
             let blow = blows(index);
             let per_game = f64::from(blow.struck) / all.len().max(1) as f64;
             format!(
-                "{} {} je Partie ({} % treffen)",
+                "{} {} per game ({}% hit)",
                 names[index],
                 number(per_game),
                 percent(blow.hit as usize, blow.struck as usize)
             )
         })
         .collect();
-    writeln!(text, "- **Schläge des Tiers:** {}.", told.join(", "))?;
+    writeln!(text, "- **Blows of the beast:** {}.", told.join(", "))?;
     let pitch = |value: fn(&Story) -> u32| all.iter().map(|story| value(story)).sum::<u32>();
     let (needed, poured) = (pitch(|story| story.pitch.needed), pitch(|story| story.pitch.poured));
     writeln!(
         text,
-        "- **Der Pechkessel:** In {} Angriffen klettert jemand hoch, während ein besetzter Kessel steht. In {} % davon wird gegossen und trifft im Mittel {} Kletterer.",
+        "- **The pitch kettle:** In {} attacks somebody climbs up while a manned kettle stands there. In {}% of them it is poured, and it hits {} climbers on average.",
         needed,
         percent(poured as usize, needed as usize),
         number(f64::from(pitch(|story| story.pitch.burnt)) / f64::from(poured.max(1))),
@@ -345,17 +341,17 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
         let mean = mean(group.stories.iter().map(|story| f64::from(story.fires)));
         format!("{} {}", group.style.name(), number(mean))
     });
-    writeln!(text, "- **Die brennende Straße**, Feuer je Partie: {}.", Vec::from_iter(fires).join(", "))?;
+    writeln!(text, "- **The burning road**, fires per game: {}.", Vec::from_iter(fires).join(", "))?;
     if let Some(red) = styles.iter().find(|group| group.style.name() == RED.name) {
         let stage = |index: usize| {
             let legs: Vec<f64> =
                 red.stories.iter().filter_map(|story| story.stages[index]).map(|leg| f64::from(leg + 1)).collect();
             let reached = legs.len();
-            format!("{} ({reached} von {})", quantile(legs, 50), red.size())
+            format!("{} ({reached} of {})", quantile(legs, 50), red.size())
         };
         writeln!(
             text,
-            "- **Der rote Weg:** Stained wird das Tier im Mittel auf Wegstück {}, Crimson auf Wegstück {}, zum Red Colossus auf Wegstück {}.",
+            "- **The Red Way:** In the median the beast is Stained on stretch {}, Crimson on stretch {}, and the Red Colossus on stretch {}.",
             stage(0),
             stage(1),
             stage(2),
@@ -366,23 +362,23 @@ fn tension(text: &mut String, styles: &[Group]) -> std::fmt::Result {
     let seen = arrived.iter().filter(|story| story.wyrm).count();
     writeln!(
         text,
-        "- **Der Wurm** kommt in {met} von {} Partien, und auf {} von 100 Reisen, die das Tal erreichen.\n",
+        "- **The Wyrm** comes in {met} of {} games, and on {} of 100 journeys that reach the valley.\n",
         all.len(),
         100 * seen / arrived.len().max(1),
     )
 }
 
 fn second(text: &mut String, styles: &[Group]) -> std::fmt::Result {
-    writeln!(text, "## Die zweite Reise\n")?;
+    writeln!(text, "## The second journey\n")?;
     let told: Vec<String> = styles
         .iter()
         .filter_map(|group| {
             let tries: Vec<&Story> = group.stories.iter().filter_map(|story| story.second.as_deref()).collect();
             let won = tries.iter().filter(|story| story.arrived()).count();
-            (tries.len() >= 5).then(|| format!("{} {} von {}", group.style.name(), won, tries.len()))
+            (tries.len() >= 5).then(|| format!("{} {} of {}", group.style.name(), won, tries.len()))
         })
         .collect();
-    writeln!(text, "Wer angekommen ist, zieht mit derselben Stadt weiter. Es schaffen: {}.\n", told.join(", "))
+    writeln!(text, "Whoever has arrived travels on with the same town. So many make it again: {}.\n", told.join(", "))
 }
 
 fn coverage(text: &mut String, played: &Played) -> std::fmt::Result {
@@ -394,13 +390,13 @@ fn coverage(text: &mut String, played: &Played) -> std::fmt::Result {
             seen.add(&second.seen);
         }
     }
-    writeln!(text, "## Was vorgekommen ist\n")?;
+    writeln!(text, "## What came up\n")?;
     let parts: Vec<String> = seen
         .missing()
         .into_iter()
         .map(|(name, all, missing)| match missing.len() {
-            0 => format!("alle {all} {name}"),
-            count => format!("{} von {all} {name} (nie: {})", all - count, missing.join(", ")),
+            0 => format!("all {all} {name}"),
+            count => format!("{} of {all} {name} (never: {})", all - count, missing.join(", ")),
         })
         .collect();
     writeln!(text, "{}.", parts.join(", "))

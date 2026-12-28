@@ -1,158 +1,175 @@
-# Etappen
+# Stages
 
-Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wird, steht in [mitarbeit.md](mitarbeit.md). Wer weiterbaut, liest zuerst beide.
+What is built, what is still to come and where it plugs into the code. How work is done here is in [mitarbeit.md](mitarbeit.md). Whoever builds on this reads both first.
 
-| Etappe | Inhalt, wie vom Auftraggeber festgelegt | Stand |
+| Stage | Content, as set by the owner | State |
 | --- | --- | --- |
-| 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
-| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | **fertig** seit 28.12.2026 |
-| 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | **nur eine Idee**, wird vorerst nicht gebaut |
-| 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | **in Arbeit** seit 28.12.2026 |
+| 1 Playable core | one colossus, two lands, about ten buildings, four resources, weight and balance, needs of the beast, residents with jobs, a first goal, defeat, saving and loading | **done** since 25 December 2026 |
+| 2 Full world | desert, mushroom wood, ruins and shallow sea, plus weather, day and night, illnesses, events and improvements | **done** since 28 December 2026 |
+| 3 Other colossi | colossi with AI towns: trade, boarding, fighting | **only an idea**, not being built for now |
+| 4 Polish | introduction to the game, sound, balancing through bot games | **done** since 28 December 2026 |
 
-**Festgelegt sind nur die Inhalte in dieser Tabelle und die Regeln in [mitarbeit.md](mitarbeit.md).** Alles Weitere auf dieser Seite sind Beobachtungen und Vorschläge der bisherigen Agenten und darf anders gelöst werden.
+**Only the content in this table and the rules in [mitarbeit.md](mitarbeit.md) are fixed.** Everything else on this page is observations and suggestions of the agents so far and may be solved differently.
 
-**Darf ich anfangen?** Nach jeder Etappe wird angehalten, damit der Auftraggeber spielen und Rückmeldung geben kann. So hat er es für Etappe 1 und für Etappe 2 festgelegt. Der Halt gilt, bis er sagt, dass es weitergeht. Wer von ihm den Auftrag für eine Etappe bekommt, hat diese Zusage und fängt an. Am 28.12.2026 hat er entschieden: Etappe 3 bleibt als Idee stehen, Etappe 4 wird gebaut. Seine Rückmeldung kommt in den nächsten Abschnitt und wird vor allem anderen erledigt.
+**May I start?** After every stage work stops, so that the owner can play and give feedback. That is how they set it for stage 1 and for stage 2. The stop holds until they say to carry on. Whoever gets the request for a stage from them has this go-ahead and starts. On 28 December 2026 they decided: stage 3 stays as an idea, stage 4 gets built. It is done, and since then the stop holds again. Their feedback goes into the next section and is dealt with before everything else.
 
-## Rückmeldung des Auftraggebers
+## Feedback from the owner
 
-Noch keine.
+None yet.
 
-## Was schon da ist
+## What is there already
 
-**Aus Etappe 1**, mehr als der ursprüngliche Kern, weil unterwegs Wünsche dazukamen: der rote Weg mit Blutaltar und drei Stufen, acht Arten von Angreifern samt Wurm, vier Schläge des Tiers, Verteidigung, Feuer, Wunden, Begräbnisse, das Buch der Namen, 16 Begegnungen, „Burn the road“, Weiterziehen nach der Ankunft.
+**From stage 1**, more than the original core, because wishes were added along the way: the red way with the Blood Altar and three levels, eight kinds of attackers including the Wyrm, four blows of the beast, defense, fire, wounds, burials, the Book of Names, 16 encounters, “Burn the road”, moving on after the arrival.
 
-**Aus Etappe 2:**
+**From stage 2:**
 
-- vier Landschaften, jede mit eigener Regel, eigenen Gegnern und eigenen Begegnungen: Ruinen, Wüste, Pilzwald, flaches Meer. Eine Gabelung bietet zwei von sechs an und rechnet vor, was jede von unserer Stadt verlangt.
-- Tag und Nacht, vier Arten Wetter und der Abendkreis am Feuer.
-- das graue Fieber, vier Arten zu helfen, und jede kostet etwas anderes.
-- sieben Ausbaustufen. Jedes ausgebaute Haus heißt nach einem Toten.
-- 18 neue Begegnungen (jetzt 34) und sechs neue Gegner (jetzt 14).
+- four lands, each with a rule of its own, foes of its own and encounters of its own: ruins, desert, mushroom wood, shallow sea. A fork offers two of six and works out what each one demands of our town.
+- day and night, four kinds of weather and the evening circle by the fire.
+- the Gray Fever, four ways to help, and each costs something different.
+- seven improvements. Every improved house is named after one of the dead.
+- 18 new encounters (now 34) and six new foes (now 14).
 
-Einzelheiten: [spielkonzept.md](spielkonzept.md), [gefahren.md](gefahren.md), [simulation.md](simulation.md).
+**From stage 4:**
 
-Offen geblieben:
+- a guided first journey: eight first steps with a golden arrow, plus hints at the right moment. Whoever places a guard sees hooks where attackers like to climb up.
+- sound and music: 202 recordings, 23 of them music, three sliders and the N key for silence.
+- balancing: a thousand games with eleven styles of play and two test players, a newcomer and an experienced strategist. What they found and what changed is below at [Stage 4](#stage-4-polish).
 
-- Noch kein Mensch hat eine ganze Reise gespielt, nur Testagenten und Bots. Für die Testagenten stand die Zeit beim Nachdenken still, Kämpfe sind in Wirklichkeit also hektischer.
-- Die Bildrate auf dem Laptop des Auftraggebers ist nicht gemessen. Auf seinem PC (RTX 5070, ohne sichtbares Fenster) laufen alle 16 Szenen mit mehr als 140 Bildern je Sekunde. Am Laptop: andere Programme schließen, `npm run measure -- --headed`, der Bildschirm muss an sein.
-- Gespielt und geprüft in Chrome. In Firefox laden die neuen Landschaften und liefen einige Minuten ohne Fehler, eine ganze Reise hat dort niemand gespielt. Safari ist nie geprüft worden.
-- Der Pflegerin fehlt ein Tuch vor dem Mund, solange das Fieber umgeht. Das wären sechs neue Bögen, eine Tracht mit drei Gesichtern.
-- Die Tiefe im Meer sieht von Weitem noch wie ein Hügel aus Wasser aus.
+Details: [spielkonzept.md](spielkonzept.md), [gefahren.md](gefahren.md), [simulation.md](simulation.md), [oberflaeche.md](oberflaeche.md), [ton.md](ton.md).
 
-## Die Welt erweitern
+Left open:
 
-So geht es am schnellsten, wenn noch eine Landschaft, ein Wetter, eine Krankheit, eine Begegnung oder eine Ausbaustufe dazukommen soll. Richtwert, damit es nicht ausufert: je Landschaft drei bis vier eigene Begegnungen und ein bis zwei eigene Gegner. Eine Reise bleibt bei acht Wegstücken und knapp einer halben Stunde. Lieber weniger, das trägt, als mehr, das sich gleich anfühlt.
+- No human has played a whole journey yet, only test agents and bots. For the test agents time stood still while they were thinking, so in reality fights are more hectic.
+- No human has listened yet. A model that can hear judged the sound and the mix (“ready to play”), that does not replace taste.
+- The frame rate on the owner's laptop has not been measured. On their PC (RTX 5070, without a visible window) all 16 scenes run at more than 140 frames per second. On the laptop: close other programs, `npm run measure -- --headed`, the screen has to be on.
+- Played and checked in Chrome. In Firefox the title, all six lands, a battle and the Wyrm ran with sound and without errors, 15 seconds each. Nobody has played a whole journey there. Safari has never been checked.
+- The keeper has no cloth over the mouth yet while the fever goes around. That would be six new sheets, one costume with three faces.
+- From afar the deep in the sea still looks like a hill of water.
 
-### Landschaften
+## Extending the world
 
-Jede soll sich anders **spielen**, nicht nur anders aussehen. Bewährt hat sich: Sie dreht ein System um, das man schon kennt, hat genau eine eigene Zahl, und ihr Rat steht immer an derselben Stelle.
+This is the fastest way if another land, weather, illness, encounter or improvement is to be added. A rule of thumb so that it does not get out of hand: per land three to four encounters of its own and one to two foes of its own. A journey stays at eight stretches and just under half an hour. Rather less that holds up than more that feels the same.
 
-- Wasser als fünfter Rohstoff ist teuer: `Goods` ist ein Feld mit vier Zahlen, ein fünfter zieht sich durch Regeln, Spielstand, Bots und Oberfläche. Durst und Tiefe gehen auch ohne.
-- Achtung: Auf den ersten beiden Wegstücken erzwingt `route.rs` Holz (`WOOD_AT_FIRST`, `WOOD_WITHIN`). Eine Landschaft ohne Holz darf dort nicht vorkommen, sie bekommt `early: false`. Aber zwei neben den Meadowlands müssen `early` sein, sonst schlägt ein Test an.
+### Lands
 
-Wo eine neue andockt:
+Each one should **play** differently, not only look different. What has proven itself: it turns a system you already know on its head, has exactly one number of its own, and its advice is always in the same place.
 
-| Bereich | Stellen |
+- Water as a fifth resource is expensive: `Goods` is an array of four numbers, a fifth one runs through rules, save, bots and interface. Thirst and depth work without it, too.
+- Careful: on the first two stretches `route.rs` forces wood (`WOOD_AT_FIRST`, `WOOD_WITHIN`). A land without wood must not come up there, it gets `early: false`. But two besides the Meadowlands have to be `early`, otherwise a test complains.
+
+Where a new one plugs in:
+
+| Area | Places |
 | --- | --- |
-| Regeln | `Biome` in `crates/sim/src/api.rs`, hinten anhängen · eine Zeile in `LANDS` in `tuning/lands.rs`: Länge, Steigung, Reichtum und die Fundstelle je Gut, Abstand, Lager, Gras, `early`, Angreifer. Gabelungen, Rast, Kalb und Angriffe lesen nur sie, der Compiler verlangt jedes Feld · `OMENS` in `tuning/tales.rs`: vorhandene Begegnungen, die dort auch passen, und eigene. `ANYWHERE` gilt von selbst auch für die neue, für ein Land ohne trockenen Boden also ändern |
-| Eigene Regel | `Gauge` in `api.rs` und `gauge` in der Zeile von `LANDS` · eine Datei in `lands/` und eine in `tuning/`, ihr Gedächtnis in `Lands` (`lands/mod.rs`) · was sie zeigt, füllt `LandHud`, was sie an der Gabelung verlangt, `Catch` · ein neues Feld im Spielstand braucht eine neue Version |
-| Gegner und Fundstellen | Schritte in [simulation.md](simulation.md) (Angriffe, Fundstellen) |
-| Bots | `choose_route` in `crates/cli/src/player/beast.rs` und in `crates/sim/tests/pilot/mod.rs` kennen keinen Namen, sie wägen Zeit, Steigung, Gras, Ertrag und `Catch` ab · wie sie mit der Regel umgehen: eine Datei neben `hush.rs`, `shade.rs`, `bloom.rs` und `tide.rs` · der deutsche Name in `land_name` (`player/habits.rs`) · `LANDS` in `tests/support/trace.ts` |
-| Weltbild | ein Eintrag in `LANDS` in `web/src/world/land/lands.ts` |
-| Bilder | `land('<name>', …)` in `web/src/assets/manifest.ts`: elf Bilder und drei Wunder am Horizont · zwei Haine · ein Icon. Schritt für Schritt in [architektur.md](architektur.md), „Etwas dazustellen“ |
-| Texte | `lands` und `gauges` in `web/src/i18n/lands.ts`, der Compiler verlangt jeden Satz |
-| Pixelator | ein eigenes Projekt mit 32 Farben, Aufbau in [grafikstil.md](grafikstil.md) |
+| Rules | `Biome` in `crates/sim/src/api.rs`, append at the end · a line in `LANDS` in `tuning/lands.rs`: length, climb, richness and the site per good, spacing, camps, grass, `early`, attackers. Forks, rest, calf and attacks read only that, the compiler demands every field · `OMENS` in `tuning/tales.rs`: existing encounters that fit there too, and its own. `ANYWHERE` applies to the new one by itself, so change it for a land without dry ground |
+| Its own rule | `Gauge` in `api.rs` and `gauge` in the line of `LANDS` · a file in `lands/` and one in `tuning/`, its memory in `Lands` (`lands/mod.rs`) · what it shows is filled into `LandHud`, what it demands at the fork into `Catch` · a new field in the save needs a new version |
+| Foes and sites | steps in [simulation.md](simulation.md) (Attacks, Sites) |
+| Bots | `choose_route` in `crates/cli/src/player/beast.rs` and in `crates/sim/tests/pilot/mod.rs` know no names, they weigh time, climb, grass, yield and `Catch` · how they deal with the rule: a file next to `hush.rs`, `shade.rs`, `bloom.rs` and `tide.rs` · the name in `land_name` (`player/habits.rs`) · `LANDS` in `tests/support/trace.ts` |
+| World picture | an entry in `LANDS` in `web/src/world/land/lands.ts` |
+| Pictures | `land('<name>', …)` in `web/src/assets/manifest.ts`: eleven pictures and three wonders on the horizon · two groves · an icon. Step by step in [architektur.md](architektur.md), “Adding something” |
+| Texts | `lands` and `gauges` in `web/src/i18n/lands.ts`, the compiler demands every sentence |
+| Pixelator | a project of its own with 32 colors, layout in [grafikstil.md](grafikstil.md) |
 
-Einen Spielstand mitten in einer Landschaft liefert `colossus visit`, ob sie sich lohnt und anders spielt, sagt `colossus worth lands`, siehe [simulation.md](simulation.md) (Abstimmung).
+`colossus visit` delivers a save in the middle of a land, `colossus worth lands` says whether it pays off and plays differently, see [simulation.md](simulation.md) (Balancing).
 
-### Wetter
+### Weather
 
-Regeln und Häufigkeit stehen in `tuning/sky.rs`, das Bild entsteht im Code (`web/src/world/light`), nicht als Bild. Ein neues Wetter bekommt eine Zeile in `Weather` (`api.rs`) und in jeder Tabelle dort, seine Texte in `web/src/i18n/sky.ts`. Es sollte eine Entscheidung verlangen und sich vorher am Himmel und auf dem Wegband ankündigen. Nacht, Frost und Blutmond müssen auf einen Blick zu unterscheiden bleiben.
+Rules and frequency are in `tuning/sky.rs`, the look is made in code (`web/src/world/light`), not as a picture. A new weather gets a line in `Weather` (`api.rs`) and in every table there, its texts in `web/src/i18n/sky.ts`. It should demand a decision and announce itself beforehand in the sky and on the belt. Night, frost and blood moon have to stay distinguishable at a glance.
 
-### Krankheiten
+### Illnesses
 
-Eine weitere bekommt eine Zeile in `Ailment` (`api.rs`) und in `AILMENTS` (`tuning/illness.rs`). Ansteckung, Pflege und die Karte an der Tür gibt es schon.
+Another one gets a line in `Ailment` (`api.rs`) and in `AILMENTS` (`tuning/illness.rs`). Contagion, care and the card at the door exist already.
 
-### Begegnungen
+### Encounters
 
-Ton: ein Erzähler am Feuer, grimmig, warm, knapp. Eine neue braucht:
+Tone: a storyteller by the fire, grim, warm, terse. A new one needs:
 
-- `Encounter` und je Ausgang ein `Ending` in `api.rs`
-- in `tuning/tales.rs` eine Zeile in `OMENS` mit ihren Landschaften, eine Tabelle ihrer Antworten und einen Zweig in `choices()`; was keine Zahl ist, in `tales/mod.rs` oder `tales/legacy.rs`
-- Texte in `web/src/i18n/tales.ts`
-- den Namen in `ENCOUNTERS` im Manifest und die gemalte Szene `tales/<name>` (192×108)
-- etwas am Weg unter `wayside/` und in `web/src/world/war/tales.ts` einen Eintrag in `SCENERY` und je Ausgang einen in `REMAINS`
-- eine Zeile in [gefahren.md](gefahren.md)
+- `Encounter` and per outcome an `Ending` in `api.rs`
+- in `tuning/tales.rs` a line in `OMENS` with its lands, a table of its answers and a branch in `choices()`; whatever is not a number, in `tales/mod.rs` or `tales/legacy.rs`
+- texts in `web/src/i18n/tales.ts`
+- the name in `ENCOUNTERS` in the manifest and the painted scene `tales/<name>` (192×108)
+- something by the road under `wayside/`, and in `web/src/world/war/tales.ts` an entry in `SCENERY` and one per outcome in `REMAINS`
+- a line in [gefahren.md](gefahren.md)
 
-### Ausbaustufen
+### Improvements
 
-Sie lösen ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, und Holz wird Ballast. Eine weitere braucht eine Zeile in `IMPROVED` (`tuning/upgrades.rs`), ihre Wirkung dort, wo die des Grundgebäudes steht, einen Eintrag in `improved` (`web/src/i18n/en.ts`) und ein Bild auf derselben Leinwand mit denselben Marken (`improvedArt` im Manifest).
+They solve a known problem: from about minute 10 the back is full, and wood becomes ballast. Another one needs a line in `IMPROVED` (`tuning/upgrades.rs`), its effect where that of the base building is, an entry in `improved` (`web/src/i18n/en.ts`) and a picture on the same canvas with the same marks (`improvedArt` in the manifest).
 
-### Wünsche der Tester, die noch offen sind
+### Wishes of the testers that are still open
 
-- neue Arten von Wünschen des Tiers, etwa an einem Teich halten oder einen anderen Koloss ansehen
-- beim Weiterziehen eine Wahl aus drei Geschenken des Tals und eine fremdere Straße
+- new kinds of wishes of the beast, such as stopping at a pond or looking at another colossus
+- when moving on, a choice of three gifts of the valley and a more unfamiliar road
 
-## Etappe 3: Andere Kolosse (nur eine Idee)
+## Stage 3: Other colossi (only an idea)
 
-**Nicht bauen, solange der Auftraggeber es nicht sagt.** Er will die Idee behalten, aber vorerst keine zweite Stadt im Spiel.
+**Do not build as long as the owner does not say so.** They want to keep the idea, but for now no second town in the game.
 
-Kolosse mit KI-Städten, mit denen man handelt, die man entert oder gegen die man kämpft.
+Colossi with AI towns that you trade with, board or fight.
 
-Schon da: Riesen, die ab und zu am Horizont vorbeiziehen (`Giants` in `web/src/world/land/wonders.ts`, reine Zierde). Davon getrennt die Antwort auf das große Horn (`giants_answer` in `web/src/world/war/index.ts`): Der Boden bebt, unser Tier brüllt, die Riesen selbst tun nichts. Dazu ein toter Koloss mit leerer Stadt als Begegnung und auf der eigenen Seite Kletterer, Haken, Ketten, Ballisten und Brand.
+There already: giants that pass by on the horizon now and then (`Giants` in `web/src/world/land/wonders.ts`, pure ornament). Separate from that, the answer to the great horn (`giants_answer` in `web/src/world/war/index.ts`): the ground shakes, our beast roars, the giants themselves do nothing. On top of that a dead colossus with an empty town as an encounter, and on our own side climbers, hooks, chains, ballistas and fire.
 
-Vorschlag für den Aufbau:
+Suggested structure:
 
-- Die fremde Stadt benutzt dieselben Regeln wie die eigene, damit Schieflage und Zorn dort genauso gefährlich sind. Heute hält `Sim` genau ein Tier und eine Stadt. Das zu trennen ist der größte Umbau dieser Etappe und kommt zuerst.
-- Ein Treffen dauert zwei bis vier Minuten: Der andere kommt aus dem Dunst, man läuft nebeneinander, dann trennt sich der Weg wieder.
-- Drei Arten: **Handel** über Seile und Körbe, **Entern** mit den eigenen Leuten über Haken, **Kampf** mit Geschossen und Hörnern. Jede Stadt hat einen Charakter, und sie erinnert sich.
-- Andere Tierarten: Auf den Steinen des Tors zur Sunvale ist ein Zug von Kolossen gemalt, darunter ein Langhals und ein Mammut. Das kann die Vorlage sein.
-- Leistung im Blick behalten: Ein zweiter voller Rücken verdoppelt Leute und Gebäude im Bild.
+- The other town uses the same rules as our own, so that lean and anger are just as dangerous there. Today `Sim` holds exactly one beast and one town. Separating that is the biggest rebuild of this stage and comes first.
+- A meeting takes two to four minutes: the other one comes out of the haze, you walk side by side, then the ways part again.
+- Three kinds: **trade** over ropes and baskets, **boarding** with your own people over hooks, **fighting** with missiles and horns. Every town has a character, and it remembers.
+- Other kinds of beasts: on the stones of the gate to the Sunvale a procession of colossi is painted, among them a long-neck and a mammoth. That can be the model.
+- Keep an eye on performance: a second full back doubles the people and buildings in the picture.
 
-## Etappe 4: Feinschliff
+## Stage 4: Polish
 
-### Einführung ins Spiel
+### Introduction to the game
 
-Fertig. Acht erste Schritte (`web/src/ui/play/steps.ts`) begleiten die erste Reise, immer nur einer zugleich und mit einem Pfeil auf das, was zu drücken ist: sammeln, rasten, weitergehen, ein Zelt, das Tier kraulen, Reisende aufnehmen, eine Wache. Wer etwas von selbst tut, hat es gelernt, und wer den Weg kennt, schickt sie mit einem Klick fort. Dazu kommen Tipps, wenn es so weit ist (`Hints.tsx`), die Kurzanleitung (`Guide.tsx`) und Gründe an jeder Anzeige. Regeln dafür in [oberflaeche.md](oberflaeche.md).
+Done. Eight first steps (`web/src/ui/play/steps.ts`) accompany the first journey, only ever one at a time and with an arrow on what is to be pressed: gather, rest, walk on, a tent, scratch the beast, take travelers aboard, a guard. Whoever does something by themselves has learned it, and whoever knows the way sends them off with one click. Added to that are hints when the time has come (`Hints.tsx`), the short guide (`Guide.tsx`) and reasons on every display. The rules for this are in [oberflaeche.md](oberflaeche.md).
 
-Aus den Tests: Neulinge lernen am besten an der Vorschau beim Bauen und an den Zahlen auf den Schlägen, und sie übersehen, was nur in der Anleitung steht. Zwei Tests spielen Schüler, die nur tun, was die Karten sagen, einer sofort und einer mit viel Zeit.
+From the tests: newcomers learn best from the preview while building and from the numbers on the blows, and they miss what is only in the guide. Two tests play pupils who do only what the cards say, one at once and one taking plenty of time.
 
-### Sound und Musik
+### Sound and music
 
-Fertig: 202 Aufnahmen aus Codex, 23 davon Musik. Was wann klingt, wie laut es ist und wie man etwas ändert, steht in [ton.md](ton.md). Eigene Regler für Musik, Welt und Oberfläche, die Taste N macht alles still, und wer keinen Ton will, lädt auch keinen.
+Done: 202 recordings from Codex, 23 of them music. What sounds when, how loud it is and how to change something is in [ton.md](ton.md). Separate sliders for music, world and interface, the N key makes everything silent, and whoever wants no sound does not load any.
 
 ### Balancing
 
-Läuft schon mit und gehört zu jeder Etappe: elf Spielweisen, tausend Partien, Ziele in [simulation.md](simulation.md) (Abstimmung), Ergebnis in [bot-bericht.md](bot-bericht.md).
+Done, and it is part of every further change: eleven styles of play, a thousand games, targets in [simulation.md](simulation.md) (Balancing), result in [bot-bericht.md](bot-bericht.md).
 
-## Wann eine Etappe fertig ist
+What has changed because of it:
 
-Für Etappe 1 hat der Auftraggeber festgelegt:
+- **The finale takes place.** The last attack and the Wyrm were sometimes announced, and we were in the valley before they came. Now they start early enough.
+- **No more one best way with fire.** Every road fire of a journey costs more wood than the one before, and a house burns only as far and as long as its wood lasts.
+- **Stone weighs less,** and nine empty answers in five encounters are real decisions now.
+- **Storms** bring fewer gusts, which count for more in return.
+- **The advice is right:** a damaged house says why nobody repairs it, the card at the fork also names what speaks for the sea, and arrows no longer count as kicks of a hoof.
 
-- Ein einziger Befehl startet das Spiel und steht in der README.
-- Eine Partie trägt mindestens 20 Minuten, und gute wie schlechte Entscheidungen haben spürbare Folgen.
-- Ein automatischer Test zeigt, dass die Simulation nativ und in WebAssembly gleich läuft.
-- Bots haben 1.000 Partien ohne Absturz gespielt, und ein kurzer Bericht zeigt, wie und wann sie enden.
-- Eine voll bebaute Stadt läuft auf seinem Laptop bei 1920×1080 mit 60 Bildern pro Sekunde, gemessen.
-- Alle sichtbaren Grafiken stammen aus Pixelator, keine Platzhalter sind übrig.
-- Alles ist gepusht.
-- Am Ende erfährt er, wie er das Spiel startet, worauf er beim Spielen achten soll und was unfertig oder ungetestet ist.
+Small observations of the two that stayed open: at some borders up to eight messages stand on the left at once. “The Frost is close” often stays up for minutes in the last third. Two Moons and The Water Seller are easy to decide as long as the Frost is far. The strategist rarely needed stone.
 
-Für Etappe 2 hat er dieselbe Liste verlangt, und sie gilt vermutlich für jede weitere, zusammen mit ihren Inhalten aus der Tabelle ganz oben. Dazu gehören seit Etappe 2:
+## When a stage is done
 
-- Spielstände der Vorversionen lassen sich laden.
-- `npm run measure` hat Szenen für das Neue.
-- Unabhängige Tester haben ganze Reisen gespielt, und ihre schweren Befunde sind behoben.
+For stage 1 the owner laid down:
 
-So stand es bei Etappe 2 am 28.12.2026:
+- A single command starts the game and is in the README.
+- A game carries at least 20 minutes, and good and bad decisions alike have noticeable consequences.
+- An automatic test shows that the simulation runs the same natively and in WebAssembly.
+- Bots have played 1,000 games without a crash, and a short report shows how and when they end.
+- A fully built town runs on their laptop at 1920×1080 at 60 frames per second, measured.
+- All visible graphics come from Pixelator, no placeholders are left.
+- Everything is pushed.
+- At the end they learn how to start the game, what to watch for while playing and what is unfinished or untested.
 
-| Punkt | Ergebnis |
+For stage 2 they asked for the same list, and it presumably applies to every further one, together with its content from the table at the very top. Since stage 2 these belong to it, too:
+
+- Saves of earlier versions load.
+- `npm run measure` has scenes for what is new.
+- Independent testers have played whole journeys, and their serious findings are fixed.
+
+This is where stage 2 stood on 28 December 2026:
+
+| Item | Result |
 | --- | --- |
-| Ein Befehl | `npm start` in einem frischen Klon: ein bis drei Minuten bis zum Titelbild, danach Sekunden |
-| Dauer | angekommene Reisen dauern bei den Bots im Mittel 25 Minuten, bei den Testern 28 bis 33 |
-| nativ gleich WebAssembly | `trace.test.ts` und `trace.spec.ts`, beide in `npm run check` |
-| 1.000 Partien | ohne Absturz, [bot-bericht.md](bot-bericht.md) |
-| Bildrate | auf seinem PC alle 16 Szenen über 140, **auf dem Laptop noch offen**: Das kann nur er messen |
-| Grafiken | nichts fehlt, kein Platzhalter (`assets.test.ts`, in `npm run check` streng) |
-| Alte Stände | jede Version seit der ersten lädt (`saves.test.ts`) |
-| Tester | drei unabhängige Testagenten haben ganze Reisen bis ins Tal gespielt, ein vierter hat nur auf Bild und Oberfläche geachtet. Noten 7,5 bis 8 von 10, kein schwerer Befund offen |
+| One command | `npm start` in a fresh clone: one to three minutes to the title screen, after that seconds |
+| Length | journeys that arrive take the bots 25 minutes on average, the testers 28 to 33 |
+| native equals WebAssembly | `trace.test.ts` and `trace.spec.ts`, both in `npm run check` |
+| 1,000 games | without a crash, [bot-bericht.md](bot-bericht.md) |
+| Frame rate | on their PC all 16 scenes above 140, **still open on the laptop**: only they can measure that |
+| Graphics | nothing missing, no placeholder (`assets.test.ts`, strict in `npm run check`) |
+| Old saves | every version since the first one loads (`saves.test.ts`) |
+| Testers | three independent test agents have played whole journeys into the valley, a fourth watched only picture and interface. Marks 7.5 to 8 out of 10, no serious finding open |

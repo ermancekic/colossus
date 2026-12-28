@@ -1,115 +1,115 @@
-# Mitarbeit
+# Contributing
 
-Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.md). Was der Auftraggeber in einem neuen Auftrag sagt, geht vor.
+Rules for everybody who builds on this. The plan is in [etappen.md](etappen.md). What the owner says in a new request comes first.
 
-## Was der Auftraggeber will
+## What the owner wants
 
-- Ein Aufbauspiel auf dem Rücken eines riesigen wandernden Tieres, das Spaß macht und lebendig wirkt.
-- Diese Wünsche kamen nach dem ersten Auftrag und gehen vor:
-  - Das Spiel ist **komplett auf Englisch**, auch jeder Name.
-  - Die Welt wirkt **groß und episch**: weiter Blick, viele Ebenen mit Parallaxe.
-  - Es darf **düster und blutig** werden. Menschen können sterben, Angreifer sind brutal.
-  - **Sehr viel Inhalt**, mit eigenen Bildern.
-  - Er will unterwegs **Bilder sehen**, was gerade entsteht.
-- Zusammen heißt das: viel Inhalt, aber nichts Lebloses und keine Funktion nur der Zahl wegen.
-- Sprich ihn auf Deutsch und mit du an. Frag nur, wenn eine Entscheidung wirklich seine ist und sich später schwer ändern lässt. Sonst entscheide und mach weiter.
-- Entscheidungen kurz in [spielkonzept.md](spielkonzept.md) festhalten.
+- A building game on the back of a giant walking beast that is fun and feels alive.
+- These wishes came after the first request and take precedence:
+  - The game is **entirely in English**, every name too.
+  - The world feels **big and epic**: a wide view, many layers with parallax.
+  - It may get **dark and bloody**. People can die, attackers are brutal.
+  - **A great deal of content**, with pictures of its own.
+  - Along the way they want to **see pictures** of what is being made.
+- Together this means: a lot of content, but nothing lifeless and no feature just for the count.
+- Address them in German and informally, with “du”. Ask only when a decision is really theirs and is hard to change later. Otherwise decide and carry on.
+- Note decisions briefly in [spielkonzept.md](spielkonzept.md).
 
-**Bilder zeigen:** Auf seinem Laptop gibt es dafür die Seite `/home/erman/repositories/colossus/progress/index.html`, nicht im Repo. Auf dem PC zeigt `node progress/werkzeug/seite.mjs` unter <http://127.0.0.1:5460/> den Stand, die Bilder und einen spielbaren Zwischenstand; was dort steht, kommt aus `progress/seite/stand.json`. `python3 /home/erman/repositories/colossus/progress/add.py --now "<Stand>" --title "<Titel>" --text "<Text>" "<Bild>:<Vergrößerung>:<Bildtext>"` fügt einen Eintrag hinzu. Liest er von einem anderen Gerät mit, die wichtigsten Bilder zusätzlich direkt schicken.
+**Showing pictures:** On their laptop there is the page `/home/erman/repositories/colossus/progress/index.html` for this, not in the repo. On the PC, `node progress/werkzeug/seite.mjs` shows the state, the pictures and a playable interim version at <http://127.0.0.1:5460/>; what you see there comes from `progress/seite/stand.json`. `python3 /home/erman/repositories/colossus/progress/add.py --now "<status>" --title "<title>" --text "<text>" "<picture>:<scale>:<caption>"` adds an entry. If they are following from another device, also send the most important pictures directly.
 
-## Agenten und Modelle
+## Agents and models
 
-- Agenten ausschließlich mit **Opus 5.6 (`claude-opus-5-6`) und Effort `xhigh`**. Beides bei jedem Agenten ausdrücklich angeben, in Workflows wie bei einzelnen, auch bei eingebauten Typen und bei Agenten, die ein Agent startet. Lässt sich beides nicht festlegen, diesen Typ nicht nehmen.
-- Ist das Modell nicht verfügbar oder ein Limit erreicht: nicht auf ein anderes ausweichen, Bescheid sagen. Nach dem Zurücksetzen des Limits von selbst weitermachen.
-- Mehrere Agenten parallel über Workflows. **Vorher** legt einer fest, was alle brauchen: Befehle und Zustand in `crates/sim/src/api.rs`, Namen und Größen der Bilder im Manifest, einen kurzen Absatz im Spielkonzept. Das kommt auf einen gemeinsamen Zweig, zum Beispiel `ruinen`, von dem alle abzweigen, und erst zusammen mit Bildern und Code auf `main`: `npm run check` scheitert an jedem Namen ohne Bild. Dann bekommt jeder seinen eigenen Bereich, damit niemand dieselben Dateien ändert.
-- Jeder Agent bekommt diese Datei als Pflichtlektüre genannt, nur der Neuling unter den Testern nicht. Was er zum Starten und Bedienen braucht, steht in seinem Auftrag.
-- **Bist du Unteragent:** Bleib in deinem Bereich, starte keine weiteren Agenten, wenn dein Auftrag es nicht sagt, und richte Fragen und Bilder an den, der leitet. Nur er spricht mit dem Auftraggeber, füllt die Bilderseite, führt zusammen und pusht.
-- **Leitest du:** Führ `progress/leitung.md` im Projektordner (nicht im Repo) mit Plan, Stand und zu jedem Workflow `scriptPath` und `runId`. Nach einem Limit oder einer Zusammenfassung des Gesprächs dort zuerst nachlesen. Damit es nach einem Limit von selbst weitergeht, zu Beginn mit `CronCreate` alle 20 bis 30 Minuten eine Nachschau einrichten, die abgebrochene Workflows fortsetzt, und sie am Ende löschen. Sie läuft nur, solange die Sitzung offen ist.
-- Nach einer Pause dieselben Agenten fortsetzen, keine neuen anfangen: `Workflow({scriptPath, resumeFromRunId})`. Fertige kommen aus dem Zwischenspeicher, unterbrochene laufen weiter. Manche beginnen dabei doch von vorn. Dann hilft ein Protokoll aus ihrem gespeicherten Gespräch, es liegt unter `~/.claude/projects/-home-erman-repositories-colossus/<Sitzung>/subagents/workflows/<runId>/`.
+- Agents exclusively with **Opus 5.6 (`claude-opus-5-6`) and effort `xhigh`**. State both explicitly for every agent, in workflows as well as for single ones, also for built-in types and for agents that an agent starts. If both cannot be set, do not use that type.
+- If the model is not available or a limit is reached: do not switch to another one, say so. After the limit resets, carry on by yourself.
+- Several agents in parallel through workflows. **Before that** one of them settles what everybody needs: commands and state in `crates/sim/src/api.rs`, names and sizes of the pictures in the manifest, a short paragraph in the game concept. That goes onto a shared branch, for example `ruinen`, from which everybody branches off, and reaches `main` only together with pictures and code: `npm run check` fails on every name without a picture. Then everybody gets their own area, so that nobody changes the same files.
+- Every agent is told that this file is mandatory reading, except the newcomer among the testers. What they need to start and operate the game is in their task.
+- **If you are a subagent:** Stay in your area, start no further agents unless your task says so, and send questions and pictures to whoever leads. Only they talk to the owner, fill the picture page, merge and push.
+- **If you lead:** Keep `progress/leitung.md` in the project folder (not in the repo) with the plan, the state and for every workflow `scriptPath` and `runId`. After a limit or a summary of the conversation, read there first. So that work carries on by itself after a limit, set up a check with `CronCreate` at the start, every 20 to 30 minutes, that resumes aborted workflows, and delete it at the end. It only runs as long as the session is open.
+- After a break, resume the same agents, do not start new ones: `Workflow({scriptPath, resumeFromRunId})`. Finished ones come from the cache, interrupted ones carry on. Some start over from the beginning all the same. Then a log from their saved conversation helps, it is under `~/.claude/projects/-home-erman-repositories-colossus/<session>/subagents/workflows/<runId>/`.
 
-## Bilder
+## Pictures
 
-- Alle Sprites, Tiles, Animationen und Icons **nur über den Pixelator-MCP**. Keine Bildgeneratoren, keine Skripte, die Pixel erzeugen. Vor dem Zeichnen `get_workflow` aufrufen und dem Artist Guide folgen, dann [grafikstil.md](grafikstil.md) lesen.
-- Fehlen die Pixelator-Werkzeuge in deiner Sitzung, sag es dem Auftraggeber gleich am Anfang und arbeite so lange mit Platzhaltern am Code.
-- Bis ein Bild fertig ist, sind einfarbige Platzhalter in Ordnung: `fill` im Manifest. `npm test` meldet fehlende Bilder nur, `npm run check` scheitert an fehlenden und an unbenutzten. Bild und Code kommen deshalb **zusammen** auf `main`, dort gibt es keine Platzhalter.
-- Licht, Wetter, Teilchen und Schwanken entstehen im Code.
-- `export_asset` mit `outputDir` direkt nach `web/public/assets`, Größe 1×, Animationen als `sheet`. Name, Größe, Ankerpunkt und Phasen zuerst in `web/src/assets/manifest.ts` eintragen.
-- Das Spiel braucht Pixelator weder beim Bauen noch beim Spielen. In `/home/erman/repositories/Pixelator` nur lesen.
-- Ein unabhängiger Agent sieht sich neue Bilder nebeneinander und im laufenden Spiel an und lässt schwache überarbeiten.
+- All sprites, tiles, animations and icons **only through the Pixelator MCP**. No image generators, no scripts that produce pixels. Before drawing, call `get_workflow` and follow the Artist Guide, then read [grafikstil.md](grafikstil.md).
+- If the Pixelator tools are missing in your session, tell the owner right at the start and until then work on the code with placeholders.
+- Until a picture is finished, single-color placeholders are fine: `fill` in the manifest. `npm test` only reports missing pictures, `npm run check` fails on missing and on unused ones. That is why picture and code land on `main` **together**, there are no placeholders there.
+- Light, weather, particles and swaying are made in the code.
+- `export_asset` with `outputDir` straight to `web/public/assets`, size 1×, animations as `sheet`. Enter name, size, anchor point and phases in `web/src/assets/manifest.ts` first.
+- The game needs Pixelator neither to build nor to play. In `/home/erman/repositories/Pixelator` only read.
+- An independent agent looks at new pictures side by side and in the running game and has weak ones reworked.
 
-## Ton
+## Sound
 
-Klänge und Musik **nur über die Codex-CLI**: `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh`. Das ist die einzige Ausnahme von der Modellregel oben und gilt nur für Ton. Seit Dezember 2026 hat Codex dafür das Plugin „Sound“ (`audiogen`) mit einem eigenen Tonmodell. Bestellt wird mit `scripts/sound/order.ts`, das diesen Befehl aufruft. Wie ein Klang entsteht und ins Spiel kommt: [ton.md](ton.md).
+Sounds and music **only through the Codex CLI**: `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh`. That is the only exception to the model rule above and applies only to sound. Since December 2026 Codex has had the plugin “Sound” (`audiogen`) for this, with a sound model of its own. Orders are placed with `scripts/sound/order.ts`, which calls this command. How a sound is made and gets into the game: [ton.md](ton.md).
 
-## Oberfläche
+## Interface
 
-Für alles im Frontend, also Menüs, Anzeigen, Dialoge und Startbildschirm, den Skill `design-taste-frontend` laden, vor dem Entwurf und noch einmal für die Prüfung am Ende. Jeder Agent, der an der Oberfläche arbeitet, lädt ihn selbst. Er gilt nicht für die Spielwelt.
+For everything in the front end, that is menus, displays, dialogs and the start screen, load the skill `design-taste-frontend`, before the design and once more for the review at the end. Every agent that works on the interface loads it themselves. It does not apply to the game world.
 
-Die Oberfläche folgt dem Grafikstil und muss sichtbar dazu passen, Icons und Zierelemente kommen aus Pixelator. Sie verdeckt möglichst wenig vom Koloss, Balance, Laune und Vorräte sind auf einen Blick lesbar. Wie sie aufgebaut ist: [oberflaeche.md](oberflaeche.md).
+The interface follows the art style and must visibly fit it, icons and ornaments come from Pixelator. It covers as little of the colossus as possible, balance, mood and stores can be read at a glance. How it is laid out: [oberflaeche.md](oberflaeche.md).
 
 ## Code
 
-- Alle Spielregeln stehen in `crates/sim`, nichts davon im Frontend. Was die Oberfläche wissen muss, sagt ihr die Simulation.
-- Nur ganze Zahlen und feste Reihenfolgen im Zustand, damit nativ und im Browser dasselbe herauskommt ([architektur.md](architektur.md)).
-- **Ein neues Feld im Spielstand braucht eine neue `SAVE_VERSION`**, einen Schritt in `save::upgrade` und einen echten Stand der **neuen** Version in `tests/fixtures/old`, zum Beispiel `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/old/version-11.colossus.json`. Alte Stände dort nie neu schreiben. Arbeiten mehrere am Zustand, vergibt der die Nummer, der zusammenführt.
-- Ein neuer Befehl muss auch in `tests/support/trace.ts` und in die Bots, sonst schlagen Typprüfung oder Tests an.
-- Neue Typen für das Frontend in `crates/xtask/src/main.rs` eintragen: in `declare!`, und Aufzählungen, die als Zahl im Bildpuffer stehen, zusätzlich in `orders!`.
-- Wer eine Regel oder eine Zahl in `tuning.rs` ändert, spielt die tausend Partien neu.
-- Code und Kommentare auf Englisch, Dokumente auf Deutsch, die README und Spieltexte auf Englisch.
-- Für PixiJS 8 und wasm-bindgen in die aktuelle Dokumentation schauen, nicht auf das Gedächtnis verlassen.
+- All game rules are in `crates/sim`, none of them in the front end. What the interface needs to know, the simulation tells it.
+- Only integers and fixed orderings in the state, so that native and browser come out the same ([architektur.md](architektur.md)).
+- **A new field in the save needs a new `SAVE_VERSION`**, a step in `save::upgrade` and a real save of the **new** version in `tests/fixtures/old`, for example `cargo run --release -p colossus-cli -- fixture full-town > tests/fixtures/old/version-11.colossus.json`. Never rewrite old saves there. If several work on the state, whoever merges hands out the number.
+- A new command also has to go into `tests/support/trace.ts` and into the bots, otherwise the type check or the tests complain.
+- Enter new types for the front end in `crates/xtask/src/main.rs`: in `declare!`, and enums that stand as a number in the frame buffer also in `orders!`.
+- Whoever changes a rule or a number in `tuning.rs` plays the thousand games again.
+- Code, comments, documents, the README and the texts of the game are in English.
+- For PixiJS 8 and wasm-bindgen, look into the current documentation, do not rely on memory.
 
 ## Git
 
-- Kleine, sinnvolle Schritte. **Auf `main` baut das Projekt immer, und die Tests laufen durch**: vorher `npm run check`.
-- Arbeiten mehrere gleichzeitig, bekommt jeder einen eigenen Worktree **außerhalb** des Projektordners, daneben unter `colossus-wt`: `git worktree add ../colossus-wt/<name> -b <name> <Basiszweig>`. Er braucht gut 2 GB und baut beim ersten Mal alles neu. Vor dem Zusammenführen `main` holen und prüfen, und immer nur einer führt zusammen. Fertige Worktrees wieder entfernen.
-- Der Projektordner selbst bleibt sauber auf `main` und Port 5198 frei, damit der Auftraggeber jederzeit mit `npm start` spielen kann.
-- Nach jedem fertigen Schritt zu `ermancekic/colossus` pushen.
-- Das Repo ist seit dem 25.12.2026 **öffentlich**, vom Auftraggeber so eingestellt. Nichts Privates in Dateien, Bilder oder Commit-Nachrichten. Commits enden nur mit der Zeile `Co-Authored-By`, **nie mit einem Link zur Sitzung**.
-- **Jeder Stand auf `main` geht von selbst online:** <https://ermancekic.github.io/colossus/>. GitHub prüft vorher alles außer den Browser-Tests (`.github/workflows/pages.yml`). Scheitert etwas, bleibt der alte Stand online. Auf `main` gehört deshalb nur, was man spielen kann. Keine Releases.
-- Exportierte Bilder gehören ins Repo. Build-Ergebnisse, Abhängigkeiten und Zugangsdaten nicht.
+- Small, sensible steps. **On `main` the project always builds, and the tests pass**: run `npm run check` first.
+- If several work at the same time, everybody gets their own worktree **outside** the project folder, next to it under `colossus-wt`: `git worktree add ../colossus-wt/<name> -b <name> <base branch>`. It needs a good 2 GB and builds everything anew the first time. Before merging, fetch `main` and check, and only one ever merges at a time. Remove finished worktrees again.
+- The project folder itself stays clean on `main` and port 5198 stays free, so that the owner can play with `npm start` at any time.
+- Push to `ermancekic/colossus` after every finished step.
+- The repo has been **public** since 25 December 2026, set that way by the owner. Nothing private in files, pictures or commit messages. Commits end only with the line `Co-Authored-By`, **never with a link to the session**.
+- **Every state on `main` goes online by itself:** <https://ermancekic.github.io/colossus/>. Before that GitHub checks everything except the browser tests (`.github/workflows/pages.yml`). If something fails, the old state stays online. So only what can be played belongs on `main`. No releases.
+- Exported pictures belong in the repo. Build results, dependencies and credentials do not.
 
-## Die Rechner
+## The computers
 
-| | Projektordner | |
+| | Project folder | |
 | --- | --- | --- |
-| Laptop, Linux | `/home/erman/repositories/colossus` | 8 Threads, 13 GB RAM, integrierte Radeon 610M. Für ihn gilt das Ziel von 60 Bildern je Sekunde |
-| PC, Windows 11 | `C:\Repositories\colossus` | 12 Threads, 15 GB RAM, davon oft nur 5 frei, GeForce RTX 5070. Bildraten von hier sagen nichts über den Laptop |
+| Laptop, Linux | `/home/erman/repositories/colossus` | 8 threads, 13 GB RAM, integrated Radeon 610M. The goal of 60 frames per second applies to it |
+| PC, Windows 11 | `C:\Repositories\colossus` | 12 threads, 15 GB RAM, often only 5 of them free, GeForce RTX 5070. Frame rates from here say nothing about the laptop |
 
-- Immer nur ein `cargo`-Build zur Zeit, über alle Worktrees hinweg, und je Agent ein Browser. Von selbst erzwingt das nichts, darum davorsetzen: `node scripts/alone.mjs npm run check`, ebenso vor `cargo …`, `npm run wasm` und den Bot-Partien. Das wartet, bis kein anderer mehr baut. Nie vor `npm start`, sonst wartet jeder, solange das Spiel läuft.
-- Findet die Shell `cargo` nicht: `. ~/.cargo/env`. Die `npm`-Befehle finden es selbst.
-- Headless Chrome nimmt die echte Grafikkarte nur mit den Schaltern aus `tests/support/chrome.ts`.
-- Bildraten nur messen, wenn sonst nichts läuft. Das Skript warnt.
-- Eigene Server und Browser am Ende beenden.
-- **Nur auf dem PC:** Dort fehlt der Linker von Visual Studio, darum baut Rust mit der GNU-Toolchain. Sie wird je Ordner festgelegt, auch für jeden neuen Worktree: `rustup override set 1.101-x86_64-pc-windows-gnu`. Den passenden Linker setzen die `npm`-Befehle selbst, für `cargo` von Hand steht er in `colossus-wt/.cargo/config.toml`, nicht im Repo.
-- Die Pixelator-Projekte der ersten Etappe liegen nur auf dem Laptop, die der zweiten nur auf dem PC. Was fehlt, holt `import_png` aus `web/public/assets`.
+- Only ever one `cargo` build at a time, across all worktrees, and one browser per agent. Nothing enforces this by itself, so put it in front: `node scripts/alone.mjs npm run check`, likewise before `cargo …`, `npm run wasm` and the bot games. It waits until nobody else is building. Never before `npm start`, or everybody waits as long as the game is running.
+- If the shell does not find `cargo`: `. ~/.cargo/env`. The `npm` commands find it by themselves.
+- Headless Chrome uses the real graphics card only with the switches from `tests/support/chrome.ts`.
+- Measure frame rates only when nothing else is running. The script warns.
+- Shut down your own servers and browsers at the end.
+- **On the PC only:** The Visual Studio linker is missing there, so Rust builds with the GNU toolchain. It is set per folder, also for every new worktree: `rustup override set 1.101-x86_64-pc-windows-gnu`. The `npm` commands set the matching linker themselves, for `cargo` by hand it is in `colossus-wt/.cargo/config.toml`, not in the repo.
+- The Pixelator projects of the first stage are only on the laptop, those of the second only on the PC. What is missing, `import_png` fetches from `web/public/assets`.
 
-## Prüfen
+## Testing
 
-Bestandene Tests zeigen nicht, ob es gut aussieht und Spaß macht. Darum regelmäßig **spielen**, mit echten Eingaben, und die Bilder ansehen:
+Passing tests do not show whether it looks good and is fun. So **play** regularly, with real input, and look at the pictures:
 
 ```sh
-PORT=5401 npm start -- --no-open &      # läuft, bis man es beendet
+PORT=5401 npm start -- --no-open &      # runs until you stop it
 export PORT=5401
 npm run play -- anna start
 npm run play -- anna 'click 640 267' 'run 2' look
 npm run play -- anna stop
 ```
 
-- `npm run play -- help` nennt alle Schritte. Zwischen zwei Aufrufen steht die Zeit im Spiel still. Die Bilder liegen in `tmp/play/<name>/`.
-- **Jeder Worktree braucht eigene Ports.** Ohne `PORT` benutzen alle Spiele 5198, und wer als Zweiter startet, spielt den Stand des Ersten. Die Browser-Tests starten einen eigenen Server: `PORT=5402 npm run check`, also nicht der Port, auf dem gerade das Spiel läuft.
-- Jede Sitzung beginnt mit leerem Browser, Spielstände überleben `stop` nicht. Vor jedem Klick mit `look` nachsehen, wo der Knopf liegt: Sobald es einen Spielstand gibt, steht „Continue“ davor.
-- An eine bestimmte Stelle springen: mit `colossus stop` einen Stand erzeugen ([simulation.md](simulation.md), Abstimmung), dann `'file <absoluter Pfad>'`, im Spiel „Saved journeys“, „Open a file“, „Load“.
+- `npm run play -- help` lists all the steps. Between two calls time stands still in the game. The pictures are in `tmp/play/<name>/`.
+- **Every worktree needs ports of its own.** Without `PORT` all games use 5198, and whoever starts second plays the state of the first. The browser tests start a server of their own: `PORT=5402 npm run check`, so not the port on which the game is running right now.
+- Every session starts with an empty browser, saves do not survive `stop`. Before every click, see with `look` where the button is: as soon as there is a save, “Continue” comes before it.
+- To jump to a particular spot: create a save with `colossus stop` ([simulation.md](simulation.md), Balancing), then `'file <absolute path>'`, in the game “Saved journeys”, “Open a file”, “Load”.
 
-Am meisten gebracht haben **Testrunden mit unabhängigen Agenten**, die nichts ändern dürfen, ganze Reisen spielen und Befunde nach Schwere melden, mit Startwert, Zeitpunkt und Bild:
+What has helped the most are **rounds of testing with independent agents** who may not change anything, play whole journeys and report findings by severity, with seed, time and picture:
 
-| Rolle | findet |
+| Role | finds |
 | --- | --- |
-| Neuling, liest weder Dokumente noch Code | was das Spiel nicht erklärt |
-| Stratege, liest alles | leere Entscheidungen, einen besten Weg, nutzlose Gebäude |
-| Kämpfer auf dem roten Weg | ob Kampf und Drama tragen |
-| Zerstörer | Fehler bei Größen, Spielständen, Tasten, zwei Dingen zugleich |
-| Prüfer der Oberfläche, mit dem Skill | Lesbarkeit, Überdeckung, Stilbrüche |
+| Newcomer, reads neither documents nor code | what the game does not explain |
+| Strategist, reads everything | empty decisions, one best way, useless buildings |
+| Fighter on the red way | whether fighting and drama hold up |
+| Destroyer | bugs with sizes, saves, keys, two things at once |
+| Reviewer of the interface, with the skill | readability, overlap, breaks in style |
 
-Danach behebt je ein Agent einen Bereich, und ein Prüfer stellt jeden schweren Befund nach. Ein Befund gilt erst als behoben, wenn ihn jemand im laufenden Spiel nicht mehr sieht.
+After that one agent each fixes one area, and a reviewer reproduces every serious finding. A finding counts as fixed only once somebody no longer sees it in the running game.
 
-Jede Runde findet etwas Neues, darum gibt es ein Ende: eine kleine Runde nach jedem großen Stück, eine große am Schluss der Etappe. Schwere Befunde beheben und nur diese nachprüfen lassen. Kleinere dürfen als offen in den Abschlussbericht.
+Every round finds something new, so there is an end to it: a small round after every big piece, a big one at the close of the stage. Fix serious findings and have only those checked again. Smaller ones may go into the final report as open.

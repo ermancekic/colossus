@@ -6,17 +6,17 @@ use colossus_sim::api::{Biome, Command, Event, Gauge, Goods, Hud, Loss, Pace, Re
 
 /// What a player does on the way. How often a minute is the fingerprint of a land.
 pub const CHORES: [&str; 11] = [
-    "Rast",
-    "Eile",
-    "Füttern",
-    "Kraulen",
-    "Schläge",
-    "Festhalten",
-    "Marken",
+    "Rest",
+    "Haste",
+    "Feeding",
+    "Scratching",
+    "Blows",
+    "Holding on",
+    "Tokens",
     "Horn",
-    "Bauen",
-    "Straßenfeuer",
-    "Kappen",
+    "Building",
+    "Road fires",
+    "Caps",
 ];
 
 /// Place in [`CHORES`], `None` for what does not depend on the land. A new command

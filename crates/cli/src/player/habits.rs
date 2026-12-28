@@ -246,7 +246,7 @@ const PUZZLED: Nursing = Nursing { rag_from: 4, tends: true, lodges: false, dare
 const HEARTLESS: Nursing = Nursing { rag_from: 0, tends: false, lodges: false, dares: true };
 
 pub const CAREFUL: Habits = Habits {
-    name: "sorgfältig",
+    name: "careful",
     attention: PRACTISED,
     care: Care { feeds_below: 700, leaves: 2, scratches_below: 700, grants_wishes: true, calms: true },
     travel: Travel { rests: (280, 900), pace: Pace::Steady, flees: 600, waits: true, route: Route::Judged },
@@ -291,7 +291,7 @@ pub const CAREFUL: Habits = Habits {
 };
 
 const NEWCOMER: Habits = Habits {
-    name: "Neuling",
+    name: "newcomer",
     attention: SLOW,
     care: Care { feeds_below: 540, leaves: 3, scratches_below: 500, grants_wishes: true, calms: true },
     travel: Travel { rests: (200, 800), pace: Pace::Steady, flees: 400, waits: true, route: Route::Whim },
@@ -331,7 +331,7 @@ const NEWCOMER: Habits = Habits {
 };
 
 const GREEDY: Habits = Habits {
-    name: "gierig",
+    name: "greedy",
     attention: BUSY,
     stealth: CLUMSY,
     care: Care { feeds_below: 600, ..CAREFUL.care },
@@ -364,7 +364,7 @@ const GREEDY: Habits = Habits {
 };
 
 const RACER: Habits = Habits {
-    name: "Raser",
+    name: "racer",
     attention: BUSY,
     stealth: None,
     care: Care { ..CAREFUL.care },
@@ -379,7 +379,7 @@ const RACER: Habits = Habits {
 };
 
 pub const NEGLECTFUL: Habits = Habits {
-    name: "nur die Stadt",
+    name: "town only",
     attention: BUSY,
     stealth: CLUMSY,
     care: Care { feeds_below: 450, leaves: 3, scratches_below: 0, grants_wishes: false, calms: false },
@@ -410,7 +410,7 @@ pub const NEGLECTFUL: Habits = Habits {
 };
 
 const BUILDER: Habits = Habits {
-    name: "Baumeister",
+    name: "builder",
     attention: BUSY,
     stealth: CLUMSY,
     care: Care { feeds_below: 600, ..CAREFUL.care },
@@ -449,7 +449,7 @@ const BUILDER: Habits = Habits {
 };
 
 pub const WARLIKE: Habits = Habits {
-    name: "kriegerisch",
+    name: "warlike",
     stealth: None,
     care: Care { feeds_below: 480, scratches_below: 550, ..CAREFUL.care },
     town: Town {
@@ -477,7 +477,7 @@ pub const WARLIKE: Habits = Habits {
 };
 
 pub const RED: Habits = Habits {
-    name: "roter Weg",
+    name: "red way",
     town: Town {
         plan: &[
             (BloodAltar, 1),
@@ -502,7 +502,7 @@ pub const RED: Habits = Habits {
 };
 
 const RECKLESS: Habits = Habits {
-    name: "Blutrausch",
+    name: "bloodlust",
     attention: BUSY,
     stealth: None,
     care: Care { feeds_below: 300, leaves: 6, scratches_below: 0, grants_wishes: false, calms: true },
@@ -534,15 +534,15 @@ pub const CARELESS: Habits = Habits {
 /// and the one who does nothing.
 pub const STYLES: [Habits; 9] = [CAREFUL, NEWCOMER, GREEDY, RACER, NEGLECTFUL, BUILDER, WARLIKE, RED, RECKLESS];
 
-/// The German name of a land, for the report.
+/// What the game calls a land, for the report.
 pub fn land_name(land: Biome) -> &'static str {
     match land {
-        Biome::Meadow => "Weideland",
-        Biome::Highland => "Felsenhöhen",
-        Biome::Ruins => "Ruinen",
-        Biome::Desert => "Wüste",
-        Biome::Fungal => "Pilzwald",
-        Biome::Sea => "Meer",
+        Biome::Meadow => "Meadowlands",
+        Biome::Highland => "High Fells",
+        Biome::Ruins => "Fallen City",
+        Biome::Desert => "Dune Sea",
+        Biome::Fungal => "Sporewood",
+        Biome::Sea => "Shallow Sea",
     }
 }
 
@@ -558,13 +558,13 @@ impl Habits {
 pub fn travellers() -> Vec<Habits> {
     // A handful of names for the whole run.
     let careful = |name: String, route| Habits { name: name.leak(), ..CAREFUL.going(route) };
-    let always = |land: &Biome| careful(format!("immer {}", land_name(*land)), Route::Seek(*land));
-    let never = |land: &Biome| careful(format!("nie {}", land_name(*land)), Route::Shun(*land));
+    let always = |land: &Biome| careful(format!("always {}", land_name(*land)), Route::Seek(*land));
+    let never = |land: &Biome| careful(format!("never {}", land_name(*land)), Route::Shun(*land));
     let lands = Biome::ALL.iter();
     let mut all: Vec<Habits> = lands.clone().map(always).collect();
     // Of two lands, never one is always the other.
     all.extend(lands.filter(|_| Biome::ALL.len() > 2).map(never));
-    all.push(careful("viele Landschaften".into(), Route::Tour));
+    all.push(careful("many lands".into(), Route::Tour));
     all
 }
 
@@ -573,23 +573,23 @@ pub fn travellers() -> Vec<Habits> {
 pub fn manners() -> [Habits; 9] {
     let through = |name, stealth, habits: Habits| Habits { name, stealth, ..habits.going(Route::Seek(Biome::Ruins)) };
     [
-        through("sorgfältig, leise", QUIET, CAREFUL),
-        through("sorgfältig, spät", LATE, CAREFUL),
-        through("sorgfältig, laut", None, CAREFUL),
-        through("kriegerisch, leise", QUIET, WARLIKE),
-        through("kriegerisch, spät", LATE, WARLIKE),
-        through("kriegerisch, laut", None, WARLIKE),
-        through("wehrlos, leise", QUIET, UNARMED),
-        through("wehrlos, spät", LATE, UNARMED),
-        through("wehrlos, laut", None, UNARMED),
+        through("careful, quiet", QUIET, CAREFUL),
+        through("careful, late", LATE, CAREFUL),
+        through("careful, loud", None, CAREFUL),
+        through("warlike, quiet", QUIET, WARLIKE),
+        through("warlike, late", LATE, WARLIKE),
+        through("warlike, loud", None, WARLIKE),
+        through("unarmed, quiet", QUIET, UNARMED),
+        through("unarmed, late", LATE, UNARMED),
+        through("unarmed, loud", None, UNARMED),
     ]
 }
 
 /// The careful player who likes it in the wood.
-pub const HAPPY_TOWN: Habits = Habits { name: "sorgfältig und glücklich", wood: HAPPY, ..CAREFUL };
+pub const HAPPY_TOWN: Habits = Habits { name: "careful and happy", wood: HAPPY, ..CAREFUL };
 
 /// The careful player who lets a fever run its course.
-pub const CARELESS_NURSE: Habits = Habits { name: "tut nichts gegen das Fieber", nursing: HEARTLESS, ..CAREFUL };
+pub const CARELESS_NURSE: Habits = Habits { name: "does nothing about the fever", nursing: HEARTLESS, ..CAREFUL };
 
 /// Four ways to meet the fever, each in a careful town, in one full of weapons and in
 /// that of a newcomer. All of them call everybody they see, so that it comes aboard.
@@ -599,18 +599,18 @@ pub fn nurses() -> [Habits; 12] {
         Habits { name, nursing, ..habits }
     };
     [
-        met("sorgfältig, Lappen", 1, true, CAREFUL),
-        met("sorgfältig, Lappen spät", 4, true, CAREFUL),
-        met("sorgfältig, nur Kräuter", 0, true, CAREFUL),
-        met("sorgfältig, nichts", 0, false, CAREFUL),
-        met("kriegerisch, Lappen", 1, true, WARLIKE),
-        met("kriegerisch, Lappen spät", 4, true, WARLIKE),
-        met("kriegerisch, nur Kräuter", 0, true, WARLIKE),
-        met("kriegerisch, nichts", 0, false, WARLIKE),
-        met("Neuling, Lappen", 1, true, NEWCOMER),
-        met("Neuling, Lappen spät", 4, true, NEWCOMER),
-        met("Neuling, nur Kräuter", 0, true, NEWCOMER),
-        met("Neuling, nichts", 0, false, NEWCOMER),
+        met("careful, rag", 1, true, CAREFUL),
+        met("careful, rag late", 4, true, CAREFUL),
+        met("careful, only herbs", 0, true, CAREFUL),
+        met("careful, nothing", 0, false, CAREFUL),
+        met("warlike, rag", 1, true, WARLIKE),
+        met("warlike, rag late", 4, true, WARLIKE),
+        met("warlike, only herbs", 0, true, WARLIKE),
+        met("warlike, nothing", 0, false, WARLIKE),
+        met("newcomer, rag", 1, true, NEWCOMER),
+        met("newcomer, rag late", 4, true, NEWCOMER),
+        met("newcomer, only herbs", 0, true, NEWCOMER),
+        met("newcomer, nothing", 0, false, NEWCOMER),
     ]
 }
 
@@ -622,21 +622,21 @@ pub fn crossings() -> [Habits; 9] {
         Habits { name, cool, ..habits.going(Route::Seek(Biome::Desert)) }
     };
     [
-        through("sorgfältig, eilig", Crossing::Haste, CAREFUL),
-        through("sorgfältig, ruhig", Crossing::Shade, CAREFUL),
-        through("sorgfältig, nachts", Crossing::Night, CAREFUL),
-        through("kriegerisch, eilig", Crossing::Haste, WARLIKE),
-        through("kriegerisch, ruhig", Crossing::Shade, WARLIKE),
-        through("kriegerisch, nachts", Crossing::Night, WARLIKE),
-        through("wehrlos, eilig", Crossing::Haste, UNARMED),
-        through("wehrlos, ruhig", Crossing::Shade, UNARMED),
-        through("wehrlos, nachts", Crossing::Night, UNARMED),
+        through("careful, in haste", Crossing::Haste, CAREFUL),
+        through("careful, calm", Crossing::Shade, CAREFUL),
+        through("careful, at night", Crossing::Night, CAREFUL),
+        through("warlike, in haste", Crossing::Haste, WARLIKE),
+        through("warlike, calm", Crossing::Shade, WARLIKE),
+        through("warlike, at night", Crossing::Night, WARLIKE),
+        through("unarmed, in haste", Crossing::Haste, UNARMED),
+        through("unarmed, calm", Crossing::Shade, UNARMED),
+        through("unarmed, at night", Crossing::Night, UNARMED),
     ]
 }
 
 /// The careful player without a single weapon.
 pub const UNARMED: Habits = Habits {
-    name: "baut keine Verteidigung",
+    name: "builds no defense",
     town: Town {
         plan: &[
             (Tent, 3),
@@ -659,13 +659,13 @@ pub const UNARMED: Habits = Habits {
 
 /// The careful player with exactly one habit changed.
 pub const DECISIONS: [Habits; 15] = [
-    Habits { name: "rastet nie", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
-    Habits { name: "füttert nie", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
-    Habits { name: "eilt immer", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
-    Habits { name: "achtet nicht auf die Balance", town: Town { spots: Spots::InARow, ..CAREFUL.town }, ..CAREFUL },
+    Habits { name: "never rests", travel: Travel { rests: (0, 0), ..CAREFUL.travel }, ..CAREFUL },
+    Habits { name: "never feeds", care: Care { feeds_below: 0, ..CAREFUL.care }, ..CAREFUL },
+    Habits { name: "always hurries", travel: Travel { pace: Pace::Fast, ..CAREFUL.travel }, ..CAREFUL },
+    Habits { name: "ignores the balance", town: Town { spots: Spots::InARow, ..CAREFUL.town }, ..CAREFUL },
     UNARMED,
     Habits {
-        name: "verzichtet auf den Pechkessel",
+        name: "goes without a pitch kettle",
         town: Town {
             plan: &[
                 (Tent, 3),
@@ -690,24 +690,24 @@ pub const DECISIONS: [Habits; 15] = [
         ..CAREFUL
     },
     Habits {
-        name: "ruft nie jemanden zurück",
+        name: "never calls anybody back",
         town: Town { recalls: false, ..CAREFUL.town },
         travel: Travel { waits: false, ..CAREFUL.travel },
         ..CAREFUL
     },
     Habits {
-        name: "geht durch jede Nacht",
+        name: "walks through every night",
         sky: Heed { sleeps_below: 0, plans: false, sits: false, ..WEATHERED },
         ..CAREFUL
     },
-    Habits { name: "achtet nicht aufs Wetter", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
-    Habits { name: "achtet nicht auf die Hitze", cool: BAKED, ..CAREFUL },
-    Habits { name: "hält am Waldrand niemanden fest", wood: DREAMY, ..CAREFUL },
-    Habits { name: "geht schwer in jede Tiefe", tide: HEEDLESS, ..CAREFUL },
-    Habits { name: "nimmt immer den kurzen Weg", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
+    Habits { name: "ignores the weather", sky: Heed { holds: 0, roars: false, ..WEATHERED }, ..CAREFUL },
+    Habits { name: "ignores the heat", cool: BAKED, ..CAREFUL },
+    Habits { name: "holds nobody at the edge of the wood", wood: DREAMY, ..CAREFUL },
+    Habits { name: "goes heavy into every deep", tide: HEEDLESS, ..CAREFUL },
+    Habits { name: "always takes the short way", travel: Travel { route: Route::Short, ..CAREFUL.travel }, ..CAREFUL },
     CARELESS_NURSE,
     Habits {
-        name: "opfert ein Mal am Blutaltar",
+        name: "gives one life at the Blood Altar",
         altar: Altar::Once,
         town: Town {
             plan: &[

@@ -220,7 +220,7 @@ pub fn play(style: &Style, world: u32, second: bool) -> Story {
         story
     };
     catch_unwind(AssertUnwindSafe(game)).unwrap_or_else(|panic| {
-        eprintln!("»{}« has crashed world {world}", style.name());
+        eprintln!("“{}” has crashed world {world}", style.name());
         resume_unwind(panic)
     })
 }

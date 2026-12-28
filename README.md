@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/ermancekic/colossus/actions/workflows/pages.yml"><img alt="State of main" src="https://img.shields.io/github/actions/workflow/status/ermancekic/colossus/pages.yml?branch=main&label=main"></a>
-  <a href="#where-it-stands"><img alt="In development: 2 of 4 stages done" src="https://img.shields.io/badge/in%20development-2%20of%204%20stages%20done-d9a441"></a>
+  <a href="#where-it-stands"><img alt="Everything planned is in the game" src="https://img.shields.io/badge/planned%20stages-all%20done-4c8a3f"></a>
   <a href="LICENSE"><img alt="License: MIT with attribution" src="https://img.shields.io/badge/license-MIT%20with%20attribution-3d7cc9"></a>
   <a href="https://github.com/ermancekic/colossus/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ermancekic/colossus?color=8a8f98"></a>
 </p>
@@ -142,7 +142,7 @@ You have guards, archers, boiling pitch and a ballista, and every one of them we
 
 ## Keys
 
-Everything works with the mouse, too.
+You can set out without reading any of this. On your first journey a card says what would be good to do now, and a golden arrow points at it. Everything works with the mouse, too.
 
 | | |
 | --- | --- |
@@ -154,6 +154,7 @@ Everything works with the mouse, too.
 | <kbd>L</kbd> | Burn the road behind you: costs wood, holds up the Frost and whoever follows |
 | <kbd>B</kbd> <kbd>I</kbd> <kbd>P</kbd> | Build, stores, people |
 | Arrow keys, <kbd>Enter</kbd> | Choose a building, move it, put it down |
+| <kbd>N</kbd> | Sound off and on |
 | <kbd>Esc</kbd> <kbd>F1</kbd> | Back or menu, short guide |
 
 ## Run it yourself
@@ -190,7 +191,7 @@ flowchart LR
 - **Bots judge the balance.** Eleven kinds of player walk a thousand journeys. The careful one usually arrives, the greedy one usually does not, and the one who does nothing never does. The [bot report](docs/bot-bericht.md) says when and why.
 - **Old journeys go on.** The tests keep a real save of every earlier version, and each has to load.
 - **Every picture is drawn, not generated.** Sprites, tiles and icons come from [Pixelator](https://github.com/ermancekic/Pixelator), a pixel art editor that AI agents draw with, stroke by stroke. A test reads every pixel and allows only the colours of its palette. Light, weather and smoke are code.
-- **Every sound has its moment.** Hooves on six kinds of ground, a town that creaks louder the more crooked it sits, 19 pieces of music around one phrase of five notes. They were made with the sound model of [OpenAI Codex](https://openai.com/codex/) from a [list of orders](scripts/sound/orders.ts), then cut and mixed by scripts. The compiler asks of every event in the simulation what it sounds like.
+- **Every sound has its moment.** Hooves on six kinds of ground, a town that creaks louder the more crooked it sits, 23 pieces of music around one phrase of five notes. They were made with the sound model of [OpenAI Codex](https://openai.com/codex/) from a [list of orders](scripts/sound/orders.ts), then cut and mixed by scripts. The compiler asks of every event in the simulation what it sounds like.
 
 <details>
 <summary><b>Commands for development</b></summary>
@@ -209,7 +210,7 @@ Whatever lands on `main` is checked and goes online by itself.
 </details>
 
 <details>
-<summary><b>Design documents</b> (in German)</summary>
+<summary><b>Design documents</b></summary>
 <br>
 
 To build on the game, read [Stages](docs/etappen.md) (what is done and what comes next) and [Contributing](docs/mitarbeit.md) (how the work is done here) first.
@@ -221,6 +222,7 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 - [Interface](docs/oberflaeche.md)
 - [Art style](docs/grafikstil.md)
 - [Sound and music](docs/ton.md)
+- [What a thousand bot games say](docs/bot-bericht.md)
 
 </details>
 
@@ -231,9 +233,9 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
 | **2. The whole world** | Four more lands, night and weather, better buildings and the Gray Fever | Done |
 | **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | An idea, not planned |
-| **4. Polish** | A guided first journey, sound and music, fine balance | In progress |
+| **4. Polish** | A guided first journey, sound and music, fine balance | Done |
 
-Sound, music and the first steps for somebody who has never played are in. The last round of balancing is being played.
+Everything that was planned is in the game. So far only bots and testing agents have finished a journey: if you do, tell us in the [issues](https://github.com/ermancekic/colossus/issues) where it was hard, dull or unfair.
 
 ## License and credits
 

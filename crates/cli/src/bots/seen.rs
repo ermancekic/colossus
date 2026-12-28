@@ -155,14 +155,14 @@ impl Seen {
         let answers = Vec::from_iter(self.offered.iter().copied());
         let chosen = self.answers.keys().copied().collect();
         [
-            ("Befehle", COMMANDS.len(), commands.collect()),
-            ("Gebäude", buildings.len(), left(buildings, &self.buildings)),
-            ("Ausbaustufen", grades.len(), left(&grades, &self.improved)),
-            ("Angreifer", FoeKind::ALL.len(), left(FoeKind::ALL, &self.foes)),
-            ("Todesarten", losses.len(), left(&losses, &self.losses)),
-            ("Begegnungen", Encounter::ALL.len(), left(Encounter::ALL, &self.encounters)),
-            ("Antworten", answers.len(), left(&answers, &chosen)),
-            ("Ausgänge", Ending::ALL.len(), left(Ending::ALL, &self.endings)),
+            ("commands", COMMANDS.len(), commands.collect()),
+            ("buildings", buildings.len(), left(buildings, &self.buildings)),
+            ("improvements", grades.len(), left(&grades, &self.improved)),
+            ("attackers", FoeKind::ALL.len(), left(FoeKind::ALL, &self.foes)),
+            ("ways to die", losses.len(), left(&losses, &self.losses)),
+            ("encounters", Encounter::ALL.len(), left(Encounter::ALL, &self.encounters)),
+            ("answers", answers.len(), left(&answers, &chosen)),
+            ("endings", Ending::ALL.len(), left(Ending::ALL, &self.endings)),
         ]
     }
 }

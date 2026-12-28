@@ -60,20 +60,20 @@ fn signed(value: f64) -> String {
 /// What always and never going through a land leads to, compared with the same
 /// player who judges.
 pub fn always(text: &mut String, usual: &Group, travellers: &[Group]) -> Result {
-    writeln!(text, "Der sorgfältige Spieler mit einer festen Regel für jede Gabelung, in denselben Welten.\n")?;
+    writeln!(text, "The careful player with one fixed rule for every fork, in the same worlds.\n")?;
     let named = travellers.iter().map(|group| (group.style.name(), group));
-    ends(text, "Er wählt den Weg …", [("nach Lage", usual)].into_iter().chain(named))
+    ends(text, "This player takes the way …", [("as it fits", usual)].into_iter().chain(named))
 }
 
 /// How the journeys of some players end, one line for each of them.
 fn ends<'a>(text: &mut String, who: &str, groups: impl Iterator<Item = (&'a str, &'a Group)>) -> Result {
-    writeln!(text, "| {who} | Partien | Ankunft | Minuten | Leute | Tote | Zustand | Punkte |")?;
+    writeln!(text, "| {who} | Games | Arrived | Minutes | People | Dead | Health | Points |")?;
     writeln!(text, "| --- | --- | --- | --- | --- | --- | --- | --- |")?;
     for (name, group) in groups {
         let mean = |value: fn(&super::Story) -> f64| mean(group.stories.iter().map(value));
         writeln!(
             text,
-            "| {name} | {} | {} % | {} | {} | {} | {:.0} % | {:.0} |",
+            "| {name} | {} | {}% | {} | {} | {} | {:.0}% | {:.0} |",
             group.stories.len(),
             group.arrivals(),
             number(mean(super::Story::minutes)),
@@ -91,16 +91,16 @@ fn ends<'a>(text: &mut String, who: &str, groups: impl Iterator<Item = (&'a str,
 pub fn manners(text: &mut String, groups: &[Group]) -> Result {
     writeln!(
         text,
-        "Immer durch die Ruinen, sooft es geht: Leise heißt gehen, stehen und lauschen, spät erst dann stillstehen, wenn sie zwischen uns sind, laut heißt weitergehen und kämpfen, bis niemand mehr zu wecken ist.\n"
+        "Always through the Fallen City, as often as possible: quiet means walking, standing and listening, late means standing still only once they are among us, loud means walking on and fighting until nobody is left to wake.\n"
     )?;
-    ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
+    ends(text, "Style", groups.iter().map(|group| (group.style.name(), group)))?;
     writeln!(
         text,
-        "Und je Wegstück dort: Minuten, Anteil der Zeit im Stand, Vorsprung in Sekunden, Tote, wie oft jemand schwer verwundet zusammenbrach, der Mut im Mittel, dazu wie viele Schlafwandler kamen und wie viele davon geweckt wurden, wie oft eine Gruppe aufstand, wie viele Gruppen dann im Mittel kamen und wie oft die Stadt am Ende leer war.\n"
+        "And for each stretch there: minutes, share of the time standing, lead in seconds, dead, how often somebody broke down badly wounded, the mean spirit, how many sleepwalkers came and how many of them were woken, how often a group got up, how many groups came then on average, and how often the city was empty in the end.\n"
     )?;
     writeln!(
         text,
-        "| Spielweise | Minuten | steht | Vorsprung | Tote | schwer verwundet | Mut | Schlafwandler | geweckt | aufgewacht | Gruppen | leer |"
+        "| Style | Minutes | stands | Lead | Dead | badly wounded | Spirit | Sleepwalkers | woken | got up | Groups | empty |"
     )?;
     writeln!(text, "|{}", " --- |".repeat(12))?;
     for group in groups {
@@ -110,7 +110,7 @@ pub fn manners(text: &mut String, groups: &[Group]) -> Result {
         let called = sum(|s| s.woken) as u32;
         writeln!(
             text,
-            "| {} | {} | {:.0} % | {} | {} | {} | {:.0} % | {} | {} % | {} % | {} | {} % |",
+            "| {} | {} | {:.0}% | {} | {} | {} | {:.0}% | {} | {}% | {}% | {} | {}% |",
             group.style.name(),
             number(city.minutes() / city.all.len() as f64),
             100.0 * city.stood(),
@@ -133,16 +133,16 @@ pub fn manners(text: &mut String, groups: &[Group]) -> Result {
 pub fn crossings(text: &mut String, groups: &[Group]) -> Result {
     writeln!(
         text,
-        "Immer durch die Wüste, sooft es geht: Eilig heißt von Schatten zu Schatten laufen und nie halten, solange das Tier rennen kann, ruhig in jedem Schatten rasten, auch neben den Hügeln, nachts im freien Schatten auf den Abend warten und durchgehen.\n"
+        "Always through the Dune Sea, as often as possible: in haste means running from shade to shade and never stopping as long as the beast can run, calm means resting in every shade, also beside the mounds, at night means waiting for the evening in an empty shade and then walking through.\n"
     )?;
-    ends(text, "Spielweise", groups.iter().map(|group| (group.style.name(), group)))?;
+    ends(text, "Style", groups.iter().map(|group| (group.style.name(), group)))?;
     writeln!(
         text,
-        "Und je Wegstück dort: Minuten, Anteil der Zeit im Stand, Vorsprung in Sekunden, wie sich Nahrung und Kraft verändert haben, die größte Hitze, wie viele umfielen, wie oft sich das Tier hinlegte, wie viele Dry aufstanden, was sie tranken, Tote und wie oft jemand schwer verwundet zusammenbrach.\n"
+        "And for each stretch there: minutes, share of the time standing, lead in seconds, how food and strength changed, the greatest heat, how many fainted, how often the beast lay down, how many of the Dry got up, what they drank, dead, and how often somebody broke down badly wounded.\n"
     )?;
     writeln!(
         text,
-        "| Spielweise | Minuten | steht | Vorsprung | Nahrung | Kraft | Hitze | umgefallen | hingelegt | aufgestanden | getrunken | Tote | schwer verwundet |"
+        "| Style | Minutes | stands | Lead | Food | Strength | Heat | fainted | lay down | got up | drunk | Dead | badly wounded |"
     )?;
     writeln!(text, "|{}", " --- |".repeat(13))?;
     for group in groups {
@@ -150,7 +150,7 @@ pub fn crossings(text: &mut String, groups: &[Group]) -> Result {
         let mean = |value: fn(&Stretch) -> f64| number(dunes.mean(value));
         writeln!(
             text,
-            "| {} | {} | {:.0} % | {} | {} | {} | {:.0} % | {} | {} | {} | {} | {} | {} |",
+            "| {} | {} | {:.0}% | {} | {} | {} | {:.0}% | {} | {} | {} | {} | {} | {} |",
             group.style.name(),
             number(dunes.minutes() / dunes.all.len() as f64),
             100.0 * dunes.stood(),
@@ -172,10 +172,10 @@ pub fn crossings(text: &mut String, groups: &[Group]) -> Result {
 
 /// What a land costs in blood, from the first legs to the last.
 fn by_leg(text: &mut String, groups: &[Group], land: Biome) -> Result {
-    writeln!(text, "Dasselbe von Wegstück zu Wegstück: Tote und in Klammern schwer Verwundete.\n")?;
+    writeln!(text, "The same from stretch to stretch: the dead, and in brackets the badly wounded.\n")?;
     let legs = 1..8;
     let names: Vec<String> = legs.clone().map(|leg| format!("{}", leg + 1)).collect();
-    writeln!(text, "| Spielweise | {} |", names.join(" | "))?;
+    writeln!(text, "| Style | {} |", names.join(" | "))?;
     writeln!(text, "|{}", " --- |".repeat(1 + legs.len()))?;
     for group in groups {
         let cells: Vec<String> = legs
@@ -196,13 +196,13 @@ fn by_leg(text: &mut String, groups: &[Group], land: Biome) -> Result {
 pub fn balance(text: &mut String, groups: &[Group]) -> Result {
     writeln!(
         text,
-        "Mittel je Wegstück, nur die Wegstücke {} bis {}. »Steht« ist der Anteil der Zeit, in der das Tier rastet oder liegt. Bei den Vorräten steht, was gesammelt wurde, und in Klammern, wie sich das Lager verändert hat. Kraft, Gesundheit und Zorn (im Mittel) in Prozentpunkten, Vorsprung in Sekunden.\n",
+        "Means per stretch, only stretches {} to {}. “Stands” is the share of the time in which the beast rests or lies. For the goods: what was gathered, and in brackets how the stores changed. Strength, health and mean anger in percentage points, the lead in seconds.\n",
         COMPARED.start() + 1,
         COMPARED.end() + 1,
     )?;
     writeln!(
         text,
-        "| Spielweise | Landschaft | Anteil | Minuten | steht | Holz | Stein | Nahrung | Kräuter | Kraft | Gesundheit | Vorsprung | Leute | Tote | Kämpfe | Zorn | Schütteln | endet hier |"
+        "| Style | Land | Share | Minutes | stands | Wood | Stone | Food | Herbs | Strength | Health | Lead | People | Dead | Fights | Anger | Shakes | ends here |"
     )?;
     writeln!(text, "|{}", " --- |".repeat(18))?;
     for group in groups {
@@ -217,9 +217,9 @@ pub fn balance(text: &mut String, groups: &[Group]) -> Result {
             let mut cells = vec![
                 group.style.name().into(),
                 land_name(passes.land).into(),
-                format!("{} %", percent(passes.all.len(), legs)),
+                format!("{}%", percent(passes.all.len(), legs)),
                 number(passes.minutes() / passes.all.len() as f64),
-                format!("{:.0} %", 100.0 * passes.stood()),
+                format!("{:.0}%", 100.0 * passes.stood()),
             ];
             cells.extend(Good::ALL.iter().map(good));
             cells.extend([
@@ -231,7 +231,7 @@ pub fn balance(text: &mut String, groups: &[Group]) -> Result {
                 number(passes.mean(|s| f64::from(s.fights))),
                 number(passes.mean(|s| f64::from(s.anger) / 10.0)),
                 number(passes.mean(|s| f64::from(s.shakes))),
-                format!("{} %", percent(passes.all.iter().filter(|s| s.lost).count(), passes.all.len())),
+                format!("{}%", percent(passes.all.iter().filter(|s| s.lost).count(), passes.all.len())),
             ]);
             writeln!(text, "| {} |", cells.join(" | "))?;
         }
@@ -243,13 +243,13 @@ pub fn balance(text: &mut String, groups: &[Group]) -> Result {
 pub fn fingerprints(text: &mut String, groups: &[Group]) -> Result {
     writeln!(
         text,
-        "Befehle je Minute auf denselben Wegstücken. Schläge sind Stomp, Horn Toss, Roar und Shake them off.\n"
+        "Commands per minute on the same stretches. Blows are Stomp, Horn Toss, Roar and Shake them off.\n"
     )?;
-    writeln!(text, "| Spielweise | Landschaft | {} |", CHORES.join(" | "))?;
+    writeln!(text, "| Style | Land | {} |", CHORES.join(" | "))?;
     writeln!(text, "|{}", " --- |".repeat(2 + CHORES.len()))?;
     for group in groups {
         for passes in passes(group) {
-            let chores = passes.chores().map(|times| format!("{times:.2}").replace('.', ","));
+            let chores = passes.chores().map(|times| format!("{times:.2}"));
             writeln!(text, "| {} | {} | {} |", group.style.name(), land_name(passes.land), chores.join(" | "))?;
         }
     }
@@ -267,7 +267,7 @@ pub fn fingerprints(text: &mut String, groups: &[Group]) -> Result {
                 .collect();
             writeln!(
                 text,
-                "- **{} und {}**: {} von {} Werten unterscheiden sich um mindestens die Hälfte{}{}.",
+                "- **{} and {}**: {} of {} values differ by at least half{}{}.",
                 land_name(one.land),
                 land_name(other.land),
                 unlike.len(),
@@ -285,15 +285,15 @@ pub fn fingerprints(text: &mut String, groups: &[Group]) -> Result {
 pub fn duels(text: &mut String, forks: &[Fork], detailed: bool) -> Result {
     writeln!(
         text,
-        "Der Gabelungsversuch: Der sorgfältige Spieler reist, und an jeder Gabelung wird derselbe Stand mit jedem Weg {TRIES} Mal zu Ende gespielt. »Punkte« und »Ankunft« (von 100) sagen, was der erste Weg im Mittel mehr brachte, »gut gewählt«, wie oft der Spieler den besseren nahm.\n"
+        "The fork experiment: the careful player travels, and at every fork the same moment is played to its end {TRIES} times with each way. “Points” and “Arrived” (of 100) say how much more the first way brought on average, “chosen well” how often the player took the better one.\n"
     )?;
-    writeln!(text, "| Lage | Gabelungen | besser: die erste | die zweite | Punkte | Ankunft | gut gewählt |")?;
+    writeln!(text, "| Between | Forks | better: the first | the second | Points | Arrived | chosen well |")?;
     writeln!(text, "|{}", " --- |".repeat(7))?;
     let mut row = |name: &str, duel: Duel| {
         let each = |sum: f64| sum / duel.forks.max(1) as f64;
         writeln!(
             text,
-            "| {name} | {} | {} % | {} % | {} | {} | {} % |",
+            "| {name} | {} | {}% | {}% | {} | {} | {}% |",
             duel.forks,
             percent(duel.won[0], duel.forks),
             percent(duel.won[1], duel.forks),
@@ -309,7 +309,7 @@ pub fn duels(text: &mut String, forks: &[Fork], detailed: bool) -> Result {
             if all.forks == 0 {
                 continue;
             }
-            row(&format!("**{} oder {}**", land_name(*one), land_name(*other)), all)?;
+            row(&format!("**{} or {}**", land_name(*one), land_name(*other)), all)?;
             for (state, (yes, no, _)) in STATES.iter().enumerate().filter(|_| detailed) {
                 for (name, holds) in [(yes, true), (no, false)] {
                     let part = duel(forks.iter().filter(|fork| fork.states[state] == holds), pair);

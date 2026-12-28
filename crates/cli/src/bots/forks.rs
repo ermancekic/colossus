@@ -35,12 +35,12 @@ pub type State = (&'static str, &'static str, fn(&Hud) -> bool);
 
 /// What a choice may depend on.
 pub const STATES: [State; 6] = [
-    ("Tier satt", "Tier hungrig", |hud| hud.beast.satiety > 600),
-    ("Tier stark", "Tier müde", |hud| hud.beast.stamina > 550),
-    ("Frost fern", "Frost nah", |hud| hud.frost.lead > 1_000),
-    ("viel zu essen", "wenig zu essen", |hud| stock(hud, Good::Food) > 7 * hud.people.count.cast_signed()),
-    ("Holz da", "kaum Holz", |hud| stock(hud, Good::Wood) >= 30),
-    ("mindestens zehn Leute", "weniger Leute", |hud| hud.people.count >= 10),
+    ("beast fed", "beast hungry", |hud| hud.beast.satiety > 600),
+    ("beast strong", "beast tired", |hud| hud.beast.stamina > 550),
+    ("Frost far", "Frost near", |hud| hud.frost.lead > 1_000),
+    ("much to eat", "little to eat", |hud| stock(hud, Good::Food) > 7 * hud.people.count.cast_signed()),
+    ("wood there", "hardly any wood", |hud| stock(hud, Good::Wood) >= 30),
+    ("at least ten people", "fewer people", |hud| hud.people.count >= 10),
 ];
 
 fn stock(hud: &Hud, good: Good) -> i32 {

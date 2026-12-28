@@ -1,84 +1,84 @@
-# Grafikstil
+# Art style
 
-Festgelegt nach der Stilprobe vom 24.12.2026. Referenz: `docs/bilder/stilprobe.png` und in Pixelator die Assets `probe-ruecken`, `zelt`, `haus`, `seilaufzug`, `probe-bewohner` und `probe-weideland`.
+Settled after the style test of 24 December 2026. Reference: `docs/bilder/stilprobe.png` and in Pixelator the assets `probe-ruecken`, `zelt`, `haus`, `seilaufzug`, `probe-bewohner` and `probe-weideland`.
 
-![Stilprobe](bilder/stilprobe.png)
+![Style test](bilder/stilprobe.png)
 
-## Grundsätze
+## Principles
 
-- **Alles kommt aus Pixelator**, gezeichnet mit den Zeichenoperationen. Keine Bildgeneratoren, keine Skripte, die Pixel erzeugen, keine nachträgliche Bildbearbeitung.
-- **Handgemacht und warm.** Holz, Stroh, Seil, gewebtes Tuch, Zottelfell. Ein kleines Volk hat alles selbst gebaut. Nichts ist glatt, neu oder technisch.
-- **Große, saubere Flächen.** 3 bis 4 Töne je Material, klare Cluster, kein Rauschen. Einzelne Pixel nur für Augen, Glanz, Blüten.
-- **Der Koloss ist der Blickfang.** Er hat die sattesten Farben. Je weiter hinten eine Ebene liegt, desto blasser und ruhiger ist sie.
+- **Everything comes from Pixelator**, drawn with its drawing operations. No image generators, no scripts that produce pixels, no editing of images afterward.
+- **Handmade and warm.** Wood, straw, rope, woven cloth, shaggy fur. A small folk built all of it themselves. Nothing is smooth, new or technical.
+- **Large, clean areas.** 3 to 4 tones per material, clear clusters, no noise. Single pixels only for eyes, highlights, blossoms.
+- **The colossus catches the eye.** It has the richest colors. The farther back a layer lies, the paler and calmer it is.
 
-- **Die Welt ist groß und episch.** Rückmeldung vom 24.12.2026. Bei 1080p sind 960×540 Weltpixel zu sehen, also doppelte Vergrößerung. Der Koloss überragt Bäume und Hügel, aber hinter ihm stehen Berge, die ihn klein aussehen lassen. Zwölf Ebenen ziehen unterschiedlich schnell vorbei, von der Riesenwand am Horizont bis zu dunklen Halmen direkt vor dem Auge. Ab und zu zieht etwas Unvergessliches vorbei: ein Baum so groß wie ein Berg, eine versunkene Statue, ein anderer Koloss im Dunst.
+- **The world is big and epic.** Feedback of 24 December 2026. At 1080p you see 960×540 world pixels, so double magnification. The colossus towers over trees and hills, but behind it stand mountains that make it look small. Twelve layers pass by at different speeds, from the giant wall on the horizon to dark blades of grass right in front of your eye. Now and then something unforgettable passes by: a tree as big as a mountain, a sunken statue, another colossus in the haze.
 
-## Festlegungen
+## What is fixed
 
 | | |
 | --- | --- |
-| Licht | von rechts oben, warm. Schatten fallen nach links unten und werden kühler (Pflaume, Blaugrün). Rechts liegt das warme Tal, links kommt der Frost |
-| Maßstab | 1 Weltpixel = 1 Grafikpixel. Mensch 14 px, Tür 13 px, Spalte auf dem Rücken 16 px, Ebene 0 höchstens 48 px hoch, Rücken 160 px über dem Boden, Bäume 50 bis 70 px |
-| Umrisse | Gebäude, Koloss und Fundstellen: 1 px, dunkelster Ton des angrenzenden Materials, zur Lichtseite hin heller oder ganz weg. Bewohner, getragene Lasten und Symbole: durchgehend `ink`, damit sie vor allem lesbar bleiben. Hintergrund: keine |
-| Ansicht | reine Seitenansicht, alles läuft nach rechts |
-| Größen, Namen, Ankerpunkte | verbindlich in `web/src/assets/manifest.ts` |
+| Light | from the upper right, warm. Shadows fall to the lower left and get cooler (plum, teal). The warm valley lies to the right, the Frost comes from the left |
+| Scale | 1 world pixel = 1 art pixel. Person 14 px, door 13 px, column on the back 16 px, level 0 at most 48 px high, back 160 px above the ground, trees 50 to 70 px |
+| Outlines | Buildings, colossus and sites: 1 px, the darkest tone of the adjoining material, lighter or gone altogether toward the lit side. Inhabitants, carried loads and symbols: `ink` all the way around, so that they stay readable against anything. Background: none |
+| View | pure side view, everything moves to the right |
+| Sizes, names, anchor points | binding in `web/src/assets/manifest.ts` |
 
-## Paletten
+## Palettes
 
-- Projekt **Colossus** (`project_81c62d8a-93a6-4b63-ba2d-5b36b7fe19cb`): 32 Farben für Koloss, Stadt, Leute, Fundstellen, Effekte und Oberfläche. Rampen: `fur`, `moss`, `wood`, `stone`, `horn`, `red`, `teal`, `gold`.
-- Projekt **Colossus Weideland** (`project_84e1157e-1905-412f-a61f-843d307874ec`): 32 Farben für den Hintergrund der Meadowlands.
-- Projekt **Colossus Felsenhoehen** (`project_f9c1ec64-82b2-4ce6-b290-baebcba6be69`): 32 Farben für den Hintergrund der High Fells.
-- Projekt **Colossus Red Way** (`project_82427b29-b17c-4c60-a97f-cb39bdd8a812`): roter Himmel und Blutmond, jedes Bild mit eigener Palette. `red-view` darin ist nur eine Vorschau.
+- Project **Colossus** (`project_81c62d8a-93a6-4b63-ba2d-5b36b7fe19cb`): 32 colors for colossus, town, people, sites, effects and interface. Ramps: `fur`, `moss`, `wood`, `stone`, `horn`, `red`, `teal`, `gold`.
+- Project **Colossus Weideland** (`project_84e1157e-1905-412f-a61f-843d307874ec`): 32 colors for the background of the Meadowlands.
+- Project **Colossus Felsenhoehen** (`project_f9c1ec64-82b2-4ce6-b290-baebcba6be69`): 32 colors for the background of the High Fells.
+- Project **Colossus Red Way** (`project_82427b29-b17c-4c60-a97f-cb39bdd8a812`): red sky and blood moon, every picture with its own palette. `red-view` in it is only a preview.
 
-Alle Farben stehen als Listen in `tests/fixtures/palettes.json`: `main`, `red`, `night` und eine für jede Landschaft. Ein Test liest jeden Pixel und lässt nur Farben der Liste zu, zu der das Bild gehört, und nichts halb Durchsichtiges. Was direkt unter `land/` liegt, gehört zur Wiese, nur `land/frost` zum Hauptprojekt.
+All colors are kept as lists in `tests/fixtures/palettes.json`: `main`, `red`, `night` and one for each land. A test reads every pixel and allows only colors from the list the picture belongs to, and nothing half transparent. Whatever lies directly under `land/` belongs to the meadow, only `land/frost` to the main project.
 
-Jede weitere Landschaft bekommt ein eigenes Projekt mit höchstens 32 Farben im selben Aufbau, von fern nach nah immer kräftiger, und ihre Liste unter ihrem Namen in dieser Datei:
+Every further land gets its own project with at most 32 colors in the same layout, stronger and stronger from far to near, and its list under its name in this file:
 
-| Rampe | Töne |
+| Ramp | Tones |
 | --- | --- |
-| Himmel | 5, der letzte ist das Leuchten am Horizont, das mit dem hellsten Wolkenton endet |
-| Wolken oder Schnee | 3 |
-| ferne Berge, blass und dunstig | 2 bis 4 |
-| Hügel oder Grate | 3 |
-| Bäume, Nadeln oder was dort wächst | 3 bis 4 |
-| zweite Pflanze als Farbakzent (Herbstlaub, Heide) | 3 |
-| Bodenbewuchs | 5 bis 6 |
-| Weg und Erde oder Fels | 5 |
+| Sky | 5, the last one is the glow on the horizon, which ends with the lightest cloud tone |
+| Clouds or snow | 3 |
+| distant mountains, pale and hazy | 2 to 4 |
+| Hills or ridges | 3 |
+| Trees, needles or whatever grows there | 3 to 4 |
+| second plant as a color accent (autumn leaves, heather) | 3 |
+| Ground cover | 5 to 6 |
+| Road and earth or rock | 5 |
 
-Die Paletten der Landschaften und des Hauptprojekts sind gesperrt. Mit höchstens 32 Farben passt jeder Pixel in ein Zeichen (`1`-`9`, `a`-`w`).
+The palettes of the lands and of the main project are locked. With at most 32 colors every pixel fits into one character (`1`-`9`, `a`-`w`).
 
-## Ebenen einer Landschaft
+## Layers of a land
 
-Alle Ebenen außer den `props` wiederholen sich waagrecht: Wo der rechte Rand auf den linken trifft, darf nichts abbrechen. Unter der letzten Zeile geht eine Ebene mit dieser Zeile weiter, dort also ruhige Flächen. Ab diesen Zeilen darf kein Pixel durchsichtig sein, sonst sieht man ein Loch:
+All layers except the `props` repeat horizontally: where the right edge meets the left one, nothing may break off. Below its last row a layer goes on with that row, so keep calm areas there. From these rows on no pixel may be transparent, otherwise you see a hole:
 
-| Ebene | `dome` | `range` | `hills` | `pasture` | `ground` | `fore` |
+| Layer | `dome` | `range` | `hills` | `pasture` | `ground` | `fore` |
 | --- | --- | --- | --- | --- | --- | --- |
-| dicht ab Zeile | 0 | 55 | 41 | 26 | 2 | 23, die letzte |
+| solid from row | 0 | 55 | 41 | 26 | 2 | 23, the last one |
 
-Beides prüft `tests/unit/assets.test.ts`. Fehlt eine Ebene noch, zeigt das Spiel so lange die der Wiese. Haine gehören zu jeder Landschaft mit Holz (`grove-<landschaft>-0` und `-1`). Alle anderen Fundstellen sind für alle Landschaften gleich, bis es unter demselben Muster eigene gibt, dann immer beide.
+`tests/unit/assets.test.ts` checks both. While a layer is still missing, the game shows the one of the meadow. Groves belong to every land with wood (`grove-<land>-0` and `-1`). All other sites are the same for all lands until there are ones of their own under the same pattern, then always both.
 
 ## Icons
 
-16×16, `ink`-Umriss, eine Farbfamilie je Icon. Sie liegen auf Bögen, deren Marken in der Reihenfolge des Manifests stehen, und zwei Leute am selben Bogen überschreiben sich. Neue kommen deshalb auf **neue** Bögen mit je einem Zeichner: `ui/icons-lands` für Landschaften, Wetter, Tageszeit und Krankheiten, `ui/icons-foes` für neue Gegner. Eingetragen wird ein Bogen in `iconSheets` im Manifest.
+16×16, `ink` outline, one color family per icon. They lie on sheets whose marks are in the order of the manifest, and two people working on the same sheet overwrite each other. So new ones go onto **new** sheets with one artist each: `ui/icons-lands` for lands, weather, time of day and sicknesses, `ui/icons-foes` for new enemies. A sheet is entered in `iconSheets` in the manifest.
 
-## Technik, die sich bewährt hat
+## Techniques that have proved themselves
 
-- **Pinsel statt Polygone.** Fell, Stroh, Laub und Bäume entstehen aus wenigen von Hand gesetzten Formen, die mit `stamp` wie Schindeln übereinanderliegen: untere Reihe zuerst und dunkel, nach oben und rechts heller. Fellsträhnen liegen fertig in `pinsel-fell` (`asset_a8535543-0d72-4cfd-8a13-0682d11c94c5`), ferne Bäume in `pinsel-weideland` (`asset_cf79f72c-d558-43fa-845c-d6654f17e55d`).
+- **Brushes instead of polygons.** Fur, straw, foliage and trees are made from a few shapes placed by hand that overlap like shingles with `stamp`: bottom row first and dark, lighter toward the top and the right. Finished strands of fur are in `pinsel-fell` (`asset_a8535543-0d72-4cfd-8a13-0682d11c94c5`), distant trees in `pinsel-weideland` (`asset_cf79f72c-d558-43fa-845c-d6654f17e55d`).
 
-  | Strähne in `pinsel-fell` | x | Breite × Höhe |
+  | Strand in `pinsel-fell` | x | Width × height |
   | --- | --- | --- |
-  | A lang | 0 | 14 × 31 |
-  | B schmal | 15 | 9 × 24 |
-  | C breit, zwei Spitzen | 25 | 20 × 34 |
-  | D geschwungen | 46 | 12 × 28 |
-  | E kurz | 60 | 16 × 19 |
+  | A long | 0 | 14 × 31 |
+  | B narrow | 15 | 9 × 24 |
+  | C wide, two tips | 25 | 20 × 34 |
+  | D curved | 46 | 12 × 28 |
+  | E short | 60 | 16 × 19 |
 
-  Helligkeit je Reihe: `y` 0 mittel, 36 dunkler, 72 dunkel, 108 hell. Das Strohdach des Hauses ist derselbe Pinsel, danach mit `replace` in die Holzrampe umgefärbt.
-- **`rows` für alles unter 48 px**, Zeilen höchstens etwa 24 Zeichen breit, sonst schleichen sich falsche Längen ein. Größere Formen aus mehreren kleinen Motiven zusammensetzen.
-- **Wiederholung mit `copy`:** Motiv von 80 px zeichnen und verdoppeln.
-- **Polygone** mit flachen Schrägen hinterlassen gepunktete Löcher am Rand. Danach nachsehen und füllen.
-- **Falten und Schatten** auf Tuch mit `replace` in schmalen Rechtecken entlang der Rampe.
+  Brightness per row: `y` 0 medium, 36 darker, 72 dark, 108 light. The thatched roof of the house is the same brush, recolored afterward into the wood ramp with `replace`.
+- **`rows` for everything under 48 px**, rows at most about 24 characters wide, otherwise wrong lengths creep in. Put larger shapes together from several small motifs.
+- **Repetition with `copy`:** draw a motif of 80 px and double it.
+- **Polygons** with shallow slopes leave dotted holes at the edge. Check afterward and fill them.
+- **Folds and shadows** on cloth with `replace` in narrow rectangles along the ramp.
 
-## Unterbrochene Arbeit
+## Interrupted work
 
-Vor dem Zeichnen nachsehen, was es schon gibt: Dateien in `web/public/assets/<Ordner>` und in Pixelator mit `inspect_assets` (`q` = Dateiname). Fertig exportierte Bilder nicht neu zeichnen. Angefangene Assets mit demselben Namen weiterführen statt neue anzulegen.
+Before drawing, check what already exists: files in `web/public/assets/<folder>` and in Pixelator with `inspect_assets` (`q` = file name). Do not redraw pictures that are already exported. Continue assets that have been started under the same name instead of creating new ones.

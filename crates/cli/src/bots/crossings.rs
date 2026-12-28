@@ -22,48 +22,46 @@ pub struct Trial {
 
 pub static DUNES: Trial = Trial {
     land: Biome::Desert,
-    title: "Der Wüstenversuch: An jeder Grenze zur Wüste",
+    title: "The desert experiment: at every border of the Dune Sea",
     ways: &[
-        (Way::Dunes(Crossing::Haste), "eilig"),
-        (Way::Dunes(Crossing::Shade), "ruhig"),
-        (Way::Dunes(Crossing::Night), "nachts"),
-        (Way::Dunes(Crossing::Judged), "nach Lage"),
+        (Way::Dunes(Crossing::Haste), "in haste"),
+        (Way::Dunes(Crossing::Shade), "calm"),
+        (Way::Dunes(Crossing::Night), "at night"),
+        (Way::Dunes(Crossing::Judged), "as it fits"),
     ],
     meant: &MEANT,
 };
 
 pub static WOODS: Trial = Trial {
     land: Biome::Fungal,
-    title: "Der Waldversuch: An jeder Grenze zum Pilzwald",
-    ways: &[(Way::Wood(TIDY), "sauber"), (Way::Wood(HAPPY), "glücklich"), (Way::Wood(DREAMY), "gedankenlos")],
+    title: "The wood experiment: at every border of the Sporewood",
+    ways: &[(Way::Wood(TIDY), "tidy"), (Way::Wood(HAPPY), "happy"), (Way::Wood(DREAMY), "thoughtless")],
     meant: &[
-        ("für die Sauberen: ein Paar freie Hände auf vier Dächer", |_, hud| clean(hud)),
-        ("für die Glücklichen: mindestens zehn Leute, leeres Lager oder wenig Mut", |_, hud| {
+        ("for the tidy: one free pair of hands for four roofs", |_, hud| clean(hud)),
+        ("for the happy: at least ten people, empty stores or little spirit", |_, hud| {
             let fed = hud.stores.amounts[Good::Food.index()] > 4 * hud.people.count.cast_signed();
             hud.people.count >= 10 && (!fed || hud.people.spirit < 500)
         }),
-        ("kleine Stadt, höchstens acht Leute", |_, hud| hud.people.count <= 8),
+        ("small town, eight people at most", |_, hud| hud.people.count <= 8),
     ],
 };
 
 pub static TIDES: Trial = Trial {
     land: Biome::Sea,
-    title: "Der Meerversuch: An jeder Grenze zum Meer",
+    title: "The sea experiment: at every border of the Shallow Sea",
     ways: &[
-        (Way::Sea(LIGHT), "leicht"),
-        (Way::Sea(PATIENT), "geduldig"),
-        (Way::Sea(HEEDLESS), "gedankenlos"),
-        (Way::Sea(SAILOR), "nach Lage"),
+        (Way::Sea(LIGHT), "light"),
+        (Way::Sea(PATIENT), "patient"),
+        (Way::Sea(HEEDLESS), "thoughtless"),
+        (Way::Sea(SAILOR), "as it fits"),
     ],
     meant: &[
-        ("für die Leichten: volles Lager, Frost nah", |_, hud| {
+        ("for the light: full stores, Frost near", |_, hud| {
             hud.stores.used * 10 > hud.stores.capacity * 7 && hud.frost.lead < 1_500
         }),
-        ("für die Geduldigen: weiter Vorsprung, müdes Tier", |_, hud| {
-            hud.frost.lead > LONG_LEAD && hud.beast.stamina < 600
-        }),
-        ("schwer: über 95 Prozent Last", |_, hud| hud.load.weight * 100 > hud.load.comfort * 95),
-        ("leicht: unter 80 Prozent Last", |_, hud| hud.load.weight * 100 < hud.load.comfort * 80),
+        ("for the patient: a long lead, a tired beast", |_, hud| hud.frost.lead > LONG_LEAD && hud.beast.stamina < 600),
+        ("heavy: a load above 95 percent", |_, hud| hud.load.weight * 100 > hud.load.comfort * 95),
+        ("light: a load below 80 percent", |_, hud| hud.load.weight * 100 < hud.load.comfort * 80),
     ],
 };
 
@@ -80,12 +78,12 @@ type Meant = (&'static str, fn(&Sim, &Hud) -> bool);
 
 const MEANT: [Meant; 3] = [
     // Only above half its strength haste is cheap, so it takes more than that.
-    ("für die Eiligen: Tier sehr stark, Lager voll oder Frost nah", |_, hud| {
+    ("for those in haste: beast very strong, stores full or Frost near", |_, hud| {
         let fed = hud.stores.amounts[Good::Food.index()] > 4 * hud.people.count.cast_signed();
         hud.beast.stamina > 750 && (fed || hud.frost.lead < 1_000)
     }),
-    ("für die Ruhigen: Wachen und mindestens zehn Leute", |sim, hud| guards(sim) && hud.people.count >= 10),
-    ("für die Nacht: keine Wachen, weiter Vorsprung, bald Abend", |sim, hud| {
+    ("for the calm: guards and at least ten people", |sim, hud| guards(sim) && hud.people.count >= 10),
+    ("for the night: no guards, a long lead, evening soon", |sim, hud| {
         !guards(sim) && hud.frost.lead > LONG_LEAD && soon_dark(hud)
     }),
 ];
@@ -198,14 +196,14 @@ fn cross(sim: &Sim, player: &Player, way: Way) -> ((f64, f64), [f64; 4]) {
 pub fn write(text: &mut String, trial: &Trial, towns: &[Habits], entries: &[Entry]) -> Written {
     writeln!(
         text,
-        "{} wird derselbe Stand auf jede dieser Arten {TRIES} Mal zu Ende gespielt. Wie oft welche die beste war, dazu Punkte und Ankunft (von 100) im Mittel.\n",
+        "{} the same moment is played to its end {TRIES} times in each of these ways. How often which one was the best, and the mean points and arrivals (of 100).\n",
         trial.title
     )?;
     let names = trial.ways.iter().map(|(_, name)| *name).collect::<Vec<_>>().join(" | ");
-    writeln!(text, "| Lage | Fälle | {names} | {names} |")?;
+    writeln!(text, "| Situation | Cases | {names} | {names} |")?;
     writeln!(text, "|{}", " --- |".repeat(2 + 2 * trial.ways.len()))?;
     let ways = trial.ways.len();
-    row(text, "**alle**", ways, entries, |_| true)?;
+    row(text, "**all**", ways, entries, |_| true)?;
     for town in towns {
         row(text, town.name, ways, entries, |entry| entry.town == town.name)?;
     }
@@ -213,14 +211,14 @@ pub fn write(text: &mut String, trial: &Trial, towns: &[Habits], entries: &[Entr
         row(text, yes, ways, entries, |entry| entry.states[state])?;
         row(text, no, ways, entries, |entry| !entry.states[state])?;
     }
-    row(text, "Wachen da", ways, entries, |entry| entry.guards)?;
-    row(text, "keine Wachen", ways, entries, |entry| !entry.guards)?;
-    row(text, "bald Abend", ways, entries, |entry| entry.soon_dark)?;
-    row(text, "langer Tag", ways, entries, |entry| !entry.soon_dark)?;
+    row(text, "guards there", ways, entries, |entry| entry.guards)?;
+    row(text, "no guards", ways, entries, |entry| !entry.guards)?;
+    row(text, "evening soon", ways, entries, |entry| entry.soon_dark)?;
+    row(text, "a long day", ways, entries, |entry| !entry.soon_dark)?;
     for (way, (name, _)) in trial.meant.iter().enumerate() {
         row(text, name, ways, entries, |entry| entry.meant[way])?;
     }
-    writeln!(text, "\nBis zur nächsten Grenze im Mittel: blühen oder schwimmen, bleiben, sterben, Nahrung.\n")?;
+    writeln!(text, "\nUp to the next border, on average: in bloom or swimming, stayed behind, died, food.\n")?;
     for town in towns {
         for (way, (_, name)) in trial.ways.iter().enumerate() {
             let there: Vec<&[f64; 4]> = entries.iter().filter(|e| e.town == town.name).map(|e| &e.leg[way]).collect();
@@ -243,7 +241,7 @@ fn row(text: &mut String, name: &str, ways: usize, entries: &[Entry], holds: imp
         }
     }
     let each = f64::from(all.max(1) as u32);
-    let best: Vec<String> = best.into_iter().map(|count| format!("{} %", percent(count, all))).collect();
+    let best: Vec<String> = best.into_iter().map(|count| format!("{}%", percent(count, all))).collect();
     let mean = |(score, arrived): (f64, f64)| format!("{:.0} ({:.0})", score / each, 100.0 * arrived / each);
     let means: Vec<String> = sums.into_iter().map(mean).collect();
     let (best, means) = (best.join(" | "), means.join(" | "));
