@@ -372,6 +372,23 @@ describe('the lamps at night', () => {
     expect(burning()).toBe(count - 1);
   });
 
+  test('go out for something large below us, and burn again when it is past', () => {
+    const passes = (more: object) =>
+      at(NIGHT, ({ beast, tales }) => {
+        const waits = { kind: 'it_passes', x: beast.x + 320_000, state: 'busy', choice: 0, left: 600, ending: null };
+        Object.assign(tales.wayside!, { ...waits, seen: true, age: 0, ...more });
+        Object.assign(beast, { speed: 0, motion: 'resting' });
+      });
+    const session = passes({});
+    screen.show(session);
+    screen.run(4_000);
+    expect(burning()).toBe(0);
+    // The horn needs light.
+    screen.show(passes({ choice: 1 }));
+    screen.run(4_000);
+    expect(burning()).toBe(session.hud.get().people.count);
+  });
+
   test('find a place in every town, even in one that has burnt down to its fire', () => {
     const session = at(NIGHT, ({ town }) => (town.buildings = town.buildings.filter(({ kind }) => kind === 'hearth')));
     screen.show(session);

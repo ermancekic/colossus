@@ -457,6 +457,32 @@ export class Wayside {
         this.#bursts.scraps(at, -30, 60, 9, 130);
         this.#effects.dust(at, 2, 90, 14);
         break;
+      case 'ring_burnt':
+        this.#bursts.sparks(at, -14, 26, 120);
+        this.#bursts.embers(at, -6, 110, 24);
+        for (const offset of [-44, -18, 8, 36]) this.#bursts.smoke(at + offset, -8, 1);
+        break;
+      case 'ring_broken':
+      case 'caps_picked':
+      case 'beds_stocked':
+      case 'table_taken':
+        this.#effects.dust(at, 2, 110, 14);
+        break;
+      case 'ring_closed':
+      case 'beds_risen':
+      case 'caps_eaten':
+      case 'caps_dreamt':
+        this.#bursts.spores(at, -24, 60, 40);
+        break;
+      case 'sunk_raised':
+      case 'sunk_given':
+        // Up it comes, or down it goes.
+        this.#effects.dust(at + BREATHS.at, 2, 60, 18);
+        break;
+      case 'table_sat':
+      case 'beds_treated':
+      case 'chair_taken':
+      case 'light_fed':
       case 'voices_taken':
       case 'voices_hushed':
       case 'book_finished':

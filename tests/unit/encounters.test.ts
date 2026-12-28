@@ -51,7 +51,7 @@ describe.each(ENCOUNTER)('%s', (kind) => {
   });
 });
 
-describe('what becomes of the places in the Fallen City', () => {
+describe('what becomes of the places in the Fallen City, in the wood and at sea', () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
   /** How the names of their endings begin. */
   const PLACES: Partial<Record<Encounter, string>> = {
@@ -61,6 +61,14 @@ describe('what becomes of the places in the Fallen City', () => {
     stable: 'stable_',
     weighing_house: 'scales_',
     lazar_house: 'lazar_',
+    laid_table: 'table_',
+    nobody_dies_here: 'beds_',
+    gap_in_the_ring: 'ring_',
+    red_caps: 'caps_',
+    everything_they_had: 'sunk_',
+    good_chair: 'chair_',
+    keeps_the_light: 'light_',
+    it_passes: 'great_',
   };
   const all = Object.entries(PLACES).flatMap(([kind, name]) =>
     ENDING.filter((ending) => ending.startsWith(name)).map((ending) => [kind as Encounter, ending] as const),
