@@ -306,6 +306,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
+/* What somebody has opened lies on a hint, which can wait, and not below it with half of its buttons. */
+.top-right:has(+ .bottom .hint) {
+  z-index: 1;
+}
 /* An encounter begins right below the stores, so what waits keeps off it to the left. In the first line it is higher up. */
 .telling .strips:not(:empty) + .chips {
   justify-content: flex-end;
@@ -1285,8 +1289,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  /* Down to the lower bar or the card above it, below the stores. */
-  max-height: calc(var(--height) - max(176px, var(--floor) + 122px));
+  /* Down to the lower bar, below the stores. */
+  max-height: calc(var(--height) - 176px);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--wood-mid) transparent;
