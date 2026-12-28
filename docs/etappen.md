@@ -6,12 +6,12 @@ Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wi
 | --- | --- | --- |
 | 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
 | 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | **fertig** seit 28.12.2026 |
-| 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | offen |
-| 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen |
+| 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | **nur eine Idee**, wird vorerst nicht gebaut |
+| 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | **in Arbeit** seit 28.12.2026 |
 
 **Festgelegt sind nur die Inhalte in dieser Tabelle und die Regeln in [mitarbeit.md](mitarbeit.md).** Alles Weitere auf dieser Seite sind Beobachtungen und Vorschläge der bisherigen Agenten und darf anders gelöst werden.
 
-**Darf ich anfangen?** Nach jeder Etappe wird angehalten, damit der Auftraggeber spielen und Rückmeldung geben kann. So hat er es für Etappe 1 und für Etappe 2 festgelegt. Der Halt gilt, bis er sagt, dass es weitergeht. Wer von ihm den Auftrag für eine Etappe bekommt, hat diese Zusage und fängt an. Seine Rückmeldung kommt in den nächsten Abschnitt und wird vor allem anderen erledigt.
+**Darf ich anfangen?** Nach jeder Etappe wird angehalten, damit der Auftraggeber spielen und Rückmeldung geben kann. So hat er es für Etappe 1 und für Etappe 2 festgelegt. Der Halt gilt, bis er sagt, dass es weitergeht. Wer von ihm den Auftrag für eine Etappe bekommt, hat diese Zusage und fängt an. Am 28.12.2026 hat er entschieden: Etappe 3 bleibt als Idee stehen, Etappe 4 wird gebaut. Seine Rückmeldung kommt in den nächsten Abschnitt und wird vor allem anderen erledigt.
 
 ## Rückmeldung des Auftraggebers
 
@@ -96,7 +96,9 @@ Sie lösen ein bekanntes Problem: Ab etwa Minute 10 ist der Rücken voll, und Ho
 - neue Arten von Wünschen des Tiers, etwa an einem Teich halten oder einen anderen Koloss ansehen
 - beim Weiterziehen eine Wahl aus drei Geschenken des Tals und eine fremdere Straße
 
-## Etappe 3: Andere Kolosse
+## Etappe 3: Andere Kolosse (nur eine Idee)
+
+**Nicht bauen, solange der Auftraggeber es nicht sagt.** Er will die Idee behalten, aber vorerst keine zweite Stadt im Spiel.
 
 Kolosse mit KI-Städten, mit denen man handelt, die man entert oder gegen die man kämpft.
 

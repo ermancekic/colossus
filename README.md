@@ -228,8 +228,8 @@ To build on the game, read [Stages](docs/etappen.md) (what is done and what come
 | --- | --- | --- |
 | **1. A core to play** | One colossus, two lands, a town, the Frost, enemies, the Red Way | Done |
 | **2. The whole world** | Four more lands, night and weather, better buildings and the Gray Fever | Done |
-| **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | Planned |
-| **4. Polish** | A guided first journey, sound and music, fine balance | Planned |
+| **3. Other colossi** | Towns on other backs, to trade with, to board, to fight | An idea, not planned |
+| **4. Polish** | A guided first journey, sound and music, fine balance | In progress |
 
 There is no sound yet.
 
