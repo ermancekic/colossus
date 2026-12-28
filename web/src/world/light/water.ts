@@ -239,7 +239,8 @@ export class Water {
     uniforms.uFeet.set(feet.slice(0, 4));
     this.#thrust(thrust);
     const highest = this.level + (one?.height ?? 0) + (two?.height ?? 0) + 4;
-    const below = Math.ceil((camera.height - camera.homeY) / camera.zoom) + 40;
+    // On a small screen the picture rises above a card, and the water has to go on below it.
+    const below = Math.ceil((camera.height - Math.min(camera.homeY, camera.groundY)) / camera.zoom) + 40;
     const [first, last] = [Math.floor(camera.left) - 2, Math.ceil(camera.right) + 2];
     uniforms.uOrigin.set([-first, Math.ceil(highest)]);
     uniforms.uSize.set([last - first, Math.ceil(highest) + below]);

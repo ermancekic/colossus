@@ -36,10 +36,11 @@ type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
 const BANDS = {
   copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, bends: 7, edge: 90, air: 0.13, shade: 0.12 },
   pasture: { parallax: 0.55, sink: 0.82, foot: 0, below: 40, edge: 60, air: 0.05, shade: 0.17 },
-  ground: { parallax: 1, sink: 1, foot: -32, below: 60, edge: 40, air: 0, shade: 0.17 },
+  // On a small screen it rises by the height of a card, and the grass before it does not.
+  ground: { parallax: 1, sink: 1, foot: -32, below: 240, edge: 40, air: 0, shade: 0.17 },
   verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, bends: 9, edge: 40, air: 0, shade: 0.17 },
-  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 40, bends: 11, edge: 40, air: 0, shade: 0.12 },
-  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 20, bends: 26, edge: 30, air: 0, shade: 0 },
+  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 90, bends: 11, edge: 40, air: 0, shade: 0.12 },
+  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 90, bends: 26, edge: 30, air: 0, shade: 0 },
 } as const satisfies Record<BandName, LayerOptions & { edge: number; air: number; shade: number }>;
 
 const BAND_NAMES = Object.keys(BANDS) as BandName[];
