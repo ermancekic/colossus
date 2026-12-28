@@ -947,6 +947,8 @@ pub const WYRM_LEGS: (i32, i32) = (4, 6);
 /// the end of another fight.
 pub const GATE_LAST_CALL: i32 = 850_000;
 pub const GATE_IN_TIME: i32 = 1_500_000;
+/// Closer to the gate than this no pack howls any more: it is quicker than the others.
+pub const GATE_LAST_HOWL: i32 = 500_000;
 /// On this leg a band comes for certain, unless one has been here before.
 pub const BAND_BY: usize = 3;
 

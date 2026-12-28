@@ -15,15 +15,11 @@ import {
   type BuildingKind,
   type BuildingSpec,
   type Catalog,
+  type JobHud,
   type Place,
 } from '../../generated/types';
+import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
-
-/** Whether there is any building left that we could pay now. The hearth is a gift. */
-export const paysAny = ({ catalog, hud }: GameSession): boolean =>
-  catalog.buildings.some(
-    ({ kind, cost }) => kind !== 'hearth' && cost.every((price, i) => price <= hud.get().stores.amounts[i]!),
-  );
 
 /** Ids of everyone in the town, in a steady order. */
 export function residentIds({ frame }: GameSession): number[] {
@@ -111,4 +107,11 @@ export function toneOfLoad(load: number, tires: number): 'good' | 'fair' | 'heav
   if (load > 1000) return 'poor';
   if (load > NEARLY_FULL) return 'heavy';
   return tires >= NOTABLE_TOLL ? 'fair' : 'good';
+}
+
+/** Why nobody can be sent there, or null if somebody can. */
+export function whyNobodyGoes({ filled, slots, free }: JobHud, idle: number): string | null {
+  if (filled === slots) return t.people.allThere;
+  if (free > 0) return null;
+  return idle > 0 ? t.people.nobodyFit : t.people.nobodyFree;
 }

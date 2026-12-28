@@ -255,7 +255,8 @@ impl Sim {
         let open = |building: &Building| {
             let workers = self.workers(building.id);
             let taken = !building.usable() || workers >= usize::from(building.wanted);
-            if taken || !self.people.iter().any(|person| person.fits(building.kind)) {
+            // Whoever is kept free by an order stays free, also where nobody else would do.
+            if taken || !self.people.iter().any(|person| person.fits(building.kind) && person.kept_free == 0) {
                 return None;
             }
             let first_rope = building.kind == BuildingKind::Lift
@@ -442,16 +443,25 @@ impl Sim {
     /// The posts that should have somebody but have nobody, once there is nobody
     /// left who would be sent there.
     pub(crate) fn unmanned(&self) -> Vec<u32> {
-        if self.builds_something() || self.free_hands() > 1 {
+        if self.builds_something() {
             return Vec::new();
         }
-        let empty = |building: &&Building| building.usable() && building.wanted > 0 && self.workers(building.id) == 0;
+        let spare = |kind: BuildingKind| self.people.iter().filter(|person| person.fits(kind)).count() > 1;
+        let empty = |building: &&Building| {
+            building.usable() && building.wanted > 0 && self.workers(building.id) == 0 && !spare(building.kind)
+        };
         self.town.buildings.iter().filter(empty).map(|building| building.id).collect()
     }
 
     /// It should be mended, and nobody does it: what wood there is belongs to the next fire.
     fn wears_on(&self, building: &Building) -> bool {
         building.hp < REPAIR_BELOW * 1_000 && building.fire == 0 && !building.needs_hands(self.spare_wood())
+    }
+
+    /// It should be mended, and there is wood, but somebody would hear it.
+    fn nobody_hammers(&self, building: &Building) -> bool {
+        let worked_on = || self.people.iter().any(|person| person.builds() == Some(building.id));
+        building.needs_hands(self.spare_wood()) && self.lets_repairs_rest(false) && !worked_on()
     }
 
     pub(crate) fn trouble(&self, building: &Building) -> Option<Trouble> {
@@ -480,7 +490,9 @@ impl Sim {
                 }
                 BuildingKind::Lodge if self.stage() >= 3 => Some(Trouble::Afraid),
                 BuildingKind::Lodge if self.stores.get(Good::Herbs) == 0 => Some(Trouble::NoHerbs),
-                _ => self.wears_on(building).then_some(Trouble::Worn),
+                _ if self.wears_on(building) => Some(Trouble::Worn),
+                _ if self.nobody_hammers(building) => Some(Trouble::Hushed),
+                _ => None,
             }
         }
     }

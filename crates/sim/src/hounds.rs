@@ -123,6 +123,11 @@ impl Sim {
         danger || (self.route.index > 0 && self.tick.is_multiple_of(roams))
     }
 
+    /// The gate is so near that no pack would get here before.
+    fn is_nearly_home(&self) -> bool {
+        self.route.index % LEGS == LEGS - 1 && self.route.land_ends() - self.beast.x < GATE_LAST_HOWL
+    }
+
     /// A living hound by its own number.
     pub(crate) fn hound(&self, id: u32) -> Option<&Hound> {
         self.hounds.alive().find(|hound| hound.id == id)
@@ -206,7 +211,7 @@ impl Sim {
     /// The time between two packs, and the howling before one.
     fn await_pack(&mut self) {
         match self.hounds.howl {
-            None if self.hounds_drawn() && self.war.packs < PACKS_IN_A_ROW => {
+            None if self.hounds_drawn() && self.war.packs < PACKS_IN_A_ROW && !self.is_nearly_home() => {
                 self.hounds.pause = self.hounds.pause.saturating_sub(1);
                 if self.hounds.pause == 0 && self.at_peace() {
                     let count = self.rng.range(PACK).cast_unsigned();

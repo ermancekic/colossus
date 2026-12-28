@@ -14,12 +14,12 @@ import {
   type Outcome,
 } from '../../web/src/generated/types';
 import { t, type AlertFacts } from '../../web/src/i18n';
-import { endsMoment, same } from '../../web/src/ui/hooks';
+import { endsMoment, forgetNews, isNews, same } from '../../web/src/ui/hooks';
 import { linesOf } from '../../web/src/ui/parts/Book';
 import { burnWith, fuelOf } from '../../web/src/ui/play/BurnRoad';
 import { dueHint } from '../../web/src/ui/play/Hints';
 import { reasonsOf, temperOf } from '../../web/src/ui/play/mood';
-import { toneOfLoad } from '../../web/src/ui/play/tables';
+import { toneOfLoad, whyNobodyGoes } from '../../web/src/ui/play/tables';
 import { lookOf } from '../../web/src/ui/screens/Offering';
 
 test('sentences fit one and several people', () => {
@@ -46,6 +46,21 @@ test('sentences fit one and several people', () => {
   expect(t.events.foes_flee([{ ev: 'foes_flee', count: 4, dread: true }], 'Bramble')).toContain(
     'what we have made of it',
   );
+});
+
+test('nobody is promised to a post that no free hand would do for', () => {
+  const why = (filled: number, free: number, idle: number) =>
+    whyNobodyGoes({ job: 'keeper', filled, slots: 2, free }, idle);
+  expect(why(0, 3, 3)).toBeNull();
+  expect(why(2, 3, 3)).toBe(t.people.allThere);
+  expect(why(0, 0, 0)).toBe(t.people.nobodyFree);
+  expect(why(0, 0, 9)).toMatch(/in bloom/);
+});
+
+test('a card says once that it is there, and again to whoever wants to be told again', () => {
+  expect([isNews('gather'), isNews('rest'), isNews('gather')]).toEqual([true, true, false]);
+  forgetNews();
+  expect(isNews('gather')).toBe(true);
 });
 
 test('a long list of damage becomes a number with the one that hurts the most', () => {

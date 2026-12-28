@@ -91,12 +91,14 @@ export function useUnfolding(): void {
 }
 
 const told = new Set<string>();
+/** Whether it has not been told before. From now on it has. */
+export const isNews = (what: string): boolean => !told.has(what) && !!told.add(what);
+/** Whoever wants to be told again hears it again. */
+export const forgetNews = (): void => told.clear();
 /** A card says that it is there, once. When it had to make room and comes back that is no news. */
 export function useNews(what: string, sound: SoundName): void {
   useEffect(() => {
-    if (told.has(what)) return;
-    told.add(what);
-    sounds.play(sound);
+    if (isNews(what)) sounds.play(sound);
   }, [what, sound]);
 }
 

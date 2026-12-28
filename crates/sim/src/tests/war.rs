@@ -102,7 +102,7 @@ fn a_wyrm_that_was_missed_waits_on_the_next_leg() {
 /// Whatever land lies before the gate, however short it is, and if nobody ever catches their breath.
 #[test]
 fn the_last_fight_begins_before_the_gate_or_is_never_announced() {
-    let lands = Biome::ALL.iter().filter(|land| !land.spec().water && land.spec().gauge != Some(Gauge::Bloom));
+    let lands = Biome::ALL.iter().filter(|land| !land.spec().water);
     for (land, wyrm) in lands.flat_map(|land| [(land, true), (land, false)]) {
         if !wyrm && !land.spec().raiders.roam() {
             continue;
@@ -129,16 +129,58 @@ fn the_last_fight_begins_before_the_gate_or_is_never_announced() {
             assert!(sim.beast.x + room <= gate, "{case}: {} too late", sim.beast.x + room - gate);
         }
     }
-    // Whoever has fought until here meets nobody any more, and is not promised anybody.
-    for wyrm in [true, false] {
+    // Whoever has fought until here meets nobody any more, and is not promised anybody. In the
+    // wood that begins sooner, because it calls some of us at the end.
+    let wood = (Biome::Fungal, false, HOSTS_NEED);
+    for (land, wyrm, room) in [(Biome::Meadow, true, GATE_LAST_CALL), (Biome::Meadow, false, GATE_LAST_CALL), wood] {
         let mut sim = town();
         (sim.route.index, sim.war.planned_for, sim.war.quiet) = (LEGS - 1, LEGS - 1, 9_999);
-        sim.route.leg.length = sim.beast.x + GATE_LAST_CALL + GATE_BEFORE_END - 1_000 - sim.route.leg.start;
+        sim.route.leg.biome = land;
+        sim.route.leg.length = sim.beast.x + room + GATE_BEFORE_END - 1_000 - sim.route.leg.start;
         sim.war.plans = vec![Plan { x: 0, danger: 60, wyrm, scout: false }];
         let events = run(&mut sim, 60);
         assert!(!events.iter().any(|event| matches!(event, Event::RaidComing { .. })), "{events:?}");
         assert!(sim.war.plans.is_empty());
     }
+}
+
+#[test]
+fn no_pack_howls_any_more_where_the_gate_is_nearer_than_its_legs() {
+    let howls = |left: i32, leg: u32| {
+        let mut sim = town();
+        (sim.route.index, sim.war.planned_for, sim.war.quiet) = (leg, leg, 9_999);
+        sim.route.leg.length = sim.beast.x + left + GATE_BEFORE_END - sim.route.leg.start;
+        (sim.hounds.pause, sim.red.trail) = (1, 9);
+        run(&mut sim, 5).iter().any(|event| matches!(event, Event::HoundsComing { .. }))
+    };
+    assert!(howls(GATE_LAST_HOWL + 50_000, LEGS - 1) && howls(GATE_LAST_HOWL / 2, 3));
+    assert!(!howls(GATE_LAST_HOWL - 1_000, LEGS - 1));
+}
+
+#[test]
+fn the_signpost_says_where_no_pack_follows() {
+    let mut sim = town();
+    for land in Biome::ALL {
+        let leg = Leg { biome: *land, ..sim.route.leg };
+        assert_eq!(leg.signs().contains(&RoadSign::NoHounds), !land.spec().hounds, "{land:?}");
+    }
+    let to = |biome| Leg { biome, start: sim.route.leg.end(), ..sim.route.leg };
+    sim.route.options = [to(Biome::Meadow), to(Biome::Sea)].to_vec();
+    let fork = sim.fork_hud(1_000_000);
+    let told: Vec<bool> = fork.options.iter().map(|way| way.signs.contains(&RoadSign::NoHounds)).collect();
+    assert_eq!(told, [false, true]);
+}
+
+#[test]
+fn an_arrow_that_meets_a_hound_is_no_hoof() {
+    let mut sim = town();
+    sim.call_pack(2);
+    while sim.hounds.pack.is_empty() {
+        run(&mut sim, 1);
+    }
+    let hound = HOUND_IDS + sim.hounds.pack[0].id;
+    sim.strike(hound, 1, None);
+    assert!(sim.take_events().iter().any(|event| matches!(event, Event::HoundCrushed { shot: true, .. })));
 }
 
 #[test]
@@ -1945,6 +1987,15 @@ fn in_real_need_a_building_can_go_into_the_fire() {
         assert!(burns.is_none() || other.road_fire.left == 0, "it is down");
         lead
     };
+    // The picture counts from the moment it was lit, however small it is.
+    let mut seen = Sim::load(&sim.save()).unwrap();
+    seen.road_fire.left = 0;
+    seen.apply(&Command::BurnRoad { building: Some(tent) }).unwrap();
+    for age in 1..20 {
+        run(&mut seen, 1);
+        let told = [Head::RoadFire, Head::RoadFireAge].map(|slot| seen.frame()[slot as usize]);
+        assert_eq!(told, [fuel.ticks.cast_signed() - age, age]);
+    }
     let gained = lead_after(Some(tent)) - lead_after(None);
     assert!(gained.abs_diff(first) < BURN_GAIN / 5, "{gained} instead of {first}");
 

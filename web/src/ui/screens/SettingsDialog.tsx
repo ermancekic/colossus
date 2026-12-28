@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ViewState } from '../../game/view-state';
 import { t } from '../../i18n';
 import { LOUDEST, sounds, type Bus, type SoundName } from '../../sound';
-import { useReadable } from '../hooks';
+import { forgetNews, useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Slider } from '../parts/Slider';
@@ -58,6 +58,7 @@ export function SettingsDialog({ view, onClose }: { view: ViewState; onClose: ()
             onClick={() => {
               seenHints.set([]);
               learnedSteps.set([]);
+              forgetNews();
               setReset(true);
             }}
           >

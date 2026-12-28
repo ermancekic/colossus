@@ -28,7 +28,7 @@ import { usePanelFocus } from './focus';
 import { Improve } from './Improve';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
-import { buildingIds, NOTABLE_TOLL, NOTABLE_WEAKNESS, residentIds, specOf } from './tables';
+import { buildingIds, NOTABLE_TOLL, NOTABLE_WEAKNESS, residentIds, specOf, whyNobodyGoes } from './tables';
 
 /** Overviews that are not about one thing in the world. */
 export type Detail = 'stores' | 'people';
@@ -693,7 +693,8 @@ function Posts() {
     <ul className="jobs">
       {jobs
         .filter((job) => job.slots > 0)
-        .map(({ job, filled, slots }) => (
+        .map((posts) => ({ ...posts, not: whyNobodyGoes(posts, idle) }))
+        .map(({ job, filled, slots, not }) => (
           <li key={job} className={filled === 0 ? 'lacking' : undefined}>
             <Icon name={job} />
             <span>
@@ -711,8 +712,8 @@ function Posts() {
             <Button
               icon="plus"
               className="small"
-              off={idle === 0 || filled === slots}
-              tip={`${t.people.send}\n${filled === slots ? t.people.allThere : idle > 0 ? t.people.sendAbout : t.people.nobodyFree}`}
+              off={not !== null}
+              tip={`${t.people.send}\n${not ?? t.people.sendAbout}`}
               onClick={() => change(job, 1)}
             />
           </li>

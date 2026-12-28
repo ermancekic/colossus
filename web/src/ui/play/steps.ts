@@ -193,7 +193,7 @@ export interface Told {
 export function wordsOf(
   { id, done, asks }: Told,
   busy: Busy,
-  { homeless, beast }: { readonly homeless: number; readonly beast: string },
+  { homeless, beast, left }: { readonly homeless: number; readonly beast: string; readonly left: number },
 ): readonly [title: string, text: string] {
   const [title = '', text = ''] = {
     ...t.steps,
@@ -201,6 +201,7 @@ export function wordsOf(
     beast: t.steps.beast(beast),
     people: t.steps.people(asks === null, busy),
     watch: t.steps.watch(busy),
+    end: t.steps.end(left),
   }[id];
   if (done && id !== 'end') return [title, t.steps.done[id]];
   return [title, asks === 'deck' ? t.steps.deck(busy) : text];
@@ -212,6 +213,18 @@ export const surveyOf =
     const { spots, missing } = session.placement(kind);
     return { room: spots.some(({ blocked }) => blocked === null), paid: missing.every((lack) => lack === 0) };
   };
+
+/**
+ * Whether there is anything left that could be put up now. It asks the rules, because the summary is
+ * still the one from before while everybody is told what has just happened.
+ */
+export function buildsAny(session: Pick<GameSession, 'catalog' | 'placement'>): boolean {
+  const survey = surveyOf(session);
+  return session.catalog.buildings.some(({ kind }) => {
+    const { room, paid } = survey(kind);
+    return room && paid;
+  });
+}
 
 /** What is told right now, and an eye on everything that is done meanwhile. */
 export function useStep(session: GameSession, busy: Busy): Told | null {

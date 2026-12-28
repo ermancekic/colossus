@@ -1368,6 +1368,8 @@ border! {
         pub job: Job,
         pub filled: u32,
         pub slots: u32,
+        /// So many without a task could do it. Whoever is in bloom is no keeper.
+        pub free: u32,
     }
 }
 
@@ -2219,7 +2221,9 @@ kinds! {
     /// Why a building does not do its work.
     /// `Afraid`: the keepers do not dare to go near the Red Colossus. `Ill`: all who
     /// work there lie ill. `Barren`: nothing grows in the heat, nor in flying sand.
-    Trouble { Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Barren, Bracing, Afraid, Ill, Worn }
+    Trouble {
+        Unfinished, Damaged, NoWorkers, NoFood, NoHerbs, StoresFull, TooCold, Barren, Bracing, Afraid, Ill, Worn, Hushed,
+    }
 }
 
 border! {

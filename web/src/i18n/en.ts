@@ -1442,6 +1442,8 @@ export const t = {
     send: 'Send somebody',
     sendAbout: 'One of the builders goes there.',
     nobodyFree: 'Everyone has a task. Take somebody off another post.',
+    /** In bloom one is no keeper. */
+    nobodyFit: 'Whoever is free is in bloom, and sees nobody who needs anything.',
     allThere: 'Nobody else has room there.',
     recall: 'Take somebody off',
     recallAbout: 'One of them becomes a builder again.',
@@ -1587,6 +1589,7 @@ export const t = {
     afraid: 'Stands still: the keepers do not dare to go near it',
     ill: 'Stands still: everybody who works here is ill',
     worn: 'Nobody mends it: no wood to spare. What the next fire on the road needs is left alone',
+    hushed: 'Nobody mends it while somebody listens: a hammer is loud',
   } satisfies Record<Trouble, string>,
 
   site: {
@@ -1791,7 +1794,7 @@ export const t = {
       case 'no_beds':
         return `There is no bed for them. ${t.nextBed[bed]}`;
       case 'no_hands':
-        return 'Everyone has a task already.';
+        return 'Nobody who could do that is free.';
       case 'nothing_to_heal':
         return 'There is nothing to heal. The beast is well.';
       case 'too_weak':
@@ -2237,9 +2240,10 @@ export const t = {
           ? 'A Guardhouse stands up to whoever climbs. An Archers’ Nest shoots at them before that.'
           : 'So far nobody has minded us. Open the buildings (B): what keeps others off has a page of its own.',
     ],
-    end: [
+    /** `left`: stretches, this one included. */
+    end: (left: number) => [
       'The rest the road will teach you',
-      'Eight stretches to the Sunvale, and the Frost never sleeps. Space stops the time: look around then, and build. The short guide knows everything else (F1).',
+      `${capital(f.words(left))} ${left === 1 ? 'stretch' : 'stretches'} to the Sunvale, and the Frost never sleeps. Space stops the time: look around then, and build. The short guide knows everything else (F1).`,
     ],
   },
 

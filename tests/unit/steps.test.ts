@@ -9,6 +9,7 @@ import type { GameSession } from '../../web/src/sim/contract';
 import { STEPS, type StepId } from '../../web/src/ui/settings';
 import {
   asksFor,
+  buildsAny,
   doneOf,
   stepOf,
   type Survey,
@@ -18,6 +19,7 @@ import {
   wordsOf,
   type Busy,
 } from '../../web/src/ui/play/steps';
+import { edited, read } from '../support/journeys';
 import { loadSimulation } from '../support/simulation';
 
 beforeAll(loadSimulation);
@@ -168,7 +170,7 @@ test('a building is asked for only where it can be put up now, and a High Deck w
 test('the card speaks of what the arrow shows', () => {
   const says = (id: StepId, hud: Hud, busy: Busy, can: Survey) => {
     const asks = asksFor(id, hud, can);
-    const words = wordsOf({ id, done: false, asks }, busy, { homeless: 0, beast: 'Heather' });
+    const words = wordsOf({ id, done: false, asks }, busy, { homeless: 0, beast: 'Heather', left: 8 });
     return { asks, words: words.join(' '), first: targetsOf(id, hud, busy, asks)[0]! };
   };
   const [waits, crowded] = [met(begun(), true), met(begun(), false)];
@@ -188,6 +190,33 @@ test('the card speaks of what the arrow shows', () => {
       expect(words, first).toContain(t.buildings[asks!]);
       expect(says(id, hud, PLACING, survey(room, ALL)).first).toBe('balance');
     }
+});
+
+test('the last card counts the stretches that are left', () => {
+  const says = (left: number) =>
+    wordsOf({ id: 'end', done: true, asks: null }, FREE, { homeless: 0, beast: 'Heather', left });
+  expect(says(8)[1]).toMatch(/^Eight stretches to the Sunvale/);
+  expect(says(5)[1]).toMatch(/^Five stretches to the Sunvale/);
+  expect(says(1)[1]).toMatch(/^One stretch to the Sunvale/);
+});
+
+test('the cards close with the last thing that can be put up, not with the one after it', () => {
+  const tent = createSession({ seed: 'cards', beast_name: 'Heather', known: [] }).catalog.buildings.find(
+    ({ kind }) => kind === 'tent',
+  )!;
+  const left = (tents: number) => {
+    const session = edited(read('full-town'), ({ stores }) => {
+      stores.amounts = tent.cost.map((price) => price * tents) as typeof stores.amounts;
+    });
+    const seen: boolean[] = [];
+    session.onEvents((events) => {
+      if (events.some(({ ev }) => ev === 'building_placed')) seen.push(buildsAny(session));
+    });
+    for (let i = 0; i < tents; i++) press(session, 'card-tent');
+    return seen;
+  };
+  expect(left(1)).toEqual([false]);
+  expect(left(2)).toEqual([true, false]);
 });
 
 test('whatever the arrow points at is there', () => {

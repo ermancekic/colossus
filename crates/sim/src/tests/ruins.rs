@@ -602,6 +602,10 @@ fn repairs_rest_as_soon_as_they_creep_about_but_what_was_ordered_goes_on() {
             most = most.max(hammers(&sim));
         }
         assert_eq!(most > 0, busy, "at {stir}, finished: {finished}");
+        // And the house says why nobody comes.
+        sim.stores.amounts[Good::Wood.index()] = 40;
+        let hushed = sim.building(hut).unwrap().trouble == Some(Trouble::Hushed);
+        assert_eq!(hushed, finished && !busy, "at {stir}, finished: {finished}");
     }
 }
 

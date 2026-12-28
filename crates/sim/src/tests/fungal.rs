@@ -618,6 +618,55 @@ fn nobody_in_bloom_becomes_a_keeper_and_nobody_looks_for_one_forever() {
 }
 
 #[test]
+fn somebody_with_a_clear_head_takes_over_from_a_keeper_in_bloom() {
+    let mut sim = wood(90_000);
+    let lodge = put(&mut sim, BuildingKind::Lodge, 14, 0);
+    pass(&mut sim, 30);
+    let keepers =
+        |sim: &Sim| -> Vec<u32> { sim.building(lodge).unwrap().workers.iter().map(|person| person.id).collect() };
+    let before = keepers(&sim);
+    assert_eq!(before.len(), 2);
+    // Also somebody who was still on the rope with a load when they were chosen.
+    let mut keeper = *sim.people.iter().find(|person| person.id == before[0]).unwrap();
+    while !keeper.blooms() {
+        sim.breathes_spores(&mut keeper);
+    }
+    assert_eq!(keeper.job, None);
+    for id in &before {
+        sim.make_bloom(*id, BloomSource::Cap).unwrap();
+    }
+    pass(&mut sim, 30);
+    let after = keepers(&sim);
+    assert!(!after.is_empty() && after.iter().all(|id| !before.contains(id)), "{before:?}, then {after:?}");
+    // Whoever was told to stay free is not sent there either, even if nobody else would do.
+    let free: Vec<u32> = sim.people.iter().filter(|person| person.job.is_none()).map(|person| person.id).collect();
+    for id in free {
+        sim.make_bloom(id, BloomSource::Cap);
+    }
+    for person in sim.people.iter_mut().filter(|person| person.job == Some(lodge)) {
+        (person.job, person.kept_free) = (None, 9_999);
+    }
+    pass(&mut sim, 30);
+    assert!(keepers(&sim).is_empty());
+}
+
+#[test]
+fn an_empty_lodge_is_a_worry_once_nobody_free_could_be_a_keeper() {
+    let mut sim = wood(90_000);
+    pass(&mut sim, 30);
+    let lodge = put(&mut sim, BuildingKind::Lodge, 14, 0);
+    let others: Vec<u32> = sim.people.iter().filter(|person| person.job.is_none()).map(|person| person.id).collect();
+    assert!(others.len() > 1);
+    for id in others {
+        sim.make_bloom(id, BloomSource::Cap).unwrap();
+    }
+    pass(&mut sim, 1);
+    let keepers = sim.hud().people.jobs.into_iter().find(|job| job.job == Job::Keeper).unwrap();
+    assert_eq!((keepers.filled, keepers.free, sim.unmanned()), (0, 0, vec![lodge]));
+    assert!(sim.hud().people.idle > 1);
+}
+
+#[test]
 fn the_herbs_for_those_whom_nobody_could_hold_are_not_for_the_beast() {
     let left = |blooming: usize| {
         let mut sim = wood(90_000);

@@ -102,6 +102,16 @@ fn unmistakable(kind: FoeKind) -> bool {
     matches!(kind, FoeKind::Wyrm | FoeKind::Host) || kind.spec().stilts
 }
 
+/// Before it the last fight of a journey has to be fought.
+#[derive(Clone, Copy)]
+struct Gate {
+    x: i32,
+    /// Closer to it than this nobody is announced any more.
+    last_call: i32,
+    /// Closer than this they wait for no more than the end of another fight.
+    in_time: i32,
+}
+
 /// The danger of a leg by its number, whoever it belongs to.
 pub fn danger_of(leg: &Leg, number: u32) -> i32 {
     let harder = (number / LEGS).cast_signed() * DANGER_HARDER;
@@ -149,12 +159,21 @@ impl Sim {
         quiet && calm && self.tales.lets_fight(self.beast.x)
     }
 
-    /// Where the last stretch of a journey ends for everybody who wants to fight. In the wood and
-    /// in the sea they have places of their own.
-    fn gate_for_fights(&self) -> Option<i32> {
+    /// What the end of the last stretch means for whoever wants to fight there. In the sea they
+    /// have places of their own.
+    fn gate_for_fights(&self, wyrm: bool) -> Option<Gate> {
         let land = self.route.leg.biome.spec();
-        let open = !land.water && land.gauge != Some(Gauge::Bloom);
-        (open && self.route.index % LEGS == LEGS - 1).then(|| self.route.land_ends())
+        if land.water || self.route.index % LEGS != LEGS - 1 {
+            return None;
+        }
+        // Before the gate the wood calls. The Hosts want some time with us before that, and
+        // nobody fights the wyrm with a friend in each arm.
+        let (last_call, in_time) = match (land.gauge, wyrm) {
+            (Some(Gauge::Bloom), false) => (HOSTS_NEED, HOSTS_NEED + HOSTS_SLACK),
+            (Some(Gauge::Bloom), true) => (GATE_LAST_CALL + EDGE_CALLS, GATE_IN_TIME + EDGE_CALLS),
+            _ => (GATE_LAST_CALL, GATE_IN_TIME),
+        };
+        Some(Gate { x: self.route.land_ends(), last_call, in_time })
     }
 
     /// Nobody is here or on the way, the beast can stand up to somebody, and nothing asks for an answer.
@@ -206,8 +225,8 @@ impl Sim {
         // no journey ends with a stroll: before the gate something big waits.
         let last = stage as u32 == LEGS - 1;
         // A fight before the gate takes all the road that is left, and before it we catch our breath.
-        let gate = self.gate_for_fights();
-        let in_time = |x: i32| gate.map_or(x, |gate| x.min(gate - GATE_IN_TIME));
+        let gate = self.gate_for_fights(wyrm);
+        let in_time = |x: i32| gate.map_or(x, |gate| x.min(gate.x - gate.in_time));
         if roams && !wyrm && (twice || last || due || self.rng.chance(RAID_CHANCE[stage])) {
             let place = self.rng.range(first);
             let scout = stage == 1 && self.rng.chance(SCOUT_CHANCE);
@@ -225,13 +244,13 @@ impl Sim {
 
     fn await_raid(&mut self) {
         let Some(plan) = self.war.plans.first().copied() else { return };
-        let before_gate = self.gate_for_fights().map(|gate| gate - self.beast.x);
+        let gate = self.gate_for_fights(plan.wyrm);
         // Nobody follows us into the valley. Whoever would not get here before never says that they come.
-        if before_gate.is_some_and(|left| left < GATE_LAST_CALL) {
+        if gate.is_some_and(|gate| gate.x - self.beast.x < gate.last_call) {
             self.war.plans.clear();
             return;
         }
-        let now_or_never = before_gate.is_some_and(|left| left < GATE_IN_TIME) && self.has_hands_free();
+        let now_or_never = gate.is_some_and(|gate| gate.x - self.beast.x < gate.in_time) && self.has_hands_free();
         if self.beast.x < plan.x || self.tales.legacy.truce > 0 || !(self.at_peace() || now_or_never) {
             return;
         }

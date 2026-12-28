@@ -184,6 +184,7 @@ fn everybody_gets_out_and_sleeps_better_afterwards() {
     assert_eq!(sim.town.beds(), beds - 5, "meanwhile nobody sleeps there");
     let soon = |bed: BedToCome| (bed.kind, bed.grade) == (BuildingKind::House, 1);
     assert!(sim.bed_to_come().is_some_and(soon), "{:?}", sim.bed_to_come());
+    assert!(sim.hud().people.bed.is_some_and(soon), "and the interface knows it as well");
     wait_for(&mut sim, house);
     assert_eq!(sim.town.beds(), beds + 3);
     assert_eq!(sim.building(house).unwrap().sleepers.len(), 2, "they still live there");

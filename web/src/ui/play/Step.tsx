@@ -13,9 +13,10 @@ import { learnAll, STEP_ICONS, targetsOf, wordsOf, type Busy, type Told } from '
 export function Step({ id, done, asks, busy }: Told & { busy: Busy }) {
   const { session } = useGame();
   const homeless = useHud(({ people }) => Math.max(0, people.count - people.beds));
+  const left = useHud(({ route }) => route.legs - route.leg);
   const known = useReadable(learnedSteps);
   useNews(`${id} ${done}`, done ? 'ui/learned' : 'ui/hint');
-  const [title, text] = wordsOf({ id, done, asks }, busy, { homeless, beast: session.beastName });
+  const [title, text] = wordsOf({ id, done, asks }, busy, { homeless, beast: session.beastName, left });
   return (
     <aside className={`cloth-panel hint step ${done ? 'done' : ''}`} role="status">
       <Icon name={done ? 'check' : STEP_ICONS[id]} />

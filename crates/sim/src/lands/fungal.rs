@@ -55,6 +55,13 @@ impl Resident {
         self.job.is_none() && !(post == BuildingKind::Lodge && self.blooms())
     }
 
+    /// They smile now, and somebody with a clear head takes over from a keeper.
+    fn begin_to_bloom(&mut self, source: BloomSource, post: Option<BuildingKind>) {
+        self.bloom = Some(Bloom { source, falls: None, held: None, torn: false });
+        self.happy = self.happy.max(40);
+        self.job = self.job.filter(|_| post != Some(BuildingKind::Lodge));
+    }
+
     /// Can hold somebody at the edge of the wood.
     pub(crate) fn can_hold(&self) -> bool {
         self.on_back() && !self.blooms() && !self.lies() && self.severity() < LIES_FROM && self.gone.is_none()
@@ -353,10 +360,11 @@ impl Sim {
     pub(crate) fn make_bloom(&mut self, id: u32, source: BloomSource) -> Option<String> {
         // Whoever sits at a table down there blooms as well, and comes back up like that.
         let there = |person: &Resident| person.on_back() || matches!(person.act, Act::Errand { .. });
-        let may = |person: &&mut Resident| person.id == id && there(person) && !person.blooms();
-        let person = self.people.iter_mut().filter(may).find(|person| person.gone.is_none())?;
-        person.bloom = Some(Bloom { source, falls: None, held: None, torn: false });
-        person.happy = person.happy.max(40);
+        let may = |person: &Resident| person.id == id && there(person) && !person.blooms() && person.gone.is_none();
+        let at = self.people.iter().position(may)?;
+        let post = self.post_of(&self.people[at]);
+        let person = &mut self.people[at];
+        person.begin_to_bloom(source, post);
         // They get up from their beds, and forget what they were about to do.
         let busy = matches!(person.act, Act::Work { .. } | Act::Build { .. } | Act::Haul { .. } | Act::Errand { .. });
         if !busy && !person.act.leisure() && person.place != Place::Ladder {
@@ -371,8 +379,7 @@ impl Sim {
             return;
         }
         let source = BloomSource::Road;
-        person.bloom = Some(Bloom { source, falls: None, held: None, torn: false });
-        person.happy = person.happy.max(40);
+        person.begin_to_bloom(source, self.post_of(person));
         self.events.push(Event::Blooms { resident: person.id, name: person.name(), source, x: person.x });
     }
 

@@ -306,13 +306,14 @@ impl Sim {
         let count = |test: fn(&Resident) -> bool| people.iter().filter(|person| test(person)).count() as u32;
         let mut jobs: Vec<JobHud> = Vec::new();
         for job in Job::ALL {
-            let posts = self.town.buildings.iter().filter(|b| b.usable() && spec_of(b.kind).job == Some(*job));
-            let slots = posts.map(|b| u32::from(b.spec().slots)).sum();
+            let posts = || self.town.buildings.iter().filter(|b| b.usable() && spec_of(b.kind).job == Some(*job));
+            let slots = posts().map(|b| u32::from(b.spec().slots)).sum();
             if slots > 0 {
                 let there =
                     |person: &&Resident| person.job.and_then(|id| self.town.get(id)).is_some_and(Building::usable);
                 let filled = people.iter().filter(there).filter(|p| self.job_of(p) == Some(*job)).count() as u32;
-                jobs.push(JobHud { job: *job, filled, slots });
+                let free = people.iter().filter(|p| posts().any(|b| p.fits(b.kind))).count() as u32;
+                jobs.push(JobHud { job: *job, filled, slots, free });
             }
         }
         PeopleHud {
@@ -391,7 +392,7 @@ impl Sim {
         }
     }
 
-    fn fork_hud(&self, ahead: i32) -> ForkHud {
+    pub(crate) fn fork_hud(&self, ahead: i32) -> ForkHud {
         let scouted = self.town.scout_at_work() || self.tales.legacy.foresight;
         let ahead = (ahead - FORK_LOCK).max(0);
         let options = &self.route.options;
