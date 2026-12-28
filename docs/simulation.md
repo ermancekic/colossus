@@ -382,7 +382,7 @@ Regeln in `lands/sea.rs` (Tiefen, Wellen, Schwimmen) und `lands/herons.rs` (wer 
 - **An der Gabelung** steht, wie viel wir gerade zu schwer für die zweite Tiefe wären, und wie lange die Ebbe dafür bräuchte (`Catch`).
 - **Was bleibt:** Wer dem Meer etwas von uns gibt, darf bis zum Ende des Wegstücks 10 % mehr mitnehmen (`give_to_sea`). Die versunkene Stadt liegt deshalb immer vor einer Tiefe. Der gute Stuhl wiegt 60 und bleibt am Feuer, bis uns das Holz für die Straße fehlt (`burn_chair`). Hat das Kind im Leuchtturm Holz für seine Lampe, wartet auf dem nächsten Wegstück jemand, der das Licht gesehen hat. Nehmen wir es mit, sehen wir auf diesem Wegstück ein Viertel weniger weit.
 
-**Leicht, geduldig oder gedankenlos** (`colossus worth tides 40`, 204 Grenzübertritte, jeder auf jede Art viermal zu Ende gespielt): Wer rechtzeitig über Bord wirft, was zu viel ist, fährt in 41 von 100 Fällen am besten, wer davor auf die Ebbe wartet, in 37, wer sich um nichts kümmert, in 20 (mehrere können gleichauf liegen). Im Mittel sind es 1348, 1334 und 1308 Punkte. Mit müdem Tier ist Warten in jedem zweiten Fall das Beste, mit dem Frost im Nacken Wegwerfen in zwei von drei.
+**Leicht, geduldig oder gedankenlos** (`colossus worth tides 40`, 201 Grenzübertritte, jeder auf jede Art viermal zu Ende gespielt): Wer rechtzeitig über Bord wirft, was zu viel ist, fährt in 37 von 100 Fällen am besten, wer davor auf die Ebbe wartet, in 36, wer sich um nichts kümmert, in 18 (mehrere können gleichauf liegen). Im Mittel sind es 1326, 1323 und 1301 Punkte. Mit müdem Tier ist Warten in fast jedem zweiten Fall das Beste, mit dem Frost im Nacken Wegwerfen in zwei von drei.
 
 ## Begegnungen
 
@@ -504,12 +504,12 @@ Der Lappen lohnt sich also für jeden, und am meisten sofort. Verlangt wird er n
 
 Ziele, an denen die Zahlen hängen:
 
-- Wer sorgfältig spielt, kommt in 80 bis 90 von 100 Partien an, nach 25 bis 30 Minuten, mit zwei bis acht Toten, vier bis neun Kämpfen und meist einem Schütteln oder fast einem. Er verbrennt die Straße ein- bis dreimal je Reise. Die zweite Reise gelingt in etwa jedem vierten Fall.
+- Wer sorgfältig spielt, kommt in 80 bis 90 von 100 Partien an, nach 25 bis 30 Minuten, mit zwei bis acht Toten, vier bis neun Kämpfen und meist einem Schütteln oder fast einem. Er verbrennt die Straße ein- bis dreimal je Reise. Die zweite Reise gelingt in etwa jedem dritten Fall.
 - Ein Neuling kommt in 35 bis 50 von 100 an und verliert sonst spät, durch eine Kette von Rückschlägen.
 - Wer hortet, hetzt, das Tier vergisst oder den Rücken überlädt, kommt in höchstens 40 von 100 an, und jeder scheitert auf seine Art. Am schwersten hat es, wer immer hetzt oder nur die Stadt im Blick hat: Mit genug Holz baut er mehr, als sein müdes Tier trägt. Kampf und roter Weg (je 60 bis 85) sind echte Möglichkeiten, Blutrausch endet im Untergang. Eine Stadt voller Waffen ist klein und beweglich, darum wiegen Nester und Kessel schwer.
 - Drei Minuten lang ist nichts gefährlich, und selten passiert länger als 40 Sekunden nichts.
 
-So steht es, seit alle sechs Landschaften gemeinsam abgestimmt sind (je Spielweise 91 Welten im Bericht, 200 mit `list`): sorgfältig 84 bis 86, roter Weg 74 bis 76, kriegerisch 68 bis 74, Baumeister 35 bis 45, Neuling 40 bis 42, Raser 22 bis 23, gierig 16, nur die Stadt 12, und die zweite Reise gelingt 41 von 169 Sorgfältigen. Wer immer dieselbe Landschaft wählt, kommt je nach Landschaft in 78 bis 91 von 100 Reisen an, wer viele verschiedene wählt, in 95. Die Tabelle zum Fieber oben und die der Antworten bei den Begegnungen stammen aus der Zeit davor.
+So steht es, seit alle sechs Landschaften gemeinsam abgestimmt sind (je Spielweise 91 Welten im Bericht, 200 mit `list`): sorgfältig 84 bis 85, roter Weg 74 bis 76, kriegerisch 68 bis 74, Baumeister 43 bis 57, Neuling 40 bis 42, Raser 22 bis 23, gierig 16, nur die Stadt 12. Die zweite Reise gelingt 54 von 167 Sorgfältigen. Wer immer dieselbe Landschaft wählt, kommt je nach Landschaft in 78 bis 91 von 100 Reisen an, wer viele verschiedene wählt, in 95. Die Tabelle zum Fieber oben und die der Antworten bei den Begegnungen stammen aus der Zeit davor.
 
 Unabhängig davon spielen einfache Spieler in `crates/sim/tests/pilot` in den Tests je 20 Partien, der vernünftige 180 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
