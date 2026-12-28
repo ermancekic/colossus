@@ -23,6 +23,8 @@ interface Look {
   readonly alert?: AlertCode;
   /** No other event of the same kind joins it. */
   readonly own?: boolean;
+  /** Milliseconds it stays, where that is not up to its tone. */
+  readonly stays?: number;
 }
 
 /** How an event is shown. `null`: something else tells of it, and a message would only repeat that. */
@@ -55,7 +57,8 @@ const LOOKS: Record<Kind, Look | null> = {
   foes_burnt: { icon: 'fire', tone: 'good' },
   bled: { icon: 'bleed', tone: 'plain' },
   goaded: { icon: 'goad', tone: 'plain' },
-  offering_begins: { icon: 'offer', tone: 'plain', own: true },
+  // As long as the way to the altar takes.
+  offering_begins: { icon: 'offer', tone: 'plain', own: true, stays: 21_000 },
   offering_broken: { icon: 'offer', tone: 'plain', own: true },
   offering_made: { icon: 'altar', tone: 'plain', own: true },
   red_falls: { icon: 'red', tone: 'good', own: true },
@@ -341,6 +344,12 @@ export class Messages {
         this.#leftOn = leg;
         break;
       }
+      case 'raid_ends':
+        this.#forget('harpooned');
+        break;
+      case 'offering_made':
+        this.#forget('offering_begins');
+        break;
       case 'hounds_gone':
         this.#forget('hounds_coming');
         break;
@@ -423,7 +432,7 @@ export class Messages {
   }
 
   /** Starts the time the message stays on screen anew. */
-  #keep({ key, tone }: Message): void {
+  #keep({ key, tone, events: [first] }: Message): void {
     this.#touched.set(key, performance.now());
     this.#timers.get(key)?.();
     const forget = () => {
@@ -431,7 +440,8 @@ export class Messages {
       this.#touched.delete(key);
       this.list.update((list) => list.filter((message) => message.key !== key));
     };
-    this.#timers.set(key, afterRunning(this.#session, STAY_MS[tone], forget));
+    const stays = (first && LOOKS[first.ev]?.stays) ?? STAY_MS[tone];
+    this.#timers.set(key, afterRunning(this.#session, stays, forget));
   }
 }
 

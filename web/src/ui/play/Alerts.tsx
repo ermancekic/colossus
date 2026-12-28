@@ -268,7 +268,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
         <li>
           <button type="button" className="alert level-2" onClick={() => act({ do: 'brace', on: false })}>
             <Icon name="brace" />
-            <span>{t.beast.allHold}</span>
+            <span>{brief ? t.beast.allHoldBriefly : t.beast.allHold}</span>
           </button>
         </li>
       )}

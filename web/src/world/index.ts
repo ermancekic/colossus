@@ -153,7 +153,7 @@ export async function createWorld(
   const fit = () => {
     renderer.resize(size.width, size.height, 1);
     const steps = zoomSteps(size.width, size.height);
-    if (steps.length !== view.zooms.get().length) view.zooms.set(steps);
+    if (steps.join() !== view.zooms.get().join()) view.zooms.set(steps);
     // Fits once more. The window may have been larger when the step was chosen.
     if (!steps.includes(view.zoom.get())) return view.zoom.set(0);
     camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio);

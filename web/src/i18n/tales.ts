@@ -42,7 +42,7 @@ export const tales: Record<Encounter, Tale> = {
   plague_cart: {
     title: 'The Physician’s Cart',
     text: () =>
-      'A physician stands in the fog beside his cart and does not answer. A spider has strung its web from his staff to his sleeve. The shelves are full of medicine, corked and labeled. Behind them lies something large, sewn into canvas, with a red cross on it. A rat waits until we have decided.',
+      'A physician stands beside his cart and does not answer. A spider has strung its web from his staff to his sleeve. The shelves are full of medicine, corked and labeled. Behind them lies something large, sewn into canvas, with a red cross on it. A rat waits until we have decided.',
     choices: ['Take the medicine', 'Burn the cart', 'Walk on'],
   },
   well: {

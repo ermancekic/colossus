@@ -707,7 +707,7 @@ test('the end of a raid names our dead, the end of the Wyrm speaks for itself', 
   expect(title()).toBe('Una was cut down.');
   vi.advanceTimersByTime(5_000);
   expect(title()).toBe('They are gone');
-  expect(sky.words.get()!.line).toBe('Una and Nell are dead, and 4 of them.');
+  expect(sky.words.get()!.line).toBe('Una and Nell are dead. They lost 4.');
   vi.advanceTimersByTime(6_000);
 
   emit(
@@ -763,7 +763,7 @@ test('whoever is still hit when the last of them runs is not said to be there', 
   expect(sky.words.get()?.line).toContain('We are all still here.');
   emit({ ev: 'person_lost', name: 'Tansy', loss: 'shot', to: null, x: 0 });
   vi.advanceTimersByTime(100);
-  expect(sky.words.get()).toMatchObject({ title: 'They are gone', line: 'Tansy is dead, and 10 of them.' });
+  expect(sky.words.get()).toMatchObject({ title: 'They are gone', line: 'Tansy is dead. They lost 10.' });
 });
 
 test('nobody is said to be there who has died beside the fight', () => {

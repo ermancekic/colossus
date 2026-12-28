@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { afterRunning } from '../../game/countdown';
 import type { ViewState } from '../../game/view-state';
 import { Head } from '../../generated/layout';
 import type { Aftermath, Command, Hud } from '../../generated/types';
@@ -50,6 +51,7 @@ import { isWading } from './tide';
 import { Time } from './Time';
 import { Blows, comingOf, Coming, Fight, fireAt, isFight, isUnfought, roomForFight } from './War';
 import { isCalled } from './wood';
+import { isStormy } from './worries';
 
 interface PlayProps {
   session: GameSession;
@@ -73,6 +75,10 @@ const HABIT_MS = 500;
 /** Units the beast rises at most to look over a wide card on the road, as far as the sky above the town allows. */
 const MOST_LIFT = 56;
 const HEIGHT_LEFT = 358;
+/** And so many it lies lower at sea while a card stands beside the town. */
+const SINKS = 34;
+/** So long an encounter has to be open before somebody reads it. */
+const BEGINS_TO_READ_MS = 1_200;
 
 /** Everything around the beast while the journey goes on. */
 export function Play({ session, view, covered, away, saveError, onMenu, onGuide, onOffer }: PlayProps) {
@@ -173,7 +179,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   /** Whoever is reading an encounter while the big words come goes on reading. */
   const [reading, setReading] = useState(false);
   const lesson = hint !== null && isLesson(hint) && readHint !== hint;
-  const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson));
+  // Below the town the fork would take the picture of a storm as well.
+  const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson || (low && isStormy(hud))));
   const moment = useSelect(session.hud, (hud) => isWading(hud) || isCalled(hud));
   const folded = foldedOf({
     low,
@@ -195,7 +202,11 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   /** Where there is room it stands beside the town, in the open sky. */
   const beside = !low && isStory(card);
   useEffect(() => {
-    if (!speaking) setReading(card === 'tale');
+    if (speaking) return;
+    if (card !== 'tale') return setReading(false);
+    // Whoever has only just seen it open has not begun to read.
+    const timer = setTimeout(() => setReading(true), BEGINS_TO_READ_MS);
+    return () => clearTimeout(timer);
   }, [speaking, card]);
   const thereBefore = useRef(there);
   useEffect(() => {
@@ -249,10 +260,12 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     else if (danger) sky.room = ROOM.fight;
     else sky.room = card === 'ending' && !atTheRoad ? ROOM.peace : ROOM.free;
   }, [sky, away, covered, urgentCard, low, card, atTheRoad, danger]);
+  /** Out there the beast stands higher, and a card beside the town would lie on its head. */
+  const wading = useSelect(session.hud, (hud) => hud.land?.gauge === 'draft') && beside;
   useEffect(() => {
-    view.lift.set(atTheRoad ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : 0);
+    view.lift.set(atTheRoad ? Math.min(MOST_LIFT, Math.max(0, height - HEIGHT_LEFT)) : wading ? -SINKS : 0);
     return () => view.lift.set(0);
-  }, [view, atTheRoad, height]);
+  }, [view, atTheRoad, height, wading]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
     // Triumph and death are not to be rushed either.
@@ -285,7 +298,10 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   );
   useEffect(() => {
     const { encounter: tale } = session.hud.get();
-    if (beyondUs && tale) messages.answer(awaits(tale, false));
+    if (!beyondUs || !tale) return;
+    messages.answer(awaits(tale, false));
+    // Something has been brought home meanwhile, and there is a choice after all.
+    return () => messages.forgetAnswer();
   }, [beyondUs, session, messages]);
   useKeys(
     game,
@@ -446,6 +462,8 @@ function useEnded(session: GameSession): [Ended | null, (ended: Ended | null) =>
   return [ended, setEnded];
 }
 
+/** So long it takes until belt and cards are back after an arrival. */
+const RETURNS_MS = 2_000;
 /** Units from its beginning after which nobody has only just come into a stretch. */
 const ENTERED = 150;
 
@@ -465,7 +483,8 @@ function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
     if (over) arrived.current = true;
     else if (arrived.current) {
       arrived.current = false;
-      sky.say(t.sky.onAgain, ROOM.peace);
+      // Not before everything around the picture is back.
+      afterRunning(session, RETURNS_MS, () => sky.say(t.sky.onAgain, ROOM.peace));
     } else if (!away && leg_length - leg_left < ENTERED)
       sky.say({ title: t.legTitle(biome), line: t.lands[biome].lesson, heavy: true }, ROOM.free, false);
   }, [session, sky, leg, biome, away, over]);

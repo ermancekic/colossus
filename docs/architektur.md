@@ -49,7 +49,7 @@ Die Simulation läuft mit festen 100 ms je Schritt. Die Bildschleife sammelt ech
 
 ## Grafik
 
-- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Das Mausrad wechselt zwischen den Stufen. Die ferne Stufe gibt es nur, wo sie mehr zeigt als leeren Himmel, also erst ab etwa 1440p: `view.zooms` nennt der Oberfläche, welche Stufen es gerade gibt.
+- Weltpixel werden ganzzahlig vergrößert, ohne Weichzeichnen, so dass 430 bis 600 davon in die Höhe passen (2-fach bei 1080p, also 960×540 sichtbar). Unter 800 Bildschirmpixeln Höhe gilt 1-fach, weil Band und Leisten dort sonst die Stadt verdecken. Das Mausrad wechselt zwischen den Stufen. Die ferne Stufe gibt es nur, wo sie mehr zeigt als leeren Himmel, also erst ab etwa 1440p, die nahe nur, wo noch 340 Weltpixel in die Höhe passen: `view.zooms` nennt der Oberfläche, welche Stufen es gerade gibt.
 - Hintergrundebenen, Boden und alles am Boden zeichnet die Grafik direkt und auf Bildschirmpixel gerundet, damit der langsame Lauf weich wirkt.
 - Der Koloss mit Stadt wird zuerst in eine kleine Textur in 1× gezeichnet und dann vergrößert. Gedrehte Teile bleiben so im selben Pixelraster.
 - Der Rumpf besteht aus senkrechten Streifen, die eine Welle aus Gang, Neigung und Atem verschiebt. Gebäude und Leute folgen derselben Kurve und bleiben aufrecht und scharf.

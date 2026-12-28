@@ -132,7 +132,7 @@ export class Wildlife {
     if (this.#due < 1) return;
     this.#due -= 1;
     // A gust sweeps them along the whole road, long before it is here.
-    if (Math.random() < wind) return this.#effects.leaves(right + 20, -4, 40, 250, 1);
+    if (Math.random() < wind) return this.#effects.leaves(right + 20 + 160 * Math.random(), -4, 40, 250, 1);
     // They drift backwards, so some have to start ahead of the screen.
     this.#effects.leaves(left + (width + 120) * Math.random(), -210, 0, 100, 1);
   }

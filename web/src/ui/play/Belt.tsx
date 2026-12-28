@@ -8,8 +8,8 @@ import { useReadable } from '../hooks';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { layout } from '../scale';
 import { inDanger } from './danger';
-import { areUp, isFree, isHot, signAt, signOf } from './dunes';
-import { LandNumber, nextTo } from './Land';
+import { areUp, isFree, signAt, signOf } from './dunes';
+import { LandNumber } from './Land';
 import { awaits, lookOf, prospectOf, type SiteLook } from './prospect';
 import { Front } from './Weather';
 
@@ -22,7 +22,7 @@ const BEAST_AT = 0.24;
 const WIDEST = 460;
 /** Narrower than this it has no room for words around the number of the land. */
 const ROOMY = 400;
-/** And narrower than this not even for the word before the number of the stretch, where a time stands beside that number. */
+/** And narrower than this not even for the word before the number of the stretch, where the land has one of its own. */
 const TIGHT = 300;
 /** Room the cards in the upper corners need, with gaps. */
 const CORNERS = 390;
@@ -47,25 +47,21 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, timed, weather, hidden } = useHud(
-    (hud) => ({
-      route: hud.route,
-      hasNumber: hud.land !== null,
-      empty: hud.land?.over ?? false,
-      limit: hud.land?.ringer?.limit ?? null,
-      up: areUp(hud),
-      /** A time stands beside the number of the land. */
-      timed: isHot(hud) || nextTo(hud) !== null,
-      frost: hud.frost,
-      raid: hud.war.coming,
-      hounds: hud.hounds.distance,
-      tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
-      told: hud.encounter && awaits(hud.encounter, inDanger(hud)),
-      weather: hud.sky.weather,
-      /** Permille of what is usually in sight that night or fog hides. */
-      hidden: -(hud.sky.effects.find(({ what }) => what === 'sight')?.amount ?? 0),
-    }),
-  );
+  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, weather, hidden } = useHud((hud) => ({
+    route: hud.route,
+    hasNumber: hud.land !== null,
+    empty: hud.land?.over ?? false,
+    limit: hud.land?.ringer?.limit ?? null,
+    up: areUp(hud),
+    frost: hud.frost,
+    raid: hud.war.coming,
+    hounds: hud.hounds.distance,
+    tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
+    told: hud.encounter && awaits(hud.encounter, inDanger(hud)),
+    weather: hud.sky.weather,
+    /** Permille of what is usually in sight that night or fog hides. */
+    hidden: -(hud.sky.effects.find(({ what }) => what === 'sight')?.amount ?? 0),
+  }));
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
 
@@ -188,7 +184,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
         <LandNumber narrow={narrow} />
         <span data-tip={`${t.legTitle(route.biome)}\n${land.lesson}\n${land.about}`}>
           <Icon name={route.biome} />
-          {(timed && width < TIGHT ? t.belt.legsBriefly : t.belt.legs)(route.leg + 1, route.legs)}
+          {(hasNumber && width < TIGHT ? t.belt.legsBriefly : t.belt.legs)(route.leg + 1, route.legs)}
         </span>
       </p>
     </nav>

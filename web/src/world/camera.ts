@@ -25,15 +25,22 @@ const TALLEST = 600;
 const MIN_WIDTH = 560;
 /** Stepping out further than this would only show empty sky. */
 const TALLEST_OUT = 760;
+/** And closer than this the town lies behind the belt, or above the upper edge. */
+const LEAST_IN = 340;
+/** On a screen no taller than this the interface needs so much of the height that one pixel per art pixel has to do. */
+const SMALL = 800;
 
 /** Whole screen pixels per art pixel for a canvas of this size in device pixels. */
 export const fitZoom = (width: number, height: number, step: ZoomStep): number =>
-  step + Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH)));
+  step + (height < SMALL ? 1 : Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH))));
 
 /** The steps a canvas of this size has room for, from far to near. */
 export function zoomSteps(width: number, height: number): readonly ZoomStep[] {
   const far = fitZoom(width, height, -1);
-  return far >= 1 && height / far <= TALLEST_OUT ? [-1, 0, 1] : [0, 1];
+  const steps: ZoomStep[] = [0];
+  if (far >= 1 && height / far <= TALLEST_OUT) steps.unshift(-1);
+  if (height / fitZoom(width, height, 1) >= LEAST_IN) steps.push(1);
+  return steps;
 }
 
 /**

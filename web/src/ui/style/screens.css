@@ -104,6 +104,10 @@ progress::-moz-progress-bar {
   align-items: center;
   margin-bottom: 6px;
 }
+/* It speaks of the choice above it. */
+.settings-dialog .soft {
+  margin-bottom: 8px;
+}
 
 .guide-dialog {
   width: 900px;
@@ -128,6 +132,10 @@ progress::-moz-progress-bar {
   position: relative;
   margin-bottom: 7px;
   padding-left: 22px;
+}
+/* One line for each land. */
+.guide-dialog dd {
+  white-space: pre-line;
 }
 .guide-dialog dl .sprite {
   position: absolute;

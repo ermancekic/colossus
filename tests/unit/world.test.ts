@@ -30,7 +30,9 @@ describe('atlas', () => {
 
 describe('zoom', () => {
   it.each([
-    [1366, 768, 2],
+    [1280, 720, 1],
+    [1366, 768, 1],
+    [1440, 900, 2],
     [1920, 1080, 2],
     [2560, 1440, 3],
     [3840, 2160, 4],
@@ -42,7 +44,10 @@ describe('zoom', () => {
   it('offers the far step only where it shows more than empty sky', () => {
     expect(zoomSteps(1920, 1080)).toEqual([0, 1]);
     expect(zoomSteps(1366, 768)).toEqual([0, 1]);
-    expect(zoomSteps(400, 300)).toEqual([0, 1]);
+    expect(zoomSteps(1280, 720)).toEqual([0, 1]);
+    // Closer than that the town would lie above the upper edge.
+    expect(zoomSteps(1100, 640)).toEqual([0]);
+    expect(zoomSteps(400, 300)).toEqual([0]);
     expect(zoomSteps(2560, 1440)).toEqual([-1, 0, 1]);
   });
 });
@@ -153,7 +158,7 @@ describe('leaning towards danger', () => {
     const home = homeOf(1920, 1080);
     expect(leanTo([...at('hound', -450), ...at('archer', 760)], home)).toBeLessThan(0);
     expect(leanTo([...at('hound', -700), ...at('archer', 600)], home)).toBeGreaterThan(0);
-    const small = homeOf(1366, 768);
+    const small = homeOf(1300, 900);
     expect(leanTo([...at('hound', -330), ...at('wyrm', 395)], small)).toBeGreaterThan(0);
   });
 

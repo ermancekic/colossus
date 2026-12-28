@@ -928,6 +928,7 @@ export const t = {
     petAbout: 'Behind the ear. Calms it and lifts its mood.',
     braceAbout: 'Everyone holds on. Shaking does far less harm, but all work stops.',
     allHold: 'Everyone is holding on. Nobody works. (X)',
+    allHoldBriefly: 'Everyone is holding on (X)',
     waits: (time: string) => `Ready again in ${time}.`,
     details: (name: string) => `Look at ${name}`,
   },
@@ -1505,7 +1506,10 @@ export const t = {
     stored: 'Holds',
     improving: 'Improving',
     /** What it is going to be. */
-    becomes: (kind: BuildingKind) => `Will be a ${improved[kind]!.name}`,
+    becomes: (kind: BuildingKind) => {
+      const { name } = improved[kind]!;
+      return `Will be ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+    },
     /** The sign above the door bears the name of one of our dead. */
     memory: (name: string, fate: string) => `Named after ${name}: ${fate}.`,
     move: 'Move',
@@ -1865,7 +1869,7 @@ export const t = {
           .filter(Boolean)
           .join(' ');
       } else if (typeof lost === 'number') dead = `We lost ${people(lost)}${theirs ? `, they lost ${theirs}` : ''}.`;
-      else dead = `${f.list(lost)} ${lost.length === 1 ? 'is' : 'are'} dead${theirs ? `, and ${theirs} of them` : ''}.`;
+      else dead = `${f.list(lost)} ${lost.length === 1 ? 'is' : 'are'} dead.${theirs ? ` They lost ${theirs}.` : ''}`;
       return [dead, stolen > 0 && `They got away with ${f.number(stolen)} goods.`].filter(Boolean).join(' ');
     },
   },
@@ -2286,7 +2290,7 @@ export const t = {
         [
           'The words in the sky say what others did wrong there, and a number below the belt how close we are to it.',
           ...Object.values(lands).flatMap(({ rule }) => rule ?? []),
-        ].join(' '),
+        ].join('\n'),
       ],
       sky: [
         'Night and weather',
