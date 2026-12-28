@@ -161,15 +161,17 @@ For stage 2 they asked for the same list, and it presumably applies to every fur
 - `npm run measure` has scenes for what is new.
 - Independent testers have played whole journeys, and their serious findings are fixed.
 
-This is where stage 2 stood on 28 December 2026:
+This is where the game stood at the end of stage 4, on 28 December 2026:
 
 | Item | Result |
 | --- | --- |
 | One command | `npm start` in a fresh clone: one to three minutes to the title screen, after that seconds |
-| Length | journeys that arrive take the bots 25 minutes on average, the testers 28 to 33 |
+| Length | journeys that arrive take the bots 25 minutes on average, the testers 27 to 33 |
 | native equals WebAssembly | `trace.test.ts` and `trace.spec.ts`, both in `npm run check` |
 | 1,000 games | without a crash, [bot-bericht.md](bot-bericht.md) |
-| Frame rate | on their PC all 16 scenes above 140, **still open on the laptop**: only they can measure that |
+| Frame rate | on their PC all 16 scenes at 178 and more, **still open on the laptop**: only they can measure that |
 | Graphics | nothing missing, no placeholder (`assets.test.ts`, strict in `npm run check`) |
 | Old saves | every version since the first one loads (`saves.test.ts`) |
-| Testers | three independent test agents have played whole journeys into the valley, a fourth watched only picture and interface. Marks 7.5 to 8 out of 10, no serious finding open |
+| Sound | every sound the game asks for is there (`sound.test.ts`), and a model that can hear judged the mix. **Still open:** no human has listened |
+| Testers | stage 2: three independent test agents have played whole journeys into the valley, a fourth watched only picture and interface. Marks 7.5 to 8 out of 10. Stage 4: somebody who did not know the game (6, then 9 out of 10) and a strategist (8 and 9) played two journeys each. No serious finding open |
+| Code | two independent reviews in stage 4, all 26 findings fixed |
