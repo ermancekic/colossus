@@ -5,7 +5,7 @@ Was gebaut ist, was noch kommt und wo es im Code andockt. Wie hier gearbeitet wi
 | Etappe | Inhalt, wie vom Auftraggeber festgelegt | Stand |
 | --- | --- | --- |
 | 1 Spielbarer Kern | ein Koloss, zwei Landschaften, etwa zehn Gebäude, vier Rohstoffe, Gewicht und Balance, Bedürfnisse des Tiers, Bewohner mit Berufen, ein erstes Ziel, Niederlage, Speichern und Laden | **fertig** seit 25.12.2026 |
-| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | in Arbeit seit 25.12.2026. Fertig sind die Ruinen, die Wüste, Tag und Nacht mit Wetter, die Ausbaustufen und das graue Fieber |
+| 2 Volle Welt | Wüste, Pilzwald, Ruinen und flaches Meer, dazu Wetter, Tag und Nacht, Krankheiten, Ereignisse und Ausbaustufen | in Arbeit seit 25.12.2026. Gebaut und auf `main` sind alle vier Landschaften, Tag und Nacht mit Wetter, die Ausbaustufen und das graue Fieber. Es fehlen ganze Reisen unabhängiger Tester |
 | 3 Andere Kolosse | Kolosse mit KI-Städten: Handel, Entern, Kampf | offen |
 | 4 Feinschliff | Einführung ins Spiel, Sound, Balancing über Bot-Partien | offen |
 
@@ -35,8 +35,8 @@ Der Auftraggeber hat den Halt nach Etappe 1 am 25.12.2026 aufgehoben. Vorschlag 
 
 1. **Fertig:** Gabelungen mit Auswahl aus mehr als zwei Landschaften und die **Ruinen**, von der Regel bis zum Bild. Fünf unabhängige Tester haben sie gespielt, alle schweren Befunde sind behoben und nachgestellt.
 2. **Fertig:** Tag und Nacht als Regel, Wetter und die **Wüste** (The Dune Sea). Ein Unabhängiger hat sie gespielt, seine schweren Befunde sind behoben.
-3. **Fertig:** das graue Fieber und der **Pilzwald** (The Sporewood) mit seiner eigenen Krankheit, dem Glück.
-4. **Gebaut:** das **flache Meer** (The Shallow Sea), in dem zählt, was wir wiegen. Danach alle sechs Landschaften gemeinsam abgestimmt.
+3. **Fertig:** das graue Fieber und der **Pilzwald** (The Sporewood) mit seiner eigenen Krankheit, dem Glück. Ein Unabhängiger hat ihn gespielt, seine schweren Befunde sind behoben.
+4. **Fertig:** das **flache Meer** (The Shallow Sea), in dem zählt, was wir wiegen. Auch das hat ein Unabhängiger gespielt, und ein weiterer hat den Code beider Landschaften gelesen. Danach alle sechs Landschaften gemeinsam abgestimmt: Wer immer dieselbe wählt, kommt je nach Landschaft in 81 bis 90 von 100 Reisen an.
 5. **Fertig:** Ausbaustufen für sieben Gebäude.
 6. Offen: ganze Reisen von unabhängigen Testern und was sie finden, die Bildrate am Laptop.
 
