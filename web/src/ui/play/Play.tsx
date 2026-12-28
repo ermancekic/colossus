@@ -260,14 +260,16 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   /** Out there the beast stands higher, and a card beside the town would lie on its head. */
   const wading = useSelect(session.hud, (hud) => hud.land?.gauge === 'draft') && beside;
   const [ground, floor] = useHeight();
+  /** Nor do the buildings to choose from lie on the town they are for. */
+  const covers = atTheRoad || (low && building && !placing);
   useEffect(() => {
-    view.road.set(atTheRoad ? floor * scale : 0);
+    view.road.set(covers ? floor * scale : 0);
     view.sunk.set(wading ? SINKS : 0);
     return () => {
       view.road.set(0);
       view.sunk.set(0);
     };
-  }, [view, atTheRoad, floor, scale, wading]);
+  }, [view, covers, floor, scale, wading]);
   useStretchTitle(session, sky, away);
   useEffect(() => {
     // Triumph and death are not to be rushed either.

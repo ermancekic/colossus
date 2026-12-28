@@ -777,8 +777,11 @@ fn after_the_arrival_the_journey_can_go_on() {
     sim.route.legs = 8;
     (sim.stores.amounts, sim.beast.health, sim.beast.satiety) = ([40, 0, 3, 0], 200_000, 0);
     sim.people[0].life = 1_000;
+    (sim.sky.time, sim.sky.sleepless) = (2_500, 2);
     sim.apply(&Command::TravelOn).unwrap();
     assert!(sim.outcome().is_none());
+    // The first one set out at the first light as well.
+    assert_eq!((sim.hud().sky.part, sim.hud().sky.sleepless), (DayPart::Morning, 0));
     // A winter in the valley: whoever had more keeps it.
     assert_eq!((sim.stores.amounts, sim.beast.satiety), ([40, 10, 70, 8], FULL));
     assert_eq!((sim.beast.health, sim.people[0].life), (VALLEY_HEALS * 1_000, FULL));

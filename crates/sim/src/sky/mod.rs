@@ -43,6 +43,15 @@ pub struct Sky {
     light_in: Option<u32>,
 }
 
+impl Sky {
+    /// Whoever travels on after a winter in the valley sets out at the first light, too.
+    pub fn begin_anew(&mut self) {
+        (self.time, self.sleepless, self.slept) = (0, 0, 0);
+        (self.stood, self.sat) = (0, false);
+        (self.light, self.light_in) = (None, None);
+    }
+}
+
 impl Sim {
     /// Before everything else, so that all of it sees the same sky.
     pub(crate) fn phase_sky(&mut self) {

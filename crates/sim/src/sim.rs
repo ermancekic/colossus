@@ -382,6 +382,7 @@ impl Sim {
     /// We have wintered in the valley: nobody is ill or wants for anything, the beast has
     /// slept its fill, and the stores are not empty.
     fn winter(&mut self) {
+        self.sky.begin_anew();
         for index in 0..self.people.len() {
             if self.people[index].ill.is_some() {
                 self.get_well(index);

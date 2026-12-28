@@ -53,7 +53,7 @@ export interface ViewState {
   /** CSS pixels at the lower edge that the bar of the interface hides, written by the interface: the road stands above. */
   readonly bar: Observable<number>;
   /**
-   * CSS pixels at the lower edge that a wide card on the road hides together with
+   * CSS pixels at the lower edge that wide cards on the road hide together with
    * the bar, written by the interface: the face looks over it. 0 without one.
    */
   readonly road: Observable<number>;
