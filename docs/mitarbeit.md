@@ -39,7 +39,7 @@ Regeln für alle, die hier weiterbauen. Der Plan steht in [etappen.md](etappen.m
 
 ## Ton
 
-Klänge und Musik **nur über die Codex-CLI**: `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh`. Das ist die einzige Ausnahme von der Modellregel oben und gilt nur für Ton. Seit Dezember 2026 hat Codex dafür das Plugin „Sound“ (`audiogen`) mit einem eigenen Tonmodell: Geräusche, Atmosphäre und Musik ohne Gesang, bis 180 Sekunden je Aufnahme, als WAV in 48 kHz Stereo.
+Klänge und Musik **nur über die Codex-CLI**: `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh`. Das ist die einzige Ausnahme von der Modellregel oben und gilt nur für Ton. Seit Dezember 2026 hat Codex dafür das Plugin „Sound“ (`audiogen`) mit einem eigenen Tonmodell. Bestellt wird mit `scripts/sound/order.ts`, das diesen Befehl aufruft. Wie ein Klang entsteht und ins Spiel kommt: [ton.md](ton.md).
 
 ## Oberfläche
 
