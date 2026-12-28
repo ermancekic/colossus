@@ -55,6 +55,8 @@ const ICONS: Record<AlertCode, IconName> = {
   swims: 'sea',
 };
 
+/** Ticks of haste it should have left once the last chain is torn: whoever sees that still has to slow it down. */
+const SLOWS_DOWN = 30;
 /** So long an enemy is marked. */
 const POINTS_MS = 2_000;
 
@@ -153,7 +155,7 @@ export function Alerts({ alerts, brief, saveError, burning, onOpen }: AlertsProp
       larder: stores.amounts[GOODS.indexOf('food')]! > 0,
       grazes: route.grass > 0,
       awake: land?.awake ?? false,
-      lasts: beast.haste > (war.cart?.tears_in ?? 0),
+      lasts: beast.haste > (war.cart?.tears_in ?? 0) + SLOWS_DOWN,
       tears: war.cart?.tears ?? false,
       bed: people.next_bed,
       listening: land?.awake ? adviceOf(hud) : null,

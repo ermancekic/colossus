@@ -963,7 +963,7 @@ export const t = {
     rest: 'Let it rest (Q) before the bar runs out.',
     snack: 'Feed it (F) before the bar runs out.',
     scratch: 'Scratch it (S) before the bar runs out.',
-    stroll: 'Walk slowly (W) until the bar is full.',
+    stroll: 'Walk slowly (W) until the bar is full. Standing still does not count.',
     horn: 'Blow the horn (H). Whoever is down on the road comes home.',
   } satisfies Record<Wish, string>,
 
@@ -2068,7 +2068,7 @@ export const t = {
     },
     walker: {
       title: 'A sleepwalker',
-      text: 'He means no harm. Softly (W), or stand still (Q) until he is past, and he goes back to bed.',
+      text: 'He means no harm. Softly (W), or stand still (Q) until he is past, and he goes back to bed. An axe or a pick beside him wakes him, too.',
     },
     hush: {
       title: 'If they get up, do not fight',

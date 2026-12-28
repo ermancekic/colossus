@@ -112,6 +112,19 @@ fn a_mark_tells_what_passes_when_we_get_there_and_the_ebb_raises_it() {
 }
 
 #[test]
+fn whoever_is_still_down_there_is_weighed_as_well() {
+    let mut sim = sea(1_500, 200);
+    let (before, all) = (deep(&sim).over, sim.balance().weight);
+    assert!(before > 0);
+    for person in &mut sim.people[..3] {
+        person.place = Place::Ground;
+    }
+    sim.feel_crowd();
+    assert_eq!(sim.balance().weight, all - 3 * PERSON_WEIGHT);
+    assert!((deep(&sim).over - before).abs() <= 1, "{} and {before}", deep(&sim).over);
+}
+
+#[test]
 fn whoever_waits_as_long_as_we_are_told_gets_across_dry() {
     let mut sim = sea(200, 0);
     let light = load(&sim) - 60;

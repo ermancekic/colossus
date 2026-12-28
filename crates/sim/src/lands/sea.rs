@@ -153,8 +153,15 @@ impl Sim {
         deep.holds + self.lands.sea.gift + ((self.lands.sea.ebb + ticks) / EBB_TICKS).cast_signed()
     }
 
+    /// The load we wade in with. Whoever is still down there climbs up before that.
+    fn load_there(&self, goods: Goods) -> i32 {
+        let below =
+            if self.in_deep() { 0 } else { self.people.iter().filter(|person| !person.aboard()).count() as i32 };
+        self.load_with(goods) + below * PERSON_WEIGHT * 1_000 / self.comfort()
+    }
+
     fn too_heavy(&self, holds: i32) -> i32 {
-        (self.load_with(self.stores.amounts) - holds).max(0)
+        (self.load_there(self.stores.amounts) - holds).max(0)
     }
 
     /// Ticks to a place ahead, at the pace the beast is to keep or at the steady one while it
@@ -363,7 +370,7 @@ impl Sim {
         let next = self.next_wave();
         let last = (WAVES_AT.len() as u32).max(first + u32::from(next.is_some()));
         for number in first..last {
-            let over = (self.load_with(left.amounts) - holds).max(0);
+            let over = (self.load_there(left.amounts) - holds).max(0);
             let surge = self.surge(number, over, left.amounts);
             chokes += share(over, WAVE_CHOKES);
             for (amount, lost) in left.amounts.iter_mut().zip(surge.goods) {
