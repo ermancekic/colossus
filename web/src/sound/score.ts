@@ -6,7 +6,8 @@ import { goesRound, type Deck, type Piece } from './deck';
 /** All that the music wants to know about a journey. */
 export interface Plot {
   readonly shot: Shot;
-  readonly outcome: 'arrived' | 'lost' | null;
+  /** `dies`: the end has begun, and nothing may be heard over it. */
+  readonly outcome: 'arrived' | 'lost' | 'dies' | null;
   /** Counts the stretches, so that the same land twice is two times. */
   readonly leg: number;
   readonly biome: Biome;
@@ -194,9 +195,10 @@ export class Conductor {
     return this.#chase < 0 ? null : piece;
   }
 
-  #end(outcome: 'arrived' | 'lost'): void {
+  #end(outcome: 'arrived' | 'lost' | 'dies'): void {
     if (this.#told === outcome) return;
     this.#told = outcome;
+    if (outcome === 'dies') return this.#deck.stop(1.6);
     this.#ask(outcome === 'arrived' ? 'music/arrival' : 'music/defeat', 2.5);
   }
 }

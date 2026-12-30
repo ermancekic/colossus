@@ -25,6 +25,7 @@ import { Ribs } from './ribs';
 import { Ropes } from './ropes';
 import { Shivers } from './shivers';
 import { Grove } from './grove';
+import { Throes } from './throes';
 import { Tides } from './tides';
 import { Sickness } from './sickness';
 import { Signs } from './signs';
@@ -62,6 +63,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
   people.nook = (x, spread) => nooks.near(x, spread);
   const lanterns = new Lanterns(scene, { town, garlands, people, effects });
   const shivers = new Shivers(scene, people, effects);
+  const throes = new Throes(scene, effects);
   const sickness = new Sickness(scene, { town, people, effects });
   const grove = new Grove(scene, { town, people });
   const tides = new Tides(scene, { town });
@@ -290,6 +292,7 @@ export const createLife: CreateLife = (scene: Scene, session: GameSession) => {
     ['people', (moment, step) => people.update(moment, step)],
     ['lanterns', (moment, step) => lanterns.update(moment, step)],
     ['shivers', (_, step) => shivers.update(step)],
+    ['throes', (moment, step) => throes.update(moment, step)],
     ['sickness', (moment, step) => sickness.update(moment, step)],
     ['grove', (moment, step) => grove.update(moment, step)],
     ['tides', (moment, step) => tides.update(moment, step)],

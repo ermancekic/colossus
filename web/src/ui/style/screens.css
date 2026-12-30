@@ -457,6 +457,9 @@ progress::-moz-progress-bar {
 .opening.dark h1 b {
   color: var(--red-light);
 }
+.opening.frozen h1 b {
+  color: var(--ice);
+}
 .opening .skip {
   position: absolute;
   bottom: 12px;

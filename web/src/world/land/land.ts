@@ -168,6 +168,8 @@ export class Land {
   /** The ground of each landscape behind the frost. */
   readonly #rimes: readonly Texture[];
   readonly #props: Props;
+  /** How much of the frost's fog rolls past before the beast, 0..1. */
+  veil = 1;
   readonly #frost: Frost;
   readonly #wake: Wake;
   readonly #camera: Camera;
@@ -366,7 +368,7 @@ export class Land {
     const land = none ? -1 : middle < seam ? this.#here : this.#ahead;
     this.#wonders.update(x, frost - x, camera, passage, land);
     this.#props.update(moment, camera, this.#here, this.#ahead, seam, frost);
-    this.#frost.update(frost - x, moment.clock, camera);
+    this.#frost.update(frost - x, moment.clock, camera, this.veil);
   }
 
   /** Giants walk in the landscape that is on the left of the edge. */

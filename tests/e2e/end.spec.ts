@@ -43,6 +43,24 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
   await expect(time).not.toHaveAttribute('aria-label', now!);
 });
 
+test('the Frost takes the beast before our eyes, and only then there is something to read', async ({ page }) => {
+  test.slow();
+  const frozen = scene('frozen', 12, (events, hud) => ends('beast_died')(events) && hud().outcome!.cause === 'frost');
+  const { name } = frozen.hud.beast;
+  await playFile(page, frozen);
+  await expect(controls(page, name)).not.toBeInViewport({ timeout: 15_000 });
+  const words = page.getByText('It still looks towards the valley.');
+  const end = page.getByRole('dialog', { name: `Farewell, ${name}` });
+  // Whoever was still trying to save it does not cut it short.
+  await page.keyboard.press('c');
+  await page.waitForTimeout(1_000);
+  await expect(words).toBeHidden();
+  await expect(end).toBeHidden();
+  await expect(words).toBeVisible({ timeout: 60_000 });
+  await expect(end).toBeHidden();
+  await expect(end.getByText(/did not let go\.$/)).toBeVisible({ timeout: 20_000 });
+});
+
 test('lose everybody, read their names and set out again', async ({ page }) => {
   // Without a player nobody lives for long, but most of the time the beast dies first. Not in
   // these worlds, and one of them is left whatever the balance: `colossus list "does nothing"`.

@@ -73,7 +73,9 @@ export class Fires {
         fire = this.#light(building);
       }
       fire.seen = this.#pass;
-      this.#burn(fire, heat, current[row + BuildingSlot.Hp]!, clock, step);
+      // Under the ice it goes out.
+      const left = 1 - this.#scene.freezing.taken(fire.building.root.x);
+      this.#burn(fire, heat * left, current[row + BuildingSlot.Hp]!, clock, step);
     }
     for (const [id, fire] of this.#fires) {
       if (fire.seen === this.#pass && (fire.scorched > 0 || fire.heat > 0)) continue;

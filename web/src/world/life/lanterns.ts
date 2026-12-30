@@ -233,7 +233,7 @@ export class Lanterns {
 
   /** `dusk`: how far they have been taken out of their chests, 0..1. */
   #burn(lamp: Lamp, { clock }: Moment, step: number, dusk: number): void {
-    const { hours, calm } = this.#scene;
+    const { hours, calm, freezing } = this.#scene;
     const { spot, carried, id } = lamp;
     if (lamp.dying >= 0) this.#die(lamp, step);
     else {
@@ -243,14 +243,17 @@ export class Lanterns {
     }
     const flicker = calm ? 1 : 0.92 + 0.05 * Math.sin(clock * 0.0091 + id * 7) + 0.03 * Math.sin(clock * 0.0037 * id);
     // It flares up when it is lit.
-    const strength = lamp.lit * (1 + 0.6 * (1 - lamp.lit)) * flicker;
+    const glows = lamp.lit * (1 + 0.6 * (1 - lamp.lit)) * flicker;
     const picture = lamp.lit > 0.3 ? this.#flames[Math.floor(clock / 190 + id) % this.#flames.length]! : this.#out;
 
     const person = lamp.dying < 0 ? this.#people.get(id) : undefined;
     const away = person !== undefined && AWAY.includes(person.place);
     carried.visible = away && dusk > 0;
-    if (carried.visible) this.#carry(carried, person!, picture, strength);
-    if (spot) this.#show(spot, away ? this.#out : picture, away ? 0 : strength, dusk);
+    if (carried.visible) this.#carry(carried, person!, picture, glows * (person!.shown ? 1 : 0));
+    if (!spot) return;
+    // Where the ice has come it is dark.
+    const left = away ? 0 : 1 - freezing.taken(spot.place().x);
+    this.#show(spot, left > 0.5 ? picture : this.#out, glows * left, dusk);
   }
 
   /** One that hangs in the town, cold as long as its owner has it along. */
@@ -292,7 +295,7 @@ export class Lanterns {
 
   /** Fires and windows. */
   #shineOut({ clock }: Moment, step: number): void {
-    const { lamps, back, calm } = this.#scene;
+    const { lamps, back, calm, freezing } = this.#scene;
     const passed = Math.min(this.#circle, CIRCLE.lasts - this.#circle);
     const higher = CIRCLE.reach * Math.min(1, passed / CIRCLE.comes);
     for (const building of this.#town.all()) {
@@ -302,7 +305,7 @@ export class Lanterns {
       const [x, y] = [building.x(light), building.y(light)];
       const flicker = calm ? 1 : 0.9 + 0.06 * Math.sin(clock * 0.013 + id * 5) + 0.04 * Math.sin(clock * 0.0051);
       const radius = light.radius * (kind === 'hearth' ? 1 + higher : 1);
-      const left = lerp(1, kind === 'hearth' ? EMBERS : 0, this.#hushed);
+      const left = lerp(1, kind === 'hearth' ? EMBERS : 0, this.#hushed) * (1 - freezing.taken(x));
       lamps.shine(x + back.thrust, y, radius, light.color, flicker * left);
       if (kind === 'hearth' && Math.random() < higher * step * 0.02) this.#effects.ember(x, y - 8);
     }

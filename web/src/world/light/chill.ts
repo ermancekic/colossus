@@ -1,3 +1,4 @@
+import { isFrozen } from '../../game/ending';
 import type { Hud } from '../../generated/types';
 import { approach, smoothstep } from '../math';
 
@@ -30,7 +31,7 @@ export class Chill {
   }
 
   update(ms: number, { frost, outcome }: Hud, ticksPerSecond: number): void {
-    const goal = outcome ? 0 : chillOf(frost.lead / ticksPerSecond);
+    const goal = isFrozen(outcome) ? 1 : outcome ? 0 : chillOf(frost.lead / ticksPerSecond);
     this.#exact = this.#fresh ? goal : approach(this.#exact, goal, ms / (goal > this.#exact ? COMES_MS : GOES_MS));
     this.value = Math.round(this.#exact * (1 - THAWS * this.heat) * STEPS) / STEPS;
     this.#fresh = false;

@@ -88,11 +88,11 @@ export class Arch {
    * from the beast's centre. The face is never hidden, and nobody who means harm.
    * Whoever builds has to see the back, and whoever stands there would look at
    * nothing else. While we just walk through, it may pass before the town, and at
-   * the end of the journey it stands there in all its glory.
+   * the end of the journey it stands there in all its glory, unless the Frost has us.
    */
   #isInTheWay(x: number, { frame, speed }: Moment): boolean {
-    if (frame.current[Head.Outcome] !== 0) return false;
-    const { view, beast } = this.#scene;
+    const { view, beast, freezing } = this.#scene;
+    if (frame.current[Head.Outcome] !== 0 && freezing.age < 0) return false;
     const covers = (from: number, to: number) => x + this.#half > from && x - this.#half < to;
     const muzzle = beast.nose.x;
     if (view.placing.get() || view.building.get() || isFought(frame) || covers(HEAD, muzzle)) return true;

@@ -7,13 +7,16 @@ import { FOESLOT_STRIDE, FoeSlot, Head, ResidentSlot, RESIDENTSLOT_STRIDE } from
 import type { Event } from '../../generated/types';
 import { clamp, ease, lerp } from '../math';
 import type { Moment, Point } from '../scene';
+import type { Throes } from './freezing';
 
 /** Same order as `BeastMotion` and `Place`. */
 const MOTIONS = ['walking', 'resting', 'grazing', 'exhausted', 'bristling', 'shaking', 'dead'] as const;
 export type Motion = (typeof MOTIONS)[number];
 const PLACE_GROUND = 2;
 
-export type Face = 'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call' | 'pant';
+/** The last two only when it dies of the cold: with wide open jaws, and with its eye open to the end. */
+export type Face =
+  'calm' | 'happy' | 'tired' | 'sleep' | 'angry' | 'pain' | 'chew' | 'call' | 'pant' | 'scream' | 'gasp';
 
 const DEGREE = Math.PI / 180;
 /** How far the beast turns its head to look at something. */
@@ -60,6 +63,8 @@ export class Temper {
   enraged = false;
   /** Something terrible happens on its back: somebody is on the way to the altar, or the town burns. */
   appalled = false;
+  /** The cold is killing it, and nothing else is on its mind. */
+  throes: Throes | null = null;
 
   /** Milliseconds left of a passing expression. */
   #chewing = 0;
@@ -199,6 +204,7 @@ export class Temper {
         this.#shake(frame[Head.MotionLen]! * 100);
         break;
       case 'dead':
+        if (this.throes) return this.#suffer(this.throes);
         this.face = 'sleep';
         // The head lies flat on the ground and does not follow anything any more.
         this.neck = 48 * DEGREE;
@@ -215,6 +221,19 @@ export class Temper {
     else if (goaded && motion === 'walking') this.#storm(moment.clock);
     else this.#pant(clamp((frame[Head.Heat]! - SWELTERS[0]) / (SWELTERS[1] - SWELTERS[0]), 0, 1));
     this.#express(grim);
+  }
+
+  /** It does not lie down for this end. */
+  #suffer({ face, neck, head, ear, tremble, breathRate }: Throes): void {
+    this.lying = false;
+    this.face = face;
+    this.neck = neck;
+    this.head = head;
+    this.ear = ear;
+    this.tremble = tremble;
+    this.breathRate = breathRate;
+    this.breathDepth = breathRate === 0 ? 0 : 1.7;
+    this.tail = 0;
   }
 
   /** Too long in the sun: head, ears and tongue hang down, and its flanks go like bellows. */

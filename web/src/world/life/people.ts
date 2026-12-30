@@ -2,7 +2,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { fx, peopleExtras, type PERSON_TAGS, type SpriteSpec, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place, type Thought } from '../../generated/types';
-import { mixColor } from '../math';
+import { clamp, mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
@@ -107,6 +107,12 @@ const UNDER = 8;
 /** Milliseconds between two shivers of somebody who lies there with a fever. */
 const SHIVER_MS = 90;
 const ROOF = 34;
+/**
+ * Once the beast has frozen, whoever is left goes on without it, one behind the other: units
+ * ahead of its centre where the first one is when they set out, and how fast. The last one stops
+ * and looks back, from when to when.
+ */
+const TREK = { from: 318, speed: 15, apart: 15, longest: 200, looks: [6400, 9400] } as const;
 /** Pixels per millisecond somebody climbs up to a post above the floor. */
 const PERCHES = 0.045;
 
@@ -255,9 +261,9 @@ export class People {
     this.#pass++;
     // Those on the back are carried along by themselves.
     this.#bubbles.x = this.#scene.back.thrust;
-    const { hushed, breath } = this.#scene;
+    const { hushed, breath, freezing } = this.#scene;
     if (!hushed) this.#clock += breath.slows(step);
-    this.#bubbles.visible = !hushed && breath.value < 0.5;
+    this.#bubbles.visible = !hushed && breath.value < 0.5 && freezing.age < 0;
     for (let i = 0; i < count; i++) this.#show(moment, step, i);
     if (this.#views.size > count) {
       for (const view of this.#views.values()) if (view.seen !== this.#pass) this.#remove(view);
@@ -321,6 +327,8 @@ export class People {
     }
     view.seen = this.#pass;
 
+    const { freezing } = this.#scene;
+    if (freezing.trek >= 0) return this.#walkOn(view, moment, step, index);
     const place = PLACE[current[row + ResidentSlot.Place]!]!;
     const doing = DOING[current[row + ResidentSlot.Doing]!]!;
     view.doing = doing;
@@ -329,7 +337,8 @@ export class People {
     view.bloom = current[row + ResidentSlot.Bloom]! / 1000;
     this.#dress(view, current[row + ResidentSlot.Job]!, current[row + ResidentSlot.Look]!);
 
-    const inside = place === 'inside';
+    // They run from the ice, and climb down where there is none yet.
+    const inside = place === 'inside' || freezing.taken(view.x + TREK.apart) > 0;
     // Somebody who is already asleep when the game is loaded has not been seen outside yet.
     if (!inside || Number.isNaN(view.walked)) {
       const to = this.#to;
@@ -357,6 +366,40 @@ export class People {
     if (view.presence > 0) this.#pose(view, moment, current[row + ResidentSlot.Carry]!);
     const abed = doing === 'sleep' ? ASLEEP : view.fever >= 0 ? ILL : 0;
     this.#think(view, moment, inside ? abed : current[row + ResidentSlot.Thought]!, inside);
+  }
+
+  /** On foot, with a lamp in the hand. */
+  #walkOn(view: View, moment: Moment, step: number, index: number): void {
+    const { trek } = this.#scene.freezing;
+    const { current } = moment.frame;
+    const row = current[Head.ResidentsAt]! + index * RESIDENTSLOT_STRIDE;
+    const count = current[Head.ResidentsLen]!;
+    const last = index === count - 1;
+    const [stops, goes] = TREK.looks;
+    const stood = last ? clamp(trek - stops, 0, goes - stops) : 0;
+    const looks = last && trek > stops && trek < goes;
+    const hurt =
+      DOING[current[row + ResidentSlot.Doing]!] === 'down' || DOING[current[row + ResidentSlot.Doing]!] === 'limp';
+    view.doing = looks ? 'idle' : hurt ? 'limp' : 'walk';
+    view.direction = looks ? -1 : 1;
+    view.bloom = 0;
+    this.#dress(view, current[row + ResidentSlot.Job]!, current[row + ResidentSlot.Look]!);
+    if (view.place !== 'ground' || view.root.parent !== this.#onGround) {
+      view.presence = 0;
+      view.lane = NaN;
+      view.walked = NaN;
+      this.#enter(view, 'ground');
+    }
+    const to = this.#to;
+    const apart = Math.min(TREK.apart, TREK.longest / Math.max(1, count - 1));
+    to.x = TREK.from - index * apart + (TREK.speed * (trek - stood)) / 1000;
+    to.y = -this.#scene.water.surface(to.x);
+    this.#move(view, 'ground', to, moment, step);
+    view.presence = approach(view.presence, 1, step / FADE_MS);
+    view.root.visible = true;
+    view.root.alpha = view.presence;
+    this.#pose(view, moment, 0);
+    this.#think(view, moment, 0, false);
   }
 
   /** Where a row of the frame puts somebody, from the beast's centre and ground line. */

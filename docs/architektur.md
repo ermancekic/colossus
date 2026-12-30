@@ -90,6 +90,14 @@ From back to front: sky, moon, towering clouds, peaks, haze, mountains, wonders 
 - **Sites** (`pictureOf` in `life/sites.ts`) first take their own picture in this land, `<kind>-<land>-<0|1>`, otherwise `<kind>-<0|1>` for all. Which ones exist is said by the manifest alone.
 - When a journey is over and the game is paused, the clock of the graphics keeps running, so that the beast lies down and leaves or snow can fall on it.
 
+### When the Frost takes the beast
+
+- `beast/freezing.ts` holds nothing but times and poses: how far the ice has come (`front`, in units from the centre), as rime while it lives and as a story of eleven seconds when it dies of the cold. Curves for neck, head and rearing, a list of faces, a list of cues. Whoever wants to change the scene changes numbers there. `taken(x)` says how much of what stands at a place the ice has: lamps, fires, smoke, foes and people ask it.
+- `beast/ice.ts` draws it. `IceCoat` lies over the beast's own picture, reads its colors and turns them into planes of ice, with needles at the front, rime on every edge that looks up and icicles below every one that looks down. The legs are pictures of their own and use the same few lines of shader (`ICE`), from the hoof up. `IceFloor` grows crystals out of the road.
+- **What is ice does not bend.** `Trunk` leaves the strips behind the front as they are, and whatever is still alive bends around the last of them. That is why it rears up lower each time and why a beast that lay there worn out freezes half risen. Neck, head and ear get stiff by losing time.
+- `life/throes.ts` plays the sounds to the cues, lets splinters and breath fly and lights the ice at night. The survivors are the usual people: once `trek` counts, `life/people.ts` puts them on the road, at sea in their boats.
+- For the face the camera comes twice as close with a hard cut (`Camera.fit` with `near`), because half a pixel does not exist. Whoever wants less motion sees all of it from where they are.
+
 ### The Red Way
 
 Everything about it is in `web/src/world/red`. The rules and levels come from the simulation, the graphics only show what it reports.

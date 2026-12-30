@@ -13,6 +13,18 @@ export function smoothstep(from: number, to: number, value: number): number {
 export const approach = (value: number, target: number, step: number): number =>
   value < target ? Math.min(target, value + step) : Math.max(target, value - step);
 
+/** Pairs of a time and a value, eased from one to the next. */
+export type Curve = readonly (readonly [time: number, value: number])[];
+
+/** The value of a curve at some time. Before its first point and after its last one it does not change any more. */
+export function valueAt(curve: Curve, time: number): number {
+  let i = 0;
+  while (i < curve.length - 1 && curve[i + 1]![0] <= time) i++;
+  const [from, start] = curve[i]!;
+  const next = curve[i + 1];
+  return next ? start + (next[1] - start) * smoothstep(from, next[0], time) : start;
+}
+
 /** Part of the way to a target covered in `ms` when half of it takes `halfLife`. */
 export const ease = (ms: number, halfLife: number): number => 1 - 2 ** (-ms / halfLife);
 

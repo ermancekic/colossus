@@ -1,10 +1,12 @@
 import { Container, WebGLRenderer } from 'pixi.js';
 import { ALL_SPRITES, fx } from '../assets/manifest';
+import { isFrozen } from '../game/ending';
 import type { ViewState } from '../game/view-state';
 import { Head } from '../generated/layout';
 import type { GameSession } from '../sim/contract';
 import { sounds } from '../sound';
 import { Beast } from './beast/beast';
+import { Freezing } from './beast/freezing';
 import { Spring } from './beast/spring';
 import { Camera, onGround, zoomSteps } from './camera';
 import { HAND } from './cursors';
@@ -75,6 +77,9 @@ const GLARE = 0.045;
 /** Behind the menu the walk is a picture with a little sound. */
 const BEHIND_MENU = 0.4;
 
+/** Where the eye of the beast is while it cries out, in units ahead of its centre and above the road. */
+const FACE = { x: 262, y: 172 } as const;
+
 /** How cold sky and air become before the frost is here, as a part of what it is like within it. */
 const COLDEST = 0.62;
 
@@ -108,6 +113,7 @@ export async function createWorld(
   const light = new Light(textures.one(fx.flake).source);
   const ice = new Ice(textures.one(fx.flake).source);
   const chill = new Chill();
+  const freezing = new Freezing();
   const breath = new Breath();
   const tide = new Tide();
   const hours = new Hours();
@@ -154,13 +160,15 @@ export async function createWorld(
   // ------------------------------------------------------------- screen
 
   let size = { width: 1, height: 1 };
+  /** The face of the beast fills the picture. */
+  let near = false;
   const fit = () => {
     renderer.resize(size.width, size.height, 1);
     const steps = zoomSteps(size.width, size.height);
     if (steps.join() !== view.zooms.get().join()) view.zooms.set(steps);
     // Fits once more. The window may have been larger when the step was chosen.
     if (!steps.includes(view.zoom.get())) return view.zoom.set(0);
-    camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio);
+    camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio, near);
     land.fit();
     light.fit(camera);
     ice.fit(camera);
@@ -315,6 +323,7 @@ export async function createWorld(
       return chill.value;
     },
     breath,
+    freezing,
     tide,
     omens,
     hours,
@@ -354,9 +363,11 @@ export async function createWorld(
     shots.reset();
     watch.reset();
     chill.reset();
+    freezing.reset();
     breath.reset();
     held = hushed = 0;
     view.hushed.set(false);
+    view.still.set(false);
     mishaps.reset();
     view.broken.set(false);
     tide.reset();
@@ -370,7 +381,7 @@ export async function createWorld(
     tide.update(moment);
     hours.update(moment, tide);
     breath.update(moment);
-    const beast = new Beast(textures, moment, { tide, breath, weather, shade });
+    const beast = new Beast(textures, moment, { tide, breath, weather, shade, freezing });
     beast.fit(camera);
     water.reset(beast.picture);
     beastPlace.addChild(beast.view);
@@ -445,6 +456,10 @@ export async function createWorld(
     view.hushed.set(hushed > 0);
     read(moment);
     rollBack(playing, moment.dt * speed);
+    freezing.update(moment, isFrozen(session.hud.get().outcome), view.shot.get() === 'freezing');
+    view.still.set(freezing.still);
+    // It rolls on over the beast that it has caught.
+    if (freezing.fog !== null) moment.frost = Math.max(moment.frost, moment.beastX + freezing.fog);
     if (over) moment.speed = 0;
     const shown = playing;
     attempt('scene', () => arrange(shown, moment.dt * speed));
@@ -477,7 +492,12 @@ export async function createWorld(
     }
     const higher = camera.over(view.road.get() * devicePixelRatio, beast.lies) - view.sunk.get();
     const lifted = calm ? higher : lift.follow(higher, moment.realDt);
-    camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
+    if (near !== (freezing.close && !calm)) {
+      near = !near;
+      fit();
+    }
+    if (near) camera.move(...camera.towards(FACE), moment.dt);
+    else camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
     follow();
     tide.update(moment);
     hours.update(moment, tide, land.valley);
@@ -508,6 +528,7 @@ export async function createWorld(
     chill.update(moment.dt, hud, session.catalog.ticks_per_second);
     land.darken(tide, hours);
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
+    land.veil = freezing.veil;
     attempt('land', () => land.update(passing, hours, weather, cold, chill.value));
     attempt('life', () => life.update(moment));
     attempt('weather', () => freshen(passing));

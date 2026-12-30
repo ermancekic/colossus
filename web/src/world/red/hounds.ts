@@ -104,6 +104,7 @@ export class Hounds {
     const age = (ticks + frame.alpha) * TICK_MS;
     this.#turn(hound, state, x - beastX);
     const { sprite } = hound;
+    sprite.alpha = 1 - this.#scene.freezing.taken(x - beastX);
     const clip = this.#clips[state];
     if (state === 'flee' && age < SHY.ms && frame.current[Head.RoadFire]! > 0) {
       const part = age / SHY.ms;

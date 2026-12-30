@@ -1,3 +1,4 @@
+import { isFrozen } from '../game/ending';
 import type { FoeKind, Hud } from '../generated/types';
 import type { Shot, ViewState } from '../game/view-state';
 import type { GameSession } from '../sim/contract';
@@ -27,8 +28,8 @@ const TICKS = 10;
 const EVERY_MS = 250;
 const CIRCLE_MS = 24_000;
 
-/** What of all that is going on the music needs to know. */
-export function plotOf(hud: Hud, shot: Shot, circle: boolean): Plot {
+/** What of all that is going on the music needs to know. `still`: the beast has frozen to death, and it is over. */
+export function plotOf(hud: Hud, shot: Shot, circle: boolean, still = false): Plot {
   const { war, hounds, route, frost, sky, beast, outcome } = hud;
   const fighting = war.here.filter(({ kind }) => FIGHTERS.has(kind));
   const many = fighting.reduce((sum, { count }) => sum + count, 0);
@@ -38,7 +39,7 @@ export function plotOf(hud: Hud, shot: Shot, circle: boolean): Plot {
   const arrived = outcome?.kind === 'arrived' || outcome?.kind === 'arrived_red';
   return {
     shot,
-    outcome: outcome && (arrived ? 'arrived' : 'lost'),
+    outcome: outcome && (arrived ? 'arrived' : isFrozen(outcome) && shot === 'freezing' && !still ? 'dies' : 'lost'),
     leg: route.leg,
     biome: route.biome,
     last: route.leg === route.legs - 1,
@@ -77,7 +78,9 @@ export function accompany(session: GameSession, view: ViewState): () => void {
     let last = performance.now();
     timer = setInterval(() => {
       const now = performance.now();
-      const plot = sounds.hears('music') ? plotOf(session.hud.get(), view.shot.get(), now < circle) : null;
+      const plot = sounds.hears('music')
+        ? plotOf(session.hud.get(), view.shot.get(), now < circle, view.still.get())
+        : null;
       conductor!.update(plot, (now - last) / 1000);
       last = now;
     }, EVERY_MS);

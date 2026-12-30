@@ -162,7 +162,7 @@ If a panel beside the game is opened with the keyboard, the focus goes into it a
 
 ## View and camera
 
-`view.shot` says what the camera is telling. The interface sets `title` behind the menu, `opening` at the departure and `arrival` at the goal. As long as `play` does not apply, all controls wait beyond the edge (`.play.away`). The departure ends by itself or with any key and any click. The ending accepts nothing for 2.5 seconds, because whoever was just trying to save the beast keeps hammering on the keys. After that only Space, Enter, Esc or a click make it go faster. Only then comes the end screen.
+`view.shot` says what the camera is telling. The interface sets `title` behind the menu, `opening` at the departure, `arrival` at the goal and `freezing` when the cold has killed the beast. As long as `play` does not apply, all controls wait beyond the edge (`.play.away`). The departure ends by itself or with any key and any click. The ending accepts nothing for 2.5 seconds, because whoever was just trying to save the beast keeps hammering on the keys. After that only Space, Enter, Esc or a click make it go faster. Only then comes the end screen. How long the picture speaks alone is written in `web/src/game/ending.ts`. In the Frost the words wait until the world says through `view.still` that the beast does not move any more, so they fit the picture on a slow machine as well.
 
 In the game the camera leans toward danger by itself. Whoever is still outside stands on a small board at the edge, with picture and number, red for Butcher, cart, troll and Wyrm.
 

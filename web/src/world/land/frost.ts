@@ -47,8 +47,9 @@ export class Frost {
     });
   }
 
-  /** `edge`: units from the beast's centre to the front of the frost. */
-  update(edge: number, clock: number, camera: Camera): void {
+  /** `edge`: units from the beast's centre to the front of the frost. `veil`: how much of it there is before the beast, 0..1. */
+  update(edge: number, clock: number, camera: Camera, veil: number): void {
+    this.before.alpha = veil;
     const { zoom } = camera;
     const left = -camera.homeX / zoom;
     for (const { box, back, up, share, phase, rest, rolls } of this.#tiers) {

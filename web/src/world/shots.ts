@@ -13,6 +13,7 @@ const PLACES: Readonly<Record<Exclude<Shot, 'opening'>, { x: number; y: number; 
   title: { x: 0, y: 26, hertz: 0.25 },
   play: { x: 0, y: 0, hertz: 0.75 },
   arrival: { x: 40, y: 48, hertz: 0.06 },
+  freezing: { x: 44, y: 10, hertz: 0.05 },
 };
 /** Behind the title the camera drifts to and fro, so that the depth can be seen. */
 const DRIFT = 26;

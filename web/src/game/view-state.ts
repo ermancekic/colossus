@@ -28,9 +28,11 @@ export interface Placing {
  * What the camera is telling. `title`: wide view behind the menu. `opening`: a
  * new journey begins high in the clouds and glides down to the beast; the world
  * sets `play` when it is over, the interface sets it to skip. `arrival`: rises
- * to show the valley. The interface keeps its controls away unless it is `play`.
+ * to show the valley. `freezing`: the Frost has the beast, and whoever has seen
+ * enough of that sets `play`. The interface keeps its controls away unless it is
+ * `play`.
  */
-export type Shot = 'title' | 'opening' | 'play' | 'arrival';
+export type Shot = 'title' | 'opening' | 'play' | 'arrival' | 'freezing';
 
 /** Steps from the zoom that fits the window: farther, just right, closer. */
 export type ZoomStep = -1 | 0 | 1;
@@ -63,6 +65,8 @@ export interface ViewState {
   readonly hushed: Observable<boolean>;
   /** The whole city walks past us, written by the world: what tells of it waits until they are gone. */
   readonly parade: Observable<boolean>;
+  /** The ice has closed over a beast that has frozen to death, written by the world: only now there is something to say. */
+  readonly still: Observable<boolean>;
   /** A part of the picture keeps failing, written by the world. Only a fresh page helps. */
   readonly broken: Observable<boolean>;
 }
@@ -83,6 +87,7 @@ export function createViewState(): ViewState {
     sunk: new Observable(0),
     hushed: new Observable(false),
     parade: new Observable(false),
+    still: new Observable(false),
     broken: new Observable(false),
   };
 }

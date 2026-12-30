@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { isFrozen, toldIn } from '../game/ending';
 import { createSession } from '../game/session';
 import type { ViewState } from '../game/view-state';
 import type { NewGame } from '../generated/types';
@@ -43,9 +44,6 @@ const journeyOf = (session: GameSession, kind: Journey['kind']): Journey => ({
 
 const wander = () => journeyOf(createSession({ seed: crypto.randomUUID(), beast_name: '', known: [] }), 'title');
 
-/** How long the picture tells the end by itself before the numbers come. */
-const ARRIVAL_MS = 9_000;
-const DEFEAT_MS = 4_000;
 /** So long nothing ends it: whoever was just trying to save the beast is still hammering on the keys. */
 const HELD_MS = 2_500;
 
@@ -102,7 +100,11 @@ export function App({ world, view }: { world: World; view: ViewState }) {
 
   const outcome = useSelect(session.hud, (hud) => hud.outcome);
   const over = outcome !== null;
-  const arrived = outcome?.kind === 'arrived' || outcome?.kind === 'arrived_red';
+  /** What the camera tells of it, and for how long. */
+  const lastShot =
+    outcome?.kind === 'arrived' || outcome?.kind === 'arrived_red' ? 'arrival' : isFrozen(outcome) ? 'freezing' : null;
+  const still = useReadable(view.still);
+  const lasts = outcome ? toldIn(outcome, still) : 0;
   // Nobody watches the title for a whole journey, but somebody might leave it open.
   useEffect(() => {
     if (over && !played) setJourney(wander());
@@ -113,14 +115,23 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const [told, setTold] = useState(false);
   useEffect(() => {
     if (!ended) return;
-    if (arrived) view.shot.set('arrival');
-    const timer = setTimeout(() => setTold(true), arrived ? ARRIVAL_MS : DEFEAT_MS);
+    // At the pace it was made for.
+    session.setSpeed(1);
+    if (lastShot) view.shot.set(lastShot);
     return () => {
-      clearTimeout(timer);
       setTold(false);
-      if (view.shot.get() === 'arrival') view.shot.set('play');
+      if (view.shot.get() === lastShot) view.shot.set('play');
     };
-  }, [ended, arrived, view]);
+  }, [ended, lastShot, session, view]);
+  useEffect(() => {
+    if (!ended) return;
+    const timer = setTimeout(() => setTold(true), lasts);
+    return () => clearTimeout(timer);
+  }, [ended, lasts]);
+  // Behind the last page nobody has to go on suffering.
+  useEffect(() => {
+    if (told && view.shot.get() === 'freezing') view.shot.set('play');
+  }, [told, view]);
   useSkip(ended && !told, () => setTold(true), HELD_MS);
 
   const shot = useReadable(view.shot);
@@ -187,7 +198,7 @@ export function App({ world, view }: { world: World; view: ViewState }) {
         <Title onOpen={open} onContinue={play} listVersion={dialogs.length} saveError={saveError} />
       )}
       {opening && <Opening beast={session.beastName} />}
-      {ended && !told && <Finale outcome={outcome} beast={session.beastName} />}
+      {ended && !told && <Finale outcome={outcome} beast={session.beastName} still={still} />}
       {ended && told && (
         <End
           session={session}

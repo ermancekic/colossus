@@ -2263,6 +2263,13 @@ export const t = {
     beast_died: (beast) => [beast, 'It does not get up again.'],
     abandoned: (beast) => ['Nobody', `${beast} walks on for a while. It was never told to stop.`],
   } satisfies Record<OutcomeKind, (beast: string, alive: readonly string[]) => [title: string, line: string]>,
+  /** The same for a beast that has frozen. It does not lie down. */
+  frozen: (beast: string, alive: readonly string[]): [title: string, line: string] => [
+    beast,
+    alive.length === 0
+      ? 'It still looks towards the valley. Nobody is left to look with it.'
+      : 'It still looks towards the valley. We have to walk the rest.',
+  ],
   legTitle: (biome: Biome) => `The ${lands[biome].name}`,
 
   title: {

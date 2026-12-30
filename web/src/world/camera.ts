@@ -33,6 +33,10 @@ const LEAST_IN = 340;
 /** On a screen no taller than this the interface needs so much of the height that one pixel per art pixel has to do. */
 const SMALL = 800;
 
+/** So much of the height is seen at least when a face fills the picture, and how far down in it that face is. */
+const LEAST_NEAR = 250;
+const FACE_AT = { x: 0.5, y: 0.46 } as const;
+
 /** Whole screen pixels per art pixel for a canvas of this size in device pixels. */
 export const fitZoom = (width: number, height: number, step: ZoomStep): number =>
   step + (height < SMALL ? 1 : Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH))));
@@ -85,11 +89,12 @@ export class Camera {
   /** Milliseconds since the last jolt. */
   #age = 0;
 
-  /** `bar`: device pixels at the lower edge that the interface hides. */
-  fit(width: number, height: number, step: ZoomStep, bar = 0): void {
+  /** `bar`: device pixels at the lower edge that the interface hides. `near`: twice as close, for a face. */
+  fit(width: number, height: number, step: ZoomStep, bar = 0, near = false): void {
     this.width = width;
     this.height = height;
     this.zoom = fitZoom(width, height, step);
+    if (near) this.zoom = Math.max(this.zoom, Math.min(2 * this.zoom, Math.floor(height / LEAST_NEAR)));
     const { zoom } = this;
     this.homeX = Math.round(Math.max(width * CENTER, Math.min(TAIL_ROOM * zoom, width - HEAD_ROOM * zoom)));
     this.homeY = height - Math.max(FOOTROOM * zoom, Math.ceil(bar) + LANES * zoom);
@@ -117,6 +122,12 @@ export class Camera {
     const { zoom, height, homeY } = this;
     const pose = lies ? 1 : 0;
     return Math.max(0, Math.min(homeY / zoom - ROOFS[pose], (hidden - height + homeY) / zoom - CHIN[pose]));
+  }
+
+  /** Where the camera has to be to have this point before it, in units ahead of the beast's centre and above the road. */
+  towards({ x, y }: { x: number; y: number }): [x: number, y: number] {
+    const { zoom, width, height, homeX, homeY } = this;
+    return [x - (FACE_AT.x * width - homeX) / zoom, y - (homeY - FACE_AT.y * height) / zoom];
   }
 
   /** Screen pixels a plane has moved to the left because the camera looks ahead. */

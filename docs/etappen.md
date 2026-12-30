@@ -23,6 +23,12 @@ What is built, what is still to come and where it plugs into the code. How work 
 | Why should I build a Storehouse? Does every building have the same worth, are some always skipped? | they were: the bots’ best town was three Tents, a garden and a Guardhouse. Now none is ballast, and where a building stands matters ([simulation.md](simulation.md), “What is a building worth?” and “Good neighbours”) |
 | Use the [catalogue of game mechanics](https://github.com/luisMDev/game-mechanics-skill) where it makes sense, but do not force any of it | three of its twenty: Synergy (good neighbours), Hard Counters (the cards say what is made for whom), So Close (the end of a lost journey shows how little was missing). Risk and reward, a closing space, telegraphed danger, instant retry, tension and release were there already |
 
+**30 December 2026**, in the evening:
+
+| What they said | What came of it |
+| --- | --- |
+| When the Frost catches up, the beast should slowly freeze from behind, scream, and you should see its pain | rime creeps over the living beast, and its death by the cold is a scene of its own ([gefahren.md](gefahren.md#when-the-frost-has-the-beast)) |
+
 ## What is there already
 
 **From stage 1**, more than the original core, because wishes were added along the way: the red way with the Blood Altar and three levels, eight kinds of attackers including the Wyrm, four blows of the beast, defense, fire, wounds, burials, the Book of Names, 16 encounters, “Burn the road”, moving on after the arrival.

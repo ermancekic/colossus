@@ -99,7 +99,7 @@ export class Soundscape {
   perform(act: ActName): void {
     const { beast, tide } = this.#scene;
     const { x } = beast.mouth;
-    if (act === 'hurt') this.#scene.sound('beast/hurt', x);
+    if (act === 'hurt' || act === 'cry') this.#scene.sound('beast/hurt', x, { rate: act === 'cry' ? 1.12 : 1 });
     if (act === 'toss') this.#scene.sound('beast/swing', x, { after: 0.28 });
     if (act === 'roar') this.#scene.sound(tide.crimson > 0.5 ? 'beast/roar-red' : 'beast/roar', x);
   }

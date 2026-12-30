@@ -19,6 +19,9 @@ export class Leg {
   /** Angle of the upper bone in its picture, measured from straight down. */
   readonly #rest: number;
   #zoom = 1;
+  /** Rows from the road up to the hip and to the sole. */
+  #hip = 0;
+  #sole = 0;
 
   constructor(
     upper: Texture,
@@ -56,6 +59,8 @@ export class Leg {
     const kneeY = soleY - Math.cos(shankAngle) * this.#shank;
     const thighAngle = Math.atan2(kneeX - hipX, kneeY - hipY);
 
+    this.#hip = -hipY;
+    this.#sole = -soleY;
     const zoom = this.#zoom;
     const originX = Math.round(soleX * zoom);
     const originY = Math.round(soleY * zoom);
@@ -67,6 +72,12 @@ export class Leg {
     this.#lower.turn(lerp(shankAngle, relaxed, smoothstep(0, 5, lifted)), upright * (1 - smoothstep(0, 3, lifted)));
     this.#upper.view.position.set(originX + Math.round(hipX - soleX) * zoom, originY + Math.round(hipY - soleY) * zoom);
     this.#upper.turn(-thighAngle - this.#rest);
+  }
+
+  /** The ice climbs so many rows up from the road. */
+  freeze(rows: number, solid: number): void {
+    this.#upper.freeze(rows, solid, this.#hip);
+    this.#lower.freeze(rows, solid, this.#sole);
   }
 
   /** Tilt of the lower bone, clockwise from upright, for a hip at (dx, dy) from the sole. */

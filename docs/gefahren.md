@@ -11,6 +11,15 @@ Tone: a grim folk tale. The world is beautiful and wants to eat you.
 - If a dead body is left lying for more than a minute, crows come, and spirit drops.
 - The **Book of Names** at the end names everybody who came along: who arrived and how the others died.
 
+### When the Frost has the beast
+
+A wish of 30 December 2026: whoever is caught should see and hear what that means.
+
+- **While it lives**, rime creeps over it from the tail, bite by bite, the further the less life is left, and with every bite it cries out. Whoever looks at the beast sees how much time there still is. If it gets away, all of it bursts off.
+- **If it dies of the cold**, it does not lie down. The hind legs freeze to the road, it rears up, tears at them and screams. Then its face fills the picture, the voice breaks, the ice climbs up the neck, a tear freezes on its cheek, and the eye that looks for the valley stands still. A good eleven seconds, then silence.
+- What is left is a **monument of ice** with the whole town on it. The lights have gone out from the tail to the head, whoever wanted it dead has been swallowed by the white, and whoever is still alive walks on with a lamp in the hand. The last one looks back once more.
+- After two and a half seconds any key goes on to the last page.
+
 ## Attackers
 
 From the second stretch on. Each stretch has a quota of danger that grows from stretch to stretch. About 20 to 25 seconds beforehand an attack announces itself: a horn, a red pennant on the belt, birds fly up. In the Dune Sea most of the danger lies in the shade, and the clan only comes from behind and never at night. In the Fallen City nobody announces themselves: there you see below the belt how much they have heard of us, and we decide when it begins. Usually the first is only a scout who steals and runs. A big attack comes in two or three groups, and as long as the leader has not fought, nobody runs away. After that there is at least a minute of calm, at the end of the journey half a minute.

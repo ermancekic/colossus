@@ -305,8 +305,11 @@ const HEARD: { readonly [K in Event['ev']]: Heard<OfKind<K>> | null } = {
   hooked: at('sea/hooked'),
   basket_spills: at('sea/basket'),
 
-  ended: ({ kind }, here) =>
-    everywhere(kind === 'arrived' || kind === 'arrived_red' ? 'beast/sigh' : 'beast/last-breath')(null, here),
+  ended: ({ kind }, here) => {
+    // Whom the cold kills does not go so quietly, see throes.ts.
+    if (here.scene.freezing.age >= 0) return;
+    everywhere(kind === 'arrived' || kind === 'arrived_red' ? 'beast/sigh' : 'beast/last-breath')(null, here);
+  },
 };
 
 export class Ear {

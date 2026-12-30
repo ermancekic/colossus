@@ -52,6 +52,8 @@ export interface Strain {
   slump: number;
   /** -1..1, below 0 it blows towards the tail. */
   wind: number;
+  /** Units from the centre up to which it is ice and does not bend any more, -Infinity while it is alive. */
+  ice: number;
   calm: boolean;
 }
 
@@ -121,6 +123,8 @@ export class Trunk {
   readonly fore = new Girdle(0, 450);
   readonly #exact = new Float32Array(STRIPS);
   readonly #fur = new Float32Array(STRIPS);
+  /** Where each strip would be if nothing held it. */
+  readonly #free = new Float32Array(STRIPS);
   readonly #lean = new Spring(0, 0.35, 0.9);
   readonly #drift = new Spring(0, 0.9, 0.35);
   #breath = 0;
@@ -142,7 +146,7 @@ export class Trunk {
     // The further the feet reach out, the lower the hips have to be.
     const stride = 3.5 * vigor;
     const weight = clamp((strain.load - 0.6) / 0.6, 0, 1) * 3;
-    this.hind.update(strain.lying, stride + weight, ms);
+    if (strain.ice < HIND) this.hind.update(strain.lying, stride + weight, ms);
     this.fore.update(strain.lying, stride + weight + strain.bow, ms);
     const lean = this.#lean.follow(strain.lean, ms) * 10;
 
@@ -160,6 +164,8 @@ export class Trunk {
     const middle = stanceShare(strain.speed) / 2;
     this.#drift.follow(-6 * shake * Math.sin(this.#whip - 0.6) + 1.6 * vigor * Math.sin(TAU * 2 * gait.phase), ms);
     const follow = 1 - 2 ** (-ms / 55);
+    /** So many strips from the tail on stay as they are. */
+    const held = clamp(Math.floor((strain.ice + CENTER_X) / STRIP), 0, STRIPS);
 
     for (let i = 0; i < STRIPS; i++) {
       const x = (i + 0.5) * STRIP - CENTER_X;
@@ -181,6 +187,10 @@ export class Trunk {
       // Shaking starts at the head and runs to the tail.
       const wave = this.#whip + (x - REACH) * 0.02;
       y += shake * 7.5 * Math.sin(wave);
+      this.#free[i] = y;
+      if (i < held) continue;
+      // Whatever is still alive can only bend around what is ice.
+      if (held > 0) y += this.#exact[held - 1]! - this.#free[held]!;
       this.#exact[i] = y;
       this.shift[i] = Math.round(y);
 

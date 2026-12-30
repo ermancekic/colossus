@@ -16,6 +16,7 @@ const CRUMBS = {
   berries: [0xbd3f43, 0xe8785a, 0x568a45],
   leaves: [0x8fb14a, 0x568a45, 0x76c1ae],
   cloth: [0xbd3f43, 0xf7b733, 0x76c1ae, 0xf0deb4],
+  ice: [0xf4fbff, 0xbfe0ef, 0x7fb0d3],
 } as const;
 export type Crumb = keyof typeof CRUMBS;
 

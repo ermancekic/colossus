@@ -296,6 +296,8 @@ export class Foes {
     this.#views.update(moment.frame, (view, row, before) => {
       if (view.kind === 'wyrm') this.#wyrm.show(moment, step, row, before);
       else this.#show(view, moment, step, row, before);
+      // They wanted it dead. The white takes them as well.
+      view.root.alpha = 1 - this.#scene.freezing.taken(view.x);
     });
     this.#torches.settle();
     this.#candles.settle();

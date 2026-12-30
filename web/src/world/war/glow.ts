@@ -44,7 +44,10 @@ export class Glow {
 
   /** Units, `strength` 0..1. */
   shine(x: number, y: number, radius: number, color: number, strength: number): void {
-    const { lamps, back } = this.#scene;
+    const { lamps, back, freezing } = this.#scene;
+    // The Frost puts out whatever it comes over.
+    strength *= 1 - freezing.taken(x);
+    if (strength <= 0) return;
     lamps.shine(this.#onBeast ? x + back.thrust : x, y, radius, color, strength);
     const light = this.#lights[this.#used] ?? this.#add();
     this.#used++;

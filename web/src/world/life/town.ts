@@ -278,7 +278,8 @@ export class Town {
   #smoke(building: Building, step: number, cold: number): void {
     const chimney = CHIMNEYS[building.kind];
     if (!chimney || !building.finished || (building.kind === 'kitchen' && !(building.flags & WORKING))) return;
-    const { weather } = this.#scene;
+    const { weather, freezing } = this.#scene;
+    if (freezing.taken(building.root.x) > 0) return;
     const rain = weather.look.wet ? weather.at(building.root.x) : 0;
     building.smokeAge += step * (1 + cold / 1000 + rain);
     if (building.smokeAge < chimney.every) return;

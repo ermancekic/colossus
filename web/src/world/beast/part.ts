@@ -1,5 +1,6 @@
 import type { Texture } from 'pixi.js';
 import { BLOTCHES, pixelMesh, writeFrame, type PixelMesh } from '../pixels';
+import { ICE } from './ice';
 
 /**
  * Turns a picture by shearing it three times (Paeth). Each shear only moves
@@ -21,7 +22,10 @@ uniform float uWide;
 /** Another picture that takes the place of the first, and how much of it already has. */
 uniform vec4 uOther;
 uniform float uTurned;
+/** Rows above the road up to which it is ice, how solid that is, and how high its joint stands. */
+uniform vec3 uIce;
 ${BLOTCHES}
+${ICE}
 
 float whole(float value) { return floor(value + 0.5); }
 
@@ -43,7 +47,12 @@ void main() {
   vec2 cell = floor(at + uAnchor);
   if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, uFrame.zw))) discard;
   bool turned = uTurned > 0.0 && blotch(cell) < uTurned;
-  finalColor = texelFetch(uAtlas, ivec2((turned ? uOther.xy : uFrame.xy) + cell), 0) * uColor;
+  vec4 own = texelFetch(uAtlas, ivec2((turned ? uOther.xy : uFrame.xy) + cell), 0);
+  if (uIce.x > 0.0 && own.a > 0.0) {
+    float deep = deepAt(uIce.z - start.y - uIce.x, floor(start.x));
+    if (deep >= 0.0) own.rgb = mix(own.rgb, (deep < 2.0 ? RIME : iced(own.rgb / own.a, cell)) * own.a, hides(deep, uIce.y));
+  }
+  finalColor = own * uColor;
 }`;
 
 /** One stiff part of the beast that turns around its joint. */
@@ -67,6 +76,7 @@ export class Part {
       uWide: { value: 1, type: 'f32' },
       uOther: { value: new Float32Array(4), type: 'vec4<f32>' },
       uTurned: { value: 0, type: 'f32' },
+      uIce: { value: new Float32Array(3), type: 'vec3<f32>' },
     });
     this.view = mesh;
     this.#uniforms = uniforms;
@@ -88,6 +98,11 @@ export class Part {
   face(wide: number): void {
     // Edge on there would be nothing left of it.
     this.#uniforms.uWide = Math.abs(wide) < 0.12 ? 0.12 : wide;
+  }
+
+  /** Ice up to so many rows above the road, `high`: where its joint is above that. */
+  freeze(rows: number, solid: number, high: number): void {
+    this.#uniforms.uIce.set([rows, solid, high]);
   }
 
   /** Target pixels per art pixel. */

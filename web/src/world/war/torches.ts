@@ -37,7 +37,8 @@ export class Torches {
 
   /** Gives one to whoever can carry it, for this picture. `feet`: where they are drawn, `strength` 0..1. */
   light({ look: { torch: bearer }, id, tag, direction }: Raider, feet: Point, clock: number, strength: number): void {
-    if (!bearer || id % bearer.every !== 0 || !bearer.tags.includes(tag)) return;
+    strength *= 1 - this.#scene.freezing.taken(feet.x);
+    if (!bearer || id % bearer.every !== 0 || !bearer.tags.includes(tag) || strength <= 0) return;
     const time = clock + id * 170;
     const torch = this.#torches[this.#used] ?? this.#add();
     this.#used++;

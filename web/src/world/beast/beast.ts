@@ -1,5 +1,5 @@
 /** The beast with the town on its back: puts the parts together and moves them. */
-import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
+import { Container, RenderTexture, Sprite, Texture, type Renderer } from 'pixi.js';
 import { BEAST_JOINTS, beast as art, red, type SpriteSpec, war } from '../../assets/manifest';
 import { Head, STOMP_HITS } from '../../generated/layout';
 import type { Event, Hud } from '../../generated/types';
@@ -14,8 +14,10 @@ import type { Tide } from '../red/tide';
 import type { Back, BeastPose, Moment, Point, TextureStore } from '../scene';
 import { Acting, type ActName } from './acts';
 import { Dust } from './dust';
+import type { Freezing } from './freezing';
 import { Fur } from './fur';
 import { Gait, type Foot } from './gait';
+import { IceCoat, IceFloor } from './ice';
 import { Leg } from './leg';
 import { Part } from './part';
 import { Pebbles } from './pebbles';
@@ -81,6 +83,14 @@ const EAR_BLOWN = 0.55;
 const TAIL_BLOWN = 38 * DEGREE;
 const SPRAY = 0xa9c0cc;
 
+/** Units from the centre over which the ice takes the neck, and the head. */
+const STIFFENS = { neck: [128, 214], head: [196, 300] } as const;
+/** Rows of a leg up to which it freezes, how many units before the hip it begins, and how much of that is only rime. */
+const LEG_ICE = { up: 124, before: 34, over: 70, rime: 0.55 } as const;
+
+/** On the head's canvas: where the tear comes from and how far it gets, and its colors. */
+const TEAR = { from: [73, 66], to: [77, 87], drop: 0xf4fbff, trail: 0xa9d2ea } as const;
+
 /** The light on a beast that has died, and the time it takes to get there. */
 const COLD_TINT = 0x93a3c4;
 const COOLING_MS = 9000;
@@ -123,6 +133,10 @@ export class Beast implements Back, BeastPose {
   readonly #breath: Breath;
   readonly #weather: WeatherView;
   readonly #shade: Shade;
+  readonly #freezing: Freezing;
+  readonly #ice: IceCoat;
+  readonly #floor: IceFloor;
+  readonly #tear = { trail: new Sprite(Texture.WHITE), drop: new Sprite(Texture.WHITE) };
   readonly #skin: Skin;
   /** Everything that takes on the color of the coat, but for the legs. Head, neck and ear have pictures of their own. */
   readonly #coat: readonly Container[];
@@ -151,15 +165,12 @@ export class Beast implements Back, BeastPose {
   /** Milliseconds since the forelegs rose for a stomp, 0 while they do not. */
   #rearing = 0;
 
-  constructor(
-    textures: TextureStore,
-    moment: Moment,
-    { tide, breath, weather, shade }: { tide: Tide; breath: Breath; weather: WeatherView; shade: Shade },
-  ) {
+  constructor(textures: TextureStore, moment: Moment, { tide, breath, weather, shade, freezing }: Surroundings) {
     this.#tide = tide;
     this.#breath = breath;
     this.#weather = weather;
     this.#shade = shade;
+    this.#freezing = freezing;
     this.#acting = new Acting(textures);
     this.#gait = new Gait(
       {
@@ -185,6 +196,7 @@ export class Beast implements Back, BeastPose {
       thrust: 0,
       slump: 0,
       wind: 0,
+      ice: -Infinity,
       calm: false,
     };
 
@@ -230,8 +242,12 @@ export class Beast implements Back, BeastPose {
       blanket,
       this.#skin.blanket.view,
       ridge,
+      this.#tear.trail,
+      this.#tear.drop,
       this.aboveTown,
     );
+    this.#tear.trail.tint = TEAR.trail;
+    this.#tear.drop.tint = TEAR.drop;
     this.#settling = new Settling(textures);
     // It lies over the whole town, too.
     this.#body.root.addChild(this.#settling.view, shade.coat(ORIGIN_X, ORIGIN_Y, WIDTH, HEIGHT));
@@ -263,7 +279,18 @@ export class Beast implements Back, BeastPose {
 
     this.#shadows = new Shadows();
     this.#dust = new Dust(textures);
-    this.view.addChild(this.#shadows.view, legs, this.#body.sprite, this.#dust.view, this.#pebbles.view);
+    this.#ice = new IceCoat(this.#body.sprite.texture.source, [ORIGIN_X, ORIGIN_Y], [WIDTH, HEIGHT]);
+    this.#floor = new IceFloor(textures.one(art.torso).source);
+    this.view.addChild(
+      this.#shadows.view,
+      this.#floor.behind,
+      legs,
+      this.#body.sprite,
+      this.#ice.view,
+      this.#floor.before,
+      this.#dust.view,
+      this.#pebbles.view,
+    );
 
     this.#think(moment, 0, null);
     this.#trunk.start(this.#strain);
@@ -273,8 +300,9 @@ export class Beast implements Back, BeastPose {
 
   fit(camera: Camera): void {
     const { zoom } = camera;
-    for (const child of [this.#shadows.view, this.#body.sprite, this.#dust.view, this.#pebbles.view])
-      child.scale.set(zoom);
+    const { behind, before } = this.#floor;
+    const pieces = [this.#shadows.view, this.#body.sprite, this.#ice.view, behind, before];
+    for (const child of [...pieces, this.#dust.view, this.#pebbles.view]) child.scale.set(zoom);
     this.#body.sprite.position.y = -ORIGIN_Y * zoom;
     for (const leg of this.#legs) leg.zoom(zoom);
     this.#zoom = zoom;
@@ -376,6 +404,7 @@ export class Beast implements Back, BeastPose {
     this.impact = 0;
 
     this.#gait.update(moment.beastX, moment.speed, ms);
+    this.#feelCold();
     this.#think(moment, ms, mouse);
     this.#acting.update(ms);
     this.#lunge(moment.beastX, calm);
@@ -390,15 +419,60 @@ export class Beast implements Back, BeastPose {
     this.#dust.update(moment.beastX, ms, this.#zoom);
     this.#pebbles.update(moment.beastX, ms, this.#zoom);
     this.#fade(moment);
+    this.#freeze(moment, calm);
     const sway = moment.frame.current[Head.Sway]! / 1000;
     this.#lag = calm ? 0 : this.#trunk.lag(sway);
   }
 
+  /** The ice bites, or it is the end. */
+  #feelCold(): void {
+    const { cues, age, throes } = this.#freezing;
+    this.#temper.throes = throes;
+    if (age < 0) {
+      if (cues.includes('bites') && !this.#acting.busy && this.#rearing === 0) this.perform('cry');
+      return;
+    }
+    if (!cues.includes('grips')) return;
+    this.#acting.stop();
+    this.#trunk.fore.kick(-60);
+  }
+
+  /** Draws the ice as far as it has come. */
+  #freeze(moment: Moment, calm: boolean): void {
+    const { front, solid, sheen, cues } = this.#freezing;
+    this.#ice.update(front, solid, calm ? 0 : moment.clock, calm ? null : sheen);
+    this.#floor.update(front, solid);
+    this.#weep();
+    if (!cues.includes('slams')) return;
+    // It comes down on its forelegs again, and has not got free.
+    this.#trunk.fore.kick(110);
+    for (const { fore, x } of this.#gait.feet) if (fore) this.#dust.step(x, NEAR_Y, 8, 60);
+    this.footfall.x = moment.beastX + FORE_FEET;
+    this.footfall.force = 1.2;
+    this.footfall.count++;
+    this.impact = 0.9;
+  }
+
+  #weep(): void {
+    const { tear } = this.#freezing;
+    const { trail, drop } = this.#tear;
+    trail.visible = drop.visible = tear > 0;
+    if (tear === 0) return;
+    const { from, to } = TEAR;
+    this.#onHead(EAR, from);
+    this.#onHead(TUFT, [lerp(from[0], to[0], tear), lerp(from[1], to[1], tear)]);
+    trail.position.set(Math.round(EAR.x), Math.round(EAR.y));
+    trail.setSize(1, Math.max(1, Math.round(TUFT.y - EAR.y)));
+    drop.position.set(Math.round(TUFT.x), Math.round(TUFT.y));
+    drop.setSize(2, 3);
+  }
+
   /** When it has died, the warmth goes out of it, and what falls from the sky stays on it. */
   #fade(moment: Moment): void {
-    const { motion, motionAge } = this.#temper;
+    const { motion, motionAge, throes } = this.#temper;
     const age = motion === 'dead' ? motionAge : 0;
-    const gone = smoothstep(0, COOLING_MS, age);
+    // The ice has a color of its own.
+    const gone = throes ? 0 : smoothstep(0, COOLING_MS, age);
     this.#dye(gone);
     this.#dust.view.tint = this.#pebbles.view.tint = tints.dust;
     // On a wet road no dust rises. What is left is spray.
@@ -425,7 +499,8 @@ export class Beast implements Back, BeastPose {
     strain.breathDepth = temper.breathDepth;
     strain.tremble = temper.tremble;
     strain.shake = temper.shake;
-    strain.slump = temper.motion === 'dead' ? smoothstep(1800, 6000, temper.motionAge) : 0;
+    strain.slump = temper.motion === 'dead' && !temper.throes ? smoothstep(1800, 6000, temper.motionAge) : 0;
+    strain.ice = temper.throes ? this.#freezing.front : -Infinity;
     strain.wind = this.#breath.slows(this.#weather.blows(0));
   }
 
@@ -467,6 +542,7 @@ export class Beast implements Back, BeastPose {
     const fall = clamp((this.#rearing - STOMP_RISES - 40) / (STOMP_LANDS - STOMP_RISES - 40), 0, 1);
     const kicks = this.#temper.motion === 'exhausted';
     this.#strain.rear = smoothstep(0, STOMP_RISES, this.#rearing) * (1 - fall * fall) * (kicks ? KICK.heave : 1);
+    if (this.#temper.throes) this.#strain.rear = this.#temper.throes.rear;
     const drawn = smoothstep(STOMP_LANDS + 140, STOMP_LANDS + 560, this.#rearing);
     this.#kick = kicks ? smoothstep(STOMP_RISES, STOMP_LANDS, this.#rearing) * (1 - drawn) : 0;
     if (this.#rearing < STOMP_LANDS || before >= STOMP_LANDS || before === 0) return;
@@ -542,9 +618,11 @@ export class Beast implements Back, BeastPose {
       24 * DEGREE * whip * Math.sin(wave + 0.2);
     // Whatever it does with its head while it lies there, the muzzle stays above the ground.
     const lowest = acting.busy && this.#strain.lying ? LYING_REACH : 1;
-    const hasty = whip > 0 || rear > 0 || acting.busy ? ms * 4 : ms;
-    this.#neckTurn.follow(Math.min(neckGoal, NECK_LOWEST * lowest), hasty);
-    this.#headTurn.follow(Math.min(headGoal, HEAD_LOWEST * lowest), hasty);
+    const hasty = whip > 0 || rear > 0 || acting.busy || temper.throes ? ms * 4 : ms;
+    // The stiffer they are, the less they still get to where they want to be.
+    const [neckGives, headGives] = [this.#gives(STIFFENS.neck), this.#gives(STIFFENS.head)];
+    this.#neckTurn.follow(Math.min(neckGoal, NECK_LOWEST * lowest), hasty * neckGives);
+    this.#headTurn.follow(Math.min(headGoal, HEAD_LOWEST * lowest), hasty * headGives);
 
     this.#turnHead(acting.facing);
     const neck = this.#neckTurn.value;
@@ -568,11 +646,16 @@ export class Beast implements Back, BeastPose {
     this.#onHead(this.mouth, BEAST_JOINTS.mouthOnHead);
     for (const point of [this.horn, this.nose, this.mouth]) point.x += this.#thrust;
     const drag = -this.#headTurn.velocity * 0.12 - this.#neckTurn.velocity * 0.1;
-    this.#earTurn.velocity += temper.twitch > 0.95 ? -9 : 0;
-    this.#earTurn.follow(temper.ear + head * 0.4 + drag - EAR_BLOWN * this.#strain.wind, ms);
+    this.#earTurn.velocity += temper.twitch > 0.95 && headGives > 0 ? -9 : 0;
+    this.#earTurn.follow(temper.ear + head * 0.4 + drag - EAR_BLOWN * this.#strain.wind, ms * headGives);
     this.#onHead(EAR, BEAST_JOINTS.earOnHead);
     place(this.#ear, EAR.x, EAR.y);
     this.#ear.turn(this.#earTurn.value);
+  }
+
+  /** How much a part between these two places can still move, 1 as long as it is alive. */
+  #gives([from, to]: readonly [number, number]): number {
+    return this.#temper.throes ? 1 - smoothstep(from, to, this.#freezing.front) : 1;
   }
 
   #onHead(target: Movable, spot: Joint): void {
@@ -586,7 +669,8 @@ export class Beast implements Back, BeastPose {
     const { face, blinking } = this.#temper;
     if (blinking && !OPEN_EYED.includes(face)) return faces.blink[0]!;
     if (face === 'chew') return frameAt(faces.chew, this.#chewTimes, this.#clock);
-    if (face === 'call' || face === 'pant') return faces[face][Math.floor(this.#clock / BEATS[face]) % 2]!;
+    if (face === 'call' || face === 'pant' || face === 'scream')
+      return faces[face][Math.floor(this.#clock / BEATS[face]) % 2]!;
     return faces[face][0]!;
   }
 
@@ -596,6 +680,7 @@ export class Beast implements Back, BeastPose {
     // Swings with the hips, and lashes out now and then, more often in anger.
     const lash = Math.max(0, Math.sin((this.#clock / 1000) * lerp(0.9, 4.2, tail))) ** 6 * lerp(20, 46, tail);
     const swing = 7 * vigor * Math.sin(TAU * phase);
+    if (this.#temper.throes) ms = 0;
     const blown = TAIL_BLOWN * this.#strain.wind * (0.8 + 0.2 * Math.sin(this.#clock * 0.007));
     this.#tailTurn.follow((4 + swing + lash * Math.min(1, tail * 3)) * DEGREE - blown, ms);
     this.#tuftTurn.follow(this.#tailTurn.value * 1.7 - this.#tailTurn.velocity * 0.12, ms);
@@ -622,6 +707,10 @@ export class Beast implements Back, BeastPose {
         lift,
       );
       this.#legs[i]!.view.tint = through(this.#legTints[i] ?? 0xffffff, this.#shade.tint(x - beastX, HIGH_KNEE));
+      // From the hoof up, as soon as the ice above comes near.
+      const { front, solid } = this.#freezing;
+      const share = clamp((front - foot.hip + LEG_ICE.before) / LEG_ICE.over, 0, 1);
+      this.#legs[i]!.freeze(share * LEG_ICE.up * lerp(LEG_ICE.rime, 1, solid), solid);
     });
   }
 
@@ -666,10 +755,19 @@ export class Beast implements Back, BeastPose {
   }
 }
 
+/** What is around it. */
+interface Surroundings {
+  readonly tide: Tide;
+  readonly breath: Breath;
+  readonly weather: WeatherView;
+  readonly shade: Shade;
+  readonly freezing: Freezing;
+}
+
 /** Milliseconds between the two pictures of a face that moves. */
-const BEATS = { call: 260, pant: 340 } as const;
+const BEATS = { call: 260, pant: 340, scream: 110 } as const;
 /** With these it does not blink: a shut eye would put a smile into them, or the mouth would have to close for it. */
-const OPEN_EYED: readonly Face[] = ['sleep', 'happy', 'angry', 'pain', 'pant'];
+const OPEN_EYED: readonly Face[] = ['sleep', 'happy', 'angry', 'pain', 'pant', 'scream', 'gasp'];
 
 /** Same order as the feet of the gait. */
 const HIPS: readonly Joint[] = [
@@ -710,6 +808,9 @@ const facesOf = (textures: TextureStore, head: typeof art.head, fight: SpriteSpe
   call: textures.tag(head, 'call'),
   // The mouth opens, and the tongue comes out.
   pant: [textures.tag(head, 'tired')[0]!, textures.tag(head, 'call')[0]!],
+  // With its jaws wide open, and at last with hardly any voice left.
+  scream: textures.has(fight) ? textures.tag(fight, 'roar').slice(1, 3) : textures.tag(head, 'call'),
+  gasp: textures.tag(head, 'call'),
 });
 
 /** A color seen through another one. */

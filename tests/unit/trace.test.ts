@@ -29,7 +29,7 @@ test('whatever happens somewhere is heard right there', { timeout: 300_000 }, ()
   const sound = (name: string, x = 0) => void (name === 'town/knell' || sides.push(x));
   const known = { get: () => ({ x: beside, root: { x: beside } }) };
   const ear = new Ear(
-    { sound, beast: { mouth: { x: 0 } } } as unknown as Heard[0],
+    { sound, beast: { mouth: { x: 0 } }, freezing: { age: -1 } } as unknown as Heard[0],
     { town: known, people: known, land: () => 'meadow' } as unknown as Heard[1],
   );
   const placed = new Set<string>();

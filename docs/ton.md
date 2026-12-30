@@ -35,7 +35,7 @@ The rules are written as pure functions in `web/src/sound/score.ts`, what the mu
 | The last stretch | `last`, once |
 | Night | `night` and `night-2` in turn, then the piece of the land |
 | otherwise | the piece of the land. Meadows and mountains, where you are the longest, have two |
-| The end | `arrival` or `defeat`, once |
+| The end | `arrival` or `defeat`, once. While the Frost takes the beast there is no music at all, `defeat` begins in the silence after it |
 
 From top to bottom: the upper one pushes out the lower one. `battle`, `wyrm` and `frost` run in a loop as long as their reason lasts, and four seconds longer. After that there is quiet for a while.
 

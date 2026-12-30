@@ -13,6 +13,7 @@ import type { ViewState } from '../game/view-state';
 import type { FrameView, GameSession } from '../sim/contract';
 import type { How, Levels, SoundName } from '../sound';
 import type { ActName } from './beast/acts';
+import type { Freezing } from './beast/freezing';
 import type { Breath } from './light/breath';
 import type { FirstLight } from './light/first-light';
 import type { Hours } from './light/hours';
@@ -137,6 +138,8 @@ export interface Scene {
   readonly chill: number;
   /** How still the world is while everybody holds their breath. */
   readonly breath: Breath;
+  /** How far the ice has come over the beast, and its last seconds if it dies of that. */
+  readonly freezing: Freezing;
   /** How far the Red Way shows, and what it does to light and air. */
   readonly tide: Tide;
   readonly omens: Omens;

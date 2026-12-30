@@ -5,13 +5,10 @@
 import type { Texture } from 'pixi.js';
 import { beast, red, war, type SpriteSpec } from '../../assets/manifest';
 import { clipOf, frameAt, type Clip } from '../life/clips';
-import { smoothstep } from '../math';
+import { valueAt, type Curve } from '../math';
 import type { TextureStore } from '../scene';
 
 const DEGREE = Math.PI / 180;
-
-/** Pairs of milliseconds and degrees or pixels, eased from one to the next. */
-type Curve = readonly (readonly [number, number])[];
 
 type Pictures = readonly [spec: SpriteSpec, tag: string];
 /** Several animations one after the other, each for some milliseconds. */
@@ -26,6 +23,7 @@ interface Act {
   /** Milliseconds the first frame is held before the others, and the last one after them. */
   readonly wait: number;
   readonly hold: number;
+  /** Milliseconds, and degrees from there on. */
   readonly neck: Curve;
   readonly head: Curve;
   /** Pixels the whole body throws itself forward. */
@@ -65,6 +63,26 @@ const ACTS = {
       [90, -17],
       [360, 5],
       [900, 0],
+    ],
+  },
+  /** The cold bites: its head flies up, and it cries out. */
+  cry: {
+    kind: [war.headFight, 'roar'],
+    red: [war.headFightRed, 'roar'],
+    face: 'call',
+    wait: -180,
+    hold: 60,
+    neck: [
+      [0, 0],
+      [170, -11],
+      [760, -8],
+      [1400, 0],
+    ],
+    head: [
+      [0, 0],
+      [150, -21],
+      [760, -15],
+      [1400, 0],
     ],
   },
   /** Bellows with the head thrown up. */
@@ -257,17 +275,22 @@ export class Acting {
     this.#age = 0;
   }
 
+  /** Whatever it was doing, it does not matter any more. */
+  stop(): void {
+    this.#act = null;
+  }
+
   update(ms: number): void {
     this.neck = this.head = this.thrust = this.lunge = 0;
     this.facing = 1;
     if (!this.#act) return;
     this.#age += ms;
     const { neck, head, thrust, facing, wait, hold } = this.#act;
-    if (facing) this.facing = along(facing, this.#age);
-    this.neck = along(neck, this.#age) * DEGREE;
-    this.head = along(head, this.#age) * DEGREE;
+    if (facing) this.facing = valueAt(facing, this.#age);
+    this.neck = valueAt(neck, this.#age) * DEGREE;
+    this.head = valueAt(head, this.#age) * DEGREE;
     if (thrust) {
-      const reach = along(thrust, this.#age);
+      const reach = valueAt(thrust, this.#age);
       this.thrust = reach * this.#power;
       this.lunge = Math.max(0, reach) / Math.max(...thrust.map(([, pixels]) => pixels));
     }
@@ -309,13 +332,4 @@ export function joined(parts: readonly { clip: Clip; lasts: number; again?: bool
     from += lasts;
   }
   return { frames, ends, length: from };
-}
-
-/** The value of a curve at some time, eased from one point to the next. */
-function along(curve: Curve, time: number): number {
-  let i = 0;
-  while (i < curve.length - 1 && curve[i + 1]![0] <= time) i++;
-  const [from, start] = curve[i]!;
-  const next = curve[i + 1];
-  return next ? start + (next[1] - start) * smoothstep(from, next[0], time) : start;
 }
