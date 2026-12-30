@@ -519,5 +519,6 @@ export const guide = {
     back: 'Back, or the menu',
     guide: 'This guide, open at what is chosen',
     sound: 'Sound on or off',
+    screen: 'Full screen',
   },
 };

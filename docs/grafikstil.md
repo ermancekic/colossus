@@ -61,6 +61,8 @@ All layers except the `props` repeat horizontally: where the right edge meets th
 
 16×16, `ink` outline, one color family per icon. They lie on sheets whose marks are in the order of the manifest, and two people working on the same sheet overwrite each other. So new ones go onto **new** sheets with one artist each: `ui/icons-lands` for lands, weather, time of day and sicknesses, `ui/icons-foes` for new enemies. A sheet is entered in `iconSheets` in the manifest.
 
+The icon of the download (`desktop/icon.png` and `icon.ico`) is the laughing portrait of the beast, five times as large, and in 16 and 32 pixels the sign `mood`.
+
 ## The pictures of the field guide
 
 Buildings, people, foes and goods stand there as they are in the game, moving and on real ground: on the back of the beast or on the road of the land where they are met. Everything on one page is enlarged alike, two or three times, giants not at all, so that all pixels of a picture are of one size (`Stage` in `web/src/ui/guide/pictures.ts`).

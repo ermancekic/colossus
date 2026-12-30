@@ -223,6 +223,16 @@ The simulation writes and reads the text `{ format, version, beastName, tick, ha
 - **Nothing that is further along gets overwritten.** If you load an older save, the journey gets a slot of its own, and what had been reached already stays in the list. What gets loaded is always exactly what the row says: `load` reads it first and only then secures the running journey, and if that would be the same row, into a new one. What you went back to stays as long as one of the journeys stays that went on from there, and does not count toward the five. If two tabs play the same journey, a `BroadcastChannel` says who has saved. From then on the other tab saves separately and says so once (`apart`).
 - **Named saves** stay until you delete them. Export and import as `<Name>.colossus.json`; on import the file name becomes the name.
 
+## The download
+
+`npm run desktop` packs the finished game for Windows and Linux into `desktop/out`. It is the same build as the page, in a window of its own. Electron brings a browser along, so that it looks and runs alike everywhere. Which one stands in `desktop/package.json` (`config.electron`), the version of the game in `package.json`.
+
+- `desktop/main.mjs` is the whole program: one window, an address of its own (`colossus://game/`), F11 or Alt and Enter for full screen. It has no menu, because Ctrl+R would throw the journey back to the title, and it lets no request into the internet.
+- **Closing saves.** The window is hidden first, the page hears that and saves, and then it goes. That is why “Quit” (`ui/desktop.ts`) does not use `window.close()` but asks the program: a page that closes itself stands still at once and saves nothing any more.
+- **Linux** starts through `desktop/colossus.sh`. Some systems, Ubuntu since 24.04 among them, do not let a program from a folder set up the sandbox of the browser, and then it would not start at all. There it runs without one, which is fine for a page that only shows its own files.
+- `node scripts/desktop.ts <folder>` plays a packed game for a quarter of a minute: it has to open, stay offline, set out, save when it is closed and go on from there.
+- **A release:** raise the version in `package.json`, wait until `main` is green, then push a tag with the same number (`v1.0.1`). `.github/workflows/release.yml` packs both, plays them on a Windows and on a Linux machine and puts them into a draft. Only the owner publishes it. The files keep their names, so the links in the README always lead to the newest ones.
+
 ## Tests
 
 - `tests/unit`: Vitest in Node, with the real wasm package. Checks saves of all versions, ticks, texts, the equality with the native simulation and the pictures.
@@ -245,6 +255,7 @@ The simulation writes and reads the text `{ format, version, beastName, tick, ha
 | `npm run wasm` | rebuild only the simulation |
 | `npm run check` | formatting, lints, all tests (`-- --quick` without browser) |
 | `npm run measure` | frame rate in 16 scenes |
+| `npm run desktop` | packs the game for Windows and Linux (`desktop/out`) |
 | `npm run play -- help` | control the running game with a real mouse and keyboard (`scripts/play.ts`) |
 | `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | a thousand bot games and a report (more commands in `simulation.md`, Balancing) |
 

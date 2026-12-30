@@ -1,6 +1,6 @@
 {
   "name": "colossus",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,7 +17,8 @@
     "format": "prettier --write . && cargo fmt --all",
     "check": "node scripts/check.mjs",
     "measure": "node scripts/start.mjs --no-serve && node scripts/measure.ts",
-    "play": "node scripts/play.ts"
+    "play": "node scripts/play.ts",
+    "desktop": "node desktop/pack.mjs"
   },
   "dependencies": {
     "idb": "^8.0.4",

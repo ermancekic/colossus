@@ -1,5 +1,6 @@
 target
 dist
+desktop/out
 progress
 web/src/generated
 web/public/assets

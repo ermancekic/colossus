@@ -246,6 +246,7 @@ function Keys() {
     ['F1', keys.guide],
     ['Esc', keys.back],
     ['N', keys.sound],
+    ['F11', keys.screen],
   ];
   return (
     <table className="keys">

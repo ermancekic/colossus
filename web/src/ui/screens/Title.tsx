@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { saves, type SaveEntry, type SaveError } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import type { DialogName } from '../App';
+import { inOwnWindow, quit } from '../desktop';
 import { Button } from '../parts/Button';
 import { Icon, Sprite } from '../parts/Sprite';
 import { walkButtons } from '../parts/walk';
@@ -65,6 +66,11 @@ export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps
         <Button className="large" icon="help" onClick={() => onOpen('guide')}>
           {t.title.guide}
         </Button>
+        {inOwnWindow && (
+          <Button className="large" icon="close" onClick={quit}>
+            {t.title.quit}
+          </Button>
+        )}
       </nav>
       {saveError && (
         <p className="panel state lacking" role="status">

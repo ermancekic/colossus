@@ -3,6 +3,7 @@ node_modules
 # build results
 target/
 dist/
+desktop/out/
 web/src/generated/
 *.tsbuildinfo
 # test and tool output

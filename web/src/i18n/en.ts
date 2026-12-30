@@ -2282,6 +2282,8 @@ export const t = {
     saves: 'Saved journeys',
     settings: 'Settings',
     guide: 'Field guide',
+    /** Only where there is no browser that could be closed. */
+    quit: 'Quit',
   },
 
   newJourney: {

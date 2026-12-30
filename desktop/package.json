@@ -1,0 +1,12 @@
+{
+  "name": "colossus-desktop",
+  "private": true,
+  "type": "module",
+  "description": "What it takes to pack the finished game into a window of its own: npm run desktop, in the folder above.",
+  "config": {
+    "electron": "45.8.3"
+  },
+  "dependencies": {
+    "@electron/packager": "^20.3.1"
+  }
+}

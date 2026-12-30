@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import type { DialogName } from '../App';
+import { inOwnWindow, quit } from '../desktop';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 
@@ -27,6 +28,11 @@ export function Menu({ onOpen, onHome, onClose }: MenuProps) {
       <Button className="large" icon="back" onClick={onHome}>
         {t.menu.toTitle}
       </Button>
+      {inOwnWindow && (
+        <Button className="large" icon="close" onClick={quit}>
+          {t.title.quit}
+        </Button>
+      )}
       <p className="soft">{t.menu.toTitleAbout}</p>
     </Dialog>
   );

@@ -1,0 +1,107 @@
+# Packs the game for Windows and Linux and plays both packages for a moment. A tag such as v1.0.0 also puts them into a
+# draft release. People can only download what the owner has published. Run by hand, it only tries the packages.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the tag with the version
+        if: github.ref_type == 'tag'
+        run: test "$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME#v}"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: rust-release-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: rust-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+      # The version and the wasm target come from rust-toolchain.toml.
+      - run: rustup toolchain install
+      - run: npm run desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            desktop/out/*.zip
+            desktop/out/*.tar.xz
+          compression-level: 0
+          if-no-files-found: error
+
+  try:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          - { os: ubuntu-latest, name: linux-x64 }
+    name: try ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+      - name: Unpack it elsewhere and play it
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          game="$RUNNER_TEMP/try/colossus-${{ matrix.name }}"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x "colossus-${{ matrix.name }}.zip" "-o$RUNNER_TEMP/try"
+            node scripts/desktop.ts "$game" picture.png
+          else
+            tar -xf "colossus-${{ matrix.name }}.tar.xz" -C "$RUNNER_TEMP/try"
+            xvfb-run -a -s "-screen 0 1600x900x24" node scripts/desktop.ts "$game" picture.png
+          fi
+      # What it looks like over there, also when something went wrong.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: picture-${{ matrix.name }}
+          path: picture.png
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: try
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: files
+      - name: Collect the packages in a draft release
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum colossus-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Colossus ${GITHUB_REF_NAME#v}" --notes-file ../desktop/notes.md colossus-* SHA256SUMS.txt
