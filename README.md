@@ -50,13 +50,13 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
       <b>Everything weighs something.</b> Build side by side, then upward on High Decks. Put too much on one end and the beast leans, tires and sulks.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/bilder/readme/encounter.png" alt="An encounter in a storm: a village burns by the road, with three answers and their prices" width="100%"><br>
+      <img src="docs/bilder/readme/encounter.png" alt="An encounter in the desert: a ship stands on a dune, with three answers and their prices" width="100%"><br>
       <b>The road asks questions.</b> More than thirty painted encounters. Price and chance stand next to each answer. The rest shows later.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/bilder/readme/battle.png" alt="The town burns, a chain pulls at the beast, and a banner warns that Shaggs is about to shake" width="100%"><br>
+      <img src="docs/bilder/readme/battle.png" alt="The town burns, and a war cart pulls at the beast with a harpoon on a chain" width="100%"><br>
       <b>The ground has feelings.</b> Hungry, it stops to graze. Angry, it shakes itself, and your houses come off. Feed it, scratch it, or shout “Hold on!”
     </td>
     <td valign="top">
@@ -66,11 +66,11 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/bilder/readme/storm.png" alt="A storm at night while the road forks ahead" width="100%"><br>
+      <img src="docs/bilder/readme/storm.png" alt="Lightning over the Meadowlands while a war cart catches up from behind" width="100%"><br>
       <b>Night and weather change the rules.</b> Gusts tear at the High Decks, torches hide who carries them, and in the fog nobody finds you either.
     </td>
     <td valign="top">
-      <img src="docs/bilder/readme/red-way.png" alt="The Red Colossus with a skull-like face under a dark red sky, and a war cart coming from behind" width="100%"><br>
+      <img src="docs/bilder/readme/red-way.png" alt="The Red Colossus with a skull-like face under a red moon and a dark sky" width="100%"><br>
       <b>And there is the Red Way.</b> A Blood Altar turns blood into food and a life into warmth. The beast grows stronger, redder, and greedy for more.
     </td>
   </tr>
@@ -80,17 +80,17 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
       <b>Ask who lies in the shade.</b> The sun of the Dune Sea wears the beast down. Under old ribs it is cool, and somebody may have stopped there before you.
     </td>
     <td valign="top">
-      <img src="docs/bilder/readme/sporewood.png" alt="A forest of giant mushrooms at night, with mushroom caps growing on the tents of the town" width="100%"><br>
+      <img src="docs/bilder/readme/sporewood.png" alt="A forest of giant mushrooms, with mushroom caps growing on the tents of the town" width="100%"><br>
       <b>Happiness is catching.</b> In the Sporewood your dinner grows on your own roofs. Whoever breathes it in never wants to leave.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/bilder/readme/shallow-sea.png" alt="The beast swims, the town is mirrored in the water, and a huge wave rolls towards it" width="100%"><br>
+      <img src="docs/bilder/readme/shallow-sea.png" alt="The beast swims, the town is mirrored in the water, and a wave rolls over its back" width="100%"><br>
       <b>The sea weighs what you keep.</b> Every deep lets only so much pass. Throw it overboard, wait for the ebb, or leave it to the waves.
     </td>
     <td valign="top">
-      <img src="docs/bilder/readme/herons.png" alt="Robbers in the masks of herons walk on stilts as high as masts behind the beast at night, with lanterns below their cloaks" width="100%"><br>
+      <img src="docs/bilder/readme/herons.png" alt="Robbers in the masks of herons wade towards the beast on stilts as high as masts" width="100%"><br>
       <b>Nothing is out of reach.</b> The Herons wade beside you and fish with long hooks in whatever stands highest. Sometimes they catch a person.
     </td>
   </tr>
