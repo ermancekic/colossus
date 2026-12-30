@@ -64,14 +64,17 @@ test('the Frost takes the beast before our eyes, and only then there is somethin
   await expect(end.getByText(/did not let go\.$/)).toBeVisible({ timeout: 20_000 });
 });
 
-test('lose everybody, read their names and set out again', async ({ page }) => {
-  // Without a player nobody lives for long, but most of the time the beast dies first. Not in
-  // these worlds, and one of them is left whatever the balance: `colossus list "does nothing"`.
-  const worlds = [0, 1, 3, 10, 17, 24, 31, 38, 42, 45, 49, 53];
-  const defeat = firstOf(
+// Without a player nobody lives for long, but most of the time the beast dies first. Not in
+// these worlds, and one of them is left whatever the balance: `colossus list "does nothing"`.
+const worlds = [0, 1, 3, 10, 17, 24, 31, 38, 42, 45, 49, 53];
+const abandoned = () =>
+  firstOf(
     worlds.map((world) => `bot-${world}`),
     (seed) => sceneAfter(beginning(seed), 'abandoned', 30, ends('abandoned')),
   );
+
+test('lose everybody, read their names and set out again', async ({ page }) => {
+  const defeat = abandoned();
   await playFile(page, defeat);
   await expect(page.getByRole('heading', { name: 'Nobody' })).toBeVisible();
   // Nobody presses a key: the end comes by itself.
@@ -86,4 +89,25 @@ test('lose everybody, read their names and set out again', async ({ page }) => {
   await end.getByRole('button', { name: 'New journey' }).click();
   await button(page, 'Set out').click();
   await expect(page.getByText('Any key to begin')).toBeVisible();
+});
+
+test('whoever has lost takes up the trail, and hears why if that does not work', async ({ page }) => {
+  const defeat = abandoned();
+  await playFile(page, defeat);
+  const end = page.getByRole('dialog', { name: 'The back is empty' });
+  const takeUp = end.getByRole('button', { name: /^Take up the trail/ });
+  await expect(takeUp).toBeVisible({ timeout: 30_000 });
+  // Just this once nothing can be read.
+  await page.evaluate(() => {
+    const { get } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.get = () => {
+      IDBObjectStore.prototype.get = get;
+      throw new DOMException('gone', 'UnknownError');
+    };
+  });
+  await takeUp.click();
+  await expect(end.getByText('The browser does not allow saving here')).toBeVisible();
+  await takeUp.click();
+  await expect(end).toBeHidden();
+  await expect(controls(page, defeat.hud.beast.name)).toBeInViewport({ ratio: 1 });
 });

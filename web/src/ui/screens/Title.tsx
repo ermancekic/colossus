@@ -6,7 +6,8 @@ import type { GameSession } from '../../sim/contract';
 import type { DialogName } from '../App';
 import { inOwnWindow, quit } from '../desktop';
 import { Button } from '../parts/Button';
-import { Icon, Sprite } from '../parts/Sprite';
+import { SaveFailed } from '../parts/SaveFailed';
+import { Sprite } from '../parts/Sprite';
 import { walkButtons } from '../parts/walk';
 
 interface TitleProps {
@@ -72,12 +73,7 @@ export function Title({ onOpen, onContinue, listVersion, saveError }: TitleProps
           </Button>
         )}
       </nav>
-      {saveError && (
-        <p className="panel state lacking" role="status">
-          <Icon name="warning" />
-          {t.saves.errors[saveError]}
-        </p>
-      )}
+      {saveError && <SaveFailed error={saveError} className="panel" />}
     </main>
   );
 }

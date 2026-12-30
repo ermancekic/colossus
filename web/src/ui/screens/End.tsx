@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { red, sites, ui } from '../../assets/manifest';
 import type { Merit, Outcome } from '../../generated/types';
 import { t } from '../../i18n';
-import { saves, type SaveEntry } from '../../save';
+import { saves, type SaveEntry, type SaveError } from '../../save';
 import type { GameSession } from '../../sim/contract';
 import { useSelect } from '../hooks';
 import { Book } from '../parts/Book';
 import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
+import { SaveFailed } from '../parts/SaveFailed';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { housesWithNames } from '../play/tables';
 import { farthest } from '../settings';
@@ -29,6 +30,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
   const outcome = useSelect(session.hud, (hud) => hud.outcome);
   const leg = useSelect(session.hud, (hud) => hud.route.leg);
   const trail = useTrail(session);
+  const [failed, setFailed] = useState<SaveError | null>(null);
   if (!outcome) return null;
   const beast = session.beastName;
   const arrived = outcome.kind === 'arrived' || outcome.kind === 'arrived_red';
@@ -40,9 +42,10 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
     await saves.autosave(session);
     const result = await saves.load(entry.id);
     if (result.ok) onTakeUp(result.value);
+    else setFailed(result.error);
   };
   const ways = (
-    <div className="row centered">
+    <div className="row wrap centered">
       {arrived && (
         <Button icon="steady" className="large main on-again" tip={t.end.travelOnAbout} onClick={onTravelOn}>
           <span>
@@ -69,6 +72,7 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
       <Button icon="back" className="large" onClick={onHome}>
         {t.end.home}
       </Button>
+      {failed && <SaveFailed error={failed} />}
     </div>
   );
   return (

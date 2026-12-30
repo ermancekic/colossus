@@ -237,6 +237,11 @@ progress::-moz-progress-bar {
 .end-dialog > .road-end + .row {
   margin-bottom: 12px;
 }
+/* In a line of its own below the buttons. */
+.end-dialog > .row > .state {
+  flex: 1 0 100%;
+  justify-content: center;
+}
 .end-dialog.dark {
   --fill: var(--wood-deep);
   border-image-source: var(--frame-panel);
