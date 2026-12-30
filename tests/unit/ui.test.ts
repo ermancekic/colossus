@@ -431,10 +431,10 @@ test('a load is seen to cost from the point where it does', () => {
 
 test('whatever cannot stand on a deck is not told to build one', () => {
   expect(`${t.build.noRoom(2, true)} ${t.build.makeRoom(true)}`).toBe(
-    'It needs two free places side by side on the back, and there are none. Move something up to a High Deck.',
+    'No two free places on the back. Move something up to a High Deck.',
   );
   expect(`${t.build.noRoom(2, false)} ${t.build.makeRoom(false)}`).toBe(
-    'It needs two free places side by side, and there are none. Build a High Deck, or move something.',
+    'No two free places in a row. Build a High Deck, or move something.',
   );
 });
 

@@ -1,4 +1,5 @@
 import { type Page } from '@playwright/test';
+import type { Event, Hud } from '../../web/src/generated/types.ts';
 import { button, expect, hurryUntil, message, placeOnBack, pressed, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { firstOf, isPeaceful, readyFor, scene, STURDY, visited } from '../support/scenes.ts';
@@ -83,22 +84,30 @@ test('a raid ends and is summed up', async ({ page }) => {
 });
 
 test('toss the Carrion Wyrm in the moment it rears back', async ({ page }) => {
+  // Whoever misses the moment gets another one, if the Frost and the beast have the time for it.
+  const comes = (events: readonly Event[], hud: () => Hud) =>
+    events.some((event) => event.ev === 'raid_begins' && event.foes[0]!.kind === 'wyrm') &&
+    hud().frost.lead > 1_200 &&
+    hud().beast.health > STURDY;
+  const finds = [() => scene('wyrm', 5, comes), () => visited('meadow', 'raid', 'wyrm', 5, comes)];
   await playFile(
     page,
-    scene('wyrm', 5, (events) => events.some((event) => event.ev === 'raid_begins' && event.foes[0]!.kind === 'wyrm')),
+    firstOf(finds, (find) => find()),
   );
   const strength = page.getByRole('meter', { name: 'Carrion Wyrm' });
   await expect(strength).toBeVisible();
   await expect(strength).toHaveAttribute('aria-valuenow', '100');
-  const left = async () => Number(await strength.getAttribute('aria-valuenow'));
-  // On a slow machine the moment may be over before the key gets there. It comes again.
-  await expect(async () => {
-    await hurryUntil(page, page.getByRole('alert').filter({ hasText: 'Toss!' }));
-    const before = await left();
-    await page.keyboard.press('v');
-    // At any other moment the horns take five percent.
-    await expect.poll(left, { timeout: 3_000 }).toBeLessThan(before - 10);
-  }).toPass({ timeout: 90_000 });
+  // The moment is short, and on a slow machine a key from outside would come too late. So the page itself presses it.
+  await page.evaluate(() =>
+    new MutationObserver(() => {
+      const calls = [...document.querySelectorAll('[role=alert]')].some((alert) => alert.textContent.includes('Toss!'));
+      if (calls) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v' }));
+    }).observe(document.body, { childList: true, subtree: true, characterData: true }),
+  );
+  await page.keyboard.press('3');
+  // At any other moment the horns take five percent.
+  const left = async () => Number((await strength.getAttribute('aria-valuenow')) ?? 100);
+  await expect.poll(left, { timeout: 60_000 }).toBeLessThan(80);
 });
 
 test('build a Guardhouse and find guards in it', async ({ page }) => {

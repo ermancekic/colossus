@@ -1755,7 +1755,7 @@ export const t = {
     places: (width: number) => `Needs ${f.number(width)} places in a row`,
     /** `ground`: it cannot stand on a deck. */
     noRoom: (width: number, ground: boolean) =>
-      `It needs ${f.words(width)} free places side by side${ground ? ' on the back' : ''}, and there are none.`,
+      `No ${f.words(width)} free places ${ground ? 'on the back' : 'in a row'}.`,
     makeRoom: (ground: boolean) =>
       ground ? 'Move something up to a High Deck.' : 'Build a High Deck, or move something.',
     onHide: 'The altar must touch the hide.',
@@ -2084,7 +2084,7 @@ export const t = {
     },
     hands: { title: 'Not enough hands', text: 'Whoever has a post does not build. The sign on the left leads there.' },
     lookout: { title: 'Your lookout stands empty', text: 'Click it and send somebody up. A scout sees much further.' },
-    close: { title: 'The Frost has caught up', text: 'Every rest costs more than it gives now. Walk on (E).' },
+    close: { title: 'The Frost is closing in', text: 'Every rest costs more than it gives now. Walk on (E).' },
     laden: {
       title: 'The stores weigh as well',
       text: 'Stone most of all. Build with it, or throw some of it overboard (I).',

@@ -14,7 +14,7 @@ import { isStill } from './danger';
 import type { Detail } from './details';
 import { factsOf, isDark, isRestful, placeOf } from './dunes';
 import { sleepLine } from './hour';
-import { adviceOf } from './Hush';
+import { adviceOf, isHush } from './Hush';
 import { invaderIds } from './tables';
 import { deepOf, isWading } from './tide';
 import { isUnfought } from './War';
@@ -115,6 +115,8 @@ function shownElsewhere(code: AlertCode, hud: Hud): boolean {
   // Whoever is still on the road or on a rope is counted there. Whoever is among the houses is worth more than a number,
   // unless that line knows something better than to fight them.
   if (code === 'attack') return hud.war.aboard === 0 || isUnfought(hud);
+  // The line about them says that they are awake, how many there are, and what helps.
+  if (code === 'stirring') return isHush(hud) && !!hud.land?.awake;
   // It is not weariness that keeps it down, or a rest right here would be a mistake.
   if (code === 'beast_tired')
     return (hud.land?.gauge === 'heat' && hud.land.awake) || hud.alerts.some((other) => other.code === 'trapped');

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Hud, LandCause, LandReason, Named, Outcome } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import { adviceOf, callsOf, isHush } from '../../web/src/ui/play/Hush';
+import { worriesOf } from '../../web/src/ui/play/told';
 
 const reason = (cause: LandCause, count: number, change: number): LandReason => ({ cause, count, change });
 
@@ -83,6 +84,16 @@ test('against those who only listen the quiet buttons call, until it is done', (
   expect(callsOf(hud(RINGER, {}, {}, false))).toEqual(['horn']);
   const mixed: Foes = [...HUSHED, { kind: 'crow', count: 2 }];
   expect([isHush(hud(mixed)), callsOf(hud(mixed))]).toEqual([false, []]);
+});
+
+test('that they are awake is said once, by the line that knows what helps', () => {
+  const alerts = [{ code: 'stirring', level: 2 }];
+  const told = (here: Foes, awake: boolean) =>
+    worriesOf({ ...hud(here, {}, {}, awake), alerts } as unknown as Hud).map(({ code }) => code);
+  expect(told(HUSHED, true)).toEqual([]);
+  // Nobody has got up yet, or somebody else is here, whom that line does not know.
+  expect(told([], false)).toEqual(['stirring']);
+  expect(told([...HUSHED, { kind: 'crow', count: 2 }], true)).toEqual(['stirring']);
 });
 
 test('the end says of every land how we did where others failed', () => {
