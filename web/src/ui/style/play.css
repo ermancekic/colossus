@@ -1400,6 +1400,8 @@
 }
 /* The first steps have a notch each, and a way out of them. */
 .step-side {
+  /* The words make room, not the button: it would lie on them. */
+  flex: none;
   display: grid;
   justify-items: end;
   gap: 6px;
