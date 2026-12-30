@@ -227,8 +227,13 @@ impl Sim {
     /// Takes the nearest free person.
     fn hire(&mut self, building: u32) -> bool {
         let Some(x) = self.town.get(building).map(Building::center) else { return false };
-        // Somebody in the middle of building something is the last choice.
-        let busy = |person: &Resident| matches!(person.act, Act::Build { .. });
+        // Somebody in the middle of building something is the last choice, but for whoever
+        // lies there wounded and could not begin.
+        let busy = |person: &Resident| match person.act {
+            Act::Down { .. } | Act::Recover { .. } => 2,
+            Act::Build { .. } => 1,
+            _ => 0,
+        };
         let Some(kind) = self.town.get(building).map(|building| building.kind) else { return false };
         let nearest = self
             .people

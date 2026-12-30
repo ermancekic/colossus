@@ -481,12 +481,12 @@ fn the_last_rope_outlasts_every_shake_but_not_a_fire() {
         building.hp = 500_000;
     }
     let alert = sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::NoLift).unwrap();
-    assert_eq!((alert.level, alert.missing), (3, [5, 0, 0, 0]));
+    assert_eq!((alert.level, alert.missing), (3, [9, 0, 0, 0]));
     run(&mut sim, 300);
     assert_eq!(sim.stores.amounts[0], 9, "repairs leave the wood for a new one");
-    sim.stores.amounts[0] = 17;
+    sim.stores.amounts[0] = 21;
     run(&mut sim, 300);
-    assert_eq!(sim.stores.amounts[0], 14);
+    assert_eq!(sim.stores.amounts[0], 18);
     let col = (0..19).find(|col| sim.town.fits(BuildingKind::Lift, *col, 0, None).is_ok()).unwrap();
     sim.apply(&Command::Build { kind: BuildingKind::Lift, col, level: 0 }).unwrap();
     run(&mut sim, 250);

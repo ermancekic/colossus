@@ -835,6 +835,9 @@ impl Sim {
                 person.act = Act::Stand { left: 20 };
                 return;
             }
+            if warm {
+                person.life = (person.life + COOKED_HEALS).min(FULL);
+            }
         }
         person.act = if left > 0 { Act::Eat { at, x, left: left - 1 } } else { Act::Stand { left: 0 } };
     }

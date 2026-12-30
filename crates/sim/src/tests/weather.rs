@@ -98,11 +98,10 @@ fn rain_waters_the_beds_and_washes_our_trail_away() {
         for person in &mut sim.people {
             (person.fed, person.rest) = (FULL, FULL);
         }
-        run_strolling(&mut sim, 200);
-        sim.town.get(garden).unwrap().growth
+        fastest_growth(&mut sim, garden, |sim| run_strolling(sim, 1))
     };
     let (rain, fog, sand) = (grown(Weather::Rain), grown(Weather::Fog), grown(Weather::Sandstorm));
-    assert!((rain - fog * 3 / 2).abs() < fog / 20 && sand == 0, "{rain}, {fog}, {sand}");
+    assert!(rain * 2 == fog * 3 && fog > 0 && sand == 0, "{rain}, {fog}, {sand}");
 
     let mut sim = under(Weather::Rain, 22);
     sim.open_wound();

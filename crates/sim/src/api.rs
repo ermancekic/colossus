@@ -2060,6 +2060,8 @@ border! {
         /// as `cost` what comes on top of the first one.
         pub improved: Vec<BuildingSpec>,
         pub bonds: Vec<BondSpec>,
+        /// In the order of [`FoeKind::ALL`].
+        pub counters: Vec<Counter>,
         pub deeds: DeedFacts,
         /// Food a minute: ten people, and the beast at the steady pace.
         pub appetite: (i32, i32),
@@ -2109,6 +2111,14 @@ border! {
         pub bond: Bond,
         pub helpers: Vec<BuildingKind>,
         pub helped: Vec<BuildingKind>,
+    }
+}
+
+border! {
+    /// What of ours is made for a foe: it goes for that one first, or meets it where it climbs.
+    pub struct Counter {
+        pub foe: FoeKind,
+        pub by: Vec<BuildingKind>,
     }
 }
 

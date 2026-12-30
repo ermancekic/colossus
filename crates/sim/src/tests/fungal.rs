@@ -625,7 +625,7 @@ fn somebody_with_a_clear_head_takes_over_from_a_keeper_in_bloom() {
     let keepers =
         |sim: &Sim| -> Vec<u32> { sim.building(lodge).unwrap().workers.iter().map(|person| person.id).collect() };
     let before = keepers(&sim);
-    assert_eq!(before.len(), 2);
+    assert_eq!(before.len(), 1);
     // Also somebody who was still on the rope with a load when they were chosen.
     let mut keeper = *sim.people.iter().find(|person| person.id == before[0]).unwrap();
     while !keeper.blooms() {
@@ -682,7 +682,7 @@ fn the_herbs_for_those_whom_nobody_could_hold_are_not_for_the_beast() {
         }
         let many = sim.blooming().count().saturating_sub(sim.people.iter().filter(|p| p.can_hold()).count());
         sim.stores.amounts[3] = many as i32 * BLOOM_HERBS + 3;
-        for _ in 0..1_200 {
+        for _ in 0..2_000 {
             sim.beast.health = FULL / 2;
             pass(&mut sim, 1);
         }

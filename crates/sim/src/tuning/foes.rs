@@ -3,7 +3,7 @@
 //! the bows or the gatherers. What each of them does is in `foes.rs`.
 
 use super::*;
-use crate::api::{FoeAct, FoeKind, Pace};
+use crate::api::{BuildingKind, FoeAct, FoeKind, Pace};
 
 /// The part somebody plays in an attack.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -454,6 +454,19 @@ pub static FOES: [FoeSpec; FoeKind::ALL.len()] = [
 impl FoeKind {
     pub(crate) fn spec(self) -> &'static FoeSpec {
         &FOES[self.index()]
+    }
+
+    /// The buildings that are made for it: guards and pitch wait for whoever climbs up, and
+    /// bows and bolts have their favourites.
+    pub(crate) fn stopped_by(self) -> Vec<BuildingKind> {
+        let FoeSpec { prowls, for_bows, for_bolts, .. } = *self.spec();
+        let made_for_it = [
+            (BuildingKind::Guardhouse, prowls > 0),
+            (BuildingKind::Kettle, prowls > 0),
+            (BuildingKind::Nest, for_bows <= 2 && for_bolts.is_none_or(|rank| rank > 2)),
+            (BuildingKind::Ballista, for_bolts.is_some_and(|rank| rank <= 2)),
+        ];
+        made_for_it.into_iter().filter(|(_, fits)| *fits).map(|(kind, _)| kind).collect()
     }
 
     /// Can come from behind.

@@ -243,7 +243,7 @@ pub const GOODS_WEIGHT: Goods = [2, 3, 1, 1];
 pub const STOWED: i32 = 500;
 /// Beams and nails are sorted there, and nothing is wasted: whatever we build costs so much
 /// less, permille.
-pub const THRIFT: i32 = 200;
+pub const THRIFT: i32 = 250;
 pub const PERSON_WEIGHT: i32 = 3;
 /// What a healthy beast carries without trouble, and the part of it, permille,
 /// that is left to a dying one.
@@ -330,11 +330,11 @@ pub static BUILDINGS: [BuildingSpec; 16] = [
         job: Some(Job::Gatherer),
         slots: 3,
         ground_only: true,
-        ..spec(BuildingKind::Lift, 2, [14, 0, 0, 0], 25, 300)
+        ..spec(BuildingKind::Lift, 2, [18, 0, 0, 0], 30, 300)
     },
     BuildingSpec { job: Some(Job::Gardener), slots: 2, ..spec(BuildingKind::Garden, 4, [14, 0, 0, 2], 50, 300) },
     BuildingSpec { job: Some(Job::Cook), slots: 1, ..spec(BuildingKind::Kitchen, 3, [14, 6, 0, 0], 35, 400) },
-    BuildingSpec { job: Some(Job::Keeper), slots: 2, ..spec(BuildingKind::Lodge, 3, [16, 6, 0, 4], 35, 400) },
+    BuildingSpec { job: Some(Job::Keeper), slots: 1, ..spec(BuildingKind::Lodge, 3, [14, 4, 0, 2], 35, 400) },
     BuildingSpec { job: Some(Job::Drummer), slots: 1, ..spec(BuildingKind::Drum, 2, [12, 2, 0, 0], 25, 300) },
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
@@ -381,7 +381,7 @@ pub const GARDEN_GROWS: i32 = 1_100;
 pub const KITCHEN_WARM: u32 = 600;
 
 /// Time between two acts of one keeper.
-pub const KEEPER_TICKS: i32 = 120;
+pub const KEEPER_TICKS: i32 = 80;
 /// Keepers feed below this satiety, with this portion.
 pub const KEEPER_FEEDS_BELOW: i32 = 750_000;
 pub const KEEPER_PORTION: i32 = 8;
@@ -432,6 +432,8 @@ pub const EAT_BELOW: i32 = 450_000;
 pub const MEAL: i32 = 3;
 pub const MEAL_COOKED: i32 = 2;
 pub const MEAL_VALUE: i32 = 500_000;
+/// Life that a warm one gives back.
+pub const COOKED_HEALS: i32 = 120_000;
 /// The beast gets warm mash then, which fills it so much better, permille.
 pub const MASH: i32 = 1_250;
 pub const EAT_TICKS: i32 = 35;
@@ -807,9 +809,10 @@ pub const LIFE_FIRE: i32 = 320;
 pub const LIFE_BED: i32 = 640;
 /// Behind the thick walls of a House wounds heal so much faster, permille.
 pub const HOUSE_HEALS: i32 = 1_500;
-/// Kneeling of a keeper by the wounded, and what one herb does.
+/// Kneeling of a keeper by the wounded, what one herb does, and a clean cloth alone.
 pub const TEND_TICKS: i32 = 30;
 pub const HERB_LIFE: i32 = 340_000;
+pub const BANDAGE_LIFE: i32 = 120_000;
 /// Hunger takes life down to this, death by hunger comes later.
 pub const STARVING_HURTS: i32 = 1_500;
 pub const STARVED_LIFE: i32 = 420_000;

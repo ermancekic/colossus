@@ -438,14 +438,13 @@ fn a_covered_garden_grows_faster_and_in_the_cold_as_well() {
     newcomers(&mut sim, 6);
     let open = put(&mut sim, BuildingKind::Garden, 0, 0);
     let covered = put_improved(&mut sim, BuildingKind::Garden, 13, 0);
-    run(&mut sim, 100);
     let grown = |sim: &Sim| [open, covered].map(|id| sim.town.get(id).unwrap().growth);
     let trouble = |sim: &Sim| [open, covered].map(|id| sim.building(id).unwrap().trouble);
+    // They walk from bed to bed, so what counts is a moment with all hands in the earth.
+    let [slow, fast] = [open, covered].map(|id| fastest_growth(&mut sim.clone(), id, |sim| drop(run(sim, 1))));
+    assert_eq!(fast * 2, slow * 3, "{fast} instead of {slow}");
+    run(&mut sim, 200);
     assert_eq!(trouble(&sim), [None; 2]);
-    let start = grown(&sim);
-    run(&mut sim, 50);
-    let [slow, fast] = [0, 1].map(|index| grown(&sim)[index] - start[index]);
-    assert!((1_400..=1_600).contains(&(fast * 1_000 / slow)), "{fast} instead of {slow}");
     sim.route.frost_x = sim.beast.x + TAIL;
     let before = grown(&sim);
     run(&mut sim, 50);

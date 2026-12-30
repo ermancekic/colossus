@@ -236,14 +236,16 @@ impl Sim {
         }
     }
 
-    /// Somebody a keeper with herbs should look after, the weakest first. The ill have
-    /// to wait while the beast is upset, and in a bed apart most need no herbs.
+    /// Somebody a keeper should look after, the weakest first. A wound can be dressed
+    /// without herbs, but nothing else helps the ill. They have to wait while the beast is
+    /// upset, and in a bed apart most need no herbs.
     pub(crate) fn patient(&self, keeper: &Resident) -> Option<u32> {
         // Whoever is in bloom sees nobody who needs anything.
-        if self.stores.get(Good::Herbs) == 0 || keeper.blooms() {
+        if keeper.blooms() {
             return None;
         }
-        let calm = !self.beast_is_upset();
+        let herbs = self.stores.get(Good::Herbs) > 0;
+        let calm = herbs && !self.beast_is_upset();
         // Under the yellow rag only for those for whom it comes too late.
         let needs = |person: &Resident| self.lies_apart(person).is_none() || person.severity() >= LIES_IN_FIGHT;
         let ill = |person: &Resident| calm && person.coughs() && needs(person);
@@ -266,7 +268,7 @@ impl Sim {
             .filter(|person| !tended(person.id))
             .min_by_key(|person| (worst(person), person.id))
             .map(|person| person.id)
-            .or_else(|| self.one_too_many().filter(|id| !tended(*id)))
+            .or_else(|| self.one_too_many().filter(|id| herbs && !tended(*id)))
     }
 
     pub(crate) fn tend(&mut self, keeper: &mut Resident, who: u32, left: i32) {
@@ -293,11 +295,14 @@ impl Sim {
             return;
         }
         keeper.act = Act::Stand { left: 5 };
-        if self.wake_from_bloom(who) || self.stores.take(Good::Herbs, 1) == 0 {
+        if self.wake_from_bloom(who) {
             return;
         }
-        let life = share(HERB_LIFE, self.healing());
-        self.ease(who);
+        let herb = self.stores.take(Good::Herbs, 1) > 0;
+        let life = share(if herb { HERB_LIFE } else { BANDAGE_LIFE }, self.healing());
+        if herb {
+            self.ease(who);
+        }
         if let Some(person) = self.people.iter_mut().find(|person| person.id == who) {
             person.life = (person.life + life).min(FULL);
             self.events.push(Event::Tended { resident: who, name: person.name() });

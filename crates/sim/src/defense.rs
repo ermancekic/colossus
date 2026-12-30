@@ -54,13 +54,16 @@ impl Sim {
         Ok(())
     }
 
-    /// Expected to fight: guards always, free hands and gatherers when called.
+    /// Expected to fight: guards always, and when called everybody who can leave what they
+    /// do. Only whoever stands at a weapon, drums or keeps watch is of more use there.
     pub(crate) fn armed(&self, person: &Resident) -> bool {
         match self.post_of(person) {
             _ if person.blooms() => false,
             Some(BuildingKind::Guardhouse) => true,
             _ if self.is_deserter(person.id) => true,
-            None | Some(BuildingKind::Lift) => self.war.arms,
+            Some(BuildingKind::Garden | BuildingKind::Kitchen | BuildingKind::Lodge | BuildingKind::Lift) | None => {
+                self.war.arms
+            }
             Some(_) => false,
         }
     }

@@ -156,6 +156,7 @@ fn types() -> Result<(), Box<dyn Error>> {
         Passage,
         Named,
         BondSpec,
+        Counter,
         BondInfo,
         Catalog,
         BuildingSpec,

@@ -18,8 +18,8 @@ pub static IMPROVED: [BuildingSpec; 7] = [
     improved(BuildingKind::Garden, [16, 0, 0, 2], 10),
     // The Braced Deck, see [`SHAKE_BRACED_DECK`].
     improved(BuildingKind::Deck, [14, 0, 0, 0], 6),
-    // The Infirmary, see [`WARD_BEDS`].
-    improved(BuildingKind::Lodge, [18, 0, 0, 4], 12),
+    // The Infirmary, see [`WARD_BEDS`]: one looks after the beast, one after whoever lies there.
+    BuildingSpec { slots: 2, ..improved(BuildingKind::Lodge, [18, 0, 0, 4], 12) },
     // The Tarred Store: no wave gets in, see `lands/sea.rs`, but see [`TAR_BURNS`].
     improved(BuildingKind::Store, [18, 2, 0, 0], 12),
 ];

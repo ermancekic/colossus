@@ -101,16 +101,18 @@ When it lies exhausted, it is not defenseless: Stomp becomes a kick (**Kick**) a
 
 **Burn the road** uses wood to set the road behind the tail on fire: the Frost shies back, hounds turn around, pursuers wait and give up if no big one leads them. It always works, even when the beast lies exhausted.
 
-**To arms!** calls all free hands to arms. They fight badly, but they fight.
+**To arms!** calls everybody who can leave their work, from the garden to the kitchen. They fight badly, but they fight.
 
 **New buildings.** Protection weighs something, that is the decision:
 
 | Building | Columns | Wood / Stone | Weight | Effect |
 | --- | --- | --- | --- | --- |
-| Guardhouse (`guardhouse`) | 3 | 16 / 4 | 52 | 3 guards with spears, they patrol and intercept climbers |
-| Archers' Nest (`nest`) | 2 | 16 / 0 | 48 | 2 archers, they shoot farther from the High Deck |
-| Ballista (`ballista`) | 3 | 20 / 12 | 60 | 1 guard, a slow, heavy bolt against big ones |
-| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 60 | 1 guard, pours burning pitch on everything that climbs on the flank |
+| Guardhouse (`guardhouse`) | 3 | 16 / 4 | 50 | 3 guards with spears, they patrol and intercept climbers |
+| Archers' Nest (`nest`) | 2 | 16 / 0 | 45 | 2 archers, they shoot farther from the High Deck |
+| Ballista (`ballista`) | 3 | 20 / 12 | 50 | 1 guard, a slow, heavy bolt against big ones |
+| Pitch Kettle (`kettle`) | 2 | 8 / 8 | 45 | 1 guard, pours burning pitch on everything that climbs on the flank |
+
+**Every weapon is made for somebody** (`FoeKind::stopped_by`): guards and pitch for whoever climbs up, archers for Reavers, Reaver archers, crows and Herons, the ballista for everything big. The card of an attack shows what of ours is made for the worst of them, and what we do not have as a shadow. The cards of the weapons show the same the other way round.
 
 **Fire** jumps to neighbors. Free hands put it out.
 

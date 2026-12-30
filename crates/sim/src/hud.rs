@@ -42,6 +42,7 @@ impl Sim {
                 .iter()
                 .map(|row| BondSpec { bond: row.bond, helpers: row.helpers.to_vec(), helped: row.helped.to_vec() })
                 .collect(),
+            counters: FoeKind::ALL.iter().map(|foe| Counter { foe: *foe, by: foe.stopped_by() }).collect(),
             deeds: DeedFacts {
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,

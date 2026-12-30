@@ -170,11 +170,11 @@ Everybody has a name, hunger, tiredness and spirits. They go to eat, sleep in th
 | Hearth | center, small store, food, company. Stands from the start |
 | Tent | 2 beds, light and cheap |
 | House | 5 beds, needs stone. Wounds heal faster there |
-| Storehouse | more storage, what lies there weighs half, and everything we build gets cheaper |
+| Storehouse | more storage, what lies there weighs half, and everything we build gets a quarter cheaper |
 | Rope Lift | 3 gatherers climb down here. At the front they get there earlier, at the back they have longer |
 | Moss Garden | gives food slowly, but everywhere |
-| Cookhouse | meals take less food and lift the spirits, the beast gets more out of its food |
-| Keepers' Lodge | keepers feed, heal and calm the beast, and it strikes more often |
+| Cookhouse | meals take less food, heal and lift the spirits, the beast gets more out of its food |
+| Keepers' Lodge | a keeper feeds, heals and calms the beast and dresses our wounds, and it strikes more often |
 | Drum Tower | the beat spares its strength, makes fighters of us all and calls one more from every camp |
 | Lookout | shows sites and forks earlier and more precisely, gatherers are quicker, and no attack finds anybody outside |
 | High Deck | second level |
@@ -190,6 +190,8 @@ Decision of 30 December 2026, after the owner had asked why anybody should build
 - **where** a building stands matters. Some help whoever stands beside them, wall to wall: a Storehouse makes the loads of a Rope Lift bigger and winds up a Ballista faster, a Cookhouse gets more out of a garden, a Drum Tower drills the guards. So the town is a puzzle: who gets the two places by the fire?
 
 The rule behind it is as short as that on purpose: side by side on the same boards, and nothing else counts.
+
+Two more things followed from the same question. When all are called **to arms**, gardeners, cooks and keepers come as well: before that every post in a garden cost the town a defender, and nobody could see it. And **every weapon is made for somebody**: the card of an attack shows what of ours stops the worst of them and what we lack, so that everybody knows what to build before the next one.
 
 ### Improvements
 

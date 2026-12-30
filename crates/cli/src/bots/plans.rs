@@ -7,7 +7,7 @@ use super::report::average;
 use super::{Group, Story, Style, play, report, share_out};
 use crate::player::{CAREFUL, Habits, STYLES, Town};
 use crate::random::Random;
-use colossus_sim::api::BuildingKind;
+use colossus_sim::api::{BuildingKind, Loss};
 use std::error::Error;
 use std::fmt::Write;
 
@@ -116,11 +116,20 @@ pub struct Worth {
     aside: Vec<f64>,
 }
 
+/// How many of them went like this.
+fn lost_to(story: &Story, fates: &[Loss]) -> f64 {
+    story.deaths.iter().filter(|fate| fates.contains(fate)).count() as f64
+}
+
 /// What else a building may have changed.
 type Aside = (&'static str, fn(&Story) -> f64);
-const ASIDE: [Aside; 11] = [
+const ASIDE: [Aside; 15] = [
     ("joined", |story| f64::from(story.joined)),
     ("dead", |story| story.deaths.len() as f64),
+    ("slain", |story| lost_to(story, &[Loss::Slain, Loss::Shot, Loss::Pecked, Loss::Crushed])),
+    ("stayed", |story| lost_to(story, &[Loss::Stayed, Loss::Torn])),
+    ("starved", |story| lost_to(story, &[Loss::Starved])),
+    ("left", |story| lost_to(story, &[Loss::GaveUp])),
     ("wood", |story| f64::from(story.gathered[0])),
     ("stone", |story| f64::from(story.gathered[1])),
     ("food", |story| f64::from(story.gathered[2])),

@@ -71,6 +71,17 @@ fn only_site(sim: &mut Sim, kind: SiteKind, ahead: i32) -> u32 {
 
 // ------------------------------------------------------------------ beast
 
+/// What the beds of a garden gain in one tick with everybody at work who has a post there.
+fn fastest_growth(sim: &mut Sim, garden: u32, step: impl Fn(&mut Sim)) -> i32 {
+    let growth = |sim: &Sim| sim.town.get(garden).unwrap().growth;
+    let gains = (0..300).map(|_| {
+        let before = growth(sim);
+        step(sim);
+        growth(sim) - before
+    });
+    gains.max().unwrap()
+}
+
 #[test]
 fn mood_heads_for_the_sum_of_its_causes() {
     let mut sim = rich_game();
@@ -388,7 +399,7 @@ fn building_costs_goods_and_needs_free_hands() {
     assert_eq!(refused, Ok(()));
     let refused = sim.apply(&Command::Build { kind: BuildingKind::House, col: 17, level: 0 });
     // With a Storehouse, where nothing is wasted.
-    assert!(matches!(refused, Err(Reject::NotEnough { missing: [4, 0, 0, 0] })), "{refused:?}");
+    assert!(matches!(refused, Err(Reject::NotEnough { missing: [2, 0, 0, 0] })), "{refused:?}");
 }
 
 #[test]
@@ -432,19 +443,19 @@ fn new_buildings_take_workers_but_leave_one_pair_of_hands() {
     let garden = put(&mut sim, BuildingKind::Garden, 0, 0);
     run(&mut sim, 11);
     assert_eq!(sim.building(garden).unwrap().workers.len(), 2);
-    let lodge = put(&mut sim, BuildingKind::Lodge, 14, 0);
+    let second = put(&mut sim, BuildingKind::Garden, 14, 0);
     run(&mut sim, 11);
-    assert_eq!(sim.building(lodge).unwrap().trouble, Some(Trouble::NoWorkers));
+    assert_eq!(sim.building(second).unwrap().trouble, Some(Trouble::NoWorkers));
     let idle = |sim: &Sim| sim.hud().alerts.into_iter().find(|alert| alert.code == AlertCode::Idle);
-    assert!(idle(&sim).is_some_and(|alert| alert.buildings.contains(&lodge) && !alert.buildings.contains(&garden)));
+    assert!(idle(&sim).is_some_and(|alert| alert.buildings.contains(&second) && !alert.buildings.contains(&garden)));
     assert_eq!(sim.hud().people.idle, 1);
     let unmanned = |sim: &Sim| sim.hud().alerts.iter().find(|a| a.code == AlertCode::Idle).and_then(|a| a.subject);
-    assert_eq!(unmanned(&sim), Some(lodge));
+    assert_eq!(unmanned(&sim), Some(second));
     // The player may send the last one, but there is nobody after that.
-    sim.apply(&Command::SetWorkers { building: lodge, count: 1 }).unwrap();
-    assert_eq!(sim.building(lodge).unwrap().workers.len(), 1);
+    sim.apply(&Command::SetWorkers { building: second, count: 1 }).unwrap();
+    assert_eq!(sim.building(second).unwrap().workers.len(), 1);
     assert_eq!(unmanned(&sim), None);
-    assert_eq!(sim.apply(&Command::SetWorkers { building: lodge, count: 2 }), Err(Reject::NoHands));
+    assert_eq!(sim.apply(&Command::SetWorkers { building: second, count: 2 }), Err(Reject::NoHands));
     sim.apply(&Command::SetWorkers { building: garden, count: 0 }).unwrap();
     run(&mut sim, 20);
     assert_eq!(sim.building(garden).unwrap().workers.len(), 0);
@@ -457,7 +468,7 @@ fn keepers_feed_the_beast_but_not_from_the_reserve() {
     sim.beast.satiety = 500_000;
     sim.stores.amounts[2] = 40;
     sim.apply(&Command::SetReserve { food: 35 }).unwrap();
-    sim.apply(&Command::SetWorkers { building: lodge, count: 2 }).unwrap();
+    sim.apply(&Command::SetWorkers { building: lodge, count: 1 }).unwrap();
     for person in &mut sim.people {
         person.fed = FULL;
     }

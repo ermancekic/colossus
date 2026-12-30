@@ -14,6 +14,8 @@ const NO_TIME_TO_IMPROVE: u32 = 900;
 const STRETCH: i32 = 60;
 /// Lean in permille from which on a balancing player moves a building.
 const CROOKED: i32 = 230;
+/// Food for so many meals of everybody, and for the beast on top of that. Whoever gathers more only stands still for it.
+const LARDER: (i32, i32) = (10, 40);
 /// A good neighbour is worth so much lean, permille.
 const NEIGHBOUR: i32 = 80;
 
@@ -238,7 +240,7 @@ fn enough(hud: &Hud, good: Good) -> i32 {
     match good {
         Good::Wood => (hud.stores.capacity / 4).min(60),
         Good::Stone => 28,
-        Good::Food => hud.stores.capacity,
+        Good::Food => (LARDER.0 * hud.people.count.cast_signed() + LARDER.1).min(hud.stores.capacity),
         Good::Herbs => 14,
     }
 }

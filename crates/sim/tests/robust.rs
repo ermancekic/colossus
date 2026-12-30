@@ -288,11 +288,21 @@ fn nobody_ever_jumps() {
                 let _ = sim.apply(&dice.command());
             }
             sim.step();
+            // Whoever a wave has got hold of is in the water at once, below all the foam.
+            let washed: Vec<String> = sim
+                .take_events()
+                .into_iter()
+                .filter_map(|event| if let Event::Wave { names, .. } = event { Some(names) } else { None })
+                .flatten()
+                .collect();
             let now = positions(&sim);
             let walked = sim.frame()[Head::BeastX as usize] - beast;
             beast += walked;
             for Spot { id, x, below, height, still, stride } in &now {
                 let Some(old) = before.iter().find(|old| old.id == *id) else { continue };
+                if id.0 == 0 && sim.resident(id.1.cast_unsigned()).is_some_and(|person| washed.contains(&person.name)) {
+                    continue;
+                }
                 // Who stays on the ground moves over the ground, the others over the beast.
                 let way = (x - old.x + if *below && old.below { walked } else { 0 }).abs();
                 assert!(way <= if *still { 0 } else { *stride }, "{id:?} jumps by {way} at tick {}", sim.tick());

@@ -1430,6 +1430,23 @@ fn a_slain_wyrm_feeds_the_beast_and_frees_the_way() {
     assert!(sim.beast.x > x + 100_000);
 }
 
+#[test]
+fn for_every_foe_that_comes_in_numbers_one_of_our_weapons_is_made() {
+    let counters = Sim::catalog().counters;
+    let by = |foe: FoeKind| counters.iter().find(|counter| counter.foe == foe).unwrap().by.clone();
+    assert_eq!(counters.iter().map(|counter| counter.foe).collect::<Vec<_>>(), FoeKind::ALL);
+    assert_eq!(by(FoeKind::Reaver), [BuildingKind::Guardhouse, BuildingKind::Kettle, BuildingKind::Nest]);
+    assert_eq!((by(FoeKind::Archer), by(FoeKind::Crow)), (vec![BuildingKind::Nest], vec![BuildingKind::Nest]));
+    for big in [FoeKind::Butcher, FoeKind::Cart, FoeKind::Troll, FoeKind::Wyrm, FoeKind::OldHeron] {
+        assert_eq!(by(big), [BuildingKind::Ballista], "{big:?}");
+    }
+    // Hounds are under the hooves before anybody has drawn a bow.
+    assert!(by(FoeKind::Hound).is_empty());
+    for weapon in [BuildingKind::Guardhouse, BuildingKind::Kettle, BuildingKind::Nest, BuildingKind::Ballista] {
+        assert!(counters.iter().any(|counter| counter.by.contains(&weapon)), "{weapon:?} is made for nobody");
+    }
+}
+
 // ------------------------------------------------------ wounds and death
 
 #[test]

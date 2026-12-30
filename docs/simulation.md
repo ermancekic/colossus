@@ -20,7 +20,7 @@ The rules live only in the crate `colossus-sim`. This page explains how they wor
 | Strength, from full to empty | refills in 90 s | 12 min | 5.4 min | 1 min |
 
 - **Hurrying is a tool, not a gait:** if you count the rests that follow, it gets you forward no faster than a steady pace. It saves you from the Frost and costs food, mood and every harvest.
-- Load raises hunger and the use of strength, lean and slope only the use of strength. Up to 70% of the comfortable load this happens gently, above that steeply: at 85% every step costs just under half as much strength again as at 70%, at full load almost twice as much. So a heavy town rests more often, and the Frost gains on it. `LoadHud::tires` says how much it is right now.
+- Load raises hunger and the use of strength, lean and slope only the use of strength. Up to 80% of the comfortable load this hardly matters, above that it does, and steeply: at 90% every step costs half as much strength again as at 80%, at full load a good twice as much. So a town up to 80% is as good as free, and only a hoard makes the beast rest more often. `LoadHud::tires` says how much it is right now.
 - Speed drops with lean (up to −35%), overload (up to −40%), little strength (−25%), great hunger (−20%) and slope (−12%). The beast is heavy: getting going and coming to a halt take a good three seconds, and the rest only begins once it stands.
 - **Feeding:** up to 12 food at once, 0.8% satiety for each, then a pause of 8 seconds. A scratch the beast is longing for keeps working for two and a half minutes without wearing off. The keepers take care of the daily scratching: your own hand counts every 40 seconds, and every 10 when the beast is longing for it, is turning angry, is in a bad mood or is worn out. While it rests it grazes on its own where there is grass: in the Meadowlands 0.5% per second (`LandSpec::grass`, for bots and interface `RouteHud::grass`).
 - **Health** drops when satiety is below 15%, when strength is below 8% (ever faster toward total exhaustion), with overload above 120% and with cold. It heals slowly (full in 46 minutes) when none of that applies, one herb from the keepers gives 3%.
@@ -32,8 +32,8 @@ The rules live only in the crate `colossus-sim`. This page explains how they wor
 
 ## Weight and balance
 
-- Comfortable load 850, drops with health by at most a fifth. It is the same limit everywhere: from there on the mood suffers, and from there on the game warns. `LoadHud::weakness` says how much is missing right now. Building both levels full goes well beyond it. Wood weighs 2, stone 3, food 1, herbs 1, a person 3. Until 28 December 2026 stone weighed 5: back then every answer that brought stone was hollow, and whoever dragged it along did not know why their beast fell over.
-- The stores are spread over the hearth and the storehouses according to their capacity and weigh there.
+- Comfortable load 1000, so that 10 are one percent of it. It drops with health by at most a fifth. It is the same limit everywhere: from there on the mood suffers, and from there on the game warns. `LoadHud::weakness` says how much is missing right now. Building both levels full goes well beyond it. Wood weighs 2, stone 3, food 1, herbs 1, a person 3. Until 28 December 2026 stone weighed 5: back then every answer that brought stone was hollow, and whoever dragged it along did not know why their beast fell over.
+- The stores are spread over the hearth and the storehouses according to their capacity and weigh there, in a Storehouse only half as much (`STOWED`). `StoresHud::presses` says how much of its weight a piece presses with on average.
 - Lean = the sum of weight × distance from the middle, divided by (comfortable load × 80 units), capped at ±100%. Up to 12% the beast notices nothing. Where the people stand only counts as an average over the last half minute: their walking around does not bother it.
 - Weight on the High Deck makes the sway stronger. When the beast shakes, all that counts is that something stands up there, in a storm also how much it sways.
 
@@ -43,20 +43,40 @@ The rules live only in the crate `colossus-sim`. This page explains how they wor
 | --- | --- | --- | --- | --- | --- | --- |
 | `hearth` | 3 | - | - | - | 60 | storage 140, meals, company, only one |
 | `tent` | 2 | 10 | - | - | 20 | 2 beds |
-| `house` | 3 | 18 | 14 | - | 80 | 5 beds |
-| `store` | 3 | 16 | 4 | - | 35 | storage +120 |
-| `lift` | 2 | 14 | - | - | 25 | 3 gatherers, level 0 only |
-| `garden` | 4 | 14 | - | 2 | 60 | 2 gardeners, about 12 food per minute |
-| `kitchen` | 3 | 14 | 10 | - | 50 | 1 cook, meals last 50% longer |
-| `lodge` | 3 | 16 | 6 | 4 | 40 | 2 keepers |
-| `drum` | 2 | 12 | 2 | - | 30 | 1 drummer, −12% use of strength, hurrying annoys less |
-| `lookout` | 2 | 10 | - | - | 15 | 1 scout, sight 900 → 2200 units, shows yields at forks |
+| `house` | 3 | 18 | 14 | - | 60 | 5 beds, wounds heal half as fast again |
+| `store` | 3 | 16 | 4 | - | 30 | storage +120, what lies there weighs half, and everything we build costs a quarter less (`THRIFT`) |
+| `lift` | 2 | 18 | - | - | 30 | 3 gatherers, level 0 only |
+| `garden` | 4 | 14 | - | 2 | 50 | 2 gardeners, about 12 food per minute |
+| `kitchen` | 3 | 14 | 6 | - | 35 | 1 cook, a meal takes 2 food instead of 3, lifts the spirit and gives back 12% life, and what we feed the beast fills it a quarter more |
+| `lodge` | 3 | 14 | 4 | 2 | 35 | 1 keeper (improved 2), who also dresses wounds without herbs, a third as well as with one, and the blows of the beast are ready a third sooner |
+| `drum` | 2 | 12 | 2 | - | 25 | 1 drummer, −15% use of strength, hurrying annoys less, whoever is called to arms hits two and a half times as often, and from every camp that hears it one more comes along |
+| `lookout` | 2 | 10 | - | - | 15 | 1 scout, sight 900 → 2200 units, shows yields at forks. Gatherers set out 110 units sooner and fill their hands a third faster, and in an attack nobody without a weapon stays outside |
 | `deck` | 4 | 16 | - | - | 25 | carries level 1, level 0 only; there is still room for buildings below it |
 | `altar` | 3 | 12 | 6 | - | 55 | allows the three deeds, only one, level 0 only |
-| `guardhouse` | 3 | 16 | 4 | - | 52 | 3 guards |
-| `nest` | 2 | 16 | - | - | 48 | 2 archers, range 330, 450 from the High Deck |
-| `ballista` | 3 | 20 | 12 | - | 60 | 1 guard, one bolt every 7.5 seconds, range 640. The first one lies ready when it is finished |
-| `kettle` | 2 | 8 | 8 | - | 60 | 1 guard, pitch every 20 seconds on climbers in the upper half of the flank, 96 units to both sides |
+| `guardhouse` | 3 | 16 | 4 | - | 50 | 3 guards |
+| `nest` | 2 | 16 | - | - | 45 | 2 archers, range 330, 450 from the High Deck |
+| `ballista` | 3 | 20 | 12 | - | 50 | 1 guard, one bolt every 7.5 seconds, range 640. The first one lies ready when it is finished |
+| `kettle` | 2 | 8 | 8 | - | 45 | 1 guard, pitch every 20 seconds on climbers in the upper half of the flank, 96 units to both sides |
+
+**Every building has to be worth it.** Until 30 December 2026 the best town of all was three tents, a garden and a guardhouse: weight cost more than nearly any building gave. `colossus evolve` finds that out, see [Balancing](#balancing).
+
+### Good neighbours
+
+Two buildings that stand side by side on the same boards, without a gap, may help each other. The table is in `tuning/bonds.rs`, who stands beside whom in `bonds.rs`. Nothing of it is saved, it follows from where the buildings stand.
+
+| Bond | helps | beside | with |
+| --- | --- | --- | --- |
+| `Hoist` | Rope Lift | Storehouse | 2 pieces more in every load |
+| `Bolts` | Ballista | Storehouse | wound up in five eighths of the time |
+| `Fresh` | Moss Garden | Cookhouse | 15 food in a harvest instead of 10 |
+| `Herbs` | Moss Garden | Keepers' Lodge | a herb in every second harvest |
+| `Embers` | Pitch Kettle | Hearth, Cookhouse | pitch in half the time |
+| `Warm` | Tent, House | Hearth, Cookhouse | whoever sleeps there is rested in two thirds of the time |
+| `Drill` | Guardhouse | Drum Tower | guards strike half as often again |
+| `Spotter` | Archers' Nest | Lookout | archers miss half as often |
+
+- The helper has to be in good shape and, if it has a post, somebody has to be at it. Two that help in the same way help no more than one.
+- `Spot::bonds` tells beforehand what a place would bring, `BuildingInfo::bonds` what is there, and `Bonded` when two have found each other. The interface shows such places in green.
 
 - A High Deck takes up no building space on the back. It needs 4 free columns on level 1 and stands above whatever is there.
 - Material is paid for when a building is placed. Free hands build and repair (1 wood per 15% of condition). More hands build faster, at most three at once. If there are no free hands, gatherers help as long as no marked site is closer than 480 units, and in times of peace the guards do.
@@ -65,9 +85,9 @@ The rules live only in the crate `colossus-sim`. This page explains how they wor
 - A building site that was never finished gives everything back when it is cancelled.
 - A storehouse that is moved keeps its contents. If a storehouse is demolished, whatever no longer fits anywhere is lost. If the beast throws it off, its share of all stores is gone.
 - Below 30% condition a building does not work until it is mended. Mending starts at 90% and below, new building sites come first.
-- The hearth stays where it is. A High Deck has to be empty before you take it down or move it. The last Rope Lift cannot be taken down while somebody is down below, and no shake throws it off or makes it unusable. Attackers can smash it, but they cannot tear it down (`LIFT_STAYS`). It can burn. If no rope is hanging anymore, the game warns and names what is missing for a new one; for that long repairs leave 14 wood untouched, and a damaged lift is mended first, a broken one even without wood, until its rope holds again. Otherwise there would be no wood without a rope and no rope without wood. If no other rope is hanging, two people drop everything for it, even during an alarm, only the armed ones do not (`tie_rope`).
-- What somebody does keeps working for a short while: the Cookhouse stays warm for a minute, the scout still has everything in view for a minute. The beat of the drum ends after three seconds.
-- Every 12 seconds the keepers do whatever is most needed right now: calm the beast when its anger grows (twice as much with a herb), feed it below 75% satiety (never out of the reserve for the people), heal it, and otherwise brush it. In the Sporewood the beast gets no herbs that are needed for those in bloom whom nobody could hold at the edge (`herbs_for_bloom`), and whoever is in bloom does not become a keeper.
+- The hearth stays where it is. A High Deck has to be empty before you take it down or move it. The last Rope Lift cannot be taken down while somebody is down below, and no shake throws it off or makes it unusable. Attackers can smash it, but they cannot tear it down (`LIFT_STAYS`). It can burn. If no rope is hanging anymore, the game warns and names what is missing for a new one; for that long repairs leave 18 wood untouched, and a damaged lift is mended first, a broken one even without wood, until its rope holds again. Otherwise there would be no wood without a rope and no rope without wood. If no other rope is hanging, two people drop everything for it, even during an alarm, only the armed ones do not (`tie_rope`).
+- What somebody does keeps working for a short while: the Cookhouse stays warm for a minute, the scout still has everything in view for a minute. The beat of the drum ends after three seconds. Whoever is on duty up on a Drum Tower or a Lookout stands behind boards: neither arrows nor crows get at them there.
+- Every 8 seconds a keeper does whatever is most needed right now: calm the beast when its anger grows (twice as much with a herb), feed it below 75% satiety (never out of the reserve for the people), heal it, and otherwise brush it. In the Sporewood the beast gets no herbs that are needed for those in bloom whom nobody could hold at the edge (`herbs_for_bloom`), and whoever is in bloom does not become a keeper.
 
 ## Improvements
 
@@ -134,7 +154,7 @@ The rules are in `red.rs`, the effects of the stages are wherever the rule conce
 - **Stage 1:** hounds follow the beast. People work 10% faster. A scratch helps half as much, and the beast heals by itself only half as fast.
 - **Stage 2:** 3% faster. Plants fill it half as much, a trampled hound 6%. It no longer heals by itself, shaking does 40% more damage. Offerings sadden the others only half as much.
 - **Stage 3:** 8% faster. Tiredness and cold only work at a quarter of their force. Keepers no longer dare to come near, travelers kneel by the road and do not come aboard. About every 95 seconds it wants a life and waits 25 seconds (`demand`). While somebody is fighting between the houses or the light is taking The Dry, and for three seconds after that, it asks for nothing new (`CRAVING_WAITS`). While it bristles or shakes itself, this deadline stands still. Every foe it tramples puts it off for 20 seconds longer: whoever drives foes under its hooves gives up fewer friends. If nobody gives it one, it takes somebody itself: first whoever is on the ground in front of its mouth, otherwise whoever is farthest forward out in the open. After that nothing makes it angry for six seconds, so that the name can be said. Somebody who is already on the way to the altar stops the deadline.
-- **Attackers** fear it and therefore come in greater numbers: per stage the danger is 15, 30 and 50% greater, and even a small town draws them (at least 20, 50 and 90% of what a big one draws). From stage 2 on, the small ones stop and stare for up to two seconds when they first see it, and they lose heart a little earlier. If they run only for that reason, `FoesFlee::dread` says so: “They see what we have made of it, and run.”
+- **Attackers** fear it and therefore come in greater numbers: per stage the danger is 20, 40 and 65% greater, and even a small town draws them (at least 20, 50 and 90% of what a big one draws). From stage 2 on, the small ones stop and stare for up to two seconds when they first see it, and they lose heart a little earlier. If they run only for that reason, `FoesFlee::dread` says so: “They see what we have made of it, and run.”
 - Whoever arrives at stage 3 reaches the other ending (`ArrivedRed`).
 
 ## Pale Hounds and stomping
@@ -155,7 +175,7 @@ The rules are in `raids.rs` (who comes when), `foes.rs` and `wyrm.rs` (what they
 - **Rhythm:** after every danger, hounds included, there are 60 seconds of calm, on the last two stretches 35. Nothing new begins while an encounter is near, nor for 15 to 45 seconds after it. While the beast lies exhausted or stands in the Frost, nothing is announced either, and afterward it has the same calm as after a fight.
 - **Announcement:** 20 to 25 seconds before the first of them reach the beast (`RaidComing`). You see them on the road before that. From then on `RaidHud::ticks` measures their distance in time, calculated at a steady pace: whoever hurries sees the clock stand still, whoever rests sees it run twice as fast, but it never jumps. Only a fire on the road sets it back, because they all have to wait in front of it.
 - **Scouts:** in three out of four journeys the first attack is only a scout of the clan (`RaidHud::scout`). He is nimble, steals and runs. If he gets away, the next attack is a quarter stronger.
-- **How hard:** every stretch has a budget of danger (12, 25, 44, 68, 96, 131, 142), every kind a price (Reaver 4, archer 3, crow 1, Butcher 9, troll 10, war cart 12). A town of 8 people draws only 45% of it, one of 16 all of it: where there is little to take, few come. First a leader is bought, never the same kind twice in a row, and with the rest its escort. There are never fewer than three, from the sixth stretch on four. More than twelve on foot get in each other’s way: what is left over buys a cart and more Butchers. Leader, band, this extra purchase and the chance of coming from the front (35%) are listed per land in `tuning/lands.rs`.
+- **How hard:** every stretch has a budget of danger (13, 30, 62, 112, 172, 246, 284), every kind a price (Reaver 4, archer 3, crow 1, Butcher 9, troll 10, war cart 12). A town of 8 people draws only 45% of it, one of 16 all of it: where there is little to take, few come. First a leader is bought, never the same kind twice in a row, and with the rest its escort. There are never fewer than three, from the sixth stretch on four. More than twelve on foot get in each other’s way: what is left over buys a cart and more Butchers. Leader, band, this extra purchase and the chance of coming from the front (35%) are listed per land in `tuning/lands.rs`.
 - **Groups:** Reavers and archers come in up to three groups, from behind 4.5 to 7.5 seconds apart, from the front 7.5 to 11. No blow hits all of them, you have to pick the moment.
 - **Two waves:** on the last two stretches an attack of at least seven comes in two waves, first the leader with half the band, after 28 to 38 seconds the rest (`MoreComing`). If the first wave is beaten sooner, the others are there after four seconds. They bring fresh courage with them: the count starts over.
 - **Order:** the same one never leads an attack twice in a row. If no band has come by the fourth stretch (a scout does not count, archers on their own do not either), somebody is sure to attack there.
@@ -211,7 +231,7 @@ Scouts, the one who comes back and the defectors are always Reavers: they belong
 ## Defense
 
 - **Guards** patrol the back, even if their house stands on a High Deck, and meet climbers at the edge, first those next to a Nest: archers have no shields. A shield stops 65% of every blow.
-- **To arms!** (`Arms`) calls free hands and gatherers. They hit a quarter as often as guards, and more slowly: they hold things up until guards and archers are there. Once the attack is over, they put their weapons away by themselves.
+- **To arms!** (`Arms`) calls everybody who can leave what they do: free hands, gatherers, gardeners, cooks and keepers. Only whoever stands at a weapon, drums or keeps watch stays there (`armed`). Until 30 December 2026 it was only free hands and gatherers, and so every post in a garden or a kitchen cost the town a defender. They hit a quarter as often as guards, and more slowly: they hold things up until guards and archers are there. Once the attack is over, they put their weapons away by themselves.
 - Everybody else goes on working until a foe is within 75 units, and then hides. Whoever has nothing to do already takes cover when archers are standing below. Whoever is attacked fights back.
 - **Archers** shoot at climbers first, then at enemy archers. Arrows are aimed ahead of the target and can miss: 62% hit, against running Reavers 38, against hounds and the scout 20. The ballista saves its bolts for the big ones.
 - **The Pitch Kettle** pours as soon as its pitch is hot and somebody within reach is more than halfway up the flank, on everybody there at once (3 damage). Nobody can see from below where pitch is boiling: climbers do not avoid it.
@@ -256,11 +276,11 @@ The rules are in `illness.rs`, the numbers in `tuning/illness.rs`. It is a value
 - At every fork there are two ways through two different lands: never the one you are in and never the one before, so that three stretches in a row are three lands (`lands_ahead` in `route.rs`). If that leaves fewer than two, the previous one may come up again first, then your own. So of six lands four remain, and two of those are drawn. `ForkOption::catch` says what awaits our town there. At the first fork there are only lands with `early`: there the town is still growing and needs wood. The time at a steady pace (`ForkOption::ticks`), the slope, the grass (`grass`), what the land is known for (`known`) and what you can see from afar (`signs`) are always shown, but the signs only if they do not hold for both ways: smoke means travelers, crows a quarter more danger in attacks, calm 30% less, and into some lands no hounds follow us. Only a manned Lookout knows the exact yield.
 - The fork comes into sight 500 units earlier than a site. It is decided when the mouth reaches the signpost (340 units ahead of the middle of the beast), then the sites beyond it become visible, too. Without a choice a hungry beast goes to the grass, a tired one goes around the steep way, and otherwise it takes the short way.
 - Sites are spread according to how rich the stretch is (0 to 3 per raw material, the Lookout shows that), without long runs. On four out of five stretches travelers camp, one to three times (`LandSpec::travellers`, `camps`).
-- **Frost:** starts 2400 units behind the tail, 13 units/s, 1 faster every good four minutes. What it loses while the Wyrm blocks the way it makes up like this in the last third. One number counts everywhere, the **lead** (`FrostHud::lead`): how long it would take to reach the tail if the beast stood still, at the start a good three minutes. `trend` says, averaged over a few seconds, whether it is gaining. What encounters and an offering change about the Frost is also given in this time. Below 45 seconds the warning comes, and the picture turns wintry (`winter`). From 33 seconds on the cold bites: hunger and tiredness rise, from 30% cold the gardens rest, and the beast suffers. Once the Frost is there, the beast dies in about two and a half minutes, and every 20 seconds somebody freezes to death. It does not roll any farther than under the beast: by hurrying you get out again.
+- **Frost:** starts 2400 units behind the tail, 14.5 units/s, 1 faster every good four minutes. What it loses while the Wyrm blocks the way it makes up like this in the last third. One number counts everywhere, the **lead** (`FrostHud::lead`): how long it would take to reach the tail if the beast stood still, at the start a good three minutes. `trend` says, averaged over a few seconds, whether it is gaining. What encounters and an offering change about the Frost is also given in this time. Below 45 seconds the warning comes, and the picture turns wintry (`winter`). From 33 seconds on the cold bites: hunger and tiredness rise, from 30% cold the gardens rest, and the beast suffers. Once the Frost is there, the beast dies in about two and a half minutes, and every 20 seconds somebody freezes to death. It does not roll any farther than under the beast: by hurrying you get out again.
 - **Burning the road** (`burn_road`): wood buys lead. 25 wood the first time, 6 more for every further time on this journey (the Frost gets used to it, only in the valley does it start over), then 90 seconds of waiting. It used to be that the first price applied again at every border: then it was always right to set a fire just beyond it, even without need. The embers come from the hearth, and it never goes out: it works at any time, also in a fight, while standing and while the beast lies exhausted. A wall of fire stands behind the tail for 20 seconds (middle at −295, 65 to both sides) and is left behind on the road. Within four seconds the Frost shies back by 25 seconds of lead and comes on again from there. Hounds coming from behind turn back before the fire; if the whole pack finds the road burning, it gives up. Attackers on the ground wait in front of it until it has burned down, and the countdown takes that into account. If nobody big leads them, they give up after ten seconds. Whoever stands in it takes 3 damage every second: archers behind the tail, a war cart on its chain. It does not help against anything that is in front, on ropes, on board or already at the legs. Our own people know the way past it. **Without wood** the good chair burns first, if one stands by the fire (`BurnHud::chair`). After that a building can go into the fire, but only in real need: when the beast lies exhausted or the lead is below 45 seconds. It hits whatever stands nearest to the tail and can be spared, never the hearth, a Rope Lift, the altar or a High Deck that carries something. Everybody gets out, but whoever lived there has no bed anymore, and the town mourns. A house burns like the wood that is in it (`BURN_TIMBER`, `BurnFuel`). If that is less than the fire costs now, the Frost only shies back by that share, and the wall only stands that long, at least six seconds: a Tent at the first fire gives 10 instead of 25 seconds of lead and 8 instead of 20 seconds of fire. So attackers do not give up in front of it, because they only do that after ten. Both test players had noticed before that a throwaway tent at the tail brought twice as much as its wood and ended the strongest attack of the journey. The command has to name the number from `BurnHud::fuel`, so that nobody burns their house by mistake; if there is enough wood by then, the house stays. `BurntForRoad` says which one it was, and it does not count as lost. So that this is rarely needed, repairs leave the wood for the next fire untouched as long as the lead is below a minute and a half. `DeedsHud::burn` names price, waiting time, gain, a hindrance and how many pursuers a fire would hold up now (`holds`), the head of the picture names place and time left (`RoadFire`, `RoadFireX`).
 - **The valley begins at the gate:** on the last stretch the land ends 590 units before the end (`Leg::land_ends`). Beyond that no wood calls, no water stands and no sun burns, not even when we journey on from there.
 - **Points** (`Outcome::tally`) go to every journey, a lost one, too: 25 per stretch, 40 per living person, 10 per answered encounter, 5 per granted wish, 10 per attack withstood, 100 for the Wyrm. Only a journey that arrives gets these on top: the state of the beast (up to 400, half of it health), buildings (12, improved 24), stores and lead (up to 180). After journeying on, the journeys add up; leaves are given for each one on its own.
-- **Arrival:** from 1050 two leaves, from 1550 three. After that you can journey on. The winter in the valley is over then (`winter` in `sim.rs`): it is morning, because the sun always shines in the valley, and night should not suddenly be there afterward. Everybody is healthy, fed and well rested, nobody is in bloom anymore, the roofs are clean, the beast has at least 90% health, and the stores hold at least 70 food, 30 wood, 10 stone and 8 herbs, as far as there is room. Eight new stretches follow with 5200 units of lead, and each time the Frost is 5% faster and the danger per stretch 6 greater. There is no peaceful first stretch anymore: none is calmer than the third of the first journey. It gets hard mostly because the town is full and heavy from the start.
+- **Arrival:** from 1050 two leaves, from 1550 three. After that you can journey on. The winter in the valley is over then (`winter` in `sim.rs`): it is morning, because the sun always shines in the valley, and night should not suddenly be there afterward. Everybody is healthy, fed and well rested, nobody is in bloom anymore, the roofs are clean, the beast has at least 90% health, and the stores hold at least 70 food, 30 wood, 10 stone and 8 herbs, as far as there is room. Eight new stretches follow with 5200 units of lead, and each time the Frost is 11% faster and the danger per stretch 34 greater. There is no peaceful first stretch anymore: none is calmer than the third of the first journey. It gets hard mostly because the town is full and heavy from the start.
 - **Defeat:** the beast is dead or nobody is left. `Outcome::cause` says what did it: whatever took the most health from the beast in the last minute and a half (Frost, hunger, exhaustion, too much load, wounds of our own making, axes and spears, hounds).
 
 ## Sky
@@ -439,11 +459,14 @@ The yardstick is `colossus bots --games 1000`: eleven styles of play and eleven 
 
 | Command | shows |
 | --- | --- |
-| `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | the report, in one to two minutes and with a check for overflow |
+| `cargo run --profile bots -p colossus-cli -- bots --games 1000 --out docs/bot-bericht.md` | the report, in about ten minutes and with a check for overflow |
 | `colossus list <style> [games]` | one line per game |
 | `colossus watch <style> <world>` | the diary of one game: every command, every event, the state every 30 seconds |
 | `colossus stop <style> <world> <tick> > stelle.colossus.json` | a save of this game after that many ticks, ten per second. `watch` shows the right spot |
 | `colossus visit <land> [--at <occasion>] [--seed <world>] > stelle.colossus.json` | a save five seconds before an occasion in this land, see below |
+| `colossus worth styles [games]` | how every style of play fares, for a quick look after a number has changed |
+| `colossus worth plans [worlds]` | who builds what and when, and what each building is worth in towns drawn by lot (otherwise 400 worlds, a good minute) |
+| `colossus evolve [generations] [seed]` | breeds building plans from each other and tells what the best twelve have in common (otherwise eight generations, four minutes) |
 | `colossus worth buildings [games]` | what it costs to do without a building or to start with it, and what it brings to improve nothing, only one or everything else |
 | `colossus worth improvements [games]` | how often each style of play improves what, and how it fares without |
 | `colossus worth partings [games]` | what a single improvement brings: the same position played to the end once with it and once without it, split by situation |
@@ -504,24 +527,58 @@ So the rag pays off for everybody, and most of all right away. Nowhere is it req
 
 Goals the numbers hang on:
 
-- Whoever plays carefully arrives in 85 to 95 of 100 games, after 25 to 30 minutes, with two to eight dead, four to nine fights and usually one shake or nearly one. They burn the road one to three times per journey. The second journey succeeds in about one case in three.
+- Whoever plays carefully arrives in 85 to 95 of 100 games, after 22 to 28 minutes, with two to eight dead, four to nine fights and rarely a shake. The second journey succeeds in about one case in two.
 - A newcomer arrives in 40 to 55 of 100 and otherwise loses late, through a chain of setbacks. Both are deliberately on the merciful side: bots click faster than people, and no human has played a whole journey yet.
-- Whoever hoards, rushes, forgets the beast or overloads the back arrives in at most 40 of 100, and each of them fails in their own way. Worst off is whoever always rushes or only has eyes for the town: with enough wood they build more than their tired beast can carry. Fighting and the red way (60 to 85 each) are real options, bloodlust ends in ruin. A town full of weapons is small and mobile, which is why Nests and Kettles weigh heavily.
+- Whoever rushes, forgets the beast or only has eyes for the town arrives in at most 20 of 100, and each of them fails in their own way. Whoever hoards or builds without end gets by more often than not (55 to 70), but with a tired beast and few defenders. Fighting and the red way (70 to 90 each) are real options, and the red way pays for it with lives. Bloodlust ends in ruin.
+- **No building is ballast, and none is a must.** Drawn by lot into a town, each of them may cost nothing on average, whatever else stands there.
 - For three minutes nothing is dangerous, and it is rare that nothing happens for longer than 40 seconds.
 
-This is where it stands on 28 December 2026 (91 worlds per style of play in the report, 300 with `list` for the first three): careful 86 to 89, red way 80 to 82, newcomer 45 to 49, warlike 66, builder 45, greedy 21, racer 11, town only 10. Since the last fight really takes place before the gate, it tells players apart: whoever plays without a thought arrives five times in a hundred less often, whoever plays carefully as often as before. Whoever always chooses the same land arrives almost as often, whoever chooses many different ones most often ([bot-bericht.md](bot-bericht.md)).
+This is where it stands on 30 December 2026 (91 worlds per style of play in the report): careful 95, red way 86, warlike 79, builder 69, greedy 63, newcomer 53, town only 12, racer 9. Whoever always chooses the same land arrives almost as often, whoever chooses many different ones most often ([bot-bericht.md](bot-bericht.md)).
 
-**Is a building a must or ballast?** (`colossus worth buildings 200`, the careful player without one building, and once with it as the first and one more of it.) As usual 87 of 100 arrive, and almost everything is within the standard error of two to three points of that: no opening is a must, and none is a trap. Exceptions: whoever begins with a second Rope Lift has too few hands and arrives six times in a hundred less often, and without the Guardhouse one and a half more people die. Without the Archers’ Nest seven more would arrive (94), but only because the careful one builds it right after the tents, and for the same reason whoever begins with a Drum Tower, a Lookout or a garden gains four to six. If it only comes after garden, Rope Lift and guardhouse, 92 arrive with it and 94 without, and with it fewer die (2.8 instead of 3.5). So what decides is what gets wood and hands first. The garden used to seem far superior to all other openings. The reason was the player it was compared with: with all those guards they hardly ever got around to building one. **Whoever measures something measures the yardstick first.** `colossus worth buildings 200 Garden` checks a single building.
+### What is a building worth?
+
+A player with a fixed list of buildings cannot tell whether that list is any good, and whoever changes one entry only learns something about that one list. So there are two other ways (`bots/plans.rs`):
+
+- **By lot** (`worth plans`): every world is played twice, once with a town drawn at random and once with everything that was left out of it. So each building stands in one of the two, and what makes a world easy or hard falls out of the difference. The table “What is built” in the report shows the result.
+- **Breeding** (`evolve`): forty plans play the same worlds, the best twelve have children with small mistakes in them. What the winners have in common is what the rules reward.
+
+Until 30 December 2026 the answer was sobering, and the owner had felt it (“Why should I build a Storehouse?”). In twelve hundred worlds:
+
+| Building | points before | points now |
+| --- | --- | --- |
+| Moss Garden | −8 | +83 |
+| Rope Lift | +46 | +89 |
+| Pitch Kettle | +3 | +43 |
+| Guardhouse | +127 | +42 |
+| Ballista | +27 | +22 |
+| Archers’ Nest | +74 | +17 |
+| Cookhouse | −8 | +15 |
+| House | −24 | +8 |
+| Storehouse | −48 | +7 |
+| Lookout | −44 | +1 |
+| Keepers’ Lodge | −50 | −11 |
+| Drum Tower | −66 | −15 |
+
+The standard error is 17 to 19 points, so nothing below zero can be told from zero any more. The plans that were bred always ended in the same place, three Tents, a garden, a Guardhouse and a Ballista, and the Storehouse stood in one of twelve. Now two breedings that began differently end in two different towns: one lives on a garden behind Ballistas, the other on Rope Lifts, Houses and a Drum Tower behind guards and pitch. The Storehouse stands in eleven and in twelve of twelve, the best plans even begin with it, and they score 1890 to 1950 points where it used to be 1750. A Storehouse, a Guardhouse and food of some kind belong into a good town, everything else is a matter of taste.
+
+What made the difference, in the order of its weight:
+
+- Up to 80% of what the beast carries gladly a load hardly tires it. Before that every house was paid for with strength from the first day on.
+- Whoever has a post in a garden, a kitchen or a lodge takes up arms when all are called. Before that every such post cost the town a defender, and nobody could see it.
+- Every building does something no other one does, and [some help whoever stands beside them](#good-neighbours).
+- **The yardstick was wrong as well.** With a Storehouse the careful player gathered food up to the roof and stood still for it. That alone cost some sixty points and looked as if the building were to blame. **Whoever measures something measures the yardstick first.**
+
+`colossus worth buildings 200` still tells what it costs the careful player to do without a building or to begin with it, and `colossus worth buildings 200 Garden` checks a single one.
 
 Independently of that, simple players in `crates/sim/tests/pilot` play 20 games each in the tests, the sensible one 180 (`cargo test -p colossus-sim --test balance -- --nocapture`):
 
 | Style of play | Result |
 | --- | --- |
-| sensible | 139 of 180 arrive, on average after 25 minutes with 12 people |
-| the same, but without guards | 62 of 100 |
+| sensible | 149 of 180 arrive, on average after 23 minutes with 13 people |
+| the same, but without guards | 60 of 100 |
 | without guards and without blows of the beast | 4 of 20 |
 | only looks after the town, never after the beast | none |
-| red way | 15 of 20, on average after 23 minutes, with 8 people and a good half of their health |
+| red way | 17 of 20, on average after 22 minutes, with 7 people and a good half of its health |
 | every deed, as often as possible | none |
 | does nothing | loses after 11 minutes on average |
 

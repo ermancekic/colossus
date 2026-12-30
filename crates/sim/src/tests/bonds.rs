@@ -242,18 +242,18 @@ fn with_a_storehouse_everything_is_cheaper_and_nobody_gets_rich_by_changing_thei
     assert_eq!(price(&sim, BuildingKind::Guardhouse), usual);
     put(&mut sim, BuildingKind::Store, 13, 0);
     let now = price(&sim, BuildingKind::Guardhouse);
-    assert_eq!(now, [13, 3, 0, 0]);
+    assert_eq!(now, [12, 3, 0, 0]);
     assert_eq!(sim.placement(BuildingKind::Guardhouse, None).cost, now);
     // What is called off again gives back what it has cost, and no more.
     let before = sim.stores.amounts;
     sim.apply(&Command::Build { kind: BuildingKind::Guardhouse, col: 17, level: 0 }).unwrap();
-    assert_eq!(sim.stores.amounts, [before[0] - 13, before[1] - 3, before[2], before[3]]);
+    assert_eq!(sim.stores.amounts, [before[0] - 12, before[1] - 3, before[2], before[3]]);
     let site = sim.town.buildings.last().unwrap().id;
     sim.apply(&Command::Demolish { building: site }).unwrap();
     assert_eq!(sim.stores.amounts, before);
     // To improve something costs less as well.
     let tent = sim.town.buildings.iter().find(|building| building.kind == BuildingKind::Tent).unwrap().id;
-    assert_eq!(sim.improvement(tent).unwrap().spec.cost, [11, 0, 0, 0]);
+    assert_eq!(sim.improvement(tent).unwrap().spec.cost, [10, 0, 0, 0]);
 }
 
 // ----------------------------------------------- drum, lookout, lodge, cook
@@ -323,6 +323,79 @@ fn nobody_shoots_at_whoever_is_on_duty_up_on_a_tower() {
         let off_duty = Resident { act: Act::Stand { left: 0 }, ..person };
         assert!(!sim.is_behind_boards(&off_duty));
     }
+}
+
+#[test]
+fn a_warm_meal_heals_and_takes_less_food() {
+    let meal = |cook: bool| {
+        let mut sim = empty_back();
+        if cook {
+            staffed(&mut sim, BuildingKind::Kitchen, 0, 0);
+            calm_run(&mut sim, 30);
+        }
+        sim.stores.amounts = [0, 0, 50, 0];
+        let index = sim.people.iter().position(|person| person.job.is_none()).unwrap();
+        let eater = sim.people[index];
+        sim.people.retain(|person| person.id == eater.id || person.job.is_some());
+        sim.people.iter_mut().for_each(|person| (person.fed, person.rest) = (FULL, FULL));
+        let person = sim.people.iter_mut().find(|person| person.id == eater.id).unwrap();
+        (person.fed, person.life, person.x) = (EAT_BELOW / 2, 700_000, 0);
+        while sim.person(eater.id).unwrap().fed < EAT_BELOW {
+            let life = sim.person(eater.id).unwrap().life;
+            sim.step();
+            let after = sim.person(eater.id).unwrap();
+            if after.fed > EAT_BELOW {
+                return (50 - sim.stores.amounts[2], after.life - life >= COOKED_HEALS);
+            }
+        }
+        unreachable!()
+    };
+    assert_eq!((meal(false), meal(true)), ((MEAL, false), (MEAL_COOKED, true)));
+}
+
+#[test]
+fn keepers_dress_a_wound_without_herbs_but_with_them_it_closes_faster() {
+    let tended = |herbs: i32| {
+        let mut sim = empty_back();
+        staffed(&mut sim, BuildingKind::Lodge, 0, 0);
+        put(&mut sim, BuildingKind::Tent, 5, 0);
+        calm_run(&mut sim, 20);
+        sim.stores.amounts[Good::Herbs.index()] = herbs;
+        let id = sim.people.iter().find(|person| person.job.is_none()).unwrap().id;
+        sim.hurt(id, 800_000, Loss::Slain, None);
+        let start = sim.tick;
+        let told = |events: Vec<Event>| events.iter().any(|event| matches!(event, Event::Tended { .. }));
+        while !told(calm_run(&mut sim, 1)) {
+            assert!(sim.tick - start < 2_000);
+        }
+        (sim.person(id).unwrap().life, sim.stores.amounts[Good::Herbs.index()])
+    };
+    let ((cloth, none), (herb, left)) = (tended(0), tended(5));
+    assert_eq!((none, left), (0, 4));
+    assert!(cloth > 200_000 + BANDAGE_LIFE / 2 && herb > cloth + BANDAGE_LIFE, "{herb} with a herb, {cloth} without");
+}
+
+#[test]
+fn when_all_are_called_the_cook_comes_as_well_but_nobody_leaves_a_weapon_or_the_drum() {
+    let mut sim = empty_back();
+    let called = |sim: &mut Sim, kind: BuildingKind| {
+        let post = staffed(sim, kind, 0, 0);
+        let person = *sim.people.iter().find(|person| person.job == Some(post)).unwrap();
+        let answers = [false, true].map(|arms| {
+            sim.war.arms = arms;
+            sim.armed(&person)
+        });
+        sim.town.buildings.retain(|building| building.id != post);
+        sim.people.iter_mut().for_each(|person| person.job = None);
+        answers
+    };
+    for kind in [BuildingKind::Garden, BuildingKind::Kitchen, BuildingKind::Lodge, BuildingKind::Lift] {
+        assert_eq!(called(&mut sim, kind), [false, true], "{kind:?}");
+    }
+    for kind in [BuildingKind::Drum, BuildingKind::Lookout, BuildingKind::Nest, BuildingKind::Kettle] {
+        assert_eq!(called(&mut sim, kind), [false, false], "{kind:?}");
+    }
+    assert_eq!(called(&mut sim, BuildingKind::Guardhouse), [true, true]);
 }
 
 #[test]
