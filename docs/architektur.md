@@ -231,7 +231,7 @@ The simulation writes and reads the text `{ format, version, beastName, tick, ha
 - **Closing saves.** The window is hidden first, the page hears that and saves, and then it goes. That is why “Quit” (`ui/desktop.ts`) does not use `window.close()` but asks the program: a page that closes itself stands still at once and saves nothing any more.
 - **Linux** starts through `desktop/colossus.sh`. Some systems, Ubuntu since 24.04 among them, do not let a program from a folder set up the sandbox of the browser, and then it would not start at all. There it runs without one, which is fine for a page that only shows its own files.
 - `node scripts/desktop.ts <folder>` plays a packed game for a quarter of a minute: it has to open, stay offline, set out, save when it is closed and go on from there.
-- **A release:** raise the version in `package.json`, wait until `main` is green, then start `.github/workflows/release.yml` (on GitHub: Actions, Release, Run workflow). It packs both, plays them on a Windows and on a Linux machine and puts them into a draft. Only the owner publishes it, and then GitHub sets the tag. The files keep their names, so the links in the README always lead to the newest ones.
+- **A release:** raise the version in `package.json`, wait until `main` is green, then start `.github/workflows/release.yml` (on GitHub: Actions, Release, Run workflow). An agent only starts it without the draft, to try the packages. It packs both, plays them on a Windows and on a Linux machine and puts them into a draft. Only the owner publishes it, and then GitHub sets the tag. The files keep their names, so the links in the README always lead to the newest ones.
 
 ## Tests
 
