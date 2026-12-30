@@ -120,7 +120,10 @@
   }
 }
 /* A name may be longer than its picture is wide. */
+/* A little wider than the picture above it, and light: so there is room for every name the game suggests. */
 .beast-name {
+  margin-inline: -4px;
+  font-weight: 400;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

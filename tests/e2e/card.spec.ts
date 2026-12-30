@@ -23,9 +23,11 @@ test('not even the longest name moves anything on the card of the beast', async 
 });
 
 test('the card of the beast has no words but its name, and says why it feels like that on asking', async ({ page }) => {
-  await setOut(page, 'Bramble');
-  const card = controls(page, 'Bramble');
-  expect((await card.getByRole('button').first().innerText()).trim()).toBe('Bramble');
+  // The widest of the names the game suggests.
+  await setOut(page, 'Mossback');
+  const card = controls(page, 'Mossback');
+  expect((await card.getByRole('button').first().innerText()).trim()).toBe('Mossback');
+  expect(await card.locator('.beast-name').evaluate((one) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
   await card.locator('.vital').first().hover();
   await expect(page.getByRole('tooltip')).toHaveText(/^(Miserable|Grumpy|Calm|Content|Happy) \d+%/);
 });
