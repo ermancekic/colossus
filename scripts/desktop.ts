@@ -1,8 +1,9 @@
 /**
  * Tries a packed game: `node scripts/desktop.ts <folder> [picture.png]`. It has to
  * open, set out on a journey, save it when the window is closed, find it again, and
- * get over a graphics card that starts anew. Speaks to the window the way the developer tools of a browser do, so that nothing
- * about it is different from the game people download. Needs nothing installed.
+ * get over a graphics card that starts anew. Speaks to the window the way the
+ * developer tools of a browser do, so that nothing about it is different from the
+ * game people download. Needs nothing installed.
  */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -16,8 +17,8 @@ if (!folder) throw new Error('Which folder? desktop/out/colossus-linux-x64, for 
 const program = join(resolve(folder), process.platform === 'win32' ? 'Colossus.exe' : 'colossus');
 const BEAST = 'Bramble';
 const PATIENCE_MS = 30_000;
-/** Of 255. The land has more than 120 at the start of a journey, and what is left without it 43 at most. */
-const LIT = 75;
+/** Of 255. The land has 120 to 150 at the start of a journey, a window without it 43 at most, and one whose card is gone is white. */
+const LIT = { least: 75, most: 200 };
 /** What PixiJS says about a card that goes while it is at work. The picture has to come back all the same. */
 const GONE = /^PixiJS Error: Could not (retrieve|initialize) shader/;
 // Nobody who tries it out writes into real saves.
@@ -80,7 +81,7 @@ async function open() {
   const window = {
     run,
     send,
-    /** Waits until there is land behind the words, lit by the sun: without its picture the window is as dark as ink. */
+    /** Waits until there is land behind the words, lit by the sun. */
     look: () =>
       until('land in the picture', async () => {
         const { data } = await send('Page.captureScreenshot');
@@ -90,8 +91,8 @@ async function open() {
           const [width, height] = [picture.width / 5, picture.height / 5];
           context.imageSmoothingQuality = 'high';
           context.drawImage(picture, 1.5 * width, 3 * height, width, height, 0, 0, 1, 1);
-          const lit = Math.max(...context.getImageData(0, 0, 1, 1).data.slice(0, 3)) > ${LIT};
-          return lit && !document.querySelector('dialog[open]');
+          const light = Math.max(...context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+          return light > ${LIT.least} && light < ${LIT.most} && !document.querySelector('dialog[open]');
         })()`);
       }),
     /** Waits for a button with these words and presses it. */
