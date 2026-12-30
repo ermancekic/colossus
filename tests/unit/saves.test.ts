@@ -150,6 +150,30 @@ test('a lost journey without a start of a stretch leads back to the save it came
   expect(value(await saves.latest())?.name).toBe('before the pass');
 });
 
+test('a journey that has only just begun in another tab keeps its start', async () => {
+  const other = createSaves();
+  const young = journey('Young');
+  value(await other.keepStretch(young, 0));
+  const later = ['A', 'B', 'C', 'D', 'E', 'G'].map(journey);
+  for (const session of later) value(await saves.autosave(session));
+  expect(value(await other.trail(young))).toHaveLength(1);
+  // By now it would have saved itself. So nobody plays it any more.
+  clock += 120_000;
+  value(await saves.autosave(later[0]!));
+  expect(value(await other.trail(young))).toEqual([]);
+});
+
+test('whoever deletes a journey deletes the starts of its stretches as well, and no others', async () => {
+  const [gone, stays] = [journey('Gone'), journey('Stays')];
+  for (const session of [gone, stays]) {
+    value(await saves.keepStretch(session, 1));
+    value(await saves.autosave(session));
+  }
+  const entry = value(await saves.list()).find(({ beastName }) => beastName === 'Gone')!;
+  value(await saves.remove(entry.id));
+  expect(value(await saves.list()).map(({ beastName }) => beastName)).toEqual(['Stays', 'Stays']);
+});
+
 test('trials never push out a finished journey', async () => {
   const finished = journey('Arrived');
   play(finished, 190);

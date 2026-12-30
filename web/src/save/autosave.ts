@@ -15,6 +15,8 @@ export function keepSaved(
   session: GameSession,
   onResult: (result: Result<SaveEntry>) => void = () => {},
 ): () => Promise<Result<SaveEntry> | null> {
+  // Otherwise a browser that runs out of room may throw all journeys away without a word.
+  void navigator.storage?.persist?.().catch(() => {});
   // The session replaces its hud with every tick and every accepted command.
   let saved = session.hud.get();
 

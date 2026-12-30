@@ -12,6 +12,8 @@ export const JOURNEYS_KEPT = 5;
 const TRIAL_TICKS = 1_800;
 /** Starts of stretches kept per journey. */
 const STRETCHES_KEPT = 2;
+/** A journey saves itself within the first minute, maybe in another tab. Until then its start is all there is of it. */
+const FRESH_MS = 120_000;
 const FILE_ENDING = '.colossus.json';
 
 /** Ties a game to its automatic saves. */
@@ -213,8 +215,9 @@ export function createSaves(): Saves {
       ),
     );
     for (const journey of starting) kept.add(journey);
-    // A journey that has only just begun has no other save yet.
+    // What has just been written.
     kept.add(own[0]!.journey);
+    for (const entry of own) if (isStretch(entry) && Date.now() - entry.savedAt < FRESH_MS) kept.add(entry.journey);
     // Whoever has just lost one wants to take up its trail, whatever is looked at before.
     const ended = own.find((entry) => entry.outcome !== null);
     if (ended) kept.add(ended.journey);
@@ -313,7 +316,9 @@ export function createSaves(): Saves {
 
     remove: (id) =>
       attempt(async () => {
-        await erase([id]);
+        // The starts of its stretches go with a journey.
+        const starts = (await all()).filter((entry) => isStretch(entry) && autoId(entry.journey) === id);
+        await erase([id, ...starts.map((entry) => entry.id)]);
         return null;
       }),
 
