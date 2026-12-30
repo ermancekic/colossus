@@ -19,9 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/ermancekic/colossus/actions/workflows/pages.yml"><img alt="State of main" src="https://img.shields.io/github/actions/workflow/status/ermancekic/colossus/pages.yml?branch=main&label=main"></a>
-  <a href="#where-it-stands"><img alt="Everything planned is in the game" src="https://img.shields.io/badge/planned%20stages-all%20done-4c8a3f"></a>
   <a href="LICENSE"><img alt="License: MIT with attribution" src="https://img.shields.io/badge/license-MIT%20with%20attribution-3d7cc9"></a>
-  <a href="https://github.com/ermancekic/colossus/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ermancekic/colossus?color=8a8f98"></a>
 </p>
 
 <p align="center">
