@@ -66,7 +66,7 @@ The interface follows the art style and must visibly fit it, icons and ornaments
 - Push to `ermancekic/colossus` after every finished step.
 - The repo has been **public** since 25 December 2026, set that way by the owner. Nothing private in files, pictures or commit messages. Commits end only with the line `Co-Authored-By`, **never with a link to the session**.
 - **Every state on `main` goes online by itself:** <https://ermancekic.github.io/colossus/>. Before that GitHub checks everything except the browser tests (`.github/workflows/pages.yml`). If something fails, the old state stays online. So only what can be played belongs on `main`.
-- **Downloads** for Windows and Linux are made from a tag and end up in a draft. Only the owner publishes them ([architektur.md](architektur.md#the-download)).
+- **Downloads** for Windows and Linux are packed by a workflow and end up in a draft. Only the owner publishes them ([architektur.md](architektur.md#the-download)).
 - Exported pictures belong in the repo. Build results, dependencies and credentials do not.
 
 ## The computers

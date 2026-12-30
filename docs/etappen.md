@@ -29,7 +29,7 @@ What is built, what is still to come and where it plugs into the code. How work 
 | --- | --- |
 | When the Frost catches up, the beast should slowly freeze from behind, scream, and you should see its pain | rime creeps over the living beast, and its death by the cold is a scene of its own ([gefahren.md](gefahren.md#when-the-frost-has-the-beast)) |
 | The info on the title screen should be a real lexicon: every object, every kind of building, where to get what, with pictures, but short and to the point | the field guide with 84 pages in eight chapters, all of them linked to each other ([oberflaeche.md](oberflaeche.md#screens)) |
-| A release that people can download and play at once on Windows and Linux, and the number of downloads in the README | the game in a window of its own, packed from a tag and published by the owner ([architektur.md](architektur.md#the-download)) |
+| A release that people can download and play at once on Windows and Linux, and the number of downloads in the README | the game in a window of its own, packed by a workflow and published by the owner ([architektur.md](architektur.md#the-download)) |
 
 ## What is there already
 

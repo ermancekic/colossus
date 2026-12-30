@@ -1,10 +1,9 @@
-# Packs the game for Windows and Linux and plays both packages for a moment. A tag such as v1.0.0 also puts them into a
-# draft release. People can only download what the owner has published. Run by hand, it only tries the packages.
+# Packs the game for Windows and Linux, plays both packages for a moment and puts them into a draft release, under the
+# version in package.json. Started by hand: Actions, Release, Run workflow. People can only download what the owner has
+# published, and only then GitHub sets the tag.
 name: Release
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -16,9 +15,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Compare the tag with the version
-        if: github.ref_type == 'tag'
-        run: test "$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME#v}"
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -86,7 +82,6 @@ jobs:
           path: picture.png
 
   draft:
-    if: github.ref_type == 'tag'
     needs: try
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -98,10 +93,21 @@ jobs:
         with:
           name: packages
           path: files
-      - name: Collect the packages in a draft release
-        working-directory: files
+      - name: Put the packages into the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum colossus-* > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Colossus ${GITHUB_REF_NAME#v}" --notes-file ../desktop/notes.md colossus-* SHA256SUMS.txt
+          version="v$(node -p 'require("./package.json").version')"
+          (cd files && sha256sum colossus-* > SHA256SUMS.txt)
+          case "$(gh release view "$version" --json isDraft --jq .isDraft 2> /dev/null)" in
+            false)
+              echo "::error::$version is out already. Raise the version in package.json first."
+              exit 1
+              ;;
+            # What the owner has written into it stays.
+            true)
+              gh release edit "$version" --draft --target "$GITHUB_SHA"
+              gh release upload "$version" files/* --clobber
+              ;;
+            *) gh release create "$version" --draft --target "$GITHUB_SHA" --title "Colossus ${version#v}" --notes-file desktop/notes.md files/* ;;
+          esac
